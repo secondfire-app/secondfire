@@ -18,7 +18,7 @@ Il nucleo vive nel repository [donald-labs/koala-gateway](https://github.com/don
 
 ## Stato attuale
 
-Al 2026-11-05 l'esplorazione grafica del 4 novembre è conclusa. Non esiste codice applicativo; lo stack è da decidere e il documento di design deve essere approvato dall'owner prima di scegliere lo stack.
+Al 2026-11-05 l'impianto del repository è su `main` (PR [#1](https://github.com/donald-labs/koala-manager/pull/1), merge `78d7c4948293700389e052d7130c55a3eb29f129`, commit rivisto `d869f5589cfa68b89ddd1ff3f929604e047112f3`). L'esplorazione grafica del 4 novembre è archiviata in `designs/`: 57 file, 7 sorgenti FigCraft, nessun PNG. Non esiste codice applicativo né uno stack; il documento di design deve essere approvato dall'owner prima di scegliere lo stack. Il servizio HTTP di Koala Gateway, da cui il Manager dipenderà, non è ancora implementato. Dettagli nella [scheda dell'impianto](compiti/2026-11-05-impianto.md).
 
 ## Design
 
@@ -39,6 +39,7 @@ I PNG esportati restano fuori da git, nell'archivio `/Users/matteolavoro/orca/ar
 | 2026-11-05 | owner | Due repository e due prodotti, Koala Gateway e Koala Manager, una marca. |
 | 2026-11-05 | owner | Il nucleo si chiama Koala Gateway. |
 | 2026-11-04 | designer | Decisioni lasciate all'owner: somiglianza con Claude Desktop se commerciale; chi approva gli invii esterni; dollari o euro nella firma del motore; preset visibile a tutti; memoria privata come dato personale. |
+| 2026-11-05 | owner | Merge dell'impianto autorizzato («procedi»); PR #1 unita su `main`. |
 
 ## Mappa
 
@@ -46,6 +47,7 @@ I PNG esportati restano fuori da git, nell'archivio `/Users/matteolavoro/orca/ar
 - [AGENTS.md](../AGENTS.md): istruzioni per gli agenti e rimando al processo del director.
 - [CLAUDE.md](../CLAUDE.md): importazione di `AGENTS.md`.
 - [wiki/OVERVIEW.md](OVERVIEW.md): prodotto, stato, design e decisioni.
+- [Scheda dell'impianto](compiti/2026-11-05-impianto.md): merge, revisione e residui del 2026-11-05.
 - `wiki/STATO.md`, se presente: stato locale, escluso da git.
 - [designs/ai-manager-app/](../designs/ai-manager-app/): esplorazioni dell'app, rapporti, decisioni, evidenze, galleria e script di disegno.
 - [designs/ai-manager-dashboard/](../designs/ai-manager-dashboard/): sorgenti e script del cruscotto storico.
