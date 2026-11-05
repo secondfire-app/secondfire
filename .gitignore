@@ -1,0 +1,7 @@
+wiki/STATO.md
+.env
+.env.*
+node_modules/
+designs/**/exports/
+.DS_Store
+wiki/.obsidian/

@@ -1,0 +1,104 @@
+[NOME] · AI MANAGER AGENTICA · V1 NELLA CORNICE DI CLAUDE DESKTOP · REPORT
+Task task_25a3c8ab1dba, dispatch ctx_6063a71c73e0, 4 novembre 2026. Unico writer: Claude Opus 5.5. Nessun subagent, nessun revisore estetico.
+Worktree inferenza-privatizzata, ramo matteoeusebi/design-dashboard-20261104. Solo disegno: nessun codice applicativo, nessuna modifica fuori
+da designs/ (config/trust.yml solo letto); nessun commit, push o merge. git status: solo designs/ non tracciata.
+Il report del primo giro (tre versioni) è archiviato in report-storico-tre-versioni.txt.
+
+FILE DA APRIRE IN FIGCRAFT
+/Users/matteolavoro/orca/workspaces/inferenza-privatizzata/design-dashboard-20261104/designs/ai-manager-app/V1-claude/V1-claude.figcraft
+Aperto con «open -a FigCraft <file>» alle 18:31: comando riuscito, app in esecuzione, file identico dopo l'apertura (stesso SHA-256).
+Non ho guardato la finestra dell'app e non ho chiuso né salvato altro lavoro aperto.
+
+ESITO
+Seconda correzione dell'owner applicata: una sola versione, la V1 nella cornice di Claude Desktop. Cinque tavole 1440 × 900, PNG a 2x:
+01 Home, 02 Solleciti di pagamento, 03 Agenti e 04 Cervello aziendale in tema scuro, 05 Home in tema chiaro. I 19 controlli misurati
+passano in headless (evidence.json, allPassed true). Checkpoint approvato dal director; 01 e 02 mandate appena pronte; la nota del
+director sul testo chiaro dei pulsanti arancio è applicata e dichiarata come limite noto.
+
+FILE, in designs/ai-manager-app/
+V1-claude/V1-claude.figcraft   122.715 B   51844c929663b3d94c89e3986ecb55ed23e1c9c83aeadfd609addb006aad7b19
+V1-claude/build-ids.json       id di tavole, etichette, didascalie, componenti, variabili
+exports/ (5 PNG nuovi, 2880 × 1800)
+  v1c-01-home-scuro.png                     222bed0518d1e691b9767b0127838fafa9bbc0eb29f6f774259f3e8ebf51c904
+  v1c-02-solleciti-di-pagamento-scuro.png   d78fd911068e06dc8724ddded7a79d8952b6258a9a2c4c7faea702e179b32ed7
+  v1c-03-agenti-scuro.png                   b4bd6352431d9d3c40d42b06bc0afea202b3039dd48b3f6332520809ae5ad9f1
+  v1c-04-cervello-aziendale-scuro.png       070b4dd31f312ddf98604e43e947dbf49afdd3732c119b2236159e0ec067b0e0
+  v1c-05-home-chiaro.png                    43df2e52ac6039cfd0ea386f7658c3da17f639c92ca40f5a78afc3b339b4a709
+gallery.html           cac98837f033de5611abdfe3305d7fa1bce6fb9cde84a2a1038587b599f32279  la V1C in due colonne con didascalie e visore;
+                       sotto, lo storico delle tre versioni e del cruscotto
+design-decisions.txt   98f5204b5e90ce1b9be8100f3a27a2f835aa499a431d96d22b5f6d68c9ab068d  cornice, mappatura, tavole, contratto e proposte,
+                       limiti, dubbi reali
+evidence.json          aededc44fc920c55c556a43ace882cfb8e64266f4794fdd0fc6dab9e8877d3cb  misure della V1C
+scripts/               nuovi: content_v1c.py comps_v1c.py boards_v1c.py; aggiornati: kit.py themes_app.py captions_app.py build_app.py
+                       verify_app.py make_gallery_app.py app_data.py (dettaglio sotto)
+Ricostruzione solo via MCP, un processo FigCraft alla volta:
+  cd designs/ai-manager-app/scripts
+  PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 build_app.py V1C          (riparte da un documento nuovo)
+  PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 verify_app.py <cartella temporanea fuori dal repository>          (V1C; «V1 V2 V3» per lo storico)
+  PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 make_gallery_app.py
+La build legge config/trust.yml per voti e preset e si ferma se i valori non tornano con le tavole.
+
+MISURE (evidence.json)
+- Riapertura del file in un processo nuovo con i font caricati: 0 pixel diversi su 5 tavole rispetto ai PNG consegnati. In un secondo
+  processo con --no-system-fonts: di nuovo 0. text.missingFonts è vuoto con i file caricati; senza caricarli mancano Geist, STIX Two Text
+  e Menlo: i file sono davvero la fonte.
+- Libreria: 66 componenti (9 insiemi di varianti), 265 istanze, 32 variabili. Collezione «Tema» con i modi Chiaro e Scuro, collezione
+  «Caratteri» con le famiglie come variabili stringa legate a ogni testo. La 05 è la 01 con il modo Chiaro.
+- Tavole: da 264 a 411 nodi e da 46 a 67 istanze per tavola; nessuna immagine raster; immagini non piatte (da 926 a 1.505 colori distinti
+  su un campione 360 × 225).
+- Modi come da brief: 01-04 Scuro, 05 Chiaro. Nessun nome di Claude, di Anthropic o dei loro modelli nei testi delle tavole.
+- Contenimento: nessun livello visibile fuori dal suo contenitore, nessun figlio di auto layout sovrapposto al vicino, su alberi letti
+  interi. Eccezione dichiarata nel codice: le pile di avatar con spaziatura negativa.
+- Contrasto del testo: minimo 4,68:1 in entrambi i modi. Limite noto, misurato e riportato a parte: testo chiaro sui pulsanti arancio,
+  3,12:1.
+- Testi: nessuna occorrenza del termine vietato né di sedi di mercato grigio; segnaposto come [CF_1] solo nella 04; didascalie ed
+  etichette fuori dai frame per tutte e 5 le tavole, uguali a captions_app.py; la didascalia della 02 dice «esempio, non consulenza
+  legale». Dati: 4 fatture per 25.410,00 €, 9 agenti attivi, 2 in addestramento, 1 proposto; numeri del motore da fixtures.py; voti e
+  preset da config/trust.yml.
+- Galleria provata in Chromium via Playwright a 1440 × 900, servita da un server locale temporaneo: 26 PNG caricati a 2880 × 1800 (5 della
+  V1C, 15 delle tre versioni storiche, 6 del cruscotto), nessun overflow orizzontale, due colonne da 667 px; il clic apre il visore, la
+  freccia destra passa alla tavola successiva, + ingrandisce, la chiusura riporta il focus sulla miniatura.
+- Rilettura dei PNG: 01, 03 e 05 rilette intere dopo l'ultima modifica che le toccava. La 02 riletta intera prima dell'ultima modifica
+  (bolla della richiesta più larga, perché «C-0187» andava a capo sul trattino), poi il ritaglio della bolla. La 04 riletta intera prima
+  delle ultime modifiche, poi i ritagli delle parti cambiate: riquadri dei numeri, persone e ruoli, Privacy e costi.
+
+FONT
+Solo file presenti sul disco e caricati con text.loadFont in ogni sessione, compresa la riapertura di verifica:
+STIX Two Text Regular e SemiBold (/System/Library/Fonts/Supplemental/STIXTwoText.ttf, SIL OFL 1.1) per saluto, titoli e prosa;
+Geist Regular e SemiBold (~/.local/share/weft-figcraft/fonts, SIL OFL) per l'interfaccia;
+Menlo Regular (/System/Library/Fonts/Menlo.ttc, font di sistema macOS con licenza Apple, solo per la maquette) per codice e segnaposto.
+
+LIMITI
+- GUI di FigCraft usata solo per aprire il file a fine lavoro: ogni misura viene da figcraft-cli 0.12.1 via MCP e dal renderer CPU.
+- Il file nomina i font senza incorporarli: senza text.loadFont, su una macchina senza quei file, il testo cade su un altro font.
+- Link della prosa a colore fisso (#6BA3E8), solo sul 02; codice in linea come pastiglia accanto al testo.
+- Testo chiaro sui pulsanti arancio a 3,12:1: da risolvere nel sistema.
+- Tavole statiche: nessun prototipo navigabile.
+- Dati fittizi e codici; il D.Lgs. 231/2002 compare solo come esempio.
+
+STORICO
+- Tre versioni del primo giro, fermate da questa correzione: V1-chat/V1-chat.figcraft, V2-agenti/V2-agenti.figcraft,
+  V3-delega/V3-delega.figcraft; exports/ v1-*, v2-*, v3-* (15 PNG); report-storico-tre-versioni.txt, design-decisions-storico-tre-versioni.txt,
+  evidence-storico-tre-versioni.json (8bc363b9…, il vecchio evidence.json). Hash dei file nel report archiviato.
+- Note aggiunte all'archiviazione, in testa al report storico: V1-01 e V1-05 dicono «martedì 4 novembre» ma il 4 novembre 2026 è mercoledì;
+  nelle 02 storiche Marta vede «Approva» mentre la regola nomina Davide Greco; la riga «ogni PNG riletto» non era vera ed è stata sostituita
+  dall'elenco esatto delle tavole rilette.
+- Cruscotto: designs/ai-manager-dashboard/ non toccato in questo giro.
+
+SCRIPT CONDIVISI AGGIORNATI
+- kit.py: icone nuove con i cerchi come curve cubiche; Menlo tra i file caricati; scale_path ora scala anche i numeri attaccati alla
+  lettera del comando («M2.5»). Ricostruite, le icone storiche disegnate a dimensione diversa da 12 cambierebbero di poco.
+- app_data.py: TODAY passa a «mercoledì 4 novembre».
+- themes_app.py: tema V1C e limite di contrasto dichiarato (CONTRAST_EXCEPTIONS).
+- captions_app.py: didascalie V1C. build_app.py: voce V1C, la 05 come copia della 01 nel modo indicato (MIRROR_OF).
+- verify_app.py: versioni da riga di comando, controlli modesAsBriefed e noReferenceNameOnBoards, limiti di contrasto a parte.
+- make_gallery_app.py: V1C in testa, storico sotto.
+
+STATO DEL RESTO
+Nessuna modifica fuori da designs/. File temporanei solo nella cartella di sessione fuori dal repository; la cartella .playwright-mcp
+creata dal browser nel worktree è stata spostata fuori e rimossa; server locale fermato; nessun processo figcraft-cli lasciato attivo.
+FigCraft.app resta aperta con il file, come chiesto.
+
+DUBBI REALI (dettaglio in design-decisions.txt, sezione 6)
+Somiglianza con Claude Desktop se il prodotto diventa commerciale; chi approva gli invii esterni; $ o € nella firma; preset visibile a tutti
+o solo a chi amministra; «Apri a tutta pagina» al posto di «Apri in Artefatti»; la memoria privata come dato personale.

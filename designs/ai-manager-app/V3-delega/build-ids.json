@@ -1,0 +1,117 @@
+{
+ "boards": {
+  "V3-01": 118,
+  "V3-02": 308,
+  "V3-03": 488,
+  "V3-04": 684,
+  "V3-05": 847
+ },
+ "meta": {
+  "V3-01": {
+   "title": "Home",
+   "mode": "Chiaro",
+   "x": 0,
+   "label": 306,
+   "caption": 307
+  },
+  "V3-02": {
+   "title": "Solleciti di pagamento",
+   "mode": "Chiaro",
+   "x": 1600,
+   "label": 486,
+   "caption": 487
+  },
+  "V3-03": {
+   "title": "Il team",
+   "mode": "Chiaro",
+   "x": 3200,
+   "label": 682,
+   "caption": 683
+  },
+  "V3-04": {
+   "title": "Cervello e dati",
+   "mode": "Chiaro",
+   "x": 4800,
+   "label": 845,
+   "caption": 846
+  },
+  "V3-05": {
+   "title": "Home",
+   "mode": "Scuro",
+   "x": 6400,
+   "label": 1035,
+   "caption": 1036
+  }
+ },
+ "exports": {
+  "V3-01": "v3-01-home-chiaro.png",
+  "V3-02": "v3-02-solleciti-di-pagamento-chiaro.png",
+  "V3-03": "v3-03-il-team-chiaro.png",
+  "V3-04": "v3-04-cervello-e-dati-chiaro.png",
+  "V3-05": "v3-05-home-scuro.png"
+ },
+ "parts": {
+  "Tipo=Persona": 8,
+  "Tipo=Agente": 10,
+  "Tipo=Manager": 12,
+  "Avatar": 14,
+  "Tipo=Primario": 18,
+  "Tipo=Contorno": 20,
+  "Tipo=Fantasma": 22,
+  "Pulsante": 24,
+  "Tono=Al lavoro": 28,
+  "Tono=Riportato": 31,
+  "Tono=Attenzione": 34,
+  "Tono=Critico": 37,
+  "Tono=Neutro": 40,
+  "Etichetta stato": 43,
+  "Fase=Affidato": 47,
+  "Fase=Al lavoro": 55,
+  "Fase=Riportato": 63,
+  "Fase=Approvazione": 71,
+  "Passaggio": 79,
+  "Scrivania": 83,
+  "Firma del motore": 95,
+  "Messaggio utente": 102,
+  "Stato=Usato qui": 107,
+  "Stato=Normale": 112,
+  "Ricordo": 117
+ },
+ "tokens": {
+  "pagina": "VariableID:1",
+  "carta": "VariableID:2",
+  "carta-2": "VariableID:3",
+  "carta-3": "VariableID:4",
+  "bordo": "VariableID:5",
+  "bordo-forte": "VariableID:6",
+  "testo": "VariableID:7",
+  "testo-2": "VariableID:8",
+  "testo-3": "VariableID:9",
+  "manager": "VariableID:10",
+  "manager-tenue": "VariableID:11",
+  "manager-testo": "VariableID:12",
+  "filo": "VariableID:13",
+  "agente": "VariableID:14",
+  "agente-tenue": "VariableID:15",
+  "lastra": "VariableID:16",
+  "lastra-2": "VariableID:17",
+  "lastra-bordo": "VariableID:18",
+  "lastra-testo": "VariableID:19",
+  "lastra-testo-2": "VariableID:20",
+  "lastra-accento": "VariableID:21",
+  "ok": "VariableID:22",
+  "ok-tenue": "VariableID:23",
+  "attenzione": "VariableID:24",
+  "attenzione-tenue": "VariableID:25",
+  "critico": "VariableID:26",
+  "critico-tenue": "VariableID:27",
+  "ombra": "VariableID:28"
+ },
+ "fonts": {
+  "voce": "VariableID:29",
+  "ui": "VariableID:30",
+  "dati": "VariableID:31"
+ },
+ "sheet": 2,
+ "collection": "VariableCollectionId:1"
+}

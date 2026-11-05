@@ -1,0 +1,304 @@
+{
+ "environment": "Headless figcraft-cli 0.12.1 over MCP, CPU renderer. Native GUI not opened: nothing here is a GUI claim.",
+ "fonts": [
+  "/Users/matteolavoro/.local/share/weft-figcraft/fonts/Geist-Regular.ttf",
+  "/Users/matteolavoro/.local/share/weft-figcraft/fonts/Geist-SemiBold.ttf",
+  "/Users/matteolavoro/.local/share/weft-figcraft/fonts/GeistMono-Bold.ttf",
+  "/System/Library/Fonts/Supplemental/PTSans.ttc",
+  "/System/Library/Fonts/Supplemental/PTSerif.ttc",
+  "/System/Library/Fonts/Supplemental/STIXTwoText.ttf",
+  "/System/Library/Fonts/Supplemental/STIXTwoText-Italic.ttf",
+  "/System/Library/Fonts/Menlo.ttc"
+ ],
+ "dataConsistent": true,
+ "dataErrors": [],
+ "minimumTextContrast": {
+  "V1C": 4.68
+ },
+ "knownContrastLimits": {
+  "V1C": [
+   {
+    "pair": "su-arancio su arancio",
+    "mode": "Chiaro",
+    "ratio": 3.12
+   },
+   {
+    "pair": "su-arancio su arancio",
+    "mode": "Scuro",
+    "ratio": 3.12
+   }
+  ]
+ },
+ "knownContrastLimitsNote": "Light text on the orange primary buttons, as in the reference app: declared in design-decisions.txt, excluded from the 4.5:1 minimum.",
+ "versions": {
+  "V1C": {
+   "file": {
+    "path": "V1-claude/V1-claude.figcraft",
+    "bytes": 122715,
+    "sha256": "51844c929663b3d94c89e3986ecb55ed23e1c9c83aeadfd609addb006aad7b19"
+   },
+   "checks": {
+    "fiveBoards": true,
+    "size1440x900": true,
+    "exports2x": true,
+    "reopenPixelIdentical": true,
+    "noSystemFontsPixelIdentical": true,
+    "fontsResolved": true,
+    "fontsAreFiles": true,
+    "imagesNotFlat": true,
+    "noRasterImages": true,
+    "noLayoutFaults": true,
+    "noBannedWords": true,
+    "placeholdersOnlyInBrainBoard": true,
+    "captionsOutsideFrames": true,
+    "variablesTwoModes": true,
+    "fontVariables": true,
+    "instancesPresent": true,
+    "docUnchanged": true,
+    "modesAsBriefed": true,
+    "noReferenceNameOnBoards": true
+   },
+   "boards": {
+    "V1C-01": {
+     "id": 321,
+     "name": "V1C-01 Home",
+     "width": 1440.0,
+     "height": 900.0,
+     "export": {
+      "file": "exports/v1c-01-home-scuro.png",
+      "width": 2880,
+      "height": 1800,
+      "sha256": "222bed0518d1e691b9767b0127838fafa9bbc0eb29f6f774259f3e8ebf51c904"
+     },
+     "reopenDifferingPixels": 0,
+     "image": {
+      "distinctColours": 926,
+      "lumaRange": [
+       10,
+       226
+      ],
+      "flat": false
+     },
+     "nodes": 264,
+     "instances": 46,
+     "imageFills": 0,
+     "faults": [],
+     "families": [
+      "Geist",
+      "STIX Two Text"
+     ],
+     "banned": [],
+     "placeholders": []
+    },
+    "V1C-02": {
+     "id": 627,
+     "name": "V1C-02 Solleciti di pagamento",
+     "width": 1440.0,
+     "height": 900.0,
+     "export": {
+      "file": "exports/v1c-02-solleciti-di-pagamento-scuro.png",
+      "width": 2880,
+      "height": 1800,
+      "sha256": "d78fd911068e06dc8724ddded7a79d8952b6258a9a2c4c7faea702e179b32ed7"
+     },
+     "reopenDifferingPixels": 0,
+     "image": {
+      "distinctColours": 1315,
+      "lumaRange": [
+       10,
+       223
+      ],
+      "flat": false
+     },
+     "nodes": 334,
+     "instances": 54,
+     "imageFills": 0,
+     "faults": [],
+     "families": [
+      "Geist",
+      "Menlo",
+      "STIX Two Text"
+     ],
+     "banned": [],
+     "placeholders": []
+    },
+    "V1C-03": {
+     "id": 1003,
+     "name": "V1C-03 Agenti",
+     "width": 1440.0,
+     "height": 900.0,
+     "export": {
+      "file": "exports/v1c-03-agenti-scuro.png",
+      "width": 2880,
+      "height": 1800,
+      "sha256": "b4bd6352431d9d3c40d42b06bc0afea202b3039dd48b3f6332520809ae5ad9f1"
+     },
+     "reopenDifferingPixels": 0,
+     "image": {
+      "distinctColours": 1301,
+      "lumaRange": [
+       10,
+       218
+      ],
+      "flat": false
+     },
+     "nodes": 411,
+     "instances": 67,
+     "imageFills": 0,
+     "faults": [],
+     "families": [
+      "Geist",
+      "STIX Two Text"
+     ],
+     "banned": [],
+     "placeholders": []
+    },
+    "V1C-04": {
+     "id": 1450,
+     "name": "V1C-04 Cervello aziendale",
+     "width": 1440.0,
+     "height": 900.0,
+     "export": {
+      "file": "exports/v1c-04-cervello-aziendale-scuro.png",
+      "width": 2880,
+      "height": 1800,
+      "sha256": "070b4dd31f312ddf98604e43e947dbf49afdd3732c119b2236159e0ec067b0e0"
+     },
+     "reopenDifferingPixels": 0,
+     "image": {
+      "distinctColours": 1089,
+      "lumaRange": [
+       10,
+       202
+      ],
+      "flat": false
+     },
+     "nodes": 400,
+     "instances": 50,
+     "imageFills": 0,
+     "faults": [],
+     "families": [
+      "Geist",
+      "Menlo",
+      "STIX Two Text"
+     ],
+     "banned": [],
+     "placeholders": [
+      "[CF_1]",
+      "[EMAIL_1]",
+      "[FULLNAME_1]",
+      "[ORG_1]"
+     ]
+    },
+    "V1C-05": {
+     "id": 1887,
+     "name": "V1C-05 Home — Chiaro",
+     "width": 1440.0,
+     "height": 900.0,
+     "export": {
+      "file": "exports/v1c-05-home-chiaro.png",
+      "width": 2880,
+      "height": 1800,
+      "sha256": "43df2e52ac6039cfd0ea386f7658c3da17f639c92ca40f5a78afc3b339b4a709"
+     },
+     "reopenDifferingPixels": 0,
+     "image": {
+      "distinctColours": 1505,
+      "lumaRange": [
+       44,
+       255
+      ],
+      "flat": false
+     },
+     "nodes": 264,
+     "instances": 46,
+     "imageFills": 0,
+     "faults": [],
+     "families": [
+      "Geist",
+      "STIX Two Text"
+     ],
+     "banned": [],
+     "placeholders": []
+    }
+   },
+   "library": {
+    "components": 66,
+    "componentSets": 9,
+    "totalInstances": 265,
+    "variables": 32,
+    "collections": [
+     {
+      "name": "Tema",
+      "modes": [
+       "Chiaro",
+       "Scuro"
+      ]
+     },
+     {
+      "name": "Caratteri",
+      "modes": [
+       "Predefinito"
+      ]
+     }
+    ]
+   },
+   "captions": {
+    "V1C-01": {
+     "caption": true,
+     "label": true,
+     "matches": true
+    },
+    "V1C-02": {
+     "caption": true,
+     "label": true,
+     "matches": true
+    },
+    "V1C-03": {
+     "caption": true,
+     "label": true,
+     "matches": true
+    },
+    "V1C-04": {
+     "caption": true,
+     "label": true,
+     "matches": true
+    },
+    "V1C-05": {
+     "caption": true,
+     "label": true,
+     "matches": true
+    }
+   },
+   "missingFonts": {
+    "withLoad": {
+     "families": []
+    },
+    "builtInOnlyWithLoad": {
+     "families": []
+    },
+    "builtInOnlyWithoutLoad": {
+     "families": [
+      {
+       "family": "Geist",
+       "layers": 552
+      },
+      {
+       "family": "Menlo",
+       "layers": 2
+      },
+      {
+       "family": "STIX Two Text",
+       "layers": 32
+      }
+     ]
+    }
+   }
+  }
+ },
+ "allPassed": true,
+ "copy": {
+  "banned": [],
+  "legalExampleCaptioned": true
+ }
+}

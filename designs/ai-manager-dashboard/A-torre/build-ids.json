@@ -1,0 +1,126 @@
+{
+ "boards": {
+  "A01": 294,
+  "A02": 865,
+  "A03": 1446,
+  "A04": 1847,
+  "A05": 2201
+ },
+ "meta": {
+  "A01": {
+   "title": "Panoramica",
+   "mode": "Chiaro",
+   "x": 0,
+   "label": 863,
+   "caption": 864
+  },
+  "A02": {
+   "title": "Richieste",
+   "mode": "Chiaro",
+   "x": 1600,
+   "label": 1444,
+   "caption": 1445
+  },
+  "A03": {
+   "title": "Fornitori e fiducia",
+   "mode": "Chiaro",
+   "x": 3200,
+   "label": 1845,
+   "caption": 1846
+  },
+  "A04": {
+   "title": "Agenti e approvazioni",
+   "mode": "Chiaro",
+   "x": 4800,
+   "label": 2199,
+   "caption": 2200
+  },
+  "A05": {
+   "title": "Panoramica",
+   "mode": "Scuro",
+   "x": 6400,
+   "label": 2768,
+   "caption": 2769
+  }
+ },
+ "exports": {
+  "A01": "a01-panoramica-chiaro.png",
+  "A02": "a02-richieste-chiaro.png",
+  "A03": "a03-fornitori-e-fiducia-chiaro.png",
+  "A04": "a04-agenti-e-approvazioni-chiaro.png",
+  "A05": "a05-panoramica-scuro.png"
+ },
+ "parts": {
+  "Stato=Attivo": 7,
+  "Stato=Normale": 251,
+  "Tab settore": 11,
+  "Tipo=Primario": 15,
+  "Tipo=Contorno": 17,
+  "Tipo=Fantasma": 19,
+  "Pulsante": 21,
+  "Livello=Punta": 25,
+  "Livello=Medio": 27,
+  "Livello=Base": 29,
+  "Livello": 31,
+  "Stato=Fatta": 35,
+  "Stato=Attiva": 36,
+  "Stato=Attesa": 37,
+  "Stato=Ripiego": 163,
+  "Stato=Errore": 39,
+  "Cella fase": 40,
+  "Tono=Ok": 44,
+  "Tono=Attenzione": 63,
+  "Tono=Critico": 70,
+  "Tono=Info": 77,
+  "Tono=Neutro": 56,
+  "Etichetta stato": 59,
+  "Riga avviso": 84,
+  "Esito=Sì": 88,
+  "Esito=No": 91,
+  "Esito=Nd": 94,
+  "Criterio": 97,
+  "Testata pannello": 101,
+  "Stato=In volo": 107,
+  "Stato=Consegnata": 135,
+  "Stato=Fermata": 191,
+  "Stato=Simulata": 219,
+  "Striscia richiesta": 247,
+  "Stato=Selezionata": 272,
+  "Riga richiesta": 293
+ },
+ "tokens": {
+  "pagina": "VariableID:1",
+  "pannello": "VariableID:2",
+  "pannello-2": "VariableID:3",
+  "pannello-3": "VariableID:4",
+  "bordo": "VariableID:5",
+  "bordo-forte": "VariableID:6",
+  "testo": "VariableID:7",
+  "testo-2": "VariableID:8",
+  "testo-3": "VariableID:9",
+  "accento": "VariableID:10",
+  "accento-tenue": "VariableID:11",
+  "accento-testo": "VariableID:12",
+  "tetto": "VariableID:13",
+  "tetto-tenue": "VariableID:14",
+  "ok": "VariableID:15",
+  "ok-tenue": "VariableID:16",
+  "attenzione": "VariableID:17",
+  "attenzione-segno": "VariableID:18",
+  "attenzione-tenue": "VariableID:19",
+  "critico": "VariableID:20",
+  "critico-tenue": "VariableID:21",
+  "livello-punta": "VariableID:22",
+  "livello-medio": "VariableID:23",
+  "livello-base": "VariableID:24",
+  "livello-testo": "VariableID:25",
+  "traccia": "VariableID:26",
+  "ombra": "VariableID:27"
+ },
+ "fonts": {
+  "ui": "VariableID:28",
+  "dati": "VariableID:29"
+ },
+ "sheet": 2,
+ "collection": "VariableCollectionId:1"
+}

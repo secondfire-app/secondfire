@@ -1,0 +1,108 @@
+ARCHIVIO. Report delle tre versioni del primo giro (V1 calda, V2, V3), fermate dalla seconda correzione dell'owner del 4 novembre.
+Il report corrente è report.txt (V1 nella cornice di Claude). Note aggiunte all'archiviazione:
+- Errore noto: V1-01 e V1-05 dicono «Oggi è martedì 4 novembre»; il 4 novembre 2026 è mercoledì. Le tavole storiche restano come sono;
+  app_data.py ora dice mercoledì, quindi una ricostruzione della V1 calda darebbe un PNG diverso da quello archiviato.
+- Incoerenza nota: nelle 02 storiche il pulsante «Approva e invia via PEC» compare a Marta Ferri mentre la regola nomina Davide Greco come
+  approvatore. Risolta solo nella V1C (approva il responsabile d'area o l'amministratrice).
+- kit.py scala ora anche i numeri attaccati alla lettera del comando nei tracciati («M2.5»): ricostruite, le icone storiche disegnate a
+  dimensione diversa da 12 cambierebbero di poco rispetto ai PNG archiviati.
+- gallery.html mostra queste tavole come storico sotto la V1C.
+
+[NOME] · AI MANAGER AGENTICA · TRE VERSIONI · REPORT
+Task task_25a3c8ab1dba, dispatch ctx_6063a71c73e0, 4 novembre 2026. Unico writer: Claude Opus 5.5. Nessun subagent, nessun revisore estetico.
+Worktree inferenza-privatizzata, ramo matteoeusebi/design-dashboard-20261104. Solo disegno: nessun codice applicativo, nessuna modifica a
+src/, tests/, config/, docs/, wiki/; nessun commit, push o merge. git status: solo designs/ non tracciata.
+
+ESITO
+Fase esplorazione, app chat agentica (brief cambiato dall'owner a metà lavoro). Tre versioni indipendenti, cinque tavole ciascuna
+(01 Home, 02 Solleciti di pagamento, 03 Il team, 04 Cervello e dati, 05 Home scura), 1440 × 900, PNG a 2x. I 17 controlli misurati
+per versione passano in headless (evidence-storico-tre-versioni.json, allPassed true). Checkpoint e Home mandati al director durante il lavoro; le note del
+director (font da file, didascalia legale) sono applicate.
+
+FILE, in designs/ai-manager-app/
+V1-chat/V1-chat.figcraft        96.737 B   f529463dc435b7de4f6f16fcdec6f495677c97e47e8fb499bd19d921c05d9513
+V2-agenti/V2-agenti.figcraft    90.167 B   f49a7faafde46c55863280315b89568e7deb1d0aad7ff5b4661ee01922ec4067
+V3-delega/V3-delega.figcraft    78.543 B   9b7f47436fd8cb8f5a56aa910045d4483b5ce545b0883c601aa6341f448e3d67
+exports/ (15 PNG, 2880 × 1800)
+  v1-01-home-chiaro.png                     c37a3d5f98c99f59290a5bcc78f3ab33653e879bc0da4531ef70b62d6c5416f8
+  v1-02-solleciti-di-pagamento-chiaro.png   12326938436200ccb93bb83d236a0867a37f5ff2eb371058de911486b254ccb5
+  v1-03-il-team-chiaro.png                  7cd9f37f9f3ff6abbf40b34f3bfb20672128ed45bcace7a2e1b40ec1d3763b51
+  v1-04-cervello-e-dati-chiaro.png          16ab43556f63d6ff66058ef95fd5a37ce11185f2f5d87315c18f806195093404
+  v1-05-home-scuro.png                      083da16c25e8ceb5dce906b5cc78b54a7a1d1bf8a75f140698e72804b4db29c9
+  v2-01-home-chiaro.png                     06c762e828ba8334a1d8ab9aaca5a1226e7e4bee4cb4c1732c8036805cafbb2f
+  v2-02-solleciti-di-pagamento-chiaro.png   53c8a5ecbdea43d7272ce1ff6b79d00e23fc2d2d1ff4598617f8b33df3c80a95
+  v2-03-il-team-chiaro.png                  4c06d3f3bdd7daf2ddd20075c5e3447580f6381f50c8a7b18436dcd344617fc4
+  v2-04-cervello-e-dati-chiaro.png          5bf7fb53f32dbd9b2221d3b8c341dd2c970729f68013efb3b265d43e9b85f2bc
+  v2-05-home-scuro.png                      9409bea2be2578dab7beddf065b00e691c93b0c3a3a55a18a1d3ebf5782e526a
+  v3-01-home-chiaro.png                     eb601d918a9b3fda8db1b5a29c2faa12d958845c1a1b8016ac06e7132f92a100
+  v3-02-solleciti-di-pagamento-chiaro.png   3c1211f23f707864910191bc5f47ee7073d23b3ace2e88f5a5808c3b09629e08
+  v3-03-il-team-chiaro.png                  3d8e7b81cc8ea6b629925fd44d06d9843e9b45daad8be11dbb4cf6a800ab6655
+  v3-04-cervello-e-dati-chiaro.png          9bab64e3b52704d1433a65d0be5528db6be520676d803096087be2f4d91da8e9
+  v3-05-home-scuro.png                      658335a43dc5f6cf14a6b217a06f8c118e75f2e43cf6a8c7177fa9dc9d85d936
+gallery.html        5598d18daf2d716dd8dbaeae1a7f025ff2b52c3ed92ee308cf17ada08a097022  galleria unica, tre colonne, didascalie, visore
+design-decisions.txt  per versione idea, cosa mostra meglio, cosa sacrifica; contratto distinto dalle proposte; dubbi reali
+evidence-storico-tre-versioni.json  8bc363b969280d618ddd3af54738f5ed49f66ebbb162d45f7f5fdd76725220ea  misure (era evidence.json)
+build-ids.json      in ogni cartella di versione: id di tavole, etichette, didascalie, componenti, variabili
+scripts/            figcraft_mcp.py kit.py fixtures.py app_data.py themes_app.py captions_app.py comps_v1.py comps_v2.py comps_v3.py
+                    boards_v1.py boards_v2.py boards_v3.py build_app.py verify_app.py make_gallery_app.py
+Ricostruzione solo via MCP, un processo FigCraft alla volta:
+  cd designs/ai-manager-app/scripts
+  PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 build_app.py V1   (poi V2, V3; ogni build riparte da un documento nuovo)
+  PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 verify_app.py <cartella temporanea fuori dal repository>
+  PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 make_gallery_app.py
+Python di sistema 3.9.6 (ha Pillow per il confronto dei pixel); il codice evita sintassi oltre la 3.9 e gira anche con 3.12.
+
+MISURE (evidence-storico-tre-versioni.json)
+- Riapertura di ogni file in un processo nuovo con i font caricati: 0 pixel diversi su 15 tavole rispetto ai PNG consegnati.
+- Font: text.missingFonts vuoto con i font caricati. In un secondo processo con --no-system-fonts (solo font integrati in FigCraft più i file
+  caricati) di nuovo 0 pixel diversi su 15 tavole: nessuna sostituzione silenziosa da font di sistema. Senza caricare i file e senza font di
+  sistema mancano PT Sans e PT Serif (V1), Geist e Geist Mono (V2), Geist, Geist Mono e STIX Two Text (V3): i file sono davvero la fonte.
+- Libreria: V1 28 componenti (5 insiemi di varianti), 126 istanze, 25 variabili; V2 27 componenti (5 insiemi), 238 istanze, 32 variabili;
+  V3 25 componenti (5 insiemi), 152 istanze, 31 variabili. Collezione «Tema» con modi Chiaro e Scuro, collezione «Caratteri» con le famiglie
+  come variabili stringa legate a ogni testo. La tavola 05 di ogni versione è la 01 con il modo Scuro.
+- Tavole 1440 × 900, PNG 2880 × 1800; da 160 a 416 nodi e da 17 a 95 istanze per tavola; nessun livello raster; immagini non piatte
+  (da 1.480 a 2.538 colori distinti su un campione 360 × 225).
+- Contenimento: nessun livello visibile fuori dal suo contenitore e nessun figlio di auto layout sovrapposto al vicino, su tutti i nodi (alberi
+  letti interi, senza troncamento). Eccezioni dichiarate nel codice: le pile di avatar con spaziatura negativa e il filo della delega.
+- Contrasto del testo, coppie di variabili nei due modi: minimo 4,63:1 (V1 e V2), 4,96:1 (V3). Palette delle aree di V2 validata in ordine
+  categoriale con lo strumento dataviz, chiaro e scuro.
+- Testi: nessuna occorrenza del termine vietato né di sedi di mercato grigio; segnaposto come [CF_1] solo nelle tavole 04; didascalie ed
+  etichette fuori dai frame per tutte e 15 le tavole, uguali a captions_app.py; la didascalia di ogni tavola 02 porta «esempio, non
+  consulenza legale». Conti: 4 fatture per 25.410,00 €, 9 agenti attivi, 2 in addestramento, 1 proposto; numeri del motore dal fixtures.py
+  già controllato (39.600; 0; 1.190,83 $ contro 2.384,50 $; 50,1% e 48,2%).
+- Galleria provata in Chromium via Playwright a 1440 × 900, servita da un server locale temporaneo: 21 PNG caricati a 2880 × 1800 (15 dell'app
+  e 6 dello storico), nessun overflow orizzontale, tre colonne da 439 px; clic apre il visore, freccia destra passa alla tavola successiva,
+  + ingrandisce, la chiusura riporta il focus sulla miniatura. L'unico errore in console era il favicon del server di prova, ora evitato.
+- Rilette dopo l'ultima modifica del kit: V1-01, V1-02, V1-04, V2-03, V2-04, V3-01, V3-02, V3-04. Non rilette dopo quell'ultima
+  modifica, perché il brief è cambiato prima: V1-03, V1-05, V2-01, V2-02, V2-05, V3-03, V3-05 (le misure qui sopra valgono per tutte).
+  Correzione del 4 novembre: la riga che diceva «ogni PNG riletto» non era vera ed è sostituita da questa.
+
+FONT
+Solo file presenti sul disco e caricati con text.loadFont in ogni sessione, compresa la riapertura di verifica:
+Geist Regular e SemiBold, Geist Mono Bold (~/.local/share/weft-figcraft/fonts, SIL OFL);
+PT Sans e PT Serif (/System/Library/Fonts/Supplemental/PTSans.ttc e PTSerif.ttc, licenza ParaType Free Font, libera, non OFL);
+STIX Two Text Regular e Italic con gli stili SemiBold (/System/Library/Fonts/Supplemental/STIXTwoText.ttf e -Italic.ttf, SIL OFL 1.1).
+V1 PT Serif e PT Sans; V2 Geist e Geist Mono; V3 STIX Two Text, Geist e Geist Mono. Geist Medium non esiste: SemiBold al suo posto.
+
+LIMITI
+- GUI di FigCraft non aperta né provata: ogni misura viene da figcraft-cli 0.12.1 via MCP e dal renderer CPU.
+- Il file nomina i font senza incorporarli: senza text.loadFont, su una macchina senza quei file, il testo cade su un altro font.
+- Tavole statiche: nessun prototipo navigabile; lo stato «al lavoro» e i passaggi di mano sono istantanee.
+- Il controllo di contenimento misura le scatole, non i glifi: non vede un tratto che sporge di un pixel da un'icona; le icone sono tracciati
+  propri in una scatola di 12 unità.
+- Dati fittizi e codici; il riferimento al D.Lgs. 231/2002 è solo un esempio.
+
+STORICO DEL CRUSCOTTO, in designs/ai-manager-dashboard/ (brief precedente, fermato dal cambio dell'owner)
+A-torre/A-torre.figcraft    e98f7d6b5d42e8112bfd1bd93d4e578d69b89e37897772c571ad1ae2a0f03a38
+B-manager/B-manager.figcraft bdf96ff9fdf6bb8e755495150d65e3f06c56a3567b44fb18a88e2efd47bf7dc6
+C-catena/C-catena.figcraft  ca6771a7351e69da2c2f1d9e0fa1acb13aa931ecc3148e9a44346fc9b7720d8c
+exports/ 15 PNG (panoramiche 01 e 05 per A, B, C più le 02-04 del primo giro); scripts/ per ricostruirli (build.py A|B|C).
+I file nativi sono stati rigenerati interi alla fine, una volta, perché ogni build riparte da zero e contenevano solo l'ultimo gruppo di
+tavole. Una differenza rispetto a quanto visto dal director: la A01 mandata mostrava «7 in volo», incoerente con C01; quella rigenerata
+mostra 3 richieste in volo come C01 (stessi dati). Le 02-04 non sono rifinite: sui banchi di C03 e C04 e in qualche tabella restano colonne
+strette note. Il cruscotto usa Merriweather (B) e Roboto Condensed (C), font integrati nel binario di FigCraft, non file su disco: per questo
+l'app usa solo font da file, come chiesto dal director. Lo storico non è stato riverificato con verify_app.py.
+
+STATO DEL RESTO
+Nessuna modifica fuori da designs/. File temporanei solo nella cartella di sessione fuori dal repository; la cartella .playwright-mcp creata
+dal browser nel worktree è stata spostata fuori e rimossa; server locale fermato; nessun processo FigCraft lasciato attivo.

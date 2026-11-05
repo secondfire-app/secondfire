@@ -1,0 +1,803 @@
+{
+ "environment": "Headless figcraft-cli 0.12.1 over MCP, CPU renderer. Native GUI not opened: nothing here is a GUI claim.",
+ "fonts": [
+  "/Users/matteolavoro/.local/share/weft-figcraft/fonts/Geist-Regular.ttf",
+  "/Users/matteolavoro/.local/share/weft-figcraft/fonts/Geist-SemiBold.ttf",
+  "/Users/matteolavoro/.local/share/weft-figcraft/fonts/GeistMono-Bold.ttf",
+  "/System/Library/Fonts/Supplemental/PTSans.ttc",
+  "/System/Library/Fonts/Supplemental/PTSerif.ttc",
+  "/System/Library/Fonts/Supplemental/STIXTwoText.ttf",
+  "/System/Library/Fonts/Supplemental/STIXTwoText-Italic.ttf"
+ ],
+ "dataConsistent": true,
+ "dataErrors": [],
+ "minimumTextContrast": {
+  "V1": 4.63,
+  "V2": 4.63,
+  "V3": 4.96
+ },
+ "versions": {
+  "V1": {
+   "file": {
+    "path": "V1-chat/V1-chat.figcraft",
+    "bytes": 96737,
+    "sha256": "f529463dc435b7de4f6f16fcdec6f495677c97e47e8fb499bd19d921c05d9513"
+   },
+   "checks": {
+    "fiveBoards": true,
+    "size1440x900": true,
+    "exports2x": true,
+    "reopenPixelIdentical": true,
+    "noSystemFontsPixelIdentical": true,
+    "fontsResolved": true,
+    "fontsAreFiles": true,
+    "imagesNotFlat": true,
+    "noRasterImages": true,
+    "noLayoutFaults": true,
+    "noBannedWords": true,
+    "placeholdersOnlyInBrainBoard": true,
+    "captionsOutsideFrames": true,
+    "variablesTwoModes": true,
+    "fontVariables": true,
+    "instancesPresent": true,
+    "docUnchanged": true
+   },
+   "boards": {
+    "V1-01": {
+     "id": 115,
+     "name": "V1-01 Home — Chiaro",
+     "width": 1440.0,
+     "height": 900.0,
+     "export": {
+      "file": "exports/v1-01-home-chiaro.png",
+      "width": 2880,
+      "height": 1800,
+      "sha256": "c37a3d5f98c99f59290a5bcc78f3ab33653e879bc0da4531ef70b62d6c5416f8"
+     },
+     "reopenDifferingPixels": 0,
+     "image": {
+      "distinctColours": 2315,
+      "lumaRange": [
+       35,
+       255
+      ],
+      "flat": false
+     },
+     "nodes": 255,
+     "instances": 25,
+     "imageFills": 0,
+     "faults": [],
+     "families": [
+      "PT Sans",
+      "PT Serif"
+     ],
+     "banned": [],
+     "placeholders": []
+    },
+    "V1-02": {
+     "id": 374,
+     "name": "V1-02 Solleciti di pagamento — Chiaro",
+     "width": 1440.0,
+     "height": 900.0,
+     "export": {
+      "file": "exports/v1-02-solleciti-di-pagamento-chiaro.png",
+      "width": 2880,
+      "height": 1800,
+      "sha256": "12326938436200ccb93bb83d236a0867a37f5ff2eb371058de911486b254ccb5"
+     },
+     "reopenDifferingPixels": 0,
+     "image": {
+      "distinctColours": 2415,
+      "lumaRange": [
+       70,
+       255
+      ],
+      "flat": false
+     },
+     "nodes": 254,
+     "instances": 28,
+     "imageFills": 0,
+     "faults": [],
+     "families": [
+      "PT Sans",
+      "PT Serif"
+     ],
+     "banned": [],
+     "placeholders": []
+    },
+    "V1-03": {
+     "id": 632,
+     "name": "V1-03 Il team — Chiaro",
+     "width": 1440.0,
+     "height": 900.0,
+     "export": {
+      "file": "exports/v1-03-il-team-chiaro.png",
+      "width": 2880,
+      "height": 1800,
+      "sha256": "7cd9f37f9f3ff6abbf40b34f3bfb20672128ed45bcace7a2e1b40ec1d3763b51"
+     },
+     "reopenDifferingPixels": 0,
+     "image": {
+      "distinctColours": 2489,
+      "lumaRange": [
+       69,
+       255
+      ],
+      "flat": false
+     },
+     "nodes": 305,
+     "instances": 26,
+     "imageFills": 0,
+     "faults": [],
+     "families": [
+      "PT Sans",
+      "PT Serif"
+     ],
+     "banned": [],
+     "placeholders": []
+    },
+    "V1-04": {
+     "id": 941,
+     "name": "V1-04 Cervello e dati — Chiaro",
+     "width": 1440.0,
+     "height": 900.0,
+     "export": {
+      "file": "exports/v1-04-cervello-e-dati-chiaro.png",
+      "width": 2880,
+      "height": 1800,
+      "sha256": "16ab43556f63d6ff66058ef95fd5a37ce11185f2f5d87315c18f806195093404"
+     },
+     "reopenDifferingPixels": 0,
+     "image": {
+      "distinctColours": 2234,
+      "lumaRange": [
+       66,
+       255
+      ],
+      "flat": false
+     },
+     "nodes": 280,
+     "instances": 22,
+     "imageFills": 0,
+     "faults": [],
+     "families": [
+      "PT Sans",
+      "PT Serif"
+     ],
+     "banned": [],
+     "placeholders": [
+      "[CF_1]",
+      "[EMAIL_1]",
+      "[FULLNAME_1]",
+      "[ORG_1]"
+     ]
+    },
+    "V1-05": {
+     "id": 1225,
+     "name": "V1-05 Home — Scuro",
+     "width": 1440.0,
+     "height": 900.0,
+     "export": {
+      "file": "exports/v1-05-home-scuro.png",
+      "width": 2880,
+      "height": 1800,
+      "sha256": "083da16c25e8ceb5dce906b5cc78b54a7a1d1bf8a75f140698e72804b4db29c9"
+     },
+     "reopenDifferingPixels": 0,
+     "image": {
+      "distinctColours": 1749,
+      "lumaRange": [
+       5,
+       229
+      ],
+      "flat": false
+     },
+     "nodes": 255,
+     "instances": 25,
+     "imageFills": 0,
+     "faults": [],
+     "families": [
+      "PT Sans",
+      "PT Serif"
+     ],
+     "banned": [],
+     "placeholders": []
+    }
+   },
+   "library": {
+    "components": 28,
+    "componentSets": 5,
+    "totalInstances": 126,
+    "variables": 25,
+    "collections": [
+     {
+      "name": "Tema",
+      "modes": [
+       "Chiaro",
+       "Scuro"
+      ]
+     },
+     {
+      "name": "Caratteri",
+      "modes": [
+       "Predefinito"
+      ]
+     }
+    ]
+   },
+   "captions": {
+    "V1-01": {
+     "caption": true,
+     "label": true,
+     "matches": true
+    },
+    "V1-02": {
+     "caption": true,
+     "label": true,
+     "matches": true
+    },
+    "V1-03": {
+     "caption": true,
+     "label": true,
+     "matches": true
+    },
+    "V1-04": {
+     "caption": true,
+     "label": true,
+     "matches": true
+    },
+    "V1-05": {
+     "caption": true,
+     "label": true,
+     "matches": true
+    }
+   },
+   "missingFonts": {
+    "withLoad": {
+     "families": []
+    },
+    "builtInOnlyWithLoad": {
+     "families": []
+    },
+    "builtInOnlyWithoutLoad": {
+     "families": [
+      {
+       "family": "PT Sans",
+       "layers": 522
+      },
+      {
+       "family": "PT Serif",
+       "layers": 66
+      }
+     ]
+    }
+   }
+  },
+  "V2": {
+   "file": {
+    "path": "V2-agenti/V2-agenti.figcraft",
+    "bytes": 90167,
+    "sha256": "f49a7faafde46c55863280315b89568e7deb1d0aad7ff5b4661ee01922ec4067"
+   },
+   "checks": {
+    "fiveBoards": true,
+    "size1440x900": true,
+    "exports2x": true,
+    "reopenPixelIdentical": true,
+    "noSystemFontsPixelIdentical": true,
+    "fontsResolved": true,
+    "fontsAreFiles": true,
+    "imagesNotFlat": true,
+    "noRasterImages": true,
+    "noLayoutFaults": true,
+    "noBannedWords": true,
+    "placeholdersOnlyInBrainBoard": true,
+    "captionsOutsideFrames": true,
+    "variablesTwoModes": true,
+    "fontVariables": true,
+    "instancesPresent": true,
+    "docUnchanged": true
+   },
+   "boards": {
+    "V2-01": {
+     "id": 123,
+     "name": "V2-01 Home — Chiaro",
+     "width": 1440.0,
+     "height": 900.0,
+     "export": {
+      "file": "exports/v2-01-home-chiaro.png",
+      "width": 2880,
+      "height": 1800,
+      "sha256": "06c762e828ba8334a1d8ab9aaca5a1226e7e4bee4cb4c1732c8036805cafbb2f"
+     },
+     "reopenDifferingPixels": 0,
+     "image": {
+      "distinctColours": 2123,
+      "lumaRange": [
+       5,
+       255
+      ],
+      "flat": false
+     },
+     "nodes": 255,
+     "instances": 47,
+     "imageFills": 0,
+     "faults": [],
+     "families": [
+      "Geist",
+      "Geist Mono"
+     ],
+     "banned": [],
+     "placeholders": []
+    },
+    "V2-02": {
+     "id": 381,
+     "name": "V2-02 Solleciti di pagamento — Chiaro",
+     "width": 1440.0,
+     "height": 900.0,
+     "export": {
+      "file": "exports/v2-02-solleciti-di-pagamento-chiaro.png",
+      "width": 2880,
+      "height": 1800,
+      "sha256": "53c8a5ecbdea43d7272ce1ff6b79d00e23fc2d2d1ff4598617f8b33df3c80a95"
+     },
+     "reopenDifferingPixels": 0,
+     "image": {
+      "distinctColours": 1825,
+      "lumaRange": [
+       6,
+       255
+      ],
+      "flat": false
+     },
+     "nodes": 160,
+     "instances": 26,
+     "imageFills": 0,
+     "faults": [],
+     "families": [
+      "Geist",
+      "Geist Mono"
+     ],
+     "banned": [],
+     "placeholders": []
+    },
+    "V2-03": {
+     "id": 543,
+     "name": "V2-03 Il team — Chiaro",
+     "width": 1440.0,
+     "height": 900.0,
+     "export": {
+      "file": "exports/v2-03-il-team-chiaro.png",
+      "width": 2880,
+      "height": 1800,
+      "sha256": "4c06d3f3bdd7daf2ddd20075c5e3447580f6381f50c8a7b18436dcd344617fc4"
+     },
+     "reopenDifferingPixels": 0,
+     "image": {
+      "distinctColours": 2538,
+      "lumaRange": [
+       6,
+       255
+      ],
+      "flat": false
+     },
+     "nodes": 416,
+     "instances": 95,
+     "imageFills": 0,
+     "faults": [],
+     "families": [
+      "Geist",
+      "Geist Mono"
+     ],
+     "banned": [],
+     "placeholders": []
+    },
+    "V2-04": {
+     "id": 961,
+     "name": "V2-04 Cervello e dati — Chiaro",
+     "width": 1440.0,
+     "height": 900.0,
+     "export": {
+      "file": "exports/v2-04-cervello-e-dati-chiaro.png",
+      "width": 2880,
+      "height": 1800,
+      "sha256": "5bf7fb53f32dbd9b2221d3b8c341dd2c970729f68013efb3b265d43e9b85f2bc"
+     },
+     "reopenDifferingPixels": 0,
+     "image": {
+      "distinctColours": 1480,
+      "lumaRange": [
+       2,
+       255
+      ],
+      "flat": false
+     },
+     "nodes": 207,
+     "instances": 17,
+     "imageFills": 0,
+     "faults": [],
+     "families": [
+      "Geist",
+      "Geist Mono"
+     ],
+     "banned": [],
+     "placeholders": [
+      "[CF_1]",
+      "[EMAIL_1]",
+      "[FULLNAME_1]",
+      "[ORG_1]"
+     ]
+    },
+    "V2-05": {
+     "id": 1173,
+     "name": "V2-05 Home — Scuro",
+     "width": 1440.0,
+     "height": 900.0,
+     "export": {
+      "file": "exports/v2-05-home-scuro.png",
+      "width": 2880,
+      "height": 1800,
+      "sha256": "9409bea2be2578dab7beddf065b00e691c93b0c3a3a55a18a1d3ebf5782e526a"
+     },
+     "reopenDifferingPixels": 0,
+     "image": {
+      "distinctColours": 2366,
+      "lumaRange": [
+       0,
+       254
+      ],
+      "flat": false
+     },
+     "nodes": 255,
+     "instances": 47,
+     "imageFills": 0,
+     "faults": [],
+     "families": [
+      "Geist",
+      "Geist Mono"
+     ],
+     "banned": [],
+     "placeholders": []
+    }
+   },
+   "library": {
+    "components": 27,
+    "componentSets": 5,
+    "totalInstances": 238,
+    "variables": 32,
+    "collections": [
+     {
+      "name": "Tema",
+      "modes": [
+       "Chiaro",
+       "Scuro"
+      ]
+     },
+     {
+      "name": "Caratteri",
+      "modes": [
+       "Predefinito"
+      ]
+     }
+    ]
+   },
+   "captions": {
+    "V2-01": {
+     "caption": true,
+     "label": true,
+     "matches": true
+    },
+    "V2-02": {
+     "caption": true,
+     "label": true,
+     "matches": true
+    },
+    "V2-03": {
+     "caption": true,
+     "label": true,
+     "matches": true
+    },
+    "V2-04": {
+     "caption": true,
+     "label": true,
+     "matches": true
+    },
+    "V2-05": {
+     "caption": true,
+     "label": true,
+     "matches": true
+    }
+   },
+   "missingFonts": {
+    "withLoad": {
+     "families": []
+    },
+    "builtInOnlyWithLoad": {
+     "families": []
+    },
+    "builtInOnlyWithoutLoad": {
+     "families": [
+      {
+       "family": "Geist",
+       "layers": 495
+      },
+      {
+       "family": "Geist Mono",
+       "layers": 77
+      }
+     ]
+    }
+   }
+  },
+  "V3": {
+   "file": {
+    "path": "V3-delega/V3-delega.figcraft",
+    "bytes": 78543,
+    "sha256": "9b7f47436fd8cb8f5a56aa910045d4483b5ce545b0883c601aa6341f448e3d67"
+   },
+   "checks": {
+    "fiveBoards": true,
+    "size1440x900": true,
+    "exports2x": true,
+    "reopenPixelIdentical": true,
+    "noSystemFontsPixelIdentical": true,
+    "fontsResolved": true,
+    "fontsAreFiles": true,
+    "imagesNotFlat": true,
+    "noRasterImages": true,
+    "noLayoutFaults": true,
+    "noBannedWords": true,
+    "placeholdersOnlyInBrainBoard": true,
+    "captionsOutsideFrames": true,
+    "variablesTwoModes": true,
+    "fontVariables": true,
+    "instancesPresent": true,
+    "docUnchanged": true
+   },
+   "boards": {
+    "V3-01": {
+     "id": 118,
+     "name": "V3-01 Home — Chiaro",
+     "width": 1440.0,
+     "height": 900.0,
+     "export": {
+      "file": "exports/v3-01-home-chiaro.png",
+      "width": 2880,
+      "height": 1800,
+      "sha256": "eb601d918a9b3fda8db1b5a29c2faa12d958845c1a1b8016ac06e7132f92a100"
+     },
+     "reopenDifferingPixels": 0,
+     "image": {
+      "distinctColours": 2484,
+      "lumaRange": [
+       18,
+       255
+      ],
+      "flat": false
+     },
+     "nodes": 188,
+     "instances": 33,
+     "imageFills": 0,
+     "faults": [],
+     "families": [
+      "Geist",
+      "Geist Mono",
+      "STIX Two Text"
+     ],
+     "banned": [],
+     "placeholders": []
+    },
+    "V3-02": {
+     "id": 308,
+     "name": "V3-02 Solleciti di pagamento — Chiaro",
+     "width": 1440.0,
+     "height": 900.0,
+     "export": {
+      "file": "exports/v3-02-solleciti-di-pagamento-chiaro.png",
+      "width": 2880,
+      "height": 1800,
+      "sha256": "3c1211f23f707864910191bc5f47ee7073d23b3ace2e88f5a5808c3b09629e08"
+     },
+     "reopenDifferingPixels": 0,
+     "image": {
+      "distinctColours": 2453,
+      "lumaRange": [
+       18,
+       255
+      ],
+      "flat": false
+     },
+     "nodes": 178,
+     "instances": 24,
+     "imageFills": 0,
+     "faults": [],
+     "families": [
+      "Geist",
+      "Geist Mono",
+      "STIX Two Text"
+     ],
+     "banned": [],
+     "placeholders": []
+    },
+    "V3-03": {
+     "id": 488,
+     "name": "V3-03 Il team — Chiaro",
+     "width": 1440.0,
+     "height": 900.0,
+     "export": {
+      "file": "exports/v3-03-il-team-chiaro.png",
+      "width": 2880,
+      "height": 1800,
+      "sha256": "3d8e7b81cc8ea6b629925fd44d06d9843e9b45daad8be11dbb4cf6a800ab6655"
+     },
+     "reopenDifferingPixels": 0,
+     "image": {
+      "distinctColours": 1887,
+      "lumaRange": [
+       58,
+       255
+      ],
+      "flat": false
+     },
+     "nodes": 194,
+     "instances": 43,
+     "imageFills": 0,
+     "faults": [],
+     "families": [
+      "Geist",
+      "Geist Mono",
+      "STIX Two Text"
+     ],
+     "banned": [],
+     "placeholders": []
+    },
+    "V3-04": {
+     "id": 684,
+     "name": "V3-04 Cervello e dati — Chiaro",
+     "width": 1440.0,
+     "height": 900.0,
+     "export": {
+      "file": "exports/v3-04-cervello-e-dati-chiaro.png",
+      "width": 2880,
+      "height": 1800,
+      "sha256": "9bab64e3b52704d1433a65d0be5528db6be520676d803096087be2f4d91da8e9"
+     },
+     "reopenDifferingPixels": 0,
+     "image": {
+      "distinctColours": 1629,
+      "lumaRange": [
+       18,
+       255
+      ],
+      "flat": false
+     },
+     "nodes": 161,
+     "instances": 17,
+     "imageFills": 0,
+     "faults": [],
+     "families": [
+      "Geist",
+      "Geist Mono",
+      "STIX Two Text"
+     ],
+     "banned": [],
+     "placeholders": [
+      "[CF_1]",
+      "[EMAIL_1]",
+      "[FULLNAME_1]",
+      "[ORG_1]"
+     ]
+    },
+    "V3-05": {
+     "id": 847,
+     "name": "V3-05 Home — Scuro",
+     "width": 1440.0,
+     "height": 900.0,
+     "export": {
+      "file": "exports/v3-05-home-scuro.png",
+      "width": 2880,
+      "height": 1800,
+      "sha256": "658335a43dc5f6cf14a6b217a06f8c118e75f2e43cf6a8c7177fa9dc9d85d936"
+     },
+     "reopenDifferingPixels": 0,
+     "image": {
+      "distinctColours": 2072,
+      "lumaRange": [
+       1,
+       196
+      ],
+      "flat": false
+     },
+     "nodes": 188,
+     "instances": 33,
+     "imageFills": 0,
+     "faults": [],
+     "families": [
+      "Geist",
+      "Geist Mono",
+      "STIX Two Text"
+     ],
+     "banned": [],
+     "placeholders": []
+    }
+   },
+   "library": {
+    "components": 25,
+    "componentSets": 5,
+    "totalInstances": 152,
+    "variables": 31,
+    "collections": [
+     {
+      "name": "Tema",
+      "modes": [
+       "Chiaro",
+       "Scuro"
+      ]
+     },
+     {
+      "name": "Caratteri",
+      "modes": [
+       "Predefinito"
+      ]
+     }
+    ]
+   },
+   "captions": {
+    "V3-01": {
+     "caption": true,
+     "label": true,
+     "matches": true
+    },
+    "V3-02": {
+     "caption": true,
+     "label": true,
+     "matches": true
+    },
+    "V3-03": {
+     "caption": true,
+     "label": true,
+     "matches": true
+    },
+    "V3-04": {
+     "caption": true,
+     "label": true,
+     "matches": true
+    },
+    "V3-05": {
+     "caption": true,
+     "label": true,
+     "matches": true
+    }
+   },
+   "missingFonts": {
+    "withLoad": {
+     "families": []
+    },
+    "builtInOnlyWithLoad": {
+     "families": []
+    },
+    "builtInOnlyWithoutLoad": {
+     "families": [
+      {
+       "family": "Geist",
+       "layers": 306
+      },
+      {
+       "family": "Geist Mono",
+       "layers": 82
+      },
+      {
+       "family": "STIX Two Text",
+       "layers": 62
+      }
+     ]
+    }
+   }
+  }
+ },
+ "allPassed": true,
+ "copy": {
+  "banned": [],
+  "legalExampleCaptioned": true
+ }
+}
