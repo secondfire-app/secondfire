@@ -1,0 +1,4 @@
+service_tier = "default"
+
+[plugins."vercel@claude-plugins-official"]
+enabled = false
