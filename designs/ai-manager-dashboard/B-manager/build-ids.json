@@ -1,0 +1,123 @@
+{
+ "boards": {
+  "B01": 145,
+  "B02": 613,
+  "B03": 1095,
+  "B04": 1643,
+  "B05": 2027
+ },
+ "meta": {
+  "B01": {
+   "title": "Panoramica",
+   "mode": "Chiaro",
+   "x": 0,
+   "label": 611,
+   "caption": 612
+  },
+  "B02": {
+   "title": "Richieste",
+   "mode": "Chiaro",
+   "x": 1600,
+   "label": 1093,
+   "caption": 1094
+  },
+  "B03": {
+   "title": "Fornitori e fiducia",
+   "mode": "Chiaro",
+   "x": 3200,
+   "label": 1641,
+   "caption": 1642
+  },
+  "B04": {
+   "title": "Agenti e approvazioni",
+   "mode": "Chiaro",
+   "x": 4800,
+   "label": 2025,
+   "caption": 2026
+  },
+  "B05": {
+   "title": "Panoramica",
+   "mode": "Scuro",
+   "x": 6400,
+   "label": 2491,
+   "caption": 2492
+  }
+ },
+ "exports": {
+  "B01": "b01-panoramica-chiaro.png",
+  "B02": "b02-richieste-chiaro.png",
+  "B03": "b03-fornitori-e-fiducia-chiaro.png",
+  "B04": "b04-agenti-e-approvazioni-chiaro.png",
+  "B05": "b05-panoramica-scuro.png"
+ },
+ "parts": {
+  "Numero citato": 7,
+  "Mittente=AI manager": 13,
+  "Mittente=Marta Ferri": 18,
+  "Intestazione messaggio": 23,
+  "Fonte": 27,
+  "Messaggio del manager": 34,
+  "Suggerimento": 39,
+  "Tipo=Primario": 44,
+  "Tipo=Contorno": 46,
+  "Tipo=Fantasma": 48,
+  "Pulsante": 50,
+  "Stato=Attiva": 54,
+  "Stato=Normale": 56,
+  "Scheda della lavagna": 58,
+  "Testata scheda": 62,
+  "Tipo=Proposta": 74,
+  "Tipo=Azione": 78,
+  "Tipo=Budget": 82,
+  "Tipo=Fornitore": 86,
+  "Testata cancello": 90,
+  "Livello=Punta": 94,
+  "Livello=Medio": 96,
+  "Livello=Base": 98,
+  "Livello": 100,
+  "Tono=Ok": 104,
+  "Tono=Attenzione": 123,
+  "Tono=Critico": 130,
+  "Tono=Info": 137,
+  "Tono=Neutro": 116,
+  "Etichetta stato": 119,
+  "Riga avviso": 144
+ },
+ "tokens": {
+  "pagina": "VariableID:1",
+  "carta": "VariableID:2",
+  "carta-2": "VariableID:3",
+  "carta-3": "VariableID:4",
+  "bordo": "VariableID:5",
+  "bordo-forte": "VariableID:6",
+  "testo": "VariableID:7",
+  "testo-2": "VariableID:8",
+  "testo-3": "VariableID:9",
+  "petrolio": "VariableID:10",
+  "petrolio-forte": "VariableID:11",
+  "petrolio-tenue": "VariableID:12",
+  "petrolio-testo": "VariableID:13",
+  "citazione": "VariableID:14",
+  "citazione-testo": "VariableID:15",
+  "utente": "VariableID:16",
+  "ok": "VariableID:17",
+  "ok-tenue": "VariableID:18",
+  "attenzione": "VariableID:19",
+  "attenzione-segno": "VariableID:20",
+  "attenzione-tenue": "VariableID:21",
+  "critico": "VariableID:22",
+  "critico-tenue": "VariableID:23",
+  "livello-punta": "VariableID:24",
+  "livello-medio": "VariableID:25",
+  "livello-base": "VariableID:26",
+  "livello-testo": "VariableID:27",
+  "traccia": "VariableID:28",
+  "ombra": "VariableID:29"
+ },
+ "fonts": {
+  "voce": "VariableID:30",
+  "ui": "VariableID:31"
+ },
+ "sheet": 2,
+ "collection": "VariableCollectionId:1"
+}

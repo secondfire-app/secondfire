@@ -1,0 +1,120 @@
+{
+ "boards": {
+  "V2-01": 123,
+  "V2-02": 381,
+  "V2-03": 543,
+  "V2-04": 961,
+  "V2-05": 1173
+ },
+ "meta": {
+  "V2-01": {
+   "title": "Home",
+   "mode": "Chiaro",
+   "x": 0,
+   "label": 379,
+   "caption": 380
+  },
+  "V2-02": {
+   "title": "Solleciti di pagamento",
+   "mode": "Chiaro",
+   "x": 1600,
+   "label": 541,
+   "caption": 542
+  },
+  "V2-03": {
+   "title": "Il team",
+   "mode": "Chiaro",
+   "x": 3200,
+   "label": 959,
+   "caption": 960
+  },
+  "V2-04": {
+   "title": "Cervello e dati",
+   "mode": "Chiaro",
+   "x": 4800,
+   "label": 1171,
+   "caption": 1172
+  },
+  "V2-05": {
+   "title": "Home",
+   "mode": "Scuro",
+   "x": 6400,
+   "label": 1428,
+   "caption": 1429
+  }
+ },
+ "exports": {
+  "V2-01": "v2-01-home-chiaro.png",
+  "V2-02": "v2-02-solleciti-di-pagamento-chiaro.png",
+  "V2-03": "v2-03-il-team-chiaro.png",
+  "V2-04": "v2-04-cervello-e-dati-chiaro.png",
+  "V2-05": "v2-05-home-scuro.png"
+ },
+ "parts": {
+  "Area=Legale": 7,
+  "Area=Amministrazione": 9,
+  "Area=Vendite": 11,
+  "Area=Acquisti": 13,
+  "Area=Risorse umane": 15,
+  "Area=Marketing": 17,
+  "Icona area": 19,
+  "Stato=Presente": 23,
+  "Stato=Assente": 27,
+  "Avatar": 30,
+  "Stato=Attiva": 34,
+  "Stato=Normale": 36,
+  "Voce di navigazione": 38,
+  "Tipo=Primario": 42,
+  "Tipo=Contorno": 44,
+  "Tipo=Fantasma": 46,
+  "Pulsante": 48,
+  "Tono=Ok": 52,
+  "Tono=Attenzione": 55,
+  "Tono=Critico": 58,
+  "Tono=Neutro": 61,
+  "Etichetta stato": 64,
+  "Strumento": 68,
+  "Firma del motore": 75,
+  "Messaggio utente": 82,
+  "Scheda agente": 87,
+  "App agente": 117
+ },
+ "tokens": {
+  "pagina": "VariableID:1",
+  "pagina-2": "VariableID:2",
+  "carta": "VariableID:3",
+  "carta-2": "VariableID:4",
+  "carta-3": "VariableID:5",
+  "bordo": "VariableID:6",
+  "bordo-forte": "VariableID:7",
+  "testo": "VariableID:8",
+  "testo-2": "VariableID:9",
+  "testo-3": "VariableID:10",
+  "azione": "VariableID:11",
+  "azione-testo": "VariableID:12",
+  "selezione": "VariableID:13",
+  "presenza": "VariableID:14",
+  "area-legale": "VariableID:15",
+  "area-amministrazione": "VariableID:16",
+  "area-vendite": "VariableID:17",
+  "area-acquisti": "VariableID:18",
+  "area-risorse-umane": "VariableID:19",
+  "area-marketing": "VariableID:20",
+  "su-area-scura": "VariableID:21",
+  "su-area-chiara": "VariableID:22",
+  "ok": "VariableID:23",
+  "ok-tenue": "VariableID:24",
+  "attenzione": "VariableID:25",
+  "attenzione-tenue": "VariableID:26",
+  "critico": "VariableID:27",
+  "critico-tenue": "VariableID:28",
+  "ombra": "VariableID:29"
+ },
+ "fonts": {
+  "ui": "VariableID:30",
+  "dati": "VariableID:31",
+  "voce": "VariableID:32"
+ },
+ "sheet": 2,
+ "collection": "VariableCollectionId:1"
+}

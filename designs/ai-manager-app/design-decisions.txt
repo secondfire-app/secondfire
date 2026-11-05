@@ -1,0 +1,97 @@
+[NOME] · AI MANAGER AGENTICA · V1 NELLA CORNICE DI CLAUDE DESKTOP · DECISIONI DI DISEGNO
+Task task_25a3c8ab1dba, 4 novembre 2026. Unico writer: Claude Opus 5.5, nessun subagent, nessun revisore estetico.
+Le decisioni del primo giro (V1 calda, V2, V3) sono archiviate in design-decisions-storico-tre-versioni.txt.
+Tutto ciò che qui non viene dal contratto o dal codice del motore è una PROPOSTA da valutare, non una decisione dell'owner.
+
+0. COSA È CAMBIATO
+- Seconda correzione dell'owner, arrivata tramite il director: una sola versione, «esattamente stile Claude». V2 e V3 sono ferme;
+  la V1 è rifatta nella cornice di Claude Desktop e lascia la variante calda olivastra. Le tre versioni del primo giro restano storico:
+  i PNG v1-*, v2-* e v3-* in exports/, i file nativi nelle loro cartelle, la sezione storica della galleria.
+- File nuovo, dichiarato: V1-claude/V1-claude.figcraft. V1-chat/V1-chat.figcraft resta com'era, come storico.
+- Checkpoint di cinque righe approvato dal director; 01 e 02 mandate appena pronte, poi il resto.
+
+1. LA CORNICE: COSA VIENE DAL RIFERIMENTO E COSA È NOSTRO
+Dal riferimento, cioè dalla descrizione e dai valori dell'owner:
+- finestra macOS con semafori, apri/chiudi barra, avanti e indietro, briciole «Progetto / Chat ▾», icone a destra e «Condividi»;
+- barra laterale scura di 340 px nell'ordine di Claude: marchio, Nuova chat, Cerca, voci con icona, «Fissati ▾», «Recenti ▾»,
+  pastiglia dell'utente in basso;
+- colonna di lettura, compositore arrotondato con i controlli sotto, pannello a destra al posto degli Artefatti;
+- palette scura #262624 fondo, #30302E pannelli, #3E3E3A bordi, #E8E6DC testo, #9A9A94 grigio, #D97757 arancio, #6BA3E8 link;
+  palette chiara #F4F1EA, #FFFFFF, #1F1F1E, stesso arancio;
+- serif per saluto, titoli e prosa delle risposte, sans per l'interfaccia.
+Nostro:
+- i contenuti, il marchio [NOME], le icone, disegnate per questa esplorazione su una griglia di 12 unità. Non c'è il logo né l'asterisco
+  di Claude, e nessun nome di Claude o dei suoi modelli compare dentro le tavole (lo verifica evidence.json, noReferenceNameOnBoards);
+- i gradini derivati dai valori dell'owner: barra un gradino più scura, bolla dell'utente più scura della pagina, colori tenui degli
+  stati (attivo, in addestramento, proposto, da approvare);
+- caratteri: STIX Two Text come serif (in Claude il serif è il carattere predefinito delle risposte), Geist per l'interfaccia, Menlo solo
+  per il codice in linea e per il blocco dei segnaposto. Sono tutti file su disco, caricati in ogni sessione.
+
+2. MAPPATURA
+- Wordmark: «[NOME]», sotto «Valmora Componenti S.r.l.».
+- Progetti, Artefatti, Pianificate, Design, Personalizzazione diventano Agenti, Cervello aziendale, Pianificate, Approvazioni e
+  Impostazioni. Approvazioni porta il numero 3: secondo sollecito a C-0187, piano ferie di dicembre, nuovo agente Contenuti.
+- Fissati: le sei aree come progetti. Legale è aperto, con i due agenti (esagono) e le sue chat (puntino se condivisa, lucchetto se
+  privata), poi «Visualizza tutto».
+- Recenti: chat recenti, titoli troncati con i puntini, agente o area in grigio.
+- «Matteo · Ultra ▾» diventa Marta Ferri e Amministratrice su due righe, con ▾. Su una riga sola non ci sta accanto alla pila dei colleghi
+  (DG, LB, PR) e a «3 online» nei 320 px utili.
+- Compositore: «Scrivi all'AI manager…», o all'agente aperto. Sotto ci sono «+» e il microfono, la riga «Nessun dato personale esce in
+  chiaro: pseudonimizzazione attiva.» e i selettori «AI manager ▾», «Preset: bilanciato ▾», «Condivisa con l'azienda ▾». Sul 02 la
+  colonna è stretta: i selettori si accorciano («Solleciti di pagamento», «Bilanciato», «Condivisa») e la riga sulla privacy va sotto.
+- I selettori di modello, sforzo e modalità diventano agente, preset e condivisione.
+- Pannello Artefatti: la bozza, con Esporta, Apri a tutta pagina, Chiudi e le azioni Approva e invia, Modifica, Rifiuta.
+- Sotto ogni risposta: copia, riprova e la firma del motore in grigio.
+
+3. TAVOLE
+- 01 Home, scuro. Chat nuova come la Home di Claude. Le aree prendono il posto delle categorie dei suggerimenti: Amministrazione è
+  aperta, con tre domande e la nota sulle fonti (Scadenzario e Fatture 2026, aggiornati alle 08:00). Il cervello condiviso si vede
+  prima ancora di scrivere.
+- 02 Solleciti di pagamento, scuro. La prosa segue le risposte di Claude: grassetto, elenco, codice in linea (2026/0418) e un link
+  azzurro. Davide Greco interviene come collega, a sinistra con avatar e nome; la bolla a destra resta di chi guarda. Approva Marta,
+  per la regola «gli invii esterni del Legale li approva un responsabile d'area o l'amministratrice»; Davide dà l'ok in chat. Questo
+  corregge un'incoerenza delle 02 storiche, dove Marta vedeva «Approva» ma la regola nominava solo Davide.
+- 03 Agenti, scuro, come la pagina Progetti. Titolo in serif, «+ Aggiungi agente» in arancio, ricerca, filtri per area e stato, ordine.
+  Griglia di 12 schede con area, stato, cosa fa l'agente, chi lo usa e quante richieste ha avuto a novembre.
+- 04 Cervello aziendale, scuro. A sinistra: conversazioni e ricordi condivisi o privati (42, 18, 126, 6); la memoria con la visibilità,
+  cinque ricordi di cui uno privato di Marta; persone e ruoli, con chi è online. A destra: fonti collegate, poi Privacy e costi.
+- 05 Home, chiaro. È la 01 con il modo Chiaro della collezione «Tema».
+
+4. CONTRATTO DEL MOTORE E PROPOSTE DI DISEGNO
+Vengono dal contratto o dal codice del motore:
+- dati coperti, zero usciti in chiaro, spesa in $ contro il listino OpenRouter, risparmio sulle due basi. I numeri vengono da
+  fixtures.py, già controllato nel primo giro;
+- voti per sede e preset, letti a ogni build da config/trust.yml (content_v1c.trust_config). Surplus trusted ha voto 0,70 e 0,85 con
+  modello verificato; Surplus non trusted 0,30 e 0,45; OpenRouter 1,00; OpenRouter UE richiede il piano Business. Il preset predefinito
+  è «bilanciato», con soglia 0,50: esclude le offerte non trusted, che solo «risparmio-massimo» ammette. Se il file cambia, la build si
+  ferma (consistency_errors).
+Sono proposte di disegno, non contratto: la regola di approvazione, le voci Pianificate e Approvazioni, la memoria privata per persona,
+gli stati degli agenti, i conteggi d'uso, le persone e i loro ruoli.
+
+5. LIMITI NOTI
+- Pulsanti primari arancio con testo chiaro: contrasto 3,12:1, sotto il minimo di 4,5:1. È una scelta di fedeltà alla cornice, su nota
+  del director, ed è un limite da risolvere nel sistema, non nell'esplorazione. evidence.json lo riporta a parte (knownContrastLimits) e
+  lo esclude dal minimo. La freccia di invio usa lo stesso arancio: per un elemento non testuale 3,12:1 supera la soglia di 3:1.
+  Tutte le altre coppie di testo stanno a 4,68:1 o più, in entrambi i modi.
+- Link nella prosa: FigCraft non lega una variabile di colore a un intervallo di testo. Il link ha quindi un colore fisso, #6BA3E8, e
+  compare solo sul 02, che è scuro.
+- Codice in linea: FigCraft non dà uno sfondo a un intervallo di testo. Il codice in linea è una pastiglia accanto al testo e funziona
+  solo a inizio riga, in un elenco.
+- Menlo è un font di sistema di macOS con licenza Apple, usato solo per la maquette. Nel prodotto va sostituito con un mono a licenza
+  libera: Geist Mono Regular, che sul disco manca (c'è solo il Bold).
+- Barra laterale densa, con righe da 28 a 30 px, perché tutto stia in 900 px senza scorrimento.
+- Tavole statiche: nessun prototipo navigabile.
+
+6. DUBBI REALI, DA DECIDERE CON L'OWNER
+- Somiglianza: la cornice ricalca da vicino Claude Desktop per disposizione, palette e arancio. Per un prototipo interno va bene; per un
+  prodotto commerciale è un rischio di somiglianza con l'aspetto di un prodotto Anthropic, da valutare prima di uscire
+  dall'esplorazione.
+- Chi approva: ho scelto «responsabile d'area o amministratrice». In alternativa approva solo il responsabile d'area, e allora Marta
+  vede «Chiedi a Davide» al posto di «Approva e invia».
+- La firma è in dollari, perché il motore conta in $ per 1.000 token, mentre gli importi aziendali sono in euro. Restano in $ o si
+  convertono?
+- Il preset nel compositore cambia la soglia di fiducia: va mostrato a tutti o solo a chi amministra?
+- «Apri a tutta pagina» sostituisce «Apri in Artefatti», perché la barra non ha una voce Artefatti. Se serve, Artefatti può diventare una
+  voce, cioè i documenti prodotti dagli agenti.
+- Memoria privata: una preferenza personale salvata nella memoria è un dato personale. Va detto chi la vede (qui «solo tu») e come si
+  cancella.

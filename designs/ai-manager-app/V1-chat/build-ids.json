@@ -1,0 +1,114 @@
+{
+ "boards": {
+  "V1-01": 115,
+  "V1-02": 374,
+  "V1-03": 632,
+  "V1-04": 941,
+  "V1-05": 1225
+ },
+ "meta": {
+  "V1-01": {
+   "title": "Home",
+   "mode": "Chiaro",
+   "x": 0,
+   "label": 372,
+   "caption": 373
+  },
+  "V1-02": {
+   "title": "Solleciti di pagamento",
+   "mode": "Chiaro",
+   "x": 1600,
+   "label": 630,
+   "caption": 631
+  },
+  "V1-03": {
+   "title": "Il team",
+   "mode": "Chiaro",
+   "x": 3200,
+   "label": 939,
+   "caption": 940
+  },
+  "V1-04": {
+   "title": "Cervello e dati",
+   "mode": "Chiaro",
+   "x": 4800,
+   "label": 1223,
+   "caption": 1224
+  },
+  "V1-05": {
+   "title": "Home",
+   "mode": "Scuro",
+   "x": 6400,
+   "label": 1480,
+   "caption": 1481
+  }
+ },
+ "exports": {
+  "V1-01": "v1-01-home-chiaro.png",
+  "V1-02": "v1-02-solleciti-di-pagamento-chiaro.png",
+  "V1-03": "v1-03-il-team-chiaro.png",
+  "V1-04": "v1-04-cervello-e-dati-chiaro.png",
+  "V1-05": "v1-05-home-scuro.png"
+ },
+ "parts": {
+  "Stato=Attiva, Tipo=Condivisa": 7,
+  "Stato=Attiva, Tipo=Privata": 13,
+  "Stato=Normale, Tipo=Condivisa": 20,
+  "Stato=Normale, Tipo=Privata": 26,
+  "Voce conversazione": 33,
+  "Stato=attivo": 37,
+  "Stato=in addestramento": 40,
+  "Stato=proposto": 43,
+  "Voce agente": 46,
+  "Tipo=Primario": 50,
+  "Tipo=Contorno": 52,
+  "Tipo=Fantasma": 54,
+  "Pulsante": 56,
+  "Messaggio utente": 60,
+  "Firma del motore": 67,
+  "Fonte": 74,
+  "Tipo=Persona": 81,
+  "Tipo=Agente": 83,
+  "Tipo=Manager": 85,
+  "Avatar": 87,
+  "Tono=Ok": 91,
+  "Tono=Attenzione": 94,
+  "Tono=Critico": 97,
+  "Tono=Condiviso": 100,
+  "Tono=Neutro": 103,
+  "Tono=Accento": 106,
+  "Etichetta stato": 109,
+  "Suggerimento": 113
+ },
+ "tokens": {
+  "pagina": "VariableID:1",
+  "barra": "VariableID:2",
+  "carta": "VariableID:3",
+  "carta-2": "VariableID:4",
+  "carta-3": "VariableID:5",
+  "bordo": "VariableID:6",
+  "bordo-forte": "VariableID:7",
+  "testo": "VariableID:8",
+  "testo-2": "VariableID:9",
+  "testo-3": "VariableID:10",
+  "accento": "VariableID:11",
+  "accento-tenue": "VariableID:12",
+  "accento-testo": "VariableID:13",
+  "condiviso": "VariableID:14",
+  "condiviso-tenue": "VariableID:15",
+  "ok": "VariableID:16",
+  "ok-tenue": "VariableID:17",
+  "attenzione": "VariableID:18",
+  "attenzione-tenue": "VariableID:19",
+  "critico": "VariableID:20",
+  "critico-tenue": "VariableID:21",
+  "ombra": "VariableID:22"
+ },
+ "fonts": {
+  "voce": "VariableID:23",
+  "ui": "VariableID:24",
+  "dati": "VariableID:25"
+ },
+ "sheet": 2,
+ "collection": "VariableCollectionId:1"
+}

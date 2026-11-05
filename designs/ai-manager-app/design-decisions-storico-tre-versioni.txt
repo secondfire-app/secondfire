@@ -1,0 +1,123 @@
+ARCHIVIO. Decisioni delle tre versioni del primo giro (V1 calda, V2, V3), fermate dalla seconda correzione dell'owner del 4 novembre.
+Le decisioni correnti sono in design-decisions.txt (V1 nella cornice di Claude).
+
+[NOME] · AI MANAGER AGENTICA · TRE VERSIONI · DECISIONI DI DISEGNO
+Esplorazione del 4 novembre 2026, task task_25a3c8ab1dba. Unico writer: Claude Opus 5.5. Valutazione grafica riservata a director e owner.
+Tutto ciò che qui non viene dal contratto del motore è una PROPOSTA da valutare, non una decisione dell'owner.
+
+
+0. STORIA DEL BRIEF
+Primo brief: cruscotto della piattaforma in tre direzioni (A «Torre di controllo», B «Manager conversazionale», C «Catena di montaggio»).
+Consegnate e mandate al director le tre panoramiche, chiare e scure. Le tavole 02-04 erano già esportate al primo giro quando è arrivato
+il cambio di brief dell'owner: si sono fermate lì, non rifinite. Tutto il cruscotto resta come storico in ../ai-manager-dashboard/
+(file nativi rigenerati una volta interi, perché ogni build riparte da un documento nuovo e i file contenevano solo l'ultimo gruppo).
+Nuovo brief: scheletro dell'app «AI manager agentica» impostata come chatbot, con team di agenti verticali e cervello condiviso multiutente,
+il motore di inferenza privatizzata solo come segnale discreto. Questo file riguarda l'app.
+
+
+1. CONTENUTO COMUNE, UGUALE NELLE TRE VERSIONI
+Dati sintetici in scripts/app_data.py, controllati a ogni build (consistency_errors), più i numeri del motore di scripts/fixtures.py.
+- Azienda fittizia Valmora Componenti S.r.l.; sette persone fittizie con ruolo e permesso: Marta Ferri (responsabile operativa,
+  amministratrice, è l'utente collegata), Davide Greco (Legale, responsabile d'area), Luca Benedetti (Amministrazione), Sara Colombo
+  (Vendite), Paolo Rinaldi (Acquisti), Elena Martini (Risorse umane), Giorgio Sala (Marketing). Clienti e fornitori solo con codici.
+- Sei aree, dodici agenti: Legale (Solleciti di pagamento, Contratti), Amministrazione (Fatture, Scadenze), Vendite (Preventivi, Offerte),
+  Acquisti (Ordini, Fornitori), Risorse umane (Contratti di lavoro, Ferie e permessi), Marketing (Email, Contenuti).
+  Stati: 9 attivi, 2 in addestramento (Offerte, Contratti di lavoro), 1 proposto (Contenuti).
+- 01 Home: «Quali incassi sono in ritardo questo mese?». Quattro fatture dallo scadenzario condiviso, 25.410,00 € in tutto
+  (12.480,00 + 7.150,00 + 3.920,00 + 1.860,00); la regola dei solleciti della memoria (primo a 10 giorni, secondo a 30, poi diffida)
+  porta C-0187 al secondo sollecito e C-0203 al primo.
+- 02 Solleciti di pagamento: fattura 2026/0418 del 4 agosto 2026, 12.480,00 €, termini 60 giorni data fattura, scadenza 3 ottobre,
+  32 giorni di ritardo al 4 novembre, primo sollecito del 15 ottobre senza risposta. Bozza del secondo sollecito che cita l'articolo
+  «Pagamenti» del contratto, chiede il pagamento entro 10 giorni sul conto indicato in fattura (nessun IBAN a schermo). Azioni:
+  Approva e invia via PEC, Modifica, Chiedi a Davide. Approva il responsabile del Legale.
+- 03 Il team: aree e agenti, stato, chi li usa o può affidare loro lavoro, aggiunta o proposta di un agente.
+- 04 Cervello e dati: memoria aziendale con origine e visibilità, fonti collegate, persone e ruoli, condiviso e privato
+  (42 conversazioni condivise, 18 private, 126 ricordi, 6 fonti), pannello Privacy e costi.
+- 05 Home nel tema scuro: stessa tavola, modo Scuro delle variabili.
+
+Dal contratto del motore, verificato nei documenti del worktree (non proposte):
+- La firma sotto le risposte riporta solo ciò che il registro sa: conteggio dei dati coperti, sede che ha servito (Surplus o OpenRouter),
+  costo in dollari (il contratto usa USD per 1k token, la conversione in euro è un passo successivo, spec 3.7), «sotto il tetto» = il
+  listino OpenRouter non è superato (contratto 2.12). Gli importi d'affari restano in euro.
+- Pannello Privacy e costi: 39.600 dati coperti in 30 giorni, 0 usciti in chiaro, 1.190,83 $ pagati contro 2.384,50 $ di listino,
+  risparmio 50,1% sul listino OpenRouter e 48,2% sul miglior endpoint (le due basi del contratto), voti 0,85 · 0,70 (Surplus trusted,
+  con o senza prova del giorno), 0,45 · 0,30 (non trusted), 1,00 (OpenRouter, riserva e tetto), OpenRouter UE non attivo «richiede piano
+  Business» (2.11, 3.2). Numeri identici a quelli già controllati nel cruscotto.
+- I segnaposto come [CF_1], [FULLNAME_1], [EMAIL_1], [ORG_1] compaiono solo nel pannello Privacy, come esempio di ciò che vede il
+  fornitore; mai in chat. ORG è tra le etichette di Rizzo-PII coperte per default (2.16).
+- Nel testo del prodotto si dice «dati coperti»; mai il termine vietato (regola 3). Nessuna sede di mercato grigio (regola 5).
+
+PROPOSTE (non decise da nessuno): tutto lo strato applicativo. Il team di agenti verticali e la sua organizzazione per area; gli stati
+attivo, in addestramento, proposto; i ruoli Amministratrice, Responsabile d'area, Collaboratore; la memoria condivisa con visibilità per
+area e i ricordi proposti dagli agenti che un collega conferma; le conversazioni condivise o private; la regola «gli invii esterni
+aspettano il responsabile d'area»; la regola dei solleciti; il manager che propone un nuovo agente. Il cervello dell'app non esiste nel
+contratto del motore: il contratto copre solo il passaggio di una richiesta.
+
+Esempio legale: il D.Lgs. 231/2002 compare solo come esempio dimostrativo («Interessi di mora: non inclusi, decide il Legale»), con la
+didascalia fuori frame «esempio, non consulenza legale»; nessun tasso né importo di interessi è calcolato o mostrato (nota del director).
+
+
+2. V1 «CHAT CON TEAM A LATO»
+Idea: l'impostazione di un assistente di scrittura. Tre colonne: barra sinistra (Nuova chat, ricerca, Recenti con il segno condivisa o
+privata, Team per aree con gli agenti, Cervello e dati, Impostazioni, utente), chat in colonna di lettura, pannello destro contestuale
+con ciò che l'agente produce (tabella, bozza, scheda dell'agente) e i dati aziendali usati.
+Segno: la firma del motore, una riga tipografica sobria sotto ogni risposta («6 dati coperti · Surplus · 0,003 $ · sotto il tetto»), e i
+segnalibri delle fonti accanto, che portano al pannello. Il motore c'è, ma come un colophon.
+Tipo e colore: PT Serif per i messaggi e i titoli (la voce), PT Sans per l'interfaccia; carta calda #F7F4EE, inchiostro bruno #221E19,
+accento verde oliva #4D5A23, blu ardesia #3B5878 solo per ciò che è condiviso. Niente arancio, per non ricalcare marche note.
+Mostra meglio: la conversazione e il suo risultato fianco a fianco, e da dove vengono i dati. Una conversazione condivisa si legge come
+un documento: Davide Greco interviene nella stessa chat in V1-02.
+Sacrifica: la vista d'insieme del team e la presenza dei colleghi, compresse nella barra; il catalogo degli agenti è una lista.
+Proposte proprie: il pannello destro come luogo unico dei risultati; il segno condivisa/privata nella lista delle conversazioni.
+
+
+3. V2 «AGENTI COME APP»
+Idea: la home di un assistente con negozio di agenti. Barra in alto (Home, Agenti, Thread condivisi, Cervello e dati, ricerca,
+colleghi online, Nuovo thread); in Home la chat generalista con la conversazione in corso e sotto la bacheca degli agenti come app
+installate; a destra cosa aspetta la mia approvazione, i thread condivisi con i partecipanti.
+Segno: l'icona d'area a monogramma (LE, AM, VE, AC, RU, MK) in sei colori categoriali, con la pila degli avatar dei colleghi che usano
+l'agente e il pallino di presenza. Il colore sta solo nelle icone; le azioni sono in inchiostro quasi nero.
+Tipo e colore: Geist e Geist Mono (Geist Mono per la firma del motore e i numeri d'uso); bianco netto, inchiostro #0F1115.
+Palette delle aree validata con lo strumento dataviz in ordine categoriale (chiaro e scuro: separazione CVD, soglia di visione
+normale, banda di luminosità); i tre colori sotto 3:1 sul bianco sono sempre accompagnati da monogramma e nome dell'area.
+Mostra meglio: cosa sanno fare gli agenti, chi li usa, l'adozione in azienda, i thread condivisi e chi è presente.
+Sacrifica: la profondità della singola conversazione; il risultato è una scheda nella chat, non un pannello di lavoro.
+Proposte proprie: la pagina dell'agente (cosa sa fare, chi lo usa, esempi), gli strumenti dell'agente nella testata della chat,
+la tessera «Proponi un agente».
+
+
+4. V3 «IL MANAGER CHE DELEGA»
+Idea: si parla solo con l'AI manager, il capo squadra. Lui sceglie l'agente e la delega si vede nella conversazione: affidato, al
+lavoro, riportato, approvazione; poi riprende la parola e chiede conferma prima di agire. A destra la memoria condivisa e la stanza
+del team con chi fa cosa per quale collega.
+Segno: il filo della delega, una linea verticale che scende dal messaggio del manager, annoda i passaggi di mano e torna al manager con
+il risultato; e la memoria come lastra scura dentro l'interfaccia chiara, con i ricordi usati nella conversazione accesi.
+Tipo e colore: STIX Two Text per la voce del manager e i titoli, Geist per l'interfaccia, Geist Mono per fasi e firma; bianco freddo
+#F1F3F2, verde smeraldo scuro #135F48 del manager, blu ardesia #384B73 per gli agenti, lastra #17211E.
+Mostra meglio: responsabilità e catena del lavoro, la memoria aziendale come oggetto comune, il lavoro che il manager affida ai
+colleghi e agli agenti; la stanza del team rende visibile chi aspetta un'approvazione.
+Sacrifica: l'accesso diretto agli agenti e il catalogo (si passa sempre dal manager); più testo per arrivare al risultato.
+Proposte proprie: «si affida lavoro solo tramite il manager»; gli agenti in addestramento lavorano solo in prova, senza invii;
+il manager propone un agente nuovo sulla base delle richieste ricorrenti (Contenuti, per il Marketing).
+
+
+5. COME SI LEGGONO INSIEME
+V1 è la più vicina a un prodotto noto e la più calma: chi scrive e legge molto. V2 vende l'idea del team di agenti e l'adozione in
+azienda: chi deve far usare gli agenti a più persone. V3 è la più nuova e la più coerente con «un AI manager»: chi vuole delegare e
+controllare, non scegliere strumenti. Le tre condividono dati, casi e segnali del motore, quindi si possono confrontare tavola per tavola.
+
+
+6. DUBBI REALI DA SCIOGLIERE PRIMA DEL CODICE
+1. Dollari ed euro: la firma del motore è in dollari perché il contratto è in dollari; un'azienda italiana vorrà gli euro. Serve il
+   cambio e chi lo fissa, oppure la firma senza costo per i collaboratori.
+2. Il nome del fornitore nella firma («Surplus») è visibile a tutti i colleghi. Per un rivenditore è un dato commerciale: forse va
+   mostrato solo all'amministratrice, e ai collaboratori basta «sotto il tetto».
+3. Il cervello condiviso conserva conversazioni, memoria e documenti in chiaro per l'azienda cliente: è trattamento di dati personali
+   sul server dell'owner, fuori dalla regola della mappa che non tocca il disco (che vale per il motore). Servono conservazione,
+   ruoli, DPA con il cliente: oggi non sono nel perimetro.
+4. «In addestramento» va definito: istruzioni ed esempi approvati sui dati dell'area, oppure altro. Le tavole lo trattano come
+   prova senza invii esterni.
+5. Chi approva cosa: le tavole propongono il responsabile d'area per gli invii esterni e l'amministratrice per budget e fornitori.
+   È una regola di prodotto da decidere con l'owner.
+6. Lo storico del cruscotto mostra un risparmio negativo del livello Base sul miglior endpoint (−17,05 $, l'asta confronta col listino
+   di default): resta un dubbio sul motore, non tocca l'app.
