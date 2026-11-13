@@ -68,8 +68,8 @@ patchedDependencies:
 # no-ops on supported Node versions or optional native speedups with JS fallbacks.
 allowBuilds:
   "@prisma/engines": true
-  "@sentry/cli": true
-  electron-winstaller: true
+  "@sentry/cli": false
+  electron-winstaller: false
   esbuild: true
   koffi: true
   prisma: true
