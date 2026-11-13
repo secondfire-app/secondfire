@@ -130,3 +130,41 @@ La prova di produzione usa il vero pacchetto Next e un servizio HTTP locale di v
 Verifica finale delle fixture: **0 aziende, 0 utenti Auth, 0 conversazioni, 0 messaggi, 0 documenti e 0 oggetti Storage**. Le porte **3000 e 3001 sono libere**; nessun server di sviluppo o produzione della prova rimane in ascolto. Restano database, Storage, REST, Auth, Kong e raccoglitore di posta trovati all’inizio, più **Realtime**, tutti in esecuzione. Spazio libero finale: circa **16 GiB**.
 
 File generato `apps/web/next-env.d.ts` ripristinato; tipi TypeScript dello schema conservati perché parte del cambiamento. Log, catture e dati temporanei restano ignorati da git. Il rapporto accompagna commit convenzionali; la consegna non include pubblicazione o modifica di servizi remoti.
+
+## Correzioni dopo la rilettura di sicurezza
+
+Tre migrazioni nuove (`20261113142057_phase04_security_predicates.sql`, `20261113142059_phase04_security_messages.sql`, `20261113142101_phase04_security_documents.sql`); nessuna migrazione esistente modificata. Prima le prove, viste fallire per il motivo giusto: `db-before.log` codice **1**, **17 fallite e 6 riuscite** su 23 prove nuove; `unit-before.log` codice **1**, **5 fallite e 80 riuscite** (dopo il rafforzamento, la prova degli slot falliva in 4 casi su 5); prova browser dell’etichetta vista fallire con la resa precedente (`e2e-label-before.log`, codice 1). Log in `.local/phase04-security/`, ignorata da git.
+
+1. **Anteprima dei messaggi nascosti (alta).** `preview_conversation_member` rifiuta con lo stesso errore neutro (`42501`, `Conversation unavailable`) chi chiede per sé, per un membro, per un esterno, da non membro, su stanza inesistente o chat personale; vale solo per i membri di una stanza attiva, cioè chi può aggiungere persone; conta solo i messaggi che chi chiede legge (`can_read_message` per chi chiede) e che la persona non vedrebbe. Prove: `tests/db/conversations-preview.test.ts` «anteprima rifiutata…» e «il conteggio include solo messaggi leggibili da chi chiede» (privato fra due altri membri: la terza ottiene 0).
+2. **Risposta a un messaggio nascosto.** La risposta a un messaggio privato diventa privata fra le stesse due persone (rifiutata a chi non è autore né destinatario). Il riferimento non è più una colonna di `messages`: sta in `private.message_replies` e si legge con il campo calcolato `reply_to_id`, che è nullo per chi non può leggere l’originale. Prove: `tests/db/conversations-replies.test.ts` (quattro prove con sessioni reali, compreso un dato storico «per tutti» che risponde a un privato).
+3. **Slot PDF.** Ogni slot registra `pid`, ora di avvio e token; viene recuperato se il processo non esiste più o se supera il tempo massimo di estrazione più 30 secondi. Recupero con rinomina atomica; il rilascio tocca solo il proprio slot. README aggiornato. Prova: `packages/documents/src/pdf-slots.test.ts` «recupera i posti lasciati da un processo terminato» e altre quattro.
+4. **Prove mancanti.** `tests/db/conversations-hidden.test.ts`: titolare e amministratore non ottengono messaggi, fonti, allegati, pezzi, ricerca e file Storage (firma, download, elenco) della chat personale; i recenti non rivelano messaggi nascosti; allegato di stanza non trovato dal titolare non membro. `tests/db/realtime-security.test.ts`: un client che trasmette sul proprio canale o via REST sul canale di un altro non raggiunge nessun membro, e l’invio REST è rifiutato.
+5. **Ordine dei controlli.** `require_conversation` verifica l’appartenenza prima del `FOR UPDATE` e la ricontrolla dopo; inesistente, non membro e non autore danno lo stesso errore; `delete_message` filtra per `author_id = auth.uid()` fin dall’inizio. Prove: `conversations-preview.test.ts` «ID di conversazione o di messaggio non distinguono…» (11 chiamate, stesso codice e messaggio) e «il controllo di appartenenza precede il blocco» (con la riga bloccata il non membro riceve il rifiuto senza attendere).
+6. **Notifiche degli allegati.** Due trigger: alla creazione della versione e solo quando cambia `processing_status`; i battiti non notificano. Prova: `realtime-security.test.ts` «i battiti dell’elaborazione non notificano; il cambio di stato sì» (righe in `realtime.messages`).
+7. **Limiti.** Al massimo 30 messaggi al minuto e 10 stanze nuove all’ora per persona (`koala.message_rate_limit`, `koala.room_rate_limit`), messaggi italiani `KC005` e `KC006`; elenco dei messaggi a pagine di 100 con cursore (`?prima=<id>`), nessun numero di pagina (schema `messagePageSchema` stretto). Prove: `tests/db/conversations-limits.test.ts` (quattro prove) e `packages/core/src/conversations.test.ts`.
+8. **Eventi di sistema.** La UI mostra «Evento della stanza» per `author_type = 'system'`; vincolo `profiles_display_name_reserved` e `displayNameSchema` rifiutano «Sistema» con qualsiasi maiuscola e spazi. Prove: `conversations-limits.test.ts` «il nome “Sistema” è riservato…», `conversations.test.ts` di core, percorso browser `tests/e2e/conversations.spec.ts`.
+9. **Contenuto identico.** Il controllo non si applica agli allegati e non li confronta con i documenti aziendali, in nessun senso. Prova: `conversations-limits.test.ts` «un allegato identico a un documento aziendale si allega comunque, nei due sensi».
+10. **Agenti.** Un documento di conversazione non si assegna a una versione di agente: `set_agent_document` e un trigger su `agent_version_documents` rifiutano con `KA008`; il selettore dell’officina usa `assignableDocuments`. Prove: `conversations-limits.test.ts` «un documento di conversazione non si assegna…» (RPC e inserimento diretto) e `packages/core/src/documents.test.ts`.
+11. **Nuove versioni degli allegati.** Solo chi ha caricato l’allegato, finché è membro; il titolare membro e gli altri membri hanno lettura senza scrittura né gestione. Prova: `conversations-limits.test.ts` «nuove versioni di un allegato solo da chi l’ha caricato…».
+12. **Predicati con persona arbitraria.** `private.is_conversation_member(uuid,uuid,uuid)` e `private.can_read_message(uuid,uuid,uuid)` non sono più eseguibili da `authenticated`; le cinque regole usano `private.is_my_conversation` e `private.can_read_my_message`, legate a `auth.uid()`. Prova: `conversations-preview.test.ts` «le varianti con persona arbitraria non sono eseguibili…»; aggiornato il controllo `tests/policy-coverage.ts`.
+
+### Comandi finali
+
+| Comando | Codice | Uscita effettiva |
+| --- | --- | --- |
+| `pnpm db:reset` | **0** | **22 migrazioni** applicate. |
+| `pnpm db:types` | **0** | Tipi rigenerati (`reply_to_id` ora campo calcolato). |
+| `pnpm env:local` | **0** | Ambiente locale riscritto. |
+| `pnpm lint` | **0** | Nessun errore o avviso. |
+| `pnpm typecheck` | **0** | Pacchetti, script e prove. |
+| `pnpm test` | **0** | **10 file, 107 prove**; copertura istruzioni 95,51%, rami 90,86%, funzioni 97,61%, righe 98,03%. |
+| `pnpm test:db` | **0** | **22 file, 267 prove**, 72,5 secondi. Prima esecuzione completa: 1 fallita (controllo delle regole che non conosceva i nuovi predicati), corretta. |
+| `pnpm test:e2e` | **0** | **15 prove**, 2,2 minuti. |
+| `pnpm build` | **0** | Generazione **15/15**, build completata. |
+
+### Non fatto e limiti
+
+- Il riferimento di risposta non si ripara retroattivamente: un dato storico «per tutti» che risponde a un privato resta per tutti, ma il riferimento è nullo per chi non legge l’originale. Il database locale non aveva dati di questo tipo.
+- Il recupero di uno slot PDF ha una finestra rara: se due processi recuperano insieme lo stesso slot abbandonato, per un momento possono lavorare tre estrazioni. Il tetto di memoria del sistema operativo va comunque fissato alla messa in rete.
+- Non ripetute la prova di produzione PDF (`tests/production/pdf.ts`) e il lint SQL: non richiesti in questo giro.
+- Dati di prova finali: 0 aziende, 0 utenti, 0 messaggi, 0 oggetti Storage. Porta 3000 libera; Supabase con Realtime in esecuzione come trovato.
