@@ -1,7 +1,14 @@
 import { notFound } from 'next/navigation';
-const titles: Record<string, string> = { chat: 'Chat', stanze: 'Stanze', agenti: 'Agenti', documenti: 'Documenti', prove: 'Prove', tracce: 'Tracce' };
+import { canManageAgents } from '@koala/core';
+import { activeCompany } from '@/lib/session';
+const titles: Record<string, string> = { chat: 'Chat', stanze: 'Stanze', documenti: 'Documenti', prove: 'Prove', tracce: 'Tracce' };
 export default async function Placeholder({ params }: { params: Promise<{ section: string }> }) {
-  const title = titles[(await params).section];
+  const section = (await params).section;
+  const title = titles[section];
   if (!title) notFound();
-  return <><h1 className="text-2xl font-semibold">{title}</h1><p className="mt-6 text-stone-600">In arrivo</p></>;
+  if (['prove', 'tracce'].includes(section)) {
+    const {active} = await activeCompany();
+    if (!active || !canManageAgents(active.role, active.can_manage_agents)) notFound();
+  }
+  return <><header className="page-heading"><div><h1>{title}</h1><p className="muted">Il tuo spazio di lavoro in Koala Manager.</p></div></header><section className="panel empty stack-small"><h2>In arrivo</h2><p className="muted">Questa sezione sarà disponibile in un prossimo passo.</p></section></>;
 }

@@ -43,9 +43,16 @@ const errorMessages: Record<string, string> = {
   '42501': 'Non hai il permesso di eseguire questa operazione.',
   P0001: 'Operazione non consentita: verifica i titolari e i dati inseriti.',
   KM001: 'Può essere capo del reparto solo chi in azienda è capo reparto, amministratore o titolare.',
+  KA001: 'La versione è cambiata. Ricarica la pagina e riprova.',
+  KA002: 'Questa versione è immutabile. Crea una nuova bozza.',
+  KA003: 'Le versioni non si cancellano.',
+  KA004: 'La versione non può essere pubblicata: controlla le prove richieste.',
+  KM003: 'Togli prima l’incarico di capo reparto',
   KM002: 'Il reparto ha già un capo. Togli prima l’incarico al capo attuale.',
 };
 export function userMessage(error: unknown): string {
   const parsed = z.object({ code: z.string() }).safeParse(error);
   return (parsed.success && errorMessages[parsed.data.code]) || 'Operazione non riuscita. Riprova.';
 }
+
+export * from './agents';

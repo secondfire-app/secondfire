@@ -11,12 +11,12 @@ export function checked<T>(result: { data: T; error: unknown }): NonNullable<T> 
   return result.data;
 }
 export async function listCompanies(client: DatabaseClient, userId: unknown) {
-  return checked(await client.from('memberships').select('company_id, role, companies!memberships_company_id_fkey(name, is_koala)').eq('user_id', z.uuid().parse(userId)).order('created_at'));
+  return checked(await client.from('memberships').select('company_id, role, can_manage_agents, companies!memberships_company_id_fkey(name, is_koala)').eq('user_id', z.uuid().parse(userId)).order('created_at'));
 }
 export async function companyData(client: DatabaseClient, input: unknown) {
   const companyId = companyIdSchema.parse(input);
   const [people, departments, assignments, invitations] = await Promise.all([
-    client.from('memberships').select('user_id, role, profiles!memberships_user_id_fkey(email, display_name)').eq('company_id', companyId).order('created_at'),
+    client.from('memberships').select('user_id, role, can_manage_agents, profiles!memberships_user_id_fkey(email, display_name)').eq('company_id', companyId).order('created_at'),
     client.from('departments').select('*').eq('company_id', companyId).order('name'),
     client.from('department_members').select('*').eq('company_id', companyId),
     client.from('invitations').select('*').eq('company_id', companyId).order('created_at'),
@@ -51,6 +51,7 @@ export async function createInvitation(client: DatabaseClient, input: unknown, u
   const data = invitationSchema.parse(input);
   return checked(await client.from('invitations').insert({ company_id: data.companyId, email: data.email, role: data.role, invited_by: z.uuid().parse(userId) }).select().single());
 }
+// La revoca elimina anche l’utente invitato mai confermato, senza altre appartenenze o inviti in attesa.
 export async function cancelInvitation(client: DatabaseClient, invitationId: unknown) {
   return checked(await client.from('invitations').delete().eq('id', z.uuid().parse(invitationId)).select().single());
 }
@@ -60,10 +61,8 @@ export async function needsPassword(client: DatabaseClient) {
   if (error) throw error;
   return data === true;
 }
-export async function markFirstPasswordSaved(client: DatabaseClient) {
-  const { error } = await client.rpc('first_password_saved');
-  if (error) throw error;
-}
 export async function acceptInvitation(client: DatabaseClient, invitationId: unknown) {
   return checked(await client.rpc('accept_invitation', { invitation_id: z.uuid().parse(invitationId) }));
 }
+
+export * from './agents';

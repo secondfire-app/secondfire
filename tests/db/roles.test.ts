@@ -92,3 +92,13 @@ it('un invito non cambia il ruolo di chi è già membro', async () => {
   checked(await present.client.rpc('accept_invitation', { invitation_id: invitation.id }));
   expect(checked(await admin.from('memberships').select('role').eq('company_id', companyId).eq('user_id', present.id).single()).role).toBe('member');
 });
+
+it('due cancellazioni concorrenti lasciano un titolare', async () => {
+  const first = await person('owner-delete-a'); userIds.push(first.id);
+  const second = await person('owner-delete-b'); userIds.push(second.id);
+  const isolated = await company(first.id, 'Titolari concorrenti'); companyIds.push(isolated);
+  checked(await admin.from('memberships').insert({company_id: isolated, user_id: second.id, role: 'owner'}).select());
+  const results = await Promise.all([first, second].map(user => user.client.from('memberships').delete().eq('company_id', isolated).eq('user_id', user.id)));
+  expect(results.filter(result => !result.error)).toHaveLength(1);
+  expect(await sql`select user_id from public.memberships where company_id = ${isolated} and role = 'owner'`).toHaveLength(1);
+});

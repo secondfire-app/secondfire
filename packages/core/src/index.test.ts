@@ -62,3 +62,7 @@ describe('confini e normalizzazione', () => {
     [null, 'Operazione non riuscita. Riprova.'],
   ])('traduce errori senza dettagli tecnici', (error, message) => expect(userMessage(error)).toBe(message));
 });
+
+it('la retrocessione di un capo spiega come togliere l’incarico', () => {
+  expect(userMessage({ code: 'KM003' })).toBe('Togli prima l’incarico di capo reparto');
+});

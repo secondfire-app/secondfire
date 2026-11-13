@@ -55,5 +55,35 @@ it('un capo non diventa membro semplice finché guida un reparto', async () => {
   const head = await joined('capo-da-retrocedere', 'department_head');
   checked(await assign(departmentId, head.id, true));
   const result = await owner.client.from('memberships').update({ role: 'member' }).eq('company_id', companyId).eq('user_id', head.id).select();
-  expect(result.error?.code).toBe('KM001');
+  expect(result.error?.code).toBe('KM003');
+});
+
+it('rimuovere un capo dall’azienda elimina tutte le sue assegnazioni', async () => {
+  const head = await joined('capo-rimosso', 'department_head');
+  const departmentId = await department('Uscita del capo');
+  checked(await assign(departmentId, head.id, true));
+  checked(await owner.client.from('memberships').delete().eq('company_id', companyId).eq('user_id', head.id).select());
+  expect(checked(await admin.from('department_members').select('*').eq('user_id', head.id))).toEqual([]);
+});
+it('tolto l’incarico di capo si può retrocedere a membro', async () => {
+  const head = await joined('ex-capo', 'department_head');
+  const departmentId = await department('Ex capo');
+  checked(await assign(departmentId, head.id, true));
+  checked(await assign(departmentId, head.id, false));
+  expect((await owner.client.from('memberships').update({ role: 'member' }).eq('company_id', companyId).eq('user_id', head.id)).error).toBeNull();
+});
+it('nomina concorrente attende la retrocessione e rifiuta un capo membro', async () => {
+  const head = await joined('capo-concorrente', 'department_head');
+  const departmentId = await department('Corsa capo');
+  let nomination: Promise<Awaited<ReturnType<typeof assign>>> | undefined;
+  let result: Awaited<ReturnType<typeof assign>> | undefined;
+  await sql.begin(async tx => {
+    await tx`update public.memberships set role = 'member' where company_id = ${companyId} and user_id = ${head.id}`;
+    nomination = Promise.resolve(assign(departmentId, head.id, true));
+    const pending = Promise.resolve(nomination).then(value => { result = value; });
+    await Promise.race([pending, new Promise(resolve => setTimeout(resolve, 300))]);
+  });
+  if (!result && nomination) result = await nomination;
+  expect(result?.error?.code).toBe('KM001');
+  expect(await sql`select 1 from public.department_members d join public.memberships m using(company_id,user_id) where d.is_head and m.role = 'member'`).toHaveLength(0);
 });

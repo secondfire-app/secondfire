@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { z } from 'zod';
 import { canManageCompany, companyIdSchema, invitationSchema, userMessage } from '@koala/core';
-import { assignPerson, cancelInvitation, changeRole, createDepartment, createInvitation, deleteDepartment, listCompanies, renameDepartment, unassignPerson, type DatabaseClient } from '@koala/db';
+import { changeAgentPermission, assignPerson, cancelInvitation, changeRole, createDepartment, createInvitation, deleteDepartment, listCompanies, renameDepartment, unassignPerson, type DatabaseClient } from '@koala/db';
 import type { FormState } from '@/components/action-form';
 import { adminClient } from '@/lib/admin';
 import { publicEnvironment } from '@/lib/environment';
@@ -18,8 +18,8 @@ async function mutate(form: FormData, operation: Mutation): Promise<FormState> {
     const memberships = await listCompanies(client, user.id);
     const membership = memberships.find(row => row.company_id === companyId.data);
     if (!membership || !canManageCompany(membership.role)) return { error: 'Non hai il permesso di eseguire questa operazione.' };
-    await operation(client, { ...Object.fromEntries(form), isHead: form.get('isHead') === 'on' });
-    revalidatePath('/azienda');
+    await operation(client, { ...Object.fromEntries(form), isHead: form.get('isHead') === 'on', enabled: form.get('enabled') === 'on' });
+    revalidatePath('/', 'layout');
     return { success: 'Modifica salvata.' };
   } catch (error) {
     if (error instanceof z.ZodError) return { error: 'Controlla i dati inseriti e riprova.' };
@@ -78,3 +78,5 @@ export async function switchCompany(_state: FormState, form: FormData): Promise<
     return {};
   } catch (error) { return { error: userMessage(error) }; }
 }
+
+export async function editAgentPermission(_state: FormState, form: FormData) { return mutate(form, changeAgentPermission); }

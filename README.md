@@ -1,6 +1,6 @@
 # Koala Manager
 
-Fondamenta locali del prodotto: accesso su invito, aziende, persone, ruoli e reparti. Chat, Stanze, Agenti, Documenti, Prove e Tracce mostrano «In arrivo».
+Versione locale con accesso su invito, aziende, persone, ruoli, reparti e officina degli agenti. Chat, Stanze, Documenti, Prove e Tracce mostrano «In arrivo».
 
 ## Requisiti
 
@@ -68,11 +68,23 @@ Il titolare o un amministratore apre **Azienda**, crea un reparto e invita un co
 
 La posta locale si legge nel [raccoglitore Mailpit](http://127.0.0.1:54324). Apri il messaggio e premi **Accetta invito**. Una persona nuova sceglie la sua prima password e vede l’azienda; la password viene salvata solo dopo che l’invito è stato accettato. Non esiste iscrizione pubblica, neppure chiamando direttamente l’API Auth.
 
-Una persona può appartenere a più aziende. Un utente già registrato riceve un collegamento alla nuova azienda e accetta senza cambiare password. Il cambio di password richiede un accesso recente (`secure_password_change`). La selezione **Azienda attiva** compare quando le aziende sono più di una. Un invito scade dopo sette giorni (il database non accetta inviti che durano più di quattordici), si usa una volta e si può revocare. Per ripeterlo, revoca quello in attesa e invialo di nuovo.
+Una persona può appartenere a più aziende. Un utente già registrato riceve un collegamento alla nuova azienda e accetta senza cambiare password. Il cambio di password richiede un accesso recente (`secure_password_change`). La selezione **Azienda attiva** compare quando le aziende sono più di una. Revocare l’ultimo invito elimina anche l’utente invitato mai confermato, se non ha altre appartenenze o inviti in attesa. La prima password richiede almeno un’appartenenza; il database elimina il segnaposto nella stessa transazione del salvataggio. Un invito scade dopo sette giorni (il database non accetta inviti che durano più di quattordici), si usa una volta e si può revocare. Per ripeterlo, revoca quello in attesa e invialo di nuovo.
 
 In **Gestisci reparto** puoi rinominare, assegnare persone, indicare il capo e rimuovere un’assegnazione. Puoi eliminare solo reparti vuoti. Ogni reparto ha al massimo un capo, e può esserlo solo chi in azienda è capo reparto, amministratore o titolare; finché guida un reparto, non può tornare membro semplice. L’incarico di capo nel reparto è registrato nell’assegnazione; non concede automaticamente permessi amministrativi sull’azienda.
 
 Solo titolare e amministratore gestiscono persone e reparti. Solo un titolare può nominare o invitare un altro titolare. Un amministratore non modifica o rimuove un titolare. L’ultimo titolare rimane sempre, anche quando due richieste arrivano insieme.
+
+## Officina degli agenti
+
+Il titolare può sempre gestire gli agenti. Un amministratore tecnico non riceve questo permesso automaticamente: titolare e amministratore lo concedono e lo tolgono nella riga della persona, in **Azienda**, con **Gestire gli agenti** e **Salva permesso**. Un amministratore non può concedersi questo permesso da solo.
+
+Chi ha il permesso apre **Agenti**, crea una scheda con nome e ruolo, scrive le istruzioni della prima bozza e sceglie il livello Standard o Avanzato. **Salva bozza** conserva il testo; **Pubblica la versione** pubblica la bozza salvata, dopo conferma. Le versioni pubblicate diventano immutabili. **Crea nuova bozza** copia la pubblicata e assegna il numero successivo. **Ritira e torna alla versione** ripristina una precedente, dopo conferma, conservando tutte le altre nello storico.
+
+Un collega senza permesso vede nella squadra virtuale soltanto nome e ruolo degli agenti pubblicati; può leggere la descrizione attraverso l’API. Non vede le voci Agenti, Prove e Tracce, né istruzioni, bozze o metadati delle versioni, nemmeno interrogando direttamente il database. I permessi valgono separatamente per ogni azienda.
+
+Documenti assegnati e Prove sono segnaposto. Nessun modello viene chiamato. Il controllo di pubblicabilità è concentrato in `private.agent_version_can_publish`: nel passo 0.2 consente sempre; il passo 0.6 aggiungerà le prove bloccanti lì. Pubblicazione, ritiro e nuova bozza bloccano la stessa riga agente per serializzare le richieste concorrenti.
+
+Il tema chiaro usa i valori dei disegni della fase 0. Geist arriva dal pacchetto ufficiale `geist`, servito dall’app senza richieste a servizi di caratteri esterni. Gli stili e le dimensioni comuni sono in `tokens.css`, `globals.css` e `workspace.css`.
 
 ## Comandi
 
@@ -102,11 +114,11 @@ Gli script ricavano sempre le connessioni da `supabase status` e rifiutano indir
 - `packages/core`: ruoli, permessi e schemi Zod senza dipendenze dalle schermate.
 - `packages/db`: tipi generati e operazioni tipizzate, con validazione degli ingressi.
 - `supabase/migrations`: schema, vincoli, funzioni e regole RLS.
-- `tests/db`: prove delle sei tabelle, privilegi SQL, ruoli e inviti.
+- `tests/db`: prove delle otto tabelle, privilegi SQL, ruoli e inviti.
 - `tests/e2e`: percorsi completi con email raccolte da Mailpit.
 
 `companies` usa `company_id` come chiave primaria. Le altre tabelle aziendali hanno `company_id NOT NULL`. `profiles` è l’unica eccezione: rappresenta l’identità globale, mentre `memberships` collega persone e aziende. Anche `profiles` ha RLS: si vedono il proprio profilo e quelli dei colleghi nelle aziende condivise.
 
 Le funzioni di appartenenza sono `security definer`, con `search_path` fissato, nello schema privato non esposto dalle API. L’accettazione dell’invito controlla l’email confermata in Auth, non i metadati modificabili dall’utente. I collegamenti fra reparti e persone usano chiavi esterne composte per impedire legami fra aziende diverse.
 
-La grafica è provvisoria. Questo passo non include agenti, chat operative, documenti, memoria, invio di posta esterna o pubblicazione.
+Questo passo non include chat operative, documenti, prove degli agenti, memoria, invio di posta esterna o pubblicazione in rete.

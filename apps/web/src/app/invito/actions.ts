@@ -2,7 +2,7 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { acceptanceSchema, passwordChoiceSchema, userMessage } from '@koala/core';
-import { acceptInvitation, markFirstPasswordSaved, needsPassword, type DatabaseClient } from '@koala/db';
+import { acceptInvitation, listCompanies, needsPassword, type DatabaseClient } from '@koala/db';
 import { requireUser, COMPANY_COOKIE } from '@/lib/session';
 import type { FormState } from '@/components/action-form';
 const PASSWORD_ERROR = 'Scegli una password da 12 a 128 caratteri.';
@@ -37,8 +37,9 @@ export async function accept(_previous: FormState, form: FormData): Promise<Form
 export async function choosePassword(_previous: FormState, form: FormData): Promise<FormState> {
   const password = passwordChoiceSchema.safeParse({ password: form.get('password') });
   if (!password.success) return { error: PASSWORD_ERROR };
-  const { client } = await requireUser(true);
+  const { client, user } = await requireUser(true);
   try {
+    if (!(await listCompanies(client, user.id)).length) return { error: 'Accetta un invito valido prima di scegliere la password.' };
     if (!(await needsPassword(client))) return { error: 'La tua password è già impostata.' };
   } catch (error) {
     console.error('password_check_failed', { message: userMessage(error) });
@@ -52,12 +53,6 @@ async function saveFirstPassword(client: DatabaseClient, password: string): Prom
   if (error) {
     console.error('first_password_failed', { code: error.code });
     return false;
-  }
-  try {
-    await markFirstPasswordSaved(client);
-  } catch (markError) {
-    // La password è salvata: l'errore riguarda solo il segnaposto e resta nei log del server.
-    console.error('first_password_mark_failed', { message: userMessage(markError) });
   }
   return true;
 }

@@ -1,3 +1,4 @@
+import { unguardedPolicies } from '../policy-coverage';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { admin, anonymous, checked, cleanup, company, person, sql } from '../helpers';
@@ -72,7 +73,7 @@ it('copre ogni tabella pubblica e impone RLS e company_id NOT NULL', async () =>
     exists (select 1 from pg_attribute a where a.attrelid=c.oid and a.attname='company_id' and a.attnotnull and not a.attisdropped) as tenant
     from pg_class c join pg_namespace n on n.oid=c.relnamespace
     where n.nspname='public' and c.relkind in ('r','p') order by c.relname`;
-  expect(rows.map(row => row.name).sort()).toEqual([...tables].sort());
+  expect(rows.map(row => row.name).sort()).toEqual([...tables, 'agents', 'agent_versions'].sort());
   for (const row of rows) { expect(row.rls, row.name).toBe(true); expect(row.tenant || exceptions.has(row.name), row.name).toBe(true); }
 });
 it('le viste pubbliche usano security_invoker e non esistono viste materializzate', async () => {
@@ -81,13 +82,12 @@ it('le viste pubbliche usano security_invoker e non esistono viste materializzat
   const unsafe = views.filter(view => view.kind === 'm' || !view.options.some((option: string) => /^security_invoker=(true|on|1)$/i.test(option)));
   expect(unsafe.map(view => view.name)).toEqual([]);
 });
-it('nessuna regola RLS pubblica è sempre vera', async () => {
-  const policies = await sql`select tablename, policyname from pg_policies
-    where schemaname='public' and (btrim(coalesce(qual, '')) in ('true', '(true)') or btrim(coalesce(with_check, '')) in ('true', '(true)'))`;
-  expect(policies.map(policy => `${policy.tablename}.${policy.policyname}`)).toEqual([]);
+it('ogni USING e WITH CHECK richiama appartenenza, ruolo o auth.uid()', async () => {
+  const policies = await sql<{tablename: string; policyname: string; qual: string | null; with_check: string | null}[]>`select tablename, policyname, qual, with_check from pg_policies where schemaname='public'`;
+  expect(unguardedPolicies(policies)).toEqual([]);
 });
 it('anon non ha il privilegio di lettura su nessuna tabella', async () => {
-  for (const table of tables) {
+  for (const table of [...tables, 'agents', 'agent_versions'] as const) {
     const result = await anonymous().from(table).select('*');
     expect(result.error?.code, table).toBe('42501'); expect(result.data, table).toBeNull();
   }
@@ -103,7 +103,7 @@ it('impedisce spostamento di una riga verso altra azienda', async () => {
   expect(checked(await admin.from('departments').select('company_id').eq('id', row.id).single()).company_id).toBe(companyA);
 });
 it('privilegi SQL non aggirano RLS con TRUNCATE o trigger', async () => {
-  for (const table of tables) {
+  for (const table of [...tables, 'agents', 'agent_versions'] as const) {
     const [row] = await sql`select has_table_privilege('authenticated', ${'public.' + table}, 'TRUNCATE') as truncate,
       has_table_privilege('authenticated', ${'public.' + table}, 'TRIGGER') as trigger,
       has_table_privilege('anon', ${'public.' + table}, 'INSERT') as anonymous_insert`;

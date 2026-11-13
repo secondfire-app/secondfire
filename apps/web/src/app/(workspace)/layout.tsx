@@ -1,24 +1,36 @@
-import type { ReactNode } from 'react';
 import Link from 'next/link';
+import type { ReactNode } from 'react';
+import { canManageAgents, roleLabels } from '@koala/core';
+import { checked, listAgents } from '@koala/db';
+import { Brand } from '@/components/brand';
+import { Navigation, Breadcrumb } from '@/components/navigation';
 import { ActionForm } from '@/components/action-form';
 import { Button } from '@/components/ui/button';
 import { activeCompany } from '@/lib/session';
 import { logout } from '../accesso/actions';
 import { switchCompany } from './azienda/actions';
-const navigation = [['chat', 'Chat'], ['stanze', 'Stanze'], ['agenti', 'Agenti'], ['documenti', 'Documenti'], ['prove', 'Prove'], ['tracce', 'Tracce'], ['azienda', 'Azienda']] as const;
 export default async function WorkspaceLayout({ children }: { children: ReactNode }) {
-  const { user, companies, active } = await activeCompany();
-  return <div className="min-h-screen md:grid md:grid-cols-[240px_1fr]">
-    <aside className="border-b border-stone-200 bg-white p-5 md:border-r md:border-b-0">
-      <Link href="/azienda" className="text-xl font-semibold text-green-800">Koala Manager</Link>
-      <p className="mt-2 break-all text-xs text-stone-600">{user.email}</p>
-      {companies.length > 1 && <ActionForm action={switchCompany} submit="Cambia azienda" className="mt-6">
-        <label htmlFor="active-company">Azienda attiva</label>
-        <select key={active?.company_id} id="active-company" name="companyId" defaultValue={active?.company_id}>{companies.map(company => <option key={company.company_id} value={company.company_id}>{company.companies.name}</option>)}</select>
-      </ActionForm>}
-      <nav aria-label="Navigazione principale" className="my-6 grid grid-cols-2 gap-1 md:grid-cols-1">{navigation.map(([path, label]) => <Link className="rounded-md px-3 py-2 text-sm hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-green-700" key={path} href={`/${path}`}>{label}</Link>)}</nav>
-      <form action={logout}><Button variant="outline" type="submit">Esci</Button></form>
+  const { client, user, companies, active } = await activeCompany();
+  const profile = checked(await client.from('profiles').select('display_name').eq('id', user.id).single());
+  const manageAgents = Boolean(active && canManageAgents(active.role, active.can_manage_agents));
+  const agents = active ? await listAgents(client, active.company_id) : [];
+  return <div className="workspace">
+    <aside className="sidebar">
+      <Brand />
+      <div className="stack-small"><Link className="button button-outline" href="/chat">+ Nuova chat</Link><Navigation manageAgents={manageAgents} /></div>
+      <section className="sidebar-section"><h2 className="eyebrow">La tua squadra virtuale</h2>
+        <ul className="team-list">{agents.map(agent => <li key={agent.id}><span className="avatar" aria-hidden="true">{agent.name.slice(0,1)}</span><div className="break"><strong>{agent.name}</strong><p className="small muted">{agent.role}</p></div></li>)}</ul>
+        {agents.length === 0 && <p className="small muted">Nessun agente disponibile.</p>}
+      </section>
+      <section className="sidebar-section company-switcher stack-small">
+        <h2>{active?.companies.name ?? 'Nessuna azienda'}</h2>
+        <p className="small muted break">{profile.display_name}{active ? `, ${roleLabels[active.role].toLowerCase()}` : ''}</p>
+        {companies.length > 1 && <ActionForm action={switchCompany} submit="Cambia azienda">
+          <label htmlFor="active-company">Azienda attiva</label><select key={active?.company_id} id="active-company" name="companyId" defaultValue={active?.company_id}>{companies.map(company => <option key={company.company_id} value={company.company_id}>{company.companies.name}</option>)}</select>
+        </ActionForm>}
+        <form action={logout}><Button variant="ghost" type="submit">Esci</Button></form>
+      </section>
     </aside>
-    <main className="min-w-0 p-5 md:p-10">{children}</main>
+    <div className="workspace-body"><Breadcrumb company={active?.companies.name ?? 'Koala Manager'} /><main className="workspace-main">{children}</main></div>
   </div>;
 }

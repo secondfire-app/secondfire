@@ -4,7 +4,71 @@ export type Database = {
 
   "public": {
           Tables: {
-            "companies": {
+            "agent_versions": {
+                  Row: {
+                    "agent_id": string,"change_note": string,"company_id": string,"created_at": string,"created_by": string,"id": string,"instructions": string,"model_level": string,"published_at": string | null,"published_by": string | null,"status": string,"version_number": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "agent_id": string,"change_note"?: string,"company_id": string,"created_at"?: string,"created_by": string,"id"?: string,"instructions"?: string,"model_level"?: string,"published_at"?: string | null,"published_by"?: string | null,"status"?: string,"version_number": number
+                  }
+                  Update: {
+                    "agent_id"?: string,"change_note"?: string,"company_id"?: string,"created_at"?: string,"created_by"?: string,"id"?: string,"instructions"?: string,"model_level"?: string,"published_at"?: string | null,"published_by"?: string | null,"status"?: string,"version_number"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "agent_versions_company_id_agent_id_fkey"
+      columns: ["company_id","agent_id"]
+isOneToOne: false
+      referencedRelation: "agents"
+      referencedColumns: ["company_id","id"]
+    },{
+      foreignKeyName: "agent_versions_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["company_id"]
+    },{
+      foreignKeyName: "agent_versions_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "agent_versions_published_by_fkey"
+      columns: ["published_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"agents": {
+                  Row: {
+                    "company_id": string,"created_at": string,"created_by": string,"description": string,"id": string,"name": string,"origin": string,"role": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"created_by": string,"description"?: string,"id"?: string,"name": string,"origin"?: string,"role": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"created_by"?: string,"description"?: string,"id"?: string,"name"?: string,"origin"?: string,"role"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "agents_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["company_id"]
+    },{
+      foreignKeyName: "agents_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"companies": {
                   Row: {
                     "company_id": string,"created_at": string,"is_koala": boolean,"name": string
                   }
@@ -98,14 +162,14 @@ isOneToOne: false
                   ]
                 },"memberships": {
                   Row: {
-                    "company_id": string,"created_at": string,"role": Database["public"]['Enums']["company_role"],"user_id": string
+                    "can_manage_agents": boolean,"company_id": string,"created_at": string,"role": Database["public"]['Enums']["company_role"],"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "company_id": string,"created_at"?: string,"role"?: Database["public"]['Enums']["company_role"],"user_id": string
+                    "can_manage_agents"?: boolean,"company_id": string,"created_at"?: string,"role"?: Database["public"]['Enums']["company_role"],"user_id": string
                   }
                   Update: {
-                    "company_id"?: string,"created_at"?: string,"role"?: Database["public"]['Enums']["company_role"],"user_id"?: string
+                    "can_manage_agents"?: boolean,"company_id"?: string,"created_at"?: string,"role"?: Database["public"]['Enums']["company_role"],"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -145,11 +209,20 @@ isOneToOne: false
             "accept_invitation":
 { Args: { "invitation_id": string }; Returns: string
                            },
-"first_password_saved":
-{ Args: Record<PropertyKey, never>; Returns: undefined
+"create_agent":
+{ Args: { "agent_description"?: string,"agent_name": string,"agent_role": string,"target_company": string }; Returns: string
+                           },
+"create_agent_draft":
+{ Args: { "target_agent": string,"target_company": string }; Returns: string
                            },
 "needs_password":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"publish_agent_version":
+{ Args: { "target_agent": string,"target_company": string,"target_version": string }; Returns: undefined
+                           },
+"restore_agent_version":
+{ Args: { "target_agent": string,"target_company": string,"target_version": string }; Returns: undefined
                            }
           }
           Enums: {
