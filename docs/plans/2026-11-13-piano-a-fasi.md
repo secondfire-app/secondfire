@@ -2,7 +2,7 @@
 
 Data: 13/11/2026. Stato: **in attesa dell'approvazione dell'owner**; le fondamenta (passo 0.1) sono partite su richiesta esplicita dell'owner del 13/11: «puoi fare un piano a fasi completo e incominciare dalle fondamenta?».
 
-Avanzamento: passo 0.1 chiuso il 13/11 (commit `54d129d`: 35 prove sulle regole, 93 sul database, 7 nel browser; rilettura di sicurezza promossa al secondo giro). Passo 0.2 chiuso il 13/11 (commit `ac22d76`: 49, 128 e 9 prove; rilettura di sicurezza promossa, residui medi e bassi passati al passo 0.3).
+Avanzamento: passo 0.1 chiuso il 13/11 (commit `54d129d`: 35 prove sulle regole, 93 sul database, 7 nel browser; rilettura di sicurezza promossa al secondo giro). Passo 0.2 chiuso il 13/11 (commit `ac22d76`: 49, 128 e 9 prove; rilettura di sicurezza promossa, residui medi e bassi passati al passo 0.3). Passo 0.3 chiuso il 13/11 (commit `8e9449a`: 93, 208 e 13 prove più la prova vera con il modello dell'indice; rilettura di sicurezza bocciata al primo giro per il registro degli accessi, promossa al secondo; residui passati al passo 0.4a).
 
 Progetto di riferimento: [prodotto completo](../design/2026-11-13-prodotto-completo.md).
 Questo piano dice in che ordine si costruisce, a pezzi piccoli, e con quale prova si chiude ogni pezzo. Non contiene date: l'avanzamento si misura sulle prove superate.
@@ -36,7 +36,8 @@ La parte grafica è affidata a Leonardo (suite ArtCraft): disegna le schermate, 
 | 0.1b | Messa in rete delle fondamenta su Vercel e Supabase, dentro l'account di Donald Labs per la prova (decisione dell'owner del 13/11). Prima di aprire l'indirizzo: conferma dell'email attiva, protezione del collegamento di conferma dell'accesso, nessuna password impostabile senza un invito accettato | Da un altro computer una persona invitata entra dall'indirizzo in rete; le prove di separazione passano anche sul database in rete |
 | 0.2 | Officina degli agenti: scheda, istruzioni, versioni, pubblicazione e ritiro | Si crea un agente, se ne salvano due versioni, si torna alla prima |
 | 0.3 | Documenti: caricamento, divisione, indice, ricerca filtrata dai permessi, citazione | Una domanda trova il pezzo giusto e cita documento e versione; chi non può vedere il documento non lo riceve |
-| 0.4 | Chat personali e stanze condivise con allegati; risposta dell'agente attraverso il collegamento ai modelli | Due persone in una stanza allegano un file e chiamano un agente; entrambe vedono la risposta in tempo reale |
+| 0.4a | Chat personali e stanze condivise con allegati e tempo reale, senza risposte degli agenti | Due persone in due sessioni: messaggi e file compaiono senza ricaricare; chi non è nella stanza non la vede; una chat personale non è visibile a nessun altro |
+| 0.4b | Risposta dell'agente attraverso il collegamento ai modelli, con la regola del pubblico, la risposta privata e un tetto semplice dei consumi | In una stanza un agente chiamato per nome risponde citando il file; se una fonte non è visibile a tutti lo dice e risponde in privato a chi ha chiesto |
 | 0.5 | Traccia di ogni risposta | Per una risposta si leggono versione dell'agente, documenti usati, modello, costo e tempo |
 | 0.6 | Banco di prova: casi, esecuzione, confronto fra due versioni | Dieci casi girano su un agente; il confronto fra due versioni mostra quali casi cambiano |
 | 0.7 | Schermate secondo i disegni di Leonardo | Le schermate della fase 0 corrispondono ai disegni approvati |
