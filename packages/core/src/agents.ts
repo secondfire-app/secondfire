@@ -8,3 +8,7 @@ export const agentPermissionSchema = z.object({ companyId: z.uuid(), userId: z.u
 export type VersionStatus = 'draft' | 'published' | 'previous';
 export const versionLabels: Readonly<Record<VersionStatus, string>> = { draft: 'Bozza', published: 'Pubblicata', previous: 'Precedente' };
 export function canManageAgents(role: Role, granted: boolean): boolean { return role === 'owner' || granted; }
+
+export const publicationSchema = agentVersionSchema.extend({fingerprint: z.string().regex(/^[a-f0-9]{64}$/)});
+export const editAgentSchema = agentSchema.extend({agentId: z.uuid()});
+export const originLabels: Readonly<Record<string, string>> = {custom: 'Su misura', adapted: 'Adattato', standard: 'Standard'};

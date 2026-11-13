@@ -15,6 +15,7 @@ export const passwordChoiceSchema = z.object({ password: passwordSchema });
 export const departmentSchema = z.object({ companyId: companyIdSchema, name: nameSchema });
 export const departmentIdSchema = z.object({ companyId: companyIdSchema, departmentId: z.uuid() });
 export const renameDepartmentSchema = departmentIdSchema.extend({ name: nameSchema });
+export const departmentReservationSchema = departmentIdSchema.extend({ enabled: z.boolean() });
 export const roleChangeSchema = z.object({ companyId: companyIdSchema, userId: z.uuid(), role: roleSchema });
 export const assignmentSchema = departmentIdSchema.extend({ userId: z.uuid(), isHead: z.boolean() });
 export const unassignmentSchema = departmentIdSchema.extend({ userId: z.uuid() });
@@ -46,7 +47,18 @@ const errorMessages: Record<string, string> = {
   KA001: 'La versione è cambiata. Ricarica la pagina e riprova.',
   KA002: 'Questa versione è immutabile. Crea una nuova bozza.',
   KA003: 'Le versioni non si cancellano.',
+  KD001: 'I dati del documento non sono validi.',
+  KD002: 'È già stata caricata una versione più recente. Ricarica la pagina prima di continuare.',
+  KD003: 'Questo contenuto è già presente nell’azienda. Non è stato caricato due volte.',
+  KD004: 'Una versione non si modifica. Carica una nuova versione.',
+  KD005: 'Questa versione è già pronta o in elaborazione. Ricarica la pagina.',
+  KA005: 'Una versione nuova deve essere la bozza successiva.',
+  KA006: 'La bozza è cambiata dopo la lettura. Ricarica la pagina, rileggila e conferma di nuovo.',
+  KA007: 'Solo il titolare può concedere o togliere il permesso di gestire gli agenti.',
   KA004: 'La versione non può essere pubblicata: controlla le prove richieste.',
+  KM004: 'Per cambiare la tua appartenenza a un reparto, chiedi al titolare o a un altro amministratore.',
+  KM005: 'Solo il titolare decide chi fa parte di un reparto riservato e ne cambia la riservatezza.',
+  KM006: 'Il registro degli accessi non può essere modificato o cancellato.',
   KM003: 'Togli prima l’incarico di capo reparto',
   KM002: 'Il reparto ha già un capo. Togli prima l’incarico al capo attuale.',
 };
@@ -56,3 +68,4 @@ export function userMessage(error: unknown): string {
 }
 
 export * from './agents';
+export * from './documents';

@@ -1,6 +1,6 @@
 # Koala Manager
 
-Versione locale con accesso su invito, aziende, persone, ruoli, reparti e officina degli agenti. Chat, Stanze, Documenti, Prove e Tracce mostrano «In arrivo».
+Versione locale con accesso su invito, aziende, persone, ruoli, reparti, officina degli agenti, documenti e ricerca con permessi. Chat, Stanze, Prove e Tracce mostrano «In arrivo».
 
 ## Requisiti
 
@@ -30,7 +30,7 @@ pnpm seed
 pnpm dev
 ```
 
-`db:start` avvia solo database, Auth, API, proxy e raccoglitore di posta. Non avvia Studio, Storage, Realtime, immagini, funzioni, analisi o pool di connessioni.
+`db:start` avvia solo database, Auth, API, proxy, archivio privato Storage e raccoglitore di posta. Non avvia Studio, Realtime, immagini, funzioni, analisi o pool di connessioni.
 
 **`db:reset` cancella i dati della sola pila locale di questo progetto.** Usalo al primo avvio e quando vuoi ricominciare con dati di fantasia. Non serve a ogni avvio.
 
@@ -68,23 +68,61 @@ Il titolare o un amministratore apre **Azienda**, crea un reparto e invita un co
 
 La posta locale si legge nel [raccoglitore Mailpit](http://127.0.0.1:54324). Apri il messaggio e premi **Accetta invito**. Una persona nuova sceglie la sua prima password e vede l’azienda; la password viene salvata solo dopo che l’invito è stato accettato. Non esiste iscrizione pubblica, neppure chiamando direttamente l’API Auth.
 
-Una persona può appartenere a più aziende. Un utente già registrato riceve un collegamento alla nuova azienda e accetta senza cambiare password. Il cambio di password richiede un accesso recente (`secure_password_change`). La selezione **Azienda attiva** compare quando le aziende sono più di una. Revocare l’ultimo invito elimina anche l’utente invitato mai confermato, se non ha altre appartenenze o inviti in attesa. La prima password richiede almeno un’appartenenza; il database elimina il segnaposto nella stessa transazione del salvataggio. Un invito scade dopo sette giorni (il database non accetta inviti che durano più di quattordici), si usa una volta e si può revocare. Per ripeterlo, revoca quello in attesa e invialo di nuovo.
+Una persona può appartenere a più aziende. Un utente già registrato riceve un collegamento alla nuova azienda e accetta senza cambiare password. Il cambio di password richiede un accesso recente (`secure_password_change`). La selezione **Azienda attiva** compare quando le aziende sono più di una. Revocare l’ultimo invito elimina anche l’utente invitato senza una password scelta, anche se ha già confermato l’indirizzo, purché non abbia altre appartenenze o inviti validi. La prima password richiede almeno un’appartenenza; il database elimina il segnaposto nella stessa transazione del salvataggio. Un invito scade dopo sette giorni (il database non accetta inviti che durano più di quattordici), si usa una volta e si può revocare. Per ripeterlo, revoca quello in attesa e invialo di nuovo.
 
 In **Gestisci reparto** puoi rinominare, assegnare persone, indicare il capo e rimuovere un’assegnazione. Puoi eliminare solo reparti vuoti. Ogni reparto ha al massimo un capo, e può esserlo solo chi in azienda è capo reparto, amministratore o titolare; finché guida un reparto, non può tornare membro semplice. L’incarico di capo nel reparto è registrato nell’assegnazione; non concede automaticamente permessi amministrativi sull’azienda.
 
 Solo titolare e amministratore gestiscono persone e reparti. Solo un titolare può nominare o invitare un altro titolare. Un amministratore non modifica o rimuove un titolare. L’ultimo titolare rimane sempre, anche quando due richieste arrivano insieme.
 
+I reparti possono essere riservati: solo il titolare cambia questa scelta e assegna, nomina o rimuove persone al loro interno. Un amministratore non modifica mai la propria assegnazione; un altro amministratore può assegnarlo a un reparto non riservato. Il registro in Azienda, visibile solo ai titolari e immutabile, conserva le modifiche ai reparti, agli accessi dei documenti e al permesso di gestire gli agenti.
+
+Rischio residuo accettato: un amministratore può invitare un secondo account e inserirlo in un reparto non riservato, ottenendo accesso ai suoi documenti. Il registro e i reparti riservati sono le contromisure previste.
+
 ## Officina degli agenti
 
-Il titolare può sempre gestire gli agenti. Un amministratore tecnico non riceve questo permesso automaticamente: titolare e amministratore lo concedono e lo tolgono nella riga della persona, in **Azienda**, con **Gestire gli agenti** e **Salva permesso**. Un amministratore non può concedersi questo permesso da solo.
+Il titolare può sempre gestire gli agenti. Un amministratore tecnico non riceve questo permesso automaticamente: solo il titolare lo concede e lo toglie nella riga della persona, in **Azienda**, con **Gestire gli agenti** e **Salva permesso**. Un amministratore non può concederlo neppure ad altri. La concessione registra titolare e data.
 
-Chi ha il permesso apre **Agenti**, crea una scheda con nome e ruolo, scrive le istruzioni della prima bozza e sceglie il livello Standard o Avanzato. **Salva bozza** conserva il testo; **Pubblica la versione** pubblica la bozza salvata, dopo conferma. Le versioni pubblicate diventano immutabili. **Crea nuova bozza** copia la pubblicata e assegna il numero successivo. **Ritira e torna alla versione** ripristina una precedente, dopo conferma, conservando tutte le altre nello storico.
+Chi ha il permesso apre **Agenti**, crea una scheda con nome e ruolo, scrive le istruzioni della prima bozza e sceglie il livello Standard o Avanzato. **Salva bozza** conserva il testo; **Pubblica la versione** pubblica il contenuto letto e salvato, dopo conferma; se un altro gestore lo ha cambiato, la pubblicazione viene rifiutata. Le versioni pubblicate diventano immutabili. **Crea nuova bozza** copia istruzioni e documenti della pubblicata, svuota la nota di cambiamento e assegna il numero successivo. **Ritira e torna alla versione** ripristina una precedente, dopo conferma, conservando tutte le altre nello storico e registrando chi ha ritirato la versione, quando e verso quale versione.
 
 Un collega senza permesso vede nella squadra virtuale soltanto nome e ruolo degli agenti pubblicati; può leggere la descrizione attraverso l’API. Non vede le voci Agenti, Prove e Tracce, né istruzioni, bozze o metadati delle versioni, nemmeno interrogando direttamente il database. I permessi valgono separatamente per ogni azienda.
 
-Documenti assegnati e Prove sono segnaposto. Nessun modello viene chiamato. Il controllo di pubblicabilità è concentrato in `private.agent_version_can_publish`: nel passo 0.2 consente sempre; il passo 0.6 aggiungerà le prove bloccanti lì. Pubblicazione, ritiro e nuova bozza bloccano la stessa riga agente per serializzare le richieste concorrenti.
+Chi gestisce gli agenti può modificare nome, ruolo e descrizione della scheda. L’origine viene dal database. Le Prove restano un segnaposto; nessun modello scrive testo. I documenti assegnati alla bozza si scelgono fra quelli leggibili. La pubblicazione fissa l’elenco e lo comprende nell’impronta confermata. Ogni ricerca verifica comunque i permessi correnti della persona. Il controllo di pubblicabilità è concentrato in `private.agent_version_can_publish`: nel passo 0.2 consente sempre; il passo 0.6 aggiungerà le prove bloccanti lì. Pubblicazione, ritiro e nuova bozza bloccano la stessa riga agente per serializzare le richieste concorrenti.
 
 Il tema chiaro usa i valori dei disegni della fase 0. Geist arriva dal pacchetto ufficiale `geist`, servito dall’app senza richieste a servizi di caratteri esterni. Gli stili e le dimensioni comuni sono in `tokens.css`, `globals.css` e `workspace.css`.
+
+## Documenti e ricerca
+
+Per aggiornare una pila già avviata dai passi precedenti, esegui prima `supabase stop`, poi `pnpm db:start`: serve anche Storage. Dopo le nuove migrazioni, esegui `pnpm db:reset` sulla sola pila di prova e `pnpm env:local`.
+
+Ogni membro può caricare un file dalla pagina **Documenti**. Sono ammessi `.txt` in UTF-8, Markdown (`.md`, `.markdown`) e PDF con testo; scansioni, immagini e formati diversi vengono rifiutati. Limite predefinito: **10 MB**, configurabile verso il basso con `DOCUMENT_MAX_BYTES`; database e archivio impongono comunque 10 MB. Per l’estrazione sono ammessi al massimo 500 pagine PDF e 2 milioni di caratteri. Usa soltanto documenti inventati.
+
+Prima del caricamento scegli **Solo io**, **Tutta l’azienda** oppure persone e reparti. Ogni voce concede lettura; **Può anche aggiornare il documento** concede nuove versioni e nuovi tentativi di elaborazione. Questa scelta non concede la modifica degli accessi né l’archiviazione: queste spettano a chi ha caricato il documento e al titolare. Il titolare può aggiornare il contenuto solo se può leggerlo; ogni modifica dell’accesso, anche quando aggiunge se stesso, registra autore, data e valori precedenti/successivi. L’amministratore senza accesso vede solo la scheda generale, non le versioni, i pezzi o i file.
+
+Il nome del file diventa il titolo. L’elaborazione parte subito sul server; la pagina mostra attesa, elaborazione, documento pronto oppure errore. La scheda conserva tutte le versioni, il download e il pulsante per riprovare una versione fallita. Un contenuto identico nella stessa azienda viene segnalato. Una versione nuova usa il numero letto nella schermata: se nel frattempo un collega ne ha creata un’altra, occorre ricaricare. La ricerca usa la versione pronta con il numero più alto; un errore nella nuova versione lascia disponibile la precedente.
+
+**Prova la ricerca** restituisce passaggi, documento, versione e pagina o sezione. Non genera risposte. Combina significato e parole italiane, verificando nel database i permessi correnti prima dei punteggi. Puoi limitarla ai documenti della versione pubblicata di un agente. Le parole sospette e alcuni indizi di testo invisibile nei PDF restano visibili con un avviso: il controllo è una sentinella, non una garanzia contro le istruzioni nascoste.
+
+I file sono nel bucket privato `documents`, con percorso `azienda/documento/versione`. L’app genera il download con l’identità della persona e un collegamento valido **60 secondi**. La revoca vale dalla prossima ricerca e dalla prossima richiesta di un nuovo collegamento; un collegamento già emesso dura fino alla sua scadenza.
+
+### Indicizzazione locale
+
+Ollama deve essere già installato e avviato, con `bge-m3` presente in `ollama list`. Non scaricare altri modelli. Configurazione server in `apps/web/.env.local`:
+
+```dotenv
+EMBEDDING_BASE_URL=http://127.0.0.1:11434/v1
+EMBEDDING_API_KEY=
+DOCUMENT_MAX_BYTES=10485760
+```
+
+Il connettore `packages/models` chiama soltanto `/v1/embeddings`, verifica 1024 dimensioni e registra il modello con ogni pezzo. L’indirizzo e la chiave sono sostituibili; Ollama locale non richiede una chiave. Le integrazioni e i percorsi browser usano un sostituto deterministico senza rete. Il suo nome distinto impedisce di mescolare i suoi vettori con quelli di `bge-m3`; i documenti creati dalle prove vengono rimossi dalle prove stesse.
+
+La singola verifica reale, separata dalle prove ordinarie:
+
+```sh
+RUN_OLLAMA_TEST=1 pnpm test:ollama
+```
+
+Senza `RUN_OLLAMA_TEST=1` la verifica reale viene saltata. `KOALA_TEST_EMBEDDINGS=1` è riservata al server di sviluppo delle prove; è ignorata in produzione.
 
 ## Comandi
 
@@ -95,6 +133,7 @@ Il tema chiaro usa i valori dei disegni della fase 0. Geist arriva dal pacchetto
 | `pnpm typecheck` | Controlla tutti i pacchetti, gli script e le prove con TypeScript stretto |
 | `pnpm test` | Prove del dominio con soglia di copertura 80% |
 | `pnpm test:db` | Integrazione contro Supabase locale vero |
+| `pnpm test:ollama` | Verifica facoltativa del collegamento reale a Ollama |
 | `pnpm test:e2e` | Percorsi Playwright su Google Chrome locale |
 | `pnpm build` | Compila l’app per produzione locale |
 | `pnpm db:start` | Avvia i soli servizi locali necessari |
@@ -114,11 +153,13 @@ Gli script ricavano sempre le connessioni da `supabase status` e rifiutano indir
 - `packages/core`: ruoli, permessi e schemi Zod senza dipendenze dalle schermate.
 - `packages/db`: tipi generati e operazioni tipizzate, con validazione degli ingressi.
 - `supabase/migrations`: schema, vincoli, funzioni e regole RLS.
-- `tests/db`: prove delle otto tabelle, privilegi SQL, ruoli e inviti.
+- `packages/models`: connettore per vettori e sostituto deterministico.
+- `packages/documents`: estrazione dei file e ingresso unico `processDocumentVersion` per l’elaborazione.
+- `tests/db`: prove delle quindici tabelle, archivio privato, ricerca, privilegi SQL, ruoli e inviti.
 - `tests/e2e`: percorsi completi con email raccolte da Mailpit.
 
 `companies` usa `company_id` come chiave primaria. Le altre tabelle aziendali hanno `company_id NOT NULL`. `profiles` è l’unica eccezione: rappresenta l’identità globale, mentre `memberships` collega persone e aziende. Anche `profiles` ha RLS: si vedono il proprio profilo e quelli dei colleghi nelle aziende condivise.
 
 Le funzioni di appartenenza sono `security definer`, con `search_path` fissato, nello schema privato non esposto dalle API. L’accettazione dell’invito controlla l’email confermata in Auth, non i metadati modificabili dall’utente. I collegamenti fra reparti e persone usano chiavi esterne composte per impedire legami fra aziende diverse.
 
-Questo passo non include chat operative, documenti, prove degli agenti, memoria, invio di posta esterna o pubblicazione in rete.
+Questo passo non include chat operative, prove degli agenti, memoria, invio di posta esterna o pubblicazione in rete.

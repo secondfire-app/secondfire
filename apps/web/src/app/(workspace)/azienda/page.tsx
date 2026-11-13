@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { canManageCompany, grantableRoles, roleLabels } from '@koala/core';
 import { companyData } from '@koala/db';
 import { ActionForm } from '@/components/action-form';
@@ -13,8 +14,9 @@ export default async function CompanyPage() {
   const editable = canManageCompany(active.role);
   return <div className="company-columns">
     <div className="stack"><header className="page-heading"><div><h1>Persone e reparti</h1><p className="muted">{data.people.length} persone, {data.departments.length} reparti. Ognuno entra con il proprio account.</p></div></header>
+      {active.role === 'owner' && <Link href="/azienda/registro">Registro degli accessi</Link>}
       <People data={data} companyId={active.company_id} actorRole={active.role} actorId={user.id}/>
-      <Departments data={data} companyId={active.company_id} editable={editable}/>
+      <Departments data={data} companyId={active.company_id} editable={editable} actorId={user.id} actorRole={active.role}/>
     </div>
     {editable && <aside className="panel panel-tinted stack" aria-labelledby="invite-title">
       <header className="stack-small"><h2 id="invite-title">Invita una persona</h2><p className="small muted">Riceve un’email ed entra con il proprio account.</p></header>

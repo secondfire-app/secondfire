@@ -32,13 +32,25 @@ export async function company(ownerId: string, name: string) {
 }
 // Cancella soltanto le fixture create dalla suite; mai un reset globale.
 export async function cleanup(companyIds: string[], userIds: string[]) {
+  // Elimina tramite Storage API soltanto gli oggetti delle aziende di prova.
+  const [storage] = await sql`select to_regclass('public.document_versions') as present`;
+  if (storage?.present && companyIds.length) {
+    const files = await sql`select storage_path from public.document_versions where company_id in ${sql(companyIds)}`;
+    if (files.length) checked(await admin.storage.from('documents').remove(files.map(row => row.storage_path)));
+  }
   // Solo il proprietario del database locale può disabilitare la protezione,
   // nella transazione di pulizia delle fixture. Nessuna API applicativa lo può fare.
   if (companyIds.length) await sql.begin(async tx => {
     const [table] = await tx`select to_regclass('public.agent_versions') as present`;
     if (table?.present) await tx`alter table public.agent_versions disable trigger guard_agent_version`;
+    const [links] = await tx`select to_regclass('public.agent_version_documents') as present`;
+    if (links?.present) await tx`alter table public.agent_version_documents disable trigger guard_agent_document`;
+    const [audit] = await tx`select to_regclass('public.access_events') as present`;
+    if (audit?.present) await tx`alter table public.access_events disable trigger guard_access_event`;
     for (const id of companyIds) await tx`delete from public.companies where company_id = ${id}`;
+    if (audit?.present) await tx`alter table public.access_events enable trigger guard_access_event`;
     if (table?.present) await tx`alter table public.agent_versions enable trigger guard_agent_version`;
+    if (links?.present) await tx`alter table public.agent_version_documents enable trigger guard_agent_document`;
   });
   for (const id of userIds) {
     if ((await sql`select id from auth.users where id = ${id}`).length) checked(await admin.auth.admin.deleteUser(id));

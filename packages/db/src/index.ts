@@ -1,8 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
-import { assignmentSchema, companyIdSchema, departmentIdSchema, departmentSchema, invitationSchema, renameDepartmentSchema, roleChangeSchema, unassignmentSchema } from '@koala/core';
+import { assignmentSchema, departmentReservationSchema, companyIdSchema, departmentIdSchema, departmentSchema, invitationSchema, renameDepartmentSchema, roleChangeSchema, unassignmentSchema } from '@koala/core';
 import type { Database } from './database.types';
-export type { Database } from './database.types';
+export type { Database, Json } from './database.types';
 export type DatabaseClient = SupabaseClient<Database>;
 
 export function checked<T>(result: { data: T; error: unknown }): NonNullable<T> {
@@ -16,7 +16,7 @@ export async function listCompanies(client: DatabaseClient, userId: unknown) {
 export async function companyData(client: DatabaseClient, input: unknown) {
   const companyId = companyIdSchema.parse(input);
   const [people, departments, assignments, invitations] = await Promise.all([
-    client.from('memberships').select('user_id, role, can_manage_agents, profiles!memberships_user_id_fkey(email, display_name)').eq('company_id', companyId).order('created_at'),
+    client.from('memberships').select('user_id, role, can_manage_agents, agent_permission_granted_by, agent_permission_granted_at, profiles!memberships_user_id_fkey(email, display_name)').eq('company_id', companyId).order('created_at'),
     client.from('departments').select('*').eq('company_id', companyId).order('name'),
     client.from('department_members').select('*').eq('company_id', companyId),
     client.from('invitations').select('*').eq('company_id', companyId).order('created_at'),
@@ -66,3 +66,9 @@ export async function acceptInvitation(client: DatabaseClient, invitationId: unk
 }
 
 export * from './agents';
+export * from './documents';
+
+export async function changeDepartmentReservation(client: DatabaseClient, input: unknown) {
+  const data = departmentReservationSchema.parse(input);
+  return checked(await client.from('departments').update({ is_reserved: data.enabled }).eq('company_id', data.companyId).eq('id', data.departmentId).select().single());
+}

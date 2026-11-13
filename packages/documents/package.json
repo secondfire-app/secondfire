@@ -1,0 +1,16 @@
+{
+  "name": "@koala/documents",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@koala/core": "workspace:*",
+    "@koala/db": "workspace:*",
+    "@koala/models": "workspace:*",
+    "pdfjs-dist": "6.5.438",
+    "zod": "^4.6.7"
+  }
+}

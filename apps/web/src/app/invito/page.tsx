@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { requireUser } from '@/lib/session';
 import { accept } from './actions';
 export default async function InvitationPage({ searchParams }: { searchParams: Promise<{ id?: string }> }) {
-  const {client, user} = await requireUser();
+  const {client, user} = await requireUser(false, '/accesso?errore=invito');
   const input = z.uuid().safeParse((await searchParams).id);
   if (!input.success) redirect('/accesso?errore=invito');
   const preview = await invitationPreview(input.data, user);

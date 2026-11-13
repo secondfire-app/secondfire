@@ -9,7 +9,8 @@ const card = 'id, company_id, name, role, description';
 const target = () => ({ target_company: companyA, target_agent: agentId });
 async function versions(client = owner.client) { return checked(await client.from('agent_versions').select('*').eq('agent_id', agentId).order('version_number')); }
 async function release(version: string, restore = false, client = owner.client) {
-  return client.rpc(restore ? 'restore_agent_version' : 'publish_agent_version', { ...target(), target_version: version });
+  const fingerprint = restore ? null : (await client.rpc('agent_version_fingerprint', {target_company: companyA, target_version: version})).data;
+  return client.rpc(restore ? 'restore_agent_version' : 'publish_agent_version', { ...target(), target_version: version, ...(!restore ? {expected_fingerprint: fingerprint ?? ''} : {}) });
 }
 beforeAll(async () => {
   [owner, manager, member, editor, outsider] = await Promise.all(['owner-agent', 'admin-agent', 'member-agent', 'editor-agent', 'outside-agent'].map(async name => { const p = await person(name); users.push(p.id); return p; })) as [Person, Person, Person, Person, Person];
@@ -18,19 +19,20 @@ beforeAll(async () => {
   checked(await admin.from('memberships').insert([
     {company_id: companyA, user_id: manager.id, role: 'admin', can_manage_agents: false},
     {company_id: companyA, user_id: member.id, role: 'member', can_manage_agents: false},
-    {company_id: companyA, user_id: editor.id, role: 'member', can_manage_agents: true},
+    {company_id: companyA, user_id: editor.id, role: 'member', can_manage_agents: false},
     {company_id: companyB, user_id: editor.id, role: 'member', can_manage_agents: false},
   ]).select());
+  checked(await owner.client.from('memberships').update({can_manage_agents: true}).eq('company_id', companyA).eq('user_id', editor.id).select());
 });
 afterAll(async () => { await cleanup(companies, users); await sql.end(); });
 it('membro e amministratore senza permesso non creano agenti', async () => {
   for (const user of [member, manager]) expect((await user.client.rpc('create_agent', {target_company: companyA, agent_name: 'Abusivo', agent_role: 'Ruolo'})).error?.code).toBe('42501');
 });
-it('solo titolare e amministratore concedono e tolgono il permesso', async () => {
+it('solo il titolare concede e toglie il permesso', async () => {
   for (const actor of [member, editor]) {
     expect(checked(await actor.client.from('memberships').update({can_manage_agents: true}).eq('company_id', companyA).eq('user_id', member.id).select())).toEqual([]);
   }
-  for (const actor of [owner, manager]) {
+  for (const actor of [owner]) {
     for (const enabled of [true, false]) {
       expect(checked(await actor.client.from('memberships').update({can_manage_agents: enabled}).eq('company_id', companyA).eq('user_id', member.id).select().single()).can_manage_agents).toBe(enabled);
     }
@@ -39,8 +41,8 @@ it('solo titolare e amministratore concedono e tolgono il permesso', async () =>
 it('un amministratore non si concede da solo il permesso sui contenuti', async () => {
   const result = await manager.client.from('memberships').update({can_manage_agents: true}).eq('company_id', companyA).eq('user_id', manager.id);
   // Ripristino della fixture anche quando la prova fallisce sul codice precedente.
-  await admin.from('memberships').update({can_manage_agents: false}).eq('company_id', companyA).eq('user_id', manager.id);
-  expect(result.error?.code).toBe('42501');
+  await owner.client.from('memberships').update({can_manage_agents: false}).eq('company_id', companyA).eq('user_id', manager.id);
+  expect(result.error?.code).toBe('KA007');
 });
 it('il titolare crea con nome e ruolo, origine custom e prima bozza', async () => {
   agentId = checked(await owner.client.rpc('create_agent', {target_company: companyA, agent_name: 'Paolo', agent_role: 'Commerciale'}));
@@ -86,7 +88,7 @@ it('bozza successiva copia la pubblicata, è unica anche con richieste concorren
   versionTwo = checked(results[0]!); expect(checked(results[1]!)).toBe(versionTwo);
   const rows = await versions();
   expect(rows.filter(row => row.status === 'draft')).toHaveLength(1);
-  expect(rows.find(row => row.id === versionTwo)).toMatchObject({version_number: 2, instructions: 'Controlla ogni preventivo.', model_level: 'advanced', change_note: 'Prima versione'});
+  expect(rows.find(row => row.id === versionTwo)).toMatchObject({version_number: 2, instructions: 'Controlla ogni preventivo.', model_level: 'advanced', change_note: ''});
 });
 it('pubblicazioni concorrenti sono atomiche e lasciano una sola pubblicata', async () => {
   checked(await owner.client.from('agent_versions').update({instructions: 'Seconda versione', change_note: 'Controlli ampliati'}).eq('id', versionTwo).select());
@@ -111,7 +113,7 @@ it('indici impediscono due bozze o due pubblicate anche fuori dalle funzioni', a
   for (const status of ['draft', 'published']) {
     if (status === 'draft') checked(await owner.client.rpc('create_agent_draft', target()));
     const source = (await versions()).find(row => row.status === status)!;
-    expect((await admin.from('agent_versions').insert({...source, id: randomUUID(), version_number: 90})).error?.code).toBe('23505');
+    expect((await admin.from('agent_versions').insert({...source, id: randomUUID(), version_number: 90})).error?.code).toBe('KA005');
   }
 });
 it('separazione delle tabelle e funzioni, anche per la persona in due aziende', async () => {
@@ -121,13 +123,13 @@ it('separazione delle tabelle e funzioni, anche per la persona in due aziende', 
     expect(checked(await user.client.from('agents').select(card).eq('company_id', companyB))).toEqual([]);
     expect(checked(await user.client.from('agent_versions').select('*').eq('company_id', companyB))).toEqual([]);
     for (const fn of ['create_agent_draft', 'publish_agent_version', 'restore_agent_version']) {
-      const args = fn === 'create_agent_draft' ? {target_company: companyB, target_agent: foreignAgent} : {target_company: companyB, target_agent: foreignAgent, target_version: foreignVersion};
+      const args = fn === 'create_agent_draft' ? {target_company: companyB, target_agent: foreignAgent} : {target_company: companyB, target_agent: foreignAgent, target_version: foreignVersion, ...(fn === 'publish_agent_version' ? {expected_fingerprint: ''} : {})};
       expect((await user.client.rpc(fn, args)).error?.code).toBe('42501');
     }
     expect((await user.client.rpc('create_agent', {target_company: companyB, agent_name: 'Abuso', agent_role: 'Altro'})).error?.code).toBe('42501');
     expect((await user.client.rpc('create_agent_draft', {target_company: companyA, target_agent: foreignAgent})).error?.code).toBe('42501');
     expect((await user.client.from('agents').insert({company_id: companyB, name: 'Abuso', role: 'Altro', created_by: user.id})).error?.code).toBe('42501');
-    expect((await user.client.from('agents').update({name: 'Abuso'}).eq('id', foreignAgent)).error?.code).toBe('42501');
+    expect(checked(await user.client.from('agents').update({name: 'Abuso'}).eq('id', foreignAgent).select('id'))).toEqual([]);
     expect((await user.client.from('agents').delete().eq('id', foreignAgent)).error?.code).toBe('42501');
     expect((await user.client.from('agent_versions').insert({company_id: companyB, agent_id: foreignAgent, version_number: 99, created_by: user.id})).error?.code).toBe('42501');
     expect(checked(await user.client.from('agent_versions').update({instructions: 'Abuso'}).eq('id', foreignVersion).select())).toEqual([]);
@@ -145,7 +147,7 @@ it('un rifiuto del controllo di pubblicazione lascia intatta la versione corrent
     await tx`create or replace function private.agent_version_can_publish(target_company uuid, target_agent uuid, target_version uuid) returns boolean language sql stable set search_path = '' as 'select false'`;
     await tx`select set_config('request.jwt.claim.sub', ${owner.id}, true)`;
     const draft = (await tx`select id from public.agent_versions where agent_id=${agentId} and status='draft'`)[0]!;
-    await tx`select public.publish_agent_version(${companyA}, ${agentId}, ${draft.id})`;
+    await tx`select public.publish_agent_version(${companyA}, ${agentId}, ${draft.id}, private.agent_version_fingerprint(${companyA},${draft.id}))`;
   })).rejects.toMatchObject({code: 'KA004'});
   expect((await versions()).filter(row => row.status === 'published')).toHaveLength(1);
 });

@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { z } from 'zod';
 import { canManageCompany, companyIdSchema, invitationSchema, userMessage } from '@koala/core';
-import { changeAgentPermission, assignPerson, cancelInvitation, changeRole, createDepartment, createInvitation, deleteDepartment, listCompanies, renameDepartment, unassignPerson, type DatabaseClient } from '@koala/db';
+import { changeDepartmentReservation, changeAgentPermission, assignPerson, cancelInvitation, changeRole, createDepartment, createInvitation, deleteDepartment, listCompanies, renameDepartment, unassignPerson, type DatabaseClient } from '@koala/db';
 import type { FormState } from '@/components/action-form';
 import { adminClient } from '@/lib/admin';
 import { publicEnvironment } from '@/lib/environment';
@@ -80,3 +80,5 @@ export async function switchCompany(_state: FormState, form: FormData): Promise<
 }
 
 export async function editAgentPermission(_state: FormState, form: FormData) { return mutate(form, changeAgentPermission); }
+
+export async function editDepartmentReservation(_state: FormState, form: FormData) { return mutate(form, changeDepartmentReservation); }

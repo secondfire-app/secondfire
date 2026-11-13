@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { canManageAgents } from '@koala/core';
 import { activeCompany } from '@/lib/session';
-const titles: Record<string, string> = { chat: 'Chat', stanze: 'Stanze', documenti: 'Documenti', prove: 'Prove', tracce: 'Tracce' };
+const titles: Record<string, string> = { chat: 'Chat', stanze: 'Stanze', prove: 'Prove', tracce: 'Tracce' };
 export default async function Placeholder({ params }: { params: Promise<{ section: string }> }) {
   const section = (await params).section;
   const title = titles[section];

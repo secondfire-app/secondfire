@@ -14,11 +14,12 @@
     "test": "vitest run --config vitest.config.ts --coverage",
     "test:db": "tsx scripts/with-local-env.ts vitest run --config vitest.db.config.ts",
     "test:e2e": "tsx scripts/with-local-env.ts playwright test",
-    "db:start": "supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,storage-api,postgres-meta",
+    "db:start": "supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,postgres-meta",
     "db:reset": "supabase db reset --local",
     "db:types": "tsx scripts/generate-types.ts",
     "env:local": "tsx scripts/local-env.ts",
-    "seed": "tsx scripts/with-local-env.ts tsx scripts/seed.ts"
+    "seed": "tsx scripts/with-local-env.ts tsx scripts/seed.ts",
+    "test:ollama": "vitest run --config vitest.ollama.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.0",

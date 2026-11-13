@@ -7,7 +7,7 @@ import { requireUser } from '@/lib/session';
 import { choosePassword } from '../actions';
 // Solo per chi ha accettato un invito ma non ha ancora una password.
 export default async function ChoosePasswordPage({ searchParams }: { searchParams: Promise<{ errore?: string }> }) {
-  const { client, user } = await requireUser();
+  const { client, user } = await requireUser(false, '/accesso?errore=invito');
   if (!(await listCompanies(client, user.id)).length) redirect('/accesso?errore=invito');
   if (!(await needsPassword(client))) redirect('/azienda');
   const failed = (await searchParams).errore !== undefined;
