@@ -23,3 +23,12 @@ export function conversationTopic(companyId:string,userId:string):string{
   return `koala:${z.uuid().parse(companyId)}:${z.uuid().parse(userId)}`;
 }
 export const DOCUMENT_AUDIENCE_WARNING='Non tutti i membri possono vedere questo documento: il messaggio sarà visibile solo a chi può vederlo';
+// Pagine di messaggi solo con cursore: l'ID del messaggio più vecchio già mostrato.
+export const MESSAGES_PER_PAGE=100;
+export const messagePageSchema=conversationIdSchema.extend({before:z.uuid().optional()}).strict();
+// «Sistema» è riservato agli eventi della stanza, in qualsiasi forma di maiuscole e spazi.
+export const displayNameSchema=z.string().trim().min(1).max(254).refine(name=>name.toLocaleLowerCase('it')!=='sistema','Questo nome è riservato agli eventi della stanza.');
+export const SYSTEM_EVENT_LABEL='Evento della stanza';
+export function messageAuthorLabel(message:Readonly<{author_type:string;author_name:string}>):string{
+  return message.author_type==='system'?SYSTEM_EVENT_LABEL:message.author_name;
+}

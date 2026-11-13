@@ -1,5 +1,5 @@
 import { expect,it } from 'vitest';
-import { documentAccessSchema, documentMediaType, documentUploadSchema, splitDocument, suspiciousText } from './documents';
+import { assignableDocuments, documentAccessSchema, documentMediaType, documentUploadSchema, splitDocument, suspiciousText } from './documents';
 it.each([['a.txt','text/plain'],['a.MD','text/markdown'],['a.markdown','text/markdown'],['a.pdf','application/pdf']])('ammette %s', (name,type) => expect(documentMediaType(name!,40)).toBe(type));
 it('rifiuta vuoti, formati ignoti e limiti superati', () => {
   expect(() => documentMediaType('a.txt',0)).toThrow('vuoto');
@@ -30,4 +30,8 @@ it('spezza parole lunghissime, ignora parti vuote e conserva segnale PDF', () =>
   expect(() => splitDocument([],10,20)).toThrow();
   expect(() => splitDocument([],100,-1)).toThrow();
   expect(() => splitDocument([],100,100)).toThrow();
+});
+it('agli agenti si assegnano solo documenti attivi che non appartengono a una conversazione', () => {
+  const documents = [{id: 'a', status: 'active', conversation_id: null}, {id: 'b', status: 'active', conversation_id: 'stanza'}, {id: 'c', status: 'archived', conversation_id: null}] as const;
+  expect(assignableDocuments(documents).map(document => document.id)).toEqual(['a']);
 });

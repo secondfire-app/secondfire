@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import {agentChangeSchema,attachedTextSchema,calledAgents,conversationIdSchema,conversationTopic,memberChangeSchema,messageSchema,newConversationSchema,suggestedAgents} from './conversations';
+import {MESSAGES_PER_PAGE,agentChangeSchema,displayNameSchema,messageAuthorLabel,messagePageSchema,attachedTextSchema,calledAgents,conversationIdSchema,conversationTopic,memberChangeSchema,messageSchema,newConversationSchema,suggestedAgents} from './conversations';
 const companyId='11111111-1111-4111-8111-111111111111',conversationId='22222222-2222-4222-8222-222222222222';
 const scope={companyId,conversationId};const agent={id:companyId,name:'Paolo Rossi',role:'Commerciale'};
 it('chat personali senza colleghi, stanze senza agente personale',()=>{
@@ -33,4 +33,18 @@ it('allegati di testo e operazioni richiedono identificativi veri',()=>{
  expect(conversationIdSchema.safeParse({companyId:'altro',conversationId}).success).toBe(false);
  expect(conversationTopic(companyId,conversationId)).toBe(`koala:${companyId}:${conversationId}`);
  expect(()=>conversationTopic('falso',companyId)).toThrow();
+});
+it('pagine di messaggi solo con cursore, mai con un numero di pagina',()=>{
+ expect(messagePageSchema.parse(scope)).toEqual(scope);
+ expect(messagePageSchema.parse({...scope,before:companyId}).before).toBe(companyId);
+ expect(messagePageSchema.safeParse({...scope,page:2}).success).toBe(false);
+ expect(messagePageSchema.safeParse({...scope,before:'2'}).success).toBe(false);
+ expect(MESSAGES_PER_PAGE).toBe(100);
+});
+it('il nome «Sistema» è riservato e gli eventi hanno un’etichetta esplicita',()=>{
+ for(const name of ['Sistema',' sistema ','SISTEMA'])expect(displayNameSchema.safeParse(name).success).toBe(false);
+ expect(displayNameSchema.parse(' Sistemazione ')).toBe('Sistemazione');
+ expect(displayNameSchema.safeParse(' ').success).toBe(false);
+ expect(messageAuthorLabel({author_type:'system',author_name:'Sistema'})).toBe('Evento della stanza');
+ expect(messageAuthorLabel({author_type:'person',author_name:'Sara'})).toBe('Sara');
 });

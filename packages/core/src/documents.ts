@@ -20,6 +20,10 @@ export function canRetryVersion(version: Readonly<{processing_status: string; pr
   const since = version.processing_status === 'processing' ? version.processing_claimed_at : version.processing_status === 'pending' ? version.created_at : null;
   return since !== null && now - Date.parse(since) > STALE_PROCESSING_MS;
 }
+// Agli agenti si assegnano solo documenti attivi dell'azienda, mai allegati di conversazioni.
+export function assignableDocuments<T extends Readonly<{status: string; conversation_id: string | null}>>(documents: readonly T[]): T[] {
+  return documents.filter(document => document.status === 'active' && document.conversation_id === null);
+}
 export const processingLabels: Readonly<Record<string,string>> = {pending: 'In attesa', processing: 'In elaborazione', ready: 'Pronto', failed: 'Non riuscito'};
 export const documentOriginLabels: Readonly<Record<string,string>> = {uploaded: 'Caricato', connected: 'Collegato', generated: 'Generato'};
 export function documentMediaType(name: string, size: number, maxBytes = DOCUMENT_MAX_BYTES): 'text/plain' | 'text/markdown' | 'application/pdf' {

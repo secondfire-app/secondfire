@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import {z} from 'zod';
-import {processingLabels} from '@koala/core';
+import {messageAuthorLabel,processingLabels} from '@koala/core';
 import {companyData,conversationData,listConversations,listDocuments,listMessages,listPublishedAgents} from '@koala/db';
 import {activeCompany} from '@/lib/session';
 import {ActionForm} from '@/components/action-form';
@@ -10,13 +10,13 @@ import {AttachmentForms} from './attachments';
 import {Composer} from './composer';
 import {MemberPicker} from './member-picker';
 import {RecentConversations} from './recent';
-export async function ConversationPage({id,kind,page}:{id:string;kind:'personal'|'room';page?:string}){
- const parsed=z.uuid().safeParse(id),pagination=z.coerce.number().int().min(1).max(10000).safeParse(page??1);
- if(!parsed.success||!pagination.success)notFound();
+export async function ConversationPage({id,kind,before}:{id:string;kind:'personal'|'room';before?:string}){
+ const parsed=z.uuid().safeParse(id),cursor=z.uuid().optional().safeParse(before);
+ if(!parsed.success||!cursor.success)notFound();
  const {client,active,user}=await activeCompany();if(!active)notFound();const scope={companyId:active.company_id,conversationId:id};
  const available=await client.from('conversations').select('id').eq('company_id',scope.companyId).eq('id',id).eq('kind',kind).maybeSingle();
  if(available.error)throw available.error;if(!available.data)notFound();
- const [data,messages,options,agents,documents,recent]=await Promise.all([conversationData(client,scope),listMessages(client,{...scope,page:pagination.data}),companyData(client,scope.companyId),listPublishedAgents(client,scope.companyId),listDocuments(client,scope.companyId),listConversations(client,scope.companyId)]);
+ const [data,{messages,nextCursor},options,agents,documents,recent]=await Promise.all([conversationData(client,scope),listMessages(client,{...scope,before:cursor.data}),companyData(client,scope.companyId),listPublishedAgents(client,scope.companyId),listDocuments(client,scope.companyId),listConversations(client,scope.companyId)]);
  const people=options.people.map(p=>({id:p.user_id,name:p.profiles.display_name}));const members=people.filter(p=>data.members.some(m=>m.user_id===p.id));
  const roomAgents=agents.filter(a=>data.agents.some(row=>row.agent_id===a.id));const memberAgents=kind==='room'?roomAgents:agents.filter(a=>a.id===data.conversation.personal_agent_id);
  const files=documents.filter(d=>d.conversation_id===id);const sources=documents.flatMap(d=>d.document_versions.map(v=>({documentId:d.id,versionId:v.id,title:d.title,version:v.version_number})));
@@ -26,10 +26,10 @@ export async function ConversationPage({id,kind,page}:{id:string;kind:'personal'
   <header className="page-heading"><div><h1>{data.conversation.title}</h1><p className="muted">{kind==='room'?'Stanza condivisa. Gli allegati sono visibili ai membri attuali.':memberAgents.length?`Chat personale con ${memberAgents[0]?.name}`:'Chat personale'}</p></div></header>
   {kind==='personal'&&<p className="notice">Questa chat è tua: non è condivisa con i colleghi</p>}
   {!messages.length&&<p className="muted">Nessun messaggio. Comincia a scrivere qui sotto.</p>}
-  {messages.length===pagination.data*100&&<Link href={`${path}?pagina=${pagination.data+1}`}>Mostra i messaggi precedenti</Link>}
+  {nextCursor&&<Link href={`${path}?prima=${nextCursor}`}>Mostra i messaggi precedenti</Link>}{cursor.data&&<Link href={path}>Torna ai messaggi più recenti</Link>}
   <ol className="messages" aria-label="Messaggi">{[...messages].reverse().map(message=><li key={message.id} className={`message ${message.author_type==='system'?'system-message':''} ${message.visibility==='private'?'private-message':''}`}>
    {message.visibility==='private'&&<p className="eyebrow">Messaggio privato, visibile solo ad autore e destinatario</p>}
-   <div className="row"><strong>{message.author_name}</strong><time className="small muted" dateTime={message.created_at}>{new Date(message.created_at).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</time></div>
+   <div className="row"><strong>{messageAuthorLabel(message)}</strong><time className="small muted" dateTime={message.created_at}>{new Date(message.created_at).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</time></div>
    <p className="message-text">{message.deleted_at?'Messaggio cancellato':message.body}</p>
    {!message.deleted_at&&message.message_sources.map(source=>{const file=documents.find(d=>d.id===source.document_id),version=file?.document_versions.find(v=>v.id===source.version_id);return <Link className="message-source" key={source.id} href={`/documenti?id=${source.document_id}`}><span aria-hidden="true">▤</span>{file?.title??'Documento'}, versione {version?.version_number??''}{source.chunk_id?' con passaggio citato':''}</Link>;})}
    {!message.deleted_at&&message.called_agent_names.map((name,index)=><p className="small muted" key={`${message.id}-${index}`}>{name} risponderà quando le risposte degli agenti saranno attive</p>)}

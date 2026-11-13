@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {agentChangeSchema,companyIdSchema,conversationIdSchema,memberChangeSchema,messageSchema,newConversationSchema} from '@koala/core';
+import {MESSAGES_PER_PAGE,agentChangeSchema,companyIdSchema,messagePageSchema,conversationIdSchema,memberChangeSchema,messageSchema,newConversationSchema} from '@koala/core';
 import {checked,type DatabaseClient} from './index';
 export async function listConversations(client:DatabaseClient,input:unknown){
  // Solo attività visibile: un messaggio nascosto non sposta la stanza nei recenti.
@@ -24,9 +24,17 @@ export async function conversationData(client:DatabaseClient,input:unknown){
  return {conversation,members:checked(members),agents:checked(agents)};
 }
 export async function listMessages(client:DatabaseClient,input:unknown){
- const data=conversationIdSchema.extend({page:z.coerce.number().int().min(1).max(10000).default(1)}).parse(input);
+ const data=messagePageSchema.parse(input);
  // La paginazione avviene dopo RLS: righe nascoste non consumano posti né rivelano conteggi.
- return checked(await client.from('messages').select('*, message_sources(*)').eq('company_id',data.companyId).eq('conversation_id',data.conversationId).order('created_at',{ascending:false}).order('id').range(0,data.page*100-1));
+ let query=client.from('messages').select('*, reply_to_id, message_sources(*)').eq('company_id',data.companyId).eq('conversation_id',data.conversationId);
+ if(data.before){
+  const cursor=await client.from('messages').select('id,created_at').eq('company_id',data.companyId).eq('conversation_id',data.conversationId).eq('id',data.before).maybeSingle();
+  if(cursor.error)throw cursor.error;
+  if(!cursor.data)return {messages:[],nextCursor:null};
+  query=query.or(`created_at.lt."${cursor.data.created_at}",and(created_at.eq."${cursor.data.created_at}",id.lt.${cursor.data.id})`);
+ }
+ const messages=checked(await query.order('created_at',{ascending:false}).order('id',{ascending:false}).limit(MESSAGES_PER_PAGE));
+ return {messages,nextCursor:messages.length===MESSAGES_PER_PAGE?messages.at(-1)!.id:null};
 }
 export async function postMessage(client:DatabaseClient,input:unknown){
  const data=messageSchema.parse(input);

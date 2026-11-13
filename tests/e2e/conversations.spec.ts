@@ -19,6 +19,8 @@ test('due sessioni, stanza con agente, file e testo in tempo reale, terzo esclus
   await page.screenshot({path:'.local/phase04/home.png',fullPage:true});
   await page.getByRole('link',{name:'Stanze',exact:true}).click();await page.getByLabel('Titolo della stanza').fill('Offerta Cliente Fantasia');await page.getByRole('button',{name:'Crea stanza',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Offerta Cliente Fantasia',exact:true})).toBeVisible();const roomUrl=page.url();
+  const creation=page.locator('.system-message').filter({hasText:'Stanza creata.'});
+  await expect(creation.getByText('Evento della stanza',{exact:true})).toBeVisible();await expect(creation.getByText('Sistema',{exact:true})).toHaveCount(0);
   await page.getByText('Aggiungi una persona',{exact:true}).click();await page.getByLabel('Persona',{exact:true}).selectOption(f.reader.id);
   await expect(page.getByText('Messaggi che resteranno nascosti per questa persona: 0',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Aggiungi alla stanza',exact:true}).click();await expect(page.locator('.conversation-panel').getByText('Luca Fantasia',{exact:true})).toBeVisible();

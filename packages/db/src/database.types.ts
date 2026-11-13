@@ -558,14 +558,14 @@ isOneToOne: false
                   ]
                 },"messages": {
                   Row: {
-                    "author_id": string | null,"author_name": string,"author_type": string,"body": string | null,"called_agent_ids": (string)[],"called_agent_names": (string)[],"company_id": string,"conversation_id": string,"created_at": string,"deleted_at": string | null,"id": string,"recipient_id": string | null,"reply_to_id": string | null,"visibility": string
+                    "author_id": string | null,"author_name": string,"author_type": string,"body": string | null,"called_agent_ids": (string)[],"called_agent_names": (string)[],"company_id": string,"conversation_id": string,"created_at": string,"deleted_at": string | null,"id": string,"recipient_id": string | null,"visibility": string,"reply_to_id": string | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "reply_to_id"
                   Insert: {
-                    "author_id"?: string | null,"author_name": string,"author_type": string,"body"?: string | null,"called_agent_ids"?: (string)[],"called_agent_names"?: (string)[],"company_id": string,"conversation_id": string,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"recipient_id"?: string | null,"reply_to_id"?: string | null,"visibility"?: string
+                    "author_id"?: string | null,"author_name": string,"author_type": string,"body"?: string | null,"called_agent_ids"?: (string)[],"called_agent_names"?: (string)[],"company_id": string,"conversation_id": string,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"recipient_id"?: string | null,"visibility"?: string
                   }
                   Update: {
-                    "author_id"?: string | null,"author_name"?: string,"author_type"?: string,"body"?: string | null,"called_agent_ids"?: (string)[],"called_agent_names"?: (string)[],"company_id"?: string,"conversation_id"?: string,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"recipient_id"?: string | null,"reply_to_id"?: string | null,"visibility"?: string
+                    "author_id"?: string | null,"author_name"?: string,"author_type"?: string,"body"?: string | null,"called_agent_ids"?: (string)[],"called_agent_names"?: (string)[],"company_id"?: string,"conversation_id"?: string,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"recipient_id"?: string | null,"visibility"?: string
                   }
                   Relationships: [
                     {
@@ -580,12 +580,6 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "conversations"
       referencedColumns: ["company_id","id"]
-    },{
-      foreignKeyName: "messages_company_id_conversation_id_reply_to_id_fkey"
-      columns: ["company_id","conversation_id","reply_to_id"]
-isOneToOne: false
-      referencedRelation: "messages"
-      referencedColumns: ["company_id","conversation_id","id"]
     },{
       foreignKeyName: "messages_company_id_fkey"
       columns: ["company_id"]
@@ -689,6 +683,9 @@ isOneToOne: false
 { Args: { "target_company": string }; Returns: {
               "id": string,"name": string,"role": string
             }[]
+                           },
+"reply_to_id":
+{ Args: { "m": Omit<Database["public"]['Tables']["messages"]['Row'], Database["public"]['Tables']["messages"]['ComputedFields']> }; Returns: string
                            },
 "reserve_document_upload":
 { Args: { "byte_size": number,"content_hash": string,"entries": Json,"expected_version": number,"file_name": string,"media_type": string,"target_company": string,"target_conversation"?: string,"target_document": string }; Returns: string
