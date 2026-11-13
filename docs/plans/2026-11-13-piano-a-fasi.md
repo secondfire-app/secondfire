@@ -2,7 +2,7 @@
 
 Data: 13/11/2026. Stato: **in attesa dell'approvazione dell'owner**; le fondamenta (passo 0.1) sono partite su richiesta esplicita dell'owner del 13/11: «puoi fare un piano a fasi completo e incominciare dalle fondamenta?».
 
-Avanzamento: passo 0.1 chiuso il 13/11 (commit `54d129d`: 35 prove sulle regole, 93 sul database, 7 nel browser; rilettura di sicurezza promossa al secondo giro). Passo 0.2 chiuso il 13/11 (commit `ac22d76`: 49, 128 e 9 prove; rilettura di sicurezza promossa, residui medi e bassi passati al passo 0.3). Passo 0.3 chiuso il 13/11 (commit `8e9449a`: 93, 208 e 13 prove più la prova vera con il modello dell'indice; rilettura di sicurezza bocciata al primo giro per il registro degli accessi, promossa al secondo; residui passati al passo 0.4a).
+Avanzamento: passo 0.1 chiuso il 13/11 (commit `54d129d`: 35 prove sulle regole, 93 sul database, 7 nel browser; rilettura di sicurezza promossa al secondo giro). Passo 0.2 chiuso il 13/11 (commit `ac22d76`: 49, 128 e 9 prove; rilettura di sicurezza promossa, residui medi e bassi passati al passo 0.3). Passo 0.3 chiuso il 13/11 (commit `8e9449a`: 93, 208 e 13 prove più la prova vera con il modello dell'indice; rilettura di sicurezza bocciata al primo giro per il registro degli accessi, promossa al secondo; residui passati al passo 0.4a). Passo 0.4a chiuso il 13/11 (commit `00def48`: 107, 267 e 15 prove; rilettura di sicurezza bocciata al primo giro per un conteggio che rivelava messaggi nascosti, promossa al secondo).
 
 Progetto di riferimento: [prodotto completo](../design/2026-11-13-prodotto-completo.md).
 Questo piano dice in che ordine si costruisce, a pezzi piccoli, e con quale prova si chiude ogni pezzo. Non contiene date: l'avanzamento si misura sulle prove superate.
