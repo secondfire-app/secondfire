@@ -1,4 +1,4 @@
-import { canChangeRole, canManageCompany, roleLabels, roles, type Role } from '@koala/core';
+import { canChangeRole, canGrantRole, canManageCompany, roleLabels, roles, type Role } from '@koala/core';
 import type { companyData } from '@koala/db';
 import { ActionForm } from '@/components/action-form';
 import { editRole } from './actions';
@@ -15,7 +15,7 @@ export function People({ data, companyId, actorRole }: { data: Data; companyId: 
         {editable && <ActionForm action={editRole} submit="Salva ruolo">
           <input type="hidden" name="companyId" value={companyId} /><input type="hidden" name="userId" value={person.user_id} />
           <label htmlFor={`role-${person.user_id}`}>Ruolo di {person.profiles.email}</label>
-          <select key={person.role} id={`role-${person.user_id}`} name="role" defaultValue={person.role}>{roles.map(role => <option key={role} value={role} disabled={!canChangeRole(actorRole, person.role, role, ownerCount)}>{roleLabels[role]}</option>)}</select>
+          <select key={person.role} id={`role-${person.user_id}`} name="role" defaultValue={person.role}>{roles.filter(role => role === person.role || canGrantRole(actorRole, role)).map(role => <option key={role} value={role} disabled={!canChangeRole(actorRole, person.role, role, ownerCount)}>{roleLabels[role]}</option>)}</select>
         </ActionForm>}
       </li>;
     })}</ul>

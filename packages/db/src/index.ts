@@ -54,6 +54,16 @@ export async function createInvitation(client: DatabaseClient, input: unknown, u
 export async function cancelInvitation(client: DatabaseClient, invitationId: unknown) {
   return checked(await client.from('invitations').delete().eq('id', z.uuid().parse(invitationId)).select().single());
 }
+// Vero solo per chi non ha ancora una password: chi ha già un account non la cambia accettando un invito.
+export async function needsPassword(client: DatabaseClient) {
+  const { data, error } = await client.rpc('needs_password');
+  if (error) throw error;
+  return data === true;
+}
+export async function markFirstPasswordSaved(client: DatabaseClient) {
+  const { error } = await client.rpc('first_password_saved');
+  if (error) throw error;
+}
 export async function acceptInvitation(client: DatabaseClient, invitationId: unknown) {
   return checked(await client.rpc('accept_invitation', { invitation_id: z.uuid().parse(invitationId) }));
 }

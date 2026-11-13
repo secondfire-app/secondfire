@@ -10,7 +10,8 @@ export const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email
 export const passwordSchema = z.string().min(12).max(128);
 export const loginSchema = z.object({ email: emailSchema, password: z.string().min(1).max(128) });
 export const invitationSchema = z.object({ companyId: companyIdSchema, email: emailSchema, role: roleSchema });
-export const acceptanceSchema = z.object({ invitationId: z.uuid(), password: passwordSchema });
+export const acceptanceSchema = z.object({ invitationId: z.uuid() });
+export const passwordChoiceSchema = z.object({ password: passwordSchema });
 export const departmentSchema = z.object({ companyId: companyIdSchema, name: nameSchema });
 export const departmentIdSchema = z.object({ companyId: companyIdSchema, departmentId: z.uuid() });
 export const renameDepartmentSchema = departmentIdSchema.extend({ name: nameSchema });
@@ -22,9 +23,17 @@ export const invitationCallbackSchema = z.object({ invitation: z.uuid(), token_h
 export function canManageCompany(role: Role): boolean {
   return role === 'owner' || role === 'admin';
 }
+// Solo un titolare concede il ruolo di titolare; un amministratore concede gli altri.
+export function canGrantRole(actor: Role, role: Role): boolean {
+  return canManageCompany(actor) && (role !== 'owner' || actor === 'owner');
+}
+export function grantableRoles(actor: Role): Role[] {
+  return roles.filter(role => canGrantRole(actor, role));
+}
 export function canChangeRole(actor: Role, target: Role, next: Role, ownerCount: number): boolean {
   if (!canManageCompany(actor)) return false;
   if (actor === 'admin' && target === 'owner') return false;
+  if (next !== target && !canGrantRole(actor, next)) return false;
   return !(target === 'owner' && next !== 'owner' && ownerCount <= 1);
 }
 
@@ -33,6 +42,8 @@ const errorMessages: Record<string, string> = {
   '23503': 'Il reparto contiene persone oppure il collegamento non è valido.',
   '42501': 'Non hai il permesso di eseguire questa operazione.',
   P0001: 'Operazione non consentita: verifica i titolari e i dati inseriti.',
+  KM001: 'Può essere capo del reparto solo chi in azienda è capo reparto, amministratore o titolare.',
+  KM002: 'Il reparto ha già un capo. Togli prima l’incarico al capo attuale.',
 };
 export function userMessage(error: unknown): string {
   const parsed = z.object({ code: z.string() }).safeParse(error);

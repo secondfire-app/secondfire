@@ -1,4 +1,4 @@
-import { canManageCompany, roleLabels, roles } from '@koala/core';
+import { canManageCompany, grantableRoles, roleLabels } from '@koala/core';
 import { companyData } from '@koala/db';
 import { ActionForm } from '@/components/action-form';
 import { Input } from '@/components/ui/input';
@@ -20,7 +20,7 @@ export default async function CompanyPage() {
           <ActionForm action={invite} submit="Invia invito">
             <input type="hidden" name="companyId" value={active.company_id} />
             <label htmlFor="invite-email">Email del collega</label><Input id="invite-email" name="email" type="email" maxLength={254} required />
-            <label htmlFor="invite-role">Ruolo iniziale</label><select id="invite-role" name="role" defaultValue="member">{roles.map(role => <option key={role} value={role}>{roleLabels[role]}</option>)}</select>
+            <label htmlFor="invite-role">Ruolo iniziale</label><select id="invite-role" name="role" defaultValue="member">{grantableRoles(active.role).map(role => <option key={role} value={role}>{roleLabels[role]}</option>)}</select>
           </ActionForm>
           {data.invitations.length > 0 && <div><h3 className="mb-2 font-medium">Inviti in attesa</h3><ul className="space-y-3">{data.invitations.map(invitation => <li key={invitation.id} className="border-t border-stone-100 pt-3">
             <p className="break-all text-sm">{invitation.email} · {roleLabels[invitation.role]}</p>

@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { z } from 'zod';
-import { cleanup, company, mailUrl, person, sql } from '../helpers';
+import { anonymous, cleanup, company, mailUrl, person, sql } from '../helpers';
 // I quattro passi proseguono lo stesso percorso con due aziende e un invito.
 test.describe.configure({ mode: 'serial' });
 const users: string[] = [];
@@ -12,6 +12,7 @@ let companyA: string;
 let companyB: string;
 const colleagueEmail = `collega-${randomUUID()}@example.test`;
 const colleaguePassword = randomBytes(24).toString('base64url');
+const revokedEmail = `revocato-${randomUUID()}@example.test`;
 async function login(page: Page, email: string, password: string) {
   await page.goto('/accesso');
   await page.getByLabel('Email', { exact: true }).fill(email);
@@ -41,7 +42,7 @@ test.beforeAll(async () => {
   companyB = await company(other.id, 'Officina della Luna'); companies.push(companyB);
 });
 test.afterAll(async () => {
-  const invited = await sql`select id from auth.users where email=${colleagueEmail}`;
+  const invited = await sql`select id from auth.users where email = any(${[colleagueEmail, revokedEmail]})`;
   await cleanup(companies, [...users, ...invited.map(row => String(row.id))]);
   await sql.end();
 });
@@ -66,6 +67,7 @@ test('accesso, reparto, invito vero, accettazione e isolamento', async ({ page, 
   await expect(invitedPage.getByText('In arrivo', { exact: true })).toBeVisible();
   await invitedPage.getByRole('button', { name: 'Esci' }).click();
   await expect(invitedPage.getByRole('heading', { name: 'Accedi a Koala Manager' })).toBeVisible();
+  await login(invitedPage, colleagueEmail, colleaguePassword);
   await invitedContext.close();
   await page.getByRole('button', { name: 'Esci' }).click();
   await login(page, other.email, other.password);
@@ -82,13 +84,17 @@ test('utente esistente accetta seconda azienda e cambia azienda attiva', async (
   await page.getByRole('button', { name: 'Invia invito' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Invito inviato' })).toBeVisible();
   await page.goto(await invitationLink(other.email));
-  await page.getByLabel('Nuova password').fill(randomBytes(24).toString('base64url'));
+  await expect(page.getByText('La tua password non cambia.')).toBeVisible();
+  await expect(page.getByLabel('Nuova password')).toHaveCount(0);
   await page.getByRole('button', { name: 'Accetta invito' }).click();
   await expect(page.getByRole('heading', { name: 'Bottega del Sole' })).toBeVisible();
   await page.getByLabel('Azienda attiva').selectOption(companyB);
   await page.getByRole('button', { name: 'Cambia azienda' }).click();
   await expect(page.getByRole('heading', { name: 'Officina della Luna' })).toBeVisible();
   await expect(page.getByLabel('Azienda attiva')).toHaveValue(companyB);
+  await page.getByRole('button', { name: 'Esci' }).click();
+  // La password di chi aveva già un account resta quella di prima.
+  await login(page, other.email, other.password);
 });
 test('errori di accesso chiari, nessuna iscrizione pubblica', async ({ page }) => {
   await page.goto('/accesso');
@@ -127,4 +133,48 @@ test('gestione completa del reparto e del ruolo dalla schermata', async ({ page 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: '.local/company-mobile.png', fullPage: false });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+test('invito revocato: la password scelta non viene salvata', async ({ page, browser }) => {
+  await login(page, owner.email, owner.password);
+  await page.getByLabel('Email del collega').fill(revokedEmail);
+  await page.getByRole('button', { name: 'Invia invito' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Invito inviato' })).toBeVisible();
+  await sql`delete from public.invitations where email = ${revokedEmail}`;
+  const invitedContext = await browser.newContext();
+  const invitedPage = await invitedContext.newPage();
+  await invitedPage.goto(await invitationLink(revokedEmail));
+  const rejectedPassword = randomBytes(24).toString('base64url');
+  await invitedPage.getByLabel('Nuova password').fill(rejectedPassword);
+  await invitedPage.getByRole('button', { name: 'Accetta invito' }).click();
+  await expect(invitedPage.getByRole('alert').filter({ hasText: 'Invito non valido' })).toBeVisible();
+  await invitedContext.close();
+  const attempt = await anonymous().auth.signInWithPassword({ email: revokedEmail, password: rejectedPassword });
+  expect(attempt.error?.code).toBe('invalid_credentials');
+});
+test('il titolare può invitare un titolare, un amministratore no', async ({ page }) => {
+  await login(page, owner.email, owner.password);
+  await expect(page.locator('#invite-role option[value="owner"]')).toHaveCount(1);
+  await sql`insert into public.memberships(company_id, user_id, role) values (${companyA}, ${other.id}, 'admin')
+    on conflict (company_id, user_id) do update set role = 'admin'`;
+  await page.getByRole('button', { name: 'Esci' }).click();
+  await login(page, other.email, other.password);
+  await page.getByLabel('Azienda attiva').selectOption(companyA);
+  await page.getByRole('button', { name: 'Cambia azienda' }).click();
+  await expect(page.getByRole('heading', { name: 'Bottega del Sole' })).toBeVisible();
+  await expect(page.locator('#invite-role option')).not.toHaveCount(0);
+  await expect(page.locator('#invite-role option[value="owner"]')).toHaveCount(0);
+  const colleagueRole = page.getByLabel(`Ruolo di ${colleagueEmail}`, { exact: true });
+  await expect(colleagueRole.locator('option[value="admin"]')).toHaveCount(1);
+  await expect(colleagueRole.locator('option[value="owner"]')).toHaveCount(0);
+});
+test('la schermata spiega chi può essere capo del reparto', async ({ page }) => {
+  await login(page, owner.email, owner.password);
+  await page.getByLabel('Nome del reparto', { exact: true }).fill('Magazzino');
+  await page.getByRole('button', { name: 'Crea reparto' }).click();
+  const department = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Magazzino', exact: true }) });
+  await department.getByText('Gestisci reparto', { exact: true }).click();
+  await department.getByLabel('Persona da assegnare').selectOption({ label: colleagueEmail });
+  await department.getByLabel('Capo del reparto', { exact: true }).check();
+  await department.getByRole('button', { name: 'Salva assegnazione' }).click();
+  await expect(department.getByRole('alert').filter({ hasText: 'Può essere capo del reparto solo chi in azienda è capo reparto, amministratore o titolare.' })).toBeVisible();
 });

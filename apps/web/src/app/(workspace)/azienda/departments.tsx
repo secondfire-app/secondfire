@@ -30,6 +30,7 @@ export function Departments({ data, companyId, editable }: { data: Data; company
             <select id={`person-${department.id}`} name="userId">{data.people.map(person => <option key={person.user_id} value={person.user_id}>{person.profiles.display_name}</option>)}</select>
             <label className="flex items-center gap-2"><input type="checkbox" name="isHead" className="size-4" />Capo del reparto</label>
             <p className="text-xs text-stone-600">Puoi scegliere una persona già assegnata per modificarne l’incarico nel reparto.</p>
+            <p className="text-xs text-stone-600">Ogni reparto ha al massimo un capo. Può esserlo solo chi in azienda è capo reparto, amministratore o titolare.</p>
           </ActionForm></div>
         </details>}
         <ul className="space-y-3">{assignments.map(assignment => <li key={assignment.user_id} className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-3">
