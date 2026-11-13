@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import {processingLabels,documentAccessSchema,type DocumentAccess} from '@koala/core';
+import {canRetryVersion,processingLabels,documentAccessSchema,sameId,type DocumentAccess} from '@koala/core';
 import {checked,documentPermissions,type listDocuments,type DatabaseClient} from '@koala/db';
 import {ActionForm} from '@/components/action-form';
 import {ConfirmAction} from '@/components/confirm-action';
@@ -8,7 +8,7 @@ import {archive,editAccess,retry,upload} from './actions';
 type Document=Awaited<ReturnType<typeof listDocuments>>[number];
 export function accessLabel(entries:Document['document_access'],options:AccessOptions) {
   if(!entries.length) return 'Solo chi lo ha caricato';
-  return entries.map(entry=>entry.kind==='company'?'Tutta l’azienda':entry.kind==='department'?options.departments.find(d=>d.id===entry.department_id)?.name??'Reparto':options.people.find(p=>p.user_id===entry.user_id)?.profiles.display_name??'Persona').join(', ');
+  return entries.map(entry=>entry.kind==='company'?'Tutta l’azienda':entry.kind==='department'?options.departments.find(d=>sameId(d.id,entry.department_id))?.name??'Reparto':options.people.find(p=>sameId(p.user_id,entry.user_id))?.profiles.display_name??'Persona').join(', ');
 }
 export async function DocumentDetail({document,client,options}:{document:Document;client:DatabaseClient;options:AccessOptions}) {
   const scope={companyId:document.company_id,documentId:document.id};
@@ -23,7 +23,7 @@ export async function DocumentDetail({document,client,options}:{document:Documen
     {permissions.read&&<section className="stack-small"><h3>Versioni</h3><ol className="versions">{versions.map(version=><li className="version-card" key={version.id}><div className="row wrap"><strong>Versione {version.version_number}</strong><span className={`badge ${version.processing_status==='failed'?'badge-draft':''}`}>{processingLabels[version.processing_status]}</span></div><p className="small muted">{version.profiles?.display_name??'Utente eliminato'}, {version.file_name}, {Math.ceil(version.byte_size/1024)} KB, {new Date(version.created_at).toLocaleString('it-IT')}</p>
       {version.failure_reason&&<p role="alert" className="error small">{version.failure_reason}</p>}
       <Link href={`/documenti/scarica?azienda=${document.company_id}&versione=${version.id}`}>Scarica versione {version.version_number}</Link>
-      {version.processing_status==='failed'&&permissions.write&&<ActionForm action={retry} submit={`Riprova versione ${version.version_number}`}><input type="hidden" name="companyId" value={document.company_id}/><input type="hidden" name="versionId" value={version.id}/></ActionForm>}
+      {canRetryVersion(version)&&permissions.write&&<ActionForm action={retry} submit={`Riprova versione ${version.version_number}`}><input type="hidden" name="companyId" value={document.company_id}/><input type="hidden" name="versionId" value={version.id}/></ActionForm>}
     </li>)}</ol></section>}
     {warnings.length>0&&<section className="notice"><h3>Testo sospetto</h3><p>Alcuni pezzi contengono possibili istruzioni nascoste. È un primo controllo, non una garanzia.</p><ul>{warnings.map(w=><li key={w.id}>Versione {versions.find(v=>v.id===w.version_id)?.version_number}, {w.section}</li>)}</ul></section>}
     {permissions.write&&document.status==='active'&&<details><summary>Carica nuova versione</summary><ActionForm action={upload} submit="Carica nuova versione">{fields}<input type="hidden" name="expectedVersion" value={versions[0]?.version_number??0}/><label htmlFor="version-file">Nuovo file</label><input id="version-file" type="file" name="file" accept=".pdf,.txt,.md,.markdown" required/><p className="small muted">L’accesso resta quello del documento. La versione precedente resta disponibile se l’elaborazione fallisce.</p></ActionForm></details>}

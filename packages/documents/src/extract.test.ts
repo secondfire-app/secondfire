@@ -1,5 +1,7 @@
 import {expect,it} from 'vitest';
 import {extractDocument} from './extract';
+import {DocumentError} from './errors';
+import {documentLimits} from './limits';
 import {samplePdf} from '../../../tests/pdf';
 it('testo e Markdown conservano sezioni', async () => {
   expect((await extractDocument(new TextEncoder().encode('Procedura semplice'),'nota.txt'))[0]?.section).toBe('Testo');
@@ -15,6 +17,26 @@ it('PDF con testo conserva le pagine e segnala testo invisibile', async () => {
 it('rifiuta scansioni, PDF falsi, testo nullo e codifica errata', async () => {
   await expect(extractDocument(samplePdf(['']),'scansione.pdf')).rejects.toThrow('scansioni');
   await expect(extractDocument(new TextEncoder().encode('Non PDF'),'falso.pdf')).rejects.toThrow('non è valido');
+  await expect(extractDocument(new TextEncoder().encode('%PDF-1.4 rotto'),'rotto.pdf')).rejects.toThrow('illeggibile');
   await expect(extractDocument(new Uint8Array([255]),'nota.txt')).rejects.toThrow('UTF-8');
   await expect(extractDocument(new Uint8Array([0]),'nota.txt')).rejects.toThrow('leggibile');
+  await expect(extractDocument(new TextEncoder().encode('   '),'nota.txt')).rejects.toThrow('non contiene testo');
+});
+it('formati e dimensioni non ammessi diventano errori leggibili', async () => {
+  await expect(extractDocument(new Uint8Array([1]),'foglio.xlsx')).rejects.toBeInstanceOf(DocumentError);
+  await expect(extractDocument(new TextEncoder().encode('Troppo lungo'),'nota.txt',{maxBytes:4})).rejects.toThrow('limite');
+});
+it('PDF sintetico oltre i limiti di pagine e di testo: errore italiano, nessun risultato', async () => {
+  // Generato in memoria: nessun file sul disco.
+  const pages = samplePdf(Array.from({length:4},(_,index) => `Pagina inventata numero ${index+1}`));
+  await expect(extractDocument(pages,'lungo.pdf',{limits:{maxPages:3}})).rejects.toThrow('Il PDF supera il limite di 3 pagine.');
+  await expect(extractDocument(pages,'lungo.pdf',{limits:{maxTextChars:30}})).rejects.toThrow('troppo testo');
+  await expect(extractDocument(new TextEncoder().encode('Testo inventato molto lungo'),'nota.txt',{limits:{maxTextChars:5}})).rejects.toThrow('troppo testo');
+});
+it('il processo separato viene fermato oltre il tempo massimo', async () => {
+  await expect(extractDocument(samplePdf(['Lento']),'lento.pdf',{limits:{timeoutMs:1}})).rejects.toThrow('troppo tempo');
+});
+it('i limiti vengono validati', () => {
+  expect(documentLimits()).toMatchObject({maxPages:500,maxTextChars:2_000_000});
+  expect(() => documentLimits({memoryMb:1})).toThrow();
 });

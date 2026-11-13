@@ -296,14 +296,14 @@ isOneToOne: false
                   ]
                 },"document_versions": {
                   Row: {
-                    "byte_size": number,"company_id": string,"content_hash": string,"created_at": string,"created_by": string | null,"document_id": string,"failure_reason": string | null,"file_name": string,"id": string,"media_type": string,"processed_at": string | null,"processing_status": string,"processing_token": string | null,"storage_path": string,"version_number": number
+                    "byte_size": number,"company_id": string,"content_hash": string,"created_at": string,"created_by": string | null,"document_id": string,"failure_reason": string | null,"file_name": string,"id": string,"media_type": string,"processed_at": string | null,"processing_claimed_at": string | null,"processing_status": string,"processing_token": string | null,"storage_path": string,"version_number": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "byte_size": number,"company_id": string,"content_hash": string,"created_at"?: string,"created_by"?: string | null,"document_id": string,"failure_reason"?: string | null,"file_name": string,"id"?: string,"media_type": string,"processed_at"?: string | null,"processing_status"?: string,"processing_token"?: string | null,"storage_path": string,"version_number": number
+                    "byte_size": number,"company_id": string,"content_hash": string,"created_at"?: string,"created_by"?: string | null,"document_id": string,"failure_reason"?: string | null,"file_name": string,"id"?: string,"media_type": string,"processed_at"?: string | null,"processing_claimed_at"?: string | null,"processing_status"?: string,"processing_token"?: string | null,"storage_path": string,"version_number": number
                   }
                   Update: {
-                    "byte_size"?: number,"company_id"?: string,"content_hash"?: string,"created_at"?: string,"created_by"?: string | null,"document_id"?: string,"failure_reason"?: string | null,"file_name"?: string,"id"?: string,"media_type"?: string,"processed_at"?: string | null,"processing_status"?: string,"processing_token"?: string | null,"storage_path"?: string,"version_number"?: number
+                    "byte_size"?: number,"company_id"?: string,"content_hash"?: string,"created_at"?: string,"created_by"?: string | null,"document_id"?: string,"failure_reason"?: string | null,"file_name"?: string,"id"?: string,"media_type"?: string,"processed_at"?: string | null,"processing_claimed_at"?: string | null,"processing_status"?: string,"processing_token"?: string | null,"storage_path"?: string,"version_number"?: number
                   }
                   Relationships: [
                     {
@@ -445,7 +445,7 @@ isOneToOne: false
             }[]
                            },
 "claim_document_processing":
-{ Args: { "target_company": string,"target_version": string }; Returns: string
+{ Args: { "actor": string,"retrying": boolean,"target_company": string,"target_version": string }; Returns: string
                            },
 "create_agent":
 { Args: { "agent_description"?: string,"agent_name": string,"agent_role": string,"target_company": string }; Returns: string
@@ -455,6 +455,9 @@ isOneToOne: false
                            },
 "document_permissions":
 { Args: { "target_company": string,"target_document": string }; Returns: Json
+                           },
+"document_processing_actor":
+{ Args: { "target_company": string,"target_version": string }; Returns: string
                            },
 "finish_document_processing":
 { Args: { "failure": string,"pieces": Json,"target_company": string,"target_version": string,"token": string }; Returns: undefined

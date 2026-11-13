@@ -1,6 +1,7 @@
 import 'server-only';
 import { z } from 'zod';
 import { DOCUMENT_MAX_BYTES, documentAccessSchema, userMessage } from '@koala/core';
+import { DocumentError } from '@koala/documents';
 import { deterministicEmbeddings, openAIEmbeddings } from '@koala/models';
 export function documentConfiguration() {
   return z.object({maxBytes:z.coerce.number().int().min(1).max(DOCUMENT_MAX_BYTES)}).parse({maxBytes:process.env.DOCUMENT_MAX_BYTES??DOCUMENT_MAX_BYTES});
@@ -21,6 +22,7 @@ export function accessFromForm(form: FormData) {
 }
 export function documentError(error: unknown) {
   if(error instanceof z.ZodError) return 'Controlla file, accesso e dati inseriti.';
+  if(error instanceof DocumentError) return error.message;
   if(error instanceof Error && /^(Il file|Il PDF|Il testo|Il documento|Scegli|Indicizzazione)/.test(error.message)) return error.message;
   return userMessage(error);
 }

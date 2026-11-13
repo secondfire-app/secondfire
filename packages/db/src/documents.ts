@@ -3,7 +3,7 @@ import { assignmentDocumentSchema, companyIdSchema, documentAccessSchema, docume
 import { checked, type DatabaseClient } from './index';
 export async function listDocuments(client: DatabaseClient, input: unknown) {
   const companyId = companyIdSchema.parse(input);
-  return checked(await client.from('documents').select('*, profiles!documents_uploaded_by_fkey(display_name), document_versions(id, version_number, processing_status, failure_reason, file_name, byte_size, created_at, profiles!document_versions_created_by_fkey(display_name)), document_access(*)').eq('company_id',companyId).order('created_at',{ascending: false}));
+  return checked(await client.from('documents').select('*, profiles!documents_uploaded_by_fkey(display_name), document_versions(id, version_number, processing_status, processing_claimed_at, failure_reason, file_name, byte_size, created_at, profiles!document_versions_created_by_fkey(display_name)), document_access(*)').eq('company_id',companyId).order('created_at',{ascending: false}));
 }
 export async function documentPermissions(client: DatabaseClient, input: unknown) {
   const data = documentIdSchema.parse(input);

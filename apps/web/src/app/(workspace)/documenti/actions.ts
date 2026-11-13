@@ -27,7 +27,8 @@ export async function upload(_state:FormState,form:FormData):Promise<FormState> 
 export async function retry(_state:FormState,form:FormData):Promise<FormState> {
   const {client}=await requireUser(true);
   try {
-    const status=await processDocumentVersion({client,writer:adminClient(),embeddings:documentEmbeddings(),...documentConfiguration()},Object.fromEntries(form));
+    // Solo nuovi tentativi: il primo tentativo appartiene al caricamento.
+    const status=await processDocumentVersion({client,writer:adminClient(),embeddings:documentEmbeddings(),...documentConfiguration()},{companyId:form.get('companyId'),versionId:form.get('versionId'),attempt:'retry'});
     revalidatePath('/documenti');
     return status==='ready'?{success:'Documento pronto per la ricerca.'}:{error:'Elaborazione non riuscita. La versione precedente resta disponibile.'};
   } catch(error) {return {error:documentError(error)};}
