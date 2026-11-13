@@ -147,3 +147,54 @@ La telemetria di Next.js è disabilitata nei comandi di sviluppo, build e avvio.
 Non sono stati realizzati i passi 0.2 e successivi. Le sezioni future sono soltanto segnaposto. Non sono stati provati invio di posta esterna, hosting, produzione, Firefox/Safari o dispositivi mobili fisici. Il browser provato è Chrome locale; l’adattamento mobile è stato verificato alla larghezza indicata. Il controllo visivo delle schermate è provvisorio e non sostituisce il passo 0.7.
 
 Resta al coordinatore la revisione indipendente prevista per le modifiche ai permessi e all’isolamento. Nessun sottoagente è stato avviato dal costruttore.
+
+## Correzioni dopo la rilettura di sicurezza
+
+Data: 13 novembre 2026. Commit del codice verificato: `02ac63f` (preceduto da `1bc450f` e `c094ba9`). Le modifiche allo schema sono in una sola nuova migrazione, `supabase/migrations/20261113105427_security_review_fixes.sql`; le due migrazioni precedenti non sono state toccate. Ogni prova nuova è stata eseguita prima della correzione e ha fallito per il motivo atteso, salvo dove indicato.
+
+| N. | Che cosa cambia | Prova |
+| --- | --- | --- |
+| 1 | Il trigger `guard_membership` rifiuta (42501) il passaggio a `owner` se chi agisce non è titolare. `canChangeRole` e il nuovo `canGrantRole` vietano all’amministratore di concedere `owner`; la schermata non gli mostra l’opzione. | `tests/db/escalation.test.ts`: admin si promuove, admin promuove un altro, titolare promuove (permesso). Unità in `packages/core`. Browser: «il titolare può invitare un titolare, un amministratore no». |
+| 2 | La regola `invitations_insert` richiede un titolare per `role = 'owner'`; `private.accept_invitation` ricontrolla il ruolo attuale dell’invitante. La selezione del ruolo d’invito usa `grantableRoles`. | `escalation.test.ts`: admin invita come titolare (rifiutato), titolare invita come titolare e l’accettazione crea un titolare, invitante retrocesso prima dell’accettazione (rifiutato). Stessa prova browser del punto 1. |
+| 3 | Chi ha già un account accetta senza campo password e senza `updateUser`. Una persona nuova sceglie la password, salvata solo dopo l’accettazione riuscita; se il salvataggio fallisce, `/invito/password` permette di riprovare. `secure_password_change = true`. Auth assegna una password casuale quando verifica un invito, quindi la colonna della password non distingue le persone nuove: un segnaposto in `private.pending_passwords` nasce con l’utente invitato e sparisce dopo il primo salvataggio (`needs_password`, `first_password_saved`). | Browser: l’utente esistente non vede il campo e poi entra con la vecchia password; il collega nuovo entra con la password scelta; con invito revocato la password scelta non permette l’accesso. `tests/db/password.test.ts`. |
+| 4 | Nessuna modifica al codice: il comportamento era già corretto. | `roles.test.ts`: il membro non cancella appartenenze, assegnazioni o inviti altrui; non cambia il ruolo di un’altra persona; un invito non cambia il ruolo di chi è già membro. Superate al primo giro. |
+| 5 | Nessuna modifica al codice: il comportamento era già corretto. | `isolation.test.ts`, gruppo «admin in A e member in B»: inserimento, modifica e cancellazione su tutte e sei le tabelle, spostamento da A a B sulle quattro tabelle con `company_id` modificabile. 22 prove, superate al primo giro. |
+| 6 | La prova di copertura controlla anche viste (serve `security_invoker`), viste materializzate (sempre rifiutate) e regole `USING (true)` / `WITH CHECK (true)`. | `isolation.test.ts`. Provata fallire creando per pochi secondi una vista senza `security_invoker`, una vista materializzata e una regola `USING (true)`: segnalate `probe_view`, `probe_mview`, `companies.probe_true`, non la vista con `security_invoker`. Oggetti poi rimossi. |
+| 7 | Indice unico parziale `department_members_one_head` su `(company_id, department_id) WHERE is_head`. Il trigger `guard_department_head` rifiuta un capo senza ruolo adatto (`KM001`) e un secondo capo (`KM002`); `guard_membership` impedisce di riportare a membro semplice chi guida un reparto. Messaggi italiani in `userMessage`; la schermata spiega la regola. | `tests/db/departments.test.ts` (7 prove); unità sui messaggi; browser «la schermata spiega chi può essere capo del reparto». |
+| 8 | Revocato `SELECT` ad `anon` sulle sei tabelle. | `isolation.test.ts`: `anon` riceve 42501 su ogni tabella. |
+| 9 | `INSERT` per `authenticated` limitato alle colonne `company_id, email, role, invited_by`; vincolo `invitations_lifetime_check` (al massimo 14 giorni da `created_at`). | `tests/db/invitations.test.ts`: il client non sceglie `expires_at` né `created_at`; la scadenza predefinita resta entro 14 giorni; anche la chiave di servizio riceve 23514 oltre i 14 giorni. |
+| 10 | `invitations_invited_by_fkey` con `ON DELETE CASCADE`. | `invitations.test.ts`: cancellare chi ha invitato cancella i suoi inviti (prima falliva con «Database error deleting user»). |
+| 11 | `pnpm seed` non accetta più `--password`; legge `KOALA_SEED_PASSWORD` o genera la password e la stampa una volta. Il `catch` riporta il motivo senza valori (per Zod solo i nomi dei campi). README aggiornato. | `tests/db/seed.test.ts`: `--password` rifiutato senza ripetere il valore; password da variabile non stampata e valida per l’accesso; password generata stampata una sola volta e valida. |
+| 12 | Nota per la produzione qui sotto. | — |
+
+### Da risolvere prima di andare online
+
+`/auth/confirm` accetta qualsiasi `token_hash` valido e apre la sessione corrispondente. Un collegamento costruito da un malintenzionato con il proprio `token_hash` farebbe entrare la vittima nell’account del malintenzionato (CSRF di accesso). Per il passo 0.1, solo in locale, il rischio è accettato. Prima di pubblicare va legato il collegamento al browser che lo ha richiesto, oppure va chiesta una conferma esplicita che mostri l’account in cui si sta entrando.
+
+### Verifiche finali
+
+Esecuzioni reali del 13/11, dopo `pnpm db:reset` con le tre migrazioni e il riavvio di Supabase per applicare `secure_password_change` (verificato nel contenitore Auth: `GOTRUE_SECURITY_UPDATE_PASSWORD_REQUIRE_REAUTHENTICATION=true`).
+
+| Comando | Codice | Risultato letto dall’uscita |
+| --- | --- | --- |
+| `pnpm lint` | 0 | Nessun errore o avviso |
+| `pnpm typecheck` | 0 | Pacchetti, route Next, script e prove |
+| `pnpm test` | 0 | 1 file, **35 prove superate**; copertura `packages/core` 100% su istruzioni (32/32), rami (21/21), funzioni (6/6), righe (28/28) |
+| `pnpm test:db` | 0 | 7 file, **93 prove superate** |
+| `pnpm test:e2e` | 0 | **7 prove superate** |
+| `pnpm build` | 0 | Compilazione completata, 8 route più proxy |
+| `pnpm db:reset` | 0 | Tre migrazioni applicate da zero |
+| `pnpm db:types` | 0 | Tipi rigenerati: `needs_password`, `first_password_saved` |
+| `supabase db lint --local` | 0 | `No schema errors found` |
+| `supabase db advisors --local --type all --level warn --fail-on error` | 0 | `No issues found` |
+| `pnpm exec tsx scripts/with-local-env.ts tsx scripts/check-client-secrets.ts` | 0 | 14 asset pubblici, nessuna chiave di servizio |
+
+Giri in rosso prima delle correzioni: `pnpm test` 10 fallite su 35; `pnpm test:db` 13 fallite su 87 (punti 1, 2, 7, 8, 9, 10), poi 2 fallite su 3 in `seed.test.ts`. Nel browser, sul codice applicativo precedente con il database nuovo: utente esistente (chiedeva ancora la password), invito revocato (la password scelta permetteva l’accesso) e opzione titolare per l’amministratore fallivano tutte e tre per il motivo atteso. Il primo giro della prova invito revocato alla fine leggeva la colonna della password: ha mostrato che Auth la riempie alla verifica dell’invito, da qui il segnaposto del punto 3. La prova browser sul messaggio del capo reparto non è stata eseguita sul codice precedente; il messaggio è coperto dalla prova di unità fallita prima della correzione.
+
+Il database è stato lasciato senza fixture: **0 aziende, 0 utenti, 0 segnaposto**. Supabase resta attivo come all’inizio; nessun server web rimasto in ascolto.
+
+### Limiti
+
+- Se il segnaposto della prima password non si cancella dopo un salvataggio riuscito, l’errore resta nei log del server e la pagina di recupero rimane disponibile a quella persona finché ha una sessione recente.
+- Le azioni server non ricontrollano il ruolo concedibile prima di scrivere: la decisione resta al database, che risponde con il messaggio di permesso negato.
+- I punti 4 e 5 non hanno richiesto codice: le prove nuove sono di regressione e sono passate al primo giro.
