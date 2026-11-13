@@ -21,7 +21,7 @@ Koala stessa è la prima azienda dentro il prodotto: il team Koala lo usa per co
 
 | # | Pezzo | A cosa serve | Fase |
 |---|---|---|---|
-| 1 | Accesso e azienda | Ognuno entra con il suo nome; ogni azienda vede solo il suo | 0 |
+| 1 | Accesso, azienda e reparti | Ognuno entra con il suo nome e il suo reparto; ogni azienda vede solo il suo | 0 |
 | 2 | Officina degli agenti | Creare un dipendente virtuale: istruzioni, documenti, versioni | 0 |
 | 3 | Documenti | L'agente risponde con le regole vere dell'azienda e dice da dove le ha prese | 0 |
 | 4 | Chat personali e stanze condivise | Più persone e più agenti nella stessa stanza, con file e testo comuni | 0 |
@@ -29,7 +29,7 @@ Koala stessa è la prima azienda dentro il prodotto: il team Koala lo usa per co
 | 6 | Banco di prova | Domande con la risposta giusta, provate prima di ogni modifica | 0 |
 | 7 | **Memoria** | Quello che l'agente ricorda, diviso per persona, lavoro, reparto, azienda | 1 |
 | 8 | **Apprendimento** | Le correzioni diventano ricordi, regole e nuove prove; l'agente non ripete l'errore | 2 |
-| 9 | Reparti, ruoli, deleghe, approvazioni | Chi può chiedere cosa, chi approva, fino a che importo | 3 |
+| 9 | Deleghe e approvazioni | Chi può chiedere cosa, chi approva, fino a che importo | 3 |
 | 10 | Attività fra reparti e attività a orario | Un lavoro che passa di mano, con approvazione sulla versione esatta | 3 |
 | 11 | Strumenti e computer | L'agente fa le cose, non solo risponde: programmi, siti, posta | 4 |
 | 12 | Difese | Blocca le istruzioni nascoste nei documenti; conferma prima di un'azione verso l'esterno | 4 |
@@ -335,13 +335,14 @@ Osserva → Classifica → Proponi → Approva → Applica → Verifica.
 2. **Istruzioni nascoste:** tutto ciò che arriva da documenti, posta, siti e risultati degli strumenti è segnato come dato. Un controllo in ingresso cerca le istruzioni nascoste e le segnala. Il rischio non si azzera: per questo le azioni rischiose passano da una conferma umana e dai permessi dell'identità.
 3. **Uscita:** controllo dei dati personali in ciò che l'agente scrive verso l'esterno.
 4. **Permessi prima del modello:** ciò che la persona non può vedere non entra mai nella richiesta.
+5. **Ricordi come dati:** anche il testo di un ricordo è trattato come dato. Un'istruzione nascosta non può diventare un ricordo verificato senza passare da una persona.
 
 ---
 
 ## 12. Costi
 
 - Scelta del modello per livello: nel Gateway.
-- Risposte già pronte per le domande ripetute: memoria delle risposte, separata per azienda e legata alla versione di istruzioni e documenti, così una risposta vecchia non sopravvive a una regola nuova.
+- Risposte già pronte per le domande ripetute: memoria delle risposte, separata per azienda e per insieme di permessi di chi chiede, e legata alla versione di istruzioni, documenti e ricordi. Così una risposta vecchia non sopravvive a una regola nuova e non arriva a chi non poteva vedere le sue fonti.
 - Tetto di consumo per azienda, con avviso prima del limite.
 - Conteggio del consumo per azienda, agente e tipo di lavoro, compresi i lavori in sottofondo di memoria e indice.
 
@@ -398,10 +399,10 @@ Ogni fase si chiude solo con la sua prova, eseguita davvero.
 
 | Fase | Contenuto | Prova di uscita |
 |---|---|---|
-| 0 — Fondamenta e officina | Pezzi 1-6 | Due persone in una stanza allegano un file e chiamano un agente; la risposta cita il file; la traccia mostra versione, documenti e modello; il banco di prova gira su un agente; una seconda azienda non vede nulla della prima |
+| 0 — Fondamenta e officina | Pezzi 1-6, con aziende, persone, reparti e ruoli semplici | Due persone in una stanza allegano un file e chiamano un agente; la risposta cita il file; la traccia mostra versione, documenti e modello; il banco di prova gira su un agente; una seconda azienda non vede nulla della prima |
 | 1 — Memoria | Sezione 7 | Una preferenza detta oggi vale in una chat nuova; un'ipotesi non viene usata come regola; far dimenticare la toglie dalle risposte e dall'indice; chi è di un altro reparto non riceve la procedura; la traccia elenca i ricordi usati |
 | 2 — Apprendimento | Sezione 8, canali A, B, C | Una correzione «regola di reparto» crea una proposta; dopo l'approvazione la risposta successiva la segue e la vecchia regola è «superata»; l'errore confermato è un caso di prova; una versione che lo fallisce non si pubblica; i contatori di competenza si aggiornano |
-| 3 — Organizzazione e attività | Sezione 9, deleghe e limiti, uscita di un collaboratore | Il preventivo dell'esempio approvato passa fra tre reparti; l'approvazione vale per la versione esatta; un documento modificato chiede una nuova approvazione; un'attività a orario va in pausa quando scade l'autorizzazione |
+| 3 — Deleghe e attività | Sezione 9, deleghe e limiti di approvazione, uscita di un collaboratore | Il preventivo dell'esempio approvato passa fra tre reparti; l'approvazione vale per la versione esatta; un documento modificato chiede una nuova approvazione; un'attività a orario va in pausa quando scade l'autorizzazione |
 | 4 — Strumenti, computer, difese | Sezioni 10 e 11 | Un nuovo assunto non ottiene un dato riservato attraverso uno strumento; una posta con una riga nascosta non fa partire l'azione; un'azione verso l'esterno chiede conferma |
 | 5 — Gateway e costi | Sezione 12 | Una richiesta passa dal Gateway con i dati personali coperti; superato il tetto di un'azienda arriva l'avviso; il consumo si legge per azienda e per agente |
 | 6 — Supervisione, Miglioramenti Koala, più aziende | Sezioni 14 e 15, canale D | Un accesso di supervisione lascia traccia e rispetta il livello scelto; un contributo mostra in anteprima solo campi fissi; un aggiornamento del catalogo si prova in bozza e non sovrascrive una procedura locale; un'azienda con database dedicato funziona come le altre |
