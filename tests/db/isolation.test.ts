@@ -75,10 +75,21 @@ it('copre ogni tabella pubblica e impone RLS e company_id NOT NULL', async () =>
   expect(rows.map(row => row.name).sort()).toEqual([...tables].sort());
   for (const row of rows) { expect(row.rls, row.name).toBe(true); expect(row.tenant || exceptions.has(row.name), row.name).toBe(true); }
 });
-it('nessuna lettura anonima su tutte le tabelle', async () => {
+it('le viste pubbliche usano security_invoker e non esistono viste materializzate', async () => {
+  const views = await sql`select c.relname as name, c.relkind as kind, coalesce(c.reloptions, '{}') as options
+    from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('v','m')`;
+  const unsafe = views.filter(view => view.kind === 'm' || !view.options.some((option: string) => /^security_invoker=(true|on|1)$/i.test(option)));
+  expect(unsafe.map(view => view.name)).toEqual([]);
+});
+it('nessuna regola RLS pubblica è sempre vera', async () => {
+  const policies = await sql`select tablename, policyname from pg_policies
+    where schemaname='public' and (btrim(coalesce(qual, '')) in ('true', '(true)') or btrim(coalesce(with_check, '')) in ('true', '(true)'))`;
+  expect(policies.map(policy => `${policy.tablename}.${policy.policyname}`)).toEqual([]);
+});
+it('anon non ha il privilegio di lettura su nessuna tabella', async () => {
   for (const table of tables) {
     const result = await anonymous().from(table).select('*');
-    expect(result.error).toBeNull(); expect(result.data).toEqual([]);
+    expect(result.error?.code, table).toBe('42501'); expect(result.data, table).toBeNull();
   }
 });
 it('iscrizione pubblica disabilitata anche chiamando Auth direttamente', async () => {
@@ -105,4 +116,61 @@ it('funzioni privilegiate hanno search_path fisso e accettazione non è anonima'
   for (const fn of functions) expect(fn.proconfig, fn.proname).toContain('search_path=""');
   const [access] = await sql`select has_function_privilege('anon','public.accept_invitation(uuid)','EXECUTE') as allowed`;
   expect(access?.allowed).toBe(false);
+});
+describe('admin in A e member in B non usa i privilegi di A su B', () => {
+  let carol: Awaited<ReturnType<typeof person>>;
+  const departmentA = randomUUID();
+  const invitationA = randomUUID();
+  beforeAll(async () => {
+    carol = await person('admin-alfa-membro-beta'); userIds.push(carol.id);
+    checked(await admin.from('memberships').insert([{ company_id: companyA, user_id: carol.id, role: 'admin' }, { company_id: companyB, user_id: carol.id, role: 'member' }]).select());
+    checked(await admin.from('departments').insert({ id: departmentA, company_id: companyA, name: 'Reparto Alfa condiviso' }).select());
+    checked(await admin.from('department_members').insert({ company_id: companyA, department_id: departmentA, user_id: carol.id }).select());
+    checked(await admin.from('invitations').insert({ id: invitationA, company_id: companyA, email: 'alfa-condiviso@example.test', role: 'member', invited_by: alice.id }).select());
+  });
+  function insertInB(table: Table): Record<string, unknown> {
+    const rows = {
+      companies: { company_id: randomUUID(), name: 'Azienda abusiva' },
+      profiles: { id: bob.id, email: 'intruso@example.test', display_name: 'Intruso' },
+      memberships: { company_id: companyB, user_id: alice.id, role: 'admin' },
+      departments: { company_id: companyB, name: 'Reparto abusivo' },
+      department_members: { company_id: companyB, department_id: departmentB, user_id: carol.id, is_head: false },
+      invitations: { company_id: companyB, email: 'abusivo-multi@example.test', invited_by: carol.id, role: 'member' },
+    };
+    return rows[table];
+  }
+  it.each(tables)('non inserisce righe di B in %s', async table => {
+    expect((await carol.client.from(table).insert(insertInB(table))).error?.code).toBe('42501');
+  });
+  it.each(tables)('non modifica righe di B in %s', async table => {
+    const [key, value] = scope(table);
+    const before = checked(await admin.from(table).select('*').eq(key, value));
+    const result = await carol.client.from(table).update(mutation(table)).eq(key, value).select();
+    expect(result.data ?? []).toEqual([]);
+    expect(checked(await admin.from(table).select('*').eq(key, value))).toEqual(before);
+  });
+  it.each(tables)('non cancella righe di B in %s', async table => {
+    const [key, value] = scope(table);
+    const before = checked(await admin.from(table).select('*').eq(key, value));
+    const result = await carol.client.from(table).delete().eq(key, value).select();
+    expect(result.data ?? []).toEqual([]);
+    expect(checked(await admin.from(table).select('*').eq(key, value))).toEqual(before);
+  });
+  // companies e profiles non hanno un company_id da spostare: le loro modifiche sono coperte sopra.
+  const moves = {
+    memberships: () => carol.client.from('memberships').update({ company_id: companyB, role: 'admin' }).eq('company_id', companyA).eq('user_id', carol.id),
+    departments: () => carol.client.from('departments').update({ company_id: companyB }).eq('id', departmentA),
+    department_members: () => carol.client.from('department_members').update({ company_id: companyB, department_id: departmentB }).eq('department_id', departmentA).eq('user_id', carol.id),
+    invitations: () => carol.client.from('invitations').update({ company_id: companyB }).eq('id', invitationA),
+  };
+  const remaining = {
+    memberships: () => admin.from('memberships').select('company_id').eq('company_id', companyA).eq('user_id', carol.id),
+    departments: () => admin.from('departments').select('company_id').eq('id', departmentA),
+    department_members: () => admin.from('department_members').select('company_id').eq('department_id', departmentA).eq('user_id', carol.id),
+    invitations: () => admin.from('invitations').select('company_id').eq('id', invitationA),
+  };
+  it.each(Object.keys(moves) as (keyof typeof moves)[])('non sposta righe di A verso B in %s', async table => {
+    await moves[table]();
+    expect(checked(await remaining[table]())).toEqual([{ company_id: companyA }]);
+  });
 });

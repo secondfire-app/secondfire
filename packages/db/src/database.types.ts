@@ -144,6 +144,12 @@ isOneToOne: false
           Functions: {
             "accept_invitation":
 { Args: { "invitation_id": string }; Returns: string
+                           },
+"first_password_saved":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"needs_password":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            }
           }
           Enums: {

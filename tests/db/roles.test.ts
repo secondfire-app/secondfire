@@ -66,3 +66,29 @@ it('due rimozioni concorrenti non eliminano tutti i titolari', async () => {
   expect(results.filter(result => result.error === null)).toHaveLength(1);
   expect(checked(await admin.from('memberships').select('user_id').eq('company_id', companyId).eq('role', 'owner'))).toHaveLength(1);
 });
+it('member non cancella appartenenze, assegnazioni o inviti altrui', async () => {
+  const department = checked(await owner.client.from('departments').insert({ company_id: companyId, name: 'Protetto dai membri' }).select().single());
+  checked(await owner.client.from('department_members').insert({ company_id: companyId, department_id: department.id, user_id: manager.id }).select());
+  const invitation = checked(await owner.client.from('invitations').insert({ company_id: companyId, invited_by: owner.id, email: `protetto-${randomUUID()}@example.test`, role: 'member' }).select().single());
+  const attempts = [
+    member.client.from('memberships').delete().eq('company_id', companyId).eq('user_id', manager.id).select(),
+    member.client.from('department_members').delete().eq('department_id', department.id).eq('user_id', manager.id).select(),
+    member.client.from('invitations').delete().eq('id', invitation.id).select(),
+  ];
+  for (const result of await Promise.all(attempts)) expect(result.data ?? []).toEqual([]);
+  expect(checked(await admin.from('memberships').select('user_id').eq('company_id', companyId).eq('user_id', manager.id))).toHaveLength(1);
+  expect(checked(await admin.from('department_members').select('user_id').eq('department_id', department.id))).toHaveLength(1);
+  expect(checked(await admin.from('invitations').select('id').eq('id', invitation.id))).toHaveLength(1);
+});
+it('member non cambia il ruolo di un’altra persona', async () => {
+  const result = await member.client.from('memberships').update({ role: 'member' }).eq('company_id', companyId).eq('user_id', manager.id).select();
+  expect(result.data ?? []).toEqual([]);
+  expect(checked(await admin.from('memberships').select('role').eq('company_id', companyId).eq('user_id', manager.id).single()).role).not.toBe('member');
+});
+it('un invito non cambia il ruolo di chi è già membro', async () => {
+  const present = await person('gia-presente'); userIds.push(present.id);
+  checked(await admin.from('memberships').insert({ company_id: companyId, user_id: present.id, role: 'member' }).select());
+  const invitation = checked(await owner.client.from('invitations').insert({ company_id: companyId, invited_by: owner.id, email: present.email, role: 'admin' }).select().single());
+  checked(await present.client.rpc('accept_invitation', { invitation_id: invitation.id }));
+  expect(checked(await admin.from('memberships').select('role').eq('company_id', companyId).eq('user_id', present.id).single()).role).toBe('member');
+});
