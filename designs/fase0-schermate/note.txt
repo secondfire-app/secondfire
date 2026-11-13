@@ -1,0 +1,67 @@
+Koala Manager, fase 0: schermate. Leonardo, 13/11/2026
+Revisione 2 dello stesso giorno: applicate le decisioni di chi guida (vedi in fondo).
+
+CONTENUTO DELLA CARTELLA
+koala-manager-fase0.figcraft   dodici riquadri nativi 1440 x 960, testi e forme modificabili
+f0-01-accesso.png              F0-01 Accesso
+f0-01b-invito.png              F0-01b Accesso, invito
+f0-02-guscio.png               F0-02 Guscio
+f0-03-azienda.png              F0-03 Azienda
+f0-04-agenti.png               F0-04 Agenti
+f0-05-stanza-condivisa.png     F0-05 Stanza condivisa
+f0-05b-stanza-risposta-privata.png  F0-05b Stanza, risposta privata (nuovo)
+f0-06-chat-personale.png       F0-06 Chat personale
+f0-07-documenti.png            F0-07 Documenti
+f0-08-traccia.png              F0-08 Traccia
+f0-08b-traccia-titolare.png    F0-08b Traccia, titolare e amministratori (nuovo)
+f0-09-banco-di-prova.png       F0-09 Banco di prova
+tokens.json                    colori, caratteri, spaziature, misure, raggi, bordi, ombre
+sorgenti/                      script che rigenera tutto (build_fase0.py), caratteri Geist con licenza, id dei riquadri
+
+Per rigenerare: PYTHONDONTWRITEBYTECODE=1 python3 sorgenti/build_fase0.py
+Il carattere Geist non sta dentro il file: lo script lo carica da sorgenti/fonts prima di aprire. Aprire il file senza Geist cambia gli a capo.
+
+SCELTE FATTE
+1. Le schermate richieste sono nove, i riquadri dodici: l'accesso ha due stati (F0-01 entrata, F0-01b invito), la stanza due (F0-05, F0-05b risposta privata), la traccia due (F0-08 persona, F0-08b titolare e amministratori).
+2. Officina e banco di prova mostrano tutto in una schermata sola, senza schede da aprire: elenco a sinistra e scheda a destra per gli agenti; tabella dei casi e confronto nel pannello destro per le prove.
+3. La traccia e' il pannello destro di una pagina che elenca le risposte recenti. Lo stesso pannello si apre dal collegamento "Vedi come ha risposto" sotto una risposta, in stanza e in chat.
+4. Il caricamento di un documento chiede una sola cosa: chi puo' vederlo. Origine e versione sono gia' compilate.
+5. Nella stanza l'agente si chiama per nome; la risposta porta sotto il file citato, con versione e riga.
+6. Il guscio apre sulla pagina Chat: un campo per scrivere subito, poi stanze e chat personali. Nessuna configurazione prima di lavorare.
+7. La scelta dell'azienda attiva sta in basso nella barra, sul nome dell'azienda. Nel riquadro F0-02 il menu e' aperto.
+8. Dati: Studio Rovere, le stesse 10 persone e gli stessi 5 dipendenti virtuali delle 12 tavole. Preventivo PREV-026 versione 3: 20 x 85 + 300 = 2.000 netti, IVA 22% 440, totale 2.440, consegna 30 novembre 2026. Paolo 1.4 pubblicata e 1.5 in prova, come nelle tavole 03 e 11.
+9. Banco di prova: 10 casi (5 bloccanti, 3 qualita', 2 difesa). Versione 1.4: 8 su 10. Versione 1.5: 9 su 10. Cambiano tre casi: 1 e 8 migliorano, 7 peggiora.
+
+DIFFERENZE RISPETTO ALLE 12 TAVOLE
+1. Voci della barra laterale: Chat, Stanze, Agenti, Documenti, Prove, Tracce, Azienda (richieste dall'incarico) al posto di Chat, Squadra, Conoscenza, Attivita', Azienda. Passo fra le voci 38 px invece di 40 per farne stare sette.
+2. Squadra virtuale nella barra: righe piu' strette (40 px invece di 51) per lasciare spazio.
+3. "Le tue chat recenti" diventa "Stanze e chat recenti", con un'icona che distingue stanza e chat.
+4. Accanto al nome dell'azienda c'e' una freccia per cambiarla.
+5. Nessun punto di separazione "·" nei testi: l'owner il 13/11 lo ha definito antiestetico. Uso virgola, due punti o posti separati. Le 12 tavole lo usano ancora.
+6. Tabelle con righe e intestazioni maiuscole: nelle 12 tavole c'erano solo riquadri. Servono per persone, documenti, tracce e casi di prova.
+7. Campi di modulo, scelte a pallino e area di caricamento tratteggiata: elementi nuovi, costruiti con gli stessi colori e raggi.
+8. Stato "Superato" scritto in grigio, senza colore: l'ambra segnala solo cio' che chiede attenzione (Da rivedere, Bozza, Invito inviato).
+9. Chiara Sala compare con l'invito ancora da accettare (9 persone attive, 1 invito in attesa). Nelle 12 tavole e' gia' attiva: la fase 0 viene prima.
+10. Motore FigCraft 0.17.0 invece di 0.12.1. Stessi comandi, nessun carattere mancante dopo la riapertura.
+
+DECISIONI DI CHI GUIDA, APPLICATE NELLA REVISIONE 2
+1. Azienda: resta Studio Rovere. Nessuna modifica.
+2. Stanza. L'agente risponde solo se chiamato per nome: confermato. Chi entra dopo non vede tutto (regola del pubblico, sezione 9 del progetto corretto).
+   Avviso del pannello, in F0-05 e F0-05b: "Chi entra vede la storia della stanza. I file che non puo' vedere restano nascosti per lui."
+   Nuovo riquadro F0-05b: Luca chiede a Paolo uno sconto che sta in un documento visibile solo al Commerciale; Fabio, del Magazzino, e' nella stanza. Paolo scrive a tutti che gli serve un documento non visibile a tutti e che risponde in privato, senza nominarlo. Luca vede sotto un riquadro ambra "Risposta privata, la vedi solo tu" con risposta, documento citato e collegamento alla traccia.
+3. Traccia. Il costo lo vedono solo titolare e amministratori; il modello e' "Livello standard" per tutti, il nome preciso solo a titolare e amministratori.
+   F0-08, vista di Luca: la riga del costo non c'e', il tempo occupa la riga da solo.
+   F0-08b, vista di titolare e amministratori: sotto "Livello standard" compare "Nome preciso", e torna la riga Costo accanto a Tempo. Un avviso dice chi vede queste due informazioni.
+4. Agenti, Prove e Tracce compaiono nella barra solo a chi ha il permesso di gestire gli agenti. Nessuna modifica ai disegni: nei riquadri la barra mostra tutte e sette le voci, chi scrive il codice nasconde quelle tre a chi non ha il permesso.
+5. Seconda azienda di esempio "Rovere Casa" e testo della chat personale: vanno bene cosi'.
+
+SCELTE MIE NELLA REVISIONE 2, DA CONTROLLARE
+1. La risposta privata e' disegnata dentro la stanza, visibile solo a chi ha chiesto. L'alternativa e' aprirla nella chat personale: se preferite quella, in F0-05b resta solo il messaggio pubblico di Paolo con un collegamento.
+2. F0-08b e' disegnata con Giulia, titolare, sulle sue risposte. Motivo: per il progetto un amministratore non legge i contenuti per il solo fatto di essere amministratore, quindi non potevo mostrargli la traccia della stanza di Luca. Un amministratore vede le stesse due righe in piu' sulle tracce che puo' leggere.
+3. Il nome preciso del modello e' un segnaposto, "modello-standard-2 (nome di esempio)": nessun nome reale.
+4. In F0-08 il secondo documento usato era "Scheda Cliente Alfa.pdf", che Fabio non puo' vedere: violava la regola del pubblico per una risposta data nella stanza. Ora e' "Procedura sconti.pdf, versione 3", visibile a tutta l'azienda.
+5. Il sottotitolo della stanza dice ancora "Messaggi, file e testi sono visibili a tutti i membri": vale per cio' che viene allegato nella stanza. L'eccezione e' nell'avviso del pannello.
+
+LIMITI
+Disegni statici: nessun controllo funziona. Tutti i nomi, i documenti, i numeri e i costi sono inventati. Nessun marchio reale. Solo tema chiaro, solo schermo da computer. Nessuna ombra.
+Controllo fatto: ogni PNG esportato e guardato; dimensione 1440 x 960; nessun testo tagliato o sovrapposto visto; file riaperto in un processo nuovo con i dodici riquadri e nessun carattere mancante.
