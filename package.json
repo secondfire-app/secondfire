@@ -16,7 +16,7 @@
     "test:e2e": "tsx scripts/with-local-env.ts playwright test",
     "db:start": "supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,storage-api,postgres-meta",
     "db:reset": "supabase db reset --local",
-    "db:types": "supabase gen types typescript --local > packages/db/src/database.types.ts",
+    "db:types": "tsx scripts/generate-types.ts",
     "env:local": "tsx scripts/local-env.ts",
     "seed": "tsx scripts/with-local-env.ts tsx scripts/seed.ts"
   },

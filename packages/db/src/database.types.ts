@@ -1,8 +1,7 @@
-
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
-  
+
   "public": {
           Tables: {
             "companies": {
@@ -17,7 +16,7 @@ export type Database = {
                     "company_id"?: string,"created_at"?: string,"is_koala"?: boolean,"name"?: string
                   }
                   Relationships: [
-                    
+
                   ]
                 },"department_members": {
                   Row: {
@@ -135,7 +134,7 @@ isOneToOne: false
                     "created_at"?: string,"display_name"?: string,"email"?: string,"id"?: string
                   }
                   Relationships: [
-                    
+
                   ]
                 }
           }
