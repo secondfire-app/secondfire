@@ -39,3 +39,6 @@ export function deterministicEmbeddings(): Embeddings {
     });
   }};
 }
+export * from './text-contract';
+export * from './text';
+export * from './deterministic-text';

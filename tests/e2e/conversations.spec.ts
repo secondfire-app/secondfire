@@ -32,7 +32,7 @@ test('due sessioni, stanza con agente, file e testo in tempo reale, terzo esclus
   await page.getByLabel('Messaggio',{exact:true}).fill('Ciao @Pa');await page.getByRole('button',{name:'Paolo Fantasia, Commerciale',exact:true}).click();
   await page.getByLabel('Messaggio',{exact:true}).press('Shift+Enter');await page.getByLabel('Messaggio',{exact:true}).pressSequentially('Controlla il listino inventato.');await page.getByLabel('Messaggio',{exact:true}).press('Enter');
   await expect(reader.getByText('Controlla il listino inventato.',{exact:false})).toBeVisible();
-  await expect(page.getByText('Paolo Fantasia risponderà quando le risposte degli agenti saranno attive')).toBeVisible();
+  await expect(page.locator('.message-text').filter({hasText:'Non trovo un passaggio pertinente'})).toBeVisible();
   await page.getByText('Allega file o testo',{exact:true}).click();await page.getByLabel('File',{exact:true}).setInputFiles({name:'Listino stanza.txt',mimeType:'text/plain',buffer:Buffer.from('Listino inventato: kit roverella a ottanta euro.')});await page.getByRole('button',{name:'Allega file',exact:true}).click();
   await expect(reader.locator('.attachment-list').getByText('Listino stanza.txt',{exact:true})).toBeVisible();
   await expect(reader.locator('.attachment-list').getByText('Pronto',{exact:true})).toBeVisible();
@@ -58,10 +58,12 @@ test('avviso prima della citazione, fonte nascosta, messaggio privato e cancella
  const context=await browser.newContext();const third=await context.newPage();
  try{
   await login(page,f.author);await login(third,f.third);await page.goto(`/stanze/${shared}`);await third.goto(`/stanze/${shared}`);
+  await page.getByText('Documenti e visibilità',{exact:true}).click();
   await page.getByLabel('Cita un documento').selectOption(doc.id);
   await expect(page.getByText('Non tutti i membri possono vedere questo documento: il messaggio sarà visibile solo a chi può vederlo',{exact:true})).toBeVisible();
   await page.getByLabel('Messaggio',{exact:true}).fill('Citazione riservata solo a due.');await page.getByLabel('Ho letto l’avviso e voglio inviare.').check();await page.getByRole('button',{name:'Invia',exact:true}).click();
   await expect(page.getByText('Citazione riservata solo a due.',{exact:true})).toBeVisible();await expect(third.getByText('Citazione riservata solo a due.',{exact:true})).toHaveCount(0);
+  if(!await page.getByLabel('Visibilità',{exact:true}).isVisible())await page.getByText('Documenti e visibilità',{exact:true}).click();
   await page.getByLabel('Visibilità',{exact:true}).selectOption(f.reader.id);await page.getByLabel('Messaggio',{exact:true}).fill('Nota privata cancellabile');await page.getByRole('button',{name:'Invia',exact:true}).click();
   const message=page.locator('.message').filter({hasText:'Nota privata cancellabile'});await expect(message.getByText('Messaggio privato, visibile solo ad autore e destinatario')).toBeVisible();
   await expect(third.getByText('Nota privata cancellabile',{exact:true})).toHaveCount(0);await message.getByRole('button',{name:'Cancella messaggio'}).click();await expect(page.getByText('Messaggio cancellato',{exact:true})).toBeVisible();

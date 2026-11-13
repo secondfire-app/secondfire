@@ -19,7 +19,8 @@
     "db:types": "tsx scripts/generate-types.ts",
     "env:local": "tsx scripts/local-env.ts",
     "seed": "tsx scripts/with-local-env.ts tsx scripts/seed.ts",
-    "test:ollama": "vitest run --config vitest.ollama.config.ts"
+    "test:ollama": "vitest run --config vitest.ollama.config.ts",
+    "test:model": "vitest run --config vitest.model.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.0",

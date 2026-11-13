@@ -52,6 +52,7 @@ const errorMessages: Record<string, string> = {
   KC003: 'Un messaggio inviato non si modifica.',
   KC004: 'Controlla i documenti citati nel messaggio.',
   KC005: 'Hai inviato troppi messaggi in poco tempo. Attendi un minuto e riprova.',
+  KC007: 'Hai cambiato troppe persone o agenti in poco tempo. Attendi un minuto e riprova.',
   KC006: 'Hai creato troppe stanze nell’ultima ora. Riprova più tardi.',
   KA008: 'I documenti delle chat e delle stanze non si assegnano agli agenti.',
   KD001: 'I dati del documento non sono validi.',
@@ -79,3 +80,4 @@ export * from './agents';
 export * from './documents';
 export * from './access-events';
 export * from './conversations';
+export * from './responses';

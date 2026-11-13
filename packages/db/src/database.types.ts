@@ -24,6 +24,62 @@ isOneToOne: false
       referencedColumns: ["company_id"]
     }
                   ]
+                },"agent_executions": {
+                  Row: {
+                    "actual_model": string | null,"agent_id": string,"agent_version_id": string | null,"cancel_requested": boolean,"charged_tokens": number,"company_id": string,"conversation_id": string,"created_at": string,"dispatched_at": string | null,"duration_ms": number | null,"excluded_chunk_ids": (string)[],"finished_at": string | null,"history_message_ids": (string)[],"id": string,"input_tokens": number | null,"notice_id": string | null,"outcome": string | null,"output_tokens": number | null,"question_id": string,"reason": string | null,"requested_by": string | null,"requested_level": string | null,"reserved_tokens": number,"response_id": string | null,"usage_month": string,"used_chunk_ids": (string)[],"visibility": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actual_model"?: string | null,"agent_id": string,"agent_version_id"?: string | null,"cancel_requested"?: boolean,"charged_tokens"?: number,"company_id": string,"conversation_id": string,"created_at"?: string,"dispatched_at"?: string | null,"duration_ms"?: number | null,"excluded_chunk_ids"?: (string)[],"finished_at"?: string | null,"history_message_ids"?: (string)[],"id"?: string,"input_tokens"?: number | null,"notice_id"?: string | null,"outcome"?: string | null,"output_tokens"?: number | null,"question_id": string,"reason"?: string | null,"requested_by"?: string | null,"requested_level"?: string | null,"reserved_tokens"?: number,"response_id"?: string | null,"usage_month": string,"used_chunk_ids"?: (string)[],"visibility"?: string
+                  }
+                  Update: {
+                    "actual_model"?: string | null,"agent_id"?: string,"agent_version_id"?: string | null,"cancel_requested"?: boolean,"charged_tokens"?: number,"company_id"?: string,"conversation_id"?: string,"created_at"?: string,"dispatched_at"?: string | null,"duration_ms"?: number | null,"excluded_chunk_ids"?: (string)[],"finished_at"?: string | null,"history_message_ids"?: (string)[],"id"?: string,"input_tokens"?: number | null,"notice_id"?: string | null,"outcome"?: string | null,"output_tokens"?: number | null,"question_id"?: string,"reason"?: string | null,"requested_by"?: string | null,"requested_level"?: string | null,"reserved_tokens"?: number,"response_id"?: string | null,"usage_month"?: string,"used_chunk_ids"?: (string)[],"visibility"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "agent_executions_company_id_agent_id_fkey"
+      columns: ["company_id","agent_id"]
+isOneToOne: false
+      referencedRelation: "agents"
+      referencedColumns: ["company_id","id"]
+    },{
+      foreignKeyName: "agent_executions_company_id_agent_version_id_fkey"
+      columns: ["company_id","agent_version_id"]
+isOneToOne: false
+      referencedRelation: "agent_versions"
+      referencedColumns: ["company_id","id"]
+    },{
+      foreignKeyName: "agent_executions_company_id_conversation_id_question_id_fkey"
+      columns: ["company_id","conversation_id","question_id"]
+isOneToOne: false
+      referencedRelation: "messages"
+      referencedColumns: ["company_id","conversation_id","id"]
+    },{
+      foreignKeyName: "agent_executions_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["company_id"]
+    },{
+      foreignKeyName: "agent_executions_company_id_notice_id_fkey"
+      columns: ["company_id","notice_id"]
+isOneToOne: false
+      referencedRelation: "messages"
+      referencedColumns: ["company_id","id"]
+    },{
+      foreignKeyName: "agent_executions_company_id_response_id_fkey"
+      columns: ["company_id","response_id"]
+isOneToOne: false
+      referencedRelation: "messages"
+      referencedColumns: ["company_id","id"]
+    },{
+      foreignKeyName: "agent_executions_requested_by_fkey"
+      columns: ["requested_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"agent_restorations": {
                   Row: {
                     "agent_id": string,"company_id": string,"from_version_id": string,"id": string,"restored_at": string,"restored_by": string | null,"to_version_id": string
@@ -177,6 +233,26 @@ isOneToOne: false
                   }
                   Relationships: [
 
+                  ]
+                },"company_token_budgets": {
+                  Row: {
+                    "company_id": string,"monthly_limit": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"monthly_limit": number
+                  }
+                  Update: {
+                    "company_id"?: string,"monthly_limit"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "company_token_budgets_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: true
+      referencedRelation: "companies"
+      referencedColumns: ["company_id"]
+    }
                   ]
                 },"conversation_agents": {
                   Row: {
@@ -594,6 +670,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"monthly_token_usage": {
+                  Row: {
+                    "company_id": string,"month": string,"reserved_tokens": number,"used_tokens": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"month": string,"reserved_tokens"?: number,"used_tokens"?: number
+                  }
+                  Update: {
+                    "company_id"?: string,"month"?: string,"reserved_tokens"?: number,"used_tokens"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "monthly_token_usage_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["company_id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"display_name": string,"email": string,"id": string
@@ -628,11 +724,23 @@ isOneToOne: false
               "agent_id": string,"change_note": string,"company_id": string,"created_at": string,"created_by": string,"fingerprint": string,"id": string,"instructions": string,"model_level": string,"published_at": string,"published_by": string,"status": string,"version_number": number
             }[]
                            },
+"begin_agent_execution":
+{ Args: { "actor": string,"initial_limit": number,"reservation": number,"retrying"?: boolean,"target_agent": string,"target_company": string,"target_question": string }; Returns: Json
+                           },
+"cancel_agent_execution":
+{ Args: { "actor": string,"target_execution": string }; Returns: undefined
+                           },
 "change_conversation_agent":
 { Args: { "adding": boolean,"target_agent": string,"target_company": string,"target_conversation": string }; Returns: undefined
                            },
 "change_conversation_member":
 { Args: { "adding": boolean,"person": string,"target_company": string,"target_conversation": string }; Returns: undefined
+                           },
+"check_agent_execution":
+{ Args: { "target_execution": string }; Returns: string
+                           },
+"check_attachment_message_rate":
+{ Args: { "target_company": string,"target_conversation": string }; Returns: undefined
                            },
 "choose_personal_agent":
 { Args: { "target_agent": string,"target_company": string,"target_conversation": string }; Returns: undefined
@@ -655,11 +763,20 @@ isOneToOne: false
 "delete_message":
 { Args: { "target_company": string,"target_message": string }; Returns: undefined
                            },
+"discard_unposted_attachment":
+{ Args: { "actor": string,"target_company": string,"target_version": string }; Returns: string
+                           },
 "document_permissions":
 { Args: { "target_company": string,"target_document": string }; Returns: Json
                            },
 "document_processing_actor":
 { Args: { "target_company": string,"target_version": string }; Returns: string
+                           },
+"ensure_company_budget":
+{ Args: { "initial_limit": number,"target_company": string }; Returns: undefined
+                           },
+"finish_agent_execution":
+{ Args: { "answer": string,"completion_tokens": number,"final_outcome": string,"model_name": string,"prompt_tokens": number,"readable_reason": string,"target_execution": string }; Returns: Json
                            },
 "finish_document_processing":
 { Args: { "failure": string,"pieces": Json,"target_company": string,"target_version": string,"token": string }; Returns: undefined
@@ -667,11 +784,19 @@ isOneToOne: false
 "heartbeat_document_processing":
 { Args: { "target_company": string,"target_version": string,"token": string }; Returns: undefined
                            },
+"my_response_states":
+{ Args: { "target_company": string,"target_conversation": string }; Returns: {
+              "agent_id": string,"outcome": string,"question_id": string,"reason": string
+            }[]
+                           },
 "needs_password":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "post_message":
 { Args: { "called_agents": (string)[],"message_body": string,"private_recipient": string,"reply_to": string,"sources": Json,"target_company": string,"target_conversation": string }; Returns: string
+                           },
+"prepare_agent_execution":
+{ Args: { "excluded_chunks": (string)[],"history_messages": (string)[],"private_response": boolean,"public_notice": boolean,"target_execution": string,"used_chunks": (string)[] }; Returns: undefined
                            },
 "preview_conversation_member":
 { Args: { "person": string,"target_company": string,"target_conversation": string }; Returns: number
@@ -690,6 +815,11 @@ isOneToOne: false
 "reserve_document_upload":
 { Args: { "byte_size": number,"content_hash": string,"entries": Json,"expected_version": number,"file_name": string,"media_type": string,"target_company": string,"target_conversation"?: string,"target_document": string }; Returns: string
                            },
+"response_history":
+{ Args: { "shared": boolean,"target_execution": string }; Returns: {
+              "author": string,"body": string,"id": string
+            }[]
+                           },
 "restore_agent_version":
 { Args: { "target_agent": string,"target_company": string,"target_version": string }; Returns: undefined
                            },
@@ -698,8 +828,16 @@ isOneToOne: false
               "chunk_id": string,"chunk_index": number,"content": string,"document_id": string,"document_title": string,"page_number": number,"score": number,"section": string,"suspicious": boolean,"version_id": string,"version_number": number
             }[]
                            },
+"search_response_documents":
+{ Args: { "query_embedding": string,"query_model": string,"query_text": string,"shared": boolean,"target_execution": string }; Returns: {
+              "chunk_id": string,"chunk_index": number,"content": string,"document_id": string,"document_title": string,"page_number": number,"score": number,"section": string,"suspicious": boolean,"version_id": string,"version_number": number
+            }[]
+                           },
 "set_agent_document":
 { Args: { "assigned": boolean,"target_company": string,"target_document": string,"target_version": string }; Returns: undefined
+                           },
+"set_company_budget":
+{ Args: { "new_limit": number,"target_company": string }; Returns: undefined
                            },
 "set_document_access":
 { Args: { "entries": Json,"target_company": string,"target_document": string }; Returns: undefined

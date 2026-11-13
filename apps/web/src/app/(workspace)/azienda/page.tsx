@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { activeCompany } from '@/lib/session';
 import { invite, revokeInvitation } from './actions';
 import { Departments } from './departments';
+import {CompanyBudget} from './budget';
 import { People } from './people';
 export default async function CompanyPage() {
   const {client, active, user} = await activeCompany();
@@ -15,6 +16,7 @@ export default async function CompanyPage() {
   return <div className="company-columns">
     <div className="stack"><header className="page-heading"><div><h1>Persone e reparti</h1><p className="muted">{data.people.length} persone, {data.departments.length} reparti. Ognuno entra con il proprio account.</p></div></header>
       {active.role === 'owner' && <Link href="/azienda/registro">Registro degli accessi</Link>}
+      {active.role==='owner'&&<CompanyBudget client={client} companyId={active.company_id}/>}
       <People data={data} companyId={active.company_id} actorRole={active.role} actorId={user.id}/>
       <Departments data={data} companyId={active.company_id} editable={editable} actorId={user.id} actorRole={active.role}/>
     </div>

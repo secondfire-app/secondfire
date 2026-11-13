@@ -54,10 +54,22 @@ function reclaim(root: string, slot: string, maxAgeMs: number): void {
   }
   rmSync(grave, {recursive: true, force: true});
 }
-function release(slot: string, token: string): () => void {
+function gated<T>(root: string, index: number, work: () => T): T | undefined {
+  const gate = join(root, `.gate-${index}`);
+  try { mkdirSync(gate, {mode: 0o700}); }
+  catch (error) { if (hasCode(error, 'EEXIST')) return undefined; throw error; }
+  // Il lucchetto non viene recuperato per età: togliere un lucchetto vivo ricreerebbe la corsa.
+  // Un arresto dentro questa brevissima sezione richiede pulizia a server fermo.
+  try { return work(); } finally { rmSync(gate, {recursive: true, force: true}); }
+}
+function release(root: string, index: number, slot: string, token: string, retries = 10): () => void {
   return () => {
     // Si libera solo il proprio posto: se nel frattempo è stato recuperato, non si tocca.
-    if (readOwner(slot)?.token === token) rmSync(slot, {recursive: true, force: true});
+    const removed = gated(root, index, () => {
+      if (readOwner(slot)?.token === token) rmSync(slot, {recursive: true, force: true});
+      return true;
+    });
+    if (!removed && retries > 0) setTimeout(release(root, index, slot, token, retries - 1), 10).unref();
   };
 }
 // mkdir e rename sono atomici fra processi: il limite vale anche con più processi Next sul server.
@@ -68,12 +80,17 @@ export function acquirePdfSlot(options: PdfSlotOptions = {}): () => void {
   mkdirSync(root, {recursive: true, mode: 0o700});
   const owner: Owner = {pid: process.pid, startedAt: Date.now(), token: randomUUID()};
   for (let index = 0; index < SLOT_COUNT; index++) {
-    const slot = join(root, String(index));
-    if (claim(slot, owner)) return release(slot, owner.token);
-    if (abandoned(slot, maxAgeMs, Date.now())) {
-      reclaim(root, slot, maxAgeMs);
-      if (claim(slot, owner)) return release(slot, owner.token);
-    }
+    // Percorso temporaneo creato a runtime: non è un file da includere nella build.
+    const slot = join(/*turbopackIgnore: true*/ root, String(index));
+    const acquired = gated(root, index, () => {
+      if (claim(slot, owner)) return true;
+      if (abandoned(slot, maxAgeMs, Date.now())) {
+        reclaim(root, slot, maxAgeMs);
+        return claim(slot, owner);
+      }
+      return false;
+    });
+    if (acquired) return release(root, index, slot, owner.token);
   }
   throw new DocumentError('Sono già in lettura due PDF. Attendi qualche secondo e riprova.');
 }

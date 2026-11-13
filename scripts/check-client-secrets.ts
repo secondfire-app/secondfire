@@ -7,6 +7,7 @@ function files(directory: string): string[] {
 }
 const assets = files('apps/web/.next/static');
 if (assets.length === 0) throw new Error('Build assente: eseguire pnpm build.');
-const leaked = assets.some(path => readFileSync(path).includes(secret));
-if (leaked) { console.error('Chiave di servizio trovata negli asset pubblici.'); process.exitCode = 1; }
-else console.log(`Controllati ${assets.length} asset pubblici: nessuna chiave di servizio.`);
+const secrets = [secret, process.env.MODEL_API_KEY].filter((value): value is string => Boolean(value));
+const leaked = assets.some(path => secrets.some(value => readFileSync(path).includes(value)));
+if (leaked) { console.error('Chiave del server trovata negli asset pubblici.'); process.exitCode = 1; }
+else console.log(`Controllati ${assets.length} asset pubblici: nessuna chiave di servizio o dei modelli.`);

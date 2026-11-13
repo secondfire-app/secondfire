@@ -60,6 +60,9 @@ importers:
       '@koala/models':
         specifier: workspace:*
         version: link:../../packages/models
+      '@koala/responses':
+        specifier: workspace:*
+        version: link:../../packages/responses
       '@radix-ui/react-slot':
         specifier: ^1.5.0
         version: 1.5.0(@types/react@19.3.0)(react@19.3.1)
@@ -154,6 +157,21 @@ importers:
 
   packages/models:
     dependencies:
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
+  packages/responses:
+    dependencies:
+      '@koala/core':
+        specifier: workspace:*
+        version: link:../core
+      '@koala/db':
+        specifier: workspace:*
+        version: link:../db
+      '@koala/models':
+        specifier: workspace:*
+        version: link:../models
       zod:
         specifier: ^4.6.7
         version: 4.6.7

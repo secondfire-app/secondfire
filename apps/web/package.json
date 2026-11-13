@@ -28,7 +28,8 @@
     "tailwindcss": "^4.3.5",
     "zod": "^4.6.7",
     "@koala/documents": "workspace:*",
-    "@koala/models": "workspace:*"
+    "@koala/models": "workspace:*",
+    "@koala/responses": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "^19.3.0",

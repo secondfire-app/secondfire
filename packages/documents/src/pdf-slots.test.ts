@@ -56,3 +56,23 @@ it('un proprietario illeggibile vale come posto senza proprietario', () => {
   occupy(1, {pid: -1});
   expect(() => acquirePdfSlot({root, maxAgeMs: 60_000})).toThrow('due PDF');
 });
+it('il recupero concorrente non prende un posto mentre un altro processo lo sta recuperando',()=>{
+ // Il lucchetto di recupero rappresenta un secondo processo fermato fra controllo e rinomina.
+ occupy(0,{pid:deadPid(),startedAt:0,token:'abbandonato'});
+ occupy(1,{pid:process.pid,startedAt:Date.now(),token:'vivo'});
+ mkdirSync(join(root,'.gate-0'));
+ expect(()=>acquirePdfSlot({root,maxAgeMs:60000})).toThrow('due PDF');
+ expect(JSON.parse(readFileSync(join(root,'0','owner.json'),'utf8')).token).toBe('abbandonato');
+});
+it('otto processi recuperano due posti abbandonati senza superare due estrazioni vive',async()=>{
+ const {spawn}=await import('node:child_process');
+ const pid=deadPid();for(const index of [0,1])occupy(index,{pid,startedAt:0,token:`morto-${index}`});
+ const script=`import {acquirePdfSlot} from ${JSON.stringify(new URL('./pdf-slots.ts',import.meta.url).href)};
+ process.stdout.write('ready\\n');process.stdin.once('data',()=>{try{const release=acquirePdfSlot({root:process.argv[1],maxAgeMs:60000});process.stdout.write('acquired\\n');setTimeout(()=>{release();process.exit(0);},1000);}catch{process.stdout.write('refused\\n');process.exit(0);}});`;
+ const children=Array.from({length:8},()=>spawn(process.execPath,['--import','tsx','--input-type=module','-e',script,root],{stdio:['pipe','pipe','pipe']}));
+ let acquired=0;
+ const ready=children.map(child=>new Promise<void>((resolve,reject)=>{child.on('error',reject);child.stdout.on('data',bytes=>{const text=String(bytes);if(text.includes('ready'))resolve();if(text.includes('acquired'))acquired++;});}));
+ const ended=children.map(child=>new Promise<void>((resolve,reject)=>child.on('exit',code=>code===0?resolve():reject(new Error(`Processo uscito: ${code}`)))));
+ try{await Promise.all(ready);for(const child of children)child.stdin.write('start\n');await Promise.all(ended);expect(acquired).toBe(2);}
+ finally{for(const child of children)if(child.exitCode===null)child.kill();}
+});

@@ -2,8 +2,8 @@
 import {revalidatePath} from 'next/cache';
 import {redirect} from 'next/navigation';
 import {z} from 'zod';
-import {DOCUMENT_AUDIENCE_WARNING,messageSchema,userMessage} from '@koala/core';
-import {changeConversationAgent,changeConversationMember,choosePersonalAgent,conversationDocumentAudience,createConversation,deleteMessage,postMessage,previewConversationMember} from '@koala/db';
+import {calledAgents,DOCUMENT_AUDIENCE_WARNING,messageSchema,userMessage} from '@koala/core';
+import {conversationData,listPublishedAgents,changeConversationAgent,changeConversationMember,choosePersonalAgent,conversationDocumentAudience,createConversation,deleteMessage,postMessage,previewConversationMember} from '@koala/db';
 import {safeReason} from '@koala/documents';
 import type {FormState} from '@/components/action-form';
 import {requireUser} from '@/lib/session';
@@ -14,15 +14,18 @@ function failure(error:unknown):FormState{
 }
 function refresh(){revalidatePath('/chat','layout');revalidatePath('/stanze','layout');}
 export async function sendMessage(_state:FormState,form:FormData):Promise<FormState>{
- const {client}=await requireUser(true);let destination:string|null=null;
+ const {client}=await requireUser(true);let destination:string|null=null;let created=false;
  try{
   const companyId=z.uuid().parse(form.get('companyId'));
   const body=z.string().trim().min(1).max(20000).parse(form.get('body'));
   let conversationId=z.uuid().nullable().parse(form.get('conversationId')||null);
   if(!conversationId){
    conversationId=await createConversation(client,{companyId,kind:'personal',title:body.slice(0,100),agentId:form.get('agentId')||null});
-   destination=`/chat/${conversationId}`;
+   destination=`/chat/${conversationId}`;created=true;
   }
+  const conversation=await conversationData(client,{companyId,conversationId});
+  const published=await listPublishedAgents(client,companyId);
+  const called=calledAgents(body,published.filter(agent=>conversation.agents.some(row=>row.agent_id===agent.id)));
   const versionId=z.uuid().nullable().parse(form.get('sourceVersion')||null);
   if(versionId){
    const source=await client.from('document_versions').select('document_id').eq('company_id',companyId).eq('id',versionId).single();
@@ -30,9 +33,10 @@ export async function sendMessage(_state:FormState,form:FormData):Promise<FormSt
    const visible=await conversationDocumentAudience(client,{companyId,conversationId,documentId:source.data.document_id});
    if(!visible&&form.get('acknowledged')!=='on')return {error:DOCUMENT_AUDIENCE_WARNING};
   }
-  await postMessage(client,messageSchema.parse({companyId,conversationId,body,recipientId:form.get('recipientId')||null,calledAgents:form.getAll('calledAgent'),sources:versionId?[{version_id:versionId}]:[]}));
+  const messageId=await postMessage(client,messageSchema.parse({companyId,conversationId,body,recipientId:form.get('recipientId')||null,calledAgents:called,sources:versionId?[{version_id:versionId}]:[]}));
+  destination=`/${conversation.conversation.kind==='room'?'stanze':'chat'}/${conversationId}?rispondi=${messageId}`;
  }catch(error){return failure(error);}
- refresh();if(destination)redirect(destination);return {success:'Messaggio inviato.'};
+ refresh();if(destination&&created)redirect(destination);return {success:'Messaggio inviato.',responsePath:destination??undefined};
 }
 export async function createRoom(_state:FormState,form:FormData):Promise<FormState>{
  const {client}=await requireUser(true);let id:string;
