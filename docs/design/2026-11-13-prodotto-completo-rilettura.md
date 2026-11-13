@@ -214,3 +214,73 @@ Altri pezzi **sono nominati ma incompleti**, quindi non li presento come assenti
 - Assenza del servizio HTTP del Gateway riconosciuta e coerente con la panoramica fornita, §18; nessuna mappa di copertura affidata al Manager nel confine finale, §3.
 
 La rilettura è conclusa. Restano all'autore le correzioni del progetto e la successiva verifica: questo rapporto non approva stack, pubblicazione, spese o uso di dati reali.
+
+## Seconda verifica
+
+**Esito: promosso.** I cinque problemi alti della prima rilettura sono chiusi nel progetto corretto. Non risultano nuovi problemi alti in questa verifica mirata. Restano correzioni medie e basse: la promozione documentale non dichiara costruite o provate le funzioni, né conclusa la fase 0.
+
+**Revisione esaminata:** `731311f432d34ab749c7834b75aafb1b5c88b445`, letta con `git log -1`, titolo `docs: corregge il progetto dopo la rilettura indipendente`. Data: 13/11/2026. I riferimenti a D qui sotto riguardano questa revisione, di 492 righe; quelli delle sezioni precedenti restano riferiti alla prima versione.
+
+**Contesto recepito:** la decisione dell'owner del 13/11 autorizza l'avvio in rete con Vercel e Supabase, poi Render. È riportata anche in D §16 r. 410. Non considero difetti l'abbandono dell'avvio locale, la nuova collocazione del servizio centrale su Vercel o l'avvio della fase 0. Verifico la coerenza delle regole corrette e delle dipendenze rimaste, senza modificare il progetto.
+
+**Conteggi:** H01–H05: **5 chiusi, 0 chiusi in parte, 0 aperti**. M01–M18: **11 trattati, 7 trattati in parte, 0 non trattati**. B01–B03: **1 trattato, 1 trattato in parte, 1 non trattato**. Totale M/B: **12 trattati, 8 trattati in parte, 1 non trattato**. Le contraddizioni nuove certe elencate separatamente sono **3: 0 alte, 2 medie, 1 bassa**; N01/N02 precisano residui già compresi in M13/M17 e non vanno sommati come ulteriori problemi indipendenti.
+
+### Verifica dei cinque problemi alti
+
+| ID | Stato | Punto preciso nella revisione corretta | Riscontro e caso decisivo |
+|---|---|---|---|
+| H01 | chiuso | §2 r. 112; §6 r. 200; §9 r. 342; §17 r. 434 | La risposta comune usa soltanto fonti, ricordi e cronologia accessibili a tutti i membri. Se serve una fonte ristretta, il contenuto va in privato senza rivelarla nella stanza. Prima di aggiungere una persona si controllano storico e allegati; quelli non autorizzati restano nascosti. Commerciale e magazziniere non ricevono più automaticamente la stessa informazione riservata. La prova di fase 0 comprende un membro privo di accesso al file. |
+| H02 | chiuso | §7.1 r. 223; §7.2 r. 238; §7.3 r. 266; §7.5 r. 281; §17 r. 435 | Il pubblico di ambito è ora soltanto il massimo: contano autorizzazioni del ricordo, permessi correnti di tutte le fonti e destinatari. Il database applica il filtro prima del modello, compresi revoche e fonti non verificabili; la fusione mantiene tutte le restrizioni. Una procedura derivata da un file riservato non diventa leggibile da tutto il reparto. |
+| H03 | chiuso | §7.2 r. 236; §7.5 r. 283; §7.6 r. 289; §8.2 r. 322; §17 r. 436 | Soggetto, ambito e tipo sono separati; l'immediatezza richiede autorità sul lavoro e non può cambiare un vincolo approvato. Le eccezioni richiedono delega e approvazione della versione esatta; i contrasti attraversano gli ambiti. Il caso Alfa 15% contro limite 10% è esplicitamente una proposta, non un'applicazione. Resta M06 sul momento delle prove per le correzioni lecite: non riapre il passaggio di autorità di H03. |
+| H04 | chiuso | §6 r. 202; §7.5 r. 281; §7.7 rr. 293–295; §12 r. 375; §17 r. 435 | Revoca efficace subito a lettura, uscita della risposta e scrittura dei lavori; pulizia successiva estesa a riassunti, indici, risposte salvate, prove e contesto aperto. Il segno sulla fonte impedisce la rigenerazione; i ripristini riapplicano le revoche. Il cambio di documento sospende ricordi/prove derivati e ferma i lavori coinvolti; le risposte riusate ricontrollano fonti e diritti alla consegna. Le copie già consegnate sono escluse dalla falsa promessa di richiamo. Il caso dell'estrazione già partita è nella prova di fase 1. |
+| H05 | chiuso | §17 rr. 435–437; §7.2 rr. 231–233; §8.1 r. 316 | La fase 1 costruisce esplicitamente prima responsabile, delega, limiti e controllo di approvazione, poi la memoria. La fase 2 può quindi usare quell'autorità; la fase 3 completa la gestione. Non serve anticipare tutto alla fase 0: è sufficiente costruire l'autorità prima della funzione che la richiede, come ora prescritto. |
+
+La chiusura significa che il progetto prescrive il comportamento che mancava. Non è una verifica del codice o di una distribuzione reale; le prove indicate devono ancora dimostrarlo nelle rispettive fasi.
+
+### Verifica sintetica di M01–M18 e B01–B03
+
+«Trattato» indica una risposta progettuale sufficiente al rilievo, anche quando l'esecuzione appartiene a una fase futura. «Trattato in parte» indica un residuo preciso, non il semplice fatto che la funzione non sia ancora costruita.
+
+| ID | Stato | Una riga di riscontro, con riferimenti alla revisione corretta |
+|---|---|---|
+| M01 | trattato | §6 rr. 198–210: originali esterni, sola lettura, permessi ereditati, sincronizzazione, versione, collegamento, destinazione/pubblico delle bozze e copie di lavoro ora espliciti. |
+| M02 | trattato | §6 r. 208 e §9 r. 342: controllo della versione di partenza, conflitto visibile, scelta/fusione e riapprovazione, anche sul testo comune. |
+| M03 | trattato in parte | §7.2 r. 240 e §7.3 rr. 244–266 aggiungono archiviazione, stati, rinnovo, validità futura e fusione; restano da raccordare fonte rimossa e data di sostituzione, casi A02/A03 sotto. |
+| M04 | trattato | §7.1 rr. 219–224 distingue quattro identità, minimizza i dati sulle persone e lascia ipotesi le informazioni su terzi finché confermate da chi ha titolo. |
+| M05 | trattato | §7.7 rr. 294–295 separa revoca, copie consegnate e conservazione obbligata; archivio segregato fuori dal modello, accesso specifico, esito/motivo/scadenza visibili e registro senza testo personale inutile. |
+| M06 | trattato in parte | §8.1 rr. 308–318 e §8.2 r. 324 introducono prova preventiva, validatore e casi protetti; «ricordi subito» a r. 322 va raccordato a quel ciclo, A01. |
+| M07 | trattato | §8.2 r. 328 elimina testo libero, blocca gruppi piccoli/combinazioni rare, separa l'identità amministrativa, consente il ritiro ed esclude casi dettagliati; soglie e controlli dei conteggi vanno concretizzati prima del canale D. |
+| M08 | trattato | §8.3 r. 334 ripristina il pacchetto, lo riprova con i permessi correnti, esclude dati revocati e distingue rimedio da annullamento degli effetti già usciti. |
+| M09 | trattato in parte | §14 rr. 393–394 e §15 r. 404 separano ruoli, scopo/durata e ogni accesso Koala; restano scelta sui ricordi Persona e durata di conservazione del registro degli accessi, diversa dalla durata dell'accesso. |
+| M10 | trattato | §4 r. 160 estende isolamento e prove a lettura/scrittura, file, eventi, coda, computer e modalità dedicata; §10 r. 353 isola la sessione per persona/incarico ed esclude le condivisioni Rakazo. |
+| M11 | trattato | §12 r. 375 restringe il riuso alle risposte senza memoria personale o cronologia e impone fonti/versioni precise, diritti effettivi, scadenza e revoca verificati alla consegna. |
+| M12 | trattato | §11 r. 368 anticipa le difese a ogni fase e limita documenti/chat/ricordi a dati inventati o materiale Koala senza dati personali prima del Gateway. |
+| M13 | trattato in parte | §3 r. 154 richiede contratto e sostituto collaudato, inclusi consumi/modello effettivo/indice; resta il conflitto sulla custodia della chiave provvisoria, N01. |
+| M14 | trattato | §16 rr. 410–422 dichiara decisione e scostamento da A, colloca servizio centrale e motore e richiede prove di coda, ripresa, repliche, rete e licenze; §10 r. 353 rinvia esplicitamente la scelta del computer alla fase 4. |
+| M15 | trattato in parte | §17 r. 434 e §20 r. 480 collocano prova remota, formati, inviti e recupero nella fase 0; manca il canale iniziale per le comunicazioni dell'accesso, mentre la posta nominata in §16 r. 419 resta in fase 7. |
+| M16 | trattato in parte | §17 r. 445 obbliga ogni incarico a fissare dati, esiti e prove negative; restano riassunti insufficienti per chiudere da soli le fasi 3–7, in particolare uscita collaboratore, recupero completo, applicazioni e accettazione del pilota. |
+| M17 | trattato in parte | §12 r. 376 aggiunge preavviso, blocco, autorizzazione e prenotazione concorrente dalla fase 0; §17 r. 439 e §19 r. 465 conservano indicazioni incompatibili, N02. |
+| M18 | trattato | §20 rr. 476–492 assegna i pezzi di servizio a fasi o procedure manuali; §6 r. 210 e §10 rr. 354–355 completano acquisizione, credenziali ed esecuzione affidabile. |
+| B01 | non trattato | §1 conserva senza spiegazione i termini già elencati: owner, agente/modello, traccia, catalogo, database dedicato, Gateway, fornitori e ramo principale. |
+| B02 | trattato in parte | §1 rr. 16, 35, 38 migliora stato, difese e contributi; restano «regole vere», «sempre», «modello giusto», errore fermato prima dell'uscita e conferma esterna senza la condizione di §10 r. 356. |
+| B03 | trattato | La decisione owner comunicata nel mandato e citata in §16 r. 410 risolve il dubbio sulla base scelta; §16 r. 414 dichiara lo scostamento dal vecchio piano. |
+
+M15 non afferma che serva acquistare Scaleway subito, né che Vercel/Supabase impediscano il percorso. Serve indicare quale meccanismo realizza invito, verifica e recupero nella fase 0 e provarlo. M16 non richiede di scrivere ora tutti gli incarichi futuri: vieta di chiudere quelle fasi con la sola dimostrazione sommaria della tabella.
+
+### Contraddizioni nuove introdotte dalle correzioni
+
+| ID | Gravità | Dove | Contraddizione e correzione puntuale |
+|---|---|---|---|
+| N01 | medio | §3 r. 154; collegata a M13 | Lo stesso paragrafo vieta al Manager di tenere chiavi dei venditori, poi colloca quella provvisoria fra «i segreti del server», senza nominare un custode esterno al Manager. Dichiarare esplicitamente un'eccezione provvisoria al confine, con rimozione al passaggio al Gateway, oppure identificare il servizio separato che conserva la chiave. Non è una prova di chiavi esposte nel codice: la custodia lato server è esplicita. |
+| N02 | medio | §12 r. 376 contro §19 r. 465; §17 r. 439; collegata a M17 | La correzione introduce il tetto dal primo uso reale in fase 0, ma il rischio continua a collocarlo in fase 5. La prova di fase 5, già difettosa prima, controlla ancora soltanto un avviso dopo il superamento. Allineare §19 a «tetto dalla 0, rendiconto dalla 5» e provare preavviso, blocco e sblocco, non solo un avviso tardivo. |
+| N03 | basso | §1 r. 40 e §17 r. 441 contro §1 r. 67, §16 r. 422 e §17 r. 443 | La messa in rete diventa obbligatoria all'inizio, ma resta presentata come pezzo/fase 7 che rende il prodotto raggiungibile e apre gli account. Rinominare la fase 7 per pilota, recupero, sorveglianza e applicazioni, indicando gli eventuali account aggiuntivi. La decisione del 13/11 è chiara: questo residuo di etichettatura non rende la fase 0 non costruibile. |
+
+### Raccordi ancora ambigui, distinti dalle contraddizioni certe
+
+Non aggiungo questi casi al conteggio delle tre contraddizioni nuove, perché una precisazione compatibile può risolverli senza cambiare il comportamento principale. Sono residui dei rilievi già indicati.
+
+- **A01 — Prova preventiva e immediatezza, M06:** §8.1 rr. 314–317 prova il pacchetto candidato prima dell'attivazione; §8.2 r. 322 continua a dire «diventano ricordi subito» per correzioni autorizzate e non normative. Precisare che «subito» significa senza un secondo approvatore, ma dopo i controlli e le prove richieste, oppure dichiarare quali correzioni ne siano escluse. Il vincolo di autorità di H03 rimane comunque esplicito.
+- **A02 — Fonte chat rimossa, M03:** §7.7 r. 293 conserva i ricordi della chat cancellata; il nuovo §7.2 r. 238 sospende il ricordo quando i permessi della fonte non sono verificabili. I ricordi possono restare archiviati anche se sospesi, quindi non c'è necessariamente contraddizione. Va deciso se la rimozione conserva metadati e autorizzazioni verificabili della fonte oppure sospende l'uso finché una persona riconferma una nuova provenienza; nessuna apertura automatica dei diritti.
+- **A03 — Efficacia futura e sostituzione, M03:** §7.3 r. 266 vieta l'uso prima della data iniziale; §7.6 r. 289 dice che il vecchio diventa superato senza indicare quando. Una procedura approvata oggi ma efficace il mese prossimo non deve lasciare un mese senza regola applicabile. Precisare che il passaggio avviene alla data di efficacia, oppure dichiarare una sospensione intenzionale; analoga distinzione serve fra documento nuovo proposto e procedura già vigente (§6 r. 202).
+
+Le correzioni hanno chiuso le vie di divulgazione e di superamento dell'autorità contestate negli H01–H04 e l'ordine errato di H05. Il seguito richiesto è correggere i disallineamenti sopra e trasformare le regole in prove negli incarichi delle fasi; questa verifica non richiede di riaprire la decisione dell'owner sullo stack iniziale.
