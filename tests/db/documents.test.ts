@@ -84,7 +84,8 @@ it('ogni concessione, compresa quella del titolare a se stesso, lascia autore e 
   expect((await owner.client.rpc('set_document_access',{target_company:companyA,target_document:initial.document_id,entries:[{kind:'person',user_id:owner.id},{kind:'department',department_id:departmentId,access_level:'write'}]})).error).toBeNull();
   const events=checked(await owner.client.from('access_events').select('*').eq('document_id',initial.document_id).order('occurred_at',{ascending:false}));
   expect(events[0]).toMatchObject({actor_id:owner.id});expect(events[0].occurred_at).toBeTruthy();
-  expect(events[0].details.after).toContainEqual({kind:'person',user_id:owner.id});
+  // Il registro riporta la riga salvata, con livello e campi espliciti.
+  expect(events[0].details.after).toContainEqual({kind:'person',access_level:'read',department_id:null,user_id:owner.id});
   expect(events[0].details.before).not.toEqual(events[0].details.after);
   expect((await manager.client.rpc('set_document_access',{target_company:companyA,target_document:initial.document_id,entries:[]})).error?.code).toBe('42501');
 });

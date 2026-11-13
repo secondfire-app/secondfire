@@ -49,9 +49,10 @@ const errorMessages: Record<string, string> = {
   KA003: 'Le versioni non si cancellano.',
   KD001: 'I dati del documento non sono validi.',
   KD002: 'È già stata caricata una versione più recente. Ricarica la pagina prima di continuare.',
-  KD003: 'Questo contenuto è già presente nell’azienda. Non è stato caricato due volte.',
+  KD003: 'Questo contenuto è già presente in un documento che puoi vedere. Non è stato caricato due volte.',
   KD004: 'Una versione non si modifica. Carica una nuova versione.',
   KD005: 'Questa versione è già pronta o in elaborazione. Ricarica la pagina.',
+  KD006: 'Hai troppi caricamenti in attesa o non riusciti nelle ultime 24 ore. Riprova quelli esistenti o attendi prima di caricarne altri.',
   KA005: 'Una versione nuova deve essere la bozza successiva.',
   KA006: 'La bozza è cambiata dopo la lettura. Ricarica la pagina, rileggila e conferma di nuovo.',
   KA007: 'Solo il titolare può concedere o togliere il permesso di gestire gli agenti.',
@@ -69,3 +70,4 @@ export function userMessage(error: unknown): string {
 
 export * from './agents';
 export * from './documents';
+export * from './access-events';

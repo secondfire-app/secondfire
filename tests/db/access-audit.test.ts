@@ -38,7 +38,8 @@ it('solo il titolare rende riservato un reparto, mantenendo le persone presenti'
 it('ogni assegnazione, nomina, rimozione e permesso agenti registra attore e destinatario',async()=>{
   const id=await department();checked(await assign(manager,id,colleague));checked(await assign(owner,id,colleague,true));
   checked(await manager.client.from('department_members').delete().eq('department_id',id).eq('user_id',colleague.id).select());
-  const events=checked(await owner.client.from('access_events').select('*').eq('department_id',id).order('occurred_at'));
+  // Anche la creazione del reparto è registrata: qui contano solo le assegnazioni.
+  const events=checked(await owner.client.from('access_events').select('*').eq('department_id',id).like('event_type','department_member_%').order('occurred_at'));
   expect(events.map(e=>[e.event_type,e.actor_id,e.user_id])).toEqual([
     ['department_member_added',manager.id,colleague.id],['department_member_changed',owner.id,colleague.id],['department_member_removed',manager.id,colleague.id],
   ]);

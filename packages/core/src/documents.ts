@@ -13,6 +13,13 @@ export type DocumentAccess = z.infer<typeof documentAccessSchema>;
 export const documentUploadSchema = z.object({companyId: z.uuid(), documentId: z.uuid().nullable().default(null), expectedVersion: z.coerce.number().int().nonnegative().default(0), access: documentAccessSchema.default([])});
 export const documentSearchSchema = z.object({companyId: z.uuid(), query: z.string().trim().min(1).max(500), agentId: z.uuid().nullable().default(null)});
 export const assignmentDocumentSchema = z.object({companyId: z.uuid(), versionId: z.uuid(), documentId: z.uuid(), assigned: z.boolean()});
+// Una versione ferma in attesa o in elaborazione da oltre 10 minuti torna riprovabile.
+export const STALE_PROCESSING_MS = 10 * 60 * 1000;
+export function canRetryVersion(version: Readonly<{processing_status: string; processing_claimed_at: string | null; created_at: string}>, now = Date.now()): boolean {
+  if (version.processing_status === 'failed') return true;
+  const since = version.processing_status === 'processing' ? version.processing_claimed_at : version.processing_status === 'pending' ? version.created_at : null;
+  return since !== null && now - Date.parse(since) > STALE_PROCESSING_MS;
+}
 export const processingLabels: Readonly<Record<string,string>> = {pending: 'In attesa', processing: 'In elaborazione', ready: 'Pronto', failed: 'Non riuscito'};
 export const documentOriginLabels: Readonly<Record<string,string>> = {uploaded: 'Caricato', connected: 'Collegato', generated: 'Generato'};
 export function documentMediaType(name: string, size: number, maxBytes = DOCUMENT_MAX_BYTES): 'text/plain' | 'text/markdown' | 'application/pdf' {
