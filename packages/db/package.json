@@ -1,0 +1,1 @@
+{"name":"@koala/db","private":true,"type":"module","exports":"./src/index.ts","scripts":{"typecheck":"tsc -p tsconfig.json"},"dependencies":{"@koala/core":"workspace:*","@supabase/supabase-js":"^2.119.0","zod":"^4.6.7"}}

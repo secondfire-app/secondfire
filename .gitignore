@@ -5,3 +5,10 @@ node_modules/
 designs/**/exports/
 .DS_Store
 wiki/.obsidian/
+!.env.example
+.next/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+.local/

@@ -1,0 +1,130 @@
+import { randomBytes, randomUUID } from 'node:crypto';
+import { expect, test, type Page } from '@playwright/test';
+import { z } from 'zod';
+import { cleanup, company, mailUrl, person, sql } from '../helpers';
+// I quattro passi proseguono lo stesso percorso con due aziende e un invito.
+test.describe.configure({ mode: 'serial' });
+const users: string[] = [];
+const companies: string[] = [];
+let owner: Awaited<ReturnType<typeof person>>;
+let other: Awaited<ReturnType<typeof person>>;
+let companyA: string;
+let companyB: string;
+const colleagueEmail = `collega-${randomUUID()}@example.test`;
+const colleaguePassword = randomBytes(24).toString('base64url');
+async function login(page: Page, email: string, password: string) {
+  await page.goto('/accesso');
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Entra', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Azienda', exact: true })).toBeVisible();
+}
+const mailList = z.object({ messages: z.array(z.object({ ID: z.string(), To: z.array(z.object({ Address: z.string() })) })) });
+async function invitationLink(email: string) {
+  let mailId: string | undefined;
+  await expect.poll(async () => {
+    const response = await fetch(`${mailUrl}/api/v1/messages`);
+    if (!response.ok) throw new Error('Raccoglitore di posta non disponibile');
+    mailId = mailList.parse(await response.json()).messages.find(mail => mail.To.some(to => to.Address === email))?.ID;
+    return Boolean(mailId);
+  }).toBe(true);
+  const response = await fetch(`${mailUrl}/api/v1/message/${mailId}`);
+  const message = z.object({ HTML: z.string() }).parse(await response.json());
+  const match = message.HTML.match(/href="([^"]+)"/);
+  if (!match?.[1]) throw new Error('Collegamento di invito mancante');
+  return match[1].replaceAll('&amp;', '&');
+}
+test.beforeAll(async () => {
+  owner = await person('titolare-browser'); users.push(owner.id);
+  other = await person('altra-azienda-browser'); users.push(other.id);
+  companyA = await company(owner.id, 'Bottega del Sole'); companies.push(companyA);
+  companyB = await company(other.id, 'Officina della Luna'); companies.push(companyB);
+});
+test.afterAll(async () => {
+  const invited = await sql`select id from auth.users where email=${colleagueEmail}`;
+  await cleanup(companies, [...users, ...invited.map(row => String(row.id))]);
+  await sql.end();
+});
+test('accesso, reparto, invito vero, accettazione e isolamento', async ({ page, browser }) => {
+  await login(page, owner.email, owner.password);
+  await expect(page.getByRole('heading', { name: 'Bottega del Sole' })).toBeVisible();
+  await page.getByLabel('Nome del reparto', { exact: true }).fill('Commerciale');
+  await page.getByRole('button', { name: 'Crea reparto' }).click();
+  await expect(page.getByRole('heading', { name: 'Commerciale', exact: true })).toBeVisible();
+  await page.getByLabel('Email del collega').fill(colleagueEmail);
+  await page.getByRole('button', { name: 'Invia invito' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Invito inviato' })).toBeVisible();
+  const invitedContext = await browser.newContext();
+  const invitedPage = await invitedContext.newPage();
+  await invitedPage.goto(await invitationLink(colleagueEmail));
+  await invitedPage.getByLabel('Nuova password').fill(colleaguePassword);
+  await invitedPage.getByRole('button', { name: 'Accetta invito' }).click();
+  await expect(invitedPage.getByRole('heading', { name: 'Bottega del Sole' })).toBeVisible();
+  await expect(invitedPage.getByRole('heading', { name: 'Commerciale', exact: true })).toBeVisible();
+  await expect(invitedPage.getByRole('button', { name: 'Invia invito' })).toHaveCount(0);
+  await invitedPage.getByRole('link', { name: 'Chat', exact: true }).click();
+  await expect(invitedPage.getByText('In arrivo', { exact: true })).toBeVisible();
+  await invitedPage.getByRole('button', { name: 'Esci' }).click();
+  await expect(invitedPage.getByRole('heading', { name: 'Accedi a Koala Manager' })).toBeVisible();
+  await invitedContext.close();
+  await page.getByRole('button', { name: 'Esci' }).click();
+  await login(page, other.email, other.password);
+  await expect(page.getByRole('heading', { name: 'Officina della Luna' })).toBeVisible();
+  await expect(page.getByText('Bottega del Sole', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Commerciale', { exact: true })).toHaveCount(0);
+  await page.context().addCookies([{ name: 'koala_company', value: companyA, domain: '127.0.0.1', path: '/' }]);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Officina della Luna' })).toBeVisible();
+});
+test('utente esistente accetta seconda azienda e cambia azienda attiva', async ({ page }) => {
+  await login(page, owner.email, owner.password);
+  await page.getByLabel('Email del collega').fill(other.email);
+  await page.getByRole('button', { name: 'Invia invito' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Invito inviato' })).toBeVisible();
+  await page.goto(await invitationLink(other.email));
+  await page.getByLabel('Nuova password').fill(randomBytes(24).toString('base64url'));
+  await page.getByRole('button', { name: 'Accetta invito' }).click();
+  await expect(page.getByRole('heading', { name: 'Bottega del Sole' })).toBeVisible();
+  await page.getByLabel('Azienda attiva').selectOption(companyB);
+  await page.getByRole('button', { name: 'Cambia azienda' }).click();
+  await expect(page.getByRole('heading', { name: 'Officina della Luna' })).toBeVisible();
+  await expect(page.getByLabel('Azienda attiva')).toHaveValue(companyB);
+});
+test('errori di accesso chiari, nessuna iscrizione pubblica', async ({ page }) => {
+  await page.goto('/accesso');
+  await page.getByLabel('Email', { exact: true }).fill(owner.email);
+  await page.getByLabel('Password', { exact: true }).fill(randomBytes(20).toString('hex'));
+  await page.getByRole('button', { name: 'Entra', exact: true }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Email o password non corrette' })).toBeVisible();
+  await expect(page.getByText('Si accede solo su invito.')).toBeVisible();
+});
+test('gestione completa del reparto e del ruolo dalla schermata', async ({ page }) => {
+  await login(page, owner.email, owner.password);
+  await page.getByLabel('Nome del reparto', { exact: true }).fill('Laboratorio');
+  await page.getByRole('button', { name: 'Crea reparto' }).click();
+  const department = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Laboratorio', exact: true }) });
+  await department.getByText('Gestisci reparto', { exact: true }).click();
+  await department.getByLabel('Persona da assegnare').selectOption(owner.id);
+  await department.getByLabel('Capo del reparto', { exact: true }).check();
+  await department.getByRole('button', { name: 'Salva assegnazione' }).click();
+  await expect(department.getByText(`${owner.email} · Capo reparto`, { exact: true })).toBeVisible();
+  await expect(department.getByRole('button', { name: 'Elimina reparto vuoto' })).toHaveCount(0);
+  await department.getByLabel('Nuovo nome del reparto').fill('Ricerca');
+  await department.getByRole('button', { name: 'Rinomina reparto' }).click();
+  const renamed = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Ricerca', exact: true }) });
+  await expect(renamed).toBeVisible();
+  await expect(renamed.getByLabel('Nuovo nome del reparto')).toHaveValue('Ricerca');
+  await renamed.getByRole('button', { name: 'Rimuovi dal reparto' }).click();
+  await expect(renamed.getByText(`${owner.email} · Capo reparto`, { exact: true })).toHaveCount(0);
+  await renamed.getByRole('button', { name: 'Elimina reparto vuoto' }).click();
+  await expect(renamed).toHaveCount(0);
+  const personRow = page.getByRole('listitem').filter({ has: page.getByLabel(`Ruolo di ${other.email}`, { exact: true }) });
+  await personRow.getByLabel(`Ruolo di ${other.email}`, { exact: true }).selectOption('department_head');
+  await personRow.getByRole('button', { name: 'Salva ruolo' }).click();
+  await expect(personRow.getByRole('paragraph').filter({ hasText: /^Capo reparto$/ })).toBeVisible();
+  await expect(personRow.getByLabel(`Ruolo di ${other.email}`, { exact: true })).toHaveValue('department_head');
+  await page.screenshot({ path: '.local/company-desktop.png', fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: '.local/company-mobile.png', fullPage: false });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});

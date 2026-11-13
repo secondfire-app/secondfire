@@ -1,0 +1,68 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import { admin, checked, cleanup, company, person, sql } from '../helpers';
+let owner: Awaited<ReturnType<typeof person>>;
+let manager: Awaited<ReturnType<typeof person>>;
+let member: Awaited<ReturnType<typeof person>>;
+let companyId: string;
+const companyIds: string[] = [];
+const userIds: string[] = [];
+beforeAll(async () => {
+  owner = await person('owner'); userIds.push(owner.id);
+  manager = await person('admin'); userIds.push(manager.id);
+  member = await person('member'); userIds.push(member.id);
+  companyId = await company(owner.id, 'Ruoli Fantasia'); companyIds.push(companyId);
+  checked(await admin.from('memberships').insert([{ company_id: companyId, user_id: manager.id, role: 'admin' }, { company_id: companyId, user_id: member.id, role: 'member' }]).select());
+});
+afterAll(async () => { await cleanup(companyIds, userIds); await sql.end(); });
+it('member non invita', async () => expect((await member.client.from('invitations').insert({ company_id: companyId, invited_by: member.id, email: 'nuovo@example.test', role: 'member' })).error?.code).toBe('42501'));
+it('member non crea reparti', async () => expect((await member.client.from('departments').insert({ company_id: companyId, name: 'Abusivo' })).error?.code).toBe('42501'));
+it('member non cambia il proprio ruolo', async () => {
+  const result = await member.client.from('memberships').update({ role: 'owner' }).eq('company_id', companyId).eq('user_id', member.id).select();
+  expect(result.data).toEqual([]);
+  expect(checked(await admin.from('memberships').select('role').eq('company_id', companyId).eq('user_id', member.id).single()).role).toBe('member');
+});
+it.each(['update', 'delete'] as const)('admin non rimuove owner con %s', async operation => {
+  const query = manager.client.from('memberships');
+  const result = await (operation === 'update' ? query.update({ role: 'member' }) : query.delete()).eq('company_id', companyId).eq('user_id', owner.id);
+  expect(result.error?.code).toBe('42501');
+});
+it.each(['update', 'delete'] as const)('ultimo owner protetto da %s', async operation => {
+  const query = owner.client.from('memberships');
+  const result = await (operation === 'update' ? query.update({ role: 'member' }) : query.delete()).eq('company_id', companyId).eq('user_id', owner.id);
+  expect(result.error?.code).toBe('P0001');
+});
+it('owner assegna ruolo, admin crea e rinomina, reparto pieno non eliminabile', async () => {
+  checked(await owner.client.from('memberships').update({ role: 'department_head' }).eq('company_id', companyId).eq('user_id', member.id).select());
+  const department = checked(await manager.client.from('departments').insert({ company_id: companyId, name: 'Operazioni' }).select().single());
+  checked(await manager.client.from('departments').update({ name: 'Vendite' }).eq('id', department.id).select());
+  checked(await manager.client.from('department_members').insert({ company_id: companyId, department_id: department.id, user_id: member.id, is_head: true }).select());
+  expect((await manager.client.from('departments').delete().eq('id', department.id)).error?.code).toBe('23503');
+  checked(await manager.client.from('department_members').delete().eq('department_id', department.id).select());
+  checked(await manager.client.from('departments').delete().eq('id', department.id).select());
+});
+it('non collega persone o reparti di altre aziende', async () => {
+  const foreign = await person('esterno'); userIds.push(foreign.id);
+  const department = checked(await manager.client.from('departments').insert({ company_id: companyId, name: 'Interno' }).select().single());
+  expect((await manager.client.from('department_members').insert({ company_id: companyId, department_id: department.id, user_id: foreign.id })).error?.code).toBe('23503');
+});
+it('accettazione riservata all’email invitata, atomica e non ripetibile', async () => {
+  const invited = await person('invitato'); userIds.push(invited.id);
+  const invitation = checked(await owner.client.from('invitations').insert({ company_id: companyId, invited_by: owner.id, email: invited.email, role: 'member' }).select().single());
+  expect((await manager.client.rpc('accept_invitation', { invitation_id: invitation.id })).error).not.toBeNull();
+  checked(await invited.client.rpc('accept_invitation', { invitation_id: invitation.id }));
+  expect(checked(await invited.client.from('companies').select('company_id'))).toContainEqual({ company_id: companyId });
+  expect((await invited.client.rpc('accept_invitation', { invitation_id: invitation.id })).error).not.toBeNull();
+});
+it('rifiuta invito scaduto e invito inesistente', async () => {
+  const invited = await person('scaduto'); userIds.push(invited.id);
+  const invitation = checked(await admin.from('invitations').insert({ company_id: companyId, invited_by: owner.id, email: invited.email, role: 'member', expires_at: '2020-01-01T00:00:00Z' }).select().single());
+  expect((await invited.client.rpc('accept_invitation', { invitation_id: invitation.id })).error).not.toBeNull();
+  expect((await invited.client.rpc('accept_invitation', { invitation_id: randomUUID() })).error).not.toBeNull();
+});
+it('due rimozioni concorrenti non eliminano tutti i titolari', async () => {
+  checked(await owner.client.from('memberships').update({ role: 'owner' }).eq('company_id', companyId).eq('user_id', manager.id).select());
+  const results = await Promise.all([owner, manager].map(user => user.client.from('memberships').update({ role: 'admin' }).eq('company_id', companyId).eq('user_id', user.id)));
+  expect(results.filter(result => result.error === null)).toHaveLength(1);
+  expect(checked(await admin.from('memberships').select('user_id').eq('company_id', companyId).eq('role', 'owner'))).toHaveLength(1);
+});
