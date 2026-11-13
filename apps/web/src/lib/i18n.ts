@@ -1,5 +1,6 @@
 import { i18n } from "@lingui/core";
 import { applyUiDirection } from "./apply-ui-direction";
+import { withBrandName } from "./brand";
 import { desktopBridge } from "./desktop";
 import { importChunk } from "./preload-recovery";
 import type { UiLocale } from "./ui-locale";
@@ -50,7 +51,7 @@ async function loadCatalog(locale: UiLocale): Promise<CatalogMessages> {
 }
 
 function activateLoaded(locale: UiLocale, messages: CatalogMessages): UiLocale {
-  i18n.load(locale, messages);
+  i18n.load(locale, withBrandName(messages));
   i18n.activate(locale);
   activeLocale = locale;
   applyUiDirection(locale);
