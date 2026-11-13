@@ -40,13 +40,13 @@ pnpm dev
 
 Apri [Koala Manager locale](http://127.0.0.1:3000/accesso) e usa le credenziali appena stampate. Per uscire premi **Esci**.
 
-Puoi anche scegliere email, password e nome azienda dalla riga di comando:
+Puoi anche scegliere email e nome azienda dalla riga di comando:
 
 ```sh
 pnpm seed --email titolare@example.test --company 'Koala Fantasia'
 ```
 
-La password viene generata. L’opzione facoltativa `--password` accetta una password da 12 a 128 caratteri: attenzione, la riga di comando può rimanere nella cronologia della shell. Per creare un’altra azienda di prova, usa un’altra email e aggiungi `--not-koala`.
+La password viene generata e mostrata una sola volta. Per sceglierla tu, mettila nella variabile d’ambiente `KOALA_SEED_PASSWORD` (da 12 a 128 caratteri), per esempio leggendola senza mostrarla con `read -s KOALA_SEED_PASSWORD && export KOALA_SEED_PASSWORD`; in quel caso lo script non la stampa. La riga di comando non accetta password, perché resterebbe visibile in `ps` e nella cronologia della shell. Per creare un’altra azienda di prova, usa un’altra email e aggiungi `--not-koala`.
 
 ### Se Docker cerca `docker-credential-desktop`
 
@@ -66,13 +66,13 @@ La cartella `.local` è ignorata da git. Mantieni queste due variabili nella she
 
 Il titolare o un amministratore apre **Azienda**, crea un reparto e invita un collega con email e ruolo. Tutti i nomi e gli indirizzi delle prove devono essere inventati: usa il dominio `example.test`.
 
-La posta locale si legge nel [raccoglitore Mailpit](http://127.0.0.1:54324). Apri il messaggio e premi **Accetta invito**. Il collega sceglie una password e vede l’azienda. Non esiste iscrizione pubblica, neppure chiamando direttamente l’API Auth.
+La posta locale si legge nel [raccoglitore Mailpit](http://127.0.0.1:54324). Apri il messaggio e premi **Accetta invito**. Una persona nuova sceglie la sua prima password e vede l’azienda; la password viene salvata solo dopo che l’invito è stato accettato. Non esiste iscrizione pubblica, neppure chiamando direttamente l’API Auth.
 
-Una persona può appartenere a più aziende. Un utente già registrato riceve un collegamento alla nuova azienda; la password scelta vale per tutto il suo account. La selezione **Azienda attiva** compare quando le aziende sono più di una. Un invito scade dopo sette giorni, si usa una volta e si può revocare. Per ripeterlo, revoca quello in attesa e invialo di nuovo.
+Una persona può appartenere a più aziende. Un utente già registrato riceve un collegamento alla nuova azienda e accetta senza cambiare password. Il cambio di password richiede un accesso recente (`secure_password_change`). La selezione **Azienda attiva** compare quando le aziende sono più di una. Un invito scade dopo sette giorni (il database non accetta inviti che durano più di quattordici), si usa una volta e si può revocare. Per ripeterlo, revoca quello in attesa e invialo di nuovo.
 
-In **Gestisci reparto** puoi rinominare, assegnare persone, indicare il capo e rimuovere un’assegnazione. Puoi eliminare solo reparti vuoti. L’incarico di capo nel reparto è registrato nell’assegnazione; non concede automaticamente permessi amministrativi sull’azienda.
+In **Gestisci reparto** puoi rinominare, assegnare persone, indicare il capo e rimuovere un’assegnazione. Puoi eliminare solo reparti vuoti. Ogni reparto ha al massimo un capo, e può esserlo solo chi in azienda è capo reparto, amministratore o titolare; finché guida un reparto, non può tornare membro semplice. L’incarico di capo nel reparto è registrato nell’assegnazione; non concede automaticamente permessi amministrativi sull’azienda.
 
-Solo titolare e amministratore gestiscono persone e reparti. Un amministratore non modifica o rimuove un titolare. L’ultimo titolare rimane sempre, anche quando due richieste arrivano insieme.
+Solo titolare e amministratore gestiscono persone e reparti. Solo un titolare può nominare o invitare un altro titolare. Un amministratore non modifica o rimuove un titolare. L’ultimo titolare rimane sempre, anche quando due richieste arrivano insieme.
 
 ## Comandi
 
