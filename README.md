@@ -4,14 +4,14 @@ Versione locale con accesso su invito, aziende, persone, ruoli, reparti, officin
 
 ## Requisiti
 
-Servono Node 22, pnpm 11.24, Supabase CLI 2.122, Docker e Colima. Per le prove browser serve Google Chrome già installato. Il progetto non richiede account o servizi esterni. Il primo download delle dipendenze e delle immagini dei contenitori richiede Internet; l’app usa soltanto indirizzi locali.
+Servono Node 22, pnpm 11.24, Docker e Colima. La CLI di Supabase è fissata nel progetto (pacchetto npm `supabase` 3.1.0, installato da `pnpm install`): gli script usano sempre `node_modules/.bin/supabase`, quindi un aggiornamento della CLI globale non li cambia. Per le prove browser serve Google Chrome già installato. Il progetto non richiede account o servizi esterni. Il primo download delle dipendenze e delle immagini dei contenitori richiede Internet; l’app usa soltanto indirizzi locali.
 
 Controlla gli strumenti:
 
 ```sh
 node --version
 pnpm --version
-supabase --version
+pnpm exec supabase --version
 colima status
 ```
 
@@ -34,7 +34,7 @@ pnpm dev
 
 **`db:reset` cancella i dati della sola pila locale di questo progetto.** Usalo al primo avvio e quando vuoi ricominciare con dati di fantasia. Non serve a ogni avvio.
 
-`env:local` ricava le chiavi dalla pila locale e scrive `apps/web/.env.local`, ignorato da git. Non stampa le chiavi. `.env.example` elenca soltanto i nomi delle variabili. La chiave di servizio resta nei moduli server; il browser non la riceve.
+`env:local` ricava le chiavi dalla pila locale e aggiorna in `apps/web/.env.local`, ignorato da git, soltanto le variabili che gestisce; quelle aggiunte a mano (per esempio `EMBEDDING_BASE_URL`) restano. Non stampa le chiavi. `.env.example` elenca soltanto i nomi delle variabili. La chiave di servizio resta nei moduli server; il browser non la riceve.
 
 `seed` crea l’azienda zero «Koala Fantasia» e il primo titolare. Genera email e password e le mostra una volta sola. Conservale prima di chiudere il terminale. Nessuna password è scritta nel repository. Lo script non sostituisce utenti o aziende esistenti e annulla l’utente appena creato se non riesce a creare l’azienda.
 
@@ -74,7 +74,9 @@ In **Gestisci reparto** puoi rinominare, assegnare persone, indicare il capo e r
 
 Solo titolare e amministratore gestiscono persone e reparti. Solo un titolare può nominare o invitare un altro titolare. Un amministratore non modifica o rimuove un titolare. L’ultimo titolare rimane sempre, anche quando due richieste arrivano insieme.
 
-I reparti possono essere riservati: solo il titolare cambia questa scelta e assegna, nomina o rimuove persone al loro interno. Un amministratore non modifica mai la propria assegnazione; un altro amministratore può assegnarlo a un reparto non riservato. Il registro in Azienda, visibile solo ai titolari e immutabile, conserva le modifiche ai reparti, agli accessi dei documenti e al permesso di gestire gli agenti.
+I reparti possono essere riservati: solo il titolare cambia questa scelta e assegna, nomina o rimuove persone al loro interno. Un amministratore non modifica mai la propria assegnazione; un altro amministratore può assegnarlo a un reparto non riservato. Il registro in Azienda, visibile solo ai titolari e immutabile, conserva creazione, riservatezza ed eliminazione dei reparti, le assegnazioni, le modifiche agli accessi dei documenti e il permesso di gestire gli agenti. Il prima e il dopo di un accesso sono letti dalle righe salvate, mai dai dati inviati. Ogni accesso tolto per altre cause (reparto eliminato, persona uscita dall’azienda, account eliminato) lascia un evento. Un evento che la pagina non riesce a leggere compare come riga semplice, senza bloccare le altre.
+
+Togliere una persona dall’azienda resta permesso a chi poteva già farlo: le sue assegnazioni ai reparti, anche riservati, e i suoi accessi personali ai documenti vengono tolti e registrati. Finché la persona resta in azienda, un amministratore non la aggiunge né la toglie da un reparto riservato.
 
 Rischio residuo accettato: un amministratore può invitare un secondo account e inserirlo in un reparto non riservato, ottenendo accesso ai suoi documenti. Il registro e i reparti riservati sono le contromisure previste.
 
@@ -94,11 +96,11 @@ Il tema chiaro usa i valori dei disegni della fase 0. Geist arriva dal pacchetto
 
 Per aggiornare una pila già avviata dai passi precedenti, esegui prima `supabase stop`, poi `pnpm db:start`: serve anche Storage. Dopo le nuove migrazioni, esegui `pnpm db:reset` sulla sola pila di prova e `pnpm env:local`.
 
-Ogni membro può caricare un file dalla pagina **Documenti**. Sono ammessi `.txt` in UTF-8, Markdown (`.md`, `.markdown`) e PDF con testo; scansioni, immagini e formati diversi vengono rifiutati. Limite predefinito: **10 MB**, configurabile verso il basso con `DOCUMENT_MAX_BYTES`; database e archivio impongono comunque 10 MB. Per l’estrazione sono ammessi al massimo 500 pagine PDF e 2 milioni di caratteri. Usa soltanto documenti inventati.
+Ogni membro può caricare un file dalla pagina **Documenti**. Sono ammessi `.txt` in UTF-8, Markdown (`.md`, `.markdown`) e PDF con testo; scansioni, immagini e formati diversi vengono rifiutati. Limite predefinito: **10 MB**, configurabile verso il basso con `DOCUMENT_MAX_BYTES`; database e archivio impongono comunque 10 MB. Per l’estrazione sono ammessi al massimo 500 pagine PDF e 2 milioni di caratteri. Il PDF si legge una sola volta per caricamento, in un processo Node separato con memoria limitata (256 MB di heap), 20 secondi al massimo e nessuna variabile d’ambiente del server; oltre un limite il caricamento o la versione falliscono con un messaggio in italiano. Usa soltanto documenti inventati.
 
-Prima del caricamento scegli **Solo io**, **Tutta l’azienda** oppure persone e reparti. Ogni voce concede lettura; **Può anche aggiornare il documento** concede nuove versioni e nuovi tentativi di elaborazione. Questa scelta non concede la modifica degli accessi né l’archiviazione: queste spettano a chi ha caricato il documento e al titolare. Il titolare può aggiornare il contenuto solo se può leggerlo; ogni modifica dell’accesso, anche quando aggiunge se stesso, registra autore, data e valori precedenti/successivi. L’amministratore senza accesso vede solo la scheda generale, non le versioni, i pezzi o i file.
+Prima del caricamento scegli **Solo io**, **Tutta l’azienda** oppure persone e reparti. Ogni voce concede lettura; **Può anche aggiornare il documento** concede nuove versioni e nuovi tentativi di elaborazione. Questa scelta non concede la modifica degli accessi né l’archiviazione: queste spettano a chi ha caricato il documento e al titolare. I diritti di chi ha caricato valgono solo se la sua appartenenza attuale all’azienda è iniziata prima del caricamento: chi esce e rientra non li ritrova. Il titolare può aggiornare il contenuto solo se può leggerlo; ogni modifica dell’accesso, anche quando aggiunge se stesso, registra autore, data e valori precedenti/successivi. L’amministratore senza accesso vede solo la scheda generale, non le versioni, i pezzi o i file.
 
-Il nome del file diventa il titolo. L’elaborazione parte subito sul server; la pagina mostra attesa, elaborazione, documento pronto oppure errore. La scheda conserva tutte le versioni, il download e il pulsante per riprovare una versione fallita. Un contenuto identico nella stessa azienda viene segnalato. Una versione nuova usa il numero letto nella schermata: se nel frattempo un collega ne ha creata un’altra, occorre ricaricare. La ricerca usa la versione pronta con il numero più alto; un errore nella nuova versione lascia disponibile la precedente.
+Il nome del file diventa il titolo. L’elaborazione parte subito sul server; la pagina mostra attesa, elaborazione, documento pronto oppure errore. La scheda conserva tutte le versioni, il download e il pulsante per riprovare una versione fallita o ferma da oltre 10 minuti. Solo il server prende in carico un’elaborazione, dopo aver verificato con la sessione della persona il diritto di aggiornare. Un contenuto identico viene segnalato solo se è già in un documento che chi carica può vedere; le versioni fallite o senza file non contano. Ogni persona può avere al massimo 20 versioni in attesa o non riuscite nelle ultime 24 ore; il limite si cambia con `ALTER DATABASE postgres SET koala.document_pending_limit = '30'`. Se il file salvato non corrisponde all’impronta prenotata, la versione fallisce e il file viene rimosso. Una versione nuova usa il numero letto nella schermata: se nel frattempo un collega ne ha creata un’altra, occorre ricaricare. La ricerca usa la versione pronta con il numero più alto; un errore nella nuova versione lascia disponibile la precedente.
 
 **Prova la ricerca** restituisce passaggi, documento, versione e pagina o sezione. Non genera risposte. Combina significato e parole italiane, verificando nel database i permessi correnti prima dei punteggi. Puoi limitarla ai documenti della versione pubblicata di un agente. Le parole sospette e alcuni indizi di testo invisibile nei PDF restano visibili con un avviso: il controllo è una sentinella, non una garanzia contro le istruzioni nascoste.
 
