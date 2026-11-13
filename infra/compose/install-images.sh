@@ -415,20 +415,21 @@ if [[ "$prepare_only" == true ]]; then
   exit 0
 fi
 
-# Local defaults are build/preload names, never a registry download source.
+# Koala's own images default to localhost/koala-local: build/preload names, never a
+# registry download source. Third-party images default to docker.io with digests.
 # Check before configuring egress or attempting any image pull.
 if [[ "$pull_never" != true ]]; then
   resolved_images=$(docker compose --env-file "$ENV_FILE" "${compose_files[@]}" config --images) ||
-    fail "could not resolve image settings (RAKAZO_IMAGE, RAKAZO_COMPUTER_IMAGE, POSTGRES_IMAGE, BUSYBOX_IMAGE)."
+    fail "could not resolve image settings (RAKAZO_IMAGE, RAKAZO_COMPUTER_IMAGE)."
   while IFS= read -r ref; do
     case "$ref" in
       localhost/*|localhost:*|"")
-        fail "Image registry not configured: set RAKAZO_IMAGE, RAKAZO_COMPUTER_IMAGE, POSTGRES_IMAGE and BUSYBOX_IMAGE with explicit registry hosts, or preload local images and use --pull-never." ;;
+        fail "Koala image registry not configured ($ref): set RAKAZO_IMAGE and RAKAZO_COMPUTER_IMAGE with an explicit registry host, or preload local images and use --pull-never." ;;
       */*)
         host="${ref%%/*}"
         [[ "$host" == *.* || "$host" == *:* ]] ||
-          fail "Image registry host missing: set RAKAZO_IMAGE, RAKAZO_COMPUTER_IMAGE, POSTGRES_IMAGE and BUSYBOX_IMAGE explicitly." ;;
-      *) fail "Image registry host missing: configure RAKAZO_IMAGE, RAKAZO_COMPUTER_IMAGE, POSTGRES_IMAGE and BUSYBOX_IMAGE." ;;
+          fail "Image registry host missing in $ref: write that image setting with an explicit registry host." ;;
+      *) fail "Image registry host missing in $ref: write that image setting with an explicit registry host (for example docker.io/library/...)." ;;
     esac
   done <<<"$resolved_images"
 fi

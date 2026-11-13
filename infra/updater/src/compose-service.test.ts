@@ -115,14 +115,14 @@ describe("the updater compose service", () => {
     }
   });
 
-  it("uses the loopback registry namespace and digest-pins runtime images", () => {
+  it("keeps Koala images on the loopback namespace and digest-pins third-party images on Docker Hub", () => {
     expect(updater.image).toContain("localhost/koala-local/updater");
     expect(compose.services.api?.image).toContain("localhost/koala-local/app");
     expect(compose.services.postgres?.image).toMatch(
-      /^\$\{POSTGRES_IMAGE:-localhost\/library\/postgres:18@sha256:edb0c08dc33befd0262ab3b5cf1c4f3f8cfd8b09e88c05b45adee29d6761ddb6\}$/,
+      /^\$\{POSTGRES_IMAGE:-docker\.io\/library\/postgres:18@sha256:edb0c08dc33befd0262ab3b5cf1c4f3f8cfd8b09e88c05b45adee29d6761ddb6\}$/,
     );
     expect(compose.services.caddy?.image).toMatch(
-      /^\$\{CADDY_IMAGE:-localhost\/library\/caddy:2@sha256:df7f1c2fb114453b951de51a98efc010db1655a92c2e86be6706714e2417a78d\}$/,
+      /^\$\{CADDY_IMAGE:-docker\.io\/library\/caddy:2@sha256:df7f1c2fb114453b951de51a98efc010db1655a92c2e86be6706714e2417a78d\}$/,
     );
   });
 
@@ -237,7 +237,7 @@ describe("the point-in-time recovery sidecar", () => {
     expect(pinned).toBeDefined();
     expect(dockerfile).toContain(`ARG POSTGRES_IMAGE=${pinned}`);
     expect(pitr.build).toMatchObject({
-      args: { POSTGRES_IMAGE: interpolated("POSTGRES_IMAGE", `localhost/library/${pinned}`) },
+      args: { POSTGRES_IMAGE: interpolated("POSTGRES_IMAGE", `docker.io/library/${pinned}`) },
     });
   });
 });

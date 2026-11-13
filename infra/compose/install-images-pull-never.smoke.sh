@@ -305,9 +305,23 @@ for image in localhost/koala-local/app:edge koala-local/app:edge postgres:16; do
   if (export STUB_IMAGE_REF="$image"; run_install "$tmp/registry-guard" --local >"$tmp/registry-guard/output.log" 2>&1); then
     fail "accepted image without configured registry: $image"
   fi
-  grep -q 'RAKAZO_IMAGE' "$tmp/registry-guard/output.log" || fail "missing setting not explained"
+  if [[ "$image" == localhost/* ]]; then
+    grep -q 'RAKAZO_IMAGE and RAKAZO_COMPUTER_IMAGE' "$tmp/registry-guard/output.log" ||
+      fail "missing Koala settings not explained"
+  else
+    grep -qF "missing in $image" "$tmp/registry-guard/output.log" || fail "hostless image not named"
+  fi
+  grep -Eq 'POSTGRES_IMAGE|BUSYBOX_IMAGE' "$tmp/registry-guard/output.log" &&
+    fail "third-party image settings named although they need no configuration"
   has_compose_pull "$tmp/registry-guard" && fail "unconfigured image reached compose pull"
   [[ ! -s "$tmp/registry-guard/curl.log" ]] || fail "unconfigured image reached curl"
 done
+
+# Third-party official images on docker.io with digests are ordinary dependencies and pass.
+setup_work "$tmp/third-party"
+(export STUB_IMAGE_REF="docker.io/library/postgres:16@sha256:e17e86066e5ef83e0952a9347f5c792b7ece00972e2aa787a6986f471b3dd3d5"
+  run_install "$tmp/third-party" --local >"$tmp/third-party/output.log" 2>&1) ||
+  fail "docker.io third-party image rejected: $(cat "$tmp/third-party/output.log")"
+has_compose_pull "$tmp/third-party" || fail "docker.io third-party image did not reach compose pull"
 
 echo "ok"

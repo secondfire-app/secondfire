@@ -2,32 +2,75 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { OFFICIAL_SERVER_IMAGE, OFFICIAL_UPDATER_IMAGE } from "./compose-update.js";
 
+// Koala's own images have no published registry yet: their defaults stay on the loopback
+// namespace so nothing is pulled until a real registry is configured.
+const KOALA_LOCAL_IMAGE = /^localhost\/koala-local(?:\/(?:app|computer|updater|pitr)(?:[:@]|$)|$)/;
+
+// Third-party official images are ordinary upstream dependencies: same reference, tag and
+// digest as upstream, written with the explicit Docker Hub host.
+const POSTGRES_16 =
+  "docker.io/library/postgres:16@sha256:e17e86066e5ef83e0952a9347f5c792b7ece00972e2aa787a6986f471b3dd3d5";
+const POSTGRES_18 =
+  "docker.io/library/postgres:18@sha256:edb0c08dc33befd0262ab3b5cf1c4f3f8cfd8b09e88c05b45adee29d6761ddb6";
+const CADDY_2 =
+  "docker.io/library/caddy:2@sha256:df7f1c2fb114453b951de51a98efc010db1655a92c2e86be6706714e2417a78d";
+const BUSYBOX_1 = "docker.io/library/busybox:1";
+
+const THIRD_PARTY_DEFAULTS: Record<string, string[]> = {
+  "packages/core/src/compose-update.ts": [],
+  "infra/compose/docker-compose.yml": ["docker.io/library/postgres:18", BUSYBOX_1],
+  "infra/compose/docker-compose.images.yml": [POSTGRES_16, BUSYBOX_1],
+  "infra/compose/docker-compose.prod.yml": [POSTGRES_18, CADDY_2],
+  "infra/compose/docker-compose.prod.docker.yml": [BUSYBOX_1],
+  "infra/compose/.env.images.example": [],
+  ".env.example": [],
+  "packages/adapters/src/kubernetes-sandbox.ts": [],
+  "packages/adapters/src/incus-sandbox.ts": [],
+};
+
+function imageReferences(file: string, source: string): string[] {
+  const matches = [
+    ...source.matchAll(/(?:PUBLISHED_IMAGE_REPO|DEFAULT_COMPUTER_IMAGE)\s*=\s*["']([^"']+)/g),
+    ...(file.endsWith(".yml") ? source.matchAll(/^\s*image:\s+(?!\$)(\S+)/gm) : []),
+    ...source.matchAll(/^\w*IMAGE=(\S+)/gm),
+    ...source.matchAll(/\$\{(?:\w*IMAGE):-([^}]+)\}/g),
+  ];
+  return matches.map(([, reference]) => reference ?? "");
+}
+
+function hasExplicitRegistryHost(reference: string): boolean {
+  const [first, ...rest] = reference.split("/");
+  if (!first || rest.length === 0) return false;
+  return first === "localhost" || first.includes(".") || first.includes(":");
+}
+
 describe("Koala image defaults", () => {
   it("keeps build images on the local registry namespace", () => {
     expect(OFFICIAL_SERVER_IMAGE).toBe("localhost/koala-local/app");
     expect(OFFICIAL_UPDATER_IMAGE).toBe("localhost/koala-local/updater");
   });
 
-  it.each([
-    "packages/core/src/compose-update.ts",
-    "infra/compose/docker-compose.yml",
-    "infra/compose/docker-compose.images.yml",
-    "infra/compose/docker-compose.prod.yml",
-    "infra/compose/docker-compose.prod.docker.yml",
-    "infra/compose/.env.images.example",
-    "packages/adapters/src/kubernetes-sandbox.ts",
-    "packages/adapters/src/incus-sandbox.ts",
-  ])("has no implicit public registry in %s", (file) => {
+  it.each(Object.keys(THIRD_PARTY_DEFAULTS))("has no implicit public registry in %s", (file) => {
     const source = readFileSync(new URL(`../../../${file}`, import.meta.url), "utf8");
     expect(source).not.toMatch(/(?<!localhost\/)koala-local(?:["/])/);
-    const references = [
-      ...source.matchAll(/(?:PUBLISHED_IMAGE_REPO|DEFAULT_COMPUTER_IMAGE)\s*=\s*["']([^"']+)/g),
-      ...(file.endsWith(".yml") ? source.matchAll(/^\s*image:\s+(?!\$)(\S+)/gm) : []),
-      ...source.matchAll(/^\w*IMAGE=(\S+)/gm),
-    ];
-    for (const [, reference] of references) expect(reference).toMatch(/^localhost\//);
-    for (const [, fallback] of source.matchAll(/\$\{(?:\w*IMAGE):-([^}]+)\}/g)) {
-      expect(fallback).toMatch(/^localhost\//);
+    for (const reference of imageReferences(file, source)) {
+      expect(hasExplicitRegistryHost(reference), reference).toBe(true);
     }
   });
+
+  it.each(Object.entries(THIRD_PARTY_DEFAULTS))(
+    "keeps localhost only for Koala images and upstream pins for third parties in %s",
+    (file, expected) => {
+      const source = readFileSync(new URL(`../../../${file}`, import.meta.url), "utf8");
+      const references = imageReferences(file, source);
+      for (const reference of references.filter((ref) => ref.startsWith("localhost"))) {
+        expect(reference).toMatch(KOALA_LOCAL_IMAGE);
+      }
+      const thirdParty = [
+        ...new Set(references.filter((ref) => !KOALA_LOCAL_IMAGE.test(ref))),
+      ].sort();
+      for (const reference of thirdParty) expect(reference).toMatch(/^docker\.io\/library\//);
+      expect(thirdParty).toEqual([...expected].sort());
+    },
+  );
 });

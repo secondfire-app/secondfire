@@ -304,7 +304,7 @@ x-app-environment: &app-environment # Runtime
 services:
   postgres:
     # Optional Hub override; unset keeps the digest-pinned official image.
-    image: ${POSTGRES_IMAGE:-localhost/library/postgres:16@sha256:e17e86066e5ef83e0952a9347f5c792b7ece00972e2aa787a6986f471b3dd3d5}
+    image: ${POSTGRES_IMAGE:-docker.io/library/postgres:16@sha256:e17e86066e5ef83e0952a9347f5c792b7ece00972e2aa787a6986f471b3dd3d5}
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -333,7 +333,7 @@ services:
 
   data-init:
     # Optional Hub override; unset keeps busybox:1.
-    image: ${BUSYBOX_IMAGE:-localhost/library/busybox:1}
+    image: ${BUSYBOX_IMAGE:-docker.io/library/busybox:1}
     # Chown only entries with the wrong owner, so recreating the app does not rewrite every inode
     # in the volume; -h changes a symlink itself, never its target.
     command:

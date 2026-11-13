@@ -26,7 +26,7 @@ services:
     restart: "no"
 
   data-init:
-    image: ${BUSYBOX_IMAGE:-localhost/library/busybox:1}
+    image: ${BUSYBOX_IMAGE:-docker.io/library/busybox:1}
     # Chown only entries with the wrong owner, so recreating the app does not rewrite every inode
     # in the volume; -h changes a symlink itself, never its target.
     command:

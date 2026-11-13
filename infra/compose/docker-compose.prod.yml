@@ -301,7 +301,7 @@ x-app-environment: &app-environment # Runtime
 
 services:
   postgres:
-    image: ${POSTGRES_IMAGE:-localhost/library/postgres:18@sha256:edb0c08dc33befd0262ab3b5cf1c4f3f8cfd8b09e88c05b45adee29d6761ddb6}
+    image: ${POSTGRES_IMAGE:-docker.io/library/postgres:18@sha256:edb0c08dc33befd0262ab3b5cf1c4f3f8cfd8b09e88c05b45adee29d6761ddb6}
     # A Postgres 16 POSTGRES_IMAGE would ignore these mounts and open an empty database.
     entrypoint:
       - sh
@@ -366,7 +366,7 @@ services:
       context: .
       dockerfile: Dockerfile.pitr
       args:
-        POSTGRES_IMAGE: ${POSTGRES_IMAGE:-localhost/library/postgres:18@sha256:edb0c08dc33befd0262ab3b5cf1c4f3f8cfd8b09e88c05b45adee29d6761ddb6}
+        POSTGRES_IMAGE: ${POSTGRES_IMAGE:-docker.io/library/postgres:18@sha256:edb0c08dc33befd0262ab3b5cf1c4f3f8cfd8b09e88c05b45adee29d6761ddb6}
     restart: unless-stopped
     init: true
     logging: *logging
@@ -714,7 +714,7 @@ services:
       retries: 10
 
   caddy:
-    image: ${CADDY_IMAGE:-localhost/library/caddy:2@sha256:df7f1c2fb114453b951de51a98efc010db1655a92c2e86be6706714e2417a78d}
+    image: ${CADDY_IMAGE:-docker.io/library/caddy:2@sha256:df7f1c2fb114453b951de51a98efc010db1655a92c2e86be6706714e2417a78d}
     restart: unless-stopped
     logging: *logging
     read_only: true
