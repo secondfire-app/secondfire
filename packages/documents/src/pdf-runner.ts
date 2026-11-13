@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { z } from 'zod';
 import type { TextSection } from '@koala/core';
-import { acquirePdfSlot } from './pdf-slots';
+import { acquirePdfSlot, PDF_SLOT_MARGIN_MS } from './pdf-slots';
 import { DocumentError } from './errors';
 import type { DocumentLimits } from './limits';
 
@@ -32,7 +32,7 @@ function workerPaths() {
 // Legge il PDF in un processo Node separato: heap limitato, tempo massimo, uscita
 // limitata, nessuna variabile d'ambiente del server (quindi nessuna chiave).
 export async function extractPdf(bytes: Uint8Array, limits: DocumentLimits): Promise<TextSection[]> {
-  const release = acquirePdfSlot();
+  const release = acquirePdfSlot({maxAgeMs: limits.timeoutMs + PDF_SLOT_MARGIN_MS});
   try { return await runPdf(bytes, limits); } finally { release(); }
 }
 function runPdf(bytes: Uint8Array, limits: DocumentLimits): Promise<TextSection[]> {
