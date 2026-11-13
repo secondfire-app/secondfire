@@ -1,0 +1,108 @@
+LOGO DI KOALA PER IL PRODOTTO
+Leonardo, 13/11/2026. Richiesta della chat che guida Koala Manager.
+
+Il disegno è l'icona già scelta dall'owner (variante «4 spigoli, toni»), senza modifiche
+alle forme. Solo grigi, nessun colore. Nessun nome, segno o colore di Rakazo.
+
+
+1. ICONE DELL'APP WEB  (cartella app-web/)
+Stessi nomi e stesse misure dei file in apps/web/public/. Si copiano sopra quelli provvisori.
+
+  favicon-16x16.png      16 x 16     riquadro nero con angoli tondi, fondo trasparente
+  favicon-32x32.png      32 x 32     come sopra
+  favicon.png            128 x 128   come sopra
+  favicon.ico            16 e 32 dentro lo stesso file
+  apple-touch-icon.png   180 x 180   riquadro nero pieno, senza angoli tondi e senza trasparenza:
+                                     gli angoli li taglia il telefono
+  icon-192.png           192 x 192   riquadro nero con angoli tondi, fondo trasparente
+  icon-512.png           512 x 512   come sopra
+
+
+2. SEGNO DA SOLO  (cartella segno/)
+Senza riquadro nero. Riquadro di disegno 56 x 56, il koala lo riempie in larghezza.
+
+  koala-segno-su-chiaro.svg   per sfondo chiaro (koala in grigi scuri)
+  koala-segno-su-scuro.svg    per sfondo scuro (koala in grigi chiari)
+  koala-segno-su-<tema>-16.png, -32, -64, -256   le stesse cose in PNG, fondo trasparente
+
+Naso e occhi sono fori veri: dietro si vede il colore della pagina, qualunque sia.
+Dove va: barra laterale, intestazione, ovunque oggi c'è il segno a 16 e a 38 px.
+
+
+3. SCRITTA «koala manager»  (cartella scritta/)
+Segno a sinistra, scritta a destra. Riquadro 226 x 40.
+
+  koala-manager-scritta-su-chiaro.svg
+  koala-manager-scritta-su-scuro.svg
+
+Le lettere sono tracciati, non testo: non serve installare il carattere.
+Carattere: Geist (licenza aperta OFL), «koala» in SemiBold, «manager» in Regular, tutto minuscolo.
+Dove va: pagina di accesso e intestazione. Altezza minima consigliata 20 px.
+
+
+4. LOGO ANIMATO  (cartella animato/)
+
+  koala-parti.svg                    il segno con le parti separate e nominate
+  koala-animato.css                  i movimenti dei quattro stati, i due temi, la regola per chi vuole meno movimento
+  anteprima.html                     si apre nel browser: i quattro stati veri, su scuro e su chiaro, a 160, 44 e 16 px
+  koala-fermo-movimento-ridotto.svg  la versione ferma
+  anteprime/<stato>-su-<tema>-44.gif e -160.gif   16 anteprime: 4 stati, 2 temi, 2 misure
+
+Parti di koala-parti.svg (attributo id e data-parte):
+  orecchio-sinistro, orecchio-destro, testa, naso, occhio-sinistro, occhio-destro
+Ogni orecchio ha una faccia in più nascosta sotto la testa: serve a non lasciare un vuoto quando ruota.
+
+Come si usa:
+  <svg class="koala-segno" viewBox="0 0 56 56" data-stato="fermo" data-tema="scuro"> ...i gruppi di koala-parti.svg... </svg>
+  data-stato: fermo, pensa, scrive, errore
+  data-tema:  scuro, chiaro
+  data-piccolo (senza valore): da mettere sotto i 24 px, il segno resta fermo
+  --koala-fondo: il colore della superficie dietro al segno. Naso e occhi qui sono forme piene
+  (devono potersi muovere), quindi vanno colorati come lo sfondo. Di base #0B0B0B su scuro, #FFFFFF su chiaro.
+
+Che cosa si muove. Le misure sono nelle unità del riquadro 56 x 56 (a 44 px una unità è 0,8 px).
+Tutti i passaggi sono morbidi (ease-in-out).
+
+  FERMO, ciclo di 4 secondi, si ripete
+    I due occhi si chiudono e si riaprono una volta: 160 ms per chiudersi (altezza al 10%), 160 ms per riaprirsi.
+    Il resto è fermo.
+
+  STA PENSANDO, ciclo di 2,4 secondi, si ripete
+    Occhi alzati di 1 unità, scorrono da destra a sinistra e ritorno di 0,8 unità per parte.
+    Orecchio sinistro: ruota di 6 gradi e torna, nel primo mezzo ciclo.
+    Orecchio destro: ruota di 6 gradi dalla parte opposta e torna, nel secondo mezzo ciclo.
+
+  STA SCRIVENDO, ciclo di 0,8 secondi, si ripete
+    Testa e naso scendono di 1,2 unità e risalgono.
+    Occhi abbassati di 1 unità, scendono con la testa fino a 2,2.
+    Orecchie: scendono di 0,6 unità; una dopo l'altra ruotano di 4 gradi e tornano, come un ritmo di battitura.
+
+  QUALCOSA NON VA, 0,7 secondi, una volta sola, poi resta nella posa finale
+    Tutto il segno si scuote di lato: 1,6 unità a sinistra, 1,6 a destra, 1,1 a sinistra, 1,1 a destra, poi al centro.
+    Le orecchie si abbassano: ruotano di 22 gradi verso l'esterno e scendono di 1,6 unità.
+    Gli occhi si stringono al 35% dell'altezza.
+    Nella GIF la posa finale resta 1,5 secondi e poi riparte, solo per poterla guardare.
+
+  MOVIMENTO RIDOTTO (prefers-reduced-motion)
+    Nessun movimento. Lo stato «qualcosa non va» mostra direttamente la posa finale, così si riconosce lo stesso.
+
+
+5. CONTROLLO  (cartella controllo/)
+  controllo.html   tutti i file fermi su fondo chiaro, grigio e scuro, anche a 16 px
+  controllo.png    la stessa pagina fotografata
+  gif-fotogrammi.png   cinque fotogrammi di ogni GIF a 160 px, tre a 44 px (anche ingranditi)
+
+Guardati uno per uno: icone a tutte le misure, segno a 16, 24, 38 e 160 px su tre fondi,
+scritta a 20, 40 e 80 px, i quattro stati nel browser e nelle GIF.
+
+
+DUBBI
+  a. Scritta tutta minuscola, come nella richiesta. Se serve «Koala Manager» con le maiuscole la rifaccio.
+  b. A 16 px il segno senza riquadro si legge come sagoma (orecchie e testa); occhi e naso quasi spariscono.
+     Nella barra laterale, se serve più presenza, si può usare favicon-16x16.png (con il riquadro nero).
+  c. Il prodotto oggi ha sette stati (fermo, legge, scrive, pensa, computer, errore, attesa). Ne ho fatti quattro,
+     come richiesto. Per «legge», «computer» e «attesa» si può usare «pensa» finché non ne servono di propri.
+  d. L'errore non usa il rosso: il segno resta in grigi. Se il prodotto vuole un colore per l'errore,
+     va deciso con l'owner (per lui un solo colore di accento).
+  e. Le GIF sono disegnate dalle stesse misure del CSS, ma il riferimento per chi scrive il codice è anteprima.html.
+  f. Non ho verificato il segno animato dentro il prodotto: l'ho visto solo nella pagina di anteprima, in Chrome.
