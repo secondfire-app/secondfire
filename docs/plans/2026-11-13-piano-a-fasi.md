@@ -1,6 +1,8 @@
 # Koala Manager — piano a fasi
 
-Data: 13/11/2026. Stato: **in attesa dell'approvazione dell'owner**; le fondamenta (passo 0.1) partono su richiesta esplicita dell'owner del 13/11: «puoi fare un piano a fasi completo e incominciare dalle fondamenta?».
+Data: 13/11/2026. Stato: **in attesa dell'approvazione dell'owner**; le fondamenta (passo 0.1) sono partite su richiesta esplicita dell'owner del 13/11: «puoi fare un piano a fasi completo e incominciare dalle fondamenta?».
+
+Avanzamento: passo 0.1 chiuso il 13/11 (commit `54d129d`: 35 prove sulle regole, 93 sul database, 7 nel browser; rilettura di sicurezza promossa al secondo giro).
 
 Progetto di riferimento: [prodotto completo](../design/2026-11-13-prodotto-completo.md).
 Questo piano dice in che ordine si costruisce, a pezzi piccoli, e con quale prova si chiude ogni pezzo. Non contiene date: l'avanzamento si misura sulle prove superate.
@@ -20,7 +22,8 @@ La parte grafica è affidata a Leonardo (suite ArtCraft): disegna le schermate, 
 | Fermata | Dove nel piano |
 |---|---|
 | Spesa per i modelli | Passo 0.4: senza, gli agenti rispondono solo con un modello di prova |
-| Account per la rete (Supabase, Vercel, Render) | Passo 0.9 |
+| Costo del progetto Supabase per Koala e messa in rete | Passo 0.1b |
+| Account dedicati a Koala e Render | Quando la prova sull'account di Donald Labs non basta più |
 | Documenti veri di Koala o di clienti | Prima di ogni caricamento; con i clienti solo dopo la fase 5 |
 | Unire nel ramo principale | A ogni fase chiusa |
 | Parere legale, persona per i guasti | Passo 7.6 |
@@ -30,6 +33,7 @@ La parte grafica è affidata a Leonardo (suite ArtCraft): disegna le schermate, 
 | Passo | Che cosa | Prova che lo chiude |
 |---|---|---|
 | 0.1 | Scheletro del progetto, accesso, azienda, persone, reparti, ruoli, separazione fra aziende | Una persona entra, crea un reparto, invita un collega; un utente di una seconda azienda non vede né modifica nulla della prima; la prova automatica controlla tutte le tabelle |
+| 0.1b | Messa in rete delle fondamenta su Vercel e Supabase, dentro l'account di Donald Labs per la prova (decisione dell'owner del 13/11). Prima di aprire l'indirizzo: conferma dell'email attiva, protezione del collegamento di conferma dell'accesso, nessuna password impostabile senza un invito accettato | Da un altro computer una persona invitata entra dall'indirizzo in rete; le prove di separazione passano anche sul database in rete |
 | 0.2 | Officina degli agenti: scheda, istruzioni, versioni, pubblicazione e ritiro | Si crea un agente, se ne salvano due versioni, si torna alla prima |
 | 0.3 | Documenti: caricamento, divisione, indice, ricerca filtrata dai permessi, citazione | Una domanda trova il pezzo giusto e cita documento e versione; chi non può vedere il documento non lo riceve |
 | 0.4 | Chat personali e stanze condivise con allegati; risposta dell'agente attraverso il collegamento ai modelli | Due persone in una stanza allegano un file e chiamano un agente; entrambe vedono la risposta in tempo reale |
@@ -37,12 +41,13 @@ La parte grafica è affidata a Leonardo (suite ArtCraft): disegna le schermate, 
 | 0.6 | Banco di prova: casi, esecuzione, confronto fra due versioni | Dieci casi girano su un agente; il confronto fra due versioni mostra quali casi cambiano |
 | 0.7 | Schermate secondo i disegni di Leonardo | Le schermate della fase 0 corrispondono ai disegni approvati |
 | 0.8 | Prova di uscita della fase | La prova scritta nel progetto, sezione 17, riga della fase 0, eseguita per intero |
-| 0.9 | Messa in rete di prova per il team Koala (facoltativa, su decisione dell'owner) | Un collega a distanza entra e usa una stanza condivisa |
+| 0.9 | Prova a distanza con il team Koala | Un collega a distanza entra e usa una stanza condivisa |
 
 ## Fase 1 — Memoria
 
 | Passo | Che cosa | Prova che lo chiude |
 |---|---|---|
+| 1.0 | Autorità minima: responsabile di un lavoro, delega, limiti, controllo di approvazione | Una proposta di regola di reparto si approva solo da chi ha la delega; sopra il limite viene fermata |
 | 1.1 | Archivio dei ricordi: ambiti, stati, fonte, soggetto, regole di accesso | Un ricordo di reparto non è leggibile da un altro reparto; la prova gira su tutti gli ambiti |
 | 1.2 | «Ricordati che…» e uso dei ricordi nelle risposte, con filtro e precedenze | Una preferenza detta oggi vale in una chat nuova; la traccia elenca i ricordi usati |
 | 1.3 | Estrazione in sottofondo dei candidati; ipotesi separate | Da una conversazione chiusa nascono candidati con fonte precisa; nessuna ipotesi entra in una risposta come fatto |
@@ -120,4 +125,4 @@ La parte grafica è affidata a Leonardo (suite ArtCraft): disegna le schermate, 
 - I passi di una fase si fanno in ordine; 0.7 (grafica) può procedere in parallelo ai passi 0.2-0.6.
 - La fase 1 richiede 0.1-0.5. La fase 2 richiede la fase 1 e il passo 0.6.
 - La fase 5 dipende dal servizio del Gateway, che non è in questo piano.
-- Il passo 0.9 può essere fatto appena chiuso 0.8, se l'owner apre gli account.
+- Il passo 0.1b si fa appena l'owner approva il costo del progetto Supabase; da lì ogni passo chiuso viene messo in rete.
