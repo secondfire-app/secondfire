@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { z } from 'zod';
+import { supabaseCli } from './supabase-cli';
 
 const loopbackUrl = z.url().refine(value => ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(value).hostname), 'È consentita solo la pila locale.');
 // La CLI di Supabase 2 chiama la posta locale INBUCKET_URL, la CLI 3 MAILPIT_URL: si accettano entrambe.
@@ -15,7 +16,7 @@ const statusSchema = z
   });
 
 export function localEnvironment(): Record<string, string> {
-  const output = execFileSync('supabase', ['status', '-o', 'json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const output = execFileSync(supabaseCli(), ['status', '-o', 'json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   const status = statusSchema.parse(JSON.parse(output));
   return {
     NEXT_PUBLIC_SUPABASE_URL: status.API_URL,

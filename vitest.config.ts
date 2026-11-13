@@ -1,2 +1,2 @@
 import { defineConfig } from 'vitest/config';
-export default defineConfig({ test: { include: ['packages/*/src/**/*.test.ts'], coverage: { provider: 'v8', include: ['packages/core/src/**/*.ts'], exclude: ['**/*.test.ts'], thresholds: { statements: 80, branches: 80, functions: 80, lines: 80 } } } });
+export default defineConfig({ test: { include: ['packages/*/src/**/*.test.ts', 'scripts/**/*.test.ts'], testTimeout: 20000, coverage: { provider: 'v8', include: ['packages/core/src/**/*.ts', 'packages/models/src/**/*.ts', 'packages/documents/src/**/*.ts'], exclude: ['**/*.test.ts'], thresholds: { statements: 80, branches: 80, functions: 80, lines: 80 } } } });
