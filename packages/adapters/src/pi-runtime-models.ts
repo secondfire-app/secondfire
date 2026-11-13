@@ -8,8 +8,12 @@ import type {
 import { clampThinkingLevel } from "@earendil-works/pi-ai";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import { canonicalPiProviderId, usableModelId } from "@rakazo/contracts";
-import { DEFAULT_OPENROUTER_MODEL_ID } from "./deployment-model.js";
+import {
+  assertNoClaudeSubscriptionToken,
+  canonicalPiProviderId,
+  usableModelId,
+} from "@rakazo/contracts";
+import { assertAnthropicEnvironment, DEFAULT_OPENROUTER_MODEL_ID } from "./deployment-model.js";
 import { PiRuntimeCredentialStore, toOAuthCredential } from "./pi-credentials.js";
 import { liveModelSibling, withLiveImageInput } from "./pi-live-model.js";
 import { registerLocalProvider } from "./pi-local-provider.js";
@@ -146,6 +150,11 @@ export function modelsForRequest(
   provider: string,
   credentials?: PiRuntimeCredentialStore,
 ): Models {
+  assertAnthropicEnvironment();
+  assertNoClaudeSubscriptionToken(
+    request.model.apiKey,
+    ...Object.values(request.model.headers ?? {}),
+  );
   const store = credentials ?? credentialStoreForRequest(request, provider);
   if (store) {
     return registerOpenAiCompatibleCatalog(

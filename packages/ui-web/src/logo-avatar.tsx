@@ -1,6 +1,6 @@
 import { parseBotAvatarValue } from "@rakazo/contracts";
 import type { LogoAvatarActivity } from "@rakazo/core";
-import { KOALA_LOGO_BACKGROUND, koalaLogoTheme, logoAvatarTraits } from "@rakazo/core";
+import { KOALA_LOGO_BACKGROUND, logoAvatarTraits } from "@rakazo/core";
 import { memo } from "react";
 import { useAvatarMotionVisibility } from "./hooks/use-avatar-motion-visibility.js";
 import { cn } from "./lib/utils.js";
@@ -53,7 +53,7 @@ export const LogoAvatar = memo(function LogoAvatar({
       data-activity={activity}
       data-working={activity !== "idle" && activity !== "error"}
       data-stato={state}
-      data-tema={koalaLogoTheme(color)}
+      data-tema="scuro"
       data-vector-body="true"
       data-motion={canMove && !reducedMotion}
       data-paused={!visible}
@@ -63,7 +63,7 @@ export const LogoAvatar = memo(function LogoAvatar({
       aria-label={label}
       aria-hidden={label ? undefined : true}
     >
-      <rect width="56" height="56" rx="12" fill={color} />
+      <rect width="56" height="56" rx="12" fill={KOALA_LOGO_BACKGROUND} />
       <g transform="translate(4 4) scale(0.8571428571)">
         <LogoAvatarBody id="koala" color={color} />
       </g>

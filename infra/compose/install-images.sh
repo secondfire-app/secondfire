@@ -415,6 +415,24 @@ if [[ "$prepare_only" == true ]]; then
   exit 0
 fi
 
+# Local defaults are build/preload names, never a registry download source.
+# Check before configuring egress or attempting any image pull.
+if [[ "$pull_never" != true ]]; then
+  resolved_images=$(docker compose --env-file "$ENV_FILE" "${compose_files[@]}" config --images) ||
+    fail "could not resolve image settings (RAKAZO_IMAGE, RAKAZO_COMPUTER_IMAGE, POSTGRES_IMAGE, BUSYBOX_IMAGE)."
+  while IFS= read -r ref; do
+    case "$ref" in
+      localhost/*|localhost:*|"")
+        fail "Image registry not configured: set RAKAZO_IMAGE, RAKAZO_COMPUTER_IMAGE, POSTGRES_IMAGE and BUSYBOX_IMAGE with explicit registry hosts, or preload local images and use --pull-never." ;;
+      */*)
+        host="${ref%%/*}"
+        [[ "$host" == *.* || "$host" == *:* ]] ||
+          fail "Image registry host missing: set RAKAZO_IMAGE, RAKAZO_COMPUTER_IMAGE, POSTGRES_IMAGE and BUSYBOX_IMAGE explicitly." ;;
+      *) fail "Image registry host missing: configure RAKAZO_IMAGE, RAKAZO_COMPUTER_IMAGE, POSTGRES_IMAGE and BUSYBOX_IMAGE." ;;
+    esac
+  done <<<"$resolved_images"
+fi
+
 configure_computer_egress
 
 prepare_proxy_env

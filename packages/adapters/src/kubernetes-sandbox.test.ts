@@ -45,15 +45,18 @@ function providerFor(
   exec: KubernetesSandboxSdk["exec"]["exec"] = vi.fn(),
   options: ConstructorParameters<typeof KubernetesSandboxProvider>[0] = {},
 ) {
-  return new KubernetesSandboxProvider(options, {
-    core: {
-      readNamespacedPod: vi.fn().mockResolvedValue(readyPod),
-      createNamespacedPod: vi.fn().mockResolvedValue(readyPod),
-      deleteNamespacedPod: vi.fn().mockResolvedValue({ status: "Success" }),
-      ...core,
-    },
-    exec: { exec },
-  } as unknown as KubernetesSandboxSdk);
+  return new KubernetesSandboxProvider(
+    { computerImage: "localhost/koala-local/computer:edge", ...options },
+    {
+      core: {
+        readNamespacedPod: vi.fn().mockResolvedValue(readyPod),
+        createNamespacedPod: vi.fn().mockResolvedValue(readyPod),
+        deleteNamespacedPod: vi.fn().mockResolvedValue({ status: "Success" }),
+        ...core,
+      },
+      exec: { exec },
+    } as unknown as KubernetesSandboxSdk,
+  );
 }
 
 const computer: ComputerRef = {
@@ -329,7 +332,7 @@ describe("KubernetesSandboxProvider", () => {
       } as unknown as Awaited<ReturnType<Exec["exec"]>>;
     });
     const provider = new KubernetesSandboxProvider(
-      {},
+      { computerImage: "localhost/koala-local/computer:edge" },
       {
         core: {} as KubernetesSandboxSdk["core"],
         exec: { exec },
@@ -608,9 +611,13 @@ describe("KubernetesSandboxProvider", () => {
     });
 
     it("requires the pod-affinity target", () => {
-      expect(() => new KubernetesSandboxProvider({ homeClaim: "data-claim" })).toThrow(
-        "pod-affinity",
-      );
+      expect(
+        () =>
+          new KubernetesSandboxProvider({
+            computerImage: "localhost/koala-local/computer:edge",
+            homeClaim: "data-claim",
+          }),
+      ).toThrow("pod-affinity");
     });
   });
 
@@ -1333,4 +1340,8 @@ describe("KubernetesSandboxProvider", () => {
       vi.useRealTimers();
     }
   });
+});
+
+it("requires explicit kubernetes image configuration before using the remote service", () => {
+  expect(() => new KubernetesSandboxProvider({})).toThrow("KUBERNETES_SANDBOX_COMPUTER_IMAGE");
 });

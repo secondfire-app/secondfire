@@ -959,14 +959,17 @@ describe("the one action that fixes a failed run", () => {
     expect(error.recovery).toBeUndefined();
   });
 
-  it.each([MISSING_MODEL_RUN_ERROR, HOSTED_MODEL_CREDITS_REQUIRED_ERROR])(
-    "keeps the app's own advice and opens the connections: %s",
-    (details) => {
-      expect(normalizeRunError(details)).toEqual({
-        summary: details,
-        details,
-        recovery: "connection",
-      });
-    },
-  );
+  it.each([
+    [MISSING_MODEL_RUN_ERROR, MISSING_MODEL_RUN_ERROR],
+    [
+      HOSTED_MODEL_CREDITS_REQUIRED_ERROR,
+      "Connect your own API key in Models or choose Koala credits in Billing.",
+    ],
+  ])("keeps the app's own advice and opens the connections: %s", (details, displayed) => {
+    expect(normalizeRunError(details!)).toEqual({
+      summary: displayed,
+      details: displayed,
+      recovery: "connection",
+    });
+  });
 });

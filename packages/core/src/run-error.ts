@@ -6,7 +6,7 @@ import {
   isComputerAllowanceUsed,
   providerQuotaResetAt,
 } from "@rakazo/contracts";
-import { BRAND_NAME } from "@rakazo/contracts/brand";
+import { withBrandName } from "@rakazo/contracts/brand";
 import { stuckWorkStatusMessages } from "./stuck-work.js";
 
 export const MISSING_TOOL_FINAL_RESPONSE_ERROR =
@@ -36,7 +36,8 @@ export const MODEL_REQUEST_LIMIT_ERROR =
 export const MISSING_MODEL_RUN_ERROR = "Connect a model in Settings before running bots.";
 
 /** A deployment model run while the organization has not chosen Rakazo credits. */
-export const HOSTED_MODEL_CREDITS_REQUIRED_ERROR = `Connect your own API key in Models or choose ${BRAND_NAME} credits in Billing.`;
+export const HOSTED_MODEL_CREDITS_REQUIRED_ERROR =
+  "Connect your own API key in Models or choose Rakazo credits in Billing.";
 
 /** A metered model call the organization's Rakazo credits cannot cover. */
 export const MODEL_CREDITS_EXHAUSTED_ERROR =
@@ -247,7 +248,11 @@ export function normalizeRunError(
   /** The provider's own message, unwrapped from its JSON envelope. */
   providerMessage?: string;
 } {
-  const trimmed = details.trim();
+  // Accept both the stable identifier and the briefly persisted branded variant.
+  const trimmed =
+    details.trim() === withBrandName(HOSTED_MODEL_CREDITS_REQUIRED_ERROR)
+      ? HOSTED_MODEL_CREDITS_REQUIRED_ERROR
+      : details.trim();
   if ([MODEL_IMAGE_INPUT_ERROR, MODEL_IMAGE_INPUT_UNKNOWN].includes(trimmed)) {
     return {
       summary: translate(trimmed),
@@ -294,7 +299,11 @@ export function normalizeRunError(
     return MODEL_OUTPUT_RUN_ERRORS.has(trimmed)
       ? { summary: details, details, kind: "output" }
       : MODEL_CONNECTION_RUN_ERRORS.has(trimmed)
-        ? { summary: translate(trimmed), details, recovery: "connection" }
+        ? {
+            summary: withBrandName(translate(trimmed)),
+            details: withBrandName(details),
+            recovery: "connection",
+          }
         : { summary: details, details };
   }
   if (trimmed === INTERNAL_RUN_ERROR) {

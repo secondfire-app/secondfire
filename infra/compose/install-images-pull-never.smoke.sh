@@ -55,6 +55,10 @@ done
 echo "VERB=${verb:-none}" >> "$log"
 
 if [[ "$verb" == config ]]; then
+  if [[ " $* " == *" --images "* ]]; then
+    printf '%s\n' "${STUB_IMAGE_REF:-registry.example.test/koala/app:edge}"
+    exit 0
+  fi
   cat >/dev/null || true
 fi
 
@@ -294,5 +298,16 @@ printf 'RAKAZO_IMAGE_TAG=v0.7.0\n' >> "$tmp/mirror/cwd/.env"
 (export RAKAZO_DOWNLOAD_BASE=https://mirror.example/compose; run_install "$tmp/mirror" >/dev/null 2>&1) || fail "mirror install failed"
 grep -qF 'https://mirror.example/compose/docker-compose.images.yml' "$tmp/mirror/curl.log" ||
   fail "RAKAZO_DOWNLOAD_BASE should win: $(cat "$tmp/mirror/curl.log")"
+
+# An unconfigured local namespace must stop before a pull or external request.
+for image in localhost/koala-local/app:edge koala-local/app:edge postgres:16; do
+  setup_work "$tmp/registry-guard"
+  if (export STUB_IMAGE_REF="$image"; run_install "$tmp/registry-guard" --local >"$tmp/registry-guard/output.log" 2>&1); then
+    fail "accepted image without configured registry: $image"
+  fi
+  grep -q 'RAKAZO_IMAGE' "$tmp/registry-guard/output.log" || fail "missing setting not explained"
+  has_compose_pull "$tmp/registry-guard" && fail "unconfigured image reached compose pull"
+  [[ ! -s "$tmp/registry-guard/curl.log" ]] || fail "unconfigured image reached curl"
+done
 
 echo "ok"

@@ -21,7 +21,6 @@ import { PasskeySignIn } from "../components/PasskeySignIn";
 import { authClient } from "../lib/auth";
 import type { AuthCapabilities } from "../lib/auth-capabilities";
 import { fetchAuthCapabilities } from "../lib/auth-capabilities";
-import { BRAND_FULL_NAME, BRAND_NAME, withBrandName } from "../lib/brand";
 import { desktopBridge } from "../lib/desktop";
 import { clearSpaceSelection } from "../lib/rpc";
 import { newAccountDestination, signInNext } from "../lib/sign-in-next";
@@ -72,9 +71,9 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
     sent || codeStep ? (
       <Trans>Check your email</Trans>
     ) : mode === "in" ? (
-      withBrandName(t`Sign in to Rakazo`.replace(BRAND_NAME, BRAND_FULL_NAME), BRAND_FULL_NAME)
+      <Trans>Sign in</Trans>
     ) : mode === "up" ? (
-      withBrandName(t`Create your Rakazo`.replace(BRAND_NAME, BRAND_FULL_NAME), BRAND_FULL_NAME)
+      <Trans>Sign up</Trans>
     ) : (
       <Trans>Reset your password</Trans>
     );

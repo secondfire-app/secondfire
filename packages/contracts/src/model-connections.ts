@@ -227,6 +227,9 @@ export const ModelConnectInputSchema = z
       .optional(),
   })
   .superRefine((value, ctx) => {
+    if ([value.apiKey, ...Object.values(value.headers ?? {})].some(isClaudeSubscriptionToken)) {
+      ctx.addIssue({ code: "custom", message: UNAVAILABLE_SUBSCRIPTION_MESSAGE, path: ["apiKey"] });
+    }
     if (!modelOutputLeavesInputRoom(value.maxTokens, value.contextWindow)) {
       ctx.addIssue({
         code: "custom",
@@ -342,6 +345,19 @@ export type ModelCatalogEntry = z.infer<typeof ModelCatalogEntrySchema>;
 /** Legacy Claude subscription credentials must never reach the provider or token endpoint. */
 export const UNAVAILABLE_SUBSCRIPTION_MESSAGE =
   "Questo collegamento non è più disponibile: usa una chiave API";
-export function isUnavailableSubscription(provider: string, authKind: string | undefined): boolean {
-  return provider === "anthropic" && authKind === "oauth";
+/** Pi recognizes this marker even when it is passed as an API key or Bearer header. */
+export function isClaudeSubscriptionToken(value: string | undefined): boolean {
+  return value?.includes("sk-ant-oat") ?? false;
+}
+
+export function assertNoClaudeSubscriptionToken(...values: (string | undefined)[]): void {
+  if (values.some(isClaudeSubscriptionToken)) throw new Error(UNAVAILABLE_SUBSCRIPTION_MESSAGE);
+}
+
+export function isUnavailableSubscription(
+  provider: string,
+  authKind: string | undefined,
+  apiKey?: string,
+): boolean {
+  return (provider === "anthropic" && authKind === "oauth") || isClaudeSubscriptionToken(apiKey);
 }

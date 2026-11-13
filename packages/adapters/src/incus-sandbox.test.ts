@@ -284,7 +284,13 @@ function providerFor(
   options: Partial<ConstructorParameters<typeof IncusSandboxProvider>[0]> = {},
 ) {
   return new IncusSandboxProvider(
-    { url: "https://incus.test:8443", clientCert: "cert", clientKey: "key", ...options },
+    {
+      url: "https://incus.test:8443",
+      clientCert: "cert",
+      clientKey: "key",
+      computerImage: "localhost/koala-local/computer:edge",
+      ...options,
+    },
     fake,
   );
 }
@@ -431,7 +437,7 @@ describe("IncusSandboxProvider", () => {
     const fake = new FakeIncus();
     await providerFor(fake).provision({ botId: "bot-a", homePath: "/unused" }, context);
     expect(fake.requests.find((entry) => entry.method === "POST")?.body).toMatchObject({
-      source: { server: "https://docker.io", alias: "koala-local/computer:edge" },
+      source: { server: "https://localhost", alias: "koala-local/computer:edge" },
       config: { "limits.cpu": "2", "limits.memory": "2GiB", "limits.processes": "2048" },
     });
   });
@@ -1033,4 +1039,11 @@ describe("incusTlsOptions", () => {
       incusTlsOptions({ clientCert: "cert", clientKey: "key", serverCert: "not a certificate" }),
     ).toThrow();
   });
+});
+
+it("requires explicit incus image configuration before using the remote service", () => {
+  expect(
+    () =>
+      new IncusSandboxProvider({ url: "https://incus.test", clientCert: "cert", clientKey: "key" }),
+  ).toThrow("INCUS_SANDBOX_COMPUTER_IMAGE");
 });

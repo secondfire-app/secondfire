@@ -45,7 +45,13 @@ export class PiRuntimeCredentialStore implements CredentialStore {
       NonNullable<AgentRunRequest["model"]["oauth"]>["refresh"]
     >,
   ) {
-    if (isUnavailableSubscription(canonicalPiProviderId(providerId), credential?.type))
+    if (
+      isUnavailableSubscription(
+        canonicalPiProviderId(providerId),
+        credential?.type,
+        credential?.type === "api_key" ? credential.key : undefined,
+      )
+    )
       throw new RetiredModelCredentialError(UNAVAILABLE_SUBSCRIPTION_MESSAGE);
     this.credential = credential;
     this.providerId = canonicalPiProviderId(providerId);

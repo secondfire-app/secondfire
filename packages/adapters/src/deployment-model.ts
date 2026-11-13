@@ -1,5 +1,6 @@
 import { getEnvApiKey } from "@earendil-works/pi-ai/compat";
 import type { ModelUsageLookup } from "@rakazo/adapter-kit";
+import { assertNoClaudeSubscriptionToken } from "@rakazo/contracts";
 import { OpenRouterUsageLookup } from "./openrouter-usage.js";
 import { LOCAL_PROVIDER_ID, localModelIds } from "./pi-local-provider-id.js";
 
@@ -34,6 +35,7 @@ export function hostCredentialSource(provider: string): string {
  * Vendor env names and model ids live here, in the adapter layer, not in core.
  */
 export function resolveDeploymentModel(env: NodeJS.ProcessEnv = process.env) {
+  assertAnthropicEnvironment(env);
   const provider = env.PI_DEFAULT_PROVIDER?.trim() || "openrouter";
   // An unknown provider gets no key rather than another vendor's.
   const keys: Record<string, string | undefined> = {
@@ -70,4 +72,13 @@ export function deploymentModelUsageLookup(): ModelUsageLookup | undefined {
   return model.provider === "openrouter" && model.key
     ? new OpenRouterUsageLookup(model.key)
     : undefined;
+}
+
+/** Keep generic proxy Bearer tokens; refuse Claude subscription material without logging it. */
+export function assertAnthropicEnvironment(env: NodeJS.ProcessEnv = process.env): void {
+  assertNoClaudeSubscriptionToken(
+    env.ANTHROPIC_API_KEY,
+    env.ANTHROPIC_AUTH_TOKEN,
+    env.ANTHROPIC_OAUTH_TOKEN,
+  );
 }

@@ -12,17 +12,17 @@ import type {
   SecretStore,
 } from "@rakazo/adapter-kit";
 import type { ModelOAuthBegin, ModelOAuthSignInMode, SettingsScope } from "@rakazo/contracts";
-import {
-  canonicalPiProviderId,
-  isUnavailableSubscription,
-  UNAVAILABLE_SUBSCRIPTION_MESSAGE,
-} from "@rakazo/contracts";
+import { canonicalPiProviderId, UNAVAILABLE_SUBSCRIPTION_MESSAGE } from "@rakazo/contracts";
 import { BRAND_NAME } from "@rakazo/contracts/brand";
 import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem, runAsTenant } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import type { StoredModelSecret } from "./model-secret.js";
-import { parseModelSecret, serializeModelSecret } from "./model-secret.js";
+import {
+  isUnavailableModelSecret,
+  parseModelSecret,
+  serializeModelSecret,
+} from "./model-secret.js";
 
 export const CHATGPT_OAUTH_PROVIDER = "openai-codex";
 export const COPILOT_OAUTH_PROVIDER = "github-copilot";
@@ -463,7 +463,7 @@ export async function resolveModelAuth(
   opts?: ResolveModelOpts,
 ): Promise<{ secret: Exclude<StoredModelSecret, { reconnectRequired: true }>; apiKey: string }> {
   const parsed = parseModelSecret(plaintext);
-  if (isUnavailableSubscription(canonicalPiProviderId(provider), parsed.kind))
+  if (isUnavailableModelSecret(provider, parsed))
     throw new RetiredModelCredentialError(UNAVAILABLE_SUBSCRIPTION_MESSAGE);
   if (parsed.kind === "api_key") return { secret: parsed, apiKey: parsed.key };
   if (parsed.kind === "openai_compatible") {

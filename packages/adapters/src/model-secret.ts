@@ -1,6 +1,9 @@
 import type { OAuthCredential } from "@earendil-works/pi-ai";
 import type { ModelApiProtocol, ModelContextLimits, ThinkingLevel } from "@rakazo/contracts";
 import {
+  canonicalPiProviderId,
+  isClaudeSubscriptionToken,
+  isUnavailableSubscription,
   MAX_MODEL_CONTEXT_WINDOW,
   MAX_MODEL_MAX_TOKENS,
   ModelApiProtocolSchema,
@@ -245,4 +248,21 @@ export function secretValuesToRedact(secret: StoredModelSecret): string[] {
     ].filter((value): value is string => Boolean(value));
   if (secret.reconnectRequired) return [];
   return [secret.credential.access, secret.credential.refresh].filter(Boolean);
+}
+
+/** Old keys and custom proxy headers must pass the same policy as a new connection. */
+export function isUnavailableModelSecret(provider: string, secret: StoredModelSecret): boolean {
+  return (
+    isUnavailableSubscription(
+      canonicalPiProviderId(provider),
+      secret.kind,
+      secret.kind === "api_key"
+        ? secret.key
+        : secret.kind === "openai_compatible"
+          ? secret.apiKey
+          : undefined,
+    ) ||
+    (secret.kind === "openai_compatible" &&
+      Object.values(secret.headers ?? {}).some(isClaudeSubscriptionToken))
+  );
 }

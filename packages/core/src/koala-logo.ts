@@ -1,4 +1,4 @@
-import { contrastRatio } from "./bot-avatar-colors.js";
+import { resolvePersonaColorDef } from "./bot-avatar-colors.js";
 
 // Geometry copied unchanged from assets-koala/logo/animato/koala-parti.svg (Leonardo).
 export const KOALA_LOGO_PARTS: ReadonlyArray<{
@@ -137,16 +137,30 @@ export const KOALA_LOGO_PARTS: ReadonlyArray<{
   },
 ] as const;
 export const KOALA_LOGO_TONES = {
-  chiaro: { t1: "#0B0B0B", t2: "#1E1E1E", t3: "#383838", t4: "#525252", t5: "#686868" },
-  scuro: { t1: "#FFFFFF", t2: "#EDEDED", t3: "#C9C9C9", t4: "#A8A8A8", t5: "#8F8F8F" },
+  t1: "#FFFFFF",
+  t2: "#EDEDED",
+  t3: "#C9C9C9",
+  t4: "#A8A8A8",
+  t5: "#8F8F8F",
 } as const;
-
-/** Choose the supplied gray palette with the best face/background contrast. */
-export function koalaLogoTheme(background: string): "chiaro" | "scuro" {
-  return contrastRatio(background, "#0B0B0B") >= contrastRatio(background, "#FFFFFF")
-    ? "chiaro"
-    : "scuro";
-}
 
 // Approved artwork color, independent of the application UI palette.
 export const KOALA_LOGO_BACKGROUND = "#0B0B0B";
+
+/** Only the nose carries the validated bot color; neutral bots keep the uncolored mark. */
+export function koalaLogoNoseColor(identity: string, color?: string): string {
+  const resolved = resolvePersonaColorDef(identity, color);
+  const hex = resolved.hex.slice(1);
+  const expanded = hex.length === 3 ? [...hex].map((digit) => digit + digit).join("") : hex;
+  const channels = [0, 2, 4].map((offset) =>
+    Number.parseInt(expanded.slice(offset, offset + 2), 16),
+  );
+  const max = Math.max(...channels);
+  const min = Math.min(...channels);
+  const neutral =
+    resolved.id === "white" ||
+    resolved.id === "gray" ||
+    max === min ||
+    (max <= 20 && max - min <= 4);
+  return neutral ? KOALA_LOGO_BACKGROUND : resolved.hex;
+}

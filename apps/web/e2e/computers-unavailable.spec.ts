@@ -20,7 +20,9 @@ function stopComputer(computer: unknown) {
   record.screenAvailable = false;
 }
 
-test("unavailable computers say so plainly and link setup help", async ({ page }, testInfo) => {
+test("unavailable computers offer local recovery without upstream setup links", async ({
+  page,
+}, testInfo) => {
   await signup(page, `computers-off-${Date.now()}@rakazo.test`, "password12", "Computers Off");
   await completeOnboarding(page);
   let sandboxProvider = "none";
@@ -65,10 +67,7 @@ test("unavailable computers say so plainly and link setup help", async ({ page }
   await expect(hint).not.toContainText(".env");
   await expect(hint.getByRole("button", { name: "Check again" })).toBeVisible();
   await expect(hint.getByRole("button", { name: "Open computer settings" })).toBeVisible();
-  await expect(hint.getByRole("link", { name: "Setup help" })).toHaveAttribute(
-    "href",
-    "https://github.com/elie222/rakazo/blob/main/docs/self-host-sandbox-providers.md",
-  );
+  await expect(hint.getByRole("link")).toHaveCount(0);
   await expect(preview.getByTestId("computer-preview-open")).toHaveCount(0);
   await captureScreenshot(page, testInfo, "computers-unavailable-preview");
 
@@ -87,7 +86,7 @@ test("unavailable computers say so plainly and link setup help", async ({ page }
   await expect(
     settingsHint.getByText("Computers are off on this server.", { exact: true }),
   ).toBeVisible();
-  await expect(settingsHint.getByRole("link", { name: "Setup help" })).toBeVisible();
+  await expect(settingsHint.getByRole("link")).toHaveCount(0);
   await captureScreenshot(page, testInfo, "computers-unavailable-settings");
 
   meFails = true;
@@ -99,7 +98,7 @@ test("unavailable computers say so plainly and link setup help", async ({ page }
       /^Could not verify computer setup \(.+\)\. Fix the connection, then check again\.$/,
     ),
   ).toBeVisible();
-  await expect(failure.getByRole("link", { name: "Setup help" })).toBeVisible();
+  await expect(failure.getByRole("link")).toHaveCount(0);
   meFails = false;
 
   sandboxProvider = "docker";

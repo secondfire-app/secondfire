@@ -1,10 +1,29 @@
 import { i18n } from "@lingui/core";
-import { MODEL_OUTPUT_CUT_ERROR, MODEL_REQUEST_LIMIT_ERROR, normalizeRunError } from "@rakazo/core";
+import {
+  HOSTED_MODEL_CREDITS_REQUIRED_ERROR,
+  MODEL_OUTPUT_CUT_ERROR,
+  MODEL_REQUEST_LIMIT_ERROR,
+  normalizeRunError,
+} from "@rakazo/core";
 import { afterEach, expect, it } from "vitest";
 import { translateRunError } from "./run-error";
 
 afterEach(() => {
   i18n.activate("en");
+});
+
+it("preserves stored credit error identity, translation and connection recovery", () => {
+  const original = "Connect your own API key in Models or choose Rakazo credits in Billing.";
+  expect(HOSTED_MODEL_CREDITS_REQUIRED_ERROR).toBe(original);
+  i18n.load("de", { [original]: "Verbinde einen API-Schlüssel oder verwende Koala-Guthaben." });
+  i18n.activate("de");
+  expect(normalizeRunError(original, translateRunError)).toMatchObject({
+    summary: "Verbinde einen API-Schlüssel oder verwende Koala-Guthaben.",
+    recovery: "connection",
+  });
+  expect(normalizeRunError(original).summary).toBe(
+    "Connect your own API key in Models or choose Koala credits in Billing.",
+  );
 });
 
 it("translates connection limits while keeping model recovery", () => {

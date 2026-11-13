@@ -37,8 +37,8 @@ const DESKTOP_PORT_START = 6100;
 // The image's own noVNC gateway listens here once its startup script has finished.
 const READY_PORT = 6080;
 const DEFAULT_PROJECT = "default";
-// Pin a release tag or digest with INCUS_SANDBOX_COMPUTER_IMAGE in production.
-const DEFAULT_COMPUTER_IMAGE = "koala-local/computer:edge";
+// Explicitly configure a registry host and pinned tag/digest with INCUS_SANDBOX_COMPUTER_IMAGE.
+const COMPUTER_IMAGE_SETTING = "INCUS_SANDBOX_COMPUTER_IMAGE";
 // The Docker computer's default ceilings, in Incus units.
 const DEFAULT_CPU_LIMIT = "2";
 const DEFAULT_MEMORY_LIMIT = "2GiB";
@@ -181,7 +181,20 @@ export class IncusSandboxProvider implements SandboxProvider {
 
   constructor(options: IncusSandboxOptions, client?: IncusClient) {
     this.project = options.project?.trim() || DEFAULT_PROJECT;
-    this.computerImage = options.computerImage?.trim() || DEFAULT_COMPUTER_IMAGE;
+    const computerImage = options.computerImage?.trim();
+    if (!computerImage) {
+      throw new Error(
+        `${COMPUTER_IMAGE_SETTING} is required; set an image with an explicit registry host.`,
+      );
+    }
+    const registry = computerImage.split("/")[0] ?? "";
+    if (
+      !computerImage.includes("/") ||
+      !(registry === "localhost" || registry.includes(".") || registry.includes(":"))
+    ) {
+      throw new Error(`${COMPUTER_IMAGE_SETTING} must include an explicit registry host.`);
+    }
+    this.computerImage = computerImage;
     this.cpuLimit = options.cpuLimit?.trim() || DEFAULT_CPU_LIMIT;
     this.memoryLimit = options.memoryLimit?.trim() || DEFAULT_MEMORY_LIMIT;
     this.processLimit = options.processLimit?.trim() || DEFAULT_PROCESS_LIMIT;

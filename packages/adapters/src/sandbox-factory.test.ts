@@ -74,6 +74,7 @@ describe("createSandboxProvider", () => {
     const sandbox = await createSandboxProvider("kubernetes", {
       kubernetesNamespace: "rakazo-computers",
       kubernetesRuntimeClassName: "kata",
+      kubernetesComputerImage: "localhost/koala-local/computer:edge",
     });
     expect(sandbox.describe()).toMatchObject({
       id: "kubernetes",
@@ -86,6 +87,7 @@ describe("createSandboxProvider", () => {
       incusUrl: "https://incus.example.test:8443",
       incusClientCert: "test-cert",
       incusClientKey: "test-key",
+      incusComputerImage: "localhost/koala-local/computer:edge",
     });
     expect(sandbox.describe()).toMatchObject({
       id: "incus",
@@ -110,6 +112,7 @@ describe("createSandboxProvider", () => {
         incusUrl: "http://incus.example.test:8443",
         incusClientCert: "test-cert",
         incusClientKey: "test-key",
+        incusComputerImage: "localhost/koala-local/computer:edge",
       }),
     ).rejects.toThrow("must use https");
   });
@@ -156,7 +159,11 @@ describe("createSandboxProvider", () => {
   it("accepts only sandbox kinds, including none", async () => {
     expect(SandboxKind.options).toContain("none");
     for (const kind of SandboxKind.options) {
-      await expect(createSandboxProvider(kind, {})).resolves.toBeDefined();
+      await expect(
+        createSandboxProvider(kind, {
+          kubernetesComputerImage: "localhost/koala-local/computer:edge",
+        }),
+      ).resolves.toBeDefined();
     }
     await expect(createSandboxProvider("not-a-provider", {})).rejects.toThrow(
       /Unknown SANDBOX_PROVIDER/,

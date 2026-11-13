@@ -349,3 +349,12 @@ it("leaves the password form unchanged without email codes", async () => {
   expect(host.querySelector<HTMLInputElement>('input[type="password"]')!.required).toBe(true);
   expect(host.querySelector('button[type="submit"]')!.textContent).toBe("Sign in");
 });
+
+it.each([
+  ["in", "Sign in"],
+  ["up", "Sign up"],
+] as const)("uses a short %s heading below the wordmark", async (mode, heading) => {
+  vi.mocked(fetchAuthCapabilities).mockResolvedValue(capabilities);
+  await render(mode);
+  expect(host.querySelector("h1")?.textContent).toBe(heading);
+});

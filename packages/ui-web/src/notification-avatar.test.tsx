@@ -36,7 +36,8 @@ it.each<[string, { color: string; avatarSet?: "rakazo" }]>([
         tags(portrait, "polygon").map((polygon) => expect.objectContaining(polygon)),
       ),
     );
-    expect(chat).toContain(`data-color="${tags(portrait, "rect")[0]!.fill}"`);
+    expect(tags(portrait, "rect")[0]!.fill).toBe("#0B0B0B");
+    expect(chat).toContain(`data-color="${bot.color}"`);
   } else {
     const [body] = tags(portrait, "path");
     expect(tags(chat, "path")).toContainEqual(expect.objectContaining(body!));

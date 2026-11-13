@@ -1,7 +1,12 @@
-import { KOALA_LOGO_PARTS, KOALA_LOGO_TONES, koalaLogoTheme } from "@rakazo/core";
+import {
+  KOALA_LOGO_BACKGROUND,
+  KOALA_LOGO_PARTS,
+  KOALA_LOGO_TONES,
+  koalaLogoNoseColor,
+} from "@rakazo/core";
 import { memo } from "react";
 
-/** Supplied Koala geometry; the saved bot color belongs only to the background. */
+/** Supplied Koala geometry; the saved bot color belongs only to the nose. */
 export const LogoAvatarBody = memo(function LogoAvatarBody({
   color,
 }: {
@@ -9,7 +14,8 @@ export const LogoAvatarBody = memo(function LogoAvatarBody({
   color: string;
   originalOrange?: boolean;
 }) {
-  const tones = KOALA_LOGO_TONES[koalaLogoTheme(color)];
+  const tones = KOALA_LOGO_TONES;
+  const nose = koalaLogoNoseColor("default", color);
   return (
     <g className="logo-avatar-art">
       {KOALA_LOGO_PARTS.map((part) => (
@@ -18,8 +24,20 @@ export const LogoAvatarBody = memo(function LogoAvatarBody({
             <polygon
               key={points}
               points={points}
-              fill={tone === "fondo" ? color : tones[tone]}
-              stroke={tone === "fondo" ? color : tones[tone]}
+              fill={
+                tone === "fondo"
+                  ? part.name === "naso"
+                    ? nose
+                    : KOALA_LOGO_BACKGROUND
+                  : tones[tone]
+              }
+              stroke={
+                tone === "fondo"
+                  ? part.name === "naso"
+                    ? nose
+                    : KOALA_LOGO_BACKGROUND
+                  : tones[tone]
+              }
               strokeWidth="0.15"
               strokeLinejoin="round"
             />

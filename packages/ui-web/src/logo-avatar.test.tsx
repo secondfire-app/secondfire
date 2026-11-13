@@ -1,5 +1,5 @@
 import { BOT_COLOR_LIST } from "@rakazo/contracts";
-import { contrastRatio, seededLogoAvatarColor } from "@rakazo/core";
+import { notificationAvatarSource, seededLogoAvatarColor } from "@rakazo/core";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { BotAvatar } from "./bot-avatar.js";
@@ -77,16 +77,33 @@ describe("logo-derived avatar prototype", () => {
     expect(html).not.toContain("<image");
   });
 
-  it.each(["#101014", "#FAFAFA", ...BOT_COLOR_LIST.map(({ hex }) => hex)])(
-    "keeps gray faces legible on %s",
+  it.each(["#101014", "#FAFAFA", "#888", "#999999", ...BOT_COLOR_LIST.map(({ hex }) => hex)])(
+    "keeps the approved black tile and light Koala, tinting only the nose for %s",
     (hex) => {
-      const html = renderToString(<LogoAvatar identity="contrast-sample" avatarValue={hex} />);
-      expect(html).toContain(`data-color="${hex}"`);
-      expect(html).toContain(`rx="12" fill="${hex}"`);
-      const theme = html.match(/data-tema="(chiaro|scuro)"/)?.[1];
-      const face = theme === "chiaro" ? "#0B0B0B" : "#FFFFFF";
-      expect(contrastRatio(hex, face)).toBeGreaterThanOrEqual(3);
-      expect(html).toContain(`fill="${face}"`);
+      const html = renderToString(<LogoAvatar identity="sample" avatarValue={hex} />);
+      const neutral = [
+        "#101014",
+        "#fafafa",
+        "#ffffff",
+        "#000000",
+        "#0b0b0b",
+        "#888",
+        "#999999",
+        "#94a3b8",
+      ].includes(hex.toLowerCase());
+      const nose = neutral ? "#0B0B0B" : hex;
+      expect(html).toContain('rx="12" fill="#0B0B0B"');
+      expect(html).toContain('fill="#FFFFFF"');
+      expect(html).toMatch(new RegExp(`data-parte="naso"><polygon[^>]+fill="${nose}"`));
+      expect(html).toMatch(/data-parte="occhio-sinistro"><polygon[^>]+fill="#0B0B0B"/);
+      expect(html).toMatch(/data-parte="occhio-destro"><polygon[^>]+fill="#0B0B0B"/);
+      const notification = decodeURIComponent(
+        notificationAvatarSource({ id: "sample", color: hex, avatarSet: "rakazo" }),
+      );
+      expect(notification).toContain('rx="12" fill="#0B0B0B"');
+      expect(notification).toContain(
+        `points="28,25.5 33,31.5 32,40.5 24,40.5 23,31.5" fill="${nose}"`,
+      );
     },
   );
 

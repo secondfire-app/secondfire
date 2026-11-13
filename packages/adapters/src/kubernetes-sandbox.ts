@@ -34,9 +34,9 @@ import { sandboxNotFoundError } from "./sandbox-errors.js";
 
 const DISPLAY_START = 20;
 const DEFAULT_NAMESPACE = "rakazo-sandboxes";
-// Same default as the Compose stack. Pin a digest with KUBERNETES_SANDBOX_COMPUTER_IMAGE in
+// Explicitly configure and pin a digest with KUBERNETES_SANDBOX_COMPUTER_IMAGE in
 // production so every pod runs the image the API was tested against.
-const DEFAULT_COMPUTER_IMAGE = "koala-local/computer:edge";
+const COMPUTER_IMAGE_SETTING = "KUBERNETES_SANDBOX_COMPUTER_IMAGE";
 const DEFAULT_READY_TIMEOUT_MS = 120_000;
 const REQUEST_TIMEOUT_MS = 10_000;
 const CONTAINER_NAME = "computer";
@@ -120,7 +120,20 @@ export class KubernetesSandboxProvider implements SandboxProvider {
   constructor(options: KubernetesSandboxOptions = {}, clients?: KubernetesSandboxSdk) {
     this.namespace = options.namespace?.trim() || DEFAULT_NAMESPACE;
     this.runtimeClassName = options.runtimeClassName?.trim() || undefined;
-    this.computerImage = options.computerImage?.trim() || DEFAULT_COMPUTER_IMAGE;
+    const computerImage = options.computerImage?.trim();
+    if (!computerImage) {
+      throw new Error(
+        `${COMPUTER_IMAGE_SETTING} is required; set an image with an explicit registry host.`,
+      );
+    }
+    const registry = computerImage.split("/")[0] ?? "";
+    if (
+      !computerImage.includes("/") ||
+      !(registry === "localhost" || registry.includes(".") || registry.includes(":"))
+    ) {
+      throw new Error(`${COMPUTER_IMAGE_SETTING} must include an explicit registry host.`);
+    }
+    this.computerImage = computerImage;
     this.cpuLimit = options.cpuLimit?.trim() || undefined;
     this.memoryLimit = options.memoryLimit?.trim() || undefined;
     this.podAnnotations = { ...options.podAnnotations };

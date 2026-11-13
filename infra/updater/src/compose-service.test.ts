@@ -115,14 +115,14 @@ describe("the updater compose service", () => {
     }
   });
 
-  it("uses the official registry namespace and digest-pins third-party runtime images", () => {
-    expect(updater.image).toContain("ghcr.io/elie222/rakazo/updater");
-    expect(compose.services.api?.image).toContain("ghcr.io/elie222/rakazo/app");
+  it("uses the loopback registry namespace and digest-pins runtime images", () => {
+    expect(updater.image).toContain("localhost/koala-local/updater");
+    expect(compose.services.api?.image).toContain("localhost/koala-local/app");
     expect(compose.services.postgres?.image).toMatch(
-      /^\$\{POSTGRES_IMAGE:-postgres:18@sha256:edb0c08dc33befd0262ab3b5cf1c4f3f8cfd8b09e88c05b45adee29d6761ddb6\}$/,
+      /^\$\{POSTGRES_IMAGE:-localhost\/library\/postgres:18@sha256:edb0c08dc33befd0262ab3b5cf1c4f3f8cfd8b09e88c05b45adee29d6761ddb6\}$/,
     );
     expect(compose.services.caddy?.image).toMatch(
-      /^\$\{CADDY_IMAGE:-caddy:2@sha256:df7f1c2fb114453b951de51a98efc010db1655a92c2e86be6706714e2417a78d\}$/,
+      /^\$\{CADDY_IMAGE:-localhost\/library\/caddy:2@sha256:df7f1c2fb114453b951de51a98efc010db1655a92c2e86be6706714e2417a78d\}$/,
     );
   });
 
@@ -224,7 +224,7 @@ describe("the point-in-time recovery sidecar", () => {
     for (const file of ["Dockerfile.pitr", "pitr-agent.sh", "apt-security.sh"]) {
       hash.update(readFileSync(path.join(composeDir, file)));
     }
-    expect(pitr.image).toBe(`rakazo-pitr:${hash.digest("hex").slice(0, 16)}`);
+    expect(pitr.image).toBe(`localhost/koala-local/pitr:${hash.digest("hex").slice(0, 16)}`);
   });
 
   it("runs the apt security helper smoke, including the copy equality check", () => {
@@ -237,7 +237,7 @@ describe("the point-in-time recovery sidecar", () => {
     expect(pinned).toBeDefined();
     expect(dockerfile).toContain(`ARG POSTGRES_IMAGE=${pinned}`);
     expect(pitr.build).toMatchObject({
-      args: { POSTGRES_IMAGE: interpolated("POSTGRES_IMAGE", pinned) },
+      args: { POSTGRES_IMAGE: interpolated("POSTGRES_IMAGE", `localhost/library/${pinned}`) },
     });
   });
 });

@@ -2,11 +2,12 @@ import { getSupportedThinkingLevels } from "@earendil-works/pi-ai";
 import type { ModelConnectInput, ModelCredential, ThinkingLevel } from "@rakazo/contracts";
 import {
   assertHeaderSafeApiKey,
+  assertNoClaudeSubscriptionToken,
   OPENAI_COMPATIBLE_PROVIDER_ID as CONTRACT_OPENAI_COMPAT,
   canonicalPiProviderId,
-  isUnavailableSubscription,
   MAX_ENABLED_MODEL_IDS,
   modelOutputLeavesInputRoom,
+  UNAVAILABLE_SUBSCRIPTION_MESSAGE,
 } from "@rakazo/contracts";
 import {
   cloudflareModelConfigMessage,
@@ -14,7 +15,11 @@ import {
   isCloudflareModelProvider,
 } from "./cloudflare-ai-gateway.js";
 import type { StoredModelSecret } from "./model-secret.js";
-import { parseModelSecret, serializeModelSecret } from "./model-secret.js";
+import {
+  isUnavailableModelSecret,
+  parseModelSecret,
+  serializeModelSecret,
+} from "./model-secret.js";
 import { enabledOpenAiCompatibleModelIds } from "./model-selection.js";
 import {
   compatibleModelSeesImages,
@@ -73,7 +78,11 @@ export function buildModelConnectPlaintext(
   previousPlaintext?: string,
   options?: BuildModelConnectOptions,
 ): string {
+  assertNoClaudeSubscriptionToken(input.apiKey, ...Object.values(input.headers ?? {}));
   const previous = tryParseModelSecret(previousPlaintext);
+  if (!input.apiKey?.trim() && previous && isUnavailableModelSecret(input.provider, previous)) {
+    throw new Error(UNAVAILABLE_SUBSCRIPTION_MESSAGE);
+  }
   const inherited = previous?.kind === "api_key" ? previous : undefined;
   const cacheCapabilities = input.cacheCapabilities ?? inherited?.cacheCapabilities;
   const contextWindow = input.contextWindow ?? inherited?.contextWindow;
@@ -96,6 +105,7 @@ export function buildModelConnectPlaintext(
       ).apiKey;
     }
     const headers = input.headers ?? compatiblePrevious?.headers;
+    assertNoClaudeSubscriptionToken(prepared.apiKey, ...Object.values(headers ?? {}));
     prepareOpenAiCompatibleConnect({ ...input, apiKey: prepared.apiKey, headers }, policy);
     const previousVisionModelIds = sameEndpoint ? previous.visionModelIds : undefined;
     const maxImagesPerPrompt =
@@ -313,8 +323,8 @@ export function modelCredentialDto(
     return {
       ...credential,
       authKind: modelCredentialAuthKind(parsed),
-      ...(parsed.kind === "oauth" &&
-      (parsed.reconnectRequired || isUnavailableSubscription(credential.provider, parsed.kind))
+      ...((parsed.kind === "oauth" && parsed.reconnectRequired) ||
+      isUnavailableModelSecret(credential.provider, parsed)
         ? { reconnectRequired: true }
         : {}),
       ...(parsed.maxTokens !== undefined ? { maxTokens: parsed.maxTokens } : {}),

@@ -132,7 +132,6 @@ x-app-environment: &app-environment # Runtime
   ANTHROPIC_AUTH_TOKEN:
   ANTHROPIC_FEDERATION_RULE_ID:
   ANTHROPIC_IDENTITY_TOKEN_FILE:
-  ANTHROPIC_OAUTH_TOKEN:
   ANTHROPIC_ORGANIZATION_ID:
   ANTHROPIC_SERVICE_ACCOUNT_ID:
   ANTHROPIC_WORKSPACE_ID:
@@ -293,7 +292,7 @@ x-app-environment: &app-environment # Runtime
 
 services:
   postgres:
-    image: ${POSTGRES_IMAGE:-postgres:18}
+    image: ${POSTGRES_IMAGE:-localhost/library/postgres:18}
     # A Postgres 16 POSTGRES_IMAGE would ignore these mounts and open an empty database.
     entrypoint:
       - sh
@@ -336,7 +335,7 @@ services:
       SUPERVISOR_HOST: "0.0.0.0"
       SUPERVISOR_PORT: "7091"
       DOCKER_SOCKET: /var/run/docker.sock
-      RAKAZO_COMPUTER_IMAGE: rakazo/computer:local
+      RAKAZO_COMPUTER_IMAGE: localhost/koala-local/computer:local
       RAKAZO_COMPUTER_MEMORY: ${RAKAZO_COMPUTER_MEMORY:-2g}
       RAKAZO_COMPUTER_CPUS: ${RAKAZO_COMPUTER_CPUS:-2}
       RAKAZO_COMPUTER_PIDS_LIMIT: ${RAKAZO_COMPUTER_PIDS_LIMIT:-2048}
@@ -364,14 +363,14 @@ services:
         condition: service_completed_successfully
 
   computer:
-    image: rakazo/computer:local
+    image: localhost/koala-local/computer:local
     build:
       context: ../sandboxes/computer
     command: ["true"]
     restart: "no"
 
   data-init:
-    image: ${BUSYBOX_IMAGE:-busybox:1}
+    image: ${BUSYBOX_IMAGE:-localhost/library/busybox:1}
     # Chown only entries with the wrong owner, so recreating the app does not rewrite every inode
     # in the volume; -h changes a symlink itself, never its target.
     command:

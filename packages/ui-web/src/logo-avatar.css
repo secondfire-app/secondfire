@@ -9,14 +9,6 @@
   --koala-t5: #8f8f8f;
   --koala-fondo: #0b0b0b; /* colore della superficie dietro al segno: naso e occhi */
 }
-.koala-segno[data-tema="chiaro"] {
-  --koala-t1: #0b0b0b;
-  --koala-t2: #1e1e1e;
-  --koala-t3: #383838;
-  --koala-t4: #525252;
-  --koala-t5: #686868;
-  --koala-fondo: #ffffff;
-}
 .koala-segno .koala-t1 {
   fill: var(--koala-t1);
   stroke: var(--koala-t1);
@@ -419,23 +411,24 @@
   .koala-segno [data-parte] {
     animation: none !important;
   }
-  .koala-segno[data-stato="errore"] [data-parte="occhio-sinistro"] {
-    transform: translate(0px, 0px) rotate(0deg) scale(1, 0.35);
-  }
-  .koala-segno[data-stato="errore"] [data-parte="occhio-destro"] {
-    transform: translate(0px, 0px) rotate(0deg) scale(1, 0.35);
-  }
-  .koala-segno[data-stato="errore"] [data-parte="orecchio-sinistro"] {
-    transform: translate(0px, 1.6px) rotate(-22deg) scale(1, 1);
-  }
-  .koala-segno[data-stato="errore"] [data-parte="orecchio-destro"] {
-    transform: translate(0px, 1.6px) rotate(22deg) scale(1, 1);
-  }
+}
+
+.koala-segno[data-stato="errore"] [data-parte="occhio-sinistro"] {
+  transform: translate(0px, 0px) rotate(0deg) scale(1, 0.35);
+}
+.koala-segno[data-stato="errore"] [data-parte="occhio-destro"] {
+  transform: translate(0px, 0px) rotate(0deg) scale(1, 0.35);
+}
+.koala-segno[data-stato="errore"] [data-parte="orecchio-sinistro"] {
+  transform: translate(0px, 1.6px) rotate(-22deg) scale(1, 1);
+}
+.koala-segno[data-stato="errore"] [data-parte="orecchio-destro"] {
+  transform: translate(0px, 1.6px) rotate(22deg) scale(1, 1);
 }
 
 .koala-segno[data-motion="false"] [data-parte] {
   animation: none !important;
 }
 .koala-segno[data-paused="true"] [data-parte] {
-  animation-play-state: paused;
+  animation: none !important;
 }
