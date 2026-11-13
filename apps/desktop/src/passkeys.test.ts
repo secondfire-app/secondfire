@@ -2,7 +2,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { associatedPasskeyRpIds, PASSKEY_RP_ID, passkeyEntitlements } from "./passkeys.js";
-import { RAKAZO_CLOUD_URL } from "./setup-config.js";
+
+vi.hoisted(() => {
+  vi.stubEnv("RAKAZO_PASSKEY_RP_ID", "koala.example.test");
+});
 
 const root = path.resolve(import.meta.dirname, "..");
 const pkg = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")) as {
@@ -85,9 +88,9 @@ describe("self-hosted passkey domain", () => {
     return import("./passkeys.js");
   }
 
-  it("defaults to the hosted server's domain", async () => {
+  it("does not default to an external relying party", async () => {
     const passkeys = await load("");
-    expect(passkeys.PASSKEY_RP_ID).toBe(new URL(RAKAZO_CLOUD_URL).hostname);
+    expect(passkeys.PASSKEY_RP_ID).toBe("");
   });
 
   it("associates the build with RAKAZO_PASSKEY_RP_ID", async () => {

@@ -8,6 +8,7 @@ import type {
   SemanticMemoryResult,
   SemanticMemorySaveRequest,
 } from "@rakazo/adapter-kit";
+import { BRAND_NAME } from "@rakazo/contracts/brand";
 import type { HonchoConnectionConfig, HonchoReasoningLevel } from "./honcho-client.js";
 import {
   createHonchoConclusions,
@@ -110,7 +111,7 @@ function parseHonchoConnection(
   }
   // Rakazo writes to its own peers, so a user peer that aliases one would not stay read-only.
   if (userPeerId && isReservedHonchoPeerId(userPeerId)) {
-    throw new Error("userPeerId uses a peer ID reserved for Rakazo");
+    throw new Error(`userPeerId uses a peer ID reserved for ${BRAND_NAME}`);
   }
   // A user peer only exists in a workspace another Honcho app already writes to.
   if (userPeerId && !workspaceId) {

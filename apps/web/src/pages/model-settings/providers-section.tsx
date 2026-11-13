@@ -1,5 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { MAX_MODEL_CONNECTION_LABEL } from "@rakazo/contracts";
+import { isUnavailableSubscription, MAX_MODEL_CONNECTION_LABEL } from "@rakazo/contracts";
 import {
   Button,
   Command,
@@ -69,7 +69,11 @@ export function ProvidersSection({
                 </span>
                 {credential.reconnectRequired ? (
                   <span className="shrink-0 text-body-sm text-warning">
-                    <Trans>Sign in again</Trans>
+                    {isUnavailableSubscription(credential.provider, credential.authKind) ? (
+                      <Trans>Use an API key</Trans>
+                    ) : (
+                      <Trans>Sign in again</Trans>
+                    )}
                   </span>
                 ) : null}
                 <ChevronRight

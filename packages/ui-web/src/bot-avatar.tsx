@@ -411,11 +411,17 @@ export function Wordmark({ className }: { className?: string }) {
   return (
     <div className={cn("flex items-center gap-3", className)}>
       {/* Koala fork: our mark replaces the upstream one. */}
-      <img src="/icon-192.png" alt="" className="h-11 w-11 rounded-[10px]" />
-      {/* off-scale: wordmark sized to the 44px logo mark */}
-      <span className="font-[Aeonik,ui-sans-serif] text-[28px] tracking-tight text-foreground">
-        Koala
-      </span>
+      <img
+        src="/koala-manager-scritta-su-chiaro.svg"
+        alt="koala manager"
+        className="h-10 w-auto dark:hidden"
+      />
+      {/* Supplied artwork is 226 × 40; use the matching dark-background version. */}
+      <img
+        src="/koala-manager-scritta-su-scuro.svg"
+        alt="koala manager"
+        className="hidden h-10 w-auto dark:block"
+      />
     </div>
   );
 }

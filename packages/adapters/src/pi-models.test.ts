@@ -261,7 +261,7 @@ describe("Pi model catalog", () => {
         providerName: "OpenAI",
         auth: "api-key",
         subscription: false,
-        billing: "Uses your OpenAI API key. Rakazo does not pay for model usage.",
+        billing: "Uses your OpenAI API key. Koala does not pay for model usage.",
       });
       expect(entry.oauthLabel).toBeUndefined();
       expect(entry.signIn).toBeUndefined();
@@ -274,7 +274,7 @@ describe("Pi model catalog", () => {
         providerName: "Azure OpenAI",
         auth: "api-key",
         subscription: false,
-        billing: "Uses your Azure OpenAI API key. Rakazo does not pay for model usage.",
+        billing: "Uses your Azure OpenAI API key. Koala does not pay for model usage.",
       });
     }
   });
@@ -323,12 +323,10 @@ describe("Pi model catalog", () => {
     const grok = catalog.find((entry) => entry.provider === "xai");
     expect(grok?.signIn).toBe("device-code");
     const claude = catalog.find((entry) => entry.provider === "anthropic");
-    expect(claude).toMatchObject({
-      signIn: "auth-url",
-      authHint: "Claude Pro/Max / key",
-      oauthLabel: "Sign in with Claude",
-      billing: "",
-    });
+    expect(claude?.auth).toBe("api-key");
+    expect(claude?.signIn).toBeUndefined();
+    expect(claude?.oauthLabel).toBeUndefined();
+    expect(claude?.subscription).not.toBe(true);
     expect(scriptedCatalogEntry.provider).toBe("scripted");
   });
 

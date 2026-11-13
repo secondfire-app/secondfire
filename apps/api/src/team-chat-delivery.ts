@@ -1,4 +1,5 @@
 import type { MessageBlock } from "@rakazo/contracts";
+import { BRAND_NAME } from "@rakazo/contracts/brand";
 import { teamChatResponseText } from "@rakazo/core";
 import type { TargetBot, TeamChatBridgeDeps } from "./team-chat-bridge.js";
 
@@ -55,7 +56,7 @@ export class TeamChatDelivery {
     await this.sendOnce(message.id, {
       conversationId: message.externalConversation.conversationId,
       replyThreadId: message.replyThreadId,
-      content: `${this.target()?.name ?? "The agent"} could not complete that request. Open Rakazo for details.`,
+      content: `${this.target()?.name ?? "The agent"} could not complete that request. Open ${BRAND_NAME} for details.`,
       idempotencyKey: `external-message:${message.id}:failure`,
     });
   }

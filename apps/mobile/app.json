@@ -1,8 +1,7 @@
 {
   "expo": {
-    "name": "Rakazo",
+    "name": "Koala Manager",
     "slug": "rakazo",
-    "owner": "inbox-zero",
     "scheme": "rakazo",
     "version": "1.0.14",
     "orientation": "default",
@@ -140,7 +139,6 @@
       "router": {},
       "supportsRTL": true,
       "eas": {
-        "projectId": "07f7eb04-45e3-47fe-9374-99a2f991131e",
         "build": {
           "experimental": {
             "ios": {
@@ -173,7 +171,7 @@
       "policy": "appVersion"
     },
     "updates": {
-      "url": "https://u.expo.dev/07f7eb04-45e3-47fe-9374-99a2f991131e"
+      "enabled": false
     }
   }
 }

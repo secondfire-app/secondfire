@@ -3,6 +3,7 @@ import type { Me, SettingsScope, ThinkingLevel } from "@rakazo/contracts";
 import {
   compatibleEndpointPresets,
   connectionDisplayName,
+  isUnavailableSubscription,
   MAX_MODEL_CONTEXT_WINDOW,
   MAX_MODEL_MAX_TOKENS,
   matchCompatibleEndpointPreset,
@@ -281,7 +282,8 @@ export function useModelSettings(onClose: () => void, scope: SettingsScope) {
   // Space still bills the host while this provider matches; model id alone is not credentials.
   const usingServerCredentials = provider === me?.hostCredentialProvider;
   const acceptsKey = selected?.auth !== "oauth";
-  const subscriptionSignIn = selected?.signIn !== undefined;
+  const subscriptionSignIn =
+    selected?.signIn !== undefined && !isUnavailableSubscription(selected.provider, "oauth");
   // Effort levels for the staged catalog model — "off" stays out, matching the
   // per-bot Thinking picker.
   const catalogThinkingLevels =

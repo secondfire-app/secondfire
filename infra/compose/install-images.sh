@@ -2,23 +2,15 @@
 
 set -Eeuo pipefail
 
-# A pinned release gets its own Compose files. Like Compose, prefer the shell's tag over .env.
-image_tag="${RAKAZO_IMAGE_TAG-}"
-if [[ -z "${RAKAZO_IMAGE_TAG+x}" && -f .env ]]; then
-  image_tag=$(sed -nE "s/^[[:space:]]*(export[[:space:]]+)?RAKAZO_IMAGE_TAG[[:space:]]*=[[:space:]]*[\"']?([^\"'#[:space:]]*).*/\2/p" .env | tail -n 1)
-fi
-download_ref=main
-if [[ "$image_tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-  download_ref="$image_tag"
-fi
-DOWNLOAD_BASE="${RAKAZO_DOWNLOAD_BASE:-https://raw.githubusercontent.com/elie222/rakazo/${download_ref}/infra/compose}"
+# Online installation requires a distribution explicitly chosen by the operator.
+DOWNLOAD_BASE="${RAKAZO_DOWNLOAD_BASE:-}"
 while [[ "$DOWNLOAD_BASE" == */ ]]; do
   DOWNLOAD_BASE="${DOWNLOAD_BASE%/}"
 done
 case "$DOWNLOAD_BASE" in
-  https://*) ;;
+  ""|https://*) ;;
   *)
-    echo "Rakazo setup failed: RAKAZO_DOWNLOAD_BASE must use https." >&2
+    echo "Setup failed: RAKAZO_DOWNLOAD_BASE must use https." >&2
     exit 1
     ;;
 esac
@@ -75,7 +67,7 @@ cleanup() {
 trap cleanup EXIT
 
 fail() {
-  echo "Rakazo setup failed: $*" >&2
+  echo "Setup failed: $*" >&2
   exit 1
 }
 
@@ -226,6 +218,8 @@ download() {
   if [[ "$offline" == true ]]; then
     fail "--offline cannot download missing ${filename}; copy it into the working directory first."
   fi
+
+  [[ -n "$DOWNLOAD_BASE" ]] || fail "Set RAKAZO_DOWNLOAD_BASE to your own trusted HTTPS distribution before downloading files."
 
   temporary_file=$(mktemp "./${filename}.tmp.XXXXXX")
   if ! curl_download "$url" "$temporary_file"; then
@@ -417,7 +411,7 @@ validate_required_secrets
 warn_unpassed_settings
 
 if [[ "$prepare_only" == true ]]; then
-  echo "Rakazo files are ready. Edit .env, then run: bash install-images.sh"
+  echo "Application files are ready. Edit .env, then run: bash install-images.sh"
   exit 0
 fi
 
@@ -451,4 +445,4 @@ else
 fi
 remove_replaced_images
 
-echo "Rakazo is starting at http://127.0.0.1:5173"
+echo "Application is starting at http://127.0.0.1:5173"

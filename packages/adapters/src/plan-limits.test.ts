@@ -2,6 +2,7 @@ import type { OAuthCredential } from "@earendil-works/pi-ai";
 import { describe, expect, it, vi } from "vitest";
 import { serializeModelSecret } from "./model-secret.js";
 import {
+  PLAN_LIMIT_PROVIDERS,
   PlanLimitsReader,
   parseChatGptPlanLimits,
   parseClaudePlanLimits,
@@ -25,6 +26,14 @@ const claudeBody = {
   seven_day: { utilization: 12.5, resets_at: "2026-11-14T00:00:00Z" },
   seven_day_opus: { utilization: 90, resets_at: "2026-11-14T00:00:00Z" },
 };
+
+const chatGptBody = {
+  rate_limit: {
+    primary_window: { used_percent: 42, limit_window_seconds: 18_000 },
+    secondary_window: { used_percent: 12.5, limit_window_seconds: 604_800 },
+  },
+};
+const chatGptCredential = () => credential({ accountId: "acct-1" } as Partial<OAuthCredential>);
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status });
@@ -72,15 +81,15 @@ describe("parseChatGptPlanLimits", () => {
 describe("PlanLimitsReader", () => {
   it("reuses a recent reading instead of asking the provider again", async () => {
     let now = NOW;
-    const fetchImpl = vi.fn(async () => json(claudeBody));
+    const fetchImpl = vi.fn(async () => json(chatGptBody));
     const reader = new PlanLimitsReader(fetchImpl as typeof fetch, () => now);
-    await reader.read("k", "anthropic", credential());
+    await reader.read("k", "openai-codex", chatGptCredential());
     now += 30_000;
-    const again = await reader.read("k", "anthropic", credential());
+    const again = await reader.read("k", "openai-codex", chatGptCredential());
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(again?.[0]?.usedPercent).toBe(42);
     const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe("https://api.anthropic.com/api/oauth/usage");
+    expect(url).toBe("https://chatgpt.com/backend-api/wham/usage");
     expect((init.headers as Record<string, string>).authorization).toBe("Bearer access-token");
   });
 
@@ -88,12 +97,12 @@ describe("PlanLimitsReader", () => {
     let now = NOW;
     const fetchImpl = vi
       .fn()
-      .mockResolvedValueOnce(json(claudeBody))
+      .mockResolvedValueOnce(json(chatGptBody))
       .mockResolvedValueOnce(json({ error: "nope" }, 500));
     const reader = new PlanLimitsReader(fetchImpl as typeof fetch, () => now);
-    await reader.read("k", "anthropic", credential());
+    await reader.read("k", "openai-codex", chatGptCredential());
     now += 120_000;
-    expect(await reader.read("k", "anthropic", credential())).toHaveLength(2);
+    expect(await reader.read("k", "openai-codex", chatGptCredential())).toHaveLength(2);
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
@@ -101,7 +110,7 @@ describe("PlanLimitsReader", () => {
     const fetchImpl = vi.fn();
     const reader = new PlanLimitsReader(fetchImpl as typeof fetch, () => NOW);
     expect(await reader.read("a", "openrouter", credential())).toBeNull();
-    expect(await reader.read("b", "anthropic", credential({ expires: NOW - 1 }))).toBeNull();
+    expect(await reader.read("b", "openai-codex", credential({ expires: NOW - 1 }))).toBeNull();
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
@@ -125,12 +134,12 @@ describe("PlanLimitsReader", () => {
 describe("readMemberPlanLimits", () => {
   it("lists subscription sign-ins and skips API keys and connections to reconnect", async () => {
     const rows = [
-      { id: "c1", provider: "anthropic", label: "me@example.com", secretId: "s1" },
-      { id: "c2", provider: "anthropic", label: "Anthropic key", secretId: "s2" },
+      { id: "c1", provider: "openai-codex", label: "me@example.com", secretId: "s1" },
+      { id: "c2", provider: "openai-codex", label: "OpenAI key", secretId: "s2" },
       { id: "c3", provider: "openai-codex", label: "ChatGPT", secretId: "s3" },
     ];
     const plaintext: Record<string, string> = {
-      s1: serializeModelSecret({ kind: "oauth", credential: credential() }),
+      s1: serializeModelSecret({ kind: "oauth", credential: chatGptCredential() }),
       s2: serializeModelSecret({ kind: "api_key", key: "sk-test" }),
       s3: serializeModelSecret({ kind: "oauth", reconnectRequired: true }),
     };
@@ -142,7 +151,7 @@ describe("readMemberPlanLimits", () => {
         ),
       },
     };
-    const reader = new PlanLimitsReader((async () => json(claudeBody)) as typeof fetch, () => NOW);
+    const reader = new PlanLimitsReader((async () => json(chatGptBody)) as typeof fetch, () => NOW);
     vi.spyOn(Date, "now").mockReturnValue(NOW);
     const plans = await readMemberPlanLimits(
       prisma as never,
@@ -155,15 +164,15 @@ describe("readMemberPlanLimits", () => {
     expect(plans).toEqual([
       {
         credentialId: "c1",
-        name: "Claude",
+        name: "ChatGPT",
         label: "me@example.com",
-        windows: parseClaudePlanLimits(claudeBody),
+        windows: parseChatGptPlanLimits(chatGptBody),
       },
     ]);
   });
 
   it("starts a refresh for an expired sign-in", async () => {
-    const rows = [{ id: "c1", provider: "anthropic", label: "Claude", secretId: "s1" }];
+    const rows = [{ id: "c1", provider: "openai-codex", label: "ChatGPT", secretId: "s1" }];
     const prisma = {
       userModelCredential: { findMany: vi.fn(async () => rows) },
       secret: { findMany: vi.fn(async () => [{ id: "s1", ciphertext: "x" }]) },
@@ -181,6 +190,34 @@ describe("readMemberPlanLimits", () => {
       onExpired,
     );
     expect(plans).toEqual([]);
-    expect(onExpired).toHaveBeenCalledWith("s1", "anthropic");
+    expect(onExpired).toHaveBeenCalledWith("s1", "openai-codex");
   });
 });
+
+it.each([1, NOW + 3_600_000])(
+  "never reads or refreshes a saved Claude subscription (%s)",
+  async (expires) => {
+    const fetchImpl = vi.fn();
+    const reader = new PlanLimitsReader(fetchImpl as typeof fetch, () => NOW);
+    expect(PLAN_LIMIT_PROVIDERS).not.toContain("anthropic");
+    expect(await reader.read("legacy", "anthropic", credential({ expires }))).toBeNull();
+    const load = vi.fn(async () =>
+      serializeModelSecret({ kind: "oauth", credential: credential({ expires }) }),
+    );
+    const onExpired = vi.fn();
+    const prisma = {
+      userModelCredential: {
+        findMany: vi.fn(async () => [
+          { id: "old", provider: "anthropic", label: "Old Claude", secretId: "s" },
+        ]),
+      },
+      secret: { findMany: vi.fn(async () => [{ id: "s", ciphertext: "invented" }]) },
+    };
+    expect(await readMemberPlanLimits(prisma as never, { load }, "u", reader, onExpired)).toEqual(
+      [],
+    );
+    expect(load).not.toHaveBeenCalled();
+    expect(onExpired).not.toHaveBeenCalled();
+    expect(fetchImpl).not.toHaveBeenCalled();
+  },
+);

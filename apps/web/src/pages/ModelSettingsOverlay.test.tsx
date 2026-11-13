@@ -1495,13 +1495,13 @@ it.each([undefined, "api_key", "oauth"])(
 );
 
 it("tests the selected subscription connection when another connection has the same model", async () => {
-  vi.mocked(rpc.me).mockResolvedValue(account("anthropic", "claude-fixture"));
+  vi.mocked(rpc.me).mockResolvedValue(account("xai", "grok-fixture"));
   models.list.mockResolvedValue([
     {
-      provider: "anthropic",
-      providerName: "Anthropic",
-      id: "claude-fixture",
-      label: "Claude fixture",
+      provider: "xai",
+      providerName: "xAI",
+      id: "grok-fixture",
+      label: "Grok fixture",
       billing: "",
       signIn: "auth-url",
     },
@@ -1510,23 +1510,21 @@ it("tests the selected subscription connection when another connection has the s
     {
       id: "api",
       label: "API",
-      provider: "anthropic",
-      modelId: "claude-fixture",
+      provider: "xai",
+      modelId: "grok-fixture",
       authKind: "api_key",
     },
     {
       id: "oauth",
       label: "Subscription",
-      provider: "anthropic",
-      modelId: "claude-fixture",
+      provider: "xai",
+      modelId: "grok-fixture",
       authKind: "oauth",
     },
   ]);
   models.role.mockImplementation(async ({ role }: { role: string }) => ({
     primary:
-      role === "main"
-        ? { provider: "anthropic", modelId: "claude-fixture", credentialId: "oauth" }
-        : null,
+      role === "main" ? { provider: "xai", modelId: "grok-fixture", credentialId: "oauth" } : null,
     backups: [],
   }));
   const view = await renderSettings();
@@ -1540,13 +1538,13 @@ it("tests the selected subscription connection when another connection has the s
 });
 
 it("folds the key form behind Or paste an API key once a subscription is signed in", async () => {
-  vi.mocked(rpc.me).mockResolvedValue(account("anthropic", "claude-fixture"));
+  vi.mocked(rpc.me).mockResolvedValue(account("xai", "grok-fixture"));
   models.list.mockResolvedValue([
     {
-      provider: "anthropic",
-      providerName: "Anthropic",
-      id: "claude-fixture",
-      label: "Claude fixture",
+      provider: "xai",
+      providerName: "xAI",
+      id: "grok-fixture",
+      label: "Grok fixture",
       billing: "",
       signIn: "auth-url",
     },
@@ -1554,9 +1552,9 @@ it("folds the key form behind Or paste an API key once a subscription is signed 
   models.credentials.mockResolvedValue([
     {
       id: "fixture",
-      label: "Anthropic",
-      provider: "anthropic",
-      modelId: "claude-fixture",
+      label: "xAI",
+      provider: "xai",
+      modelId: "grok-fixture",
       hasKey: false,
       authKind: "oauth",
     },
@@ -1736,6 +1734,52 @@ it("shows what a disconnect left, not a read sent before it", async () => {
     await act(async () => releaseStale());
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
     expect(providerNames()).not.toContain("DeepSeek (Work)");
+  } finally {
+    await view.unmount();
+  }
+});
+
+it("blocks a legacy Claude subscription even with an old catalog and allows removal", async () => {
+  vi.mocked(rpc.me).mockResolvedValue(account("anthropic", "claude-fixture"));
+  models.list.mockResolvedValue([
+    {
+      provider: "anthropic",
+      providerName: "Anthropic",
+      id: "claude-fixture",
+      label: "Claude fixture",
+      billing: "",
+      auth: "both",
+      signIn: "auth-url",
+      oauthLabel: "Sign in with Claude",
+    },
+  ]);
+  models.credentials.mockResolvedValue([
+    {
+      id: "legacy-claude",
+      label: "Old subscription",
+      provider: "anthropic",
+      modelId: "claude-fixture",
+      authKind: "oauth",
+      reconnectRequired: true,
+      hasKey: false,
+    },
+  ]);
+  const view = await renderSettings();
+  try {
+    await manage();
+    expect(view.container.textContent).toContain(
+      "Questo collegamento non è più disponibile: usa una chiave API",
+    );
+    expect(view.container.textContent).not.toContain("Sign in with Claude");
+    expect(keyField(view.container)).toBeTruthy();
+    expect(models.beginOAuth).not.toHaveBeenCalled();
+    await click(buttons(view.container, "Disconnect")[0]);
+    const confirm = buttons(view.container, "Disconnect");
+    await click(confirm[confirm.length - 1]);
+    expect(models.disconnect).toHaveBeenCalledWith({
+      provider: "anthropic",
+      credentialId: "legacy-claude",
+    });
   } finally {
     await view.unmount();
   }

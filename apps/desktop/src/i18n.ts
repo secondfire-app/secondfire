@@ -1,3 +1,4 @@
+import { withBrandName } from "@rakazo/contracts/brand";
 import type { TextDirection } from "@rakazo/core";
 import { matchUiLocale, textDirectionForLocale, translate } from "@rakazo/core";
 import type { IpcMainInvokeEvent } from "electron";
@@ -19,7 +20,7 @@ import { ZH_CN_MESSAGES } from "./locales/zh-CN.js";
 import { ZH_TW_MESSAGES } from "./locales/zh-TW.js";
 
 /** Every language the app offers; English is the source text and needs no catalog. */
-export const CATALOGS = {
+export const CATALOGS = withBrandName({
   de: DE_MESSAGES,
   es: ES_MESSAGES,
   fr: FR_MESSAGES,
@@ -34,7 +35,7 @@ export const CATALOGS = {
   tr: TR_MESSAGES,
   "zh-CN": ZH_CN_MESSAGES,
   "zh-TW": ZH_TW_MESSAGES,
-} as const satisfies Record<string, Readonly<Record<string, string>>>;
+} as const satisfies Record<string, Readonly<Record<string, string>>>);
 export type DesktopLocale = "en" | keyof typeof CATALOGS;
 const DESKTOP_LOCALES = ["en", ...Object.keys(CATALOGS)] as DesktopLocale[];
 const LANGUAGE_TAG = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,3}$/;

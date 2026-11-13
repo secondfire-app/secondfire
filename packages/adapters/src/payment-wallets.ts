@@ -6,6 +6,7 @@ import type {
 } from "@rakazo/adapter-kit";
 import { PaymentWalletDisconnected, SecretStoreUnavailableError } from "@rakazo/adapter-kit";
 import type { PaymentWalletStatus } from "@rakazo/contracts";
+import { BRAND_FULL_NAME } from "@rakazo/contracts/brand";
 import type { PaymentWallet, Prisma, PrismaClient } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { advisoryLock } from "./advisory-lock.js";
@@ -272,7 +273,7 @@ export async function connectPaymentWallet(
   const provider = deps.paymentWallet;
   if (!provider) throw new Error("No payment wallet is configured");
   const start = await provider.beginConnect(
-    { clientName: "Rakazo" },
+    { clientName: `${BRAND_FULL_NAME}` },
     providerContext(actor, "connect"),
   );
   const ciphertext = await storeMaterial(deps, actor, {

@@ -11,7 +11,7 @@ it.each([
   { style: "shape", avatarSet: null, color: "#8B5CF6::shape_3" },
   { style: "dark shape", avatarSet: null, color: "#111827::shape_5" },
 ])(
-  `sends the $style avatar at 96px and a 120px one for larger senders within the app's limit`,
+  `sends the $style avatar at the largest size within the app's limit`,
   async ({ avatarSet, color }) => {
     const identity = await notificationIdentity({
       id: "agent-1",
@@ -21,10 +21,15 @@ it.each([
     });
     expect(identity.name).toBe("Head of Marketing");
     const { default: sharp } = await import("sharp");
-    for (const [field, width] of [
+    for (const [field, requestedWidth] of [
       ["avatar", 96],
       ["avatarLarge", 120],
     ] as const) {
+      if (avatarSet === "rakazo" && field === "avatarLarge") {
+        expect(identity[field]).toBeUndefined();
+        continue;
+      }
+      const width = avatarSet === "rakazo" ? 64 : requestedWidth;
       const bytes = Buffer.from(identity[field]!, "base64");
       expect(bytes.length).toBeLessThanOrEqual(MAX_AVATAR_BYTES);
       expect(await sharp(bytes).metadata()).toMatchObject({ width, height: width, format: "png" });

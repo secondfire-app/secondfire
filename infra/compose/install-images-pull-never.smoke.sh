@@ -10,6 +10,7 @@ set -e
 [[ "$code" -eq 2 ]] || fail "expected exit 2 for unknown flag, got $code"
 [[ "$out" == *"Usage: bash install-images.sh"* ]] || fail "usage missing from stderr"
 bash -n "$src" || fail "bash -n failed"
+export RAKAZO_DOWNLOAD_BASE=https://distribution.example.test/compose
 
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/install-images-smoke.XXXXXX")"
 cleanup_tmp() { rm -rf "$tmp"; }
@@ -169,7 +170,7 @@ has_up_pull_never() {
 # Flags accepted: --offline takes the local/pull-never path (no curl, no compose pull).
 setup_work "$tmp/offline"
 set +e
-offline_out="$(run_install "$tmp/offline" --offline 2>&1)"
+offline_out="$(unset RAKAZO_DOWNLOAD_BASE; run_install "$tmp/offline" --offline 2>&1)"
 offline_code=$?
 set -e
 [[ "$offline_code" -eq 0 ]] || fail "--offline exited $offline_code: $offline_out"
@@ -177,7 +178,7 @@ set -e
 [[ "$offline_out" == *"Using local docker-compose.images.yml"* ]] || fail "--offline did not keep local compose file"
 [[ "$offline_out" == *"Using local .env.images.example"* ]] || fail "--offline did not keep local env example"
 [[ "$offline_out" == *"Skipping image pull"* ]] || fail "--offline did not skip image pull"
-[[ "$offline_out" == *"Rakazo is starting"* ]] || fail "--offline did not start"
+[[ "$offline_out" == *"Application is starting"* ]] || fail "--offline did not start"
 [[ ! -s "$tmp/offline/curl.log" ]] || fail "--offline should not curl when files are local: $(cat "$tmp/offline/curl.log")"
 has_compose_pull "$tmp/offline" && fail "--offline should not run compose pull"
 has_up_pull_never "$tmp/offline" || fail "--offline should pass --pull never to compose up: $(cat "$tmp/offline/docker.log")"
@@ -231,8 +232,8 @@ unset STUB_COMPOSE_UP_HELP STUB_COMPOSE_SHORT
 [[ "$old_code" -eq 0 ]] || fail "old Compose --offline exited $old_code: $old_out"
 [[ "$old_out" == *"cannot enforce pull-never on this Compose version; startup fails if an image is missing locally"* ]] \
   || fail "old Compose --offline missing soft warning: $old_out"
-[[ "$old_out" != *"Rakazo setup failed:"* ]] || fail "old Compose --offline should not hard-fail: $old_out"
-[[ "$old_out" == *"Rakazo is starting"* ]] || fail "old Compose --offline should continue: $old_out"
+[[ "$old_out" != *"Setup failed:"* ]] || fail "old Compose --offline should not hard-fail: $old_out"
+[[ "$old_out" == *"Application is starting"* ]] || fail "old Compose --offline should continue: $old_out"
 has_compose_pull "$tmp/old" && fail "old Compose --offline should not run compose pull"
 if grep -F -e ' --pull never' "$tmp/old/docker.log" >/dev/null; then
   fail "old Compose up should not receive --pull never: $(cat "$tmp/old/docker.log")"
@@ -271,50 +272,22 @@ override_out="$(run_install "$tmp/unpassed" --offline 2>&1)"
 grep -qF -e '-f docker-compose.override.yml up' "$tmp/unpassed/docker.log" ||
   fail "compose up did not layer the override: $(cat "$tmp/unpassed/docker.log")"
 
-# The Compose files come from the pinned release, whichever way the tag was pinned.
+# Pins no longer infer an upstream distribution; only the explicit base is used.
 unset RAKAZO_IMAGE_TAG
-download_ref() {
-  local name="$1" image_tag="${2:-}"
-  shift 2
+for image_tag in "" v0.8.0 edge v0.8.0-custom; do
+  name="pin-${image_tag:-empty}"
   setup_work "$tmp/$name"
-  (
-    [[ -z "$image_tag" ]] || export RAKAZO_IMAGE_TAG="$image_tag"
-    run_install "$tmp/$name" "$@" >/dev/null 2>&1
-  ) || fail "$name install failed"
-  grep -F 'docker-compose.images.yml' "$tmp/$name/curl.log" | grep -oE 'rakazo/[^/]+/infra/compose' | sort -u
-}
-ref="$(download_ref untagged "")"
-[[ "$ref" == "rakazo/main/infra/compose" ]] || fail "no pin should use main, got: $ref"
-ref="$(download_ref shell-pin v0.8.0)"
-[[ "$ref" == "rakazo/v0.8.0/infra/compose" ]] || fail "shell pin should use its tag, got: $ref"
-ref="$(download_ref shell-edge edge)"
-[[ "$ref" == "rakazo/main/infra/compose" ]] || fail "edge should use main, got: $ref"
-ref="$(download_ref shell-custom v0.8.0-custom)"
-[[ "$ref" == "rakazo/main/infra/compose" ]] || fail "a tag that is not a release should use main, got: $ref"
+  (export RAKAZO_IMAGE_TAG="$image_tag"; run_install "$tmp/$name" >/dev/null 2>&1) || fail "$name install failed"
+  grep -qF 'https://distribution.example.test/compose/docker-compose.images.yml' "$tmp/$name/curl.log" ||
+    fail "the explicit distribution must be used for $name"
+done
 
-setup_work "$tmp/env-pin"
-printf 'RAKAZO_IMAGE_TAG=edge\nexport RAKAZO_IMAGE_TAG="v0.7.0" # pinned\r\n' >> "$tmp/env-pin/cwd/.env"
-run_install "$tmp/env-pin" >/dev/null 2>&1 || fail "env-pin install failed"
-grep -qF 'rakazo/v0.7.0/infra/compose/docker-compose.images.yml' "$tmp/env-pin/curl.log" ||
-  fail ".env pin should use its tag: $(cat "$tmp/env-pin/curl.log")"
-
-setup_work "$tmp/shell-wins"
-printf 'RAKAZO_IMAGE_TAG=v0.7.0\n' >> "$tmp/shell-wins/cwd/.env"
-(export RAKAZO_IMAGE_TAG=v0.8.0; run_install "$tmp/shell-wins" >/dev/null 2>&1) || fail "shell-wins install failed"
-grep -qF 'rakazo/v0.8.0/infra/compose/docker-compose.images.yml' "$tmp/shell-wins/curl.log" ||
-  fail "the shell should win over .env, as in Compose: $(cat "$tmp/shell-wins/curl.log")"
-
-setup_work "$tmp/env-spaces"
-printf "RAKAZO_IMAGE_TAG=v0.6.0\\nexport RAKAZO_IMAGE_TAG = 'v0.7.0'\\n" >> "$tmp/env-spaces/cwd/.env"
-run_install "$tmp/env-spaces" >/dev/null 2>&1 || fail "env-spaces install failed"
-grep -qF 'rakazo/v0.7.0/infra/compose/docker-compose.images.yml' "$tmp/env-spaces/curl.log" ||
-  fail ".env pin with spaces should use its tag: $(cat "$tmp/env-spaces/curl.log")"
-
-setup_work "$tmp/shell-empty"
-printf 'RAKAZO_IMAGE_TAG=v0.7.0\n' >> "$tmp/shell-empty/cwd/.env"
-(export RAKAZO_IMAGE_TAG=; run_install "$tmp/shell-empty" >/dev/null 2>&1) || fail "shell-empty install failed"
-grep -qF 'rakazo/main/infra/compose/docker-compose.images.yml' "$tmp/shell-empty/curl.log" ||
-  fail "an empty shell value should win over .env, as in Compose: $(cat "$tmp/shell-empty/curl.log")"
+setup_work "$tmp/no-distribution"
+if (unset RAKAZO_DOWNLOAD_BASE; run_install "$tmp/no-distribution" >"$tmp/no-distribution/output.log" 2>&1); then
+  fail "online installation accepted an unset distribution"
+fi
+grep -qF 'Set RAKAZO_DOWNLOAD_BASE' "$tmp/no-distribution/output.log" || fail "missing distribution was not explained"
+[[ ! -s "$tmp/no-distribution/curl.log" ]] || fail "unset distribution attempted a network request"
 
 setup_work "$tmp/mirror"
 printf 'RAKAZO_IMAGE_TAG=v0.7.0\n' >> "$tmp/mirror/cwd/.env"

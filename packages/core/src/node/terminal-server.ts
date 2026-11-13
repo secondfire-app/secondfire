@@ -1,3 +1,4 @@
+import { BRAND_NAME } from "@rakazo/contracts/brand";
 /**
  * PTY server started inside the computer beside the screen gateway. Websockify relays each
  * websocket to one Unix socket connection, which gets its own login shell. Output is raw
@@ -26,7 +27,7 @@ def identity(env):
         passwd = source.read()
     with open("/etc/group") as source:
         group = source.read()
-    passwd += "rakazo:x:%d:%d:Rakazo:%s:/bin/bash\\n" % (uid, gid, home)
+    passwd += "rakazo:x:%d:%d:${BRAND_NAME}:%s:/bin/bash\\n" % (uid, gid, home)
     if not any(line.split(":")[2:3] == [str(gid)] for line in group.splitlines()):
         group += "rakazo:x:%d:\\n" % gid
     names = {}

@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { BRAND_FULL_NAME, BRAND_NAME } from "@rakazo/contracts/brand";
 import { isBuildId } from "@rakazo/contracts/client-build";
 import { webDarkTokens } from "@rakazo/ui-tokens";
 import type { Plugin, Rolldown } from "vite";
@@ -17,8 +18,8 @@ export function webManifest() {
   }));
   return {
     id: "/",
-    name: "Koala",
-    short_name: "Koala",
+    name: BRAND_FULL_NAME,
+    short_name: BRAND_NAME,
     description: "Your team of always-on agents.",
     start_url: "/",
     scope: "/",

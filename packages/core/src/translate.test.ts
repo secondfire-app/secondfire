@@ -14,6 +14,18 @@ describe("translate", () => {
     expect(translate(undefined, "{count} files", { count: 3 })).toBe("3 files");
   });
 
+  it("brands server catalog values and fallback copy before interpolating user data", () => {
+    const source = { "Open Rakazo for {name}": "Abrir Rakazo para {name}" };
+    expect(translate(source, "Open Rakazo for {name}", { name: "Ada" })).toBe(
+      "Abrir Koala para Ada",
+    );
+    expect(translate(undefined, "Open Rakazo")).toBe("Open Koala");
+    expect(translate(undefined, "Open Rakazo for {name}", { name: "Rakazo sample" })).toBe(
+      "Open Koala for Rakazo sample",
+    );
+    expect(source["Open Rakazo for {name}"]).toBe("Abrir Rakazo para {name}");
+  });
+
   it("reads only the catalog's own entries", () => {
     expect(translate(catalog, "constructor")).toBe("constructor");
     expect(translate(catalog, "toString")).toBe("toString");

@@ -107,7 +107,7 @@ const updaterEnvironment = {
   // A `--dir` build has no update feed to read.
   packaged: app.isPackaged && existsSync(path.join(process.resourcesPath, "app-update.yml")),
   version: app.getVersion(),
-  disabled: process.env.RAKAZO_DISABLE_AUTO_UPDATE === "1",
+  disabled: process.env.RAKAZO_DISABLE_AUTO_UPDATE !== "0",
 };
 let requestingComputerAccess = false;
 let hostScreen: HostScreen | undefined;

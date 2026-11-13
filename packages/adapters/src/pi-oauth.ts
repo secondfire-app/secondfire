@@ -12,13 +12,17 @@ import type {
   SecretStore,
 } from "@rakazo/adapter-kit";
 import type { ModelOAuthBegin, ModelOAuthSignInMode, SettingsScope } from "@rakazo/contracts";
-import { canonicalPiProviderId } from "@rakazo/contracts";
+import {
+  canonicalPiProviderId,
+  isUnavailableSubscription,
+  UNAVAILABLE_SUBSCRIPTION_MESSAGE,
+} from "@rakazo/contracts";
+import { BRAND_NAME } from "@rakazo/contracts/brand";
 import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem, runAsTenant } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import type { StoredModelSecret } from "./model-secret.js";
 import { parseModelSecret, serializeModelSecret } from "./model-secret.js";
-import { createManualAnthropicOAuthLogin } from "./pi-anthropic-oauth.js";
 
 export const CHATGPT_OAUTH_PROVIDER = "openai-codex";
 export const COPILOT_OAUTH_PROVIDER = "github-copilot";
@@ -38,27 +42,19 @@ export const SUBSCRIPTION_SIGN_IN_PROVIDERS: Record<
     mode: "device-code",
     loginLabel: "Sign in with ChatGPT",
     hint: "ChatGPT Plus/Pro",
-    billing:
-      "Sign in with ChatGPT Plus or Pro. Uses your OpenAI subscription. Rakazo does not pay.",
+    billing: `Sign in with ChatGPT Plus or Pro. Uses your OpenAI subscription. ${BRAND_NAME} does not pay.`,
   },
   [COPILOT_OAUTH_PROVIDER]: {
     mode: "device-code",
     loginLabel: "Sign in with GitHub Copilot",
     hint: "Copilot",
-    billing: "Sign in with GitHub Copilot. Uses your Copilot subscription. Rakazo does not pay.",
+    billing: `Sign in with GitHub Copilot. Uses your Copilot subscription. ${BRAND_NAME} does not pay.`,
   },
   [XAI_OAUTH_PROVIDER]: {
     mode: "device-code",
     loginLabel: "Sign in with SuperGrok or X Premium",
     hint: "SuperGrok / key",
-    billing: "Sign in with SuperGrok or X Premium, or paste an xAI API key. Rakazo does not pay.",
-  },
-  [ANTHROPIC_OAUTH_PROVIDER]: {
-    mode: "auth-url",
-    loginLabel: "Sign in with Claude",
-    hint: "Claude Pro/Max / key",
-    // Button + "Or paste an API key" already explain the choices; no extra paragraph.
-    billing: "",
+    billing: `Sign in with SuperGrok or X Premium, or paste an xAI API key. ${BRAND_NAME} does not pay.`,
   },
 };
 
@@ -441,7 +437,8 @@ export function codexComputeResidency(accessToken: string | undefined): string |
 
 export function loadProviderOAuth(providerId: string): OAuthAuth | undefined {
   // pi 1.3 adds ChatGPT OAuth to OpenAI; keep subscription sign-in on Codex.
-  if (providerId === "openai") return undefined;
+  if (providerId === "openai" || canonicalPiProviderId(providerId) === ANTHROPIC_OAUTH_PROVIDER)
+    return undefined;
   return providerCatalog().getProvider(canonicalPiProviderId(providerId))?.auth.oauth;
 }
 
@@ -466,6 +463,8 @@ export async function resolveModelAuth(
   opts?: ResolveModelOpts,
 ): Promise<{ secret: Exclude<StoredModelSecret, { reconnectRequired: true }>; apiKey: string }> {
   const parsed = parseModelSecret(plaintext);
+  if (isUnavailableSubscription(canonicalPiProviderId(provider), parsed.kind))
+    throw new RetiredModelCredentialError(UNAVAILABLE_SUBSCRIPTION_MESSAGE);
   if (parsed.kind === "api_key") return { secret: parsed, apiKey: parsed.key };
   if (parsed.kind === "openai_compatible") {
     return { secret: parsed, apiKey: parsed.apiKey ?? "" };
@@ -575,7 +574,7 @@ export class PiOAuthLogins {
   ): Promise<PiOAuthBegin> {
     if (!SUBSCRIPTION_SIGN_IN_PROVIDERS[input.provider]) {
       throw new Error(
-        "In-app subscription sign-in is only available for ChatGPT Plus/Pro, Claude Pro/Max, GitHub Copilot, and SuperGrok.",
+        "In-app subscription sign-in is only available for ChatGPT Plus/Pro, GitHub Copilot, and SuperGrok.",
       );
     }
     if (input.signal?.aborted) {
@@ -1086,15 +1085,7 @@ function defaultLogin(
   providerId: string,
   type: "oauth",
   interaction: AuthInteraction,
-  options: { codePage?: boolean; verifier?: string } = {},
 ): Promise<Credential> {
-  if (providerId === ANTHROPIC_OAUTH_PROVIDER) {
-    const { verifier } = options;
-    return createManualAnthropicOAuthLogin({
-      codePage: options.codePage,
-      ...(verifier ? { createVerifier: () => verifier } : {}),
-    })(interaction);
-  }
   return builtinModels().login(providerId, type, interaction);
 }
 

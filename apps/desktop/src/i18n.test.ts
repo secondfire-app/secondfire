@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { withBrandName } from "@rakazo/contracts/brand";
 import type { IpcMainInvokeEvent, WebContents } from "electron";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -84,9 +85,9 @@ describe("desktop language", () => {
     expect(startDesktopLocale("es-MX", "en-US")).toBe("es");
     expect(t("Check for Updates…")).toBe("Buscar actualizaciones…");
     expect(t("Rakazo {version} is ready to install.", { version: "1.2.0" })).toBe(
-      "Rakazo 1.2.0 está listo para instalarse.",
+      "Koala 1.2.0 está listo para instalarse.",
     );
-    expect(desktopMessages()).toBe(ES_MESSAGES);
+    expect(desktopMessages()).toEqual(withBrandName(ES_MESSAGES));
 
     expect(startDesktopLocale("es; rm -rf /", "en-US")).toBe("en");
     expect(t("Check for Updates…")).toBe("Check for Updates…");
@@ -95,10 +96,10 @@ describe("desktop language", () => {
 
   it("uses the Polish catalog at startup and interpolates native messages", () => {
     expect(startDesktopLocale("pl-PL", "en-US")).toBe("pl");
-    expect(desktopMessages()).toBe(PL_MESSAGES);
+    expect(desktopMessages()).toEqual(withBrandName(PL_MESSAGES));
     expect(t("Check for Updates…")).toBe("Sprawdź aktualizacje…");
     expect(t("Rakazo {version} is ready to install.", { version: "1.2.0" })).toBe(
-      "Rakazo 1.2.0 jest gotowe do zainstalowania.",
+      "Koala 1.2.0 jest gotowe do zainstalowania.",
     );
   });
 

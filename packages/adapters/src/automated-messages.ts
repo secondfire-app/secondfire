@@ -1,3 +1,4 @@
+import { BRAND_NAME } from "@rakazo/contracts/brand";
 /**
  * Messages that Rakazo, or its model library, adds to a conversation in the user's role
  * are not from the user: screenshots moved out of tool results, nudges to continue,
@@ -5,7 +6,7 @@
  * took them for the user replying, kept going instead of asking, and confused their
  * helpers with the user. Label them plainly.
  */
-export const AUTOMATED_MESSAGE_LABEL = "[Automated message from Rakazo, not from the user]";
+export const AUTOMATED_MESSAGE_LABEL = `[Automated message from ${BRAND_NAME}, not from the user]`;
 
 export function automated(text: string): string {
   return `${AUTOMATED_MESSAGE_LABEL} ${text}`;

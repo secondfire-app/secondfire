@@ -1,6 +1,7 @@
 /** @jsxRuntime automatic */
 import type { TransactionalEmail } from "@rakazo/adapter-kit";
 import { INVITED_TRIAL_WEEKS } from "@rakazo/contracts";
+import { BRAND_FULL_NAME } from "@rakazo/contracts/brand";
 import { Link, Text } from "react-email";
 import { emailText, greeting, linkStyle, message } from "./email.js";
 
@@ -28,14 +29,7 @@ export function referralEmail(
         {say("and choose Invite friends for your link.")}
       </Text>
       <Text>{say("Have any questions? Just reply to this email.")}</Text>
-      <Text>
-        {say("If you're enjoying Rakazo,")}{" "}
-        <Link href="https://github.com/elie222/rakazo" style={linkStyle}>
-          {say("give us a star on GitHub")}
-        </Link>
-        .
-      </Text>
-      <Text>Elie</Text>
+      <Text>{BRAND_FULL_NAME}</Text>
     </>,
     unsubscribeUrl,
   );

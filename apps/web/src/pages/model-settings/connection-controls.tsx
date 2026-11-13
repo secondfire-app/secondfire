@@ -1,4 +1,5 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
+import { isUnavailableSubscription, UNAVAILABLE_SUBSCRIPTION_MESSAGE } from "@rakazo/contracts";
 import { Button, Disclosure, Input } from "@rakazo/ui-web";
 import { Check, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -93,6 +94,11 @@ export function ConnectionControls({
   }, [keyShownFor]);
   return !isOpenAiCompatible ? (
     <>
+      {isUnavailableSubscription(selected?.provider ?? "", credential?.authKind) ? (
+        <p role="status" className="text-body-sm text-muted-foreground">
+          {UNAVAILABLE_SUBSCRIPTION_MESSAGE}
+        </p>
+      ) : null}
       {subscriptionSignIn ? (
         <div className="mt-5 flex flex-wrap items-center gap-2 first:mt-0">
           {oauth ? (

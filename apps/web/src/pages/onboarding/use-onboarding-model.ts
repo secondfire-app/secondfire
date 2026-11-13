@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import type { ThinkingLevel } from "@rakazo/contracts";
 import {
   compatibleEndpointPresets,
+  isUnavailableSubscription,
   MAX_MODEL_CONTEXT_WINDOW,
   MAX_MODEL_MAX_TOKENS,
   ModelHeaderRowsSchema,
@@ -125,7 +126,10 @@ export function useOnboardingModel({
     );
   }, [catalog]);
 
-  const subscriptionSignIn = selected?.signIn !== undefined && providerAuth !== "key";
+  const subscriptionSignIn =
+    selected?.signIn !== undefined &&
+    providerAuth !== "key" &&
+    !isUnavailableSubscription(selected.provider, "oauth");
   const acceptsKey = selected?.auth !== "oauth" && providerAuth !== "sign-in";
   const signInLabel = selected?.oauthLabel ?? t`Sign in`;
   const endpointPresets = useMemo(() => compatibleEndpointPresets(catalog), [catalog]);

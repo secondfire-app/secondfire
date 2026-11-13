@@ -40,31 +40,12 @@ async function send(times: number) {
   for (let i = 0; i < times; i++) await act(async () => recordMessageSent());
 }
 
-it("asks after the sixth message and never again once dismissed", async () => {
-  await send(5);
+it("never solicits a star or records message counts", async () => {
+  await send(20);
   expect(prompt()).toBeNull();
-  await send(1);
-  // The toaster mounts toasts on its own timers.
-  await vi.waitFor(() => expect(prompt()).not.toBeNull());
-  const link = prompt()?.querySelector("a");
-  expect(link?.getAttribute("href")).toBe("https://github.com/elie222/rakazo");
-
-  const notNow = [...(prompt()?.querySelectorAll("button") ?? [])].find(
-    (button) => button.textContent === "Not now",
-  );
-  await act(async () => notNow?.click());
-  expect(localStorage.getItem(STAR_PROMPT_DISMISSED_KEY)).toBe("1");
-  await vi.waitFor(() => expect(prompt()).toBeNull());
-
+  expect(localStorage.getItem(STAR_PROMPT_SENT_KEY)).toBeNull();
+  expect(localStorage.getItem(STAR_PROMPT_DISMISSED_KEY)).toBeNull();
   resetStarPromptSessionForTests();
-  const count = localStorage.getItem(STAR_PROMPT_SENT_KEY);
-  await send(3);
-  expect(localStorage.getItem(STAR_PROMPT_SENT_KEY)).toBe(count);
-});
-
-it("asks at most once per session", async () => {
-  await send(6);
-  const count = localStorage.getItem(STAR_PROMPT_SENT_KEY);
-  await send(2);
-  expect(localStorage.getItem(STAR_PROMPT_SENT_KEY)).toBe(count);
+  await send(20);
+  expect(prompt()).toBeNull();
 });

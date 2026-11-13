@@ -1,5 +1,7 @@
 /** @jsxRuntime automatic */
+
 import type { TransactionalEmail } from "@rakazo/adapter-kit";
+import { BRAND_FULL_NAME, withBrandName } from "@rakazo/contracts/brand";
 import { displayName, matchUiLocale, textDirectionForLocale, translate } from "@rakazo/core";
 import { webLightTokens as lightTokens, webDarkTokens } from "@rakazo/ui-tokens";
 import type { ReactNode } from "react";
@@ -31,22 +33,25 @@ import { ZH_CN_MESSAGES } from "./locales/zh-CN.js";
 import { ZH_TW_MESSAGES } from "./locales/zh-TW.js";
 
 /** Email copy by app language, keyed by the English text. Any other language reads English. */
-export const CATALOGS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-  de: DE_MESSAGES,
-  es: ES_MESSAGES,
-  fr: FR_MESSAGES,
-  he: HE_MESSAGES,
-  hi: HI_MESSAGES,
-  ja: JA_MESSAGES,
-  ko: KO_MESSAGES,
-  nl: NL_MESSAGES,
-  pl: PL_MESSAGES,
-  "pt-BR": PT_BR_MESSAGES,
-  ru: RU_MESSAGES,
-  tr: TR_MESSAGES,
-  "zh-CN": ZH_CN_MESSAGES,
-  "zh-TW": ZH_TW_MESSAGES,
-};
+export const CATALOGS: Readonly<Record<string, Readonly<Record<string, string>>>> = withBrandName(
+  {
+    de: DE_MESSAGES,
+    es: ES_MESSAGES,
+    fr: FR_MESSAGES,
+    he: HE_MESSAGES,
+    hi: HI_MESSAGES,
+    ja: JA_MESSAGES,
+    ko: KO_MESSAGES,
+    nl: NL_MESSAGES,
+    pl: PL_MESSAGES,
+    "pt-BR": PT_BR_MESSAGES,
+    ru: RU_MESSAGES,
+    tr: TR_MESSAGES,
+    "zh-CN": ZH_CN_MESSAGES,
+    "zh-TW": ZH_TW_MESSAGES,
+  },
+  BRAND_FULL_NAME,
+);
 const LOCALES = Object.keys(CATALOGS);
 
 /**
@@ -88,7 +93,7 @@ export type EmailLocaleOf = (
 export function emailText(locale: string) {
   const catalog = CATALOGS[locale];
   return (text: string, values?: Record<string, string | number>) =>
-    translate(catalog, text, values);
+    translate(undefined, withBrandName(catalog?.[text] ?? text, BRAND_FULL_NAME), values);
 }
 
 export function greeting(say: ReturnType<typeof emailText>, name: string): string {
@@ -143,7 +148,7 @@ export async function message(
                 letterSpacing: "-0.5px",
               }}
             >
-              rakazo
+              {BRAND_FULL_NAME}
             </Text>
             {content}
             {unsubscribeUrl ? (

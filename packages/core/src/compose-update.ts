@@ -13,12 +13,12 @@ import {
  * `OFFICIAL_REPO_URL` names the same repository, so the source commit selected from a release is
  * guaranteed to have been eligible for this repository's publishing workflow.
  */
-export const PUBLISHED_IMAGE_REPO = "elie222/rakazo";
+export const PUBLISHED_IMAGE_REPO = "koala-local";
 
 /** The published server image. One image runs api, worker, and web. */
-export const OFFICIAL_SERVER_IMAGE = `ghcr.io/${PUBLISHED_IMAGE_REPO}/app`;
+export const OFFICIAL_SERVER_IMAGE = `${PUBLISHED_IMAGE_REPO}/app`;
 /** The updater sidecar's image, published alongside the server image but tagged independently. */
-export const OFFICIAL_UPDATER_IMAGE = `ghcr.io/${PUBLISHED_IMAGE_REPO}/updater`;
+export const OFFICIAL_UPDATER_IMAGE = `${PUBLISHED_IMAGE_REPO}/updater`;
 
 /**
  * The tag a deployment that has never run an update is on. It is deliberately *not* `latest`: no

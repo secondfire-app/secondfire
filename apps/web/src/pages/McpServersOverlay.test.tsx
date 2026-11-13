@@ -690,7 +690,7 @@ it("keeps the first server's form open until saving it has finished", async () =
   }
 });
 
-it("links callback mismatches in MCP settings to the shared recovery guide", async () => {
+it("shows callback mismatches without an upstream guide", async () => {
   mocks.list.mockReset().mockResolvedValue([
     {
       ...server("remote"),
@@ -713,9 +713,7 @@ it("links callback mismatches in MCP settings to the shared recovery guide", asy
     await act(async () => root.render(overlay()));
     await vi.waitFor(() => expect(connectButton()).toBeDefined());
     await act(async () => connectButton()?.click());
-    expect(host.querySelector('[role="alert"] a')?.getAttribute("href")).toBe(
-      "https://rakazo.com/docs/troubleshooting/#mcp-oauth-redirect-mismatch",
-    );
+    expect(host.querySelector('[role="alert"] a')).toBeNull();
     expect(connectButton()?.disabled).toBe(false);
   } finally {
     await act(async () => root.unmount());

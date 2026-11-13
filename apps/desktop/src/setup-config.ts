@@ -7,7 +7,7 @@ import { t } from "./i18n.js";
 /** Managed desktop origin; development keeps its usual web/API ports. */
 export const DEFAULT_LOCAL_WEB_URL = "http://127.0.0.1:45173";
 /** Hosted Rakazo; setup saves it as an `existing` server so it opens like any other. */
-export const RAKAZO_CLOUD_URL = "https://app.rakazo.com";
+export const RAKAZO_CLOUD_URL = process.env.RAKAZO_CLOUD_URL?.trim() || "";
 export const PROBE_RESPONSE_LIMIT_BYTES = 64 * 1024;
 
 export const SETUP_FILE_NAME = "setup.json";
@@ -143,7 +143,9 @@ export function resolveStartupTarget(input: {
     if (saved !== null) return { kind: "app", url: saved.serverUrl, source: "saved" };
     return { kind: "setup" };
   }
-  return { kind: "app", url: RAKAZO_CLOUD_URL, source: "cloud" };
+  return RAKAZO_CLOUD_URL
+    ? { kind: "app", url: RAKAZO_CLOUD_URL, source: "cloud" }
+    : { kind: "setup" };
 }
 
 /** Turns a network failure into something a person can act on. */

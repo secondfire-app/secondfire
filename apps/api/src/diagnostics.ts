@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { BRAND_FULL_NAME } from "@rakazo/contracts/brand";
 import type { AppEnv } from "./env.js";
 
 /*
@@ -75,7 +76,7 @@ export type DiagnosticsInput = {
 export function renderDiagnostics(input: DiagnosticsInput): string {
   const { env } = input;
   const lines = [
-    "## Rakazo diagnostics",
+    `## ${BRAND_FULL_NAME} diagnostics`,
     "",
     `- Revision: ${token(env.gitSha, /^[0-9a-f]{7,40}$/) ?? "unknown"}`,
     `- Node: ${token(input.nodeVersion, /^v\d+\.\d+\.\d+$/) ?? "unknown"}`,

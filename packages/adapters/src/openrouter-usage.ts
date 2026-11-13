@@ -1,4 +1,5 @@
 import type { AgentUsage, ModelUsageLookup } from "@rakazo/adapter-kit";
+import { BRAND_FULL_NAME } from "@rakazo/contracts/brand";
 import { readBoundedJsonResponse } from "@rakazo/core";
 import { z } from "zod";
 import { readBoundedText } from "./connector-http.js";
@@ -19,8 +20,8 @@ export function openRouterInferenceFetch(fetcher: typeof fetch, userId?: string)
           ? input.headers
           : undefined,
     );
-    headers.set("HTTP-Referer", "https://rakazo.com");
-    headers.set("X-OpenRouter-Title", "Rakazo");
+    if (process.env.PUBLIC_PRODUCT_URL) headers.set("HTTP-Referer", process.env.PUBLIC_PRODUCT_URL);
+    headers.set("X-OpenRouter-Title", `${BRAND_FULL_NAME}`);
     const body = init?.body ?? (input instanceof Request ? await input.clone().text() : undefined);
     if (typeof body !== "string") throw new Error("OpenRouter inference requires a JSON body");
     const payload = JSON.parse(body);

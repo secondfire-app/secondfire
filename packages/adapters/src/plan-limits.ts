@@ -4,11 +4,7 @@ import type { PlanLimits, PlanLimitWindow } from "@rakazo/contracts";
 import { readBoundedJsonResponse } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { parseModelSecret } from "./model-secret.js";
-import {
-  ANTHROPIC_OAUTH_PROVIDER,
-  CHATGPT_OAUTH_PROVIDER,
-  oauthCredentialAccountId,
-} from "./pi-oauth.js";
+import { CHATGPT_OAUTH_PROVIDER, oauthCredentialAccountId } from "./pi-oauth.js";
 
 const MAX_BYTES = 64 * 1024;
 const TIMEOUT_MS = 10_000;
@@ -105,16 +101,6 @@ export function parseChatGptPlanLimits(payload: unknown): PlanLimitWindow[] {
 }
 
 const READERS: Record<string, Reader> = {
-  [ANTHROPIC_OAUTH_PROVIDER]: {
-    name: "Claude",
-    read: async (credential, fetchImpl) =>
-      parseClaudePlanLimits(
-        await getJson(fetchImpl, "https://api.anthropic.com/api/oauth/usage", {
-          authorization: `Bearer ${credential.access}`,
-          "anthropic-beta": "oauth-2025-04-20",
-        }),
-      ),
-  },
   [CHATGPT_OAUTH_PROVIDER]: {
     name: "ChatGPT",
     read: async (credential, fetchImpl) => {
@@ -221,6 +207,7 @@ export async function readMemberPlanLimits(
   const ciphertexts = new Map(secrets.map((secret) => [secret.id, secret.ciphertext]));
   const plans = await Promise.all(
     rows.map(async (row) => {
+      if (!READERS[row.provider]) return null;
       const ciphertext = ciphertexts.get(row.secretId);
       if (!ciphertext) return null;
       let credential: OAuthCredential | null = null;

@@ -88,6 +88,9 @@ it("shares the layout across account, product and marketplace emails", async () 
     expect(message.html!.match(/class="email-card"/g)).toHaveLength(1);
     expect(message.html).toContain('role="presentation"');
     expect(message.text.length).toBeGreaterThan(0);
+    expect([message.subject, message.text, message.html].join(" ")).not.toMatch(
+      /Rakazo|rakazo\.com|elie222|Elie/,
+    );
     expect(message.text).not.toContain("<table");
   }
 });
@@ -213,9 +216,9 @@ describe("email languages", () => {
 
   it("writes a code email in Spanish", async () => {
     const message = await signInCodeEmail("user@example.test", "123456", "es");
-    expect(message.subject).toBe("Tu código para iniciar sesión en Rakazo");
+    expect(message.subject).toBe("Tu código para iniciar sesión en Koala Manager");
     expect(message.html).toContain('lang="es"');
-    expect(message.text).toContain("Introduce este código para iniciar sesión en Rakazo:");
+    expect(message.text).toContain("Introduce este código para iniciar sesión en Koala Manager:");
     expect(message.html).toContain('dir="ltr"');
   });
 
@@ -231,9 +234,10 @@ describe("email languages", () => {
       "Hola, Ana:",
     );
     const english = await welcomeEmail(user, "https://example.test/u");
-    expect(english.subject).toBe("Welcome to Rakazo");
+    expect(english.subject).toBe("Welcome to Koala Manager");
     expect(english.text).toContain("Hi Ana,");
-    expect(english.text).toContain("Rakazo also has apps for iPhone");
+    expect(english.text).not.toContain("also has apps");
+    expect(english.text).not.toContain("github.com");
   });
 
   it.each(Object.entries(CATALOGS))(
@@ -256,3 +260,24 @@ describe("email languages", () => {
     },
   );
 });
+
+// Render each available email language through the real common layout.
+it.each(["en", ...Object.keys(CATALOGS)])(
+  "keeps the upstream brand out of rendered %s email",
+  async (locale) => {
+    expect(JSON.stringify(Object.values(CATALOGS[locale] ?? {}))).not.toContain("Rakazo");
+    for (const email of await Promise.all([
+      signInCodeEmail("invented@example.test", "123456", locale),
+      welcomeEmail(
+        { name: "Example", email: "invented@example.test" },
+        "https://koalamanager.com/unsubscribe",
+        locale,
+      ),
+    ])) {
+      expect([email.subject, email.text, email.html].join(" ")).not.toMatch(
+        /Rakazo|rakazo\.com|elie222|Elie/,
+      );
+      expect(email.html).toContain("Koala Manager");
+    }
+  },
+);

@@ -252,7 +252,7 @@ export async function aiConsentStatus(
       .update(JSON.stringify([actor.userId, actor.spaceId]))
       .digest("hex"),
     version: AI_DISCLOSURE_VERSION,
-    privacyUrl: deps.env.privacyPolicyUrl ?? AI_PRIVACY_URL,
+    privacyUrl: deps.env.privacyPolicyUrl || AI_PRIVACY_URL || undefined,
     recipients: [...recipients.values()],
   };
 }

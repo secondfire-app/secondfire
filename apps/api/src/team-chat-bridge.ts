@@ -8,6 +8,7 @@ import type {
 import { runContinueJob } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
 import { ATTACHMENT_MAX_COUNT } from "@rakazo/contracts";
+import { BRAND_NAME } from "@rakazo/contracts/brand";
 import {
   botMessageMaxHops,
   messageBlockForArtifact,
@@ -466,7 +467,7 @@ export class TeamChatBridge {
       conversation.spaceId !== target.spaceId ||
       !conversation.thread
     ) {
-      throw new Error("Team chat conversation belongs to a different Rakazo target");
+      throw new Error(`Team chat conversation belongs to a different ${BRAND_NAME} target`);
     }
     return { ...conversation, thread: conversation.thread };
   }
@@ -656,7 +657,8 @@ export class TeamChatBridge {
     const pending = this.mirroring.get(message.id);
     if (pending) return pending;
     const mirroring = (async () => {
-      if (!conversation.thread) throw new Error("Team chat conversation has no Rakazo thread");
+      if (!conversation.thread)
+        throw new Error(`Team chat conversation has no ${BRAND_NAME} thread`);
       // Fetchers cannot survive a restart; reuse any completed per-file uploads.
       const stored = attachments
         ? await storeInboundAttachments(this.deps.storeAttachment, conversation, attachments, {
@@ -924,7 +926,7 @@ export class TeamChatBridge {
       const blocks = Array.isArray(response?.blocks) ? (response.blocks as MessageBlock[]) : [];
       const content =
         run.status === "failed"
-          ? `${target.name} could not complete the delegated request. Open Rakazo for details.`
+          ? `${target.name} could not complete the delegated request. Open ${BRAND_NAME} for details.`
           : teamChatResponseText(blocks, target.name, true);
       if (content) {
         await this.deps.send({
@@ -990,7 +992,7 @@ export class TeamChatBridge {
     };
   }): Promise<void> {
     const thread = message.externalConversation.thread;
-    if (!thread) throw new Error("Team chat conversation has no Rakazo thread");
+    if (!thread) throw new Error(`Team chat conversation has no ${BRAND_NAME} thread`);
     // In-flight routine wakes own the row via engagementReason; never start a
     // fallback TeamChat agent until that claim is cleared.
     if (isRoutingOwnershipReason(message.engagementReason)) {

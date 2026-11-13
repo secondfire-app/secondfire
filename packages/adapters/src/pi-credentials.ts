@@ -6,7 +6,11 @@ import type {
   OAuthCredential,
 } from "@earendil-works/pi-ai";
 import type { AgentModelOAuthCredential, AgentRunRequest } from "@rakazo/adapter-kit";
-import { canonicalPiProviderId } from "@rakazo/contracts";
+import {
+  canonicalPiProviderId,
+  isUnavailableSubscription,
+  UNAVAILABLE_SUBSCRIPTION_MESSAGE,
+} from "@rakazo/contracts";
 import { withAbort } from "@rakazo/core";
 import type { RetireModelCredential } from "./pi-oauth.js";
 import {
@@ -41,6 +45,8 @@ export class PiRuntimeCredentialStore implements CredentialStore {
       NonNullable<AgentRunRequest["model"]["oauth"]>["refresh"]
     >,
   ) {
+    if (isUnavailableSubscription(canonicalPiProviderId(providerId), credential?.type))
+      throw new RetiredModelCredentialError(UNAVAILABLE_SUBSCRIPTION_MESSAGE);
     this.credential = credential;
     this.providerId = canonicalPiProviderId(providerId);
   }

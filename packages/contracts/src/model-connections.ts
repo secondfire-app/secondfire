@@ -338,3 +338,10 @@ export const ModelCatalogEntrySchema = z.object({
   live: z.literal(true).optional(),
 });
 export type ModelCatalogEntry = z.infer<typeof ModelCatalogEntrySchema>;
+
+/** Legacy Claude subscription credentials must never reach the provider or token endpoint. */
+export const UNAVAILABLE_SUBSCRIPTION_MESSAGE =
+  "Questo collegamento non è più disponibile: usa una chiave API";
+export function isUnavailableSubscription(provider: string, authKind: string | undefined): boolean {
+  return provider === "anthropic" && authKind === "oauth";
+}

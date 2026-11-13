@@ -24,6 +24,7 @@ import {
   TICKET_STATUSES,
   TICKET_TITLE_MAX_LENGTH,
 } from "@rakazo/contracts";
+import { BRAND_NAME } from "@rakazo/contracts/brand";
 import { z } from "zod";
 import { allowPrivateHttpSecretOrigins } from "./bot-secrets.js";
 import { BROWSER_ACT_KINDS } from "./browser-tools.js";
@@ -702,8 +703,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   },
   {
     name: "save_page",
-    description:
-      'Save a page the user opens from the chat: a dashboard, report, tracker or comparison. Pass the page as JSX source written against the Rakazo page kit; call with {"help": true} first for the kit guide. Problems come back with line numbers and nothing is saved. To change a page, pass its pageId with edits (applied together, or not at all) or full source; pass only pageId to read its current source. A result with sharedByLink is a page the user shared: anyone with its link sees each save at once.',
+    description: `Save a page the user opens from the chat: a dashboard, report, tracker or comparison. Pass the page as JSX source written against the ${BRAND_NAME} page kit; call with {"help": true} first for the kit guide. Problems come back with line numbers and nothing is saved. To change a page, pass its pageId with edits (applied together, or not at all) or full source; pass only pageId to read its current source. A result with sharedByLink is a page the user shared: anyone with its link sees each save at once.`,
     inputSchema: {
       type: "object",
       properties: {
@@ -1891,8 +1891,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   },
   {
     name: "update_preferences",
-    description:
-      "Read or change the user's own account preferences: timezone and Rakazo marketing emails. Change them only when the user asks. Call with no fields to read the current values. Email, password, sign-in, billing and account deletion are only in the app's settings.",
+    description: `Read or change the user's own account preferences: timezone and ${BRAND_NAME} marketing emails. Change them only when the user asks. Call with no fields to read the current values. Email, password, sign-in, billing and account deletion are only in the app's settings.`,
     inputSchema: {
       type: "object",
       properties: {
@@ -1902,7 +1901,7 @@ export const builtinAgentTools: ConnectorTool[] = [
         },
         marketingEmails: {
           type: "boolean",
-          description: "false unsubscribes from Rakazo's product emails; true resubscribes.",
+          description: `false unsubscribes from ${BRAND_NAME}'s product emails; true resubscribes.`,
         },
       },
       additionalProperties: false,
@@ -1910,8 +1909,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   },
   {
     name: "feedback",
-    description:
-      "Send a bug report or product feedback about Rakazo to the people who run this server. Only when the user asks you to report something. Describe what happened and what was expected in general terms; leave out names, contact details, message text, credentials and other personal details. The report already identifies this chat, bot and run.",
+    description: `Send a bug report or product feedback about ${BRAND_NAME} to the people who run this server. Only when the user asks you to report something. Describe what happened and what was expected in general terms; leave out names, contact details, message text, credentials and other personal details. The report already identifies this chat, bot and run.`,
     inputSchema: {
       type: "object",
       properties: {

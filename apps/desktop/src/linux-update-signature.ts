@@ -10,7 +10,7 @@ MCowBQYDK2VwAyEAklTbtzcfz7ZoFLioFRxwpa97Zs/N4/8oZNblx2Dfi/4=
 -----END PUBLIC KEY-----
 `;
 
-const RELEASES = "https://github.com/elie222/rakazo/releases/download";
+const RELEASES = process.env.RAKAZO_RELEASES_URL?.trim() || "";
 const MAX_SIGNATURE_BYTES = 1_024;
 const UPDATE_FILE = /^[A-Za-z0-9][A-Za-z0-9._-]*\.AppImage$/;
 const VERSION = /^\d+\.\d+\.\d+$/;
@@ -72,6 +72,7 @@ export async function fetchLinuxUpdateSignature(
   const signal = AbortSignal.timeout(timeoutMs);
   let response: Response;
   try {
+    if (!RELEASES) throw new Error("Update source is not configured.");
     response = await fetchUrl(`${RELEASES}/v${version}/${fileName}.sig`, signal);
   } catch (error) {
     throw new SignatureUnreachableError({ cause: error });

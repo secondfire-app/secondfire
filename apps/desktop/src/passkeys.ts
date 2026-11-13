@@ -6,7 +6,8 @@ import { RAKAZO_CLOUD_URL } from "./setup-config.js";
  * inlines `RAKAZO_PASSKEY_RP_ID`, so the app and its entitlements must be built with the same value.
  */
 export const PASSKEY_RP_ID =
-  process.env.RAKAZO_PASSKEY_RP_ID?.trim().toLowerCase() || new URL(RAKAZO_CLOUD_URL).hostname;
+  process.env.RAKAZO_PASSKEY_RP_ID?.trim().toLowerCase() ||
+  (RAKAZO_CLOUD_URL ? new URL(RAKAZO_CLOUD_URL).hostname : "");
 
 /**
  * Relying parties whose passkeys this build can use through the system passkey sheet. The
@@ -19,7 +20,7 @@ export function associatedPasskeyRpIds(input: {
   resourcesPath: string;
   exists: (file: string) => boolean;
 }): string[] {
-  if (input.platform !== "darwin" || !input.packaged) return [];
+  if (!PASSKEY_RP_ID || input.platform !== "darwin" || !input.packaged) return [];
   const profile = path.join(input.resourcesPath, "..", "embedded.provisionprofile");
   return input.exists(profile) ? [PASSKEY_RP_ID] : [];
 }

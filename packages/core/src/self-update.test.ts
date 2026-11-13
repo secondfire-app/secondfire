@@ -16,10 +16,9 @@ import {
 } from "./self-update.js";
 
 describe("normalizeRepoUrl", () => {
-  it("accepts the official repository and https forks", () => {
-    expect(normalizeRepoUrl(OFFICIAL_REPO_URL)).toEqual({
-      url: "https://github.com/elie222/rakazo",
-    });
+  it("has no default repository and accepts explicit https forks", () => {
+    expect(OFFICIAL_REPO_URL).toBe("");
+    expect(normalizeRepoUrl(OFFICIAL_REPO_URL)).toHaveProperty("error");
     expect(normalizeRepoUrl("  https://github.com/me/rakazo.git/  ")).toEqual({
       url: "https://github.com/me/rakazo.git",
     });
@@ -77,8 +76,8 @@ describe("repoIdentity", () => {
     expect(repoIdentity("not a url")).toBeNull();
   });
 
-  it("only calls the real upstream official", () => {
-    expect(isOfficialRepoUrl("git@github.com:elie222/rakazo.git")).toBe(true);
+  it("never treats the original author as an update source", () => {
+    expect(isOfficialRepoUrl("git@github.com:elie222/rakazo.git")).toBe(false);
     expect(isOfficialRepoUrl("https://github.com/attacker/rakazo")).toBe(false);
     expect(isOfficialRepoUrl("https://githubb.com/elie222/rakazo")).toBe(false);
   });

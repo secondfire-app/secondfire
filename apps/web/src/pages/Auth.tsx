@@ -6,13 +6,22 @@ import {
   signupRequiresEmailVerification,
   suggestEmailCorrection,
 } from "@rakazo/core";
-import { Button, Input, InputOTP, InputOTPGroup, InputOTPSlot, Label } from "@rakazo/ui-web";
+import {
+  Button,
+  Input,
+  InputOTP,
+  InputOTPGroup,
+  InputOTPSlot,
+  Label,
+  Wordmark,
+} from "@rakazo/ui-web";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PasskeySignIn } from "../components/PasskeySignIn";
 import { authClient } from "../lib/auth";
 import type { AuthCapabilities } from "../lib/auth-capabilities";
 import { fetchAuthCapabilities } from "../lib/auth-capabilities";
+import { BRAND_FULL_NAME, BRAND_NAME, withBrandName } from "../lib/brand";
 import { desktopBridge } from "../lib/desktop";
 import { clearSpaceSelection } from "../lib/rpc";
 import { newAccountDestination, signInNext } from "../lib/sign-in-next";
@@ -63,9 +72,9 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
     sent || codeStep ? (
       <Trans>Check your email</Trans>
     ) : mode === "in" ? (
-      <Trans>Sign in to Rakazo</Trans>
+      withBrandName(t`Sign in to Rakazo`.replace(BRAND_NAME, BRAND_FULL_NAME), BRAND_FULL_NAME)
     ) : mode === "up" ? (
-      <Trans>Create your Rakazo</Trans>
+      withBrandName(t`Create your Rakazo`.replace(BRAND_NAME, BRAND_FULL_NAME), BRAND_FULL_NAME)
     ) : (
       <Trans>Reset your password</Trans>
     );
@@ -565,10 +574,7 @@ export function AuthFrame({
       </div>
       <div className="flex flex-1 items-center justify-center px-6 pb-16">
         <form onSubmit={onSubmit} className="flex w-full max-w-[460px] flex-col items-center">
-          <div className="flex h-[74px] w-[74px] items-center justify-center gap-[11px] rounded-full bg-muted">
-            <span className="h-5 w-[9px] rounded-full bg-primary" />
-            <span className="h-5 w-[9px] rounded-full bg-primary" />
-          </div>
+          <Wordmark />
           <h1
             aria-live="polite"
             className="mb-9 mt-7 text-balance text-center text-display font-medium tracking-tight"
