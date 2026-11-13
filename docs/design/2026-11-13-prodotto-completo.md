@@ -37,7 +37,7 @@ Koala stessa è la prima azienda dentro il prodotto: il team Koala lo usa per co
 | 14 | Supervisione | Il titolare sceglie quanto può vedere, con registro degli accessi | 6 |
 | 15 | Miglioramenti Koala | Gli agenti standard migliorano per tutti, con soli numeri e categorie scelti dal cliente | 6 |
 | 16 | Più aziende clienti | Ingresso di un cliente, database dedicato a pagamento | 6 |
-| 17 | Messa in rete, app per computer e telefono | Il prodotto raggiungibile da fuori | 7 |
+| 17 | Pilota, copie, sorveglianza, app per computer e telefono | Il prodotto pronto per il primo cliente | 7 |
 
 ### La memoria, in parole semplici
 
@@ -84,6 +84,17 @@ Il prodotto è in rete fin dal primo passo, appena apri gli account. Il team a d
 - Nessun voto alle persone: il prodotto misura il lavoro degli agenti, non i dipendenti umani.
 - Nessuna promessa di conformità legale: dove serve un legale è scritto.
 - Nessuna data di consegna.
+
+### Parole usate
+
+- **Owner:** il titolare di Koala, cioè tu.
+- **Agente:** un dipendente virtuale.
+- **Modello:** il programma di intelligenza artificiale che scrive le risposte dell'agente.
+- **Traccia:** la scheda che dice come è nata una risposta.
+- **Catalogo:** l'elenco degli agenti standard fatti da Koala.
+- **Database dedicato:** un archivio riservato a una sola azienda cliente.
+- **Gateway:** il servizio di Koala che copre i dati personali e sceglie il modello.
+- **Ramo principale:** la versione ufficiale del prodotto.
 
 ---
 
@@ -151,7 +162,7 @@ flowchart TB
   T --> DB
 ```
 
-Regola di confine: il Manager non tiene le chiavi dei venditori di modelli e non vede la mappa di copertura dei dati. Tutte le chiamate ai modelli, comprese quelle della memoria e dell'indice, passano da un solo collegamento compatibile OpenAI. Finché il Gateway non ha il suo servizio, quel collegamento punta a un fornitore scelto dall'owner; la sua chiave sta solo fra i segreti del server, segnata come provvisoria. Il passaggio al Gateway non è un semplice cambio di indirizzo: serve un contratto minimo concordato e provato (accesso, risposta a flusso, strumenti, errori, annullamento, consumi, modello usato davvero, indice per significato). Fino ad allora si prova contro un sostituto che rispetta lo stesso contratto.
+Regola di confine: il Manager non tiene le chiavi dei venditori di modelli e non vede la mappa di copertura dei dati. Tutte le chiamate ai modelli, comprese quelle della memoria e dell'indice, passano da un solo collegamento compatibile OpenAI. Finché il Gateway non ha il suo servizio, quel collegamento punta a un fornitore scelto dall'owner; è un'eccezione provvisoria e dichiarata a questo confine: la chiave di quel fornitore sta solo fra i segreti del server del Manager e viene tolta al passaggio al Gateway. Il passaggio al Gateway non è un semplice cambio di indirizzo: serve un contratto minimo concordato e provato (accesso, risposta a flusso, strumenti, errori, annullamento, consumi, modello usato davvero, indice per significato). Fino ad allora si prova contro un sostituto che rispetta lo stesso contratto.
 
 ---
 
@@ -286,11 +297,11 @@ A ogni risposta, in quest'ordine:
 
 ### 7.6 Contraddizioni e cambi di procedura
 
-Quando un documento o un ricordo nuovo contrasta con uno verificato, dello stesso ambito o di un altro, il sistema apre una contraddizione con: vecchio, nuovo, provenienza, data di efficacia, lavori toccati. Chi è autorizzato confronta e sceglie: approva, corregge, rifiuta. Il vecchio diventa «superato» e resta nello storico. Nessuna promozione automatica.
+Quando un documento o un ricordo nuovo contrasta con uno verificato, dello stesso ambito o di un altro, il sistema apre una contraddizione con: vecchio, nuovo, provenienza, data di efficacia, lavori toccati. Chi è autorizzato confronta e sceglie: approva, corregge, rifiuta. Il vecchio diventa «superato» alla data di efficacia del nuovo, non prima, e resta nello storico: non c'è mai un periodo senza regola. Nessuna promozione automatica.
 
 ### 7.7 Dimenticare
 
-- **Cancellare una chat** toglie la conversazione. I ricordi verificati che ne erano nati restano, con la fonte segnata come rimossa.
+- **Cancellare una chat** toglie la conversazione. I ricordi verificati che ne erano nati restano, con la fonte segnata come rimossa. Della fonte restano data, autore e permessi che aveva: servono a verificare il pubblico del ricordo. Se non bastano, il ricordo è sospeso finché una persona non lo riconferma; nessun diritto si allarga da solo.
 - **Far dimenticare un'informazione** revoca il ricordo. La revoca vale subito: ogni lettura, ogni risposta in uscita e ogni scrittura di un lavoro in sottofondo controlla lo stato di revoca prima di usare o salvare qualcosa. Poi parte la pulizia di ciò che ne deriva: riassunti, ricordi derivati, indici, risposte già pronte, casi di prova, contesto delle chat ancora aperte. Resta un segno che vieta di ricreare lo stesso ricordo dalla stessa fonte. Le copie già uscite (file scaricati, messaggi inviati) non si possono richiamare, e il prodotto lo dice; un ripristino da una copia di sicurezza riapplica le revoche.
 - Il prodotto spiega con onestà quando un'informazione deve restare per un obbligo di conservazione. Non indica durate di legge valide per tutti: quelle le fissa l'azienda con il suo legale. Ciò che resta per obbligo sta in un archivio separato: non alimenta più il modello, si legge solo con un'autorizzazione specifica, e la schermata mostra esito, motivo, chi può ancora accedere e quando scade. Il registro conserva chi ha fatto cosa e quando, non il testo personale che non serve.
 - All'uscita di una persona: le sue chat personali non passano al sostituto; i risultati di lavoro restano all'azienda; i ricordi d'ambito Persona seguono la regola scelta dall'azienda.
@@ -319,7 +330,7 @@ Osserva → Classifica → Proponi → Prova → Approva → Applica → Misura.
 
 ### 8.2 I quattro canali
 
-**A. Apprendimento dell'azienda (memoria).** Una correzione ha tre attributi separati: dove vale (ambito), di chi o di che cosa parla (soggetto), che cos'è (preferenza, fatto, eccezione, regola). «Solo questo lavoro» e «Questo cliente» diventano ricordi subito solo se chi corregge ha l'autorità su quel lavoro e la correzione non tocca una regola, una soglia o un limite approvato. Se li tocca, diventa una proposta di eccezione per chi ha la delega: uno sconto del 15% a un cliente contro un limite approvato del 10% non si applica, si propone. «Proponi regola di reparto» diventa sempre una proposta da approvare.
+**A. Apprendimento dell'azienda (memoria).** Una correzione ha tre attributi separati: dove vale (ambito), di chi o di che cosa parla (soggetto), che cos'è (preferenza, fatto, eccezione, regola). «Solo questo lavoro» e «Questo cliente» diventano ricordi subito, cioè senza un secondo approvatore ma dopo i controlli automatici su permessi e contrasti, solo se chi corregge ha l'autorità su quel lavoro e la correzione non tocca una regola, una soglia o un limite approvato. Se li tocca, diventa una proposta di eccezione per chi ha la delega: uno sconto del 15% a un cliente contro un limite approvato del 10% non si applica, si propone. «Proponi regola di reparto» diventa sempre una proposta da approvare.
 
 **B. Miglioramento dell'agente (officina).** Ogni errore confermato diventa un caso di prova. Una nuova versione delle istruzioni gira su tutti i casi prima di uscire. Se ne fallisce uno bloccante, non si pubblica. Un errore è «confermato» quando lo valida chi è responsabile di quell'agente; fino ad allora il caso è un candidato e non blocca nulla. I casi già approvati non si modificano senza la stessa approvazione. Un testo ricevuto da fuori non può cambiare da solo istruzioni né criteri di giudizio.
 
@@ -390,7 +401,7 @@ Le difese non aspettano la fase 4. Ogni fase prova quelle che la riguardano: ric
 
 ## 14. Supervisione e uscita di un collaboratore
 
-- La supervisione è un'impostazione di ogni azienda, spenta finché l'azienda non ha fissato la sua regola. Livelli selezionabili: solo numeri del lavoro; accesso a una conversazione su richiesta motivata, con registro; accesso completo. Ogni accesso lascia traccia. Il lavoratore conosce la regola applicata. I livelli vanno verificati da un legale del lavoro prima di venderli. Ogni accesso dichiara scopo, perimetro e durata. Resta da decidere, dall'owner con il legale, se il livello «accesso completo» comprende i ricordi d'ambito Persona; proposta del director: no, restano della persona.
+- La supervisione è un'impostazione di ogni azienda, spenta finché l'azienda non ha fissato la sua regola. Livelli selezionabili: solo numeri del lavoro; accesso a una conversazione su richiesta motivata, con registro; accesso completo. Ogni accesso lascia traccia. Il lavoratore conosce la regola applicata. I livelli vanno verificati da un legale del lavoro prima di venderli. Ogni accesso dichiara scopo, perimetro e durata. Resta da decidere, dall'owner con il legale, se il livello «accesso completo» comprende i ricordi d'ambito Persona; proposta del director: no, restano della persona. Il registro degli accessi ha una sua durata di conservazione, fissata dall'azienda con il legale, diversa dalla durata dell'accesso.
 - Ruoli tecnici e ruoli sui contenuti sono separati: l'amministratore gestisce persone, reparti e impostazioni e non legge chat, documenti o ricordi per il solo fatto di essere amministratore.
 - Uscita: anteprima degli effetti, poi conferma. Revoca di sessioni e account, pausa delle attività a orario, riassegnazione dei lavori aperti, ricalcolo degli accessi compresi i derivati.
 
@@ -436,9 +447,9 @@ Ogni fase si chiude solo con la sua prova, eseguita davvero.
 | 2 — Apprendimento | Sezione 8, canali A, B, C | Una correzione «regola di reparto» crea una proposta; dopo l'approvazione la risposta successiva la segue e la vecchia regola è «superata»; l'errore confermato è un caso di prova; una versione che lo fallisce non si pubblica; una correzione che supera un limite approvato non si applica e diventa una proposta di eccezione; una correzione malevola resta candidata e non cambia nulla; i contatori di competenza si aggiornano |
 | 3 — Deleghe e attività | Sezione 9, gestione completa di deleghe e limiti, uscita di un collaboratore | Il preventivo dell'esempio approvato passa fra tre reparti; l'approvazione vale per la versione esatta; un documento modificato chiede una nuova approvazione; un'attività a orario va in pausa quando scade l'autorizzazione |
 | 4 — Strumenti, computer, difese | Sezioni 10 e 11 | Un nuovo assunto non ottiene un dato riservato attraverso uno strumento; una posta con una riga nascosta non fa partire l'azione; un'azione verso l'esterno chiede conferma |
-| 5 — Gateway e costi | Sezione 12 | Una richiesta passa dal Gateway con i dati personali coperti; superato il tetto di un'azienda arriva l'avviso; il consumo si legge per azienda e per agente |
+| 5 — Gateway e costi | Sezione 12 | Una richiesta passa dal Gateway con i dati personali coperti; prima del tetto di un'azienda arriva il preavviso, al tetto i lavori nuovi si fermano e ripartono solo con l'autorizzazione; il consumo si legge per azienda e per agente |
 | 6 — Supervisione, Miglioramenti Koala, più aziende | Sezioni 14 e 15, canale D | Un accesso di supervisione lascia traccia e rispetta il livello scelto; un contributo mostra in anteprima solo campi fissi; un aggiornamento del catalogo si prova in bozza e non sovrascrive una procedura locale; un'azienda con database dedicato funziona come le altre |
-| 7 — Messa in rete e pilota | Account, copie ogni 24 ore, sorveglianza, app per computer e telefono | Recupero di una copia provato davvero; primo cliente pilota |
+| 7 — Pilota | Copie ogni 24 ore, sorveglianza, app per computer e telefono, eventuali account in più per copie e posta | Recupero di una copia provato davvero; primo cliente pilota |
 
 Il prodotto va in rete subito dopo il primo passo della fase 0, appena l'owner apre gli account di Vercel e Supabase.
 
@@ -462,7 +473,7 @@ Ogni incarico di passo fissa in anticipo i dati inventati, le azioni, il risulta
 | L'estrazione dei ricordi sbaglia o inventa | Schema fisso, stato deciso da regole, ipotesi separate, casi di prova dedicati; la qualità va misurata, non è ancora nota |
 | Le parti di Rakazo sono state lette, non eseguite | Prova di esecuzione isolata all'inizio della fase 4 |
 | Le istruzioni nascoste non si eliminano del tutto | Permessi dell'identità e conferma umana sulle azioni rischiose |
-| Costo dei lavori di memoria e indice non stimato | Misura dalla fase 1, tetto per azienda dalla fase 5 |
+| Costo dei lavori di memoria e indice non stimato | Tetto semplice dalla fase 0, misura dalla fase 1, rendiconto completo dalla fase 5 |
 | Stanze condivise con molti utenti insieme | Prova di carico prima del pilota |
 | Regole di conservazione e supervisione | Parere legale prima del primo cliente |
 | Il progetto è grande | Fasi chiuse da prove; ogni fase lascia un prodotto usabile |
@@ -477,7 +488,7 @@ Emersi dalla rilettura: servono a un prodotto vendibile e vanno costruiti o dich
 
 | Pezzo | Che cosa comprende | Fase |
 |---|---|---|
-| Ciclo dell'account | Invito, verifica dell'indirizzo, recupero dell'accesso, sessioni | 0 |
+| Ciclo dell'account | Invito, verifica dell'indirizzo, recupero dell'accesso, sessioni. La posta di inviti e recupero parte dal servizio di accesso di Supabase, con i suoi limiti da verificare; un fornitore di posta dedicato entra quando i volumi lo chiedono | 0 |
 | Accesso forte per i ruoli sensibili; cambio di ruolo con attività aperte | Seconda verifica all'entrata per titolare e amministratori | 3 |
 | Menzioni e avvisi nella stanza | Chi viene chiamato lo sa | 0 |
 | Notifiche di lavoro | Approvazioni, scadenze, errori, lavori conclusi, con preferenze | 3 |
