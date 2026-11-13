@@ -44,8 +44,8 @@ it('identificativo maiuscolo normalizzato e registro uguale alle righe salvate',
   const rows=await stored();
   expect(rows).toEqual([{kind:'department',access_level:'read',department_id:departmentId,user_id:null},{kind:'person',access_level:'write',department_id:null,user_id:colleague.id}]);
   const details=await lastAccessEvent();
-  expect(details.after).toEqual(rows);
-  expect(details.before).toEqual([{kind:'person',access_level:'read',department_id:null,user_id:colleague.id}]);
+  expect(details.after).toEqual([expect.objectContaining(rows[0]!),expect.objectContaining(rows[1]!)]);
+  expect(details.before).toEqual([expect.objectContaining({kind:'person',access_level:'read',department_id:null,user_id:colleague.id})]);
 });
 it('il registro di un caricamento nuovo riporta le righe salvate',async()=>{
   const version=checked(await author.client.rpc('reserve_document_upload',{target_company:companyId,target_document:null as unknown as string,file_name:'Nuovo.txt',media_type:'text/plain',byte_size:10,content_hash:'c'.repeat(64),entries:[{kind:'company'}],expected_version:0}));
@@ -79,11 +79,12 @@ it('uscita dall’azienda: accessi personali e assegnazioni ai reparti riservati
   // L'amministratore non tocca il reparto riservato finché la persona resta in azienda.
   expect((await manager.client.from('department_members').delete().eq('department_id',reserved).eq('user_id',leaving.id)).error?.code).toBe('KM005');
   expect((await manager.client.from('department_members').insert({company_id:companyId,department_id:reserved,user_id:colleague.id})).error?.code).toBe('KM005');
-  checked(await manager.client.from('memberships').delete().eq('company_id',companyId).eq('user_id',leaving.id).select());
+  expect((await manager.client.from('memberships').delete().eq('company_id',companyId).eq('user_id',leaving.id)).error?.code).toBe('KM005');
+  checked(await owner.client.from('memberships').delete().eq('company_id',companyId).eq('user_id',leaving.id).select());
   expect(checked(await owner.client.from('department_members').select('*').eq('department_id',reserved))).toEqual([]);
   const events=await sql`select event_type,actor_id::text,details from public.access_events where user_id=${leaving.id} and event_type in ('department_member_removed','document_access_removed') order by event_type`;
   expect(events.map(e=>e.event_type)).toEqual(['department_member_removed','document_access_removed']);
-  expect(events.every(e=>e.actor_id===manager.id)).toBe(true);
+  expect(events.every(e=>e.actor_id===owner.id)).toBe(true);
   expect(events[1]?.details).toMatchObject({cause:'membership_removed',access:{kind:'person',user_id:leaving.id}});
 });
 it('un account eliminato lascia traccia degli accessi tolti',async()=>{
@@ -93,4 +94,14 @@ it('un account eliminato lascia traccia degli accessi tolti',async()=>{
   checked(await admin.auth.admin.deleteUser(deleted.id));
   const [event]=await sql`select details from public.access_events where user_id=${deleted.id} and event_type='document_access_removed'`;
   expect(event?.details).toMatchObject({cause:'membership_removed'});
+});
+
+it('il nome del reparto e della persona restano nella fotografia dopo una rinomina',async()=>{
+  await sql`update public.profiles set display_name='Nome al momento' where id=${colleague.id}`;
+  expect((await setAccess([{kind:'department',department_id:departmentId},{kind:'person',user_id:colleague.id}])).error).toBeNull();
+  const before=await lastAccessEvent();
+  checked(await owner.client.from('departments').update({name:'Nome successivo'}).eq('id',departmentId).select());
+  await sql`update public.profiles set display_name='Persona rinominata' where id=${colleague.id}`;
+  expect((await lastAccessEvent()).after).toEqual(before.after);
+  expect(before.after).toEqual(expect.arrayContaining([expect.objectContaining({department_name:'Contabilità'}),expect.objectContaining({person_name:'Nome al momento'})]));
 });

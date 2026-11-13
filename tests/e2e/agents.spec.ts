@@ -9,6 +9,8 @@ async function login(page: Page, user: Person) {
   await page.getByLabel('Email', {exact: true}).fill(user.email);
   await page.getByLabel('Password', {exact: true}).fill(user.password);
   await page.getByRole('button', {name: 'Entra', exact: true}).click();
+  await expect(page).toHaveURL('/chat');
+  await page.goto('/azienda');
   await expect(page.getByRole('heading', {name: 'Persone e reparti'})).toBeVisible();
 }
 test.beforeAll(async () => {
@@ -80,7 +82,7 @@ test('officina: due versioni, ritorno alla prima, permesso distinto e aspetto', 
   await expect(colleague.getByRole('heading',{name:'Pagina non trovata'})).toBeVisible();
   await colleague.goto('/chat');
   await colleague.setViewportSize({width:1440,height:960});
-  await expect(colleague.getByRole('heading',{name:'Chat',exact:true})).toBeVisible();
+  await expect(colleague.getByRole('heading',{name:'Da dove cominciamo?',exact:true})).toBeVisible();
   await colleague.waitForLoadState('networkidle');
   await colleague.screenshot({caret:'initial', path:'.local/fase-0-2/guscio.png'});
   await page.setViewportSize({width:1440,height:960});

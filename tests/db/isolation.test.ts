@@ -73,7 +73,7 @@ it('copre ogni tabella pubblica e impone RLS e company_id NOT NULL', async () =>
     exists (select 1 from pg_attribute a where a.attrelid=c.oid and a.attname='company_id' and a.attnotnull and not a.attisdropped) as tenant
     from pg_class c join pg_namespace n on n.oid=c.relnamespace
     where n.nspname='public' and c.relkind in ('r','p') order by c.relname`;
-  expect(rows.map(row => row.name).sort()).toEqual([...tables, 'agents', 'agent_versions', 'agent_restorations', 'documents', 'document_versions', 'document_access', 'access_events', 'document_chunks', 'agent_version_documents'].sort());
+  expect(rows.map(row => row.name).sort()).toEqual([...tables, 'agents', 'agent_versions', 'agent_restorations', 'documents', 'document_versions', 'document_access', 'access_events', 'document_chunks', 'agent_version_documents', 'conversations', 'conversation_members', 'conversation_agents', 'messages', 'message_sources'].sort());
   for (const row of rows) { expect(row.rls, row.name).toBe(true); expect(row.tenant || exceptions.has(row.name), row.name).toBe(true); }
 });
 it('le viste pubbliche usano security_invoker e non esistono viste materializzate', async () => {

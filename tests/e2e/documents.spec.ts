@@ -10,6 +10,8 @@ async function login(page:Page,user:Person) {
   await page.getByLabel('Email',{exact:true}).fill(user.email);
   await page.getByLabel('Password',{exact:true}).fill(user.password);
   await page.getByRole('button',{name:'Entra',exact:true}).click();
+  await expect(page).toHaveURL('/chat');
+  await page.goto('/azienda');
   await expect(page.getByRole('heading',{name:'Persone e reparti'})).toBeVisible();
 }
 test.beforeAll(async()=>{

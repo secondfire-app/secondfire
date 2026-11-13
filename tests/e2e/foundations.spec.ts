@@ -19,6 +19,8 @@ async function login(page: Page, email: string, password: string) {
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Entra', exact: true }).click();
+  await expect(page).toHaveURL('/chat');
+  await page.goto('/azienda');
   await expect(page.getByRole('heading', { name: 'Persone e reparti', exact: true })).toBeVisible();
 }
 const mailList = z.object({ messages: z.array(z.object({ ID: z.string(), To: z.array(z.object({ Address: z.string() })) })) });
@@ -70,7 +72,7 @@ test('accesso, reparto, invito vero, accettazione e isolamento', async ({ page, 
   await expect(invitedPage.getByRole('heading', { name: 'Commerciale', exact: true })).toBeVisible();
   await expect(invitedPage.getByRole('button', { name: 'Invia invito' })).toHaveCount(0);
   await invitedPage.getByRole('link', { name: 'Chat', exact: true }).click();
-  await expect(invitedPage.getByText('In arrivo', { exact: true })).toBeVisible();
+  await expect(invitedPage.getByRole('heading', {name:'Da dove cominciamo?',exact:true})).toBeVisible();
   await invitedPage.getByRole('button', { name: 'Esci' }).click();
   await expect(invitedPage.getByRole('heading', { name: 'Entra in Koala Manager' })).toBeVisible();
   await login(invitedPage, colleagueEmail, colleaguePassword);

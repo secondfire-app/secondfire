@@ -1,6 +1,6 @@
 # Koala Manager
 
-Versione locale con accesso su invito, aziende, persone, ruoli, reparti, officina degli agenti, documenti e ricerca con permessi. Chat, Stanze, Prove e Tracce mostrano «In arrivo».
+Versione locale con accesso su invito, aziende, persone, ruoli, reparti, officina degli agenti, documenti e ricerca con permessi, chat personali e stanze condivise in tempo reale. Prove e Tracce mostrano «In arrivo»; gli agenti non generano ancora risposte.
 
 ## Requisiti
 
@@ -30,7 +30,7 @@ pnpm seed
 pnpm dev
 ```
 
-`db:start` avvia solo database, Auth, API, proxy, archivio privato Storage e raccoglitore di posta. Non avvia Studio, Realtime, immagini, funzioni, analisi o pool di connessioni.
+`db:start` avvia solo database, Auth, API, proxy, archivio privato Storage, Realtime e raccoglitore di posta. Non avvia Studio, immagini, funzioni, analisi o pool di connessioni.
 
 **`db:reset` cancella i dati della sola pila locale di questo progetto.** Usalo al primo avvio e quando vuoi ricominciare con dati di fantasia. Non serve a ogni avvio.
 
@@ -76,7 +76,7 @@ Solo titolare e amministratore gestiscono persone e reparti. Solo un titolare pu
 
 I reparti possono essere riservati: solo il titolare cambia questa scelta e assegna, nomina o rimuove persone al loro interno. Un amministratore non modifica mai la propria assegnazione; un altro amministratore può assegnarlo a un reparto non riservato. Il registro in Azienda, visibile solo ai titolari e immutabile, conserva creazione, riservatezza ed eliminazione dei reparti, le assegnazioni, le modifiche agli accessi dei documenti e il permesso di gestire gli agenti. Il prima e il dopo di un accesso sono letti dalle righe salvate, mai dai dati inviati. Ogni accesso tolto per altre cause (reparto eliminato, persona uscita dall’azienda, account eliminato) lascia un evento. Un evento che la pagina non riesce a leggere compare come riga semplice, senza bloccare le altre.
 
-Togliere una persona dall’azienda resta permesso a chi poteva già farlo: le sue assegnazioni ai reparti, anche riservati, e i suoi accessi personali ai documenti vengono tolti e registrati. Finché la persona resta in azienda, un amministratore non la aggiunge né la toglie da un reparto riservato.
+Solo il titolare può togliere dall’azienda una persona che appartiene a un reparto riservato. Un amministratore riceve il messaggio dei reparti riservati. La rimozione autorizzata elimina e registra assegnazioni e accessi personali. Le nuove fotografie degli accessi conservano anche i nomi delle persone e dei reparti al momento dell’evento: una rinomina successiva non riscrive il passato; gli eventi precedenti senza fotografia del nome mantengono la resa compatibile.
 
 Rischio residuo accettato: un amministratore può invitare un secondo account e inserirlo in un reparto non riservato, ottenendo accesso ai suoi documenti. Il registro e i reparti riservati sono le contromisure previste.
 
@@ -94,13 +94,13 @@ Il tema chiaro usa i valori dei disegni della fase 0. Geist arriva dal pacchetto
 
 ## Documenti e ricerca
 
-Per aggiornare una pila già avviata dai passi precedenti, esegui prima `supabase stop`, poi `pnpm db:start`: serve anche Storage. Dopo le nuove migrazioni, esegui `pnpm db:reset` sulla sola pila di prova e `pnpm env:local`.
+Per aggiornare una pila già avviata dai passi precedenti, esegui prima `pnpm exec supabase stop`, poi `pnpm db:start`: servono Storage e Realtime. Dopo le nuove migrazioni, esegui `pnpm db:reset` sulla sola pila di prova e `pnpm env:local`.
 
-Ogni membro può caricare un file dalla pagina **Documenti**. Sono ammessi `.txt` in UTF-8, Markdown (`.md`, `.markdown`) e PDF con testo; scansioni, immagini e formati diversi vengono rifiutati. Limite predefinito: **10 MB**, configurabile verso il basso con `DOCUMENT_MAX_BYTES`; database e archivio impongono comunque 10 MB. Per l’estrazione sono ammessi al massimo 500 pagine PDF e 2 milioni di caratteri. Il PDF si legge una sola volta per caricamento, in un processo Node separato con memoria limitata (256 MB di heap), 20 secondi al massimo e nessuna variabile d’ambiente del server; oltre un limite il caricamento o la versione falliscono con un messaggio in italiano. Usa soltanto documenti inventati.
+Ogni membro può caricare un file dalla pagina **Documenti**. Sono ammessi `.txt` in UTF-8, Markdown (`.md`, `.markdown`) e PDF con testo; scansioni, immagini e formati diversi vengono rifiutati. Limite predefinito: **10 MB**, configurabile verso il basso con `DOCUMENT_MAX_BYTES`; database e archivio impongono comunque 10 MB. Per l’estrazione sono ammessi al massimo 500 pagine PDF e 2 milioni di caratteri. Il PDF si legge una sola volta per caricamento, in un processo Node separato con memoria limitata (256 MB di heap), 20 secondi al massimo e nessuna variabile d’ambiente del server; oltre un limite il caricamento o la versione falliscono con un messaggio in italiano. Prima dell’estrazione, il database verifica appartenenza, diritto di scrittura e limite dei caricamenti, quindi prenota la versione. Al massimo due processi PDF possono lavorare insieme su questo server: un terzo riceve un messaggio per riprovare. Il limite usa due directory atomiche nella cartella temporanea del sistema, condivise dai processi Node dello stesso utente. Dopo un arresto anomalo gli slot restano occupati per sicurezza: liberare `koala-manager-pdf-<uid>/0` e `1` solo a server fermo e senza processi PDF. Il limite dell’heap non limita tutta la memoria del processo: **il tetto di memoria del sistema operativo va fissato alla messa in rete**. Next include il processo PDF e le sue dipendenze nel tracciamento della build. Usa soltanto documenti inventati.
 
 Prima del caricamento scegli **Solo io**, **Tutta l’azienda** oppure persone e reparti. Ogni voce concede lettura; **Può anche aggiornare il documento** concede nuove versioni e nuovi tentativi di elaborazione. Questa scelta non concede la modifica degli accessi né l’archiviazione: queste spettano a chi ha caricato il documento e al titolare. I diritti di chi ha caricato valgono solo se la sua appartenenza attuale all’azienda è iniziata prima del caricamento: chi esce e rientra non li ritrova. Il titolare può aggiornare il contenuto solo se può leggerlo; ogni modifica dell’accesso, anche quando aggiunge se stesso, registra autore, data e valori precedenti/successivi. L’amministratore senza accesso vede solo la scheda generale, non le versioni, i pezzi o i file.
 
-Il nome del file diventa il titolo. L’elaborazione parte subito sul server; la pagina mostra attesa, elaborazione, documento pronto oppure errore. La scheda conserva tutte le versioni, il download e il pulsante per riprovare una versione fallita o ferma da oltre 10 minuti. Solo il server prende in carico un’elaborazione, dopo aver verificato con la sessione della persona il diritto di aggiornare. Un contenuto identico viene segnalato solo se è già in un documento che chi carica può vedere; le versioni fallite o senza file non contano. Ogni persona può avere al massimo 20 versioni in attesa o non riuscite nelle ultime 24 ore; il limite si cambia con `ALTER DATABASE postgres SET koala.document_pending_limit = '30'`. Se il file salvato non corrisponde all’impronta prenotata, la versione fallisce e il file viene rimosso. Una versione nuova usa il numero letto nella schermata: se nel frattempo un collega ne ha creata un’altra, occorre ricaricare. La ricerca usa la versione pronta con il numero più alto; un errore nella nuova versione lascia disponibile la precedente.
+Il nome del file diventa il titolo. L’elaborazione parte subito sul server; la pagina mostra attesa, elaborazione, documento pronto oppure errore. La scheda conserva tutte le versioni, il download e il pulsante per riprovare una versione fallita o ferma da oltre 10 minuti. Solo il server prende in carico un’elaborazione; anche la funzione di presa in carico ricontrolla il diritto di scrittura della persona per cui agisce. Ogni lotto di vettori rinnova la presa in carico prima e dopo la richiesta: un’elaborazione ancora viva non diventa riprovabile per il solo tempo totale trascorso. Un contenuto identico viene segnalato solo se è già in un documento che chi carica può vedere; le versioni fallite o senza file non contano. Ogni persona può avere al massimo 20 versioni in attesa o non riuscite nelle ultime 24 ore; il limite si cambia con `ALTER DATABASE postgres SET koala.document_pending_limit = '30'`. Se il file salvato non corrisponde all’impronta prenotata, la versione fallisce e il file viene rimosso. Una versione nuova usa il numero letto nella schermata: se nel frattempo un collega ne ha creata un’altra, occorre ricaricare. La ricerca usa la versione pronta con il numero più alto; un errore nella nuova versione lascia disponibile la precedente.
 
 **Prova la ricerca** restituisce passaggi, documento, versione e pagina o sezione. Non genera risposte. Combina significato e parole italiane, verificando nel database i permessi correnti prima dei punteggi. Puoi limitarla ai documenti della versione pubblicata di un agente. Le parole sospette e alcuni indizi di testo invisibile nei PDF restano visibili con un avviso: il controllo è una sentinella, non una garanzia contro le istruzioni nascoste.
 
@@ -126,6 +126,24 @@ RUN_OLLAMA_TEST=1 pnpm test:ollama
 
 Senza `RUN_OLLAMA_TEST=1` la verifica reale viene saltata. `KOALA_TEST_EMBEDDINGS=1` è riservata al server di sviluppo delle prove; è ignorata in produzione.
 
+## Chat personali e stanze
+
+L’accesso apre **Nuova chat**: scrivi subito e invia per creare una chat personale. Puoi scegliere un agente pubblicato subito o dopo. La barra mostra la squadra virtuale e le stanze e chat recenti, con icone distinte. Invio spedisce, Maiusc+Invio va a capo. La chat personale ha un solo membro, chi l’ha creata: colleghi, amministratori e titolare non possono elencarla, leggerla o riceverne eventi.
+
+Da **Stanze** crea una stanza con titolo e prime persone. Ogni membro può aggiungere persone dell’azienda e agenti pubblicati senza avere il permesso di gestire gli agenti. Chi ha creato la stanza e il titolare, soltanto se membro, possono togliere persone e agenti; ciascuno può uscire. Prima dell’ingresso viene mostrato solo il numero dei messaggi che resteranno nascosti. Ingressi e uscite producono eventi nella stanza e nel registro del titolare; il registro non contiene titolo, identificativo o contenuti della stanza.
+
+Un messaggio è leggibile solo da un membro, nel pubblico indicato (tutti oppure autore e destinatario), che possa leggere **tutte** le sue fonti. Il database applica questa regola anche a fonti, letture unite e conteggi. La citazione di un documento non accessibile a tutti richiede un avviso prima dell’invio. I messaggi non si modificano; l’autore può cancellare il testo lasciando un segnaposto. Le fonti restano per conservare i permessi.
+
+**Allega file o testo** crea documenti con la stessa elaborazione e gli stessi limiti della pagina Documenti. Sono leggibili e ricercabili da tutti i membri attuali della conversazione, anche entrati dopo. Chi esce perde l’accesso; il titolare esterno alla stanza non vede neppure la scheda. Nessuno può trasformare questi accessi in concessioni esterne. Restano i 60 secondi massimi dei collegamenti di download già emessi, descritti sopra.
+
+In stanza scrivi `@` e scegli fra gli agenti presenti. Le chiamate sono registrate e mostrate come stato sotto il messaggio; **nessun modello genera testo e nessun agente scrive**. Una chat personale con agente scelto mostra lo stesso stato. La visibilità privata è già disponibile per i messaggi delle persone e predisposta per il passo 0.4b.
+
+### Tempo reale e permessi
+
+Supabase Broadcast usa un canale privato per persona e azienda. RLS autorizza l’iscrizione con la sessione della persona; la transazione ricontrolla destinatari, appartenenza e tutte le fonti prima di ogni notifica. Le fonti sono già salvate quando parte il controllo. La notifica contiene soltanto `changed: true` e l’identificativo casuale di trasporto aggiunto da Supabase: nessun testo, autore, documento, stanza o conteggio. Il browser rilegge i dati con la propria sessione e RLS. I clienti non possono pubblicare notifiche.
+
+La revoca vale anche per una connessione già aperta: i destinatari si ricalcolano a ogni invio. Non si usa un canale condiviso di stanza, perché l’autorizzazione Broadcast viene mantenuta nella connessione. Un errore della connessione compare nella barra con **Ricarica i messaggi**. Le prove usano veri WebSocket locali, incluse iscrizioni manuali non autorizzate. Riferimenti: [autorizzazione Realtime](https://supabase.com/docs/guides/realtime/authorization) e [Broadcast dal database](https://supabase.com/docs/guides/realtime/broadcast).
+
 ## Comandi
 
 | Comando | Effetto |
@@ -138,6 +156,7 @@ Senza `RUN_OLLAMA_TEST=1` la verifica reale viene saltata. `KOALA_TEST_EMBEDDING
 | `pnpm test:ollama` | Verifica facoltativa del collegamento reale a Ollama |
 | `pnpm test:e2e` | Percorsi Playwright su Google Chrome locale |
 | `pnpm build` | Compila l’app per produzione locale |
+| `pnpm exec tsx scripts/with-local-env.ts tsx tests/production/pdf.ts` | Dopo la build, verifica PDF con `next start` sulla porta 3001 e vettori locali di prova |
 | `pnpm db:start` | Avvia i soli servizi locali necessari |
 | `pnpm db:reset` | Cancella i dati locali e riapplica le migrazioni |
 | `pnpm db:types` | Rigenera i tipi TypeScript dal database locale |
@@ -157,11 +176,11 @@ Gli script ricavano sempre le connessioni da `supabase status` e rifiutano indir
 - `supabase/migrations`: schema, vincoli, funzioni e regole RLS.
 - `packages/models`: connettore per vettori e sostituto deterministico.
 - `packages/documents`: estrazione dei file e ingresso unico `processDocumentVersion` per l’elaborazione.
-- `tests/db`: prove delle quindici tabelle, archivio privato, ricerca, privilegi SQL, ruoli e inviti.
+- `tests/db`: prove delle venti tabelle, archivio privato, ricerca, privilegi SQL, ruoli e inviti.
 - `tests/e2e`: percorsi completi con email raccolte da Mailpit.
 
 `companies` usa `company_id` come chiave primaria. Le altre tabelle aziendali hanno `company_id NOT NULL`. `profiles` è l’unica eccezione: rappresenta l’identità globale, mentre `memberships` collega persone e aziende. Anche `profiles` ha RLS: si vedono il proprio profilo e quelli dei colleghi nelle aziende condivise.
 
 Le funzioni di appartenenza sono `security definer`, con `search_path` fissato, nello schema privato non esposto dalle API. L’accettazione dell’invito controlla l’email confermata in Auth, non i metadati modificabili dall’utente. I collegamenti fra reparti e persone usano chiavi esterne composte per impedire legami fra aziende diverse.
 
-Questo passo non include chat operative, prove degli agenti, memoria, invio di posta esterna o pubblicazione in rete.
+Questo passo non include risposte degli agenti, prove degli agenti, memoria, invio di posta esterna o pubblicazione in rete.

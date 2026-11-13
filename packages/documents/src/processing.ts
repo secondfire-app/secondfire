@@ -37,12 +37,14 @@ async function download(services: DocumentServices, version: Version) {
   }
   return bytes;
 }
-async function embed(embeddings: Embeddings, sections: readonly TextSection[]) {
+async function embed(embeddings: Embeddings, sections: readonly TextSection[], heartbeat: () => Promise<void>) {
   const chunks = splitDocument(sections);
   const pieces = [];
   for (let start=0;start<chunks.length;start+=32) {
+    await heartbeat();
     const batch = chunks.slice(start,start+32);
     const vectors = await embeddings.embed(batch.map(chunk => chunk.content));
+    await heartbeat();
     if (vectors.length !== batch.length) throw new DocumentError('Risposta di indicizzazione incompleta.');
     pieces.push(...batch.map((chunk,index) => ({...chunk,embedding: JSON.stringify(vectorSchema.parse(vectors[index])),embedding_model: embeddings.model,embedding_dimensions: 1024})));
   }
@@ -57,7 +59,10 @@ export async function runProcessing(services: DocumentServices, input: unknown, 
     const version = checked(await services.client.from('document_versions').select('*').eq('company_id',companyId).eq('id',versionId).single());
     const bytes = await download(services,version);
     const parts = sections ?? await extractDocument(bytes,version.file_name,{maxBytes: services.maxBytes,limits: services.limits});
-    await finish(services,companyId,versionId,token,await embed(services.embeddings,parts),null);
+    await finish(services,companyId,versionId,token,await embed(services.embeddings,parts,async () => {
+      const {error} = await services.writer.rpc('heartbeat_document_processing',{target_company:companyId,target_version:versionId,token});
+      if (error) throw error;
+    }),null);
     return 'ready';
   } catch (error) {
     // Nel registro del server solo nome e messaggio dell'errore, mai il testo del documento.

@@ -10,7 +10,7 @@ export const documentAccessEntrySchema = z.discriminatedUnion('kind', [
 ]);
 export const documentAccessSchema = z.array(documentAccessEntrySchema).max(100);
 export type DocumentAccess = z.infer<typeof documentAccessSchema>;
-export const documentUploadSchema = z.object({companyId: z.uuid(), documentId: z.uuid().nullable().default(null), expectedVersion: z.coerce.number().int().nonnegative().default(0), access: documentAccessSchema.default([])});
+export const documentUploadSchema = z.object({companyId: z.uuid(), documentId: z.uuid().nullable().default(null), conversationId: z.uuid().nullable().default(null), expectedVersion: z.coerce.number().int().nonnegative().default(0), access: documentAccessSchema.default([])});
 export const documentSearchSchema = z.object({companyId: z.uuid(), query: z.string().trim().min(1).max(500), agentId: z.uuid().nullable().default(null)});
 export const assignmentDocumentSchema = z.object({companyId: z.uuid(), versionId: z.uuid(), documentId: z.uuid(), assigned: z.boolean()});
 // Una versione ferma in attesa o in elaborazione da oltre 10 minuti torna riprovabile.

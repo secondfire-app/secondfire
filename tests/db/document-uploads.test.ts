@@ -106,3 +106,43 @@ it('al massimo 20 versioni in attesa o fallite per persona',async()=>{
   // Le altre persone non sono toccate dal limite.
   expect((await uploadDocument(services(stranger),{companyId},{name:'Libero.txt',bytes:text('Caricamento libero inventato')})).processing_status).toBe('ready');
 });
+
+it('un non membro viene rifiutato prima di estrarre un PDF non valido',async()=>{
+  const outsider=await person('pdf-outsider');users.push(outsider.id);
+  await expect(uploadDocument(services(outsider),{companyId},{name:'Non valido.pdf',bytes:text('%PDF-nonvalido')})).rejects.toMatchObject({code:'42501'});
+});
+it('il limite viene rifiutato prima di estrarre un PDF non valido',async()=>{
+  const busy=await person('pdf-quota');users.push(busy.id);
+  checked(await admin.from('memberships').insert({company_id:companyId,user_id:busy.id,role:'member'}).select());
+  for(let i=0;i<20;i++) await reserve(busy,text(`Quota PDF ${i}`));
+  await expect(uploadDocument(services(busy),{companyId},{name:'Non valido.pdf',bytes:text('%PDF-nonvalido')})).rejects.toMatchObject({code:'KD006'});
+});
+it('la presa in carico del servizio ricontrolla il diritto di scrittura',async()=>{
+  const version=await reserve(author,text('Richiesta per persona senza diritto'));
+  await sql`update public.document_versions set processing_status='failed',failure_reason='Guasto' where id=${version.id}`;
+  expect((await admin.rpc('claim_document_processing',{target_company:companyId,target_version:version.id,actor:stranger.id,retrying:true})).error?.code).toBe('42501');
+});
+it('il rinnovo della presa in carico impedisce di riprovare un lavoro ancora vivo',async()=>{
+  const version=await reserve(author,text('Lavoro vivo inventato'));
+  const token=checked(await admin.rpc('claim_document_processing',{target_company:companyId,target_version:version.id,actor:author.id,retrying:false}));
+  await sql`update public.document_versions set processing_claimed_at=now()-interval '11 minutes' where id=${version.id}`;
+  expect((await admin.rpc('heartbeat_document_processing',{target_company:companyId,target_version:version.id,token})).error).toBeNull();
+  expect((await admin.rpc('claim_document_processing',{target_company:companyId,target_version:version.id,actor:author.id,retrying:true})).error?.code).toBe('KD005');
+});
+it('accessi verso reparto o persona di un’altra azienda rifiutati prima del PDF',async()=>{
+  const other=await person('pdf-other');users.push(other.id);
+  const otherCompany=await company(other.id,'PDF altra azienda');
+  try {
+    const department=checked(await other.client.from('departments').insert({company_id:otherCompany,name:'Altro reparto'}).select().single());
+    for(const access of [[{kind:'person',user_id:other.id}],[{kind:'department',department_id:department.id}]])
+      await expect(uploadDocument(services(author),{companyId,access},{name:'Non valido.pdf',bytes:text('%PDF-nonvalido')})).rejects.toMatchObject({code:'KD001'});
+  } finally {await cleanup([otherCompany],[]);}
+});
+
+it('caricamenti PDF paralleli oltre il tetto falliscono con un messaggio chiaro',async()=>{
+  const outcomes=await Promise.allSettled(Array.from({length:5},(_,index)=>uploadDocument(services(stranger),{companyId},{name:`Parallelo ${index}.pdf`,bytes:samplePdf(Array.from({length:150},(_,page)=>`PDF ${index} pagina inventata ${page}`))})));
+  const rejected=outcomes.filter(result=>result.status==='rejected');
+  expect(rejected.length).toBeGreaterThan(0);
+  for(const result of rejected)expect(result.reason.message).toContain('due PDF');
+  expect(outcomes.filter(result=>result.status==='fulfilled').length).toBeGreaterThan(0);
+});

@@ -9,7 +9,7 @@ export async function login(_previous: FormState, form: FormData): Promise<FormS
   const client = await serverClient(true);
   const { error } = await client.auth.signInWithPassword(input.data);
   if (error) return { error: 'Email o password non corrette. Riprova.' };
-  redirect('/azienda');
+  redirect('/chat');
 }
 export async function logout(): Promise<void> {
   const { error } = await (await serverClient(true)).auth.signOut();

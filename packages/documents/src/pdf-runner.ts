@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { z } from 'zod';
 import type { TextSection } from '@koala/core';
+import { acquirePdfSlot } from './pdf-slots';
 import { DocumentError } from './errors';
 import type { DocumentLimits } from './limits';
 
@@ -21,14 +22,20 @@ const messages = (limits: DocumentLimits): Readonly<Record<string, string>> => (
   crashed: 'Il PDF è troppo complesso da leggere. Dividilo in file più piccoli.',
 });
 // Il segmento del percorso è composto a runtime: il bundler non sostituisce la risoluzione.
+const DOCUMENT_PACKAGE = ['@koala', 'documents', 'package.json'].join('/');
 const PDFJS_ENTRY = ['pdfjs-dist', 'legacy', 'build', 'pdf.mjs'].join('/');
 function workerPaths() {
-  const here = fileURLToPath(import.meta.url);
-  return {worker: join(dirname(here), 'pdf-worker.mjs'), pdfjs: pathToFileURL(createRequire(here).resolve(PDFJS_ENTRY)).href};
+  const source = fileURLToPath(import.meta.url);
+  const here = createRequire(source).resolve(DOCUMENT_PACKAGE);
+  return {worker: join(dirname(here), 'src', 'pdf-worker.mjs'), pdfjs: pathToFileURL(createRequire(here).resolve(PDFJS_ENTRY)).href};
 }
 // Legge il PDF in un processo Node separato: heap limitato, tempo massimo, uscita
 // limitata, nessuna variabile d'ambiente del server (quindi nessuna chiave).
-export function extractPdf(bytes: Uint8Array, limits: DocumentLimits): Promise<TextSection[]> {
+export async function extractPdf(bytes: Uint8Array, limits: DocumentLimits): Promise<TextSection[]> {
+  const release = acquirePdfSlot();
+  try { return await runPdf(bytes, limits); } finally { release(); }
+}
+function runPdf(bytes: Uint8Array, limits: DocumentLimits): Promise<TextSection[]> {
   const text = messages(limits);
   const {worker, pdfjs} = workerPaths();
   const maxOutput = limits.maxTextChars * 4 + limits.maxPages * 256 + 65_536;

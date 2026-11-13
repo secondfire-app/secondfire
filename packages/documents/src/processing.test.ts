@@ -40,7 +40,7 @@ it('caricamento: prima verifica con la persona, poi presa in carico del server e
   const {services,calls}=fake();
   const result=await uploadDocument(services,{companyId:COMPANY},{name:'nota.txt',bytes});
   expect(result.processing_status).toBe('ready');
-  expect(calls.map(call=>call.name)).toEqual(['reserve_document_upload','document_processing_actor','claim_document_processing','finish_document_processing']);
+  expect(calls.map(call=>call.name)).toEqual(['reserve_document_upload','document_processing_actor','claim_document_processing','heartbeat_document_processing','heartbeat_document_processing','finish_document_processing']);
   expect(calls[2]?.args).toMatchObject({actor:USER,retrying:false});
   expect(finished(calls)).toMatchObject({token:'token',failure:null});
 });

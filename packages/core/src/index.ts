@@ -47,6 +47,10 @@ const errorMessages: Record<string, string> = {
   KA001: 'La versione è cambiata. Ricarica la pagina e riprova.',
   KA002: 'Questa versione è immutabile. Crea una nuova bozza.',
   KA003: 'Le versioni non si cancellano.',
+  KC001: 'Controlla le persone e il tipo di conversazione.',
+  KC002: 'Scegli un agente pubblicato e presente nella conversazione.',
+  KC003: 'Un messaggio inviato non si modifica.',
+  KC004: 'Controlla i documenti citati nel messaggio.',
   KD001: 'I dati del documento non sono validi.',
   KD002: 'È già stata caricata una versione più recente. Ricarica la pagina prima di continuare.',
   KD003: 'Questo contenuto è già presente in un documento che puoi vedere. Non è stato caricato due volte.',
@@ -71,3 +75,4 @@ export function userMessage(error: unknown): string {
 export * from './agents';
 export * from './documents';
 export * from './access-events';
+export * from './conversations';

@@ -178,6 +178,102 @@ isOneToOne: false
                   Relationships: [
 
                   ]
+                },"conversation_agents": {
+                  Row: {
+                    "added_at": string,"agent_id": string,"company_id": string,"conversation_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added_at"?: string,"agent_id": string,"company_id": string,"conversation_id": string
+                  }
+                  Update: {
+                    "added_at"?: string,"agent_id"?: string,"company_id"?: string,"conversation_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "conversation_agents_company_id_agent_id_fkey"
+      columns: ["company_id","agent_id"]
+isOneToOne: false
+      referencedRelation: "agents"
+      referencedColumns: ["company_id","id"]
+    },{
+      foreignKeyName: "conversation_agents_company_id_conversation_id_fkey"
+      columns: ["company_id","conversation_id"]
+isOneToOne: false
+      referencedRelation: "conversations"
+      referencedColumns: ["company_id","id"]
+    },{
+      foreignKeyName: "conversation_agents_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["company_id"]
+    }
+                  ]
+                },"conversation_members": {
+                  Row: {
+                    "company_id": string,"conversation_id": string,"joined_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"conversation_id": string,"joined_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "company_id"?: string,"conversation_id"?: string,"joined_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "conversation_members_company_id_conversation_id_fkey"
+      columns: ["company_id","conversation_id"]
+isOneToOne: false
+      referencedRelation: "conversations"
+      referencedColumns: ["company_id","id"]
+    },{
+      foreignKeyName: "conversation_members_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["company_id"]
+    },{
+      foreignKeyName: "conversation_members_company_id_user_id_fkey"
+      columns: ["company_id","user_id"]
+isOneToOne: false
+      referencedRelation: "memberships"
+      referencedColumns: ["company_id","user_id"]
+    }
+                  ]
+                },"conversations": {
+                  Row: {
+                    "company_id": string,"created_at": string,"created_by": string | null,"id": string,"kind": string,"personal_agent_id": string | null,"status": string,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind": string,"personal_agent_id"?: string | null,"status"?: string,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "company_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind"?: string,"personal_agent_id"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "conversations_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["company_id"]
+    },{
+      foreignKeyName: "conversations_company_id_personal_agent_id_fkey"
+      columns: ["company_id","personal_agent_id"]
+isOneToOne: false
+      referencedRelation: "agents"
+      referencedColumns: ["company_id","id"]
+    },{
+      foreignKeyName: "conversations_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"department_members": {
                   Row: {
                     "company_id": string,"department_id": string,"is_head": boolean,"user_id": string
@@ -232,14 +328,14 @@ isOneToOne: false
                   ]
                 },"document_access": {
                   Row: {
-                    "access_level": string,"company_id": string,"department_id": string | null,"document_id": string,"id": string,"kind": string,"user_id": string | null
+                    "access_level": string,"company_id": string,"conversation_id": string | null,"department_id": string | null,"document_id": string,"id": string,"kind": string,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "access_level"?: string,"company_id": string,"department_id"?: string | null,"document_id": string,"id"?: string,"kind": string,"user_id"?: string | null
+                    "access_level"?: string,"company_id": string,"conversation_id"?: string | null,"department_id"?: string | null,"document_id": string,"id"?: string,"kind": string,"user_id"?: string | null
                   }
                   Update: {
-                    "access_level"?: string,"company_id"?: string,"department_id"?: string | null,"document_id"?: string,"id"?: string,"kind"?: string,"user_id"?: string | null
+                    "access_level"?: string,"company_id"?: string,"conversation_id"?: string | null,"department_id"?: string | null,"document_id"?: string,"id"?: string,"kind"?: string,"user_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -266,6 +362,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "memberships"
       referencedColumns: ["company_id","user_id"]
+    },{
+      foreignKeyName: "document_access_conversation_fkey"
+      columns: ["company_id","conversation_id"]
+isOneToOne: false
+      referencedRelation: "conversations"
+      referencedColumns: ["company_id","id"]
     }
                   ]
                 },"document_chunks": {
@@ -328,14 +430,14 @@ isOneToOne: false
                   ]
                 },"documents": {
                   Row: {
-                    "company_id": string,"created_at": string,"id": string,"origin": string,"status": string,"title": string,"uploaded_by": string | null
+                    "company_id": string,"conversation_id": string | null,"created_at": string,"id": string,"origin": string,"status": string,"title": string,"uploaded_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "company_id": string,"created_at"?: string,"id"?: string,"origin"?: string,"status"?: string,"title": string,"uploaded_by"?: string | null
+                    "company_id": string,"conversation_id"?: string | null,"created_at"?: string,"id"?: string,"origin"?: string,"status"?: string,"title": string,"uploaded_by"?: string | null
                   }
                   Update: {
-                    "company_id"?: string,"created_at"?: string,"id"?: string,"origin"?: string,"status"?: string,"title"?: string,"uploaded_by"?: string | null
+                    "company_id"?: string,"conversation_id"?: string | null,"created_at"?: string,"id"?: string,"origin"?: string,"status"?: string,"title"?: string,"uploaded_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -344,6 +446,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "companies"
       referencedColumns: ["company_id"]
+    },{
+      foreignKeyName: "documents_conversation_fkey"
+      columns: ["company_id","conversation_id"]
+isOneToOne: false
+      referencedRelation: "conversations"
+      referencedColumns: ["company_id","id"]
     },{
       foreignKeyName: "documents_uploaded_by_fkey"
       columns: ["uploaded_by"]
@@ -410,6 +518,88 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"message_sources": {
+                  Row: {
+                    "chunk_id": string | null,"company_id": string,"document_id": string,"id": string,"message_id": string,"version_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "chunk_id"?: string | null,"company_id": string,"document_id": string,"id"?: string,"message_id": string,"version_id": string
+                  }
+                  Update: {
+                    "chunk_id"?: string | null,"company_id"?: string,"document_id"?: string,"id"?: string,"message_id"?: string,"version_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "message_sources_company_id_document_id_version_id_fkey"
+      columns: ["company_id","document_id","version_id"]
+isOneToOne: false
+      referencedRelation: "document_versions"
+      referencedColumns: ["company_id","document_id","id"]
+    },{
+      foreignKeyName: "message_sources_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["company_id"]
+    },{
+      foreignKeyName: "message_sources_company_id_message_id_fkey"
+      columns: ["company_id","message_id"]
+isOneToOne: false
+      referencedRelation: "messages"
+      referencedColumns: ["company_id","id"]
+    },{
+      foreignKeyName: "message_sources_company_id_version_id_chunk_id_fkey"
+      columns: ["company_id","version_id","chunk_id"]
+isOneToOne: false
+      referencedRelation: "document_chunks"
+      referencedColumns: ["company_id","version_id","id"]
+    }
+                  ]
+                },"messages": {
+                  Row: {
+                    "author_id": string | null,"author_name": string,"author_type": string,"body": string | null,"called_agent_ids": (string)[],"called_agent_names": (string)[],"company_id": string,"conversation_id": string,"created_at": string,"deleted_at": string | null,"id": string,"recipient_id": string | null,"reply_to_id": string | null,"visibility": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id"?: string | null,"author_name": string,"author_type": string,"body"?: string | null,"called_agent_ids"?: (string)[],"called_agent_names"?: (string)[],"company_id": string,"conversation_id": string,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"recipient_id"?: string | null,"reply_to_id"?: string | null,"visibility"?: string
+                  }
+                  Update: {
+                    "author_id"?: string | null,"author_name"?: string,"author_type"?: string,"body"?: string | null,"called_agent_ids"?: (string)[],"called_agent_names"?: (string)[],"company_id"?: string,"conversation_id"?: string,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"recipient_id"?: string | null,"reply_to_id"?: string | null,"visibility"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "messages_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "messages_company_id_conversation_id_fkey"
+      columns: ["company_id","conversation_id"]
+isOneToOne: false
+      referencedRelation: "conversations"
+      referencedColumns: ["company_id","id"]
+    },{
+      foreignKeyName: "messages_company_id_conversation_id_reply_to_id_fkey"
+      columns: ["company_id","conversation_id","reply_to_id"]
+isOneToOne: false
+      referencedRelation: "messages"
+      referencedColumns: ["company_id","conversation_id","id"]
+    },{
+      foreignKeyName: "messages_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["company_id"]
+    },{
+      foreignKeyName: "messages_recipient_id_fkey"
+      columns: ["recipient_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"display_name": string,"email": string,"id": string
@@ -444,14 +634,32 @@ isOneToOne: false
               "agent_id": string,"change_note": string,"company_id": string,"created_at": string,"created_by": string,"fingerprint": string,"id": string,"instructions": string,"model_level": string,"published_at": string,"published_by": string,"status": string,"version_number": number
             }[]
                            },
+"change_conversation_agent":
+{ Args: { "adding": boolean,"target_agent": string,"target_company": string,"target_conversation": string }; Returns: undefined
+                           },
+"change_conversation_member":
+{ Args: { "adding": boolean,"person": string,"target_company": string,"target_conversation": string }; Returns: undefined
+                           },
+"choose_personal_agent":
+{ Args: { "target_agent": string,"target_company": string,"target_conversation": string }; Returns: undefined
+                           },
 "claim_document_processing":
 { Args: { "actor": string,"retrying": boolean,"target_company": string,"target_version": string }; Returns: string
+                           },
+"conversation_document_audience":
+{ Args: { "target_company": string,"target_conversation": string,"target_document": string }; Returns: boolean
                            },
 "create_agent":
 { Args: { "agent_description"?: string,"agent_name": string,"agent_role": string,"target_company": string }; Returns: string
                            },
 "create_agent_draft":
 { Args: { "target_agent": string,"target_company": string }; Returns: string
+                           },
+"create_conversation":
+{ Args: { "chosen_agent": string,"conversation_kind": string,"conversation_title": string,"people": (string)[],"target_company": string }; Returns: string
+                           },
+"delete_message":
+{ Args: { "target_company": string,"target_message": string }; Returns: undefined
                            },
 "document_permissions":
 { Args: { "target_company": string,"target_document": string }; Returns: Json
@@ -462,14 +670,28 @@ isOneToOne: false
 "finish_document_processing":
 { Args: { "failure": string,"pieces": Json,"target_company": string,"target_version": string,"token": string }; Returns: undefined
                            },
+"heartbeat_document_processing":
+{ Args: { "target_company": string,"target_version": string,"token": string }; Returns: undefined
+                           },
 "needs_password":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"post_message":
+{ Args: { "called_agents": (string)[],"message_body": string,"private_recipient": string,"reply_to": string,"sources": Json,"target_company": string,"target_conversation": string }; Returns: string
+                           },
+"preview_conversation_member":
+{ Args: { "person": string,"target_company": string,"target_conversation": string }; Returns: number
                            },
 "publish_agent_version":
 { Args: { "expected_fingerprint": string,"target_agent": string,"target_company": string,"target_version": string }; Returns: undefined
                            },
+"published_agents":
+{ Args: { "target_company": string }; Returns: {
+              "id": string,"name": string,"role": string
+            }[]
+                           },
 "reserve_document_upload":
-{ Args: { "byte_size": number,"content_hash": string,"entries": Json,"expected_version": number,"file_name": string,"media_type": string,"target_company": string,"target_document": string }; Returns: string
+{ Args: { "byte_size": number,"content_hash": string,"entries": Json,"expected_version": number,"file_name": string,"media_type": string,"target_company": string,"target_conversation"?: string,"target_document": string }; Returns: string
                            },
 "restore_agent_version":
 { Args: { "target_agent": string,"target_company": string,"target_version": string }; Returns: undefined

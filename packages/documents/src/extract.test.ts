@@ -40,3 +40,12 @@ it('i limiti vengono validati', () => {
   expect(documentLimits()).toMatchObject({maxPages:500,maxTextChars:2_000_000});
   expect(() => documentLimits({memoryMb:1})).toThrow();
 });
+
+it('oltre due estrazioni PDF contemporanee riceve un messaggio chiaro',async()=>{
+  const bytes=samplePdf(['Prova limite parallelo']);
+  const results=await Promise.allSettled(Array.from({length:5},()=>extractDocument(bytes,'Parallelo.pdf')));
+  expect(results.filter(r=>r.status==='fulfilled')).toHaveLength(2);
+  const rejected=results.filter(r=>r.status==='rejected');
+  expect(rejected).toHaveLength(3);
+  for(const result of rejected) expect(result.reason.message).toContain('due PDF');
+});

@@ -46,3 +46,9 @@ it('nuovi messaggi dei caricamenti', () => {
   expect(userMessage({code: 'KD003'})).toContain('che puoi vedere');
   expect(userMessage({code: 'KD006'})).toContain('24 ore');
 });
+
+it('le fotografie usano i nomi storici dopo la rinomina del reparto e della persona',()=>{
+ const parsed=parseAccessEvent(row({after:[{kind:'department',department_id:department,access_level:'read',department_name:'Commerciale storico'},{kind:'person',user_id:person,access_level:'read',person_name:'Persona storica'}]}));
+ expect(parsed.readable).toBe(true);if(!parsed.readable)return;
+ expect(accessListText(parsed.event.details.after,names)).toBe('Commerciale storico: lettura; Persona storica: lettura');
+});

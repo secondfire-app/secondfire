@@ -14,7 +14,7 @@
     "test": "vitest run --config vitest.config.ts --coverage",
     "test:db": "tsx scripts/with-local-env.ts vitest run --config vitest.db.config.ts",
     "test:e2e": "tsx scripts/with-local-env.ts playwright test",
-    "db:start": "./node_modules/.bin/supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,postgres-meta",
+    "db:start": "./node_modules/.bin/supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta",
     "db:reset": "./node_modules/.bin/supabase db reset --local",
     "db:types": "tsx scripts/generate-types.ts",
     "env:local": "tsx scripts/local-env.ts",

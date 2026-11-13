@@ -72,3 +72,4 @@ export async function changeDepartmentReservation(client: DatabaseClient, input:
   const data = departmentReservationSchema.parse(input);
   return checked(await client.from('departments').update({ is_reserved: data.enabled }).eq('company_id', data.companyId).eq('id', data.departmentId).select().single());
 }
+export * from './conversations';

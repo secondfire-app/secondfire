@@ -11,7 +11,7 @@ test.beforeAll(async()=>{
   // Solo il proprietario del database locale scrive eventi a mano, per la prova.
   await sql`insert into public.access_events(company_id,actor_name,event_type,occurred_at,details) values
     (${companyId},'Prova guasta','document_access_changed',now()-interval '2 minutes',${sql.json({before:5,after:'non un elenco'})}),
-    (${companyId},'Prova maiuscole','document_access_changed',now()-interval '1 minute',${sql.json({document:'Listino inventato',before:[],after:[{kind:'department',department_id:departmentId.toUpperCase(),access_level:'read',user_id:null}]})})`;
+    (${companyId},'Prova maiuscole','document_access_changed',now()-interval '1 minute',${sql.json({document:'Listino inventato',before:[],after:[{kind:'department',department_id:departmentId.toUpperCase(),access_level:'read',user_id:null,department_name:'Commerciale storico'}]})})`;
 });
 test.afterAll(async()=>{await cleanup([companyId],[owner.id]);});
 test('il registro mostra una riga semplice per l’evento guasto e legge gli identificativi maiuscoli',async({page})=>{
@@ -19,12 +19,14 @@ test('il registro mostra una riga semplice per l’evento guasto e legge gli ide
   await page.getByLabel('Email',{exact:true}).fill(owner.email);
   await page.getByLabel('Password',{exact:true}).fill(owner.password);
   await page.getByRole('button',{name:'Entra',exact:true}).click();
+  await expect(page).toHaveURL('/chat');
+  await page.goto('/azienda');
   await expect(page.getByRole('heading',{name:'Persone e reparti'})).toBeVisible();
   await page.goto('/azienda/registro');
   await expect(page.getByRole('heading',{name:'Registro degli accessi'})).toBeVisible();
   await expect(page.getByText('non leggibile. Il registro originale resta conservato.',{exact:false})).toBeVisible();
   const readable=page.locator('li').filter({hasText:'Prova maiuscole'});
   await readable.getByText('Prima e dopo la modifica').click();
-  await expect(readable.getByText('Dopo: Commerciale: lettura',{exact:true})).toBeVisible();
+  await expect(readable.getByText('Dopo: Commerciale storico: lettura',{exact:true})).toBeVisible();
   await expect(page.getByRole('heading',{name:'Reparto creato'})).toBeVisible();
 });

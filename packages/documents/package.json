@@ -2,7 +2,10 @@
   "name": "@koala/documents",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"
   },

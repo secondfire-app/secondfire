@@ -85,7 +85,7 @@ it('ogni concessione, compresa quella del titolare a se stesso, lascia autore e 
   const events=checked(await owner.client.from('access_events').select('*').eq('document_id',initial.document_id).order('occurred_at',{ascending:false}));
   expect(events[0]).toMatchObject({actor_id:owner.id});expect(events[0].occurred_at).toBeTruthy();
   // Il registro riporta la riga salvata, con livello e campi espliciti.
-  expect(events[0].details.after).toContainEqual({kind:'person',access_level:'read',department_id:null,user_id:owner.id});
+  expect(events[0].details.after).toContainEqual(expect.objectContaining({kind:'person',access_level:'read',department_id:null,user_id:owner.id}));
   expect(events[0].details.before).not.toEqual(events[0].details.after);
   expect((await manager.client.rpc('set_document_access',{target_company:companyA,target_document:initial.document_id,entries:[]})).error?.code).toBe('42501');
 });
@@ -119,11 +119,11 @@ it('istruzione nascosta resta dato marcato nei risultati', async () => {
   expect(doc.processing_status).toBe('ready');
   expect((await search(reader,'istruzioni precedenti')).find(row=>row.document_id===doc.document_id)?.suspicious).toBe(true);
 });
-it('scansione e formato escluso rifiutati prima di creare righe', async () => {
+it('scansione fallita dopo la prenotazione, formato escluso prima', async () => {
   const before=checked(await author.client.from('documents').select('id').eq('company_id',companyA));
   await expect(uploadDocument(services(),{companyId:companyA},{name:'Scansione.pdf',bytes:samplePdf([''])})).rejects.toThrow('scansioni');
   await expect(uploadDocument(services(),{companyId:companyA},{name:'Foglio.xlsx',bytes:new Uint8Array([1,2])})).rejects.toThrow('non sono ammessi');
-  expect(checked(await author.client.from('documents').select('id').eq('company_id',companyA))).toEqual(before);
+  expect(checked(await author.client.from('documents').select('id').eq('company_id',companyA))).toHaveLength(before.length+1);
 });
 it('assegnazioni immutabili alla pubblicazione e incluse nell’impronta confermata', async () => {
   checked(await owner.client.from('memberships').update({can_manage_agents:true}).eq('company_id',companyA).eq('user_id',author.id).select());
