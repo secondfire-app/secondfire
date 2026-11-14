@@ -28,6 +28,8 @@ Una riga per lezione: che cosa è successo, la regola da seguire, la data.
 
 ## Modo di lavorare
 
+- 14/11/2026 — Al terzo giro di correzioni sul filtro dei fornitori ho chiesto al costruttore «una sola funzione che decide» per chiudere casi limite in configurazioni che nessuno usa; ha allargato il comportamento e la rilettura ha trovato un difetto critico (chiunque poteva usare la chiave del server), che i giri precedenti non avevano — quando le riletture continuano a trovare difetti medi in combinazioni non usate, non si ordina un rifacimento: si restringe il campo dichiarato della funzione (documentare che cosa è supportato, rifiutare all'avvio il resto) e si chiude; un giro di correzione chiede il rimedio più piccolo, mai un riordino. Applicata in: questa pagina. Confermata: 14/11/2026.
+
 - Tre riletture indipendenti del passo 1a hanno trovato ogni volta un difetto vero di sicurezza (immagini senza indirizzo, gettone Claude accettato come chiave, aggiornatore che ricostruiva dal codice dell'autore). Regola: dopo ogni giro di correzioni un revisore nuovo, in sola lettura, a cui si dà il codice e non la conclusione. (14/11/2026)
 - Ho scritto «nessun valore predefinito può risolversi in un registro pubblico» e il costruttore ha bloccato anche Postgres, BusyBox e Caddy. Regola: nell'incarico si scrive il rischio preciso e il risultato atteso, non un divieto largo. (14/11/2026)
 - La cartella `infra/updater/src` non era nella serie di prove del costruttore e nascondeva 16 prove fallite. Regola: la serie di prove elenca ogni cartella che ha prove; chi guida la rifà per intero. (14/11/2026)
