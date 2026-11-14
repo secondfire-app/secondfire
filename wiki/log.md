@@ -46,4 +46,6 @@ Sugli account: «di mail creane due fittizie usa matteo@koalamanager.com e jack@
 
 Ramo `matteoeusebi/koala-manager-fork` pubblicato su GitHub a `6229fd53e` (da `9c3d03025`, solo avanzamento). Tre consegne del costruttore, tre riletture indipendenti, prove rifatte da chi guida a ogni giro. Dettagli, prove e difetti rimasti aperti: [scheda](./compiti/2026-11-13-koala-sul-fork.md). Passo `step-1` della fase 1 segnato fatto nel piano.
 
+Dal telefono, lo stesso pomeriggio, l'owner: «Aggiungi anche abbonamento Claude e grafia un agente che lo chiami legale e aggiungici la memoria e prova la chat condivisa». Agente Legale, memoria e prova della chat: si fanno. Abbonamento Claude: non eseguito, perché il 13/11 era stato tolto per il divieto di Anthropic (accesso con abbonamento dentro prodotti di terzi); riportato all'owner con l'alternativa della chiave API.
+
 Sulle tre skill trovate dall'owner («Continuous Learning v2», «coordinating-work», «self-improving»): nessuna installata; le idee utili sono passate a Director e sono entrate nella skill `director` lo stesso giorno.
