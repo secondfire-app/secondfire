@@ -60,4 +60,6 @@ Dopo l'esito della prova con il modello locale, l'owner: «Non puoi simulare sul
 
 L'owner ha confermato dal telefono il codice di accesso ChatGPT («Fatto»). Con il modello vero la prova è riuscita: chat condivisa, agente Legale che risponde, memoria OpenKnowledge scritta e riletta dall'agente, risposta giusta su un fatto presente solo nella memoria. Dettagli e ciò che resta non provato in [Stato](./STATO.md).
 
+Alla proposta di preparare il collegamento per Jack l'owner ha risposto: «No cancella i messaggi e pulisci la wiki». Inteso così: niente collegamento per Jack adesso; si cancellano i messaggi di prova dalla chat di Legale e i dati di prova dalla memoria dell'agente (pagine inventate nella base OpenKnowledge e nota interna). Sono tutti dati inventati.
+
 Sulle tre skill trovate dall'owner («Continuous Learning v2», «coordinating-work», «self-improving»): nessuna installata; le idee utili sono passate a Director e sono entrate nella skill `director` lo stesso giorno.
