@@ -10,6 +10,7 @@ import {
   setUiLocale,
 } from "../../lib/i18n";
 import type { createSpaceRpc } from "../../lib/rpc";
+import { signOut } from "../../lib/sign-out";
 import { UI_LOCALES } from "../../lib/ui-locale";
 import { useReportedUiLocale } from "./use-reported-ui-locale";
 
@@ -18,8 +19,23 @@ let root: Root;
 const update = vi.fn(async () => ({}));
 const rpc = { preferences: { update } } as unknown as ReturnType<typeof createSpaceRpc>;
 
-function Reporter({ saved }: { saved: string | null | undefined }) {
-  useReportedUiLocale(rpc, saved);
+vi.mock("../../lib/auth", () => ({
+  authClient: { signOut: async () => ({ error: null }) },
+}));
+vi.mock("../../lib/call-session", () => ({
+  endCallBeforeSignOut: async () => undefined,
+  sessionChangedUnderPage: () => false,
+  forgetSignedInUser: () => undefined,
+}));
+
+function Reporter({
+  saved,
+  client = rpc,
+}: {
+  saved: string | null | undefined;
+  client?: typeof rpc;
+}) {
+  useReportedUiLocale(client, saved);
   return null;
 }
 
@@ -87,10 +103,44 @@ it("does not save the Italian default to an account without a language", async (
   expect(update).not.toHaveBeenCalled();
 });
 
-it("keeps a saved local choice when account language arrives", async () => {
+it("keeps a choice made on the sign-in page when the account arrives", async () => {
   localStorage.setItem("rakazo.uiLocale", "es");
   await activateUiLocale("es");
   await act(async () => root.render(<Reporter saved="de" />));
   expect(getActiveUiLocale()).toBe("es");
   expect(update).toHaveBeenCalledExactlyOnceWith({ locale: "es" });
+});
+
+it.each(["de", "en"])(
+  "reports the other tab's explicit choice, never the adopted language (server %s)",
+  async (saved) => {
+    // Tab B has only adopted the account language; both tabs share localStorage.
+    await act(async () => root.render(<Reporter saved="de" />));
+    expect(getActiveUiLocale()).toBe("de");
+    // Tab A chooses English. Its server write may already have reached B's bootstrap.
+    localStorage.setItem("rakazo.uiLocale", "en");
+    await act(async () => root.render(<Reporter saved={saved} client={{ ...rpc }} />));
+    expect(update).not.toHaveBeenCalledWith({ locale: "de" });
+    if (saved === "de") expect(update).toHaveBeenCalledExactlyOnceWith({ locale: "en" });
+    else expect(update).not.toHaveBeenCalled();
+  },
+);
+
+it("does not replay this tab's older choice after another tab chooses a new one", async () => {
+  await setUiLocale("es");
+  await act(async () => root.render(<Reporter saved="es" />));
+  localStorage.setItem("rakazo.uiLocale", "en");
+  await act(async () => root.render(<Reporter saved="es" client={{ ...rpc }} />));
+  expect(update).toHaveBeenCalledExactlyOnceWith({ locale: "en" });
+});
+
+it("clears the first person's choice at sign-out and adopts the next account", async () => {
+  vi.stubGlobal("location", { assign: vi.fn(), reload: vi.fn() });
+  await setUiLocale("es");
+  await act(async () => root.render(<Reporter saved="es" />));
+  await signOut("/sign-in");
+  expect(localStorage.getItem("rakazo.uiLocale")).toBeNull();
+  await act(async () => root.render(<Reporter key="next-person" saved="de" />));
+  expect(getActiveUiLocale()).toBe("de");
+  expect(update).not.toHaveBeenCalled();
 });

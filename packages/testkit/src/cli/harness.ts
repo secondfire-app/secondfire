@@ -1,13 +1,14 @@
-import { execSync } from "node:child_process";
+import { execFile, execSync } from "node:child_process";
 import { globSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { promisify } from "node:util";
 import type { createApp } from "@rakazo/api/app";
 import { loadRootEnv } from "@rakazo/core/node/load-root-env";
 import type { runAsSystem as RunAsSystem } from "@rakazo/db";
 import { createModelConnectionFixtureFetch } from "../model-connection-fixture.js";
 import { PluginMarketplaceFixture } from "../plugin-marketplace-fixture.js";
-import { e2eLocaleRuns } from "./e2e-locales.js";
+import { e2eLocaleRuns, hasListedE2eTests } from "./e2e-locales.js";
 import { startPostgres } from "./postgres.js";
 import { runProcess } from "./process.js";
 
@@ -246,29 +247,42 @@ async function main() {
 
     try {
       try {
-        for (const run of e2eLocaleRuns(e2eSpec, Boolean(e2eGrep || shard))) {
-          await runProcess(
+        let matched = false;
+        for (const run of e2eLocaleRuns(e2eSpec, { grep: e2eGrep, shard })) {
+          const args = [
+            "--filter",
+            "@rakazo/web",
+            "exec",
+            "playwright",
+            "test",
+            ...(run.spec ? [run.spec] : []),
+            ...(run.grep ? ["--grep", run.grep] : []),
+            ...(run.shard ? ["--shard", run.shard] : []),
+          ];
+          const env = {
+            ...process.env,
+            CI: "1",
+            DATABASE_URL: migrationUrl,
+            // Keep English selectors pinned; only the default-language spec removes the override.
+            VITE_DEFAULT_UI_LOCALE: run.defaultLocale,
+            E2E_LOCALE_REPORT: run.defaultLocale === "" ? "italian" : undefined,
+          };
+          const { stdout: listing, stderr } = await promisify(execFile)(
             "pnpm",
-            [
-              "--filter",
-              "@rakazo/web",
-              "exec",
-              "playwright",
-              "test",
-              ...(run.spec ? [run.spec] : []),
-              ...(e2eGrep ? ["--grep", e2eGrep] : []),
-              ...(shard ? ["--shard", shard] : []),
-            ],
+            [...args, "--list", "--reporter=json", "--pass-with-no-tests"],
             {
-              ...process.env,
-              CI: "1",
-              DATABASE_URL: migrationUrl,
-              // Keep English selectors pinned; only the default-language spec removes the override.
-              VITE_DEFAULT_UI_LOCALE: run.defaultLocale,
-              E2E_LOCALE_REPORT: run.defaultLocale === "" ? "italian" : undefined,
+              env,
+              encoding: "utf8",
+              maxBuffer: 16 * 1024 * 1024,
             },
           );
+          if (stderr) process.stderr.write(stderr);
+          // A filter may select only Italian; an empty English group must not stop it.
+          if (!hasListedE2eTests(JSON.parse(listing))) continue;
+          matched = true;
+          await runProcess("pnpm", args, env);
         }
+        if (!matched) throw new Error("No e2e tests match the supplied filters");
       } catch (error) {
         const failedRuns = await handles.prisma.run.findMany({
           where: { status: "failed" },

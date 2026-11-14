@@ -166,6 +166,30 @@ export async function setUiLocale(locale: UiLocale): Promise<UiLocale> {
   return write;
 }
 
+/** Clear after queued picker writes, so sign-out cannot leave a choice for another person. */
+export async function clearUiLocaleChoice(): Promise<boolean> {
+  explicitLocale = null;
+  const write = uiLocaleWriteChain.then(async () => {
+    const SecureStore = await import("expo-secure-store");
+    try {
+      await SecureStore.deleteItemAsync(UI_LOCALE_STORAGE_KEY);
+      return true;
+    } catch {
+      try {
+        await SecureStore.setItemAsync(UI_LOCALE_STORAGE_KEY, "");
+        return true;
+      } catch {
+        return false;
+      }
+    }
+  });
+  uiLocaleWriteChain = write.then(
+    () => undefined,
+    () => undefined,
+  );
+  return write;
+}
+
 /** Account adoption changes the display without turning it into a local choice. */
 export async function adoptAccountUiLocale(saved: string | null): Promise<void> {
   if (explicitLocale || !saved) return;

@@ -72,11 +72,13 @@ export function resolveUiLocale(options: ResolveUiLocaleOptions = {}): UiLocale 
 export function persistUiLocale(
   locale: UiLocale,
   storage: Pick<Storage, "setItem"> | null = readableLocalStorage(),
-): void {
-  if (!storage) return;
+): boolean {
+  if (!storage) return false;
   try {
     storage.setItem(UI_LOCALE_STORAGE_KEY, locale);
+    return true;
   } catch {
     // Ignore quota / private-mode failures; in-memory locale still applies.
+    return false;
   }
 }

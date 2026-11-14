@@ -365,17 +365,24 @@ describe("remote MCP URL policy", () => {
     });
 
     expect(undiciFetch).not.toBe(globalThis.fetch);
+    // Own the endpoint: a fixed "unused" port can belong to another local application.
+    const requests: string[] = [];
+    const server = createServer((request, response) => {
+      requests.push(request.url ?? "");
+      response.end("loopback fixture");
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const { port } = server.address() as AddressInfo;
     const safeFetch = createSafeRemoteFetch(undefined, loopbackResolver, ownerPolicy);
     try {
-      const error = await safeFetch("http://localhost:59999/mcp").then(
-        () => null,
-        (caught: unknown) => caught,
-      );
-      expect(error).toBeInstanceOf(Error);
-      expect((error as Error).message).toMatch(/^Could not reach localhost:59999/);
-      expect((error as Error).message).not.toMatch(/private address/);
+      const response = await safeFetch(`http://localhost:${port}/mcp`);
+      expect(response.status).toBe(200);
+      expect(await response.text()).toBe("loopback fixture");
+      expect(requests).toEqual(["/mcp"]);
     } finally {
       await safeFetch.close();
+      server.closeAllConnections();
+      await new Promise((resolve) => server.close(resolve));
     }
   });
 

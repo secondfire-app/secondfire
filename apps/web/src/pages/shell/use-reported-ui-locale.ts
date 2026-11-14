@@ -16,18 +16,32 @@ export function useReportedUiLocale(
   useEffect(() => {
     if (saved === undefined) return;
     if (!getExplicitUiLocale() && saved) void activateUiLocale(normalizeUiLocale(saved));
+    let listening = true;
+    let reporting = false;
     const report = () => {
-      if (!getExplicitUiLocale()) return;
-      // Lingui announces a change before the app records it, so read its own locale.
-      const locale = i18n.locale;
-      if (!locale || locale === (reported.current ?? saved)) return;
-      reported.current = locale;
+      // A different tab can choose a language while this tab still displays the account locale.
+      const locale = getExplicitUiLocale();
+      if (reporting || !locale || locale === (reported.current ?? saved)) return;
+      reporting = true;
       void reportUiLocale(
-        () => normalizeUiLocale(i18n.locale),
-        (locale) => rpc.preferences.update({ locale }),
-      ).catch(() => {});
+        () => getExplicitUiLocale() ?? locale,
+        (locale) => {
+          if (!listening || !getExplicitUiLocale()) return Promise.resolve();
+          reported.current = locale;
+          return rpc.preferences.update({ locale });
+        },
+      )
+        .catch(() => {})
+        .finally(() => {
+          reporting = false;
+          if (listening) report();
+        });
     };
     report();
-    return i18n.on("change", report);
+    const unsubscribe = i18n.on("change", report);
+    return () => {
+      listening = false;
+      unsubscribe();
+    };
   }, [rpc, saved]);
 }

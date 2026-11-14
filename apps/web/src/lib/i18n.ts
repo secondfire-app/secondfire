@@ -3,8 +3,14 @@ import { applyUiDirection } from "./apply-ui-direction";
 import { withBrandName } from "./brand";
 import { desktopBridge } from "./desktop";
 import { importChunk } from "./preload-recovery";
+import { writeStoredString } from "./stored-preference";
 import type { UiLocale } from "./ui-locale";
-import { persistUiLocale, resolveUiLocale, storedUiLocale } from "./ui-locale";
+import {
+  persistUiLocale,
+  resolveUiLocale,
+  storedUiLocale,
+  UI_LOCALE_STORAGE_KEY,
+} from "./ui-locale";
 
 export { i18n };
 
@@ -47,6 +53,13 @@ export function setCatalogLoadersForTests(loaders: Record<UiLocale, CatalogLoade
 /** Only a picker/storage choice is sent as a preference; account adoption is read-only. */
 export function getExplicitUiLocale(): UiLocale | null {
   return explicitLocale ?? storedUiLocale();
+}
+
+/** A departing account must not leave its choice for the next person. */
+export function clearUiLocaleChoice(): void {
+  explicitLocale = null;
+  activationGeneration += 1;
+  writeStoredString(UI_LOCALE_STORAGE_KEY, null);
 }
 
 export function getActiveUiLocale(): UiLocale {
@@ -107,15 +120,15 @@ export async function bootstrapI18n(preferred: UiLocale = resolveUiLocale()): Pr
 }
 
 export async function setUiLocale(locale: UiLocale): Promise<UiLocale> {
-  explicitLocale = locale;
-  persistUiLocale(locale);
+  // Read successful writes from storage so another tab can replace the choice.
+  explicitLocale = persistUiLocale(locale) ? null : locale;
   const activation = activateUiLocale(locale);
   const generation = activationGeneration;
   const activated = await activation;
   // Only rewrite storage on fallback when this call is still the latest selection.
   if (generation === activationGeneration && activated !== locale) {
-    explicitLocale = activated;
-    persistUiLocale(activated);
+    explicitLocale = persistUiLocale(activated) ? null : activated;
+    i18n.activate(activated);
   }
   return activated;
 }

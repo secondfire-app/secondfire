@@ -1,4 +1,11 @@
-import { resetI18nForTests, setUiLocale } from "./i18n";
+import {
+  adoptAccountUiLocale,
+  bootstrapI18n,
+  getActiveUiLocale,
+  getExplicitUiLocale,
+  resetI18nForTests,
+  setUiLocale,
+} from "./i18n";
 
 vi.mock("./ai-consent", () => ({ promptAiConsent: vi.fn() }));
 
@@ -2178,4 +2185,50 @@ it.each([
   await setUiLocale("es");
   await request("prova@example.test");
   expect(new Headers(fetchMock.mock.calls[1]?.[1]?.headers).get("x-koala-ui-locale")).toBe("es");
+});
+
+it("clears the first person's language before a second account signs in", async () => {
+  const store = new Map<string, string>();
+  mockSecureStore(store);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json({ success: true })),
+  );
+  await restoreSessionToken("invented-first-person-session");
+  await setUiLocale("es");
+  expect(getExplicitUiLocale()).toBe("es");
+  await signOut();
+  expect(store.get("rakazo.uiLocale")).toBeUndefined();
+  expect(getExplicitUiLocale()).toBeNull();
+  await bootstrapI18n();
+  expect(getActiveUiLocale()).toBe("it");
+  await adoptAccountUiLocale("de");
+  expect(getActiveUiLocale()).toBe("de");
+  expect(getExplicitUiLocale()).toBeNull();
+});
+
+it("clears a language write still pending when the person signs out", async () => {
+  const store = new Map<string, string>();
+  mockSecureStore(store);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json({ success: true })),
+  );
+  await restoreSessionToken("invented-first-person-session");
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  vi.mocked(SecureStore.setItemAsync).mockImplementation(async (key, value) => {
+    if (key === "rakazo.uiLocale") await held;
+    store.set(key, value);
+  });
+  const choosing = setUiLocale("es");
+  await vi.waitFor(() =>
+    expect(SecureStore.setItemAsync).toHaveBeenCalledWith("rakazo.uiLocale", "es"),
+  );
+  const leaving = signOut();
+  release();
+  await Promise.all([choosing, leaving]);
+  expect(store.get("rakazo.uiLocale")).toBeUndefined();
 });

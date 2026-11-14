@@ -1,6 +1,10 @@
-import { afterEach, describe, expect, it } from "vitest";
+// @vitest-environment node
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { askActionLabel } from "./ask-action-label";
 import { resetI18nForTests } from "./i18n";
+
+// English assertions must not inherit another file’s locale.
+beforeEach(() => resetI18nForTests("en"));
 
 describe("askActionLabel", () => {
   afterEach(() => resetI18nForTests());

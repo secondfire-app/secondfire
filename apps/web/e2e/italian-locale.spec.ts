@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test.use({ locale: "en-US", channel: "chrome" });
+test.use({ locale: "en-US" });
 
 test("starts sign-in in Italian despite an English browser", async ({ page }) => {
   await page.goto("/sign-in");

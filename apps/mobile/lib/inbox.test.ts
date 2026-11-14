@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
+// @vitest-environment node
+import { beforeEach, describe, expect, it } from "vitest";
+import { resetI18nForTests } from "./i18n";
 import { filterBots, formatThreadTime } from "./inbox.js";
+
+// English assertions must not inherit another file’s locale.
+beforeEach(() => resetI18nForTests("en"));
 
 const now = new Date(2026, 7, 13, 21, 53, 0);
 

@@ -89,6 +89,7 @@ const ignoredSpecs = [
 
 export default defineConfig({
   testDir: "./e2e",
+  testMatch: localeReport ? "**/italian-locale.spec.ts" : undefined,
   outputDir: `./test-results${localeReport}`,
   testIgnore: ignoredSpecs.length ? ignoredSpecs : undefined,
   grepInvert: skipNightly ? /@nightly/ : undefined,

@@ -21,7 +21,7 @@ import {
   selectedSpaceId,
 } from "./api";
 import { clearSpace } from "./api-server";
-import { getActiveUiLocale, getExplicitUiLocale } from "./i18n";
+import { clearUiLocaleChoice, getActiveUiLocale, getExplicitUiLocale } from "./i18n";
 import { resumeLiveNotifications } from "./live-notifications";
 import { serverHeaders } from "./server-headers";
 import {
@@ -297,9 +297,12 @@ export async function signOut() {
   }
   // The local session clears first: a server that accepts the connection but never answers
   // must not keep this device signed in for the delivery's request timeout.
+  const clearingLocale = clearUiLocaleChoice();
   const sessionCleared = await clearSessionToken();
   const spaceCleared = await clearSpace();
-  if (!sessionCleared || !spaceCleared) throw new Error(t`Could not clear the local session`);
+  const localeCleared = await clearingLocale;
+  if (!sessionCleared || !spaceCleared || !localeCleared)
+    throw new Error(t`Could not clear the local session`);
   // Delivery waits on the same silent server, so it cannot hold the visible sign-out either.
   // The persisted record covers an attempt that dies with the process.
   if (revocation.token) void deliverSignOutRecord(revocation, persisted);
@@ -326,8 +329,10 @@ export async function deleteAccount(password?: string, token?: string) {
       authResponseErrorText(response.status, body, invalidJson, t`Could not delete account`),
     );
   }
+  const clearingLocale = clearUiLocaleChoice();
   await clearSessionToken();
   await clearSpace();
+  if (!(await clearingLocale)) throw new Error(t`Could not clear the local session`);
 }
 export async function fetchAccountSecurity(): Promise<AccountSecurity> {
   const { response, body } = await fetchMobileJson<unknown>(

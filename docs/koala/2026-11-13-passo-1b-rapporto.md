@@ -4,7 +4,7 @@ Rapporto del 14 novembre 2026, relativo alla consegna del 13 novembre. Lavoro su
 
 ## Risultato
 
-L'italiano (`it`) è disponibile insieme alle altre quindici lingue ed è la lingua iniziale di web, mobile, desktop ed email. Browser, sistema operativo e intestazione `Accept-Language` non scelgono più la lingua iniziale. Una scelta salvata prevale; resta anche dopo uscita e rientro. Restano disponibili gli override espliciti di distribuzione `VITE_DEFAULT_UI_LOCALE` ed `EXPO_PUBLIC_DEFAULT_UI_LOCALE`, subordinati alla scelta salvata.
+L'italiano (`it`) è disponibile insieme alle altre quindici lingue ed è la lingua iniziale di web, mobile, desktop ed email. Browser, sistema operativo e intestazione `Accept-Language` non scelgono più la lingua iniziale. La scelta locale vale prima dell’accesso e durante la sessione; all’uscita viene cancellata per non passare alla persona successiva. Al nuovo accesso, senza una nuova scelta locale, prevale la lingua salvata sull’account. Restano disponibili gli override espliciti di distribuzione `VITE_DEFAULT_UI_LOCALE` ed `EXPO_PUBLIC_DEFAULT_UI_LOCALE`, subordinati alla scelta salvata.
 
 L'errore della connessione Claude con abbonamento ritirata conserva ora il messaggio riconoscibile e `recovery: "connection"`. In italiano appare «Questo collegamento non è più disponibile: usa una chiave API». L'azione «Collega un modello» usa il percorso già esistente verso le impostazioni dei modelli. La stessa classificazione funziona per un turno nuovo e per un checkpoint serializzato e ripreso.
 
@@ -30,7 +30,7 @@ Web carica il nuovo PO; mobile usa lo stesso catalogo, senza una seconda copia. 
 
 I risolutori web e mobile usano scelta salvata, eventuale default esplicito di distribuzione, poi italiano. Desktop usa la scelta salvata, poi italiano. `index.html` parte con `lang="it"`; il codice già presente aggiorna `lang` e direzione quando cambia la lingua. Nessun nome di chiave di archiviazione è stato cambiato.
 
-`emailLocale` usa la lingua salvata dell'account, poi `it`; ignora le preferenze del browser. Tutti i generatori di email hanno il default italiano. Le prove coprono intestazioni inglesi, tedesche e assenti, scelta `en` e tag `it-IT`.
+`emailLocale` usa la lingua salvata dell’account, poi la scelta esplicita inviata con `x-koala-ui-locale`, infine `it`; ignora `Accept-Language` e le preferenze del browser. Tutti i generatori di email hanno il default italiano. Le prove coprono intestazioni inglesi, tedesche e assenti, scelta `en` e tag `it-IT`.
 
 Il contesto del turno carica la lingua dell'account insieme al fuso orario e indica al modello di rispondere in quella lingua, salvo diversa richiesta della persona. La prova usa l'esecutore effettivo, anche alla ripresa, con italiano implicito, italiano scelto, inglese e tedesco. Le istruzioni interne rimangono in inglese. Nessuna chiamata a un modello reale è stata fatta.
 
@@ -212,7 +212,7 @@ Come riferimento è stato letto con `git show` il vecchio `.agents/skills/transl
 
 ## Correzioni
 
-Questa sezione documenta il secondo intervento sullo stesso ramo, sopra `f5fe214dc`, senza riscrivere la storia. Corregge le conclusioni iniziali sulla precedenza delle lingue: ignorare `Accept-Language` evita che il browser scelga la lingua, ma non deve cancellare una scelta esplicita fatta nell'app. I nuovi log sono in `artifacts/passo-1b/correzioni/`.
+Questa sezione documenta il secondo intervento, commit `a6ba65aad` sopra `f5fe214dc`, senza riscrivere la storia. Gli esiti sotto sono quelli osservati allora; le ulteriori correzioni sono nella sezione «Revisione dopo a6ba65aad». Corregge le conclusioni iniziali sulla precedenza delle lingue: ignorare `Accept-Language` evita che il browser scelga la lingua, ma non deve cancellare una scelta esplicita fatta nell'app. I nuovi log sono in `artifacts/passo-1b/correzioni/`.
 
 ### 1. Lingua delle email prima del salvataggio sull'account
 
@@ -222,13 +222,13 @@ Le prove usano il client di autenticazione web effettivo con trasporto simulato,
 
 ### 2. Lingua dell'account al primo accesso da un dispositivo
 
-Web e mobile distinguono la lingua mostrata dalla scelta esplicita. Senza scelta locale adottano la lingua dell'account senza scriverla nelle preferenze locali e senza inviare `preferences/update`. Solo una scelta esplicita può aggiornare il server; una scelta locale già salvata continua a prevalere. Anche una scelta mantenuta in memoria dopo un errore di archiviazione resta esplicita.
+Web e mobile distinguono la lingua mostrata dalla scelta esplicita. Senza scelta locale adottano la lingua dell'account senza scriverla nelle preferenze locali e senza inviare `preferences/update`. Solo una scelta esplicita può aggiornare il server; la scelta locale prevale prima dell’accesso e durante la sessione della persona che l’ha fatta. Anche una scelta mantenuta in memoria dopo un errore di archiviazione resta esplicita.
 
 La prova web monta il componente che sincronizza la lingua e copre anche il ponte desktop: il catalogo attivo, `<html lang>` e i menu nativi seguono la lingua adottata. Desktop usa la stessa pagina web; non ha un secondo sincronizzatore dell'account da modificare. La prova mobile monta `useHomeInbox`, controlla che il default italiano non sovrascriva il server e ripete l'accesso allo stesso account con una nuova sessione. La riconciliazione mobile è ora legata a server, sessione e account, non al solo identificatore dell'account.
 
 ### 3. Prova italiana con il lanciatore del progetto
 
-La prova usa Chrome già installato e il comando del repository, senza configurazioni private di Playwright. Il lanciatore mantiene `VITE_DEFAULT_UI_LOCALE=en` per le prove ordinarie; per `--spec=italian-locale.spec.ts` rimuove l'override, verificando il vero default del prodotto. Un giro completo senza filtri esegue i due gruppi in sequenza. I giri inglesi con `--grep` o `--shard` mantengono la propria selezione; la prova del default si richiede esplicitamente con il suo `--spec`.
+In quel commit la prova usava Chrome già installato e il comando del repository, senza configurazioni private di Playwright; la revisione successiva elimina questo cambio di canale. Il lanciatore mantiene `VITE_DEFAULT_UI_LOCALE=en` per le prove ordinarie; per `--spec=italian-locale.spec.ts` rimuove l'override, verificando il vero default del prodotto. Un giro completo senza filtri esegue i due gruppi in sequenza. In quel commit i giri con `--grep` o `--shard` escludevano erroneamente la prova italiana senza `--spec`; il difetto è corretto nella revisione successiva.
 
 I rapporti e le tracce del gruppo italiano hanno una sottocartella `italian`, per non cancellare quelli inglesi. Le prove del pianificatore verificano il mantenimento dell'inglese, il giro italiano e la selezione dei gruppi. La prova browser prima della correzione fallisce cercando «Accedi» nella pagina inglese; dopo la correzione passa, insieme alla prova della scelta inglese conservata.
 
@@ -300,3 +300,99 @@ Non sono state costruite o installate le app native, né eseguita l’intera sui
 Al termine, il lanciatore ha arrestato API, Vite e Chrome; il solo container `koala-passo1b-correzioni-postgres` è stato rimosso con i suoi volumi. Le porte 3111, 5184 e 54429 risultano libere e non restano processi applicativi o di prova di questo spazio. I servizi e il database dell’owner non sono stati usati.
 
 Negli aggiornamenti futuri occorre conservare la distinzione tra lingua attiva e scelta esplicita, mantenere allineata l’intestazione tra server e client e preservare i due gruppi del lanciatore e2e. Le vecchie connessioni Claude devono continuare a mostrare il recupero previsto, pur restando escluse dalle nuove proposte.
+
+## Revisione dopo a6ba65aad
+
+Questa revisione segue la verifica indipendente del coordinatore e aggiunge un commit sopra `a6ba65aad`, senza riscrivere la storia. Gli artefatti sono in `artifacts/passo-1b/revisione-2/`. Ogni comando usa Node 24 e imposta `ELECTRON_SKIP_BINARY_DOWNLOAD=1` e `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`; le serie sono eseguite una alla volta, con al massimo due worker. I codici riportati vengono dal processo eseguito direttamente o da `subprocess.run(...).returncode`, mai dall’ultimo comando di una pipe.
+
+### 0. Prove mobile indipendenti dall’ordine
+
+La serie precedente comprendeva `apps/mobile/lib`, quindi anche `ask-action-label.test.ts`. Il risultato verde osservato non dimostrava però che ogni file funzionasse da solo: il progetto Vitest condivide alcuni moduli fra file. `i18n.ts` attiva l’italiano al caricamento; `ask-action-label.test.ts` ripristinava l’inglese soltanto in `afterEach`, lasciando il primo caso in italiano se nessun file precedente aveva già cambiato il singleton Lingui.
+
+Sono stati eseguiti separatamente tutti i **289 file** di test in `apps/mobile/lib`, sul codice produttivo di `a6ba65aad`. **287 comandi sono usciti con 0**. Fallivano soltanto:
+
+- `ask-action-label.test.ts`: uscita 1, 16 prove passate e 1 fallita (`Create space` contro `Crea spazio`).
+- `inbox.test.ts`: uscita 1, 4 prove passate e 2 fallite (`Tuesday` contro `martedì`, `Jul 24` contro `24 lug`).
+
+Totale prima della correzione: **3.494 passate, 3 fallite, nessuna saltata**. Entrambi i file ora impostano l’inglese in `beforeEach` e usano un ambiente isolato. Nessuna attesa è stata tradotta in italiano, rimossa o indebolita. L’audit completo è stato ripetuto dopo la correzione: **289 comandi con uscita 0, 3.499 prove passate, nessuna fallita o saltata**.
+
+Comando eseguito per ciascun file, con il percorso reale al posto di `<file>`:
+
+```sh
+corepack pnpm exec vitest run <file> --maxWorkers=2
+```
+
+I 289 comandi esatti, i rispettivi codici e conteggi si trovano in `mobile-isolati-prima/esiti.jsonl` e `mobile-isolati-dopo/esiti.jsonl`; ciascuno ha il proprio log. Il codice 0 del programma che raccoglie l’audit non è usato per dichiarare verdi i singoli comandi.
+
+### a. Due schede e lingua adottata
+
+La prova mantiene in B la lingua adottata dall’account e simula la scelta di A scrivendo nel `localStorage` condiviso: B adotta `de`, A salva `en`, poi riparte l’effetto di B. Copre sia il caso in cui il server ha già `en`, sia quello in cui mostra ancora `de`, oltre a una vecchia scelta esplicita in B. B ora riporta solo il valore esplicito corrente; non invia mai la lingua adottata.
+
+Le scritture riuscite si rileggono dall’archivio condiviso; la memoria locale è il ripiego quando il salvataggio non riesce. La sincronizzazione mantiene una sola richiesta in corso e recupera eventuali scelte successive senza richieste duplicate. La pulizia dell’effetto interrompe nuovi invii dopo il cambio di sessione. I menu desktop continuano a seguire la lingua attiva attraverso il ponte già esistente.
+
+### b. Una scelta appartiene alla persona
+
+Regola scelta: la preferenza locale vale nella pagina di accesso e nella sessione corrente; **all’uscita riuscita si cancella**, insieme al valore in memoria. Non vengono introdotte nuove chiavi o associazioni persistenti. La lingua salvata sull’account resta disponibile e viene adottata al successivo accesso, se la persona non ha fatto una nuova scelta nella pagina di accesso.
+
+Web cancella `rakazo.uiLocale` prima di lasciare la pagina. Se la richiesta di uscita fallisce, conserva la scelta finché la sessione risulta attiva; se il ricaricamento conferma l’uscita, la cancella. Mobile cancella la chiave in SecureStore all’uscita e alla cancellazione dell’account. La cancellazione viene accodata dopo le scritture del selettore, così una scrittura ancora in corso non può ricreare la scelta della persona uscita. Se la rimozione fallisce, prova a sovrascrivere con un valore vuoto; se anche questa operazione fallisce, l’uscita segnala l’errore già esistente.
+
+Le prove coprono due persone successive sullo stesso dispositivo, riavvio del catalogo mobile, scelta fatta prima dell’accesso, uscita web fallita e scrittura mobile ancora in corso. La vecchia prova che conservava la lingua dopo l’uscita è stata sostituita dalla verifica della cancellazione; quella di sincronizzazione distingue ora la scelta nella pagina di accesso dal cambio di persona.
+
+### c. Browser del progetto e filtri e2e
+
+La prova italiana non forza più `channel: "chrome"`: usa il progetto `chromium` come le altre. Il lanciatore mantiene il pin inglese per il gruppo ordinario e rimuove l’override soltanto nel gruppo italiano. Passa a entrambi gli stessi filtri di file, `--grep` e `--shard`; il gruppo italiano è limitato alla propria prova nella configurazione Playwright.
+
+Prima di eseguire ciascun gruppo, il lanciatore usa `--list --reporter=json` di Playwright per leggere la selezione effettiva. Un gruppo inglese vuoto non blocca una selezione italiana; una selezione complessivamente vuota resta un errore. Non viene mantenuta una copia dei titoli dei test nel lanciatore.
+
+Sette verifiche con il vero elenco Playwright, tutte con uscita 0, mostrano: italiano senza filtri 2 prove; `--grep 'Italian despite'` 1; `--shard 1/2` e `2/2` una prova ciascuno; filtro non corrispondente 0; italiano nel gruppo inglese 0; `onboarding-model-required.spec.ts` nel gruppo inglese 3. `filtri-e2e.log` contiene i comandi esatti e i risultati; i documenti JSON sono conservati accanto al log.
+
+Il tentativo con il lanciatore del progetto termina con **uscita 1 e 2 prove fallite all’avvio**: Playwright non trova `chromium_headless_shell-1248/chrome-headless-shell-mac-arm64/chrome-headless-shell` nella propria cache. Anche il percorso del Chromium completo restituito da `chromium.executablePath()` risulta assente. Le asserzioni browser non sono state eseguite: questa verifica resta da ripetere in un ambiente che abbia già il browser richiesto. Come chiesto, non sono stati scaricati browser, creati collegamenti sostitutivi o usati canali diversi. Il diagnostico preesistente del lanciatore registra anche `Run.findMany ran outside runAsTenant/runAsSystem` dopo il fallimento, come già nel primo intervento; non è stato modificato.
+
+### Punti minori
+
+Il riepilogo iniziale e il paragrafo su `emailLocale` sono stati allineati alla precedenza attuale e alla cancellazione della scelta all’uscita. Gli esiti delle esecuzioni precedenti restano come dati storici, distinguendoli dai controlli di questa revisione.
+
+`apps/api/src/plugin-submissions.ts` passa già tutte le intestazioni della richiesta a `emailLocale`. Due prove della rotta confermano email italiana con solo `Accept-Language: en-US` ed email inglese con `x-koala-ui-locale: en`: il server riceve e usa l’intestazione quando il chiamante la invia. L’unico modulo di invio trovato è `apps/www/src/components/SubmissionForm.astro`, nel sito originale escluso dal perimetro, senza selettore di lingua; web e mobile non inviano richieste a questa rotta. Non è stata inventata una scelta esplicita dalla lingua del browser, né modificato `apps/www`.
+
+### Porta fissa nella prova MCP
+
+Il primo giro del comando completo richiesto ha trovato un ulteriore problema ambientale in `packages/adapters/src/remote-mcp.test.ts`: il caso `permits verified loopback addresses for localhost HTTP through the guarded Agent lookup` assumeva che `localhost:59999` fosse irraggiungibile. `lsof` ha mostrato che quella porta apparteneva a OpenKnowledge; la richiesta riceveva una risposta e il test falliva aspettando un errore. Il servizio non è stato fermato o modificato.
+
+Dopo il rosso del giro completo, la prova è stata resa indipendente da porte fisse: avvia un proprio server HTTP su `127.0.0.1` e porta assegnata dal sistema, verifica stato, contenuto e percorso della richiesta attraverso lo stesso client protetto, poi chiude client e server. I casi che rifiutano indirizzi non consentiti sono invariati. La prova completa del file passa con 73 casi; il comando del coordinatore è stato ripetuto per intero dopo questa correzione.
+
+### Comandi ed esiti di chiusura
+
+| Controllo / log                                                                | Uscita | Risultato                                                                                                        |
+| ------------------------------------------------------------------------------ | -----: | ---------------------------------------------------------------------------------------------------------------- |
+| Regressioni iniziali, `rosso-sincronizzazione-uscita-e2e.log`                  |      1 | 4 file falliti; 9 prove fallite, 206 passate; una fixture mobile aveva anche un import dinamico scorretto        |
+| Rosso mobile dopo la correzione della fixture, `rosso-mobile-corretto.log`     |      1 | 2 prove fallite, 187 passate; entrambe trovano la lingua ancora salvata dopo l’uscita                            |
+| Primo giro dopo la correzione, `verde-lingua.log`                              |      1 | 1 prova fallita, 317 passate: richiesta di lingua duplicata, poi corretta senza cambiare l’asserzione            |
+| Regressioni e pianificatore, `verde-lingua-e2e.log`                            |      0 | 10 file, 324 prove passati                                                                                       |
+| Rotta delle proposte di estensione, `verifica-estensioni.log`                  |      0 | 1 file, 27 prove passati                                                                                         |
+| Controllo dei tipi prima della correzione della porta, `check-prima-porta.log` |      0 | 24 compiti riusciti su 24; 18 dalla cache                                                                        |
+| `corepack pnpm check --concurrency=2`, `check.log`                             |      0 | 24 compiti riusciti su 24; 16 dalla cache                                                                        |
+| `corepack pnpm lint`, `lint.log`                                               |      0 | 4.186 file controllati; nessun errore, 36 avvisi, 21 informazioni                                                |
+| Primo comando completo, `vitest-prima-porta.log`                               |      1 | 1 file fallito, 1.269 passati, 81 saltati; 1 prova fallita sulla porta fissa, 21.673 passate, 625 saltate        |
+| Prova MCP su porta propria, `verde-porta.log`                                  |      0 | 1 file, 73 prove passati                                                                                         |
+| Comando Vitest del coordinatore, `vitest.log`                                  |      0 | 1.270 file passati, 81 saltati; 21.674 prove passate, 625 saltate; nessun fallimento                             |
+| Lanciatore e2e del progetto, `e2e.log`                                         |      1 | 2 prove fallite all’avvio del browser; nessuna asserzione della pagina eseguita, Chromium Headless Shell assente |
+
+Comando mirato dopo il rosso sulla porta fissa:
+
+```sh
+corepack pnpm exec vitest run packages/adapters/src/remote-mcp.test.ts --maxWorkers=2
+```
+
+Comando Vitest completo richiesto, eseguito senza aggiungere o togliere percorsi:
+
+```sh
+corepack pnpm exec vitest run packages/ui-web/src packages/auth/src packages/adapters/src packages/core/src packages/contracts/src packages/logging/src packages/i18n/src apps/web/src apps/api/src apps/worker/src apps/desktop/src apps/mobile/lib apps/mobile/plugins --maxWorkers=2 --testTimeout=60000
+```
+
+Comando e2e del progetto, su database e porte temporanei propri:
+
+```sh
+env CI_POSTGRES_URL=postgresql://postgres:invented-local-passo1b@127.0.0.1:54429/koala_revision2 API_PORT=3111 WEB_PORT=5184 E2E_WORKERS=2 corepack pnpm exec tsx packages/testkit/src/cli/harness.ts --e2e --spec=italian-locale.spec.ts
+```
+
+Il valore di accesso è inventato, valido soltanto per il database temporaneo. È stata usata soltanto l’immagine `postgres:18` già presente, con `--pull=never`, nel container `koala-passo1b-revisione2-postgres`; dopo la prova il container e i suoi volumi sono stati rimossi. Il lanciatore ha fermato API e Vite; le porte 3111, 5184 e 54429 sono libere e non restano processi applicativi o di prova di questo spazio. Le porte 5173, 3100 e 7091 e il database dell’owner non sono stati usati. Nessun catalogo, dipendenza, testo sorgente inglese dell’interfaccia, flusso GitHub, licenza o nota di copyright è stato modificato; nessun push.

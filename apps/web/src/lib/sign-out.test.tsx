@@ -160,8 +160,20 @@ it("blocks re-entry and stays busy until the page is left", async () => {
   }
 });
 
-it("keeps an explicitly selected language after signing out", async () => {
+it("clears the departing person’s explicit language after signing out", async () => {
   localStorage.setItem(UI_LOCALE_STORAGE_KEY, "en");
   await signOut("/sign-in");
-  expect(localStorage.getItem(UI_LOCALE_STORAGE_KEY)).toBe("en");
+  expect(localStorage.getItem(UI_LOCALE_STORAGE_KEY)).toBeNull();
 });
+
+it.each([true, false])(
+  "keeps the choice after a failed sign-out only if still signed in (%s)",
+  async (signedIn) => {
+    localStorage.setItem(UI_LOCALE_STORAGE_KEY, "es");
+    requestSignOut.mockResolvedValue({ error: { status: 500 } });
+    await signOut("/sign-in");
+    syncLogOutFailure(signedIn);
+    expect(localStorage.getItem(UI_LOCALE_STORAGE_KEY)).toBe(signedIn ? "es" : null);
+    mountSignOut("/sign-in").unmount();
+  },
+);

@@ -133,10 +133,10 @@ function routes(prisma: never, email = new EmailEmulator()) {
       throw error;
     },
   });
-  const submit = (body: unknown) =>
+  const submit = (body: unknown, headers: Record<string, string> = {}) =>
     app.request(PLUGIN_SUBMISSIONS_PATH, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...headers },
       body: JSON.stringify(body),
     });
   const open = (url: string) => app.request(url.replace("https://app.example.test", ""));
@@ -488,3 +488,20 @@ describe("integration page claims", () => {
     expect(await approvedPluginEntries(prisma)).toEqual([]);
   });
 });
+
+it.each([
+  [{ "accept-language": "en-US" }, "it"],
+  [{ "x-koala-ui-locale": "en", "accept-language": "de-DE" }, "en"],
+] as const)(
+  "uses only an explicit client locale for public submission emails (%j)",
+  async (headers, locale) => {
+    const { prisma } = fakePrisma();
+    const { submit, email } = routes(prisma);
+    const response = await submit(valid, headers);
+    expect(response.status).toBe(201);
+    await vi.waitFor(() => expect(email.sent).toHaveLength(2));
+    expect(email.sent.find((message) => message.to === valid.email)?.html).toContain(
+      `lang="${locale}"`,
+    );
+  },
+);
