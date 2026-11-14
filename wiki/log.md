@@ -58,4 +58,6 @@ Poi l'owner: «Ok, l'ho fatto fare da solo tu continua su tutto il resto». L'ac
 
 Dopo l'esito della prova con il modello locale, l'owner: «Non puoi simulare sul mio computer con il mio modello?». Inteso così: collegare a Koala, dal suo Mac, l'abbonamento che lì è già in uso, e rifare la prova con un modello vero.
 
+L'owner ha confermato dal telefono il codice di accesso ChatGPT («Fatto»). Con il modello vero la prova è riuscita: chat condivisa, agente Legale che risponde, memoria OpenKnowledge scritta e riletta dall'agente, risposta giusta su un fatto presente solo nella memoria. Dettagli e ciò che resta non provato in [Stato](./STATO.md).
+
 Sulle tre skill trovate dall'owner («Continuous Learning v2», «coordinating-work», «self-improving»): nessuna installata; le idee utili sono passate a Director e sono entrate nella skill `director` lo stesso giorno.
