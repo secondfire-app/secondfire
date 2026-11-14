@@ -7,6 +7,7 @@ import { loadRootEnv } from "@rakazo/core/node/load-root-env";
 import type { runAsSystem as RunAsSystem } from "@rakazo/db";
 import { createModelConnectionFixtureFetch } from "../model-connection-fixture.js";
 import { PluginMarketplaceFixture } from "../plugin-marketplace-fixture.js";
+import { e2eLocaleRuns } from "./e2e-locales.js";
 import { startPostgres } from "./postgres.js";
 import { runProcess } from "./process.js";
 
@@ -245,26 +246,29 @@ async function main() {
 
     try {
       try {
-        await runProcess(
-          "pnpm",
-          [
-            "--filter",
-            "@rakazo/web",
-            "exec",
-            "playwright",
-            "test",
-            ...(e2eSpec ? [e2eSpec] : []),
-            ...(e2eGrep ? ["--grep", e2eGrep] : []),
-            ...(shard ? ["--shard", shard] : []),
-          ],
-          {
-            ...process.env,
-            CI: "1",
-            DATABASE_URL: migrationUrl,
-            // Pin English so e2e selectors match source messages regardless of runner locale.
-            VITE_DEFAULT_UI_LOCALE: "en",
-          },
-        );
+        for (const run of e2eLocaleRuns(e2eSpec, Boolean(e2eGrep || shard))) {
+          await runProcess(
+            "pnpm",
+            [
+              "--filter",
+              "@rakazo/web",
+              "exec",
+              "playwright",
+              "test",
+              ...(run.spec ? [run.spec] : []),
+              ...(e2eGrep ? ["--grep", e2eGrep] : []),
+              ...(shard ? ["--shard", shard] : []),
+            ],
+            {
+              ...process.env,
+              CI: "1",
+              DATABASE_URL: migrationUrl,
+              // Keep English selectors pinned; only the default-language spec removes the override.
+              VITE_DEFAULT_UI_LOCALE: run.defaultLocale,
+              E2E_LOCALE_REPORT: run.defaultLocale === "" ? "italian" : undefined,
+            },
+          );
+        }
       } catch (error) {
         const failedRuns = await handles.prisma.run.findMany({
           where: { status: "failed" },

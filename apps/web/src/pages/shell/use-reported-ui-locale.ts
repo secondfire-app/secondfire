@@ -1,11 +1,11 @@
 import { reportUiLocale } from "@rakazo/core";
 import { useEffect, useRef } from "react";
-import { i18n } from "../../lib/i18n";
+import { activateUiLocale, getExplicitUiLocale, i18n } from "../../lib/i18n";
 import type { createSpaceRpc } from "../../lib/rpc";
 import { normalizeUiLocale } from "../../lib/ui-locale";
 
 /**
- * Keeps the account's saved app language current, so emails are written in it. `saved` is
+ * Adopts the account language unless the person chose one locally; only choices are reported. `saved` is
  * undefined until the bootstrap arrives, and on servers that predate it.
  */
 export function useReportedUiLocale(
@@ -15,7 +15,9 @@ export function useReportedUiLocale(
   const reported = useRef<string | null>(null);
   useEffect(() => {
     if (saved === undefined) return;
+    if (!getExplicitUiLocale() && saved) void activateUiLocale(normalizeUiLocale(saved));
     const report = () => {
+      if (!getExplicitUiLocale()) return;
       // Lingui announces a change before the app records it, so read its own locale.
       const locale = i18n.locale;
       if (!locale || locale === (reported.current ?? saved)) return;

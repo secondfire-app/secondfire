@@ -1784,3 +1784,41 @@ it("blocks a legacy Claude subscription even with an old catalog and allows remo
     await view.unmount();
   }
 });
+
+it("does not offer a retired subscription when adding another Anthropic connection", async () => {
+  const hints = await import("../lib/localized-provider-hint");
+  const actual = await vi.importActual<typeof hints>("../lib/localized-provider-hint");
+  const display = vi
+    .spyOn(hints, "providerDisplayName")
+    .mockImplementation(actual.providerDisplayName);
+  models.list.mockResolvedValue([
+    {
+      provider: "anthropic",
+      providerName: "Anthropic",
+      id: "claude-fixture",
+      label: "Claude",
+      billing: "API key",
+      auth: "api-key",
+    },
+  ]);
+  models.credentials.mockResolvedValue([
+    {
+      id: "legacy-claude",
+      label: "Old subscription",
+      provider: "anthropic",
+      modelId: "claude-fixture",
+      authKind: "oauth",
+      reconnectRequired: true,
+      hasKey: false,
+    },
+  ]);
+  const view = await renderSettings();
+  try {
+    await click(buttons(providersSection() as HTMLElement, "Add provider")[0]);
+    expect(pickerOptions()).not.toContain("Claude subscription");
+    expect(pickerOptions()).toContain("Anthropic");
+  } finally {
+    await view.unmount();
+    display.mockRestore();
+  }
+});

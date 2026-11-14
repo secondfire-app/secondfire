@@ -1,6 +1,11 @@
+// @vitest-environment node
 import type { Routine } from "@rakazo/contracts";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { resetI18nForTests } from "./i18n";
 import { routineRowDetail, routineTriggerRows } from "./routine.js";
+
+// These fixtures assert English copy independently of the product's startup locale.
+beforeEach(() => resetI18nForTests("en"));
 
 function routine(partial: Partial<Routine>): Routine {
   return {

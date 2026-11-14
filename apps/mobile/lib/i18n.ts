@@ -20,7 +20,12 @@ import { messages as zhTW } from "@rakazo/i18n/locales/zh-TW/messages.po";
 import { useSyncExternalStore } from "react";
 import { installPluralRules } from "./plural-rules";
 import type { UiLocale } from "./ui-locale";
-import { htmlLangForLocale, resolveUiLocale, UI_LOCALE_STORAGE_KEY } from "./ui-locale";
+import {
+  htmlLangForLocale,
+  normalizeUiLocale,
+  resolveUiLocale,
+  UI_LOCALE_STORAGE_KEY,
+} from "./ui-locale";
 
 const catalogs: Record<UiLocale, Messages> = {
   en,
@@ -46,6 +51,7 @@ i18n.load(withBrandName(catalogs));
 i18n.activate("it");
 
 let activeLocale: UiLocale = "it";
+let explicitLocale: UiLocale | null = null;
 const listeners = new Set<() => void>();
 
 function emit(): void {
@@ -57,6 +63,11 @@ export function subscribeI18n(listener: () => void): () => void {
   return () => {
     listeners.delete(listener);
   };
+}
+
+/** A local choice, excluding defaults and an account language adopted at sign-in. */
+export function getExplicitUiLocale(): UiLocale | null {
+  return explicitLocale;
 }
 
 export function getActiveUiLocale(): UiLocale {
@@ -117,6 +128,7 @@ export async function bootstrapI18n(): Promise<UiLocale> {
   } catch {
     stored = null;
   }
+  explicitLocale = stored ? normalizeUiLocale(stored) : null;
   const envDefault =
     typeof process !== "undefined" && typeof process.env.EXPO_PUBLIC_DEFAULT_UI_LOCALE === "string"
       ? process.env.EXPO_PUBLIC_DEFAULT_UI_LOCALE
@@ -140,6 +152,7 @@ export async function persistUiLocale(locale: UiLocale): Promise<void> {
 let uiLocaleWriteChain: Promise<void> = Promise.resolve();
 
 export async function setUiLocale(locale: UiLocale): Promise<UiLocale> {
+  explicitLocale = locale;
   const write = uiLocaleWriteChain.then(async () => {
     await persistUiLocale(locale);
     activateUiLocale(locale);
@@ -153,8 +166,17 @@ export async function setUiLocale(locale: UiLocale): Promise<UiLocale> {
   return write;
 }
 
+/** Account adoption changes the display without turning it into a local choice. */
+export async function adoptAccountUiLocale(saved: string | null): Promise<void> {
+  if (explicitLocale || !saved) return;
+  const locale = normalizeUiLocale(saved);
+  activateUiLocale(locale);
+  await applyDirection(locale);
+}
+
 /** Test-only: set the in-memory locale without I/O. */
 export function resetI18nForTests(locale: UiLocale = "en"): void {
+  explicitLocale = null;
   activeLocale = locale;
   i18n.activate(locale);
   uiLocaleWriteChain = Promise.resolve();

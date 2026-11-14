@@ -300,45 +300,54 @@ describe("Dictation recorder fallback", () => {
     expect(track.stop).toHaveBeenCalled();
   });
 
-  it("uses Italian when no app language was selected", async () => {
-    const track = { stop: vi.fn() };
-    vi.stubGlobal("navigator", {
-      userAgent:
-        "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/141 Mobile Safari/537.36",
-      mediaDevices: {
-        getUserMedia: vi.fn(async () => ({ getTracks: () => [track] })),
-      },
-      language: "es-ES",
-    });
-    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
-      Response.json({ text: "hola" }),
-    );
-    vi.stubGlobal("fetch", fetchMock);
+  it.each([
+    [null, "it"],
+    ["es", "es"],
+  ] as const)(
+    "sends the chosen language to transcription (choice %s)",
+    async (choice, expected) => {
+      vi.stubGlobal("localStorage", {
+        getItem: (key: string) => (key === "rakazo.uiLocale" ? choice : null),
+      });
+      const track = { stop: vi.fn() };
+      vi.stubGlobal("navigator", {
+        userAgent:
+          "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/141 Mobile Safari/537.36",
+        mediaDevices: {
+          getUserMedia: vi.fn(async () => ({ getTracks: () => [track] })),
+        },
+        language: "es-ES",
+      });
+      const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
+        Response.json({ text: "hola" }),
+      );
+      vi.stubGlobal("fetch", fetchMock);
 
-    class FakeRecorder {
-      state = "inactive";
-      ondataavailable: ((event: { data: Blob }) => void) | null = null;
-      onstop: (() => void) | null = null;
-      start() {
-        this.state = "recording";
+      class FakeRecorder {
+        state = "inactive";
+        ondataavailable: ((event: { data: Blob }) => void) | null = null;
+        onstop: (() => void) | null = null;
+        start() {
+          this.state = "recording";
+        }
+        stop() {
+          this.state = "inactive";
+          this.ondataavailable?.({ data: new Blob(["audio"], { type: "audio/webm" }) });
+          this.onstop?.();
+        }
       }
-      stop() {
-        this.state = "inactive";
-        this.ondataavailable?.({ data: new Blob(["audio"], { type: "audio/webm" }) });
-        this.onstop?.();
-      }
-    }
-    vi.stubGlobal("MediaRecorder", FakeRecorder);
+      vi.stubGlobal("MediaRecorder", FakeRecorder);
 
-    const onFinal = vi.fn();
-    const dictation = new Dictation();
-    await dictation.listen({ mode: "hold", onFinal });
-    dictation.submitHold();
-    await vi.waitFor(() => expect(onFinal).toHaveBeenCalledWith("hola"));
+      const onFinal = vi.fn();
+      const dictation = new Dictation();
+      await dictation.listen({ mode: "hold", onFinal });
+      dictation.submitHold();
+      await vi.waitFor(() => expect(onFinal).toHaveBeenCalledWith("hola"));
 
-    const sent = fetchMock.mock.calls[0]?.[1] as { body?: string } | undefined;
-    expect(JSON.parse(String(sent?.body)).language).toBe("it");
-  });
+      const sent = fetchMock.mock.calls[0]?.[1] as { body?: string } | undefined;
+      expect(JSON.parse(String(sent?.body)).language).toBe(expected);
+    },
+  );
 
   it("rejects oversized transcription responses without waiting for cancellation", async () => {
     const cancel = vi.fn(() => new Promise<void>(() => undefined));
@@ -2168,6 +2177,13 @@ describe("Dictation web speech", () => {
 });
 
 describe("transcriptionLanguage", () => {
+  it("preserves a Spanish app choice on an English browser", () => {
+    vi.stubGlobal("navigator", { language: "en-US" });
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => (key === "rakazo.uiLocale" ? "es" : null),
+    });
+    expect(transcriptionLanguage()).toBe("es");
+  });
   it("defaults transcription to Italian despite a Spanish browser", () => {
     vi.stubGlobal("navigator", { language: "es-ES" });
     expect(transcriptionLanguage()).toBe("it");

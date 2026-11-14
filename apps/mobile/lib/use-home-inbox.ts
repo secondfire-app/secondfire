@@ -7,7 +7,7 @@ import { currentApiBase, rpc, selectedSpaceId } from "./api";
 import { selectInitialSpace } from "./api-server";
 import { appBadgeGeneration } from "./app-badge";
 import { isPaywallShown } from "./billing";
-import { getActiveUiLocale } from "./i18n";
+import { adoptAccountUiLocale, getActiveUiLocale, getExplicitUiLocale } from "./i18n";
 import { retainInboxValue } from "./inbox-retention";
 import type {
   MobileBot,
@@ -23,7 +23,7 @@ import { currentSessionGeneration } from "./session";
 import type { LoadFailureKind } from "./user-error";
 import { errorText, loadFailureKind } from "./user-error";
 
-/** The account this launch has saved its language to (see the inbox load). */
+/** The signed-in session whose language has been reconciled (see the inbox load). */
 let localeReportedFor: string | null = null;
 
 /** The inbox's chats, Spaces, and account, and the load that fetches them. */
@@ -99,14 +99,19 @@ export function useHomeInbox(
       setGroups((current) => retainInboxValue(current, navigation.current.groups));
       setSpaces((current) => retainInboxValue(current, navigation.spaces));
       setMe((current) => retainInboxValue(current, nextMe));
-      // Emails follow the app's language, so the account keeps the one this app runs in. Once
-      // per account and launch: polls must not undo a language picked on another device since.
+      // An explicit local choice may update the account; a default must adopt it instead. Once
+      // per session: polls must not undo a language picked on another device since.
       // A server that predates it leaves `locale` out.
-      if (localeReportedFor !== nextMe.userId && nextMe.locale !== undefined) {
-        localeReportedFor = nextMe.userId;
-        if (nextMe.locale !== getActiveUiLocale()) {
-          void reportUiLocale(getActiveUiLocale, (locale) =>
-            rpc("preferences/update", { locale }),
+      const localeSession = JSON.stringify([apiBase, generation, nextMe.userId]);
+      if (localeReportedFor !== localeSession && nextMe.locale !== undefined) {
+        localeReportedFor = localeSession;
+        const explicit = getExplicitUiLocale();
+        if (!explicit) {
+          await adoptAccountUiLocale(nextMe.locale);
+        } else if (nextMe.locale !== explicit) {
+          void reportUiLocale(
+            () => getExplicitUiLocale() ?? getActiveUiLocale(),
+            (locale) => rpc("preferences/update", { locale }),
           ).catch(() => undefined);
         }
       }

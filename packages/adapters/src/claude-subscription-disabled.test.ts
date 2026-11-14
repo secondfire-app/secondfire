@@ -4,7 +4,11 @@ import { resolveDeploymentModel } from "./deployment-model.js";
 import { buildModelConnectPlaintext, modelCredentialDto } from "./model-connect.js";
 import { serializeModelSecret } from "./model-secret.js";
 import { PiRuntimeCredentialStore } from "./pi-credentials.js";
-import { probeCatalogProviderModels, verifyCatalogProviderApiKey } from "./pi-models.js";
+import {
+  listPiCatalog,
+  probeCatalogProviderModels,
+  verifyCatalogProviderApiKey,
+} from "./pi-models.js";
 import {
   loadProviderOAuth,
   PiOAuthLogins,
@@ -104,6 +108,12 @@ describe("Claude subscriptions disabled", () => {
     ).rejects.toThrow(UNAVAILABLE_SUBSCRIPTION_MESSAGE);
   });
   it("offers no login, including direct calls", async () => {
+    const anthropic = listPiCatalog().filter((entry) => entry.provider === "anthropic");
+    expect(anthropic.length).toBeGreaterThan(0);
+    for (const entry of anthropic) {
+      expect(entry.auth).toBe("api-key");
+      expect(entry.signIn).toBeUndefined();
+    }
     const login = vi.fn();
     expect(SUBSCRIPTION_SIGN_IN_PROVIDERS.anthropic).toBeUndefined();
     expect(loadProviderOAuth("anthropic")).toBeUndefined();

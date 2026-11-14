@@ -6,6 +6,7 @@ import {
   connectionDisplayName,
   DEFAULT_MODEL_CONTEXT_WINDOW,
   DEFAULT_MODEL_MAX_TOKENS,
+  isUnavailableSubscription,
   MAX_MODEL_CONTEXT_WINDOW,
   MAX_MODEL_MAX_TOKENS,
   matchCompatibleEndpointPreset,
@@ -263,7 +264,8 @@ export default function ModelConnection() {
     selectedIds: [modelId, ...enabledModelIds],
   });
   const acceptsKey = selected?.auth !== "oauth";
-  const subscriptionSignIn = selected?.signIn !== undefined;
+  const subscriptionSignIn =
+    selected?.signIn !== undefined && !isUnavailableSubscription(selected.provider, "oauth");
   const busy = pending !== null || oauthPending;
   const openAiCompatibleReady = compatibleConnectionReady({
     apiKey,

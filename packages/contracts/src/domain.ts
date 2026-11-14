@@ -37,6 +37,9 @@ export const TimeZoneSchema = z
   .max(64)
   .refine(isValidTimeZone, { message: "Unknown timezone" });
 
+/** Explicit app choice for requests made before the account has a saved language. */
+export const APP_LOCALE_HEADER = "x-koala-ui-locale";
+
 /** An app language code, such as "es", "pt-BR" or "zh-TW". */
 export const AppLocaleSchema = z.enum([
   "en",

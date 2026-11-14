@@ -1,6 +1,7 @@
 import { t } from "@lingui/core/macro";
 import type { AccountSecurity, AuthCapabilities } from "@rakazo/contracts";
 import {
+  APP_LOCALE_HEADER,
   accountSecuritySchema,
   authCapabilitiesSchema,
   legacyAccountSecurity,
@@ -20,7 +21,7 @@ import {
   selectedSpaceId,
 } from "./api";
 import { clearSpace } from "./api-server";
-import { getActiveUiLocale } from "./i18n";
+import { getActiveUiLocale, getExplicitUiLocale } from "./i18n";
 import { resumeLiveNotifications } from "./live-notifications";
 import { serverHeaders } from "./server-headers";
 import {
@@ -48,6 +49,7 @@ async function postAuth(path: string, input: Record<string, string>, apiBase = c
         "content-type": "application/json",
         origin: "rakazo://",
         "accept-language": getActiveUiLocale(),
+        ...(getExplicitUiLocale() ? { [APP_LOCALE_HEADER]: getExplicitUiLocale()! } : {}),
       },
       body: JSON.stringify(input),
     },
@@ -145,6 +147,7 @@ export async function requestPasswordReset(email: string, redirectTo: string): P
         "content-type": "application/json",
         origin: "rakazo://",
         "accept-language": getActiveUiLocale(),
+        ...(getExplicitUiLocale() ? { [APP_LOCALE_HEADER]: getExplicitUiLocale()! } : {}),
       },
       body: JSON.stringify({ email, redirectTo }),
     },

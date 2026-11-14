@@ -22,6 +22,7 @@ import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { providerDisplayName } from "../lib/localized-provider-hint";
 import type { ModelCredential } from "../lib/model-auth";
 import { useSpaceQueries } from "../lib/query";
 import type { ModelRoleConnectIntent } from "./ModelRoleSettings";
@@ -94,7 +95,11 @@ export function ModelSettingsOverlay({
   // Adding another account is open to every provider, connected or not.
   const allProviders = popularModelProvidersFirst<ConnectableProvider>(
     [
-      ...groups.map((group) => ({ id: group.id, name: group.name })),
+      ...groups.map((group) => ({
+        id: group.id,
+        // New connections use the provider's offered auth, never a saved connection's old kind.
+        name: providerDisplayName(group.id, group.entries[0]?.providerName ?? group.id),
+      })),
       ...(groups.some((group) => group.id === OPENAI_COMPATIBLE_PROVIDER_ID)
         ? endpointPresets.map((preset) => ({
             id: OPENAI_COMPATIBLE_PROVIDER_ID,

@@ -21,3 +21,18 @@ describe("Italian email default", () => {
     expect(email.html).not.toContain("Rakazo");
   });
 });
+
+it.each(["en", "es", "de"])(
+  "uses the explicit app choice %s before an account exists",
+  (locale) => {
+    const headers = new Headers({ "accept-language": "fr-FR", "x-koala-ui-locale": locale });
+    expect(emailLocale(null, headers)).toBe(locale);
+    expect(emailLocale("pl", headers)).toBe("pl");
+  },
+);
+
+it.each(["", "unknown", "en-US,en;q=0.9"])("ignores an invalid explicit locale %s", (locale) => {
+  expect(
+    emailLocale(null, new Headers({ "x-koala-ui-locale": locale, "accept-language": "en" })),
+  ).toBe("it");
+});

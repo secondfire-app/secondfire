@@ -1,5 +1,12 @@
-import { describe, expect, it } from "vitest";
+// @vitest-environment node
+import { i18n } from "@lingui/core";
+import { beforeEach, describe, expect, it } from "vitest";
 import { formatRelativeTime } from "./relative-time";
+
+beforeEach(() => {
+  i18n.load("en", {});
+  i18n.activate("en");
+});
 
 describe("formatRelativeTime", () => {
   const now = new Date("2026-01-01T12:00:00.000Z");

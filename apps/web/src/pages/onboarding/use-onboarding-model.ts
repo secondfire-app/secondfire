@@ -39,7 +39,6 @@ type ProviderAuth = "sign-in" | "key";
 
 const MAIN_PROVIDER_OPTIONS: ReadonlyArray<{ provider: string; auth?: ProviderAuth }> = [
   { provider: "openai-codex" },
-  { provider: "anthropic", auth: "sign-in" },
   { provider: "openai" },
   { provider: "anthropic", auth: "key" },
   { provider: "openrouter" },

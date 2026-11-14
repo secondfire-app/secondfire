@@ -48,6 +48,7 @@ const { push, back, params, rpcCalls, saved } = vi.hoisted(() => ({
     // A failed save either keeps the bot's own model or finds it already cleared elsewhere.
     failBotUpdates: {} as Record<string, "kept" | "changed elsewhere">,
     needsModel: false,
+    legacyAnthropicCatalog: false,
   },
 }));
 
@@ -105,7 +106,15 @@ vi.mock("./api", () => ({
           label: "Fixture",
           endpointPresets: [{ name: "Ollama Cloud", baseUrl: "https://ollama.com/v1" }],
         },
-        { provider: "anthropic", providerName: "Anthropic", id: "claude-fixture", label: "Claude" },
+        {
+          provider: "anthropic",
+          providerName: "Anthropic",
+          id: "claude-fixture",
+          label: "Claude",
+          ...(saved.legacyAnthropicCatalog
+            ? { auth: "both", signIn: "auth-url", oauthLabel: "Sign in with Claude" }
+            : {}),
+        },
         // Deployment-funded models still leave room for a personal key.
         {
           provider: "openrouter",
@@ -788,4 +797,19 @@ it("searches discovered models without losing the selected default", async () =>
   expect(container.textContent).toContain("found-0");
   expect(field("found-0")?.checked).toBe(true);
   expect(field("found-1")?.checked).toBe(true);
+});
+
+it("offers an Anthropic API key, never Claude sign-in from an older catalog", async () => {
+  saved.legacyAnthropicCatalog = true;
+  try {
+    queryClient.clear();
+    await act(async () => root.unmount());
+    root = createRoot(container);
+    await renderConnection({ provider: "anthropic", credentialId: undefined });
+    expect(container.textContent).not.toContain("Sign in with Claude");
+    expect(container.querySelector('input[aria-label="API key"]')).not.toBeNull();
+    expect(rpcCalls.some(([route]) => route === "models/beginOAuth")).toBe(false);
+  } finally {
+    saved.legacyAnthropicCatalog = false;
+  }
 });

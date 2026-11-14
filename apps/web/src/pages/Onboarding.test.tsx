@@ -139,3 +139,50 @@ it("finds and searches a long custom endpoint list during onboarding", async () 
   expect(document.querySelector('[aria-label="Models from server"]')?.textContent).toBe("found-10");
   await act(async () => root.unmount());
 });
+
+it("offers Anthropic API but no retired Claude subscription in onboarding", async () => {
+  vi.mocked(rpc.models.list).mockResolvedValueOnce([
+    {
+      provider: "anthropic",
+      providerName: "Anthropic",
+      id: "claude-fixture",
+      label: "Claude",
+      billing: "API key",
+      auth: "api-key",
+    },
+    {
+      provider: "openai-codex",
+      providerName: "OpenAI Codex",
+      id: "gpt-fixture",
+      label: "GPT",
+      billing: "Subscription",
+      auth: "oauth",
+      signIn: "auth-url",
+    },
+  ]);
+  const root = createRoot(document.body.appendChild(document.createElement("div")));
+  try {
+    await act(async () =>
+      root.render(
+        <MemoryRouter initialEntries={["/onboarding/model"]}>
+          <Routes>
+            <Route path="/onboarding/:step?" element={<OnboardingPage />} />
+          </Routes>
+        </MemoryRouter>,
+      ),
+    );
+    await act(async () =>
+      account.load({ needsModel: true, needsSignupSurvey: false, billingEnabled: false }),
+    );
+    await act(async () => document.querySelector<HTMLElement>('[aria-label="Provider"]')!.click());
+    const options = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+    expect(options.map((option) => option.textContent)).not.toContain("Claude subscription");
+    expect(options.map((option) => option.textContent)).toContain("ChatGPT subscription");
+    const anthropic = options.find((option) => option.textContent === "Anthropic API");
+    expect(anthropic).toBeDefined();
+    await act(async () => anthropic!.click());
+    expect(document.querySelector('input[id$="-api-key"]')).not.toBeNull();
+  } finally {
+    act(() => root.unmount());
+  }
+});

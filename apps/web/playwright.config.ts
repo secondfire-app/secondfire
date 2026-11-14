@@ -67,20 +67,29 @@ const nightlySpecs = [
   "ui-locale",
 ];
 // GitHub Actions shards the suite; each shard writes a blob that the merge job turns into one report.
+// A second launcher invocation must preserve the English run's reports and traces.
+const localeReport = process.env.E2E_LOCALE_REPORT === "italian" ? "/italian" : "";
 const reporters = [
   ...(process.env.CI ? ([["github"]] as const) : []),
   ["list"] as const,
   process.env.GITHUB_ACTIONS
-    ? (["blob", { outputDir: "../../blob-report" }] as const)
-    : (["html", { open: "never", outputFolder: "../../playwright-report" }] as const),
+    ? (["blob", { outputDir: `../../blob-report${localeReport}` }] as const)
+    : ([
+        "html",
+        { open: "never", outputFolder: `../../playwright-report${localeReport}` },
+      ] as const),
 ];
 
-const ignoredSpecs = [...(skipNightly ? nightlySpecs : []), ...(skipHeavy ? heavySpecs : [])].map(
-  (name) => `**/${name}.spec.ts`,
-);
+// The project launcher runs this spec separately without the English override.
+const ignoredSpecs = [
+  ...(skipNightly ? nightlySpecs : []),
+  ...(skipHeavy ? heavySpecs : []),
+  ...(process.env.VITE_DEFAULT_UI_LOCALE === "en" ? ["italian-locale"] : []),
+].map((name) => `**/${name}.spec.ts`);
 
 export default defineConfig({
   testDir: "./e2e",
+  outputDir: `./test-results${localeReport}`,
   testIgnore: ignoredSpecs.length ? ignoredSpecs : undefined,
   grepInvert: skipNightly ? /@nightly/ : undefined,
   forbidOnly: Boolean(process.env.CI),

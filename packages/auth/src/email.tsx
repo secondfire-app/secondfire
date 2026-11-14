@@ -1,6 +1,7 @@
 /** @jsxRuntime automatic */
 
 import type { TransactionalEmail } from "@rakazo/adapter-kit";
+import { APP_LOCALE_HEADER, AppLocaleSchema } from "@rakazo/contracts";
 import { BRAND_FULL_NAME, withBrandName } from "@rakazo/contracts/brand";
 import { displayName, matchUiLocale, textDirectionForLocale, translate } from "@rakazo/core";
 import { webLightTokens as lightTokens, webDarkTokens } from "@rakazo/ui-tokens";
@@ -58,10 +59,12 @@ const LOCALES = Object.keys(CATALOGS);
 
 /**
  * The language to write an email in: the person's saved app language, else the
- * product default (Italian). Request headers do not select a language.
+ * explicit app choice sent by the client, else Italian. Accept-Language is browser data.
  */
-export function emailLocale(saved: string | null | undefined, _headers?: Headers | null): string {
-  return saved ? matchUiLocale(saved, ["en", ...LOCALES]) : "it";
+export function emailLocale(saved: string | null | undefined, headers?: Headers | null): string {
+  if (saved) return matchUiLocale(saved, ["en", ...LOCALES]);
+  const explicit = AppLocaleSchema.safeParse(headers?.get(APP_LOCALE_HEADER));
+  return explicit.success ? explicit.data : "it";
 }
 
 /** The language to email an account in, given the headers of the request that asked. */

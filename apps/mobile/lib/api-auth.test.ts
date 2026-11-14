@@ -1,4 +1,4 @@
-import { resetI18nForTests } from "./i18n";
+import { resetI18nForTests, setUiLocale } from "./i18n";
 
 vi.mock("./ai-consent", () => ({ promptAiConsent: vi.fn() }));
 
@@ -2163,3 +2163,19 @@ it("localizes non-JSON successful account-security responses", async () => {
 
 // These behavior fixtures assert the English catalog explicitly.
 beforeEach(() => resetI18nForTests("en"));
+
+it.each([
+  sendSignInCode,
+  (email: string) => requestPasswordReset(email, "https://example.test/reset"),
+])("marks an explicit app language on auth email requests", async (request) => {
+  const fetchMock = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) =>
+    Response.json({ success: true }),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  resetI18nForTests("it");
+  await request("prova@example.test");
+  expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).has("x-koala-ui-locale")).toBe(false);
+  await setUiLocale("es");
+  await request("prova@example.test");
+  expect(new Headers(fetchMock.mock.calls[1]?.[1]?.headers).get("x-koala-ui-locale")).toBe("es");
+});

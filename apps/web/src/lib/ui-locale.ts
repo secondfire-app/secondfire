@@ -22,6 +22,12 @@ function readStoredLocale(storage: Pick<Storage, "getItem"> | null | undefined):
   }
 }
 
+/** A choice saved by the person, distinct from an account locale or environment default. */
+export function storedUiLocale(): UiLocale | null {
+  const stored = readStoredLocale(readableLocalStorage());
+  return stored ? normalizeUiLocale(stored) : null;
+}
+
 function readEnvDefault(env: { VITE_DEFAULT_UI_LOCALE?: string } | undefined): string | null {
   const value = env?.VITE_DEFAULT_UI_LOCALE;
   return typeof value === "string" && value.trim() ? value.trim() : null;

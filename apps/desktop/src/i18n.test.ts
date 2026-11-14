@@ -17,6 +17,7 @@ import {
   withDetail,
 } from "./i18n.js";
 import { ES_MESSAGES } from "./locales/es.js";
+import { IT_MESSAGES } from "./locales/it.js";
 import { PL_MESSAGES } from "./locales/pl.js";
 import { readUiLocale, writeUiLocale } from "./setup-store.js";
 
@@ -73,7 +74,6 @@ describe("desktop language", () => {
     [null, "pl-PL", "it"],
     [null, "pl_PL", "it"],
     ["en", "pl-PL", "en"],
-    // The app offers languages the desktop has no catalog for yet; those read English.
     ["it", "es-CL", "it"],
     [null, "it-IT", "it"],
     [null, undefined, "it"],
@@ -91,7 +91,7 @@ describe("desktop language", () => {
 
     expect(startDesktopLocale("es; rm -rf /", "en-US")).toBe("it");
     expect(t("Check for Updates…")).toBe("Cerca aggiornamenti…");
-    expect(desktopMessages()).toHaveProperty("File", "File");
+    expect(desktopMessages()).toEqual(withBrandName(IT_MESSAGES));
   });
 
   it("uses the Polish catalog at startup and interpolates native messages", () => {

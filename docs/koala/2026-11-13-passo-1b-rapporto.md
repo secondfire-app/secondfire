@@ -209,3 +209,94 @@ Per aggiornare il catalogo dopo l'aggiunta di testi nell'originale:
 5. Eseguire `corepack pnpm intl:compile`, le prove dei cataloghi e del marchio, i controlli richiesti e le catture delle schermate toccate.
 
 Come riferimento è stato letto con `git show` il vecchio `.agents/skills/translate/SKILL.md` al commit `koala-fork-base`, senza ripristinarlo. Il commit polacco `104a5dd67` è stato usato per confrontare i punti di registrazione e le prove.
+
+## Correzioni
+
+Questa sezione documenta il secondo intervento sullo stesso ramo, sopra `f5fe214dc`, senza riscrivere la storia. Corregge le conclusioni iniziali sulla precedenza delle lingue: ignorare `Accept-Language` evita che il browser scelga la lingua, ma non deve cancellare una scelta esplicita fatta nell'app. I nuovi log sono in `artifacts/passo-1b/correzioni/`.
+
+### 1. Lingua delle email prima del salvataggio sull'account
+
+L'ordine è ora: lingua salvata sull'account, scelta esplicita del client, italiano. Il client web e quello mobile inviano la scelta con `x-koala-ui-locale`, definita nei contratti; il server accetta soltanto un codice supportato. `Accept-Language` resta ignorata dal server, anche quando contiene inglese o tedesco. Mobile continua a inviarla per compatibilità con i vecchi server, ma la nuova intestazione è presente soltanto dopo una scelta della persona o il ripristino della sua scelta locale.
+
+Le prove usano il client di autenticazione web effettivo con trasporto simulato, le richieste mobile di codice e recupero password e il risolutore delle email. Il rosso riproduce la perdita delle scelte `en`, `es` e `de`; il verde controlla anche che una lingua già salvata sull'account prevalga e che un'intestazione non valida non cambi il default italiano. Non è stata aggiunta alcuna richiesta di rete: cambia soltanto un'intestazione di richieste già esistenti.
+
+### 2. Lingua dell'account al primo accesso da un dispositivo
+
+Web e mobile distinguono la lingua mostrata dalla scelta esplicita. Senza scelta locale adottano la lingua dell'account senza scriverla nelle preferenze locali e senza inviare `preferences/update`. Solo una scelta esplicita può aggiornare il server; una scelta locale già salvata continua a prevalere. Anche una scelta mantenuta in memoria dopo un errore di archiviazione resta esplicita.
+
+La prova web monta il componente che sincronizza la lingua e copre anche il ponte desktop: il catalogo attivo, `<html lang>` e i menu nativi seguono la lingua adottata. Desktop usa la stessa pagina web; non ha un secondo sincronizzatore dell'account da modificare. La prova mobile monta `useHomeInbox`, controlla che il default italiano non sovrascriva il server e ripete l'accesso allo stesso account con una nuova sessione. La riconciliazione mobile è ora legata a server, sessione e account, non al solo identificatore dell'account.
+
+### 3. Prova italiana con il lanciatore del progetto
+
+La prova usa Chrome già installato e il comando del repository, senza configurazioni private di Playwright. Il lanciatore mantiene `VITE_DEFAULT_UI_LOCALE=en` per le prove ordinarie; per `--spec=italian-locale.spec.ts` rimuove l'override, verificando il vero default del prodotto. Un giro completo senza filtri esegue i due gruppi in sequenza. I giri inglesi con `--grep` o `--shard` mantengono la propria selezione; la prova del default si richiede esplicitamente con il suo `--spec`.
+
+I rapporti e le tracce del gruppo italiano hanno una sottocartella `italian`, per non cancellare quelli inglesi. Le prove del pianificatore verificano il mantenimento dell'inglese, il giro italiano e la selezione dei gruppi. La prova browser prima della correzione fallisce cercando «Accedi» nella pagina inglese; dopo la correzione passa, insieme alla prova della scelta inglese conservata.
+
+Comando browser, preceduto dal runner che imposta Node 24 e i due blocchi dei download:
+
+```sh
+env CI_POSTGRES_URL=postgresql://postgres:invented-local-passo1b@127.0.0.1:54429/koala_corrections API_PORT=3111 WEB_PORT=5184 E2E_WORKERS=2 corepack pnpm exec tsx packages/testkit/src/cli/harness.ts --e2e --spec=italian-locale.spec.ts
+```
+
+Il valore di accesso nel comando è inventato e appartiene soltanto al database temporaneo. PostgreSQL usa l'immagine `postgres:18` già presente, con `--pull=never`, nel container `koala-passo1b-correzioni-postgres`; nessun accesso al container o al database dell'owner. Il lanciatore avvia e arresta da sé API e Vite sulle porte indicate.
+
+### 4. Copertura ripristinata
+
+La prova desktop confronta di nuovo l'intero catalogo attivo, questa volta con il catalogo italiano completo. La dettatura verifica sia il default italiano con browser spagnolo sia una scelta esplicita spagnola: controlla il valore restituito e il campo `language` nella richiesta al servizio di trascrizione.
+
+Qui il comportamento produttivo era già corretto: il difetto era la copertura ridotta. Per provarlo sono state introdotte temporaneamente due mutazioni, rimosse subito dopo il giro rosso: eliminazione di `Close Window` dal catalogo desktop restituito e trascrizione forzata sempre in italiano. Le tre asserzioni ripristinate falliscono; ripristinato il codice produttivo, passano. Nessuna delle mutazioni è inclusa nel commit.
+
+### 5. Abbonamento Claude ritirato negli elenchi
+
+Il catalogo del servizio già offriva Anthropic soltanto con chiave API. L'opzione rimasta nell'avvio nasceva dalla voce statica `anthropic:sign-in` in `MAIN_PROVIDER_OPTIONS`: la voce è stata rimossa alla fonte. Nelle impostazioni web, il nome proposto per una nuova connessione ora viene dal fornitore, senza ereditare il tipo OAuth di una vecchia connessione salvata. Su mobile il pulsante di accesso Claude viene escluso anche se un vecchio catalogo contiene ancora `signIn`.
+
+Le prove aprono l'elenco dell'avvio, l'elenco «Add provider» con una vecchia connessione Claude e il modulo mobile con catalogo obsoleto. Verificano l'assenza dell'abbonamento e la presenza del campo per la chiave Anthropic; ChatGPT resta disponibile. La prova del catalogo effettivo del servizio controlla inoltre che tutte le voci Anthropic offrano `auth: "api-key"` e nessun `signIn`. Le vecchie connessioni conservano identificatore e messaggio di ritiro, azione di recupero e possibilità di rimozione già coperte dalle prove precedenti. Desktop condivide gli elenchi web.
+
+### Esiti delle correzioni
+
+Tutti i controlli completi sono stati eseguiti uno alla volta. Anche i comandi mirati usano il runner con `ELECTRON_SKIP_BINARY_DOWNLOAD=1` e `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`; Vitest usa al massimo due worker. Nessun catalogo, testo sorgente inglese dell'interfaccia, dipendenza o flusso GitHub è stato cambiato.
+
+| Prova / log                                                                             | Uscita | Risultato effettivo                                                                                      |
+| --------------------------------------------------------------------------------------- | -----: | -------------------------------------------------------------------------------------------------------- |
+| Email e sincronizzazione web, `red-auth-web.log`                                        |      1 | 4 file falliti; 11 prove fallite, 195 passate                                                            |
+| Sincronizzazione mobile, `red-mobile.log`                                               |      1 | 1 file fallito; 2 prove fallite, 1 passata                                                               |
+| Email, web, mobile e scelta della lingua, `green-auth-locale.log`                       |      0 | 8 file, 267 prove passati                                                                                |
+| Nuovo accesso mobile allo stesso account, `red-mobile-relogin.log`                      |      1 | 1 file fallito; 1 prova fallita, 3 passate                                                               |
+| Copertura ripristinata con mutazioni temporanee, `red-restored-coverage.log`            |      1 | 2 file falliti; 3 prove fallite, 148 passate                                                             |
+| Copertura ripristinata e pianificatore e2e, `green-restored-coverage.log`               |      0 | 3 file, 154 prove passati                                                                                |
+| Elenchi dei fornitori, `red-provider-options-corrected.log`                             |      1 | 3 file falliti; 3 prove fallite, 80 passate                                                              |
+| Elenchi, catalogo reale e nuovo accesso mobile, `green-provider-options.log`            |      0 | 5 file, 113 prove passati                                                                                |
+| Lanciatore e2e prima della correzione, `red-e2e.log`                                    |      1 | 1 prova fallita, 1 passata                                                                               |
+| Lanciatore e2e dopo la correzione, `green-e2e.log`                                      |      0 | 2 prove passate                                                                                          |
+| Controllo dei tipi iniziale, `check.log`                                                |      1 | 21 compiti riusciti su 24; parametro `context` senza tipo nel callback del client auth, poi corretto     |
+| Controllo dei tipi prima delle ultime fixture, `check-before-fixtures.log`              |      0 | 24 compiti riusciti su 24; 19 dalla cache                                                                |
+| `corepack pnpm check --concurrency=2`, `check-final.log`                                |      0 | 24 compiti riusciti su 24; 20 dalla cache                                                                |
+| Prima serie Vitest completa, `vitest-first.log`                                         |      1 | 4 file falliti, 1.290 passati, 81 saltati; 19 prove fallite, 22.013 passate, 625 saltate                 |
+| Preparazione esplicita della lingua e sincronizzazione web, `green-locale-fixtures.log` |      0 | 4 file, 30 prove passati                                                                                 |
+| Serie Vitest finale, `vitest-final.log`                                                 |      1 | 1.293 file passati, 1 fallito, 81 saltati; 22.031 prove passate, 1 fallita (`apt-security`), 625 saltate |
+| Lanciatore e2e finale, `e2e-final.log`                                                  |      0 | 2 prove passate, 9,2 secondi; Chrome già installato                                                      |
+| `corepack pnpm lint`, `lint-final.log`                                                  |      0 | 4.186 file controllati; nessun errore, 36 avvisi, 21 informazioni                                        |
+
+Il primo tentativo della nuova prova mobile del fornitore usava un selettore errato e non rimontava la pagina al cambio della richiesta: corretto il test, il rosso riportato sopra mostra il pulsante «Sign in with Claude» realmente presente. Durante il fallimento e2e intenzionale, il diagnostico già esistente del lanciatore ha segnalato anche una lettura `Run.findMany` senza contesto; il percorso di successo non la esegue.
+
+La prima serie completa ha rivelato anche tre prove che assumevano l’inglese senza attivarlo: `apps/mobile/lib/routine.test.ts`, `apps/web/src/lib/user-error.test.ts` e `apps/web/src/lib/relative-time.test.ts`. Il caricamento del catalogo mobile lasciava invece italiano nel singleton Lingui condiviso; l’esito dipendeva dall’ordine dei file. Ora queste prove hanno un ambiente isolato e preparano esplicitamente l’inglese, senza cambiare o ridurre alcuna asserzione. Le 18 asserzioni fallite sono passate nel giro mirato; il diciannovesimo fallimento era `apt-security`. La serie completa è stata ripetuta dopo la correzione.
+
+Comando mirato di questa correzione aggiuntiva:
+
+```sh
+corepack pnpm exec vitest run apps/mobile/lib/routine.test.ts apps/web/src/lib/user-error.test.ts apps/web/src/lib/relative-time.test.ts apps/web/src/pages/shell/use-reported-ui-locale.test.tsx --maxWorkers=2 --testTimeout=60000
+```
+
+Comando della serie finale, uguale alla serie estesa precedente con in più la nuova prova del pianificatore e2e:
+
+```sh
+corepack pnpm exec vitest run packages/ui-web/src packages/auth/src packages/adapters/src packages/core/src packages/contracts/src packages/logging/src apps/web/src apps/api/src apps/worker/src apps/desktop/src apps/mobile/lib apps/mobile/plugins infra/updater/src packages/i18n/src packages/page-kit/src packages/testkit/src/cli/e2e-locales.test.ts --maxWorkers=2 --testTimeout=60000
+```
+
+La serie finale termina con codice 1 esclusivamente per `infra/updater/src/compose-service.test.ts`, prova `apt-security`: su questo Mac manca `dpkg`, come previsto nella consegna. Il test e lo script non sono stati modificati. `linux-desktop.focus.test.ts` non ha fallito in nessuno dei due giri completi di questa correzione. Il log Vitest contiene anche un `MaxListenersExceededWarning`; non è un ulteriore test fallito.
+
+Non sono state costruite o installate le app native, né eseguita l’intera suite e2e inglese: la prova browser richiesta è quella italiana, mentre il mantenimento del pin inglese è verificato nel pianificatore. Restano i limiti già indicati per servizi reali, email effettivamente inviate e dispositivi fisici. Nessun nuovo download, account reale o collegamento a fornitori esterni.
+
+Al termine, il lanciatore ha arrestato API, Vite e Chrome; il solo container `koala-passo1b-correzioni-postgres` è stato rimosso con i suoi volumi. Le porte 3111, 5184 e 54429 risultano libere e non restano processi applicativi o di prova di questo spazio. I servizi e il database dell’owner non sono stati usati.
+
+Negli aggiornamenti futuri occorre conservare la distinzione tra lingua attiva e scelta esplicita, mantenere allineata l’intestazione tra server e client e preservare i due gruppi del lanciatore e2e. Le vecchie connessioni Claude devono continuare a mostrare il recupero previsto, pur restando escluse dalle nuove proposte.

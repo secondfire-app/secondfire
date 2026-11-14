@@ -167,7 +167,7 @@ export function authRateLimitOptions(nodeEnv = process.env.NODE_ENV) {
 export function createAuth(prisma: PrismaClient, env: AuthEnv) {
   if (env.passwordAuth === false && !env.oidc)
     throw new Error("Password auth requires OIDC when disabled");
-  // A failed lookup still sends the email, in the asking browser's language.
+  // A failed lookup still sends the email, using an explicit app choice or Italian.
   const emailLocaleOf: EmailLocaleOf = async (account, headers) => {
     try {
       const saved = await prisma.user.findUnique({ where: account, select: { locale: true } });
