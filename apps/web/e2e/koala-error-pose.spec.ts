@@ -21,6 +21,6 @@ test("keeps the error pose with motion off, small size, pause and reduced motion
           };
         }),
       )
-      .toEqual({ scale: 0.35, earY: 1.6, animation: "none" });
+      .toEqual({ scale: 0.5, earY: 1.6, animation: "none" });
   }
 });

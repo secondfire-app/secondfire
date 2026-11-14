@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { BOT_COLOR_LIST } from "@rakazo/contracts";
 import { notificationAvatarSource, seededLogoAvatarColor } from "@rakazo/core";
 import { renderToString } from "react-dom/server";
@@ -109,5 +111,58 @@ describe("logo-derived avatar prototype", () => {
 
   it("uses the black tile for the product logo", () => {
     expect(renderToString(<LogoAvatar />)).toContain('data-color="#0B0B0B"');
+  });
+});
+
+/** The designer's source and the shipped copy must carry the same motion values. */
+describe.each([
+  ["shipped", path.resolve(import.meta.dirname, "logo-avatar.css")],
+  [
+    "designer source",
+    path.resolve(import.meta.dirname, "../../../assets-koala/logo/animato/koala-animato.css"),
+  ],
+])("Koala motion values in the %s stylesheet", (_label, file) => {
+  const css = readFileSync(file, "utf8");
+  const frames = (name: string) => {
+    const block = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`))?.[1] ?? "";
+    return Object.fromEntries(
+      [...block.matchAll(/(\d+)% \{\s*transform: ([^;]+);/g)].map((m) => [m[1], m[2]]),
+    );
+  };
+
+  it.each(["sinistro", "destro"])("pensa slides the %s eye 1.4px each way", (side) => {
+    expect(frames(`koala-pensa-occhio-${side}`)).toEqual({
+      "0": "translate(1.4px, -1px) rotate(0deg) scale(1, 1)",
+      "50": "translate(-1.4px, -1px) rotate(0deg) scale(1, 1)",
+      "100": "translate(1.4px, -1px) rotate(0deg) scale(1, 1)",
+    });
+    expect(css).toContain(`koala-pensa-occhio-${side} 2400ms`);
+  });
+
+  it("pensa tilts the ears 10deg", () => {
+    expect(frames("koala-pensa-orecchio-sinistro")["25"]).toBe(
+      "translate(0px, 0px) rotate(10deg) scale(1, 1)",
+    );
+    expect(frames("koala-pensa-orecchio-destro")["75"]).toBe(
+      "translate(0px, 0px) rotate(-10deg) scale(1, 1)",
+    );
+  });
+
+  it.each(["sinistro", "destro"])("errore narrows the %s eye to half height", (side) => {
+    expect(frames(`koala-errore-occhio-${side}`)).toEqual({
+      "0": "translate(0px, 0px) rotate(0deg) scale(1, 1)",
+      "12": "translate(-1.6px, 0px) rotate(0deg) scale(1, 0.85)",
+      "28": "translate(1.6px, 0px) rotate(0deg) scale(1, 0.6)",
+      "44": "translate(-1.1px, 0px) rotate(0deg) scale(1, 0.55)",
+      "60": "translate(1.1px, 0px) rotate(0deg) scale(1, 0.5)",
+      "76": "translate(0px, 0px) rotate(0deg) scale(1, 0.5)",
+      "100": "translate(0px, 0px) rotate(0deg) scale(1, 0.5)",
+    });
+    expect(css).toMatch(
+      new RegExp(
+        `\\[data-stato="errore"\\] \\[data-parte="occhio-${side}"\\] \\{\\s*transform: translate\\(0px, 0px\\) rotate\\(0deg\\) scale\\(1, 0\\.5\\);`,
+      ),
+    );
+    expect(css).not.toContain("scale(1, 0.35)");
   });
 });

@@ -99,13 +99,13 @@
 }
 @keyframes koala-pensa-occhio-sinistro {
   0% {
-    transform: translate(0.8px, -1px) rotate(0deg) scale(1, 1);
+    transform: translate(1.4px, -1px) rotate(0deg) scale(1, 1);
   }
   50% {
-    transform: translate(-0.8px, -1px) rotate(0deg) scale(1, 1);
+    transform: translate(-1.4px, -1px) rotate(0deg) scale(1, 1);
   }
   100% {
-    transform: translate(0.8px, -1px) rotate(0deg) scale(1, 1);
+    transform: translate(1.4px, -1px) rotate(0deg) scale(1, 1);
   }
 }
 .koala-segno[data-stato="pensa"] [data-parte="occhio-destro"] {
@@ -113,13 +113,13 @@
 }
 @keyframes koala-pensa-occhio-destro {
   0% {
-    transform: translate(0.8px, -1px) rotate(0deg) scale(1, 1);
+    transform: translate(1.4px, -1px) rotate(0deg) scale(1, 1);
   }
   50% {
-    transform: translate(-0.8px, -1px) rotate(0deg) scale(1, 1);
+    transform: translate(-1.4px, -1px) rotate(0deg) scale(1, 1);
   }
   100% {
-    transform: translate(0.8px, -1px) rotate(0deg) scale(1, 1);
+    transform: translate(1.4px, -1px) rotate(0deg) scale(1, 1);
   }
 }
 .koala-segno[data-stato="pensa"] [data-parte="orecchio-sinistro"] {
@@ -130,7 +130,7 @@
     transform: translate(0px, 0px) rotate(0deg) scale(1, 1);
   }
   25% {
-    transform: translate(0px, 0px) rotate(6deg) scale(1, 1);
+    transform: translate(0px, 0px) rotate(10deg) scale(1, 1);
   }
   50% {
     transform: translate(0px, 0px) rotate(0deg) scale(1, 1);
@@ -150,7 +150,7 @@
     transform: translate(0px, 0px) rotate(0deg) scale(1, 1);
   }
   75% {
-    transform: translate(0px, 0px) rotate(-6deg) scale(1, 1);
+    transform: translate(0px, 0px) rotate(-10deg) scale(1, 1);
   }
   100% {
     transform: translate(0px, 0px) rotate(0deg) scale(1, 1);
@@ -312,16 +312,16 @@
     transform: translate(1.6px, 0px) rotate(0deg) scale(1, 0.6);
   }
   44% {
-    transform: translate(-1.1px, 0px) rotate(0deg) scale(1, 0.4);
+    transform: translate(-1.1px, 0px) rotate(0deg) scale(1, 0.55);
   }
   60% {
-    transform: translate(1.1px, 0px) rotate(0deg) scale(1, 0.35);
+    transform: translate(1.1px, 0px) rotate(0deg) scale(1, 0.5);
   }
   76% {
-    transform: translate(0px, 0px) rotate(0deg) scale(1, 0.35);
+    transform: translate(0px, 0px) rotate(0deg) scale(1, 0.5);
   }
   100% {
-    transform: translate(0px, 0px) rotate(0deg) scale(1, 0.35);
+    transform: translate(0px, 0px) rotate(0deg) scale(1, 0.5);
   }
 }
 .koala-segno[data-stato="errore"] [data-parte="occhio-destro"] {
@@ -338,16 +338,16 @@
     transform: translate(1.6px, 0px) rotate(0deg) scale(1, 0.6);
   }
   44% {
-    transform: translate(-1.1px, 0px) rotate(0deg) scale(1, 0.4);
+    transform: translate(-1.1px, 0px) rotate(0deg) scale(1, 0.55);
   }
   60% {
-    transform: translate(1.1px, 0px) rotate(0deg) scale(1, 0.35);
+    transform: translate(1.1px, 0px) rotate(0deg) scale(1, 0.5);
   }
   76% {
-    transform: translate(0px, 0px) rotate(0deg) scale(1, 0.35);
+    transform: translate(0px, 0px) rotate(0deg) scale(1, 0.5);
   }
   100% {
-    transform: translate(0px, 0px) rotate(0deg) scale(1, 0.35);
+    transform: translate(0px, 0px) rotate(0deg) scale(1, 0.5);
   }
 }
 .koala-segno[data-stato="errore"] [data-parte="orecchio-sinistro"] {
@@ -414,10 +414,10 @@
 }
 
 .koala-segno[data-stato="errore"] [data-parte="occhio-sinistro"] {
-  transform: translate(0px, 0px) rotate(0deg) scale(1, 0.35);
+  transform: translate(0px, 0px) rotate(0deg) scale(1, 0.5);
 }
 .koala-segno[data-stato="errore"] [data-parte="occhio-destro"] {
-  transform: translate(0px, 0px) rotate(0deg) scale(1, 0.35);
+  transform: translate(0px, 0px) rotate(0deg) scale(1, 0.5);
 }
 .koala-segno[data-stato="errore"] [data-parte="orecchio-sinistro"] {
   transform: translate(0px, 1.6px) rotate(-22deg) scale(1, 1);
