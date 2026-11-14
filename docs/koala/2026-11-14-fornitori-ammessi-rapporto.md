@@ -1,7 +1,8 @@
 # Fornitori di modelli ammessi — 14 novembre 2026
 
-Le sezioni iniziali documentano la consegna `474f4c944`. La sezione **Correzioni**
-rettifica le conclusioni incomplete di quella consegna e descrive la versione aggiornata.
+Le sezioni iniziali documentano la consegna `474f4c944`. Le sezioni **Correzioni**
+e **Seconda revisione** riportano gli interventi successivi e rettificano le conclusioni
+incomplete delle consegne precedenti.
 
 ## Risultato e configurazione
 
@@ -371,3 +372,138 @@ passa con codice **0**, **41 test riusciti**:
 ```sh
 corepack pnpm exec vitest run apps/web/src/lib/i18n-catalog.test.ts packages/i18n/src/run-error.test.ts apps/web/src/lib/user-error.test.ts apps/mobile/lib/user-error.test.ts --maxWorkers=2 --testTimeout=60000
 ```
+
+## Seconda revisione: ordine delle prove e ripiego del server
+
+Nuovo intervento sopra `70fb47332`, senza riscrivere i due commit precedenti.
+La politica resta `KOALA_MODEL_PROVIDERS=openai-codex:oauth,xai:oauth` per i soli
+abbonamenti ChatGPT e Grok. Nessun catalogo linguistico modificato in questo intervento.
+
+### Modifiche A–D
+
+- **A — Lingua delle prove:** `packages/testkit/src/pin-test-env.ts`, già configurato
+  come `setupFiles` comune in `vitest.config.ts`, carica e attiva l'inglese a ogni file,
+  lo ripristina in `beforeAll` dopo gli import applicativi e in `afterAll`.
+  Questo copre anche il progetto `shared` con `isolate: false`; non sono stati
+  modificati i due file che fallivano. La nuova prova `apps/mobile/lib/test-locale.test.ts`
+  importa l'inizializzazione mobile che attiva l'italiano, verifica l'inglese prima
+  delle prove e dimostra che una prova può comunque attivare esplicitamente l'italiano.
+- **B — Salvataggi invariati:** `validateBotModelChange` in `model-selection.ts`
+  separa il controllo locale della politica dalla convalida di una scelta nuova.
+  Il modello invariato non interroga crediti, cataloghi dal vivo o rinnovi OAuth.
+  Il nuovo `modelCredentialPolicyError` controlla soltanto fornitore e tipo del segreto;
+  le normali verifiche dei campi, come il livello di ragionamento, restano locali.
+  Una configurazione gestita invariata può essere rinominata anche con crediti finiti.
+  Una connessione personale invariata ma vietata resta rifiutata.
+- **C — Ripiego:** `findConnectedModelCredential` accetta l'opzione interna
+  `ignoreDisabled`. `model-roles.ts`, `run-model.ts` ed `executor.ts` la usano prima
+  di scegliere il modello principale o quello del bot. Una connessione personale
+  esclusa equivale così a una connessione assente; può vincere il modello predefinito
+  del server con la sua chiave. Le righe e i segreti personali restano salvati.
+  Le scelte esplicitamente fissate su un'esecuzione conservano i precedenti controlli
+  di connessione mancante: il ripiego non aggira questi controlli.
+- **D — Dettagli:** `model-choice.ts` distingue un fornitore ammesso ma scollegato
+  da una credenziale esistente esclusa dalla politica. Nel primo caso restituisce
+  `Connect that model provider first`. La schermata mobile `model-connection.tsx`
+  applica `personalModelCatalog` quando riceve il catalogo e usa quel risultato per
+  campi, modelli e preset; non offre una chiave personale per un modello solo gestito.
+  `model-provider-policy.ts` conserva la politica già analizzata per il valore
+  configurato: i controlli successivi riusano lo stesso insieme senza scorrere il
+  catalogo. Un cambiamento di valore invalida la cache; un valore errato non viene
+  memorizzato e continua a fallire nominando la voce.
+
+### Scelte gestite e crediti
+
+Il salvataggio di una scelta gestita memorizza una configurazione, non prenota credito.
+È quindi consentito anche quando il credito può non bastare all'esecuzione successiva.
+All'esecuzione rimangono i controlli di accesso e di credito esistenti; se il credito
+non basta l'esecuzione può essere rifiutata per questo motivo. La connessione personale
+non ammessa viene ignorata prima della scelta del modello, quindi non impedisce più
+l'accesso al percorso del server con un errore di politica. Questa distinzione è
+annotata in `apps/api/src/routes/context.ts` e in `docs/self-host-models.md`.
+Nessun credito viene concesso o addebitato da un salvataggio o da una rinomina.
+
+### Rosso e verde
+
+Prove aggiunte prima delle correzioni. Primo giro: **9 fallimenti, 131 successi**,
+codice **1**, sui sei file seguenti:
+
+```sh
+corepack pnpm exec vitest run apps/mobile/lib/test-locale.test.ts packages/adapters/src/model-selection.test.ts packages/adapters/src/model-choice.test.ts packages/adapters/src/model-provider-policy.test.ts packages/adapters/src/run-model-start.test.ts apps/mobile/lib/model-settings.test.tsx --maxWorkers=2 --testTimeout=60000
+```
+
+I fallimenti dimostravano: lingua italiana dopo gli import; lettura del catalogo
+Codex durante un salvataggio invariato; rifiuto della rinomina con crediti finiti;
+connessione personale esclusa che impediva il ripiego, con e senza modello del bot;
+chiave ancora proposta nella schermata mobile; due risposte errate per un fornitore
+ammesso ma scollegato; politica ricostruita a ogni chiamata.
+
+Dopo la correzione e aggiungendo i tre file coinvolti nella contaminazione linguistica:
+**160 successi**, codice **0**. Estese poi le prove a un tipo non ammesso di un fornitore
+ammesso, sia nel ripiego sia nel rifiuto di una connessione invariata: **163 successi**,
+codice **0**:
+
+```sh
+corepack pnpm exec vitest run apps/mobile/lib/test-locale.test.ts apps/mobile/lib/import-setup.test.ts apps/web/src/lib/computer-sandbox.test.ts apps/mobile/lib/routine-draft.test.ts packages/adapters/src/model-selection.test.ts packages/adapters/src/model-choice.test.ts packages/adapters/src/model-provider-policy.test.ts packages/adapters/src/run-model-start.test.ts apps/mobile/lib/model-settings.test.tsx --maxWorkers=2 --testTimeout=60000
+```
+
+### Verifiche della seconda revisione
+
+Vitest `5.1.0` supporta `--sequence.shuffle.files` e `--sequence.seed`, verificati
+tramite `corepack pnpm exec vitest --help --sequence`. I due semi scelti sono
+`20261114` e `20261115`; il log di ciascun giro riporta il seme effettivo.
+Non viene mescolato l'ordine delle prove dentro un file: la regressione riguardava
+lo stato condiviso fra file.
+
+Fra il primo e il secondo giro mescolato ho precisato una sola fixture dei crediti,
+indicando la modalità reale `byok` al posto del valore generico `own`, sempre con
+saldo zero. La verifica mirata di `model-selection.test.ts` è rimasta verde;
+nessun codice applicativo né il setup delle lingue è cambiato fra i due ordini.
+
+Tutti i codici sono letti direttamente dal completamento del comando, non dopo una
+pipe. Nessuna serie completa eseguita in parallelo con un'altra.
+
+| Verifica                                        | Codice | Risultato                                                                        |
+| ----------------------------------------------- | ------ | -------------------------------------------------------------------------------- |
+| `corepack pnpm check --concurrency=2`           | 0      | 24 attività riuscite, 16 dalla cache                                             |
+| `corepack pnpm lint`                            | 0      | 4192 file; 36 avvisi e 21 note preesistenti; nessun errore                       |
+| Serie completa normale                          | 0      | 1273 file riusciti, 81 esclusi; 21752 test riusciti, 625 esclusi; 297,92 secondi |
+| Serie completa, file mescolati, seme `20261114` | 0      | 1273 file riusciti, 81 esclusi; 21752 test riusciti, 625 esclusi; 373,69 secondi |
+| Serie completa, file mescolati, seme `20261115` | 0      | 1273 file riusciti, 81 esclusi; 21752 test riusciti, 625 esclusi; 372,28 secondi |
+
+Comandi completi, nell'ordine di esecuzione:
+
+```sh
+corepack pnpm exec vitest run packages/ui-web/src packages/auth/src packages/adapters/src packages/core/src packages/contracts/src packages/logging/src packages/i18n/src apps/web/src apps/api/src apps/worker/src apps/desktop/src apps/mobile/lib apps/mobile/plugins --maxWorkers=2 --testTimeout=60000
+corepack pnpm exec vitest run packages/ui-web/src packages/auth/src packages/adapters/src packages/core/src packages/contracts/src packages/logging/src packages/i18n/src apps/web/src apps/api/src apps/worker/src apps/desktop/src apps/mobile/lib apps/mobile/plugins --maxWorkers=2 --testTimeout=60000 --sequence.shuffle.files --sequence.seed=20261114
+corepack pnpm exec vitest run packages/ui-web/src packages/auth/src packages/adapters/src packages/core/src packages/contracts/src packages/logging/src packages/i18n/src apps/web/src apps/api/src apps/worker/src apps/desktop/src apps/mobile/lib apps/mobile/plugins --maxWorkers=2 --testTimeout=60000 --sequence.shuffle.files --sequence.seed=20261115
+```
+
+Le due prove segnalate dal coordinatore (`import-setup.test.ts` e
+`computer-sandbox.test.ts`) passano in tutti e tre i giri, senza modifiche locali.
+Rimane il `MaxListenersExceededWarning` già noto; nessun fallimento nelle tre serie.
+I 625 test esclusi restano non verificati in questa configurazione. Rispetto a
+`70fb47332` ci sono 13 test riusciti in più.
+
+La fixture `byok` è stata inoltre verificata da sola con codice **0**, 54 test riusciti:
+
+```sh
+corepack pnpm exec vitest run packages/adapters/src/model-selection.test.ts --maxWorkers=2 --testTimeout=60000
+```
+
+Ripetute anche le due prove note per instabilità, entrambe con codice **0**:
+
+```sh
+corepack pnpm exec vitest run packages/adapters/src/computer-idle.test.ts --maxWorkers=2 --testTimeout=60000
+corepack pnpm exec vitest run packages/adapters/src/linux-desktop.focus.test.ts --maxWorkers=2 --testTimeout=60000
+```
+
+`computer-idle.test.ts`: 133 riusciti e 10 esclusi.
+`linux-desktop.focus.test.ts`: 7 riusciti e uno escluso.
+Nessuna eccezione per instabilità è stata necessaria.
+
+Nessun servizio avviato, nessuna porta o banca dati del titolare usata, nessun push.
+Solo dati e credenziali inventati; nessuna chiamata a un fornitore reale. Le prove
+coprono preparazione, selezione e credenziali del modello, non una risposta reale
+prodotta da un fornitore. Node 24 e pnpm tramite `corepack`, flag prescritti attivi;
+serie complete una alla volta. Restano intatti i controlli Claude e `sk-ant-oat`.

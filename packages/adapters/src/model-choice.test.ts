@@ -215,3 +215,18 @@ describe("personal provider policy in agent model choices", () => {
     expect(result).toEqual({ ok: false, error: 'No model matches "Claude Sonnet".' });
   });
 });
+
+it.each([{ provider: "google", model: "gemini-live-test" }, { model: "google/gemini-live-test" }])(
+  "asks to connect an allowed but disconnected provider: %j",
+  async (input) => {
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "google:api-key");
+    try {
+      expect(await resolveModelChoice(connected([]), scope, input)).toEqual({
+        ok: false,
+        error: "Connect that model provider first",
+      });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  },
+);

@@ -1,6 +1,7 @@
 import { normalizeRunError } from "@rakazo/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildModelConnectPlaintext } from "./model-connect.js";
+import { modelProviderPolicy } from "./model-provider-policy.js";
 import { serializeModelSecret } from "./model-secret.js";
 import { PiOAuthLogins, resolveModelAuth } from "./pi-oauth.js";
 
@@ -91,4 +92,15 @@ describe("model provider policy", () => {
       expect(retire).not.toHaveBeenCalled();
     },
   );
+});
+
+it("reuses the parsed policy until the configured value changes", () => {
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "google:api-key");
+  const policy = modelProviderPolicy();
+  expect(modelProviderPolicy()).toBe(policy);
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
+  expect(modelProviderPolicy()).toEqual(new Set(["xai:oauth"]));
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "invalid-provider:api-key");
+  expect(() => modelProviderPolicy()).toThrow('entry "invalid-provider:api-key"');
+  expect(() => modelProviderPolicy()).toThrow('entry "invalid-provider:api-key"');
 });

@@ -1358,6 +1358,81 @@ describe("bot model change validation", () => {
     ).resolves.toEqual({ ok: true, provider: "xai", model: "retired-model", thinkingLevel: null });
   });
 
+  it("checks only policy for an unchanged Codex model without live reads or refresh", async () => {
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai-codex:oauth");
+    try {
+      const model = "gpt-5.3-codex-spark";
+      const deps = changeDeps({ "openai-codex": credential("openai-codex", model) });
+      deps.secretStore.load = async () =>
+        serializeModelSecret({
+          kind: "oauth",
+          credential: {
+            type: "oauth",
+            access: "invented-access",
+            refresh: "invented-refresh",
+            expires: Date.now() + 60000,
+            accountId: "invented-account",
+          },
+        });
+      const read = vi.fn(async () => [{ id: model }]);
+      const result = await validateBotModelChange(
+        { ...deps, codexCatalog: { read } as unknown as CodexLiveCatalog },
+        { ...scope, provider: "openai-codex", model, current: { provider: "openai-codex", model } },
+      );
+      expect(result).toMatchObject({ ok: true });
+      expect(read).not.toHaveBeenCalled();
+      expect(deps.refreshExpiredCredential).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("saves an unchanged managed model without checking exhausted credits", async () => {
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
+    vi.stubEnv("PI_DEFAULT_PROVIDER", "openrouter");
+    vi.stubEnv("OPENROUTER_API_KEY", "invented-deployment-key");
+    try {
+      const deps = changeDeps({});
+      const findFirst = vi.fn(async () => ({
+        organization: { modelCredits: { mode: "byok", balanceMicros: 0n } },
+      }));
+      Object.assign(deps.prisma, { space: { findFirst } });
+      const model = listPiCatalog().find((entry) => entry.provider === "openrouter")!.id;
+      expect(
+        await validateBotModelChange(
+          { ...deps, hostedProvider: "openrouter" },
+          { ...scope, provider: "openrouter", model, current: { provider: "openrouter", model } },
+        ),
+      ).toMatchObject({ ok: true });
+      expect(findFirst).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("still refuses an unchanged personal model when its connection type is disabled", async () => {
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
+    try {
+      const deps = changeDeps({ xai: credential("xai", "grok-4.6") });
+      deps.secretStore.load = async () => "invented-api-key";
+      expect(
+        await validateBotModelChange(deps, {
+          ...scope,
+          provider: "xai",
+          model: "grok-4.6",
+          current: { provider: "xai", model: "grok-4.6" },
+        }),
+      ).toMatchObject({
+        ok: false,
+        error:
+          "This provider or connection type is not allowed. Connect an allowed provider in Settings.",
+      });
+      expect(deps.refreshExpiredCredential).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("clears the model", async () => {
     await expect(
       validateBotModelChange(changeDeps({}), { ...scope, provider: null, model: null }),

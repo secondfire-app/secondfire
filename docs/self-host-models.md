@@ -74,6 +74,14 @@ personal connection method back to **Add provider**. An allowed backup can start
 primary model is disabled. Policy errors use a stable English identifier, translated through the
 person's active Lingui catalog in web, desktop and mobile, including Italian.
 
+Disabled personal connections are treated as absent when selecting the main model or an agent's
+model, so an available deployment default can take over. Explicit run pins still follow their
+existing missing-connection rules. Saving or renaming an agent with an unchanged model checks only
+the personal connection policy locally, without live catalog requests or credit checks. Managed
+model choices may be saved even when credits are exhausted: configuration does not reserve credit,
+and execution still checks the existing billing rules before using deployment credentials.
+The policy is parsed once per configured value; changing the value invalidates that cached result.
+
 ## Approvals
 
 Approvals have three modes in **Settings → Approvals**: Never ask skips ordinary approval prompts, Auto lets an

@@ -26,6 +26,7 @@ import {
   createModelProbe,
   initialModelProbeState,
   modelConnectRequest,
+  personalModelCatalog,
   savedCompatibleModelIds,
 } from "@rakazo/core";
 import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
@@ -144,17 +145,18 @@ export default function ModelConnection() {
         rpc("models/list"),
         rpc("models/credentials"),
       ]);
+      const personalCatalog = personalModelCatalog(nextCatalog);
       const nextProvider = request.provider;
       const nextCredential = nextCredentials.find((entry) => entry.id === credentialIdRef.current);
       const nextModel = connectionFormModelId({
-        catalog: nextCatalog,
+        catalog: personalCatalog,
         provider: nextProvider,
         credential: nextCredential,
         defaults: nextMe,
         current: preferred.modelId,
       });
       const fields = connectionFormFields({
-        catalog: nextCatalog,
+        catalog: personalCatalog,
         provider: nextProvider,
         modelId: nextModel,
         credential: nextCredential,
@@ -162,7 +164,7 @@ export default function ModelConnection() {
       });
       meRef.current = nextMe;
       setMe(nextMe);
-      setCatalog(nextCatalog);
+      setCatalog(personalCatalog);
       setCredentials(nextCredentials);
       resetOpenAiCompatibleProbe();
       setModelId(nextModel);
@@ -263,7 +265,7 @@ export default function ModelConnection() {
     id: (id) => id,
     selectedIds: [modelId, ...enabledModelIds],
   });
-  const acceptsKey = selected?.auth !== "oauth";
+  const acceptsKey = Boolean(selected) && selected?.auth !== "oauth";
   const subscriptionSignIn =
     selected?.signIn !== undefined && !isUnavailableSubscription(selected.provider, "oauth");
   const busy = pending !== null || oauthPending;

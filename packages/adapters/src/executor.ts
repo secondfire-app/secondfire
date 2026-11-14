@@ -658,6 +658,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
                 run,
                 modelChoice.modelProvider,
                 modelChoice.modelId,
+                { ignoreDisabled: true },
               )
             : null;
         runAbortController = new AbortController();
