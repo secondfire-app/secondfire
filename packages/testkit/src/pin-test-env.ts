@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { i18n } from "@lingui/core";
+import { resetApplicationLocalesForTests } from "@rakazo/core/test-locale";
 import { afterAll, beforeAll } from "vitest";
 
 // Setup files rerun for every file, including the shared module graph. Application
 // imports can activate their default locale, so reset again after file collection.
 const resetTestLocale = () => {
+  resetApplicationLocalesForTests();
   i18n.load("en", {});
   i18n.activate("en");
 };

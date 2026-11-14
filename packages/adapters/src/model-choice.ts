@@ -7,6 +7,7 @@ import {
 } from "./model-provider-policy.js";
 import type { BotModelChangeDeps } from "./model-selection.js";
 import {
+  loadStoredModelSecret,
   modelCredentialAuthKindsForSpace,
   PINNED_PROVIDER_NOT_CONNECTED,
 } from "./model-selection.js";
@@ -170,9 +171,15 @@ export async function resolveModelChoice(
         const secretId =
           auth.secretIdByModel[explicitProvider]?.[model] ??
           auth.secretIdByProvider[explicitProvider];
+        const stored = secretId
+          ? await loadStoredModelSecret(deps.prisma, deps.secretStore, scope.userId, secretId)
+          : undefined;
         return {
           ok: false,
-          error: secretId ? MODEL_PROVIDER_NOT_ALLOWED_MESSAGE : PINNED_PROVIDER_NOT_CONNECTED,
+          error:
+            stored?.status === "loaded"
+              ? MODEL_PROVIDER_NOT_ALLOWED_MESSAGE
+              : PINNED_PROVIDER_NOT_CONNECTED,
         };
       }
     }

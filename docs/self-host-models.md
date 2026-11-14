@@ -36,6 +36,25 @@ the API and worker, for models that have no stored credential.
 
 ## Allowed personal model providers
 
+**Supported scope: installations where people use only personal model connections.**
+Use this setting without a configured server default model and with model credits disabled.
+Configurations with a server default model or enabled model credits have known limitations
+and are not supported by this setting. The following limitations remain:
+
+- With credits disabled, an agent whose model uses the server's default provider cannot be
+  renamed when the policy excludes that personal connection (`model-selection.ts:668`), even
+  though a run may fall back to the server default.
+- Approval models, backup models and computer mode reject a disallowed saved personal connection
+  instead of treating it as absent (`run-auto-review.ts:34`, `executor.ts:1189`,
+  `run-model.ts:452`).
+- `apps/api/src/ai-consent.ts` and `apps/api/src/thread-image-admission.ts` still contain
+  unfiltered connection lookups; their consent or image-admission decisions can include
+  disabled personal connections.
+
+These limitations are documented, not worked around by granting access to additional models
+on the server key. The connection policy does not expand the models or credentials a member
+may use.
+
 Set `KOALA_MODEL_PROVIDERS` on **both the API and worker**, then restart both processes.
 The Compose stacks pass this setting to both services. Leave it unset or blank to keep the
 current provider choices and connection behavior.
@@ -65,19 +84,20 @@ provider (`recovery: "connection"`). Removing the restriction makes the saved co
 again, subject to their credentials still being valid. A run that already resolved its credentials
 before configuration changed is not cancelled retroactively.
 
-This setting controls **personal connections**, not the deployment model. `PI_DEFAULT_PROVIDER`,
-`PI_DEFAULT_MODEL`, deployment API keys and host credentials keep their existing behavior even when
-that provider is absent from the personal connection allowlist. Deployment defaults may therefore
-still run. Deployment models (including `local`) and funded managed models remain visible in model
+This setting controls **personal connections** and does not change `PI_DEFAULT_PROVIDER`,
+`PI_DEFAULT_MODEL`, deployment API keys or host credentials. This does not guarantee that all
+combinations with deployment defaults or credits work: the limitations above apply. Deployment
+defaults may still run. Deployment models (including `local`) and funded managed models remain visible in model
 pickers; managed models remain selectable without a personal connection. They do not add a forbidden
 personal connection method back to **Add provider**. An allowed backup can start when a personal
 primary model is disabled. Policy errors use a stable English identifier, translated through the
 person's active Lingui catalog in web, desktop and mobile, including Italian.
 
-Disabled personal connections are treated as absent when selecting the main model or an agent's
-model, so an available deployment default can take over. Explicit run pins still follow their
+The main-model and agent-model selection paths treat disabled personal connections as absent,
+so an available deployment default can take over; the other paths listed above do not. Explicit run pins still follow their
 existing missing-connection rules. Saving or renaming an agent with an unchanged model checks only
-the personal connection policy locally, without live catalog requests or credit checks. Managed
+the personal connection policy locally, without live catalog requests or credit checks; it can
+still reject a rename in the server-default case described above. Managed
 model choices may be saved even when credits are exhausted: configuration does not reserve credit,
 and execution still checks the existing billing rules before using deployment credentials.
 The policy is parsed once per configured value; changing the value invalidates that cached result.

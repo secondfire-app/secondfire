@@ -1,4 +1,5 @@
 import { i18n } from "@lingui/core";
+import { registerTestLocaleReset } from "@rakazo/core/test-locale";
 import { applyUiDirection } from "./apply-ui-direction";
 import { withBrandName } from "./brand";
 import { desktopBridge } from "./desktop";
@@ -132,3 +133,17 @@ export async function setUiLocale(locale: UiLocale): Promise<UiLocale> {
   }
   return activated;
 }
+
+/** Test-only: reset application locale state without browser or desktop side effects. */
+export function resetI18nForTests(locale: UiLocale = "en"): void {
+  activeLocale = locale;
+  explicitLocale = null;
+  // Invalidate pending activations so an earlier file cannot restore its locale later.
+  activationGeneration += 1;
+  catalogLoaders = defaultCatalogLoaders;
+  writeStoredString(UI_LOCALE_STORAGE_KEY, null);
+  i18n.load(locale, {});
+  i18n.activate(locale);
+}
+
+registerTestLocaleReset(() => resetI18nForTests());

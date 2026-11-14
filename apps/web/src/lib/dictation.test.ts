@@ -9,10 +9,13 @@ import {
   webSpeechNeedsServerFallback,
 } from "./dictation.js";
 
+import { resetI18nForTests } from "./i18n.js";
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   vi.useRealTimers();
+  resetI18nForTests();
 });
 
 function stubRecorderFallback(fetchMock: ReturnType<typeof vi.fn>) {
@@ -306,6 +309,7 @@ describe("Dictation recorder fallback", () => {
   ] as const)(
     "sends the chosen language to transcription (choice %s)",
     async (choice, expected) => {
+      resetI18nForTests(choice ?? "it");
       vi.stubGlobal("localStorage", {
         getItem: (key: string) => (key === "rakazo.uiLocale" ? choice : null),
       });
@@ -1286,6 +1290,7 @@ describe("Dictation web speech", () => {
   }
 
   it("listens in the language the app is set to", async () => {
+    resetI18nForTests("nl");
     vi.stubGlobal("localStorage", {
       getItem: (key: string) => (key === "rakazo.uiLocale" ? "nl" : null),
       setItem: () => undefined,
@@ -1300,6 +1305,7 @@ describe("Dictation web speech", () => {
   });
 
   it("hears the browser's regional variant of the app's language", async () => {
+    resetI18nForTests("it");
     vi.stubGlobal("navigator", { language: "it-CH" });
 
     const dictation = new Dictation();
@@ -1309,6 +1315,7 @@ describe("Dictation web speech", () => {
   });
 
   it("keeps the app's language when the browser speaks another one", async () => {
+    resetI18nForTests("es");
     vi.stubGlobal("navigator", { language: "de-DE" });
     vi.stubGlobal("localStorage", {
       getItem: (key: string) => (key === "rakazo.uiLocale" ? "es" : null),
@@ -2178,6 +2185,7 @@ describe("Dictation web speech", () => {
 
 describe("transcriptionLanguage", () => {
   it("preserves a Spanish app choice on an English browser", () => {
+    resetI18nForTests("es");
     vi.stubGlobal("navigator", { language: "en-US" });
     vi.stubGlobal("localStorage", {
       getItem: (key: string) => (key === "rakazo.uiLocale" ? "es" : null),
@@ -2185,6 +2193,7 @@ describe("transcriptionLanguage", () => {
     expect(transcriptionLanguage()).toBe("es");
   });
   it("defaults transcription to Italian despite a Spanish browser", () => {
+    resetI18nForTests("it");
     vi.stubGlobal("navigator", { language: "es-ES" });
     expect(transcriptionLanguage()).toBe("it");
   });
