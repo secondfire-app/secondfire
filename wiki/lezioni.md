@@ -38,6 +38,8 @@ Una riga per lezione: che cosa è successo, la regola da seguire, la data.
 
 ## Strumenti
 
+- 14/11/2026 — Ho passato l'uscita di `orca orchestration check` a uno script che è fallito su un campo mancante: il messaggio era già segnato letto e l'ho dovuto ripescare con `inbox`, dove ho poi risposto per errore a una domanda vecchia (i messaggi si ordinano per `sequence`, non per data) — l'uscita di `check` si stampa intera, senza filtri che possano fallire; per rispondere si usa l'`id` letto in quella stampa. Applicata in: questa pagina. Confermata: 14/11/2026.
+
 - 14/11/2026 — Ho messo `risorse prenota` e `orca orchestration send` nello stesso comando separati da `;`: la prenotazione è uscita con 1 (semaforo rosso) e l'incarico è partito lo stesso — `risorse prenota` si lancia da solo, si legge il codice di uscita, e solo con 0 si lancia il worker in un comando successivo (oppure si legano con `&&`). Applicata in: questa pagina. Confermata: 14/11/2026.
 
 - Ho mandato una proposta per le regole comuni a `director-b7`, che chiudeva solo il passo 1b. Regola: le proposte per regolamento e lezioni comuni vanno a `director-c1` (la chat di casa di Director) oppure in fondo a `wiki/lezioni-proposte.md` di Director. (14/11/2026)
