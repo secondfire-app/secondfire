@@ -48,4 +48,6 @@ Ramo `matteoeusebi/koala-manager-fork` pubblicato su GitHub a `6229fd53e` (da `9
 
 Dal telefono, lo stesso pomeriggio, l'owner: «Aggiungi anche abbonamento Claude e grafia un agente che lo chiami legale e aggiungici la memoria e prova la chat condivisa». Agente Legale, memoria e prova della chat: si fanno. Abbonamento Claude: non eseguito, perché il 13/11 era stato tolto per il divieto di Anthropic (accesso con abbonamento dentro prodotti di terzi); riportato all'owner con l'alternativa della chiave API.
 
+Subito dopo, l'owner: «Al momento come fornitore lascia solo abbonamento con Claude gpt e grok disattiva tutti gli altri». Si fa per ChatGPT e Grok, con un'impostazione e non cancellando gli altri fornitori dal codice («al momento»). L'abbonamento Claude resta non eseguito finché l'owner non decide sapendo il rischio: gli viene riportato una seconda volta, con le strade lecite per usare Claude (GitHub Copilot, chiave API).
+
 Sulle tre skill trovate dall'owner («Continuous Learning v2», «coordinating-work», «self-improving»): nessuna installata; le idee utili sono passate a Director e sono entrate nella skill `director` lo stesso giorno.
