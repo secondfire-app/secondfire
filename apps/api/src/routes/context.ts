@@ -1,5 +1,6 @@
 import { implement, ORPCError } from "@orpc/server";
 import {
+  allowedModelProviderCatalog,
   applyCodexLiveCatalog,
   applyProviderLiveCatalog,
   CHATGPT_OAUTH_PROVIDER,
@@ -138,7 +139,9 @@ export function createRouterContext(deps: RouterDeps) {
   // cannot execute it, so it stays out of the user-facing catalog otherwise.
   const chatCatalog = async (actor: Actor) => {
     const catalog = await catalogForSpace(actor);
-    return deps.env.agentRuntime === "scripted" ? [...catalog, scriptedCatalogEntry] : catalog;
+    return allowedModelProviderCatalog(
+      deps.env.agentRuntime === "scripted" ? [...catalog, scriptedCatalogEntry] : catalog,
+    );
   };
   const catalogForSpace = async (actor: Actor) => {
     const auth = await modelCredentialAuthKindsForSpace(
@@ -264,10 +267,10 @@ export function createRouterContext(deps: RouterDeps) {
     );
     return withServingConnections(
       actor,
-      [
+      allowedModelProviderCatalog([
         ...catalog,
         ...decisions.map((entry) => ({ ...entry, managed: managedProviders.has(entry.provider) })),
-      ].filter((entry) => modelSupportsRole(entry, role)),
+      ]).filter((entry) => modelSupportsRole(entry, role)),
     );
   };
   /**

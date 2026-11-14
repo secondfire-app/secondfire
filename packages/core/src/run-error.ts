@@ -4,13 +4,17 @@ import {
   COMPUTER_RATE_LIMIT_ERROR,
   COMPUTER_UNRESPONSIVE_ERROR,
   isComputerAllowanceUsed,
+  MODEL_PROVIDER_NOT_ALLOWED_MESSAGE,
   providerQuotaResetAt,
   UNAVAILABLE_SUBSCRIPTION_MESSAGE,
 } from "@rakazo/contracts";
 import { withBrandName } from "@rakazo/contracts/brand";
 import { stuckWorkStatusMessages } from "./stuck-work.js";
 
-export { UNAVAILABLE_SUBSCRIPTION_MESSAGE } from "@rakazo/contracts";
+export {
+  MODEL_PROVIDER_NOT_ALLOWED_MESSAGE,
+  UNAVAILABLE_SUBSCRIPTION_MESSAGE,
+} from "@rakazo/contracts";
 
 export const MISSING_TOOL_FINAL_RESPONSE_ERROR =
   "The tools finished, but the model did not write a final answer. Rephrase the request and try again.";
@@ -119,6 +123,7 @@ const MODEL_OUTPUT_RUN_ERRORS = new Set([
 ]);
 /** App advice whose fix is connecting a model. */
 const MODEL_CONNECTION_RUN_ERRORS = new Set([
+  MODEL_PROVIDER_NOT_ALLOWED_MESSAGE,
   UNAVAILABLE_SUBSCRIPTION_MESSAGE,
   MISSING_MODEL_RUN_ERROR,
   HOSTED_MODEL_CREDITS_REQUIRED_ERROR,

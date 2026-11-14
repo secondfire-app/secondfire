@@ -87,6 +87,7 @@ import { MarkdownMemoryStore } from "@rakazo/memory";
 const logger = await createRootLogger(SERVICE_NAMES.worker);
 
 async function main() {
+  const env = runRuntimeEnvFromProcess(process.env);
   const stopStallWatch = watchEventLoopStalls("worker.event_loop_stalled");
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) throw new Error("DATABASE_URL is required");
@@ -133,7 +134,6 @@ async function main() {
     analytics,
     runSecretWriter: createRunSecretWriter(secrets),
   });
-  const env = runRuntimeEnvFromProcess(process.env);
   const boardEvents = createBoardEvents(realtime);
   const runtime =
     process.env.AGENT_RUNTIME === "scripted"

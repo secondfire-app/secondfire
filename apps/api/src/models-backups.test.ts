@@ -3,7 +3,7 @@ import * as adapters from "@rakazo/adapters";
 import { listPiCatalog, serializeModelSecret } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "./router.js";
 import { createRouter } from "./router.js";
 
@@ -839,4 +839,56 @@ it("lets a deployment-managed model lead the main model like any other purpose",
   } finally {
     vi.unstubAllEnvs();
   }
+});
+
+describe("operator model provider catalog policy", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each(["models/list", "models/forRole"])(
+    "filters %s after merging saved and managed models",
+    async (procedure) => {
+      vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai-codex:oauth,xai:oauth");
+      const { call } = setup({ credits: true });
+      const { response } = await call(
+        procedure,
+        procedure === "models/list" ? null : { role: "approval" },
+      );
+      expect(response.status).toBe(200);
+      const { json } = await response.json();
+      expect(
+        [...new Set(json.map((entry: { provider: string }) => entry.provider))].sort(),
+      ).toEqual(["openai-codex", "xai"]);
+      expect(
+        json.every(
+          (entry: { auth: string; signIn?: string }) =>
+            entry.auth === "oauth" && Boolean(entry.signIn),
+        ),
+      ).toBe(true);
+    },
+  );
+
+  it("hides subscription sign-in when only the provider API key is allowed", async () => {
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:api-key");
+    const { call } = setup();
+    const { response } = await call("models/list", null);
+    const { json } = await response.json();
+    expect(json.length).toBeGreaterThan(0);
+    expect(
+      json.every(
+        (entry: { provider: string; auth: string; signIn?: string; subscription?: boolean }) =>
+          entry.provider === "xai" &&
+          entry.auth === "api-key" &&
+          !entry.signIn &&
+          !entry.subscription,
+      ),
+    ).toBe(true);
+  });
+
+  it.each([undefined, "", " "])("preserves the unrestricted catalog for %j", async (value) => {
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", undefined);
+    const { call } = setup();
+    const baseline = await (await call("models/list", null)).response.json();
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", value);
+    expect(await (await call("models/list", null)).response.json()).toEqual(baseline);
+  });
 });

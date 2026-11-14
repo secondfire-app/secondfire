@@ -14,6 +14,7 @@ import {
   cloudflareModelRouting,
   isCloudflareModelProvider,
 } from "./cloudflare-ai-gateway.js";
+import { assertModelProviderAllowed } from "./model-provider-policy.js";
 import type { StoredModelSecret } from "./model-secret.js";
 import {
   isUnavailableModelSecret,
@@ -83,6 +84,14 @@ export function buildModelConnectPlaintext(
   if (!input.apiKey?.trim() && previous && isUnavailableModelSecret(input.provider, previous)) {
     throw new Error(UNAVAILABLE_SUBSCRIPTION_MESSAGE);
   }
+  assertModelProviderAllowed(
+    input.provider,
+    input.provider !== OPENAI_COMPATIBLE_PROVIDER_ID &&
+      !input.apiKey?.trim() &&
+      previous?.kind === "oauth"
+      ? "oauth"
+      : "api-key",
+  );
   const inherited = previous?.kind === "api_key" ? previous : undefined;
   const cacheCapabilities = input.cacheCapabilities ?? inherited?.cacheCapabilities;
   const contextWindow = input.contextWindow ?? inherited?.contextWindow;

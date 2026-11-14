@@ -62,3 +62,9 @@ describe("runRuntimeEnvFromProcess", () => {
     expect(runRuntimeEnvFromProcess(source)).toEqual(previousWorkerValues(source));
   });
 });
+
+it("rejects an unknown model provider when loading the worker environment", () => {
+  expect(() =>
+    runRuntimeEnvFromProcess({ NODE_ENV: "test", KOALA_MODEL_PROVIDERS: "typo:oauth" }),
+  ).toThrow("typo:oauth");
+});

@@ -1,6 +1,6 @@
 import { i18n } from "@lingui/core";
 import type { APP_LOCALE_LABELS, RunErrorTranslator } from "@rakazo/core";
-import { UNAVAILABLE_SUBSCRIPTION_MESSAGE } from "@rakazo/core";
+import { MODEL_PROVIDER_NOT_ALLOWED_MESSAGE, UNAVAILABLE_SUBSCRIPTION_MESSAGE } from "@rakazo/core";
 
 // The persisted identifier predates this catalog and is Italian. Keep it stable across restarts.
 // This one-message catalog leaves the upstream source and existing translations untouched.
@@ -26,6 +26,10 @@ const retiredConnectionMessages: Record<keyof typeof APP_LOCALE_LABELS, string> 
 /** Static descriptors keep shared run-error messages in Lingui extraction. */
 export const translateRunError: RunErrorTranslator = (message, values) => {
   switch (message) {
+    case MODEL_PROVIDER_NOT_ALLOWED_MESSAGE:
+      return i18n.locale === "it"
+        ? MODEL_PROVIDER_NOT_ALLOWED_MESSAGE
+        : "This provider or connection type is not allowed. Connect an allowed provider in Settings.";
     case UNAVAILABLE_SUBSCRIPTION_MESSAGE:
       return (
         retiredConnectionMessages[i18n.locale as keyof typeof APP_LOCALE_LABELS] ??

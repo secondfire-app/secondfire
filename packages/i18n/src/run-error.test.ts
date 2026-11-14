@@ -80,3 +80,23 @@ it("translates the summary of a reply cut off at the output limit", () => {
     recovery: "model",
   });
 });
+
+it.each([
+  [
+    "it",
+    "Questo fornitore o tipo di collegamento non è consentito. Collega un fornitore ammesso nelle Impostazioni.",
+  ],
+  [
+    "en",
+    "This provider or connection type is not allowed. Connect an allowed provider in Settings.",
+  ],
+])("translates the provider policy error and connection recovery in %s", (locale, summary) => {
+  i18n.load(locale, {});
+  i18n.activate(locale);
+  expect(
+    normalizeRunError(
+      "Questo fornitore o tipo di collegamento non è consentito. Collega un fornitore ammesso nelle Impostazioni.",
+      translateRunError,
+    ),
+  ).toMatchObject({ summary, recovery: "connection" });
+});

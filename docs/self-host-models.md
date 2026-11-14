@@ -34,6 +34,41 @@ the API and worker, for models that have no stored credential.
 
 `RAKAZO_LIVE_MODEL_CATALOG=off` disables provider and Codex live catalog probing; the default is on.
 
+## Allowed personal model providers
+
+Set `KOALA_MODEL_PROVIDERS` on **both the API and worker**, then restart both processes.
+The Compose stacks pass this setting to both services. Leave it unset or blank to keep the
+current provider choices and connection behavior.
+
+Use a comma-separated list of `provider:connection-type` entries. Provider IDs come from the
+server model catalog; the existing catalog connection types are `oauth` (subscription sign-in)
+and `api-key`. For **ChatGPT and Grok subscriptions only**:
+
+```dotenv
+KOALA_MODEL_PROVIDERS=openai-codex:oauth,xai:oauth
+```
+
+`openai-codex` is ChatGPT Plus/Pro; `xai` is SuperGrok / X Premium. To allow xAI API keys as
+well, add `xai:api-key`. Whitespace around entries and duplicate entries are accepted.
+Provider IDs and connection types are case-sensitive. Unknown providers, unsupported connection
+methods, malformed entries and empty entries between commas stop startup and name the invalid entry.
+Claude subscription sign-in remains retired: `anthropic:oauth` is invalid, while
+`anthropic:api-key` can allow ordinary Anthropic API keys. Claude subscription tokens remain refused.
+
+The server filters the shared catalog used by onboarding and **Settings → Models → Add provider**
+on web, desktop and mobile, including live models and role-specific choices. Direct API requests
+cannot connect, finish connecting, or probe a disallowed provider or connection type.
+Existing connections stay saved and can still be removed. Their personal credentials cannot start
+new runs or refresh authentication while disabled; failures direct the person to connect an allowed
+provider (`recovery: "connection"`). Removing the restriction makes the saved connections usable
+again, subject to their credentials still being valid. A run that already resolved its credentials
+before configuration changed is not cancelled retroactively.
+
+This setting controls **personal connections**, not the deployment model. `PI_DEFAULT_PROVIDER`,
+`PI_DEFAULT_MODEL`, deployment API keys and host credentials keep their existing behavior even when
+that provider is absent from the personal connection allowlist. Deployment defaults may therefore
+still run; their providers are not added back to the personal provider picker.
+
 ## Approvals
 
 Approvals have three modes in **Settings → Approvals**: Never ask skips ordinary approval prompts, Auto lets an

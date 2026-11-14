@@ -498,3 +498,37 @@ describe("RAKAZO_EXTRA_AUTH_ORIGINS", () => {
     ).toEqual([]);
   });
 });
+
+describe("KOALA_MODEL_PROVIDERS startup validation", () => {
+  it.each([
+    "unknown:oauth",
+    "xai:sign-in",
+    "xai:both",
+    "anthropic:oauth",
+    "xai",
+    "xai:oauth:extra",
+    "xai:oauth,",
+    ",",
+    "openai:oauth",
+  ])("rejects the invalid entry %s before startup", (value) => {
+    expect(() => loadEnv({ ...base, KOALA_MODEL_PROVIDERS: value })).toThrow(
+      "KOALA_MODEL_PROVIDERS",
+    );
+    expect(() => loadEnv({ ...base, KOALA_MODEL_PROVIDERS: value })).toThrow(
+      `entry "${value.includes(",") ? "" : value}"`,
+    );
+  });
+
+  it.each([undefined, "", "  ", " openai-codex:oauth , xai:oauth,xai:oauth ", "anthropic:api-key"])(
+    "keeps deployment defaults and keys unchanged for %j",
+    (value) => {
+      const source = {
+        ...base,
+        PI_DEFAULT_PROVIDER: "openrouter",
+        PI_DEFAULT_MODEL: "test-model",
+        OPENROUTER_API_KEY: "invented-deployment-key",
+      };
+      expect(loadEnv({ ...source, KOALA_MODEL_PROVIDERS: value })).toEqual(loadEnv(source));
+    },
+  );
+});
