@@ -10,6 +10,8 @@ Una riga per lezione: che cosa è successo, la regola da seguire, la data.
 
 ## Owner
 
+- 14/11/2026 — L'owner ha scritto «pulisci la wiki» e io ho pulito sia la memoria dell'agente sia gli appunti del progetto; intendeva solo la memoria dell'agente — in questo progetto, quando l'owner dice «wiki» o «memoria» parla del prodotto (la memoria degli agenti di Koala), non degli appunti di chi guida; se una parola ha due letture si fa quella sul prodotto e si dice in una riga l'altra, senza eseguirla. Applicata in: questa pagina. Confermata: 14/11/2026.
+
 - 14/11/2026 — Dopo la prova dal vivo ho lasciato nella copia dell'owner i messaggi di prova e i dati inventati, dicendogli che poteva cancellarli lui; ha risposto «cancella i messaggi e pulisci la wiki» — a prova finita chi guida toglie da solo messaggi e dati di prova dal prodotto dell'owner e glielo dice, senza lasciargli il compito. Applicata in: questa pagina. Confermata: 14/11/2026.
 
 - 14/11/2026 — Ho chiesto più volte all'owner, che era fuori con il telefono, di collegare lui il suo abbonamento, e ho provato con un modello locale lento; lui ha chiesto «Non puoi simulare sul mio computer con il mio modello?» — prima di chiedere un passo all'owner, guardare se si può fare sul suo Mac con ciò che lì è già collegato (browser con le sue sessioni, programmi già autenticati), e proporglielo. Applicata in: questa pagina. Confermata: 14/11/2026.
