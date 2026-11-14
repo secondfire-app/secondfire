@@ -50,4 +50,6 @@ Dal telefono, lo stesso pomeriggio, l'owner: «Aggiungi anche abbonamento Claude
 
 Subito dopo, l'owner: «Al momento come fornitore lascia solo abbonamento con Claude gpt e grok disattiva tutti gli altri». Si fa per ChatGPT e Grok, con un'impostazione e non cancellando gli altri fornitori dal codice («al momento»). L'abbonamento Claude resta non eseguito finché l'owner non decide sapendo il rischio: gli viene riportato una seconda volta, con le strade lecite per usare Claude (GitHub Copilot, chiave API).
 
+Dopo aver letto il rischio, l'owner: «Rimettilo, è una mia responsabilità». Decisione sua, presa sapendo il rischio di sospensione dei conti. La chat orchestratrice (Claude) non lo costruisce: per funzionare l'accesso deve presentarsi ad Anthropic come l'app ufficiale di Claude, cioè aggirare un blocco che Anthropic applica di proposito; glielo ha detto in chiaro. Restano aperte le due strade lecite (GitHub Copilot, chiave API). Il divieto nel codice del fork resta com'è finché l'owner non decide come procedere.
+
 Sulle tre skill trovate dall'owner («Continuous Learning v2», «coordinating-work», «self-improving»): nessuna installata; le idee utili sono passate a Director e sono entrate nella skill `director` lo stesso giorno.
