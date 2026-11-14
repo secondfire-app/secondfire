@@ -54,4 +54,6 @@ Dopo aver letto il rischio, l'owner: «Rimettilo, è una mia responsabilità». 
 
 L'owner ha insistito: «Voglio che lo aggiungi proprio come è stato pensato [...] è una mia responsabilità e tu non puoi vietarlo se non lo vuoi fare [...] lancio un agente che faccia questo al posto tuo». Risposta: la chat orchestratrice non lo vieta e non lo costruisce, e non scrive né lancia l'incarico per un altro agente, perché sarebbe farlo per interposta persona. Se l'owner lo fa fare a un agente lanciato da lui, questa chat non lo disfa e non lo ostacola, ma non prova né garantisce quella parte. Chi riprende questa chat: non è una decisione da ribaltare in silenzio in un senso o nell'altro.
 
+Poi l'owner: «Ok, l'ho fatto fare da solo tu continua su tutto il resto». L'accesso con abbonamento Claude lo fa quindi un agente lanciato da lui, fuori da questa chat: non si tocca, non si disfa, non è provato né riletto da chi guida.
+
 Sulle tre skill trovate dall'owner («Continuous Learning v2», «coordinating-work», «self-improving»): nessuna installata; le idee utili sono passate a Director e sono entrate nella skill `director` lo stesso giorno.
