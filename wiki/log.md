@@ -56,4 +56,6 @@ L'owner ha insistito: «Voglio che lo aggiungi proprio come è stato pensato [..
 
 Poi l'owner: «Ok, l'ho fatto fare da solo tu continua su tutto il resto». L'accesso con abbonamento Claude lo fa quindi un agente lanciato da lui, fuori da questa chat: non si tocca, non si disfa, non è provato né riletto da chi guida.
 
+Dopo l'esito della prova con il modello locale, l'owner: «Non puoi simulare sul mio computer con il mio modello?». Inteso così: collegare a Koala, dal suo Mac, l'abbonamento che lì è già in uso, e rifare la prova con un modello vero.
+
 Sulle tre skill trovate dall'owner («Continuous Learning v2», «coordinating-work», «self-improving»): nessuna installata; le idee utili sono passate a Director e sono entrate nella skill `director` lo stesso giorno.

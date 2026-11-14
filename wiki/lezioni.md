@@ -10,6 +10,8 @@ Una riga per lezione: che cosa è successo, la regola da seguire, la data.
 
 ## Owner
 
+- 14/11/2026 — Ho chiesto più volte all'owner, che era fuori con il telefono, di collegare lui il suo abbonamento, e ho provato con un modello locale lento; lui ha chiesto «Non puoi simulare sul mio computer con il mio modello?» — prima di chiedere un passo all'owner, guardare se si può fare sul suo Mac con ciò che lì è già collegato (browser con le sue sessioni, programmi già autenticati), e proporglielo. Applicata in: questa pagina. Confermata: 14/11/2026.
+
 - Ha visto la prima prova, provata e riletta, e ha detto «la webapp che hai creato è bruttissima»: giudica dall'aspetto. Regola: l'aspetto si cura presto, con i file del designer come contratto e Leonardo che guarda le schermate vere prima dell'owner. Meglio una schermata curata che molte grezze. (13/11/2026)
 - Non è un tecnico. Regola: parole semplici, le scelte tecniche le fa chi guida, una domanda di affari per volta. (11/2026)
 - Vuole percorsi semplici: ha rifiutato importazioni guidate, corsie e domande di dubbio. Regola: una schermata, zero preparazione. (12/11/2026)
