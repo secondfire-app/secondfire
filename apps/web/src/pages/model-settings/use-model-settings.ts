@@ -249,9 +249,9 @@ export function useModelSettings(onClose: () => void, scope: SettingsScope) {
         name: providerDisplayName(
           id,
           entries[0]?.providerName ?? id,
-          entries[0]?.auth === "api-key"
-            ? undefined
-            : (credentials.find((entry) => entry.provider === id)?.authKind ?? entries[0]?.auth),
+          entries[0]?.auth === "both"
+            ? credentials.find((entry) => entry.provider === id)?.authKind
+            : entries[0]?.auth,
         ),
         entries,
       })),

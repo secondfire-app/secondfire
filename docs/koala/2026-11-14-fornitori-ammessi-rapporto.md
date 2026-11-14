@@ -87,16 +87,16 @@ Comando della serie mirata, identico per rosso e verde:
 corepack pnpm exec vitest run apps/api/src/env.test.ts apps/api/src/models-backups.test.ts packages/adapters/src/model-provider-policy.test.ts packages/adapters/src/run-runtime.test.ts packages/i18n/src/run-error.test.ts apps/api/src/router.test.ts --maxWorkers=2 --testTimeout=60000
 ```
 
-| Punto | Rosso osservato | Verde e copertura |
-| --- | --- | --- |
-| 1. Variabile e identificativi reali | Catalogo ancora completo; tipo `sign-in` accettato dalla lettura dell'ambiente perché la variabile era ignorata | Catalogo limitato a `openai-codex` e `xai`, entrambi `oauth`; `sign-in` rifiutato; configurazione con spazi e duplicati valida |
-| 2. Variabile vuota o assente | Invariante già verde prima della modifica | Tre confronti del catalogo con valore assente, vuoto e spazi, senza cambiamenti |
-| 3. Elenco comune | I due endpoint restituivano altri fornitori e Grok manteneva entrambe le modalità | `models/list` e `models/forRole` filtrati anche con crediti gestiti; sola chiave xAI nasconde l'accesso con abbonamento |
-| 4. Rifiuto API | Collegamenti e conclusione OAuth non respinti dal limite; probe eseguito | Risposte HTTP 400 italiane, nessun salvataggio o avvio OAuth; probe bloccato prima della rete; chiave non ammessa rifiutata anche per un fornitore ammesso con OAuth |
-| 5. Connessioni salvate | Chiavi salvate ancora risolte; OAuth raggiungeva il rinnovo; nessun recupero `connection` | Risolutore condiviso rifiuta chiavi, abbonamento e endpoint compatibile; callback di rinnovo, salvataggio e ritiro mai chiamate; messaggio e recupero verificati in italiano e inglese |
-| 6. Modello del server | Invariante già verde prima della modifica | Cinque confronti dell'intero ambiente risolto, comprese chiave e impostazioni del modello del server; nessun cambiamento |
-| 7. Avvio rigoroso | Nove valori errati accettati dall'API e uno dal worker | Lettori di configurazione rifiutano i valori e nominano la voce errata; compreso `anthropic:oauth` |
-| 8. Documentazione e passaggio ambiente | Variabile assente nei due documenti; quattro test Compose fallivano sulla chiave mancante | Documenti aggiunti e riletti; test Compose tutti verdi, nessun test artificiale sul testo della documentazione |
+| Punto                                  | Rosso osservato                                                                                                 | Verde e copertura                                                                                                                                                                      |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Variabile e identificativi reali    | Catalogo ancora completo; tipo `sign-in` accettato dalla lettura dell'ambiente perché la variabile era ignorata | Catalogo limitato a `openai-codex` e `xai`, entrambi `oauth`; `sign-in` rifiutato; configurazione con spazi e duplicati valida                                                         |
+| 2. Variabile vuota o assente           | Invariante già verde prima della modifica                                                                       | Tre confronti del catalogo con valore assente, vuoto e spazi, senza cambiamenti                                                                                                        |
+| 3. Elenco comune                       | I due endpoint restituivano altri fornitori e Grok manteneva entrambe le modalità                               | `models/list` e `models/forRole` filtrati anche con crediti gestiti; sola chiave xAI nasconde l'accesso con abbonamento                                                                |
+| 4. Rifiuto API                         | Collegamenti e conclusione OAuth non respinti dal limite; probe eseguito                                        | Risposte HTTP 400 italiane, nessun salvataggio o avvio OAuth; probe bloccato prima della rete; chiave non ammessa rifiutata anche per un fornitore ammesso con OAuth                   |
+| 5. Connessioni salvate                 | Chiavi salvate ancora risolte; OAuth raggiungeva il rinnovo; nessun recupero `connection`                       | Risolutore condiviso rifiuta chiavi, abbonamento e endpoint compatibile; callback di rinnovo, salvataggio e ritiro mai chiamate; messaggio e recupero verificati in italiano e inglese |
+| 6. Modello del server                  | Invariante già verde prima della modifica                                                                       | Cinque confronti dell'intero ambiente risolto, comprese chiave e impostazioni del modello del server; nessun cambiamento                                                               |
+| 7. Avvio rigoroso                      | Nove valori errati accettati dall'API e uno dal worker                                                          | Lettori di configurazione rifiutano i valori e nominano la voce errata; compreso `anthropic:oauth`                                                                                     |
+| 8. Documentazione e passaggio ambiente | Variabile assente nei due documenti; quattro test Compose fallivano sulla chiave mancante                       | Documenti aggiunti e riletti; test Compose tutti verdi, nessun test artificiale sul testo della documentazione                                                                         |
 
 Per Compose:
 
@@ -112,11 +112,11 @@ Verde: **14 successi**, codice **0**. Comprende anche la sovrapposizione del Com
 Tutti i codici sono letti direttamente dall'esecuzione o dal completamento della sua
 sessione, non dopo una pipe. Serie complete eseguite una alla volta.
 
-| Comando | Codice | Risultato |
-| --- | --- | --- |
-| `corepack pnpm check --concurrency=2` | 0 | 24 attività riuscite; Astro segnala un suggerimento di deprecazione; Expo controlla le dipendenze in modalità offline |
-| `corepack pnpm lint` | 0 | 4188 file controllati; 36 avvisi e 21 note; nessuna correzione automatica generale |
-| Suite Vitest sotto riportata | 0 | 1271 file riusciti, 81 esclusi; 21714 test riusciti, 625 esclusi; durata 378,87 secondi |
+| Comando                               | Codice | Risultato                                                                                                             |
+| ------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------- |
+| `corepack pnpm check --concurrency=2` | 0      | 24 attività riuscite; Astro segnala un suggerimento di deprecazione; Expo controlla le dipendenze in modalità offline |
+| `corepack pnpm lint`                  | 0      | 4188 file controllati; 36 avvisi e 21 note; nessuna correzione automatica generale                                    |
+| Suite Vitest sotto riportata          | 0      | 1271 file riusciti, 81 esclusi; 21714 test riusciti, 625 esclusi; durata 378,87 secondi                               |
 
 ```sh
 corepack pnpm exec vitest run packages/ui-web/src packages/auth/src packages/adapters/src packages/core/src packages/contracts/src packages/logging/src packages/i18n/src apps/web/src apps/api/src apps/worker/src apps/desktop/src apps/mobile/lib apps/mobile/plugins --maxWorkers=2 --testTimeout=60000

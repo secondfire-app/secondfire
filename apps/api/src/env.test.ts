@@ -504,7 +504,6 @@ describe("KOALA_MODEL_PROVIDERS startup validation", () => {
     "unknown:oauth",
     "xai:sign-in",
     "xai:both",
-    "anthropic:oauth",
     "xai",
     "xai:oauth:extra",
     "xai:oauth,",
@@ -519,16 +518,20 @@ describe("KOALA_MODEL_PROVIDERS startup validation", () => {
     );
   });
 
-  it.each([undefined, "", "  ", " openai-codex:oauth , xai:oauth,xai:oauth ", "anthropic:api-key"])(
-    "keeps deployment defaults and keys unchanged for %j",
-    (value) => {
-      const source = {
-        ...base,
-        PI_DEFAULT_PROVIDER: "openrouter",
-        PI_DEFAULT_MODEL: "test-model",
-        OPENROUTER_API_KEY: "invented-deployment-key",
-      };
-      expect(loadEnv({ ...source, KOALA_MODEL_PROVIDERS: value })).toEqual(loadEnv(source));
-    },
-  );
+  it.each([
+    undefined,
+    "",
+    "  ",
+    " openai-codex:oauth , xai:oauth,xai:oauth ",
+    "anthropic:api-key",
+    "openai-codex:oauth,anthropic:oauth,xai:oauth",
+  ])("keeps deployment defaults and keys unchanged for %j", (value) => {
+    const source = {
+      ...base,
+      PI_DEFAULT_PROVIDER: "openrouter",
+      PI_DEFAULT_MODEL: "test-model",
+      OPENROUTER_API_KEY: "invented-deployment-key",
+    };
+    expect(loadEnv({ ...source, KOALA_MODEL_PROVIDERS: value })).toEqual(loadEnv(source));
+  });
 });

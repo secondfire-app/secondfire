@@ -1,7 +1,9 @@
 import { normalizeRunError } from "@rakazo/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildModelConnectPlaintext } from "./model-connect.js";
+import { allowedModelProviderCatalog } from "./model-provider-policy.js";
 import { serializeModelSecret } from "./model-secret.js";
+import { listPiCatalog } from "./pi-models.js";
 import { PiOAuthLogins, resolveModelAuth } from "./pi-oauth.js";
 
 const message =
@@ -18,6 +20,32 @@ afterEach(() => {
 });
 
 describe("model provider policy", () => {
+  it("offers only the three Koala subscriptions, without API-key fallbacks", async () => {
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai-codex:oauth,anthropic:oauth,xai:oauth");
+    const catalog = allowedModelProviderCatalog(listPiCatalog());
+    expect([...new Set(catalog.map((model) => model.provider))].sort()).toEqual([
+      "anthropic",
+      "openai-codex",
+      "xai",
+    ]);
+    expect(catalog.every((model) => model.auth === "oauth" && Boolean(model.signIn))).toBe(true);
+    const logins = new PiOAuthLogins();
+    const actor = { userId: "fixture-user", spaceId: "fixture-space" };
+    const login = await logins.begin({ ...actor, provider: "anthropic", codePage: true });
+    try {
+      expect(login.mode).toBe("auth-url");
+      expect(new URL(login.verificationUri).origin).toBe("https://claude.ai");
+    } finally {
+      await logins.cancel(login.loginId, actor);
+    }
+    await expect(logins.begin({ ...actor, provider: "github-copilot" })).rejects.toThrow(message);
+    for (const provider of ["openai-codex", "anthropic", "xai"]) {
+      expect(() => buildModelConnectPlaintext({ provider, apiKey: "invented-key" })).toThrow(
+        message,
+      );
+    }
+  });
+
   it.each(["anthropic", "xai", "openai-codex", "openai-compatible"])(
     "rejects new %s API keys before verifying or saving",
     (provider) => {
