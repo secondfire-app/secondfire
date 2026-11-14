@@ -416,14 +416,16 @@ if [[ "$prepare_only" == true ]]; then
 fi
 
 # Koala's own images default to localhost/koala-local: build/preload names, never a
-# registry download source. Third-party images default to docker.io with digests.
+# registry download source. Only localhost/ with no port is refused; localhost:<port>/
+# is a local registry an operator configured on purpose and is pulled like any other.
+# Third-party images default to docker.io with digests.
 # Check before configuring egress or attempting any image pull.
 if [[ "$pull_never" != true ]]; then
   resolved_images=$(docker compose --env-file "$ENV_FILE" "${compose_files[@]}" config --images) ||
     fail "could not resolve image settings (RAKAZO_IMAGE, RAKAZO_COMPUTER_IMAGE)."
   while IFS= read -r ref; do
     case "$ref" in
-      localhost/*|localhost:*|"")
+      localhost/*|"")
         fail "Koala image registry not configured ($ref): set RAKAZO_IMAGE and RAKAZO_COMPUTER_IMAGE with an explicit registry host, or preload local images and use --pull-never." ;;
       */*)
         host="${ref%%/*}"

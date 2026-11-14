@@ -144,23 +144,38 @@ describe("computer image", () => {
     expect(fake.docker.buildImage).not.toHaveBeenCalled();
   });
 
-  it.each([local, "rakazo/computer:topology"])(
-    "builds a missing %s with BuildKit from the full context",
-    async (name) => {
-      const fake = fakeDocker();
-      await fake.ensure(name)();
-      expect(fake.docker.pull).not.toHaveBeenCalled();
-      expect(fake.docker.buildImage).toHaveBeenCalledWith(
-        { context, src: [...COMPUTER_IMAGE_CONTEXT_FILES] },
-        { t: name, version: "2", abortSignal: expect.any(AbortSignal) },
-      );
-    },
-  );
+  it.each([
+    local,
+    "rakazo/computer:topology",
+    "localhost/koala-local/computer:local",
+    "localhost/koala-local/computer:edge",
+  ])("builds a missing %s with BuildKit from the full context", async (name) => {
+    const fake = fakeDocker();
+    await fake.ensure(name)();
+    expect(fake.docker.pull).not.toHaveBeenCalled();
+    expect(fake.docker.buildImage).toHaveBeenCalledWith(
+      { context, src: [...COMPUTER_IMAGE_CONTEXT_FILES] },
+      { t: name, version: "2", abortSignal: expect.any(AbortSignal) },
+    );
+  });
+
+  it.each([
+    "localhost:5000/koala-local/computer:local",
+    "localhost/koala-local/other:local",
+    "localhost/rakazo/computer:local",
+    "registry.example.test/koala-local/computer:local",
+  ])("pulls the registry image %s and never builds it", async (name) => {
+    const fake = fakeDocker();
+    await fake.ensure(name)();
+    expect(fake.docker.pull).toHaveBeenCalledWith(name, { abortSignal: expect.any(AbortSignal) });
+    expect(fake.docker.buildImage).not.toHaveBeenCalled();
+  });
 
   it.each([
     "rakazo-computer-brave:latest",
     "myorg/rakazo-computer:edge",
     "computer:local",
+    "koala-local/computer:local",
     `rakazo/computer@sha256:${"0".repeat(64)}`,
   ])("never replaces the custom image %s with a stock build", async (name) => {
     const fake = fakeDocker();

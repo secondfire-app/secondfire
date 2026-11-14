@@ -103,6 +103,8 @@ async function deployment(options: { failures: Failure[]; branch?: string; compo
     RAKAZO_UPDATER_TOKEN: token,
     RAKAZO_COMPOSE_FILE: options.composePath,
     COMPOSE_PROJECT_NAME: "fixture-stack",
+    // Updates need an operator-configured source; the fork under test is built, not pulled.
+    RAKAZO_UPDATE_RELEASE_REPO: "https://github.com/koala-example/koala",
   });
   const serviceEnv = path.join(path.dirname(composeFile), "service.env");
   const compose = (revision: string) =>

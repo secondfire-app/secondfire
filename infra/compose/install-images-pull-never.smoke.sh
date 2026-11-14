@@ -317,6 +317,13 @@ for image in localhost/koala-local/app:edge koala-local/app:edge postgres:16; do
   [[ ! -s "$tmp/registry-guard/curl.log" ]] || fail "unconfigured image reached curl"
 done
 
+# A local registry an operator configured on purpose (localhost:<port>) is a real registry.
+setup_work "$tmp/local-registry"
+(export STUB_IMAGE_REF="localhost:5000/koala/app:edge"
+  run_install "$tmp/local-registry" --local >"$tmp/local-registry/output.log" 2>&1) ||
+  fail "configured local registry rejected: $(cat "$tmp/local-registry/output.log")"
+has_compose_pull "$tmp/local-registry" || fail "configured local registry did not reach compose pull"
+
 # Third-party official images on docker.io with digests are ordinary dependencies and pass.
 setup_work "$tmp/third-party"
 (export STUB_IMAGE_REF="docker.io/library/postgres:16@sha256:e17e86066e5ef83e0952a9347f5c792b7ece00972e2aa787a6986f471b3dd3d5"

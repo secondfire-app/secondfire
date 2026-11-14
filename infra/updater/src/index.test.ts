@@ -13,10 +13,14 @@ import {
 import { resolveUpdaterConfig } from "./updater-logic.js";
 
 const token = "fake-review-updater-token-000000000000";
+/** The release source an operator configured on purpose; the fork ships none. */
+const releaseRepo = "https://github.com/koala-example/koala";
+const releaseSource = { RAKAZO_UPDATE_RELEASE_REPO: releaseRepo };
 const app = createUpdaterApp(
   resolveUpdaterConfig({
     RAKAZO_DEPLOY_DIR: "/rakazo-updater-tests-no-such-directory",
     RAKAZO_UPDATER_TOKEN: token,
+    ...releaseSource,
   }),
 );
 const authorized = { authorization: `Bearer ${token}`, "content-type": "application/json" };
@@ -36,7 +40,11 @@ async function deployment(env = "RAKAZO_IMAGE_TAG=v1.0.0\nRAKAZO_IMAGE_TAG_PREVI
   await writeFile(path.join(deployDir, ".env"), env);
   return {
     deployDir,
-    config: resolveUpdaterConfig({ RAKAZO_DEPLOY_DIR: deployDir, RAKAZO_UPDATER_TOKEN: token }),
+    config: resolveUpdaterConfig({
+      RAKAZO_DEPLOY_DIR: deployDir,
+      RAKAZO_UPDATER_TOKEN: token,
+      ...releaseSource,
+    }),
   };
 }
 
@@ -108,7 +116,7 @@ describe("updater HTTP surface", () => {
     const response = await app.request("/apply", {
       method: "POST",
       headers: authorized,
-      body: JSON.stringify({ repoUrl: "https://github.com/elie222/rakazo", branch: "--exec=id" }),
+      body: JSON.stringify({ repoUrl: releaseRepo, branch: "--exec=id" }),
     });
     expect(response.status).toBe(400);
   });
@@ -165,9 +173,10 @@ describe("updater HTTP surface", () => {
         resolveUpdaterConfig({
           RAKAZO_DEPLOY_DIR: "/rakazo-updater-tests-no-such-directory",
           RAKAZO_UPDATER_TOKEN: token,
+          ...releaseSource,
         }),
       );
-      const input = { repoUrl: "https://github.com/elie222/rakazo", branch: "main" };
+      const input = { repoUrl: releaseRepo, branch: "main" };
       for (let attempt = 0; attempt < 2; attempt += 1) {
         const response = await request(subject, "/plan", input);
         expect(response.status).toBe(400);
@@ -180,6 +189,78 @@ describe("updater HTTP surface", () => {
       process.off("unhandledRejection", onUnhandled);
     }
     expect(unhandled).toEqual([]);
+  });
+});
+
+describe("update sources", () => {
+  const noSource = "No update source is configured";
+  const upstream = "the original author's repository";
+
+  it.each(["/plan", "/apply"])(
+    "%s refuses with no release source configured and changes nothing",
+    async (route) => {
+      const fixture = await deployment();
+      const before = await readFile(path.join(fixture.deployDir, ".env"), "utf8");
+      const commands: string[] = [];
+      const subject = createUpdaterApp(
+        resolveUpdaterConfig({ RAKAZO_DEPLOY_DIR: fixture.deployDir, RAKAZO_UPDATER_TOKEN: token }),
+        {
+          run: async (command, args) => {
+            commands.push([command, ...args].join(" "));
+            return ok();
+          },
+        },
+      );
+      for (const repoUrl of [releaseRepo, "https://github.com/example/fork"]) {
+        const response = await request(subject, route, { repoUrl, branch: "main" });
+        expect(response.status).toBe(400);
+        const { error } = (await response.json()) as { error: string };
+        expect(error).toContain(noSource);
+        expect(error).toContain("RAKAZO_UPDATE_RELEASE_REPO");
+        expect(error).toContain("Nothing was changed");
+      }
+      expect(commands).toEqual([]);
+      await expect(readFile(path.join(fixture.deployDir, ".env"), "utf8")).resolves.toBe(before);
+    },
+  );
+
+  it.each([
+    "https://github.com/elie222/rakazo",
+    "https://github.com/elie222/rakazo.git",
+    "git@github.com:elie222/rakazo.git",
+  ])("never plans or applies an update from %s, even with a source configured", async (repoUrl) => {
+    const fixture = await deployment();
+    const commands: string[] = [];
+    const subject = createUpdaterApp(fixture.config, {
+      run: async (command, args) => {
+        commands.push([command, ...args].join(" "));
+        return ok();
+      },
+    });
+    for (const route of ["/plan", "/apply"]) {
+      const response = await request(subject, route, { repoUrl, branch: "main" });
+      expect(response.status, route).toBe(400);
+      await expect(response.json()).resolves.toMatchObject({
+        error: expect.stringContaining(upstream),
+      });
+    }
+    expect(commands).toEqual([]);
+  });
+
+  it("pulls the configured release source and builds any other repository", async () => {
+    const fixture = await deployment();
+    const run: UpdaterCommandRunner = async (command, args) =>
+      command === "git" && args.includes("ls-remote")
+        ? ok(`${targetCommit}\trefs/tags/v1.1.0\n`)
+        : ok();
+    const subject = createUpdaterApp(fixture.config, { run });
+    const pulled = await request(subject, "/plan", { repoUrl: releaseRepo, branch: "main" });
+    await expect(pulled.json()).resolves.toMatchObject({ strategy: "pull" });
+    const built = await request(subject, "/plan", {
+      repoUrl: "https://github.com/example/fork",
+      branch: "main",
+    });
+    await expect(built.json()).resolves.toMatchObject({ strategy: "build" });
   });
 });
 
@@ -202,7 +283,7 @@ describe("updater orchestration", () => {
       return ok();
     };
     const subject = createUpdaterApp(fixture.config, { run });
-    const input = { repoUrl: "https://github.com/elie222/rakazo", branch: "main" };
+    const input = { repoUrl: releaseRepo, branch: "main" };
     const first = request(subject, "/apply", input);
     await atRemote;
     const second = await request(subject, "/apply", input);
@@ -255,7 +336,7 @@ describe("updater orchestration", () => {
     };
     const subject = createUpdaterApp(fixture.config, { run });
     const response = await request(subject, "/apply", {
-      repoUrl: "https://github.com/elie222/rakazo",
+      repoUrl: releaseRepo,
       branch: "main",
     });
     const record = (await response.json()) as ServerUpdateRun;
@@ -378,7 +459,7 @@ describe("updater orchestration", () => {
     const run: UpdaterCommandRunner = async (command) =>
       command === "git" ? ok(`${targetCommit}\trefs/tags/v1.1.0\n`) : ok();
     const response = await request(createUpdaterApp(fixture.config, { run }), "/apply", {
-      repoUrl: "https://github.com/elie222/rakazo",
+      repoUrl: releaseRepo,
       branch: "main",
     });
     expect(response.status).toBe(200);
@@ -402,7 +483,7 @@ describe("updater orchestration", () => {
       return ok();
     };
     const response = await request(createUpdaterApp(fixture.config, { run }), "/apply", {
-      repoUrl: "https://github.com/elie222/rakazo",
+      repoUrl: releaseRepo,
       branch: "main",
     });
     await expect(response.json()).resolves.toMatchObject({ ok: true });
@@ -420,7 +501,7 @@ describe("updater orchestration", () => {
     const run: UpdaterCommandRunner = async (command) =>
       command === "git" ? ok(`${targetCommit}\trefs/tags/v1.1.0\n`) : ok();
     const response = await request(createUpdaterApp(fixture.config, { run }), "/apply", {
-      repoUrl: "https://github.com/elie222/rakazo",
+      repoUrl: releaseRepo,
       branch: "main",
     });
     expect(response.status).toBe(200);

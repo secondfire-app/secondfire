@@ -103,6 +103,8 @@ x-app-environment: &app-environment # Runtime
   PI_SESSION_RECORDING:
   RAKAZO_LIVE_MODEL_CATALOG:
   OPENROUTER_API_KEY:
+  # Optional public product URL; sent to OpenRouter as the attribution referer when set.
+  PUBLIC_PRODUCT_URL:
   ANTHROPIC_API_KEY:
   TYPESAFE_API_KEY:
   MAX_TOOL_CALLS_PER_TURN:
@@ -688,6 +690,8 @@ services:
       # than pinned to the base stack. Defaults reproduce the previous behaviour exactly.
       RAKAZO_COMPOSE_FILE: ${RAKAZO_COMPOSE_FILE:-infra/compose/docker-compose.prod.yml}
       RAKAZO_UPDATE_SERVICES: ${RAKAZO_UPDATE_SERVICES:-}
+      # The repository whose releases are published as images. Unset: every update is refused.
+      RAKAZO_UPDATE_RELEASE_REPO: ${RAKAZO_UPDATE_RELEASE_REPO:-}
       COMPOSE_PATH_SEPARATOR: ${COMPOSE_PATH_SEPARATOR:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       LOG_FORMAT: ${LOG_FORMAT:-}

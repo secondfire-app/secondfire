@@ -66,6 +66,17 @@ export function isRegistryQualifiedImage(image: string): boolean {
   return /[.:A-Z]/.test(host) || host === "localhost";
 }
 
+/**
+ * The stock computer image names every local build path tags: Rakazo's `rakazo/computer` and
+ * Koala's `localhost/koala-local/computer`, any tag, never a digest. The supervisor builds a
+ * missing one from infra/sandboxes/computer. `localhost/` with no port is Docker's local-only
+ * namespace here, not a registry, so this name must be checked before
+ * {@link isRegistryQualifiedImage}. Any other name, including `localhost:<port>/...`, is not built.
+ */
+export function isStockComputerBuildName(image: string): boolean {
+  return /^(?:rakazo\/computer|localhost\/koala-local\/computer)(?::[\w][\w.-]*)?$/.test(image);
+}
+
 export const COMPUTER_UID = 1000;
 export const COMPUTER_GID = 1000;
 export const COMPUTER_USER = `${COMPUTER_UID}:${COMPUTER_GID}`;

@@ -4,6 +4,7 @@ import { resolveDeploymentModel } from "./deployment-model.js";
 import { buildModelConnectPlaintext, modelCredentialDto } from "./model-connect.js";
 import { serializeModelSecret } from "./model-secret.js";
 import { PiRuntimeCredentialStore } from "./pi-credentials.js";
+import { probeCatalogProviderModels, verifyCatalogProviderApiKey } from "./pi-models.js";
 import {
   loadProviderOAuth,
   PiOAuthLogins,
@@ -11,7 +12,13 @@ import {
   resolveModelAuth,
   SUBSCRIPTION_SIGN_IN_PROVIDERS,
 } from "./pi-oauth.js";
+import {
+  createOpenAiCompatibleFetch,
+  probeOpenAiCompatibleModels,
+  verifyOpenAiCompatibleApiKey,
+} from "./pi-openai-compatible-provider.js";
 import { modelsForRequest } from "./pi-runtime-models.js";
+import { resolveVoiceKey } from "./voice-model-connection.js";
 
 const credential = {
   type: "oauth" as const,
@@ -138,5 +145,104 @@ describe("Claude subscriptions disabled", () => {
       "github-copilot",
       "xai",
     ]);
+  });
+});
+
+describe("Claude subscription tokens never leave on a network request", () => {
+  const token = "sk-ant-oat-invented-test-only";
+  const fixed = new Error(UNAVAILABLE_SUBSCRIPTION_MESSAGE);
+  const fetchSpy = () =>
+    vi.fn<typeof globalThis.fetch>(async () => Response.json({ data: [{ id: "m" }] }));
+  async function refusal(run: () => Promise<unknown>): Promise<Error> {
+    const error = await run().then(
+      () => undefined,
+      (caught: unknown) => caught,
+    );
+    expect(error).toEqual(fixed);
+    expect(String((error as Error).message)).not.toContain(token);
+    return error as Error;
+  }
+
+  it.each([
+    ["the API key", { apiKey: token }],
+    ["the API key inside other text", { apiKey: `Bearer ${token}` }],
+    ["a custom header", { headers: { "x-api-key": token } }],
+    ["the Anthropic Messages key", { apiKey: token, apiProtocol: "anthropic-messages" as const }],
+  ])("the models probe sends nothing when %s carries one", async (_label, extra) => {
+    const fetchImpl = fetchSpy();
+    await refusal(() =>
+      probeOpenAiCompatibleModels(
+        { baseUrl: "https://api.anthropic.com/v1", ...extra },
+        fetchImpl,
+        undefined,
+        { allowPublic: true },
+      ),
+    );
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("the catalog probe and its key check send nothing", async () => {
+    const fetchImpl = fetchSpy();
+    await refusal(() =>
+      probeCatalogProviderModels({ provider: "openrouter", apiKey: token }, fetchImpl),
+    );
+    await refusal(() =>
+      verifyCatalogProviderApiKey({ provider: "google", apiKey: token }, fetchImpl),
+    );
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("the Ollama key check sends nothing", async () => {
+    const fetchImpl = fetchSpy();
+    await refusal(() =>
+      verifyOpenAiCompatibleApiKey({ baseUrl: "https://ollama.com/v1", apiKey: token }, fetchImpl),
+    );
+    await refusal(() =>
+      verifyOpenAiCompatibleApiKey(
+        { baseUrl: "https://ollama.com/v1", apiKey: "invented-key", headers: { "x-k": token } },
+        fetchImpl,
+      ),
+    );
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["request header", undefined, { headers: { authorization: `Bearer ${token}` } }],
+    ["Request object header", undefined, undefined],
+    ["connection header", { "x-api-key": token }, undefined],
+  ])("the guarded model fetch refuses a token in a %s", async (label, custom, init) => {
+    const fetchImpl = fetchSpy();
+    const guarded = createOpenAiCompatibleFetch(fetchImpl, undefined, {
+      allowPublic: true,
+      headers: custom,
+    });
+    const input =
+      label === "Request object header"
+        ? new Request("https://proxy.example.test/v1/chat/completions", {
+            headers: { "x-api-key": token },
+          })
+        : "https://proxy.example.test/v1/chat/completions";
+    await refusal(() => guarded(input, init));
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a pasted voice key", "xai", token],
+    [
+      "a self-hosted voice server key",
+      "openai-compatible",
+      JSON.stringify({ baseUrl: "http://127.0.0.1:8880/v1", apiKey: token }),
+    ],
+  ])("voice refuses %s before any provider call", async (_label, provider, plaintext) => {
+    const prisma = { userModelCredential: { findMany: vi.fn() } };
+    await refusal(() =>
+      resolveVoiceKey(
+        { prisma, secretStore: { load: vi.fn() } } as never,
+        { userId: "u", spaceId: "s" },
+        provider,
+        plaintext,
+      ),
+    );
+    expect(prisma.userModelCredential.findMany).not.toHaveBeenCalled();
   });
 });

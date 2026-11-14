@@ -3,7 +3,11 @@ import { access } from "node:fs/promises";
 import path from "node:path";
 import { getLogger } from "@rakazo/logging";
 import type Docker from "dockerode";
-import { COMPUTER_IMAGE_CONTEXT_FILES, isRegistryQualifiedImage } from "./computer-spec.js";
+import {
+  COMPUTER_IMAGE_CONTEXT_FILES,
+  isRegistryQualifiedImage,
+  isStockComputerBuildName,
+} from "./computer-spec.js";
 
 /** A pull or build that sends nothing for this long has stalled; a slow one keeps reporting. */
 export const IMAGE_PROGRESS_IDLE_MS = 10 * 60_000;
@@ -36,7 +40,9 @@ async function provideComputerImage(docker: Docker, image: string, context: stri
   }
   // A registry-qualified image is only pulled: a local build tagged with a published name could
   // stand in for a different version of it.
-  if (isRegistryQualifiedImage(image)) {
+  // Koala's local default, localhost/koala-local/computer, looks registry-qualified to Docker but
+  // names no registry: it is built like rakazo/computer, never pulled.
+  if (!isStockComputerBuildName(image) && isRegistryQualifiedImage(image)) {
     await produce(
       docker,
       image,
@@ -46,10 +52,10 @@ async function provideComputerImage(docker: Docker, image: string, context: stri
     );
     return;
   }
-  // Every Rakazo build path tags the stock image rakazo/computer. Any other name may be a custom
-  // build, such as a Brave image, which a stock build must not replace. dockerode's tar packer
-  // crashes the process on a context file it cannot read.
-  if (!/^rakazo\/computer(:[\w][\w.-]*)?$/.test(image) || !(await contextReadable(context))) {
+  // Every build path tags a stock name (rakazo/computer, or Koala's localhost/koala-local/computer).
+  // Any other name may be a custom build, such as a Brave image, which a stock build must not
+  // replace. dockerode's tar packer crashes the process on a context file it cannot read.
+  if (!isStockComputerBuildName(image) || !(await contextReadable(context))) {
     throw new Error(
       `Missing ${image}. Build it with: docker build -t ${image} infra/sandboxes/computer`,
     );

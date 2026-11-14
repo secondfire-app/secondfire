@@ -141,6 +141,33 @@ describe("resolveUpdaterConfig", () => {
     );
   });
 
+  it("has no update source unless the operator configures one", () => {
+    expect(resolveUpdaterConfig({ ...base }).releaseRepoUrl).toBeNull();
+    expect(
+      resolveUpdaterConfig({ ...base, RAKAZO_UPDATE_RELEASE_REPO: "  " }).releaseRepoUrl,
+    ).toBeNull();
+    expect(
+      resolveUpdaterConfig({
+        ...base,
+        RAKAZO_UPDATE_RELEASE_REPO: "https://github.com/koala-example/koala",
+      }).releaseRepoUrl,
+    ).toBe("https://github.com/koala-example/koala");
+    expect(() =>
+      resolveUpdaterConfig({ ...base, RAKAZO_UPDATE_RELEASE_REPO: "file:///etc/passwd" }),
+    ).toThrow(/RAKAZO_UPDATE_RELEASE_REPO/);
+  });
+
+  it("never takes the original author's repository or registry as a source", () => {
+    for (const repo of ["https://github.com/elie222/rakazo", "git@github.com:elie222/rakazo.git"]) {
+      expect(() => resolveUpdaterConfig({ ...base, RAKAZO_UPDATE_RELEASE_REPO: repo })).toThrow(
+        /original author/,
+      );
+    }
+    expect(() =>
+      resolveUpdaterConfig({ ...base, RAKAZO_IMAGE: "ghcr.io/elie222/rakazo/app" }),
+    ).toThrow(/original author/);
+  });
+
   it("refuses a port that is not a port", () => {
     expect(() => resolveUpdaterConfig({ ...base, RAKAZO_UPDATER_PORT: "0" })).toThrow(/port/);
     expect(() => resolveUpdaterConfig({ ...base, RAKAZO_UPDATER_PORT: "seven" })).toThrow(/port/);

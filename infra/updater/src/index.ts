@@ -42,10 +42,13 @@ import type { Context } from "hono";
 import { Hono } from "hono";
 import type { UpdaterConfig } from "./updater-logic.js";
 import {
+  isUpstreamAuthorRepo,
   missingSecretAssignments,
+  NO_UPDATE_SOURCE_REFUSED,
   readTagState,
   resolveUpdaterConfig,
   truncateOutput,
+  UPSTREAM_AUTHOR_REFUSED,
   UpdateRefused,
 } from "./updater-logic.js";
 
@@ -306,11 +309,24 @@ export function createUpdaterApp(
   }
 
   /** The sidecar is its own trust boundary: it re-validates rather than trusting the API's checks. */
+  /**
+   * Checked before any command runs or file is written. The fork ships no release source, so a
+   * plan or apply needs one the operator configured; the original author's repository is refused
+   * even then. The configured source is pulled from published images, any other repository is
+   * built from the checkout, as before.
+   */
   function parseRequest(input: unknown) {
     const source = (input ?? {}) as { repoUrl?: unknown; branch?: unknown };
     const result = validateUpdateRequest(source);
     if ("error" in result) throw new UpdateRefused(result.error);
-    return result.request;
+    if (isUpstreamAuthorRepo(result.request.repoUrl)) {
+      throw new UpdateRefused(UPSTREAM_AUTHOR_REFUSED);
+    }
+    if (config.releaseRepoUrl === null) throw new UpdateRefused(NO_UPDATE_SOURCE_REFUSED);
+    return {
+      ...result.request,
+      official: repoIdentity(result.request.repoUrl) === repoIdentity(config.releaseRepoUrl),
+    };
   }
 
   function refusal(c: Context, error: unknown) {
@@ -489,7 +505,7 @@ export function createUpdaterApp(
     if (decision.strategy === "build") {
       if (!checkout.present) {
         throw new UpdateRefused(
-          "Building a fork needs the deployment's git checkout, and RAKAZO_DEPLOY_DIR has no .git directory. Clone the fork to the deployment directory, or switch back to the official repository to use published images.",
+          "Building a fork needs the deployment's git checkout, and RAKAZO_DEPLOY_DIR has no .git directory. Clone the fork to the deployment directory, or update from the release source set in RAKAZO_UPDATE_RELEASE_REPO.",
         );
       }
       if (checkout.remoteUrl === null) {

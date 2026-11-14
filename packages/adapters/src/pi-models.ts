@@ -9,6 +9,7 @@ import type {
 } from "@rakazo/contracts";
 import {
   assertHeaderSafeApiKey,
+  assertNoClaudeSubscriptionToken,
   canonicalPiProviderId,
   MODEL_KEY_REJECTED_ERROR,
 } from "@rakazo/contracts";
@@ -181,6 +182,7 @@ export async function verifyCatalogProviderApiKey(
   fetchImpl: typeof fetch = globalThis.fetch,
   signal?: AbortSignal,
 ): Promise<void> {
+  assertNoClaudeSubscriptionToken(input.apiKey);
   assertHeaderSafeApiKey(input.apiKey.trim());
   const provider = canonicalPiProviderId(input.provider);
   const url = KEY_CHECK_URLS.get(provider);
@@ -224,6 +226,7 @@ export async function probeCatalogProviderModels(
   fetchImpl?: typeof fetch,
   signal?: AbortSignal,
 ): Promise<string[]> {
+  assertNoClaudeSubscriptionToken(input.apiKey);
   const baseUrl = catalogProviderProbeBaseUrl(input.provider);
   if (!baseUrl) throw new Error("This provider cannot be tested without saving.");
   await verifyCatalogProviderApiKey(input, fetchImpl, signal);

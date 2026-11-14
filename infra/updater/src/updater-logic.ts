@@ -5,9 +5,11 @@ import {
   IMAGE_TAG_ENV,
   isValidImageName,
   isValidImageTag,
+  normalizeRepoUrl,
   OFFICIAL_SERVER_IMAGE,
   PREVIOUS_IMAGE_TAG_ENV,
   RECREATED_SERVICES,
+  repoIdentity,
   resolveComposeProjectName,
   resolveUpdaterToken,
 } from "@rakazo/core";
@@ -21,6 +23,20 @@ const SERVICE_NAME = /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/;
 const UPDATER_SERVICE = "updater";
 export const MAX_STEP_OUTPUT = 8_000;
 
+/** The only release source an update may use: one the operator names here. None by default. */
+export const UPDATE_RELEASE_REPO_ENV = "RAKAZO_UPDATE_RELEASE_REPO";
+/** The original author's repository and image namespace, which this fork never updates from. */
+export const UPSTREAM_AUTHOR_REPO_URL = "https://github.com/elie222/rakazo";
+const UPSTREAM_AUTHOR_IMAGE_NAMESPACE = "ghcr.io/elie222/";
+export const UPSTREAM_AUTHOR_REFUSED =
+  "Updates never come from the original author's repository or registry. Nothing was changed.";
+export const NO_UPDATE_SOURCE_REFUSED = `No update source is configured: set ${UPDATE_RELEASE_REPO_ENV} to the repository whose releases you publish as images, then try again. Nothing was changed.`;
+
+export function isUpstreamAuthorRepo(url: string): boolean {
+  const identity = repoIdentity(url);
+  return identity !== null && identity === repoIdentity(UPSTREAM_AUTHOR_REPO_URL);
+}
+
 export interface UpdaterConfig {
   /** Bind-mounted at the same absolute path it has on the host, so Compose resolves identically. */
   deployDir: string;
@@ -32,6 +48,11 @@ export interface UpdaterConfig {
   /** Passed as `docker compose -p`. Compose injects this into running services. */
   projectName: string;
   image: string;
+  /**
+   * The repository whose release tags name published images, set by the operator. Null means no
+   * source: every plan and apply is refused. Other repositories are built from the checkout.
+   */
+  releaseRepoUrl: string | null;
   token: string;
   host: string;
   port: number;
@@ -51,6 +72,10 @@ export function resolveUpdaterConfig(env: NodeJS.ProcessEnv): UpdaterConfig {
   const image = env.RAKAZO_IMAGE?.trim() || OFFICIAL_SERVER_IMAGE;
   if (!isValidImageName(image))
     throw new Error(`RAKAZO_IMAGE is not a usable image name: ${image}`);
+  if (image.toLowerCase().startsWith(UPSTREAM_AUTHOR_IMAGE_NAMESPACE)) {
+    throw new Error(`RAKAZO_IMAGE: ${UPSTREAM_AUTHOR_REFUSED}`);
+  }
+  const releaseRepoUrl = resolveReleaseRepoUrl(env[UPDATE_RELEASE_REPO_ENV]);
   // Compose itself takes a list here (COMPOSE_FILE with COMPOSE_PATH_SEPARATOR), and a deployment
   // that layers an overlay must be reconciled with the same list the operator runs by hand. Every
   // entry is validated separately: one bad path in a list is still a path escape.
@@ -102,10 +127,25 @@ export function resolveUpdaterConfig(env: NodeJS.ProcessEnv): UpdaterConfig {
     envFile: path.posix.join(deployDir, ".env"),
     projectName: resolveComposeProjectName(env),
     image,
+    releaseRepoUrl,
     token: resolveUpdaterToken(env),
     host: env.RAKAZO_UPDATER_HOST?.trim() || "127.0.0.1",
     port,
   };
+}
+
+function resolveReleaseRepoUrl(raw: string | undefined): string | null {
+  if (raw === undefined || raw.trim() === "") return null;
+  const normalized = normalizeRepoUrl(raw);
+  if ("error" in normalized) {
+    throw new Error(
+      `${UPDATE_RELEASE_REPO_ENV} is not a usable repository URL: ${normalized.error}`,
+    );
+  }
+  if (isUpstreamAuthorRepo(normalized.url)) {
+    throw new Error(`${UPDATE_RELEASE_REPO_ENV}: ${UPSTREAM_AUTHOR_REFUSED}`);
+  }
+  return normalized.url;
 }
 
 /**

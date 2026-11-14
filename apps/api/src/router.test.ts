@@ -35,6 +35,7 @@ import {
   MCP_OAUTH_CLIENT_REQUIRED,
   MODEL_KEY_FORMAT_ERROR,
   REPLY_QUOTE_MAX_LENGTH,
+  UNAVAILABLE_SUBSCRIPTION_MESSAGE,
 } from "@rakazo/contracts";
 import { openScreenCapability } from "@rakazo/core/node/screen-capability";
 import type { PrismaClient } from "@rakazo/db";
@@ -4878,6 +4879,28 @@ describe("OpenAI-compatible model probes", () => {
   }
 
   afterEach(() => vi.restoreAllMocks());
+
+  it.each([
+    ["key", { kind: "openai_compatible", baseUrl, apiKey: "sk-ant-oat-invented-test-only" }],
+    [
+      "header",
+      {
+        kind: "openai_compatible",
+        baseUrl,
+        headers: { "x-api-key": "sk-ant-oat-invented-test-only" },
+      },
+    ],
+  ])("never probes with a reused saved subscription %s", async (_label, secret) => {
+    const { client, fetch, load } = fixture();
+    load.mockResolvedValue(JSON.stringify(secret));
+    const error = await client.models.probeOpenAiCompatible({ baseUrl }).then(
+      () => undefined,
+      (caught: unknown) => caught as Error,
+    );
+    expect(error?.message).toBe(UNAVAILABLE_SUBSCRIPTION_MESSAGE);
+    expect(JSON.stringify(error)).not.toContain("sk-ant-oat");
+    expect(fetch).not.toHaveBeenCalled();
+  });
 
   it("does not inject the connection transport into non-Ollama probes", async () => {
     const { client } = fixture();

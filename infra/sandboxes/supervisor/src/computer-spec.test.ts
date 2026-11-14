@@ -39,6 +39,7 @@ import {
   hostComputerUser,
   isIpv6NetworkUnavailable,
   isRegistryQualifiedImage,
+  isStockComputerBuildName,
   legacyNetworkOwnedSolelyBy,
   parseMemoryBytes,
   publishedLoopbackControlHostPort,
@@ -522,6 +523,20 @@ describe("graphical computer spec", () => {
     expect(isRegistryQualifiedImage("rakazo/computer:local")).toBe(false);
     expect(isRegistryQualifiedImage("rakazo/computer@sha256:0123")).toBe(false);
     expect(isRegistryQualifiedImage("computer:local")).toBe(false);
+  });
+
+  it("builds only the stock local names, Koala's included", () => {
+    expect(isStockComputerBuildName("rakazo/computer:local")).toBe(true);
+    expect(isStockComputerBuildName("rakazo/computer")).toBe(true);
+    expect(isStockComputerBuildName("localhost/koala-local/computer:local")).toBe(true);
+    expect(isStockComputerBuildName("localhost/koala-local/computer:edge")).toBe(true);
+    expect(isStockComputerBuildName("localhost:5000/koala-local/computer:local")).toBe(false);
+    expect(isStockComputerBuildName("localhost/koala-local/computer-brave:local")).toBe(false);
+    expect(isStockComputerBuildName("localhost/rakazo/computer:local")).toBe(false);
+    expect(isStockComputerBuildName("ghcr.io/koala-local/computer:edge")).toBe(false);
+    expect(
+      isStockComputerBuildName(`localhost/koala-local/computer@sha256:${"0".repeat(64)}`),
+    ).toBe(false);
   });
 
   it("ships a browser desktop, not a fullscreen terminal", () => {

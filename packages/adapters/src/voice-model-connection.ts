@@ -1,5 +1,6 @@
 import type { SecretStore } from "@rakazo/adapter-kit";
 import { VoiceAccountError } from "@rakazo/adapter-kit";
+import { assertNoClaudeSubscriptionToken } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { findModelCredential } from "@rakazo/db";
 import { resolveStoredModelAuth, withModelCredentialLock } from "./model-credential-refresh.js";
@@ -36,6 +37,8 @@ export async function resolveVoiceKey(
   plaintext: string,
   signal?: AbortSignal,
 ): Promise<string> {
+  // A pasted key, or a self-hosted server's serialized secret, never carries a Claude token out.
+  assertNoClaudeSubscriptionToken(plaintext);
   // Only a provider the catalog lets use the model connection may; elsewhere it is a pasted key.
   if (!isModelConnectionVoiceSecret(plaintext) || !voiceCatalogEntry(provider)?.modelConnection) {
     return plaintext;
@@ -64,6 +67,7 @@ export async function resolveVoiceKey(
         { signal },
       );
       if (!apiKey) throw missing();
+      assertNoClaudeSubscriptionToken(apiKey);
       return apiKey;
     } catch (error) {
       if (isRetiredModelCredentialError(error)) throw missing();

@@ -47,6 +47,8 @@ const NOT_PASSED: Record<string, string> = {
   PM2_HOME: "restart-supervisor detection for PM2 hosts; Compose restarts containers",
   INVOCATION_ID: "restart-supervisor detection for systemd hosts; Compose restarts containers",
   RAKAZO_ALLOW_DEV_SECRETS: "development-only escape hatch for placeholder secrets",
+  ANTHROPIC_OAUTH_TOKEN:
+    "Claude subscription token: read only to refuse it; Koala never passes it to a process",
   EMAIL_EMULATOR: "ignored when NODE_ENV=production",
   NODE_USE_ENV_PROXY:
     "Node's own proxy switch, read to match it; Compose sends proxied traffic through HTTP_PROXY",

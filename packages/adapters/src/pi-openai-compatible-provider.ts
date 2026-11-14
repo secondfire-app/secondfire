@@ -15,6 +15,7 @@ import { openAIResponsesApi } from "@earendil-works/pi-ai/api/openai-responses.l
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import type { ModelApiProtocol } from "@rakazo/contracts";
 import {
+  assertNoClaudeSubscriptionToken,
   DEFAULT_MODEL_CONTEXT_WINDOW,
   DEFAULT_MODEL_MAX_TOKENS,
   ipVersion,
@@ -256,6 +257,26 @@ function isAuthHeader(name: string, value: string | null | undefined): boolean {
   return (lower === "authorization" || lower === "x-api-key") && Boolean(value);
 }
 
+function headerValues(headers: HeadersInit | undefined): string[] {
+  if (headers === undefined) return [];
+  const entries =
+    headers instanceof Headers || Array.isArray(headers) ? [...headers] : Object.entries(headers);
+  return entries.map(([, value]) => String(value));
+}
+
+/** Every header the request would send, so no Claude subscription token leaves on any of them. */
+function assertRequestCarriesNoSubscriptionToken(
+  input: RequestInfo | URL,
+  init: RequestInit | undefined,
+  custom: Record<string, string> | undefined,
+): void {
+  assertNoClaudeSubscriptionToken(
+    ...(input instanceof Request ? headerValues(input.headers) : []),
+    ...headerValues(init?.headers),
+    ...Object.values(custom ?? {}),
+  );
+}
+
 function headersCarryAuthorization(headers: HeadersInit): boolean {
   const entries =
     headers instanceof Headers || Array.isArray(headers) ? [...headers] : Object.entries(headers);
@@ -278,6 +299,7 @@ export function createOpenAiCompatibleFetch(
   },
 ): typeof globalThis.fetch {
   return async (input, init) => {
+    assertRequestCarriesNoSubscriptionToken(input, init, opts?.headers);
     const rawUrl = input instanceof Request ? input.url : String(input);
     const url = assertAllowedOpenAiCompatibleRequestUrl(
       loopbackOnHost(assertAllowedOpenAiCompatibleRequestUrl(rawUrl, opts)).href,
@@ -574,6 +596,7 @@ export async function verifyOpenAiCompatibleApiKey(
   fetchImpl?: typeof fetch,
   signal?: AbortSignal,
 ): Promise<void> {
+  assertNoClaudeSubscriptionToken(input.apiKey, ...Object.values(input.headers ?? {}));
   if (new URL(input.baseUrl).hostname !== "ollama.com") return;
   if (!input.apiKey?.trim()) throw new Error(MODEL_KEY_REJECTED_ERROR);
   const safeFetch = createOpenAiCompatibleFetch(fetchImpl);
@@ -622,6 +645,8 @@ export async function probeOpenAiCompatibleModels(
   signal?: AbortSignal,
   opts?: OpenAiCompatibleUrlPolicy & { catalogProbe?: boolean },
 ): Promise<string[]> {
+  // Before any URL check or request: a pasted Claude subscription token never leaves.
+  assertNoClaudeSubscriptionToken(input.apiKey, ...Object.values(input.headers ?? {}));
   const baseUrl = assertAllowedOpenAiCompatibleUrl(input.baseUrl, opts);
   assertHttpsForKeyedOpenAiCompatibleUrl(
     baseUrl,

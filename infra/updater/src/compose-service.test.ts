@@ -140,6 +140,10 @@ describe("the updater compose service", () => {
     expect(updater.environment?.COMPOSE_PATH_SEPARATOR).toBe(
       interpolated("COMPOSE_PATH_SEPARATOR"),
     );
+    // No release source by default: the updater refuses until the operator names one.
+    expect(updater.environment?.RAKAZO_UPDATE_RELEASE_REPO).toBe(
+      interpolated("RAKAZO_UPDATE_RELEASE_REPO"),
+    );
   });
 
   it("injects the actual Compose project name into the updater container", () => {
