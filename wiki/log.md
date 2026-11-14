@@ -1,0 +1,35 @@
+---
+title: Diario
+description: Lavori chiusi e decisioni dell'owner, con le sue parole. Si aggiunge in fondo.
+tags:
+  - log
+---
+# Diario
+
+Lavori chiusi e decisioni dell'owner, con le sue parole. Si aggiunge in fondo.
+
+## 2026-11-05 — Impianto
+
+Repository creato, marca e dominio scelti dall'owner. Dettagli nella [scheda dell'impianto](./compiti/2026-11-05-impianto.md).
+
+## 2026-11-12 e 13 — Primo tentativo con un cuore proprio, poi il cambio di base
+
+Costruiti e riletti quattro passi su una base propria (accesso e ruoli, agenti, documenti, stanze), nel ramo `matteoeusebi/koala-manager-fase0-fondamenta`. L'owner ha visto la prova locale: «la webapp che hai creato è bruttissima. non è meglio che forkiamo rakazoo?». Decisione: «io forkerei rakazoo e aggiungerei le nuovi funzioni e man mano che escono nuove funzionalità su rakazoo deciderei se implementarle». Il primo tentativo resta come elenco di regole, prove e difetti da riportare.
+
+Altre decisioni dell'owner in quei giorni: «facciamo una webapp con accesso tramite cli»; ognuno usa il proprio abbonamento scegliendo modello e sforzo; azienda di prova «proprio koala manger»; regole di governo 1 e 2 approvate («1. si 2 si»); sul nome e sul logo: «devi cambiare il nome da rakazo a koala e usare il nostro logo magari anche animato»; sull'elenco di adattamento: «adattalo come da elenco e va benissimo animato».
+
+Cronaca completa di quei giorni nella cartella di Director: `state/rapporti/koala-manager-stato-archiviato-20261113.txt` e `koala-manager-stato-archiviato-20261114.txt`.
+
+## 2026-11-14 — Passo 1a del fork chiuso e pubblicato
+
+Marchio Koala, logo animato, via i servizi dell'originale, via l'accesso con abbonamento Claude. Ramo `matteoeusebi/koala-manager-fork` a `9c3d03025` su GitHub. Scheda: [Koala sul fork](./compiti/2026-11-13-koala-sul-fork.md).
+
+Parole dell'owner: «puoi mostrarmi l'animazione definitiva?»; «mi dai il koala fermo come logo da mettere su github?», «quello con il naso arancione».
+
+## 2026-11-14 — Il progetto ha la sua chat, la sua wiki e la sua memoria
+
+Owner: «come da nuova direttiva di dirctor dovresti spostare questa conversazione sul progetto koala manager come chat orchestratrice e wiki e memoria interna dedicata e chiudere questa chat». OpenKnowledge installato e regole aggiornate con la PR #3, unita con il suo sì («si fallo»). Repository spostato dall'owner in `koala-manager/koala-manager`: «si esatto ora dovremmo avere koala-manager/koala-manager e koala-manager/koala-gateway».
+
+## 2026-11-14 — Regola di governo 3: reparti riservati
+
+Domanda: «va bene che solo il titolare, o chi lui delega, possa mettere una persona in un reparto riservato, e che nessuno possa aggiungersi da solo?». Owner: «si va bene». Vale anche per l'amministratore del sistema.
