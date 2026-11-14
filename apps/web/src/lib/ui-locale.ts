@@ -27,15 +27,6 @@ function readEnvDefault(env: { VITE_DEFAULT_UI_LOCALE?: string } | undefined): s
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
-function readNavigatorLanguage(
-  nav: Pick<Navigator, "language" | "languages"> | null | undefined,
-): string | null {
-  if (!nav) return null;
-  if (typeof nav.language === "string" && nav.language) return nav.language;
-  const first = nav.languages?.[0];
-  return typeof first === "string" && first ? first : null;
-}
-
 export type ResolveUiLocaleOptions = {
   stored?: string | null;
   envDefault?: string | null;
@@ -47,7 +38,7 @@ export type ResolveUiLocaleOptions = {
 
 /**
  * Order: saved choice (`localStorage`) → `VITE_DEFAULT_UI_LOCALE` →
- * `navigator.language` → English.
+ * Italian. Browser preferences never override the product default.
  */
 export function resolveUiLocale(options: ResolveUiLocaleOptions = {}): UiLocale {
   const stored =
@@ -69,15 +60,7 @@ export function resolveUiLocale(options: ResolveUiLocaleOptions = {}): UiLocale 
         );
   if (envDefault) return normalizeUiLocale(envDefault);
 
-  const navigatorLanguage =
-    options.navigatorLanguage !== undefined
-      ? options.navigatorLanguage
-      : readNavigatorLanguage(
-          options.navigator ?? (typeof navigator !== "undefined" ? navigator : null),
-        );
-  if (navigatorLanguage) return normalizeUiLocale(navigatorLanguage);
-
-  return "en";
+  return "it";
 }
 
 export function persistUiLocale(

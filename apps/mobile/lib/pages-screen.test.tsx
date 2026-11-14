@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import type { ReactNode } from "react";
 import { act, createElement, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
+import { resetI18nForTests } from "./i18n";
 
 type Button = { text: string; onPress?: (value?: string) => void };
 type Summary = {
@@ -223,3 +225,6 @@ it("says a list that could not load in the user's words, and Try again reads it 
   expect(rows(container)).toEqual(["Plan | now"]);
   await act(async () => root.unmount());
 });
+
+// These behavior fixtures assert the English catalog explicitly.
+beforeEach(() => resetI18nForTests("en"));

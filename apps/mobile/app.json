@@ -96,7 +96,8 @@
     ],
     "locales": {
       "es": "./locales/es.json",
-      "pl": "./locales/pl.json"
+      "pl": "./locales/pl.json",
+      "it": "./locales/it.json"
     },
     "ios": {
       "bundleIdentifier": "com.rakazo.app",

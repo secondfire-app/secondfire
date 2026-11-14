@@ -10,6 +10,7 @@ import { BotRow } from "../components/inbox-rows";
 import type { NativeRowMenu } from "../components/native-row";
 import { askForModelBeforeFirstBot, createInboxBot } from "./create-inbox-bot";
 import { scheduleFocusPrompt } from "./focus-prompt";
+import { resetI18nForTests } from "./i18n";
 import { formatThreadTime } from "./inbox";
 import { onInboxChanged } from "./inbox-changes";
 import { retainInboxValue } from "./inbox-retention";
@@ -1179,3 +1180,6 @@ it("lets screen readers reach a heading's long-press menu through the heading", 
   act(() => ui.a11yActions.get("Work")!({ nativeEvent: { actionName: "delete" } }));
   expect(confirmDeleteSpace).toHaveBeenCalledWith(expect.objectContaining({ id: "space-work" }));
 });
+
+// These behavior fixtures assert the English catalog explicitly.
+beforeEach(() => resetI18nForTests("en"));

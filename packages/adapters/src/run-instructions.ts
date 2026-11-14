@@ -1,6 +1,11 @@
 import { FLEET_WRITE_TOOL_NAMES } from "@rakazo/contracts";
 import { BRAND_NAME } from "@rakazo/contracts/brand";
-import { runReadsThreadHistory, toolRequiresExplicitApproval } from "@rakazo/core";
+import {
+  APP_LOCALE_LABELS,
+  matchUiLocale,
+  runReadsThreadHistory,
+  toolRequiresExplicitApproval,
+} from "@rakazo/core";
 import { MODEL_CANNOT_SEE_MESSAGE } from "./model-vision.js";
 import { replyGuidanceForOfferedTools } from "./run-replies.js";
 import type { UserComputerState } from "./run-tools-user-computer.js";
@@ -498,4 +503,11 @@ export function runIdentityInstruction(
     `Description: ${description || "(none)"}`,
     instructions ? `Instructions:\n${instructions}` : "Instructions: (none)",
   ].join("\n");
+}
+
+/** Account language is turn context; an explicit request for another language wins. */
+export function replyLanguageInstruction(locale: string | null | undefined): string {
+  const language = locale ? matchUiLocale(locale, Object.keys(APP_LOCALE_LABELS)) : "it";
+  const label = APP_LOCALE_LABELS[language as keyof typeof APP_LOCALE_LABELS];
+  return `Reply in ${label} unless the user asks for another language.`;
 }

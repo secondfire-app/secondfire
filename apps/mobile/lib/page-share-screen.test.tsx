@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import type { ReactNode } from "react";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
+import { resetI18nForTests } from "./i18n";
 
 const host = vi.hoisted(() => ({
   server: { visibility: "private" as "private" | "link", shareUrl: null as string | null },
@@ -180,3 +182,6 @@ it("drops the copied mark once the link is turned off, since turning it on issue
   expect(mark()).toBe("doc.on.doc");
   await act(async () => root.unmount());
 });
+
+// These behavior fixtures assert the English catalog explicitly.
+beforeEach(() => resetI18nForTests("en"));

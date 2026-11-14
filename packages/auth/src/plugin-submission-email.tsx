@@ -6,7 +6,7 @@ import { emailText, linkStyle, message } from "./email.js";
 // Anyone can submit with any address, so the submitter's copy repeats nothing they typed.
 export function pluginSubmissionReceivedEmail(
   email: string,
-  locale = "en",
+  locale = "it",
 ): Promise<TransactionalEmail> {
   const say = emailText(locale);
   return message(
@@ -25,7 +25,7 @@ export function pluginSubmissionReceivedEmail(
 export function integrationClaimConfirmEmail(
   email: string,
   url: string,
-  locale = "en",
+  locale = "it",
 ): Promise<TransactionalEmail> {
   const say = emailText(locale);
   return message(
@@ -81,7 +81,7 @@ export function pluginSubmissionReviewedEmail(
     reason: string | null;
     claim?: boolean;
   },
-  locale = "en",
+  locale = "it",
 ): Promise<TransactionalEmail> {
   const say = emailText(locale);
   const approved = submission.status === "approved";

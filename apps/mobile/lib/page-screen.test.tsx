@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import type { ReactNode } from "react";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
+import { resetI18nForTests } from "./i18n";
 
 const host = vi.hoisted(() => ({
   touch: {} as Record<string, ((event: object) => void) | undefined>,
@@ -319,3 +321,6 @@ it("closes and shares the page with the native icon buttons", async () => {
   expect(host.went).toEqual(["back", { pathname: "/page-share", params: { pageId: "page-1" } }]);
   await act(async () => root.unmount());
 });
+
+// These behavior fixtures assert the English catalog explicitly.
+beforeEach(() => resetI18nForTests("en"));

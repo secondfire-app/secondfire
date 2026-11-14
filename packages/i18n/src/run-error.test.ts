@@ -4,9 +4,23 @@ import {
   MODEL_OUTPUT_CUT_ERROR,
   MODEL_REQUEST_LIMIT_ERROR,
   normalizeRunError,
+  UNAVAILABLE_SUBSCRIPTION_MESSAGE,
 } from "@rakazo/core";
 import { afterEach, expect, it } from "vitest";
 import { translateRunError } from "./run-error";
+
+it.each([
+  ["it", "Questo collegamento non è più disponibile: usa una chiave API"],
+  ["en", "This connection is no longer available: use an API key"],
+  ["de", "Diese Verbindung ist nicht mehr verfügbar: Verwende einen API-Schlüssel"],
+])("translates the retired connection and preserves recovery in %s", (locale, summary) => {
+  i18n.load(locale, {});
+  i18n.activate(locale);
+  expect(normalizeRunError(UNAVAILABLE_SUBSCRIPTION_MESSAGE, translateRunError)).toMatchObject({
+    summary,
+    recovery: "connection",
+  });
+});
 
 afterEach(() => {
   i18n.activate("en");

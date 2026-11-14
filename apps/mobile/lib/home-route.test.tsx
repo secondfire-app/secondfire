@@ -145,3 +145,6 @@ it("shows a translated, safe-area-centred placeholder only in the split pane", (
   expect(pane.style.paddingRight).toBe("12px");
   expect(container.querySelector("span")!.style.color).toBe("gray");
 });
+
+// These behavior fixtures assert the English catalog explicitly.
+beforeEach(() => resetI18nForTests("en"));

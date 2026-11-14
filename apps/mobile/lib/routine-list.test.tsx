@@ -7,6 +7,7 @@ import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { RoutineList } from "../components/routine-list.ios";
+import { resetI18nForTests } from "./i18n";
 
 type Modifier = { name: string; value: unknown };
 
@@ -265,3 +266,6 @@ it("disables the switch and delete for a routine only its creator can change", (
   expect(swift.toggles[0]!.label).toBe("Active: Morning digest");
   expect(colour(swift.toggles[0]!.modifiers ?? [], "disabled")).toBe(true);
 });
+
+// These behavior fixtures assert the English catalog explicitly.
+beforeEach(() => resetI18nForTests("en"));

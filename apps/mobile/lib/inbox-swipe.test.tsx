@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { InboxSwipeRowProps } from "../components/inbox-swipe-row";
 import { InboxSwipeRow } from "../components/inbox-swipe-row.ios";
 import { NativeListRowContext } from "../components/native-list-row";
+import { resetI18nForTests } from "./i18n";
 // Activates the language the row actions are translated into, as the app does at startup.
 import "./i18n";
 import type { InboxRowAction } from "./inbox-swipe";
@@ -509,3 +510,6 @@ describe("iOS swipe row", () => {
     act(() => empty.root.unmount());
   });
 });
+
+// These behavior fixtures assert the English catalog explicitly.
+beforeEach(() => resetI18nForTests("en"));

@@ -12,6 +12,7 @@ import { InboxListFooter } from "../components/inbox-render-item";
 import { ArchivedChatsRow, CompactRowsContext } from "../components/inbox-rows";
 import type { loadAllArchivedChats } from "./archived-chats";
 import { notifyArchivedChatsChanged, onArchivedChatsChanged } from "./archived-chats";
+import { resetI18nForTests } from "./i18n";
 import { useArchivedCount } from "./use-archived-count";
 
 type AlertButton = { text: string; onPress?: () => void };
@@ -388,3 +389,6 @@ describe("group deletion archive notifications", () => {
     stop();
   });
 });
+
+// These behavior fixtures assert the English catalog explicitly.
+beforeEach(() => resetI18nForTests("en"));

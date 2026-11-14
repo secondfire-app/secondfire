@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import type { ReactNode } from "react";
 import { act, createElement, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
+import { resetI18nForTests } from "./i18n";
 
 const host = vi.hoisted(() => ({
   detail: null as unknown,
@@ -137,3 +139,6 @@ it("drops a shown preview when a refresh of the page fails", async () => {
   expect(container.textContent).toContain("This page couldn't load");
   act(() => root.unmount());
 });
+
+// These behavior fixtures assert the English catalog explicitly.
+beforeEach(() => resetI18nForTests("en"));

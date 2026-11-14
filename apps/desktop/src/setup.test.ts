@@ -13,6 +13,7 @@ import type {
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ES_MESSAGES } from "./locales/es.js";
 import { HE_MESSAGES } from "./locales/he.js";
+import { IT_MESSAGES } from "./locales/it.js";
 import { PL_MESSAGES } from "./locales/pl.js";
 
 type DesktopSetupResult = Awaited<ReturnType<RakazoSetup["save"]>>;
@@ -616,4 +617,20 @@ describe("setup", () => {
     expect(element("stack-phase").textContent).toBe(PL_MESSAGES["Downloading Rakazo…"]);
     expect(element("stack-detail").textContent).toBe("Pobrano 3 MB");
   });
+});
+
+it("renders Italian first-launch controls and connection status", async () => {
+  const ui = await boot(null, { lang: "it", dir: "ltr", messages: IT_MESSAGES });
+  expect(document.documentElement.lang).toBe("it");
+  expect(element("continue").textContent).toBe("Continua");
+  expect(element("stack-details").getAttribute("aria-label")).toBe("Dettagli tecnici");
+  selectMode("existing");
+  await flush();
+  element<HTMLInputElement>("server-url").value = "prova.example";
+  element<HTMLButtonElement>("check").click();
+  await flush();
+  expect(element("status").textContent).toBe(IT_MESSAGES["Checking…"]);
+  ui.resolveCheck({ ok: true, url: "https://prova.example" });
+  await flush();
+  expect(element("status").textContent).toContain("https://prova.example");
 });

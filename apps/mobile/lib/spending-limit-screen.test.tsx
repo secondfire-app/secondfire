@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
+
 import type { ReactNode } from "react";
 import { act, useEffect } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import SpendingLimitSettings from "../app/(settings)/spending-limit";
+import { resetI18nForTests } from "./i18n";
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
@@ -191,3 +193,6 @@ it("lists the payments that count under the limit", async () => {
   );
   expect(button("other.example.test").textContent).toBe("other.example.test | €5.00 | just now");
 });
+
+// These behavior fixtures assert the English catalog explicitly.
+beforeEach(() => resetI18nForTests("en"));

@@ -98,54 +98,23 @@ it("shares the layout across account, product and marketplace emails", async () 
 describe("email languages", () => {
   const headers = (value: string) => new Headers({ "accept-language": value });
 
-  it("writes in the saved app language, else the asking browser's, else English", () => {
-    expect(emailLocale("es", headers("de-DE,de;q=0.9"))).toBe("es");
-    expect(emailLocale(null, headers("es-CL,es;q=0.9,en;q=0.8"))).toBe("es");
-    expect(emailLocale(undefined, headers("it-IT"))).toBe("en");
-    expect(emailLocale("it", headers("es-ES"))).toBe("en");
-    expect(emailLocale(null, headers("it-IT,es;q=0.9"))).toBe("es");
-    expect(emailLocale(null, headers("en-US,es;q=0.9"))).toBe("en");
-    expect(emailLocale(null, headers("*"))).toBe("en");
-    expect(emailLocale(null, null)).toBe("en");
-    expect(emailLocale("pl-PL", headers("es-ES,es;q=0.9"))).toBe("pl");
-    expect(emailLocale(null, headers("pl-PL,pl;q=0.9,en;q=0.8"))).toBe("pl");
-    expect(emailLocale(null, headers("it-IT,pl;q=0.9,en;q=0.8"))).toBe("pl");
-    expect(emailLocale(null, headers("en-US,pl;q=0.9"))).toBe("en");
-  });
-
-  it("prefers the highest acceptable supported language in the request", () => {
-    expect(emailLocale(null, headers("en;q=0,fr;q=1"))).toBe("fr");
-    expect(emailLocale(null, headers("de;q=0.1,es;q=0.9"))).toBe("es");
-    expect(emailLocale(null, headers("de;q=0.5,fr"))).toBe("fr");
-    expect(emailLocale(null, headers("fr;q=0.8,de;q=0.8"))).toBe("fr");
-    expect(emailLocale(null, headers("it;q=1,ES-cl;Q=0.9,en;q=0.8"))).toBe("es");
-    expect(emailLocale(null, headers("zh-Hant-TW;q=0.9,pt-PT;q=0.8"))).toBe("zh-TW");
-    expect(emailLocale(null, headers("en-US;q=0.8,fr;q=0.7"))).toBe("en");
-    expect(emailLocale(null, headers("fr;q=0.,de;q=1."))).toBe("de");
-  });
-
-  it.each([
-    ["zh_Hans_CN", "zh-CN"],
-    ["zh_Hans_CN;q=0.9,en;q=0.8", "zh-CN"],
-    ["zh_Hant_TW;q=0.9,fr;q=0.8", "zh-TW"],
-    ["pt_BR;q=0.9,fr;q=0.8", "pt-BR"],
-    ["en_US;q=1,fr;q=0.5", "en"],
-    ["zh_Hans_CN;q=0,fr;q=0.5", "fr"],
-    ["zh_Hans_CN;q=bogus,fr;q=0.5", "fr"],
-    ["zh__Hans_CN;q=1,fr;q=0.5", "fr"],
-  ])("matches underscored request tags in %s to %s", (request, locale) => {
-    expect(emailLocale(null, headers(request))).toBe(locale);
-  });
-
-  it("ignores malformed weights and falls back when no supported language is acceptable", () => {
-    for (const invalid of ["-0.1", "1.1", "0.1234", "bogus", "0.5junk", ""]) {
-      expect(emailLocale(null, headers(`de;q=${invalid},fr;q=0.1`))).toBe("fr");
+  it("uses saved languages and otherwise Italian regardless of request preferences", () => {
+    for (const language of [
+      "en-US",
+      "de-DE",
+      "pl-PL",
+      "zh_Hans_CN",
+      "fr;q=0.8,de;q=0.5",
+      "*",
+      "",
+      "de;q=bogus",
+    ]) {
+      expect(emailLocale(null, headers(language))).toBe("it");
+      expect(emailLocale("en", headers(language))).toBe("en");
+      expect(emailLocale("pl-PL", headers(language))).toBe("pl");
+      expect(emailLocale("it-IT", headers(language))).toBe("it");
     }
-    expect(emailLocale(null, headers("de;q=0,fr;q=0"))).toBe("en");
-    expect(emailLocale(null, headers("en;q=0"))).toBe("en");
-    expect(emailLocale(null, headers("*;q=1,fr;q=0.5"))).toBe("fr");
-    expect(emailLocale("es", headers("en;q=1,es;q=0"))).toBe("es");
-    expect(emailLocale("it", headers("fr;q=1"))).toBe("en");
+    expect(emailLocale(null, null)).toBe("it");
   });
 
   it("renders Polish account emails with exact links, escaped codes and names", async () => {
@@ -233,7 +202,7 @@ describe("email languages", () => {
     expect((await passwordResetEmail(user, "https://example.test/r", "es")).text).toContain(
       "Hola, Ana:",
     );
-    const english = await welcomeEmail(user, "https://example.test/u");
+    const english = await welcomeEmail(user, "https://example.test/u", "en");
     expect(english.subject).toBe("Welcome to Koala Manager");
     expect(english.text).toContain("Hi Ana,");
     expect(english.text).not.toContain("also has apps");

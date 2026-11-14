@@ -1,3 +1,5 @@
+import { resetI18nForTests } from "./i18n";
+
 vi.mock("./ai-consent", () => ({ promptAiConsent: vi.fn() }));
 
 import * as SecureStore from "expo-secure-store";
@@ -2158,3 +2160,6 @@ it("localizes non-JSON successful account-security responses", async () => {
   );
   await expect(fetchAccountSecurity()).rejects.toThrow("Could not load sign-in options");
 });
+
+// These behavior fixtures assert the English catalog explicitly.
+beforeEach(() => resetI18nForTests("en"));

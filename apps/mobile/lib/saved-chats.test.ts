@@ -372,3 +372,6 @@ it("stores source names and relocalizes inbox and thread fallbacks after an offl
     resetI18nForTests();
   }
 });
+
+// These behavior fixtures assert the English catalog explicitly.
+beforeEach(() => resetI18nForTests("en"));

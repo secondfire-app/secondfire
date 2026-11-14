@@ -35,6 +35,7 @@ const resourceDirectories = {
   ja: "values-ja",
   es: "values-es",
   pl: "values-pl",
+  it: "values-it",
   fr: "values-fr",
   he: "values-iw",
   hi: "values-hi",
@@ -55,7 +56,7 @@ describe("Android notification resources", () => {
     }
   });
 
-  it("preserves every Polish notification format argument", () => {
+  it.each(["pl", "it"] as const)("preserves every %s notification format argument", (locale) => {
     const entries = (xml: string) =>
       new Map(
         [...xml.matchAll(/<string name="([^"]+)">([^<]*)<\/string>/g)].map((match) => [
@@ -64,10 +65,12 @@ describe("Android notification resources", () => {
         ]),
       );
     const source = entries(strings("en"));
-    const polish = entries(strings("pl"));
+    const translated = entries(strings(locale));
     for (const key of keys) {
       const argumentsOf = (value: string) => value.match(/%\d+\$[sd]/g)?.sort() ?? [];
-      expect(argumentsOf(polish.get(key) ?? ""), key).toEqual(argumentsOf(source.get(key) ?? ""));
+      expect(argumentsOf(translated.get(key) ?? ""), key).toEqual(
+        argumentsOf(source.get(key) ?? ""),
+      );
     }
   });
 

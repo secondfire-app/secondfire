@@ -94,9 +94,9 @@ describe("normalizeUiLocale", () => {
 });
 
 describe("resolveUiLocale", () => {
-  it("resolves Polish from browser, environment and saved preferences", () => {
+  it("ignores browser Polish and honors environment and saved preferences", () => {
     expect(resolveUiLocale({ stored: null, envDefault: null, navigatorLanguage: "pl-PL" })).toBe(
-      "pl",
+      "it",
     );
     expect(resolveUiLocale({ stored: null, envDefault: "pl", navigatorLanguage: "en" })).toBe("pl");
     expect(resolveUiLocale({ stored: "pl", envDefault: "de", navigatorLanguage: "en" })).toBe("pl");
@@ -125,56 +125,56 @@ describe("resolveUiLocale", () => {
     ).toBe("de");
   });
 
-  it("uses navigator.language next, then English", () => {
+  it("uses Italian regardless of navigator.language", () => {
     expect(
       resolveUiLocale({
         stored: null,
         envDefault: null,
         navigatorLanguage: "ko-KR",
       }),
-    ).toBe("ko");
+    ).toBe("it");
     expect(
       resolveUiLocale({
         stored: null,
         envDefault: null,
         navigatorLanguage: "zh-CN",
       }),
-    ).toBe("zh-CN");
+    ).toBe("it");
     expect(
       resolveUiLocale({
         stored: null,
         envDefault: null,
         navigatorLanguage: "es-MX",
       }),
-    ).toBe("es");
+    ).toBe("it");
     expect(
       resolveUiLocale({
         stored: null,
         envDefault: null,
         navigatorLanguage: "ru-RU",
       }),
-    ).toBe("ru");
+    ).toBe("it");
     expect(
       resolveUiLocale({
         stored: null,
         envDefault: null,
         navigatorLanguage: "fr-FR",
       }),
-    ).toBe("fr");
+    ).toBe("it");
     expect(
       resolveUiLocale({
         stored: null,
         envDefault: null,
         navigatorLanguage: "nl-NL",
       }),
-    ).toBe("nl");
+    ).toBe("it");
     expect(
       resolveUiLocale({
         stored: null,
         envDefault: null,
         navigatorLanguage: null,
       }),
-    ).toBe("en");
+    ).toBe("it");
   });
 
   it("reads localStorage via the storage helper", () => {
@@ -192,14 +192,14 @@ describe("blocked storage", () => {
     else Reflect.deleteProperty(globalThis, "localStorage");
   });
 
-  it("falls back to the browser language and skips saving when reading storage throws", () => {
+  it("falls back to Italian and skips saving when reading storage throws", () => {
     Object.defineProperty(globalThis, "localStorage", {
       configurable: true,
       get() {
         throw new DOMException("Access is denied for this document.", "SecurityError");
       },
     });
-    expect(resolveUiLocale({ envDefault: null, navigatorLanguage: "de-DE" })).toBe("de");
+    expect(resolveUiLocale({ envDefault: null, navigatorLanguage: "de-DE" })).toBe("it");
     expect(() => persistUiLocale("de")).not.toThrow();
   });
 });
@@ -217,9 +217,9 @@ describe("persistUiLocale", () => {
 });
 
 describe("Traditional Chinese preferences", () => {
-  it("uses the device locale and lets a saved choice override it", () => {
+  it("ignores the device locale and preserves a saved choice", () => {
     expect(resolveUiLocale({ stored: null, envDefault: null, navigatorLanguage: "zh-TW" })).toBe(
-      "zh-TW",
+      "it",
     );
     expect(resolveUiLocale({ stored: "zh-TW", envDefault: "en", navigatorLanguage: "zh-CN" })).toBe(
       "zh-TW",

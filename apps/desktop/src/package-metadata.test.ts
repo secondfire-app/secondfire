@@ -21,7 +21,7 @@ describe("desktop package metadata", () => {
     expect(packageJson.build?.productName).toBeUndefined();
   });
 
-  it.each(["es", "pl"])("ships a %s version of every macOS permission prompt", (locale) => {
+  it.each(["es", "pl", "it"])("ships a %s version of every macOS permission prompt", (locale) => {
     const strings = readFileSync(
       path.resolve(import.meta.dirname, `../assets/${locale}.lproj/InfoPlist.strings`),
       "utf8",

@@ -24,3 +24,12 @@ describe("cronLabels", () => {
     expect(formatCron("15 */2 * * *", cronLabels("es"))).toBe("Every 2 hours at :15");
   });
 });
+
+it.each([
+  ["*/1 * * * *", "Ogni minuto"],
+  ["*/2 * * * *", "Ogni 2 minuti"],
+  ["0 */3 * * *", "Ogni 3 ore"],
+  ["0 0 */5 * *", "Ogni 5 giorni"],
+])("uses Italian interval forms for %s", (cron, expected) => {
+  expect(formatCron(cron, cronLabels("it"))).toBe(expected);
+});

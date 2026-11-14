@@ -5,9 +5,10 @@ import * as Clipboard from "expo-clipboard";
 import type { ReactNode } from "react";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RunErrorSheet, useRunError } from "../components/run-error-sheet";
 import { ThreadErrorNotice, ThreadFetchErrorNotice } from "../components/thread-error-notice";
+import { resetI18nForTests } from "./i18n";
 import { runErrorActionLabel } from "./run-error-presentation";
 import { liveEndRunError } from "./thread-window";
 
@@ -271,3 +272,6 @@ it("draws the error notice as a filled card without an outline", () => {
   expect(style).not.toHaveProperty("borderWidth");
   expect(style).not.toHaveProperty("borderColor");
 });
+
+// These behavior fixtures assert the English catalog explicitly.
+beforeEach(() => resetI18nForTests("en"));

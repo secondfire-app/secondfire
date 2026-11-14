@@ -6,6 +6,7 @@ import {
 } from "@rakazo/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hapticImpact, hapticSuccess } from "./haptics";
+import { resetI18nForTests } from "./i18n";
 
 vi.mock("./haptics", () => ({ hapticImpact: vi.fn(), hapticSuccess: vi.fn() }));
 
@@ -2420,3 +2421,6 @@ describe("mobile call on a session change", () => {
     ]);
   });
 });
+
+// These behavior fixtures assert the English catalog explicitly.
+beforeEach(() => resetI18nForTests("en"));

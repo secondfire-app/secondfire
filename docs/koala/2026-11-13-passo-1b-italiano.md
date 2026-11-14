@@ -27,26 +27,26 @@ Italiano semplice, come lo scriverebbe un buon prodotto italiano per un ufficio.
 
 Parole fisse, da usare sempre uguali:
 
-| Inglese | Italiano |
-| --- | --- |
-| bot | agente |
-| skill | competenza |
-| memory | memoria |
-| schedule, scheduled task | attività programmata |
-| settings | impostazioni |
-| sign in / sign out / sign up | accedi / esci / registrati |
-| workspace | spazio di lavoro |
-| plugin | estensione |
-| provider | fornitore |
-| model | modello |
-| API key | chiave API |
-| thread | conversazione |
-| inbox | posta in arrivo |
-| connect / disconnect (un servizio) | collega / scollega |
-| owner / admin / member | titolare / amministratore / membro |
-| computer (del bot) | computer |
-| approve / deny | approva / rifiuta |
-| billing | fatturazione |
+| Inglese                            | Italiano                           |
+| ---------------------------------- | ---------------------------------- |
+| bot                                | agente                             |
+| skill                              | competenza                         |
+| memory                             | memoria                            |
+| schedule, scheduled task           | attività programmata               |
+| settings                           | impostazioni                       |
+| sign in / sign out / sign up       | accedi / esci / registrati         |
+| workspace                          | spazio di lavoro                   |
+| plugin                             | estensione                         |
+| provider                           | fornitore                          |
+| model                              | modello                            |
+| API key                            | chiave API                         |
+| thread                             | conversazione                      |
+| inbox                              | posta in arrivo                    |
+| connect / disconnect (un servizio) | collega / scollega                 |
+| owner / admin / member             | titolare / amministratore / membro |
+| computer (del bot)                 | computer                           |
+| approve / deny                     | approva / rifiuta                  |
+| billing                            | fatturazione                       |
 
 Se trovi un termine ricorrente che la tabella non copre, scegli una parola, usala ovunque e scrivila nel rapporto in una tabella «parole aggiunte».
 

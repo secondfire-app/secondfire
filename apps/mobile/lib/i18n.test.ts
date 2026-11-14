@@ -52,6 +52,7 @@ describe("mobile i18n", () => {
     ["ru", "Аккаунт", "Удалить Scout?"],
     ["de", "Konto", "Scout löschen?"],
     ["pl", "Konto", "Usunąć Scout?"],
+    ["it", "Account", "Vuoi eliminare Scout?"],
   ] as const)(
     "translates from the shared %s catalog and keeps interpolations",
     async (locale, account, del) => {
@@ -256,3 +257,31 @@ it("restores Traditional Chinese after saving the language choice", async () => 
   expect(t("Language")).toBe("語言");
   expect(t("Delete {name}?", { name: "Scout" })).toBe("要刪除 Scout 嗎？");
 });
+
+it.each(["en-US", "de-DE", null])(
+  "starts mobile in Italian without a saved choice (device %s)",
+  async (languageTag) => {
+    vi.resetModules();
+    vi.stubEnv("EXPO_PUBLIC_DEFAULT_UI_LOCALE", "");
+    const { getItemAsync } = await import("expo-secure-store");
+    const { getLocales } = await import("expo-localization");
+    vi.mocked(getItemAsync).mockResolvedValue(null);
+    vi.mocked(getLocales).mockImplementation(() => {
+      if (languageTag === null) throw new Error("Native localization unavailable");
+      // Only the field read by deviceLanguage is needed in this native-module fixture.
+      return [{ languageTag }] as unknown as ReturnType<typeof getLocales>;
+    });
+    const { bootstrapI18n, dateLocaleForUi } = await import("./i18n");
+    await expect(bootstrapI18n()).resolves.toBe("it");
+    expect(dateLocaleForUi()).toBe("it");
+    vi.unstubAllEnvs();
+  },
+);
+
+it.each([0, 1, 2, 21, 1_000_000, 2_000_000])(
+  "matches Italian cardinal rules for %s without native Intl",
+  async (count) => {
+    const { pluralCategory } = await import("./plural-rules");
+    expect(pluralCategory("it", count)).toBe(new Intl.PluralRules("it").select(count));
+  },
+);

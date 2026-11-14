@@ -6,6 +6,7 @@ import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { InboxHeader } from "../components/inbox-header";
+import { resetI18nForTests } from "./i18n";
 // Activates the language the menus are translated into, as the app does at startup.
 import "./i18n";
 
@@ -127,3 +128,6 @@ it.each(["android", "ios"])("creates from the %s menu", (platform) => {
   for (const item of container.querySelectorAll("li")) act(() => item.click());
   expect(runCreateAction.mock.calls).toEqual([["bot"], ["group"], ["space"]]);
 });
+
+// These behavior fixtures assert the English catalog explicitly.
+beforeEach(() => resetI18nForTests("en"));

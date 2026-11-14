@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { startDesktopLocale } from "./i18n.js";
 import {
   DEFAULT_LOCAL_WEB_URL,
   desktopStackImageTag,
@@ -331,3 +332,6 @@ describe("probe failures", () => {
     expect(probeFailureMessage(new Error(message))).toBe(expected);
   });
 });
+
+// These behavior fixtures assert the English catalog explicitly.
+beforeEach(() => startDesktopLocale("en", "en-US"));

@@ -9,7 +9,7 @@ export function referralEmail(
   user: { email: string; name: string },
   invitePageUrl: string,
   unsubscribeUrl: string,
-  locale = "en",
+  locale = "it",
 ): Promise<TransactionalEmail> {
   const say = emailText(locale);
   return message(

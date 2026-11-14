@@ -1,6 +1,12 @@
 import { t } from "@lingui/core/macro";
 import type { CronFreq, CronLabels, CronUnit } from "@rakazo/core";
-import { ENGLISH_CRON_LABELS, localizedClock, polishInterval, russianInterval } from "@rakazo/core";
+import {
+  ENGLISH_CRON_LABELS,
+  italianInterval,
+  localizedClock,
+  polishInterval,
+  russianInterval,
+} from "@rakazo/core";
 
 /** A schedule frequency as the schedule menus name it. */
 export function cronFreqLabel(freq: CronFreq): string {
@@ -81,6 +87,7 @@ export function cronLabels(locale: string): CronLabels {
     interval: (n, unit) => {
       if (locale === "ru") return russianInterval(n, unit);
       if (locale === "pl") return polishInterval(n, unit);
+      if (locale === "it") return italianInterval(n, unit);
       const preset = { n };
       const unitLabel = n === 1 ? cronUnitLabelSingular(unit) : cronUnitLabel(unit);
       return { lead: t`Every`, detail: t`${preset.n} ${unitLabel}` };

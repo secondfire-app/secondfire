@@ -7,7 +7,7 @@ import { emailText, greeting, message } from "./email.js";
 export function welcomeEmail(
   user: { email: string; name: string },
   unsubscribeUrl: string,
-  locale = "en",
+  locale = "it",
 ): Promise<TransactionalEmail> {
   const say = emailText(locale);
   return message(

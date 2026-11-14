@@ -1,9 +1,36 @@
 import { i18n } from "@lingui/core";
-import type { RunErrorTranslator } from "@rakazo/core";
+import type { APP_LOCALE_LABELS, RunErrorTranslator } from "@rakazo/core";
+import { UNAVAILABLE_SUBSCRIPTION_MESSAGE } from "@rakazo/core";
+
+// The persisted identifier predates this catalog and is Italian. Keep it stable across restarts.
+// This one-message catalog leaves the upstream source and existing translations untouched.
+const retiredConnectionMessages: Record<keyof typeof APP_LOCALE_LABELS, string> = {
+  it: UNAVAILABLE_SUBSCRIPTION_MESSAGE,
+  en: "This connection is no longer available: use an API key",
+  de: "Diese Verbindung ist nicht mehr verfügbar: Verwende einen API-Schlüssel",
+  es: "Esta conexión ya no está disponible: usa una clave API",
+  fr: "Cette connexion n’est plus disponible : utilise une clé API",
+  he: "החיבור הזה כבר לא זמין: יש להשתמש במפתח API",
+  hi: "यह कनेक्शन अब उपलब्ध नहीं है: API कुंजी इस्तेमाल करें",
+  ja: "この接続は利用できなくなりました。APIキーを使用してください",
+  ko: "이 연결은 더 이상 사용할 수 없습니다. API 키를 사용하세요",
+  nl: "Deze verbinding is niet meer beschikbaar: gebruik een API-sleutel",
+  pl: "To połączenie nie jest już dostępne: użyj klucza API",
+  "pt-BR": "Esta conexão não está mais disponível: use uma chave API",
+  ru: "Это подключение больше недоступно: используйте ключ API",
+  tr: "Bu bağlantı artık kullanılamıyor: bir API anahtarı kullan",
+  "zh-CN": "此连接已不再可用：请使用 API 密钥",
+  "zh-TW": "此連線已無法使用：請使用 API 金鑰",
+};
 
 /** Static descriptors keep shared run-error messages in Lingui extraction. */
 export const translateRunError: RunErrorTranslator = (message, values) => {
   switch (message) {
+    case UNAVAILABLE_SUBSCRIPTION_MESSAGE:
+      return (
+        retiredConnectionMessages[i18n.locale as keyof typeof APP_LOCALE_LABELS] ??
+        retiredConnectionMessages.it
+      );
     case "This connection's request limit is too small. Choose another model.":
       return i18n._({
         id: "This connection's request limit is too small. Choose another model.",

@@ -300,7 +300,7 @@ describe("Dictation recorder fallback", () => {
     expect(track.stop).toHaveBeenCalled();
   });
 
-  it("tells the provider which language the caller speaks", async () => {
+  it("uses Italian when no app language was selected", async () => {
     const track = { stop: vi.fn() };
     vi.stubGlobal("navigator", {
       userAgent:
@@ -337,7 +337,7 @@ describe("Dictation recorder fallback", () => {
     await vi.waitFor(() => expect(onFinal).toHaveBeenCalledWith("hola"));
 
     const sent = fetchMock.mock.calls[0]?.[1] as { body?: string } | undefined;
-    expect(JSON.parse(String(sent?.body)).language).toBe("es");
+    expect(JSON.parse(String(sent?.body)).language).toBe("it");
   });
 
   it("rejects oversized transcription responses without waiting for cancellation", async () => {
@@ -1291,12 +1291,12 @@ describe("Dictation web speech", () => {
   });
 
   it("hears the browser's regional variant of the app's language", async () => {
-    vi.stubGlobal("navigator", { language: "es-CL" });
+    vi.stubGlobal("navigator", { language: "it-CH" });
 
     const dictation = new Dictation();
     await dictation.listen({ mode: "hold", onFinal: () => undefined });
 
-    expect(instances[0]?.lang).toBe("es-CL");
+    expect(instances[0]?.lang).toBe("it-CH");
   });
 
   it("keeps the app's language when the browser speaks another one", async () => {
@@ -2168,8 +2168,8 @@ describe("Dictation web speech", () => {
 });
 
 describe("transcriptionLanguage", () => {
-  it("hints the provider with the language the caller picked", () => {
+  it("defaults transcription to Italian despite a Spanish browser", () => {
     vi.stubGlobal("navigator", { language: "es-ES" });
-    expect(transcriptionLanguage()).toBe("es");
+    expect(transcriptionLanguage()).toBe("it");
   });
 });

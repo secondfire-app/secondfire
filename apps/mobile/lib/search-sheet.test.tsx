@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import type { ReactNode } from "react";
 import { act, useEffect } from "react";
 import type { Root } from "react-dom/client";
@@ -6,6 +7,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import SearchSheet from "../app/search";
 import { selectSpace } from "./api-server";
+import { resetI18nForTests } from "./i18n";
 import type { InboxSpace } from "./inbox-spaces";
 import { searchKindLabel } from "./search-sheet";
 
@@ -599,3 +601,6 @@ it.each(["session", "server", "selection"])(
     expect(state.selectSpace).toHaveBeenCalledOnce();
   },
 );
+
+// These behavior fixtures assert the English catalog explicitly.
+beforeEach(() => resetI18nForTests("en"));

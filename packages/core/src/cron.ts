@@ -624,3 +624,13 @@ function isInt(expr: string): boolean {
 function isCronClock(minute: string, hour: string): boolean {
   return isInt(minute) && Number(minute) <= 59 && isInt(hour) && Number(hour) <= 23;
 }
+
+/** Italian intervals omit the numeral for a single unit. */
+export function italianInterval(value: number, unit: CronUnit): { lead: string; detail: string } {
+  const forms = {
+    minutes: ["minuto", "minuti"],
+    hours: ["ora", "ore"],
+    days: ["giorno", "giorni"],
+  } as const;
+  return { lead: "Ogni", detail: value === 1 ? forms[unit][0] : `${value} ${forms[unit][1]}` };
+}

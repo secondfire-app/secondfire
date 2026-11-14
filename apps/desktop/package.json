@@ -87,6 +87,10 @@
         {
           "from": "assets/pl.lproj",
           "to": "pl.lproj"
+        },
+        {
+          "from": "assets/it.lproj",
+          "to": "it.lproj"
         }
       ],
       "target": [

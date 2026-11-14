@@ -68,7 +68,7 @@ describe("sendWelcomeEmail", () => {
     const url = unsubscribeUrl(origin, secret, "user-1");
     expect(email.sent[0]).toMatchObject({
       to: "new@example.test",
-      subject: "Welcome to Koala Manager",
+      subject: "Benvenuto in Koala Manager",
       headers: {
         "List-Unsubscribe": `<${url}>`,
         "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
@@ -78,12 +78,12 @@ describe("sendWelcomeEmail", () => {
     expect(onError).not.toHaveBeenCalled();
   });
 
-  it("writes the welcome in the language of the browser that signed up", async () => {
+  it("writes the welcome in Italian regardless of the browser that signed up", async () => {
     const { email, deps: welcome } = deps(true);
     await sendWelcomeEmail(welcome, "user-1", new Headers({ "accept-language": "es-CL,es" }));
     await vi.waitFor(() => expect(email.sent).toHaveLength(1));
-    expect(email.sent[0]!.subject).toBe("Te damos la bienvenida a Koala Manager");
-    expect(email.sent[0]!.text).toContain("Gracias por registrarte");
+    expect(email.sent[0]!.subject).toBe("Benvenuto in Koala Manager");
+    expect(email.sent[0]!.text).toContain("Grazie per esserti registrato");
     expect(email.sent[0]!.text).not.toContain("Windows");
   });
 

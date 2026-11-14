@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { RunDocker, RunDockerResult } from "./docker-cli.js";
+import { startDesktopLocale } from "./i18n.js";
 import type { LocalStackDeps } from "./local-stack.js";
 import {
   COMPOSE_WAIT_TIMEOUT_S,
@@ -1135,3 +1136,6 @@ describe("LocalStackController", () => {
     expect(state.message).not.toContain(root);
   });
 });
+
+// These behavior fixtures assert the English catalog explicitly.
+beforeEach(() => startDesktopLocale("en", "en-US"));

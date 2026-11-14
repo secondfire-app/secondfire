@@ -22,6 +22,7 @@ import { ES_MESSAGES } from "./locales/es.js";
 import { FR_MESSAGES } from "./locales/fr.js";
 import { HE_MESSAGES } from "./locales/he.js";
 import { HI_MESSAGES } from "./locales/hi.js";
+import { IT_MESSAGES } from "./locales/it.js";
 import { JA_MESSAGES } from "./locales/ja.js";
 import { KO_MESSAGES } from "./locales/ko.js";
 import { NL_MESSAGES } from "./locales/nl.js";
@@ -44,6 +45,7 @@ export const CATALOGS: Readonly<Record<string, Readonly<Record<string, string>>>
     ko: KO_MESSAGES,
     nl: NL_MESSAGES,
     pl: PL_MESSAGES,
+    it: IT_MESSAGES,
     "pt-BR": PT_BR_MESSAGES,
     ru: RU_MESSAGES,
     tr: TR_MESSAGES,
@@ -55,32 +57,11 @@ export const CATALOGS: Readonly<Record<string, Readonly<Record<string, string>>>
 const LOCALES = Object.keys(CATALOGS);
 
 /**
- * The language to write an email in: the person's saved app language, else the language of the
- * browser that asked for it, else English.
+ * The language to write an email in: the person's saved app language, else the
+ * product default (Italian). Request headers do not select a language.
  */
-export function emailLocale(saved: string | null | undefined, headers?: Headers | null): string {
-  if (saved) return matchUiLocale(saved, LOCALES);
-  // Keep the first supported language at the highest acceptable quality.
-  let bestLocale = "en";
-  let bestQuality = 0;
-  for (const part of headers?.get("accept-language")?.split(",") ?? []) {
-    const match = part
-      .trim()
-      .match(
-        /^([a-z]{1,8}(?:[-_][a-z0-9]{1,8})*|\*)(?:\s*;\s*q\s*=\s*(0(?:\.\d{0,3})?|1(?:\.0{0,3})?))?$/i,
-      );
-    if (!match) continue;
-    const tag = match[1] ?? "";
-    const quality = match[2] === undefined ? 1 : Number(match[2]);
-    if (quality <= bestQuality) continue;
-    const isEnglish = /^en(?:[-_]|$)/i.test(tag);
-    const locale = isEnglish ? "en" : matchUiLocale(tag, LOCALES);
-    // matchUiLocale also returns English for unsupported tags (including *).
-    if (locale === "en" && !isEnglish) continue;
-    bestLocale = locale;
-    bestQuality = quality;
-  }
-  return bestLocale;
+export function emailLocale(saved: string | null | undefined, _headers?: Headers | null): string {
+  return saved ? matchUiLocale(saved, ["en", ...LOCALES]) : "it";
 }
 
 /** The language to email an account in, given the headers of the request that asked. */
@@ -187,7 +168,7 @@ export const linkStyle = { color: lightTokens.primary, textDecoration: "underlin
 export function verificationEmail(
   email: string,
   url: string,
-  locale = "en",
+  locale = "it",
 ): Promise<TransactionalEmail> {
   const say = emailText(locale);
   return message(
@@ -211,7 +192,7 @@ export function verificationEmail(
 export function signInCodeEmail(
   email: string,
   code: string,
-  locale = "en",
+  locale = "it",
 ): Promise<TransactionalEmail> {
   const say = emailText(locale);
   return message(
@@ -233,7 +214,7 @@ export function signInCodeEmail(
 export function passwordResetEmail(
   user: { id: string; email: string; name: string },
   resetUrl: string,
-  locale = "en",
+  locale = "it",
 ): Promise<TransactionalEmail> {
   const say = emailText(locale);
   return message(
@@ -260,7 +241,7 @@ export function passwordResetEmail(
 export function accountDeletionEmail(
   email: string,
   code: string,
-  locale = "en",
+  locale = "it",
 ): Promise<TransactionalEmail> {
   const say = emailText(locale);
   return message(
@@ -282,7 +263,7 @@ export function accountDeletionEmail(
 export function identityCodeEmail(
   email: string,
   code: string,
-  locale = "en",
+  locale = "it",
 ): Promise<TransactionalEmail> {
   const say = emailText(locale);
   return message(

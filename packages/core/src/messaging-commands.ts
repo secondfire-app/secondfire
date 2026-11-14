@@ -15,6 +15,10 @@ const STOP_WORDS = new Set([
   "DETENTE",
   // Dutch
   "STOP NU",
+  // Italian
+  "FERMATI",
+  "FERMATI SUBITO",
+  "BASTA",
   // Polish
   "ZATRZYMAJ",
   "PRZESTAŃ",

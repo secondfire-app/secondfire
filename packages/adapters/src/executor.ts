@@ -137,6 +137,7 @@ import {
   botEmailInstruction,
   dockerComputerToolInstruction,
   persistentComputerInstruction,
+  replyLanguageInstruction,
   runIdentityInstruction,
   threadContextForRun,
   userTurnInstructions,
@@ -1575,15 +1576,16 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
             );
         const replyContext = await loadReplyContext(deps.prisma, thread.id, run.sourceMessageId);
         let userTimeZone: string | null | undefined;
+        let userLocale: string | null | undefined;
         try {
-          userTimeZone = (
-            await deps.prisma.user.findUnique({
-              where: { id: run.userId },
-              select: { timezone: true },
-            })
-          )?.timezone;
+          const userContext = await deps.prisma.user.findUnique({
+            where: { id: run.userId },
+            select: { timezone: true, locale: true },
+          });
+          userTimeZone = userContext?.timezone;
+          userLocale = userContext?.locale;
         } catch {
-          // Timezone is optional context; a lookup failure must not prevent a run.
+          // Timezone and language are optional context; a lookup failure must not prevent a run.
         }
         let lateRoutineNote: string | undefined;
         const lateSince = current.lateSince ?? firstLateSince;
@@ -1615,6 +1617,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
           voiceCall && !callEndRun ? voiceCallInstruction(disabledBuiltinTools) : undefined,
           // Per-turn, not in the system prompt: the timestamp changes every call and would break the cacheable prefix.
           formatCurrentTimeInstruction(deps.now?.() ?? new Date(), userTimeZone),
+          replyLanguageInstruction(userLocale),
           lateRoutineNote,
           sharedSpaceNote,
         ]

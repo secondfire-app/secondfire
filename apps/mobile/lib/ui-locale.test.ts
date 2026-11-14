@@ -83,7 +83,7 @@ describe("resolveUiLocale", () => {
     ).toBe("zh-CN");
   });
 
-  it("uses the env default, then device language, then English", () => {
+  it("uses the env default, then Italian", () => {
     expect(
       resolveUiLocale({
         stored: null,
@@ -97,22 +97,20 @@ describe("resolveUiLocale", () => {
         envDefault: null,
         deviceLanguage: "zh-CN",
       }),
-    ).toBe("zh-CN");
+    ).toBe("it");
     expect(
       resolveUiLocale({
         stored: null,
         envDefault: null,
         deviceLanguage: null,
       }),
-    ).toBe("en");
+    ).toBe("it");
   });
 });
 
 describe("Traditional Chinese preferences", () => {
-  it("uses the device locale and lets a saved choice override it", () => {
-    expect(resolveUiLocale({ stored: null, envDefault: null, deviceLanguage: "zh-TW" })).toBe(
-      "zh-TW",
-    );
+  it("ignores the device locale and preserves a saved choice", () => {
+    expect(resolveUiLocale({ stored: null, envDefault: null, deviceLanguage: "zh-TW" })).toBe("it");
     expect(resolveUiLocale({ stored: "zh-TW", envDefault: "en", deviceLanguage: "zh-CN" })).toBe(
       "zh-TW",
     );
@@ -126,8 +124,8 @@ describe("Traditional Chinese preferences", () => {
 });
 
 describe("Polish preferences", () => {
-  it("detects Polish on the device and honors saved and environment choices", () => {
-    expect(resolveUiLocale({ deviceLanguage: "pl-PL" })).toBe("pl");
+  it("ignores Polish on the device and honors saved and environment choices", () => {
+    expect(resolveUiLocale({ deviceLanguage: "pl-PL" })).toBe("it");
     expect(resolveUiLocale({ envDefault: "pl", deviceLanguage: "en-US" })).toBe("pl");
     expect(resolveUiLocale({ stored: "pl", envDefault: "en", deviceLanguage: "en-US" })).toBe("pl");
     expect(resolveUiLocale({ stored: "en", deviceLanguage: "pl-PL" })).toBe("en");

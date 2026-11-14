@@ -9,6 +9,7 @@ import { ES_MESSAGES } from "./locales/es.js";
 import { FR_MESSAGES } from "./locales/fr.js";
 import { HE_MESSAGES } from "./locales/he.js";
 import { HI_MESSAGES } from "./locales/hi.js";
+import { IT_MESSAGES } from "./locales/it.js";
 import { JA_MESSAGES } from "./locales/ja.js";
 import { KO_MESSAGES } from "./locales/ko.js";
 import { NL_MESSAGES } from "./locales/nl.js";
@@ -30,6 +31,7 @@ export const CATALOGS = withBrandName({
   ko: KO_MESSAGES,
   nl: NL_MESSAGES,
   pl: PL_MESSAGES,
+  it: IT_MESSAGES,
   "pt-BR": PT_BR_MESSAGES,
   ru: RU_MESSAGES,
   tr: TR_MESSAGES,
@@ -40,7 +42,7 @@ export type DesktopLocale = "en" | keyof typeof CATALOGS;
 const DESKTOP_LOCALES = ["en", ...Object.keys(CATALOGS)] as DesktopLocale[];
 const LANGUAGE_TAG = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,3}$/;
 
-let activeLocale: DesktopLocale = "en";
+let activeLocale: DesktopLocale = "it";
 let reportedLocale: string | null = null;
 /** The language last written to disk, so the same one is not written twice. */
 let writtenLocale: string | null = null;
@@ -79,15 +81,15 @@ export function isLanguageTag(value: unknown): value is string {
   return typeof value === "string" && value.length <= 35 && LANGUAGE_TAG.test(value);
 }
 
-/** The language chosen in the app beats the system's; one the desktop has no catalog for is English. */
+/** Use the saved app language, else Italian; unsupported saved tags fall back to English. */
 export function resolveDesktopLocale(
   reported: string | null,
-  systemLanguage: string | undefined,
+  _systemLanguage: string | undefined,
 ): DesktopLocale {
-  return matchUiLocale(reported ?? systemLanguage, DESKTOP_LOCALES);
+  return reported ? matchUiLocale(reported, DESKTOP_LOCALES) : "it";
 }
 
-/** Before any server page loads: the last language the app reported, else the system's. */
+/** Before any server page loads: the last language the app reported, else Italian. */
 export function startDesktopLocale(
   saved: string | null,
   systemLanguage: string | undefined,

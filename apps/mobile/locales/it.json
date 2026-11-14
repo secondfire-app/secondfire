@@ -1,0 +1,10 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "L’app usa la fotocamera per allegare foto ai messaggi per i tuoi agenti.",
+    "NSPhotoLibraryUsageDescription": "L’app usa la raccolta foto per allegare immagini ai messaggi per i tuoi agenti.",
+    "NSLocalNetworkUsageDescription": "L’app si collega al tuo server nella rete locale.",
+    "NSMicrophoneUsageDescription": "L’app usa il microfono per le chiamate vocali con i tuoi agenti.",
+    "NSSpeechRecognitionUsageDescription": "L’app trasforma la tua voce in messaggi durante le chiamate vocali.",
+    "NSFaceIDUsageDescription": "Consenti all’app di usare Face ID."
+  }
+}

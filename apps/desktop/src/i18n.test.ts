@@ -60,23 +60,23 @@ function appFrame(url = "https://app.example.com/bots") {
 }
 
 afterEach(() => {
-  startDesktopLocale(null, "en-US");
+  startDesktopLocale("en", "en-US");
 });
 
 describe("desktop language", () => {
   it.each([
     ["es", "en-US", "es"],
     ["en", "es-CL", "en"],
-    [null, "es-419", "es"],
-    [null, "es_ES", "es"],
+    [null, "es-419", "it"],
+    [null, "es_ES", "it"],
     ["pl", "en-US", "pl"],
-    [null, "pl-PL", "pl"],
-    [null, "pl_PL", "pl"],
+    [null, "pl-PL", "it"],
+    [null, "pl_PL", "it"],
     ["en", "pl-PL", "en"],
     // The app offers languages the desktop has no catalog for yet; those read English.
-    ["it", "es-CL", "en"],
-    [null, "it-IT", "en"],
-    [null, undefined, "en"],
+    ["it", "es-CL", "it"],
+    [null, "it-IT", "it"],
+    [null, undefined, "it"],
   ] as const)("resolves reported %s on a %s system to %s", (reported, system, expected) => {
     expect(resolveDesktopLocale(reported, system)).toBe(expected);
   });
@@ -89,9 +89,9 @@ describe("desktop language", () => {
     );
     expect(desktopMessages()).toEqual(withBrandName(ES_MESSAGES));
 
-    expect(startDesktopLocale("es; rm -rf /", "en-US")).toBe("en");
-    expect(t("Check for Updates…")).toBe("Check for Updates…");
-    expect(desktopMessages()).toEqual({});
+    expect(startDesktopLocale("es; rm -rf /", "en-US")).toBe("it");
+    expect(t("Check for Updates…")).toBe("Cerca aggiornamenti…");
+    expect(desktopMessages()).toHaveProperty("File", "File");
   });
 
   it("uses the Polish catalog at startup and interpolates native messages", () => {
@@ -104,7 +104,7 @@ describe("desktop language", () => {
   });
 
   it("saves a language the app window reports and rebuilds the menus when it changes", async () => {
-    startDesktopLocale(null, "en-US");
+    startDesktopLocale("en", "en-US");
     const { event, target } = appFrame();
     const save = vi.fn(async () => undefined);
     const onChange = vi.fn();
@@ -125,13 +125,13 @@ describe("desktop language", () => {
     expect(save).toHaveBeenCalledTimes(2);
 
     await handle(event, "it");
-    expect(desktopLocale()).toBe("en");
+    expect(desktopLocale()).toBe("it");
     expect(save).toHaveBeenLastCalledWith("it");
     expect(onChange).toHaveBeenCalledTimes(2);
   });
 
   it("refuses reports from other windows, subframes, origins and non-tags", async () => {
-    startDesktopLocale(null, "en-US");
+    startDesktopLocale("en", "en-US");
     const { event, target } = appFrame();
     const save = vi.fn(async () => undefined);
     const onChange = vi.fn();
@@ -162,7 +162,7 @@ describe("desktop language", () => {
   });
 
   it("keeps the last report when an earlier save finishes later", async () => {
-    startDesktopLocale(null, "en-US");
+    startDesktopLocale("en", "en-US");
     const { event, target } = appFrame();
     const saved: string[] = [];
     let releaseFirst!: () => void;
@@ -190,7 +190,7 @@ describe("desktop language", () => {
   });
 
   it("saves the same language again after a failed save", async () => {
-    startDesktopLocale(null, "en-US");
+    startDesktopLocale("en", "en-US");
     const { event, target } = appFrame();
     const save = vi
       .fn(async (_locale: string) => undefined)
@@ -238,7 +238,7 @@ describe("desktop language", () => {
         startDesktopLocale(await readUiLocale(userData), "en-US");
         await handle(event, locale);
 
-        startDesktopLocale(null, "en-US");
+        startDesktopLocale("en", "en-US");
         expect(startDesktopLocale(await readUiLocale(userData), "en-US")).toBe(
           locale.split("-")[0],
         );

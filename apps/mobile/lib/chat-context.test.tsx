@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { lightTokens } from "@rakazo/ui-tokens";
 import type { ReactNode } from "react";
 import { act, createElement } from "react";
@@ -9,6 +10,7 @@ import { ComposerReplyPreview } from "../components/composer-reply-preview";
 import { ReplyLine } from "../components/reply-line";
 import { TimeSeparator } from "../components/time-separator";
 import { imageArtifactUri } from "./artifact-open";
+import { resetI18nForTests } from "./i18n";
 
 vi.mock("./artifact-open", () => ({ imageArtifactUri: vi.fn() }));
 vi.mock("../lib/appearance", () => ({ mobileTokens: () => lightTokens }));
@@ -183,3 +185,6 @@ it("shows no quote on a message sent from an open page, but keeps one picked in 
   );
   expect(container.textContent).toBe("Helper: Q3 plan");
 });
+
+// These behavior fixtures assert the English catalog explicitly.
+beforeEach(() => resetI18nForTests("en"));

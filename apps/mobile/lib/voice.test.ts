@@ -6,6 +6,7 @@ import { Platform } from "react-native";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { captureApiRequestContext, currentApiBase, rpc } from "./api";
 import { DEVICE_VOICE_KEY } from "./device-voice";
+import { resetI18nForTests } from "./i18n";
 import {
   activateVoiceAudio,
   createSpeechOwner,
@@ -1310,3 +1311,6 @@ describe("on-device speech", () => {
     await expect(second).resolves.toBe(true);
   });
 });
+
+// These behavior fixtures assert the English catalog explicitly.
+beforeEach(() => resetI18nForTests("en"));

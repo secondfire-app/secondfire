@@ -13,6 +13,7 @@ import RoutineDetail from "../app/routine";
 import RoutineRuns from "../app/routine-runs";
 import RoutinesScreen from "../app/routines";
 import { onConversationCleared } from "./conversation-cleared";
+import { resetI18nForTests } from "./i18n";
 import type * as NativeControls from "./native-controls";
 import { queryClient } from "./query";
 import type * as RoutineHelpers from "./routine";
@@ -1517,3 +1518,6 @@ describe("artifacts opened for one bot", () => {
     });
   }
 });
+
+// These behavior fixtures assert the English catalog explicitly.
+beforeEach(() => resetI18nForTests("en"));

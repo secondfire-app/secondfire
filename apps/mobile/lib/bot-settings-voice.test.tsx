@@ -9,6 +9,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import BotSettingsScreen from "../app/bot-settings";
 import { MenuPicker } from "../components/menu-picker";
+import { resetI18nForTests } from "./i18n";
 import { afterChatNotifyChange } from "./live-notifications";
 
 const mocks = vi.hoisted(() => ({
@@ -1375,3 +1376,6 @@ it.each(["  \n", "# Fixture\n\n"])("hides empty memory: %j", async (content) => 
     await act(async () => root.unmount());
   }
 });
+
+// These behavior fixtures assert the English catalog explicitly.
+beforeEach(() => resetI18nForTests("en"));

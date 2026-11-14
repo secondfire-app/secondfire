@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { MessageActionProps } from "../components/thread/message-bubble";
+import { resetI18nForTests } from "./i18n";
 
 const mocks = vi.hoisted(() => ({
   setStringAsync: vi.fn(async (_text: string) => true),
@@ -137,3 +138,6 @@ it("hides the completed unread action while preserving code copy", () => {
   expect(completed.accessibilityActions.some((action) => action.name === "unread")).toBe(false);
   expect(completed.accessibilityActions).toContainEqual({ name: "copyCode", label: "Copy code" });
 });
+
+// These behavior fixtures assert the English catalog explicitly.
+beforeEach(() => resetI18nForTests("en"));

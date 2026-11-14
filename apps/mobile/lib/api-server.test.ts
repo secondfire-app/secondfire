@@ -1,3 +1,5 @@
+import { resetI18nForTests } from "./i18n";
+
 vi.mock("./ai-consent", () => ({ promptAiConsent: vi.fn() }));
 
 import * as SecureStore from "expo-secure-store";
@@ -1847,3 +1849,6 @@ describe("mobile API server and Space selection", () => {
     expect(storage.has("rakazo.space_rollback")).toBe(false);
   });
 });
+
+// These behavior fixtures assert the English catalog explicitly.
+beforeEach(() => resetI18nForTests("en"));

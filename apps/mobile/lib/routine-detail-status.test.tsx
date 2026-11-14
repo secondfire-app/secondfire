@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
+
 import type { ReactNode } from "react";
 import { act, createElement } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import RoutineDetail from "../app/routine";
+import { resetI18nForTests } from "./i18n";
 
 const state = vi.hoisted(() => ({ useBotRoutines: vi.fn() }));
 const element =
@@ -115,3 +117,6 @@ it("shows a routine another member created without the editor", async () => {
 it("uses the shared routine store with focus-scoped polling enabled", () => {
   expect(state.useBotRoutines).toHaveBeenCalledWith("bot-1");
 });
+
+// These behavior fixtures assert the English catalog explicitly.
+beforeEach(() => resetI18nForTests("en"));

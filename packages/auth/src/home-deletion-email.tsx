@@ -11,7 +11,7 @@ export function homeDeletionEmail(
   deletionDate: Date,
   reason: HomeDeletionReason,
   appUrl: string,
-  locale = "en",
+  locale = "it",
 ): Promise<TransactionalEmail> {
   const say = emailText(locale);
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(

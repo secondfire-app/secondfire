@@ -29,6 +29,7 @@ const NOW = new Date("2026-03-02T09:00:00.000Z");
 const MINUTE = 60_000;
 
 interface Scenario {
+  userLocale?: string | null;
   error: Error;
   trigger?: string;
   retryOfRunId?: string | null;
@@ -94,7 +95,7 @@ async function failRun(scenario: Scenario) {
   });
   const prisma = {
     spaceMember: { findUnique: vi.fn(async () => ({ id: "member-1" })) },
-    user: { findUnique: vi.fn(async () => null) },
+    user: { findUnique: vi.fn(async () => ({ locale: scenario.userLocale ?? null })) },
     run: {
       findUnique: vi.fn(async () => run),
       findUniqueOrThrow: vi.fn(async () => ({ ...run })),
@@ -1152,3 +1153,29 @@ describe("reporting a failed run", () => {
     },
   );
 });
+
+it.each([
+  [null, "Italiano"],
+  ["it", "Italiano"],
+  ["en", "English"],
+  ["de", "Deutsch"],
+] as const)(
+  "uses the account reply language %s for a new and resumed turn",
+  async (userLocale, language) => {
+    const { runtimeRun, prisma } = await failRun({
+      error: overloaded(),
+      userLocale,
+      resumeAfterScheduleEdit: true,
+    });
+    expect(prisma.user.findUnique).toHaveBeenCalledWith({
+      where: { id: "user-1" },
+      select: { timezone: true, locale: true },
+    });
+    expect(runtimeRun).toHaveBeenCalledTimes(2);
+    for (const [request] of runtimeRun.mock.calls) {
+      expect((request as { prompt?: string }).prompt).toContain(
+        `Reply in ${language} unless the user asks for another language.`,
+      );
+    }
+  },
+);

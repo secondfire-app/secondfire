@@ -1,4 +1,5 @@
 import { getArtifactById } from "./artifacts";
+import { resetI18nForTests } from "./i18n";
 
 vi.mock("./ai-consent", () => ({ promptAiConsent: vi.fn() }));
 
@@ -1010,3 +1011,6 @@ describe("mobile API requests", () => {
     expect(fetchMock.mock.calls[1]![1].headers["x-rakazo-space-id"]).toBeUndefined();
   });
 });
+
+// These behavior fixtures assert the English catalog explicitly.
+beforeEach(() => resetI18nForTests("en"));

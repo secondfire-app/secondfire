@@ -1,7 +1,8 @@
 import type { BillingStatus } from "@rakazo/contracts";
 import { computerHoursOut } from "@rakazo/contracts";
 import { normalizeRunError } from "@rakazo/core";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { resetI18nForTests } from "./i18n";
 import {
   computerHoursOutCopy,
   runErrorActionLabel,
@@ -103,3 +104,6 @@ describe("computer hours out", () => {
     expect(runErrorActionLabel(error)).toBeNull();
   });
 });
+
+// These behavior fixtures assert the English catalog explicitly.
+beforeEach(() => resetI18nForTests("en"));

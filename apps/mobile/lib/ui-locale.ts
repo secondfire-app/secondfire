@@ -12,6 +12,7 @@ const SHIPPED_LOCALES = [
   "ja",
   "es",
   "pl",
+  "it",
   "fr",
   "he",
   "hi",
@@ -45,11 +46,10 @@ export type ResolveUiLocaleOptions = {
 };
 
 /**
- * Order: saved choice → `EXPO_PUBLIC_DEFAULT_UI_LOCALE` → device language → English.
+ * Order: saved choice → `EXPO_PUBLIC_DEFAULT_UI_LOCALE` → Italian. Device preferences never override the product default.
  */
 export function resolveUiLocale(options: ResolveUiLocaleOptions = {}): UiLocale {
   if (options.stored) return normalizeUiLocale(options.stored);
   if (options.envDefault) return normalizeUiLocale(options.envDefault);
-  if (options.deviceLanguage) return normalizeUiLocale(options.deviceLanguage);
-  return "en";
+  return "it";
 }

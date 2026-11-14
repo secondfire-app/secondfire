@@ -7,6 +7,7 @@ import { messages as es } from "@rakazo/i18n/locales/es/messages.po";
 import { messages as fr } from "@rakazo/i18n/locales/fr/messages.po";
 import { messages as he } from "@rakazo/i18n/locales/he/messages.po";
 import { messages as hi } from "@rakazo/i18n/locales/hi/messages.po";
+import { messages as it } from "@rakazo/i18n/locales/it/messages.po";
 import { messages as ja } from "@rakazo/i18n/locales/ja/messages.po";
 import { messages as ko } from "@rakazo/i18n/locales/ko/messages.po";
 import { messages as nl } from "@rakazo/i18n/locales/nl/messages.po";
@@ -31,6 +32,7 @@ const catalogs: Record<UiLocale, Messages> = {
   ja,
   es,
   pl,
+  it,
   fr,
   he,
   hi,
@@ -41,9 +43,9 @@ const catalogs: Record<UiLocale, Messages> = {
 
 installPluralRules();
 i18n.load(withBrandName(catalogs));
-i18n.activate("en");
+i18n.activate("it");
 
-let activeLocale: UiLocale = "en";
+let activeLocale: UiLocale = "it";
 const listeners = new Set<() => void>();
 
 function emit(): void {

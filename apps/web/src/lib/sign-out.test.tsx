@@ -14,6 +14,7 @@ import {
 import { COMPOSER_ENTER_TO_SEND_STORAGE_KEY } from "./composer-enter-to-send-pref";
 import { selectedSpaceId, selectSpace } from "./rpc";
 import { LOG_OUT_FAILED_KEY, signOut, syncLogOutFailure, useSignOut } from "./sign-out";
+import { UI_LOCALE_STORAGE_KEY } from "./ui-locale";
 
 const { requestSignOut, endCallBeforeSignOut } = vi.hoisted(() => ({
   requestSignOut: vi.fn(),
@@ -157,4 +158,10 @@ it("blocks re-entry and stays busy until the page is left", async () => {
   } finally {
     view.unmount();
   }
+});
+
+it("keeps an explicitly selected language after signing out", async () => {
+  localStorage.setItem(UI_LOCALE_STORAGE_KEY, "en");
+  await signOut("/sign-in");
+  expect(localStorage.getItem(UI_LOCALE_STORAGE_KEY)).toBe("en");
 });

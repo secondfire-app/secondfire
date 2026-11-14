@@ -228,3 +228,22 @@ describe("page words", () => {
     expect(wordsFor("en").dir).toBe("ltr");
   });
 });
+
+it("renders Italian page controls, dates, numbers and plural forms from the host", () => {
+  const root = mount(
+    <PageLanguage.Provider value="it-IT">
+      <Page title="Prova">
+        <Table columns={["Nome", "Valore"]} rows={longRows} />
+        <MonthView month="2026-10" />
+        <EmptyChart />
+      </Page>
+    </PageLanguage.Provider>,
+  );
+  expect(root.querySelector("input")!.placeholder).toBe("Filtra righe");
+  expect(root.querySelector(".rk-table-more button")!.textContent).toBe("Mostra altro");
+  expect(root.querySelector(".rk-cal-month")!.getAttribute("aria-label")).toBe("ottobre 2026");
+  expect(root.querySelector(".rk-chart-empty")!.textContent).toBe("Nessun dato");
+  expect(wordsFor("it").number(12345.5)).toBe("12.345,5");
+  expect(wordsFor("it").t("ratings", { count: 1 })).toBe("1 valutazione");
+  expect(wordsFor("it").t("ratings", { count: 2 })).toBe("2 valutazioni");
+});

@@ -10,6 +10,7 @@ import { rpc } from "./api";
 import type { CallDeps } from "./call-session";
 import { endCall, startCall } from "./call-session";
 import { hapticImpact } from "./haptics";
+import { resetI18nForTests } from "./i18n";
 
 vi.mock("./haptics", () => ({
   hapticImpact: vi.fn(),
@@ -272,3 +273,6 @@ describe("CallCard background lifetime", () => {
     expect(container.textContent).not.toContain("A");
   });
 });
+
+// These behavior fixtures assert the English catalog explicitly.
+beforeEach(() => resetI18nForTests("en"));

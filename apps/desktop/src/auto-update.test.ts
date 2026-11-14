@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ElectronAutoUpdater, UpdaterEvent } from "./auto-update.js";
 import {
   classifyUpdaterFailure,
@@ -9,6 +9,7 @@ import {
   shouldCheck,
   updaterSupport,
 } from "./auto-update.js";
+import { startDesktopLocale } from "./i18n.js";
 import { SignatureUnreachableError } from "./linux-update-signature.js";
 import { reportDesktopError } from "./monitoring.js";
 
@@ -789,3 +790,5 @@ describe("DesktopUpdateController", () => {
     });
   });
 });
+
+beforeEach(() => startDesktopLocale("en", "en-US"));

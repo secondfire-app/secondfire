@@ -211,7 +211,7 @@ describe("passwordResetEmail", () => {
 
     expect(message).toMatchObject({
       to: "ada@example.test",
-      subject: "Reset your Koala Manager password",
+      subject: "Reimposta la tua password di Koala Manager",
     });
     expect(message.text).toContain("https://rakazo.test/reset-password?token=secret&next=1");
     expect(message.html).toContain("&lt;Ada &amp; &quot;team&quot;&gt;");
@@ -225,7 +225,7 @@ describe("signInCodeEmail", () => {
     const message = await signInCodeEmail("ada@example.test", "042517");
     expect(message).toMatchObject({
       to: "ada@example.test",
-      subject: "Your Koala Manager sign-in code",
+      subject: "Il tuo codice di accesso a Koala Manager",
     });
     expect(message.text).toContain("042517");
     expect(message.html).toContain("042517");
