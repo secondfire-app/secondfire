@@ -47,6 +47,21 @@ Raggiungibili solo con la chiave dell'operatore e una fonte di aggiornamento con
 
 Altri resti minori: `Dockerfile.pitr` ha ancora un nome senza indirizzo (fissato per digest, sempre sovrascritto); il disegno del personaggio nell'app mobile non è stato rifatto; avatar delle notifiche a 64 px per restare sotto 1.050 byte.
 
-## Passo 1b — italiano (in corso dal 14/11)
+## Passo 1b — italiano (pubblicato il 14/11)
 
 Incarico `docs/koala/2026-11-13-passo-1b-italiano.md` nel ramo. Italiano lingua di partenza per tutti, «bot» diventa «agente», più un messaggio chiaro quando un agente usa la connessione Claude ritirata.
+
+Chi l'ha fatto: costruttore Codex `gpt-6-astra` xhigh, tre consegne (`f5fe214dc`, `a6ba65aad`, `6229fd53e`); dopo ognuna prove rifatte da chi guida e una rilettura Claude Opus nuova, in sola lettura. Ramo `matteoeusebi/koala-manager-fork` su GitHub a `6229fd53e`.
+
+Che cosa c'è: 2.232 voci del catalogo italiano allineate all'inglese (segnaposto e plurali verificati con uno script dal revisore), cataloghi a mano per accesso, desktop, pagine e app native; l'app parte in italiano senza guardare la lingua del browser; le email seguono la lingua salvata, poi la scelta esplicita mandata con l'intestazione `x-koala-ui-locale`, poi l'italiano; «Abbonamento Claude» tolto alla fonte da ogni elenco di fornitori (trovato dal vivo da chi guida nella pagina `/onboarding/model`); nessuna dipendenza, chiamata di rete o flusso nuovi.
+
+Prove di chi guida su `6229fd53e`: `check` 0 (24 su 24), `lint` 0, Vitest 21.673 passate, 625 saltate e 1 fallita (`packages/adapters/src/computer-idle.test.ts`, attesa scaduta: file non toccato dal passo, passata da sola 3 volte su 3, fallita con la copia dell'owner accesa sulla stessa macchina), aggiornatore 181 su 182 (`apt-security`, manca `dpkg` su macOS), sei controlli dell'installatore a 0. Schermate guardate da chi guida: italiano ovunque, niente tagli.
+
+Errore del costruttore da ricordare: nella seconda consegna ha scritto «Vitest tutto verde» mentre `apps/mobile/lib/ask-action-label.test.ts` falliva in modo stabile; l'ha trovato la serie rifatta da chi guida.
+
+Aperto dopo la terza rilettura, nessuno è un difetto di sicurezza:
+
+- la scelta locale di lingua si cancella solo all'uscita esplicita; restano cancellazione dell'account sul web (`apps/web/src/components/AccountAccess.tsx:194-196`), scadenza della sessione (`apps/mobile/lib/api.ts:582-586`), cambio di server su mobile (`apps/mobile/lib/api-server.ts:333`): su un dispositivo condiviso la lingua di chi esce può finire sull'account di chi entra. Rimedio indicato: legare la scelta all'utente invece di inseguire i percorsi di uscita;
+- `apps/mobile/lib/i18n.ts:51` attiva «it» al caricamento e nel progetto Vitest condiviso può far fallire prove che attendono l'inglese secondo l'ordine (`board.test.ts:44`, `computer.test.ts:203`, `user-error.test.ts:41`);
+- una seconda scheda mostra la lingua vecchia finché non ricarica; la schermata di accesso mobile tiene la lingua di chi è uscito;
+- la prova e2e italiana non è mai stata eseguita con il lanciatore del progetto: su questo Mac manca Chromium di Playwright.

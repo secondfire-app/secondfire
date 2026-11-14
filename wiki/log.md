@@ -42,4 +42,8 @@ Su come far arrivare il socio: alla proposta del collegamento privato dal suo Ma
 
 Sugli account: «di mail creane due fittizie usa matteo@koalamanager.com e jack@koalamanager.com». Creati, accesso provato, Jack nello spazio di Matteo.
 
+## 2026-11-14 — Passo 1b chiuso: Koala in italiano
+
+Ramo `matteoeusebi/koala-manager-fork` pubblicato su GitHub a `6229fd53e` (da `9c3d03025`, solo avanzamento). Tre consegne del costruttore, tre riletture indipendenti, prove rifatte da chi guida a ogni giro. Dettagli, prove e difetti rimasti aperti: [scheda](./compiti/2026-11-13-koala-sul-fork.md). Passo `step-1` della fase 1 segnato fatto nel piano.
+
 Sulle tre skill trovate dall'owner («Continuous Learning v2», «coordinating-work», «self-improving»): nessuna installata; le idee utili sono passate a Director e sono entrate nella skill `director` lo stesso giorno.
