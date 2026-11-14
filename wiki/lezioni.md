@@ -10,6 +10,8 @@ Una riga per lezione: che cosa è successo, la regola da seguire, la data.
 
 ## Owner
 
+- 14/11/2026 — L'owner ha scritto «devi dare a jack l'opportunità di scegliere anche il modello e l'effort» e io ho scelto io un modello e uno sforzo sull'account di Jack per provare; ha corretto: «No a jack dovevi dare la possibilità di usare i suoi abbonamenti Claude, grok, gpt stessa cosa anche per me e sono io a scegliere il modello» — il requisito è che ogni persona colleghi i propri abbonamenti e scelga da sé modello e sforzo nel prodotto; chi guida verifica che la scelta sia possibile e funzioni, non la fa al posto della persona. Applicata in: questa pagina. Confermata: 14/11/2026.
+
 - 14/11/2026 — L'owner ha scritto «pulisci la wiki» e io ho pulito sia la memoria dell'agente sia gli appunti del progetto; intendeva solo la memoria dell'agente — in questo progetto, quando l'owner dice «wiki» o «memoria» parla del prodotto (la memoria degli agenti di Koala), non degli appunti di chi guida; se una parola ha due letture si fa quella sul prodotto e si dice in una riga l'altra, senza eseguirla. Applicata in: questa pagina. Confermata: 14/11/2026.
 
 - 14/11/2026 — Dopo la prova dal vivo ho lasciato nella copia dell'owner i messaggi di prova e i dati inventati, dicendogli che poteva cancellarli lui; ha risposto «cancella i messaggi e pulisci la wiki» — a prova finita chi guida toglie da solo messaggi e dati di prova dal prodotto dell'owner e glielo dice, senza lasciargli il compito. Applicata in: questa pagina. Confermata: 14/11/2026.

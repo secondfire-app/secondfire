@@ -64,4 +64,6 @@ Alla proposta di preparare il collegamento per Jack l'owner ha risposto: «No ca
 
 Sulla pulizia l'owner ha precisato: «Intendevo la memoria dell'agente», e ha chiesto: «non voglio fare brutte figure in questo modo jack riesce ad adestrare l'agente e l'agente riesce ad accedere ala sua wiki e alle regole che gli da jack?». Proposta accettata («Fatto»): provare la parte di Jack usando per pochi minuti l'abbonamento dell'owner sull'account di Jack, poi scollegarlo. Requisito aggiunto: «Devi dare a jack l'opportunità di scegliere anche il modello e l'effort».
 
+Correzione dell'owner durante la prova di Jack: «No a jack dovevi dare la possibilità di usare i suoi abbonamenti Claude , grok , gpt stessa cosa anche per me e sono io a scegliere il modello». Requisito: ogni persona collega i propri abbonamenti (Claude, Grok, ChatGPT) e sceglie da sé il modello.
+
 Sulle tre skill trovate dall'owner («Continuous Learning v2», «coordinating-work», «self-improving»): nessuna installata; le idee utili sono passate a Director e sono entrate nella skill `director` lo stesso giorno.
