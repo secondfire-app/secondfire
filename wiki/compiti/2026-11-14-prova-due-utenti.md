@@ -36,10 +36,11 @@ A prova finita, su richiesta dell'owner, la chat di prova, la nota interna dell'
 
 ## Che cosa resta aperto
 
-- Il secondo utente non ha un abbonamento collegato: non può scrivere, e non è provato che il suo server della memoria valga su un agente creato dal primo. Nel codice un server si assegna a un agente solo se l'agente è di chi assegna (`apps/api/src/routes/mcp.ts:339-359`); al secondo utente è stato dato «tutti gli agenti».
+- Provato dopo, con l'abbonamento dell'owner collegato per pochi minuti all'account del secondo utente e poi scollegato: il secondo utente dà una regola all'agente creato dal primo; l'agente la scrive nella pagina delle lezioni della memoria con il suo server (impostato su «tutti gli agenti», che vale anche per gli agenti degli altri: `packages/adapters/src/mcp-connector.ts`, `authorizedTools`); a chat svuotata il primo utente chiede una lettera di sollecito e l'agente applica la regola (10 giorni, firma indicata). Modello e sforzo scelti dalla persona si salvano per persona (`user_model_role_choices`) e l'esecuzione usa il modello scelto. Per assegnare un server a un solo agente invece serve che l'agente sia di chi assegna (`apps/api/src/routes/mcp.ts:339-359`).
+- Il secondo utente deve collegare un abbonamento suo per poter scrivere: è un passo suo. Requisito dell'owner: ogni persona collega i propri abbonamenti (Claude, Grok, ChatGPT) e sceglie da sé modello e sforzo.
 - Server MCP, skill e connessioni sono della persona e non dell'azienda: una memoria comune per tutti richiede una modifica al prodotto.
 - Ogni strumento della memoria chiede un'approvazione la prima volta, a ogni persona.
-- Al primo accesso il secondo utente entra nel suo spazio personale e deve scegliere lo spazio comune.
+- Il prodotto ricorda l'ultimo spazio usato: dopo la prova un accesso nuovo del secondo utente entra nello spazio comune (verificato). Il suo spazio personale vuoto esiste ancora.
 - Senza l'immagine del computer (`SANDBOX_PROVIDER=none`) gli agenti non hanno una cartella propria.
 - Non provati: accesso con Grok, chat di gruppo con più agenti, il ricordo dopo molti giorni.
 - L'indirizzo web è provvisorio e cambia a ogni riavvio del tunnel; quello definitivo richiede l'autorizzazione dell'owner sul suo conto Cloudflare o un server a pagamento.
