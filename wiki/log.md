@@ -66,4 +66,10 @@ Sulla pulizia l'owner ha precisato: «Intendevo la memoria dell'agente», e ha c
 
 Correzione dell'owner durante la prova di Jack: «No a jack dovevi dare la possibilità di usare i suoi abbonamenti Claude , grok , gpt stessa cosa anche per me e sono io a scegliere il modello». Requisito: ogni persona collega i propri abbonamenti (Claude, Grok, ChatGPT) e sceglie da sé il modello.
 
+L'owner ha chiesto: «Scrivi mmi quando hai completato il lavoro al 100%», e più tardi: «Perché ci stai mettendo così tanto non capisco quale sia il problema». Risposta: ciò che aveva chiesto funzionava già; il tempo è andato in giri di correzione sul filtro dei fornitori.
+
+## 2026-11-14 — Filtro dei fornitori chiuso
+
+Ramo `matteoeusebi/koala-manager-fork` pubblicato a `3ecdc7bd4`: variabile `KOALA_MODEL_PROVIDERS` per lasciare solo alcuni fornitori, spenta se non impostata. Dettagli, limiti noti e il commit respinto nella [scheda](./compiti/2026-11-14-prova-due-utenti.md).
+
 Sulle tre skill trovate dall'owner («Continuous Learning v2», «coordinating-work», «self-improving»): nessuna installata; le idee utili sono passate a Director e sono entrate nella skill `director` lo stesso giorno.

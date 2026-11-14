@@ -47,7 +47,15 @@ A prova finita, su richiesta dell'owner, la chat di prova, la nota interna dell'
 
 ## Elenco dei fornitori limitato
 
-Richiesta dell'owner: lasciare solo gli abbonamenti. Un costruttore Codex ha fatto la variabile `KOALA_MODEL_PROVIDERS` (commit `474f4c944`, non nel ramo pubblicato). La rilettura indipendente ha trovato quattro difetti medi, rimandati al costruttore:
+Richiesta dell'owner: lasciare solo gli abbonamenti. Un costruttore Codex `gpt-6-astra` ha fatto la variabile `KOALA_MODEL_PROVIDERS`. Chiuso il 14/11 nel ramo del fork a `3ecdc7bd4`, dopo cinque consegne (`474f4c944`, `70fb47332`, `92f94b7e8`, `efe87a37f` respinto, `3ecdc7bd4`), ognuna con prove rifatte da chi guida e una rilettura nuova. Prove finali: `check` 0, `lint` 0, Vitest 21.759 passate in ordine normale e mescolato, sei controlli dell'installatore a 0, aggiornatore 181 su 182 (`apt-security`, manca `dpkg` su macOS).
+
+La variabile non impostata lascia il prodotto com'era. È supportata per installazioni dove le persone usano solo connessioni personali; con un modello predefinito del server o con i crediti accesi restano limiti noti, scritti in `docs/self-host-models.md`: un agente il cui modello è sul fornitore del server non si rinomina a crediti spenti; modello delle approvazioni, modelli di riserva e modalità computer rifiutano una connessione personale non ammessa invece di ignorarla; due ricerche non filtrate (`ai-consent.ts`, `thread-image-admission.ts`).
+
+Il commit `efe87a37f` è stato respinto: nel tentativo di unificare la regola fra salvataggio ed esecuzione permetteva a qualunque membro, a crediti spenti, di usare la chiave del server su qualunque modello a catalogo. Non è mai entrato nel ramo pubblicato né nella copia dell'owner.
+
+Dallo stesso lavoro è uscita la correzione alla radice delle prove che dipendevano dall'ordine: una preparazione comune azzera la lingua di Lingui e lo stato di mobile, web e desktop prima di ogni file (`packages/testkit/src/pin-test-env.ts`, `packages/core/src/test-locale.ts`).
+
+La prima rilettura aveva trovato quattro difetti medi, poi corretti:
 
 1. lo strumento con cui un agente sceglie il modello offre e imposta fornitori non ammessi (`packages/adapters/src/model-choice.ts:22-35`, `own-bot-settings.ts:59,232`, `fleet-tools.ts:271`);
 2. il modello del server e i modelli gestiti spariscono dalle scelte e dalla convalida dei ruoli (`apps/api/src/routes/context.ts:140-145,263-271,332-355`);
