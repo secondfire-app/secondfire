@@ -58,6 +58,9 @@ async function runTurn(
   intent: "fyi" | "request" | "question" = "fyi",
   options: {
     trigger?: string;
+    rules?: string;
+    botId?: string;
+    userId?: string;
     doneText?: string;
     splitText?: boolean;
     priorProgressText?: string;
@@ -100,11 +103,11 @@ async function runTurn(
   });
   const run = {
     id: "run-1",
-    botId: "bot-1",
+    botId: options.botId ?? "bot-1",
     threadId: "thread-1",
     taskId: "task-1",
     spaceId: "space-1",
-    userId: "user-1",
+    userId: options.userId ?? "user-1",
     status: "queued",
     trigger: options.trigger ?? (silent ? "bot_message" : "user"),
     sourceMessageId: "source-1",
@@ -354,7 +357,14 @@ async function runTurn(
       },
     },
     home: { commit: vi.fn(async () => "fixture-revision") },
-    memory: { read: async () => ({ documents: [] }) },
+    memory: {
+      read: async ({ scope }: { scope: string }) => ({
+        documents:
+          scope === "user" && options.rules !== undefined
+            ? [{ id: "rules-1", path: "RULES.md", content: options.rules, revision: 1 }]
+            : [],
+      }),
+    },
     memoryProviders: { resolve: async () => null },
     events: { append, finalizeRun, pauseRunForInput, notify: vi.fn(async () => undefined) },
     jobs,
@@ -2183,4 +2193,34 @@ describe("completion pushes", () => {
     await runTurn("Done.", false, "I will check.", [], "fyi", { trigger: "user" });
     expect(completionPushes()).toHaveLength(1);
   });
+});
+
+describe("space rules reach the runtime", () => {
+  it.each([
+    { trigger: "user", botId: "old-bot", userId: "owner" },
+    { trigger: "created", botId: "new-bot", userId: "member" },
+    { trigger: "user", botId: "group-bot", userId: "member", group: { optional: false } },
+    { trigger: "messaging", botId: "channel-bot", userId: "member" },
+    { trigger: "routine", botId: "scheduled-bot", userId: "owner" },
+  ])("sends shared instructions exactly once for %j", async (options) => {
+    const { runtimeRun } = await runTurn("Done.", false, [], [], "fyi", {
+      ...options,
+      rules: "Cite primary sources.",
+    });
+    const instructions = runtimeRun.mock.calls[0]![0].instructions!;
+    expect(instructions).toContain("## Space rules\nCite primary sources.");
+    expect(instructions.split("Cite primary sources.")).toHaveLength(2);
+    expect(instructions).not.toContain("<durable_memory>");
+  });
+
+  it.each([undefined, "", " \n"])(
+    "preserves instruction bytes for missing/empty rules: %j",
+    async (rules) => {
+      const before = await runTurn("Done.", false, [], [], "fyi", { trigger: "user" });
+      const after = await runTurn("Done.", false, [], [], "fyi", { trigger: "user", rules });
+      expect(after.runtimeRun.mock.calls[0]![0].instructions).toBe(
+        before.runtimeRun.mock.calls[0]![0].instructions,
+      );
+    },
+  );
 });

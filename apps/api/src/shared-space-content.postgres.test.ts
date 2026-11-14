@@ -3,7 +3,15 @@ import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { asSystem, createDb, createGroupRepos, createRepos, runAsTenant } from "@rakazo/db";
+import {
+  asSystem,
+  createDb,
+  createGroupRepos,
+  createOrganizationWithDefaultSpace,
+  createRepos,
+  createSpaceForMember,
+  runAsTenant,
+} from "@rakazo/db";
 import { MarkdownMemoryStore } from "@rakazo/memory";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "./router.js";
@@ -113,6 +121,7 @@ describePostgres("shared space content (PostgreSQL)", () => {
     system = asSystem(prisma);
     const deps = {
       prisma,
+      memory: new MarkdownMemoryStore(prisma),
       env: {
         agentRuntime: "scripted",
         defaultProvider: "fake",
@@ -139,6 +148,91 @@ describePostgres("shared space content (PostgreSQL)", () => {
     await system.user.deleteMany({ where: { id: { in: users } } });
     await prisma.$disconnect();
     await db.pool.end();
+  });
+
+  it("creates one empty rules document on first Memory open, preserves edits and isolates spaces", async () => {
+    const owner = await person("rules-owner");
+    const memberHome = await person("rules-member");
+    await system.member.create({
+      data: {
+        id: randomUUID(),
+        organizationId: owner.spaceId,
+        userId: memberHome.userId,
+        role: "member",
+        createdAt: new Date(),
+      },
+    });
+    const member = { ...memberHome, spaceId: owner.spaceId };
+    const lists = await Promise.all([
+      call(owner, "memory/list", { scope: "user" }),
+      call(member, "memory/list", { scope: "user" }),
+    ]);
+    for (const list of lists) expect(list.status).toBe(200);
+    const docs = lists[0]!.json as Array<{
+      id: string;
+      path: string;
+      content: string;
+      revision: number;
+      botId: string | null;
+      scope: string;
+    }>;
+    const rules = docs.find((doc) => doc.path === "RULES.md");
+    expect(rules).toMatchObject({ content: "", botId: null, scope: "user", revision: 1 });
+    const saved = await call(member, "memory/update", {
+      documentId: rules!.id,
+      content: "Cite primary sources.",
+      expectedRevision: 1,
+    });
+    expect(saved.status).toBe(200);
+    expect(
+      await call(memberHome, "memory/update", { documentId: rules!.id, content: "Wrong space" }),
+    ).toMatchObject({ status: 404 });
+    expect(await call(member, "memory/remove", { documentId: rules!.id })).toMatchObject({
+      status: 400,
+    });
+    const reopened = await call(owner, "memory/list", { scope: "user" });
+    expect((reopened.json as typeof docs).filter((doc) => doc.path === "RULES.md")).toEqual([
+      expect.objectContaining({ id: rules!.id, content: "Cite primary sources.", revision: 2 }),
+    ]);
+    const conflict = await call(owner, "memory/update", {
+      documentId: rules!.id,
+      content: "Stale",
+      expectedRevision: 1,
+    });
+    expect(conflict.status).toBe(409);
+    await call(owner, "memory/update", {
+      documentId: rules!.id,
+      content: "🙂".repeat(3000),
+      expectedRevision: 2,
+    });
+    const budget = await call(owner, "memory/budget", {});
+    expect(budget.status).toBe(200);
+    expect(budget.json).toMatchObject({
+      spaceRules: { limitBytes: 8192, totalBytes: 12000, truncated: true },
+    });
+  });
+
+  it("seeds empty space rules with shared memory for new and default spaces", async () => {
+    const owner = await person("rules-new");
+    const space = await createSpaceForMember(system, {
+      currentSpaceId: owner.spaceId,
+      userId: owner.userId,
+      name: "Rules test",
+    });
+    expect(
+      await system.memoryDocument.findMany({ where: { spaceId: space.id, path: "RULES.md" } }),
+    ).toEqual([expect.objectContaining({ scope: "user", botId: null, content: "" })]);
+    const defaultId = randomUUID();
+    organizations.push(defaultId);
+    await createOrganizationWithDefaultSpace(system, {
+      userId: owner.userId,
+      orgId: defaultId,
+      name: "Default rules test",
+      slug: defaultId,
+    });
+    expect(
+      await system.memoryDocument.findMany({ where: { spaceId: defaultId, path: "RULES.md" } }),
+    ).toEqual([expect.objectContaining({ scope: "user", botId: null, content: "" })]);
   });
 
   it("shows one member's bots, chats, memory and routines to another, but not their own things", async () => {

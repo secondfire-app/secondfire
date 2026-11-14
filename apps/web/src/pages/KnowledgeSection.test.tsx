@@ -64,7 +64,7 @@ vi.mock("@rakazo/ui-web", () => {
 
 import { downloadArtifactBytes } from "../lib/artifact-open";
 import { spaceQueries } from "../lib/query";
-import { AgentSkills, KnowledgeSection } from "./KnowledgeSection";
+import { AgentSkills, KnowledgeSection, SpaceMemorySection } from "./KnowledgeSection";
 
 const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 let queryClient = newClient();
@@ -84,6 +84,65 @@ async function show(root: Root, node: ReactNode) {
   );
   await settle();
 }
+
+it("opens empty space rules and warns before saving an oversized UTF-8 draft", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const rules = {
+    id: "rules",
+    scope: "user",
+    botId: null,
+    path: "RULES.md",
+    content: "",
+    revision: 1,
+    updatedAt: "2026-11-14T00:00:00Z",
+  };
+  memoryApi.list.mockResolvedValue([rules] as never);
+  memoryApi.update.mockImplementation(async (input) => ({
+    ...rules,
+    content: input.content,
+    revision: 2,
+  }));
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await show(root, <SpaceMemorySection />);
+    const button = [...container.querySelectorAll("button")].find(
+      (entry) => entry.textContent === "Space rules",
+    );
+    expect(button).toBeDefined();
+    await act(async () => button!.click());
+    expect(container.textContent).toContain(
+      "These rules apply to every agent in this space. Only people can edit them.",
+    );
+    expect(
+      [...container.querySelectorAll("button")].some((entry) => entry.textContent === "Delete"),
+    ).toBe(false);
+    const editor = container.querySelector("textarea")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(
+        editor,
+        "🙂".repeat(2100),
+      );
+      editor.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(container.textContent).toContain(
+      "Space rules exceed 8 KB. Agents receive only the beginning; the rest is left out.",
+    );
+    const save = [...container.querySelectorAll("button")].find(
+      (entry) => entry.textContent === "Save",
+    )!;
+    await act(async () => save.click());
+    expect(memoryApi.update).toHaveBeenCalledWith({
+      documentId: "rules",
+      content: "🙂".repeat(2100),
+      expectedRevision: 1,
+    });
+  } finally {
+    await act(async () => root.unmount());
+    memoryApi.list.mockResolvedValue([]);
+    vi.unstubAllGlobals();
+  }
+});
 
 it("disables skill rows while a completed save is refreshing the catalog", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);

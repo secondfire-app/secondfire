@@ -105,7 +105,7 @@ import {
   personSpeaker,
 } from "./history-speakers.js";
 import { createMediaGenerationProvider } from "./media-generation-factory.js";
-import { loadAgentMemoryContext } from "./memory-context.js";
+import { loadRunMemoryContext } from "./memory-context.js";
 import { resolveMemberMainModel, selectConfiguredModel } from "./model-roles.js";
 import {
   findConnectedModelCredential,
@@ -850,16 +850,14 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
         const [
           discovered,
           currentTurnImages,
-          memoryContext,
+          runMemory,
           scratchpadContext,
           ticketContext,
           recalled,
         ] = await Promise.all([
           discoveredPromise,
           loadCurrentTurnImages(deps, turnBlocks, context),
-          nonOwnerChatRun
-            ? Promise.resolve("")
-            : loadAgentMemoryContext(deps.memory, bot.id, context),
+          loadRunMemoryContext(deps.memory, bot.id, context, !nonOwnerChatRun),
           nonOwnerChatRun
             ? Promise.resolve("")
             : loadAgentScratchpadContext(deps, {
@@ -1792,8 +1790,11 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
                   ? [groupContext, GROUP_UNADDRESSED_REPLY_GUIDANCE].filter(Boolean).join("\n")
                   : groupContext,
                 messagingContext,
-                redactedMemoryContext: memoryContext
-                  ? redactSecrets(memoryContext, runSecrets)
+                spaceRules: runMemory.spaceRules
+                  ? redactSecrets(runMemory.spaceRules, runSecrets)
+                  : undefined,
+                redactedMemoryContext: runMemory.text
+                  ? redactSecrets(runMemory.text, runSecrets)
                   : undefined,
                 redactedScratchpadContext: scratchpadContext
                   ? redactSecrets(scratchpadContext, runSecrets)

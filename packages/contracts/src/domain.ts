@@ -837,15 +837,32 @@ export const MemoryPromptBudgetSchema = z.object({
   usedBytes: z.number().int().nonnegative(),
   documents: z.array(MemoryPromptDocumentUseSchema),
   omitted: z.array(MemoryPromptDocumentUseSchema),
+  spaceRules: z
+    .object({
+      limitBytes: z.number().int().positive(),
+      totalBytes: z.number().int().nonnegative(),
+      includedBytes: z.number().int().nonnegative(),
+      truncated: z.boolean(),
+    })
+    .optional(),
 });
 export type MemoryPromptBudget = z.infer<typeof MemoryPromptBudgetSchema>;
 
 /** Every bot and Space keeps its MEMORY.md index; other memory documents can be deleted. */
 export const MEMORY_INDEX_PATH = "MEMORY.md";
+/** Reserved shared instructions, editable only by people in Memory settings. */
+export const SPACE_RULES_PATH = "RULES.md";
+export const SPACE_RULES_MAX_BYTES = 8 * 1024;
+export const SPACE_RULES_WRITE_ERROR =
+  "Only space members can edit space rules in Memory settings.";
+
+export function isSpaceRulesPath(path: string): boolean {
+  return path.trim().replaceAll("\\", "/").split("/").at(-1) === SPACE_RULES_PATH;
+}
 /** What a bot may write to its memory. People can still write more by hand. */
 export const BOT_MEMORY_MAX_BYTES = 4 * 1024;
 export function isDeletableMemoryDocument(path: string): boolean {
-  return path !== MEMORY_INDEX_PATH;
+  return path !== MEMORY_INDEX_PATH && !isSpaceRulesPath(path);
 }
 
 export const ConnectionSchema = z.object({

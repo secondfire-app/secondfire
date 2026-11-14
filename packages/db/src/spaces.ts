@@ -6,6 +6,7 @@ import { Prisma } from "./client.js";
 import type { PageShareSecret } from "./page-shares.js";
 import { deletePageShareSecrets } from "./page-shares.js";
 import { IsolationError } from "./scope.js";
+import { ensureSpaceRulesDocument } from "./space-rules.js";
 import { releasePendingSpacePayments } from "./spending.js";
 import { withTransactionRetry } from "./transaction-retry.js";
 
@@ -119,6 +120,7 @@ async function createSpaceDefaults(
       content: input.memoryContent,
     },
   });
+  await ensureSpaceRulesDocument(prisma, input);
   await prisma.notificationPreference.create({
     data: {
       spaceId: input.spaceId,

@@ -15,6 +15,7 @@ vi.mock("./computer-lifecycle.js", async (importOriginal) => ({
 
 const OWNER_MEMORY = "Owner's door code is 4821";
 const OWNER_NOTE = "Plan the owner's surprise party";
+const SPACE_RULE = "Cite primary sources in every reply.";
 
 type Sender = { senderId: string; senderIsBot?: boolean };
 
@@ -238,7 +239,10 @@ async function teamChatRun(input: {
     memory: {
       describe: () => ({ capabilities: {} }),
       read: async (_request: MemoryReadRequest) => ({
-        documents: [{ path: "MEMORY.md", content: OWNER_MEMORY, revision: "rev-1" }],
+        documents: [
+          { path: "MEMORY.md", content: OWNER_MEMORY, revision: "rev-1" },
+          { path: "RULES.md", content: SPACE_RULE, revision: "rev-1" },
+        ],
       }),
       search: async () => [],
       commit: vi.fn(async () => ({ revision: "rev-2" })),
@@ -278,6 +282,7 @@ describe("team chat runs from people other than the owner", () => {
   ])("keep the owner's memory and notes from %s", async (_who, senders) => {
     const result = await teamChatRun({ senders, ownerAddress: "T1:U-OWNER" });
     expect(result.sawOwnerState).toBe(false);
+    expect(result.context).toContain(`## Space rules\n${SPACE_RULE}`);
     expect(result.toldNonOwner).toBe(true);
     for (const tool of ownerOnlyTools) expect(result.tools).not.toContain(tool);
     expect(result.tools).toContain("web_fetch");
@@ -289,6 +294,7 @@ describe("team chat runs from people other than the owner", () => {
       ownerAddress: null,
     });
     expect(result.sawOwnerState).toBe(false);
+    expect(result.context).toContain(`## Space rules\n${SPACE_RULE}`);
     expect(result.tools).not.toContain("remember");
   });
 });
@@ -303,6 +309,7 @@ describe("team chat runs from the owner", () => {
       ...owner,
     });
     expect(result.sawOwnerState).toBe(true);
+    expect(result.context).toContain(`## Space rules\n${SPACE_RULE}`);
     expect(result.toldNonOwner).toBe(false);
     for (const tool of ownerOnlyTools) expect(result.tools).toContain(tool);
   });

@@ -1,7 +1,11 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import type { MemoryDocument } from "@rakazo/contracts";
-import { isDeletableMemoryDocument } from "@rakazo/contracts";
+import {
+  isDeletableMemoryDocument,
+  SPACE_RULES_MAX_BYTES,
+  SPACE_RULES_PATH,
+} from "@rakazo/contracts";
 import type { NativeStackNavigationOptions } from "expo-router";
 import { useLocalSearchParams, useNavigation, usePreventRemove, useRouter } from "expo-router";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -169,7 +173,7 @@ export default function MemoryNoteScreen() {
   const canSave = dirty && writable;
   useLayoutEffect(() => {
     navigation.setOptions({
-      title: note?.path ?? "",
+      title: note?.path === SPACE_RULES_PATH ? t`Space rules` : (note?.path ?? ""),
       ...(!note || state === "gone"
         ? { headerRight: undefined, unstable_headerRightItems: undefined }
         : iosAtLeast(26)
@@ -208,6 +212,18 @@ export default function MemoryNoteScreen() {
       >
         {state === "loading" ? (
           <ActivityIndicator color={native.secondaryLabel} accessibilityLabel={t`Loading…`} />
+        ) : null}
+        {note?.path === SPACE_RULES_PATH ? (
+          <>
+            <Text
+              style={styles.secondary}
+            >{t`These rules apply to every agent in this space. Only people can edit them.`}</Text>
+            {new TextEncoder().encode(draft).byteLength > SPACE_RULES_MAX_BYTES ? (
+              <Text
+                style={styles.secondary}
+              >{t`Space rules exceed 8 KB. Agents receive only the beginning; the rest is left out.`}</Text>
+            ) : null}
+          </>
         ) : null}
         {note ? (
           <TextInput
