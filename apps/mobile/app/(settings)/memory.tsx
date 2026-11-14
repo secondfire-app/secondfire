@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { SPACE_RULES_PATH } from "@rakazo/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
@@ -59,7 +60,12 @@ export default function MemoryScreen() {
                 accessibilityRole="button"
                 chevron="right"
                 onPress={() => router.push({ pathname: "/memory-note", params: { id: note.id } })}
-                title={note.path}
+                title={note.path === SPACE_RULES_PATH ? t`Space rules` : note.path}
+                detail={
+                  note.path === SPACE_RULES_PATH
+                    ? t`These rules apply to every agent in this space. Only people can edit them.`
+                    : undefined
+                }
               />
             ))}
           </SettingsGroup>

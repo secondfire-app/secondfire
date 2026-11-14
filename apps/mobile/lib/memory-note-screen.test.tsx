@@ -365,3 +365,27 @@ it("loads the new note when the screen is reused for another one", async () => {
   expect(editor()?.value).toBe(other.content);
   expect(mocks.options.title).toBe("sources.md");
 });
+
+it("edits space rules with their shared label, limit warning and no delete action", async () => {
+  mocks.params = { id: "rules" };
+  const rules = { ...note, id: "rules", scope: "user", botId: null, path: "RULES.md", content: "" };
+  mocks.rpc.mockImplementation(async (proc: string, body: Record<string, unknown>) =>
+    proc === "memory/list" ? [rules] : { ...rules, content: body.content, revision: 4 },
+  );
+  await render();
+  expect(mocks.options.title).toBe("Space rules");
+  expect(container.textContent).toContain(
+    "These rules apply to every agent in this space. Only people can edit them.",
+  );
+  expect(button("Delete")).toBeUndefined();
+  await type("🙂".repeat(2100));
+  expect(container.textContent).toContain(
+    "Space rules exceed 8 KB. Agents receive only the beginning; the rest is left out.",
+  );
+  await headerSave();
+  expect(mocks.rpc).toHaveBeenCalledWith("memory/update", {
+    documentId: "rules",
+    content: "🙂".repeat(2100),
+    expectedRevision: 3,
+  });
+});

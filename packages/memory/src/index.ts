@@ -11,9 +11,13 @@ import type {
   MemoryStore,
   PortableFile,
 } from "@rakazo/adapter-kit";
-import { MEMORY_REVISION_CONFLICT_ERROR } from "@rakazo/adapter-kit";
+import {
+  isSpaceRulesPath,
+  MEMORY_REVISION_CONFLICT_ERROR,
+  SPACE_RULES_WRITE_ERROR,
+} from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
-import { Prisma, withTransactionRetry } from "@rakazo/db";
+import { Prisma, spaceRulesDocumentId, withTransactionRetry } from "@rakazo/db";
 
 /** Memory is the Space's: every member's runs read and write the same documents. */
 export class MarkdownMemoryStore implements MemoryStore {
@@ -33,7 +37,11 @@ export class MarkdownMemoryStore implements MemoryStore {
       where: {
         spaceId: context.spaceId,
         scope: request.scope,
-        ...(request.botId ? { botId: request.botId } : {}),
+        ...(request.scope === "user"
+          ? { botId: null }
+          : request.botId
+            ? { botId: request.botId }
+            : {}),
         ...(request.path ? { path: request.path } : {}),
       },
       orderBy: [{ updatedAt: "desc" }, { path: "asc" }],
@@ -71,11 +79,29 @@ export class MarkdownMemoryStore implements MemoryStore {
   }
 
   async commit(request: MemoryCommitRequest, context: AdapterContext): Promise<MemoryRevision> {
+    const rules = isSpaceRulesPath(request.path);
+    if (
+      rules &&
+      (context.botId ||
+        context.runId ||
+        request.sourceRunId ||
+        request.sourceThreadId ||
+        request.scope !== "user" ||
+        request.botId)
+    ) {
+      throw new Error(SPACE_RULES_WRITE_ERROR);
+    }
     // A save replaces the current content and appends its history atomically.
     // Conflicts retry the whole transaction so revision numbers use fresh state.
     return withTransactionRetry(() =>
       this.prisma.$transaction(
         async (tx) => {
+          if (rules) {
+            const member = await tx.spaceMember.findUnique({
+              where: { spaceId_userId: { spaceId: context.spaceId, userId: context.userId } },
+            });
+            if (!member) throw new Error(SPACE_RULES_WRITE_ERROR);
+          }
           const existing = await tx.memoryDocument.findFirst({
             where: {
               spaceId: context.spaceId,
@@ -95,6 +121,7 @@ export class MarkdownMemoryStore implements MemoryStore {
               })
             : await tx.memoryDocument.create({
                 data: {
+                  ...(rules ? { id: spaceRulesDocumentId(context.spaceId) } : {}),
                   spaceId: context.spaceId,
                   userId: context.userId,
                   botId: request.botId,
@@ -123,6 +150,8 @@ export class MarkdownMemoryStore implements MemoryStore {
     request: MemoryRemoveRequest,
     context: AdapterContext,
   ): Promise<{ removed: boolean }> {
+    if (isSpaceRulesPath(request.path))
+      throw new Error("Space rules cannot be deleted; edit their content instead.");
     // Revisions cascade with the document row.
     const { count } = await this.prisma.memoryDocument.deleteMany({
       where: {

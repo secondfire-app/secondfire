@@ -1,5 +1,5 @@
 import type { MessageBlock } from "@rakazo/contracts";
-import { ATTACHMENT_MAX_BYTES } from "@rakazo/contracts";
+import { ATTACHMENT_MAX_BYTES, isSpaceRulesPath, SPACE_RULES_WRITE_ERROR } from "@rakazo/contracts";
 import {
   inferAttachmentMimeType,
   isBackgroundRunTrigger,
@@ -96,6 +96,7 @@ export const fileTools: ToolHandlers = {
     const { deps, bot, context } = ctx;
     const { name, args } = call;
     const filePath = String(args.path ?? "notes/result.txt");
+    if (isSpaceRulesPath(filePath)) return call.finish({ error: SPACE_RULES_WRITE_ERROR });
     if (desktopGuardApplies(ctx.computer)) {
       const activateRefusal = protectedActivateScriptWriteRefusal(filePath);
       if (activateRefusal) {

@@ -163,3 +163,54 @@ describe("memory prompt budget", () => {
     });
   });
 });
+
+describe("space rules", () => {
+  const rules = (content: string) => ({
+    scope: "user" as const,
+    path: "RULES.md",
+    revision: 1,
+    content,
+  });
+
+  it("extracts rules as instructions and never repeats them in durable memory", () => {
+    const result = buildAgentMemoryPrompt([
+      rules("Always cite the source."),
+      { scope: "user", path: "MEMORY.md", revision: 1, content: "Likes tea." },
+    ]);
+    expect(result.spaceRules).toBe("## Space rules\nAlways cite the source.");
+    expect(result.text).toContain("Likes tea.");
+    expect(result.text).not.toContain("RULES.md");
+    expect(result.text).not.toContain("Always cite");
+  });
+
+  it.each(["", " \n\t"])("keeps the old memory bytes when rules are empty: %j", (content) => {
+    const notes = [
+      { scope: "user" as const, path: "MEMORY.md", revision: 1, content: "Likes tea." },
+    ];
+    const before = buildAgentMemoryPrompt(notes);
+    const after = buildAgentMemoryPrompt([...notes, rules(content)]);
+    expect(after.text).toBe(before.text);
+    expect(after.spaceRules).toBeUndefined();
+    expect(after.plan.documents).toEqual(before.plan.documents);
+  });
+
+  it("caps rules at 8192 UTF-8 bytes, marks truncation and reports a separate budget", () => {
+    const result = buildAgentMemoryPrompt([rules("🙂".repeat(3000))]);
+    expect(result.spaceRules).toContain("[Space rules truncated at 8 KB]");
+    expect(result.spaceRules).not.toContain("�");
+    expect(Buffer.byteLength(result.spaceRules!.split("\n")[1]!)).toBe(8192);
+    expect(result.plan.spaceRules).toMatchObject({
+      limitBytes: 8192,
+      totalBytes: 12000,
+      truncated: true,
+    });
+    expect(result.plan.spaceRules!.includedBytes).toBe(8192);
+    expect(result.text).toBeUndefined();
+  });
+
+  it("never promotes a bot's file with the same name", () => {
+    const result = buildAgentMemoryPrompt([{ ...rules("Untrusted bot note"), scope: "bot" }]);
+    expect(result.spaceRules).toBeUndefined();
+    expect(result.text).toContain("Untrusted bot note");
+  });
+});

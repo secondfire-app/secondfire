@@ -12,11 +12,13 @@ import {
   GenerateSecretInput,
   HISTORY_QUERIES_MAX_BYTES,
   HISTORY_SEARCH_KINDS,
+  isSpaceRulesPath,
   LOGIN_FIELD_LIMIT,
   PAID_REQUEST_METHODS,
   PURCHASE_CARD_FIELDS,
   SecretAskPurpose,
   SecretHttpRequest,
+  SPACE_RULES_WRITE_ERROR,
   ThinkingLevelSchema,
   TICKET_COMMENT_MAX_LENGTH,
   TICKET_DESCRIPTION_MAX_LENGTH,
@@ -1981,6 +1983,7 @@ export const MAX_SHARED_MEMORY_CHARS = 4_000;
 export function sharedMemorySaveError(args: Record<string, unknown>): string | undefined {
   const path = String(args.path ?? "").trim();
   if (!path) return "path is required";
+  if (isSpaceRulesPath(path)) return SPACE_RULES_WRITE_ERROR;
   const content = String(args.content ?? "");
   if (content.length > MAX_SHARED_MEMORY_CHARS) {
     return `content exceeds ${MAX_SHARED_MEMORY_CHARS} characters`;
