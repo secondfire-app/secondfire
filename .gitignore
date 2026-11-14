@@ -5,3 +5,5 @@ node_modules/
 designs/**/exports/
 .DS_Store
 wiki/.obsidian/
+.turbo/
+.playwright-mcp/
