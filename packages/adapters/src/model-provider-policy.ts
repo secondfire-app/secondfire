@@ -1,0 +1,77 @@
+import type { ModelCatalogEntry } from "@rakazo/contracts";
+import { canonicalPiProviderId, MODEL_PROVIDER_NOT_ALLOWED_MESSAGE } from "@rakazo/contracts";
+import { listPiCatalog } from "./pi-models.js";
+
+/** The catalog's existing connection kinds; stored secrets use api_key/openai_compatible. */
+export type ModelProviderConnectionType = "oauth" | "api-key";
+
+/** Empty means unrestricted. Validate against connection methods actually offered by the app. */
+export function modelProviderPolicy(
+  value = process.env.KOALA_MODEL_PROVIDERS,
+): ReadonlySet<string> | undefined {
+  if (!value?.trim()) return undefined;
+  const catalog = listPiCatalog();
+  const allowed = new Set<string>();
+  for (const raw of value.split(",")) {
+    const entry = raw.trim();
+    const parts = entry.split(":");
+    const [provider, type] = parts;
+    const known =
+      parts.length === 2 &&
+      catalog.some(
+        (model) =>
+          model.provider === provider &&
+          (type === "oauth"
+            ? Boolean(model.signIn) && (model.auth === "oauth" || model.auth === "both")
+            : type === "api-key" && (model.auth === "api-key" || model.auth === "both")),
+      );
+    if (!known)
+      throw new Error(
+        `Invalid KOALA_MODEL_PROVIDERS entry "${entry}": expected a supported provider:oauth or provider:api-key.`,
+      );
+    allowed.add(entry);
+  }
+  return allowed;
+}
+
+export class ModelProviderNotAllowedError extends Error {
+  constructor() {
+    super(MODEL_PROVIDER_NOT_ALLOWED_MESSAGE);
+    this.name = "ModelProviderNotAllowedError";
+  }
+}
+
+/** Personal connections only: deployment keys never pass through this policy. */
+export function assertModelProviderAllowed(
+  provider: string,
+  type: ModelProviderConnectionType,
+): void {
+  const allowed = modelProviderPolicy();
+  if (allowed && !allowed.has(`${canonicalPiProviderId(provider)}:${type}`)) {
+    throw new ModelProviderNotAllowedError();
+  }
+}
+
+/** Filter the final shared catalog, including live entries and decision models. */
+export function allowedModelProviderCatalog<T extends ModelCatalogEntry>(
+  entries: readonly T[],
+): T[] {
+  const allowed = modelProviderPolicy();
+  if (!allowed) return [...entries];
+  return entries.flatMap((entry): T[] => {
+    const provider = canonicalPiProviderId(entry.provider);
+    const oauth =
+      allowed.has(`${provider}:oauth`) && (entry.auth === "oauth" || entry.auth === "both");
+    const apiKey = allowed.has(`${provider}:api-key`) && entry.auth !== "oauth";
+    if (!oauth && !apiKey) return [];
+    return [
+      {
+        ...entry,
+        auth: oauth && apiKey ? "both" : oauth ? "oauth" : "api-key",
+        ...(!oauth
+          ? { signIn: undefined, subscription: false, oauthLabel: undefined, authHint: undefined }
+          : {}),
+      },
+    ];
+  });
+}

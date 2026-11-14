@@ -1,6 +1,7 @@
 import { ORPCError } from "@orpc/server";
 import type { CodexLiveCatalog } from "@rakazo/adapters";
 import {
+  assertModelProviderAllowed,
   buildModelConnectPlaintext,
   CHATGPT_OAUTH_PROVIDER,
   codexLiveListsModel,
@@ -119,6 +120,11 @@ export async function prepareModelCredential(
 ) {
   throwIfAborted(input.signal);
   const parsedSecret = parseModelSecret(input.plaintext);
+  try {
+    assertModelProviderAllowed(input.provider, parsedSecret.kind === "oauth" ? "oauth" : "api-key");
+  } catch (error) {
+    throw new ORPCError("BAD_REQUEST", { message: (error as Error).message });
+  }
   const requestedModelId = usableModelId(input.modelId);
   const resolvedCodexModelId =
     canonicalPiProviderId(input.provider) === CHATGPT_OAUTH_PROVIDER &&

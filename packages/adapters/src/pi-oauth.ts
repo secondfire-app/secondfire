@@ -17,6 +17,7 @@ import { BRAND_NAME } from "@rakazo/contracts/brand";
 import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem, runAsTenant } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
+import { assertModelProviderAllowed } from "./model-provider-policy.js";
 import type { StoredModelSecret } from "./model-secret.js";
 import {
   isUnavailableModelSecret,
@@ -465,6 +466,7 @@ export async function resolveModelAuth(
   const parsed = parseModelSecret(plaintext);
   if (isUnavailableModelSecret(provider, parsed))
     throw new RetiredModelCredentialError(UNAVAILABLE_SUBSCRIPTION_MESSAGE);
+  assertModelProviderAllowed(provider, parsed.kind === "oauth" ? "oauth" : "api-key");
   if (parsed.kind === "api_key") return { secret: parsed, apiKey: parsed.key };
   if (parsed.kind === "openai_compatible") {
     return { secret: parsed, apiKey: parsed.apiKey ?? "" };
@@ -572,6 +574,7 @@ export class PiOAuthLogins {
     loginId: string,
     verifier: string | undefined,
   ): Promise<PiOAuthBegin> {
+    assertModelProviderAllowed(input.provider, "oauth");
     if (!SUBSCRIPTION_SIGN_IN_PROVIDERS[input.provider]) {
       throw new Error(
         "In-app subscription sign-in is only available for ChatGPT Plus/Pro, GitHub Copilot, and SuperGrok.",

@@ -1,0 +1,94 @@
+import { normalizeRunError } from "@rakazo/core";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { buildModelConnectPlaintext } from "./model-connect.js";
+import { serializeModelSecret } from "./model-secret.js";
+import { PiOAuthLogins, resolveModelAuth } from "./pi-oauth.js";
+
+const message =
+  "Questo fornitore o tipo di collegamento non è consentito. Collega un fornitore ammesso nelle Impostazioni.";
+const credential = {
+  type: "oauth" as const,
+  access: "invented-access",
+  refresh: "invented-refresh",
+  expires: 1,
+};
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+describe("model provider policy", () => {
+  it.each(["anthropic", "xai", "openai-codex", "openai-compatible"])(
+    "rejects new %s API keys before verifying or saving",
+    (provider) => {
+      vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai-codex:oauth,xai:oauth");
+      expect(() =>
+        buildModelConnectPlaintext({
+          provider,
+          apiKey: "invented-api-key",
+          modelId: "fixture",
+          baseUrl: "https://models.example.test/v1",
+        }),
+      ).toThrow(message);
+    },
+  );
+
+  it("allows settings-only edits for an allowed subscription, but refuses replacing it with a key", () => {
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
+    const stored = serializeModelSecret({ kind: "oauth", credential });
+    expect(
+      JSON.parse(buildModelConnectPlaintext({ provider: "xai", maxTokens: 1000 }, stored)),
+    ).toMatchObject({ kind: "oauth", maxTokens: 1000 });
+    expect(() =>
+      buildModelConnectPlaintext({ provider: "xai", apiKey: "invented-new-key" }, stored),
+    ).toThrow(message);
+  });
+
+  it.each(["github-copilot", "xai"])(
+    "rejects disabled subscription %s before beginning OAuth",
+    async (provider) => {
+      vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai-codex:oauth,xai:api-key");
+      const login = vi.fn(async () => {
+        throw new Error("unexpected login");
+      });
+      await expect(
+        new PiOAuthLogins(login).begin({ userId: "u", spaceId: "s", provider }),
+      ).rejects.toThrow(message);
+      expect(login).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ["anthropic", "invented-api-key"],
+    ["xai", "invented-api-key"],
+    ["github-copilot", serializeModelSecret({ kind: "oauth", credential })],
+    [
+      "openai-compatible",
+      serializeModelSecret({
+        kind: "openai_compatible",
+        baseUrl: "https://models.example.test/v1",
+      }),
+    ],
+  ])(
+    "blocks stored %s credentials without refresh or deletion and offers connection recovery",
+    async (provider, plaintext) => {
+      vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai-codex:oauth,xai:oauth");
+      const refresh = vi.fn();
+      const persist = vi.fn();
+      const retire = vi.fn();
+      const failure = await resolveModelAuth(plaintext, provider, {
+        oauth: { refresh, toAuth: vi.fn() } as never,
+        persist,
+        retire,
+      }).catch((error: unknown) => error);
+      expect(failure).toMatchObject({ message });
+      expect(normalizeRunError((failure as Error).message)).toMatchObject({
+        summary: message,
+        recovery: "connection",
+      });
+      expect(refresh).not.toHaveBeenCalled();
+      expect(persist).not.toHaveBeenCalled();
+      expect(retire).not.toHaveBeenCalled();
+    },
+  );
+});

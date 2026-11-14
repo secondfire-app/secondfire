@@ -28,6 +28,7 @@ import {
   HostedModelCreditsRequiredError,
   hostedModelCreditObserver,
 } from "./model-credit-observer.js";
+import { ModelProviderNotAllowedError } from "./model-provider-policy.js";
 import { resolveMemberMainModel, selectConfiguredModel } from "./model-roles.js";
 import type { StoredModelSecret } from "./model-secret.js";
 import { parseModelSecret, secretValuesToRedact, serializeModelSecret } from "./model-secret.js";
@@ -53,6 +54,7 @@ export function runtimeFallbackModel(runtime: AgentRuntime) {
 
 export function isTerminalModelSetupError(error: unknown): boolean {
   return (
+    error instanceof ModelProviderNotAllowedError ||
     error instanceof UnavailableModelForAuthError ||
     error instanceof HostedModelCreditsRequiredError ||
     isRetiredModelCredentialError(error) ||

@@ -5316,6 +5316,85 @@ describe("model credential persistence", () => {
     return response;
   }
 
+  describe("operator provider restrictions", () => {
+    afterEach(() => vi.unstubAllEnvs());
+
+    it.each(["anthropic", "xai", "openai-codex"])(
+      "rejects direct API-key connection for %s",
+      async (provider) => {
+        vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai-codex:oauth,xai:oauth");
+        const { deps, handler } = persistDeps();
+        const response = await call(handler, "models/connect", {
+          provider,
+          apiKey: "invented-api-key",
+        });
+        expect(response.status).toBe(400);
+        expect(await response.json()).toMatchObject({
+          json: {
+            message:
+              "Questo fornitore o tipo di collegamento non è consentito. Collega un fornitore ammesso nelle Impostazioni.",
+          },
+        });
+        expect(deps.secrets.put).not.toHaveBeenCalled();
+      },
+    );
+
+    it("rejects direct OAuth when only the provider API key is allowed", async () => {
+      vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:api-key");
+      const { deps, handler } = persistDeps();
+      deps.oauthLogins.begin = vi.fn(async () => {
+        throw new Error("unexpected login");
+      });
+      const response = await call(handler, "models/beginOAuth", { provider: "xai" });
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({
+        json: {
+          message:
+            "Questo fornitore o tipo di collegamento non è consentito. Collega un fornitore ammesso nelle Impostazioni.",
+        },
+      });
+      expect(deps.oauthLogins.begin).not.toHaveBeenCalled();
+    });
+
+    it("refuses to finish an OAuth login begun before the provider was disabled", async () => {
+      vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai-codex:oauth");
+      const { deps, finish, handler } = persistDeps();
+      finish.mockImplementation(async (_id, _actor, persist) => ({
+        status: "connected",
+        value: await persist({
+          provider: "xai",
+          credential: {
+            type: "oauth",
+            access: "invented",
+            refresh: "invented",
+            expires: Date.now() + 600000,
+          },
+        }),
+      }));
+      const response = await call(handler, "models/finishOAuth", { loginId: "old-login" });
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({
+        json: {
+          message:
+            "Questo fornitore o tipo di collegamento non è consentito. Collega un fornitore ammesso nelle Impostazioni.",
+        },
+      });
+      expect(deps.secrets.put).not.toHaveBeenCalled();
+    });
+
+    it("blocks catalog probes for a disallowed API key before network access", async () => {
+      vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
+      const { deps, handler } = persistDeps();
+      deps.modelConnectionFetch = vi.fn(async () => Response.json({ data: [] }));
+      const response = await call(handler, "models/probeCatalog", {
+        provider: "xai",
+        apiKey: "invented-api-key",
+      });
+      expect(response.status).toBe(400);
+      expect(deps.modelConnectionFetch).not.toHaveBeenCalled();
+    });
+  });
+
   const privateConnect = {
     provider: "openai-compatible",
     baseUrl: "http://127.0.0.1:11434/v1",

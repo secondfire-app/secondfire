@@ -361,3 +361,7 @@ export function isUnavailableSubscription(
 ): boolean {
   return (provider === "anthropic" && authKind === "oauth") || isClaudeSubscriptionToken(apiKey);
 }
+
+/** Operator policy rejection for a personal model connection, also persisted as a run error. */
+export const MODEL_PROVIDER_NOT_ALLOWED_MESSAGE =
+  "Questo fornitore o tipo di collegamento non è consentito. Collega un fornitore ammesso nelle Impostazioni.";

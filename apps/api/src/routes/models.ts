@@ -1,6 +1,7 @@
 import { ORPCError } from "@orpc/server";
 import { isTransientModelError, SecretStoreUnavailableError } from "@rakazo/adapter-kit";
 import {
+  assertModelProviderAllowed,
   compatibleEndpointPreset,
   listPiCatalog,
   ModelSignInError,
@@ -55,6 +56,14 @@ import {
 } from "../model-credentials.js";
 import { assertCompatibleDefaultChange } from "../model-pins.js";
 import type { RouterContext } from "./context.js";
+
+function assertAllowedConnection(provider: string, type: "oauth" | "api-key") {
+  try {
+    assertModelProviderAllowed(provider, type);
+  } catch (error) {
+    throw new ORPCError("BAD_REQUEST", { message: (error as Error).message });
+  }
+}
 
 export function modelsRoutes(ctx: RouterContext) {
   const {
@@ -218,6 +227,7 @@ export function modelsRoutes(ctx: RouterContext) {
       }),
       probeOpenAiCompatible: authed.models.probeOpenAiCompatible.handler(
         async ({ context, input }) => {
+          assertAllowedConnection(OPENAI_COMPATIBLE_PROVIDER_ID, "api-key");
           let apiKey = input.apiKey;
           let headers = input.headers;
           if (!apiKey?.trim() || headers === undefined) {
@@ -285,6 +295,7 @@ export function modelsRoutes(ctx: RouterContext) {
         },
       ),
       probeCatalog: authed.models.probeCatalog.handler(async ({ context, input }) => {
+        assertAllowedConnection(input.provider, "api-key");
         try {
           const models = await probeCatalogProviderModels(
             { provider: input.provider, apiKey: input.apiKey },
@@ -299,6 +310,7 @@ export function modelsRoutes(ctx: RouterContext) {
         }
       }),
       beginOAuth: authed.models.beginOAuth.handler(async ({ context, input }) => {
+        assertAllowedConnection(input.provider, "oauth");
         // An older app's sign-in renews the provider's newest connection, bound now so a
         // disconnect of that connection retires it and it never lands on another one.
         const target = await modelConnectionTarget(
