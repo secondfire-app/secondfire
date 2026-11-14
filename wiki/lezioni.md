@@ -53,6 +53,8 @@ Una riga per lezione: che cosa è successo, la regola da seguire, la data.
 
 ## Confini
 
+- 14/11/2026 — Mentre provavo le regole comuni nella copia dell'owner ho trovato che lui e Jack la usavano già davvero (un agente e una chat loro, una pagina vera nella memoria degli agenti); le mie pulizie di prova non avevano toccato nulla di loro, ma solo per caso — dal 14/11 la copia dell'owner contiene dati veri: prima di ogni prova o pulizia si guarda chi ha scritto e quando (conteggi per autore, mai i testi), si agisce solo su agenti e pagine create da chi guida, non si svuota né si modifica una chat o una pagina di una persona, e si fa una copia di sicurezza prima di ogni aggiornamento. I testi veri non si leggono. Applicata in: questa pagina e STATO. Confermata: 14/11/2026.
+
 - Supabase: il progetto `crm-production` contiene dati veri di clienti e non si tocca. (13/11/2026)
 - Inbox Zero dello stesso autore ha una licenza che vieta di incorporarlo in un prodotto commerciale: nessun codice copiato. (13/11/2026)
 - Anthropic vieta l'accesso con abbonamento Claude dentro prodotti di terzi; ChatGPT, Copilot e Grok restano. Nessun gettone `sk-ant-oat` deve arrivare ad Anthropic da nessun percorso. (13/11/2026)
