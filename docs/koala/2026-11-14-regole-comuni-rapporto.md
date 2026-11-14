@@ -1,6 +1,6 @@
 # Regole comuni dello spazio
 
-Data: 14 novembre 2026. Base: `3ecdc7bd4`. Un solo commit locale `feat:`, senza push.
+Data: 14 novembre 2026. Base: `3ecdc7bd4`. Implementazione iniziale nel commit locale `3508e01c8`; le quattro correzioni successive sono descritte nella sezione **Correzioni**. Nessun push.
 
 ## Risultato e file
 
@@ -93,7 +93,7 @@ Il contenitore di prova e il suo volume sono stati rimossi con `docker rm -f -v 
 
 ## Differenza dalla base
 
-Output di `git diff 3ecdc7bd4..HEAD --stat`:
+Output di `git diff 3ecdc7bd4..3508e01c8 --stat` alla chiusura iniziale:
 
 ```text
  apps/api/src/routes/memory.ts                      |   7 +-
@@ -132,4 +132,108 @@ Output di `git diff 3ecdc7bd4..HEAD --stat`:
  packages/memory/src/index.test.ts                  |  88 ++++++++++++++
  packages/memory/src/index.ts                       |  35 +++++-
  35 files changed, 911 insertions(+), 37 deletions(-)
+```
+
+## Correzioni
+
+Le quattro correzioni richieste dopo la verifica di `3508e01c8` sono raccolte in un nuovo commit sopra quella base. Questa sezione aggiorna i comportamenti descritti sopra, in particolare il trattamento dei documenti preesistenti e dei file di lavoro.
+
+### Modifiche e prove prima del codice
+
+1. **Documenti preesistenti.** `packages/db/src/space-rules.ts` controlla le revisioni di ogni documento esatto `user`, senza agente, `RULES.md`. Se almeno una revisione ha `sourceRunId`, la prima apertura della Memoria rinomina il documento in `RULES.agent-saved.<document-id>.md` e crea regole vuote. Identificativo, contenuto, numero di revisione e tutte le revisioni restano intatti; mantenere l'identificativo conserva anche il legame della cifratura. Un documento scritto soltanto da persone resta al suo posto. Se il documento archiviato occupa già l'identificativo deterministico, il nuovo documento usa un suffisso `:rules`, con la stessa convergenza fra aperture simultanee. `packages/memory/src/index.ts` esclude le regole legacy scritte dagli agenti già prima dell'apertura della schermata, impedendone l'uso come istruzioni nell'attesa.
+   - Rosso: i due casi legacy con una revisione d'agente, compreso quello con identificativo deterministico, continuavano a essere letti come regole e non venivano archiviati.
+   - Verde: prove PostgreSQL con cifratura attiva, ultima revisione scritta da una persona ma prima revisione attribuita a un'esecuzione, confronto integrale della cronologia, doppia apertura simultanea e riapertura. Il caso scritto soltanto da persone resta invariato.
+2. **Riserva limitata al documento esatto per le persone.** `isSpaceRulesDocument` nei contratti identifica ambito, agente e percorso. Deposito della memoria, API di cancellazione e schermate web/mobile lo usano per la riserva e per l'etichetta delle regole. `isSpaceRulesPath` resta la verifica larga per gli strumenti della memoria degli agenti.
+   - Rosso: l'API negava la cancellazione di `memory/RULES.md` e la modifica del documento `RULES.md` di un agente.
+   - Verde: un membro modifica e cancella entrambi tramite API; il contenuto aggiornato e la rimozione sono verificati nel database. Restano verdi i rifiuti degli agenti e i vincoli del documento condiviso esatto.
+3. **File del computer.** `packages/adapters/src/run-tools-files.ts` non rifiuta più un file di lavoro per il solo nome `RULES.md`. Le altre protezioni dello strumento restano operative.
+   - Rosso: `write_file` rispondeva con l'errore riservato alla memoria.
+   - Verde: lo strumento scrive davvero `RULES.md` in una cartella temporanea; la prova legge il contenuto dal disco, verifica che nessuna scrittura della memoria sia stata chiamata e confronta il testo delle regole preparato per il modello prima e dopo. Le prove negative di `save_shared_memory` mantengono anche `./RULES.md` e `notes/../RULES.md`.
+4. **Importazione account.** `apps/api/src/account-import.ts` salta il documento condiviso esatto e tutte le sue revisioni. Non esisteva un esito per record saltati: il risultato API aggiunge il campo facoltativo `skippedSpaceRules`, numero di documenti esclusi, omesso quando è zero. I controlli sugli identificativi duplicati restano attivi. Non vengono modificati flusso o schermate d'importazione.
+   - Rosso: con documento già inizializzato e con inizializzazione vuota simulata, l'importazione inseriva le istruzioni e non segnalava alcun record saltato.
+   - Verde: entrambi i casi conservano rispettivamente regole vuote o assenza del documento; nessuna revisione delle regole viene inserita. I documenti ordinari come `memory/RULES.md` e la relativa cronologia sono importati.
+
+`docs/memory.md` documenta in inglese archivio legacy, file di lavoro separati e risultato dell'importazione. Nessuna migrazione, dipendenza, voce di traduzione o riferimento di catalogo aggiunto o modificato; nessun intervento su modelli, fornitori, accesso, MCP o automazioni.
+
+La riproduzione iniziale dei quattro punti ha dato **uscita 1: 8 prove fallite, 18 riuscite**, in tre file. Sette fallimenti riproducevano le regressioni richieste; l'ottavo era un'asserzione SQL preesistente dell'importazione che attendeva un solo documento comune e ignorava il nuovo `RULES.md` vuoto. L'asserzione ora seleziona esplicitamente `MEMORY.md`, mentre le nuove prove verificano separatamente le regole. Il primo verde mirato ha dato **uscita 0: 69 prove riuscite**.
+
+La verifica SQL ampliata ha rilevato conflitti serializzabili durante importazioni eseguite insieme alle prove di commit concorrenti: prima 1 prova fallita su 77, poi 2 su 77 durante la diagnosi. I log PostgreSQL mostravano la lettura delle revisioni anche negli spazi nuovi. La ricerca legacy ora carica revisioni soltanto dei documenti `RULES.md` già presenti, evitando quel nuovo accesso quando non ci sono documenti da valutare. La successiva esecuzione identica ha dato **uscita 0: 77 prove riuscite**, senza rimuovere prove o aumentare tentativi.
+
+### Verifica delle correzioni
+
+Node `v24.22.3`, pnpm `12.18.0`, variabili richieste impostate dal primo comando. Nessuna installazione di dipendenze. Tutte le serie complete sono eseguite una alla volta e tutti i codici sotto sono letti direttamente dal processo, senza pipe.
+
+- `corepack pnpm check --concurrency=2`: **uscita 0**, 24 attività riuscite.
+- `corepack pnpm lint`: **uscita 0**, 4.198 file controllati, 36 avvisi e 21 informazioni preesistenti.
+- Prova supplementare con PostgreSQL, cifratura e login runtime soggetto a isolamento delle righe: **uscita 0**, 9 file e 77 prove riuscite.
+
+```sh
+VERIFY_DATABASE=1 corepack pnpm exec vitest run apps/api/src/shared-space-content.postgres.test.ts apps/api/src/account-import.postgres.test.ts packages/memory/src/commit.postgres.test.ts packages/memory/src/index.test.ts packages/db/src/bootstrap-user.test.ts packages/adapters/src/run-tools-memory.test.ts apps/mobile/lib/memory-screen.test.tsx apps/mobile/lib/memory-note-screen.test.tsx apps/web/src/pages/KnowledgeSection.test.tsx --maxWorkers=2 --testTimeout=60000
+```
+
+Ordine normale, comando esatto:
+
+```sh
+corepack pnpm exec vitest run packages/ui-web/src packages/auth/src packages/adapters/src packages/core/src packages/contracts/src packages/logging/src packages/i18n/src apps/web/src apps/api/src apps/worker/src apps/desktop/src apps/mobile/lib apps/mobile/plugins --maxWorkers=2 --testTimeout=60000
+```
+
+**Uscita 0**, 1.276 file riusciti e 81 esclusi; **21.782 prove riuscite, 634 escluse**, durata 299,32 secondi. Nessun fallimento in `computer-idle.test.ts` o `linux-desktop.focus.test.ts`; nessuna ripetizione separata necessaria. Avviso Node `MaxListenersExceededWarning`, senza prove fallite.
+
+Ordine mescolato, comando esatto:
+
+```sh
+corepack pnpm exec vitest run packages/ui-web/src packages/auth/src packages/adapters/src packages/core/src packages/contracts/src packages/logging/src packages/i18n/src apps/web/src apps/api/src apps/worker/src apps/desktop/src apps/mobile/lib apps/mobile/plugins --maxWorkers=2 --testTimeout=60000 --sequence.shuffle.files --sequence.seed=20261115
+```
+
+**Uscita 0**, seme `20261115`, 1.276 file riusciti e 81 esclusi; **21.782 prove riuscite, 634 escluse**, durata 367,44 secondi. Anche i due file instabili sono passati; nessuna ripetizione separata necessaria. Avviso Node `MaxListenersExceededWarning`, senza prove fallite.
+
+### Limiti e pulizia delle correzioni
+
+Le prove SQL hanno usato PostgreSQL 18 dedicato: contenitore `koala-rules-fixes-ed3c14`, porta `127.0.0.1:55440`, Colima e `DOCKER_CONFIG` temporanea contenente soltanto `{}`. Sono state applicate le migrazioni esistenti; le prove hanno usato il login runtime `rakazo_app`. Contenitore e volume sono stati rimossi con `docker rm -f -v koala-rules-fixes-ed3c14`; anche la configurazione temporanea è stata rimossa, comando di pulizia concluso con uscita 0.
+
+Non sono stati usati dati reali, modelli reali, computer del titolare o dispositivi mobili. La prova di `write_file` usa un adattatore simulato che scrive su disco in una cartella temporanea, rimossa al termine; non misura l'obbedienza di un modello. Le prove web/mobile usano componenti React. Le 634 esclusioni delle serie complete includono i sette nuovi casi PostgreSQL, tutti eseguiti nella verifica supplementare reale. Nessuna porta riservata, contenitore del titolare o cartella `~/.koala-manager` è stata usata. Nessun aiutante, nessun push.
+
+### Differenza attuale dalla base
+
+Output di `git diff 3ecdc7bd4..HEAD --stat`, comprese implementazione iniziale e quattro correzioni:
+
+```text
+ apps/api/src/account-import.postgres.test.ts       |  95 +++++++-
+ apps/api/src/account-import.ts                     |  14 ++
+ apps/api/src/routes/memory.ts                      |   9 +-
+ apps/api/src/shared-space-content.postgres.test.ts | 212 +++++++++++++++++-
+ apps/mobile/app/(settings)/memory-note.tsx         |  22 +-
+ apps/mobile/app/(settings)/memory.tsx              |   8 +-
+ apps/mobile/lib/memory-note-screen.test.tsx        |  24 +++
+ apps/web/src/lib/italian-catalog.test.ts           |  24 +++
+ apps/web/src/pages/KnowledgeSection.test.tsx       |  61 +++++-
+ apps/web/src/pages/KnowledgeSection.tsx            |  35 ++-
+ docs/koala/2026-11-14-regole-comuni-rapporto.md    | 239 +++++++++++++++++++++
+ docs/memory.md                                     |  30 +++
+ packages/adapter-kit/src/index.ts                  |   1 +
+ packages/adapters/src/builtin-tools.ts             |   3 +
+ .../adapters/src/executor-team-chat-sender.test.ts |   9 +-
+ .../adapters/src/executor-user-progress.test.ts    |  46 +++-
+ packages/adapters/src/executor.test.ts             |  26 +++
+ packages/adapters/src/executor.ts                  |  15 +-
+ packages/adapters/src/memory-context.test.ts       |  51 +++++
+ packages/adapters/src/memory-context.ts            |  62 +++++-
+ packages/adapters/src/run-instructions.ts          |   2 +
+ packages/adapters/src/run-tools-memory.test.ts     |  89 +++++++-
+ packages/contracts/src/account-export.ts           |   1 +
+ packages/contracts/src/domain.ts                   |  32 ++-
+ packages/contracts/src/rpc.ts                      |   2 +-
+ packages/db/src/bootstrap-user.test.ts             |  10 +-
+ packages/db/src/bootstrap-user.ts                  |   2 +
+ packages/db/src/index.ts                           |   1 +
+ packages/db/src/space-rules.ts                     |  54 +++++
+ packages/db/src/spaces.ts                          |   2 +
+ packages/i18n/locales/en/messages.po               |  15 ++
+ packages/i18n/locales/it/messages.po               |  15 ++
+ packages/i18n/locales/pl/messages.po               |  15 ++
+ packages/i18n/locales/zh-CN/messages.po            |  15 ++
+ packages/i18n/locales/zh-TW/messages.po            |  15 ++
+ packages/memory/src/index.test.ts                  |  94 ++++++++
+ packages/memory/src/index.ts                       |  37 +++-
+ 37 files changed, 1340 insertions(+), 47 deletions(-)
 ```

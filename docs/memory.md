@@ -33,9 +33,9 @@ Open **Settings → Memory → Space rules** on web, desktop or mobile to edit t
 as `RULES.md` in shared memory (`user` scope, with no agent), separately from ordinary notes.
 
 Only people who belong to the space can edit these rules. Agents cannot create, replace or delete
-them through memory or file tools. The document cannot be deleted; clear its contents to stop
+them through memory tools. The document cannot be deleted; clear its contents to stop
 applying rules. Files in an agent's computer are separate from the memory database and cannot
-change the shared instructions.
+change the shared instructions; agents may write a workspace file named `RULES.md`.
 
 Every agent run receives the rules after its own instructions, including group chats, routines
 and messages from other people. The rules do not appear in the ordinary, untrusted durable memory
@@ -48,7 +48,13 @@ The `memory.budget` API reports this separate rules budget as well as the ordina
 
 New spaces receive an empty rules document alongside shared memory. For existing spaces, opening
 the shared Memory screen creates it if missing. Concurrent opens reuse one document and never
-replace existing rules.
+replace rules written only by people. If any revision of an existing rules document has a source
+run, the document is moved to `RULES.agent-saved.<document-id>.md` with its content and revision
+history intact, and empty rules are created. Until that first opening, agent-written rules are
+excluded from run memory. Account imports skip shared rules and their revisions, reporting the
+number of skipped rules documents in `skippedSpaceRules`; people can enter rules in Memory settings
+after reviewing the imported data. Bot memory and nested paths such as `memory/RULES.md` remain
+ordinary documents that people can edit and delete.
 
 ## Memory providers
 

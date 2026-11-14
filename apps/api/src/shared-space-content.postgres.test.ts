@@ -116,7 +116,7 @@ describePostgres("shared space content (PostgreSQL)", () => {
   }
 
   beforeAll(() => {
-    db = createDb(process.env.DATABASE_URL!);
+    db = createDb(process.env.DATABASE_URL!, { encryptContent: true });
     prisma = db.prisma;
     system = asSystem(prisma);
     const deps = {
@@ -210,6 +210,120 @@ describePostgres("shared space content (PostgreSQL)", () => {
     expect(budget.json).toMatchObject({
       spaceRules: { limitBytes: 8192, totalBytes: 12000, truncated: true },
     });
+  });
+
+  it.each(["person", "agent", "agent-stable-id"])(
+    "preserves legacy %s content and revisions on first Memory open",
+    async (origin) => {
+      const owner = await person(`legacy-${origin}`);
+      const agentWritten = origin !== "person";
+      const id = origin === "agent-stable-id" ? `space-rules:${owner.spaceId}` : randomUUID();
+      await system.memoryDocument.create({
+        data: {
+          id,
+          spaceId: owner.spaceId,
+          userId: owner.userId,
+          scope: "user",
+          botId: null,
+          path: "RULES.md",
+          content: "Latest human edit",
+          revision: 2,
+        },
+      });
+      await system.memoryRevision.createMany({
+        data: [
+          {
+            id: randomUUID(),
+            documentId: id,
+            revision: 1,
+            content: "Original content",
+            sourceRunId: agentWritten ? "legacy-run" : null,
+          },
+          { id: randomUUID(), documentId: id, revision: 2, content: "Latest human edit" },
+        ],
+      });
+      const history = await system.memoryRevision.findMany({
+        where: { documentId: id },
+        orderBy: { revision: "asc" },
+      });
+      const before = await runAsTenant(owner, () =>
+        new MarkdownMemoryStore(prisma).read(
+          { scope: "user" },
+          {
+            ...owner,
+            operationId: "legacy-test",
+            traceId: "legacy-test",
+            signal: new AbortController().signal,
+          },
+        ),
+      );
+      expect
+        .soft(before.documents.filter((doc) => doc.path === "RULES.md"))
+        .toHaveLength(agentWritten ? 0 : 1);
+      const opened = await Promise.all([
+        call(owner, "memory/list", { scope: "user" }),
+        call(owner, "memory/list", { scope: "user" }),
+      ]);
+      for (const result of opened) expect(result.status).toBe(200);
+      const saved = await system.memoryDocument.findUniqueOrThrow({ where: { id } });
+      expect(saved.content).toBe("Latest human edit");
+      expect(saved.revision).toBe(2);
+      expect(
+        await system.memoryRevision.findMany({
+          where: { documentId: id },
+          orderBy: { revision: "asc" },
+        }),
+      ).toEqual(history);
+      const rules = await system.memoryDocument.findMany({
+        where: { spaceId: owner.spaceId, scope: "user", botId: null, path: "RULES.md" },
+      });
+      expect(rules).toHaveLength(1);
+      if (agentWritten) {
+        expect(saved.path).toMatch(/^RULES\.agent-saved\..+\.md$/);
+        expect(rules[0]).toMatchObject({ content: "", revision: 1 });
+      } else {
+        expect(rules[0]).toMatchObject({ id, content: "Latest human edit", revision: 2 });
+      }
+      await call(owner, "memory/list", { scope: "user" });
+      expect(await system.memoryDocument.count({ where: { spaceId: owner.spaceId } })).toBe(
+        agentWritten ? 2 : 1,
+      );
+    },
+  );
+
+  it.each(["nested", "bot"])("lets members edit and delete %s RULES.md documents", async (kind) => {
+    const owner = await person("ordinary-rules");
+    const bot = await runAsTenant(owner, () =>
+      createRepos(prisma).createBot(owner, {
+        name: "Writer",
+        description: "",
+        instructions: "",
+        notifyOnFinish: false,
+      }),
+    );
+    const fields =
+      kind === "nested"
+        ? { scope: "user", botId: null, path: "memory/RULES.md" }
+        : { scope: "bot", botId: bot.id, path: "RULES.md" };
+    {
+      const doc = await system.memoryDocument.create({
+        data: { ...fields, spaceId: owner.spaceId, userId: owner.userId, content: "Working notes" },
+      });
+      expect(
+        await call(owner, "memory/update", {
+          documentId: doc.id,
+          content: "Edited notes",
+          expectedRevision: 1,
+        }),
+      ).toMatchObject({ status: 200 });
+      expect(
+        await system.memoryDocument.findUniqueOrThrow({ where: { id: doc.id } }),
+      ).toMatchObject({ content: "Edited notes", revision: 2 });
+      expect(await call(owner, "memory/remove", { documentId: doc.id })).toMatchObject({
+        status: 200,
+      });
+      expect(await system.memoryDocument.findUnique({ where: { id: doc.id } })).toBeNull();
+    }
   });
 
   it("seeds empty space rules with shared memory for new and default spaces", async () => {

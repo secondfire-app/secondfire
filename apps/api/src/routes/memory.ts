@@ -104,7 +104,7 @@ export function memoryRoutes(ctx: RouterContext) {
           },
         });
         if (!doc) throw new IsolationError();
-        if (!isDeletableMemoryDocument(doc.path)) {
+        if (!isDeletableMemoryDocument(doc)) {
           throw new ORPCError("BAD_REQUEST", {
             message: `${doc.path} cannot be deleted; edit its content instead.`,
           });

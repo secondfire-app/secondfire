@@ -12,6 +12,7 @@ import type {
   PortableFile,
 } from "@rakazo/adapter-kit";
 import {
+  isSpaceRulesDocument,
   isSpaceRulesPath,
   MEMORY_REVISION_CONFLICT_ERROR,
   SPACE_RULES_WRITE_ERROR,
@@ -38,7 +39,11 @@ export class MarkdownMemoryStore implements MemoryStore {
         spaceId: context.spaceId,
         scope: request.scope,
         ...(request.scope === "user"
-          ? { botId: null }
+          ? {
+              botId: null,
+              // Legacy agent-written rules must not become instructions before Memory is opened.
+              NOT: { path: "RULES.md", revisions: { some: { sourceRunId: { not: null } } } },
+            }
           : request.botId
             ? { botId: request.botId }
             : {}),
@@ -79,15 +84,10 @@ export class MarkdownMemoryStore implements MemoryStore {
   }
 
   async commit(request: MemoryCommitRequest, context: AdapterContext): Promise<MemoryRevision> {
-    const rules = isSpaceRulesPath(request.path);
+    const rules = isSpaceRulesDocument(request);
     if (
-      rules &&
-      (context.botId ||
-        context.runId ||
-        request.sourceRunId ||
-        request.sourceThreadId ||
-        request.scope !== "user" ||
-        request.botId)
+      isSpaceRulesPath(request.path) &&
+      (context.botId || context.runId || request.sourceRunId || request.sourceThreadId)
     ) {
       throw new Error(SPACE_RULES_WRITE_ERROR);
     }
@@ -150,8 +150,10 @@ export class MarkdownMemoryStore implements MemoryStore {
     request: MemoryRemoveRequest,
     context: AdapterContext,
   ): Promise<{ removed: boolean }> {
-    if (isSpaceRulesPath(request.path))
+    if (isSpaceRulesDocument(request))
       throw new Error("Space rules cannot be deleted; edit their content instead.");
+    if ((context.botId || context.runId) && isSpaceRulesPath(request.path))
+      throw new Error(SPACE_RULES_WRITE_ERROR);
     // Revisions cascade with the document row.
     const { count } = await this.prisma.memoryDocument.deleteMany({
       where: {
