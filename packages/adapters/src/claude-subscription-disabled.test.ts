@@ -11,7 +11,6 @@ import {
 } from "./pi-models.js";
 import {
   loadProviderOAuth,
-  PiOAuthLogins,
   RetiredModelCredentialError,
   resolveModelAuth,
   SUBSCRIPTION_SIGN_IN_PROVIDERS,
@@ -30,7 +29,7 @@ const credential = {
   refresh: "invented-refresh",
   expires: Date.now() + 3600000,
 };
-describe("Claude subscriptions disabled", () => {
+describe("Claude subscription credential boundaries", () => {
   afterEach(() => vi.unstubAllEnvs());
   const token = "sk-ant-oat-invented-test-only";
   it("rejects subscription tokens before saving a key or reusing a saved key", () => {
@@ -107,58 +106,49 @@ describe("Claude subscriptions disabled", () => {
       ),
     ).rejects.toThrow(UNAVAILABLE_SUBSCRIPTION_MESSAGE);
   });
-  it("offers no login, including direct calls", async () => {
+  it("offers Claude sign-in through the subscription catalog", () => {
     const anthropic = listPiCatalog().filter((entry) => entry.provider === "anthropic");
     expect(anthropic.length).toBeGreaterThan(0);
     for (const entry of anthropic) {
-      expect(entry.auth).toBe("api-key");
-      expect(entry.signIn).toBeUndefined();
+      expect(entry.auth).toBe("both");
+      expect(entry.signIn).toBe("auth-url");
     }
-    const login = vi.fn();
-    expect(SUBSCRIPTION_SIGN_IN_PROVIDERS.anthropic).toBeUndefined();
-    expect(loadProviderOAuth("anthropic")).toBeUndefined();
-    await expect(
-      new PiOAuthLogins(login).begin({ userId: "u", spaceId: "s", provider: "anthropic" }),
-    ).rejects.toThrow();
-    expect(login).not.toHaveBeenCalled();
+    expect(SUBSCRIPTION_SIGN_IN_PROVIDERS.anthropic?.mode).toBe("auth-url");
+    expect(loadProviderOAuth("anthropic")).toBeDefined();
   });
   it.each([0, Date.now() + 3600000])(
-    "never refreshes or uses a saved token expiring at %s",
+    "refreshes an expired subscription and preserves a valid token (expires=%s)",
     async (expires) => {
-      const oauth = { refresh: vi.fn(), toAuth: vi.fn() };
-      await expect(
-        resolveModelAuth(
-          serializeModelSecret({ kind: "oauth", credential: { ...credential, expires } }),
-          "anthropic",
-          { oauth },
-        ),
-      ).rejects.toThrow(UNAVAILABLE_SUBSCRIPTION_MESSAGE);
-      expect(oauth.refresh).not.toHaveBeenCalled();
-      expect(oauth.toAuth).not.toHaveBeenCalled();
-      expect(() => new PiRuntimeCredentialStore("anthropic", credential)).toThrow(
-        UNAVAILABLE_SUBSCRIPTION_MESSAGE,
+      const refreshed = { ...credential, access: "refreshed-test-token" };
+      const oauth = {
+        refresh: vi.fn(async () => refreshed),
+        toAuth: vi.fn(async (value) => ({ apiKey: value.access })),
+      };
+      const persist = vi.fn();
+      const resolved = await resolveModelAuth(
+        serializeModelSecret({ kind: "oauth", credential: { ...credential, expires } }),
+        "anthropic",
+        { oauth, persist },
       );
+      expect(resolved.apiKey).toBe(expires === 0 ? refreshed.access : credential.access);
+      expect(persist).toHaveBeenCalledTimes(expires === 0 ? 1 : 0);
+      const store = new PiRuntimeCredentialStore("anthropic", credential);
+      expect(await store.read("anthropic")).toEqual(credential);
     },
   );
-  it("keeps API keys and lists the legacy connection for removal", async () => {
+  it("keeps API keys and marks only explicitly retired subscriptions for reconnection", async () => {
     await expect(resolveModelAuth("invented-api-key", "anthropic")).resolves.toMatchObject({
       apiKey: "invented-api-key",
     });
-    expect(
-      modelCredentialDto(
-        { id: "old", provider: "anthropic", label: "Old connection" },
-        serializeModelSecret({ kind: "oauth", credential }),
-      ),
-    ).toMatchObject({ id: "old", authKind: "oauth", reconnectRequired: true });
-    expect(Object.keys(SUBSCRIPTION_SIGN_IN_PROVIDERS)).toEqual([
-      "openai-codex",
-      "github-copilot",
-      "xai",
-    ]);
+    const dto = modelCredentialDto(
+      { id: "old", provider: "anthropic", label: "Old connection" },
+      serializeModelSecret({ kind: "oauth", reconnectRequired: true }),
+    );
+    expect(dto).toMatchObject({ id: "old", authKind: "oauth", reconnectRequired: true });
   });
 });
 
-describe("Claude subscription tokens never leave on a network request", () => {
+describe("Claude subscription tokens never leave through API-key and proxy requests", () => {
   const token = "sk-ant-oat-invented-test-only";
   const fixed = new Error(UNAVAILABLE_SUBSCRIPTION_MESSAGE);
   const fetchSpy = () =>

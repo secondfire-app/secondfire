@@ -23,6 +23,7 @@ import {
   parseModelSecret,
   serializeModelSecret,
 } from "./model-secret.js";
+import { createManualAnthropicOAuthLogin } from "./pi-anthropic-oauth.js";
 
 export const CHATGPT_OAUTH_PROVIDER = "openai-codex";
 export const COPILOT_OAUTH_PROVIDER = "github-copilot";
@@ -43,6 +44,12 @@ export const SUBSCRIPTION_SIGN_IN_PROVIDERS: Record<
     loginLabel: "Sign in with ChatGPT",
     hint: "ChatGPT Plus/Pro",
     billing: `Sign in with ChatGPT Plus or Pro. Uses your OpenAI subscription. ${BRAND_NAME} does not pay.`,
+  },
+  [ANTHROPIC_OAUTH_PROVIDER]: {
+    mode: "auth-url",
+    loginLabel: "Accedi con Claude",
+    hint: "Claude Pro/Max",
+    billing: "",
   },
   [COPILOT_OAUTH_PROVIDER]: {
     mode: "device-code",
@@ -437,8 +444,7 @@ export function codexComputeResidency(accessToken: string | undefined): string |
 
 export function loadProviderOAuth(providerId: string): OAuthAuth | undefined {
   // pi 1.3 adds ChatGPT OAuth to OpenAI; keep subscription sign-in on Codex.
-  if (providerId === "openai" || canonicalPiProviderId(providerId) === ANTHROPIC_OAUTH_PROVIDER)
-    return undefined;
+  if (providerId === "openai") return undefined;
   return providerCatalog().getProvider(canonicalPiProviderId(providerId))?.auth.oauth;
 }
 
@@ -574,7 +580,7 @@ export class PiOAuthLogins {
   ): Promise<PiOAuthBegin> {
     if (!SUBSCRIPTION_SIGN_IN_PROVIDERS[input.provider]) {
       throw new Error(
-        "In-app subscription sign-in is only available for ChatGPT Plus/Pro, GitHub Copilot, and SuperGrok.",
+        "In-app subscription sign-in is only available for ChatGPT Plus/Pro, Claude Pro/Max, GitHub Copilot, and SuperGrok.",
       );
     }
     if (input.signal?.aborted) {
@@ -1085,7 +1091,15 @@ function defaultLogin(
   providerId: string,
   type: "oauth",
   interaction: AuthInteraction,
+  options: { codePage?: boolean; verifier?: string } = {},
 ): Promise<Credential> {
+  if (providerId === ANTHROPIC_OAUTH_PROVIDER) {
+    const { verifier } = options;
+    return createManualAnthropicOAuthLogin({
+      codePage: options.codePage,
+      ...(verifier ? { createVerifier: () => verifier } : {}),
+    })(interaction);
+  }
   return builtinModels().login(providerId, type, interaction);
 }
 

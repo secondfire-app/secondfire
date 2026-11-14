@@ -9,7 +9,7 @@ import { serializeTurnCheckpoint } from "./turn-checkpoint.js";
 afterEach(() => vi.unstubAllGlobals());
 
 it.each([false, true])(
-  "offers connection recovery for a retired Claude run (resumed=%s)",
+  "offers connection recovery for a Claude token misused as an API key (resumed=%s)",
   async (resumed) => {
     const token = "sk-ant-oat-invented-retired-run";
     const fetch = vi.fn(() => {
@@ -30,9 +30,7 @@ it.each([false, true])(
       model: {
         provider: "anthropic",
         id: "claude-sonnet-5",
-        oauth: {
-          credential: { type: "oauth", access: token, refresh: "invented-refresh", expires: 1 },
-        },
+        apiKey: token,
       },
       executeTool: async () => ({ content: [] }),
       ...(resumed

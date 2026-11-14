@@ -39,6 +39,8 @@ type ProviderAuth = "sign-in" | "key";
 
 const MAIN_PROVIDER_OPTIONS: ReadonlyArray<{ provider: string; auth?: ProviderAuth }> = [
   { provider: "openai-codex" },
+  { provider: "anthropic", auth: "sign-in" },
+  { provider: "xai" },
   { provider: "openai" },
   { provider: "anthropic", auth: "key" },
   { provider: "openrouter" },
@@ -156,11 +158,18 @@ export function useOnboardingModel({
     const optionLabel = (id: string, auth?: ProviderAuth) => {
       if (id === "anthropic" && auth === "key") return t`Anthropic API`;
       if (id === "openai") return t`OpenAI API`;
-      return providerDisplayName(id, byId.get(id)?.providerName ?? id, auth);
+      const entry = byId.get(id);
+      return providerDisplayName(id, entry?.providerName ?? id, auth ?? entry?.auth);
     };
     const main = [
       ...(billingEnabled ? [{ value: CREDITS_OPTION, label: t`Rakazo credits` }] : []),
-      ...MAIN_PROVIDER_OPTIONS.filter((option) => byId.has(option.provider)).map((option) => ({
+      ...MAIN_PROVIDER_OPTIONS.filter((option) => {
+        const entry = byId.get(option.provider);
+        if (!entry) return false;
+        if (option.auth === "sign-in") return Boolean(entry.signIn) && entry.auth !== "api-key";
+        if (option.auth === "key") return entry.auth !== "oauth";
+        return true;
+      }).map((option) => ({
         value: providerOptionValue(option.provider, option.auth),
         label: optionLabel(option.provider, option.auth),
       })),

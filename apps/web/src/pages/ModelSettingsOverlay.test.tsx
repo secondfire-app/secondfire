@@ -1739,7 +1739,7 @@ it("shows what a disconnect left, not a read sent before it", async () => {
   }
 });
 
-it("blocks a legacy Claude subscription even with an old catalog and allows removal", async () => {
+it("allows reconnecting a retired Claude subscription and preserves removal", async () => {
   vi.mocked(rpc.me).mockResolvedValue(account("anthropic", "claude-fixture"));
   models.list.mockResolvedValue([
     {
@@ -1767,11 +1767,11 @@ it("blocks a legacy Claude subscription even with an old catalog and allows remo
   const view = await renderSettings();
   try {
     await manage();
-    expect(view.container.textContent).toContain(
+    expect(view.container.textContent).not.toContain(
       "Questo collegamento non è più disponibile: usa una chiave API",
     );
-    expect(view.container.textContent).not.toContain("Sign in with Claude");
-    expect(keyField(view.container)).toBeTruthy();
+    expect(buttons(view.container, "Sign in again")[0]?.disabled).toBe(false);
+    expect(view.container.querySelector("#model-api-key")).toBeNull();
     expect(models.beginOAuth).not.toHaveBeenCalled();
     await click(buttons(view.container, "Disconnect")[0]);
     const confirm = buttons(view.container, "Disconnect");
