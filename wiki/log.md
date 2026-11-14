@@ -72,4 +72,8 @@ L'owner ha chiesto: «Scrivi mmi quando hai completato il lavoro al 100%», e pi
 
 Ramo `matteoeusebi/koala-manager-fork` pubblicato a `3ecdc7bd4`: variabile `KOALA_MODEL_PROVIDERS` per lasciare solo alcuni fornitori, spenta se non impostata. Dettagli, limiti noti e il commit respinto nella [scheda](./compiti/2026-11-14-prova-due-utenti.md).
 
+## 2026-11-14 — Decisioni dell'owner a fine giornata
+
+Alle due domande rimaste (1: far entrare nel prodotto ufficiale il lavoro della chat Codex sui tre abbonamenti; 2: indirizzo stabile, autorizzando Cloudflare dal Mac o scegliendo un server a pagamento) l'owner ha risposto: «1. Si 2. Quando tornerò le funzionalità non devono essere limitate solo a legale ma a tutti gli agenti che verranno creati». Quindi: sì alla PR 5 nel ramo del fork (la unisce la chat Codex che l'ha fatta, riallineata su `3ecdc7bd4`); l'indirizzo stabile si fa quando torna al Mac; memoria, lezioni e addestramento condiviso devono valere per ogni agente nuovo, non solo per Legale.
+
 Sulle tre skill trovate dall'owner («Continuous Learning v2», «coordinating-work», «self-improving»): nessuna installata; le idee utili sono passate a Director e sono entrate nella skill `director` lo stesso giorno.
