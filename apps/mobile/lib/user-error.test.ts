@@ -1,6 +1,8 @@
+import { i18n } from "@lingui/core";
 import { CONNECTOR_AUTH_UNAVAILABLE, MCP_OAUTH_CLIENT_REQUIRED } from "@rakazo/contracts";
 import { MODEL_IMAGE_INPUT_ERROR } from "@rakazo/core";
-import { describe, expect, it } from "vitest";
+import { messages as italianMessages } from "@rakazo/i18n/locales/it/messages.po";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { errorText, loadFailureKind } from "./user-error";
 
 const withStatus = (status: number) =>
@@ -39,4 +41,33 @@ it("asks for an OAuth client ID when the server cannot register one", () => {
     code: MCP_OAUTH_CLIENT_REQUIRED,
   });
   expect(errorText(error, "Could not sign in")).toBe("Needs an OAuth client ID");
+});
+
+beforeEach(() => {
+  i18n.load("en", {});
+  i18n.activate("en");
+});
+
+afterEach(() => {
+  i18n.activate("en");
+});
+it.each([
+  [
+    "it",
+    "Questo fornitore o tipo di collegamento non è consentito. Collega un fornitore ammesso nelle Impostazioni.",
+  ],
+  [
+    "en",
+    "This provider or connection type is not allowed. Connect an allowed provider in Settings.",
+  ],
+])("translates the API policy error using the person's locale %s", (locale, expected) => {
+  i18n.load(locale, locale === "it" ? italianMessages : {});
+  i18n.activate(locale);
+  expect(
+    errorText(
+      new Error(
+        "This provider or connection type is not allowed. Connect an allowed provider in Settings.",
+      ),
+    ),
+  ).toBe(expected);
 });

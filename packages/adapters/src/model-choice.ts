@@ -1,5 +1,10 @@
 import type { Actor } from "@rakazo/contracts";
-import { canonicalPiProviderId } from "@rakazo/contracts";
+import { canonicalPiProviderId, MODEL_PROVIDER_NOT_ALLOWED_MESSAGE } from "@rakazo/contracts";
+import {
+  allowedModelProviderCatalog,
+  isModelProviderAllowed,
+  modelProviderPolicy,
+} from "./model-provider-policy.js";
 import type { BotModelChangeDeps } from "./model-selection.js";
 import { modelCredentialAuthKindsForSpace } from "./model-selection.js";
 import { listAvailablePiCatalog } from "./pi-catalog-availability.js";
@@ -141,11 +146,31 @@ export async function resolveModelChoice(
     };
   // Live and custom-server ids are not in the bundled catalog; the model check decides those.
   const [prefix = "", ...rest] = input.model.trim().split("/");
+  const explicitProvider =
+    provider ??
+    (rest.length && listPiCatalog().some((entry) => entry.provider === prefix)
+      ? prefix
+      : undefined);
+  if (explicitProvider && modelProviderPolicy()) {
+    const auth = await modelCredentialAuthKindsForSpace(
+      deps.prisma,
+      deps.secretStore,
+      scope,
+      deps.hostedProvider,
+    );
+    const model = provider ? input.model.trim() : rest.join("/");
+    const kind = auth.byModel[explicitProvider]?.[model] ?? auth.byProvider[explicitProvider];
+    if (
+      auth.managedProvider !== explicitProvider &&
+      (!isModelProviderAllowed(explicitProvider) || kind === undefined || kind === "disconnected")
+    )
+      return { ok: false, error: MODEL_PROVIDER_NOT_ALLOWED_MESSAGE };
+  }
   if (provider) return { ok: true, provider, model: input.model.trim() };
   if (rest.length && listPiCatalog().some((entry) => entry.provider === prefix))
     return { ok: true, provider: prefix, model: rest.join("/") };
   const elsewhere = matchModelChoice(
-    offeredCatalog(listPiCatalog()).filter(
+    allowedModelProviderCatalog(offeredCatalog(listPiCatalog())).filter(
       (entry) => !entry.placeholder && (!provider || entry.provider === provider),
     ),
     input.model,

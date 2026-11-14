@@ -7,7 +7,7 @@ import { listPiCatalog } from "./pi-models.js";
 import { PiOAuthLogins, resolveModelAuth } from "./pi-oauth.js";
 
 const message =
-  "Questo fornitore o tipo di collegamento non è consentito. Collega un fornitore ammesso nelle Impostazioni.";
+  "This provider or connection type is not allowed. Connect an allowed provider in Settings.";
 const credential = {
   type: "oauth" as const,
   access: "invented-access",

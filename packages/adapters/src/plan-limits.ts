@@ -3,6 +3,7 @@ import type { SecretStore } from "@rakazo/adapter-kit";
 import type { PlanLimits, PlanLimitWindow } from "@rakazo/contracts";
 import { readBoundedJsonResponse } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
+import { isModelProviderAllowed } from "./model-provider-policy.js";
 import { parseModelSecret } from "./model-secret.js";
 import { CHATGPT_OAUTH_PROVIDER, oauthCredentialAccountId } from "./pi-oauth.js";
 
@@ -141,6 +142,7 @@ export class PlanLimitsReader {
     provider: string,
     credential: OAuthCredential | null,
   ): Promise<PlanLimitWindow[] | null> {
+    if (!isModelProviderAllowed(provider, "oauth")) return null;
     const reader = READERS[provider];
     if (!reader) return null;
     const now = this.now();
@@ -207,7 +209,7 @@ export async function readMemberPlanLimits(
   const ciphertexts = new Map(secrets.map((secret) => [secret.id, secret.ciphertext]));
   const plans = await Promise.all(
     rows.map(async (row) => {
-      if (!READERS[row.provider]) return null;
+      if (!READERS[row.provider] || !isModelProviderAllowed(row.provider, "oauth")) return null;
       const ciphertext = ciphertexts.get(row.secretId);
       if (!ciphertext) return null;
       let credential: OAuthCredential | null = null;

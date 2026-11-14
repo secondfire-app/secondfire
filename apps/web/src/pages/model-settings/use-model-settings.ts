@@ -17,6 +17,7 @@ import {
   connectionFormModelId,
   connectionMaxTokensField,
   modelConnectRequest,
+  personalModelCatalog,
   popularModelProvidersFirst,
   savedCompatibleModelIds,
 } from "@rakazo/core";
@@ -238,7 +239,7 @@ export function useModelSettings(onClose: () => void, scope: SettingsScope) {
 
   const groups = useMemo(() => {
     const grouped = new Map<string, ModelCatalogEntry[]>();
-    for (const entry of catalog) {
+    for (const entry of personalModelCatalog(catalog)) {
       const entries = grouped.get(entry.provider) ?? [];
       entries.push(entry);
       grouped.set(entry.provider, entries);
@@ -264,7 +265,10 @@ export function useModelSettings(onClose: () => void, scope: SettingsScope) {
     [credentials],
   );
   selectedLabelRef.current = selected?.label;
-  const endpointPresets = useMemo(() => compatibleEndpointPresets(catalog), [catalog]);
+  const endpointPresets = useMemo(
+    () => compatibleEndpointPresets(personalModelCatalog(catalog)),
+    [catalog],
+  );
   // A hosted preset needs its key, so the form asks for it up front.
   const endpointPreset = matchCompatibleEndpointPreset(endpointPresets, baseUrl);
   const selectedProviderName =

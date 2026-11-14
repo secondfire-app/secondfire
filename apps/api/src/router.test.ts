@@ -5332,7 +5332,7 @@ describe("model credential persistence", () => {
         expect(await response.json()).toMatchObject({
           json: {
             message:
-              "Questo fornitore o tipo di collegamento non è consentito. Collega un fornitore ammesso nelle Impostazioni.",
+              "This provider or connection type is not allowed. Connect an allowed provider in Settings.",
           },
         });
         expect(deps.secrets.put).not.toHaveBeenCalled();
@@ -5350,7 +5350,7 @@ describe("model credential persistence", () => {
       expect(await response.json()).toMatchObject({
         json: {
           message:
-            "Questo fornitore o tipo di collegamento non è consentito. Collega un fornitore ammesso nelle Impostazioni.",
+            "This provider or connection type is not allowed. Connect an allowed provider in Settings.",
         },
       });
       expect(deps.oauthLogins.begin).not.toHaveBeenCalled();
@@ -5376,7 +5376,7 @@ describe("model credential persistence", () => {
       expect(await response.json()).toMatchObject({
         json: {
           message:
-            "Questo fornitore o tipo di collegamento non è consentito. Collega un fornitore ammesso nelle Impostazioni.",
+            "This provider or connection type is not allowed. Connect an allowed provider in Settings.",
         },
       });
       expect(deps.secrets.put).not.toHaveBeenCalled();
@@ -6000,6 +6000,42 @@ describe("model credential persistence", () => {
     });
     const response = await call(handler, "models/beginOAuth", { provider: "openai-codex" });
     expect(response.status).toBe(503);
+  });
+
+  it("returns 400 when a persisted OAuth sign-in resumes after the provider is disabled", async () => {
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai-codex:oauth");
+    try {
+      const { deps } = persistDeps();
+      const login = vi.fn();
+      const store = {
+        prisma: {
+          modelOAuthSession: {
+            findFirst: vi.fn(async () => ({ ciphertext: "invented-handoff" })),
+            deleteMany: vi.fn(async () => ({ count: 1 })),
+          },
+        },
+        secrets: {
+          load: vi.fn(async () =>
+            JSON.stringify({ provider: "xai", verifier: "invented-verifier" }),
+          ),
+        },
+      } as unknown as ConstructorParameters<typeof adapters.PiOAuthLogins>[1];
+      deps.oauthLogins = new adapters.PiOAuthLogins(login, store);
+      const response = await call(new RPCHandler(createRouter(deps)), "models/submitOAuthCode", {
+        loginId: "login-old",
+        code: "invented-code",
+      });
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({
+        json: {
+          message:
+            "This provider or connection type is not allowed. Connect an allowed provider in Settings.",
+        },
+      });
+      expect(login).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("tells the user to restart a pasted-code sign-in that is gone", async () => {

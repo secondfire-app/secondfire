@@ -1,5 +1,8 @@
 # Fornitori di modelli ammessi — 14 novembre 2026
 
+Le sezioni iniziali documentano la consegna `474f4c944`. La sezione **Correzioni**
+rettifica le conclusioni incomplete di quella consegna e descrive la versione aggiornata.
+
 ## Risultato e configurazione
 
 Implementata la variabile server `KOALA_MODEL_PROVIDERS`. Il ramo parte da `6229fd53e`.
@@ -164,3 +167,207 @@ Non è stato necessario invocare l'eccezione per un fallimento instabile.
   Claude con abbonamento resta ritirato; i controlli `sk-ant-oat` restano intatti.
 - Consegna in un solo commit `feat: ...`, senza push. Il commit è comunicato al coordinatore;
   la configurazione della copia in uso resta a sua cura.
+
+## Correzioni
+
+Intervento successivo alla revisione indipendente, nello stesso ramo e sopra
+`474f4c944`, senza riscrivere la storia. La configurazione resta:
+
+```dotenv
+KOALA_MODEL_PROVIDERS=openai-codex:oauth,xai:oauth
+```
+
+### Comportamento corretto e file
+
+1. `packages/adapters/src/model-selection.ts` esclude le credenziali personali non
+   ammesse dalle mappe condivise di autenticazione. `model-choice.ts` usa queste mappe
+   per le scelte dell'agente e rifiuta anche gli identificativi espliciti o prefissati;
+   i suggerimenti di collegamento consultano il catalogo ammesso. Le convalide dei
+   modelli dei bot, dei collegamenti e dei ruoli applicano la stessa regola anche se
+   il fornitore è ammesso con un altro tipo di credenziale.
+2. `model-provider-policy.ts` e `apps/api/src/routes/context.ts` conservano nel catalogo
+   i modelli gestiti e il fornitore predefinito del server, compreso `local`. Il nuovo
+   metadato contrattuale `personalConnectionAllowed: false` distingue un modello
+   visibile da un collegamento personale vietato. `personalModelCatalog` in
+   `packages/core/src/model-providers.ts` serve ai menu di collegamento di onboarding,
+   impostazioni web/desktop e mobile; la politica resta decisa sul server.
+   Un modello gestito rimane selezionabile senza credenziale personale. L'opzione
+   predefinita del server conserva il precedente significato; non vengono concessi
+   crediti gestiti a chi non ne dispone.
+3. `pi-live-catalog.ts`, `pi-codex-catalog.ts` e `plan-limits.ts` fermano letture,
+   sonde, accesso ai token e callback di rinnovo delle credenziali escluse, prima
+   dell'accesso alla rete. I controlli coprono anche cache e cataloghi iniettati.
+4. `MODEL_PROVIDER_NOT_ALLOWED_MESSAGE` in `packages/contracts/src/model-connections.ts`
+   è ora l'identificativo inglese stabile:
+   `This provider or connection type is not allowed. Connect an allowed provider in Settings.`
+   `packages/i18n/src/run-error.ts` usa un descrittore Lingui esplicito. La traduzione
+   italiana è nel catalogo `it/messages.po`; aggiunta anche la voce del catalogo inglese.
+   `apps/web/src/lib/user-error.ts` e `apps/mobile/lib/user-error.ts` traducono lo stesso
+   errore RPC nella lingua attiva della persona. L'API e gli errori persistiti trasportano
+   l'identificativo inglese, come gli altri errori tradotti sul client: non una stringa
+   sempre italiana né una scelta di lingua globale del server. Nessuna nuova dipendenza.
+   Il precedente identificativo del collegamento Claude ritirato resta intatto.
+5. `apps/api/src/routes/models.ts` converte anche `ModelProviderNotAllowedError` in
+   HTTP 400 su `submitOAuthCode`. La prova riprende un handoff persistito mediante
+   `PiOAuthLogins` reale: il login del fornitore non viene chiamato.
+6. `packages/adapters/src/run-model-start.test.ts` verifica l'avvio sul modello del
+   server senza credenziale personale, sia con chiave sia locale, e il ripiego su
+   Google ammesso dopo il rifiuto della primaria e di una prima riserva escluse.
+   Non sostituisce i risolutori di autenticazione con mock. In `apps/api/src/env.test.ts`
+   il confronto dell'intero ambiente, che non provava l'uso del modello del server,
+   è sostituito da una prova limitata e correttamente denominata di validazione
+   della configurazione; l'indipendenza del server è verificata durante l'avvio del modello.
+
+Le connessioni escluse rimangono salvate. Non avviano nuove esecuzioni personali,
+non aggiornano cataloghi o limiti usando i loro segreti e non rinnovano i token.
+Resta `recovery: "connection"`; una riserva ammessa può partire. Le chiavi del server,
+`PI_DEFAULT_PROVIDER`, i modelli gestiti e il modello locale restano indipendenti.
+`docs/self-host-models.md` documenta queste distinzioni. Nessun servizio dell'owner
+è stato modificato o riavviato.
+
+### Prove rosse e verdi delle correzioni
+
+Le prove dei difetti sono state aggiunte prima delle rispettive correzioni.
+Le prove di comportamenti già corretti sono indicate come invarianti, non come falsi rossi.
+I codici seguenti provengono direttamente dalle esecuzioni, senza pipe.
+
+| Revisione                        | Rosso osservato                                                                                                                                                                                                                          | Verde e significato                                                                                                                                                                                |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Scelte dell'agente            | Cinque prove fallivano: elenco, fornitore esplicito, prefisso, tipo non ammesso e suggerimenti                                                                                                                                           | Elenco e risoluzione filtrati; nessun consiglio di collegare un fornitore escluso                                                                                                                  |
+| 2. Modelli del server e gestiti  | Il filtro precedente eliminava modelli gestiti e default; selezione gestita 400. Dopo aver completato le fixture con la chiave del server e il catalogo locale, ripristinata temporaneamente la vecchia regola: cinque prove API fallite | Cataloghi e selezione gestita corretti; default OpenRouter e locale conservati; due ulteriori prove core/mobile falliscono rimuovendo il filtro dei soli collegamenti, poi passano ripristinandolo |
+| 3. Richieste con segreti esclusi | Quattro prove: catalogo ordinario, Codex, limiti con token valido e scaduto; callback e sonde venivano eseguite                                                                                                                          | Nessun fetch/probe, lettura di token o callback di rinnovo per quei percorsi                                                                                                                       |
+| 4. Lingua                        | Identificativo e risposte RPC ancora italiani; interfacce non tradotte; descrittore non usava il catalogo attivo                                                                                                                         | Identificativo inglese, traduzione italiana caricata dal vero catalogo Lingui, risposta UI verificata in entrambe le lingue; catalogo di prova dimostra che non è una traduzione codificata a mano |
+| 5. OAuth ripreso                 | Handoff reale trasformava il rifiuto in HTTP 500                                                                                                                                                                                         | HTTP 400 con identificativo inglese; funzione di login mai chiamata                                                                                                                                |
+| 6. Avvio e riserva               | Tre invarianti già verdi: il risolutore del precedente commit li gestiva correttamente; mancavano le prove                                                                                                                               | Tre prove nuove su `startRunModel` e `runModelBackups`, con i veri risolutori; eliminato il confronto non probante in `env.test.ts`                                                                |
+
+Prima serie mirata: **12 fallimenti, 186 successi**, codice **1**; poi
+**198 successi**, codice **0**. Le fixture gestite iniziali erano prive della chiave
+richiesta dal codice: sono state corrette e verificate di nuovo contro la vecchia
+regola, come descritto nella tabella.
+
+```sh
+corepack pnpm exec vitest run packages/adapters/src/model-choice.test.ts packages/adapters/src/pi-live-catalog.test.ts packages/adapters/src/pi-codex-catalog.test.ts packages/adapters/src/plan-limits.test.ts apps/api/src/models-backups.test.ts --maxWorkers=2 --testTimeout=60000
+```
+
+Serie lingua/API: **22 fallimenti, 419 successi**, codice **1**:
+
+```sh
+corepack pnpm exec vitest run packages/i18n/src/run-error.test.ts apps/web/src/lib/user-error.test.ts apps/mobile/lib/user-error.test.ts apps/api/src/router.test.ts packages/adapters/src/model-provider-policy.test.ts --maxWorkers=2 --testTimeout=60000
+```
+
+Serie aggiuntiva per connessione salvata e catalogo personale: **4 fallimenti,
+119 successi**, codice **1**; includeva una fixture locale poi corretta per dichiarare
+il modello prima della costruzione del catalogo. Verde aggregato successivo:
+**567 successi**, codice **0**:
+
+```sh
+corepack pnpm exec vitest run packages/adapters/src/run-model-start.test.ts packages/core/src/model-providers.test.ts packages/adapters/src/model-selection.test.ts apps/api/src/models-backups.test.ts packages/i18n/src/run-error.test.ts apps/web/src/lib/user-error.test.ts apps/mobile/lib/user-error.test.ts apps/api/src/router.test.ts packages/adapters/src/model-provider-policy.test.ts --maxWorkers=2 --testTimeout=60000
+```
+
+Verifica supplementare con fixture definitive: ripristinata temporaneamente la
+vecchia eliminazione dei modelli gestiti/default e disattivato il filtro personale
+condiviso; **7 fallimenti, 94 successi**, codice **1**. Ripristinate le correzioni:
+**101 successi**, codice **0**, stesso comando:
+
+```sh
+corepack pnpm exec vitest run apps/api/src/models-backups.test.ts packages/core/src/model-providers.test.ts apps/mobile/lib/model-settings.test.tsx --maxWorkers=2 --testTimeout=60000
+```
+
+Le prove di testi localizzati attivano esplicitamente italiano o inglese; anche
+la fixture della schermata mobile attiva esplicitamente l'inglese.
+
+### Verifiche finali delle correzioni
+
+Serie complete eseguite una alla volta. Tutti i codici sono letti direttamente dal
+completamento del comando, non dopo una pipe.
+
+| Comando                               | Codice finale | Risultato                                                                        |
+| ------------------------------------- | ------------- | -------------------------------------------------------------------------------- |
+| `corepack pnpm check --concurrency=2` | 0             | 24 attività riuscite, 19 dalla cache                                             |
+| `corepack pnpm lint`                  | 0             | 4191 file; 36 avvisi e 21 note preesistenti; nessun errore                       |
+| Suite Vitest qui sotto                | 0             | 1272 file riusciti, 81 esclusi; 21739 test riusciti, 625 esclusi; 295,64 secondi |
+
+```sh
+corepack pnpm exec vitest run packages/ui-web/src packages/auth/src packages/adapters/src packages/core/src packages/contracts/src packages/logging/src packages/i18n/src apps/web/src apps/api/src apps/worker/src apps/desktop/src apps/mobile/lib apps/mobile/plugins --maxWorkers=2 --testTimeout=60000
+```
+
+La suite finale non ha fallimenti. Rimane un `MaxListenersExceededWarning`; i 625 test
+esclusi non sono stati verificati in questa configurazione. Sono 25 test riusciti in più
+rispetto alla precedente consegna, compresa una nuova suite per l'avvio del modello.
+
+Ripetizioni isolate richieste, entrambe con codice **0**:
+
+```sh
+corepack pnpm exec vitest run packages/adapters/src/computer-idle.test.ts --maxWorkers=2 --testTimeout=60000
+corepack pnpm exec vitest run packages/adapters/src/linux-desktop.focus.test.ts --maxWorkers=2 --testTimeout=60000
+```
+
+`computer-idle.test.ts`: 133 test riusciti e 10 esclusi.
+`linux-desktop.focus.test.ts`: 7 test riusciti e uno escluso.
+Nessuna eccezione per instabilità è stata necessaria.
+
+Prima del verde, tre tentativi di `corepack pnpm check --concurrency=2` avevano
+restituito codice 1 per tipi delle nuove fixture: vincolo generico del catalogo,
+campi della credenziale di prova e tipo del catalogo PO nel test web. Tutti corretti.
+Un primo `corepack pnpm lint` aveva restituito codice 1 per la formattazione delle
+tabelle del rapporto, poi applicata con Biome. Il primo fallimento della suite
+completa riguardava invece la parità dei tre cataloghi ed è documentato nell'eccezione
+qui sotto, con la decisione del coordinatore.
+
+### Limiti della verifica delle correzioni
+
+Solo test offline con dati e credenziali inventati. Non provati accessi OAuth reali,
+modelli esterni reali, navigazione manuale o avvio dell'intero deployment. Le prove
+`startRunModel` coprono la preparazione effettiva del modello e della sua credenziale,
+non generano una risposta da un fornitore esterno. Nessun `pnpm dev`, servizio,
+contenitore, porta riservata o dato della copia in uso utilizzato. Nessuna nuova
+dipendenza, chiamata di rete produttiva, modifica a workflow GitHub o cataloghi diversi
+da quelli autorizzati, descritti sotto. Claude con abbonamento e i controlli `sk-ant-oat` restano intatti.
+Node `v24.22.3`, pnpm `12.18.0`, flag prescritti attivi e Docker indirizzato a Colima
+con una configurazione temporanea contenente soltanto `{}`. Nessun push.
+
+### Eccezione autorizzata per tre cataloghi
+
+La prima suite completa delle correzioni ha restituito codice **1**: **21736 test
+riusciti, 3 falliti, 625 esclusi**; **1271 file riusciti, un file fallito, 81 esclusi**,
+durata **297,11 secondi**. I tre fallimenti erano in
+`apps/web/src/lib/i18n-catalog.test.ts:408`: il test richiede gli stessi identificativi
+in inglese, cinese semplificato, cinese tradizionale e polacco, con traduzioni non vuote.
+
+Ho chiesto al coordinatore come conciliare quel vincolo con il divieto di modificare
+altre lingue (`msg_52de8a7e9571`). La risposta `msg_aa394d815209` autorizza esclusivamente
+questa nuova voce nei cataloghi `zh-CN`, `zh-TW` e `pl` e richiede di lasciare intatta
+la prova di parità. Ho applicato questa eccezione senza indebolire il test.
+
+Estrazione con lo strumento già usato dal progetto, codice **0**:
+
+```sh
+corepack pnpm exec lingui extract --locale zh-CN,zh-TW,pl --workers 2 packages/i18n/src/run-error.ts
+```
+
+L'estrattore ha prodotto la nuova voce e riordinato alcune voci esistenti. Ho conservato
+automaticamente solo il nuovo blocco generato, ripristinando byte per byte le voci
+preesistenti e le intestazioni. Poiché la prova del progetto impone `msgstr` non vuoto,
+il testo delle tre lingue è quello inglese, senza traduzioni cinesi o polacche inventate.
+Il diff di ciascuno dei tre file contiene **5 righe aggiunte e nessuna rimossa**:
+
+- `packages/i18n/locales/zh-CN/messages.po`
+- `packages/i18n/locales/zh-TW/messages.po`
+- `packages/i18n/locales/pl/messages.po`
+
+Unico blocco aggiunto in ciascun catalogo, preceduto da una riga vuota:
+
+```po
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-error.ts
+msgid "This provider or connection type is not allowed. Connect an allowed provider in Settings."
+msgstr "This provider or connection type is not allowed. Connect an allowed provider in Settings."
+```
+
+Nessuna intestazione rigenerata rimane nel diff. Le altre lingue restano intatte;
+l'italiano conserva la traduzione prevista. Dopo l'estrazione, questa verifica mirata
+passa con codice **0**, **41 test riusciti**:
+
+```sh
+corepack pnpm exec vitest run apps/web/src/lib/i18n-catalog.test.ts packages/i18n/src/run-error.test.ts apps/web/src/lib/user-error.test.ts apps/mobile/lib/user-error.test.ts --maxWorkers=2 --testTimeout=60000
+```

@@ -4,6 +4,7 @@ import {
   assertModelProviderAllowed,
   compatibleEndpointPreset,
   listPiCatalog,
+  ModelProviderNotAllowedError,
   ModelSignInError,
   modelCredentialDto,
   oauthCredentialEmail,
@@ -352,7 +353,7 @@ export function modelsRoutes(ctx: RouterContext) {
         return deps.oauthLogins
           .submit(input.loginId, context.actor, input.code)
           .catch((error: unknown) => {
-            if (error instanceof ModelSignInError)
+            if (error instanceof ModelSignInError || error instanceof ModelProviderNotAllowedError)
               throw new ORPCError("BAD_REQUEST", { message: error.message, cause: error });
             throw error;
           });

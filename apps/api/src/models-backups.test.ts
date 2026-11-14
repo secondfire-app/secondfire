@@ -18,6 +18,8 @@ function setup(
   options: {
     actor?: Actor;
     credits?: boolean;
+    deployment?: { provider: string; model: string };
+    routerFactory?: typeof createRouter;
     existing?: Array<Record<string, unknown>>;
     /** An openai-compatible connection with this stored list and own model. */
     compatible?: { enabledModelIds: string[]; defaultModel: string };
@@ -167,8 +169,9 @@ function setup(
     },
     env: {
       agentRuntime: "pi",
-      defaultProvider: "openrouter",
-      defaultModel: "unused-test-model",
+      defaultProvider: options.deployment?.provider ?? "openrouter",
+      defaultModel: options.deployment?.model ?? "unused-test-model",
+      deploymentModelConfigured: Boolean(options.deployment),
       webOrigin: "http://127.0.0.1:5173",
       screenProxySecret: "fixture-secret",
       sandboxProvider: "fake",
@@ -176,7 +179,7 @@ function setup(
     dataDir: "C:/scratch/rakazo-model-backups",
   } as unknown as RouterDeps;
   const actor = options.actor ?? owner;
-  const handler = new RPCHandler(createRouter(deps));
+  const handler = new RPCHandler((options.routerFactory ?? createRouter)(deps));
   const call = async (procedure: string, input: unknown) => {
     const { response } = await handler.handle(
       new Request(`http://127.0.0.1/rpc/${procedure}`, {
@@ -845,9 +848,11 @@ describe("operator model provider catalog policy", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it.each(["models/list", "models/forRole"])(
-    "filters %s after merging saved and managed models",
+    "filters personal choices in %s while preserving managed models",
     async (procedure) => {
       vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai-codex:oauth,xai:oauth");
+      vi.stubEnv("PI_DEFAULT_PROVIDER", "openrouter");
+      vi.stubEnv("OPENROUTER_API_KEY", "fake-hosted-key");
       const { call } = setup({ credits: true });
       const { response } = await call(
         procedure,
@@ -857,12 +862,14 @@ describe("operator model provider catalog policy", () => {
       const { json } = await response.json();
       expect(
         [...new Set(json.map((entry: { provider: string }) => entry.provider))].sort(),
-      ).toEqual(["openai-codex", "xai"]);
+      ).toEqual(["openai-codex", "openrouter", "xai"]);
       expect(
-        json.every(
-          (entry: { auth: string; signIn?: string }) =>
-            entry.auth === "oauth" && Boolean(entry.signIn),
-        ),
+        json
+          .filter((entry: { provider: string }) => entry.provider !== "openrouter")
+          .every(
+            (entry: { auth: string; signIn?: string }) =>
+              entry.auth === "oauth" && Boolean(entry.signIn),
+          ),
       ).toBe(true);
     },
   );
@@ -891,4 +898,83 @@ describe("operator model provider catalog policy", () => {
     vi.stubEnv("KOALA_MODEL_PROVIDERS", value);
     expect(await (await call("models/list", null)).response.json()).toEqual(baseline);
   });
+});
+
+it("keeps deployment-managed models selectable under a personal-only allowlist", async () => {
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
+  try {
+    vi.stubEnv("PI_DEFAULT_PROVIDER", "openrouter");
+    vi.stubEnv("OPENROUTER_API_KEY", "fake-hosted-key");
+    const { call } = setup({ credits: true });
+    const { response } = await call("models/setRole", {
+      role: "main",
+      primary: { provider: "openrouter", modelId: availableModel.id },
+    });
+    expect(response.status).toBe(200);
+    const { json } = await response.json();
+    expect(json.primary).toMatchObject({ provider: "openrouter", modelId: availableModel.id });
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+it.each(["openrouter", "local"])(
+  "retains the configured deployment provider %s in model catalogs",
+  async (provider) => {
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
+    try {
+      vi.stubEnv("RAKAZO_LOCAL_MODELS", "qwen3");
+      vi.resetModules();
+      const { createRouter: routerFactory } = await import("./router.js");
+      const { call } = setup({
+        routerFactory,
+        deployment: { provider, model: provider === "local" ? "qwen3" : availableModel.id },
+      });
+      for (const procedure of ["models/list", "models/forRole"]) {
+        const { response } = await call(
+          procedure,
+          procedure === "models/list" ? null : { role: "main" },
+        );
+        const { json } = await response.json();
+        expect(json).toContainEqual(
+          expect.objectContaining({ provider, personalConnectionAllowed: false }),
+        );
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  },
+);
+
+it("rejects a saved personal key even when the same provider is offered with subscription sign-in", async () => {
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai-codex:oauth,xai:oauth");
+  try {
+    const { call, prisma } = setup();
+    const saved = {
+      id: "xai-key",
+      userId: owner.userId,
+      provider: "xai",
+      secretId: "secret-one",
+      createdAt: new Date(0),
+      updatedAt: new Date(0),
+    };
+    vi.mocked(prisma.userModelCredential.findMany).mockResolvedValue([saved] as never);
+    const { response } = await call("models/setRole", {
+      role: "main",
+      primary: {
+        provider: "xai",
+        modelId: listPiCatalog().find((entry) => entry.provider === "xai" && !entry.placeholder)!
+          .id,
+      },
+    });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      json: {
+        message:
+          "This provider or connection type is not allowed. Connect an allowed provider in Settings.",
+      },
+    });
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });

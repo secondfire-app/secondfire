@@ -3,6 +3,7 @@ import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
 import type { Actor } from "@rakazo/contracts";
 import {
   canonicalPiProviderId,
+  MODEL_PROVIDER_NOT_ALLOWED_MESSAGE,
   selectCompatibleModelCredential,
   usableModelId,
 } from "@rakazo/contracts";
@@ -16,6 +17,7 @@ import {
 } from "@rakazo/db";
 import { resolveDeploymentModel } from "./deployment-model.js";
 import { modelCredentialDto } from "./model-connect.js";
+import { isModelProviderAllowed, modelProviderPolicy } from "./model-provider-policy.js";
 import type { StoredModelSecret } from "./model-secret.js";
 import { parseModelSecret } from "./model-secret.js";
 import { compatibleModelSeesImages, modelAcceptsImageInput } from "./model-vision.js";
@@ -85,6 +87,20 @@ export async function connectionServesModel(
   provider: string,
   modelId: string,
 ): Promise<boolean> {
+  if (modelProviderPolicy()) {
+    const error = await validateStoredModelAuth(
+      deps.prisma,
+      deps.secretStore,
+      userId,
+      credential.secretId,
+      provider,
+      modelId,
+      undefined,
+      undefined,
+      deps.reads,
+    );
+    if (error === MODEL_PROVIDER_NOT_ALLOWED_MESSAGE) return false;
+  }
   if (isCatalogModelChoice(provider, modelId)) {
     if (!modelAuthIsRestricted(provider, modelId)) return true;
     return !(await validateStoredModelAuth(
@@ -282,7 +298,11 @@ export async function modelCredentialAuthKindsForSpace(
 
   const auth = empty;
   for (const selection of selections) {
-    const kind = await readKind(selection.secretId);
+    const read = await readKind(selection.secretId);
+    const kind =
+      read && isModelProviderAllowed(selection.provider, read === "oauth" ? "oauth" : "api-key")
+        ? read
+        : undefined;
     if (selection.modelSpecific) {
       const models = auth.byModel[selection.provider] ?? {};
       models[selection.modelId] = kind ?? "disconnected";
@@ -307,6 +327,8 @@ export function validateModelAuthAvailability(
 ): string | undefined {
   if (!credentialPlaintext) return undefined;
   const authKind = modelCredentialAuthKindFromPlaintext(credentialPlaintext);
+  if (!isModelProviderAllowed(provider, authKind === "oauth" ? "oauth" : "api-key"))
+    return MODEL_PROVIDER_NOT_ALLOWED_MESSAGE;
   const catalogEntry = listPiCatalog().find(
     (item) => item.provider === canonicalPiProviderId(provider) && item.id === modelId,
   );
@@ -445,7 +467,7 @@ export async function prepareStoredModelAuth(
   }
   // validateModelAuthAvailability already parsed the secret without throwing.
   if (
-    message &&
+    message === UNAVAILABLE_MODEL_FOR_AUTH_MESSAGE &&
     (await codexLiveListsModel(live, userId, parseModelSecret(plaintext), modelId, liveOpts))
   ) {
     return { ref: secret.ciphertext, auth: { status: "ready" } };
@@ -600,7 +622,8 @@ export type BotModelChangeResult =
 /**
  * The rules for changing a bot's model and thinking level. `provider` and `model`
  * are the values the bot will have; `current` is what it has now. Settings resend
- * the saved model on every save, so the model checks run only when it changes.
+ * the saved model on every save. An active personal-provider policy also rechecks
+ * unchanged selections, since the operator may have disabled their connection.
  */
 export async function validateBotModelChange(
   deps: BotModelChangeDeps,
@@ -616,7 +639,7 @@ export async function validateBotModelChange(
   const scope = { userId: input.userId, spaceId: input.spaceId };
   const { provider, model } = input;
   const changing = provider !== input.current?.provider || model !== input.current?.model;
-  if (changing && provider && model) {
+  if ((changing || modelProviderPolicy()) && provider && model) {
     const hosted =
       deps.hostedProvider === provider &&
       (await hasHostedModelCredits(deps.prisma, scope, provider));
@@ -637,6 +660,18 @@ export async function validateBotModelChange(
         return { ok: true, provider, model, thinkingLevel: input.thinkingLevel ?? null };
       }
       return { ok: false, error: PINNED_PROVIDER_NOT_CONNECTED };
+    }
+    if (modelProviderPolicy()) {
+      const policyError = await validateStoredModelAuth(
+        deps.prisma,
+        deps.secretStore,
+        input.userId,
+        credential.secretId,
+        provider,
+        model,
+      );
+      if (policyError === MODEL_PROVIDER_NOT_ALLOWED_MESSAGE)
+        return { ok: false, error: policyError };
     }
     const inCatalog =
       isCatalogModelChoice(provider, model) ||
@@ -804,6 +839,17 @@ export async function validateConnectedModelChoice(
     resolution,
   );
   if (!credential) return PINNED_PROVIDER_NOT_CONNECTED;
+  if (modelProviderPolicy()) {
+    const policyError = await validateStoredModelAuth(
+      prisma,
+      secretStore,
+      actor.userId,
+      credential.secretId,
+      provider,
+      modelId,
+    );
+    if (policyError === MODEL_PROVIDER_NOT_ALLOWED_MESSAGE) return policyError;
+  }
   if (!usableModelId(modelId)) return "Unknown model for that provider";
   // Compatible catalog entries are placeholders, not evidence that this
   // connection enables that id. Only legacy connections keep that exception.

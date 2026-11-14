@@ -3,6 +3,7 @@ import {
   CONNECTOR_AUTH_UNAVAILABLE,
   isVoiceAccountErrorCode,
   MCP_OAUTH_CLIENT_REQUIRED,
+  MODEL_PROVIDER_NOT_ALLOWED_MESSAGE,
 } from "@rakazo/contracts";
 import type { CredentialField } from "@rakazo/core";
 import {
@@ -14,6 +15,7 @@ import {
   MODEL_IMAGE_INPUT_UNKNOWN,
   userErrorMessage,
 } from "@rakazo/core";
+import { translateRunError } from "@rakazo/i18n/run-error";
 
 /** Text for a failure: human messages pass through; network and implementation detail become copy. */
 export function errorText(error: unknown, fallback = t`Something went wrong. Try again.`): string {
@@ -23,6 +25,8 @@ export function errorText(error: unknown, fallback = t`Something went wrong. Try
       : error && typeof error === "object" && "message" in error
         ? error.message
         : undefined;
+  if (typeof message === "string" && message.trim() === MODEL_PROVIDER_NOT_ALLOWED_MESSAGE)
+    return translateRunError(MODEL_PROVIDER_NOT_ALLOWED_MESSAGE);
   if (typeof message === "string" && message.trim() === MODEL_IMAGE_INPUT_ERROR)
     return t`This model cannot read images. Choose a model that supports images.`;
   if (typeof message === "string" && message.trim() === MODEL_IMAGE_INPUT_UNKNOWN)

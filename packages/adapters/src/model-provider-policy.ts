@@ -41,13 +41,27 @@ export class ModelProviderNotAllowedError extends Error {
   }
 }
 
+/** Whether this personal connection type is enabled; omission asks whether any type is allowed. */
+export function isModelProviderAllowed(
+  provider: string,
+  type?: ModelProviderConnectionType,
+): boolean {
+  const allowed = modelProviderPolicy();
+  const id = canonicalPiProviderId(provider);
+  return (
+    !allowed ||
+    (type
+      ? allowed.has(`${id}:${type}`)
+      : allowed.has(`${id}:oauth`) || allowed.has(`${id}:api-key`))
+  );
+}
+
 /** Personal connections only: deployment keys never pass through this policy. */
 export function assertModelProviderAllowed(
   provider: string,
   type: ModelProviderConnectionType,
 ): void {
-  const allowed = modelProviderPolicy();
-  if (allowed && !allowed.has(`${canonicalPiProviderId(provider)}:${type}`)) {
+  if (!isModelProviderAllowed(provider, type)) {
     throw new ModelProviderNotAllowedError();
   }
 }
@@ -55,6 +69,7 @@ export function assertModelProviderAllowed(
 /** Filter the final shared catalog, including live entries and decision models. */
 export function allowedModelProviderCatalog<T extends ModelCatalogEntry>(
   entries: readonly T[],
+  deploymentProvider?: string,
 ): T[] {
   const allowed = modelProviderPolicy();
   if (!allowed) return [...entries];
@@ -63,7 +78,11 @@ export function allowedModelProviderCatalog<T extends ModelCatalogEntry>(
     const oauth =
       allowed.has(`${provider}:oauth`) && (entry.auth === "oauth" || entry.auth === "both");
     const apiKey = allowed.has(`${provider}:api-key`) && entry.auth !== "oauth";
-    if (!oauth && !apiKey) return [];
+    if (!oauth && !apiKey) {
+      return entry.managed || provider === deploymentProvider
+        ? [{ ...entry, personalConnectionAllowed: false }]
+        : [];
+    }
     return [
       {
         ...entry,
