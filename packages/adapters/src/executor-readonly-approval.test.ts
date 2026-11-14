@@ -95,6 +95,8 @@ function fixture({
   shutdownSignal,
   builtin = false,
   disabledBuiltinTools = [],
+  installationDisabledBuiltinTools,
+  groupId = null,
   parallelCalls = false,
   sourceRole,
   existingSharedMemory,
@@ -132,6 +134,8 @@ function fixture({
   sourceRole?: string;
   builtin?: boolean;
   disabledBuiltinTools?: string[];
+  installationDisabledBuiltinTools?: string[];
+  groupId?: string | null;
   existingSharedMemory?: string;
   /** Simulates another writer landing between the save's read and its commit. */
   advanceRevisionAfterRead?: boolean;
@@ -392,7 +396,7 @@ function fixture({
       updateMany: vi.fn(async () => ({ count: 1 })),
     },
     thread: {
-      findUniqueOrThrow: vi.fn(async () => ({ id: run.threadId, groupId: null })),
+      findUniqueOrThrow: vi.fn(async () => ({ id: run.threadId, groupId })),
       update: vi.fn(async () => ({ nextMessageSeq: 2, nextEventSeq: 2 })),
     },
     message: {
@@ -456,7 +460,7 @@ function fixture({
       })),
     },
     taughtSkill: { findMany: vi.fn(async () => []), findFirst: vi.fn(async () => null) },
-    chatGroup: { findMany: vi.fn(async () => []) },
+    chatGroup: { findUnique: vi.fn(async () => null), findMany: vi.fn(async () => []) },
     botSection: { findMany: vi.fn(async () => []) },
     vaultCredential: { findMany: vi.fn(async () => []) },
     agentSkill: { findMany: vi.fn(async () => []) },
@@ -551,6 +555,7 @@ function fixture({
   });
   const enqueue = vi.fn(async (_job: unknown) => undefined);
   const executor = createRunExecutor({
+    installationDisabledBuiltinTools,
     deploymentModelKey: "fixture-model-key",
     prisma: transactionalPrisma,
     runtime: { describe: () => ({ capabilities: { scripted: false } }), run: runtimeRun },
@@ -780,6 +785,63 @@ const pausedActionIds = (f: ReturnType<typeof fixture>) =>
   )?.map((action) => action.id);
 
 describe("disabled builtins", () => {
+  it.each([
+    { trigger: "user" },
+    { trigger: "user", groupId: "group-1" },
+    { trigger: "routine" },
+    { trigger: "helper" },
+  ])("applies installation restrictions before effects in %j", async (options) => {
+    const f = fixture({
+      ...options,
+      builtin: true,
+      name: "save_shared_memory",
+      disabledBuiltinTools: ["read_file"],
+      installationDisabledBuiltinTools: [
+        "remember",
+        "save_shared_memory",
+        "update_bot",
+        "web_search",
+      ],
+    });
+    f.setCalls(
+      ["remember", "save_shared_memory", "update_bot", "web_search"].map((name) => ({
+        name,
+        args: { content: "Must not be saved" },
+        executionId: `blocked-${name}`,
+      })),
+    );
+    await f.run();
+    expect(f.results).toEqual(
+      Array.from({ length: 4 }, () => ({ error: "This tool is disabled for this bot." })),
+    );
+    for (const name of ["remember", "save_shared_memory", "update_bot", "web_search", "read_file"])
+      expect(f.offeredTools()).not.toContain(name);
+    expect(f.commit).not.toHaveBeenCalled();
+    expect(f.execute).not.toHaveBeenCalled();
+    expect(f.effects).toEqual([]);
+  });
+
+  it("preserves offered tools and execution when the installation list is absent or empty", async () => {
+    const execute = async (installationDisabledBuiltinTools?: string[]) => {
+      const f = fixture({
+        builtin: true,
+        name: "save_shared_memory",
+        disabledBuiltinTools: ["web_search"],
+        installationDisabledBuiltinTools,
+      });
+      f.setCalls([
+        { args: { path: "notes/test.md", content: "Remember this." }, executionId: "call-1" },
+      ]);
+      await f.run();
+      expect(f.offeredTools()).toContain("remember");
+      expect(f.offeredTools()).toContain("save_shared_memory");
+      expect(f.offeredTools()).not.toContain("web_search");
+      expect(f.commit).toHaveBeenCalledTimes(1);
+      return { tools: f.offeredTools(), results: f.results };
+    };
+    expect(await execute([])).toEqual(await execute());
+  });
+
   it("refuses a direct call before any effect or memory write", async () => {
     const f = fixture({
       name: "save_shared_memory",

@@ -3,6 +3,29 @@
 Configure the services bots reach beyond the model: web search, memory, MCP servers, apps,
 messaging, cloud coding agents and payments.
 
+## Disable built-in tools for the installation
+
+Set `KOALA_DISABLED_BUILTIN_TOOLS` to comma-separated names from
+`BUILTIN_TOOL_NAMES` in `packages/contracts/src/builtin-tools.ts`. For example:
+
+```dotenv
+KOALA_DISABLED_BUILTIN_TOOLS=remember,save_shared_memory,update_bot
+```
+
+Use the same value for the API and worker, then restart both. An absent or empty value keeps
+the existing behavior. Spaces around names and repeated names are accepted; an unknown name
+prevents startup and the error identifies it.
+
+These tools are disabled for every agent, including agents created later, in addition to each
+agent's own disabled tools. The existing restrictions apply to individual and group chats,
+scheduled runs and helpers: disabled tools are neither offered to the model nor executable
+through a direct call. This setting does not disable tools provided by external servers.
+
+In the agent's web settings, installation-disabled tools appear in the disabled list with
+**Disabled for this entire installation.** and cannot be re-enabled there. The installation list
+is not saved into each agent's preferences; removing a name from the environment restores the
+agent's own setting. Mobile currently has no built-in tool list.
+
 ## Web search and page reading
 
 Builtin `web_search` and `web_fetch` use keyless HTTP search (DuckDuckGo HTML) and local

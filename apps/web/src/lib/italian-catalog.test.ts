@@ -106,3 +106,17 @@ it("ships a complete Italian catalog with matching placeholders and plural forms
     expect(withBrandName(translated), original).not.toContain("Rakazo");
   }
 });
+
+it("translates the installation-wide tool restriction", async () => {
+  const filename = new URL("../../../../packages/i18n/locales/it/messages.po", import.meta.url);
+  const catalog = await formatter().parse(readFileSync(filename, "utf8"), {
+    locale: "it",
+    sourceLocale: "en",
+    filename: filename.pathname,
+  });
+  expect(
+    Object.values(catalog).find(
+      (entry) => entry.message === "Disabled for this entire installation.",
+    )?.translation,
+  ).toBe("Disattivato per tutta l’installazione.");
+});

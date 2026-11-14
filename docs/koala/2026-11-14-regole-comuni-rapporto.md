@@ -193,9 +193,9 @@ Le prove SQL hanno usato PostgreSQL 18 dedicato: contenitore `koala-rules-fixes-
 
 Non sono stati usati dati reali, modelli reali, computer del titolare o dispositivi mobili. La prova di `write_file` usa un adattatore simulato che scrive su disco in una cartella temporanea, rimossa al termine; non misura l'obbedienza di un modello. Le prove web/mobile usano componenti React. Le 634 esclusioni delle serie complete includono i sette nuovi casi PostgreSQL, tutti eseguiti nella verifica supplementare reale. Nessuna porta riservata, contenitore del titolare o cartella `~/.koala-manager` è stata usata. Nessun aiutante, nessun push.
 
-### Differenza attuale dalla base
+### Differenza dopo le quattro correzioni
 
-Output di `git diff 3ecdc7bd4..HEAD --stat`, comprese implementazione iniziale e quattro correzioni:
+Output di `git diff 3ecdc7bd4..da9987e96 --stat`, comprese implementazione iniziale e quattro correzioni:
 
 ```text
  apps/api/src/account-import.postgres.test.ts       |  95 +++++++-
@@ -236,4 +236,119 @@ Output di `git diff 3ecdc7bd4..HEAD --stat`, comprese implementazione iniziale e
  packages/memory/src/index.test.ts                  |  94 ++++++++
  packages/memory/src/index.ts                       |  37 +++-
  37 files changed, 1340 insertions(+), 47 deletions(-)
+```
+
+## Strumenti interni disattivati per l’installazione
+
+Base di questo incarico: `da9987e96`. Un nuovo commit locale sopra quella base, senza push. Le sezioni precedenti descrivono l'implementazione delle regole comuni e le quattro correzioni già concluse.
+
+### Modifica minima
+
+- `KOALA_DISABLED_BUILTIN_TOOLS` accetta nomi separati da virgole, con spazi facoltativi e duplicati eliminati. Il parser in `packages/contracts/src/builtin-tools.ts` riusa la validazione esistente di `BUILTIN_TOOL_NAMES`.
+- `apps/api/src/env.ts` e `packages/adapters/src/run-runtime.ts` validano la variabile all'avvio. Con valore assente, vuoto o composto da spazi non aggiungono alcuna proprietà alla configurazione esistente. Il costruttore comune `createRunRuntime` passa la lista all'esecutore per API e worker.
+- `packages/adapters/src/executor.ts` unisce la lista dell'installazione e quella dell'agente nel punto che già costruiva l'insieme effettivo degli strumenti disattivati. Selezione degli strumenti, istruzioni e controllo sulle chiamate usano quell'insieme. Nessun percorso d'esecuzione nuovo, nessun dato dell'agente modificato.
+- I tre file Compose inoltrano la variabile attraverso l'elenco comune di API e worker: una riga ciascuno. Nessun cambio a fornitori, modelli, accesso, server MCP o regole dello spazio.
+- Il punto sull'interfaccia è rimasto piccolo: il pannello web leggeva già `me`. La stessa risposta riceve il campo facoltativo `installationDisabledBuiltinTools`; la lista esistente mostra l'unione, disabilita il comando per riattivare gli strumenti imposti dall'installazione e mostra **Disabled for this entire installation.**. Le preferenze inviate a `bots.update` restano soltanto quelle del singolo agente. Mobile non mostra oggi un elenco degli strumenti interni, quindi non è stato modificato.
+- Una sola voce nuova per catalogo: testo inglese in `en`, **Disattivato per tutta l’installazione.** in `it`, ripiego inglese in `pl`, `zh-CN` e `zh-TW`. L'estrazione del progetto è stata eseguita con due worker; sono stati esclusi i suoi aggiornamenti estranei, conservando soltanto questa voce e il suo riferimento.
+- `.env.example` e `docs/self-host-integrations.md` documentano in inglese nomi ammessi, esempio `remember,save_shared_memory,update_bot`, riavvio di API e worker, comportamento con valore vuoto, errore per nomi sconosciuti e interfaccia.
+
+### Rosso e verde
+
+Prima del codice, corrette due omissioni nelle fixture nuove (percorso obbligatorio della memoria e metodo del gruppo simulato), la serie mirata ha dato **uscita 1: 10 prove fallite, 373 riuscite**, in cinque file.
+
+| Requisito                       | Rosso prima della modifica                                                                         | Verde                                                                                                                                                                                                         |
+| ------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Variabile e nomi validi         | API e worker ignoravano la variabile e non esponevano la lista validata.                           | Entrambi leggono gli stessi nomi, rimuovono spazi e duplicati.                                                                                                                                                |
+| Assente o vuota                 | I casi di compatibilità passavano già sulla base.                                                  | Restano identici i risultati dei parser e l'elenco degli strumenti offerti; la scrittura autorizzata della memoria ha lo stesso risultato. La prova storica dei valori del worker resta invariata e passa.    |
+| Unione e rifiuto delle chiamate | Le restrizioni globali non impedivano `remember` e non erano applicate alle chiamate dirette.      | Chat singola, gruppo, attività a orario e aiutante: strumenti globali assenti dall'offerta e chiamate dirette rifiutate prima di effetti o scritture; resta disattivato anche `read_file` scelto dall'agente. |
+| Errore all'avvio                | I parser accettavano `remembr` senza errore.                                                       | Entrambi rifiutano il nome; anche i veri punti d'ingresso di API e worker terminano con uscita 1 nominando `remembr`.                                                                                         |
+| Impostazioni                    | La risposta `me` non riportava la lista; il comando di riattivazione rimaneva utilizzabile.        | Lista visibile, comandi bloccati, spiegazione presente; nessun salvataggio provocato dal comando bloccato né copia delle scelte globali nelle preferenze dell'agente.                                         |
+| Traduzione e distribuzione      | Prova della nuova traduzione: uscita 1; quattro prove Compose rilevano la variabile non inoltrata. | Traduzione italiana, parità dei cataloghi e tutte le configurazioni Compose passano. Documentazione riletta rispetto al codice.                                                                               |
+
+La serie mirata finale ha dato **uscita 0: 414 prove riuscite**, otto file, con questo comando:
+
+```sh
+corepack pnpm exec vitest run apps/api/src/env.test.ts packages/adapters/src/run-runtime.test.ts packages/adapters/src/executor-readonly-approval.test.ts apps/web/src/pages/shell/bot-settings.test.tsx apps/api/src/installation-disabled-tools.test.ts infra/updater/src/compose-env.test.ts apps/web/src/lib/italian-catalog.test.ts apps/web/src/lib/i18n-catalog.test.ts --maxWorkers=2 --testTimeout=60000
+```
+
+Le prove negative aggiuntive hanno avviato separatamente i veri punti d'ingresso con un ambiente isolato, senza database configurato, `NODE_ENV=test` (quindi senza caricare `.env`) e le variabili richieste di disattivazione telemetria/download. Comandi esatti, dopo `nvm use 24`:
+
+```sh
+env -i PATH="$PATH" HOME="$HOME" NODE_ENV=test TURBO_TELEMETRY_DISABLED=1 CHECKPOINT_DISABLE=1 DO_NOT_TRACK=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0 ELECTRON_SKIP_BINARY_DOWNLOAD=1 PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 KOALA_DISABLED_BUILTIN_TOOLS=remember,remembr node --import tsx apps/api/src/index.ts
+env -i PATH="$PATH" HOME="$HOME" NODE_ENV=test TURBO_TELEMETRY_DISABLED=1 CHECKPOINT_DISABLE=1 DO_NOT_TRACK=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0 ELECTRON_SKIP_BINARY_DOWNLOAD=1 PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 KOALA_DISABLED_BUILTIN_TOOLS=remember,remembr node --import tsx apps/worker/src/index.ts
+```
+
+Entrambi: **uscita 1 attesa**, letta direttamente; messaggi `api startup failed` e `worker startup failed`, con `Invalid KOALA_DISABLED_BUILTIN_TOOLS` e `Unknown built-in tool: remembr`. Il rifiuto precede l'apertura del database e delle porte del servizio.
+
+### Verifica finale dell’installazione
+
+Node `v24.22.3`, pnpm `12.18.0`. Nessuna installazione di dipendenze. Serie complete eseguite una alla volta, codici letti direttamente dai processi senza pipe.
+
+- `corepack pnpm check --concurrency=2`: **uscita 0**, 24 attività riuscite.
+- `corepack pnpm lint`: **uscita 0**, 4.199 file controllati; 36 avvisi e 21 informazioni preesistenti.
+
+Ordine normale, comando esatto:
+
+```sh
+corepack pnpm exec vitest run packages/ui-web/src packages/auth/src packages/adapters/src packages/core/src packages/contracts/src packages/logging/src packages/i18n/src apps/web/src apps/api/src apps/worker/src apps/desktop/src apps/mobile/lib apps/mobile/plugins --maxWorkers=2 --testTimeout=60000
+```
+
+**Uscita 0**, 1.277 file riusciti e 81 esclusi; **21.796 prove riuscite e 634 escluse**, durata 297,84 secondi. Anche `computer-idle.test.ts` e `linux-desktop.focus.test.ts` sono passati; nessuna ripetizione separata necessaria. Un avviso Node `MaxListenersExceededWarning`, senza prove fallite.
+
+Ordine mescolato, comando esatto:
+
+```sh
+corepack pnpm exec vitest run packages/ui-web/src packages/auth/src packages/adapters/src packages/core/src packages/contracts/src packages/logging/src packages/i18n/src apps/web/src apps/api/src apps/worker/src apps/desktop/src apps/mobile/lib apps/mobile/plugins --maxWorkers=2 --testTimeout=60000 --sequence.shuffle.files --sequence.seed=20261116
+```
+
+**Uscita 0**, seme `20261116`, 1.277 file riusciti e 81 esclusi; **21.796 prove riuscite e 634 escluse**, durata 372,38 secondi. Anche i due file instabili sono passati; nessuna ripetizione separata necessaria. Un avviso Node `MaxListenersExceededWarning`, senza prove fallite.
+
+### Limiti delle prove di installazione
+
+Non sono stati contattati modelli o server MCP reali: le prove verificano strumenti offerti,
+rifiuto delle chiamate, assenza di effetti e scritture, e comportamento del pannello web.
+Non misurano quanto spesso un modello scelga la memoria esterna. Il pannello è provato tramite
+rendering React, non tramite browser manuale; su mobile non esiste l'elenco interessato.
+
+Nessuna prova nuova richiede PostgreSQL: API e persistenza sono simulate nelle prove funzionali,
+mentre il rifiuto della configurazione è stato verificato anche nei processi reali. Le 634
+esclusioni delle serie complete dipendono dalle condizioni della suite. Non sono stati avviati
+contenitori, usati dati dell'owner, aperte le porte riservate o toccata `~/.koala-manager`.
+Nessuna dipendenza, migrazione, chiamata di rete nel prodotto o automazione GitHub aggiunta.
+Nessun aiutante e nessun push.
+
+### Differenza del nuovo incarico
+
+Output di `git diff da9987e96..HEAD --stat`:
+
+```text
+ .env.example                                       |   5 +
+ apps/api/src/app.ts                                |   1 +
+ apps/api/src/env.test.ts                           |  18 ++++
+ apps/api/src/env.ts                                |  12 ++-
+ apps/api/src/installation-disabled-tools.test.ts   |  41 +++++++
+ apps/api/src/router.ts                             |   1 +
+ apps/api/src/routes/shared.ts                      |   3 +
+ apps/web/src/lib/italian-catalog.test.ts           |  14 +++
+ apps/web/src/pages/shell/bot-panel.tsx             |   1 +
+ apps/web/src/pages/shell/bot-settings-sections.tsx |  29 +++--
+ apps/web/src/pages/shell/bot-settings.test.tsx     |  25 +++++
+ docs/koala/2026-11-14-regole-comuni-rapporto.md    | 119 ++++++++++++++++++++-
+ docs/self-host-integrations.md                     |  23 ++++
+ infra/compose/docker-compose.images.yml            |   1 +
+ infra/compose/docker-compose.prod.yml              |   1 +
+ infra/compose/docker-compose.yml                   |   1 +
+ packages/adapters/src/executor-deps.ts             |   2 +
+ .../src/executor-readonly-approval.test.ts         |  66 +++++++++++-
+ packages/adapters/src/executor.ts                  |   9 +-
+ packages/adapters/src/run-runtime.test.ts          |  28 +++++
+ packages/adapters/src/run-runtime.ts               |   8 ++
+ packages/contracts/src/builtin-tools.ts            |  16 +++
+ packages/contracts/src/domain.ts                   |   1 +
+ packages/i18n/locales/en/messages.po               |   4 +
+ packages/i18n/locales/it/messages.po               |   4 +
+ packages/i18n/locales/pl/messages.po               |   4 +
+ packages/i18n/locales/zh-CN/messages.po            |   4 +
+ packages/i18n/locales/zh-TW/messages.po            |   4 +
+ 28 files changed, 428 insertions(+), 17 deletions(-)
 ```

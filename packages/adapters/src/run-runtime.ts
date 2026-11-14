@@ -6,6 +6,7 @@ import type {
   MessagingSurface,
   SecretStore,
 } from "@rakazo/adapter-kit";
+import { parseInstallationDisabledBuiltinTools } from "@rakazo/contracts";
 import { phoneCallSettings, resolveEncryptionKey, uploadSizeFromEnv } from "@rakazo/core";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import { createSecurityEventPruner, securityEventRetentionDays } from "@rakazo/db";
@@ -56,6 +57,7 @@ export interface RunRuntimeEnv extends PipedreamEnvironmentValues {
   mcpStdioAllowedCommands: string[];
   mcpStdio: ReturnType<typeof mcpStdioOptionsFromEnv>;
   mcpAllowPrivateEndpoint: boolean;
+  installationDisabledBuiltinTools?: string[];
   ticketBoardEnabled: boolean;
   phoneCallsEnabled: boolean;
   phoneCallRingSeconds: number;
@@ -67,6 +69,9 @@ export interface RunRuntimeEnv extends PipedreamEnvironmentValues {
 
 /** The worker's reading of the run runtime settings, values and defaults as the worker has them. */
 export function runRuntimeEnvFromProcess(source: NodeJS.ProcessEnv): RunRuntimeEnv {
+  const installationDisabledBuiltinTools = parseInstallationDisabledBuiltinTools(
+    source.KOALA_DISABLED_BUILTIN_TOOLS,
+  );
   modelProviderPolicy(source.KOALA_MODEL_PROVIDERS ?? "");
   // Same resolver the API uses, so both processes agree on provider, model and key.
   const deploymentModel = resolveDeploymentModel(source);
@@ -88,6 +93,7 @@ export function runRuntimeEnvFromProcess(source: NodeJS.ProcessEnv): RunRuntimeE
     pipedreamClientSecret: source.PIPEDREAM_CLIENT_SECRET,
     pipedreamProjectId: source.PIPEDREAM_PROJECT_ID,
     pipedreamEnvironment: source.PIPEDREAM_ENVIRONMENT,
+    ...(installationDisabledBuiltinTools.length ? { installationDisabledBuiltinTools } : {}),
     ticketBoardEnabled: source.TICKET_BOARD_ENABLED === "true",
     ...phoneCallSettings(source),
     maxUploadSizeBytes: uploadSizeFromEnv(source),
@@ -167,6 +173,7 @@ type SetByRunRuntime =
   | "deploymentModelKey"
   | "deploymentModelConfigured"
   | "dataDir"
+  | "installationDisabledBuiltinTools"
   | "ticketBoardEnabled"
   | "phoneCallsEnabled"
   | "phoneCallRingSeconds"
@@ -204,6 +211,7 @@ export function createRunRuntime(
     deploymentModelKey: env.deploymentModelKey,
     deploymentModelConfigured: env.deploymentModelConfigured,
     dataDir: env.dataDir,
+    installationDisabledBuiltinTools: env.installationDisabledBuiltinTools,
     ticketBoardEnabled: env.ticketBoardEnabled,
     phoneCallsEnabled: env.phoneCallsEnabled,
     phoneCallRingSeconds: env.phoneCallRingSeconds,

@@ -130,6 +130,7 @@ export interface RouterDeps {
   env: {
     /** Domain of bots' email addresses; unset when this server receives no email. */
     inboundEmailDomain?: string;
+    installationDisabledBuiltinTools?: string[];
     ticketBoardEnabled?: boolean;
     navLinks?: NavLink[];
     adminEmails?: string[];

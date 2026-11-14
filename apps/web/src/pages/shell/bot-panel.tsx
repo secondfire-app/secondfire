@@ -640,6 +640,7 @@ export function BotSettings({
             <ToolsGroup
               ids={ids}
               disabledBuiltinTools={disabledBuiltinTools}
+              installationDisabledBuiltinTools={meQuery.data?.installationDisabledBuiltinTools}
               onDisable={disableBuiltinTool}
               onEnable={(toolName) => {
                 const next = disabledBuiltinTools.filter((entry) => entry !== toolName);
