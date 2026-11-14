@@ -323,10 +323,10 @@ describe("Pi model catalog", () => {
     const grok = catalog.find((entry) => entry.provider === "xai");
     expect(grok?.signIn).toBe("device-code");
     const claude = catalog.find((entry) => entry.provider === "anthropic");
-    expect(claude?.auth).toBe("api-key");
-    expect(claude?.signIn).toBeUndefined();
-    expect(claude?.oauthLabel).toBeUndefined();
-    expect(claude?.subscription).not.toBe(true);
+    expect(claude?.auth).toBe("both");
+    expect(claude?.signIn).toBe("auth-url");
+    expect(claude?.oauthLabel).toBe("Accedi con Claude");
+    expect(claude?.subscription).toBe(true);
     expect(scriptedCatalogEntry.provider).toBe("scripted");
   });
 

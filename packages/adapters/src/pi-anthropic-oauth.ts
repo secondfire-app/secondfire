@@ -122,6 +122,9 @@ async function readTokenResponse(response: Response, signal: AbortSignal): Promi
     const bytes = await readBodyCapped(response, MAX_ANTHROPIC_TOKEN_RESPONSE_BYTES, signal);
     return JSON.parse(new TextDecoder().decode(bytes)) as unknown;
   } catch (error) {
+    if (error instanceof SyntaxError) {
+      throw new Error("Anthropic token exchange returned an invalid credential.");
+    }
     if (error instanceof Error && error.message === "Response is too large") {
       throw new Error("Anthropic token exchange response is too large.");
     }

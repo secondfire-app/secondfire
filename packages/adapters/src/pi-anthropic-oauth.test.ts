@@ -6,6 +6,16 @@ import {
 } from "./pi-anthropic-oauth.js";
 
 describe("manual Anthropic OAuth", () => {
+  it("does not expose token response contents when JSON is malformed", async () => {
+    const login = createManualAnthropicOAuthLogin({
+      fetch: vi.fn(async () => new Response("private-token-from-provider")),
+    });
+
+    await expect(login(interactionFor("code"))).rejects.toThrow(
+      "Anthropic token exchange returned an invalid credential.",
+    );
+  });
+
   it("keeps the PKCE verifier out of the browser authorization URL", async () => {
     let authorizeUrl = "";
     const login = createManualAnthropicOAuthLogin({

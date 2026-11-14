@@ -48,7 +48,7 @@ const { push, back, params, rpcCalls, saved } = vi.hoisted(() => ({
     // A failed save either keeps the bot's own model or finds it already cleared elsewhere.
     failBotUpdates: {} as Record<string, "kept" | "changed elsewhere">,
     needsModel: false,
-    legacyAnthropicCatalog: false,
+    anthropicSubscriptionCatalog: false,
   },
 }));
 
@@ -111,8 +111,8 @@ vi.mock("./api", () => ({
           providerName: "Anthropic",
           id: "claude-fixture",
           label: "Claude",
-          ...(saved.legacyAnthropicCatalog
-            ? { auth: "both", signIn: "auth-url", oauthLabel: "Sign in with Claude" }
+          ...(saved.anthropicSubscriptionCatalog
+            ? { auth: "oauth", signIn: "auth-url", oauthLabel: "Accedi con Claude" }
             : {}),
         },
         // Deployment-funded models still leave room for a personal key.
@@ -799,17 +799,17 @@ it("searches discovered models without losing the selected default", async () =>
   expect(field("found-1")?.checked).toBe(true);
 });
 
-it("offers an Anthropic API key, never Claude sign-in from an older catalog", async () => {
-  saved.legacyAnthropicCatalog = true;
+it("offers Claude sign-in without an API key when only the subscription is allowed", async () => {
+  saved.anthropicSubscriptionCatalog = true;
   try {
     queryClient.clear();
     await act(async () => root.unmount());
     root = createRoot(container);
     await renderConnection({ provider: "anthropic", credentialId: undefined });
-    expect(container.textContent).not.toContain("Sign in with Claude");
-    expect(container.querySelector('input[aria-label="API key"]')).not.toBeNull();
+    expect(container.textContent).toContain("Accedi con Claude");
+    expect(container.querySelector('input[aria-label="API key"]')).toBeNull();
     expect(rpcCalls.some(([route]) => route === "models/beginOAuth")).toBe(false);
   } finally {
-    saved.legacyAnthropicCatalog = false;
+    saved.anthropicSubscriptionCatalog = false;
   }
 });
