@@ -4507,6 +4507,10 @@ msgstr "Disattiva uno strumento"
 msgid "Disabled"
 msgstr "Disattivato"
 
+#: apps/web/src/pages/shell/bot-settings-sections.tsx
+msgid "Disabled for this entire installation."
+msgstr "Disattivato per tutta l’installazione."
+
 #: apps/mobile/app/(settings)/memory-note.tsx
 msgid "Discard"
 msgstr "Scarta"

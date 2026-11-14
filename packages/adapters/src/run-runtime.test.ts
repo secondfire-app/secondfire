@@ -68,3 +68,31 @@ it("rejects an unknown model provider when loading the worker environment", () =
     runRuntimeEnvFromProcess({ NODE_ENV: "test", KOALA_MODEL_PROVIDERS: "typo:oauth" }),
   ).toThrow("typo:oauth");
 });
+
+describe("installation-disabled built-in tools", () => {
+  it("keeps the environment unchanged when absent or empty", () => {
+    const before = runRuntimeEnvFromProcess({ NODE_ENV: "test" });
+    expect(
+      runRuntimeEnvFromProcess({ ...{ NODE_ENV: "test" }, KOALA_DISABLED_BUILTIN_TOOLS: "" }),
+    ).toEqual(before);
+    expect(
+      runRuntimeEnvFromProcess({ ...{ NODE_ENV: "test" }, KOALA_DISABLED_BUILTIN_TOOLS: "  " }),
+    ).toEqual(before);
+  });
+  it("reads comma-separated names and removes repeated names", () => {
+    expect(
+      runRuntimeEnvFromProcess({
+        ...{ NODE_ENV: "test" },
+        KOALA_DISABLED_BUILTIN_TOOLS: " remember, save_shared_memory,remember ",
+      }),
+    ).toHaveProperty("installationDisabledBuiltinTools", ["remember", "save_shared_memory"]);
+  });
+  it("refuses an unknown name at startup and identifies it", () => {
+    expect(() =>
+      runRuntimeEnvFromProcess({
+        ...{ NODE_ENV: "test" },
+        KOALA_DISABLED_BUILTIN_TOOLS: "remember,remembr",
+      }),
+    ).toThrow(/KOALA_DISABLED_BUILTIN_TOOLS.*remembr/s);
+  });
+});

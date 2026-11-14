@@ -419,15 +419,20 @@ export function DescriptionGroup({
 export function ToolsGroup({
   ids,
   disabledBuiltinTools,
+  installationDisabledBuiltinTools = [],
   onDisable,
   onEnable,
 }: {
   ids: string;
   disabledBuiltinTools: string[];
+  installationDisabledBuiltinTools?: string[];
   onDisable: (name: string) => void;
   onEnable: (name: string) => void;
 }) {
   const { t } = useLingui();
+  const disabledTools = [
+    ...new Set([...disabledBuiltinTools, ...installationDisabledBuiltinTools]),
+  ];
   return (
     <BotPanelGroup label={t`Tools`} plain>
       <section data-testid="bot-settings-tools">
@@ -441,22 +446,28 @@ export function ToolsGroup({
               className="w-full"
             >
               <NativeSelectOption value="">{t`Disable a tool`}</NativeSelectOption>
-              {BUILTIN_TOOL_NAMES.filter((name) => !disabledBuiltinTools.includes(name)).map(
-                (name) => (
-                  <NativeSelectOption key={name} value={name}>
-                    {humanizeTool(name)}
-                  </NativeSelectOption>
-                ),
-              )}
+              {BUILTIN_TOOL_NAMES.filter((name) => !disabledTools.includes(name)).map((name) => (
+                <NativeSelectOption key={name} value={name}>
+                  {humanizeTool(name)}
+                </NativeSelectOption>
+              ))}
             </NativeSelect>
           </div>
-          {disabledBuiltinTools.map((toolName) => (
+          {disabledTools.map((toolName) => (
             <div
               key={toolName}
               className="flex min-h-11 items-center justify-between gap-3 text-body"
             >
-              <span>{humanizeTool(toolName)}</span>
+              <div>
+                <span>{humanizeTool(toolName)}</span>
+                {installationDisabledBuiltinTools.includes(toolName) ? (
+                  <p className="text-body-sm text-muted-foreground">
+                    <Trans>Disabled for this entire installation.</Trans>
+                  </p>
+                ) : null}
+              </div>
               <Button
+                disabled={installationDisabledBuiltinTools.includes(toolName)}
                 id={`${ids}-disabled-${toolName}`}
                 variant="ghost"
                 size="icon-xs"

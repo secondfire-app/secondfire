@@ -1217,7 +1217,10 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
         const graphicalToolsAllowed = graphical && acceptsImages && !heldForTakeover;
         const pageBrowserAllowed =
           graphical && browser.describe().capabilities.page && !heldForTakeover;
-        const disabledBuiltinTools = disabledBuiltinToolSet(bot.disabledBuiltinTools);
+        const disabledBuiltinTools = disabledBuiltinToolSet([
+          ...(bot.disabledBuiltinTools ?? []),
+          ...(deps.installationDisabledBuiltinTools ?? []),
+        ]);
         const replyMode = runReplyMode(run.trigger, bot.replyMode, disabledBuiltinTools);
         const emailName = deps.inboundEmailDomain
           ? await deps.prisma.botEmailAddress.findUnique({
@@ -1279,8 +1282,8 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
             voiceCall,
             // Every member already got a message that names nobody, so a handoff only repeats it.
             disabledBuiltinTools: groupReplyOptional
-              ? [...(bot.disabledBuiltinTools ?? []), "handoff_to_bot"]
-              : bot.disabledBuiltinTools,
+              ? [...disabledBuiltinTools, "handoff_to_bot"]
+              : [...disabledBuiltinTools],
             fleetManagement: bot.fleetManagement,
             followUpFromUser: sourceMessage?.role === "user",
             userComputer: userComputerShell,

@@ -142,3 +142,19 @@ export const DisabledBuiltinToolsSchema = z
     });
   })
   .transform((names) => [...new Set(names)]);
+
+/** Server policy: reject misspelled names instead of silently leaving tools enabled. */
+export function parseInstallationDisabledBuiltinTools(value: string | undefined): string[] {
+  const names = [
+    ...new Set(
+      (value ?? "")
+        .split(",")
+        .map((name) => name.trim())
+        .filter(Boolean),
+    ),
+  ];
+  const parsed = DisabledBuiltinToolsSchema.safeParse(names);
+  if (!parsed.success)
+    throw new Error(`Invalid KOALA_DISABLED_BUILTIN_TOOLS: ${parsed.error.message}`);
+  return parsed.data;
+}

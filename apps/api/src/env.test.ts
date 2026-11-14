@@ -529,3 +529,21 @@ describe("KOALA_MODEL_PROVIDERS startup validation", () => {
     expect(() => loadEnv({ ...base, KOALA_MODEL_PROVIDERS: value })).not.toThrow();
   });
 });
+
+describe("installation-disabled built-in tools", () => {
+  it("keeps the environment unchanged when absent or empty", () => {
+    const before = loadEnv(base);
+    expect(loadEnv({ ...base, KOALA_DISABLED_BUILTIN_TOOLS: "" })).toEqual(before);
+    expect(loadEnv({ ...base, KOALA_DISABLED_BUILTIN_TOOLS: "  " })).toEqual(before);
+  });
+  it("reads comma-separated names and removes repeated names", () => {
+    expect(
+      loadEnv({ ...base, KOALA_DISABLED_BUILTIN_TOOLS: " remember, save_shared_memory,remember " }),
+    ).toHaveProperty("installationDisabledBuiltinTools", ["remember", "save_shared_memory"]);
+  });
+  it("refuses an unknown name at startup and identifies it", () => {
+    expect(() => loadEnv({ ...base, KOALA_DISABLED_BUILTIN_TOOLS: "remember,remembr" })).toThrow(
+      /KOALA_DISABLED_BUILTIN_TOOLS.*remembr/s,
+    );
+  });
+});

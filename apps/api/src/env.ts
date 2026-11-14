@@ -18,7 +18,12 @@ import {
 } from "@rakazo/adapters";
 import type { OidcConfig } from "@rakazo/auth";
 import type { MinimumClientBuilds, NavLink } from "@rakazo/contracts";
-import { isPrivateNetworkHost, parseMinimumClientBuilds, parseNavLinks } from "@rakazo/contracts";
+import {
+  isPrivateNetworkHost,
+  parseInstallationDisabledBuiltinTools,
+  parseMinimumClientBuilds,
+  parseNavLinks,
+} from "@rakazo/contracts";
 import { parseCrispWebsiteId } from "@rakazo/contracts/content-security-policy";
 import {
   attachmentCountFromEnv,
@@ -70,6 +75,7 @@ export interface AppEnv {
   dataDir: string;
   /** Opt-in Pi JSONL session recording under DATA_DIR/pi-sessions. Default off. */
   piSessionRecording: boolean;
+  installationDisabledBuiltinTools?: string[];
   ticketBoardEnabled: boolean;
   /** USER_DEVICES_ENABLED=false stops users connecting their own computers. Default on. */
   userDevicesEnabled: boolean;
@@ -190,6 +196,9 @@ export interface AppEnv {
 }
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
+  const installationDisabledBuiltinTools = parseInstallationDisabledBuiltinTools(
+    source.KOALA_DISABLED_BUILTIN_TOOLS,
+  );
   modelProviderPolicy(source.KOALA_MODEL_PROVIDERS ?? "");
   secretStoreOptionsFromEnv(source);
   const issuer = optional(source.OIDC_ISSUER);
@@ -272,6 +281,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     contentEncryption: resolveContentEncryption(source),
     dataDir: source.DATA_DIR ?? "./data",
     piSessionRecording: source.PI_SESSION_RECORDING === "true",
+    ...(installationDisabledBuiltinTools.length ? { installationDisabledBuiltinTools } : {}),
     ticketBoardEnabled: source.TICKET_BOARD_ENABLED === "true",
     userDevicesEnabled: source.USER_DEVICES_ENABLED !== "false",
     computerSettingsEnabled: source.COMPUTER_SETTINGS_ENABLED === "true",

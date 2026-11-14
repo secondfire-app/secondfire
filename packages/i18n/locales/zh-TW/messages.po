@@ -4547,6 +4547,10 @@ msgstr "停用工具"
 msgid "Disabled"
 msgstr "已停用"
 
+#: apps/web/src/pages/shell/bot-settings-sections.tsx
+msgid "Disabled for this entire installation."
+msgstr "Disabled for this entire installation."
+
 #: apps/mobile/app/(settings)/memory-note.tsx
 msgid "Discard"
 msgstr "捨棄"

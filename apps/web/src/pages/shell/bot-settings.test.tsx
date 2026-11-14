@@ -88,6 +88,7 @@ vi.mock("../ScratchpadSection", () => ({ ScratchpadSection: () => null }));
 vi.mock("../KnowledgeSection", () => ({ KnowledgeSection: () => null }));
 vi.mock("./avatar-studio-popover", () => ({ AvatarStudioPopover: () => null }));
 
+import { rpc } from "../../lib/rpc";
 import { BotSettings } from "./bot-panel";
 
 const bot = {
@@ -134,6 +135,7 @@ async function flush() {
 }
 
 beforeEach(() => {
+  vi.mocked(rpc.me).mockResolvedValue({} as never);
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -509,4 +511,27 @@ it("defaults daily check-ins on and saves the opt-out", async () => {
   await act(async () => toggle?.click());
   await flush();
   expect(onSave).toHaveBeenCalledWith({ dailyCheckIns: false });
+});
+
+it("shows installation-disabled tools as locked without saving them on the bot", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.mocked(rpc.me).mockResolvedValue({
+    installationDisabledBuiltinTools: ["remember", "save_shared_memory"],
+  } as never);
+  const onSave = vi.fn<(patch: SavePatch) => Promise<void>>(async () => undefined);
+  await renderSettings(onSave);
+  for (const name of ["remember", "save_shared_memory"]) {
+    const toggle = container.querySelector<HTMLButtonElement>(`[id$="-disabled-${name}"]`);
+    expect(toggle).not.toBeNull();
+    expect(toggle!.disabled).toBe(true);
+    await act(async () => toggle!.click());
+    expect(toggle!.parentElement!.textContent).toContain("Disabled for this entire installation.");
+  }
+  expect(onSave).not.toHaveBeenCalled();
+  const picker = container.querySelector<HTMLSelectElement>('[id$="-disabled-tools"]')!;
+  expect([...picker.options].map((option) => option.value)).not.toContain("save_shared_memory");
+  await submitToolName(picker, "web_search");
+  expect(onSave).toHaveBeenCalledWith(
+    expect.objectContaining({ disabledBuiltinTools: ["remember", "web_search"] }),
+  );
 });
