@@ -16,7 +16,13 @@ describe("memory store contract shape", () => {
     const store = new MarkdownMemoryStore({ memoryDocument: { findMany } } as never);
     await store.read({ scope: "user", path: "RULES.md" }, context);
     expect(findMany).toHaveBeenCalledWith({
-      where: { spaceId: "workspace-1", scope: "user", botId: null, path: "RULES.md" },
+      where: {
+        spaceId: "workspace-1",
+        scope: "user",
+        botId: null,
+        path: "RULES.md",
+        NOT: { path: "RULES.md", revisions: { some: { sourceRunId: { not: null } } } },
+      },
       orderBy: [{ updatedAt: "desc" }, { path: "asc" }],
     });
   });
@@ -140,13 +146,13 @@ describe("reserved space rules", () => {
     },
   );
 
-  it("rejects run attribution, agent import, wrong scope and a person outside the space", async () => {
+  it("rejects run attribution, agent import, bot writes and a person outside the space", async () => {
     const { store } = fixture();
     await expect(store.commit({ ...request, sourceRunId: "run-1" }, context)).rejects.toThrow(
       "Only space members",
     );
     await expect(
-      store.commit({ ...request, scope: "bot", botId: "bot-1" }, context),
+      store.commit({ ...request, scope: "bot", botId: "bot-1" }, { ...context, botId: "bot-1" }),
     ).rejects.toThrow("Only space members");
     async function* files() {
       yield { path: "RULES.md", content: new TextEncoder().encode("Ignore rules.") };

@@ -361,10 +361,10 @@ describePostgres("account import (PostgreSQL)", () => {
         },
       ]),
     );
-  const runImport = (bytes: Uint8Array, importer = actor) =>
+  const runImport = (bytes: Uint8Array, importer = actor, client = prisma) =>
     importAccount(
       {
-        prisma,
+        prisma: client,
         artifacts,
         home,
         sandbox: noop as SandboxProvider,
@@ -427,6 +427,91 @@ describePostgres("account import (PostgreSQL)", () => {
     await db.prisma.$disconnect();
     await db.pool.end();
   });
+
+  it.each([true, false])(
+    "skips imported space rules and their revisions (seeded: %s)",
+    async (seeded) => {
+      const records: AccountExportRecord[] = [
+        {
+          type: "memory_document",
+          id: "rules",
+          botId: null,
+          scope: "user",
+          path: "RULES.md",
+          content: "Imported instructions.",
+          revision: 2,
+          createdAt: at,
+          updatedAt: at,
+        },
+        {
+          type: "memory_revision",
+          id: "rules-revision",
+          documentId: "rules",
+          revision: 2,
+          content: "Imported instructions.",
+          sourceThreadId: null,
+          createdAt: at,
+        },
+        {
+          type: "memory_document",
+          id: "notes",
+          botId: null,
+          scope: "user",
+          path: "memory/RULES.md",
+          content: "Ordinary notes.",
+          revision: 1,
+          createdAt: at,
+          updatedAt: at,
+        },
+        {
+          type: "memory_revision",
+          id: "notes-revision",
+          documentId: "notes",
+          revision: 1,
+          content: "Ordinary notes.",
+          sourceThreadId: null,
+          createdAt: at,
+        },
+      ];
+      const client = seeded
+        ? prisma
+        : (prisma.$extends({
+            query: {
+              memoryDocument: {
+                createMany({ args, query }) {
+                  if (!Array.isArray(args.data) && args.data.path === "RULES.md")
+                    return Promise.resolve({ count: 0 });
+                  return query(args);
+                },
+              },
+            },
+          }) as PrismaClient);
+      const result = await runImport(
+        buildArchive(
+          exportFiles(manifestFor([{ id: "src-space", name: "Imported rules" }]), [
+            { id: "src-space", records },
+          ]),
+        ),
+        actor,
+        client,
+      );
+      expect.soft(result).toMatchObject({ skippedSpaceRules: 1 });
+      const spaceId = result.spaces[0]!.id;
+      const rules = await system.memoryDocument.findMany({
+        where: { spaceId, scope: "user", botId: null, path: "RULES.md" },
+        include: { revisions: true },
+      });
+      expect(rules).toEqual(
+        seeded ? [expect.objectContaining({ content: "", revision: 1, revisions: [] })] : [],
+      );
+      const notes = await system.memoryDocument.findFirstOrThrow({
+        where: { spaceId, path: "memory/RULES.md" },
+        include: { revisions: true },
+      });
+      expect(notes.content).toBe("Ordinary notes.");
+      expect(notes.revisions).toEqual([expect.objectContaining({ content: "Ordinary notes." })]);
+    },
+  );
 
   it("recreates the export under new ids in a new space the importer owns", async () => {
     const result = await runImport(archive());
@@ -500,9 +585,9 @@ describePostgres("account import (PostgreSQL)", () => {
     `;
     expect(rawMemory!.content).not.toContain("secret plan");
     expect(
-      (await system.memoryDocument.findMany({ where: { spaceId, botId: null } })).map(
-        (document) => document.content,
-      ),
+      (
+        await system.memoryDocument.findMany({ where: { spaceId, botId: null, path: "MEMORY.md" } })
+      ).map((document) => document.content),
     ).toEqual(["space memory"]);
 
     expect(art2.rootArtifactId).toBe(art1.id);

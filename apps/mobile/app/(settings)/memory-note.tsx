@@ -3,8 +3,8 @@ import { useLingui } from "@lingui/react/macro";
 import type { MemoryDocument } from "@rakazo/contracts";
 import {
   isDeletableMemoryDocument,
+  isSpaceRulesDocument,
   SPACE_RULES_MAX_BYTES,
-  SPACE_RULES_PATH,
 } from "@rakazo/contracts";
 import type { NativeStackNavigationOptions } from "expo-router";
 import { useLocalSearchParams, useNavigation, usePreventRemove, useRouter } from "expo-router";
@@ -173,7 +173,7 @@ export default function MemoryNoteScreen() {
   const canSave = dirty && writable;
   useLayoutEffect(() => {
     navigation.setOptions({
-      title: note?.path === SPACE_RULES_PATH ? t`Space rules` : (note?.path ?? ""),
+      title: note && isSpaceRulesDocument(note) ? t`Space rules` : (note?.path ?? ""),
       ...(!note || state === "gone"
         ? { headerRight: undefined, unstable_headerRightItems: undefined }
         : iosAtLeast(26)
@@ -213,7 +213,7 @@ export default function MemoryNoteScreen() {
         {state === "loading" ? (
           <ActivityIndicator color={native.secondaryLabel} accessibilityLabel={t`Loading…`} />
         ) : null}
-        {note?.path === SPACE_RULES_PATH ? (
+        {note && isSpaceRulesDocument(note) ? (
           <>
             <Text
               style={styles.secondary}
@@ -252,7 +252,7 @@ export default function MemoryNoteScreen() {
             prominence="secondary"
           />
         ) : null}
-        {note && state !== "gone" && isDeletableMemoryDocument(note.path) ? (
+        {note && state !== "gone" && isDeletableMemoryDocument(note) ? (
           <NativeActionButton
             disabled={busy || closing}
             fill={false}

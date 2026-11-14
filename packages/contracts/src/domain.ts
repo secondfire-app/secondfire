@@ -859,10 +859,21 @@ export const SPACE_RULES_WRITE_ERROR =
 export function isSpaceRulesPath(path: string): boolean {
   return path.trim().replaceAll("\\", "/").split("/").at(-1) === SPACE_RULES_PATH;
 }
+export function isSpaceRulesDocument(document: {
+  scope: string;
+  botId?: string | null;
+  path: string;
+}): boolean {
+  return document.scope === "user" && document.botId == null && document.path === SPACE_RULES_PATH;
+}
 /** What a bot may write to its memory. People can still write more by hand. */
 export const BOT_MEMORY_MAX_BYTES = 4 * 1024;
-export function isDeletableMemoryDocument(path: string): boolean {
-  return path !== MEMORY_INDEX_PATH && !isSpaceRulesPath(path);
+export function isDeletableMemoryDocument(document: {
+  scope: string;
+  botId?: string | null;
+  path: string;
+}): boolean {
+  return document.path !== MEMORY_INDEX_PATH && !isSpaceRulesDocument(document);
 }
 
 export const ConnectionSchema = z.object({

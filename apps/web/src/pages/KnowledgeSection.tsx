@@ -4,8 +4,8 @@ import type { AgentSkill, AgentSkillCatalogEntry, MemoryDocument } from "@rakazo
 import {
   isDeletableMemoryDocument,
   isEmptyBotMemory,
+  isSpaceRulesDocument,
   SPACE_RULES_MAX_BYTES,
-  SPACE_RULES_PATH,
 } from "@rakazo/contracts";
 import { fetchFresh, writeSaved } from "@rakazo/core/query";
 import { Badge, Button, SectionHeading, Skeleton, Textarea } from "@rakazo/ui-web";
@@ -241,7 +241,7 @@ function MemoryDocumentList({
                     className="min-w-0 truncate text-body font-normal text-foreground"
                     dir="auto"
                   >
-                    {doc.path === SPACE_RULES_PATH ? t`Space rules` : doc.path}
+                    {isSpaceRulesDocument(doc) ? t`Space rules` : doc.path}
                   </span>
                 </Button>
                 <Tooltip>
@@ -258,7 +258,7 @@ function MemoryDocumentList({
                   </TooltipContent>
                 </Tooltip>
               </div>
-              {doc.path === SPACE_RULES_PATH ? (
+              {isSpaceRulesDocument(doc) ? (
                 <>
                   <p className="pb-2 text-body-sm text-muted-foreground">
                     <Trans>
@@ -310,7 +310,7 @@ function MemoryDocumentList({
                     >
                       <Trans>Cancel</Trans>
                     </Button>
-                    {isDeletableMemoryDocument(doc.path) ? (
+                    {isDeletableMemoryDocument(doc) ? (
                       <Button
                         variant="ghost"
                         type="button"
