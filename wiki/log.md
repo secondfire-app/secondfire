@@ -33,3 +33,13 @@ Owner: «come da nuova direttiva di dirctor dovresti spostare questa conversazio
 ## 2026-11-14 — Regola di governo 3: reparti riservati
 
 Domanda: «va bene che solo il titolare, o chi lui delega, possa mettere una persona in un reparto riservato, e che nessuno possa aggiungersi da solo?». Owner: «si va bene». Vale anche per l'amministratore del sistema.
+
+## 2026-11-14 — Priorità di oggi: due utenti, agenti condivisi, memoria
+
+Owner: «per il momento il prodoto che a me interessa dare è la possibilità al mio socio e me di avere un chat condivisa che rimane in memoria e che salvi l'identità e l'addestramente di ogni agente come fosse singolo e la possibilità di creare più agenti tipo legale, amministrazione etc e lo devo fare entro oggi». Poi: «da un altro posto in pratica dobbiamo usare rakazo e avere due utenti con gli stessi bot condivisi ognuno di noi deve poter accedere con il proprio abbonamento e l'agente deve sapersi costruire un amemria con openknoledge e saper apprendere».
+
+Su come far arrivare il socio: alla proposta del collegamento privato dal suo Mac ha risposto «meglio un server»; poi ha chiesto «possiamo farlo girare su vercel?» (no: nel codice solo il sito vetrina è fatto per Vercel) e «esiste un server gratuito da far girare come test?». Proposta in attesa della sua risposta: prova gratuita con Koala sul suo Mac e un indirizzo web tramite Cloudflare; server a pagamento dopo.
+
+Sugli account: «di mail creane due fittizie usa matteo@koalamanager.com e jack@koalamanager.com». Creati, accesso provato, Jack nello spazio di Matteo.
+
+Sulle tre skill trovate dall'owner («Continuous Learning v2», «coordinating-work», «self-improving»): nessuna installata; le idee utili sono passate a Director e sono entrate nella skill `director` lo stesso giorno.
