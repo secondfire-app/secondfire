@@ -18,6 +18,7 @@ import {
   clampCatalogThinkingLevel,
   compatibleThinkingLevels,
   connectionFormFields,
+  personalModelCatalog,
   pickCatalogModelId,
   popularModelProvidersFirst,
 } from "@rakazo/core";
@@ -115,7 +116,7 @@ export function useOnboardingModel({
 
   const providers = useMemo(() => {
     const seen = new Map<string, ModelCatalogEntry>();
-    for (const entry of catalog) {
+    for (const entry of personalModelCatalog(catalog)) {
       if (!seen.has(entry.provider)) seen.set(entry.provider, entry);
     }
     return popularModelProvidersFirst(
@@ -131,7 +132,10 @@ export function useOnboardingModel({
     !isUnavailableSubscription(selected.provider, "oauth");
   const acceptsKey = selected?.auth !== "oauth" && providerAuth !== "sign-in";
   const signInLabel = selected?.oauthLabel ?? t`Sign in`;
-  const endpointPresets = useMemo(() => compatibleEndpointPresets(catalog), [catalog]);
+  const endpointPresets = useMemo(
+    () => compatibleEndpointPresets(personalModelCatalog(catalog)),
+    [catalog],
+  );
   const endpointPreset = isOpenAiCompatible
     ? matchCompatibleEndpointPreset(endpointPresets, baseUrl)
     : undefined;

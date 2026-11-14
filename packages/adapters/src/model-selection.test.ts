@@ -1520,3 +1520,27 @@ describe("connectionServesModel", () => {
     expect(deps.secretStore.load).toHaveBeenCalledTimes(2);
   });
 });
+
+it("does not advertise a saved key as serving a model after only subscription sign-in is allowed", async () => {
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
+  try {
+    const prisma = {
+      secret: { findFirst: vi.fn(async () => ({ id: "secret", ciphertext: "invented-key" })) },
+    } as unknown as PrismaClient;
+    const secretStore = { load: vi.fn(async () => "invented-key") };
+    const modelId = listPiCatalog().find(
+      (entry) => entry.provider === "xai" && !entry.placeholder,
+    )!.id;
+    expect(
+      await connectionServesModel(
+        { prisma, secretStore },
+        "user",
+        { secretId: "secret" },
+        "xai",
+        modelId,
+      ),
+    ).toBe(false);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});

@@ -11411,3 +11411,8 @@ msgstr "Your voice provider key was rejected."
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "ZIP or postal code"
 msgstr "ZIP or postal code"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-error.ts
+msgid "This provider or connection type is not allowed. Connect an allowed provider in Settings."
+msgstr "This provider or connection type is not allowed. Connect an allowed provider in Settings."

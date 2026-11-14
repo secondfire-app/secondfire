@@ -3,6 +3,7 @@ import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import type { SecretStore } from "@rakazo/adapter-kit";
 import { canonicalPiProviderId } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
+import { isModelProviderAllowed } from "./model-provider-policy.js";
 import { parseModelSecret } from "./model-secret.js";
 import type { ModelCredentialAuthKind } from "./pi-catalog-availability.js";
 import { LiveCatalogCache, liveModelCatalogEnabled } from "./pi-live-cache.js";
@@ -177,7 +178,11 @@ export class ProviderCatalogCache {
     this.cache.invalidate(`${provider}:`);
   }
   read(credential: ProviderCatalogCredential, waitMs?: number): Promise<string[] | undefined> {
-    if (!this.enabled || !catalogProviderProbeBaseUrl(credential.provider))
+    if (
+      !isModelProviderAllowed(credential.provider, "api-key") ||
+      !this.enabled ||
+      !catalogProviderProbeBaseUrl(credential.provider)
+    )
       return Promise.resolve(undefined);
     return this.cache.read(
       `${credential.provider}:${credential.secretId}:${credential.version}`,
@@ -205,12 +210,14 @@ export async function providerLiveCatalogsForSpace(
   if (!cache.enabled) return new Map();
   const slots = new Map<string, string>();
   for (const provider of Object.keys(auth.byProvider)) {
+    if (!isModelProviderAllowed(provider, "api-key")) continue;
     if (auth.byProvider[provider] === "api_key" && catalogProviderProbeBaseUrl(provider)) {
       const id = auth.secretIdByProvider?.[provider];
       if (id) slots.set(id, provider);
     }
   }
   for (const [provider, models] of Object.entries(auth.byModel)) {
+    if (!isModelProviderAllowed(provider, "api-key")) continue;
     if (!catalogProviderProbeBaseUrl(provider)) continue;
     for (const [model, kind] of Object.entries(models ?? {})) {
       const id = auth.secretIdByModel?.[provider]?.[model];

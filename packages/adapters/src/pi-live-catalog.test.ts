@@ -302,3 +302,25 @@ describe("provider catalog cache", () => {
     ).toBe(2);
   });
 });
+
+it("does not decrypt or probe a personal key when its provider is disabled", async () => {
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
+  const probe = vi.fn(async () => ids);
+  const apiKey = vi.fn(async () => "invented-key");
+  const cache = new ProviderCatalogCache({ enabled: true, probe });
+  expect(await cache.read({ ...credential, apiKey })).toBeUndefined();
+  expect(apiKey).not.toHaveBeenCalled();
+  const load = vi.fn(async () => "invented-key");
+  const findMany = vi.fn(async () => [{ id: credential.secretId, ciphertext: "invented" }]);
+  expect(
+    await providerLiveCatalogsForSpace(
+      { secret: { findMany } } as never,
+      { load },
+      { userId: "u", spaceId: "s" },
+      auth,
+      cache,
+    ),
+  ).toEqual(new Map());
+  expect(load).not.toHaveBeenCalled();
+  expect(probe).not.toHaveBeenCalled();
+});

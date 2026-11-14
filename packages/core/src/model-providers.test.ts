@@ -10,6 +10,7 @@ import {
   credentialForModel,
   filterModelChoices,
   groupModelChoices,
+  personalModelCatalog,
   pickCatalogModelId,
   popularModelProvidersFirst,
   resolveSelectableModelId,
@@ -557,4 +558,19 @@ describe("connectionMaxTokensField", () => {
     expect(connectionMaxTokensField("anthropic", undefined)).toBe("");
     expect(connectionMaxTokensField("anthropic", 2_000)).toBe("2000");
   });
+});
+
+it("keeps managed models out of personal connection choices when the operator forbids them", () => {
+  const allowed = { provider: "xai", id: "grok", label: "Grok" };
+  const managed = {
+    provider: "openrouter",
+    id: "hosted",
+    label: "Managed",
+    managed: true,
+    personalConnectionAllowed: false,
+  };
+  expect(personalModelCatalog([allowed, managed])).toEqual([allowed]);
+  expect(personalModelCatalog([{ ...managed, personalConnectionAllowed: undefined }])).toHaveLength(
+    1,
+  );
 });

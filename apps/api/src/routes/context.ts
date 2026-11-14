@@ -17,12 +17,14 @@ import {
   listAvailablePiCatalog,
   McpOAuthBroker,
   modelCredentialAuthKindsForSpace,
+  modelProviderPolicy,
   offeredCatalog,
   providerCatalogCache,
   providerLiveCatalogsForSpace,
   savedCatalogSelections,
   scriptedCatalogEntry,
   validateConnectedModelChoice,
+  validateStoredModelAuth,
 } from "@rakazo/adapters";
 import type {
   Actor,
@@ -35,6 +37,7 @@ import type {
 import {
   appContract,
   canonicalPiProviderId,
+  MODEL_PROVIDER_NOT_ALLOWED_MESSAGE,
   modelSupportsRole,
   OPENAI_COMPATIBLE_PROVIDER_ID,
 } from "@rakazo/contracts";
@@ -141,6 +144,7 @@ export function createRouterContext(deps: RouterDeps) {
     const catalog = await catalogForSpace(actor);
     return allowedModelProviderCatalog(
       deps.env.agentRuntime === "scripted" ? [...catalog, scriptedCatalogEntry] : catalog,
+      deps.env.deploymentModelConfigured ? deps.env.defaultProvider : undefined,
     );
   };
   const catalogForSpace = async (actor: Actor) => {
@@ -267,10 +271,16 @@ export function createRouterContext(deps: RouterDeps) {
     );
     return withServingConnections(
       actor,
-      allowedModelProviderCatalog([
-        ...catalog,
-        ...decisions.map((entry) => ({ ...entry, managed: managedProviders.has(entry.provider) })),
-      ]).filter((entry) => modelSupportsRole(entry, role)),
+      allowedModelProviderCatalog(
+        [
+          ...catalog,
+          ...decisions.map((entry) => ({
+            ...entry,
+            managed: managedProviders.has(entry.provider),
+          })),
+        ],
+        deps.env.deploymentModelConfigured ? deps.env.defaultProvider : undefined,
+      ).filter((entry) => modelSupportsRole(entry, role)),
     );
   };
   /**
@@ -345,6 +355,18 @@ export function createRouterContext(deps: RouterDeps) {
         choice.modelId,
         resolution,
       );
+      if (modelProviderPolicy() && credential && !(entry?.managed && !choice.credentialId)) {
+        const authError = await validateStoredModelAuth(
+          deps.prisma,
+          deps.secrets,
+          actor.userId,
+          credential.secretId,
+          choice.provider,
+          choice.modelId,
+        );
+        if (authError === MODEL_PROVIDER_NOT_ALLOWED_MESSAGE)
+          throw new ORPCError("BAD_REQUEST", { message: authError });
+      }
       // Computer mode runs only on the member's own connections.
       if (
         !credential &&

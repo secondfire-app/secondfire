@@ -1329,3 +1329,43 @@ describe("applyCodexLiveCatalog", () => {
     );
   });
 });
+
+it("never reads or refreshes disabled Codex subscriptions, including an injected catalog", async () => {
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
+  try {
+    const fetch = vi.fn(async () => okResponse(catalogPayload([])));
+    const accessToken = vi.fn(async () => "invented-access");
+    expect(
+      await new CodexCatalogCache({ enabled: true, fetch }).read("u", {
+        accountId: "a",
+        accessToken,
+      }),
+    ).toBeUndefined();
+    expect(accessToken).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+    const load = vi.fn(async () =>
+      JSON.stringify({ type: "oauth", access: "invented", refresh: "invented", expires: 1 }),
+    );
+    const read = vi.fn();
+    const onExpiredToken = vi.fn();
+    expect(
+      await codexLiveCatalogsForSpace(
+        { secret: { findMany: async () => [{ id: "s", ciphertext: "invented" }] } } as never,
+        { load },
+        { userId: "u", spaceId: "w" },
+        {
+          byProvider: { "openai-codex": "oauth" },
+          byModel: {},
+          secretIdByProvider: { "openai-codex": "s" },
+        },
+        { read },
+        { onExpiredToken },
+      ),
+    ).toEqual(new Map());
+    expect(load).not.toHaveBeenCalled();
+    expect(read).not.toHaveBeenCalled();
+    expect(onExpiredToken).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});

@@ -5,7 +5,7 @@ import {
   OPENAI_COMPATIBLE_PROVIDER_ID,
   savedCompatibleEndpointMatches,
 } from "@rakazo/contracts";
-import { popularModelProvidersFirst } from "@rakazo/core";
+import { personalModelCatalog, popularModelProvidersFirst } from "@rakazo/core";
 import { fetchFresh } from "@rakazo/core/query";
 import { isCancelledError, useQuery } from "@tanstack/react-query";
 import type { Href } from "expo-router";
@@ -161,7 +161,7 @@ export default function Models() {
   /** Every provider, popular first, plus the hosted presets of the compatible one. */
   const allProviders = useMemo(() => {
     const grouped = new Map<string, ConnectableProvider>();
-    for (const entry of catalog) {
+    for (const entry of personalModelCatalog(catalog)) {
       if (grouped.has(entry.provider)) continue;
       grouped.set(entry.provider, {
         id: entry.provider,
@@ -169,7 +169,7 @@ export default function Models() {
       });
     }
     const all = [...grouped.values()];
-    for (const preset of compatibleEndpointPresets(catalog))
+    for (const preset of compatibleEndpointPresets(personalModelCatalog(catalog)))
       all.push({ id: OPENAI_COMPATIBLE_PROVIDER_ID, name: preset.name, baseUrl: preset.baseUrl });
     return popularModelProvidersFirst(
       all,

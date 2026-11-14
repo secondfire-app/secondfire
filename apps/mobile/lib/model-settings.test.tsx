@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { i18n } from "@lingui/core";
 import { MAX_MODEL_CONTEXT_WINDOW, MAX_MODEL_MAX_TOKENS } from "@rakazo/contracts";
 import { notifyManager } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -49,6 +50,7 @@ const { push, back, params, rpcCalls, saved } = vi.hoisted(() => ({
     failBotUpdates: {} as Record<string, "kept" | "changed elsewhere">,
     needsModel: false,
     legacyAnthropicCatalog: false,
+    managedPersonalAllowed: true,
   },
 }));
 
@@ -122,6 +124,7 @@ vi.mock("./api", () => ({
           id: "funded-fixture",
           label: "Funded",
           managed: true,
+          personalConnectionAllowed: saved.managedPersonalAllowed,
         },
       ];
     if (procedure === "models/credentials")
@@ -295,6 +298,8 @@ async function renderConnection(request: Partial<ModelConnectionRequest> = {}) {
 }
 
 beforeEach(async () => {
+  i18n.load("en", {});
+  i18n.activate("en");
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   queryClient.clear();
   rpcCalls.length = 0;
@@ -387,6 +392,20 @@ it("offers deployment-funded providers and Ollama Cloud once among providers to 
     "OpenRouter",
     "Ollama Cloud",
   ]);
+});
+
+it("keeps a managed-only provider out of personal connection choices", async () => {
+  saved.managedPersonalAllowed = false;
+  queryClient.clear();
+  try {
+    expect((await notConnectedChoices()).map((choice) => choice.label)).toEqual([
+      "Anthropic",
+      "Ollama Cloud",
+    ]);
+  } finally {
+    saved.managedPersonalAllowed = true;
+    queryClient.clear();
+  }
 });
 
 it("does not offer Ollama Cloud again once it is the saved connection", async () => {

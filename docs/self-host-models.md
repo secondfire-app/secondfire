@@ -57,9 +57,10 @@ Claude subscription sign-in remains retired: `anthropic:oauth` is invalid, while
 
 The server filters the shared catalog used by onboarding and **Settings → Models → Add provider**
 on web, desktop and mobile, including live models and role-specific choices. Direct API requests
-cannot connect, finish connecting, or probe a disallowed provider or connection type.
+cannot connect, resume or finish connecting, or probe a disallowed provider or connection type.
+Agent model-selection tools also reject disabled personal connections and omit them from suggestions.
 Existing connections stay saved and can still be removed. Their personal credentials cannot start
-new runs or refresh authentication while disabled; failures direct the person to connect an allowed
+new runs, refresh authentication, or make background catalog and plan-limit requests while disabled; failures direct the person to connect an allowed
 provider (`recovery: "connection"`). Removing the restriction makes the saved connections usable
 again, subject to their credentials still being valid. A run that already resolved its credentials
 before configuration changed is not cancelled retroactively.
@@ -67,7 +68,11 @@ before configuration changed is not cancelled retroactively.
 This setting controls **personal connections**, not the deployment model. `PI_DEFAULT_PROVIDER`,
 `PI_DEFAULT_MODEL`, deployment API keys and host credentials keep their existing behavior even when
 that provider is absent from the personal connection allowlist. Deployment defaults may therefore
-still run; their providers are not added back to the personal provider picker.
+still run. Deployment models (including `local`) and funded managed models remain visible in model
+pickers; managed models remain selectable without a personal connection. They do not add a forbidden
+personal connection method back to **Add provider**. An allowed backup can start when a personal
+primary model is disabled. Policy errors use a stable English identifier, translated through the
+person's active Lingui catalog in web, desktop and mobile, including Italian.
 
 ## Approvals
 

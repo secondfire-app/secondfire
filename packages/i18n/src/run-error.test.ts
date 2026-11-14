@@ -7,6 +7,7 @@ import {
   UNAVAILABLE_SUBSCRIPTION_MESSAGE,
 } from "@rakazo/core";
 import { afterEach, expect, it } from "vitest";
+import { messages as italianMessages } from "../locales/it/messages.po";
 import { translateRunError } from "./run-error";
 
 it.each([
@@ -91,12 +92,20 @@ it.each([
     "This provider or connection type is not allowed. Connect an allowed provider in Settings.",
   ],
 ])("translates the provider policy error and connection recovery in %s", (locale, summary) => {
-  i18n.load(locale, {});
+  i18n.load(locale, locale === "it" ? italianMessages : {});
   i18n.activate(locale);
   expect(
     normalizeRunError(
-      "Questo fornitore o tipo di collegamento non è consentito. Collega un fornitore ammesso nelle Impostazioni.",
+      "This provider or connection type is not allowed. Connect an allowed provider in Settings.",
       translateRunError,
     ),
   ).toMatchObject({ summary, recovery: "connection" });
+});
+
+it("reads the operator policy translation from the active Lingui catalog", () => {
+  const original =
+    "This provider or connection type is not allowed. Connect an allowed provider in Settings.";
+  i18n.load("it", { [original]: "Messaggio dal catalogo di prova" });
+  i18n.activate("it");
+  expect(translateRunError(original)).toBe("Messaggio dal catalogo di prova");
 });

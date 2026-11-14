@@ -1,7 +1,12 @@
 import type { PrismaClient } from "@rakazo/db";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ModelChoice } from "./model-choice.js";
-import { matchModelChoice, resolveModelChoice, words } from "./model-choice.js";
+import {
+  connectedModelChoices,
+  matchModelChoice,
+  resolveModelChoice,
+  words,
+} from "./model-choice.js";
 
 const choice = (provider: string, providerName: string, id: string, label: string) => ({
   provider,
@@ -182,5 +187,31 @@ describe("resolveModelChoice", () => {
     });
     expect(nowhere).toMatchObject({ ok: false });
     if (!nowhere.ok) expect(nowhere.error.length).toBeLessThan(400);
+  });
+});
+
+describe("personal provider policy in agent model choices", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  it("excludes disabled saved providers and disabled connection types", async () => {
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "google:api-key,xai:oauth");
+    const models = await connectedModelChoices(connected(["google", "anthropic", "xai"]), scope);
+    expect([...new Set(models.map((model) => model.provider))]).toEqual(["google"]);
+  });
+  it.each([
+    { provider: "anthropic", model: "claude-sonnet-5" },
+    { model: "anthropic/claude-sonnet-5" },
+    { provider: "xai", model: "grok-4.6" },
+  ])("refuses explicit disabled model selection %j", async (input) => {
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "google:api-key,xai:oauth");
+    expect(
+      await resolveModelChoice(connected(["google", "anthropic", "xai"]), scope, input),
+    ).toMatchObject({ ok: false });
+  });
+  it("does not advise connecting a disabled provider", async () => {
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "google:api-key");
+    const result = await resolveModelChoice(connected(["google"]), scope, {
+      model: "Claude Sonnet",
+    });
+    expect(result).toEqual({ ok: false, error: 'No model matches "Claude Sonnet".' });
   });
 });

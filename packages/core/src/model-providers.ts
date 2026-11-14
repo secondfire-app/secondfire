@@ -9,6 +9,13 @@ import {
 } from "@rakazo/contracts";
 import { listSearch } from "./list-search.js";
 
+/** The shared model catalog also lists deployment models that cannot be connected personally. */
+export function personalModelCatalog<
+  T extends Pick<ModelCatalogEntry, "provider" | "id" | "personalConnectionAllowed">,
+>(catalog: readonly T[]): T[] {
+  return catalog.filter((entry) => entry.personalConnectionAllowed !== false);
+}
+
 /** Bots that pick their own model ignore the space default and its changes. */
 export function botsWithOwnModel<T extends Pick<Bot, "modelProvider" | "modelId">>(
   bots: readonly T[],

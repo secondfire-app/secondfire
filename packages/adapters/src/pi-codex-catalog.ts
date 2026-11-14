@@ -3,6 +3,7 @@ import type { SecretStore } from "@rakazo/adapter-kit";
 import type { ThinkingLevel } from "@rakazo/contracts";
 import { ThinkingLevelSchema } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
+import { isModelProviderAllowed } from "./model-provider-policy.js";
 import type { StoredModelSecret } from "./model-secret.js";
 import { parseModelSecret } from "./model-secret.js";
 import { listAvailablePiCatalog } from "./pi-catalog-availability.js";
@@ -270,7 +271,11 @@ export class CodexCatalogCache implements CodexLiveCatalog {
     account: CodexCatalogAccount,
     opts?: { waitMs?: number },
   ): Promise<CodexCatalogModel[] | undefined> {
-    if (!(this.enabledOverride ?? liveModelCatalogEnabled())) return Promise.resolve(undefined);
+    if (
+      !isModelProviderAllowed(CHATGPT_OAUTH_PROVIDER, "oauth") ||
+      !(this.enabledOverride ?? liveModelCatalogEnabled())
+    )
+      return Promise.resolve(undefined);
     return this.cache.read(
       `${userId}:${account.accountId}`,
       async () => {
@@ -320,7 +325,13 @@ export async function codexLiveModel(
   modelId: string,
   opts?: CodexLiveReadOptions,
 ): Promise<CodexCatalogModel | undefined> {
-  if (!catalog || secret.kind !== "oauth" || secret.reconnectRequired) return undefined;
+  if (
+    !isModelProviderAllowed(CHATGPT_OAUTH_PROVIDER, "oauth") ||
+    !catalog ||
+    secret.kind !== "oauth" ||
+    secret.reconnectRequired
+  )
+    return undefined;
   const account = codexAccountHandle(secret.credential, opts?.onExpiredToken);
   if (!account) return undefined;
   const models = await catalog.read(userId, account, opts).catch(() => undefined);
@@ -360,7 +371,13 @@ export async function resolveCodexOAuthDefaultModel(
   opts?: CodexLiveReadOptions,
 ): Promise<string | undefined> {
   const requested = requestedModelId?.trim() || undefined;
-  if (!catalog || secret.kind !== "oauth" || secret.reconnectRequired) return requested;
+  if (
+    !isModelProviderAllowed(CHATGPT_OAUTH_PROVIDER, "oauth") ||
+    !catalog ||
+    secret.kind !== "oauth" ||
+    secret.reconnectRequired
+  )
+    return requested;
   const account = codexAccountHandle(secret.credential, opts?.onExpiredToken);
   if (!account) return requested;
   const models = await catalog.read(userId, account, opts).catch(() => undefined);
@@ -397,6 +414,7 @@ export async function codexLiveCatalogsForSpace(
   opts?: { onExpiredToken?: (secretId: string) => void },
 ): Promise<Map<string, CodexCatalogModel[]>> {
   const live = new Map<string, CodexCatalogModel[]>();
+  if (!isModelProviderAllowed(CHATGPT_OAUTH_PROVIDER, "oauth")) return live;
   const secretIds = oauthCodexSecretIds(auth);
   if (secretIds.length === 0) return live;
   const secrets = await prisma.secret.findMany({

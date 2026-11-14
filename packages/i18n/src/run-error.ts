@@ -27,9 +27,12 @@ const retiredConnectionMessages: Record<keyof typeof APP_LOCALE_LABELS, string> 
 export const translateRunError: RunErrorTranslator = (message, values) => {
   switch (message) {
     case MODEL_PROVIDER_NOT_ALLOWED_MESSAGE:
-      return i18n.locale === "it"
-        ? MODEL_PROVIDER_NOT_ALLOWED_MESSAGE
-        : "This provider or connection type is not allowed. Connect an allowed provider in Settings.";
+      return i18n._({
+        id: "This provider or connection type is not allowed. Connect an allowed provider in Settings.",
+        message:
+          "This provider or connection type is not allowed. Connect an allowed provider in Settings.",
+        values,
+      });
     case UNAVAILABLE_SUBSCRIPTION_MESSAGE:
       return (
         retiredConnectionMessages[i18n.locale as keyof typeof APP_LOCALE_LABELS] ??

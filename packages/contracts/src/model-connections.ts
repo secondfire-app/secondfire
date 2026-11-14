@@ -307,6 +307,8 @@ export const CompatibleEndpointPresetSchema = z.object({ name: z.string(), baseU
 export type CompatibleEndpointPreset = z.infer<typeof CompatibleEndpointPresetSchema>;
 
 export const ModelCatalogEntrySchema = z.object({
+  /** False keeps deployment models selectable without offering a disabled personal connection. */
+  personalConnectionAllowed: z.boolean().optional(),
   /** Omitted by older servers and ordinary chat connections. */
   protocol: z.enum(["chat", "decisions"]).optional(),
   /** Preselected for a new connection when there is no saved model choice. */
@@ -364,4 +366,4 @@ export function isUnavailableSubscription(
 
 /** Operator policy rejection for a personal model connection, also persisted as a run error. */
 export const MODEL_PROVIDER_NOT_ALLOWED_MESSAGE =
-  "Questo fornitore o tipo di collegamento non è consentito. Collega un fornitore ammesso nelle Impostazioni.";
+  "This provider or connection type is not allowed. Connect an allowed provider in Settings.";

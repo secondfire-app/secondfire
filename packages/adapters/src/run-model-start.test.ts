@@ -1,0 +1,116 @@
+import type { PrismaClient } from "@rakazo/db";
+import { afterEach, expect, it, vi } from "vitest";
+import type { ExecutorDeps } from "./executor-deps.js";
+import { listPiCatalog } from "./pi-models.js";
+import { runModelBackups, startRunModel } from "./run-model-start.js";
+import { mainRole, withModelRoles } from "./testing/model-roles.js";
+
+const run = { id: "run-test", userId: "user-test", spaceId: "space-test", modelPinned: false };
+afterEach(() => vi.unstubAllEnvs());
+
+it.each(["openrouter", "local"])(
+  "starts the deployment model %s without a personal credential under an allowlist",
+  async (provider) => {
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
+    vi.stubEnv("PI_DEFAULT_PROVIDER", provider);
+    vi.stubEnv("PI_DEFAULT_MODEL", "deployment-model");
+    vi.stubEnv("RAKAZO_LOCAL_MODELS", "deployment-model");
+    const prisma = { secret: { findFirst: vi.fn() } } as unknown as PrismaClient;
+    const deps = {
+      prisma,
+      billingEnabled: false,
+      deploymentModelConfigured: true,
+      deploymentModelKey: provider === "local" ? undefined : "invented-deployment-key",
+    } as ExecutorDeps;
+    const backups = runModelBackups(deps, run, {}, false, vi.fn());
+    const startOnBackup = vi.spyOn(backups, "startOnBackup");
+    const result = await startRunModel(
+      deps,
+      run,
+      { provider, id: "deployment-model", credential: null, thinkingLevel: null },
+      undefined,
+      backups,
+      vi.fn(),
+    );
+    expect(result).toMatchObject({
+      start: {
+        provider,
+        id: "deployment-model",
+        credential: null,
+        resolved: { apiKey: provider === "local" ? undefined : "invented-deployment-key" },
+      },
+    });
+    expect(prisma.secret.findFirst).not.toHaveBeenCalled();
+    expect(startOnBackup).not.toHaveBeenCalled();
+  },
+);
+
+it("starts the allowed backup when the primary and an earlier backup are disabled", async () => {
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "google:api-key");
+  const main = listPiCatalog().find(
+    (entry) => entry.provider === "anthropic" && !entry.placeholder,
+  )!;
+  const backup = listPiCatalog().find(
+    (entry) => entry.provider === "google" && !entry.placeholder,
+  )!;
+  const credential = (provider: string) => ({
+    id: `credential-${provider}`,
+    userId: run.userId,
+    provider,
+    label: provider,
+    defaultModel: null,
+    thinkingLevel: null,
+    secretId: `secret-${provider}`,
+    createdAt: new Date(0),
+    updatedAt: new Date(0),
+  });
+  const prisma = withModelRoles(
+    {
+      userModelPreference: { findMany: vi.fn(async () => []) },
+      userModelCredential: {
+        findMany: vi.fn(async ({ where }: { where: { provider: string } }) => [
+          credential(where.provider),
+        ]),
+      },
+      secret: {
+        findFirst: vi.fn(async ({ where }: { where: { id: string } }) => ({
+          id: where.id,
+          ciphertext: `invented-${where.id}-key`,
+        })),
+      },
+    },
+    [
+      mainRole(run, main.provider, main.id),
+      { ...mainRole(run, main.provider, main.id), position: 1 },
+      { ...mainRole(run, backup.provider, backup.id), position: 2 },
+    ],
+  ) as unknown as PrismaClient;
+  const deps = {
+    prisma,
+    billingEnabled: false,
+    secretStore: { load: vi.fn(async (text: string) => text), put: vi.fn() },
+  } as unknown as ExecutorDeps;
+  const backups = runModelBackups(deps, run, {}, false, vi.fn());
+  const result = await startRunModel(
+    deps,
+    run,
+    {
+      provider: main.provider,
+      id: main.id,
+      credential: credential(main.provider),
+      thinkingLevel: null,
+    },
+    undefined,
+    backups,
+    vi.fn(),
+  );
+  expect(result).toMatchObject({
+    start: {
+      provider: "google",
+      id: backup.id,
+      resolved: { apiKey: "invented-secret-google-key", ownCredential: true },
+    },
+  });
+  expect(backups.unavailable.size).toBe(1);
+  expect(deps.secretStore.put).not.toHaveBeenCalled();
+});

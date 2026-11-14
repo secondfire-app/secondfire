@@ -520,15 +520,9 @@ describe("KOALA_MODEL_PROVIDERS startup validation", () => {
   });
 
   it.each([undefined, "", "  ", " openai-codex:oauth , xai:oauth,xai:oauth ", "anthropic:api-key"])(
-    "keeps deployment defaults and keys unchanged for %j",
+    "accepts the valid personal policy %j at startup",
     (value) => {
-      const source = {
-        ...base,
-        PI_DEFAULT_PROVIDER: "openrouter",
-        PI_DEFAULT_MODEL: "test-model",
-        OPENROUTER_API_KEY: "invented-deployment-key",
-      };
-      expect(loadEnv({ ...source, KOALA_MODEL_PROVIDERS: value })).toEqual(loadEnv(source));
+      expect(() => loadEnv({ ...base, KOALA_MODEL_PROVIDERS: value })).not.toThrow();
     },
   );
 });

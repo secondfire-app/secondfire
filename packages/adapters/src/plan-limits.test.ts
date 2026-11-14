@@ -221,3 +221,40 @@ it.each([1, NOW + 3_600_000])(
     expect(fetchImpl).not.toHaveBeenCalled();
   },
 );
+
+it.each([1, NOW + 3600000])(
+  "does not read limits or schedule refresh for disabled subscriptions (%s)",
+  async (expires) => {
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
+    try {
+      const fetch = vi.fn(async () => json(chatGptBody));
+      const reader = new PlanLimitsReader(fetch, () => NOW);
+      expect(await reader.read("key", "openai-codex", chatGptCredential())).toBeNull();
+      const load = vi.fn(async () =>
+        serializeModelSecret({ kind: "oauth", credential: credential({ expires }) }),
+      );
+      const onExpiredToken = vi.fn();
+      expect(
+        await readMemberPlanLimits(
+          {
+            userModelCredential: {
+              findMany: async () => [
+                { id: "c", provider: "openai-codex", label: "ChatGPT", secretId: "s" },
+              ],
+            },
+            secret: { findMany: async () => [{ id: "s", ciphertext: "invented" }] },
+          } as never,
+          { load },
+          "u",
+          reader,
+          onExpiredToken,
+        ),
+      ).toEqual([]);
+      expect(load).not.toHaveBeenCalled();
+      expect(fetch).not.toHaveBeenCalled();
+      expect(onExpiredToken).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  },
+);
