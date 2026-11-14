@@ -62,4 +62,6 @@ L'owner ha confermato dal telefono il codice di accesso ChatGPT («Fatto»). Con
 
 Alla proposta di preparare il collegamento per Jack l'owner ha risposto: «No cancella i messaggi e pulisci la wiki». Inteso così: niente collegamento per Jack adesso; si cancellano i messaggi di prova dalla chat di Legale e i dati di prova dalla memoria dell'agente (pagine inventate nella base OpenKnowledge e nota interna). Sono tutti dati inventati.
 
+Sulla pulizia l'owner ha precisato: «Intendevo la memoria dell'agente», e ha chiesto: «non voglio fare brutte figure in questo modo jack riesce ad adestrare l'agente e l'agente riesce ad accedere ala sua wiki e alle regole che gli da jack?». Proposta accettata («Fatto»): provare la parte di Jack usando per pochi minuti l'abbonamento dell'owner sull'account di Jack, poi scollegarlo. Requisito aggiunto: «Devi dare a jack l'opportunità di scegliere anche il modello e l'effort».
+
 Sulle tre skill trovate dall'owner («Continuous Learning v2», «coordinating-work», «self-improving»): nessuna installata; le idee utili sono passate a Director e sono entrate nella skill `director` lo stesso giorno.
