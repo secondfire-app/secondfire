@@ -76,4 +76,6 @@ Ramo `matteoeusebi/koala-manager-fork` pubblicato a `3ecdc7bd4`: variabile `KOAL
 
 Alle due domande rimaste (1: far entrare nel prodotto ufficiale il lavoro della chat Codex sui tre abbonamenti; 2: indirizzo stabile, autorizzando Cloudflare dal Mac o scegliendo un server a pagamento) l'owner ha risposto: «1. Si 2. Quando tornerò le funzionalità non devono essere limitate solo a legale ma a tutti gli agenti che verranno creati». Quindi: sì alla PR 5 nel ramo del fork (la unisce la chat Codex che l'ha fatta, riallineata su `3ecdc7bd4`); l'indirizzo stabile si fa quando torna al Mac; memoria, lezioni e addestramento condiviso devono valere per ogni agente nuovo, non solo per Legale.
 
+Sul rimedio per gli agenti futuri (documento «Regole comuni» dello spazio che entra nelle istruzioni di ogni agente) l'owner ha risposto: «Ok precedi fino a che non funziona e aggiorna tutto». Quindi: costruire, verificare, portare nel ramo del fork e nella sua copia, provare con un agente nuovo creato da zero, aggiornare la memoria del progetto, senza altre domande.
+
 Sulle tre skill trovate dall'owner («Continuous Learning v2», «coordinating-work», «self-improving»): nessuna installata; le idee utili sono passate a Director e sono entrate nella skill `director` lo stesso giorno.
