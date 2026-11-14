@@ -78,4 +78,8 @@ Alle due domande rimaste (1: far entrare nel prodotto ufficiale il lavoro della 
 
 Sul rimedio per gli agenti futuri (documento «Regole comuni» dello spazio che entra nelle istruzioni di ogni agente) l'owner ha risposto: «Ok precedi fino a che non funziona e aggiorna tutto». Quindi: costruire, verificare, portare nel ramo del fork e nella sua copia, provare con un agente nuovo creato da zero, aggiornare la memoria del progetto, senza altre domande.
 
+## 2026-11-14 — Memoria e regole per ogni agente: chiuso
+
+Ramo `matteoeusebi/koala-manager-fork` pubblicato a `fdc9487f9`: regole comuni dello spazio e strumenti interni spegnibili per tutta l'installazione. Applicato anche alla copia dell'owner e provato con un agente nuovo creato da zero. Durante la prova è emerso che l'owner e il socio usano già la copia con dati veri. Dettagli nella [scheda](./compiti/2026-11-14-prova-due-utenti.md).
+
 Sulle tre skill trovate dall'owner («Continuous Learning v2», «coordinating-work», «self-improving»): nessuna installata; le idee utili sono passate a Director e sono entrate nella skill `director` lo stesso giorno.

@@ -62,6 +62,24 @@ La prima rilettura aveva trovato quattro difetti medi, poi corretti:
 3. credenziali salvate di un fornitore non ammesso vengono ancora mandate al fornitore nelle sonde fuori dalle esecuzioni (`pi-live-catalog.ts:251`, `pi-codex-catalog.ts:410`, `plan-limits.ts:215`);
 4. il messaggio nuovo è scritto in italiano come testo di origine, con l'inglese fisso nel codice (`packages/contracts/src/model-connections.ts:365-367`, `packages/i18n/src/run-error.ts:29-32`).
 
+## Memoria e regole per ogni agente, non solo Legale
+
+Richiesta dell'owner a fine giornata. Che cosa è stato provato e costruito:
+
+- Le regole messe nella memoria comune dello spazio non bastano: il prodotto le presenta agli agenti come dati (`packages/adapters/src/memory-context.ts`), non come istruzioni.
+- Costruite le **regole comuni dello spazio** (commit `3508e01c8` e `da9987e96`): documento `RULES.md` della memoria comune, che entra fra le istruzioni di ogni agente dello spazio, vecchio o nuovo. Lo scrive solo una persona membro, dalla schermata Memoria; nessuno strumento di un agente può crearlo o cambiarlo; un `RULES.md` preesistente scritto da un agente viene messo da parte. Limite 8 KB.
+- Provato dal vivo che non basta ancora: con le sole regole un agente nuovo usava la memoria OpenKnowledge una volta su tre, e le altre sceglieva gli strumenti interni `remember` o `save_shared_memory`, o proponeva di cambiare le proprie istruzioni. Con quei due strumenti spenti la usava sempre.
+- Costruita la variabile **`KOALA_DISABLED_BUILTIN_TOOLS`** (commit `fdc9487f9`): spegne gli strumenti interni indicati per ogni agente dell'installazione; nelle impostazioni dell'agente compaiono spenti e non modificabili.
+- Prova finale nella copia dell'owner: agente nuovo con una riga di istruzioni e nessuna impostazione propria, messaggio in inglese con una regola e un dato; risposta in italiano, regola in `<cartella>/lezioni.md`, dato in una pagina della sua cartella.
+
+Prove di chi guida a ogni consegna: `check`, `lint`, serie Vitest completa in ordine normale e mescolato, lettura del codice o rilettura indipendente. Unica prova fallita in tutta la serie: `linux-desktop.focus.test.ts` in un giro mescolato, nota come instabile, passata da sola tre volte su tre.
+
+Resta aperto: un agente nuovo propone comunque, dopo la sua domanda di presentazione, di aggiornare le proprie istruzioni e chiede il permesso; gli aiutanti in sottofondo non ricevono le regole comuni; la sezione delle regole non ha un marcatore di fine.
+
+## Dati veri nella copia di prova
+
+Dalla sera del 14/11 l'owner e il socio usano la copia davvero (un agente e una chat loro, una pagina vera nella memoria). Chi guida l'ha scoperto durante una prova: non aveva toccato nulla di loro, ha aperto una volta quella pagina prima di capire che era vera, poi ha fatto una copia di sicurezza e ha smesso di leggere i testi. La copia resta un server di sviluppo esposto a internet con un indirizzo provvisorio: da portare su un server vero.
+
 ## Accesso con abbonamento Claude
 
 Chiesto dall'owner, che se ne è assunto la responsabilità. La chat orchestratrice non l'ha costruito né delegato; l'owner l'ha affidato a una chat Codex aperta da lui (PR 5 sul ramo del fork). Quella parte non è provata né riletta da chi guida. Le parole dell'owner e la posizione della chat sono nel [diario](../log.md).
