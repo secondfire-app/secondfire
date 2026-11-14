@@ -22,5 +22,5 @@ Il ramo `main` contiene impianto, wiki, design e piano. Il prodotto è una copia
 - Testo visibile in italiano e identificatori in inglese.
 - La wiki la scrive la chat orchestratrice. Un costruttore o un revisore non scrive `wiki/**`: consegna un rapporto.
 - Solo dati inventati finché le richieste non passano da Koala Gateway.
-- Nessun push su `main`.
+- Nessun push su `main`, con una sola eccezione decisa dall'owner il 14/11/2026: i commit che toccano soltanto pagine sotto `wiki/` (la memoria del progetto), fatti dal salvataggio automatico di OpenKnowledge o dalla chat orchestratrice. Codice, configurazioni e ogni altro file passano sempre da una PR.
 - Merge solo via PR autorizzata dall'owner.
