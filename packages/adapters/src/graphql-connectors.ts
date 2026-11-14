@@ -3,6 +3,7 @@ import {
   AuthSchema,
   applyCredential,
   asRecord,
+  assertNoClaudeSubscriptionTokenIn,
   assertNoSensitiveQuery,
   PublicHeadersSchema,
   readBoundedText,
@@ -139,6 +140,7 @@ export async function prepareGraphqlInstall(input: {
   /** Loopback / LAN endpoint escape: operator-configured instance flag. */
   allowPrivateEndpoint?: boolean;
 }): Promise<{ source: string; config: Record<string, unknown>; operationCount: number }> {
+  assertNoClaudeSubscriptionTokenIn(input.source, input.config, input.credential);
   const auth = AuthSchema.parse(input.config.auth);
   requireCredential(auth, input.credential);
   const headers = PublicHeadersSchema.parse(input.config.headers);

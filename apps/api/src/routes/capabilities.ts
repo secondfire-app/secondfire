@@ -13,6 +13,7 @@ import {
   verifyMcpInstall,
 } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
+import { isClaudeSubscriptionToken, UNAVAILABLE_SUBSCRIPTION_MESSAGE } from "@rakazo/contracts";
 import { comparePlugins, containsSecret, matchesPluginQuery } from "@rakazo/core";
 import type { Prisma } from "@rakazo/db";
 import { AVAILABILITY_SELECT, availableInSpace, itemSecretIn, spaceAvailability } from "@rakazo/db";
@@ -131,6 +132,10 @@ export function capabilitiesRoutes(ctx: RouterContext) {
         }
       }),
       install: authed.capabilities.install.handler(async ({ context, input }) => {
+        // Source, configuration, headers and credential: never a Claude subscription token.
+        if (isClaudeSubscriptionToken(JSON.stringify(input))) {
+          throw new ORPCError("BAD_REQUEST", { message: UNAVAILABLE_SUBSCRIPTION_MESSAGE });
+        }
         if (input.kind === "plugin") {
           return installPlugin(
             {

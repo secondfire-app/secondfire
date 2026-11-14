@@ -32,6 +32,7 @@ import type { Prisma, PrismaClient } from "@rakazo/db";
 import { availableInSpace, itemSecretIn, runAsSystem } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { advisoryLock } from "./advisory-lock.js";
+import { assertNoClaudeSubscriptionTokenIn } from "./connector-http.js";
 import { sanitizeConnectorError } from "./connector-safety.js";
 import { MCP_DYNAMIC_REGISTRATION_UNSUPPORTED, needsMcpOAuthClient } from "./mcp-server-health.js";
 import {
@@ -72,6 +73,14 @@ export type OAuthMaterial = {
    * began before the discard cannot bring its tokens back. */
   oauthGeneration?: number;
 };
+
+/**
+ * A custom MCP server's stored material (secret, headers, launch settings, pre-registered OAuth
+ * client) must not carry a Claude subscription token; checked before any connection or OAuth call.
+ */
+export function assertMcpMaterialCarriesNoSubscriptionToken(material: OAuthMaterial): void {
+  assertNoClaudeSubscriptionTokenIn(material);
+}
 
 /** Values that must never appear in model-visible tool results or errors. */
 export function oauthMaterialSecrets(material: OAuthMaterial): string[] {
@@ -856,6 +865,7 @@ function oauthFetch(
   headers: Record<string, string>;
   publicError: (error: unknown, message: string) => Error;
 } {
+  assertMcpMaterialCarriesNoSubscriptionToken(material);
   const url = new URL(endpoint);
   const localHttp = url.protocol === "http:" && isLocalhostOrLoopbackIp(url.hostname);
   const headers = {

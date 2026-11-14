@@ -17,6 +17,7 @@ import {
   AuthSchema,
   applyCredential,
   asRecord,
+  assertNoClaudeSubscriptionTokenIn,
   assertNoSensitiveQuery,
   HeaderName,
   isSensitiveHeader,
@@ -427,6 +428,7 @@ export async function verifyMcpInstall(input: {
   /** Loopback / LAN endpoint escape: operator-configured instance flag. */
   allowPrivateEndpoint?: boolean;
 }): Promise<{ config: Record<string, unknown>; toolCount: number }> {
+  assertNoClaudeSubscriptionTokenIn(input.source, input.config, input.credential);
   assertNoSensitiveQuery(input.source);
   const config = McpConfigSchema.parse(input.config);
   requireCredential(config.auth, input.credential);
@@ -450,6 +452,7 @@ export async function prepareApiInstall(input: {
   /** Loopback / LAN endpoint escape: operator-configured instance flag. */
   allowPrivateEndpoint?: boolean;
 }): Promise<{ source: string; config: Record<string, unknown>; operationCount: number }> {
+  assertNoClaudeSubscriptionTokenIn(input.source, input.config, input.credential);
   const auth = AuthSchema.parse(input.config.auth);
   requireCredential(auth, input.credential);
   const headers = PublicHeadersSchema.parse(input.config.headers);
@@ -930,6 +933,7 @@ function connectorHeaders(
   config: z.infer<typeof McpConfigSchema>,
   credential?: string,
 ): Record<string, string> {
+  assertNoClaudeSubscriptionTokenIn(credential, config.headers);
   const headers = { ...config.headers };
   if (!credential || config.auth.type === "none") return headers;
   const name = config.auth.type === "header" ? config.auth.name : "authorization";

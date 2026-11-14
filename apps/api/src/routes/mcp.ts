@@ -6,7 +6,11 @@ import {
   persistPreparedSecret,
   recordMcpServerHealth,
 } from "@rakazo/adapters";
-import { MCP_OAUTH_REDIRECT_MISMATCH } from "@rakazo/contracts";
+import {
+  isClaudeSubscriptionToken,
+  MCP_OAUTH_REDIRECT_MISMATCH,
+  UNAVAILABLE_SUBSCRIPTION_MESSAGE,
+} from "@rakazo/contracts";
 import type { Prisma } from "@rakazo/db";
 import {
   AVAILABILITY_SELECT,
@@ -39,6 +43,13 @@ import {
 } from "../mcp-servers.js";
 import type { RouterContext } from "./context.js";
 import { computerContext } from "./shared.js";
+
+/** Secret, headers, launch settings and OAuth client: none may hold a Claude subscription token. */
+function refuseSubscriptionToken(input: unknown): void {
+  if (isClaudeSubscriptionToken(JSON.stringify(input))) {
+    throw new ORPCError("BAD_REQUEST", { message: UNAVAILABLE_SUBSCRIPTION_MESSAGE });
+  }
+}
 
 export function mcpRoutes(ctx: RouterContext) {
   const {
@@ -87,6 +98,7 @@ export function mcpRoutes(ctx: RouterContext) {
           );
         }),
         create: authed.mcp.servers.create.handler(async ({ context, input }) => {
+          refuseSubscriptionToken(input);
           const stored = await prepareMcpServer(context.actor, input);
           const row = await deps.prisma
             .$transaction((tx) =>
@@ -104,6 +116,7 @@ export function mcpRoutes(ctx: RouterContext) {
           return announceMcpServer(row, context.actor);
         }),
         update: authed.mcp.servers.update.handler(async ({ context, input }) => {
+          refuseSubscriptionToken(input);
           for (let attempt = 0; attempt < 5; attempt++) {
             const { existing, existingSecret } = await deps.prisma.$transaction(async (tx) => {
               const existing = await tx.mcpServer.findFirst({

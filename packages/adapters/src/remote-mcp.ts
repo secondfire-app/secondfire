@@ -24,7 +24,7 @@ import {
 import { cancelResponseBody } from "@rakazo/core";
 import { Agent } from "undici";
 import { composioToolBatch } from "./composio-batch.js";
-import { sensitiveQueryParameter } from "./connector-http.js";
+import { assertNoClaudeSubscriptionTokenIn, sensitiveQueryParameter } from "./connector-http.js";
 import { combineSignals } from "./connector-safety.js";
 import { credentialDigest } from "./credential-digest.js";
 import {
@@ -693,6 +693,12 @@ export function createSafeRemoteFetch(
     if (typeof input !== "string" && !(input instanceof URL)) {
       throw new Error("Connector fetch requires a URL, not a Request");
     }
+    // Every connector, MCP and stored-credential request passes here: nothing leaves with a
+    // Claude subscription token in its URL or headers.
+    assertNoClaudeSubscriptionTokenIn(
+      String(input),
+      init?.headers === undefined ? [] : [...new Headers(init.headers).values()],
+    );
     const { url, addresses } = await inspectSafeRemoteUrl(String(input), resolve, policy);
     let response: Response;
     try {

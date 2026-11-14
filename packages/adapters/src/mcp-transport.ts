@@ -9,6 +9,7 @@ import type { CallToolResult, ListToolsResult } from "@modelcontextprotocol/sdk/
 import { isLocalhostOrLoopbackIp, MCP_APP_READ_TIMEOUT_MS } from "@rakazo/contracts";
 import { BRAND_NAME } from "@rakazo/contracts/brand";
 import { cancelResponseBody } from "@rakazo/core";
+import { assertNoClaudeSubscriptionTokenIn } from "./connector-http.js";
 import { combineSignals } from "./connector-safety.js";
 import { MCP_APP_CLIENT_CAPABILITIES } from "./mcp-app.js";
 import { closeMcpResource } from "./mcp-close.js";
@@ -157,6 +158,7 @@ export function secureFetch(
   headerPolicy: McpHeaderPolicy = {},
   network: RemoteTransportDependencies = {},
 ): SafeRemoteFetch {
+  assertNoClaudeSubscriptionTokenIn(headerPolicy.headers ?? {});
   // A local hostname is not authorization: the unguarded loopback fetch below
   // needs the deployment-owner private-endpoint escape as well.
   const localOrigin =

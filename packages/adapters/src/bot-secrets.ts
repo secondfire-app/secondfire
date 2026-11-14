@@ -27,6 +27,7 @@ import {
   encodeLoginSecret,
   GeneratedSecretRules,
   GenerateSecretInput,
+  isClaudeSubscriptionToken,
   isPrivateNetworkHost,
   isSitelessAuth,
   LOGIN_FIELD_LIMIT,
@@ -36,6 +37,7 @@ import {
   OneTimeCodeTarget,
   SecretHttpRequest,
   sameLoginFieldLabel,
+  UNAVAILABLE_SUBSCRIPTION_MESSAGE,
 } from "@rakazo/contracts";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import {
@@ -1016,6 +1018,11 @@ export async function requestWithBotSecret(input: {
     recordId: row.id,
     signal,
   });
+  // Checked on the stored value itself: a Basic header would hide it in base64.
+  if (isClaudeSubscriptionToken(plaintext)) {
+    controller.abort();
+    return { error: UNAVAILABLE_SUBSCRIPTION_MESSAGE };
+  }
   const headers = new Headers({ accept: "application/json", "content-type": request.contentType });
   const { name: headerName, value: headerValue } = credentialHeader(destination, plaintext);
   const redactions = [

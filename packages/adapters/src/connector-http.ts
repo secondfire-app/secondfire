@@ -1,4 +1,16 @@
+import { isClaudeSubscriptionToken, UNAVAILABLE_SUBSCRIPTION_MESSAGE } from "@rakazo/contracts";
 import { z } from "zod";
+
+/**
+ * A Claude subscription token must never leave in a tool source's credential, header, URL or
+ * configuration. The values are scanned as one serialized string, so nested fields count too,
+ * and the error is fixed text that never quotes them.
+ */
+export function assertNoClaudeSubscriptionTokenIn(...values: unknown[]): void {
+  if (isClaudeSubscriptionToken(JSON.stringify(values))) {
+    throw new Error(UNAVAILABLE_SUBSCRIPTION_MESSAGE);
+  }
+}
 
 const HeaderValue = z.string().max(2_048);
 export const HeaderName = z
@@ -43,6 +55,7 @@ export function applyCredential(
   auth: z.infer<typeof AuthSchema>,
   credential?: string,
 ): void {
+  assertNoClaudeSubscriptionTokenIn(credential, headers);
   if (!credential || auth.type === "none") return;
   if (auth.type === "query") {
     if (!auth.name) throw new Error("Authentication query name is required");

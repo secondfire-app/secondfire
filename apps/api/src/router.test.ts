@@ -1743,6 +1743,45 @@ describe("MCP pre-registered OAuth client", () => {
     });
   });
 
+  it.each([
+    ["secret", { secret: "sk-ant-oat-invented-test-only" }],
+    ["header", { headers: { "x-api-key": "sk-ant-oat-invented-test-only" } }],
+  ])(
+    "refuses a Claude subscription token as the server %s before storing it",
+    async (_l, extra) => {
+      const { client, secrets } = harness();
+      const error = await client.mcp.servers
+        .create({
+          transport: "streamable_http",
+          slug: "gmail",
+          name: "Gmail",
+          endpoint: "https://mcp.example.test/mcp",
+          ...extra,
+        })
+        .then(
+          () => undefined,
+          (caught: unknown) => caught as Error,
+        );
+      expect(error).toMatchObject({
+        code: "BAD_REQUEST",
+        message: UNAVAILABLE_SUBSCRIPTION_MESSAGE,
+      });
+      expect(JSON.stringify(error)).not.toContain("sk-ant-oat");
+      expect(secrets.put).not.toHaveBeenCalled();
+      const replaced = await client.mcp.servers
+        .update({ id: "server-1", secret: "sk-ant-oat-invented-test-only" })
+        .then(
+          () => undefined,
+          (caught: unknown) => caught as Error,
+        );
+      expect(replaced).toMatchObject({
+        code: "BAD_REQUEST",
+        message: UNAVAILABLE_SUBSCRIPTION_MESSAGE,
+      });
+      expect(secrets.put).not.toHaveBeenCalled();
+    },
+  );
+
   it("rejects a credential in the endpoint query, which would be stored in plaintext", async () => {
     const { client, prisma, secrets } = harness();
 
@@ -4797,6 +4836,45 @@ describe("server operation authorization", () => {
         await expect(call()).rejects.toMatchObject({ code: "FORBIDDEN" });
       expect(prisma.deploymentSettings.update).not.toHaveBeenCalled();
       expect(prisma.$transaction).not.toHaveBeenCalled();
+    },
+  );
+});
+
+describe("tool source credentials", () => {
+  it.each([
+    ["credential", {}, "sk-ant-oat-invented-test-only"],
+    ["header", { headers: { "x-trace": "sk-ant-oat-invented-test-only" } }, undefined],
+  ] as const)(
+    "refuses a Claude subscription token as the %s before saving",
+    async (_l, config, credential) => {
+      const put = vi.fn();
+      const fetch = vi.fn();
+      const deps = {
+        prisma: {},
+        secrets: { put, load: vi.fn() },
+        remoteConnectors: { fetch },
+        env: { sandboxProvider: "fake" },
+      } as unknown as RouterDeps;
+      const client = createRouterClient(createRouter(deps), {
+        context: {
+          actor: { spaceId: "s", userId: "u", email: "u@rakazo.test", isDeploymentOwner: true },
+        } as never,
+      });
+      for (const kind of ["api", "graphql", "mcp"] as const) {
+        const error = await client.capabilities
+          .install({ kind, name: "Tool", source: "https://api.example.test/x", config, credential })
+          .then(
+            () => undefined,
+            (caught: unknown) => caught as Error,
+          );
+        expect(error, kind).toMatchObject({
+          code: "BAD_REQUEST",
+          message: UNAVAILABLE_SUBSCRIPTION_MESSAGE,
+        });
+        expect(JSON.stringify(error)).not.toContain("sk-ant-oat");
+      }
+      expect(put).not.toHaveBeenCalled();
+      expect(fetch).not.toHaveBeenCalled();
     },
   );
 });

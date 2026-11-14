@@ -51,6 +51,7 @@ import { closeMcpResource } from "./mcp-close.js";
 import type { McpOAuthBroker, OAuthMaterial } from "./mcp-oauth.js";
 import {
   accessTokenExpiresAt,
+  assertMcpMaterialCarriesNoSubscriptionToken,
   launchArgSecrets,
   looksLikeSecretValue,
   McpReauthorizationRequiredError,
@@ -1080,6 +1081,8 @@ export class McpConnector implements ConnectorProvider {
         : undefined;
       let digest = plaintext === undefined ? undefined : credentialDigest(plaintext);
       material = plaintext === undefined ? {} : (JSON.parse(plaintext) as OAuthMaterial);
+      // Before any launch, connection, discovery or OAuth refresh made with this material.
+      assertMcpMaterialCarriesNoSubscriptionToken(material);
       const loaded = { material, ...(secret ? { secretId: secret.id } : {}) };
       // Rows saved before arguments moved into the secret still hold them in plaintext.
       const args = material.args ?? (Array.isArray(server.args) ? server.args.map(String) : []);
