@@ -1,7 +1,7 @@
 # Pagina Memoria: consegna del 15 novembre 2026
 
 Ramo: `matteoeusebi/koala-pagina-memoria-20261115`, base `f8ff341ee`.
-Prima consegna: `48da73689`; le dodici correzioni della rilettura sono registrate in un commit successivo, senza riscrivere la storia.
+Prima consegna: `48da73689`; primo giro di correzioni: `5f15e4aff`; secondo giro: un nuovo commit sopra `5f15e4aff`, senza riscrivere la storia.
 Contratto letto: `consegna/nota.txt`, revisione 3, e relativi disegni nella cartella di Leonardo.
 La cartella dei disegni è stata usata solo in lettura.
 
@@ -64,11 +64,11 @@ Solo `.md`, massimo 262.144 byte per foglio e 2.000 fogli. Percorsi assoluti, `.
 
 Lettura con `O_NOFOLLOW`, limite verificato sui byte effettivi e controllo dei metadati prima e dopo. La revisione incorpora contenuto, inode e tempi del file. Le sostituzioni usano file temporaneo, `fsync` e rinomina. La prima creazione pubblica atomicamente il temporaneo tramite hard link e poi lo rimuove: questo evita di sovrascrivere un file creato nel frattempo. I temporanei sono nella stessa cartella della destinazione. Il temporaneo prende i permessi del file sostituito prima della rinomina; nuovi fogli e nuove cartelle usano rispettivamente 0666 e 0777, mascherati dalla umask. Una radice mancante o non valida a runtime restituisce `NOT_FOUND` con «Memoria non trovata».
 
-Un lock per percorso serializza anche istanze API distinte. Il lock viene rilasciato in un `finally` dedicato anche se fallisce la pulizia del temporaneo. Un lock più vecchio di 60 secondi si considera abbandonato e viene rimosso; uno più recente restituisce `MEMORY_BUSY`, HTTP 423, con un invito a riprovare distinto dal conflitto di contenuto. Il confronto della revisione viene ripetuto prima della pubblicazione. È un controllo ottimistico: uno scrittore esterno che ignora il lock può ancora modificare il file nella stretta finestra fra l'ultimo confronto e la rinomina. Non è una transazione condivisa con gli agenti e non sono stati cambiati i loro strumenti.
+Un lock per percorso serializza anche istanze API distinte. Il lock viene rilasciato in un `finally` dedicato anche se fallisce la pulizia del temporaneo. Un lock più vecchio di 60 secondi si considera abbandonato: viene rinominato con suffisso `.stale-<uuid>` e il suo inode viene confrontato con quello osservato prima della rinomina. Se un altro scrittore lo ha sostituito, il tentativo restituisce occupato; la cartella rinominata viene rimossa. Il rilascio ignora `ENOENT`. Un lock più recente restituisce `MEMORY_BUSY`, HTTP 423, con un invito a riprovare distinto dal conflitto di contenuto. Il confronto della revisione viene ripetuto prima della pubblicazione. È un controllo ottimistico: uno scrittore esterno che ignora il lock può ancora modificare il file nella stretta finestra fra l'ultimo confronto e la rinomina. Non è una transazione condivisa con gli agenti e non sono stati cambiati i loro strumenti.
 
-L’elenco restituisce ora `{ sheets, skipped }`. Un file troppo grande, non valido, scomparso o ancora in modifica non impedisce di leggere gli altri; un conflitto di lettura viene ritentato una sola volta. La pagina mostra il numero dei fogli saltati con una riga discreta, anche durante la ricerca.
+L’elenco restituisce ora `{ sheets, skipped }`. Un file troppo grande, non valido, ancora in modifica oppure illeggibile con `EACCES`, `EPERM` o `EISDIR` non impedisce di leggere gli altri e aumenta il conteggio dei fogli saltati; un conflitto di lettura viene ritentato una sola volta. Un foglio scomparso tra scansione e lettura (`NOT_FOUND`) viene ignorato senza aumentare il conteggio. La pagina mostra il numero dei fogli saltati con una riga discreta, anche durante la ricerca.
 
-## Giro di correzioni
+## Primo giro di correzioni (`5f15e4aff`)
 
 - Ridotta la differenza di `Shell.tsx` rispetto a `f8ff341ee` a **36 righe aggiunte e 12 tolte**, identiche nei conteggi con e senza `-w`; ripristinata l’indentazione del JSX preesistente.
 - La chiave della shell dipende soltanto dallo spazio. Entrando in Memoria vengono conservati i parametri dell’ultima chat e nascosti colonna, casella e pannello laterale della chat; la riga dell’agente resta inattiva. I callback del roster leggono il valore corrente di `preserveRoute` senza richiedere un rimontaggio.
@@ -76,7 +76,7 @@ L’elenco restituisce ora `{ sheets, skipped }`. Un file troppo grande, non val
 - Spostata l’esportazione del renderer dopo gli import. Rimosse dal nuovo stato del repository le sette immagini, conservate nella cartella di artefatti indicata sotto; il commit precedente resta intatto.
 - Le prove di percorsi non validi richiedono `BAD_REQUEST` e verificano che non compaiano file fuori dalla radice temporanea. Le altre prove nuove coprono tentativo aggiuntivo di lettura, lock scaduti e attivi, pulizia fallita, otto segmenti, cartelle profonde, radice indisponibile, ospiti, bootstrap, umask, avviso in pagina, bozza occupata e navigazione senza rimontare la shell.
 
-### Verifiche del giro di correzioni
+### Verifiche del primo giro di correzioni
 
 Un solo comando pesante alla volta; controlli limitati ai sei pacchetti toccati, `--concurrency=1` e `--maxWorkers=1`. Nessuna suite completa del repository o del testkit.
 
@@ -88,6 +88,31 @@ Un solo comando pesante alla volta; controlli limitati ai sei pacchetti toccati,
 - `PLAYWRIGHT_BASE_URL=http://127.0.0.1:5188 WEB_PORT=5188 API_PORT=3118 corepack pnpm --filter @rakazo/web exec playwright test e2e/memory.spec.ts --config=/tmp/koala-memory-review-playwright.config.ts`: **3 prove riuscite**, Chrome, un worker, 12,0 s. Playwright ha avviato e spento Vite isolato sulla porta 5188; nessuna API avviata e nessun processo di prova rimasto.
 - Copie dei log `koala-memory-review-*.log`, del controllo strutturale Python e della configurazione Playwright sono conservate nella stessa cartella degli artefatti. Le sette immagini trasferite sono state confrontate byte per byte con `48da73689`: identiche.
 - Controllo strutturale e `git diff --check`: riusciti; chiave stabile, dimensione del diff, posizione dell’export e trasferimento degli artefatti verificati.
+
+## Secondo giro di correzioni (sopra `5f15e4aff`)
+
+Solo i quattro punti richiesti; nessuna nuova dipendenza, modifica ai cataloghi o rifattorizzazione.
+
+- `apps/api/src/memory-files.ts`: recupero del lock scaduto tramite rinomina e confronto dell’inode, con `MEMORY_BUSY` quando l’inode cambia; rilascio tollerante a `ENOENT`. La prova coordina due istanze sul filesystem temporaneo: entrambe osservano il vecchio lock, una arriva alla pubblicazione, l’altra deve fermarsi; rimane il contenuto del primo scrittore.
+- `apps/api/src/memory-files.ts`: `EACCES`, `EPERM` ed `EISDIR` durante la lettura vengono contati come fogli saltati; `NOT_FOUND` non viene contato. Tre prove simulano gli errori di sistema e una elimina davvero un foglio dopo la scansione; il foglio sano resta sempre nell’elenco.
+- `Shell.tsx` e `shell/use-chat-read.ts`: Memoria disabilita le letture automatiche, anche dai callback delle risposte e dagli eventi focus/visibilità. Le richieste in coda vengono annullate e le risposte tardive non azzerano il segno di non letto della chat nascosta; tornando alla chat riprende la lettura. Quattro prove coprono questi passaggi per bot e gruppi, mantenendo la stessa istanza del componente.
+- `Shell.tsx` e `shell/shell-shortcuts.ts`: Memoria sospende scorciatoie da tastiera, comandi del menu desktop e digitazione per mettere a fuoco. La prova controlla i tasti Cmd/Ctrl+F, un carattere stampabile, il comando `find` e la riattivazione tornando alla chat.
+- Il diff di `Shell.tsx` da `f8ff341ee` conta ora **46 righe aggiunte e 13 tolte**, identico con e senza `-w`; la chiave continua a dipendere soltanto dallo spazio.
+
+### Verifiche del secondo giro
+
+Node 24, un solo comando pesante alla volta, soltanto API e web, `--concurrency=1` e `--maxWorkers=1`.
+
+- Prove scritte prima delle correzioni: `corepack pnpm exec vitest run apps/api/src/memory-files.test.ts apps/web/src/pages/shell/use-chat-read.test.tsx apps/web/src/pages/shell/shell-shortcuts.test.ts --maxWorkers=1`: **9 fallite e 59 riuscite**, sui casi nuovi di lettura, chat nascosta e scorciatoie.
+- La prova `lets only the owner of the observed stale lock publish when two cleaners race` inizialmente non riproduceva la gara; aggiunta una barriera, è andata in timeout perché il percorso temporaneo macOS aveva un alias. Corretta la fixture usando il percorso canonico, il comando `corepack pnpm exec vitest run apps/api/src/memory-files.test.ts -t 'two cleaners race' --maxWorkers=1` è diventato rosso sul difetto effettivo: il secondo scrittore veniva accettato invece di ricevere `MEMORY_BUSY`.
+- Dopo le quattro correzioni, rilancio delle tre suite mirate: **68 prove riuscite, 3 file**, 2,63 s.
+- Il primo controllo tipi ha segnalato quattro `TS2550` nella nuova fixture: `Promise.withResolvers` non appartiene al target TypeScript del progetto. Sostituito con una promessa differita locale; nessuna modifica alla configurazione.
+- `corepack pnpm exec turbo check --filter=@rakazo/api --filter=@rakazo/web --concurrency=1 --only`: **2 attività riuscite su 2**, senza cache, 19,239 s.
+- `corepack pnpm exec vitest run apps/api/src apps/web/src --maxWorkers=1`: **4.136 prove riuscite, 378 saltate; 349 file riusciti e 56 saltati**, nessun fallimento, 251,01 s; comprende anche il rilancio delle tre suite mirate dopo la correzione della fixture TypeScript.
+- `corepack pnpm exec biome check` sui sette file TypeScript/TSX modificati: **uscita 0, nessun rilievo**, 79 ms.
+- `git diff --check`: **uscita 0**; diff della shell controllato sia normale sia con `-w`.
+
+In questo giro non sono stati avviati server né browser e non sono state ripetute le verifiche visive. Le prove React usano jsdom; la gara usa due istanze reali del servizio e file temporanei inventati, con barriere sulle operazioni filesystem per rendere ripetibile l’ordine. Le immagini e le verifiche browser descritte sotto restano evidenze delle consegne precedenti, non di questo giro. I log `koala-memory-review2-*.log` sono conservati nella cartella esterna degli artefatti indicata sotto.
 
 ## Verifiche della prima consegna `48da73689`
 

@@ -350,6 +350,7 @@ function SpaceShell({ memory }: { memory: boolean }) {
   // Matches belong to the chat they were found in.
   useEffect(() => setFindOpen(false), [botId, groupId]);
   useShellShortcuts({
+    enabled: !memory,
     run: (shortcut) => {
       switch (shortcut.type) {
         case "command-menu":
@@ -484,7 +485,15 @@ function SpaceShell({ memory }: { memory: boolean }) {
     callBotId: call?.botId,
     activeBotId,
   });
-  const read = useChatRead({ rpc, active, groupId, activeGroup, setBots, setGroups });
+  const read = useChatRead({
+    enabled: !memory,
+    rpc,
+    active,
+    groupId,
+    activeGroup,
+    setBots,
+    setGroups,
+  });
   // A chat that wakes while it is open is already seen: read it, which ends the snooze.
   const openChatWoke = active
     ? chatWoke(active, snoozeNow)

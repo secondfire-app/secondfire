@@ -6,6 +6,7 @@ import {
   mkdtemp,
   readdir,
   readFile,
+  rename,
   rm,
   symlink,
   unlink,
@@ -20,7 +21,12 @@ import { MemoryFiles } from "./memory-files.js";
 
 vi.mock("node:fs/promises", async () => {
   const fs = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
-  return { ...fs, unlink: vi.fn(fs.unlink) };
+  return {
+    ...fs,
+    unlink: vi.fn(fs.unlink),
+    lstat: vi.fn(fs.lstat),
+    rename: vi.fn(fs.rename),
+  };
 });
 let sandbox: string;
 let root: string;
@@ -34,6 +40,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   vi.restoreAllMocks();
+  for (const mock of [lstat, rename, unlink]) vi.mocked(mock).mockReset();
   await rm(sandbox, { recursive: true, force: true });
 });
 
@@ -291,4 +298,93 @@ it("preserves existing permissions and uses umask for new files and directories"
   await store.write({ path: "new/shared.md", content: "# Nuovo", expectedRevision: null });
   expect((await lstat(join(root, "new/shared.md"))).mode & 0o777).toBe(0o666 & ~process.umask());
   expect((await lstat(join(root, "new"))).mode & 0o777).toBe(0o777 & ~process.umask());
+});
+
+it("lets only the owner of the observed stale lock publish when two cleaners race", async () => {
+  const fs = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+  root = await fs.realpath(root);
+  const path = "legale/race.md";
+  const first = await store.write({ path, content: "# Originale", expectedRevision: null });
+  const lock = lockPath(path);
+  await mkdir(lock);
+  await utimes(lock, new Date(Date.now() - 61_000), new Date(Date.now() - 61_000));
+  // Keep the old inode allocated even after unlinking it, so reuse cannot disguise the new lock.
+  const oldHandle = await fs.open(lock, "r");
+  function deferred() {
+    let resolve!: () => void;
+    const promise = new Promise<void>((done) => {
+      resolve = done;
+    });
+    return { promise, resolve };
+  }
+  const firstObserved = deferred();
+  const bothObserved = deferred();
+  const firstPublishing = deferred();
+  const releaseFirst = deferred();
+  let observations = 0;
+  let publications = 0;
+  vi.mocked(lstat).mockImplementation(async (...args) => {
+    const stat = await fs.lstat(...args);
+    if (args[0] === lock && observations < 2) {
+      const observation = ++observations;
+      if (observation === 1) {
+        firstObserved.resolve();
+        await bothObserved.promise;
+      } else {
+        bothObserved.resolve();
+        await firstPublishing.promise;
+      }
+    }
+    return stat;
+  });
+  vi.mocked(rename).mockImplementation(async (from, to) => {
+    if (to === join(root, path) && ++publications === 1) {
+      firstPublishing.resolve();
+      await releaseFirst.promise;
+    }
+    return fs.rename(from, to);
+  });
+  const owner = store.write({ path, content: "# Primo", expectedRevision: first.revision });
+  await firstObserved.promise;
+  const contender = new MemoryFiles(root).write({
+    path,
+    content: "# Secondo",
+    expectedRevision: first.revision,
+  });
+  const [second] = await Promise.allSettled([contender]);
+  releaseFirst.resolve();
+  const [firstResult] = await Promise.allSettled([owner]);
+  await oldHandle.close();
+  expect(second).toMatchObject({ status: "rejected", reason: { code: "MEMORY_BUSY" } });
+  // A competing cleaner moved this owner's directory; releasing the missing path is harmless.
+  expect(firstResult.status).toBe("fulfilled");
+  expect(await readFile(join(root, path), "utf8")).toBe("# Primo");
+});
+it.each(["EACCES", "EPERM", "EISDIR"])(
+  "counts a system read failure %s without hiding healthy sheets",
+  async (code) => {
+    await writeFile(join(root, "legale/healthy.md"), "# Sano");
+    await writeFile(join(root, "legale/unreadable.md"), "# Non leggibile");
+    const original = store.read.bind(store);
+    vi.spyOn(store, "read").mockImplementation(async (path, known) => {
+      if (path.endsWith("unreadable.md"))
+        throw Object.assign(new Error("invented read failure"), { code });
+      return original(path, known);
+    });
+    const result = await store.list();
+    expect(result.skipped).toBe(1);
+    expect(result.sheets.map((sheet) => sheet.path)).toEqual(["legale/healthy.md"]);
+  },
+);
+it("does not count a sheet that disappeared after scanning as unreadable", async () => {
+  await writeFile(join(root, "legale/gone.md"), "# Scomparso");
+  await writeFile(join(root, "legale/healthy.md"), "# Sano");
+  const original = store.read.bind(store);
+  vi.spyOn(store, "read").mockImplementation(async (path, known) => {
+    if (path.endsWith("gone.md")) await rm(join(root, path));
+    return original(path, known);
+  });
+  const result = await store.list();
+  expect(result.skipped).toBe(0);
+  expect(result.sheets.map((sheet) => sheet.path)).toEqual(["legale/healthy.md"]);
 });

@@ -177,12 +177,14 @@ export class MemoryFiles {
           document = await this.read(path, existing);
           break;
         } catch (error) {
-          if (
-            !(error instanceof ORPCError) ||
-            !["NOT_FOUND", "BAD_REQUEST", "PAYLOAD_TOO_LARGE", "CONFLICT"].includes(error.code)
+          if (error instanceof ORPCError) {
+            if (error.code === "NOT_FOUND") break;
+            if (!["BAD_REQUEST", "PAYLOAD_TOO_LARGE", "CONFLICT"].includes(error.code)) throw error;
+            if (error.code === "CONFLICT" && attempt === 0) continue;
+          } else if (
+            !["EACCES", "EPERM", "EISDIR"].includes((error as NodeJS.ErrnoException)?.code ?? "")
           )
             throw error;
-          if (error.code === "CONFLICT" && attempt === 0) continue;
           skipped++;
           break;
         }
@@ -215,8 +217,15 @@ export class MemoryFiles {
           message: "Qualcun altro sta salvando questo foglio. Riprova.",
         });
       try {
-        if (Date.now() - (await lstat(lock)).mtimeMs <= 60_000) throw busy();
-        await rmdir(lock);
+        const observed = await lstat(lock);
+        if (Date.now() - observed.mtimeMs <= 60_000) throw busy();
+        const stale = `${lock}.stale-${randomUUID()}`;
+        await rename(lock, stale);
+        try {
+          if ((await lstat(stale)).ino !== observed.ino) throw busy();
+        } finally {
+          await rmdir(stale);
+        }
       } catch (staleError) {
         if (!isMissing(staleError)) throw staleError;
       }
@@ -296,7 +305,9 @@ export class MemoryFiles {
             }
         }
       } finally {
-        await rmdir(lock);
+        await rmdir(lock).catch((error) => {
+          if (!isMissing(error)) throw error;
+        });
       }
     }
   }

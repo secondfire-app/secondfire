@@ -125,19 +125,21 @@ export function cycleBotId(
  * `run` answers whether the shortcut applied, so one that does not keeps the key's default.
  */
 export function useShellShortcuts({
+  enabled = true,
   run,
   onTyping,
 }: {
+  enabled?: boolean;
   run: (shortcut: ShellShortcut) => boolean;
   onTyping: () => void;
 }) {
-  const handlers = useRef({ run, onTyping });
-  handlers.current = { run, onTyping };
+  const handlers = useRef({ enabled, run, onTyping });
+  handlers.current = { enabled, run, onTyping };
   useEffect(() => {
     const desktop = desktopBridge();
     const host: ShortcutHost = { desktop: Boolean(desktop), apple: isApplePlatform() };
     function onKey(event: KeyboardEvent) {
-      if (event.defaultPrevented) return;
+      if (!handlers.current.enabled || event.defaultPrevented) return;
       const shortcut = shellShortcut(event, host);
       if (shortcut) {
         if (handlers.current.run(shortcut)) event.preventDefault();
@@ -147,7 +149,8 @@ export function useShellShortcuts({
     }
     window.addEventListener("keydown", onKey);
     const stopMenu = desktop?.menu?.onCommand((command) => {
-      if (isDesktopMenuCommand(command)) handlers.current.run({ type: command });
+      if (handlers.current.enabled && isDesktopMenuCommand(command))
+        handlers.current.run({ type: command });
     });
     return () => {
       window.removeEventListener("keydown", onKey);
