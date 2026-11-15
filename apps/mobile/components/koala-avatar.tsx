@@ -66,28 +66,26 @@ export function KoalaAvatar({
   useEffect(() => {
     started.value = milliseconds.value;
   }, [activity, started, milliseconds]);
-  const parsed = parseBotAvatarValue(color);
-  const nose = koalaLogoNoseColor(
-    identity ?? "default",
-    logoAvatarTraits(identity || "default", "color" in parsed ? parsed.color : undefined).color,
-  );
   const artwork = (
     <Svg width={size} height={size} viewBox="0 0 56 56" accessible={false} testID="koala-avatar">
-      <Rect width={56} height={56} rx={12} fill={KOALA_LOGO_BACKGROUND} />
-      <G transform="translate(4 4) scale(0.8571428571)">
-        {koalaLogoParts(koalaAppearance).map((part) => (
+      <KoalaArtwork
+        color={color}
+        identity={identity}
+        koalaAppearance={koalaAppearance}
+        renderPart={(part, children) => (
           <KoalaPart
             key={part.name}
             part={part}
-            nose={nose}
             activity={activity}
             still={still}
             milliseconds={milliseconds}
             started={started}
             errorTime={errorTime}
-          />
-        ))}
-      </G>
+          >
+            {children}
+          </KoalaPart>
+        )}
+      />
     </Svg>
   );
   return pokeable ? (
@@ -99,9 +97,62 @@ export function KoalaAvatar({
   );
 }
 
+/** Shared geometry and color selection for the moving avatar and still group seats. */
+export function KoalaArtwork({
+  color,
+  identity,
+  koalaAppearance,
+  renderPart,
+}: {
+  color: string;
+  identity?: string;
+  koalaAppearance?: KoalaAppearance;
+  renderPart?: (part: ReturnType<typeof koalaLogoParts>[number], children: ReactNode) => ReactNode;
+}) {
+  const parsed = parseBotAvatarValue(color);
+  const nose = koalaLogoNoseColor(
+    identity ?? "default",
+    logoAvatarTraits(identity || "default", "color" in parsed ? parsed.color : undefined).color,
+  );
+  return (
+    <>
+      <Rect width={56} height={56} rx={12} fill={KOALA_LOGO_BACKGROUND} />
+      <G transform="translate(4 4) scale(0.8571428571)">
+        {koalaLogoParts(koalaAppearance).map((part) => {
+          const polygons = part.polygons.map(({ tone, points }) => {
+            const fill =
+              tone === "fondo"
+                ? part.name === "naso"
+                  ? nose
+                  : KOALA_LOGO_BACKGROUND
+                : KOALA_LOGO_TONES[tone];
+            return (
+              <Polygon
+                key={points}
+                points={points}
+                fill={fill}
+                stroke={fill}
+                strokeWidth={0.15}
+                strokeLinejoin="round"
+              />
+            );
+          });
+          return renderPart ? (
+            renderPart(part, polygons)
+          ) : (
+            <G key={part.name} testID={part.name}>
+              {polygons}
+            </G>
+          );
+        })}
+      </G>
+    </>
+  );
+}
+
 function KoalaPart({
   part,
-  nose,
+  children,
   activity,
   still,
   milliseconds,
@@ -109,7 +160,7 @@ function KoalaPart({
   errorTime,
 }: {
   part: ReturnType<typeof koalaLogoParts>[number];
-  nose: string;
+  children: ReactNode;
   activity: LogoAvatarActivity;
   still: boolean;
   milliseconds: SharedValue<number>;
@@ -142,24 +193,7 @@ function KoalaPart({
   });
   return (
     <AnimatedG animatedProps={animatedProps} testID={part.name}>
-      {part.polygons.map(({ tone, points }) => {
-        const fill =
-          tone === "fondo"
-            ? part.name === "naso"
-              ? nose
-              : KOALA_LOGO_BACKGROUND
-            : KOALA_LOGO_TONES[tone];
-        return (
-          <Polygon
-            key={points}
-            points={points}
-            fill={fill}
-            stroke={fill}
-            strokeWidth={0.15}
-            strokeLinejoin="round"
-          />
-        );
-      })}
+      {children}
     </AnimatedG>
   );
 }

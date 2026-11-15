@@ -11130,9 +11130,12 @@ msgid "Upgrade now"
 msgstr "立即升級"
 
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
-#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Upload"
 msgstr "上傳"
+
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
+msgid "Upload a photo"
+msgstr "上傳照片"
 
 #: apps/web/src/lib/ticket-priority.ts
 msgid "Urgent"

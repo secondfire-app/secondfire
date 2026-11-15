@@ -1,13 +1,7 @@
-import type { KoalaAppearance } from "@rakazo/contracts";
-import { KOALA_ONLY_AVATARS } from "@rakazo/contracts";
 import {
   avatarEyeRects,
   avatarIdentitySeed,
   botEyeInk,
-  KOALA_LOGO_BACKGROUND,
-  KOALA_LOGO_TONES,
-  koalaLogoNoseColor,
-  koalaLogoParts,
   ORGANIC_AVATAR_EYES,
   ORGANIC_AVATAR_VIEWBOX,
   organicAvatarEyeTilt,
@@ -27,7 +21,6 @@ import Svg, {
   Image,
   Mask,
   Path,
-  Polygon,
   Rect,
   Text as SvgText,
 } from "react-native-svg";
@@ -41,18 +34,15 @@ import {
   groupSeatsWidth,
 } from "../lib/group-seats";
 import { native, useMobileTokens, useResolvedAppearance } from "../lib/native";
+import type { KoalaSeatMember } from "./koala-seat-art";
+import { koalaSeatArt } from "./koala-seat-art";
 
-type SeatMember = {
-  botId?: string;
-  name?: string;
-  color: string;
-  koalaAppearance?: KoalaAppearance;
-};
+type SeatMember = KoalaSeatMember;
 
 type Paint = { fill: ColorValue; stroke?: string; strokeWidth?: number };
 
 /** A seat's drawing in its own units; its outline cuts the seat under it. */
-type SeatArt = {
+export type SeatArt = {
   box: [number, number, number];
   outline: (paint: Paint) => ReactNode;
   face: ReactNode;
@@ -194,46 +184,8 @@ function seatArt(
       ),
     };
   }
-  if (KOALA_ONLY_AVATARS) {
-    const nose = koalaLogoNoseColor(
-      member.botId ?? member.name ?? member.color,
-      "color" in parsed ? parsed.color : undefined,
-    );
-    const outline = (paint: Paint) => <Rect width={56} height={56} rx={12} {...paint} />;
-    return {
-      box: [0, 0, 56],
-      outline,
-      face: (
-        <>
-          {outline({ fill: KOALA_LOGO_BACKGROUND })}
-          <G transform="translate(4 4) scale(0.8571428571)">
-            {koalaLogoParts(member.koalaAppearance).map((part) => (
-              <G key={part.name} testID={part.name}>
-                {part.polygons.map(({ points, tone }) => {
-                  const fill =
-                    tone === "fondo"
-                      ? part.name === "naso"
-                        ? nose
-                        : KOALA_LOGO_BACKGROUND
-                      : KOALA_LOGO_TONES[tone];
-                  return (
-                    <Polygon
-                      key={points}
-                      points={points}
-                      fill={fill}
-                      stroke={fill}
-                      strokeWidth={0.15}
-                      strokeLinejoin="round"
-                    />
-                  );
-                })}
-              </G>
-            ))}
-          </G>
-        </>
-      ),
-    };
-  }
+  const koala = koalaSeatArt(member);
+  if (koala) return koala;
   if (parsed.kind === "shape") {
     const [x, y, units] = SHIPPED_BOT_AVATAR_VIEWBOX.split(" ").map(Number) as [
       number,
