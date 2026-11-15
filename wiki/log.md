@@ -133,3 +133,5 @@ Il 15/11 l'owner ha chiesto che cosa restava in coda e, letto l'elenco, ha decis
 Chiuso il 15/11 alle 06:10: koala unica figura con schermata «Aspetto», pagina «Memoria» (fogli e mappa, web) e dettatura con il microfono per tutti sono nel fork (`e67e6d1c6`) e nella copia dell'owner (`b76234afe`). Tre costruttori Codex, dieci giri di correzione in tutto, sette riletture Opus indipendenti, due serie complete sul ramo che unisce i tre lavori, prova dal vivo su una copia separata con dati inventati, tre confronti di Leonardo sulle schermate vere. Sul Mac gira un server di trascrizione locale (`whisper.cpp`, installato da Homebrew da chi guida con l'autonomia data dall'owner): nessun audio esce dal computer. Dettagli in [Stato](./STATO.md).
 
 Letto il riepilogo dell'installazione e del piano aggiornato, l'owner ha risposto: «Ok per me va bene». Interpretazione di chi guida: conferma del lavoro fatto e del modo di procedere; non è una risposta alle tre scelte ancora sue (posta, funzioni della ricerca, indirizzo fisso).
+
+Subito dopo l'owner ha aggiunto: «Sii più autonomo su queste decisioni basic una volta capito il mio intento».
