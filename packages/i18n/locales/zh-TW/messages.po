@@ -12332,6 +12332,50 @@ msgstr "工具：{0}"
 msgid "Unavailable"
 msgstr "無法使用"
 
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "… ({count} characters omitted from the summary)"
+msgstr "…（摘要中省略了 {count} 個字元）"
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "… (1 character omitted from the summary)"
+msgstr "…（摘要中省略了 1 個字元）"
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "Cc: {recipients}"
+msgstr "副本：{recipients}"
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "Delete {target}"
+msgstr "刪除 {target}"
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "Review before deleting"
+msgstr "刪除前檢查"
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "Review before sending"
+msgstr "傳送前檢查"
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "Send an email to {recipients}"
+msgstr "傳送電子郵件給 {recipients}"
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "Subject: {subject}"
+msgstr "主旨：{subject}"
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "Text: {text}"
+msgstr "內文：{text}"
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "This cannot be undone"
+msgstr "此操作無法復原"
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "To: {recipients}"
+msgstr "收件者：{recipients}"
+
 #: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
 msgid "{done, plural, one {# completed job} other {# completed jobs}}"
 msgstr "{done, plural, one {# 項工作已完成} other {# 項工作已完成}}"

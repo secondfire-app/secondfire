@@ -23,6 +23,7 @@ import { thinkingLevelLabel } from "../../lib/model-catalog";
 import { useMedia } from "../../lib/pages";
 import { useQueryUserId, useSpaceQueries } from "../../lib/query";
 import { useSpaceRpc } from "../../lib/space-rpc";
+import { koalaModelGroup } from "./koala-model-group";
 
 // off-scale: the approved chat model menu specifies 11.5 px connection labels.
 const connectionLabelClass = "px-2.5 pb-1 pt-3 text-[11.5px] font-medium text-foreground/50";
@@ -359,33 +360,41 @@ export function ComposerModelPickerView({
                 <Check size={16} />
               </button>
             ) : null}
-            {value.connections.map((connection) => (
-              // biome-ignore lint/a11y/useSemanticElements: ARIA listbox options belong to a labelled group, not a form fieldset.
-              <div key={connection.id} role="group" aria-label={connection.label}>
-                <p className={connectionLabelClass}>{connection.label}</p>
-                {connection.models.map((model) => {
-                  const chosen = sameModel(value.choice, model);
-                  return (
-                    <button
-                      type="button"
-                      role="option"
-                      data-model={model.modelId}
-                      aria-selected={chosen}
-                      key={`${model.provider}:${model.modelId}`}
-                      disabled={pending}
-                      onClick={() => choose(model)}
-                      className={`flex h-11 w-full items-center gap-2 rounded-[9px] px-2.5 text-left text-body hover:bg-accent disabled:opacity-50 sm:h-9 ${chosen ? "bg-accent font-medium" : ""}`}
-                    >
-                      <span className="min-w-0 flex-1 truncate">{model.name}</span>
-                      {!model.thinkingLevels.length ? (
-                        <span className="text-label font-normal text-foreground/50">{t`no effort`}</span>
-                      ) : null}
-                      {chosen ? <Check size={16} className="shrink-0" /> : null}
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
+            {value.connections.map((connection) => {
+              const heading = koalaModelGroup(connection, value.connections);
+              return (
+                // biome-ignore lint/a11y/useSemanticElements: ARIA listbox options belong to a labelled group, not a form fieldset.
+                <div key={connection.id} role="group" aria-label={heading.accessibleName}>
+                  <p className={connectionLabelClass}>
+                    {heading.name}
+                    {heading.label ? (
+                      <span className="text-muted-foreground"> ({heading.label})</span>
+                    ) : null}
+                  </p>
+                  {connection.models.map((model) => {
+                    const chosen = sameModel(value.choice, model);
+                    return (
+                      <button
+                        type="button"
+                        role="option"
+                        data-model={model.modelId}
+                        aria-selected={chosen}
+                        key={`${model.provider}:${model.modelId}`}
+                        disabled={pending}
+                        onClick={() => choose(model)}
+                        className={`flex h-11 w-full items-center gap-2 rounded-[9px] px-2.5 text-left text-body hover:bg-accent disabled:opacity-50 sm:h-9 ${chosen ? "bg-accent font-medium" : ""}`}
+                      >
+                        <span className="min-w-0 flex-1 truncate">{model.name}</span>
+                        {!model.thinkingLevels.length ? (
+                          <span className="text-label font-normal text-foreground/50">{t`no effort`}</span>
+                        ) : null}
+                        {chosen ? <Check size={16} className="shrink-0" /> : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })}
           </div>
           {effort}
         </>

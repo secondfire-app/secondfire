@@ -11,6 +11,7 @@ import {
   boatApiUrlFromEnv,
   defaultTranscriptionFromEnv,
   deploymentLabsFromEnv,
+  koalaDefaultApprovalMode,
   mcpStdioOptionsFromEnv,
   modelProviderPolicy,
   photonProjectsFromEnv,
@@ -85,6 +86,7 @@ export interface AppEnv {
   dataDir: string;
   /** Opt-in Pi JSONL session recording under DATA_DIR/pi-sessions. Default off. */
   piSessionRecording: boolean;
+  defaultApprovalMode?: "ask" | "auto";
   installationDisabledBuiltinTools?: string[];
   /** Labs features this deployment turns on for every account. */
   deploymentLabs: LabFeature[];
@@ -236,6 +238,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
       throw new Error("KOALA_MEMORY_DIR must name an existing directory, without a symbolic link");
     }
   }
+  const defaultApprovalMode = koalaDefaultApprovalMode(source);
   const spaceMemory = spaceMemoryFromEnv(source);
   const defaultTranscription = defaultTranscriptionFromEnv(source);
   const installationDisabledBuiltinTools = parseInstallationDisabledBuiltinTools(
@@ -333,6 +336,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     contentEncryption: resolveContentEncryption(source),
     dataDir: source.DATA_DIR ?? "./data",
     piSessionRecording: source.PI_SESSION_RECORDING === "true",
+    ...(defaultApprovalMode ? { defaultApprovalMode } : {}),
     ...(installationDisabledBuiltinTools.length ? { installationDisabledBuiltinTools } : {}),
     ...(spaceMemory ? { spaceMemory } : {}),
     ...(defaultTranscription ? { defaultTranscription } : {}),

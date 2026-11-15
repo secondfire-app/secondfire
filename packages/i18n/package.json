@@ -11,7 +11,8 @@
     "./locales/*": "./locales/*",
     "./koala-rpc-error": "./src/koala-rpc-error.ts",
     "./koala-auth-error": "./src/koala-auth-error.ts",
-    "./koala-appearance": "./src/koala-appearance.ts"
+    "./koala-appearance": "./src/koala-appearance.ts",
+    "./koala-approval-summary": "./src/koala-approval-summary.ts"
   },
   "scripts": {
     "check": "tsc --noEmit -p tsconfig.json",

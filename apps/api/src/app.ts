@@ -807,6 +807,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     },
     env: {
       memorySheets: env.memorySheets,
+      defaultApprovalMode: env.defaultApprovalMode,
       installationDisabledBuiltinTools: env.installationDisabledBuiltinTools,
       inboundEmailDomain: env.inboundEmail?.domain,
       deploymentLabs: env.deploymentLabs,

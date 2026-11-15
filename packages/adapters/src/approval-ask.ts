@@ -12,6 +12,7 @@ import {
   toolRequiresExplicitApproval,
 } from "@rakazo/core";
 import { urlSite } from "@rakazo/core/egress";
+import { koalaApprovalSummary } from "./koala-approval-summary.js";
 import { USER_COMPUTER_SCREEN_TOOLS, userComputerAppName } from "./user-computer-tools.js";
 
 export const MAX_APPROVAL_SUMMARY_LENGTH = 500;
@@ -191,6 +192,7 @@ export function buildApprovalAskBlock(
     secrets,
   );
   const safeDetail = detail ? redactSecrets(detail, secrets) : undefined;
+  const approvalSummary = koalaApprovalSummary(toolName, args, secrets);
   return {
     kind: "ask",
     approvalEffectId: effectId,
@@ -202,6 +204,7 @@ export function buildApprovalAskBlock(
       MAX_APPROVAL_SUMMARY_LENGTH,
     ),
     detail: safeDetail ? truncate(safeDetail, MAX_APPROVAL_DETAIL_LENGTH) : undefined,
+    ...(approvalSummary ? { approvalSummary } : {}),
     ...(fetchSite ? { site: fetchSite } : {}),
     status: "pending",
     actions:
