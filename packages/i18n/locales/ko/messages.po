@@ -9869,6 +9869,11 @@ msgstr "상태"
 msgid "Steps"
 msgstr "실행 단계"
 
+#: apps/mobile/lib/user-error.ts
+#: apps/web/src/lib/user-error.ts
+msgid "Still transcribing. Try again shortly."
+msgstr "아직 음성을 텍스트로 변환하고 있습니다. 잠시 후 다시 시도하세요."
+
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/mobile/components/voice-player-bar.tsx
 #: apps/web/src/components/SubagentCard.tsx
@@ -10722,6 +10727,11 @@ msgstr "텍스트로 변환 중…"
 #: apps/web/src/components/call/CallCard.tsx
 msgid "Transcript"
 msgstr "대화 기록"
+
+#: apps/mobile/lib/user-error.ts
+#: apps/web/src/lib/user-error.ts
+msgid "Transcription is temporarily unavailable. Try again shortly."
+msgstr "현재 음성을 텍스트로 변환할 수 없습니다. 잠시 후 다시 시도하세요."
 
 #: apps/mobile/app/(settings)/voice.tsx
 #: apps/web/src/pages/VoiceSettingsOverlay.tsx
@@ -11755,8 +11765,3 @@ msgstr "음성 서비스에서 키를 거부했습니다."
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "ZIP or postal code"
 msgstr "우편번호"
-
-#: apps/mobile/lib/user-error.ts
-#: apps/web/src/lib/user-error.ts
-msgid "Transcription is temporarily unavailable. Try again shortly."
-msgstr "현재 음성을 텍스트로 변환할 수 없습니다. 잠시 후 다시 시도하세요."

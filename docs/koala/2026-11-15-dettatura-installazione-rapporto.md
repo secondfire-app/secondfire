@@ -1,6 +1,8 @@
 # Dettatura con il server dell'installazione
 
-Ramo: `matteoeusebi/koala-audio-20261115`, base `f8ff341ee`.
+Ramo: `matteoeusebi/koala-audio-20261115`. Prima implementazione: `601691531`, su base
+`f8ff341ee`. Questo rapporto comprende il successivo giro di correzioni, senza riscrivere
+la storia del ramo.
 
 ## Modifiche
 
@@ -9,7 +11,8 @@ Ramo: `matteoeusebi/koala-audio-20261115`, base `f8ff341ee`.
   dell'adattatore Self-hosted. Il modello è facoltativo; un modello senza URL impedisce l'avvio.
 - `apps/api/src/env.ts` e `packages/adapters/src/run-runtime.ts`: convalida all'avvio di API e
   worker. Senza URL non viene aggiunta alcuna configurazione di riserva.
-- `apps/api/src/voice.ts`: un solo punto di riserva, in `transcribeVoice`. Il fornitore personale
+- `apps/api/src/default-transcription.ts`: logica della riserva separata dal codice originale;
+  `transcribeVoice` in `voice.ts` mantiene un solo aggancio di due righe e l’ordine originale. Il fornitore personale
   selezionato nelle impostazioni applicabili allo spazio mantiene la precedenza se può trascrivere, anche senza una
   voce per la sintesi. Se manca o serve solo per la sintesi, si usa il server dell'installazione.
   Un errore del fornitore personale non provoca il passaggio al server dell'installazione.
@@ -18,15 +21,26 @@ Ramo: `matteoeusebi/koala-audio-20261115`, base `f8ff341ee`.
   `dictationTranscribe: true`. Non include l'URL dell'installazione e non cambia `configured`,
   `ready`, `transcribe`, `provider` o `voiceId`.
 - Web: `Shell.tsx` usa la nuova disponibilità solo per il compositore; `dictation.ts` distingue
-  la dettatura dalle chiamate nel corpo della richiesta.
+  la dettatura dalle chiamate nel corpo della richiesta. Il microfono e la scorciatoia funzionano
+  anche con `PHONE_CALLS_ENABLED=false` quando la trascrizione è disponibile. Il pulsante
+  delle chiamate resta subordinato a quella variabile. Con `dictationTranscribe: true`,
+  anche Chrome usa il server e non il riconoscimento vocale del browser; senza la riserva
+  mantiene la scelta precedente.
 - Telefono: `voice-call-entry.ts` e `composer-dictation.ts` consentono la dettatura tramite il
   server senza configurazione personale. La preferenza per il riconoscimento sul dispositivo
   continua a valere. `call-session.ts` contrassegna le richieste delle chiamate con
   `purpose: "call"`, che esclude la riserva. Le chiamate continuano a richiedere la voce personale.
-- `user-error.ts` di web e telefono e tutti i 16 cataloghi Lingui: messaggio localizzato per
-  l'indisponibilità del server. L'API risponde in italiano con HTTP 503 e codice
-  `DEFAULT_TRANSCRIPTION_UNAVAILABLE`; nessun indirizzo interno o testo dell'errore remoto
-  raggiunge la persona. I dettagli dell'errore sono registrati dall'API.
+- `user-error.ts` di web e telefono e tutti i 16 cataloghi Lingui: messaggi localizzati per
+  indisponibilità e occupazione della riserva. L’API usa messaggi inglesi e i codici
+  `DEFAULT_TRANSCRIPTION_UNAVAILABLE` (HTTP 503) e `DEFAULT_TRANSCRIPTION_BUSY` (HTTP 429).
+  In italiano il secondo diventa «Sto ancora trascrivendo, riprova fra poco.». Nessun
+  indirizzo interno o testo dell’errore remoto raggiunge la persona. I registri contengono
+  solo nome dell’errore e stato HTTP, aggiunto all’errore dall’adattatore Self-hosted.
+- La riserva ammette una richiesta in corso per persona, anche fra spazi diversi, e due
+  complessive nel processo API. Il controllo precede l’invio al server; i posti si liberano
+  dopo successo, errore e annullamento. I fornitori personali non usano questi posti.
+  Un segnale abortito viene rilanciato senza conversione o registrazione come guasto;
+  sulla route HTTP un annullamento chiude con stato 499.
 - `.env.example` e `docs/voice-and-calls.md`: variabili, funzionamento e protocollo del server.
 
 Sintesi vocale, scelta della voce, messaggi vocali ricevuti dalle integrazioni, fornitori di
@@ -46,12 +60,12 @@ KOALA_DEFAULT_TRANSCRIPTION_MODEL=whisper-1
 La richiesta è `POST http://127.0.0.1:8989/v1/audio/transcriptions`, con
 `Content-Type: multipart/form-data; boundary=...` e senza `Authorization`.
 
-| Campo | Valore |
-| --- | --- |
-| `file` | Byte dell'audio e MIME originale; nome `speech.webm`, `speech.ogg`, `speech.wav`, `speech.mp3` o `speech.m4a` |
-| `model` | Modello configurato; se omesso, `mlx-community/whisper-large-v3-turbo-asr-fp16` |
-| `response_format` | `json` |
-| `language` | Facoltativo, codice breve come `it`; il client web lo invia quando disponibile |
+| Campo             | Valore                                                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------- |
+| `file`            | Byte dell'audio e MIME originale; nome `speech.webm`, `speech.ogg`, `speech.wav`, `speech.mp3` o `speech.m4a` |
+| `model`           | Modello configurato; se omesso, `mlx-community/whisper-large-v3-turbo-asr-fp16`                               |
+| `response_format` | `json`                                                                                                        |
+| `language`        | Facoltativo, codice breve come `it`; il client web lo invia quando disponibile                                |
 
 Risposta richiesta: HTTP 200, `Content-Type: application/json`, `{"text":"parole trascritte"}`.
 L'adattatore esistente accetta anche una trascrizione `text/plain`. Il testo viene ripulito dagli
@@ -61,9 +75,15 @@ altrimenti viene aggiunto `/v1`. Il suffisso è sempre `/audio/transcriptions`.
 Restano il limite audio di 8 MiB, il limite del corpo JSON HTTP, l'autenticazione e il contesto
 della persona. L'adattatore interrompe la richiesta dopo 60 secondi. Non segue redirect.
 L'esenzione dagli indirizzi privati riguarda esclusivamente la riserva dell'installazione;
-gli indirizzi personali restano soggetti a `MCP_ALLOW_PRIVATE_ENDPOINT`.
+gli indirizzi personali restano soggetti a `MCP_ALLOW_PRIVATE_ENDPOINT`. I nomi di host
+normalmente sono trattati come pubblici e possono passare dal proxy; le eccezioni locali
+e `RAKAZO_OPENAI_COMPAT_PRIVATE_HOSTS` sono descritte in `docs/voice-and-calls.md`.
+`RAKAZO_LOOPBACK_HOST` può riscrivere `127.0.0.1` prima della richiesta.
 
-## Prove
+## Prove della prima implementazione (`601691531`)
+
+I risultati di questa sezione sono storici e non sono presentati come nuove esecuzioni
+del giro di correzioni.
 
 Strumenti: Node `24.22.3`, pnpm `12.18.0`. Dipendenze recuperate dalla cache con
 `corepack pnpm install --frozen-lockfile --offline`; nessun nuovo script approvato.
@@ -97,7 +117,9 @@ corepack pnpm exec vitest run apps/api/src packages/adapters/src packages/contra
 ```
 
 - `check`: uscita 0, 24 attività riuscite su 24; una nota di deprecazione nel sito pubblico.
-- `lint`: uscita 0, 37 avvisi e 21 note; nessun errore.
+- `lint`: uscita 0, 37 avvisi e 21 note nella prima esecuzione, precedente all’aggiunta
+  di questo rapporto. Il commit consegnato conteneva invece un errore di formattazione
+  nella tabella Markdown del rapporto; individuato e corretto nel giro seguente.
 - Suite dei sei pacchetti modificati: uscita 0, **1.124 file riusciti e 86 saltati**;
   **19.635 prove riuscite e 669 saltate**, su 20.304 prove. Durata riportata: 713,79 secondi.
   Sono incluse le prove esistenti dei limiti tra chiamate in
@@ -112,6 +134,97 @@ Registri locali delle esecuzioni: `/tmp/koala-audio-red.log`,
 `/tmp/koala-audio-check.log`, `/tmp/koala-audio-lint.log` e
 `/tmp/koala-audio-packages-one-worker.log`.
 
+## Prove del giro di correzioni
+
+Una sola verifica pesante alla volta; controlli dei tipi limitati ai cinque pacchetti
+modificati e prove con un solo worker.
+
+```sh
+corepack pnpm exec biome check --max-diagnostics=200 --diagnostic-level=error
+```
+
+Prima delle correzioni: uscita 1, un errore, `format` nella tabella di
+`docs/koala/2026-11-15-dettatura-installazione-rapporto.md`. Nessun errore di codice
+rilevato da questo comando; la tabella è stata formattata con Biome.
+
+Le nuove prove sono state scritte prima del codice:
+
+```sh
+corepack pnpm exec vitest run apps/api/src/default-transcription.test.ts apps/web/src/pages/shell/composer.test.tsx apps/web/src/lib/dictation.test.ts apps/web/src/lib/user-error.test.ts apps/mobile/lib/user-error.test.ts --maxWorkers=1
+```
+
+Prima esecuzione: uscita 1, **17 prove fallite e 295 riuscite in 5 file**. Le prove rosse
+riguardavano `default-transcription.test.ts` (limiti per persona e installazione, registri,
+annullamenti e messaggio inglese), `composer.test.tsx` (pulsante e scorciatoia con chiamate
+spente), `dictation.test.ts` (Chrome sul server) e i due `user-error.test.ts` (traduzione
+italiana e inglese del limite). Il server HTTP finto esercita il vero adattatore su una
+porta assegnata dal sistema; le richieste sospese consentono di verificare occupazione,
+rilascio dei posti e indipendenza dai fornitori personali.
+
+Nomi delle prove inizialmente fallite:
+
+- API: `limits concurrent fallback requests per person and releases cancellations`,
+  `limits concurrent fallback requests per installation and releases cancellations`,
+  `logs only the error kind and HTTP status`,
+  `rethrows a client cancellation without logging a server failure`,
+  `does not report cancelled HTTP requests as installation failures`,
+  `hides installation details on error/invalid/offline/redirect/stall` (cinque casi).
+- Web: `dictates with calls disabled through the button`,
+  `dictates with calls disabled through the shortcut`,
+  `keeps Chrome audio on the installation server only when enabled (true)`.
+- Web e telefono: `translates the shared transcription limit in it` e
+  `translates the shared transcription limit in en` (quattro casi complessivi).
+
+```sh
+corepack pnpm intl:extract
+```
+
+Uscita 0. I blocchi pertinenti sono stati generati dal comando Lingui e mantenuti nella
+posizione canonica; le modifiche estranee prodotte dall’estrazione sono state escluse.
+La nuova traduzione è presente in tutte le 16 lingue. Anche la voce già esistente per
+l’indisponibilità è stata ricollocata dal risultato generato, invece di restare in fondo.
+Gli avvisi sulle traduzioni mancanti di altre voci preesistenti non sono stati corretti.
+
+Il primo passaggio Biome ha rilevato `useIterableCallbackReturn` su due callback `forEach`
+nella nuova prova API: sostituite con cicli `for...of` prima di rilanciare le prove.
+
+```sh
+corepack pnpm exec vitest run apps/api/src/default-transcription.test.ts apps/api/src/voice.test.ts packages/adapters/src/openai-compatible-voice.test.ts apps/web/src/pages/shell/composer.test.tsx apps/web/src/pages/shell/chat-header.test.tsx apps/web/src/lib/dictation.test.ts apps/web/src/components/composer/HoldToTalk.test.tsx apps/web/src/lib/user-error.test.ts apps/mobile/lib/user-error.test.ts --maxWorkers=1
+```
+
+Dopo le correzioni: uscita 0, **9 file e 435 prove riuscite**, durata 20,92 secondi.
+Comprende la prova che il pulsante delle chiamate resta nascosto con chiamate disattivate,
+la scelta precedente di Chrome senza riserva e le regressioni di accesso, precedenza,
+indirizzi privati e dimensioni audio già presenti.
+Lo stesso comando è stato rilanciato dopo le correzioni dei tipi descritte sotto:
+uscita 0, **9 file e 435 prove riuscite**, durata 16,38 secondi.
+
+```sh
+corepack pnpm check --concurrency=1 --only --filter=@rakazo/api --filter=@rakazo/adapters --filter=@rakazo/web --filter=@rakazo/mobile --filter=@rakazo/i18n
+```
+
+Prima esecuzione: uscita 1, quattro pacchetti riusciti e API fallito con due errori:
+`TS2322` in `default-transcription.test.ts` (risposta Hono sincrona o promessa) e
+`TS2769` in `voice.ts` (499 escluso dai tipi dello stato Hono). Corretti usando
+`Promise.resolve` nella prova e una `Response` standard per l’annullamento HTTP.
+Rilancio dello stesso comando: uscita 0, **5 attività riuscite su 5**, quattro dalla cache
+dell’esecuzione appena conclusa; API ricontrollata dopo le due correzioni.
+
+```sh
+corepack pnpm lint
+```
+
+Uscita 0, **nessun errore, 37 avvisi e 21 note**, su 4.429 file. Il controllo comprende
+questo rapporto; l’errore di formattazione rilevato nel commit precedente è risolto.
+`git diff --check` è riuscito. Un controllo dei 16 cataloghi conferma entrambe le voci
+pertinenti presenti una sola volta, con traduzioni non vuote.
+
+Registri del giro: `/tmp/koala-audio-review-lint-red.log`,
+`/tmp/koala-audio-review-red.log`, `/tmp/koala-audio-review-extract.log`,
+`/tmp/koala-audio-review-green.log`, `/tmp/koala-audio-review-check.log` e
+`/tmp/koala-audio-review-check-final.log`, `/tmp/koala-audio-review-green-final.log`,
+`/tmp/koala-audio-review-lint.log` e `/tmp/koala-audio-review-lint-final.log`.
+
 ## Limiti della verifica
 
 La prova usa audio inventato e un server finto: verifica il protocollo, non la qualità del
@@ -122,7 +235,9 @@ verifica e non usano il database con dati reali.
 Le prove HTTP esercitano route e adattatore reali con un autenticatore finto e una persona
 inventata. La convalida dell'avvio è provata chiamando `loadEnv` e
 `runRuntimeEnvFromProcess`: non sono stati avviati gli entrypoint API/worker con variabili
-non valide. Dopo l'ultima suite il coordinatore ha chiesto di consegnare senza altri controlli.
+non valide. Il giro di correzioni ha ripetuto le 435 prove mirate; non ha ripetuto l’intera
+suite dei pacchetti della prima implementazione. I contatori sono in memoria nel processo
+API dell’installazione: più repliche API richiederebbero un limite condiviso.
 
 La suite generale resta al coordinatore, come richiesto per limitare il carico del Mac.
 `packages/testkit/src/backup-scripts.test.ts` e

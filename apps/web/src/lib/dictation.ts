@@ -82,8 +82,9 @@ export function prefersServerDictation(): boolean {
   return touchPoints > 1 && /macintosh/i.test(agent);
 }
 
-export function usesServerDictation(transcribe: boolean | undefined): boolean {
+export function usesServerDictation(transcribe: boolean | undefined, serverOnly = false): boolean {
   return (
+    serverOnly ||
     (prefersServerDictation() && transcribe !== false) ||
     Boolean(desktopBridge()?.speech && transcribe) ||
     (!webSpeechAvailable() && Boolean(transcribe))
@@ -258,6 +259,8 @@ export class Dictation {
   async listen(opts: {
     mode: DictationMode;
     transcribe?: boolean;
+    /** Installation dictation must never send audio to the browser's recognition service. */
+    serverOnly?: boolean;
     endpointMs?: number;
     onFinal: (text: string) => void;
   }): Promise<void> {
@@ -271,7 +274,7 @@ export class Dictation {
     // Desktop system speech is a fallback for an unconfigured transcription provider.
     // An unknown capability is not a refusal: a device whose browser cannot hold the
     // microphone open goes to the server even before the voice status has loaded.
-    if (usesServerDictation(opts.transcribe)) {
+    if (usesServerDictation(opts.transcribe, opts.serverOnly)) {
       await this.listenRecorder(mine, opts.mode, opts.endpointMs ?? ENDPOINT_SILENCE_MS, spaceId);
       return;
     }

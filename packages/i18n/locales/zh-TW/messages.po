@@ -9874,6 +9874,11 @@ msgstr "狀態"
 msgid "Steps"
 msgstr "步驟"
 
+#: apps/mobile/lib/user-error.ts
+#: apps/web/src/lib/user-error.ts
+msgid "Still transcribing. Try again shortly."
+msgstr "仍在轉錄，請稍後再試。"
+
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/mobile/components/voice-player-bar.tsx
 #: apps/web/src/components/SubagentCard.tsx
@@ -10727,6 +10732,11 @@ msgstr "轉錄中…"
 #: apps/web/src/components/call/CallCard.tsx
 msgid "Transcript"
 msgstr "文字紀錄"
+
+#: apps/mobile/lib/user-error.ts
+#: apps/web/src/lib/user-error.ts
+msgid "Transcription is temporarily unavailable. Try again shortly."
+msgstr "轉錄暫時無法使用。請稍後再試。"
 
 #: apps/mobile/app/(settings)/voice.tsx
 #: apps/web/src/pages/VoiceSettingsOverlay.tsx
@@ -11780,8 +11790,3 @@ msgstr "These rules apply to every agent in this space. Only people can edit the
 #: apps/mobile/app/(settings)/memory-note.tsx
 msgid "Space rules exceed 8 KB. Agents receive only the beginning; the rest is left out."
 msgstr "Space rules exceed 8 KB. Agents receive only the beginning; the rest is left out."
-
-#: apps/mobile/lib/user-error.ts
-#: apps/web/src/lib/user-error.ts
-msgid "Transcription is temporarily unavailable. Try again shortly."
-msgstr "轉錄暫時無法使用。請稍後再試。"

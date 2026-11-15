@@ -9869,6 +9869,11 @@ msgstr "Status"
 msgid "Steps"
 msgstr "Stappen"
 
+#: apps/mobile/lib/user-error.ts
+#: apps/web/src/lib/user-error.ts
+msgid "Still transcribing. Try again shortly."
+msgstr "De transcriptie is nog bezig. Probeer het zo nog eens."
+
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/mobile/components/voice-player-bar.tsx
 #: apps/web/src/components/SubagentCard.tsx
@@ -10722,6 +10727,11 @@ msgstr "Bezig met transcriberen…"
 #: apps/web/src/components/call/CallCard.tsx
 msgid "Transcript"
 msgstr "Transcript"
+
+#: apps/mobile/lib/user-error.ts
+#: apps/web/src/lib/user-error.ts
+msgid "Transcription is temporarily unavailable. Try again shortly."
+msgstr "Transcriptie is tijdelijk niet beschikbaar. Probeer het zo nog eens."
 
 #: apps/mobile/app/(settings)/voice.tsx
 #: apps/web/src/pages/VoiceSettingsOverlay.tsx
@@ -11755,8 +11765,3 @@ msgstr "Je spraakaanbieder heeft de sleutel geweigerd."
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "ZIP or postal code"
 msgstr "Postcode"
-
-#: apps/mobile/lib/user-error.ts
-#: apps/web/src/lib/user-error.ts
-msgid "Transcription is temporarily unavailable. Try again shortly."
-msgstr "Transcriptie is tijdelijk niet beschikbaar. Probeer het zo nog eens."

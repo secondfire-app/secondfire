@@ -9505,6 +9505,11 @@ msgstr "Stato"
 msgid "Steps"
 msgstr "Passaggi"
 
+#: apps/mobile/lib/user-error.ts
+#: apps/web/src/lib/user-error.ts
+msgid "Still transcribing. Try again shortly."
+msgstr "Sto ancora trascrivendo, riprova fra poco."
+
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/mobile/components/voice-player-bar.tsx
 #: apps/web/src/components/SubagentCard.tsx
@@ -10290,6 +10295,11 @@ msgstr "Trascrizione…"
 #: apps/web/src/components/call/CallCard.tsx
 msgid "Transcript"
 msgstr "Trascrizione"
+
+#: apps/mobile/lib/user-error.ts
+#: apps/web/src/lib/user-error.ts
+msgid "Transcription is temporarily unavailable. Try again shortly."
+msgstr "La trascrizione non è disponibile al momento. Riprova tra poco."
 
 #: apps/mobile/app/(settings)/voice.tsx
 #: apps/web/src/pages/VoiceSettingsOverlay.tsx
@@ -11723,8 +11733,3 @@ msgstr "Funziona con il tuo abbonamento ChatGPT o Claude oppure con una chiave A
 #: apps/web/src/components/ModelCredits.tsx:
 msgid "Your card was not charged"
 msgstr "La tua carta non è stata addebitata"
-
-#: apps/mobile/lib/user-error.ts
-#: apps/web/src/lib/user-error.ts
-msgid "Transcription is temporarily unavailable. Try again shortly."
-msgstr "La trascrizione non è disponibile al momento. Riprova tra poco."

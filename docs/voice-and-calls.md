@@ -36,6 +36,13 @@ gestisce l'installazione, mai per gli indirizzi salvati dalle persone. URL e mod
 impediscono l'avvio; il modello senza URL è un errore. URL vuoto disattiva la riserva.
 Credenziali nell'URL, query, frammenti, indirizzi metadata e link-local non sono ammessi.
 
+Un indirizzo con nome di host, anziché un IP, normalmente segue il percorso degli indirizzi
+pubblici e può passare dal proxy HTTP(S). Fanno eccezione i nomi locali riconosciuti
+(`localhost`, `host.docker.internal`) e quelli elencati in `RAKAZO_OPENAI_COMPAT_PRIVATE_HOSTS`.
+Inoltre `RAKAZO_LOOPBACK_HOST`, se impostata, riscrive `127.0.0.1` e gli altri indirizzi di
+loopback prima della richiesta: il server raggiunto e il percorso diretto o tramite proxy
+dipendono quindi anche da questa variabile.
+
 Il server deve accettare `POST /v1/audio/transcriptions` con `multipart/form-data`:
 `file` contiene l'audio (nome `speech.webm`, `speech.ogg`, `speech.wav`, `speech.mp3` o
 `speech.m4a` secondo il formato), `model` il modello configurato, `response_format=json` e
@@ -46,10 +53,20 @@ aggiunto `/v1`, quindi `/audio/transcriptions`. Risposta attesa: HTTP 200,
 `text/plain`. Il modello predefinito è `mlx-community/whisper-large-v3-turbo-asr-fp16`.
 Il server deve supportare i formati registrati dai dispositivi, tra cui WebM e M4A.
 
-Restano necessari una sessione valida e il rispetto dei limiti audio esistenti. Ogni richiesta
-al server scade dopo 60 secondi; errori e indisponibilità mostrano un messaggio generico in
-italiano, senza indirizzi interni. I dettagli restano nei registri dell'API. Questo codice non
-installa né avvia il server di trascrizione.
+Restano necessari una sessione valida e il rispetto dei limiti audio esistenti. La riserva
+accetta una sola trascrizione in corso per persona, anche fra spazi diversi, e due complessive
+nel processo API dell'installazione. Oltre questi limiti risponde HTTP 429 con codice
+`DEFAULT_TRANSCRIPTION_BUSY`: il client mostra «Sto ancora trascrivendo, riprova fra poco».
+I posti vengono liberati anche dopo errori e annullamenti; i fornitori personali non consumano
+questi posti. I contatori sono in memoria: più repliche API richiederebbero un limite condiviso.
+
+Ogni richiesta al server scade dopo 60 secondi. Gli errori dell'API hanno testo inglese e codice
+stabile; web e telefono li traducono nella lingua della persona, senza indirizzi interni.
+I registri contengono solo il nome dell'errore e lo stato HTTP, quando disponibile.
+Gli annullamenti del client non sono guasti del server. Questo codice non installa né avvia
+il server di trascrizione. Sul web, quando la dettatura dell'installazione è attiva, l'audio
+passa dall'API senza usare il riconoscimento vocale del browser; il microfono è disponibile
+anche se le chiamate sono disattivate.
 
 Hold the microphone in the composer and speak; release to send. Slide up to lock recording so you
 don't have to keep holding.

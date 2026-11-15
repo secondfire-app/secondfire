@@ -2149,6 +2149,42 @@ it("hides call dictation until the server enables it", () => {
   expect(container?.querySelector('button[aria-label="Hold to talk"]')).toBeNull();
 });
 
+it.each(["button", "shortcut"])("dictates with calls disabled through the %s", async (entry) => {
+  const onSend = vi.fn(async () => true);
+  let onFinal!: (text: string) => void;
+  const listen = vi.spyOn(dictation, "listen").mockImplementation(async (options) => {
+    onFinal = options.onFinal;
+  });
+  try {
+    const textarea = renderComposer(onSend, {
+      phoneCallsEnabled: false,
+      dictationTranscribe: true,
+      dictationServerOnly: true,
+    });
+    const mic = container?.querySelector<HTMLButtonElement>('button[aria-label="Hold to talk"]');
+    expect(mic).not.toBeNull();
+    expect(mic?.disabled).toBe(false);
+    act(() => {
+      if (entry === "button")
+        mic?.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 }));
+      else {
+        textarea.focus();
+        textarea.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "d", ctrlKey: true, bubbles: true }),
+        );
+      }
+    });
+    expect(listen).toHaveBeenCalledWith(
+      expect.objectContaining({ mode: "hold", transcribe: true, serverOnly: true }),
+    );
+    act(() => onFinal("parole inventate"));
+    await act(async () => {});
+    expect(onSend).toHaveBeenCalledWith("parole inventate", [], expect.any(String));
+  } finally {
+    listen.mockRestore();
+  }
+});
+
 it("shows file confirmation only for a recognized server response", () => {
   renderComposer(async () => false, {
     sendError: "This model cannot read images. Choose a model that supports images.",

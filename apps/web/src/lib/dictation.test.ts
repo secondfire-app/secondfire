@@ -46,6 +46,38 @@ function stubRecorderFallback(fetchMock: ReturnType<typeof vi.fn>) {
 }
 
 describe("Dictation recorder fallback", () => {
+  it.each([false, true])(
+    "keeps Chrome audio on the installation server only when enabled (%s)",
+    async (serverOnly) => {
+      const fetchMock = vi.fn(async () => Response.json({ text: "server transcript" }));
+      stubRecorderFallback(fetchMock);
+      const startBrowser = vi.fn();
+      vi.stubGlobal("window", {
+        SpeechRecognition: class {
+          start = startBrowser;
+          abort() {}
+          stop() {}
+        },
+      });
+      const dictation = new Dictation();
+      const onFinal = vi.fn();
+      try {
+        await dictation.listen({ mode: "hold", transcribe: true, serverOnly, onFinal });
+        if (serverOnly) {
+          dictation.submitHold();
+          await vi.waitFor(() => expect(onFinal).toHaveBeenCalledWith("server transcript"));
+          expect(fetchMock).toHaveBeenCalledOnce();
+          expect(startBrowser).not.toHaveBeenCalled();
+        } else {
+          expect(startBrowser).toHaveBeenCalledOnce();
+          expect(fetchMock).not.toHaveBeenCalled();
+        }
+      } finally {
+        dictation.stop("cancel");
+      }
+    },
+  );
+
   it("stops tracks if hold-to-talk is cancelled while the mic prompt is open", async () => {
     const track = { stop: vi.fn() };
     let grant!: (stream: { getTracks: () => Array<{ stop: () => void }> }) => void;

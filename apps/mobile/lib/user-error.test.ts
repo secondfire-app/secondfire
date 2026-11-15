@@ -85,3 +85,14 @@ it.each([
     }),
   ).toBe(expected);
 });
+
+it.each([
+  ["it", "Sto ancora trascrivendo, riprova fra poco."],
+  ["en", "Still transcribing. Try again shortly."],
+])("translates the shared transcription limit in %s", (locale, expected) => {
+  i18n.load(locale, locale === "it" ? italianMessages : {});
+  i18n.activate(locale);
+  expect(errorText({ code: "DEFAULT_TRANSCRIPTION_BUSY", message: "upstream detail" })).toBe(
+    expected,
+  );
+});

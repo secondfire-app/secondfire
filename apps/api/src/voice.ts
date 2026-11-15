@@ -48,6 +48,7 @@ import {
 import { getLogger } from "@rakazo/logging";
 import { markExpectedFailure } from "@rakazo/logging/hono";
 import type { Context, Hono } from "hono";
+import { DefaultTranscriptionError, transcribeDefault } from "./default-transcription.js";
 import { readBoundedBody } from "./http-body.js";
 import type { SpeechSummarizer } from "./speech-summary.js";
 
@@ -684,40 +685,11 @@ export async function transcribeVoice(
   },
 ) {
   const loaded = await loadDefaultVoiceCredential(deps, actor, undefined, input.signal);
-  const provider = loaded ? await voiceProviderFor(deps, loaded.cred.provider) : undefined;
-  const fallback = input.purpose !== "call" ? deps.env?.defaultTranscription : undefined;
-  if (!provider?.transcribe && fallback) {
-    if (input.audio.byteLength === 0 || input.audio.byteLength > MAX_TRANSCRIBE_BYTES) {
-      throw new ORPCError("BAD_REQUEST", { message: "That recording is empty or too large." });
-    }
-    try {
-      // Only this operator-owned URL gets the private-endpoint exemption. Personal
-      // credentials still go through voiceProviderFor and the installation's usual policy.
-      const installed = createVoiceProvider(OPENAI_COMPATIBLE_VOICE_PROVIDER_ID, {
-        allowPrivateEndpoint: true,
-      });
-      return await installed.transcribe!(
-        {
-          ...input,
-          mimeType: input.mimeType || "audio/webm",
-          apiKey: serializeOpenAiCompatibleVoiceSecret(
-            { baseUrl: fallback.baseUrl, sttModel: fallback.model },
-            undefined,
-            { allowPrivate: true },
-          ),
-        },
-        voiceContext(actor, input.signal),
-      );
-    } catch (error) {
-      getLogger().warn("default transcription failed", {
-        reason: error instanceof Error ? error.name : "unknown",
-        detail: error instanceof Error ? error.message : "unknown",
-      });
-      throw new DefaultTranscriptionUnavailable();
-    }
-  }
+  const fallback = await transcribeDefault(deps, actor, input, loaded);
+  if (fallback) return fallback;
   if (!loaded) throw new NoVoiceConfigured("key");
-  if (!provider?.transcribe) {
+  const provider = await voiceProviderFor(deps, loaded.cred.provider);
+  if (!provider.transcribe) {
     throw new ORPCError("BAD_REQUEST", {
       message: "This voice provider does not transcribe audio. Use on-device dictation instead.",
     });
@@ -823,6 +795,7 @@ export function mountVoiceHttpRoutes(
       );
       return c.json({ text: result.text });
     } catch (error) {
+      if (c.req.raw.signal.aborted) return new Response(null, { status: 499 });
       return voiceHttpError(c, error);
     }
   });
@@ -858,9 +831,9 @@ export function voiceAccountErrorStatus(code: VoiceAccountErrorCode | undefined)
 }
 
 function voiceHttpError(c: Context, error: unknown) {
-  if (error instanceof DefaultTranscriptionUnavailable) {
+  if (error instanceof DefaultTranscriptionError) {
     markExpectedFailure();
-    return c.json({ error: error.message, code: "DEFAULT_TRANSCRIPTION_UNAVAILABLE" }, 503);
+    return c.json({ error: error.message, code: error.code }, error.status);
   }
   if (error instanceof IsolationError) {
     return c.json({ error: "Resource not found" }, 404);
@@ -889,12 +862,6 @@ function voiceHttpError(c: Context, error: unknown) {
   });
   if (isVoiceProviderFailure(error)) markExpectedFailure();
   return c.json({ error: message }, 502);
-}
-
-class DefaultTranscriptionUnavailable extends Error {
-  constructor() {
-    super("La trascrizione non è disponibile al momento. Riprova tra poco.");
-  }
 }
 
 /** Voice adapters raise plain errors for provider refusals and setup problems; anything else is a bug. */

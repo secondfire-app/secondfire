@@ -20,12 +20,13 @@ import {
   MAX_TRANSCRIBE_REQUEST_BYTES,
   mountVoiceHttpRoutes,
   toVoiceStatus,
+  transcribeVoice,
   voiceCredentialPlaintext,
 } from "./voice.js";
 
 const actor = { userId: "dictation-user", spaceId: "dictation-space" } as Actor;
 const baseEnv = { NODE_ENV: "test", DATABASE_URL: "postgres://unused/unused" };
-const unavailable = "La trascrizione non è disponibile al momento. Riprova tra poco.";
+const unavailable = "Transcription is temporarily unavailable. Try again shortly.";
 
 describe("installation transcription startup validation", () => {
   for (const [name, load] of [
@@ -84,6 +85,7 @@ describe("installation dictation through the real self-hosted adapter", () => {
   let server: Server;
   let url: string;
   let response: "ok" | "error" | "stall" | "invalid" | "redirect";
+  let notifyRequest: (() => void) | undefined;
   const requests: { path: string; form: FormData; authorization?: string }[] = [];
 
   beforeEach(async () => {
@@ -91,6 +93,7 @@ describe("installation dictation through the real self-hosted adapter", () => {
     vi.stubEnv("RAKAZO_OPENAI_COMPAT_ALLOW_PUBLIC", "1");
     response = "ok";
     requests.length = 0;
+    notifyRequest = undefined;
     server = createServer(async (req, res) => {
       const chunks: Buffer[] = [];
       for await (const chunk of req) chunks.push(Buffer.from(chunk));
@@ -100,7 +103,10 @@ describe("installation dictation through the real self-hosted adapter", () => {
         body: Buffer.concat(chunks),
       }).formData();
       requests.push({ path: req.url!, form, authorization: req.headers.authorization });
-      if (response === "stall") return;
+      notifyRequest?.();
+      if (response === "stall" && !req.url?.startsWith("/personal/")) {
+        return;
+      }
       if (response === "redirect") {
         res.writeHead(307, { location: `${url}/elsewhere/v1/audio/transcriptions` });
         res.end();
@@ -179,14 +185,17 @@ describe("installation dictation through the real self-hosted adapter", () => {
     } as unknown as VoiceDeps;
   }
 
-  function appFor(dependencies = deps(), authenticated = true) {
+  function appFor(dependencies = deps(), authenticated: boolean | Actor = true) {
     const app = new Hono();
-    mountVoiceHttpRoutes(app, dependencies, async () => (authenticated ? actor : null));
+    mountVoiceHttpRoutes(app, dependencies, async () =>
+      authenticated === true ? actor : authenticated || null,
+    );
     return app;
   }
-  function transcribe(app = appFor(), extra: Record<string, unknown> = {}) {
+  function transcribe(app = appFor(), extra: Record<string, unknown> = {}, signal?: AbortSignal) {
     return app.request("/api/voice/transcribe", {
       method: "POST",
+      signal,
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         audioBase64: "AQID",
@@ -304,6 +313,121 @@ describe("installation dictation through the real self-hosted adapter", () => {
     await expect(anonymous.voice.status()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 
+  it.each(["person", "installation"] as const)(
+    "limits concurrent fallback requests per %s and releases cancellations",
+    async (limit) => {
+      response = "stall";
+      const people = limit === "person" ? [actor] : [actor, { ...actor, userId: "second-user" }];
+      const controllers = people.map(() => new AbortController());
+      const active = people.map((person, index) =>
+        transcribe(appFor(deps(), person), {}, controllers[index]!.signal),
+      );
+      let rejected: Promise<Response> | undefined;
+      const extra = new AbortController();
+      try {
+        await vi.waitFor(() => expect(requests).toHaveLength(people.length));
+        const reachedServer = new Promise<undefined>((resolve) => {
+          notifyRequest = () => resolve(undefined);
+        });
+        const person =
+          limit === "person"
+            ? { ...actor, spaceId: "another-space" }
+            : { ...actor, userId: "third-user" };
+        rejected = Promise.resolve(transcribe(appFor(deps(), person), {}, extra.signal));
+        const result = await Promise.race([rejected, reachedServer]);
+        expect(result?.status).toBe(429);
+        expect(await result?.json()).toEqual({
+          code: "DEFAULT_TRANSCRIPTION_BUSY",
+          error: "Still transcribing. Try again shortly.",
+        });
+        expect(requests).toHaveLength(people.length);
+      } finally {
+        for (const controller of controllers) controller.abort();
+        extra.abort();
+        await Promise.allSettled([...active, ...(rejected ? [rejected] : [])]);
+      }
+      response = "ok";
+      expect((await transcribe()).status).toBe(200);
+    },
+  );
+
+  it("does not limit a personal provider while both installation slots are occupied", async () => {
+    response = "stall";
+    const controllers = [new AbortController(), new AbortController()];
+    const active = controllers.map((controller, index) =>
+      transcribe(appFor(deps(), { ...actor, userId: `user-${index}` }), {}, controller.signal),
+    );
+    try {
+      await vi.waitFor(() => expect(requests).toHaveLength(2));
+      const result = await transcribe(
+        appFor(deps({ provider: "openai-compatible", private: true }), {
+          ...actor,
+          userId: "user-0",
+        }),
+      );
+      expect(result.status).toBe(200);
+      expect(requests.at(-1)?.path).toBe("/personal/v1/audio/transcriptions");
+    } finally {
+      for (const controller of controllers) controller.abort();
+      await Promise.allSettled(active);
+    }
+  });
+
+  it("releases successful and failed fallback requests", async () => {
+    response = "error";
+    expect((await transcribe()).status).toBe(503);
+    response = "ok";
+    expect((await transcribe()).status).toBe(200);
+    expect((await transcribe()).status).toBe(200);
+  });
+
+  it("logs only the error kind and HTTP status", async () => {
+    const sink = createTestSink();
+    installLogger(createLogger({ service: "test", level: "warn", sinks: [sink] }));
+    response = "error";
+    await transcribe();
+    expect(
+      sink.events.find((event) => event.message === "default transcription failed"),
+    ).toMatchObject({ reason: "Error", status: 500 });
+    expect(JSON.stringify(sink.events)).not.toContain("internal-only failure");
+    expect(JSON.stringify(sink.events)).not.toContain(url);
+  });
+
+  it("rethrows a client cancellation without logging a server failure", async () => {
+    const sink = createTestSink();
+    installLogger(createLogger({ service: "test", level: "warn", sinks: [sink] }));
+    response = "stall";
+    const controller = new AbortController();
+    const pending = transcribeVoice(deps(), actor, {
+      audio: new Uint8Array([1, 2, 3]),
+      mimeType: "audio/webm",
+      signal: controller.signal,
+    });
+    const caught = pending.catch((error: unknown) => error);
+    try {
+      await vi.waitFor(() => expect(requests).toHaveLength(1));
+    } finally {
+      controller.abort();
+    }
+    expect(await caught).toMatchObject({ name: "AbortError" });
+    expect(sink.events).toEqual([]);
+  });
+
+  it("does not report cancelled HTTP requests as installation failures", async () => {
+    const sink = createTestSink();
+    installLogger(createLogger({ service: "test", level: "warn", sinks: [sink] }));
+    response = "stall";
+    const controller = new AbortController();
+    const pending = transcribe(appFor(), {}, controller.signal);
+    try {
+      await vi.waitFor(() => expect(requests).toHaveLength(1));
+    } finally {
+      controller.abort();
+    }
+    expect((await pending).status).toBe(499);
+    expect(sink.events).toEqual([]);
+  });
+
   it.each(["error", "invalid", "redirect", "stall", "offline"] as const)(
     "hides installation details on %s",
     async (failure) => {
@@ -327,8 +451,7 @@ describe("installation dictation through the real self-hosted adapter", () => {
       expect(sink.events.some((record) => record.message === "default transcription failed")).toBe(
         true,
       );
-      if (failure === "error")
-        expect(JSON.stringify(sink.events)).toContain("internal-only failure");
+      expect(JSON.stringify(sink.events)).not.toContain("internal-only failure");
       if (failure === "redirect") expect(requests).toHaveLength(1);
     },
   );

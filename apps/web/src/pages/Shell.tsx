@@ -1206,6 +1206,7 @@ function SpaceShell() {
                   ? Boolean(voiceStatus.dictationTranscribe ?? voiceStatus.transcribe)
                   : undefined
               }
+              dictationServerOnly={voiceStatus?.dictationTranscribe === true}
               artifactTarget={transcriptArtifactTarget}
               replyTarget={composer.replyTarget}
               replyQuote={composer.replyQuote}
