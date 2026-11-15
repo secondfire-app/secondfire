@@ -482,6 +482,8 @@ services:
       # Sign-in, sessions, billing and inbound webhooks: API only.
       API_HOST: "0.0.0.0"
       API_PORT:
+      KOALA_MEMORY_DIR:
+      KOALA_MEMORY_SPACE_ID:
       BETTER_AUTH_SECRET:
       BETTER_AUTH_URL:
       WEB_ORIGIN:
