@@ -12070,3 +12070,83 @@ msgstr "Une autre personne enregistre cette fiche. Réessayez."
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
 msgstr "{skipped, plural, one {Impossible de lire # fiche.} many {Impossible de lire # fiches.} other {Impossible de lire # fiches.}}"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "{defaultName} with {defaultEffort} effort, from settings"
+msgstr "{defaultName} avec un effort {defaultEffort}, selon les paramètres"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "{defaultName}, from settings"
+msgstr "{defaultName}, selon les paramètres"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "{unavailableModel} is no longer available: you now use the default."
+msgstr "{unavailableModel} n’est plus disponible : vous utilisez maintenant le modèle par défaut."
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Connect a subscription"
+msgstr "Connecter un abonnement"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Connect your subscription in settings to choose a model for this chat."
+msgstr "Connectez votre abonnement dans les paramètres pour choisir un modèle pour cette discussion."
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Could not load models. Try again."
+msgstr "Impossible de charger les modèles. Réessayez."
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Could not save the model. Try again."
+msgstr "Impossible d’enregistrer le modèle. Réessayez."
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "For you, in this chat with {agentName}"
+msgstr "Pour vous, dans cette discussion avec {agentName}"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "For you, in this group"
+msgstr "Pour vous, dans ce groupe"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Go to settings"
+msgstr "Ouvrir les paramètres"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Loading models…"
+msgstr "Chargement des modèles…"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Model and effort"
+msgstr "Modèle et effort"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Model fixed"
+msgstr "Modèle imposé"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "no effort"
+msgstr "sans effort"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "No model selected"
+msgstr "Aucun modèle sélectionné"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "No subscription connected"
+msgstr "Aucun abonnement connecté"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Reasoning effort"
+msgstr "Effort de raisonnement"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "The creator of {agentName} chose {modelName} for everyone. You can only change the effort."
+msgstr "La personne qui a créé {agentName} a choisi {modelName} pour tout le monde. Vous pouvez seulement modifier l’effort."
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "The creator of {agentName} chose {modelName} for everyone. You cannot change it in this chat."
+msgstr "La personne qui a créé {agentName} a choisi {modelName} pour tout le monde. Vous ne pouvez pas le modifier dans cette discussion."
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "This model has no effort levels."
+msgstr "Ce modèle ne propose pas de niveaux d’effort."

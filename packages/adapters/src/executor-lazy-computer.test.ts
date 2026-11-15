@@ -5,8 +5,8 @@ import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VaultKeyUnavailableError } from "./bot-secrets.js";
 import type * as ComputerLifecycleModule from "./computer-lifecycle.js";
-import { createRunExecutor } from "./executor.js";
 import * as runMessages from "./run-messages.js";
+import { createRunExecutor } from "./testing/koala-executor.js";
 
 const sink = createTestSink();
 

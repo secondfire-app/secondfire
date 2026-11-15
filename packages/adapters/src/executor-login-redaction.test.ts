@@ -4,8 +4,8 @@ import { installAuditEventStore } from "@rakazo/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeAuditLog, fakeDatabase } from "./bot-secrets.test-support.js";
 import type * as ComputerLifecycleModule from "./computer-lifecycle.js";
-import { createRunExecutor } from "./executor.js";
 import { EncryptedSecretStore } from "./secrets.js";
+import { createRunExecutor } from "./testing/koala-executor.js";
 
 const COMPUTER: ComputerRef = {
   id: "sandbox-1",

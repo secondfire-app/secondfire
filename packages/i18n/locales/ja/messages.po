@@ -12070,3 +12070,83 @@ msgstr "他のユーザーがこのノートを保存しています。もう一
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
 msgstr "{skipped, plural, other {# 件のノートを読み込めませんでした。}}"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "{defaultName} with {defaultEffort} effort, from settings"
+msgstr "{defaultName}、思考レベル：{defaultEffort}（設定に従う）"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "{defaultName}, from settings"
+msgstr "{defaultName}（設定に従う）"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "{unavailableModel} is no longer available: you now use the default."
+msgstr "{unavailableModel} は利用できなくなりました。現在はデフォルトを使用しています。"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Connect a subscription"
+msgstr "サブスクリプションを接続"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Connect your subscription in settings to choose a model for this chat."
+msgstr "このチャットでモデルを選ぶには、設定でサブスクリプションを接続してください。"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Could not load models. Try again."
+msgstr "モデルを読み込めませんでした。もう一度お試しください。"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Could not save the model. Try again."
+msgstr "モデルを保存できませんでした。もう一度お試しください。"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "For you, in this chat with {agentName}"
+msgstr "{agentName} とのこのチャットでの、あなた用の設定"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "For you, in this group"
+msgstr "このグループでの、あなた用の設定"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Go to settings"
+msgstr "設定を開く"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Loading models…"
+msgstr "モデルを読み込み中…"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Model and effort"
+msgstr "モデルと思考レベル"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Model fixed"
+msgstr "モデルは固定されています"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "no effort"
+msgstr "思考レベルなし"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "No model selected"
+msgstr "モデルが選択されていません"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "No subscription connected"
+msgstr "サブスクリプション未接続"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Reasoning effort"
+msgstr "思考レベル"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "The creator of {agentName} chose {modelName} for everyone. You can only change the effort."
+msgstr "{agentName} の作成者が、全員のモデルを {modelName} に指定しました。変更できるのは思考レベルだけです。"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "The creator of {agentName} chose {modelName} for everyone. You cannot change it in this chat."
+msgstr "{agentName} の作成者が、全員のモデルを {modelName} に指定しました。このチャットでは変更できません。"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "This model has no effort levels."
+msgstr "このモデルには思考レベルの選択肢がありません。"

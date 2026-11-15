@@ -1,0 +1,197 @@
+// @vitest-environment jsdom
+import { i18n } from "@lingui/core";
+import type { ChatModelView } from "@rakazo/contracts";
+import { act } from "react";
+import type { Root } from "react-dom/client";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { ComposerModelPickerView, nearestChatEffort } from "./koala-composer-model";
+
+let root: Root;
+let container: HTMLDivElement;
+const selected = {
+  provider: "fixture",
+  modelId: "sonnet",
+  credentialId: "personal",
+  name: "Sonnet 4.6",
+  thinkingLevel: "high" as const,
+  thinkingLevels: ["low", "medium", "high", "max"] as const,
+};
+function view(): ChatModelView {
+  const model = { ...selected, thinkingLevels: [...selected.thinkingLevels] };
+  return {
+    choice: model,
+    effective: model,
+    defaultModel: model,
+    pinned: null,
+    unavailableModel: null,
+    noticeId: null,
+    connections: [
+      {
+        id: "personal",
+        label: "Claude",
+        models: [
+          model,
+          {
+            ...model,
+            modelId: "haiku",
+            name: "Haiku 4.5",
+            thinkingLevels: [],
+            thinkingLevel: null,
+          },
+        ],
+      },
+    ],
+  };
+}
+beforeEach(() => {
+  i18n.load("en", {});
+  i18n.activate("en");
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  window.matchMedia = vi.fn(
+    () =>
+      ({
+        matches: false,
+        addEventListener() {},
+        removeEventListener() {},
+      }) as unknown as MediaQueryList,
+  );
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+const click = async (element: Element | null) => {
+  expect(element).toBeTruthy();
+  await act(async () => (element as HTMLElement).click());
+};
+async function render(value = view()) {
+  const choose = vi.fn();
+  const acknowledge = vi.fn();
+  const settings = vi.fn();
+  await act(async () =>
+    root.render(
+      <ComposerModelPickerView
+        value={value}
+        activeName="Legale"
+        group={false}
+        onChoose={choose}
+        onAcknowledge={acknowledge}
+        onOpenSettings={settings}
+      />,
+    ),
+  );
+  return { choose, acknowledge, settings };
+}
+it("shows the effective model and effort and keeps the menu open after a choice", async () => {
+  const h = await render();
+  expect(container.textContent).toContain("Sonnet 4.6");
+  await click(container.querySelector("button"));
+  expect(document.body.textContent).toContain("For you, in this chat with Legale");
+  await click(document.querySelector('[role="option"][data-model="haiku"]'));
+  expect(h.choose).toHaveBeenCalledWith(
+    expect.objectContaining({ modelId: "haiku", thinkingLevel: null }),
+  );
+  expect(document.querySelector('[role="listbox"]')).not.toBeNull();
+});
+it("keeps a pinned model locked and offers only free effort", async () => {
+  const state = view();
+  state.pinned = { agentName: "Legale", modelName: "Sonnet 4.6", effortFixed: false };
+  await render(state);
+  await click(container.querySelector("button"));
+  expect(document.querySelector('[role="listbox"]')).toBeNull();
+  expect(document.querySelector('fieldset[aria-label="Reasoning effort"]')).not.toBeNull();
+});
+it("hides effort when the agent fixed it and shows the explanation", async () => {
+  const state = view();
+  state.pinned = { agentName: "Legale", modelName: "Sonnet 4.6", effortFixed: true };
+  await render(state);
+  await click(container.querySelector("button"));
+  expect(document.querySelector('fieldset[aria-label="Reasoning effort"]')).toBeNull();
+  expect(document.body.textContent).toContain("Model fixed");
+});
+it("acknowledges an unavailable model once, only after showing and closing the menu", async () => {
+  const state = view();
+  state.unavailableModel = "Old model";
+  state.noticeId = "notice";
+  const h = await render(state);
+  expect(h.acknowledge).not.toHaveBeenCalled();
+  await click(container.querySelector("button"));
+  expect(document.body.textContent).toContain("Old model is no longer available");
+  await act(async () =>
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
+  );
+  expect(h.acknowledge).toHaveBeenCalledWith("notice");
+});
+it("links the empty state to model settings", async () => {
+  const state = view();
+  state.connections = [];
+  state.effective = null;
+  const h = await render(state);
+  await click(container.querySelector("button"));
+  await click(
+    [...document.querySelectorAll("button")].find(
+      (button) => button.textContent === "Go to settings",
+    ) ?? null,
+  );
+  expect(h.settings).toHaveBeenCalled();
+});
+it("preserves supported effort and chooses the nearest level on a different model", () => {
+  expect(nearestChatEffort("high", ["low", "high", "max"])).toBe("high");
+  expect(nearestChatEffort("medium", ["low", "max"])).toBe("low");
+  expect(nearestChatEffort("high", [])).toBeNull();
+});
+it("still explains the reset when the last subscription disappeared", async () => {
+  const state = view();
+  state.connections = [];
+  state.effective = null;
+  state.unavailableModel = "Retired model";
+  state.noticeId = "last-notice";
+  await render(state);
+  await click(container.querySelector("button"));
+  expect(document.body.textContent).toContain("Retired model is no longer available");
+});
+it("moves between models with arrows and selects the focused model", async () => {
+  const h = await render();
+  await click(container.querySelector("button"));
+  const rows = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+  act(() => rows[0]!.focus());
+  await act(async () =>
+    rows[0]!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })),
+  );
+  expect(document.activeElement).toBe(rows[1]);
+  await click(document.activeElement);
+  expect(h.choose).toHaveBeenCalledWith(expect.objectContaining({ modelId: "sonnet" }));
+});
+it("scrolls the selected model into view after the popup mounts", async () => {
+  const scroll = vi.fn();
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+    configurable: true,
+    value: scroll,
+  });
+  try {
+    await render();
+    await click(container.querySelector("button"));
+    expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
+    expect(scroll.mock.contexts.at(-1)).toBe(
+      document.querySelector('[role="option"][aria-selected="true"]'),
+    );
+    await act(async () =>
+      vi.waitFor(() =>
+        expect(document.activeElement).toBe(
+          document.querySelector('[role="option"][aria-selected="true"]'),
+        ),
+      ),
+    );
+  } finally {
+    Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+  }
+});

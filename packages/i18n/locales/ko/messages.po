@@ -12070,3 +12070,83 @@ msgstr "다른 사람이 이 노트를 저장하고 있습니다. 다시 시도�
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
 msgstr "{skipped, plural, other {노트 #개를 읽을 수 없습니다.}}"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "{defaultName} with {defaultEffort} effort, from settings"
+msgstr "설정에 따른 {defaultName}, 추론 수준 {defaultEffort}"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "{defaultName}, from settings"
+msgstr "설정에 따른 {defaultName}"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "{unavailableModel} is no longer available: you now use the default."
+msgstr "{unavailableModel}을(를) 더 이상 사용할 수 없어 기본 모델을 사용합니다."
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Connect a subscription"
+msgstr "구독 연결"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Connect your subscription in settings to choose a model for this chat."
+msgstr "이 채팅에서 모델을 선택하려면 설정에서 구독을 연결하세요."
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Could not load models. Try again."
+msgstr "모델을 불러오지 못했습니다. 다시 시도하세요."
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Could not save the model. Try again."
+msgstr "모델을 저장하지 못했습니다. 다시 시도하세요."
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "For you, in this chat with {agentName}"
+msgstr "{agentName}와(과)의 이 채팅에서 나에게 적용"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "For you, in this group"
+msgstr "이 그룹에서 나에게 적용"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Go to settings"
+msgstr "설정으로 이동"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Loading models…"
+msgstr "모델을 불러오는 중…"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Model and effort"
+msgstr "모델 및 추론 수준"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Model fixed"
+msgstr "모델이 고정됨"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "no effort"
+msgstr "추론 수준 없음"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "No model selected"
+msgstr "선택한 모델 없음"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "No subscription connected"
+msgstr "연결된 구독 없음"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Reasoning effort"
+msgstr "추론 수준"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "The creator of {agentName} chose {modelName} for everyone. You can only change the effort."
+msgstr "{agentName} 생성자가 모두에게 {modelName}을(를) 지정했습니다. 추론 수준만 변경할 수 있습니다."
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "The creator of {agentName} chose {modelName} for everyone. You cannot change it in this chat."
+msgstr "{agentName} 생성자가 모두에게 {modelName}을(를) 지정했습니다. 이 채팅에서는 변경할 수 없습니다."
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "This model has no effort levels."
+msgstr "이 모델에는 선택할 수 있는 추론 수준이 없습니다."

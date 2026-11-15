@@ -1,0 +1,12 @@
+/* Inter is bundled from the approved design assets; its license is beside the font. */
+@font-face {
+  font-family: "Inter";
+  src: url("../../assets/koala-chat-model/inter-latin-wght.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+.koala-chat-model {
+  font-family: "Inter", var(--font-sans);
+}

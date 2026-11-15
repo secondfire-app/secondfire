@@ -141,6 +141,7 @@ export * from "./job-reconciler.js";
 export * from "./keenable-web.js";
 export * from "./key-provider-factory.js";
 export * from "./keyless-http-web.js";
+export * from "./koala-chat-model.js";
 export * from "./kubernetes-sandbox.js";
 export * from "./labs-env.js";
 export * from "./macos-voice.js";

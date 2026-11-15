@@ -15,7 +15,7 @@ import {
 } from "@rakazo/core";
 import { Button } from "@rakazo/ui-web";
 import { Box, Plus } from "lucide-react";
-import type { ClipboardEvent, ComponentProps, RefObject } from "react";
+import type { ClipboardEvent, ComponentProps, ReactNode, RefObject } from "react";
 import {
   memo,
   useEffect,
@@ -71,6 +71,7 @@ const ATTACHMENT_ACCEPT = attachmentPickerAccept(navigator.userAgent);
 const COMPOSER_TEXT = "rk-scroll whitespace-pre-wrap break-words px-0.5 py-0.5 text-body-lg";
 const ComposerBody = memo(function Composer({
   artifactTarget,
+  modelPicker,
   activeName,
   running,
   disabled,
@@ -108,6 +109,7 @@ const ComposerBody = memo(function Composer({
   sendColors,
   docked = false,
 }: {
+  modelPicker?: ReactNode;
   activeName?: string;
   running: boolean;
   disabled?: boolean;
@@ -894,6 +896,7 @@ const ComposerBody = memo(function Composer({
           </div>
         </div>
         <ComposerActions
+          modelPicker={modelPicker}
           actionsRef={composerActionsRef}
           expanded={expanded}
           talk={talk}

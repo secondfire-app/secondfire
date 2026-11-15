@@ -12070,3 +12070,83 @@ msgstr "कोई और यह पन्ना सहेज रहा है।
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
 msgstr "{skipped, plural, one {# पन्ना पढ़ा नहीं जा सका।} other {# पन्ने पढ़े नहीं जा सके।}}"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "{defaultName} with {defaultEffort} effort, from settings"
+msgstr "{defaultName}, तर्क स्तर {defaultEffort}, सेटिंग्स के अनुसार"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "{defaultName}, from settings"
+msgstr "{defaultName}, सेटिंग्स के अनुसार"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "{unavailableModel} is no longer available: you now use the default."
+msgstr "{unavailableModel} अब उपलब्ध नहीं है: अब डिफ़ॉल्ट मॉडल इस्तेमाल हो रहा है।"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Connect a subscription"
+msgstr "सदस्यता कनेक्ट करें"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Connect your subscription in settings to choose a model for this chat."
+msgstr "इस चैट के लिए मॉडल चुनने हेतु सेटिंग्स में अपनी सदस्यता कनेक्ट करें।"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Could not load models. Try again."
+msgstr "मॉडल लोड नहीं हो सके। फिर से कोशिश करें।"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Could not save the model. Try again."
+msgstr "मॉडल सहेजा नहीं जा सका। फिर से कोशिश करें।"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "For you, in this chat with {agentName}"
+msgstr "आपके लिए, {agentName} के साथ इस चैट में"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "For you, in this group"
+msgstr "आपके लिए, इस समूह में"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Go to settings"
+msgstr "सेटिंग्स पर जाएँ"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Loading models…"
+msgstr "मॉडल लोड हो रहे हैं…"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Model and effort"
+msgstr "मॉडल और तर्क स्तर"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Model fixed"
+msgstr "मॉडल तय है"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "no effort"
+msgstr "तर्क स्तर नहीं"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "No model selected"
+msgstr "कोई मॉडल नहीं चुना गया"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "No subscription connected"
+msgstr "कोई सदस्यता कनेक्ट नहीं है"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Reasoning effort"
+msgstr "तर्क स्तर"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "The creator of {agentName} chose {modelName} for everyone. You can only change the effort."
+msgstr "{agentName} बनाने वाले ने सभी के लिए {modelName} चुना है। आप केवल तर्क स्तर बदल सकते हैं।"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "The creator of {agentName} chose {modelName} for everyone. You cannot change it in this chat."
+msgstr "{agentName} बनाने वाले ने सभी के लिए {modelName} चुना है। इस चैट में इसे बदला नहीं जा सकता।"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "This model has no effort levels."
+msgstr "इस मॉडल में तर्क स्तर चुनने का विकल्प नहीं है।"

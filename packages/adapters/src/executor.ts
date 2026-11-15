@@ -110,6 +110,7 @@ import {
   neutralizeSpeakerLabels,
   personSpeaker,
 } from "./history-speakers.js";
+import { resolveChatModelPreference } from "./koala-chat-model.js";
 import { createMediaGenerationProvider } from "./media-generation-factory.js";
 import { loadRunMemoryContext } from "./memory-context.js";
 import { resolveMemberMainModel, selectConfiguredModel } from "./model-roles.js";
@@ -709,8 +710,28 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
         const agentEnvironmentInstruction = formatAgentEnvironmentInstruction(
           initialBotCommandEnvironment,
         );
+        const sourceMessage =
+          (run.trigger === "user" || run.trigger === "follow_up") && run.sourceMessageId
+            ? await deps.prisma.message.findUnique({
+                where: { id: run.sourceMessageId },
+                select: {
+                  clientNonce: true,
+                  role: true,
+                  blocks: true,
+                  threadId: true,
+                },
+              })
+            : null;
         // modelPinned distinguishes the captured choice from an attempt's recorded model.
-        const modelChoice = runModelChoice(run, bot);
+        const modelChoice: ReturnType<typeof runModelChoice> & { credentialId?: string } =
+          pinnedComputerModels
+            ? runModelChoice(run, bot)
+            : await resolveChatModelPreference(deps, {
+                run,
+                bot,
+                groupId: thread.groupId,
+                fromUser: sourceMessage?.role === "user",
+              });
         const hasModelOverride = Boolean(modelChoice.modelProvider && modelChoice.modelId);
         const overrideCredential =
           !pinnedComputerModels && hasModelOverride && modelChoice.modelProvider
@@ -720,7 +741,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
                 run,
                 modelChoice.modelProvider,
                 modelChoice.modelId,
-                { ignoreDisabled: true },
+                { ignoreDisabled: true, credentialId: modelChoice.credentialId },
               )
             : null;
         runAbortController = new AbortController();
@@ -1300,18 +1321,6 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
                 { userId: run.userId, spaceId: run.spaceId },
                 mainRunModel,
               ));
-        const sourceMessage =
-          (run.trigger === "user" || run.trigger === "follow_up") && run.sourceMessageId
-            ? await deps.prisma.message.findUnique({
-                where: { id: run.sourceMessageId },
-                select: {
-                  clientNonce: true,
-                  role: true,
-                  blocks: true,
-                  threadId: true,
-                },
-              })
-            : null;
         // Calls carry no schema flag: the sending client encodes them in the clientNonce.
         const sourceClientNonce = sourceMessage?.clientNonce ?? null;
         // A follow-up can be queued by a bot (group handoffs); only the user's own counts.

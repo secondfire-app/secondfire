@@ -4,7 +4,7 @@ import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycleModule from "./computer-lifecycle.js";
 import { ComputerBusyError } from "./computer-lifecycle.js";
-import { createRunExecutor } from "./executor.js";
+import { createRunExecutor } from "./testing/koala-executor.js";
 
 const leases = vi.hoisted(() => ({
   acquire: vi.fn(),

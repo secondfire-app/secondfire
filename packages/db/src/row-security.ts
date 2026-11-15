@@ -165,6 +165,7 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "SpaceModelRoleChoice",
   "SpaceSettingOverride",
   "UserModelRoleChoice",
+  "ChatModelPreference",
   "UserModelPreference",
   "UserVoicePreference",
   "UserActionApprovalRule",

@@ -1,10 +1,10 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycleModule from "./computer-lifecycle.js";
-import { createRunExecutor } from "./executor.js";
 import { serializeModelSecret } from "./model-secret.js";
 import { OAUTH_RECONNECT_REQUIRED_ERROR } from "./pi-oauth.js";
 import { promptVersion } from "./prompt-version.js";
+import { createRunExecutor } from "./testing/koala-executor.js";
 import { withModelRoles } from "./testing/model-roles.js";
 
 vi.mock("./computer-lifecycle.js", async (importOriginal) => ({
