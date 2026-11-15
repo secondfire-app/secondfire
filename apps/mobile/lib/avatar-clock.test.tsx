@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { KOALA_ONLY_AVATARS } from "@rakazo/contracts";
 import type { ReactNode } from "react";
 import { act, createElement, useState } from "react";
 import type { Root } from "react-dom/client";
@@ -70,6 +71,7 @@ vi.mock("react-native-reanimated", () => {
     },
     useReducedMotion: () => false,
     useSharedValue: (value: unknown) => useState(() => new Shared(value))[0],
+    withRepeat: (value: unknown) => value,
     withSpring: (value: unknown) => value,
     withTiming: (to: number, config?: { duration?: number }) => ({
       timing: true,
@@ -80,7 +82,14 @@ vi.mock("react-native-reanimated", () => {
 });
 vi.mock("react-native-svg", () => {
   const element = ({ children }: { children?: ReactNode }) => createElement("div", null, children);
-  return { default: element, Ellipse: element, G: element, Path: element, Rect: element };
+  return {
+    default: element,
+    Ellipse: element,
+    G: element,
+    Path: element,
+    Polygon: element,
+    Rect: element,
+  };
 });
 vi.mock("react-native", () => ({
   View: ({ children }: { children?: ReactNode }) => createElement("div", null, children),
@@ -150,7 +159,7 @@ describe("the activity mark's clock", () => {
     },
   );
 
-  it.each([
+  it.skipIf(KOALA_ONLY_AVATARS).each([
     ["sees running animations move", true],
     ["only sees what it last wrote", false],
   ])("keeps playing clips across timeline rebuilds when the JS thread %s", (_, jsSeesFrames) => {

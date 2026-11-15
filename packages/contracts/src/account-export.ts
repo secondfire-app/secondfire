@@ -1,5 +1,6 @@
 import * as z from "zod";
 import { Id, IsoDate, ReplyModeSchema } from "./ids.js";
+import { KoalaAppearanceSchema } from "./koala-appearance.js";
 import { PageSourceSchema, PageTitleSchema } from "./pages.js";
 
 /**
@@ -64,6 +65,7 @@ export const AccountExportRecordSchema = z.discriminatedUnion("type", [
     instructions: z.string(),
     color: z.string(),
     avatarSet: z.string(),
+    koalaAppearance: KoalaAppearanceSchema.optional(),
     notifyOnFinish: z.boolean(),
     pinned: z.boolean(),
     position: z.number().int(),

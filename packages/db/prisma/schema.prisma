@@ -982,6 +982,8 @@ model Bot {
   instructionHistory Json @default("[]")
   color             String
   avatarSet         String            @default("organic")
+  /// Koala fork: saved independently of color, photos and the upstream avatar set.
+  koalaAppearance   Json?
   /// True once the owner picks this bot a set other than their default; the default no longer moves it.
   avatarSetPinned   Boolean           @default(false)
   notifyOnFinish    Boolean           @default(true)

@@ -278,6 +278,7 @@ export const PinnedTiles = memo(function PinnedTiles({
               <BotAvatar
                 color={chat.bot.color || FALLBACK_COLOR}
                 avatarSet={chat.bot.avatarSet}
+                koalaAppearance={chat.bot.koalaAppearance}
                 identity={chat.bot.id}
                 size={avatarSize}
                 status={chat.bot.status}
@@ -383,6 +384,7 @@ export function ChatSwipe({
             <BotAvatar
               color={target.chat.color || FALLBACK_COLOR}
               avatarSet={target.chat.avatarSet}
+              koalaAppearance={target.chat.koalaAppearance}
               identity={target.chat.id}
               size={32}
             />
@@ -459,6 +461,7 @@ export const BotRow = memo(function BotRow({
           <BotAvatar
             color={bot.color || FALLBACK_COLOR}
             avatarSet={bot.avatarSet}
+            koalaAppearance={bot.koalaAppearance}
             identity={bot.id}
             size={INBOX_ROW.avatarSize}
             status={bot.status}

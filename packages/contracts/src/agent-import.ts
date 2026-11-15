@@ -4,6 +4,7 @@ import { BotAvatarSetSchema, BotAvatarValueSchema } from "./bot-avatar.js";
 import { BOT_TEMPLATE_IMPORT_KEY_PREFIX } from "./bot-template.js";
 import { ComputerModeSchema } from "./computer.js";
 import { BOT_DESCRIPTION_MAX_LENGTH, BOT_NAME_MAX_LENGTH } from "./domain.js";
+import { KoalaAppearanceSchema } from "./koala-appearance.js";
 
 export const AGENT_IMPORT_MAX_FILES = 500;
 export const AGENT_IMPORT_MAX_FILE_LENGTH = 100_000;
@@ -268,6 +269,7 @@ export const AgentImportCreateInput = z.strictObject({
   /** Portable appearance when supplied by an exported profile; without it, the owner's set applies. */
   color: BotAvatarValueSchema.optional(),
   avatarSet: BotAvatarSetSchema.optional(),
+  koalaAppearance: KoalaAppearanceSchema.optional(),
   selection: AgentImportSelectionSchema,
 });
 export type AgentImportCreateInput = z.infer<typeof AgentImportCreateInput>;

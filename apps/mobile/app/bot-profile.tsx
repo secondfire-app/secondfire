@@ -124,6 +124,7 @@ export default function BotProfile() {
           <BotAvatar
             color={bot.color}
             avatarSet={bot.avatarSet}
+            koalaAppearance={bot.koalaAppearance}
             identity={bot.id}
             size={96}
             status={bot.status}

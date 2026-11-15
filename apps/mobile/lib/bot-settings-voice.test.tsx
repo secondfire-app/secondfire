@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { BOT_COLORS, BOT_SETTINGS_SECTIONS } from "@rakazo/contracts";
+import { BOT_COLORS, BOT_SETTINGS_SECTIONS, KOALA_ONLY_AVATARS } from "@rakazo/contracts";
 import * as Notifications from "expo-notifications";
 import type { ComponentProps, ReactNode } from "react";
 import { act, createElement, useEffect } from "react";
@@ -606,7 +606,8 @@ describe("bot settings device voice menu", () => {
     expect(mocks.rpc).toHaveBeenCalledWith("threads/clear", { botId: "bot-fixture" });
   });
 
-  it("opens avatar controls from the header and closes the sheet", async () => {
+  // biome-ignore format: Preserve the upstream test body for merges.
+  it.skipIf(KOALA_ONLY_AVATARS)("opens avatar controls from the header and closes the sheet", async () => {
     await render();
     expect(container.textContent).not.toContain("Shape");
     await act(async () =>
@@ -621,7 +622,8 @@ describe("bot settings device voice menu", () => {
     expect(container.textContent).not.toContain("Shape");
   });
 
-  it("keeps a legacy set until explicitly switched, saves the choice, and reloads it", async () => {
+  // biome-ignore format: Preserve the upstream test body for merges.
+  it.skipIf(KOALA_ONLY_AVATARS)("keeps a legacy set until explicitly switched, saves the choice, and reloads it", async () => {
     await render();
     await act(async () =>
       container.querySelector<HTMLButtonElement>('[aria-label="Edit avatar"]')!.click(),

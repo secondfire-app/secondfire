@@ -91,6 +91,12 @@ export function CreateBotDialog({
           <div className="flex justify-center py-2">
             <BotAvatar color={look.color} identity={identity} size={96} avatarSet={avatarSet} />
           </div>
+          <p className="text-center text-label text-muted-foreground">
+            <Trans>
+              Ears and nose are assigned when you create the agent; you can change them in
+              Appearance.
+            </Trans>
+          </p>
           <Input
             ref={nameRef}
             aria-label={t`Name`}

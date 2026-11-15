@@ -1,3 +1,4 @@
+import type { KoalaAppearance } from "@rakazo/contracts";
 import { parseBotAvatarValue } from "@rakazo/contracts";
 import type { LogoAvatarActivity } from "@rakazo/core";
 import { KOALA_LOGO_BACKGROUND, logoAvatarTraits } from "@rakazo/core";
@@ -12,6 +13,7 @@ export const LogoAvatar = memo(function LogoAvatar({
   activity = "idle",
   size = 38,
   avatarValue,
+  koalaAppearance,
   identity,
   label,
   motion = true,
@@ -20,6 +22,7 @@ export const LogoAvatar = memo(function LogoAvatar({
   activity?: LogoAvatarActivity;
   size?: number;
   avatarValue?: string;
+  koalaAppearance?: KoalaAppearance;
   identity?: string;
   label?: string;
   motion?: boolean;
@@ -47,6 +50,9 @@ export const LogoAvatar = memo(function LogoAvatar({
     <svg
       ref={ref}
       viewBox="0 0 56 56"
+      style={{ width: size, height: size }}
+      data-ears={koalaAppearance?.ears ?? "classiche"}
+      data-nose={koalaAppearance?.nose ?? "classico"}
       width={size}
       height={size}
       className={cn("rakazo-logo-avatar koala-segno shrink-0", className)}
@@ -65,7 +71,7 @@ export const LogoAvatar = memo(function LogoAvatar({
     >
       <rect width="56" height="56" rx="12" fill={KOALA_LOGO_BACKGROUND} />
       <g transform="translate(4 4) scale(0.8571428571)">
-        <LogoAvatarBody id="koala" color={color} />
+        <LogoAvatarBody id="koala" color={color} koalaAppearance={koalaAppearance} />
       </g>
     </svg>
   );

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { KOALA_ONLY_AVATARS } from "@rakazo/contracts";
 import {
   avatarIdentitySeed,
   LOGO_BODY_PATH,
@@ -120,6 +121,7 @@ vi.mock("react-native-svg", () => {
     Ellipse: element("ellipse"),
     G: element("g"),
     Path: element("path"),
+    Polygon: element("polygon"),
     Rect: element("rect"),
     Defs: element("defs"),
     ClipPath: element("clipPath"),
@@ -146,7 +148,8 @@ vi.mock("./native", () => ({
 }));
 
 describe("BotAvatar", () => {
-  it("renders the thinking pose only while the production mobile store has a genuine marker", () => {
+  // biome-ignore format: Preserve the upstream test body for merges.
+  it.skipIf(KOALA_ONLY_AVATARS)("renders the thinking pose only while the production mobile store has a genuine marker", () => {
     mobileLogoAvatarActivity.hydrate("native-test", {
       threadId: "native-thread",
       cursor: 0,
@@ -177,7 +180,8 @@ describe("BotAvatar", () => {
     expect(latestEye()).toMatchObject({ cx: 40.5, cy: 49 });
   });
 
-  it("uses the same shared seed colour as SSR for a bot without a saved colour", () => {
+  // biome-ignore format: Preserve the upstream test body for merges.
+  it.skipIf(KOALA_ONLY_AVATARS)("uses the same shared seed colour as SSR for a bot without a saved colour", () => {
     const node = render("", "rakazo");
     expect(
       node.querySelector(`stop[data-stop-color="${seededLogoAvatarColor("bot-1").toLowerCase()}"]`),
@@ -287,7 +291,8 @@ describe("BotAvatar", () => {
     expect(nativeMotion.timings.filter((ms) => ms > 0 && ms < 1000)).toEqual([]);
   });
 
-  it("draws a plain-colour bot with the organic body for its identity", () => {
+  // biome-ignore format: Preserve the upstream test body for merges.
+  it.skipIf(KOALA_ONLY_AVATARS)("draws a plain-colour bot with the organic body for its identity", () => {
     const view = render("#3EC5A8");
     expect(bodies(view)).toEqual([organicAvatarPath(avatarIdentitySeed("bot-1"))]);
     // A pale body keeps dark eyes on a light page, the same as a group title's still faces.
@@ -305,14 +310,15 @@ describe("BotAvatar", () => {
     expect(bodies(view)).toEqual([]);
   });
 
-  it("keeps a shape picked in Avatar Studio", () => {
+  it.skipIf(KOALA_ONLY_AVATARS)("keeps a shape picked in Avatar Studio", () => {
     const view = render("#8B5CF6::shape_3");
     expect(bodies(view)).toEqual([shippedBotAvatarShapePath(3)]);
     // Studio shapes wear the same bar eyes as organic bodies.
     expect(view.querySelectorAll("rect")).toHaveLength(2);
     expect(view.querySelector("ellipse")).toBeNull();
   });
-  it("draws the explicitly selected Rakazo set as paths and gradients without a raster image", () => {
+  // biome-ignore format: Preserve the upstream test body for merges.
+  it.skipIf(KOALA_ONLY_AVATARS)("draws the explicitly selected Rakazo set as paths and gradients without a raster image", () => {
     const view = render("#3EC5A8", "rakazo");
     expect(bodies(view)).toContain(LOGO_BODY_PATH);
     expect(bodies(view)).not.toContain(organicAvatarPath(avatarIdentitySeed("bot-1")));
@@ -327,11 +333,13 @@ describe("BotAvatar", () => {
     expect(bodies(view)).toEqual([]);
   });
 
-  it("keeps an explicitly selected original shape when the stored set is Rakazo", () => {
+  // biome-ignore format: Preserve the upstream test body for merges.
+  it.skipIf(KOALA_ONLY_AVATARS)("keeps an explicitly selected original shape when the stored set is Rakazo", () => {
     const view = render("#8B5CF6::shape_3", "rakazo");
     expect(bodies(view)).toEqual([shippedBotAvatarShapePath(3)]);
   });
-  it("updates native SVG hosts with finite six-value matrices and numeric eye props", () => {
+  // biome-ignore format: Preserve the upstream test body for merges.
+  it.skipIf(KOALA_ONLY_AVATARS)("updates native SVG hosts with finite six-value matrices and numeric eye props", () => {
     render("#3EC5A8", "rakazo");
     const updates = nativeProps.map((sample) => sample());
     const matrices = updates.flatMap((update) =>
@@ -346,7 +354,8 @@ describe("BotAvatar", () => {
     expect(updates.every((update) => !("transform" in update))).toBe(true);
   });
 
-  it("keeps eyes legible on a saved dark body in the light theme", () => {
+  // biome-ignore format: Preserve the upstream test body for merges.
+  it.skipIf(KOALA_ONLY_AVATARS)("keeps eyes legible on a saved dark body in the light theme", () => {
     const view = render("#101014", "rakazo");
     expect(
       Array.from(view.querySelectorAll("ellipse"), (eye) => eye.getAttribute("data-fill")),

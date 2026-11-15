@@ -1,7 +1,13 @@
+import type { KoalaAppearance } from "@rakazo/contracts";
+import { KOALA_ONLY_AVATARS } from "@rakazo/contracts";
 import {
   avatarEyeRects,
   avatarIdentitySeed,
   botEyeInk,
+  KOALA_LOGO_BACKGROUND,
+  KOALA_LOGO_TONES,
+  koalaLogoNoseColor,
+  koalaLogoParts,
   ORGANIC_AVATAR_EYES,
   ORGANIC_AVATAR_VIEWBOX,
   organicAvatarEyeTilt,
@@ -21,6 +27,7 @@ import Svg, {
   Image,
   Mask,
   Path,
+  Polygon,
   Rect,
   Text as SvgText,
 } from "react-native-svg";
@@ -35,7 +42,12 @@ import {
 } from "../lib/group-seats";
 import { native, useMobileTokens, useResolvedAppearance } from "../lib/native";
 
-type SeatMember = { botId?: string; name?: string; color: string };
+type SeatMember = {
+  botId?: string;
+  name?: string;
+  color: string;
+  koalaAppearance?: KoalaAppearance;
+};
 
 type Paint = { fill: ColorValue; stroke?: string; strokeWidth?: number };
 
@@ -178,6 +190,46 @@ function seatArt(
             preserveAspectRatio="xMidYMid slice"
             clipPath={`url(#${key}-photo)`}
           />
+        </>
+      ),
+    };
+  }
+  if (KOALA_ONLY_AVATARS) {
+    const nose = koalaLogoNoseColor(
+      member.botId ?? member.name ?? member.color,
+      "color" in parsed ? parsed.color : undefined,
+    );
+    const outline = (paint: Paint) => <Rect width={56} height={56} rx={12} {...paint} />;
+    return {
+      box: [0, 0, 56],
+      outline,
+      face: (
+        <>
+          {outline({ fill: KOALA_LOGO_BACKGROUND })}
+          <G transform="translate(4 4) scale(0.8571428571)">
+            {koalaLogoParts(member.koalaAppearance).map((part) => (
+              <G key={part.name} testID={part.name}>
+                {part.polygons.map(({ points, tone }) => {
+                  const fill =
+                    tone === "fondo"
+                      ? part.name === "naso"
+                        ? nose
+                        : KOALA_LOGO_BACKGROUND
+                      : KOALA_LOGO_TONES[tone];
+                  return (
+                    <Polygon
+                      key={points}
+                      points={points}
+                      fill={fill}
+                      stroke={fill}
+                      strokeWidth={0.15}
+                      strokeLinejoin="round"
+                    />
+                  );
+                })}
+              </G>
+            ))}
+          </G>
         </>
       ),
     };

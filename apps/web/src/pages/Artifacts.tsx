@@ -646,6 +646,7 @@ function BotOption({ bot }: { bot: Bot }) {
     <span className="flex min-w-0 items-center gap-2">
       <BotAvatar
         avatarSet={bot.avatarSet}
+        koalaAppearance={bot.koalaAppearance}
         color={bot.color}
         identity={bot.id}
         size={16}
@@ -751,6 +752,7 @@ function ArtifactCard({
             <>
               <BotAvatar
                 avatarSet={bot.avatarSet}
+                koalaAppearance={bot.koalaAppearance}
                 color={bot.color}
                 identity={bot.id}
                 size={20}
@@ -819,6 +821,7 @@ function ArtifactRow({
             <>
               <BotAvatar
                 avatarSet={bot.avatarSet}
+                koalaAppearance={bot.koalaAppearance}
                 color={bot.color}
                 identity={bot.id}
                 size={14}

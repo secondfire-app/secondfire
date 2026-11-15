@@ -261,6 +261,7 @@ function SpaceShell({ memory }: { memory: boolean }) {
       botName: bot.name,
       botColor: bot.color,
       botAvatarSet: bot.avatarSet,
+      koalaAppearance: bot.koalaAppearance,
       transcribe: voiceStatus ? Boolean(voiceStatus.transcribe) : undefined,
     });
   };
@@ -666,6 +667,7 @@ function SpaceShell({ memory }: { memory: boolean }) {
       botId: run.botId,
       color: bot?.color ?? FALLBACK_BOT_COLOR,
       avatarSet: bot?.avatarSet,
+      koalaAppearance: bot?.koalaAppearance,
       name: bot?.name,
       status: run.status,
     };

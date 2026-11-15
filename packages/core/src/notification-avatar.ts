@@ -1,4 +1,5 @@
-import { BotAvatarValueSchema, parseBotAvatarValue } from "@rakazo/contracts";
+import type { KoalaAppearance } from "@rakazo/contracts";
+import { BotAvatarValueSchema, KOALA_ONLY_AVATARS, parseBotAvatarValue } from "@rakazo/contracts";
 import { lightTokens } from "@rakazo/ui-tokens";
 import type { AvatarEyes } from "./avatar-shape.js";
 import {
@@ -15,12 +16,8 @@ import {
   SHIPPED_BOT_AVATAR_VIEWBOX,
   shippedBotAvatarShapePath,
 } from "./bot-avatar-shapes.js";
-import {
-  KOALA_LOGO_BACKGROUND,
-  KOALA_LOGO_PARTS,
-  KOALA_LOGO_TONES,
-  koalaLogoNoseColor,
-} from "./koala-logo.js";
+import { koalaLogoParts } from "./koala-forms.js";
+import { KOALA_LOGO_BACKGROUND, KOALA_LOGO_TONES, koalaLogoNoseColor } from "./koala-logo.js";
 import { logoAvatarTraits } from "./logo-avatar-traits.js";
 
 /** A static notification portrait, with the same identity, saved photo and silhouette as chat. */
@@ -28,6 +25,7 @@ export function notificationAvatarSource(bot: {
   id: string;
   color: string;
   avatarSet?: string | null;
+  koalaAppearance?: KoalaAppearance;
 }): string {
   const parsed = BotAvatarValueSchema.safeParse(bot.color).success
     ? parseBotAvatarValue(bot.color)
@@ -40,17 +38,16 @@ export function notificationAvatarSource(bot: {
   // The push is flattened onto white, so the eyes are inked for a light page.
   let viewBox: string;
   let body: string;
-  if (parsed?.kind === "shape") {
+  if (!KOALA_ONLY_AVATARS && parsed?.kind === "shape") {
     viewBox = SHIPPED_BOT_AVATAR_VIEWBOX;
     body = `<path d="${shippedBotAvatarShapePath(parsed.shapeIndex)}" fill="${color}"/>${barEyes(SHIPPED_BOT_AVATAR_EYES, botEyeInk(color, lightTokens))}`;
-  } else if (bot.avatarSet === "rakazo") {
+  } else if (KOALA_ONLY_AVATARS || bot.avatarSet === "rakazo") {
     const fill = logoAvatarTraits(bot.id, color).color;
     const tones = KOALA_LOGO_TONES;
     const nose = koalaLogoNoseColor(bot.id, fill);
     viewBox = "0 0 56 56";
-    const polygons = KOALA_LOGO_PARTS.flatMap((part) =>
-      part.polygons.map((polygon) => ({ ...polygon, part: part.name })),
-    )
+    const polygons = koalaLogoParts(bot.koalaAppearance)
+      .flatMap((part) => part.polygons.map((polygon) => ({ ...polygon, part: part.name })))
       .map(
         ({ tone, points, part }) =>
           `<polygon points="${points}" fill="${tone === "fondo" ? (part === "naso" ? nose : KOALA_LOGO_BACKGROUND) : tones[tone]}"/>`,

@@ -5,6 +5,7 @@ import { DisabledBuiltinToolsSchema } from "./builtin-tools.js";
 import { ComputerModeSchema, ComputerStatusSchema } from "./computer.js";
 import { BotSettingsValuesSchema, ThreadMessageSchema } from "./events.js";
 import { Id, MemoryScope, ReplyModeSchema, RunStatus, ThinkingLevelSchema } from "./ids.js";
+import { KoalaAppearanceSchema } from "./koala-appearance.js";
 import { LabFeatureSchema } from "./labs.js";
 import { NavLinkSchema } from "./nav-links.js";
 import { RoutineWatchSchema, RoutineWatchStateSchema } from "./routine-watch.js";
@@ -93,6 +94,7 @@ export const BotSchema = z.object({
   instructionHistory: z.array(InstructionVersionSchema).optional(),
   color: z.string(),
   avatarSet: BotAvatarSetSchema.optional(),
+  koalaAppearance: KoalaAppearanceSchema.optional(),
   notifyOnFinish: z.boolean(),
   pinned: z.boolean(),
   sectionId: Id.nullable(),
@@ -145,6 +147,7 @@ export const IncomingBotCallSchema = BotSchema.pick({
   name: true,
   color: true,
   avatarSet: true,
+  koalaAppearance: true,
 }).extend({
   incomingCall: BotSchema.shape.incomingCall.unwrap().unwrap(),
 });
@@ -175,6 +178,7 @@ export const GroupMemberSchema = z.object({
   name: z.string(),
   color: z.string(),
   avatarSet: BotAvatarSetSchema.optional(),
+  koalaAppearance: KoalaAppearanceSchema.optional(),
   status: z.string().optional(),
 });
 export type GroupMember = z.infer<typeof GroupMemberSchema>;
@@ -274,6 +278,7 @@ export const SpaceBotSchema = BotSchema.pick({
   title: true,
   color: true,
   avatarSet: true,
+  koalaAppearance: true,
   notifyOnFinish: true,
   pinned: true,
   sectionId: true,
@@ -454,8 +459,9 @@ export const CreateBotInput = z.object({
   dailyCheckIns: z.boolean().optional(),
   fleetManagement: z.boolean().optional(),
   color: BotAvatarValueSchema.optional(),
-  /** Ignored: a new bot takes its owner's set. Older apps still send one. */
+  /** Ignored: new bots use Koala. Older apps still send a set. */
   avatarSet: BotAvatarSetSchema.optional(),
+  koalaAppearance: KoalaAppearanceSchema.optional(),
   /** Organic body family (0-9); the server picks a matching id unless one is reserved. */
   avatarFamily: z.number().int().min(0).max(9).optional(),
   computerMode: ComputerModeSchema.default("team"),
@@ -476,6 +482,7 @@ export const UpdateBotInput = z
     notifyOnFinish: z.boolean().optional(),
     color: BotAvatarValueSchema.optional(),
     avatarSet: BotAvatarSetSchema.optional(),
+    koalaAppearance: KoalaAppearanceSchema.optional(),
     pinned: z.boolean().optional(),
     memoryScope: MemoryScopeSchema.nullable().optional(),
     sectionId: Id.nullable().optional(),
@@ -1598,6 +1605,7 @@ export const ExportManifestSchema = z.object({
   bot: BotSchema.pick({ name: true, description: true, instructions: true }).extend({
     color: z.string().optional(),
     avatarSet: BotAvatarSetSchema.optional(),
+    koalaAppearance: KoalaAppearanceSchema.optional(),
   }),
   memory: z.array(z.object({ path: z.string(), content: z.string() })),
   routines: z.array(RoutineSchema.pick({ name: true, prompt: true, crons: true, timezone: true })),

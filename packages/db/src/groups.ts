@@ -1,5 +1,10 @@
 import type { Actor, Group, GroupMember, SpaceGroup } from "@rakazo/contracts";
-import { GROUP_MEMBER_MAX, GROUP_MEMBER_MIN, resolveBotAvatarSet } from "@rakazo/contracts";
+import {
+  GROUP_MEMBER_MAX,
+  GROUP_MEMBER_MIN,
+  readKoalaAppearance,
+  resolveBotAvatarSet,
+} from "@rakazo/contracts";
 import { displayName } from "@rakazo/core";
 import { cancelRunsInTransaction } from "./cancel-runs.js";
 import type { Prisma, PrismaClient } from "./client.js";
@@ -39,6 +44,7 @@ type GroupRecord = {
       name: string;
       color: string;
       avatarSet?: string;
+      koalaAppearance?: unknown;
       runs: Array<{ status: string }>;
     } | null;
   }>;
@@ -65,6 +71,7 @@ function mapGroupMembers(members: GroupRecord["members"]): GroupMember[] {
     name: bot.name,
     color: bot.color,
     avatarSet: resolveBotAvatarSet(bot.avatarSet),
+    koalaAppearance: readKoalaAppearance(bot.koalaAppearance),
     status: primaryActiveRun(bot.runs)?.status ?? "idle",
   }));
 }
@@ -126,7 +133,7 @@ async function assertSpaceBots(
       spaceId: actor.spaceId,
       archivedAt: null,
     },
-    select: { id: true, name: true, color: true, avatarSet: true },
+    select: { id: true, name: true, color: true, avatarSet: true, koalaAppearance: true },
   });
   if (bots.length !== unique.length) throw new IsolationError();
   const botsById = new Map(bots.map((bot) => [bot.id, bot]));
@@ -138,6 +145,7 @@ async function assertSpaceBots(
       name: bot.name,
       color: bot.color,
       avatarSet: resolveBotAvatarSet(bot.avatarSet),
+      koalaAppearance: readKoalaAppearance(bot.koalaAppearance),
     };
   });
 }
@@ -167,6 +175,7 @@ const groupMembersInclude = {
         name: true,
         color: true,
         avatarSet: true,
+        koalaAppearance: true,
         runs: activeRunSelection,
       },
     },
@@ -206,6 +215,7 @@ const groupTargetInclude = {
           name: true,
           color: true,
           avatarSet: true,
+          koalaAppearance: true,
           runs: activeRunSelection,
         },
       },

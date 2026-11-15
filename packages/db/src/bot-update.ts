@@ -110,11 +110,13 @@ export function botProfileLabelsChanged(input: {
   description?: unknown;
   color?: unknown;
   avatarSet?: unknown;
+  koalaAppearance?: unknown;
 }): boolean {
   return (
     input.name !== undefined ||
     input.description !== undefined ||
     input.color !== undefined ||
-    input.avatarSet !== undefined
+    input.avatarSet !== undefined ||
+    input.koalaAppearance !== undefined
   );
 }

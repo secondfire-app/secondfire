@@ -883,6 +883,7 @@ function MentionOptionIcon({ mention }: { mention: ComposerMention }) {
       <BotAvatar
         color={mention.color ?? tokens.mutedForeground}
         avatarSet={mention.avatarSet}
+        koalaAppearance={mention.koalaAppearance}
         identity={mention.id}
         size={MENTION_AVATAR_SIZE}
       />

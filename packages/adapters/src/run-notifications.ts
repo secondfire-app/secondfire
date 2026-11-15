@@ -33,7 +33,7 @@ async function runNotice(
 ): Promise<{
   enabled: boolean;
   groupId: string | null;
-  bot?: { id: string; name: string; color: string; avatarSet: string };
+  bot?: { id: string; name: string; color: string; avatarSet: string; koalaAppearance?: unknown };
 }> {
   // A routine carries its own notify setting, which decides on its failures.
   const routine = routineId
@@ -47,7 +47,16 @@ async function runNotice(
       userId: run.userId,
     },
     select: {
-      bot: { select: { id: true, name: true, color: true, avatarSet: true, notifyOnFinish: true } },
+      bot: {
+        select: {
+          id: true,
+          name: true,
+          color: true,
+          avatarSet: true,
+          koalaAppearance: true,
+          notifyOnFinish: true,
+        },
+      },
       thread: { select: { groupId: true } },
     },
   });
@@ -122,7 +131,14 @@ export async function notifyMemberMessage(
       where: { id: input.threadId, spaceId: input.spaceId, externalConversationId: null },
       select: {
         bot: {
-          select: { id: true, name: true, color: true, avatarSet: true, notifyOnFinish: true },
+          select: {
+            id: true,
+            name: true,
+            color: true,
+            avatarSet: true,
+            koalaAppearance: true,
+            notifyOnFinish: true,
+          },
         },
         group: {
           select: {
@@ -176,7 +192,7 @@ async function deliverChatNotice(
     recipients: string[];
     message: NotificationMessage;
     groupId: string | null;
-    bot?: { id: string; name: string; color: string; avatarSet: string };
+    bot?: { id: string; name: string; color: string; avatarSet: string; koalaAppearance?: unknown };
     retryOnFailure?: boolean;
   },
 ) {

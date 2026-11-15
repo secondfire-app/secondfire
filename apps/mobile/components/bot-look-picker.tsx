@@ -1,3 +1,5 @@
+export { KoalaAppearancePicker as BotLookPicker } from "./koala-appearance-picker";
+
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import type { BotAvatarSet } from "@rakazo/contracts";
@@ -18,7 +20,7 @@ import { BotAvatar } from "./bot-avatar";
  * offers the organic body each identity draws (for a bot that has no id yet); without them,
  * "Default" restores the bot's own organic body.
  */
-export function BotLookPicker({
+export function LegacyBotLookPicker({
   value,
   identity,
   organicIdentities,

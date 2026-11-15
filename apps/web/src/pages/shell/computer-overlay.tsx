@@ -90,6 +90,7 @@ export function ComputerOverlay({
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <BotAvatar
               avatarSet={bot.avatarSet}
+              koalaAppearance={bot.koalaAppearance}
               color={bot.color}
               identity={bot.id}
               size={28}

@@ -1,4 +1,9 @@
-import type { BotAvatarSet, Connection, ConnectionCatalogItem } from "@rakazo/contracts";
+import type {
+  BotAvatarSet,
+  Connection,
+  ConnectionCatalogItem,
+  KoalaAppearance,
+} from "@rakazo/contracts";
 import type { CronLabels } from "./cron.js";
 import { ENGLISH_CRON_LABELS, formatCron } from "./cron.js";
 import { displayName } from "./display-name.js";
@@ -18,6 +23,7 @@ export type ComposerMention = {
   ranges?: ComposerMentionRange[];
   subtitle?: string;
   color?: string;
+  koalaAppearance?: KoalaAppearance;
   avatarSet?: BotAvatarSet;
   /** Owning bot for routine chips (test-run lands on that bot). */
   botId?: string;
@@ -30,6 +36,7 @@ export type MentionPickerBot = {
   id: string;
   name: string;
   color?: string;
+  koalaAppearance?: KoalaAppearance;
   avatarSet?: BotAvatarSet;
 };
 export type MentionPickerGroup = { id: string; name: string };
@@ -415,6 +422,7 @@ export function buildComposerMentionOptions(input: {
       subtitle: "Bot",
       color: bot.color,
       avatarSet: bot.avatarSet,
+      koalaAppearance: bot.koalaAppearance,
     });
   }
 

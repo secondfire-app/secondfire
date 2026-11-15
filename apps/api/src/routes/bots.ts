@@ -600,6 +600,7 @@ export function botsRoutes(ctx: RouterContext) {
             notifyOnFinish: input.notifyOnFinish,
             color: input.color,
             avatarSet: input.avatarSet,
+            koalaAppearance: input.koalaAppearance,
             avatarSetPinned,
             pinned: input.pinned,
             memoryScope: input.memoryScope,

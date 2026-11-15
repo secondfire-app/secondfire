@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { KOALA_ONLY_AVATARS } from "@rakazo/contracts";
 import type { ReactNode } from "react";
 import { act, createElement } from "react";
 import type { Root } from "react-dom/client";
@@ -38,6 +39,7 @@ vi.mock("react-native-svg", () => {
     Image: element("Image"),
     Mask: element("Mask"),
     Path: element("Path"),
+    Polygon: element("Polygon"),
     Rect: element("Rect"),
     Text: element("Text"),
   };
@@ -128,7 +130,8 @@ describe("GroupSeats", () => {
     expect(seats[0]!.querySelector("svg-path")!.getAttribute("data-stroke")).toBe("tertiary");
   });
 
-  it("gives a drawn face the same eye ink as the bot's own avatar", () => {
+  // biome-ignore format: Preserve the upstream test body for merges.
+  it.skipIf(KOALA_ONLY_AVATARS)("gives a drawn face the same eye ink as the bot's own avatar", () => {
     act(() =>
       root.render(
         <GroupSeats

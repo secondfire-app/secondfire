@@ -1,6 +1,6 @@
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { BotAvatarSet } from "@rakazo/contracts";
+import type { BotAvatarSet, KoalaAppearance } from "@rakazo/contracts";
 import { splitPeerLabel } from "@rakazo/core";
 import type { PressableProps } from "react-native";
 import { Pressable, StyleSheet, Text } from "react-native";
@@ -13,6 +13,7 @@ export function PeerReceiptLine({
   peerBotName,
   color,
   avatarSet,
+  koalaAppearance,
   count,
   direction,
   onPress,
@@ -21,6 +22,7 @@ export function PeerReceiptLine({
   peerBotId: string;
   peerBotName: string;
   color: string;
+  koalaAppearance?: KoalaAppearance;
   avatarSet?: BotAvatarSet;
   count: number;
   direction: "sent" | "received";
@@ -53,7 +55,13 @@ export function PeerReceiptLine({
       style={({ pressed }) => [styles.line, { opacity: pressed ? 0.6 : 1 }]}
     >
       {parts.before ? <Text style={styles.label}>{parts.before}</Text> : null}
-      <BotAvatar avatarSet={avatarSet} color={color} identity={peerBotId} size={16} />
+      <BotAvatar
+        avatarSet={avatarSet}
+        koalaAppearance={koalaAppearance}
+        color={color}
+        identity={peerBotId}
+        size={16}
+      />
       {parts.name ? (
         <Text numberOfLines={1} style={[styles.label, styles.name]}>
           {parts.name}

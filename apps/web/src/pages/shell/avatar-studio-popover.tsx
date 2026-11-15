@@ -1,3 +1,9 @@
+export {
+  type AvatarStudioPopoverProps,
+  KoalaAppearanceEditor as AvatarStudioPopover,
+} from "./koala-appearance-editor";
+export { BotLookPicker } from "./koala-appearance-picker";
+
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { BotAvatarSet } from "@rakazo/contracts";
@@ -34,7 +40,7 @@ import { useRef, useState } from "react";
  * the organic body each identity draws (for a bot that has no id yet); without them, "Default"
  * restores the bot's own organic body.
  */
-export function BotLookPicker({
+export function LegacyBotLookPicker({
   value,
   identity,
   organicIdentities,
@@ -160,7 +166,7 @@ export function BotLookPicker({
   );
 }
 
-export interface AvatarStudioPopoverProps {
+export interface LegacyAvatarStudioPopoverProps {
   value: string;
   identity?: string;
   status?: string;
@@ -170,7 +176,7 @@ export interface AvatarStudioPopoverProps {
   disabled?: boolean;
 }
 
-export function AvatarStudioPopover({
+export function LegacyAvatarStudioPopover({
   value,
   identity,
   status,
@@ -178,7 +184,7 @@ export function AvatarStudioPopover({
   size = 72,
   onChange,
   disabled = false,
-}: AvatarStudioPopoverProps) {
+}: LegacyAvatarStudioPopoverProps) {
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"bot" | "upload">("bot");
   const [dragOver, setDragOver] = useState(false);
@@ -326,7 +332,7 @@ export function AvatarStudioPopover({
             </div>
 
             <TabsContent value="bot" className="pt-1" data-testid="avatar-studio-bot-tab">
-              <BotLookPicker
+              <LegacyBotLookPicker
                 value={value}
                 identity={identity}
                 avatarSet={avatarSet}

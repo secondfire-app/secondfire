@@ -182,6 +182,7 @@ export function CommandPalette({
                 >
                   <BotAvatar
                     avatarSet={bot.avatarSet}
+                    koalaAppearance={bot.koalaAppearance}
                     color={bot.color}
                     identity={bot.id}
                     size={32}

@@ -1,4 +1,4 @@
-import type { BotAvatarSet } from "@rakazo/contracts";
+import type { BotAvatarSet, KoalaAppearance } from "@rakazo/contracts";
 import { avatarPhotoDot } from "@rakazo/core";
 import { MAX_FONT_SCALE, typeScale } from "@rakazo/ui-tokens";
 import { useEffect, useState } from "react";
@@ -24,6 +24,7 @@ export type ActivityMarkBot = {
   id: string;
   color: string;
   avatarSet?: BotAvatarSet;
+  koalaAppearance?: KoalaAppearance;
   status?: string;
   composing?: boolean;
 };
@@ -106,6 +107,7 @@ export function ActivityMark({
             <BotAvatar
               color={bot.color}
               avatarSet={bot.avatarSet}
+              koalaAppearance={bot.koalaAppearance}
               identity={bot.id}
               size={MARK_SIZE}
               status={bot.status}

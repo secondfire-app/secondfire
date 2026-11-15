@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { KOALA_ONLY_AVATARS } from "@rakazo/contracts";
 import { APP_LOCALE_LABELS } from "@rakazo/core";
 import * as Notifications from "expo-notifications";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -227,7 +228,7 @@ export default function General() {
           />
         </View>
 
-        {me ? (
+        {!KOALA_ONLY_AVATARS && me ? (
           <View accessibilityLabel={t`Bot style`} style={styles.section}>
             <SettingsLabel>{t`Bot style`}</SettingsLabel>
             <NativeSegmentedControl

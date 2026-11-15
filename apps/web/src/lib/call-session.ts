@@ -1,5 +1,11 @@
 import { t } from "@lingui/core/macro";
-import type { BotAvatarSet, ProductEvent, ThreadMessage, ThreadSnapshot } from "@rakazo/contracts";
+import type {
+  BotAvatarSet,
+  KoalaAppearance,
+  ProductEvent,
+  ThreadMessage,
+  ThreadSnapshot,
+} from "@rakazo/contracts";
 import type { CallExchange } from "@rakazo/core";
 import {
   CALL_FAREWELL_TIMEOUT_MS,
@@ -44,6 +50,7 @@ export interface CallState {
   botName: string;
   botColor: string;
   botAvatarSet?: BotAvatarSet;
+  koalaAppearance?: KoalaAppearance;
   /** When the call picked up; null while it is still ringing. */
   connectedAt: number | null;
   phase: CallPhase;
@@ -155,6 +162,7 @@ export function startCall(call: {
   botName: string;
   botColor?: string;
   botAvatarSet?: BotAvatarSet;
+  koalaAppearance?: KoalaAppearance;
   transcribe?: boolean;
   /** The bot called and the user picked up: no ringing, and the bot speaks first. */
   answered?: { callId: string; opening: string };
@@ -177,6 +185,7 @@ export function startCall(call: {
     botName: call.botName,
     botColor: call.botColor ?? "",
     botAvatarSet: call.botAvatarSet,
+    koalaAppearance: call.koalaAppearance,
     connectedAt: null,
     phase: "ringing",
     muted: false,
