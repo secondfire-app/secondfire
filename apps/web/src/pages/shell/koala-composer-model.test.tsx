@@ -253,7 +253,12 @@ it("shows the agent's fixed effort in the menu and accessible name without locki
   state.effortFixed = true;
   state.effective!.thinkingLevel = "low";
   await render(state);
-  expect(container.querySelector("button")?.getAttribute("aria-label")).toContain("Low");
+  const trigger = container.querySelector("button")!;
+  expect(trigger.getAttribute("aria-label")).toContain("Low");
+  expect(trigger.getAttribute("aria-label")).toContain("Effort fixed by the agent");
+  const lock = trigger.querySelector("svg.lucide-lock-keyhole");
+  expect(lock).not.toBeNull();
+  expect(lock?.parentElement?.textContent).toContain("Low");
   await click(container.querySelector("button"));
   expect(document.body.textContent).toContain("Effort fixed by the agent");
   const effort = document.querySelector('fieldset[aria-label="Reasoning effort"]');

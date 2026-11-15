@@ -17,12 +17,13 @@ import {
   loadChatConnection,
   logChatModelError,
   nearestChatThinkingLevel,
+  usableChatModel,
 } from "./koala-chat-model-catalog.js";
 import { isModelProviderAllowed } from "./model-provider-policy.js";
 import type { ModelChoice, ModelCredential } from "./model-selection.js";
 import { runModelChoice } from "./model-selection.js";
 
-export { loadChatModelConnections } from "./koala-chat-model-catalog.js";
+export { loadChatModelConnections, nearestChatThinkingLevel } from "./koala-chat-model-catalog.js";
 export class ChatModelUnavailableError extends Error {}
 export function chatModelWhere(scope: ChatModelScope, target: ChatModelTarget) {
   return {
@@ -147,7 +148,7 @@ export async function readChatModelPreference(
         : { ...empty, unavailableModel: null, noticeId: null };
     return { choice: null, available: false, unavailableModel, noticeId };
   }
-  const model = matchingModel(state, saved);
+  const model = usableChatModel(state, saved, deps.catalog);
   return {
     ...empty,
     choice: model
@@ -216,13 +217,20 @@ export async function resolveChatModelPreference(
     const credential = await connectionFor(deps, run, choice);
     if (!credential || credential.userId !== run.userId) return original;
     const state = await loadChatConnection(deps, run, credential);
-    const model = matchingModel(state, choice);
+    const model = usableChatModel(state, choice, deps.catalog);
     if (!model) return original;
     const result = applyChatModelChoice(input, {
       ...choice,
+      credentialId: credential.id,
       thinkingLevel: nearestChatThinkingLevel(row.thinkingLevel, model.thinkingLevels),
     });
-    return result.credentialId ? { ...result, credential } : result;
+    return result.credentialId
+      ? {
+          ...result,
+          thinkingLevel: nearestChatThinkingLevel(result.thinkingLevel, model.thinkingLevels),
+          credential,
+        }
+      : result;
   } catch (error) {
     logChatModelError(error);
     return original;

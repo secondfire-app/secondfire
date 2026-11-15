@@ -6,6 +6,8 @@ import {
   resolveChatModelPreference,
   validateChatModelChoice,
 } from "./koala-chat-model.js";
+import * as liveCatalog from "./pi-live-catalog.js";
+import { liveCatalogEntry } from "./pi-live-catalog.js";
 import { listPiCatalog } from "./pi-models.js";
 
 const scope = { userId: "person", spaceId: "space" };
@@ -61,13 +63,15 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
-it("keeps a generic provider's saved model when this worker's catalog does not list it", async () => {
+it("keeps a saved model with neither a bundled entry nor a local live description", async () => {
   const deps = fixture();
   deps.catalog = [];
+  deps.row.modelId = "retired-embedding-model";
+  expect(liveCatalogEntry(model.provider, deps.row.modelId)).toBeUndefined();
   expect(
     await resolveChatModelPreference(deps, { run, bot, groupId: null, fromUser: true }),
   ).toEqual(bot);
-  expect(deps.row.modelId).toBe(model.id);
+  expect(deps.row.modelId).toBe("retired-embedding-model");
   expect(deps.updateMany).not.toHaveBeenCalled();
 });
 it("never writes during a run, even after its connection is removed; only the menu clears with a notice", async () => {
@@ -124,4 +128,31 @@ it("does not retain a secret failure between Koala calls or replace the supplied
   ).resolves.toMatchObject({ modelId: model.id });
   expect(deps.secretStore).toBe(store);
   expect(store.load).toHaveBeenCalledTimes(2);
+});
+
+it("clamps the agent's fixed effort to the chosen model's closest valid level without a write", async () => {
+  const deps = fixture();
+  deps.catalog = [{ ...model, thinkingLevels: ["low", "max"] }];
+  const actual = await resolveChatModelPreference(deps, {
+    run,
+    bot: { ...bot, thinkingLevel: "medium" },
+    groupId: null,
+    fromUser: true,
+  });
+  expect(actual).toMatchObject({ modelId: model.id, thinkingLevel: "low" });
+  expect(deps.row.thinkingLevel).toBe("high");
+  expect(deps.updateMany).not.toHaveBeenCalled();
+});
+
+it("keeps a preference unavailable in the menu if its local descriptor throws", async () => {
+  const deps = fixture();
+  deps.row.modelId = "gpt-local-error-test";
+  vi.spyOn(liveCatalog, "liveCatalogEntry").mockImplementation(() => {
+    throw new TypeError("local catalog failure");
+  });
+  await expect(readChatModelPreference(deps, scope, { botId: run.botId })).resolves.toMatchObject({
+    available: false,
+    choice: { modelId: "gpt-local-error-test" },
+  });
+  expect(deps.updateMany).not.toHaveBeenCalled();
 });

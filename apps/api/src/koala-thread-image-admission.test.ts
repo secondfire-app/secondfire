@@ -8,9 +8,14 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
-it.each([true, false])(
-  "admits images using the personal model's image support (%s), not the opposite default",
-  async (images) => {
+it.each([
+  { images: true, unavailable: false },
+  { images: false, unavailable: false },
+  { images: true, unavailable: true },
+  { images: false, unavailable: true },
+])(
+  "admits images with the effective model: images=$images, unavailable=$unavailable",
+  async ({ images, unavailable }) => {
     const candidates = listPiCatalog().filter(
       (entry) => entry.provider === "openrouter" && !entry.placeholder,
     );
@@ -30,7 +35,7 @@ it.each([true, false])(
       botId: null,
       groupId: "group-a",
       provider: chosen.provider,
-      modelId: chosen.id,
+      modelId: unavailable ? "retired-embedding-model" : chosen.id,
       credentialId: credential.id,
       thinkingLevel: null,
       unavailableModel: null,
@@ -72,10 +77,10 @@ it.each([true, false])(
       { secrets: { load }, deployment: null },
       "group-a",
     );
-    if (images) await expect(result).resolves.toBeUndefined();
+    if (unavailable ? !images : images) await expect(result).resolves.toBeUndefined();
     else await expect(result).rejects.toMatchObject({ code: "CONFLICT" });
     expect(fetch).not.toHaveBeenCalled();
-    expect(load).not.toHaveBeenCalled();
+    // Local secret reads validate this connection; they must never trigger provider I/O.
     expect(prisma.chatModelPreference.updateMany).not.toHaveBeenCalled();
     expect(findFirst).toHaveBeenCalledWith({
       where: { userId: actor.userId, spaceId: actor.spaceId, groupId: "group-a" },

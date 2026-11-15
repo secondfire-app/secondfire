@@ -1,5 +1,10 @@
 import { RPCHandler } from "@orpc/server/fetch";
-import { listPiCatalog, resolveChatModelPreference } from "@rakazo/adapters";
+import {
+  listPiCatalog,
+  liveCatalogEntry,
+  ProviderCatalogCache,
+  resolveChatModelPreference,
+} from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { afterEach, expect, it, vi } from "vitest";
@@ -28,6 +33,7 @@ function setup(
     thinkingLevel: string | null;
   } | null = null,
   connectionModel = model,
+  providerCatalog?: RouterDeps["providerCatalog"],
 ) {
   let rows: Array<Record<string, unknown>> = [];
   const matches = (row: Record<string, unknown>, where: Record<string, unknown>) =>
@@ -84,7 +90,12 @@ function setup(
     chatGroup: {
       findFirst: vi.fn(async ({ where }) =>
         where.id === "group" && where.spaceId === actor.spaceId
-          ? { id: "group", name: "Gruppo" }
+          ? {
+              id: "group",
+              name: "Gruppo",
+              thread: { id: "group-thread" },
+              members: [{ bot: { id: "one" } }, { bot: { id: "two" } }],
+            }
           : null,
       ),
     },
@@ -107,6 +118,7 @@ function setup(
   } as unknown as PrismaClient;
   const deps = {
     prisma,
+    providerCatalog,
     secrets: { load: vi.fn(async (text: string) => text) },
     env: {
       agentRuntime: "pi",
@@ -132,7 +144,10 @@ function setup(
   };
   return { call, table, rows: () => rows, prisma, secrets: deps.secrets };
 }
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 it("saves a personal agent preference without changing the agent or account default", async () => {
   const h = setup();
   expect((await h.call("set", { target: { botId: "agent" }, choice })).status).toBe(200);
@@ -318,11 +333,11 @@ it("saves and runs a Grok OAuth model offered by the same menu with live catalog
 it("retains an unavailable preferred model in the menu until Default is chosen", async () => {
   const h = setup();
   await h.call("set", { target: { botId: "agent" }, choice });
-  h.rows()[0]!.modelId = "absent-from-catalog";
+  h.rows()[0]!.modelId = "retired-embedding-model";
   const menu = await h.call("get", { target: { botId: "agent" } });
-  expect(menu.data.choice?.modelId).toBe("absent-from-catalog");
+  expect(menu.data.choice?.modelId).toBe("retired-embedding-model");
   expect(menu.data.unavailableChoice).toMatchObject({
-    modelId: "absent-from-catalog",
+    modelId: "retired-embedding-model",
     name: model.label,
   });
   expect(h.table.updateMany).not.toHaveBeenCalled();
@@ -337,3 +352,71 @@ it("shows the agent's effort as fixed while leaving the personal model selectabl
   expect(menu.data.effortFixed).toBe(true);
   expect(menu.data.effective).toMatchObject({ modelId: model.id, thinkingLevel: "low" });
 });
+
+it("saves a live-only model and uses the same local availability for the menu and execution", async () => {
+  const provider = "openai";
+  const modelId = "gpt-koala-live-only-test";
+  const bundled = listPiCatalog().filter((entry) => entry.provider === provider);
+  expect(bundled.some((entry) => entry.id === modelId)).toBe(false);
+  expect(liveCatalogEntry(provider, modelId)).toBeDefined();
+  const providerCatalog = new ProviderCatalogCache({
+    enabled: true,
+    probe: async () => [...bundled.map((entry) => entry.id), modelId],
+  });
+  const h = setup(null, bundled[0]!, providerCatalog);
+  const target = { botId: "agent" };
+  const before = await h.call("get", { target });
+  const offered = before.data.connections
+    .flatMap((connection: { models: Array<{ modelId: string }> }) => connection.models)
+    .find((entry: { modelId: string }) => entry.modelId === modelId);
+  expect(offered).toBeTruthy();
+  expect(
+    (
+      await h.call("set", {
+        target,
+        choice: { provider, modelId, credentialId: "alice-connection", thinkingLevel: null },
+      })
+    ).status,
+  ).toBe(200);
+  const fetch = vi.fn(async () => {
+    throw new Error("Network forbidden during selection");
+  });
+  vi.stubGlobal("fetch", fetch);
+  const bot = { modelProvider: null, modelId: null, thinkingLevel: null };
+  const actual = await resolveChatModelPreference(
+    { prisma: h.prisma, secretStore: h.secrets },
+    {
+      run: { ...actor, ...bot, botId: "agent", trigger: "user" },
+      bot,
+      groupId: null,
+      fromUser: true,
+    },
+  );
+  expect(actual).toMatchObject({
+    modelProvider: "openai",
+    modelId: "gpt-koala-live-only-test",
+    credentialId: "alice-connection",
+  });
+  const menu = await h.call("get", { target });
+  expect(menu.data.effective.modelId).toBe(modelId);
+  expect(menu.data.unavailableChoice).toBeNull();
+  expect(h.table.updateMany).not.toHaveBeenCalled();
+  expect(fetch).not.toHaveBeenCalled();
+});
+it.each(
+  [[], [{ bot: { id: "only-active-agent" } }], [{ bot: null }, { bot: { id: "remaining" } }]].map(
+    (members) => ({ members }),
+  ),
+)(
+  "rejects saving a group hidden by the product's active-member visibility rule: %j",
+  async ({ members }) => {
+    const h = setup();
+    vi.mocked(h.prisma.chatGroup.findFirst).mockResolvedValue({
+      id: "group",
+      thread: { id: "thread" },
+      members,
+    } as never);
+    expect((await h.call("set", { target: { groupId: "group" }, choice })).status).toBe(404);
+    expect(h.rows()).toEqual([]);
+  },
+);

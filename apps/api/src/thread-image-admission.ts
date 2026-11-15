@@ -57,15 +57,16 @@ export async function assertThreadImageInput(
   if (!bot) return;
   // A running turn has already selected its model, including any backup switch.
   const running = run?.status === "running" && run.modelProvider && run.modelId;
-  const override: ModelChoice & { credentialId?: string } = running
+  const override: Awaited<ReturnType<typeof koalaImageModelChoice>> = running
     ? run
     : configuration
-      ? await koalaImageModelChoice(prisma, actor, botId, bot, run, groupId)
+      ? await koalaImageModelChoice(prisma, actor, botId, bot, run, groupId, configuration.secrets)
       : run
         ? runModelChoice(run, bot)
         : bot;
   const overrideCredential =
-    override.modelProvider && override.modelId
+    override.credential ??
+    (override.modelProvider && override.modelId
       ? configuration
         ? await findConnectedModelCredential(
             prisma,
@@ -76,7 +77,7 @@ export async function assertThreadImageInput(
             { credentialId: override.credentialId },
           )
         : await findModelCredential(prisma, actor, override.modelProvider, override.modelId)
-      : null;
+      : null);
   const selected = selectConfiguredModel({
     override,
     overrideCredential,

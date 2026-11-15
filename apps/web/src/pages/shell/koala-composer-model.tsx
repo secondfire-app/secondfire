@@ -165,6 +165,7 @@ export function ComposerModelPickerView({
           : [
               t`Model and effort`,
               name,
+              value?.effortFixed ? t`Effort fixed by the agent` : null,
               (!fixed || value?.effortFixed) && selected?.thinkingLevel
                 ? thinkingLevelLabel(selected.thinkingLevel)
                 : null,
@@ -184,8 +185,11 @@ export function ComposerModelPickerView({
           {pinned ? <LockKeyhole size={12} className="shrink-0" /> : null}
           <span className="truncate font-medium">{name}</span>
           {(!fixed || value?.effortFixed) && selected?.thinkingLevel ? (
-            <span className="hidden font-normal text-muted-foreground sm:inline">
-              {thinkingLevelLabel(selected.thinkingLevel)}
+            <span
+              className={`${value?.effortFixed ? "flex" : "hidden sm:flex"} items-center gap-1 font-normal text-muted-foreground`}
+            >
+              {value?.effortFixed ? <LockKeyhole size={12} className="shrink-0" /> : null}
+              <span className="hidden sm:inline">{thinkingLevelLabel(selected.thinkingLevel)}</span>
             </span>
           ) : null}
           {!fixed ? <ChevronDown size={12} className="shrink-0 text-foreground/50" /> : null}

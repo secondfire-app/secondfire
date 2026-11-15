@@ -1,11 +1,6 @@
-import {
-  applyChatModelChoice,
-  chatModelWhere,
-  chatRunUsesPreference,
-  isModelProviderAllowed,
-  runModelChoice,
-} from "@rakazo/adapters";
-import type { Actor, ThinkingLevel } from "@rakazo/contracts";
+import type { SecretStore } from "@rakazo/adapter-kit";
+import { resolveChatModelPreference, runModelChoice } from "@rakazo/adapters";
+import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import type { ImageAdmissionRun } from "./thread-image-admission.js";
@@ -15,7 +10,7 @@ type ModelChoice = {
   modelId: string | null;
   thinkingLevel: string | null;
 };
-/** Admission only reads the stored selection. It never reads catalogs, secrets or writes rows. */
+/** Admission shares execution selection, reading only local rows and credentials; no network or writes. */
 export async function koalaImageModelChoice(
   prisma: PrismaClient,
   actor: Actor,
@@ -23,7 +18,8 @@ export async function koalaImageModelChoice(
   bot: ModelChoice,
   run: ImageAdmissionRun | undefined,
   groupId: string | null,
-): Promise<ModelChoice & { credentialId?: string }> {
+  secrets: Pick<SecretStore, "load">,
+): ReturnType<typeof resolveChatModelPreference> {
   const original = run ? runModelChoice(run, bot) : bot;
   try {
     const fromUser =
@@ -49,17 +45,7 @@ export async function koalaImageModelChoice(
       groupId,
       fromUser,
     };
-    if (!chatRunUsesPreference(input)) return original;
-    const row = await prisma.chatModelPreference.findFirst({
-      where: chatModelWhere(actor, groupId ? { groupId } : { botId }),
-    });
-    if (!row?.provider || !row.modelId || !isModelProviderAllowed(row.provider)) return original;
-    return applyChatModelChoice(input, {
-      provider: row.provider,
-      modelId: row.modelId,
-      credentialId: row.credentialId ?? undefined,
-      thinkingLevel: row.thinkingLevel as ThinkingLevel | null,
-    });
+    return await resolveChatModelPreference({ prisma, secretStore: secrets }, input);
   } catch (error) {
     getLogger().warn("Chat image model preference unavailable", {
       errorName: error instanceof Error ? error.name : typeof error,

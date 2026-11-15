@@ -4,6 +4,7 @@ import {
   chatModelWhere,
   findConnectedModelCredential,
   loadChatModelConnections,
+  nearestChatThinkingLevel,
   readChatModelPreference,
   resolveMemberMainModel,
   selectConfiguredModel,
@@ -20,6 +21,7 @@ import type {
 } from "@rakazo/contracts";
 import { canonicalPiProviderId } from "@rakazo/contracts";
 import { clampCatalogThinkingLevel } from "@rakazo/core";
+import { IsolationError } from "@rakazo/db";
 import type { RouterContext } from "./context.js";
 
 export function chatModelRoutes(ctx: RouterContext) {
@@ -39,11 +41,12 @@ export function chatModelRoutes(ctx: RouterContext) {
       if (!bot) throw new ORPCError("NOT_FOUND");
       return bot;
     }
-    const group = await deps.prisma.chatGroup.findFirst({
-      where: { id: target.groupId, spaceId: actor.spaceId, archivedAt: null },
-      select: { id: true },
-    });
-    if (!group) throw new ORPCError("NOT_FOUND");
+    try {
+      await ctx.groupRepos.getGroupTarget(actor, target.groupId);
+    } catch (error) {
+      if (error instanceof IsolationError) throw new ORPCError("NOT_FOUND");
+      throw error;
+    }
     return null;
   }
   const option = (choice: ModelRoleChoice, entry?: ModelCatalogEntry): ChatModelOption => {
@@ -160,12 +163,10 @@ export function chatModelRoutes(ctx: RouterContext) {
           canUseChoice && state.choice
             ? {
                 ...state.choice,
-                thinkingLevel:
-                  (bot?.thinkingLevel as ThinkingLevel | null | undefined) ??
-                  (clampCatalogThinkingLevel(
-                    state.choice.thinkingLevel ?? "medium",
-                    state.choice.thinkingLevels,
-                  ) as ThinkingLevel | null),
+                thinkingLevel: nearestChatThinkingLevel(
+                  bot?.thinkingLevel ?? state.choice.thinkingLevel,
+                  state.choice.thinkingLevels,
+                ),
               }
             : defaultModel;
         return {

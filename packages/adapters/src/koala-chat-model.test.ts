@@ -287,12 +287,13 @@ function liveOnlyFixture() {
   );
   return { ...deps, codexCatalog: { read }, modelId, known };
 }
-it("keeps a live-only preference on a cold unavailable catalog and uses default for this run", async () => {
+it("uses a saved live-only model describable locally even with a cold unavailable catalog", async () => {
   const deps = liveOnlyFixture();
   deps.codexCatalog.read.mockResolvedValue(undefined);
   await expect(
     resolveChatModelPreference(deps, { run, bot, groupId: null, fromUser: true }),
-  ).resolves.toEqual(bot);
+  ).resolves.toMatchObject({ modelProvider: "openai-codex", modelId: deps.modelId });
+  expect(deps.codexCatalog.read).not.toHaveBeenCalled();
   expect(deps.rows[0]).toMatchObject({
     modelId: deps.modelId,
     thinkingLevel: "high",

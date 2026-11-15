@@ -1,5 +1,11 @@
 import type { SecretStore } from "@rakazo/adapter-kit";
-import type { ChatModelOption, ModelCatalogEntry, ThinkingLevel } from "@rakazo/contracts";
+import type {
+  ChatModelOption,
+  ModelCatalogEntry,
+  ModelRoleChoice,
+  ModelSettings,
+  ThinkingLevel,
+} from "@rakazo/contracts";
 import { canonicalPiProviderId } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -7,7 +13,13 @@ import { isModelProviderAllowed } from "./model-provider-policy.js";
 import { parseModelSecret } from "./model-secret.js";
 import type { ModelCredential } from "./model-selection.js";
 import { compatibleThinkingLevels, enabledOpenAiCompatibleModelIds } from "./model-selection.js";
-import { listAvailablePiCatalog, modelCredentialAuthKind } from "./pi-catalog-availability.js";
+import type { ModelCredentialAuthKind } from "./pi-catalog-availability.js";
+import {
+  catalogModelAvailableForAuth,
+  listAvailablePiCatalog,
+  modelCredentialAuthKind,
+} from "./pi-catalog-availability.js";
+import { liveCatalogEntry } from "./pi-live-catalog.js";
 
 export type ChatModelScope = { userId: string; spaceId: string };
 export type ChatModelDeps = {
@@ -20,6 +32,8 @@ export type ChatConnectionState = {
   credential: NonNullable<ModelCredential>;
   models: ChatModelOption[];
   allowed?: boolean;
+  authKind?: ModelCredentialAuthKind;
+  modelSettings?: Record<string, ModelSettings>;
 };
 export function logChatModelError(error: unknown) {
   getLogger().warn("Chat model preference unavailable", {
@@ -51,7 +65,8 @@ export function chatConnectionModels(
   const secret = parseModelSecret(plaintext);
   const kind = modelCredentialAuthKind(secret);
   const allowed = isModelProviderAllowed(provider, kind === "oauth" ? "oauth" : "api-key");
-  if (!allowed) return { credential, allowed, models: [] };
+  const connection = { credential, allowed, authKind: kind, modelSettings: secret.models };
+  if (!allowed) return { ...connection, models: [] };
   if (kind === "openai_compatible") {
     const models = enabledOpenAiCompatibleModelIds(secret, credential.defaultModel).map(
       (modelId) => {
@@ -68,7 +83,7 @@ export function chatConnectionModels(
         };
       },
     );
-    return { credential, allowed, models };
+    return { ...connection, models };
   }
   const entries: readonly ModelCatalogEntry[] =
     catalog ?? listAvailablePiCatalog({ [provider]: kind });
@@ -92,7 +107,51 @@ export function chatConnectionModels(
         thinkingLevel: nearestChatThinkingLevel(credential.thinkingLevel, thinkingLevels),
       };
     });
-  return { credential, allowed, models };
+  return { ...connection, models };
+}
+
+/** Saved choices use the same local description as the original settings path; never fetch a catalog. */
+export function usableChatModel(
+  state: ChatConnectionState | undefined,
+  choice: ModelRoleChoice,
+  catalog?: readonly ModelCatalogEntry[],
+): ChatModelOption | undefined {
+  try {
+    if (!state?.allowed || !state.authKind) return undefined;
+    const provider = canonicalPiProviderId(choice.provider);
+    if (canonicalPiProviderId(state.credential.provider) !== provider) return undefined;
+    if (state.authKind === "openai_compatible")
+      return state.models.find((model) => model.modelId === choice.modelId);
+    const entry: ModelCatalogEntry | undefined =
+      (catalog ?? listAvailablePiCatalog({ [provider]: state.authKind })).find(
+        (entry) => entry.provider === provider && entry.id === choice.modelId && !entry.placeholder,
+      ) ??
+      liveCatalogEntry(
+        provider,
+        choice.modelId,
+        state.modelSettings?.[choice.modelId] ?? {
+          reasoning: Boolean(choice.thinkingLevel),
+        },
+      );
+    if (
+      !entry ||
+      entry.personalConnectionAllowed === false ||
+      !catalogModelAvailableForAuth(provider, choice.modelId, state.authKind, entry.auth) ||
+      (state.authKind === "oauth" ? entry.auth === "api-key" : entry.auth === "oauth")
+    )
+      return undefined;
+    return {
+      provider,
+      modelId: choice.modelId,
+      credentialId: state.credential.id,
+      name: entry.label,
+      thinkingLevels: (entry.thinkingLevels ?? []).filter((level) => level !== "off"),
+      thinkingLevel: choice.thinkingLevel ?? null,
+    };
+  } catch (error) {
+    logChatModelError(error);
+    return undefined;
+  }
 }
 
 /** Each Koala call owns its loaded material. Failures and abort signals are never cached. */
