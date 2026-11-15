@@ -16,6 +16,8 @@ import {
   MODEL_IMAGE_INPUT_UNKNOWN,
   userErrorMessage,
 } from "@rakazo/core";
+import { translateKoalaAuthError } from "@rakazo/i18n/koala-auth-error";
+import { translateKoalaRpcError } from "@rakazo/i18n/koala-rpc-error";
 import { translateRunError } from "@rakazo/i18n/run-error";
 
 /** Text for a failure: human messages pass through; network and implementation detail become copy. */
@@ -26,6 +28,8 @@ export function errorText(error: unknown, fallback = t`Something went wrong. Try
       : error && typeof error === "object" && "message" in error
         ? error.message
         : undefined;
+  const translated = translateKoalaRpcError(message);
+  if (translated) return translated;
   if (typeof message === "string" && message.trim() === MODEL_PROVIDER_NOT_ALLOWED_MESSAGE)
     return translateRunError(MODEL_PROVIDER_NOT_ALLOWED_MESSAGE);
   if (typeof message === "string" && message.trim() === MODEL_IMAGE_INPUT_ERROR)
@@ -64,6 +68,8 @@ export function credentialIssueText(field: CredentialField): string {
 }
 
 export function authErrorText(body: unknown, fallback: string): string {
+  const translated = translateKoalaAuthError(body);
+  if (translated) return translated;
   const code = body && typeof body === "object" && "code" in body ? body.code : undefined;
   if (code === "SSO_UNAVAILABLE") return t`SSO is temporarily unavailable. Try again.`;
   if (code === "account_not_linked")
