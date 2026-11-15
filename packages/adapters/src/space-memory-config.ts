@@ -16,12 +16,16 @@ export interface SpaceMemoryConfig {
 
 /** The same canonical comparison for configured and personal endpoints. */
 export function normalizeMemoryEndpoint(value: string): string {
-  return new URL(value.trim()).href;
+  const url = new URL(value.trim());
+  if (url.hostname === "localhost") url.hostname = "127.0.0.1";
+  url.pathname = url.pathname.replace(/\/+$/, "") || "/";
+  return url.href;
 }
 
 export function spaceMemoryFromEnv(source: NodeJS.ProcessEnv): SpaceMemoryConfig | undefined {
   const raw = source.KOALA_SPACE_MEMORY_MCP_URL?.trim();
   const spaceId = source.KOALA_MEMORY_SPACE_ID?.trim();
+  if (!raw || !spaceId) return undefined;
   const slug = source.KOALA_SPACE_MEMORY_MCP_SLUG?.trim() || "memoria-koala";
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 64)
     throw new Error(
@@ -46,5 +50,5 @@ export function spaceMemoryFromEnv(source: NodeJS.ProcessEnv): SpaceMemoryConfig
   if (!url || !spaceId) return undefined;
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(spaceId))
     throw new Error("KOALA_MEMORY_SPACE_ID deve essere un identificativo di spazio");
-  return { spaceId, url: normalizeMemoryEndpoint(url.href), slug };
+  return { spaceId, url: url.href, slug };
 }

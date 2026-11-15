@@ -55,7 +55,7 @@ it.each([undefined, "koala-space-memory"])(
       {
         id: "koala-space-memory",
         managedBy: "installation",
-        name: "Memoria dello spazio",
+        name: "memoria-koala",
         health: { status: "ok", toolCount: 2, message: null, checkedAt: null },
       },
     ]);

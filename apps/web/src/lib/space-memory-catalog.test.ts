@@ -12,7 +12,7 @@ it("shows installation memory in simple Italian", async () => {
   for (const [message, translation] of [
     ["Space memory", "Memoria dello spazio"],
     ["Available", "Disponibile"],
-    ["Unavailable", "Non disponibile"],
+    ["Unavailable", "Non raggiungibile"],
     ["Tools: {0}", "Strumenti: {0}"],
   ])
     expect(Object.values(catalog).find((entry) => entry.message === message)?.translation).toBe(

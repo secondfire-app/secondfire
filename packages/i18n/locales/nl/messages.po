@@ -12308,6 +12308,7 @@ msgstr "{skipped, plural, one {# blad kon niet worden gelezen.} other {# bladen 
 msgid "Search in the map"
 msgstr "Zoeken in de kaart"
 
+#: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/components/SpaceMemoryServerRow.tsx
 msgid "Available"
 msgstr "Beschikbaar"
@@ -12322,6 +12323,7 @@ msgstr "Geheugen van de ruimte"
 msgid "Tools: {0}"
 msgstr "Hulpmiddelen: {0}"
 
+#: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/components/SpaceMemoryServerRow.tsx
 msgid "Unavailable"
 msgstr "Niet beschikbaar"

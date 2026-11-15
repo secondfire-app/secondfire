@@ -3,6 +3,11 @@
 Configure the services bots reach beyond the model: web search, memory, MCP servers, apps,
 messaging, cloud coding agents and payments.
 
+## Memoria MCP dello spazio
+
+Impostare `KOALA_SPACE_MEMORY_MCP_URL` e `KOALA_MEMORY_SPACE_ID` su API e worker; `KOALA_SPACE_MEMORY_MCP_SLUG` è facoltativa e vale `memoria-koala` se assente. Senza indirizzo o spazio la funzione resta spenta. Il server deve accettare `streamable_http` senza credenziali; dopo la modifica riavviare entrambi i processi.
+Dentro Docker `127.0.0.1` indica il contenitore: serve un indirizzo raggiungibile dal contenitore.
+
 ## Disable built-in tools for the installation
 
 Set `KOALA_DISABLED_BUILTIN_TOOLS` to comma-separated names from

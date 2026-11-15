@@ -12308,6 +12308,7 @@ msgstr "{skipped, plural, one {# Blatt konnte nicht gelesen werden.} other {# Bl
 msgid "Search in the map"
 msgstr "In der Karte suchen"
 
+#: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/components/SpaceMemoryServerRow.tsx
 msgid "Available"
 msgstr "Verfügbar"
@@ -12322,6 +12323,7 @@ msgstr "Speicher des Bereichs"
 msgid "Tools: {0}"
 msgstr "Werkzeuge: {0}"
 
+#: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/components/SpaceMemoryServerRow.tsx
 msgid "Unavailable"
 msgstr "Nicht verfügbar"

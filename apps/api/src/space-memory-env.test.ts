@@ -5,6 +5,12 @@ const base = { NODE_ENV: "test", DATABASE_URL: "postgres://fake:fake@localhost:1
 describe("API space memory startup", () => {
   it.each([
     {},
+    { KOALA_SPACE_MEMORY_MCP_SLUG: "INVALID SLUG" },
+    { KOALA_MEMORY_SPACE_ID: "space-a", KOALA_SPACE_MEMORY_MCP_SLUG: "INVALID SLUG" },
+    {
+      KOALA_SPACE_MEMORY_MCP_URL: "http://127.0.0.1:18763/mcp",
+      KOALA_SPACE_MEMORY_MCP_SLUG: "INVALID SLUG",
+    },
     { KOALA_MEMORY_SPACE_ID: "space-a" },
     { KOALA_SPACE_MEMORY_MCP_URL: "http://127.0.0.1:18763/mcp" },
   ])("is unchanged when disabled (%#)", (source) => {

@@ -50,6 +50,7 @@ const personal = {
   slug: "personal",
   endpoint: MEMORY_URL,
   enabled: true,
+  allBots: true,
 };
 
 describe("space memory connector", () => {
@@ -172,14 +173,22 @@ describe("space memory connector", () => {
       await own.close();
     }
   });
-  it("logs an unreachable server and lets discovery continue with no tools or URL disclosure", async () => {
+  it("offers an unavailable stand-in during discovery backoff without URL disclosure", async () => {
     const sink = createTestSink();
     const previous = getLogger();
     installLogger(createLogger({ service: "test", level: "warn", sinks: [sink] }));
     const { provider, state } = setup();
     state.failure = true;
     try {
-      expect(await new ConnectorRegistry([provider]).discoverTools(memoryContext())).toEqual([]);
+      const registry = new ConnectorRegistry([provider]);
+      const first = await registry.discoverTools(memoryContext());
+      expect(first.map((tool) => tool.name)).toEqual(["mcp__memoria-koala__unavailable"]);
+      const initialized = state.initializations;
+      const second = await registry.discoverTools(memoryContext());
+      expect(second).toEqual(first);
+      expect(state.initializations).toBe(initialized);
+      expect(await execute(provider, second[0]!)).toMatchObject([{ type: "error" }]);
+      expect(JSON.stringify(second)).not.toContain(MEMORY_URL);
       const health = await provider.health("space-a");
       expect(health).toMatchObject({ status: "error", toolCount: null, message: null });
       expect(JSON.stringify(health)).not.toContain(MEMORY_URL);
@@ -226,13 +235,17 @@ describe("space memory connector", () => {
     const { provider, state } = setup();
     state.hang = true;
     const before = Date.now();
-    expect(await provider.discoverTools(memoryContext())).toEqual([]);
+    expect((await provider.discoverTools(memoryContext()))[0]?.name).toBe(
+      "mcp__memoria-koala__unavailable",
+    );
     expect(Date.now() - before).toBeLessThan(2000);
   });
   it("does not follow a redirect", async () => {
     const { provider, state, requests } = setup();
     state.redirect = true;
-    expect(await provider.discoverTools(memoryContext())).toEqual([]);
+    expect((await provider.discoverTools(memoryContext()))[0]?.name).toBe(
+      "mcp__memoria-koala__unavailable",
+    );
     expect(requests.length).toBeGreaterThan(0);
     expect(requests.every((url) => url === MEMORY_URL)).toBe(true);
   });
@@ -283,4 +296,80 @@ describe("space memory connector", () => {
       await session.close();
     }
   });
+});
+
+describe("space memory review regressions", () => {
+  it("keeps direct routes direct and resolves only unrouted names", async () => {
+    const { provider } = setup();
+    const [tool] = await provider.discoverTools(memoryContext());
+    const call = { tool: tool!.name, route: tool!.route, args: {}, executionId: "direct" };
+    expect(await provider.resolveCall(call, memoryContext())).toBeUndefined();
+    expect(
+      await provider.resolveCall({ ...call, route: undefined }, memoryContext()),
+    ).toMatchObject({ tool });
+  });
+  it("lists once when executing an approved route on a reconstructed session", async () => {
+    const { provider, state, messages } = setup();
+    const [tool] = await provider.discoverTools(memoryContext());
+    await provider.close();
+    const before = messages.filter((m) => m.method === "tools/list").length;
+    expect(await execute(provider, tool!)).toMatchObject([{ type: "result" }]);
+    expect(await execute(provider, tool!)).toMatchObject([{ type: "result" }]);
+    expect(messages.filter((m) => m.method === "tools/list")).toHaveLength(before + 1);
+    expect(state.calls).toBe(2);
+  });
+  it.each(["url", "slug"])(
+    "ignores a personal %s duplicate assigned only to agent A",
+    async (kind) => {
+      const row = {
+        ...personal,
+        allBots: false,
+        assignments: [{ botId: "bot-a", userId: "user-a", spaceId: "space-a" }],
+        ...(kind === "slug"
+          ? { slug: "memoria-koala", endpoint: "https://different.example/mcp" }
+          : {}),
+      };
+      const { provider } = setup([row]);
+      expect(await provider.discoverTools(memoryContext({ botId: "bot-a" }))).toEqual([]);
+      expect(await provider.discoverTools(memoryContext({ botId: "bot-b" }))).toHaveLength(2);
+    },
+  );
+  it.each(["http://localhost:18763/mcp/", "http://127.0.0.1:18763/mcp/"])(
+    "deduplicates equivalent local endpoint %s",
+    async (endpoint) => {
+      const { provider, requests } = setup([{ ...personal, endpoint }]);
+      expect(await provider.discoverTools(memoryContext())).toEqual([]);
+      expect(requests).toEqual([]);
+    },
+  );
+  it.each(["rpcError", "toolError"] as const)(
+    "keeps memory available after a single %s",
+    async (kind) => {
+      const { provider, state } = setup();
+      const [tool] = await provider.discoverTools(memoryContext());
+      state[kind] = true;
+      const result = await execute(provider, tool!);
+      if (kind === "rpcError")
+        expect(result).toMatchObject([
+          { type: "error", message: expect.stringContaining("Invalid invented arguments") },
+        ]);
+      state[kind] = false;
+      const tools = await provider.discoverTools(memoryContext());
+      expect(tools).toHaveLength(2);
+      expect(await execute(provider, tools[0]!)).toMatchObject([{ type: "result" }]);
+      expect(state.initializations).toBe(1);
+    },
+  );
+  it("caps the settings probe at three seconds", async () => {
+    const fake = memoryServer();
+    fake.state.hang = true;
+    const provider = new SpaceMemoryConnector(MEMORY_CONFIG, memoryPrisma(), {
+      network: fake.network,
+    });
+    opened.push(provider);
+    const before = Date.now();
+    const result = await provider.server("space-a");
+    expect(Date.now() - before).toBeLessThan(3500);
+    expect(result?.health).toMatchObject({ status: "error", message: null });
+  }, 25_000);
 });

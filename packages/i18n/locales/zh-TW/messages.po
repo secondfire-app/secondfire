@@ -12309,6 +12309,7 @@ msgstr "{skipped, plural, other {# 篇筆記無法讀取。}}"
 msgid "Search in the map"
 msgstr "在圖譜中搜尋"
 
+#: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/components/SpaceMemoryServerRow.tsx
 msgid "Available"
 msgstr "可用"
@@ -12323,6 +12324,7 @@ msgstr "空間記憶"
 msgid "Tools: {0}"
 msgstr "工具：{0}"
 
+#: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/components/SpaceMemoryServerRow.tsx
 msgid "Unavailable"
 msgstr "無法使用"

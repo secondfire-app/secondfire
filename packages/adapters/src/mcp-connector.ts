@@ -124,7 +124,7 @@ class McpDiscoveryTimeoutError extends Error {
 }
 
 /** Reject after `timeoutMs` without cancelling `promise`, which may finish in the background. */
-function withDeadline<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+export function withDeadline<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
   if (timeoutMs <= 0) return promise;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<never>((_, reject) => {
@@ -203,7 +203,7 @@ function isRejectedTokenError(error: unknown): boolean {
  * failure came from the server's own JSON-RPC error or the run's cancellation, not from the
  * transport or a token the server stopped accepting. A server silent for the whole tool
  * timeout is treated as hung and restarted. */
-function keepsMcpSession(
+export function keepsMcpSession(
   session: McpSession | undefined,
   error: unknown,
   signal: AbortSignal,

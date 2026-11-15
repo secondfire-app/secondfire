@@ -1101,3 +1101,46 @@ it("registers an OAuth MCP server and starts the existing browser callback flow"
   ).toBeGreaterThan(initialReads);
   expect(row()?.textContent).toBe("TTestConnected");
 });
+
+it("shows installation memory separately from apps connected by the person", async () => {
+  const fallback = state.rpc.getMockImplementation();
+  state.rpc.mockImplementation((proc: string) =>
+    proc === "mcp/servers/list"
+      ? Promise.resolve([
+          {
+            id: "koala-space-memory",
+            managedBy: "installation",
+            name: "memoria-koala",
+            enabled: true,
+            health: { status: "ok", toolCount: 2 },
+          },
+        ])
+      : fallback?.(proc),
+  );
+  await render();
+  const memory = container.querySelector('[data-testid="registered-mcp-server"]');
+  expect(memory?.textContent).toContain("Space memory");
+  expect(memory?.closest('[data-testid="connected-apps"]')).toBeNull();
+  expect(memory?.querySelector("button")).toBeNull();
+});
+
+it("labels unreachable installation memory through the client catalog", async () => {
+  const fallback = state.rpc.getMockImplementation();
+  state.rpc.mockImplementation((proc: string) =>
+    proc === "mcp/servers/list"
+      ? Promise.resolve([
+          {
+            id: "koala-space-memory",
+            managedBy: "installation",
+            name: "memoria-koala",
+            enabled: true,
+            health: { status: "error", toolCount: null },
+          },
+        ])
+      : fallback?.(proc),
+  );
+  await render();
+  expect(container.querySelector('[data-testid="registered-mcp-server"]')?.textContent).toContain(
+    "Unavailable",
+  );
+});

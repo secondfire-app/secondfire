@@ -12308,6 +12308,7 @@ msgstr "{skipped, plural, one {Nie można odczytać # notatki.} few {Nie można 
 msgid "Search in the map"
 msgstr "Szukaj na mapie"
 
+#: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/components/SpaceMemoryServerRow.tsx
 msgid "Available"
 msgstr "Dostępna"
@@ -12322,6 +12323,7 @@ msgstr "Pamięć przestrzeni"
 msgid "Tools: {0}"
 msgstr "Narzędzia: {0}"
 
+#: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/components/SpaceMemoryServerRow.tsx
 msgid "Unavailable"
 msgstr "Niedostępna"

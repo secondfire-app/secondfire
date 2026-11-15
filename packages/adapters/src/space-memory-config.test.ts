@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { runRuntimeEnvFromProcess } from "./run-runtime.js";
 import { spaceMemoryFromEnv } from "./space-memory-config.js";
@@ -10,6 +11,12 @@ const valid = {
 describe("installation space memory configuration", () => {
   it.each([
     {},
+    { KOALA_SPACE_MEMORY_MCP_SLUG: "INVALID SLUG" },
+    { KOALA_MEMORY_SPACE_ID: "space-a", KOALA_SPACE_MEMORY_MCP_SLUG: "INVALID SLUG" },
+    {
+      KOALA_SPACE_MEMORY_MCP_URL: valid.KOALA_SPACE_MEMORY_MCP_URL,
+      KOALA_SPACE_MEMORY_MCP_SLUG: "INVALID SLUG",
+    },
     { KOALA_MEMORY_SPACE_ID: "space-a" },
     { KOALA_SPACE_MEMORY_MCP_URL: valid.KOALA_SPACE_MEMORY_MCP_URL },
     { ...valid, KOALA_SPACE_MEMORY_MCP_URL: " " },
@@ -64,4 +71,17 @@ describe("installation space memory configuration", () => {
       );
     },
   );
+});
+
+it("documents the installation keys and the Docker loopback boundary", () => {
+  const example = readFileSync(new URL("../../../.env.example", import.meta.url), "utf8");
+  for (const key of ["KOALA_SPACE_MEMORY_MCP_URL", "KOALA_SPACE_MEMORY_MCP_SLUG"])
+    expect(new RegExp(`^${key}=`, "m").test(example), key).toBe(true);
+  const docs = readFileSync(
+    new URL("../../../docs/self-host-integrations.md", import.meta.url),
+    "utf8",
+  );
+  expect(docs).toContain("KOALA_SPACE_MEMORY_MCP_URL");
+  expect(docs).toContain("KOALA_SPACE_MEMORY_MCP_SLUG");
+  expect(docs).toMatch(/Docker[^\n]*127\.0\.0\.1[^\n]*contenitore/);
 });

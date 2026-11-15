@@ -12308,6 +12308,7 @@ msgstr "{skipped, plural, other {# 件のノートを読み込めませんでし
 msgid "Search in the map"
 msgstr "マップ内を検索"
 
+#: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/components/SpaceMemoryServerRow.tsx
 msgid "Available"
 msgstr "利用可能"
@@ -12322,6 +12323,7 @@ msgstr "スペースのメモリ"
 msgid "Tools: {0}"
 msgstr "ツール: {0}"
 
+#: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/components/SpaceMemoryServerRow.tsx
 msgid "Unavailable"
 msgstr "利用不可"

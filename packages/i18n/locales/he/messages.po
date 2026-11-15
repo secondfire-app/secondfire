@@ -12308,6 +12308,7 @@ msgstr "{skipped, plural, one {לא ניתן לקרוא דף אחד.} two {לא 
 msgid "Search in the map"
 msgstr "חיפוש במפה"
 
+#: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/components/SpaceMemoryServerRow.tsx
 msgid "Available"
 msgstr "זמין"
@@ -12322,6 +12323,7 @@ msgstr "זיכרון המרחב"
 msgid "Tools: {0}"
 msgstr "כלים: {0}"
 
+#: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/components/SpaceMemoryServerRow.tsx
 msgid "Unavailable"
 msgstr "לא זמין"

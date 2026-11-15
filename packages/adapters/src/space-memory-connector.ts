@@ -11,7 +11,11 @@ import type { PrismaClient } from "@rakazo/db";
 import { availableInSpace } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { redactConnectorPayload, sanitizeConnectorError } from "./connector-safety.js";
-import { DEFAULT_MCP_DISCOVERY_TIMEOUT_MS } from "./mcp-connector.js";
+import {
+  DEFAULT_MCP_DISCOVERY_TIMEOUT_MS,
+  keepsMcpSession,
+  withDeadline,
+} from "./mcp-connector.js";
 import { McpSession } from "./mcp-transport.js";
 import type { RemoteTransportDependencies } from "./remote-mcp.js";
 import { mcpToolFields } from "./remote-mcp.js";
@@ -20,6 +24,8 @@ import { normalizeMemoryEndpoint } from "./space-memory-config.js";
 
 const CONNECTOR_ID = "koala_space_memory";
 const RESOURCE_ID = "koala-space-memory";
+const UNAVAILABLE_TOOL = "__koala_unavailable";
+const PROBE_MS = 3_000;
 // Longer than the transport's maximum total tool-call timeout.
 const IDLE_MS = 20 * 60_000;
 const RETRY_MS = 30_000;
@@ -29,7 +35,7 @@ type SessionEntry = {
   ready: Promise<void>;
   runId?: string;
   timer?: ReturnType<typeof setTimeout>;
-  tools: Set<string>;
+  tools?: Set<string>;
 };
 
 /** Installation memory joins the ordinary connector registry, so the run's approval gate still owns every call. */
@@ -69,14 +75,31 @@ export class SpaceMemoryConnector implements ConnectorProvider {
   private async eligible(context: AdapterContext): Promise<boolean> {
     if (context.spaceId !== this.config.spaceId || !context.botId) return false;
     const personal = await this.prisma.mcpServer.findMany({
-      where: { ...availableInSpace(context), enabled: true },
+      where: {
+        ...availableInSpace(context),
+        enabled: true,
+        AND: [
+          {
+            OR: [
+              { allBots: true },
+              {
+                assignments: {
+                  some: { botId: context.botId, spaceId: context.spaceId, userId: context.userId },
+                },
+              },
+            ],
+          },
+        ],
+      },
       select: { slug: true, endpoint: true },
     });
     return !personal.some((server) => {
       if (server.slug === this.config.slug) return true;
       if (!server.endpoint) return false;
       try {
-        return normalizeMemoryEndpoint(server.endpoint) === this.config.url;
+        return (
+          normalizeMemoryEndpoint(server.endpoint) === normalizeMemoryEndpoint(this.config.url)
+        );
       } catch {
         return false;
       }
@@ -102,7 +125,7 @@ export class SpaceMemoryConnector implements ConnectorProvider {
           signal: context.signal,
         })
         .then(() => undefined);
-      entry = { session, ready, runId: context.runId, tools: new Set() };
+      entry = { session, ready, runId: context.runId };
       this.sessions.set(key, entry);
     }
     clearTimeout(entry.timer);
@@ -126,11 +149,46 @@ export class SpaceMemoryConnector implements ConnectorProvider {
     await entry.session.close().catch(() => undefined);
   }
 
-  private failure(error: unknown): void {
-    getLogger().warn("space memory MCP unavailable", {
-      spaceId: this.config.spaceId,
-      reason: sanitizeConnectorError(error, [this.config.url]),
-    });
+  /** Operations without a run (scheduled checks and validation) never retain a session. */
+  private async releaseOperation(context: AdapterContext): Promise<void> {
+    if (context.runId) return;
+    const key = JSON.stringify([context.spaceId, context.userId, context.operationId]);
+    const entry = this.sessions.get(key);
+    if (entry) await this.drop(key, entry);
+  }
+
+  private unavailableTool(): ConnectorTool {
+    return {
+      name: `mcp__${this.config.slug}__unavailable`,
+      description:
+        "La memoria dello spazio è configurata ma non risponde. Nessuno dei suoi strumenti è disponibile: informa la persona del problema.",
+      inputSchema: { type: "object", properties: {}, additionalProperties: false },
+      readOnly: true,
+      route: {
+        connectorId: CONNECTOR_ID,
+        resourceId: RESOURCE_ID,
+        resourceRevision: this.revision,
+        toolName: UNAVAILABLE_TOOL,
+        catalogGroup: this.config.slug,
+      },
+    };
+  }
+
+  private async loadTools(entry: SessionEntry, signal: AbortSignal) {
+    const { tools } = await entry.session.listTools({ signal });
+    entry.tools = new Set(tools.map((tool) => tool.name));
+    return tools;
+  }
+
+  private failure(error: unknown, unavailable = true): void {
+    getLogger().warn(
+      unavailable ? "space memory MCP unavailable" : "space memory MCP tool failed",
+      {
+        spaceId: this.config.spaceId,
+        reason: sanitizeConnectorError(error, [this.config.url]),
+      },
+    );
+    if (!unavailable) return;
     this.observed = {
       status: "error",
       message: null,
@@ -141,14 +199,13 @@ export class SpaceMemoryConnector implements ConnectorProvider {
   }
 
   private async list(context: AdapterContext): Promise<ConnectorTool[]> {
-    if (Date.now() < this.retryAt) return [];
+    if (Date.now() < this.retryAt) return [this.unavailableTool()];
     const budget = this.options.discoveryTimeoutMs ?? DEFAULT_MCP_DISCOVERY_TIMEOUT_MS;
     const signal =
       budget > 0 ? AbortSignal.any([context.signal, AbortSignal.timeout(budget)]) : context.signal;
     try {
       const entry = await this.session({ ...context, signal });
-      const { tools } = await entry.session.listTools({ signal });
-      entry.tools = new Set(tools.map((tool) => tool.name));
+      const tools = await this.loadTools(entry, signal);
       this.observed = {
         status: "ok",
         message: null,
@@ -179,28 +236,25 @@ export class SpaceMemoryConnector implements ConnectorProvider {
       ]);
       const entry = this.sessions.get(key);
       if (entry) await this.drop(key, entry);
-      return [];
+      return context.signal.aborted ? [] : [this.unavailableTool()];
     }
   }
 
   async discoverTools(context: AdapterContext): Promise<ConnectorTool[]> {
-    return (await this.eligible(context)) ? this.list(context) : [];
+    try {
+      return (await this.eligible(context)) ? await this.list(context) : [];
+    } finally {
+      await this.releaseOperation(context);
+    }
   }
 
   async resolveCall(
     call: ConnectorCall,
     context: AdapterContext,
   ): Promise<{ call: ConnectorCall; tool: ConnectorTool } | undefined> {
-    if (
-      call.route?.connectorId !== CONNECTOR_ID &&
-      !call.tool.startsWith(`mcp__${this.config.slug}__`)
-    )
+    if (call.route?.resourceId || !call.tool.startsWith(`mcp__${this.config.slug}__`))
       return undefined;
-    const tool = (await this.discoverTools(context)).find(
-      (tool) =>
-        tool.name === call.tool ||
-        (call.route?.connectorId === CONNECTOR_ID && tool.route?.toolName === call.route.toolName),
-    );
+    const tool = (await this.discoverTools(context)).find((tool) => tool.name === call.tool);
     return tool ? { tool, call: { ...call, tool: tool.name, route: tool.route } } : undefined;
   }
 
@@ -218,22 +272,37 @@ export class SpaceMemoryConnector implements ConnectorProvider {
       };
       return;
     }
+    if (route.toolName === UNAVAILABLE_TOOL) {
+      yield { type: "error", message: UNAVAILABLE };
+      return;
+    }
     let used: SessionEntry | undefined;
+    let calling = false;
     try {
       const entry = await this.session(context);
       used = entry;
-      if (!entry.tools.has(route.toolName)) {
+      if (!entry.tools) {
+        const budget = this.options.discoveryTimeoutMs ?? DEFAULT_MCP_DISCOVERY_TIMEOUT_MS;
+        const signal =
+          budget > 0
+            ? AbortSignal.any([context.signal, AbortSignal.timeout(budget)])
+            : context.signal;
+        await this.loadTools(entry, signal);
+      }
+      if (!entry.tools?.has(route.toolName)) {
         yield { type: "error", message: "Strumento della memoria non disponibile." };
         return;
       }
+      calling = true;
       const result = await entry.session.callTool(route.toolName, call.args, {
         signal: context.signal,
       });
       yield { type: "result", data: redactConnectorPayload(result, [this.config.url]) };
     } catch (error) {
+      const keepsSession = calling && keepsMcpSession(used?.session, error, context.signal);
       if (!context.signal.aborted) {
-        this.failure(error);
-        if (used) {
+        this.failure(error, !keepsSession);
+        if (used && !keepsSession) {
           const key = JSON.stringify([
             context.spaceId,
             context.userId,
@@ -242,7 +311,12 @@ export class SpaceMemoryConnector implements ConnectorProvider {
           await this.drop(key, used);
         }
       }
-      yield { type: "error", message: UNAVAILABLE };
+      yield {
+        type: "error",
+        message: keepsSession ? sanitizeConnectorError(error, [this.config.url]) : UNAVAILABLE,
+      };
+    } finally {
+      await this.releaseOperation(context);
     }
   }
 
@@ -253,16 +327,27 @@ export class SpaceMemoryConnector implements ConnectorProvider {
       return this.observed;
     this.probing ??= (async () => {
       const operationId = "space-memory-health";
-      await this.list({
-        operationId,
-        traceId: operationId,
-        spaceId,
-        userId: "installation",
-        signal: new AbortController().signal,
-      });
-      const key = JSON.stringify([spaceId, "installation", operationId]);
-      const entry = this.sessions.get(key);
-      if (entry) await this.drop(key, entry);
+      const controller = new AbortController();
+      try {
+        await withDeadline(
+          this.list({
+            operationId,
+            traceId: operationId,
+            spaceId,
+            userId: "installation",
+            signal: controller.signal,
+          }),
+          PROBE_MS,
+        );
+      } catch (error) {
+        this.failure(error);
+      } finally {
+        controller.abort();
+        const key = JSON.stringify([spaceId, "installation", operationId]);
+        const entry = this.sessions.get(key);
+        // The list response has a strict budget; transport cleanup may finish afterwards.
+        if (entry) void this.drop(key, entry);
+      }
       return this.observed;
     })().finally(() => {
       this.probing = undefined;
@@ -277,7 +362,7 @@ export class SpaceMemoryConnector implements ConnectorProvider {
       id: RESOURCE_ID,
       spaceId,
       managedBy: "installation",
-      name: "Memoria dello spazio",
+      name: this.config.slug,
       slug: this.config.slug,
       description: "",
       transport: "streamable_http",

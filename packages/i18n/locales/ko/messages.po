@@ -12308,6 +12308,7 @@ msgstr "{skipped, plural, other {노트 #개를 읽을 수 없습니다.}}"
 msgid "Search in the map"
 msgstr "지도에서 검색"
 
+#: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/components/SpaceMemoryServerRow.tsx
 msgid "Available"
 msgstr "사용 가능"
@@ -12322,6 +12323,7 @@ msgstr "스페이스 메모리"
 msgid "Tools: {0}"
 msgstr "도구: {0}"
 
+#: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/components/SpaceMemoryServerRow.tsx
 msgid "Unavailable"
 msgstr "사용 불가"

@@ -12308,6 +12308,7 @@ msgstr "{skipped, plural, one {# sheet could not be read.} other {# sheets could
 msgid "Search in the map"
 msgstr "Search in the map"
 
+#: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/components/SpaceMemoryServerRow.tsx
 msgid "Available"
 msgstr "Available"
@@ -12322,6 +12323,7 @@ msgstr "Space memory"
 msgid "Tools: {0}"
 msgstr "Tools: {0}"
 
+#: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/components/SpaceMemoryServerRow.tsx
 msgid "Unavailable"
 msgstr "Unavailable"

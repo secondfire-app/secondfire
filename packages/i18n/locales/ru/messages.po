@@ -12308,6 +12308,7 @@ msgstr "{skipped, plural, one {Не удалось прочитать # лист
 msgid "Search in the map"
 msgstr "Поиск на карте"
 
+#: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/components/SpaceMemoryServerRow.tsx
 msgid "Available"
 msgstr "Доступна"
@@ -12322,6 +12323,7 @@ msgstr "Память пространства"
 msgid "Tools: {0}"
 msgstr "Инструменты: {0}"
 
+#: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/components/SpaceMemoryServerRow.tsx
 msgid "Unavailable"
 msgstr "Недоступна"

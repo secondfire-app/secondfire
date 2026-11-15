@@ -47,7 +47,7 @@ it("lists installation memory for a new member without exposing its endpoint", a
   expect(rows).toHaveLength(1);
   expect(rows[0]).toMatchObject({
     managedBy: "installation",
-    name: "Memoria dello spazio",
+    name: "memoria-koala",
     endpoint: null,
     hasSecret: false,
     health: { status: "ok", toolCount: 2 },

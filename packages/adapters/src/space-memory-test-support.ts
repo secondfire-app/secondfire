@@ -19,7 +19,15 @@ export function memoryContext(patch: Partial<AdapterContext> = {}): AdapterConte
 export function memoryServer() {
   const messages: Array<{ method: string; params?: { name?: string } }> = [];
   const requests: string[] = [];
-  const state = { failure: false, redirect: false, hang: false, calls: 0, initializations: 0 };
+  const state = {
+    failure: false,
+    redirect: false,
+    hang: false,
+    calls: 0,
+    initializations: 0,
+    toolError: false,
+    rpcError: false,
+  };
   const network = {
     resolveHostname: async () => [{ address: "127.0.0.1", family: 4 }],
     fetch: async (input: string | URL | Request, init?: RequestInit) => {
@@ -68,7 +76,16 @@ export function memoryServer() {
         };
       } else if (message.method === "tools/call") {
         state.calls++;
-        result = { content: [{ type: "text", text: "invented memory" }] };
+        if (state.rpcError)
+          return Response.json({
+            jsonrpc: "2.0",
+            id: message.id,
+            error: { code: -32602, message: "Invalid invented arguments" },
+          });
+        result = {
+          content: [{ type: "text", text: "invented memory" }],
+          ...(state.toolError ? { isError: true } : {}),
+        };
       } else return new Response(null, { status: 202 });
       return Response.json({ jsonrpc: "2.0", id: message.id, result });
     },
@@ -84,29 +101,75 @@ export type PersonalMemoryServer = {
   endpoint: string;
   enabled: boolean;
   allSpaces?: boolean;
+  availableIn?: Array<{ spaceId: string }>;
   allBots?: boolean;
+  assignments?: Array<{ botId: string; spaceId: string; userId: string }>;
 };
+type ServerFilter = {
+  userId?: string;
+  spaceId?: string;
+  enabled?: boolean;
+  allBots?: boolean;
+  allSpaces?: boolean;
+  availableIn?: { some: { spaceId: string } };
+  OR?: ServerFilter[];
+  AND?: ServerFilter[];
+  assignments?: {
+    some?: { botId: string; spaceId?: string; userId?: string };
+    none?: { botId: string };
+  };
+};
+function matchesServer(row: PersonalMemoryServer, where: ServerFilter): boolean {
+  const assignment = (target: { botId: string; spaceId?: string; userId?: string }) =>
+    (row.assignments ?? []).some(
+      (a) =>
+        a.botId === target.botId &&
+        (!target.spaceId || a.spaceId === target.spaceId) &&
+        (!target.userId || a.userId === target.userId),
+    );
+  return (
+    (!where.availableIn ||
+      (row.availableIn ?? []).some((s) => s.spaceId === where.availableIn!.some.spaceId)) &&
+    (where.userId === undefined || row.userId === where.userId) &&
+    (where.spaceId === undefined || row.spaceId === where.spaceId) &&
+    (where.enabled === undefined || row.enabled === where.enabled) &&
+    (where.allBots === undefined || !!row.allBots === where.allBots) &&
+    (where.allSpaces === undefined || !!row.allSpaces === where.allSpaces) &&
+    (!where.OR || where.OR.some((filter) => matchesServer(row, filter))) &&
+    (!where.AND || where.AND.every((filter) => matchesServer(row, filter))) &&
+    (!where.assignments?.some || assignment(where.assignments.some)) &&
+    (!where.assignments?.none || !assignment(where.assignments.none))
+  );
+}
 export function memoryPrisma(rows: PersonalMemoryServer[] = []) {
   return {
     mcpServer: {
+      findMany: async ({ where }: { where: ServerFilter }) =>
+        rows.filter((row) => matchesServer(row, where)),
+    },
+    botMcpServer: {
       findMany: async ({
         where,
       }: {
-        where: {
-          userId?: string;
-          enabled?: boolean;
-          allBots?: boolean;
-          OR?: Array<{ spaceId?: string }>;
-        };
+        where: { botId: string; spaceId: string; userId: string; server: ServerFilter };
       }) =>
-        rows.filter(
-          (row) =>
-            row.userId === where.userId &&
-            (where.enabled === undefined || row.enabled === where.enabled) &&
-            (row.spaceId === where.OR?.[0]?.spaceId || row.allSpaces) &&
-            (where.allBots === undefined || row.allBots === where.allBots),
-        ),
+        rows
+          .filter((row) => matchesServer(row, where.server))
+          .flatMap((server) =>
+            (server.assignments ?? [])
+              .filter(
+                (a) =>
+                  a.botId === where.botId &&
+                  a.spaceId === where.spaceId &&
+                  a.userId === where.userId,
+              )
+              .map((assignment) => ({
+                ...assignment,
+                serverId: server.id,
+                server,
+                allowedTools: [],
+              })),
+          ),
     },
-    botMcpServer: { findMany: async () => [] },
   } as unknown as PrismaClient;
 }

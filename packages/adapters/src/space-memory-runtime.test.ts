@@ -1,6 +1,7 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import { describe, expect, it, vi } from "vitest";
 import { createRunExecutor } from "./executor.js";
+import { McpSession } from "./mcp-transport.js";
 import { checkRoutineWatch } from "./routine-watch.js";
 import { createConnectorRuntime, runRuntimeEnvFromProcess } from "./run-runtime.js";
 import { MEMORY_CONFIG, memoryPrisma, memoryServer } from "./space-memory-test-support.js";
@@ -88,6 +89,7 @@ function fixture(
       update: async () => ({ nextMessageSeq: 2, nextEventSeq: 2 }),
     },
     attempt: {
+      ...empty(),
       create: async () => ({ id: "attempt-a" }),
       count: async () => 1,
       update: async () => {},
@@ -357,3 +359,57 @@ describe("space memory in the real run pipeline", () => {
     }
   });
 });
+
+it("executes a newly approved memory request exactly once after resuming", async () => {
+  const f = fixture();
+  try {
+    await f.execute();
+    expect(f.run.status).toBe("waiting_input");
+    expect(f.state.calls).toBe(0);
+    expect(f.effects).toHaveLength(1);
+    f.effects[0]!.status = "approved";
+    f.run.status = "queued";
+    await f.connectors.spaceMemory!.close();
+    await f.execute();
+    expect(f.state.calls).toBe(1);
+    expect(f.run.status).toBe("completed");
+    expect(f.effects).toHaveLength(1);
+  } finally {
+    await f.close();
+  }
+});
+it.each([undefined, "deny"] as const)(
+  "closes scheduled-check sessions at the end, including refusal (%s)",
+  async (rule) => {
+    const sessions = new Set<McpSession>();
+    const original = McpSession.prototype.connectRemote;
+    const spy = vi.spyOn(McpSession.prototype, "connectRemote").mockImplementation(function (
+      this: McpSession,
+      ...args
+    ) {
+      sessions.add(this);
+      return original.apply(this, args);
+    });
+    const f = fixture({ rule, ruleTool: "mcp__memoria-koala__search" });
+    try {
+      const check = checkRoutineWatch(
+        { prisma: f.prisma, connector: f.connectors.stack.connector } as never,
+        {
+          id: "routine-a",
+          spaceId: "space-a",
+          userId: "new-member",
+          botId: "bot-a",
+          watch: { kind: "tool", tool: "mcp__memoria-koala__search", everyMinutes: 5 },
+          watchState: null,
+        },
+      );
+      if (rule) await expect(check).rejects.toThrow();
+      else await check;
+      expect(sessions.size).toBeGreaterThan(0);
+      expect([...sessions].some((session) => session.open)).toBe(false);
+    } finally {
+      spy.mockRestore();
+      await f.close();
+    }
+  },
+);
