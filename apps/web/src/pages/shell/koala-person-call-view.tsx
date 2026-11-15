@@ -1,8 +1,7 @@
 import { t } from "@lingui/core/macro";
 import { LinkifiedText } from "@rakazo/chat-ui/web";
 import type { PersonCall } from "@rakazo/contracts";
-import type { ComposerMention } from "@rakazo/core";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps } from "react";
 import { useEffect, useRef } from "react";
 
 export function PersonCallText({
@@ -65,34 +64,17 @@ export function PersonCallIndicator({
     <span
       data-person-call-unread
       role="img"
-      aria-label={t`Ti hanno chiamato`}
-      title={t`Ti hanno chiamato`}
-      className={`text-label font-semibold ${badge ? "grid size-3.5 place-items-center rounded-full bg-primary text-primary-foreground ring-2 ring-sidebar" : "text-primary"} ${className}`}
+      aria-label={t`You were mentioned`}
+      title={t`You were mentioned`}
+      // off-scale: the 16px unread replacement needs a 10px glyph, as specified for the compact sidebar.
+      className={`font-semibold ${badge ? "grid size-4 place-items-center rounded-full bg-foreground text-background text-[10px] leading-none ring-2 ring-sidebar" : "text-label text-foreground"} ${className}`}
     >
       @
     </span>
   ) : null;
 }
 
-/** Add a section label without replacing the upstream picker's buttons or keyboard indices. */
-export function personMentionRows(
-  mention: ComposerMention,
-  previous: ComposerMention | undefined,
-  option: ReactNode,
-): ReactNode[] {
-  return mention.kind === "user" && previous?.kind !== "user"
-    ? [
-        <div
-          key={`people:${mention.id}`}
-          role="presentation"
-          className="px-4 pt-2 text-label text-muted-foreground"
-        >{t`Persone`}</div>,
-        option,
-      ]
-    : [option];
-}
-
-/** Only the added people section needs a bounded scroll surface; upstream-only lists stay unchanged. */
+/** Only lists containing people need a bounded scroll surface; upstream-only lists stay unchanged. */
 export function PersonMentionList({
   hasPeople,
   activeIndex,

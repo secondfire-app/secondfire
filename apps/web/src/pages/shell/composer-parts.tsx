@@ -9,7 +9,7 @@ import type { useHoldToTalk } from "../../components/composer/HoldToTalk";
 import { HoldToTalkControls } from "../../components/composer/HoldToTalk";
 import type { PendingAttachment } from "./chat-shared";
 import { MentionOptionIcon, slashActionLabel } from "./composer-mentions";
-import { PersonMentionList, personMentionRows } from "./koala-person-call-view";
+import { PersonMentionList } from "./koala-person-call-view";
 
 /** The files waiting to go with the next message, each with its remove button. */
 export function PendingAttachmentChips({
@@ -79,10 +79,10 @@ export function MentionPicker({
       data-testid="mention-picker"
       className="mb-2 overflow-hidden rounded-[14px] border border-border bg-muted animate-in fade-in-0 slide-in-from-bottom-1 duration-150 motion-reduce:animate-none"
     >
-      {options.flatMap((mention, index) => {
+      {options.map((mention, index) => {
         const optionId = `${listboxId}-option-${index}`;
         const highlighted = index === activeIndex;
-        const option = (
+        return (
           <button
             id={optionId}
             key={mentionChipKey(mention)}
@@ -111,7 +111,6 @@ export function MentionPicker({
             </span>
           </button>
         );
-        return personMentionRows(mention, options[index - 1], option);
       })}
     </PersonMentionList>
   );

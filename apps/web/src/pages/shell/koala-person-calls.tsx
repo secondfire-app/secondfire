@@ -16,17 +16,18 @@ export function useComposerPeople(rpc: RpcClient, spaceId?: string | null, userI
   const client = useQueryClient();
   const queryKey = ["koala-composer-people", userId, spaceId];
   const queryFn = () => rpc.spaces.members.list({ spaceId: spaceId! });
-  const members = useQuery({
+  const membersQuery = useQuery({
     queryKey,
     enabled: false,
     queryFn,
     staleTime: 300_000,
-  }).data?.members;
+  });
+  const members = membersQuery.isError ? undefined : membersQuery.data?.members;
   const people = useMemo(
     () =>
       (members ?? []).map((person) => ({
         ...person,
-        name: person.name.trim() || t({ id: "koala.person", message: "Persona" }),
+        name: person.name.trim() || t({ id: "koala.person", message: "Person" }),
       })),
     [members, t],
   );
@@ -38,7 +39,9 @@ export function useComposerPeople(rpc: RpcClient, spaceId?: string | null, userI
         queryFn: () => rpc.spaces.members.list({ spaceId }),
         staleTime: 300_000,
       })
-      .catch(() => undefined);
+      .catch((error) =>
+        console.warn("Could not load space members. Will retry the next time @ is opened.", error),
+      );
   }, [client, rpc, spaceId, userId]);
   return { people, loadPeople };
 }
@@ -175,12 +178,19 @@ export function SavedPersonCallIndicator({
   spaceId,
   kind,
   id,
+  children,
   ...props
 }: Omit<ComponentProps<typeof PersonCallIndicator>, "hasCall"> & {
   spaceId: string;
   kind: string;
   id: string;
+  children?: ReactNode;
 }) {
   const { unread } = useContext(PersonCallsContext);
-  return <PersonCallIndicator {...props} hasCall={unread.has(chatKey(spaceId, kind, id))} />;
+  if (!props.unread) return null;
+  return unread.has(chatKey(spaceId, kind, id)) ? (
+    <PersonCallIndicator {...props} hasCall />
+  ) : (
+    (children ?? null)
+  );
 }
