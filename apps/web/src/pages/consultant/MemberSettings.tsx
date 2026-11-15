@@ -1,6 +1,4 @@
 import { Trans } from "@lingui/react/macro";
-import { InputGroup } from "@rakazo/ui-web";
-import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { useSpaceRpc } from "../../lib/space-rpc";
 import {
@@ -20,7 +18,7 @@ export function useConsultants(
   const rpc = useSpaceRpc();
   const [open, setOpen] = useState(false);
   const [collaborator, setCollaborator] = useState<string | null>(null);
-  const [consultant, setConsultant] = useState<string | null>(null);
+  const [consultant, setConsultant] = useState<{ url: string; email: string } | null>(null);
   useEffect(() => {
     setOpen(false);
     setCollaborator(null);
@@ -29,6 +27,12 @@ export function useConsultants(
   return {
     openInvite: () => setOpen(true),
     clearCollaborator: () => setCollaborator(null),
+    collaboratorLabel:
+      canManage && fallbackLink ? (
+        <p className="text-body-sm">
+          <Trans>Collaborator invitation link</Trans>
+        </p>
+      ) : null,
     members: <ConsultantMembers canManage={canManage} />,
     controls: canManage ? (
       <>
@@ -42,25 +46,16 @@ export function useConsultants(
           }}
           onConsultant={async (email) => {
             const result = await rpc.consultantAdmin.invite({ email });
-            setConsultant(result.url);
+            setConsultant({ url: result.url, email });
           }}
         />
         <ConsultantInvitationLinks
           collaborator={fallbackLink ? null : collaborator}
-          consultant={consultant}
+          consultant={consultant?.url}
+          consultantEmail={consultant?.email}
         />
         <ConsultantCancelInvites />
       </>
     ) : null,
   };
-}
-
-/** Keeps the original clipboard fallback while identifying its invitation type. */
-export function CollaboratorLink({ children }: { children: ReactNode }) {
-  return (
-    <div className="consultant-invitation-links text-body-sm">
-      <Trans>Collaborator invitation link</Trans>
-      <InputGroup>{children}</InputGroup>
-    </div>
-  );
 }

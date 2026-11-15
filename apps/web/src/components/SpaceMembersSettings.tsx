@@ -8,6 +8,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
@@ -17,7 +18,7 @@ import { Copy, MoreHorizontal, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSpaceRpc } from "../lib/space-rpc";
 import { errorText } from "../lib/user-error";
-import { CollaboratorLink as InputGroup, useConsultants } from "../pages/consultant/MemberSettings";
+import { useConsultants } from "../pages/consultant/MemberSettings";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { SettingsGroup } from "./SettingsRows";
 
@@ -206,11 +207,12 @@ export function SpaceMembersSettings({
         )}
       </SettingsGroup>
       {members && error ? <p className="px-1 text-body-sm text-destructive">{error}</p> : null}
+      {consultants.collaboratorLabel}
       {canManage && inviteUrl ? (
         <InputGroup>
           <InputGroupInput
             readOnly
-            aria-label={t`Collaborator invitation link`}
+            aria-label={t`Invite link`}
             value={inviteUrl}
             onFocus={(event) => event.currentTarget.select()}
           />

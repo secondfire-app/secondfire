@@ -4,8 +4,9 @@ import {
   createConsultantService,
   isConsultantAccount,
   SpaceOwnerRequiredError,
+  securityRequestCaller,
 } from "@rakazo/db";
-import { windowCounter } from "../window-counter.js";
+import { throttleKey, windowCounter } from "../window-counter.js";
 import type { RouterContext } from "./context.js";
 
 export function consultantRoutes({ deps, os, authed }: RouterContext) {
@@ -68,7 +69,7 @@ export function consultantRoutes({ deps, os, authed }: RouterContext) {
         call(() => service.markRead(context.actor.userId, input)),
       ),
       previewInvite: os.consultant.previewInvite.handler(({ input }) => {
-        limited(invites(`preview:${input.token}`), 30);
+        limited(invites(throttleKey(securityRequestCaller()?.ip)), 30);
         return call(() => service.previewInvite(input.token));
       }),
       acceptInvite: authed.consultant.acceptInvite.handler(({ context, input }) => {

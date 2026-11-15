@@ -150,8 +150,10 @@ it("copies a collaborator invite and keeps its labeled link visible", async () =
   writeText.mockRejectedValueOnce(new Error("denied"));
   await act(async () => buttonNamed("Invite")?.click());
   await act(async () => buttonNamed("Crea il link di invito")?.click());
-  expect(linkField()?.value).toBe("https://rakazo.example/invite/token-1");
-  expect(linkField()?.readOnly).toBe(true);
+  const fallback = host.querySelector<HTMLInputElement>('input[aria-label="Invite link"]');
+  expect(fallback?.value).toBe("https://rakazo.example/invite/token-1");
+  expect(fallback?.readOnly).toBe(true);
+  expect(host.textContent).toContain("Collaborator invitation link");
 });
 
 it("cancels open invite links only when there are some", async () => {

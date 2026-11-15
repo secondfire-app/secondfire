@@ -56,7 +56,10 @@ export const ConsultantPersonSchema = z.strictObject({
   documents: z.number().int().nonnegative(),
 });
 export type ConsultantPerson = z.infer<typeof ConsultantPersonSchema>;
-export const ConsultantPageRecipientSchema = ConsultantPersonSchema.extend({ unread: z.boolean() });
+export const ConsultantPageRecipientSchema = ConsultantPersonSchema.omit({ email: true }).extend({
+  email: z.string().optional(),
+  unread: z.boolean(),
+});
 export type ConsultantPageRecipient = z.infer<typeof ConsultantPageRecipientSchema>;
 const done = z.object({ ok: z.literal(true) });
 const tokenInput = z.object({ token: ConsultantToken });

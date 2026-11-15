@@ -36,3 +36,48 @@ it("aggregates list comment statistics in a fixed number of queries for many sha
   expect(reads).toHaveBeenCalledOnce();
   expect(counts).toHaveBeenCalledTimes(2);
 });
+
+it("limits recipient memberships to share creators and filters the page company", async () => {
+  const member = { role: "owner" };
+  const db = {
+    consultantAccount: { findUnique: vi.fn(async () => null) },
+    spaceMember: {
+      findUnique: vi.fn(async () => member),
+      findMany: vi.fn(async () => [{ userId: "creator" }]),
+    },
+    consultantAssignment: {
+      findMany: vi.fn(async () => [
+        {
+          consultantId: "consultant",
+          consultant: {
+            user: { name: "Giulia", email: "giulia@example.test" },
+            firm: "",
+            profession: "",
+          },
+          shares: [{ pageId: "shared", page: { userId: "creator" } }],
+        },
+      ]),
+    },
+  };
+  const people = await createConsultantService(db as never).listConsultants({
+    spaceId: "company",
+    userId: "owner",
+    email: "owner@example.test",
+    isDeploymentOwner: false,
+  });
+  expect(people[0]?.documents).toBe(1);
+  expect(db.consultantAssignment.findMany).toHaveBeenCalledWith(
+    expect.objectContaining({
+      include: expect.objectContaining({
+        shares: {
+          where: { removedAt: null, page: { spaceId: "company" } },
+          select: { pageId: true, page: { select: { userId: true } } },
+        },
+      }),
+    }),
+  );
+  expect(db.spaceMember.findMany).toHaveBeenCalledExactlyOnceWith({
+    where: { spaceId: "company", userId: { in: ["creator"] } },
+    select: { userId: true },
+  });
+});

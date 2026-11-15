@@ -85,8 +85,11 @@ it.each(["success", "error"])(
       await act(async () => root.render(<View />));
       await act(async () => button("Share with consultant").click());
       await act(async () => button("Share").click());
+      expect(document.activeElement?.classList.contains("consultant-share-popover")).toBe(true);
       await act(async () =>
-        document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
+        document.activeElement!.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+        ),
       );
       expect(onOpenChange).not.toHaveBeenCalled();
       expect(document.querySelector(".consultant-person-row")).toBeNull();
@@ -115,5 +118,33 @@ it("labels the invitation email as unverified in the sharing popup", async () =>
     );
   } finally {
     await act(async () => root.unmount());
+  }
+});
+
+it("does not swallow Escape outside the sharing popup during a pending mutation", async () => {
+  let resolve!: () => void;
+  mocks.change.mockReturnValue(
+    new Promise<void>((yes) => {
+      resolve = yes;
+    }),
+  );
+  const outsideEscape = vi.fn();
+  document.body.addEventListener("keydown", outsideEscape);
+  const root = createRoot(document.body.appendChild(document.createElement("div")));
+  function View() {
+    return useConsultantPage("page", true).share;
+  }
+  try {
+    await act(async () => root.render(<View />));
+    await act(async () => button("Share with consultant").click());
+    await act(async () => button("Share").click());
+    await act(async () =>
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
+    );
+    expect(outsideEscape).toHaveBeenCalledOnce();
+  } finally {
+    await act(async () => resolve());
+    await act(async () => root.unmount());
+    document.body.removeEventListener("keydown", outsideEscape);
   }
 });

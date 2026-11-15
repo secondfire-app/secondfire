@@ -338,30 +338,40 @@ export function createConsultantService(prisma: PrismaClient) {
     return ok;
   };
   const personRows = async (tx: Prisma.TransactionClient, spaceId: string, pageId?: string) => {
-    const members = await tx.spaceMember.findMany({
-      where: { spaceId },
-      select: { userId: true },
-    });
     const rows = await tx.consultantAssignment.findMany({
       where: { spaceId, ...active },
       include: {
         consultant: { include: { user: { select: { name: true, email: true } } } },
         shares: {
-          where: { ...active, page: { userId: { in: members.map((member) => member.userId) } } },
-          select: { pageId: true },
+          where: { ...active, page: { spaceId } },
+          select: { pageId: true, page: { select: { userId: true } } },
         },
       },
       orderBy: { createdAt: "asc" },
     });
-    return rows.map((row) => ({
-      consultantId: row.consultantId,
-      name: row.consultant.user.name,
-      email: row.consultant.user.email,
-      firm: row.consultant.firm,
-      profession: row.consultant.profession,
-      documents: row.shares.length,
-      shared: row.shares.some((share) => share.pageId === pageId),
-    }));
+    const creatorIds = [
+      ...new Set(rows.flatMap((row) => row.shares.map((share) => share.page.userId))),
+    ];
+    const members = new Set(
+      (
+        await tx.spaceMember.findMany({
+          where: { spaceId, userId: { in: creatorIds } },
+          select: { userId: true },
+        })
+      ).map((member) => member.userId),
+    );
+    return rows.map((row) => {
+      const shares = row.shares.filter((share) => members.has(share.page.userId));
+      return {
+        consultantId: row.consultantId,
+        name: row.consultant.user.name,
+        email: row.consultant.user.email,
+        firm: row.consultant.firm,
+        profession: row.consultant.profession,
+        documents: shares.length,
+        shared: shares.some((share) => share.pageId === pageId),
+      };
+    });
   };
   const ownDocuments = async (tx: Prisma.TransactionClient, actor: Actor) => {
     await companyPerson(tx, actor);
@@ -495,7 +505,15 @@ export function createConsultantService(prisma: PrismaClient) {
             .filter((share) => (stats.counts.get(share.id) ?? 0) > 0)
             .map((share) => share.consultantId),
         );
-        return people.map((person) => ({ ...person, unread: unread.has(person.consultantId) }));
+        const membership = await tx.spaceMember.findUniqueOrThrow({
+          where: { spaceId_userId: { spaceId: actor.spaceId, userId: actor.userId } },
+          select: { role: true },
+        });
+        return people.map(({ email, ...person }) => ({
+          ...person,
+          ...(isOwnerRole(membership.role) ? { email } : {}),
+          unread: unread.has(person.consultantId),
+        }));
       }),
     setShare: (actor: Actor, input: { pageId: string; consultantId: string; shared: boolean }) =>
       locked(

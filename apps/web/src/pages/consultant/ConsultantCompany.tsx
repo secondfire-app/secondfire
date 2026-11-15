@@ -4,7 +4,7 @@ import { Button, Popover, PopoverContent, PopoverTrigger, toast, useSidebar } fr
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Briefcase, Check } from "lucide-react";
 import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { NavigateFunction } from "react-router-dom";
 import { useMatch, useSearchParams } from "react-router-dom";
 import { PAGE_PARAM } from "../../lib/pages";
@@ -13,6 +13,7 @@ import { useSpaceRpc } from "../../lib/space-rpc";
 import { ConsultantConversationChoice, useConversationSelection } from "./ConsultantConversations";
 import {
   ConsultantEmailLabel,
+  ConsultantInvitationLinks,
   ConsultantInviteAction,
   ConsultantInviteDialog,
 } from "./ConsultantSettings";
@@ -152,20 +153,9 @@ function ConsultantShareControl({ pageId }: { pageId: string }) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const [invite, setInvite] = useState(false);
-  const [inviteUrl, setInviteUrl] = useState("");
+  const [invitation, setInvitation] = useState<{ url: string; email: string } | null>(null);
   const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (!open || pending === null) return;
-    // A disabled mutation button can lose focus to the body. Escape still belongs to this popup.
-    const close = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      setOpen(false);
-    };
-    window.addEventListener("keydown", close, true);
-    return () => window.removeEventListener("keydown", close, true);
-  }, [open, pending]);
+  const popup = useRef<HTMLDivElement>(null);
   const shared = recipients.data?.filter((person) => person.shared) ?? [];
   const label =
     shared.length === 1
@@ -188,7 +178,19 @@ function ConsultantShareControl({ pageId }: { pageId: string }) {
           {shared.length ? <Check size={14} /> : null}
           {label}
         </PopoverTrigger>
-        <PopoverContent align="end" sideOffset={8} className="consultant-share-popover">
+        <PopoverContent
+          ref={popup}
+          tabIndex={-1}
+          align="end"
+          sideOffset={8}
+          className="consultant-share-popover"
+          onKeyDownCapture={(event) => {
+            if (event.key !== "Escape") return;
+            event.preventDefault();
+            event.stopPropagation();
+            setOpen(false);
+          }}
+        >
           <h2>
             <Trans>Share with consultant</Trans>
           </h2>
@@ -202,9 +204,11 @@ function ConsultantShareControl({ pageId }: { pageId: string }) {
                 <Initial name={person.name} />
                 <div>
                   {person.name}
-                  <small>
-                    <ConsultantEmailLabel email={person.email} />
-                  </small>
+                  {person.email ? (
+                    <small>
+                      <ConsultantEmailLabel email={person.email} />
+                    </small>
+                  ) : null}
                   <small>{[person.firm, person.profession].filter(Boolean).join(", ")}</small>
                 </div>
                 <Button
@@ -212,6 +216,8 @@ function ConsultantShareControl({ pageId }: { pageId: string }) {
                   size="sm"
                   disabled={pending !== null}
                   onClick={() => {
+                    // Keep Escape scoped to the popup when its mutation button becomes disabled.
+                    popup.current?.focus();
                     setPending(person.consultantId);
                     setError("");
                     void rpc.consultantShares
@@ -246,13 +252,10 @@ function ConsultantShareControl({ pageId }: { pageId: string }) {
             </>
           )}
           {error ? <p role="alert">{error}</p> : null}
-          {inviteUrl ? (
-            <input
-              className="mt-3 w-full rounded border p-2"
-              readOnly
-              value={inviteUrl}
-              aria-label={t`Invitation link`}
-              onFocus={(event) => event.currentTarget.select()}
+          {invitation ? (
+            <ConsultantInvitationLinks
+              consultant={invitation.url}
+              consultantEmail={invitation.email}
             />
           ) : null}
           <footer>
@@ -275,7 +278,7 @@ function ConsultantShareControl({ pageId }: { pageId: string }) {
         onCollaborator={async () => undefined}
         onConsultant={async (email) => {
           const result = await rpc.consultantAdmin.invite({ email });
-          setInviteUrl(result.url);
+          setInvitation({ url: result.url, email });
         }}
       />
     </>

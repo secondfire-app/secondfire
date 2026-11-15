@@ -15,7 +15,7 @@ import {
 import type { Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { HTTPException } from "hono/http-exception";
-import { consultantHttpAllowed } from "./consultant-access.js";
+import { CONSULTANT_RPC_PATHS, consultantHttpAllowed } from "./consultant-access.js";
 import { requestBodyLimit } from "./request-body-limit.js";
 import { throttleKey, windowCounter } from "./window-counter.js";
 
@@ -59,7 +59,7 @@ export function createConsultantBoundary(
   const attempts = windowCounter(60_000);
   app.use("*", (c, next) =>
     fresh(async () => {
-      const path = c.req.path;
+      const path = new URL(c.req.url).pathname;
       if (
         [
           "/api/consultant/register",
@@ -71,7 +71,11 @@ export function createConsultantBoundary(
         return c.json({ error: "Troppi tentativi. Riprova fra un minuto." }, 429, {
           "retry-after": "60",
         });
-      if (!path.startsWith("/rpc/") && !consultantHttpAllowed(c.req.method, path)) {
+      const allowedRpc =
+        c.req.method === "POST" &&
+        path.startsWith("/rpc/") &&
+        CONSULTANT_RPC_PATHS.has(path.slice(5));
+      if (!allowedRpc && !consultantHttpAllowed(c.req.method, path)) {
         const found = await session(c.req.raw);
         if (found && (await isConsultantAccount(prisma, found.user.id)))
           return c.json({ error: "Non permesso" }, 403, { "cache-control": "no-store" });

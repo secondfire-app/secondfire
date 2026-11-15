@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import { ConsultantInviteDialog } from "./ConsultantSettings";
+import { ConsultantInvitationLinks, ConsultantInviteDialog } from "./ConsultantSettings";
 
 vi.mock("@lingui/react/macro", () => ({
   useLingui: () => ({ t: String.raw }),
@@ -47,6 +47,7 @@ it("chooses the separate consultant invitation without inviting a full member", 
   expect(consultant).not.toHaveBeenCalled();
   const address = host.querySelector('input[type="email"]') as HTMLInputElement;
   expect(address).not.toBeNull();
+  expect(host.textContent).toContain("Unverified email");
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
       address,
@@ -64,4 +65,26 @@ it("chooses the separate consultant invitation without inviting a full member", 
   await act(async () => root.unmount());
   host.remove();
   vi.unstubAllGlobals();
+});
+
+it("marks the pending consultant invitation link and its email as unverified", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  try {
+    await act(async () =>
+      root.render(
+        <ConsultantInvitationLinks
+          consultant="https://example.test/consultant/invite/invented"
+          consultantEmail="pending@example.test"
+        />,
+      ),
+    );
+    expect(host.textContent).toContain("pending@example.test");
+    expect(host.textContent).toContain("Unverified email");
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
 });

@@ -92,17 +92,22 @@ export function ConsultantInviteDialog({
           </label>
         </div>
         {selected === "consultant" ? (
-          <label className="consultant-invite-email">
-            <Trans>Consultant email</Trans>
-            <input
-              type="email"
-              autoComplete="email"
-              value={email}
-              required
-              maxLength={254}
-              onChange={(event) => setEmail(event.target.value)}
-            />
-          </label>
+          <>
+            <label className="consultant-invite-email">
+              <Trans>Consultant email</Trans>
+              <input
+                type="email"
+                autoComplete="email"
+                value={email}
+                required
+                maxLength={254}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+            </label>
+            <small className="text-muted-foreground">
+              <Trans>Unverified email</Trans>
+            </small>
+          </>
         ) : null}
         {error ? (
           <p role="alert" className="text-body-sm">
@@ -254,9 +259,11 @@ export function ConsultantInviteAction({
 export function ConsultantInvitationLinks({
   collaborator,
   consultant,
+  consultantEmail,
 }: {
   collaborator?: string | null;
   consultant?: string | null;
+  consultantEmail?: string;
 }) {
   const { t } = useLingui();
   return (
@@ -275,6 +282,13 @@ export function ConsultantInvitationLinks({
       {consultant ? (
         <label>
           <Trans>Consultant invitation link</Trans>
+          <small className="text-muted-foreground">
+            {consultantEmail ? (
+              <ConsultantEmailLabel email={consultantEmail} />
+            ) : (
+              <Trans>Unverified email</Trans>
+            )}
+          </small>
           <input
             readOnly
             aria-label={t`Consultant invitation link`}

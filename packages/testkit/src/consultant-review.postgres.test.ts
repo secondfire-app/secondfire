@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import type { createApp } from "@rakazo/api/app";
 import type { RpcOutput, RpcPath } from "@rakazo/contracts";
-import { asSystem, createConsultantService, createPool } from "@rakazo/db";
+import { asSystem, createConsultantService, createPool, runAsTenant } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sessionCookieHeader } from "./index.js";
 
@@ -148,6 +148,174 @@ suite("consultant security review through real registration and HTTP", () => {
         ).toBe(403);
     },
   );
+  it.each([false, true])(
+    "rejects protected routes with duplicate session cookies (real first: %s)",
+    async (realFirst) => {
+      const fake = `${consultant.cookie.split("=")[0]}=invented-invalid-session`;
+      const cookie = (realFirst ? [consultant.cookie, fake] : [fake, consultant.cookie]).join("; ");
+      const session = await (
+        await handles.app.request("/api/auth/get-session", { headers: { cookie } })
+      ).json();
+      // Better Auth chooses the first duplicate; the boundary must make the same decision.
+      expect(session?.user?.id ?? null).toBe(realFirst ? consultant.id : null);
+      for (const [method, route] of blockedHttp) {
+        const response = await handles.app.request(route, {
+          method,
+          headers: { cookie, origin, "content-type": "application/json" },
+          ...(method === "POST" ? { body: "{}" } : {}),
+        });
+        if (session) expect(response.status, route).toBe(403);
+        else if (route === "/api/monitoring/config") {
+          // This endpoint also serves anonymous login pages; an invalid first cookie is anonymous.
+          expect(await response.json()).toEqual(await (await handles.app.request(route)).json());
+        } else expect(response.status, route).toBeGreaterThanOrEqual(400);
+      }
+    },
+  );
+  it.each([false, true])(
+    "denies protected routes with a real Bearer session (also cookie: %s)",
+    async (withCookie) => {
+      const authorization = `Bearer ${decodeURIComponent(
+        consultant.cookie
+          .split("; ")
+          .find((cookie) => cookie.startsWith("better-auth.session_token="))!
+          .slice("better-auth.session_token=".length),
+      )}`;
+      const headers = {
+        authorization,
+        ...(withCookie ? { cookie: consultant.cookie } : {}),
+        origin,
+        "content-type": "application/json",
+      };
+      const session = await (
+        await handles.app.request("/api/auth/get-session", { headers })
+      ).json();
+      expect(session.user.id).toBe(consultant.id);
+      for (const [method, route] of blockedHttp)
+        expect(
+          (
+            await handles.app.request(route, {
+              method,
+              headers,
+              ...(method === "POST" ? { body: "{}" } : {}),
+            })
+          ).status,
+          route,
+        ).toBe(403);
+    },
+  );
+  it("denies device pairing to a real consultant session", async () => {
+    expect((await post("/api/devices/pair", {}, consultant.cookie)).status).toBe(403);
+  });
+  const allowedPaths = [
+    ["GET", "/api/auth/get-session"],
+    ["GET", "/api/v1/assets/page-runtime.js"],
+    ["POST", "/api/auth/sign-out"],
+    ["POST", "/api/auth/change-password"],
+    ["POST", "/api/auth/revoke-other-sessions"],
+    ...[
+      "status",
+      "profile",
+      "companies",
+      "documents",
+      "document",
+      "comments",
+      "comment",
+      "removeComment",
+      "markRead",
+      "previewInvite",
+      "acceptInvite",
+    ].map((name) => ["POST", `/rpc/consultant/${name}`]),
+  ];
+  it.each(allowedPaths)(
+    "rejects noncanonical paths and methods for %s %s",
+    async (method, route) => {
+      const variants = [
+        [method, `${route}/`],
+        [method, route!.replaceAll("/", "//")],
+        [method, route!.includes(".js") ? route!.replace(".js", "%2ejs") : `${route}%2e`],
+        [method, route!.toUpperCase()],
+        ["HEAD", route],
+        ["OPTIONS", route],
+      ];
+      for (const [verb, url] of variants) {
+        const response = await handles.app.request(`http://localhost${url}`, {
+          method: verb,
+          headers: { cookie: consultant.cookie, origin, "content-type": "application/json" },
+          ...(verb === "POST" ? { body: '{"json":{}}' } : {}),
+        });
+        expect(response.status, `${verb} ${url}`).toBe(403);
+      }
+    },
+  );
+  it("proves fork RLS isolates an unfiltered query, but upstream page RLS blocks even the shared document", async () => {
+    const other = await enroll("rls-other");
+    const company = await db.space.findUniqueOrThrow({ where: { id: spaceId } });
+    const another = await db.space.create({
+      data: {
+        id: `other-company-${tag}`,
+        name: "Other invented company",
+        organizationId: company.organizationId,
+      },
+    });
+    const privatePage = await db.page.create({
+      data: { spaceId, userId: ownerId, title: "Not shared with this consultant" },
+    });
+    const otherPage = await db.page.create({
+      data: { spaceId: another.id, userId: ownerId, title: "Other company" },
+    });
+    try {
+      await share(owner, privatePage.id, other.id);
+      await db.consultantAssignment.create({
+        data: { spaceId: another.id, consultantId: other.id, invitedByUserId: ownerId },
+      });
+      const otherShare = await db.consultantShare.create({
+        data: {
+          spaceId: another.id,
+          pageId: otherPage.id,
+          consultantId: other.id,
+          sharedByUserId: ownerId,
+        },
+      });
+      const ownShare = await db.consultantShare.findUniqueOrThrow({
+        where: { pageId_consultantId: { pageId, consultantId: consultant.id } },
+      });
+      const privateShare = await db.consultantShare.findUniqueOrThrow({
+        where: { pageId_consultantId: { pageId: privatePage.id, consultantId: other.id } },
+      });
+      const comments = await Promise.all(
+        [ownShare, privateShare, otherShare].map((row) =>
+          db.consultantComment.create({
+            data: { shareId: row.id, authorUserId: ownerId, text: "Invented RLS probe" },
+          }),
+        ),
+      );
+      try {
+        await runAsTenant({ spaceId, userId: consultant.id }, async () => {
+          // Intentionally omit every where clause: PostgreSQL, not service code, filters rows.
+          expect((await handles.prisma.consultantShare.findMany()).map((row) => row.id)).toEqual([
+            ownShare.id,
+          ]);
+          expect((await handles.prisma.consultantComment.findMany()).map((row) => row.id)).toEqual([
+            comments[0]!.id,
+          ]);
+          expect(await handles.prisma.page.findMany()).toEqual([]);
+          expect(await handles.prisma.pageVersion.findMany()).toEqual([]);
+        });
+        expect(
+          (await rpc(consultant.cookie, "consultant/document", { spaceId, pageId })).code,
+        ).toBe("compiled");
+      } finally {
+        await db.consultantComment.deleteMany({
+          where: { id: { in: comments.map((row) => row.id) } },
+        });
+      }
+    } finally {
+      await db.page.deleteMany({ where: { id: { in: [privatePage.id, otherPage.id] } } });
+      await db.space.delete({ where: { id: another.id } });
+      await db.user.delete({ where: { id: other.id } });
+    }
+  });
   it("creates a consultant through registration without a personal space and records registration and sign-in", async () => {
     expect(await db.spaceMember.count({ where: { userId: consultant.id } })).toBe(0);
     expect(await db.consultantAccount.count({ where: { userId: consultant.id } })).toBe(1);
@@ -205,7 +373,7 @@ suite("consultant security review through real registration and HTTP", () => {
       (await raw(consultant.cookie, "consultant/acceptInvite", { token: link.token })).status,
     ).toBe(403);
   });
-  it("shows the unverified account email only to the owner and document sharer", async () => {
+  it("shows the consultant email only to the space owner, never to a different page creator", async () => {
     for (const rows of [
       await rpc(owner, "consultantAdmin/list"),
       await rpc(owner, "consultantShares/forPage", { pageId }),
@@ -216,6 +384,18 @@ suite("consultant security review through real registration and HTTP", () => {
     expect(
       JSON.stringify(await rpc(consultant.cookie, "consultant/documents", { spaceId })),
     ).not.toContain(consultant.email);
+    const page = await db.page.create({
+      data: { spaceId, userId: peerId, title: "Member-owned document" },
+    });
+    try {
+      const people = await rpc(peer, "consultantShares/forPage", { pageId: page.id });
+      expect(people.find((p) => p.consultantId === consultant.id)).toMatchObject({
+        name: "Consulente inventato",
+      });
+      expect(people.every((p) => !("email" in p))).toBe(true);
+    } finally {
+      await db.page.delete({ where: { id: page.id } });
+    }
   });
   it("creates only one account for two concurrent registrations of one token", async () => {
     const address = email("concurrent");
@@ -308,6 +488,35 @@ suite("consultant security review through real registration and HTTP", () => {
     }
     expect(await counts()).toEqual(before);
     await share(peer, page.id, consultant.id, false);
+  });
+  it("does not count a share whose page belongs to another company", async () => {
+    const company = await db.space.findUniqueOrThrow({ where: { id: spaceId } });
+    const other = await db.space.create({
+      data: {
+        id: `moved-company-${tag}`,
+        name: "Moved page company",
+        organizationId: company.organizationId,
+      },
+    });
+    const page = await db.page.create({
+      data: { spaceId, userId: ownerId, title: "Moved document" },
+    });
+    const counts = async () =>
+      (
+        await Promise.all([
+          rpc(owner, "consultantAdmin/list"),
+          rpc(owner, "consultantShares/forPage", { pageId }),
+        ])
+      ).map((rows) => rows.find((row) => row.consultantId === consultant.id)!.documents);
+    try {
+      await share(owner, page.id);
+      const before = await counts();
+      await db.page.update({ where: { id: page.id }, data: { spaceId: other.id } });
+      expect(await counts()).toEqual(before.map((count) => count - 1));
+    } finally {
+      await db.page.delete({ where: { id: page.id } });
+      await db.space.delete({ where: { id: other.id } });
+    }
   });
   it("hides documents and comments when their creator leaves through the real API", async () => {
     const page = await db.page.create({
@@ -407,6 +616,8 @@ suite("consultant security review through real registration and HTTP", () => {
     const link = await invite(person.email);
     await share(owner, pageId, person.id);
     await rpc(owner, "consultantAdmin/remove", { consultantId: person.id });
+    expect(await db.consultantAccount.count({ where: { userId: person.id } })).toBe(1);
+    expect(await db.user.count({ where: { id: person.id, email: person.email } })).toBe(1);
     expect((await raw(person.cookie, "consultant/document", { spaceId, pageId })).status).toBe(404);
     expect(
       (await raw(person.cookie, "consultant/acceptInvite", { token: link.token })).status,

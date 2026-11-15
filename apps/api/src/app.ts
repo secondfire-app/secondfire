@@ -848,6 +848,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   app.use("*", inFlight.middleware);
   app.use("*", requestLogging(logger));
   app.use("*", clientIpMiddleware(clientIp, env.clientIpHeader));
+  const consultant = createConsultantBoundary(app, prisma, auth, env, requestClientIp);
   app.use(
     "*",
     cors({
@@ -861,7 +862,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       exposeHeaders: [SERVER_BUILD_HEADER],
     }),
   );
-  const consultant = createConsultantBoundary(app, prisma, auth, env, requestClientIp);
   // Session and account replies must never be stored by a client or an HTTP cache.
   for (const path of ["/api/auth/*", "/rpc/*"]) {
     app.use(path, async (c, next) => {
