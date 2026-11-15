@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@rakazo/db";
+import { currentDbContext, runAsTenant } from "@rakazo/db";
 import { expect, it, vi } from "vitest";
 import type { AwayRun } from "./away-summary.js";
 import { buildAwaySummaryRow, getAwaySummary } from "./away-summary.js";
@@ -255,3 +256,85 @@ it("labels group handoffs using their sending agent and request", () => {
     )?.task,
   ).toEqual({ kind: "handoff", from: "Vendite", text: "Controlla il contratto" });
 });
+
+it("excludes the person's own channel messages using a bounded account identity lookup", async () => {
+  const actor = { userId: "alice", spaceId: "one" };
+  const channelRun = (id: string, provider: string, fromAddress: string) =>
+    run({
+      id,
+      trigger: "messaging",
+      sourceMessage: {
+        role: "user",
+        botId: null,
+        blocks: [
+          {
+            kind: "channel_message",
+            provider,
+            fromAddress,
+            fromLabel: "Mittente",
+            channelId: "channel",
+            text: "Inventato",
+          },
+        ],
+      },
+    });
+  const own = channelRun("own", "slack", "alice-address");
+  const peer = channelRun("peer", "slack", "peer-address");
+  const otherProvider = channelRun("other-provider", "other-app", "alice-address");
+  const identities = vi.fn(async () => {
+    expect(currentDbContext()?.kind).toBe("system");
+    return [{ provider: "slack", address: "alice-address" }];
+  });
+  const prisma = {
+    $queryRaw: vi
+      .fn()
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce(
+        [own, peer, otherProvider].map((run) => ({ ...candidate, id: run.id })),
+      ),
+    run: { findMany: vi.fn(async () => [own, peer, otherProvider]) },
+    message: { findMany: vi.fn(async () => [reply]) },
+    messagingIdentity: { findMany: identities },
+  } as unknown as PrismaClient;
+  await runAsTenant(actor, async () => {
+    const result = await getAwaySummary(prisma, actor, candidate.eventAt);
+    expect(result.rows.map((row) => row.runId)).toEqual(["peer", "other-provider"]);
+    expect(currentDbContext()).toMatchObject({ kind: "tenant", ...actor });
+  });
+  expect(identities).toHaveBeenCalledExactlyOnceWith({
+    where: {
+      userId: "alice",
+      OR: [
+        { provider: "slack", address: "alice-address" },
+        { provider: "slack", address: "peer-address" },
+        { provider: "other-app", address: "alice-address" },
+      ],
+    },
+    select: { provider: true, address: true },
+    take: 200,
+  });
+});
+it.each(["file", "image", "empty", "missing"])(
+  "marks actual attachments on the server: %s",
+  (kind) => {
+    const blocks =
+      kind === "empty"
+        ? []
+        : [
+            {
+              kind,
+              artifactId: "invented",
+              name: "inventato.png",
+              mimeType: "image/png",
+              size: 10,
+            },
+          ];
+    expect(
+      buildAwaySummaryRow(
+        run(),
+        candidate,
+        kind === "missing" ? undefined : { id: "reply", blocks },
+      )?.hasAttachment,
+    ).toBe(kind === "file" || kind === "image");
+  },
+);

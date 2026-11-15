@@ -32,7 +32,8 @@ export async function acknowledgeAwaySummary(
   asOf: Date,
   now = new Date(),
 ): Promise<void> {
-  const acknowledgedAt = new Date(Math.min(asOf.getTime(), now.getTime()));
+  const earliest = now.getTime() - 7 * 24 * 60 * 60_000;
+  const acknowledgedAt = new Date(Math.min(Math.max(asOf.getTime(), earliest), now.getTime()));
   await prisma.$queryRaw(Prisma.sql`
     INSERT INTO koala_away_summary_reads ("userId", "spaceId", "acknowledgedAt")
     VALUES (${actor.userId}, ${actor.spaceId}, ${acknowledgedAt})
@@ -58,8 +59,8 @@ export async function readAwaySummaryCandidates(
     AND b."archivedAt" IS NULL AND g."archivedAt" IS NULL
     AND r.trigger IN (${Prisma.join(AWAY_SUMMARY_TRIGGERS)})
     AND (r.trigger <> 'follow_up' OR source.role = 'bot')
-    AND ${eventAt} <= ${now}
-    AND NOT EXISTS (
+    AND ${eventAt} <= ${now}`;
+  const absentAtOutcome = Prisma.sql`NOT EXISTS (
       SELECT 1 FROM messages authored JOIN threads t ON t.id = authored."threadId"
       WHERE authored.role = 'user' AND authored."authorUserId" = ${actor.userId}
         AND t."spaceId" = ${actor.spaceId}
@@ -78,6 +79,7 @@ export async function readAwaySummaryCandidates(
       SELECT r.id, r.status, r."threadId", ${eventAt} AS "eventAt"
       FROM runs r ${joins}
       WHERE r.status IN ('completed','failed') AND ${eventAt} > ${cursor.since} AND ${eligible}
+        AND ${absentAtOutcome}
       ORDER BY ${eventAt} DESC, r.id DESC
       LIMIT GREATEST(0, 201 - (SELECT COUNT(*) FROM waiting))
     ), bounded AS MATERIALIZED (

@@ -152,6 +152,23 @@ suite("Koala away summary (PostgreSQL)", () => {
     await acknowledgeAwaySummary(prisma, actor, new Date("2099-01-01T00:00:00Z"), now);
     expect((await readAwaySummaryCursor(prisma, actor, now)).since).toEqual(now);
   });
+  it("never expands the first read window through an old acknowledgment", async () => {
+    await run("too-old", { at: "2026-11-01T10:00:00Z" });
+    await acknowledgeAwaySummary(prisma, actor, new Date("2020-01-01T00:00:00Z"), now);
+    expect((await readAwaySummaryCursor(prisma, actor, now)).since).toEqual(
+      new Date("2026-11-08T12:00:00Z"),
+    );
+    expect(await get()).toEqual([]);
+  });
+  it("keeps pending permission visible during activity while excluding finished outcomes", async () => {
+    for (const status of ["waiting_input", "waiting_takeover", "completed", "failed"])
+      await run(status, { status });
+    await message("active", "2026-11-15T10:59:00Z");
+    expect((await get()).map((row) => row.id).sort()).toEqual([
+      "waiting_input",
+      "waiting_takeover",
+    ]);
+  });
   it("excludes archived groups as well as archived agents", async () => {
     await run("archived-group");
     await client.query(
@@ -199,7 +216,7 @@ suite("Koala away summary (PostgreSQL)", () => {
     await client.query(
       `UPDATE runs SET "updatedAt"='2026-11-15T11:59:00Z' WHERE status='waiting_input'`,
     );
-    expect((await get()).map((row) => row.id)).not.toContain("waiting_input");
+    expect((await get()).map((row) => row.id)).toContain("waiting_input");
   });
   it("limits the first summary to seven days and excludes future outcomes", async () => {
     await run("old", { at: "2026-11-08T11:59:00Z" });
@@ -211,7 +228,7 @@ suite("Koala away summary (PostgreSQL)", () => {
     await run("done");
     await run("failed", { status: "failed" });
     await run("permission", { status: "waiting_input" });
-    await acknowledgeAwaySummary(prisma, actor, now);
+    await acknowledgeAwaySummary(prisma, actor, now, now);
     expect((await get()).map((row) => row.id)).toEqual(["permission"]);
     await client.query(`UPDATE runs SET status='running' WHERE id='permission'`);
     expect(await get()).toEqual([]);
@@ -232,8 +249,8 @@ suite("Koala away summary (PostgreSQL)", () => {
   });
   it("acknowledges without permissions, persists independently per person and space, and never moves backwards", async () => {
     await run("done");
-    await acknowledgeAwaySummary(prisma, actor, now);
-    await acknowledgeAwaySummary(prisma, actor, new Date("2026-11-15T10:00:00Z"));
+    await acknowledgeAwaySummary(prisma, actor, now, now);
+    await acknowledgeAwaySummary(prisma, actor, new Date("2026-11-15T10:00:00Z"), now);
     expect(await get()).toEqual([]);
     expect((await readAwaySummaryCursor(prisma, actor, now)).since).toEqual(now);
     expect(
@@ -259,8 +276,8 @@ suite("Koala away summary (PostgreSQL)", () => {
     expect(rows.some((row) => row.id === "waiting")).toBe(true);
   });
   it("enforces row security for reads and writes", async () => {
-    await acknowledgeAwaySummary(prisma, actor, now);
-    await acknowledgeAwaySummary(prisma, { ...actor, userId: "bob" }, now);
+    await acknowledgeAwaySummary(prisma, actor, now, now);
+    await acknowledgeAwaySummary(prisma, { ...actor, userId: "bob" }, now, now);
     await client.query(`SET ROLE "${role}"`);
     await client.query(
       "SELECT set_config('app.space_id','one',false), set_config('app.user_id','alice',false)",
@@ -269,13 +286,13 @@ suite("Koala away summary (PostgreSQL)", () => {
       { userId: "alice" },
     ]);
     await expect(
-      acknowledgeAwaySummary(prisma, { ...actor, userId: "bob" }, now),
+      acknowledgeAwaySummary(prisma, { ...actor, userId: "bob" }, now, now),
     ).rejects.toMatchObject({ code: "42501" });
     await client.query("SELECT set_config('app.space_id','two',false)");
     expect((await client.query("SELECT * FROM koala_away_summary_reads")).rows).toEqual([]);
   });
   it.each(["user", "spaces"])("deletes read state with its %s", async (table) => {
-    await acknowledgeAwaySummary(prisma, actor, now);
+    await acknowledgeAwaySummary(prisma, actor, now, now);
     await client.query(`DELETE FROM "${table}" WHERE id=$1`, [table === "user" ? "alice" : "one"]);
     expect((await client.query("SELECT * FROM koala_away_summary_reads")).rows).toEqual([]);
   });

@@ -66,12 +66,7 @@ import { markShellReady, useSpaceEpoch } from "../lib/space-switch";
 import { toolActivityPreference } from "../lib/tool-activity-preference";
 import { useDesktopBadge } from "../lib/use-desktop-badge";
 import { errorText } from "../lib/user-error";
-import {
-  AwaySummaryCard,
-  AwaySummaryPage,
-  awaySummaryChatPath,
-} from "./away-summary/AwaySummaryPage";
-import { useAwaySummary } from "./away-summary/use-away-summary";
+import * as Away from "./away-summary/ShellAwaySummary";
 import { HostComputerPrompt } from "./HostComputerPrompt";
 import { MemoryPage } from "./memory/MemoryPage";
 import { RoutineList } from "./RoutineList";
@@ -127,25 +122,13 @@ import type { SettingsSection } from "./shell-overlay";
 const NO_AGENT_SKILLS: AgentSkillCatalogEntry[] = [];
 const NO_PROVIDERS: string[] = [];
 
-export function ShellPage({
-  memory = false,
-  awaySummary = false,
-}: {
-  memory?: boolean;
-  awaySummary?: boolean;
-}) {
+export function ShellPage({ memory = false, awaySummary = false }: Away.ShellRoute) {
   // A new key per space switch, so nothing from the previous space survives it.
   const spaceEpoch = useSpaceEpoch();
   return <SpaceShell key={spaceEpoch} memory={memory} awaySummary={awaySummary} />;
 }
 
-function SpaceShell({
-  memory: memoryRoute,
-  awaySummary,
-}: {
-  memory: boolean;
-  awaySummary: boolean;
-}) {
+function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRoute>) {
   const memory = memoryRoute || awaySummary;
   const { t } = useLingui();
   const routeParams = useParams();
@@ -183,7 +166,6 @@ function SpaceShell({
     setOverlay,
   } = useShellNavigation();
   const queries = spaceQueries(userId ?? null, shellSpaceId);
-  const away = useAwaySummary(rpc, queries, Boolean(userId), awaySummary);
   const roster = useSpaceRoster({
     rpc,
     seed,
@@ -1009,17 +991,7 @@ function SpaceShell({
       <ShellSidebar
         memoryEnabled={bootstrapMe?.memorySheetsEnabled === true}
         memoryActive={memoryRoute}
-        awaySummaryCard={
-          <AwaySummaryCard
-            summary={away.summary}
-            active={awaySummary}
-            mini={miniSidebar}
-            onOpen={() => {
-              setMobileSidebarOpen(false);
-              navigate("/app/away");
-            }}
-          />
-        }
+        awaySummaryCard={<Away.ShellAwaySummary card {...{ navigate, setMobileSidebarOpen }} />}
         isMobile={isMobileSidebar}
         mobileOpen={mobileSidebarOpen}
         setMobileOpen={setMobileSidebarOpen}
@@ -1126,21 +1098,7 @@ function SpaceShell({
         {memoryRoute ? (
           <MemoryPage rpc={rpc} onOpenNavigation={() => setMobileSidebarOpen(true)} />
         ) : null}
-        {awaySummary ? (
-          <AwaySummaryPage
-            summary={away.summary}
-            onAcknowledge={async () => {
-              const next = await away.acknowledge();
-              if (!next.rows.length)
-                navigate(groupId ? `/app/g/${groupId}` : botId ? `/app/${botId}` : "/app");
-            }}
-            onOpen={(row) => navigate(awaySummaryChatPath(row))}
-            onBack={() => {
-              navigate(groupId ? `/app/g/${groupId}` : botId ? `/app/${botId}` : "/app");
-              if (isMobileSidebar) setMobileSidebarOpen(true);
-            }}
-          />
-        ) : null}
+        <Away.ShellAwaySummary {...{ navigate, botId, groupId, setMobileSidebarOpen }} />
         {/* The header floats so the transcript scrolls under its buttons. */}
         <div
           ref={chatColumnRef}

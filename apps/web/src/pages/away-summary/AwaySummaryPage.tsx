@@ -257,7 +257,7 @@ export function AwaySummaryPage({
                         <span className="away-task">{taskText(row)}</span>
                       </span>
                       <span className="away-preview">
-                        {row.preview || t`Replied with an attachment`}
+                        {row.preview || (row.hasAttachment ? t`Replied with an attachment` : "")}
                       </span>
                     </span>
                     <time className="away-time" dateTime={row.occurredAt}>

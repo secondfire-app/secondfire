@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { fileURLToPath, URL as NodeURL } from "node:url";
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -118,8 +119,14 @@ it("opens the personal away summary without remounting the chat shell", async ()
 
 it("retains the existing shell guards through one route alias", async () => {
   const { readFileSync } = await import("node:fs");
-  const shell = readFileSync("apps/web/src/pages/Shell.tsx", "utf8");
+  const shell = readFileSync(
+    fileURLToPath(new NodeURL("./pages/Shell.tsx", import.meta.url)),
+    "utf8",
+  );
   expect(shell).toContain("memory: memoryRoute");
   expect(shell).toContain("const memory = memoryRoute || awaySummary;");
   expect(shell).not.toContain("secondaryPage");
+  expect(shell.match(/<Away\.ShellAwaySummary\b/g)).toHaveLength(2);
+  expect(shell).not.toContain("useAwaySummary(");
+  expect(shell).not.toContain("<AwaySummaryPage");
 });

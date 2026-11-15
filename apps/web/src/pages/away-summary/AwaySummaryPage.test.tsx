@@ -26,6 +26,7 @@ const row = (id: number, group: AwaySummaryRow["group"] = "done"): AwaySummaryRo
   group,
   task: { kind: "request", text: `Compito ${id}` },
   preview: `Risposta ${id}`,
+  hasAttachment: false,
   occurredAt: "2026-11-15T11:00:00Z",
   threadId: "chat",
   groupId: null,
@@ -149,7 +150,7 @@ it("accepts Escape immediately after opening, before a row receives focus", asyn
 
 it("shows a safe incoming label and a translated attachment fallback", async () => {
   const { container } = await render([
-    { ...row(1), task: { kind: "message", from: "" }, preview: "" },
+    { ...row(1), task: { kind: "message", from: "" }, preview: "", hasAttachment: true },
   ]);
   expect(container.querySelector(".away-task")?.textContent).toBe("Incoming message");
   expect(container.querySelector(".away-preview")?.textContent).toBe("Replied with an attachment");
@@ -167,4 +168,11 @@ it("keeps empty groups hidden when overflow consists only of pending work", asyn
     "Waiting for you1",
   ]);
   expect(container.textContent).toContain("There are more: find them in Activity");
+});
+
+it("leaves the preview blank when the server reports no response attachment", async () => {
+  const { container } = await render([
+    { ...row(1), preview: "", messageId: null, hasAttachment: false },
+  ]);
+  expect(container.querySelector(".away-preview")?.textContent).toBe("");
 });

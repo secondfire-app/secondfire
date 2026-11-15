@@ -59,9 +59,15 @@ it("returns an empty personal summary to an authenticated member", async () => {
   });
 });
 
-it("passes the displayed watermark to the acknowledgement instead of discarding it", async () => {
-  const { api, read } = client();
-  await api.acknowledge({ asOf: "2020-01-01T10:00:00Z" });
-  const values = (read.mock.calls[0] as unknown as [{ values: unknown[] }])[0].values;
-  expect(values).toContainEqual(new Date("2020-01-01T10:00:00Z"));
+it("clamps an old first acknowledgement to the seven-day read window", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-15T12:00:00Z"));
+  try {
+    const { api, read } = client();
+    await api.acknowledge({ asOf: "2020-01-01T10:00:00Z" });
+    const values = (read.mock.calls[0] as unknown as [{ values: unknown[] }])[0].values;
+    expect(values).toContainEqual(new Date("2026-11-08T12:00:00Z"));
+  } finally {
+    vi.useRealTimers();
+  }
 });

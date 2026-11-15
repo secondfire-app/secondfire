@@ -97,6 +97,7 @@ let initial: AwaySummaryRow[] = definitions.map(
     group,
     task,
     preview,
+    hasAttachment: false,
     occurredAt,
     threadId: `chat-${agent}`,
     groupId: index === 0 ? "direction" : null,

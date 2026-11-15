@@ -115,13 +115,88 @@ suite("away summary with stored encrypted messages", () => {
         "Posso mandarlo? [redacted]",
       ]);
       expect(summary.rows.every((row) => row.messageId)).toBe(true);
-      await acknowledgeAwaySummary(db.prisma, actor, now);
+      await acknowledgeAwaySummary(db.prisma, actor, now, now);
       const after = await getAwaySummary(db.prisma, actor, now);
       expect(after.rows).toHaveLength(1);
       expect(after.rows[0]).toMatchObject({
         group: "waiting",
         preview: "Posso mandarlo? [redacted]",
       });
+    });
+  });
+  it("excludes an encrypted channel delivery from an identity in another space of the same person", async () => {
+    const otherSpace = `${prefix}-identity-space`;
+    await runAsSystem("invented channel identities", async () => {
+      await db.prisma.space.create({
+        data: { id: otherSpace, organizationId: prefix, name: "Altra stanza inventata" },
+      });
+      for (const [address, userId, spaceId] of [
+        ["own-address", actor.userId, otherSpace],
+        ["peer-address", "another-person", prefix],
+      ]) {
+        const bot = await db.prisma.bot.create({
+          data: { spaceId: spaceId!, userId: userId!, name: "Inventato", color: "#2A92FE" },
+        });
+        await db.prisma.messagingIdentity.create({
+          data: {
+            provider: prefix,
+            address: address!,
+            userId: userId!,
+            spaceId: spaceId!,
+            botId: bot.id,
+          },
+        });
+        const source = await createThreadMessage(db.prisma, {
+          threadId: prefix,
+          role: "user",
+          blocks: [
+            {
+              kind: "channel_message",
+              provider: prefix,
+              channelId: "invented",
+              fromAddress: address!,
+              fromLabel: "Inventato",
+              text: "Corpo cifrato",
+            },
+          ],
+        });
+        const task = await db.prisma.task.create({
+          data: {
+            spaceId: prefix,
+            userId: actor.userId,
+            botId: prefix,
+            threadId: prefix,
+            prompt: "Inventato",
+            status: "completed",
+          },
+        });
+        const run = await db.prisma.run.create({
+          data: {
+            id: `${prefix}-${address}`,
+            spaceId: prefix,
+            userId: actor.userId,
+            botId: prefix,
+            threadId: prefix,
+            taskId: task.id,
+            sourceMessageId: source.id,
+            status: "completed",
+            trigger: "messaging",
+            completedAt: new Date("2026-11-15T12:04:00Z"),
+          },
+        });
+        await createThreadMessage(db.prisma, {
+          threadId: prefix,
+          runId: run.id,
+          botId: prefix,
+          role: "bot",
+          blocks: [{ kind: "text", text: "Risposta inventata" }],
+        });
+      }
+    });
+    await runAsTenant(actor, async () => {
+      const summary = await getAwaySummary(db.prisma, actor, new Date("2026-11-15T12:05:00Z"));
+      expect(summary.rows.map((row) => row.runId)).not.toContain(`${prefix}-own-address`);
+      expect(summary.rows.map((row) => row.runId)).toContain(`${prefix}-peer-address`);
     });
   });
   it("uses the real bounded query and outcome index on the migrated schema", async () => {

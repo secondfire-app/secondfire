@@ -9,7 +9,7 @@ import {
   userRunError,
 } from "@rakazo/core";
 import type { AwaySummaryCandidate, Prisma, PrismaClient } from "@rakazo/db";
-import { readAwaySummaryCandidates, readAwaySummaryCursor } from "@rakazo/db";
+import { readAwaySummaryCandidates, readAwaySummaryCursor, runAsSystem } from "@rakazo/db";
 
 const awayRunSelect = {
   id: true,
@@ -112,6 +112,7 @@ export function buildAwaySummaryRow(
     group,
     task,
     preview: line(preview),
+    hasAttachment: blocks.some((block) => block.kind === "file" || block.kind === "image"),
     occurredAt: candidate.eventAt.toISOString(),
     threadId: run.threadId,
     groupId: run.thread.groupId,
@@ -153,6 +154,30 @@ export async function getAwaySummary(
       take: 200,
     }),
   ]);
+  // Delivery blocks are encrypted at rest: compare their decoded sender with only this
+  // account's matching identities, which may be linked to agents in its other Spaces.
+  const channelSenders = new Map<string, { provider: string; address: string }>();
+  for (const run of runs) {
+    if (run.trigger !== "messaging") continue;
+    const source = MessageBlock.array().safeParse(run.sourceMessage?.blocks);
+    const channel = source.success
+      ? source.data.find((block) => block.kind === "channel_message")
+      : undefined;
+    if (channel?.kind === "channel_message")
+      channelSenders.set(run.id, { provider: channel.provider, address: channel.fromAddress });
+  }
+  const ownIdentities = channelSenders.size
+    ? await runAsSystem("exclude only this account's own channel senders across its Spaces", () =>
+        prisma.messagingIdentity.findMany({
+          where: { userId: actor.userId, OR: [...channelSenders.values()] },
+          select: { provider: true, address: true },
+          take: 200,
+        }),
+      )
+    : [];
+  const ownAddresses = new Set(
+    ownIdentities.map(({ provider, address }) => JSON.stringify([provider, address])),
+  );
   const sourceIds = [
     ...new Set(
       runs.flatMap((run) =>
@@ -176,6 +201,8 @@ export async function getAwaySummary(
       const run = byRun.get(candidate.id);
       // A resumed/finished run will be reconsidered with its new outcome on the next read.
       if (!run || run.status !== candidate.status) return [];
+      const sender = channelSenders.get(run.id);
+      if (sender && ownAddresses.has(JSON.stringify([sender.provider, sender.address]))) return [];
       const row = buildAwaySummaryRow(
         run,
         candidate,

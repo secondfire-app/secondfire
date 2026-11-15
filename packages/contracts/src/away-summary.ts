@@ -34,6 +34,7 @@ export const AwaySummaryRowSchema = z.object({
   group: z.enum(["waiting", "failed", "done"]),
   task: AwaySummaryTaskSchema,
   preview: z.string(),
+  hasAttachment: z.boolean(),
   occurredAt: IsoDate,
   threadId: Id,
   groupId: Id.nullable(),
