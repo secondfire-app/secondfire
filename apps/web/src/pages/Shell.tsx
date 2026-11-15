@@ -1234,7 +1234,12 @@ function SpaceShell({ memory }: { memory: boolean }) {
               onSend={composer.sendMessage}
               onStop={stopRun}
               phoneCallsEnabled={bootstrapMe?.phoneCallsEnabled === true}
-              dictationTranscribe={voiceStatus ? Boolean(voiceStatus.transcribe) : undefined}
+              dictationTranscribe={
+                voiceStatus
+                  ? Boolean(voiceStatus.dictationTranscribe ?? voiceStatus.transcribe)
+                  : undefined
+              }
+              dictationServerOnly={voiceStatus?.dictationTranscribe === true}
               artifactTarget={transcriptArtifactTarget}
               replyTarget={composer.replyTarget}
               replyQuote={composer.replyQuote}
@@ -1428,7 +1433,9 @@ function SpaceShell({ memory }: { memory: boolean }) {
         open={shortcutsOpen}
         onOpenChange={setShortcutsOpen}
         host={{ desktop: Boolean(desktopBridge()), apple: isApplePlatform() }}
-        dictation={Boolean(bootstrapMe?.phoneCallsEnabled)}
+        dictation={
+          Boolean(bootstrapMe?.phoneCallsEnabled) || voiceStatus?.dictationTranscribe === true
+        }
       />
 
       {computerOpen && computerBot ? (

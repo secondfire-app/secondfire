@@ -9505,6 +9505,11 @@ msgstr "Stato"
 msgid "Steps"
 msgstr "Passaggi"
 
+#: apps/mobile/lib/user-error.ts
+#: apps/web/src/lib/user-error.ts
+msgid "Still transcribing. Try again shortly."
+msgstr "Sto ancora trascrivendo, riprova fra poco."
+
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/mobile/components/voice-player-bar.tsx
 #: apps/web/src/components/SubagentCard.tsx
@@ -10290,6 +10295,11 @@ msgstr "Trascrizione…"
 #: apps/web/src/components/call/CallCard.tsx
 msgid "Transcript"
 msgstr "Trascrizione"
+
+#: apps/mobile/lib/user-error.ts
+#: apps/web/src/lib/user-error.ts
+msgid "Transcription is temporarily unavailable. Try again shortly."
+msgstr "La trascrizione non è disponibile al momento. Riprova tra poco."
 
 #: apps/mobile/app/(settings)/voice.tsx
 #: apps/web/src/pages/VoiceSettingsOverlay.tsx

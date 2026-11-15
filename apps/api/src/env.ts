@@ -9,6 +9,7 @@ import {
   apnsVoipConfig,
   boatApiKeyFromEnv,
   boatApiUrlFromEnv,
+  defaultTranscriptionFromEnv,
   deploymentLabsFromEnv,
   mcpStdioOptionsFromEnv,
   modelProviderPolicy,
@@ -102,6 +103,8 @@ export interface AppEnv {
   maxAttachmentsPerMessage: number;
   /** Bot replies longer than this are read aloud as a summary; unset reads every reply in full. */
   voiceSummaryMinChars: number | undefined;
+  /** Optional operator-owned transcription server for composer dictation. */
+  defaultTranscription?: ReturnType<typeof defaultTranscriptionFromEnv>;
   sandboxSupervisorUrl: string;
   sandboxSupervisorToken: string | undefined;
   screenProxySecret: string;
@@ -231,6 +234,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
       throw new Error("KOALA_MEMORY_DIR must name an existing directory, without a symbolic link");
     }
   }
+  const defaultTranscription = defaultTranscriptionFromEnv(source);
   const installationDisabledBuiltinTools = parseInstallationDisabledBuiltinTools(
     source.KOALA_DISABLED_BUILTIN_TOOLS,
   );
@@ -327,6 +331,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     dataDir: source.DATA_DIR ?? "./data",
     piSessionRecording: source.PI_SESSION_RECORDING === "true",
     ...(installationDisabledBuiltinTools.length ? { installationDisabledBuiltinTools } : {}),
+    ...(defaultTranscription ? { defaultTranscription } : {}),
     deploymentLabs: deploymentLabsFromEnv(source),
     userDevicesEnabled: source.USER_DEVICES_ENABLED !== "false",
     computerSettingsEnabled: source.COMPUTER_SETTINGS_ENABLED === "true",

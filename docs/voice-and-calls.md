@@ -22,6 +22,52 @@ Voice settings apply to every [space](./spaces.md). A space can customize them i
 
 ## Talk instead of typing
 
+Chi gestisce l'installazione può impostare `KOALA_DEFAULT_TRANSCRIPTION_URL` (URL base HTTP/S) e
+`KOALA_DEFAULT_TRANSCRIPTION_MODEL` (facoltativa) nell'ambiente di API e worker, poi riavviarli.
+La dettatura nella casella di scrittura diventa disponibile senza configurare la voce per ogni
+persona. Il fornitore personale selezionato ha la precedenza se trascrive; senza questa variabile
+il comportamento resta invariato. Lettura delle risposte, chiamate e messaggi vocali ricevuti
+dalle integrazioni mantengono il fornitore personale.
+
+Esempio: `KOALA_DEFAULT_TRANSCRIPTION_URL=http://127.0.0.1:8989` e
+`KOALA_DEFAULT_TRANSCRIPTION_MODEL=whisper-1`. L'indirizzo può essere locale anche con
+`MCP_ALLOW_PRIVATE_ENDPOINT=false`: questa eccezione vale solo per il server scelto da chi
+gestisce l'installazione, mai per gli indirizzi salvati dalle persone. URL e modello non validi
+impediscono l'avvio; il modello senza URL è un errore. URL vuoto disattiva la riserva.
+Credenziali nell'URL, query, frammenti, indirizzi metadata e link-local non sono ammessi.
+
+Un indirizzo con nome di host, anziché un IP, normalmente segue il percorso degli indirizzi
+pubblici e può passare dal proxy HTTP(S). Fanno eccezione i nomi locali riconosciuti
+(`localhost`, `host.docker.internal`) e quelli elencati in `RAKAZO_OPENAI_COMPAT_PRIVATE_HOSTS`.
+Inoltre `RAKAZO_LOOPBACK_HOST`, se impostata, riscrive `127.0.0.1` e gli altri indirizzi di
+loopback prima della richiesta: il server raggiunto e il percorso diretto o tramite proxy
+dipendono quindi anche da questa variabile.
+
+Il server deve accettare `POST /v1/audio/transcriptions` con `multipart/form-data`:
+`file` contiene l'audio (nome `speech.webm`, `speech.ogg`, `speech.wav`, `speech.mp3` o
+`speech.m4a` secondo il formato), `model` il modello configurato, `response_format=json` e
+`language` il codice della lingua, se disponibile. Non viene inviata una chiave API.
+Se l'URL include già un segmento di versione, quel percorso viene conservato; altrimenti viene
+aggiunto `/v1`, quindi `/audio/transcriptions`. Risposta attesa: HTTP 200,
+`Content-Type: application/json`, corpo `{"text":"parole trascritte"}`; è accettato anche
+`text/plain`. Il modello predefinito è `mlx-community/whisper-large-v3-turbo-asr-fp16`.
+Il server deve supportare i formati registrati dai dispositivi, tra cui WebM e M4A.
+
+Restano necessari una sessione valida e il rispetto dei limiti audio esistenti. La riserva
+accetta una sola trascrizione in corso per persona, anche fra spazi diversi, e due complessive
+nel processo API dell'installazione. Oltre questi limiti risponde HTTP 429 con codice
+`DEFAULT_TRANSCRIPTION_BUSY`: il client mostra «Sto ancora trascrivendo, riprova fra poco».
+I posti vengono liberati anche dopo errori e annullamenti; i fornitori personali non consumano
+questi posti. I contatori sono in memoria: più repliche API richiederebbero un limite condiviso.
+
+Ogni richiesta al server scade dopo 60 secondi. Gli errori dell'API hanno testo inglese e codice
+stabile; web e telefono li traducono nella lingua della persona, senza indirizzi interni.
+I registri contengono solo il nome dell'errore e lo stato HTTP, quando disponibile.
+Gli annullamenti del client non sono guasti del server. Questo codice non installa né avvia
+il server di trascrizione. Sul web, quando la dettatura dell'installazione è attiva, l'audio
+passa dall'API senza usare il riconoscimento vocale del browser; il microfono è disponibile
+anche se le chiamate sono disattivate.
+
 Hold the microphone in the composer and speak; release to send. Slide up to lock recording so you
 don't have to keep holding.
 

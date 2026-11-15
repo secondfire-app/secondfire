@@ -94,6 +94,11 @@ function renderHeader({ inGroup = false } = {}) {
 
 const gift = () => container.querySelector<HTMLButtonElement>('[aria-label="Invite a friend"]');
 
+it("keeps the call button hidden when phone calls are disabled", () => {
+  renderHeader();
+  expect(container.querySelector('[aria-label="Call"]')).toBeNull();
+});
+
 it("clears the macOS traffic lights beside Open navigation on a narrow desktop window", () => {
   window.rakazoDesktop = { platform: "darwin" } as never;
   renderHeader();

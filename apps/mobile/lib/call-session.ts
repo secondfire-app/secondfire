@@ -1040,6 +1040,7 @@ export async function transcribeClip(
   clip: CallClip,
   signal: AbortSignal,
   requestContext: ApiRequestContext,
+  purpose: "call" | "dictation" = "call",
 ): Promise<string> {
   const { apiBase, headers } = requestContext;
   const res = await fetchServer(
@@ -1047,7 +1048,7 @@ export async function transcribeClip(
     {
       method: "POST",
       headers: { "content-type": "application/json", origin: "rakazo://", ...headers },
-      body: JSON.stringify({ audioBase64: clip.base64, mimeType: clip.mimeType }),
+      body: JSON.stringify({ audioBase64: clip.base64, mimeType: clip.mimeType, purpose }),
       signal,
     },
     apiBase,

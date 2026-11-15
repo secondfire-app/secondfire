@@ -9869,6 +9869,11 @@ msgstr "Durum"
 msgid "Steps"
 msgstr "Adımlar"
 
+#: apps/mobile/lib/user-error.ts
+#: apps/web/src/lib/user-error.ts
+msgid "Still transcribing. Try again shortly."
+msgstr "Yazıya dökme işlemi sürüyor. Biraz sonra tekrar deneyin."
+
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/mobile/components/voice-player-bar.tsx
 #: apps/web/src/components/SubagentCard.tsx
@@ -10722,6 +10727,11 @@ msgstr "Yazıya dökülüyor…"
 #: apps/web/src/components/call/CallCard.tsx
 msgid "Transcript"
 msgstr "Döküm"
+
+#: apps/mobile/lib/user-error.ts
+#: apps/web/src/lib/user-error.ts
+msgid "Transcription is temporarily unavailable. Try again shortly."
+msgstr "Yazıya dökme şu anda kullanılamıyor. Biraz sonra tekrar deneyin."
 
 #: apps/mobile/app/(settings)/voice.tsx
 #: apps/web/src/pages/VoiceSettingsOverlay.tsx

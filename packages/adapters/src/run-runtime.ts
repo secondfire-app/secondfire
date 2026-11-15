@@ -36,6 +36,7 @@ import { createMessagingContextLoader } from "./messaging-context.js";
 import { MessagingDelivery } from "./messaging-delivery.js";
 import { createModelCreditReconciler } from "./model-credit-reconciler.js";
 import { modelProviderPolicy } from "./model-provider-policy.js";
+import { defaultTranscriptionFromEnv } from "./openai-compatible-voice.js";
 import { localModelsApiKey } from "./pi-local-provider-id.js";
 import type { PipedreamEnvironmentValues } from "./pipedream-connector.js";
 import {
@@ -69,6 +70,7 @@ export interface RunRuntimeEnv extends PipedreamEnvironmentValues {
   mcpStdioAllowedCommands: string[];
   mcpStdio: ReturnType<typeof mcpStdioOptionsFromEnv>;
   mcpAllowPrivateEndpoint: boolean;
+  defaultTranscription?: ReturnType<typeof defaultTranscriptionFromEnv>;
   installationDisabledBuiltinTools?: string[];
   deploymentLabs: LabFeature[];
   phoneCallsEnabled: boolean;
@@ -81,6 +83,7 @@ export interface RunRuntimeEnv extends PipedreamEnvironmentValues {
 
 /** The worker's reading of the run runtime settings, values and defaults as the worker has them. */
 export function runRuntimeEnvFromProcess(source: NodeJS.ProcessEnv): RunRuntimeEnv {
+  const defaultTranscription = defaultTranscriptionFromEnv(source);
   const installationDisabledBuiltinTools = parseInstallationDisabledBuiltinTools(
     source.KOALA_DISABLED_BUILTIN_TOOLS,
   );
@@ -110,6 +113,7 @@ export function runRuntimeEnvFromProcess(source: NodeJS.ProcessEnv): RunRuntimeE
     pipedreamProjectId: source.PIPEDREAM_PROJECT_ID,
     pipedreamEnvironment: source.PIPEDREAM_ENVIRONMENT,
     ...(installationDisabledBuiltinTools.length ? { installationDisabledBuiltinTools } : {}),
+    ...(defaultTranscription ? { defaultTranscription } : {}),
     deploymentLabs: deploymentLabsFromEnv(source),
     ...phoneCallSettings(source),
     maxUploadSizeBytes: uploadSizeFromEnv(source),

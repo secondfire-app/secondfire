@@ -9869,6 +9869,11 @@ msgstr "स्थिति"
 msgid "Steps"
 msgstr "चरण"
 
+#: apps/mobile/lib/user-error.ts
+#: apps/web/src/lib/user-error.ts
+msgid "Still transcribing. Try again shortly."
+msgstr "आवाज़ को टेक्स्ट में बदला जा रहा है। थोड़ी देर बाद फिर कोशिश करें।"
+
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/mobile/components/voice-player-bar.tsx
 #: apps/web/src/components/SubagentCard.tsx
@@ -10722,6 +10727,11 @@ msgstr "लिप्यंतरण हो रहा है…"
 #: apps/web/src/components/call/CallCard.tsx
 msgid "Transcript"
 msgstr "ट्रांसक्रिप्ट"
+
+#: apps/mobile/lib/user-error.ts
+#: apps/web/src/lib/user-error.ts
+msgid "Transcription is temporarily unavailable. Try again shortly."
+msgstr "फ़िलहाल आवाज़ को टेक्स्ट में नहीं बदला जा सकता। थोड़ी देर बाद फिर कोशिश करें।"
 
 #: apps/mobile/app/(settings)/voice.tsx
 #: apps/web/src/pages/VoiceSettingsOverlay.tsx
