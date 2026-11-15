@@ -4,6 +4,7 @@ import { unwrapEnvFromKeyManager } from "@rakazo/adapters";
 import { loadRootEnv } from "@rakazo/core/node/load-root-env";
 import { stopOnShutdownSignals } from "@rakazo/core/node/shutdown-signals";
 import { startWorkerHealth } from "./health.js";
+import { koalaWorkerRuntimeEnv } from "./koala-approval-startup.js";
 import { createWorkerSecretStore } from "./secret-store.js";
 
 loadRootEnv();
@@ -49,7 +50,6 @@ import {
   RunWorkerHost,
   resolvePiSessionRoot,
   resolveSandboxProvider,
-  runRuntimeEnvFromProcess,
   ScriptedAgentRuntime,
   SpaceMemoryProviderResolver,
   sandboxProviderOptionsFromEnv,
@@ -86,7 +86,7 @@ import { MarkdownMemoryStore } from "@rakazo/memory";
 const logger = await createRootLogger(SERVICE_NAMES.worker);
 
 async function main() {
-  const env = runRuntimeEnvFromProcess(process.env);
+  const env = koalaWorkerRuntimeEnv(process.env, logger);
   const stopStallWatch = watchEventLoopStalls("worker.event_loop_stalled");
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) throw new Error("DATABASE_URL is required");

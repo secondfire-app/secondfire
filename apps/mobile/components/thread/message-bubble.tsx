@@ -12,6 +12,10 @@ import {
   resolveAskChoice,
   selectedAskActionLabel,
 } from "@rakazo/core";
+import {
+  koalaApprovalSummaryText,
+  koalaApprovalSummaryTitle,
+} from "@rakazo/i18n/koala-approval-summary";
 import { fontWeight, typeScale } from "@rakazo/ui-tokens";
 import type { ComponentProps } from "react";
 import { memo, useContext, useMemo, useState } from "react";
@@ -450,7 +454,13 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
                 >
                   {askBlock.instructionUpdate
                     ? t`Update instructions?`
-                    : plainAskTitle(askBlock.text)}
+                    : (koalaApprovalSummaryTitle(askBlock.approvalSummary) ??
+                      plainAskTitle(askBlock.text))}
+                </Text>
+              ) : null}
+              {koalaApprovalSummaryText(askBlock.approvalSummary) ? (
+                <Text style={{ color: tokens.foreground, marginTop: 8, ...typeScale.secondary }}>
+                  {koalaApprovalSummaryText(askBlock.approvalSummary)}
                 </Text>
               ) : null}
               {askBlock.receipt ? (

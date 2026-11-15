@@ -12327,3 +12327,47 @@ msgstr "Инструменты: {0}"
 #: apps/web/src/components/SpaceMemoryServerRow.tsx
 msgid "Unavailable"
 msgstr "Недоступна"
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "… ({count} characters omitted from the summary)"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "… (1 character omitted from the summary)"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "Cc: {recipients}"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "Delete {target}"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "Review before deleting"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "Review before sending"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "Send an email to {recipients}"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "Subject: {subject}"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "Text: {text}"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "This cannot be undone"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "To: {recipients}"
+msgstr ""
