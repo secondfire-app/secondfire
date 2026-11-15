@@ -12496,17 +12496,14 @@ msgid "There are more: find them in Activity"
 msgstr "There are more: find them in Activity"
 
 #. js-lingui-explicit-id
+#: apps/web/src/pages/shell/koala-composer-mentions.ts
 #: apps/web/src/pages/shell/koala-person-calls.tsx
 msgid "koala.person"
-msgstr "Persona"
+msgstr "Person"
 
 #: apps/web/src/pages/shell/koala-person-call-view.tsx
-msgid "Persone"
-msgstr "Persone"
-
-#: apps/web/src/pages/shell/koala-person-call-view.tsx
-msgid "Ti hanno chiamato"
-msgstr "Ti hanno chiamato"
+msgid "You were mentioned"
+msgstr "You were mentioned"
 
 #. placeholder {0}: preview.data.name
 #: apps/web/src/pages/consultant/ConsultantInvite.tsx

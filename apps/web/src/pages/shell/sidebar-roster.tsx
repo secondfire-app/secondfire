@@ -437,22 +437,21 @@ export function SidebarRoster({
                           id={item.chat.id}
                           unread={Boolean(item.chat.unread)}
                           badge
-                          className="absolute -start-1 -top-1"
-                        />
+                          className="absolute -end-2 -top-2"
+                        >
+                          <span
+                            aria-hidden="true"
+                            data-roster-unread-dot
+                            className="absolute -end-0.5 top-0 size-2 rounded-full bg-unread ring-2 ring-sidebar"
+                          />
+                        </SavedPersonCallIndicator>
                         {item.chat.unread ? (
-                          <>
-                            <span
-                              aria-hidden="true"
-                              data-roster-unread-dot
-                              className="absolute -end-0.5 top-0 size-2 rounded-full bg-unread ring-2 ring-sidebar"
-                            />
-                            <span
-                              id={`roster-unread-${item.kind}-${item.chat.id}`}
-                              className="sr-only"
-                            >
-                              <Trans> (unread)</Trans>
-                            </span>
-                          </>
+                          <span
+                            id={`roster-unread-${item.kind}-${item.chat.id}`}
+                            className="sr-only"
+                          >
+                            <Trans> (unread)</Trans>
+                          </span>
                         ) : null}
                       </span>
                     ) : (
@@ -498,14 +497,13 @@ export function SidebarRoster({
                               kind={item.kind}
                               id={item.chat.id}
                               unread={Boolean(item.chat.unread)}
-                            />
-                            {item.chat.unread ? (
+                            >
                               <span
                                 aria-hidden="true"
                                 data-roster-unread-dot
                                 className="inline-block h-2 w-2 rounded-full bg-unread"
                               />
-                            ) : null}
+                            </SavedPersonCallIndicator>
                           </div>
                         </div>
                         {compact ? (

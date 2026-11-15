@@ -11,6 +11,7 @@ import {
   PersonCallsContext,
   PersonCallsProvider,
   SavedPersonCallText,
+  useComposerPeople,
   usePersonCallsData,
 } from "./koala-person-calls";
 import { SidebarRoster } from "./sidebar-roster";
@@ -154,6 +155,7 @@ it("wires saved calls through the provider and both real sidebar forms, ignoring
     expect(container.querySelector('[data-person-call="called"]')).not.toBeNull();
   });
   expect(container.querySelectorAll("[data-person-call-unread]")).toHaveLength(1);
+  expect(container.querySelectorAll("[data-roster-unread-dot]")).toHaveLength(1);
   const calls = service.unread.mock.calls.length;
   await render(true, "2");
   expect(service.unread).toHaveBeenCalledTimes(calls);
@@ -179,6 +181,7 @@ it("wires saved calls through the provider and both real sidebar forms, ignoring
 
   await render(true, "2", true);
   expect(container.querySelectorAll("[data-person-call-unread]")).toHaveLength(1);
+  expect(container.querySelectorAll("[data-roster-unread-dot]")).toHaveLength(1);
   await render(false, "2", true);
   expect(container.querySelectorAll("[data-person-call-unread]")).toHaveLength(0);
   expect(
@@ -256,7 +259,7 @@ it("wires actual space members into the composer hook, excluding self and disamb
   vi.useRealTimers();
   expect(latest!.composerMentionTargets).toMatchObject([
     { kind: "bot", id: "bot" },
-    { kind: "user", id: "ada", subtitle: "ada@koala.test", image: "/ada.png" },
+    { kind: "user", id: "ada", subtitle: "Person", image: "/ada.png" },
   ]);
 });
 
@@ -347,4 +350,53 @@ it("keeps queries and context stable across ten shell redraws without roster sig
   expect(service.unread).toHaveBeenCalledTimes(1);
   expect(service.list).not.toHaveBeenCalled();
   expect(rendered).toHaveBeenCalledTimes(baseline);
+});
+
+it("warns on failed member lookup, keeps original options and retries on the next opening", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const failure = new Error("member lookup failed");
+  const members = vi
+    .fn()
+    .mockRejectedValueOnce(failure)
+    .mockResolvedValue({
+      members: [{ userId: "ada", name: "Ada", email: "ada@koala.test", image: null }],
+    });
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  let latest: ReturnType<typeof useComposerPeople>;
+  const rpc = { spaces: { members: { list: members } } };
+  function Probe() {
+    latest = useComposerPeople(rpc as never, "space", "self");
+    return null;
+  }
+  const root = createRoot(document.createElement("div"));
+  roots.push(root);
+  try {
+    await act(async () =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <Probe />
+        </QueryClientProvider>,
+      ),
+    );
+    expect(members).not.toHaveBeenCalled();
+    await act(async () => {
+      await latest!.loadPeople();
+    });
+    expect(latest!.people).toEqual([]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("space members"), failure);
+    await act(async () => {
+      await latest!.loadPeople();
+    });
+    await vi.waitFor(async () => {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      expect(latest!.people).toHaveLength(1);
+    });
+    expect(members).toHaveBeenCalledTimes(2);
+  } finally {
+    warn.mockRestore();
+    client.clear();
+  }
 });
