@@ -14,6 +14,7 @@ import {
   readKoalaAppearance,
   resolveBotAvatarSet,
 } from "@rakazo/contracts";
+import type { PersonMention } from "@rakazo/core";
 import {
   ACTIVE_RUN_STATUSES,
   BACKGROUND_HELPER_TRIGGER,
@@ -27,6 +28,7 @@ import {
   QUEUE_HOLDING_RUN_STATUSES,
   resolveGroupTargetBotIds,
   runReadsThreadHistory,
+  withoutPersonMentionText,
 } from "@rakazo/core";
 import { deriveMessageQuote, messageReplyPreview } from "@rakazo/core/message-quote";
 import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
@@ -44,9 +46,11 @@ import {
   primaryActiveRun,
   retireWaitingQuestionInTransaction,
   SpaceDeletionInProgressError,
+  savePersonCalls,
   spaceTakesWork,
   THREAD_LOCK_TRANSACTION_OPTIONS,
   touchGroupUpdatedAt,
+  validatePersonCallInput,
   withTransactionRetry,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -107,7 +111,10 @@ function steersMessageFrom(
   return steersUserMessage(run) && run.userId === actor.userId;
 }
 
-type MentionTargetInput = string | { kind: "bot" | "group" | "routine" | "connector"; id: string };
+type MentionTargetInput =
+  | PersonMention
+  | string
+  | { kind: "bot" | "group" | "routine" | "connector"; id: string };
 
 function splitMentionTargets(mentions: MentionTargetInput[] | undefined) {
   const botMentionIds = new Set<string>();
@@ -214,7 +221,17 @@ async function replayExistingSend(
   const linkedRun =
     message.sourceRuns[0] ??
     (message.runId ? await deps.prisma.run.findUnique({ where: { id: message.runId } }) : null);
-  if (!linkedRun && orderedReceiptRuns.length === 0) return null;
+  if (!linkedRun && orderedReceiptRuns.length === 0) {
+    const payload = receiptEvent?.payload;
+    if (
+      payload &&
+      typeof payload === "object" &&
+      !Array.isArray(payload) &&
+      payload.personCallOnly === true
+    )
+      return sendResult(message, []);
+    return null;
+  }
   const runs = orderedReceiptRuns.length
     ? orderedReceiptRuns
     : message.sourceRuns.length
@@ -250,7 +267,7 @@ function sendEventRunIds(payload: Prisma.JsonValue | undefined): string[] {
 
 function sendResult(message: { seq: number }, runs: Array<{ id: string; taskId: string }>) {
   const first = runs[0];
-  if (!first) throw new IsolationError("Send did not create a run");
+  if (!first) return { taskId: null, runId: null, seq: message.seq, runIds: [] as string[] };
   return {
     taskId: first.taskId,
     runId: first.id,
@@ -335,11 +352,16 @@ function groupSendTargets(
   replied: string | undefined,
 ) {
   const targeting = {
-    text: input.text ?? "",
+    text: withoutPersonMentionText(input.text ?? "", input.mentions),
     members: members.map((member) => ({ id: member.botId, name: member.name })),
     explicitMentions: splitMentionTargets(input.mentions).botMentionIds,
   };
   const named = mentionedGroupBotIds(targeting).length > 0;
+  if (
+    !named &&
+    input.mentions?.some((mention) => typeof mention !== "string" && mention.kind === "user")
+  )
+    return { botIds: [], namesNobody: false };
   if (!named && replied && members.some((member) => member.botId === replied)) {
     return { botIds: [replied], namesNobody: false };
   }
@@ -546,10 +568,13 @@ export async function sendThreadMessage(
     throw new ORPCError("BAD_REQUEST", { message: "replyQuote requires replyToMessageId." });
   }
 
+  let calledUserIds: string[] = [];
   const commit = () =>
     deps.prisma.$transaction(async (tx) => {
       // A Space being deleted takes no new turns; its lock comes before the group and thread rows.
       if (!(await spaceTakesWork(tx, actor.spaceId))) throw new SpaceDeletionInProgressError();
+      const { people, input: routedInput } = await validatePersonCallInput(tx, actor, input);
+      calledUserIds = [...new Set(people.map((person) => person.id))];
       const author = await loadMessageAuthor(tx, actor.userId);
       let routineRuns: Array<{ id: string; status: string }> = [];
       let replyToMessageId: string | undefined;
@@ -696,6 +721,7 @@ export async function sendThreadMessage(
           replyQuote,
           clientNonce: input.clientNonce,
         });
+        await savePersonCalls(tx, actor, message, input.text ?? "", people);
         // A bare "stop" from the owner while work is active is the Stop button, not a reply.
         const stopping = activeRuns.length > 0 && !routineRuns.length && isStopMessage(input);
         if (input.noModel && !stopping) {
@@ -864,7 +890,11 @@ export async function sendThreadMessage(
       const members = await lockAndLoadGroupMembers(tx, actor, target);
       const memberBotIds = members.map((member) => member.botId);
       const mentionTargets = splitMentionTargets(input.mentions);
-      let { botIds: targetBotIds, namesNobody } = groupSendTargets(members, input, repliedBotId);
+      let { botIds: targetBotIds, namesNobody } = groupSendTargets(
+        members,
+        routedInput,
+        repliedBotId,
+      );
       const { blocks: attachmentBlocks, artifacts } = await resolveGroupSendAttachments(
         { prisma: tx, maxAttachmentsPerMessage: deps.maxAttachmentsPerMessage },
         actor,
@@ -930,6 +960,7 @@ export async function sendThreadMessage(
         replyQuote,
         clientNonce: input.clientNonce,
       });
+      await savePersonCalls(tx, actor, message, input.text ?? "", people);
       // A bare "stop" while any member, or a helper it started, works is the Stop button,
       // as in a bot's own chat.
       const working =
@@ -977,7 +1008,7 @@ export async function sendThreadMessage(
         )(tx);
         return { message, runs: [working], routineRuns, eventSeq: event.seq, stop };
       }
-      if (input.noModel) {
+      if (input.noModel && targetBotIds.length) {
         throw new ORPCError("BAD_REQUEST", { message: MODEL_REQUIRED_SEND_ERROR });
       }
       const activeByBotId = new Map<string, (typeof activeRuns)[number]>();
@@ -1084,7 +1115,7 @@ export async function sendThreadMessage(
       // The message belongs to a run of the sender's, never to one another member started.
       const ownRun = runs.find((run) => run.userId === actor.userId);
       // The event names the bot of the run it carries, so clients pair them correctly.
-      const eventBotId = ownRun?.botId ?? firstRun?.botId ?? targetBotIds[0];
+      const eventBotId = ownRun?.botId ?? firstRun?.botId ?? targetBotIds[0] ?? memberBotIds[0];
       if (!eventBotId) throw new IsolationError("Group send did not resolve a target");
       if (firstRun) {
         if (ownRun) {
@@ -1116,6 +1147,7 @@ export async function sendThreadMessage(
           author,
           callId,
           runIds: runs.map((run) => run.id),
+          personCallOnly: targetBotIds.length === 0 && people.length > 0,
           replyToMessageId,
           replyQuote,
           replyPreview,
@@ -1160,6 +1192,7 @@ export async function sendThreadMessage(
       spaceId: actor.spaceId,
       threadId: target.threadId,
       authorUserId: actor.userId,
+      calledUserIds,
       text: input.text?.trim() ?? "",
     }).catch((error) => getLogger().error("member message notification", error));
   }

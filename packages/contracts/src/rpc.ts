@@ -172,6 +172,7 @@ import {
   ChatModelSaveSchema,
   ChatModelViewSchema,
 } from "./koala-chat-model.js";
+import { PersonMentionSchema, personCallsContract } from "./koala-person-calls.js";
 import { LabFeatureSchema } from "./labs.js";
 import {
   BotMcpServerSchema,
@@ -243,6 +244,7 @@ const threadTarget = z
   });
 
 const structuredMentionTarget = z.discriminatedUnion("kind", [
+  PersonMentionSchema,
   z.object({ kind: z.literal("bot"), id: Id }),
   z.object({ kind: z.literal("group"), id: Id }),
   z.object({ kind: z.literal("routine"), id: Id }),
@@ -285,8 +287,8 @@ export const threadSendInput = threadSendFields.superRefine((input, ctx) => {
 });
 
 const threadSendOutput = z.object({
-  taskId: Id,
-  runId: Id,
+  taskId: Id.nullable(),
+  runId: Id.nullable(),
   seq: z.number().int(),
   runIds: z.array(Id).optional(),
 });
@@ -316,6 +318,7 @@ export const OrganizationListSchema = z.object({
 export type OrganizationList = z.infer<typeof OrganizationListSchema>;
 
 export const appContract = {
+  personCalls: personCallsContract,
   memorySheets: memorySheetsContract,
   awaySummary: awaySummaryContract,
   analytics: { screen: oc.input(AnalyticsScreenInput).output(z.object({ ok: z.literal(true) })) },

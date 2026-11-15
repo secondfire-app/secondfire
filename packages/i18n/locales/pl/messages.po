@@ -12494,3 +12494,21 @@ msgstr "od wczoraj, {time}"
 #: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
 msgid "There are more: find them in Activity"
 msgstr "Jest ich więcej: znajdziesz je w Aktywności"
+
+#. js-lingui-explicit-id
+#: apps/web/src/pages/shell/koala-person-calls.tsx
+msgid "koala.person"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-person-call-view.tsx
+msgid "Persone"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-person-call-view.tsx
+msgid "Ti hanno chiamato"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/koala-person-call.ts
+msgid "{name} ti ha chiamato in {chat}"
+msgstr ""

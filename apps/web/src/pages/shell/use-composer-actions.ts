@@ -16,6 +16,7 @@ import {
   inferAttachmentMimeType,
   isImageInputConfirmation,
   newClientId,
+  personMentionsWithPrefix,
   resolveComposerSendPlan,
 } from "@rakazo/core";
 import type { RefObject } from "react";
@@ -460,7 +461,9 @@ export function useComposerActions({
           clientNonce,
           imageHandling: imageHandling ?? "confirm",
           text: trimmed || undefined,
-          mentions: plan.mentionPayload.length ? plan.mentionPayload : undefined,
+          mentions: plan.mentionPayload.length
+            ? personMentionsWithPrefix(plan.mentionPayload, plan.trimmed, trimmed)
+            : undefined,
           artifactIds: artifactIds.length ? artifactIds : undefined,
           replyToMessageId: reroutedToGroup ? undefined : (replyToMessageId ?? replyAtSend?.id),
           replyQuote:
@@ -472,14 +475,15 @@ export function useComposerActions({
           ? (await rpc.threads.sendWithRoutines({ ...payload, routineIds: plan.routineIds })).send
           : await rpc.threads.send(payload);
         accepted = true;
-        if (sent && botTarget && activeBotId.current === botTarget) {
+        if (sent?.runId && sent.taskId && botTarget && activeBotId.current === botTarget) {
+          const { runId, taskId } = sent;
           updateSnapshot((current) =>
             applyThreadSendReceipt(
               current,
               {
                 botId: botTarget,
-                runId: sent.runId,
-                taskId: sent.taskId,
+                runId,
+                taskId,
               },
               terminalRunReceipts.current,
             ),

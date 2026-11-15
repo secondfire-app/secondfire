@@ -30,6 +30,7 @@ export * from "./integration-settings.js";
 export * from "./koala-appearance.js";
 export * from "./koala-approval-summary.js";
 export * from "./koala-chat-model.js";
+export * from "./koala-person-calls.js";
 export * from "./labs.js";
 export * from "./local-settings.js";
 export * from "./markdown-text.js";

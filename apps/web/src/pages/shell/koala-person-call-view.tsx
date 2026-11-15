@@ -1,0 +1,90 @@
+import { t } from "@lingui/core/macro";
+import { LinkifiedText } from "@rakazo/chat-ui/web";
+import type { PersonCall } from "@rakazo/contracts";
+import type { ComposerMention } from "@rakazo/core";
+import type { ComponentProps, ReactNode } from "react";
+
+export function PersonCallText({
+  text,
+  calls,
+  meId,
+  onOpenPage,
+}: {
+  text: string;
+  calls: readonly Pick<PersonCall, "userId" | "ranges">[];
+  meId?: string;
+  onOpenPage?: ComponentProps<typeof LinkifiedText>["onOpenPage"];
+}) {
+  const ranges = calls
+    .flatMap((call) => call.ranges.map((range) => ({ ...range, userId: call.userId })))
+    .sort((a, b) => a.start - b.start);
+  const parts = [];
+  let cursor = 0;
+  for (const range of ranges) {
+    if (range.start < cursor || range.end > text.length || range.end <= range.start) continue;
+    if (range.start > cursor)
+      parts.push(
+        <LinkifiedText key={`text-${cursor}`} onOpenPage={onOpenPage}>
+          {text.slice(cursor, range.start)}
+        </LinkifiedText>,
+      );
+    parts.push(
+      <span
+        key={`call-${range.start}`}
+        data-person-call={range.userId}
+        data-call-self={range.userId === meId ? "true" : undefined}
+        className={`rounded-full ring-1 box-decoration-clone ${range.userId === meId ? "bg-primary/20 text-foreground ring-primary/50 font-semibold" : "bg-accent ring-accent text-foreground"}`}
+      >
+        {text.slice(range.start, range.end)}
+      </span>,
+    );
+    cursor = range.end;
+  }
+  if (cursor < text.length)
+    parts.push(
+      <LinkifiedText key={`text-${cursor}`} onOpenPage={onOpenPage}>
+        {text.slice(cursor)}
+      </LinkifiedText>,
+    );
+  return <>{parts}</>;
+}
+
+export function PersonCallIndicator({
+  unread,
+  hasCall,
+  className = "",
+}: {
+  unread: boolean;
+  hasCall: boolean;
+  className?: string;
+}) {
+  return unread && hasCall ? (
+    <span
+      data-person-call-unread
+      role="img"
+      aria-label={t`Ti hanno chiamato`}
+      title={t`Ti hanno chiamato`}
+      className={`text-label font-semibold text-primary ${className}`}
+    >
+      @
+    </span>
+  ) : null;
+}
+
+/** Add a section label without replacing the upstream picker's buttons or keyboard indices. */
+export function personMentionRows(
+  mention: ComposerMention,
+  previous: ComposerMention | undefined,
+  option: ReactNode,
+): ReactNode[] {
+  return mention.kind === "user" && previous?.kind !== "user"
+    ? [
+        <div
+          key={`people:${mention.id}`}
+          role="presentation"
+          className="px-4 pt-2 text-label text-muted-foreground"
+        >{t`Persone`}</div>,
+        option,
+      ]
+    : [option];
+}

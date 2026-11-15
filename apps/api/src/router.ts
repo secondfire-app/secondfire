@@ -50,6 +50,7 @@ import { connectionsRoutes } from "./routes/connections.js";
 import { contentRoutes } from "./routes/content.js";
 import { createRouterContext } from "./routes/context.js";
 import { chatModelRoutes } from "./routes/koala-chat-model.js";
+import { personCallsRoutes } from "./routes/koala-person-calls.js";
 import { mcpRoutes } from "./routes/mcp.js";
 import { memoryRoutes } from "./routes/memory.js";
 import { memorySheetsRoutes } from "./routes/memory-sheets.js";
@@ -182,6 +183,7 @@ export function createRouter(deps: RouterDeps) {
     ...organizationsRoutes(ctx),
     ...modelsRoutes(ctx),
     ...chatModelRoutes(ctx),
+    ...personCallsRoutes(ctx),
     ...botsRoutes(ctx),
     ...threadsRoutes(ctx),
     ...computerRoutes(ctx),

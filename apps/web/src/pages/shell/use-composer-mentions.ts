@@ -12,6 +12,7 @@ import { cronLabels } from "../../lib/cron";
 import type { SpaceQueries } from "../../lib/query";
 import { queryClient } from "../../lib/query";
 import type { createSpaceRpc } from "../../lib/rpc";
+import { useComposerPeople } from "./koala-person-calls";
 
 function routineListData(results: Array<{ data?: Routine[] }>) {
   return results.map((result) => result.data);
@@ -26,6 +27,8 @@ function connectedAppMarksOf(
 /** What the composer can @mention, and the connected apps the sidebar footer shows. */
 export function useComposerMentions({
   rpc,
+  userId,
+  spaceId,
   queries,
   bots,
   groups,
@@ -35,6 +38,8 @@ export function useComposerMentions({
   initialBotsLoaded,
 }: {
   rpc: ReturnType<typeof createSpaceRpc>;
+  userId?: string;
+  spaceId?: string | null;
   queries: SpaceQueries;
   bots: Bot[];
   groups: Group[];
@@ -44,6 +49,7 @@ export function useComposerMentions({
   initialBotsLoaded: boolean;
 }) {
   const { i18n } = useLingui();
+  const people = useComposerPeople(rpc, spaceId, userId);
   const loadRoutineMentions = useMemo(
     () =>
       createRoutineMentionBatcher(
@@ -112,6 +118,8 @@ export function useComposerMentions({
     () =>
       buildComposerMentionOptions({
         query: "",
+        people,
+        currentUserId: userId,
         includeEveryone: inGroup,
         currentGroupId: groupId,
         bots: bots.map((bot) => ({
@@ -132,7 +140,17 @@ export function useComposerMentions({
         connectors: mentionConnectors,
         cronLabels: cronLabels(i18n.locale),
       }),
-    [bots, groupId, groups, i18n.locale, inGroup, mentionConnectors, mentionRoutines],
+    [
+      bots,
+      groupId,
+      groups,
+      i18n.locale,
+      inGroup,
+      mentionConnectors,
+      mentionRoutines,
+      people,
+      userId,
+    ],
   );
   return { composerMentionTargets, footerLogos, setFooterLogos };
 }

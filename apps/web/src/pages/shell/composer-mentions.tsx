@@ -6,6 +6,7 @@ import { Clock, Puzzle, X } from "lucide-react";
 import type { ComponentProps, ReactNode, Ref } from "react";
 import { Fragment } from "react";
 import { FALLBACK_BOT_COLOR } from "./chat-shared";
+import { PersonMentionAvatar } from "./koala-person-calls";
 
 export function slashActionLabel(id: SlashActionId) {
   switch (id) {
@@ -19,6 +20,7 @@ export function slashActionLabel(id: SlashActionId) {
 }
 
 export function MentionOptionIcon({ mention }: { mention: ComposerMention }) {
+  if (mention.kind === "user") return <PersonMentionAvatar mention={mention} size={16} />;
   if (mention.kind === "routine") {
     return <Clock size={16} strokeWidth={1.7} className="shrink-0 text-muted-foreground" />;
   }
@@ -57,6 +59,7 @@ export function MentionOptionIcon({ mention }: { mention: ComposerMention }) {
 }
 
 function MentionCardIcon({ mention }: { mention: ComposerMention }) {
+  if (mention.kind === "user") return <PersonMentionAvatar mention={mention} size={12} />;
   if (mention.kind === "routine") {
     return <Clock size={12} strokeWidth={1.7} className="text-muted-foreground/70" />;
   }

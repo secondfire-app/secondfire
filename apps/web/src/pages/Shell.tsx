@@ -84,6 +84,7 @@ import type { ImportSetupTarget } from "./shell/import-setup-card";
 import { KeyboardShortcutsDialog } from "./shell/keyboard-shortcuts-dialog";
 import { KoalaChatViewport } from "./shell/koala-chat-viewport";
 import { ComposerModelPicker } from "./shell/koala-composer-model";
+import { PersonCallsProvider } from "./shell/koala-person-calls";
 import { ShellDialogs, useShellDialogs } from "./shell/shell-dialogs";
 import { AppOverlays, SettingsOverlays } from "./shell/shell-overlays";
 import { cycleBotId, isApplePlatform, useShellShortcuts } from "./shell/shell-shortcuts";
@@ -688,6 +689,8 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
   );
   const { composerMentionTargets, footerLogos, setFooterLogos } = useComposerMentions({
     rpc,
+    userId,
+    spaceId: shellSpaceId,
     queries,
     bots,
     groups,
@@ -1491,7 +1494,19 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
   return (
     <SpaceRpcProvider spaceId={shellSpaceId}>
       {initialBotsLoaded || initialLoadFailed ? (
-        <PagesProvider value={pages}>{shell}</PagesProvider>
+        <PersonCallsProvider
+          userId={userId}
+          spaceId={shellSpaceId}
+          snapshot={activeSnapshot}
+          spaces={sidebarGroups.map((group) => group.spaceId)}
+          revision={JSON.stringify(
+            sidebarGroups.map((group) =>
+              group.bots.map((item) => [item.chat.id, item.chat.unread, item.chat.updatedAt]),
+            ),
+          )}
+        >
+          <PagesProvider value={pages}>{shell}</PagesProvider>
+        </PersonCallsProvider>
       ) : (
         <PageLoading />
       )}
