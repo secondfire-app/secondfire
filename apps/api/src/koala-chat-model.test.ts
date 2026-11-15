@@ -125,7 +125,7 @@ function setup(
     if (!response) throw new Error("missing RPC");
     return { status: response.status, data: (await response.json()).json };
   };
-  return { call, table, rows: () => rows, prisma };
+  return { call, table, rows: () => rows, prisma, secrets: deps.secrets };
 }
 afterEach(() => vi.unstubAllEnvs());
 it("saves a personal agent preference without changing the agent or account default", async () => {
@@ -210,7 +210,8 @@ it("returns only personal connections and the effective account default", async 
 it("retains an invalidation notice until that person acknowledges it, then shows it no more", async () => {
   const h = setup();
   await h.call("set", { target: { botId: "agent" }, choice });
-  h.rows()[0]!.modelId = "retired-model";
+  vi.mocked(h.prisma.userModelCredential.findFirst).mockResolvedValue(null);
+  vi.mocked(h.prisma.userModelCredential.findMany).mockResolvedValue([]);
   const first = await h.call("get", { target: { botId: "agent" } });
   expect(first.data.choice).toBeNull();
   expect(first.data.unavailableModel).toBe(model.label);
@@ -243,4 +244,24 @@ it("shows the account effort when the fixed model follows that same model's defa
   const result = await h.call("get", { target: { botId: "agent" } });
   expect(result.status).toBe(200);
   expect(result.data.effective.thinkingLevel).toBe("high");
+});
+
+it("hides free effort when the fixed model has no personal connection", async () => {
+  const h = setup({ modelProvider: model.provider, modelId: model.id, thinkingLevel: null });
+  vi.mocked(h.prisma.userModelCredential.findMany).mockResolvedValue([]);
+  vi.mocked(h.prisma.userModelCredential.findFirst).mockResolvedValue(null);
+  const result = await h.call("get", { target: { botId: "agent" } });
+  expect(result.status).toBe(200);
+  expect(result.data.pinned.effortFixed).toBe(false);
+  expect(result.data.effective.thinkingLevels).toEqual([]);
+});
+
+it("decrypts a connection once per menu request and never caches it across requests", async () => {
+  const h = setup();
+  await h.call("set", { target: { botId: "agent" }, choice });
+  vi.mocked(h.secrets.load).mockClear();
+  expect((await h.call("get", { target: { botId: "agent" } })).status).toBe(200);
+  expect(h.secrets.load).toHaveBeenCalledTimes(1);
+  expect((await h.call("get", { target: { botId: "agent" } })).status).toBe(200);
+  expect(h.secrets.load).toHaveBeenCalledTimes(2);
 });

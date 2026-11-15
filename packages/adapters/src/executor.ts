@@ -110,7 +110,7 @@ import {
   neutralizeSpeakerLabels,
   personSpeaker,
 } from "./history-speakers.js";
-import { resolveChatModelPreference } from "./koala-chat-model.js";
+import { createChatModelRequest, resolveChatModelPreference } from "./koala-chat-model.js";
 import { createMediaGenerationProvider } from "./media-generation-factory.js";
 import { loadRunMemoryContext } from "./memory-context.js";
 import { resolveMemberMainModel, selectConfiguredModel } from "./model-roles.js";
@@ -477,7 +477,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
       }
 
       // A newer claim of this run now rejects this attempt's history writes.
-      deps = withRunLease(deps, runId, { owner: workerId, fence });
+      deps = createChatModelRequest(withRunLease(deps, runId, { owner: workerId, fence }));
       const lease: RunLeaseState = {
         valid: true,
         completed: false,
@@ -679,8 +679,10 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
                 sourceClientNonce: messagingSource?.clientNonce,
               }))
             : false);
+        const fromUser =
+          messages.find((message) => message.id === run.sourceMessageId)?.role === "user";
         const replaysToolHistory = runReplaysToolHistory(run.trigger, {
-          fromUser: messages.find((message) => message.id === run.sourceMessageId)?.role === "user",
+          fromUser,
           nonOwnerChat: nonOwnerChatRun,
         });
         const ticketBoardEnabled = hasLab(resolveLabs(ownerLabs, deps.deploymentLabs), "board");
@@ -710,39 +712,28 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
         const agentEnvironmentInstruction = formatAgentEnvironmentInstruction(
           initialBotCommandEnvironment,
         );
-        const sourceMessage =
-          (run.trigger === "user" || run.trigger === "follow_up") && run.sourceMessageId
-            ? await deps.prisma.message.findUnique({
-                where: { id: run.sourceMessageId },
-                select: {
-                  clientNonce: true,
-                  role: true,
-                  blocks: true,
-                  threadId: true,
-                },
-              })
-            : null;
         // modelPinned distinguishes the captured choice from an attempt's recorded model.
-        const modelChoice: ReturnType<typeof runModelChoice> & { credentialId?: string } =
+        const modelChoice: Awaited<ReturnType<typeof resolveChatModelPreference>> =
           pinnedComputerModels
             ? runModelChoice(run, bot)
             : await resolveChatModelPreference(deps, {
                 run,
                 bot,
                 groupId: thread.groupId,
-                fromUser: sourceMessage?.role === "user",
+                fromUser,
               });
         const hasModelOverride = Boolean(modelChoice.modelProvider && modelChoice.modelId);
         const overrideCredential =
           !pinnedComputerModels && hasModelOverride && modelChoice.modelProvider
-            ? await findConnectedModelCredential(
+            ? (modelChoice.credential ??
+              (await findConnectedModelCredential(
                 deps.prisma,
                 deps.secretStore,
                 run,
                 modelChoice.modelProvider,
                 modelChoice.modelId,
                 { ignoreDisabled: true, credentialId: modelChoice.credentialId },
-              )
+              )))
             : null;
         runAbortController = new AbortController();
         if (!lease.valid) runAbortController.abort();
@@ -1321,6 +1312,18 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
                 { userId: run.userId, spaceId: run.spaceId },
                 mainRunModel,
               ));
+        const sourceMessage =
+          (run.trigger === "user" || run.trigger === "follow_up") && run.sourceMessageId
+            ? await deps.prisma.message.findUnique({
+                where: { id: run.sourceMessageId },
+                select: {
+                  clientNonce: true,
+                  role: true,
+                  blocks: true,
+                  threadId: true,
+                },
+              })
+            : null;
         // Calls carry no schema flag: the sending client encodes them in the clientNonce.
         const sourceClientNonce = sourceMessage?.clientNonce ?? null;
         // A follow-up can be queued by a bot (group handoffs); only the user's own counts.

@@ -9,12 +9,13 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 
+const chatModels = vi.hoisted(() => ({ get: vi.fn() }));
 const routines = vi.hoisted(() => ({ history: vi.fn() }));
 const threads = vi.hoisted(() => ({ get: () => new Promise(() => {}) }));
 vi.mock("../lib/rpc", () => ({
-  rpc: { routines, threads },
-  rpcForSpace: () => ({ routines, threads }),
-  createSpaceRpc: () => ({ routines, threads }),
+  rpc: { routines, threads, chatModels },
+  rpcForSpace: () => ({ routines, threads, chatModels }),
+  createSpaceRpc: () => ({ routines, threads, chatModels }),
   selectedSpaceId: () => null,
 }));
 vi.mock("@rakazo/core", async (original) => ({

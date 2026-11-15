@@ -47,6 +47,7 @@ function syncInput({
   return {
     rpc: { threads: { get } },
     queries: {
+      chatModels: { get: { key: vi.fn(() => ["personal-chat-model"]) } },
       threads: { get: { queryKey: vi.fn(() => ["thread"]) } },
       routines: { list: { queryOptions: vi.fn() }, history: { key: vi.fn(() => ["history"]) } },
       skills: { list: { queryOptions: vi.fn() } },
@@ -124,6 +125,9 @@ it.each([false, true])(
     const deliver = () => subscription.onEvent(event, snapshot);
     deliver();
     await flush();
+    expect(queryClient.invalidateQueries).toHaveBeenCalledWith(
+      expect.objectContaining({ queryKey: ["personal-chat-model"] }),
+    );
     for (let i = 0; i < 100; i++) deliver();
     await flush();
     expect(get).toHaveBeenCalledTimes(1);

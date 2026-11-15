@@ -1,0 +1,127 @@
+import type { PrismaClient } from "@rakazo/db";
+import { afterEach, expect, it, vi } from "vitest";
+import { createRunExecutor } from "./executor.js";
+import type * as ChatModelModule from "./koala-chat-model.js";
+import type * as SelectionModule from "./model-selection.js";
+
+const probe = vi.hoisted(() => ({ resolve: vi.fn(), credential: vi.fn() }));
+vi.mock("./koala-chat-model.js", async (original) => ({
+  ...(await original<typeof ChatModelModule>()),
+  resolveChatModelPreference: probe.resolve,
+}));
+vi.mock("./model-selection.js", async (original) => ({
+  ...(await original<typeof SelectionModule>()),
+  findConnectedModelCredential: probe.credential,
+}));
+vi.mock("./model-roles.js", async (original) => ({
+  ...(await original<typeof import("./model-roles.js")>()),
+  resolveMemberMainModel: async () => null,
+}));
+vi.mock("./computer-lifecycle.js", async (original) => ({
+  ...(await original<typeof import("./computer-lifecycle.js")>()),
+  acquireComputerExecutionLease: async () => null,
+  releaseComputerExecutionLease: async () => undefined,
+}));
+afterEach(() => vi.clearAllMocks());
+
+it.each([
+  { groupId: null, role: "user", trigger: "follow_up", fromUser: true },
+  { groupId: "group-a", role: "assistant", trigger: "follow_up", fromUser: false },
+  { groupId: null, role: "assistant", trigger: "bot_message", fromUser: false },
+])(
+  "wires group, source author and exact credential into the real executor: $groupId/$role/$trigger",
+  async (scenario) => {
+    const run = {
+      id: "run-a",
+      botId: "agent-a",
+      threadId: "thread-a",
+      taskId: "task-a",
+      userId: "person-a",
+      spaceId: "space-a",
+      sourceMessageId: "message-a",
+      status: "queued",
+      leaseFence: 0,
+      trigger: scenario.trigger,
+    };
+    // Only setup rows matter here: stop at credential resolution, before any runtime or provider.
+    const empty = () => ({
+      findMany: vi.fn(async () => []),
+      findFirst: vi.fn(async () => null),
+      findUnique: vi.fn(async () => null),
+      findUniqueOrThrow: vi.fn(async () => ({})),
+      updateMany: vi.fn(async () => ({ count: 1 })),
+      create: vi.fn(async () => ({ id: "attempt-a" })),
+    });
+    const tables: Record<string, ReturnType<typeof empty>> = {};
+    const prisma = new Proxy({} as PrismaClient, {
+      get(_target, key) {
+        if (key === "$transaction") return async (fn: (tx: PrismaClient) => unknown) => fn(prisma);
+        if (key === "$queryRaw") return async () => [];
+        tables[String(key)] ??= empty();
+        return tables[String(key)];
+      },
+    });
+    vi.mocked(prisma.run.findUnique).mockResolvedValue(run as never);
+    vi.mocked(prisma.run.findUniqueOrThrow).mockResolvedValue({
+      ...run,
+      status: "leased",
+    } as never);
+    vi.mocked(prisma.bot.findUniqueOrThrow).mockResolvedValue({
+      id: run.botId,
+      userId: run.userId,
+      name: "Invented",
+      computerId: "computer-a",
+      computer: { scope: "team" },
+      modelProvider: null,
+      modelId: null,
+      thinkingLevel: null,
+    } as never);
+    vi.mocked(prisma.spaceMember.findUnique).mockResolvedValue({ id: "member-a" } as never);
+    vi.mocked(prisma.thread.findUniqueOrThrow).mockResolvedValue({
+      id: run.threadId,
+      groupId: scenario.groupId,
+      nextMessageSeq: 2,
+      space: { _count: { memberships: 1 } },
+    } as never);
+    vi.mocked(prisma.message.findMany).mockResolvedValue([
+      { id: run.sourceMessageId, role: scenario.role, seq: 1, blocks: [] },
+    ] as never);
+    // This deliberately differs from history: selection must reuse the already-loaded author.
+    vi.mocked(prisma.message.findUnique).mockResolvedValue({
+      role: "assistant",
+      blocks: [],
+    } as never);
+    probe.resolve.mockResolvedValue({
+      modelProvider: "openrouter",
+      modelId: "chosen",
+      thinkingLevel: "high",
+      credentialId: "personal-connection",
+    });
+    probe.credential.mockRejectedValue(new Error("stop after model wiring"));
+    const executor = createRunExecutor({
+      prisma,
+      secrets: [],
+      secretStore: { load: async () => "invented" },
+      memoryProviders: { resolve: async () => null },
+      jobs: { enqueue: async () => {} },
+      events: { append: async () => {}, notify: async () => {} },
+    } as never);
+    await executor.continueRun(run.id, "worker-a").catch(() => undefined);
+    expect(probe.resolve).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        groupId: scenario.groupId,
+        fromUser: scenario.fromUser,
+        run: expect.objectContaining({ userId: run.userId }),
+      }),
+    );
+    expect(probe.credential).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      expect.objectContaining({ userId: run.userId }),
+      "openrouter",
+      "chosen",
+      expect.objectContaining({ credentialId: "personal-connection" }),
+    );
+  },
+);

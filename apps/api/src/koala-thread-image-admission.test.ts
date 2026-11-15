@@ -1,0 +1,71 @@
+import { listPiCatalog } from "@rakazo/adapters";
+import type { Actor, MessageBlock } from "@rakazo/contracts";
+import type { PrismaClient } from "@rakazo/db";
+import { expect, it, vi } from "vitest";
+import { assertThreadImageInput } from "./thread-image-admission.js";
+
+it.each([true, false])(
+  "admits images using the personal model's image support (%s), not the opposite default",
+  async (images) => {
+    const candidates = listPiCatalog().filter(
+      (entry) => entry.provider === "openrouter" && !entry.placeholder,
+    );
+    const chosen = candidates.find((entry) => entry.images === images)!;
+    const fallback = candidates.find((entry) => entry.images === !images)!;
+    const actor = { userId: "person-a", spaceId: "space-a" } as Actor;
+    const credential = {
+      id: "own",
+      userId: actor.userId,
+      provider: "openrouter",
+      secretId: "secret-a",
+      userPreferences: [],
+    };
+    const findFirst = vi.fn(async () => ({
+      id: "pref",
+      ...actor,
+      botId: null,
+      groupId: "group-a",
+      provider: chosen.provider,
+      modelId: chosen.id,
+      credentialId: credential.id,
+      thinkingLevel: null,
+      unavailableModel: null,
+      noticeId: null,
+    }));
+    const prisma = {
+      chatModelPreference: { findFirst, updateMany: vi.fn(async () => ({ count: 1 })) },
+      bot: {
+        findFirst: vi.fn(async () => ({ modelProvider: null, modelId: null, thinkingLevel: null })),
+      },
+      userModelCredential: {
+        findFirst: vi.fn(async () => credential),
+        findMany: vi.fn(async () => [credential]),
+      },
+      userModelPreference: { findMany: vi.fn(async () => []), findFirst: vi.fn(async () => null) },
+      userModelRoleChoice: { findMany: vi.fn(async () => []) },
+      spaceSettingOverride: { findUnique: vi.fn(async () => null) },
+      spaceModelRoleChoice: { findMany: vi.fn(async () => []) },
+      secret: { findFirst: vi.fn(async () => ({ id: "secret-a", ciphertext: "invented-key" })) },
+      deploymentSettings: {
+        findUnique: vi.fn(async () => ({
+          defaultModelProvider: fallback.provider,
+          defaultModelId: fallback.id,
+        })),
+      },
+    } as unknown as PrismaClient;
+    const result = assertThreadImageInput(
+      prisma,
+      actor,
+      "agent-a",
+      [{ kind: "image", artifactId: "invented" }] as MessageBlock[],
+      undefined,
+      { secrets: { load: async (value) => value }, deployment: null },
+      "group-a",
+    );
+    if (images) await expect(result).resolves.toBeUndefined();
+    else await expect(result).rejects.toMatchObject({ code: "CONFLICT" });
+    expect(findFirst).toHaveBeenCalledWith({
+      where: { userId: actor.userId, spaceId: actor.spaceId, groupId: "group-a" },
+    });
+  },
+);

@@ -23,7 +23,6 @@ import { thinkingLevelLabel } from "../../lib/model-catalog";
 import { useMedia } from "../../lib/pages";
 import { useQueryUserId, useSpaceQueries } from "../../lib/query";
 import { useSpaceRpc } from "../../lib/space-rpc";
-import "./koala-composer-model.css";
 
 // off-scale: the approved chat model menu specifies 11.5 px connection labels.
 const connectionLabelClass = "px-2.5 pb-1 pt-3 text-[11.5px] font-medium text-foreground/50";
@@ -160,8 +159,18 @@ export function ComposerModelPickerView({
   const trigger = (
     <button
       type="button"
-      aria-label={empty ? t`Connect a subscription` : t`Model and effort`}
-      className={`koala-chat-model flex h-8 max-w-[104px] shrink-0 items-center gap-1.5 rounded-2xl py-0 pl-2.5 pr-2 text-body-sm hover:bg-accent data-popup-open:bg-accent sm:max-w-[220px] ${pinned ? "text-muted-foreground" : "text-foreground"} ${empty ? "border border-border" : "border-0"}`}
+      aria-label={
+        empty
+          ? t`Connect a subscription`
+          : [
+              t`Model and effort`,
+              name,
+              !fixed && selected?.thinkingLevel ? thinkingLevelLabel(selected.thinkingLevel) : null,
+            ]
+              .filter(Boolean)
+              .join(": ")
+      }
+      className={`flex h-8 max-w-[104px] shrink-0 items-center gap-1.5 rounded-2xl py-0 pl-2.5 pr-2 text-body-sm hover:bg-accent data-popup-open:bg-accent sm:max-w-[220px] ${pinned ? "text-muted-foreground" : "text-foreground"} ${empty ? "border border-border" : "border-0"}`}
     >
       {empty ? (
         <>
@@ -317,7 +326,8 @@ export function ComposerModelPickerView({
               {!value.choice ? <Check size={16} /> : null}
             </button>
             {value.connections.map((connection) => (
-              <div key={connection.id}>
+              // biome-ignore lint/a11y/useSemanticElements: ARIA listbox options belong to a labelled group, not a form fieldset.
+              <div key={connection.id} role="group" aria-label={connection.label}>
                 <p className={connectionLabelClass}>{connection.label}</p>
                 {connection.models.map((model) => {
                   const chosen = sameModel(value.choice, model);
@@ -360,7 +370,7 @@ export function ComposerModelPickerView({
             list.current?.querySelector<HTMLElement>('[aria-selected="true"]') ?? true
           }
           showCloseButton={false}
-          className="koala-chat-model gap-0 rounded-t-[20px] border-border pb-[env(safe-area-inset-bottom)] text-foreground"
+          className="gap-0 rounded-t-[20px] border-border pb-[env(safe-area-inset-bottom)] text-foreground"
         >
           <SheetTitle className="sr-only">{t`Model and effort`}</SheetTitle>
           <div
@@ -391,7 +401,7 @@ export function ComposerModelPickerView({
         }
         align="end"
         sideOffset={8}
-        className={`koala-chat-model gap-0 overflow-hidden rounded-2xl border border-border bg-popover p-0 text-foreground ring-0 shadow-[0_8px_28px_rgb(0_0_0/0.1)] dark:shadow-[0_8px_28px_rgb(0_0_0/0.5)] ${fixed ? "w-[300px] rounded-[14px]" : empty ? "w-[300px]" : "w-[320px]"}`}
+        className={`gap-0 overflow-hidden rounded-2xl border border-border bg-popover p-0 text-foreground ring-0 shadow-[0_8px_28px_rgb(0_0_0/0.1)] dark:shadow-[0_8px_28px_rgb(0_0_0/0.5)] ${fixed ? "w-[300px] rounded-[14px]" : empty ? "w-[300px]" : "w-[320px]"}`}
       >
         {contents}
       </PopoverContent>

@@ -335,6 +335,14 @@ msgstr "免费 {days} 天，之后每年 {price}。可随时取消。"
 msgid "{days}d ago"
 msgstr "{days} 天前"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "{defaultName} with {defaultEffort} effort, from settings"
+msgstr "{defaultName}，思考强度为{defaultEffort}，来自设置"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "{defaultName}, from settings"
+msgstr "{defaultName}，来自设置"
+
 #: apps/mobile/components/thread/message-bubble.tsx
 msgid "{from} messaged {to}"
 msgstr "{from} 已向 {to} 发消息"
@@ -691,6 +699,10 @@ msgstr "{title}，保存为 {savedAs}"
 #: apps/web/src/pages/plugins/connector-detail.tsx
 msgid "{toolCount, plural, one {# tool} other {# tools}}"
 msgstr "{toolCount, plural, one {# 个工具} other {# 个工具}}"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "{unavailableModel} is no longer available: you now use the default."
+msgstr "{unavailableModel}已不可用：现在使用默认模型。"
 
 #: apps/mobile/app/(settings)/account.tsx
 msgid "{used}% used"
@@ -2820,6 +2832,7 @@ msgstr "请确认此浏览器会话可以访问该 URL，然后重新测试。"
 #: apps/web/src/pages/MessagingSettingsPanel.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
 #: apps/web/src/pages/PaymentWalletSettingsPanel.tsx
+#: apps/web/src/pages/shell/koala-composer-model.tsx
 #: apps/web/src/pages/shell/message-cards.tsx
 #: apps/web/src/pages/VoiceSettingsOverlay.tsx
 msgid "Connect"
@@ -2849,6 +2862,10 @@ msgstr "连接模型"
 #: packages/i18n/src/run-error.ts
 msgid "Connect a model in Settings before running bots."
 msgstr "运行 Bot 前，请先在设置中连接模型。"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Connect a subscription"
+msgstr "连接订阅"
 
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Connect a voice provider first."
@@ -2901,6 +2918,10 @@ msgstr "连接你的 AI"
 #: packages/i18n/src/run-error.ts
 msgid "Connect your own API key in Models or choose Rakazo credits in Billing."
 msgstr "请在“模型”中连接你自己的 API 密钥，或在“账单”中选择 Rakazo 额度。"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Connect your subscription in settings to choose a model for this chat."
+msgstr "在设置中连接你的订阅，即可为此聊天选择模型。"
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/mobile/app/(settings)/integrations.tsx
@@ -3932,6 +3953,10 @@ msgstr "无法保存凭据"
 msgid "Could not save the default space"
 msgstr "无法保存默认空间"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Could not save the model. Try again."
+msgstr "无法保存模型，请重试。"
+
 #: apps/mobile/lib/api-server.ts
 msgid "Could not save the previous server session"
 msgstr "无法保存上一个服务器的会话"
@@ -4427,6 +4452,7 @@ msgstr "拒绝"
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
 #: apps/web/src/pages/ModelRoleSettings.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
+#: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "Default"
 msgstr "默认"
 
@@ -5392,6 +5418,14 @@ msgstr "正在完成 MCP 连接…"
 msgid "Focus message"
 msgstr "聚焦消息框"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "For you, in this chat with {agentName}"
+msgstr "仅对你与{agentName}的此聊天生效"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "For you, in this group"
+msgstr "仅对你在此群组中生效"
+
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/Auth.tsx
 msgid "Forgot password?"
@@ -5529,6 +5563,10 @@ msgstr "返回首页"
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Go to bot"
 msgstr "前往 Bot"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Go to settings"
+msgstr "前往设置"
 
 #: apps/web/src/pages/AdminAccessPage.tsx
 msgid "Grant"
@@ -6286,6 +6324,10 @@ msgstr "正在加载记忆设置…"
 msgid "Loading model catalog…"
 msgstr "正在加载模型目录…"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Loading models…"
+msgstr "正在加载模型…"
+
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 msgid "Loading plugins…"
 msgstr "正在加载插件…"
@@ -6695,6 +6737,7 @@ msgstr "模式"
 #: apps/web/src/pages/routine-editor/model-settings.tsx
 #: apps/web/src/pages/shell/agent-import-plan.tsx
 #: apps/web/src/pages/shell/bot-settings-sections.tsx
+#: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "Model"
 msgstr "模型"
 
@@ -6702,9 +6745,17 @@ msgstr "模型"
 msgid "Model \"{modelId}\" was not listed."
 msgstr "模型“{modelId}”未列出。"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Model and effort"
+msgstr "模型与思考强度"
+
 #: apps/web/src/pages/shell/bot-settings-sections.tsx
 msgid "Model connections"
 msgstr "模型连接"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Model fixed"
+msgstr "模型已固定"
 
 #: apps/mobile/components/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -7178,6 +7229,10 @@ msgstr "还没有消息"
 msgid "No model catalog is available."
 msgstr "没有可用的模型目录。"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "No model selected"
+msgstr "未选择模型"
+
 #: apps/web/src/lib/model-connection-preflight.ts
 msgid "No models listed."
 msgstr "未列出模型。"
@@ -7255,6 +7310,10 @@ msgstr "暂无技能"
 #: apps/web/src/pages/PluginSubmissionsPanel.tsx
 msgid "No submissions"
 msgstr "暂无提交"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "No subscription connected"
+msgstr "未连接订阅"
 
 #: apps/web/src/pages/Board.tsx
 msgid "No tickets yet"
@@ -8197,6 +8256,10 @@ msgstr "就绪"
 #: apps/web/src/pages/PluginSubmissionsPanel.tsx
 msgid "Reason"
 msgstr "原因"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Reasoning effort"
+msgstr "思考强度"
 
 #: apps/web/src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Recall and write"
@@ -10282,6 +10345,14 @@ msgstr "你的 Bot 工作所用的电脑。"
 msgid "The connection timed out."
 msgstr "连接超时。"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "The creator of {agentName} chose {modelName} for everyone. You can only change the effort."
+msgstr "{agentName}的创建者为所有人选择了{modelName}。你只能更改思考强度。"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "The creator of {agentName} chose {modelName} for everyone. You cannot change it in this chat."
+msgstr "{agentName}的创建者为所有人选择了{modelName}。无法在此聊天中更改。"
+
 #: packages/i18n/src/bot-removal.ts
 msgid "The group {names} will be deleted too, including its messages, files, and pages."
 msgstr "群组 {names} 也会被删除，包括其中的消息、文件和页面。"
@@ -10569,6 +10640,10 @@ msgstr "此模型无法读取图片。请选择支持图片的模型。"
 #: apps/web/src/lib/user-error.ts
 msgid "This model cannot read images. Choose a model that supports images."
 msgstr "此模型无法读取图片。请选择支持图片的模型。"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "This model has no effort levels."
+msgstr "此模型没有思考强度选项。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -11920,6 +11995,10 @@ msgstr "单个文档不能超过 256 KB。"
 msgid "Choose a sheet to read it."
 msgstr "选择一个文档进行阅读。"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Could not load models. Try again."
+msgstr "无法加载模型，请重试。"
+
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "Could not load or save the sheet. Try again."
 msgstr "无法加载或保存文档，请重试。"
@@ -11967,6 +12046,10 @@ msgstr "记忆视图"
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "New sheet"
 msgstr "新建文档"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "no effort"
+msgstr "无思考强度选项"
 
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "No linked sheets"
@@ -12070,83 +12153,3 @@ msgstr "其他人正在保存此笔记，请重试。"
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
 msgstr "{skipped, plural, other {# 篇笔记无法读取。}}"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "{defaultName} with {defaultEffort} effort, from settings"
-msgstr "{defaultName}，思考强度为{defaultEffort}，来自设置"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "{defaultName}, from settings"
-msgstr "{defaultName}，来自设置"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "{unavailableModel} is no longer available: you now use the default."
-msgstr "{unavailableModel}已不可用：现在使用默认模型。"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "Connect a subscription"
-msgstr "连接订阅"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "Connect your subscription in settings to choose a model for this chat."
-msgstr "在设置中连接你的订阅，即可为此聊天选择模型。"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "Could not load models. Try again."
-msgstr "无法加载模型，请重试。"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "Could not save the model. Try again."
-msgstr "无法保存模型，请重试。"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "For you, in this chat with {agentName}"
-msgstr "仅对你与{agentName}的此聊天生效"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "For you, in this group"
-msgstr "仅对你在此群组中生效"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "Go to settings"
-msgstr "前往设置"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "Loading models…"
-msgstr "正在加载模型…"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "Model and effort"
-msgstr "模型与思考强度"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "Model fixed"
-msgstr "模型已固定"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "no effort"
-msgstr "无思考强度选项"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "No model selected"
-msgstr "未选择模型"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "No subscription connected"
-msgstr "未连接订阅"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "Reasoning effort"
-msgstr "思考强度"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "The creator of {agentName} chose {modelName} for everyone. You can only change the effort."
-msgstr "{agentName}的创建者为所有人选择了{modelName}。你只能更改思考强度。"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "The creator of {agentName} chose {modelName} for everyone. You cannot change it in this chat."
-msgstr "{agentName}的创建者为所有人选择了{modelName}。无法在此聊天中更改。"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "This model has no effort levels."
-msgstr "此模型没有思考强度选项。"

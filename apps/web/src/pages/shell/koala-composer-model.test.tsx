@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { i18n } from "@lingui/core";
 import type { ChatModelView } from "@rakazo/contracts";
 import { act } from "react";
@@ -194,4 +197,36 @@ it("scrolls the selected model into view after the popup mounts", async () => {
   } finally {
     Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
   }
+});
+
+it("announces the current model and effort and labels subscription groups", async () => {
+  await render();
+  const button = container.querySelector("button")!;
+  expect(button.getAttribute("aria-label")).toContain("Sonnet 4.6");
+  expect(button.getAttribute("aria-label")).toContain("High");
+  await click(button);
+  expect(
+    document.querySelector('[role="listbox"] [role="group"][aria-label="Claude"]'),
+  ).not.toBeNull();
+});
+it("uses the product font instead of shipping a separate Inter font", () => {
+  expect(
+    existsSync(
+      path.resolve(
+        path.dirname(fileURLToPath(import.meta.url)),
+        "../../assets/koala-chat-model/inter-latin-wght.woff2",
+      ),
+    ),
+  ).toBe(false);
+});
+it("hides the whole effort row when the fixed model has no owned connection", async () => {
+  const state = view();
+  state.pinned = { agentName: "Legale", modelName: selected.name, effortFixed: false };
+  state.connections = [];
+  state.choice = null;
+  state.effective = { ...selected, credentialId: undefined, thinkingLevels: [] };
+  await render(state);
+  await click(container.querySelector("button"));
+  expect(document.body.textContent).not.toContain("Reasoning effort");
+  expect(document.body.textContent).not.toContain("This model has no effort levels.");
 });

@@ -13,6 +13,7 @@ import {
   CLOUDFLARE_WORKERS_AI_PROVIDER_ID,
   cloudflareModelConfigMessage,
 } from "./cloudflare-ai-gateway.js";
+import { createRunExecutor as createExecutor } from "./executor.js";
 import { serializeModelSecret } from "./model-secret.js";
 import { UnavailableModelForAuthError, validateConnectedModelChoice } from "./model-selection.js";
 import {
@@ -47,7 +48,6 @@ import {
   withRecentTurnImages,
 } from "./run-turn-images.js";
 import { missingTurnImagesInstruction } from "./run-turn-images.prompt.js";
-import { createRunExecutor as createExecutor } from "./testing/koala-executor.js";
 import { mainRole, withModelRoles } from "./testing/model-roles.js";
 import {
   appendToolCompletionAudit,

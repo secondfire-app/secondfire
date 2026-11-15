@@ -1,4 +1,6 @@
 import { implement, ORPCError } from "@orpc/server";
+import type { SecretStore } from "@rakazo/adapter-kit";
+import type { CatalogReads } from "@rakazo/adapters";
 import {
   allowedModelProviderCatalog,
   applyCodexLiveCatalog,
@@ -144,23 +146,23 @@ export function createRouterContext(deps: RouterDeps) {
   });
   // The scripted fixture only exists to drive the scripted runtime; a real runtime
   // cannot execute it, so it stays out of the user-facing catalog otherwise.
-  const chatCatalog = async (actor: Actor) => {
-    const catalog = await catalogForSpace(actor);
+  const chatCatalog = async (actor: Actor, secretStore = deps.secrets) => {
+    const catalog = await catalogForSpace(actor, secretStore);
     return allowedModelProviderCatalog(
       deps.env.agentRuntime === "scripted" ? [...catalog, scriptedCatalogEntry] : catalog,
       deps.env.deploymentModelConfigured ? deps.env.defaultProvider : undefined,
     );
   };
-  const catalogForSpace = async (actor: Actor) => {
+  const catalogForSpace = async (actor: Actor, secretStore = deps.secrets) => {
     const auth = await modelCredentialAuthKindsForSpace(
       deps.prisma,
-      deps.secrets,
+      secretStore,
       actor,
       deps.billing?.modelCreditsEnabled ? deps.env.defaultProvider : undefined,
     );
     const available = listAvailablePiCatalog(auth.byProvider, auth.byModel);
     const [live, providerLive] = await Promise.all([
-      codexLiveCatalogsForSpace(deps.prisma, deps.secrets, actor, auth, codexCatalog, {
+      codexLiveCatalogsForSpace(deps.prisma, secretStore, actor, auth, codexCatalog, {
         // An expired bearer yields no catalog this round; kick the runtime's
         // locked refresh so the next read can see the account's real list.
         onExpiredToken: (secretId) =>
@@ -168,7 +170,7 @@ export function createRouterContext(deps: RouterDeps) {
       }),
       providerLiveCatalogsForSpace(
         deps.prisma,
-        deps.secrets,
+        secretStore,
         actor,
         auth,
         deps.providerCatalog ?? providerCatalogCache,
@@ -274,8 +276,12 @@ export function createRouterContext(deps: RouterDeps) {
       return view;
     }
   };
-  const modelRoleCatalog = async (actor: Actor, role: ModelRole): Promise<ModelCatalogEntry[]> => {
-    const catalog = await chatCatalog(actor);
+  const modelRoleCatalog = async (
+    actor: Actor,
+    role: ModelRole,
+    request?: { secretStore: SecretStore; reads: CatalogReads },
+  ): Promise<ModelCatalogEntry[]> => {
+    const catalog = await chatCatalog(actor, request?.secretStore);
     const decisions = role === "approval" ? decisionModelCatalog() : [];
     const managedProviders = new Set(
       catalog.filter((entry) => "managed" in entry && entry.managed).map((entry) => entry.provider),
@@ -292,6 +298,7 @@ export function createRouterContext(deps: RouterDeps) {
         ],
         deps.env.deploymentModelConfigured ? deps.env.defaultProvider : undefined,
       ).filter((entry) => modelSupportsRole(entry, role)),
+      request,
     );
   };
   /**
@@ -302,13 +309,14 @@ export function createRouterContext(deps: RouterDeps) {
   const withServingConnections = async (
     actor: Actor,
     catalog: ModelCatalogEntry[],
+    request?: { secretStore: SecretStore; reads: CatalogReads },
   ): Promise<ModelCatalogEntry[]> => {
     const connections = await deps.prisma.userModelCredential.findMany({
       where: { userId: actor.userId },
       select: { id: true, provider: true, secretId: true },
     });
     // Every entry checks the same connections, so their rows are read once for the whole list.
-    const requestServingDeps = { ...servingDeps, reads: new Map() };
+    const requestServingDeps = { ...servingDeps, ...request, reads: request?.reads ?? new Map() };
     const byProvider = new Map<string, typeof connections>();
     for (const connection of connections) {
       const provider = canonicalPiProviderId(connection.provider);

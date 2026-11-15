@@ -1,11 +1,12 @@
 import { ORPCError } from "@orpc/server";
 import {
+  ChatModelTemporarilyUnavailableError,
   ChatModelUnavailableError,
   chatConnectionCatalog,
   chatModelWhere,
   connectionServesModel,
+  createChatModelRequest,
   findConnectedModelCredential,
-  prepareAllowedThinkingLevels,
   readChatModelPreference,
   resolveMemberMainModel,
   selectConfiguredModel,
@@ -28,7 +29,8 @@ import type { RouterContext } from "./context.js";
 
 export function chatModelRoutes(ctx: RouterContext) {
   const { deps, authed, modelRoleCatalog, codexCatalog } = ctx;
-  const modelDeps = { prisma: deps.prisma, secretStore: deps.secrets, codexCatalog };
+  const requestDeps = () =>
+    createChatModelRequest({ prisma: deps.prisma, secretStore: deps.secrets, codexCatalog });
   async function targetFor(actor: Actor, target: ChatModelTarget, expectedUserId?: string) {
     if (expectedUserId && expectedUserId !== actor.userId) throw new ORPCError("FORBIDDEN");
     if ("botId" in target) {
@@ -62,10 +64,11 @@ export function chatModelRoutes(ctx: RouterContext) {
     chatModels: {
       get: authed.chatModels.get.handler(async ({ context, input }): Promise<ChatModelView> => {
         const actor = context.actor;
+        const modelDeps = requestDeps();
         const bot = await targetFor(actor, input.target, input.expectedUserId);
         const [state, catalog, rows, main, settings] = await Promise.all([
           readChatModelPreference(modelDeps, actor, input.target),
-          modelRoleCatalog(actor, "main"),
+          modelRoleCatalog(actor, "main", modelDeps),
           deps.prisma.userModelCredential.findMany({
             where: { userId: actor.userId },
             orderBy: newestModelCredentialOrder,
@@ -80,7 +83,7 @@ export function chatModelRoutes(ctx: RouterContext) {
               entry.id === choice.modelId,
           );
         const connections: ChatModelView["connections"] = [];
-        const servingDeps = { ...modelDeps, reads: new Map() };
+        const servingDeps = modelDeps;
         for (const row of rows) {
           const models: ChatModelOption[] = [];
           const ownCatalog = await chatConnectionCatalog(modelDeps, actor, row);
@@ -99,7 +102,7 @@ export function chatModelRoutes(ctx: RouterContext) {
             if (
               await validateStoredModelAuth(
                 deps.prisma,
-                deps.secrets,
+                modelDeps.secretStore,
                 actor.userId,
                 row.secretId,
                 entry.provider,
@@ -133,7 +136,7 @@ export function chatModelRoutes(ctx: RouterContext) {
           bot?.modelProvider && bot.modelId
             ? await findConnectedModelCredential(
                 deps.prisma,
-                deps.secrets,
+                modelDeps.secretStore,
                 actor,
                 bot.modelProvider,
                 bot.modelId,
@@ -175,12 +178,6 @@ export function chatModelRoutes(ctx: RouterContext) {
             : null;
         // A fixed model stays named even when its connection is absent; it cannot be changed here.
         if (pinned && bot?.modelProvider && bot.modelId) {
-          const { allowed } = await prepareAllowedThinkingLevels(
-            modelDeps,
-            actor,
-            bot.modelProvider,
-            bot.modelId,
-          );
           const entry = find({ provider: bot.modelProvider, modelId: bot.modelId });
           const ownModel = connections
             .flatMap((connection) => connection.models)
@@ -204,9 +201,7 @@ export function chatModelRoutes(ctx: RouterContext) {
             entry
               ? {
                   ...entry,
-                  thinkingLevels: (ownModel?.thinkingLevels ??
-                    allowed ??
-                    entry.thinkingLevels) as ThinkingLevel[],
+                  thinkingLevels: (ownModel?.thinkingLevels ?? []) as ThinkingLevel[],
                 }
               : undefined,
           );
@@ -231,6 +226,7 @@ export function chatModelRoutes(ctx: RouterContext) {
       }),
       set: authed.chatModels.set.handler(async ({ context, input }) => {
         const actor = context.actor;
+        const modelDeps = requestDeps();
         const bot = await targetFor(actor, input.target, input.expectedUserId);
         if (
           bot?.modelProvider &&
@@ -251,7 +247,10 @@ export function chatModelRoutes(ctx: RouterContext) {
           try {
             choice = await validateChatModelChoice(modelDeps, actor, input.choice);
           } catch (error) {
-            if (error instanceof ChatModelUnavailableError)
+            if (
+              error instanceof ChatModelUnavailableError ||
+              error instanceof ChatModelTemporarilyUnavailableError
+            )
               throw new ORPCError("BAD_REQUEST", { message: error.message });
             throw error;
           }

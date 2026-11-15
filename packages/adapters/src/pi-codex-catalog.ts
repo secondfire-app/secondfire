@@ -470,6 +470,7 @@ export function applyCodexLiveCatalog(
   base: readonly PiCatalogEntry[],
   auth: CodexCatalogSpaceAuth,
   liveBySecretId: ReadonlyMap<string, readonly CodexCatalogModel[]>,
+  selected: ReadonlySet<string> = new Set(),
 ): PiCatalogEntry[] {
   const knownSlugs = knownCodexSlugs();
   const trusted = new Map<string, Map<string, CodexCatalogModel>>();
@@ -491,7 +492,7 @@ export function applyCodexLiveCatalog(
   };
   const retained = base.filter((entry) => {
     const live = resolve(entry);
-    return !live || live.has(entry.id);
+    return !live || live.has(entry.id) || selected.has(`${entry.provider}:${entry.id}`);
   });
   const additions: PiCatalogEntry[] = [];
   const candidateIds = new Set(
