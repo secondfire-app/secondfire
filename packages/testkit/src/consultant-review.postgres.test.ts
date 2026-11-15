@@ -441,6 +441,58 @@ suite("consultant security review through real registration and HTTP", () => {
     );
     await rpc(consultant.cookie, "consultant/acceptInvite", { token: link.token });
   });
+  it.each(["company", "consultant"])(
+    "a %s reply reads previous comments only in that conversation",
+    async (side) => {
+      const pages = await Promise.all(
+        ["Reply target", "Other conversation"].map((title) =>
+          db.page.create({ data: { spaceId, userId: ownerId, title } }),
+        ),
+      );
+      const send = (asCompany: boolean, id: string, text: string) =>
+        asCompany
+          ? rpc(owner, "consultantShares/comment", {
+              pageId: id,
+              consultantId: consultant.id,
+              text,
+            })
+          : rpc(consultant.cookie, "consultant/comment", { spaceId, pageId: id, text });
+      const read = (id: string) =>
+        side === "company"
+          ? rpc(owner, "consultantShares/comments", { pageId: id, consultantId: consultant.id })
+          : rpc(consultant.cookie, "consultant/comments", { spaceId, pageId: id });
+      const documents = () =>
+        side === "company"
+          ? rpc(owner, "consultantShares/list")
+          : rpc(consultant.cookie, "consultant/documents", { spaceId });
+      try {
+        for (const page of pages) {
+          await share(owner, page.id);
+          await send(side !== "company", page.id, "Unread incoming question");
+        }
+        const target = pages[0]!,
+          other = pages[1]!;
+        expect((await read(target.id)).comments[0]?.unread).toBe(true);
+        await send(side === "company", target.id, "My reply");
+        const comments = (await read(target.id)).comments;
+        expect(comments.every((comment) => !comment.unread)).toBe(true);
+        expect(comments.at(-1)).toMatchObject({ mine: true, unread: false });
+        expect((await documents()).find((row) => row.pageId === target.id)?.newComments).toBe(0);
+        expect((await read(other.id)).comments[0]?.unread).toBe(true);
+        await send(side === "company", other.id, "My other reply");
+        if (side === "company")
+          expect((await rpc(owner, "consultantShares/summary")).unread).toBe(false);
+        await send(side !== "company", target.id, "A later question");
+        expect((await read(target.id)).comments.at(-1)).toMatchObject({
+          mine: false,
+          unread: true,
+        });
+        expect((await documents()).find((row) => row.pageId === target.id)?.newComments).toBe(1);
+      } finally {
+        await db.page.deleteMany({ where: { id: { in: pages.map((page) => page.id) } } });
+      }
+    },
+  );
   it("restores the previous conversation after real API revocation and resharing", async () => {
     await rpc(consultant.cookie, "consultant/comment", {
       spaceId,

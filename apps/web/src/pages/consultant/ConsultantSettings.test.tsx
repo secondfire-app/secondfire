@@ -10,6 +10,7 @@ vi.mock("@lingui/react/macro", () => ({
   Trans: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock("@rakazo/ui-web", () => ({
+  Badge: ({ children }: { children: ReactNode }) => <span>{children}</span>,
   Dialog: ({ children }: { children: ReactNode }) => children,
   DialogContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   DialogTitle: ({ children }: { children: ReactNode }) => <h1>{children}</h1>,
@@ -47,7 +48,9 @@ it("chooses the separate consultant invitation without inviting a full member", 
   expect(consultant).not.toHaveBeenCalled();
   const address = host.querySelector('input[type="email"]') as HTMLInputElement;
   expect(address).not.toBeNull();
-  expect(host.textContent).toContain("Unverified email");
+  expect(host.textContent).toContain(
+    "Koala does not send email: send the link to the consultant yourself. The address is not verified.",
+  );
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
       address,

@@ -1,8 +1,15 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ConsultantDocument } from "@rakazo/contracts";
-import { LogoAvatar } from "@rakazo/ui-web";
+import {
+  LogoAvatar,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ChevronDown } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { PageLoading } from "../../components/PageLoading";
@@ -11,7 +18,7 @@ import { authClient } from "../../lib/auth";
 import { usePageDocument } from "../../lib/pages";
 import { QueryUserProvider } from "../../lib/query";
 import { rpc } from "../../lib/rpc";
-import { ConsultantSecurity } from "./ConsultantSecurity";
+import { ConsultantProfile } from "./ConsultantProfile";
 import {
   AuthorAvatar,
   CommentsPanel,
@@ -98,23 +105,28 @@ export function ConsultantShell({ userId }: { userId: string }) {
       <header className="consultant-header">
         <LogoAvatar size={32} motion={false} />
         {companies.data && companies.data.length > 1 ? (
-          <label className="consultant-company-picker">
-            <select
+          <Select
+            value={spaceId}
+            onValueChange={(value) => {
+              if (!value) return;
+              setChosen(value);
+              setDocument(null);
+            }}
+          >
+            <SelectTrigger
               aria-label={t`Company`}
-              value={spaceId}
-              onChange={(event) => {
-                setChosen(event.target.value);
-                setDocument(null);
-              }}
+              className="consultant-company-picker border-0 shadow-none"
             >
+              <SelectValue>{company?.name}</SelectValue>
+            </SelectTrigger>
+            <SelectContent align="start" alignItemWithTrigger={false}>
               {companies.data.map((row) => (
-                <option key={row.spaceId} value={row.spaceId}>
+                <SelectItem key={row.spaceId} value={row.spaceId}>
                   {row.name}
-                </option>
+                </SelectItem>
               ))}
-            </select>
-            <ChevronDown size={16} />
-          </label>
+            </SelectContent>
+          </Select>
         ) : (
           <strong>{company?.name ?? t`Shared documents`}</strong>
         )}
@@ -125,7 +137,13 @@ export function ConsultantShell({ userId }: { userId: string }) {
               <Initial name={name} />
             </summary>
             <div className="consultant-account-menu">
-              <button type="button" onClick={() => setShowProfile(true)}>
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.currentTarget.closest("details")?.removeAttribute("open");
+                  setShowProfile(true);
+                }}
+              >
                 <Trans>Profile</Trans>
               </button>
               <button
@@ -143,19 +161,7 @@ export function ConsultantShell({ userId }: { userId: string }) {
         </div>
       </header>
       {showProfile ? (
-        <div className="consultant-profile">
-          <h1>
-            <Trans>Profile</Trans>
-          </h1>
-          <p>{name}</p>
-          <p>{profile.data?.email}</p>
-          <p>{profile.data?.firm}</p>
-          <p>{profile.data?.profession}</p>
-          <ConsultantSecurity />
-          <button type="button" onClick={() => setShowProfile(false)}>
-            <Trans>Close</Trans>
-          </button>
-        </div>
+        <ConsultantProfile data={profile.data} onClose={() => setShowProfile(false)} />
       ) : null}
       {companies.isError || documents.isError ? (
         <div className="consultant-empty" role="alert">
@@ -251,9 +257,6 @@ function ConsultantOpenDocument({
           <ArrowLeft size={18} />
           <Trans>Documents</Trans>
         </button>
-        <span>
-          <Trans>Document</Trans>
-        </span>
       </nav>
       {unavailable ? (
         <div className="consultant-empty" role="alert">
@@ -311,7 +314,12 @@ function ConsultantOpenDocument({
             data={comments.data}
             onSend={async (text) => {
               await rpc.consultant.comment({ ...input, text });
-              await refresh();
+              await Promise.all([
+                refresh(),
+                client.invalidateQueries({
+                  queryKey: ["consultant", userId, spaceId, "documents"],
+                }),
+              ]);
             }}
             onRemove={async (commentId) => {
               await rpc.consultant.removeComment({ ...input, commentId });

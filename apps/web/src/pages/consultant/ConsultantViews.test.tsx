@@ -94,3 +94,34 @@ it("prioritizes unread comments over document changes and opens the selected doc
   expect(open).toHaveBeenCalledWith(expect.objectContaining({ pageId: "page" }));
   await act(async () => root.unmount());
 });
+
+it("places new before the first unread comment by someone else, never before a personal comment", async () => {
+  const root = createRoot(document.body.appendChild(document.createElement("div")));
+  const comment = {
+    name: "Marta",
+    affiliation: "Company",
+    createdAt: "2026-11-15T11:00:00Z",
+    unread: true,
+  };
+  await act(async () =>
+    root.render(
+      <CommentsPanel
+        data={{
+          through: "2026-11-15T12:00:00Z",
+          version: 1,
+          comments: [
+            { ...comment, id: "mine", text: "My earlier reply", mine: true },
+            { ...comment, id: "read", text: "Read question", mine: false, unread: false },
+            { ...comment, id: "new", text: "New question", mine: false },
+          ],
+        }}
+        onSend={async () => undefined}
+        onRemove={async () => undefined}
+      />,
+    ),
+  );
+  const divider = document.querySelector(".consultant-new-divider")!;
+  expect(divider.previousElementSibling?.textContent).toContain("Read question");
+  expect(divider.nextElementSibling?.textContent).toContain("New question");
+  await act(async () => root.unmount());
+});

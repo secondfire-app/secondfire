@@ -48,10 +48,10 @@ it("selects the first unread conversation and keeps it after its unread marker c
   expect(document.querySelector("output")?.textContent).toBe("Giulia Ferri");
   await act(async () => root.unmount());
 });
-it("uses an explicit conversation link and falls back when that share disappears", async () => {
+it("prioritizes unread questions over a link to an already read conversation", async () => {
   const root = createRoot(document.body.appendChild(document.createElement("div")));
   await act(async () => root.render(<Probe rows={people.slice(0, 3)} initial="a" />));
-  expect(document.querySelector("output")?.textContent).toBe("Giulia Ferri");
+  expect(document.querySelector("output")?.textContent).toBe("Paolo Conti");
   await act(async () => root.render(<Probe rows={people.slice(1, 3)} initial="a" />));
   expect(document.querySelector("output")?.textContent).toBe("Paolo Conti");
   await act(async () => root.unmount());

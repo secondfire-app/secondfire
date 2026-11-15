@@ -92,9 +92,7 @@ export function SharePopover({
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger
-        aria-label={
-          shared ? t`Share, anyone with the link can view` : compact ? t`Share` : undefined
-        }
+        aria-label={t`Public link`}
         data-shared={shared || undefined}
         className={
           compact
@@ -114,7 +112,7 @@ export function SharePopover({
         ) : (
           <>
             {shared ? <Globe className="size-4 text-primary" strokeWidth={1.6} /> : null}
-            <Trans>Share</Trans>
+            <Trans>Public link</Trans>
           </>
         )}
       </PopoverTrigger>

@@ -139,7 +139,7 @@ export function CommentsPanel({
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
-  const firstUnread = data?.comments.findIndex((comment) => comment.unread);
+  const firstUnread = data?.comments.findIndex((comment) => !comment.mine && comment.unread);
   const prompt = company
     ? replyTo
       ? t`Reply to ${replyTo}`

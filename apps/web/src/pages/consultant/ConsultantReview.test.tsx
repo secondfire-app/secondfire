@@ -39,9 +39,18 @@ vi.mock("@tanstack/react-query", () => ({
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),
 }));
 vi.mock("../../components/ConfirmDialog", () => ({
-  ConfirmDialog: ({ onConfirm, title }: { onConfirm: () => void; title: ReactNode }) => (
+  ConfirmDialog: ({
+    onConfirm,
+    title,
+    description,
+  }: {
+    onConfirm: () => void;
+    title: ReactNode;
+    description: ReactNode;
+  }) => (
     <div role="dialog">
       {title}
+      {description}
       <button type="button" onClick={onConfirm}>
         Confirm removal
       </button>
@@ -116,12 +125,13 @@ it("shows the consultant email and asks before removing the assignment", async (
   expect(document.body.textContent).toContain("giulia@example.test");
   expect(document.body.textContent).toContain("Unverified email");
   await act(async () =>
-    [...document.querySelectorAll("button")]
-      .find((b) => b.textContent === "Remove from space")
-      ?.click(),
+    [...document.querySelectorAll("button")].find((b) => b.textContent === "Remove")?.click(),
   );
   expect(mocks.remove).not.toHaveBeenCalled();
   expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+  expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
+    "The consultant immediately loses access to all shared documents.",
+  );
   await act(async () =>
     [...document.querySelectorAll("button")]
       .find((b) => b.textContent === "Confirm removal")

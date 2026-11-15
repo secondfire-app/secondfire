@@ -27,68 +27,9 @@ export function ConsultantSecurity() {
       <h2>
         <Trans>Security</Trans>
       </h2>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          const form = event.currentTarget;
-          const data = new FormData(form);
-          const currentPassword = String(data.get("currentPassword")),
-            newPassword = String(data.get("newPassword"));
-          if (newPassword !== data.get("confirmation")) {
-            setMessage(t`Passwords do not match`);
-            return;
-          }
-          void perform(async () => {
-            const result = await authClient.changePassword({
-              currentPassword,
-              newPassword,
-              revokeOtherSessions: true,
-            });
-            if (!result.error) form.reset();
-            return result;
-          }, t`Password changed`);
-        }}
-      >
-        <label>
-          <Trans>Current password</Trans>
-          <input
-            name="currentPassword"
-            type="password"
-            autoComplete="current-password"
-            required
-            disabled={busy}
-          />
-        </label>
-        <label>
-          <Trans>New password</Trans>
-          <input
-            name="newPassword"
-            type="password"
-            autoComplete="new-password"
-            minLength={8}
-            maxLength={128}
-            required
-            disabled={busy}
-          />
-        </label>
-        <label>
-          <Trans>Confirm new password</Trans>
-          <input
-            name="confirmation"
-            type="password"
-            autoComplete="new-password"
-            minLength={8}
-            maxLength={128}
-            required
-            disabled={busy}
-          />
-        </label>
-        <button className="consultant-primary" type="submit" disabled={busy}>
-          <Trans>Change password</Trans>
-        </button>
-      </form>
       <button
         type="button"
+        className="consultant-security-action"
         disabled={busy}
         onClick={() =>
           void perform(() => authClient.revokeOtherSessions(), t`Other sessions signed out`)
@@ -96,6 +37,71 @@ export function ConsultantSecurity() {
       >
         <Trans>Sign out other sessions</Trans>
       </button>
+      <details className="consultant-password-change">
+        <summary>
+          <Trans>Change password</Trans>
+        </summary>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            const data = new FormData(form);
+            const currentPassword = String(data.get("currentPassword")),
+              newPassword = String(data.get("newPassword"));
+            if (newPassword !== data.get("confirmation")) {
+              setMessage(t`Passwords do not match`);
+              return;
+            }
+            void perform(async () => {
+              const result = await authClient.changePassword({
+                currentPassword,
+                newPassword,
+                revokeOtherSessions: true,
+              });
+              if (!result.error) form.reset();
+              return result;
+            }, t`Password changed`);
+          }}
+        >
+          <label>
+            <Trans>Current password</Trans>
+            <input
+              name="currentPassword"
+              type="password"
+              autoComplete="current-password"
+              required
+              disabled={busy}
+            />
+          </label>
+          <label>
+            <Trans>New password</Trans>
+            <input
+              name="newPassword"
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              maxLength={128}
+              required
+              disabled={busy}
+            />
+          </label>
+          <label>
+            <Trans>Confirm new password</Trans>
+            <input
+              name="confirmation"
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              maxLength={128}
+              required
+              disabled={busy}
+            />
+          </label>
+          <button className="consultant-primary" type="submit" disabled={busy}>
+            <Trans>Change password</Trans>
+          </button>
+        </form>
+      </details>
       {message ? <p role="status">{message}</p> : null}
     </section>
   );
