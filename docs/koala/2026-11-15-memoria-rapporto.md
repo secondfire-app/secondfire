@@ -37,6 +37,8 @@ KOALA_MEMORY_DIR=/srv/koala-memory
 KOALA_MEMORY_SPACE_ID=identificatore-dello-spazio
 ```
 
+Con Docker, la cartella dei fogli va anche montata nel contenitore dell’API, nel percorso indicato da `KOALA_MEMORY_DIR`.
+
 La cartella deve esistere, essere assoluta e consentire al processo API di leggere e scrivere. All’avvio il codice verifica anche che la cartella esista e sia una directory; se è impostata una sola variabile scrive un avviso nei registri. Se manca una variabile, la funzione resta spenta, il bootstrap non aggiunge l'indicatore e tutte le chiamate Memoria valide restituiscono 404. La persona deve avere una sessione valida, usare quello spazio ed esserne membro senza ruolo ospite, né nello spazio né nell’organizzazione; contesti senza sessione, compresi quelli degli agenti, non accedono. L’indicatore del bootstrap applica la stessa esclusione degli ospiti. Le impostazioni usano questo indicatore senza interrogare `memorySheets.status()`. A funzione spenta `/app/memory` ricade nella stessa rotta generica `/app/:botId` presente prima di questo lavoro.
 
 Esempio inventato di `legale/cliente.md`:
