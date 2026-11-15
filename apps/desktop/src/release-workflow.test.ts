@@ -12,3 +12,8 @@ it("has no desktop publication workflow or default release feed", () => {
   );
   expect(metadata.build.publish).toEqual([]);
 });
+
+it("keeps automatic native runtime downloads off unless explicitly configured", () => {
+  const main = readFileSync(path.resolve(import.meta.dirname, "main.ts"), "utf8");
+  expect(main).toContain('process.env.RAKAZO_NATIVE_STACK_ENABLED === "1"');
+});

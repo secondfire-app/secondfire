@@ -72,4 +72,19 @@ export const IT_MESSAGES: Record<string, string> = {
     "I file salvati del tuo computer saranno eliminati il {date} se non rinnovi l'abbonamento.",
   "Your saved computer files will be deleted on {date} unless you choose a plan.":
     "I file salvati del tuo computer saranno eliminati il {date} se non scegli un piano.",
+
+  "Welcome to Rakazo. The people who get the most out of it do three things:":
+    "Benvenuto in Rakazo. Chi lo usa al meglio fa tre cose:",
+  "Get the apps": "Scarica le app",
+  "Rakazo runs on {platforms}, so your bots can reach you wherever you are.":
+    "Rakazo funziona su {platforms}, così i tuoi bot possono raggiungerti ovunque.",
+  "Join the community": "Entra nella comunità",
+  "See what others are building, get help fast, and tell us what to build next on {discord}.":
+    "Scopri cosa creano gli altri, ricevi aiuto e proponi le prossime funzioni su {discord}.",
+  "Star us on GitHub": "Lascia una stella su GitHub",
+  "Rakazo is open source. {star} helps more people find it.":
+    "Rakazo è a codice aperto. {star} aiuta altre persone a scoprirlo.",
+  "A star on GitHub": "Una stella su GitHub",
+  "Questions? Just reply. I read every one.":
+    "Hai domande? Rispondi a questa email. Leggo ogni messaggio.",
 };

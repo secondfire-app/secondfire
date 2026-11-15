@@ -83,7 +83,7 @@ describe("sendWelcomeEmail", () => {
     await sendWelcomeEmail(welcome, "user-1", new Headers({ "accept-language": "es-CL,es" }));
     await vi.waitFor(() => expect(email.sent).toHaveLength(1));
     expect(email.sent[0]!.subject).toBe("Benvenuto in Koala Manager");
-    expect(email.sent[0]!.text).toContain("Grazie per esserti registrato");
+    expect(email.sent[0]!.text).toContain("Benvenuto in Koala Manager");
     expect(email.sent[0]!.text).not.toContain("Windows");
   });
 

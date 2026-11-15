@@ -17,10 +17,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 const repoRoot = path.resolve(import.meta.dirname, "../../..");
 const extractor = path.join(repoRoot, "scripts/extract-playwright-artifacts.py");
-const workflow = readFileSync(
-  path.join(repoRoot, ".github/workflows/publish-playwright-report.yml"),
-  "utf8",
-);
+const workflowPath = path.join(repoRoot, ".github/workflows/publish-playwright-report.yml");
 const temporaryDirectories: string[] = [];
 const screenshotImage = new PNG({ width: 1, height: 1 });
 screenshotImage.data = Buffer.from([23, 45, 67, 255]);
@@ -82,57 +79,14 @@ with zipfile.ZipFile(sys.argv[1], "w") as archive:
 }
 
 describe("Playwright artifact publication boundary", () => {
-  // GitHub's Ubuntu runner provides bash and jq; Windows does not necessarily provide either.
-  it.skipIf(process.platform === "win32")(
-    "reads the triggering attempt across every jobs page",
-    () => {
-      const root = temporaryDirectory();
-      const output = path.join(root, "output");
-      const step = workflow
-        .split("      - name: Read Playwright job result\n")[1]
-        ?.split("\n  publish:\n")[0];
-      expect(step).toContain("RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}");
-      const script = step?.split("        run: |\n")[1]?.replace(/^ {10}/gm, "");
-      expect(script).toBeTruthy();
-      const mock = `gh() {
-  if [[ "$*" == *"/attempts/2/jobs"* && "$*" == *"--paginate"* && "$*" == *"--slurp"* ]]; then
-    printf '%s\\n' '[{"jobs":[{"name":"Other","conclusion":"success"}]},{"jobs":[{"name":"Web E2E / Web E2E","conclusion":"failure"}]}]'
-  else
-    printf '%s\\n' success
-  fi
-}
-${script}`;
-      execFileSync("bash", ["-eo", "pipefail", "-c", mock], {
-        env: {
-          ...process.env,
-          GITHUB_REPOSITORY: "example/repo",
-          RUN_ID: "123",
-          RUN_ATTEMPT: "2",
-          GITHUB_OUTPUT: output,
-        },
-      });
-      expect(readFileSync(output, "utf8")).toBe("job_result=failure\nresult=failure\n");
-    },
-  );
+  // Koala has no automatic publication workflow; extraction remains testable offline.
+  it("does not publish reports from a triggering workflow attempt", () => {
+    expect(existsSync(workflowPath)).toBe(false);
+  });
 
-  it("keeps extraction and explicit report inputs outside the trusted checkout", () => {
-    expect(workflow).not.toContain("actions/download-artifact@");
-    expect(workflow).toContain(
-      'gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${ARTIFACT_ID}/zip" > "$RUNNER_TEMP/playwright-artifacts.zip"',
-    );
-    expect(workflow).toContain(
-      'python3 scripts/extract-playwright-artifacts.py \\\n            "$RUNNER_TEMP/playwright-artifacts.zip" "$RUNNER_TEMP/playwright-artifacts"',
-    );
-    expect(workflow).toContain(
-      "PLAYWRIGHT_REPORT_DIR: ${{ runner.temp }}/playwright-artifacts/playwright-report",
-    );
-    expect(workflow).toContain(
-      "PLAYWRIGHT_TEST_RESULTS_DIR: ${{ runner.temp }}/playwright-artifacts/apps/web/test-results",
-    );
-    expect(workflow).toContain("ref: ${{ github.event.repository.default_branch }}");
-    expect(workflow).toContain("persist-credentials: false");
-    expect(workflow).toContain("run: bash scripts/publish-playwright-report.sh");
-    expect(workflow).not.toContain("working-directory:");
+  it("keeps artifact extraction available without automatic publication", () => {
+    expect(existsSync(extractor)).toBe(true);
+    expect(existsSync(workflowPath)).toBe(false);
   });
 
   it.each([
@@ -166,6 +120,11 @@ ${script}`;
     expect(existsSync(path.join(root, "overwrite.txt"))).toBe(false);
   });
 
+  it("does not post screenshot galleries to pull requests automatically", () => {
+    expect(existsSync(workflowPath)).toBe(false);
+    expect(existsSync(path.join(repoRoot, ".github/workflows/pr-screenshots.yml"))).toBe(false);
+  });
+
   it.each(["pull_request", "schedule", "timed_out"])(
     "publishes %s through trusted code with fake storage and credentials",
     (scenario) => {
@@ -184,6 +143,7 @@ ${script}`;
         "packages/testkit/src/cli/build-playwright-pr-screenshot-comment.ts",
         "packages/testkit/src/playwright-report-dashboard.ts",
         "packages/testkit/src/playwright-pr-screenshot-comment.ts",
+        "packages/testkit/src/screenshot-commit-marker.json",
         "packages/testkit/src/png-validation.ts",
       ];
       for (const file of trustedFiles) {

@@ -21,7 +21,12 @@ it("offers Claude sign-in and starts a browser flow without a local callback ser
   expect(models.every((model) => model.signIn === "auth-url")).toBe(true);
   const logins = new PiOAuthLogins();
   const actor = { userId: "matteo-test", spaceId: "space-test" };
-  const login = await logins.begin({ ...actor, provider: "anthropic", codePage: true });
+  const login = await logins.begin({
+    ...actor,
+    provider: "anthropic",
+    codePage: true,
+    persist: async () => ({}),
+  });
   try {
     expect(login.mode).toBe("auth-url");
     const url = new URL(login.verificationUri);

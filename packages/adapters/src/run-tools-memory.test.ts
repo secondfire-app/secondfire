@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { HistoryReadInputSchema, HistorySearchInputSchema } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
-import { buildAgentMemoryPrompt } from "./memory-context.js";
+import { buildAgentMemoryPrompt } from "./memory-context.prompt.js";
 import type { RunContext } from "./run-context.js";
 import type { ToolCall } from "./run-tool-gate.js";
 import { fileTools } from "./run-tools-files.js";
@@ -105,3 +105,38 @@ it("writes workspace RULES.md without changing space rules", async () => {
     await rm(directory, { recursive: true, force: true });
   }
 });
+it.each(["isolated", "shared"])(
+  "applies outside-input protections to explicit recall in %s scope",
+  async (scope) => {
+    const response = { ok: true, value: [{ memory: "A shared preference", score: 1 }] };
+    const ctx = {
+      runId: "run-1",
+      bot: { id: "bot-1" },
+      thread: { historyCompactedUpToSeq: null },
+      context: {},
+      state: { tainted: false },
+      memory: { scope, semantic: { recall: vi.fn(async () => response) } },
+      deps: { prisma: { run: { updateMany: vi.fn(async () => ({ count: 1 })) } } },
+    };
+    expect(
+      await memoryTools.recall_memory!(ctx as never, { args: { query: "preference" } } as never),
+    ).toEqual(response);
+    expect(ctx.state.tainted).toBe(true);
+  },
+);
+
+it.each(["Provider-generated context", ""])(
+  "records reflection exposure only for a nonempty answer: %j",
+  async (text) => {
+    const ctx = {
+      runId: "run-1",
+      bot: { id: "bot-1" },
+      context: {},
+      state: { tainted: false },
+      memory: { semantic: { reflect: vi.fn(async () => ({ ok: true, value: text })) } },
+      deps: { prisma: { run: { updateMany: vi.fn(async () => ({ count: 1 })) } } },
+    };
+    await memoryTools.reflect_memory!(ctx as never, { args: { query: "Question" } } as never);
+    expect(ctx.state.tainted).toBe(Boolean(text));
+  },
+);

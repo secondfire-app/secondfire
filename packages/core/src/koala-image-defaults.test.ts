@@ -26,11 +26,15 @@ const THIRD_PARTY_DEFAULTS: Record<string, string[]> = {
   ".env.example": [],
   "packages/adapters/src/kubernetes-sandbox.ts": [],
   "packages/adapters/src/incus-sandbox.ts": [],
+  "packages/adapters/src/apple-container-sandbox.ts": [],
+  "apps/desktop/src/native-stack.ts": [],
 };
 
 function imageReferences(file: string, source: string): string[] {
   const matches = [
-    ...source.matchAll(/(?:PUBLISHED_IMAGE_REPO|DEFAULT_COMPUTER_IMAGE)\s*=\s*["']([^"']+)/g),
+    ...source.matchAll(
+      /(?:PUBLISHED_IMAGE_REPO|DEFAULT_COMPUTER_IMAGE|COMPUTER_IMAGE)\s*=\s*["']([^"']+)/g,
+    ),
     ...(file.endsWith(".yml") ? source.matchAll(/^\s*image:\s+(?!\$)(\S+)/gm) : []),
     ...source.matchAll(/^\w*IMAGE=(\S+)/gm),
     ...source.matchAll(/\$\{(?:\w*IMAGE):-([^}]+)\}/g),
