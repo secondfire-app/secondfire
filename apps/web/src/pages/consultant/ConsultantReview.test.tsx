@@ -129,6 +129,7 @@ it("shows the consultant email and asks before removing the assignment", async (
   );
   expect(mocks.remove).not.toHaveBeenCalled();
   expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+  expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Remove Giulia?");
   expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
     "The consultant immediately loses access to all shared documents.",
   );
