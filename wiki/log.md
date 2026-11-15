@@ -114,4 +114,6 @@ A quadro fatto (aggiornamento da Rakazo in corso, pagina «Memoria» e koala con
 
 Altre due richieste dell'owner il 15/11, con richiesta di parere: «Vorrei aggiungere un pulsante nella chat per selezionare il modello e l'effetto da usare. Cosa ne dici? Anche la possibilità di inviare un audio» («effetto» inteso come sforzo del modello). Verificato nella documentazione del prodotto: modello e sforzo si scelgono oggi solo nelle impostazioni (per persona e per agente), non nella chat; il microfono nella chat esiste già (si tiene premuto, si parla, parte il testo trascritto) ma serve un fornitore di voce configurato, che nella copia non c'è.
 
+Alle due proposte (pulsante nella chat che cambia modello ed effort della persona per tutte le chat; audio acceso con una trascrizione che gira sul Mac) l'owner ha risposto: «Ok perfetto tutto ma per l'audio se uno è entrato solo con Claude non funziona?». Approvate entrambe. Requisito aggiunto per l'audio: deve funzionare per chiunque, qualunque abbonamento abbia collegato, senza che la persona debba impostare nulla.
+
 Sulle tre skill trovate dall'owner («Continuous Learning v2», «coordinating-work», «self-improving»): nessuna installata; le idee utili sono passate a Director e sono entrate nella skill `director` lo stesso giorno.
