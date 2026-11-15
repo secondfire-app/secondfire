@@ -26,7 +26,7 @@ function view(): ChatModelView {
     choice: model,
     effective: model,
     defaultModel: model,
-    pinned: null,
+    defaultFromAgent: false,
     unavailableModel: null,
     noticeId: null,
     connections: [
@@ -105,21 +105,46 @@ it("shows the effective model and effort and keeps the menu open after a choice"
   );
   expect(document.querySelector('[role="listbox"]')).not.toBeNull();
 });
-it("keeps a pinned model locked and offers only free effort", async () => {
+it("offers the agent default, other models and editable effort without a lock", async () => {
   const state = view();
-  state.pinned = { agentName: "Legale", modelName: "Sonnet 4.6", effortFixed: false };
-  await render(state);
+  state.defaultFromAgent = true;
+  state.choice = null;
+  const h = await render(state);
+  expect(container.querySelector("svg.lucide-lock-keyhole")).toBeNull();
   await click(container.querySelector("button"));
-  expect(document.querySelector('[role="listbox"]')).toBeNull();
-  expect(document.querySelector('fieldset[aria-label="Reasoning effort"]')).not.toBeNull();
+  expect(document.body.textContent).not.toContain("Model fixed");
+  expect(document.body.textContent).not.toContain("Effort fixed by the agent");
+  expect(document.querySelector('[role="listbox"]')).not.toBeNull();
+  expect(document.body.textContent).toContain("Agent default: Sonnet 4.6 with high effort");
+  await click(document.querySelector('[role="option"][data-model="haiku"]'));
+  expect(h.choose).toHaveBeenCalledWith(expect.objectContaining({ modelId: "haiku" }));
+  const effort = document.querySelector('fieldset[aria-label="Reasoning effort"]')!;
+  const low = [...effort.querySelectorAll("button")].find(
+    (button) => button.textContent === "Low",
+  )!;
+  expect(low.disabled).toBe(false);
+  await click(low);
+  expect(h.choose).toHaveBeenCalledWith(expect.objectContaining({ thinkingLevel: "low" }));
+  await click(
+    [...document.querySelectorAll('[role="option"]')].find((row) =>
+      row.textContent?.includes("Default"),
+    )!,
+  );
+  expect(h.choose).toHaveBeenCalledWith(null);
 });
-it("hides effort when the agent fixed it and shows the explanation", async () => {
+it("describes the account default when the agent follows settings", async () => {
+  await render();
+  await click(container.querySelector("button"));
+  expect(document.body.textContent).toContain("Sonnet 4.6 with high effort, from settings");
+});
+it("describes an agent default without effort levels", async () => {
   const state = view();
-  state.pinned = { agentName: "Legale", modelName: "Sonnet 4.6", effortFixed: true };
+  state.defaultFromAgent = true;
+  state.defaultModel = { ...state.defaultModel!, thinkingLevel: null, thinkingLevels: [] };
   await render(state);
   await click(container.querySelector("button"));
-  expect(document.querySelector('fieldset[aria-label="Reasoning effort"]')).toBeNull();
-  expect(document.body.textContent).toContain("Model fixed");
+  expect(document.body.textContent).toContain("Agent default: Sonnet 4.6");
+  expect(document.body.textContent).not.toContain("from settings");
 });
 it("acknowledges an unavailable model once, only after showing and closing the menu", async () => {
   const state = view();
@@ -219,9 +244,9 @@ it("uses the product font instead of shipping a separate Inter font", () => {
     ),
   ).toBe(false);
 });
-it("hides the whole effort row when the fixed model has no owned connection", async () => {
+it("shows subscription settings when the agent model has no owned connection", async () => {
   const state = view();
-  state.pinned = { agentName: "Legale", modelName: selected.name, effortFixed: false };
+  state.defaultFromAgent = true;
   state.connections = [];
   state.choice = null;
   state.effective = { ...selected, credentialId: undefined, thinkingLevels: [] };
@@ -248,34 +273,10 @@ it("keeps an unavailable preference marked and explains the temporary default", 
   );
   expect(h.choose).toHaveBeenCalledWith(null);
 });
-it("shows the agent's fixed effort in the menu and accessible name without locking the model", async () => {
-  const state = view();
-  state.effortFixed = true;
-  state.effective!.thinkingLevel = "low";
-  await render(state);
-  const trigger = container.querySelector("button")!;
-  expect(trigger.getAttribute("aria-label")).toContain("Low");
-  expect(trigger.getAttribute("aria-label")).toContain("Effort fixed by the agent");
-  const lock = trigger.querySelector("svg.lucide-lock-keyhole");
-  expect(lock).not.toBeNull();
-  expect(lock?.parentElement?.textContent).toContain("Low");
-  await click(container.querySelector("button"));
-  expect(document.body.textContent).toContain("Effort fixed by the agent");
-  const effort = document.querySelector('fieldset[aria-label="Reasoning effort"]');
-  expect(effort).toBeTruthy();
-  expect([...effort!.querySelectorAll("button")].every((button) => button.disabled)).toBe(true);
-  expect(
-    [...document.querySelectorAll<HTMLButtonElement>('[role="option"]')].every(
-      (button) => !button.disabled,
-    ),
-  ).toBe(true);
-});
-
 it.each([null, "high"] as const)(
-  "omits fixed effort from the trigger when the model has no levels (saved %s)",
+  "omits effort from the trigger when the model has no levels (saved %s)",
   async (thinkingLevel) => {
     const state = view();
-    state.effortFixed = true;
     state.effective = { ...state.effective!, thinkingLevels: [], thinkingLevel };
     await render(state);
     const trigger = container.querySelector("button")!;

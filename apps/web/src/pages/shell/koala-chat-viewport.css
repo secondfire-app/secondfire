@@ -1,0 +1,55 @@
+@media (width < 480px) {
+  .koala-chat-viewport {
+    position: fixed;
+    inset-inline: 0;
+    top: var(--koala-viewport-top, 0px);
+    height: var(--koala-viewport-height, 100dvh);
+    min-height: 0;
+    overflow: hidden;
+    /* The root already pads normal pages; this fixed chat needs its own visible safe area. */
+    padding: max(0px, calc(env(safe-area-inset-top) - var(--koala-viewport-top, 0px)))
+      env(safe-area-inset-right)
+      max(0px, calc(env(safe-area-inset-bottom) - var(--koala-viewport-bottom-gap, 0px)))
+      env(safe-area-inset-left);
+  }
+
+  /* Avoid Safari zooming the focused 15px field; retain user-controlled pinch zoom. */
+  .koala-chat-viewport textarea,
+  .koala-chat-viewport textarea ~ [inert],
+  .koala-chat-viewport .koala-composer-placeholder {
+    font-size: 16px;
+  }
+
+  .koala-chat-viewport [data-koala-chat-header] {
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .koala-chat-viewport [data-koala-chat-composer] {
+    /* Flex reserves the entire current height, including attachments, dictation and notices. */
+    flex-shrink: 0;
+    margin-top: 0;
+  }
+
+  .koala-chat-viewport [data-koala-transcript] {
+    flex-direction: column;
+  }
+
+  .koala-chat-viewport [data-testid="transcript"] {
+    padding-top: 12px;
+    padding-bottom: 12px;
+    scroll-padding-block: 12px;
+  }
+
+  .koala-chat-viewport [data-koala-jump-latest] {
+    position: static;
+    flex-shrink: 0;
+    align-self: center;
+    margin-block: 6px;
+    transform: none;
+  }
+
+  .koala-chat-viewport [data-koala-jump-latest][aria-hidden="true"] {
+    display: none;
+  }
+}

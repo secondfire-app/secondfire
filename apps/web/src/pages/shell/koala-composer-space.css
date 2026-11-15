@@ -1,0 +1,41 @@
+/* The fork's extra controls yield space before the message field does. */
+.koala-composer-placeholder {
+  display: none;
+}
+@media (width < 480px) {
+  .koala-composer [data-testid="composer-bar"] {
+    max-width: 100%;
+  }
+
+  .koala-composer [data-testid="composer-field"] > .relative {
+    min-width: 120px;
+  }
+
+  /* Native multiline controls clip placeholders without reliably painting an ellipsis. */
+  .koala-composer-placeholder {
+    display: block;
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    padding: 2px;
+    color: var(--muted-foreground);
+    pointer-events: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .koala-composer textarea::placeholder {
+    color: transparent;
+  }
+
+  .koala-composer textarea:disabled ~ .koala-composer-placeholder {
+    opacity: 0.4;
+  }
+
+  .koala-composer textarea:placeholder-shown {
+    white-space: nowrap;
+    overflow-x: hidden;
+    text-overflow: ellipsis;
+  }
+}

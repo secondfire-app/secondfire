@@ -4,7 +4,6 @@ import {
   chatModelWhere,
   findConnectedModelCredential,
   loadChatModelConnections,
-  nearestChatThinkingLevel,
   readChatModelPreference,
   resolveMemberMainModel,
   selectConfiguredModel,
@@ -113,17 +112,9 @@ export function chatModelRoutes(ctx: RouterContext) {
                 find({ provider: selected.provider, modelId: selected.id }),
               )
             : null;
-        const pinned =
-          bot?.modelProvider && bot.modelId
-            ? {
-                agentName: bot.name,
-                modelName:
-                  find({ provider: bot.modelProvider, modelId: bot.modelId })?.label ?? bot.modelId,
-                effortFixed: bot.thinkingLevel !== null,
-              }
-            : null;
-        // A fixed model stays named even when its connection is absent; it cannot be changed here.
-        if (pinned && bot?.modelProvider && bot.modelId) {
+        const defaultFromAgent = Boolean(bot?.modelProvider && bot.modelId);
+        // Keep the agent default named even when its connection is absent.
+        if (bot?.modelProvider && bot.modelId) {
           const entry = find({ provider: bot.modelProvider, modelId: bot.modelId });
           const ownModel = connections
             .flatMap((connection) => connection.models)
@@ -152,23 +143,7 @@ export function chatModelRoutes(ctx: RouterContext) {
               : undefined,
           );
         }
-        const canUseChoice =
-          state.available &&
-          state.choice &&
-          (!pinned ||
-            (!pinned.effortFixed &&
-              state.choice.provider === canonicalPiProviderId(bot?.modelProvider ?? "") &&
-              state.choice.modelId === bot?.modelId));
-        const effective =
-          canUseChoice && state.choice
-            ? {
-                ...state.choice,
-                thinkingLevel: nearestChatThinkingLevel(
-                  bot?.thinkingLevel ?? state.choice.thinkingLevel,
-                  state.choice.thinkingLevels,
-                ),
-              }
-            : defaultModel;
+        const effective = state.available && state.choice ? state.choice : defaultModel;
         return {
           choice: state.choice,
           unavailableModel: state.unavailableModel,
@@ -176,24 +151,13 @@ export function chatModelRoutes(ctx: RouterContext) {
           unavailableChoice: state.choice && !state.available ? state.choice : null,
           effective,
           defaultModel,
-          pinned,
+          defaultFromAgent,
           connections,
-          effortFixed: bot?.thinkingLevel != null,
         };
       }),
       set: authed.chatModels.set.handler(async ({ context, input }) => {
         const actor = context.actor;
-        const bot = await targetFor(actor, input.target, input.expectedUserId);
-        if (
-          bot?.modelProvider &&
-          bot.modelId &&
-          input.choice &&
-          (bot.thinkingLevel !== null ||
-            canonicalPiProviderId(input.choice.provider) !==
-              canonicalPiProviderId(bot.modelProvider) ||
-            input.choice.modelId !== bot.modelId)
-        )
-          throw new ORPCError("BAD_REQUEST", { message: "Il modello è fissato dall’agente." });
+        await targetFor(actor, input.target, input.expectedUserId);
         if (!input.choice) {
           await deps.prisma.chatModelPreference.deleteMany({
             where: chatModelWhere(actor, input.target),

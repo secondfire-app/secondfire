@@ -167,33 +167,12 @@ export type ChatRunModelInput = {
   fromUser: boolean;
 };
 export function chatRunUsesPreference(input: ChatRunModelInput) {
-  const { run, bot, groupId, fromUser } = input;
-  const original = runModelChoice(run, bot);
+  const { run, groupId, fromUser } = input;
   // Group handoffs also inherit the owner's choice after a routine or webhook.
   return (
     (isOwnerStartedRun(run.trigger, fromUser) || Boolean(groupId && run.trigger === "follow_up")) &&
-    !run.modelPinned &&
-    !(original.modelProvider && original.modelId && (groupId || original.thinkingLevel !== null))
+    !run.modelPinned
   );
-}
-export function applyChatModelChoice(
-  input: ChatRunModelInput,
-  choice: ModelRoleChoice,
-): ModelChoice & { credentialId?: string } {
-  const original = runModelChoice(input.run, input.bot);
-  if (
-    original.modelProvider &&
-    original.modelId &&
-    (canonicalPiProviderId(original.modelProvider) !== canonicalPiProviderId(choice.provider) ||
-      original.modelId !== choice.modelId)
-  )
-    return original;
-  return {
-    modelProvider: original.modelProvider ?? choice.provider,
-    modelId: original.modelId ?? choice.modelId,
-    thinkingLevel: original.thinkingLevel ?? choice.thinkingLevel ?? null,
-    credentialId: choice.credentialId,
-  };
 }
 /** Runtime is strictly read-only. Catalog misses and errors preserve the stored preference. */
 export async function resolveChatModelPreference(
@@ -219,18 +198,13 @@ export async function resolveChatModelPreference(
     const state = await loadChatConnection(deps, run, credential);
     const model = usableChatModel(state, choice, deps.catalog);
     if (!model) return original;
-    const result = applyChatModelChoice(input, {
-      ...choice,
-      credentialId: credential.id,
+    return {
+      modelProvider: choice.provider,
+      modelId: choice.modelId,
       thinkingLevel: nearestChatThinkingLevel(row.thinkingLevel, model.thinkingLevels),
-    });
-    return result.credentialId
-      ? {
-          ...result,
-          thinkingLevel: nearestChatThinkingLevel(result.thinkingLevel, model.thinkingLevels),
-          credential,
-        }
-      : result;
+      credentialId: credential.id,
+      credential,
+    };
   } catch (error) {
     logChatModelError(error);
     return original;

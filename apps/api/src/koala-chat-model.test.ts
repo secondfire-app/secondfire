@@ -27,7 +27,7 @@ const choice = {
   thinkingLevel: "high",
 };
 function setup(
-  pin: {
+  agentDefault: {
     modelProvider: string | null;
     modelId: string | null;
     thinkingLevel: string | null;
@@ -81,7 +81,7 @@ function setup(
               modelProvider: null,
               modelId: null,
               thinkingLevel: null,
-              ...pin,
+              ...agentDefault,
             }
           : null,
       ),
@@ -186,25 +186,29 @@ it("rejects disabled providers and invalid effort before persisting", async () =
   ).toBe(400);
   expect(h.rows()).toHaveLength(0);
 });
-it("rejects changes to a pinned model and fixed effort but accepts free effort", async () => {
-  const pin = { modelProvider: model.provider, modelId: model.id, thinkingLevel: null };
-  expect((await setup(pin).call("set", { target: { botId: "agent" }, choice })).status).toBe(200);
-  expect(
-    (
-      await setup(pin).call("set", {
-        target: { botId: "agent" },
-        choice: { ...choice, modelId: "different" },
-      })
-    ).status,
-  ).toBe(400);
-  expect(
-    (
-      await setup({ ...pin, thinkingLevel: "low" }).call("set", {
-        target: { botId: "agent" },
-        choice,
-      })
-    ).status,
-  ).toBe(400);
+it("saves personal model and effort ahead of the agent, then restores its default", async () => {
+  const h = setup({ modelProvider: "anthropic", modelId: "agent-model", thinkingLevel: "low" });
+  const target = { botId: "agent" };
+  expect((await h.call("set", { target, choice })).status).toBe(200);
+  const menu = await h.call("get", { target });
+  expect(menu.data.effective).toMatchObject(choice);
+  expect(menu.data.defaultModel).toMatchObject({ provider: "anthropic", modelId: "agent-model" });
+  expect(menu.data.defaultFromAgent).toBe(true);
+  expect(menu.data).not.toHaveProperty("pinned");
+  expect(menu.data).not.toHaveProperty("effortFixed");
+  expect(h.rows()).toEqual([expect.objectContaining(choice)]);
+  expect((await h.call("set", { target, choice: null })).status).toBe(200);
+  expect(h.rows()).toEqual([]);
+  const reset = await h.call("get", { target });
+  expect(reset.data.choice).toBeNull();
+  expect(reset.data.effective).toEqual(menu.data.defaultModel);
+});
+it("lets the person change effort on the agent's own model", async () => {
+  const h = setup({ modelProvider: model.provider, modelId: model.id, thinkingLevel: "low" });
+  expect((await h.call("set", { target: { botId: "agent" }, choice })).status).toBe(200);
+  expect((await h.call("get", { target: { botId: "agent" } })).data.effective).toMatchObject(
+    choice,
+  );
 });
 it("stores one preference per group and resets it to default", async () => {
   const h = setup();
@@ -256,7 +260,7 @@ it("rejects a stale user's request and an ambiguous target", async () => {
   ).toBe(400);
   expect(h.rows()).toHaveLength(0);
 });
-it("shows the account effort when the fixed model follows that same model's default effort", async () => {
+it("shows the account effort when the agent model follows that same model's default effort", async () => {
   const h = setup({ modelProvider: model.provider, modelId: model.id, thinkingLevel: null });
   vi.mocked(h.prisma.userModelRoleChoice.findMany).mockResolvedValue([
     { userId: actor.userId, role: "main", position: 0, ...choice },
@@ -266,13 +270,14 @@ it("shows the account effort when the fixed model follows that same model's defa
   expect(result.data.effective.thinkingLevel).toBe("high");
 });
 
-it("hides free effort when the fixed model has no personal connection", async () => {
+it("hides free effort when the agent model has no personal connection", async () => {
   const h = setup({ modelProvider: model.provider, modelId: model.id, thinkingLevel: null });
   vi.mocked(h.prisma.userModelCredential.findMany).mockResolvedValue([]);
   vi.mocked(h.prisma.userModelCredential.findFirst).mockResolvedValue(null);
   const result = await h.call("get", { target: { botId: "agent" } });
   expect(result.status).toBe(200);
-  expect(result.data.pinned.effortFixed).toBe(false);
+  expect(result.data.defaultFromAgent).toBe(true);
+  expect(result.data.defaultModel).toMatchObject({ provider: model.provider, modelId: model.id });
   expect(result.data.effective.thinkingLevels).toEqual([]);
 });
 
@@ -344,13 +349,12 @@ it("retains an unavailable preferred model in the menu until Default is chosen",
   expect((await h.call("set", { target: { botId: "agent" }, choice: null })).status).toBe(200);
   expect(h.rows()).toEqual([]);
 });
-it("shows the agent's effort as fixed while leaving the personal model selectable", async () => {
+it("uses personal effort when the agent only specifies effort", async () => {
   const h = setup({ modelProvider: null, modelId: null, thinkingLevel: "low" });
   await h.call("set", { target: { botId: "agent" }, choice });
   const menu = await h.call("get", { target: { botId: "agent" } });
-  expect(menu.data.pinned).toBeNull();
-  expect(menu.data.effortFixed).toBe(true);
-  expect(menu.data.effective).toMatchObject({ modelId: model.id, thinkingLevel: "low" });
+  expect(menu.data.defaultFromAgent).toBe(false);
+  expect(menu.data.effective).toMatchObject({ modelId: model.id, thinkingLevel: "high" });
 });
 
 it("saves a live-only model and uses the same local availability for the menu and execution", async () => {

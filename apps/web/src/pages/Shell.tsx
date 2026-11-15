@@ -82,6 +82,7 @@ import { ComputerPanel } from "./shell/computer-panel";
 import type { CreateBotDialogInput } from "./shell/create-bot-dialog";
 import type { ImportSetupTarget } from "./shell/import-setup-card";
 import { KeyboardShortcutsDialog } from "./shell/keyboard-shortcuts-dialog";
+import { KoalaChatViewport } from "./shell/koala-chat-viewport";
 import { ComposerModelPicker } from "./shell/koala-composer-model";
 import { ShellDialogs, useShellDialogs } from "./shell/shell-dialogs";
 import { AppOverlays, SettingsOverlays } from "./shell/shell-overlays";
@@ -1080,7 +1081,8 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
       />
 
       {/* Keep the composer's z-index inside the chat so phone overlays like the side panel cover it. */}
-      <main
+      <KoalaChatViewport
+        enabled={!memory}
         data-space-switch="main"
         aria-hidden={mobileSidebarOpen || undefined}
         inert={mobileSidebarOpen}
@@ -1197,7 +1199,10 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
         </div>
         {active || activeGroup ? (
           // Let messages continue behind the composer's rounded top corners.
-          <div className={memory ? "hidden" : "pointer-events-none relative z-30 -mt-7"}>
+          <div
+            data-koala-chat-composer
+            className={memory ? "hidden" : "pointer-events-none relative z-30 -mt-7"}
+          >
             {recordingSkill ? (
               <div className="pointer-events-auto bg-background px-6 pb-2 text-center text-body-sm text-destructive">
                 <Trans>Teaching in progress. Stop teaching before sending a new message.</Trans>
@@ -1278,7 +1283,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
             />
           </div>
         ) : null}
-      </main>
+      </KoalaChatViewport>
 
       <PageViewHost />
       <CallCard onSettings={() => openSettings("voice")} />

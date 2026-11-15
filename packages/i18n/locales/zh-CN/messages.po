@@ -1274,6 +1274,14 @@ msgstr "高级..."
 msgid "Agent"
 msgstr "智能体"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Agent default: {defaultName}"
+msgstr "智能体默认：{defaultName}"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Agent default: {defaultName} with {defaultEffort} effort"
+msgstr "智能体默认：{defaultName}，思考强度为{defaultEffort}"
+
 #: apps/web/src/components/AccountDataSettings.tsx
 msgid "Agent from another app"
 msgstr "其他应用中的智能体"
@@ -1736,6 +1744,7 @@ msgstr "作为文件附加"
 
 #: apps/mobile/components/thread-composer.tsx
 #: apps/web/src/pages/shell/composer.tsx
+#: apps/web/src/pages/shell/koala-composer-space.tsx
 msgid "Attach file"
 msgstr "附加文件"
 
@@ -5030,10 +5039,6 @@ msgstr "编辑资料"
 msgid "Edit routine"
 msgstr "编辑例行任务"
 
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "Effort fixed by the agent"
-msgstr "智能体固定的推理强度"
-
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/app/sign-in.tsx
 #: apps/mobile/components/vault-item-editor.tsx
@@ -6846,6 +6851,7 @@ msgid "Model \"{modelId}\" was not listed."
 msgstr "模型“{modelId}”未列出。"
 
 #: apps/web/src/pages/shell/koala-composer-model.tsx
+#: apps/web/src/pages/shell/koala-composer-space.tsx
 msgid "Model and effort"
 msgstr "模型与思考强度"
 
@@ -6856,10 +6862,6 @@ msgstr "模型连接"
 #: packages/i18n/src/koala-rpc-error.ts
 msgid "Model credentials changed; retry."
 msgstr "模型凭据已更改。请重试。"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "Model fixed"
-msgstr "模型已固定"
 
 #: apps/mobile/components/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -6942,6 +6944,7 @@ msgstr "每月 1 日"
 #: apps/web/src/components/SpaceMembersSettings.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 #: apps/web/src/pages/PluginsOverlay.tsx
+#: apps/web/src/pages/shell/koala-composer-space.tsx
 #: apps/web/src/pages/shell/message-hover-actions.tsx
 msgid "More"
 msgstr "更多"
@@ -10477,14 +10480,6 @@ msgstr "你的 Bot 工作所用的电脑。"
 #: apps/web/src/lib/model-connection-preflight.ts
 msgid "The connection timed out."
 msgstr "连接超时。"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "The creator of {agentName} chose {modelName} for everyone. You can only change the effort."
-msgstr "{agentName}的创建者为所有人选择了{modelName}。你只能更改思考强度。"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "The creator of {agentName} chose {modelName} for everyone. You cannot change it in this chat."
-msgstr "{agentName}的创建者为所有人选择了{modelName}。无法在此聊天中更改。"
 
 #: packages/i18n/src/bot-removal.ts
 msgid "The group {names} will be deleted too, including its messages, files, and pages."

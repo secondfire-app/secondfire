@@ -124,17 +124,19 @@ describe("Koala personal chat model", () => {
     ).rejects.toThrow();
   });
   it.each(["routine", "bot_message", "spawn", "messaging"])(
-    "leaves %s runs unchanged",
+    "leaves %s runs and agent effort unchanged",
     async (trigger) => {
-      const deps = setup([saved()]);
-      expect(
-        await resolveChatModelPreference(deps, {
-          run: { ...run, trigger },
-          bot,
-          groupId: null,
-          fromUser: false,
-        }),
-      ).toEqual(bot);
+      const agent = { modelProvider: "anthropic", modelId: "agent-model", thinkingLevel: "low" };
+      const deps = setup([saved(), saved({ botId: null, groupId: "group-a" })]);
+      for (const groupId of [null, "group-a"])
+        expect(
+          await resolveChatModelPreference(deps, {
+            run: { ...run, trigger },
+            bot: agent,
+            groupId,
+            fromUser: false,
+          }),
+        ).toEqual(agent);
       expect(deps.table.findFirst).not.toHaveBeenCalled();
     },
   );
@@ -169,39 +171,115 @@ describe("Koala personal chat model", () => {
         }),
       ).toMatchObject({ modelId: model.id });
   });
-  it("keeps an agent's pinned model ahead of the group preference", async () => {
-    const pinned = { modelProvider: "anthropic", modelId: "pinned-model", thinkingLevel: "low" };
-    expect(
-      await resolveChatModelPreference(setup([saved({ botId: null, groupId: "group-a" })]), {
+  const agentModel = { modelProvider: "anthropic", modelId: "agent-model", thinkingLevel: "low" };
+  it.each([null, "group-a"])(
+    "uses personal model and effort ahead of the agent in %s",
+    async (groupId) => {
+      const deps = setup([saved(groupId ? { botId: null, groupId } : {})]);
+      const result = await resolveChatModelPreference(deps, {
         run,
-        bot: pinned,
-        groupId: "group-a",
+        bot: agentModel,
+        groupId,
         fromUser: true,
-      }),
-    ).toEqual(pinned);
-  });
-  it("allows effort on the same pinned model unless the agent fixed effort too", async () => {
-    const pinned = { modelProvider: model.provider, modelId: model.id, thinkingLevel: null };
+      });
+      expect(result).toMatchObject({
+        modelProvider: choice.provider,
+        modelId: choice.modelId,
+        thinkingLevel: "high",
+        credentialId: "connection-a",
+      });
+      expect(deps.table.updateMany).not.toHaveBeenCalled();
+      expect(deps.rows[0]).toMatchObject(choice);
+    },
+  );
+  it.each([null, "group-a"])(
+    "keeps the agent model and effort without a preference in %s",
+    async (groupId) => {
+      const deps = setup();
+      const actual = await resolveChatModelPreference(deps, {
+        run,
+        bot: agentModel,
+        groupId,
+        fromUser: true,
+      });
+      expect(actual).toEqual(agentModel);
+      const options = {
+        overrideCredential: { id: "agent-connection" },
+        main: { ...choice, credential: { id: "main" } },
+        defaults: {},
+      } as unknown as Omit<Parameters<typeof selectConfiguredModel>[0], "override">;
+      expect(selectConfiguredModel({ ...options, override: actual })).toEqual({
+        provider: "anthropic",
+        id: "agent-model",
+        thinkingLevel: "low",
+        credential: { id: "agent-connection" },
+      });
+    },
+  );
+  it.each([null, "group-a"])(
+    "preserves an explicit run model and effort in %s",
+    async (groupId) => {
+      const deps = setup([saved(groupId ? { botId: null, groupId } : {})]);
+      const explicit = {
+        modelProvider: "openai",
+        modelId: "explicit-run-model",
+        thinkingLevel: "max",
+      };
+      expect(
+        await resolveChatModelPreference(deps, {
+          run: { ...run, ...explicit, modelPinned: true },
+          bot: agentModel,
+          groupId,
+          fromUser: true,
+        }),
+      ).toEqual(explicit);
+      expect(deps.table.findFirst).not.toHaveBeenCalled();
+    },
+  );
+  it.each([false, true])(
+    "falls back to the agent when the personal choice is unusable (connected %s)",
+    async (connected) => {
+      const deps = setup(
+        [saved(connected ? { modelId: "retired-embedding-model" } : {})],
+        connected,
+      );
+      expect(
+        await resolveChatModelPreference(deps, {
+          run,
+          bot: agentModel,
+          groupId: null,
+          fromUser: true,
+        }),
+      ).toEqual(agentModel);
+      expect(deps.table.updateMany).not.toHaveBeenCalled();
+    },
+  );
+  it("uses personal effort ahead of the same agent model's effort", async () => {
     expect(
       await resolveChatModelPreference(setup([saved()]), {
         run,
-        bot: pinned,
+        bot: { modelProvider: model.provider, modelId: model.id, thinkingLevel: "low" },
         groupId: null,
         fromUser: true,
       }),
-    ).toMatchObject({ ...pinned, thinkingLevel: "high" });
-    expect(
-      await resolveChatModelPreference(setup([saved()]), {
-        run,
-        bot: { ...pinned, thinkingLevel: "low" },
-        groupId: null,
-        fromUser: true,
-      }),
-    ).toEqual({ ...pinned, thinkingLevel: "low" });
+    ).toMatchObject({ modelId: model.id, thinkingLevel: "high" });
   });
   it("rejects a provider disabled by the installation on the server", async () => {
     vi.stubEnv("KOALA_MODEL_PROVIDERS", "google:api-key");
     await expect(validateChatModelChoice(setup(), scope, choice)).rejects.toThrow();
+  });
+  it("keeps the agent default when a saved provider is no longer allowed", async () => {
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "anthropic:api-key");
+    const deps = setup([saved()]);
+    expect(
+      await resolveChatModelPreference(deps, {
+        run,
+        bot: agentModel,
+        groupId: null,
+        fromUser: true,
+      }),
+    ).toEqual(agentModel);
+    expect(deps.table.updateMany).not.toHaveBeenCalled();
   });
   it("rejects effort unsupported by the selected model", async () => {
     const unsupported = ["minimal", "low", "medium", "high", "xhigh", "max"].find(
@@ -329,24 +407,24 @@ it("uses the person's group preference for an agent handoff, but never outside a
       fromUser: false,
     }),
   ).toEqual(bot);
-  const pinned = { ...bot, modelProvider: "anthropic", modelId: "fixed" };
+  const agentDefault = { ...bot, modelProvider: "anthropic", modelId: "agent-model" };
   expect(
     await resolveChatModelPreference(deps, {
       run: { ...run, trigger: "follow_up" },
-      bot: pinned,
+      bot: agentDefault,
       groupId: "group-a",
       fromUser: false,
     }),
-  ).toEqual(pinned);
+  ).toMatchObject({ modelId: model.id, thinkingLevel: "high", credentialId: "connection-a" });
 });
-it("keeps the agent's effort when only its effort is fixed", async () => {
+it("uses personal effort when the agent only specifies effort", async () => {
   const result = await resolveChatModelPreference(setup([saved()]), {
     run,
     bot: { ...bot, thinkingLevel: "low" },
     groupId: null,
     fromUser: true,
   });
-  expect(result).toMatchObject({ modelId: model.id, thinkingLevel: "low" });
+  expect(result).toMatchObject({ modelId: model.id, thinkingLevel: "high" });
 });
 it("survives deletion during invalidation and retries a concurrent write at most once", async () => {
   const removed = setup([saved()], false);

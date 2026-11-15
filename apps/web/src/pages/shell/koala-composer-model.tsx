@@ -17,12 +17,13 @@ import {
   SheetTrigger,
 } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronDown, LockKeyhole, Plus } from "lucide-react";
+import { Check, ChevronDown, Plus, SlidersHorizontal } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { thinkingLevelLabel } from "../../lib/model-catalog";
 import { useMedia } from "../../lib/pages";
 import { useQueryUserId, useSpaceQueries } from "../../lib/query";
 import { useSpaceRpc } from "../../lib/space-rpc";
+import { useKoalaComposerSpace } from "./koala-composer-space";
 import { koalaModelGroup } from "./koala-model-group";
 
 // off-scale: the approved chat model menu specifies 11.5 px connection labels.
@@ -128,17 +129,15 @@ export function ComposerModelPickerView({
 }) {
   const { t } = useLingui();
   const narrow = useMedia("(max-width: 639px)");
+  const space = useKoalaComposerSpace();
+  const display = space?.display ?? "full";
   const [open, setOpen] = useState(false);
   const list = useRef<HTMLDivElement>(null);
   const noticeSeen = useRef<string | null>(null);
   const dragStart = useRef<number | null>(null);
-  const pinned = value?.pinned;
   const selected = value?.effective;
-  const empty = Boolean(value && !pinned && !value.unavailableChoice && !value.connections.length);
-  const fixed = Boolean(pinned?.effortFixed || (pinned && !selected?.thinkingLevels.length));
-  const showEffort = Boolean(
-    (!fixed || value?.effortFixed) && selected?.thinkingLevels.length && selected.thinkingLevel,
-  );
+  const empty = Boolean(value && !value.unavailableChoice && !value.connections.length);
+  const showEffort = Boolean(selected?.thinkingLevels.length && selected.thinkingLevel);
   const changeOpen = (next: boolean) => {
     setOpen(next);
     if (next) onOpen?.();
@@ -159,17 +158,29 @@ export function ComposerModelPickerView({
     document.addEventListener("focusin", focus);
     return () => document.removeEventListener("focusin", focus);
   });
-  const name = pinned?.modelName ?? selected?.name ?? t`Model`;
+  const name = selected?.name ?? t`Model`;
   const trigger = (
     <button
       type="button"
+      ref={space?.modelTrigger}
+      data-koala-model
+      data-model-display={display}
+      hidden={display === "menu"}
+      style={
+        display === "menu"
+          ? { display: "none" }
+          : space?.compact
+            ? display === "icon"
+              ? { width: 32, padding: 0, justifyContent: "center" }
+              : { maxWidth: "none" }
+            : undefined
+      }
       aria-label={
         empty
           ? t`Connect a subscription`
           : [
               t`Model and effort`,
               name,
-              showEffort && value?.effortFixed ? t`Effort fixed by the agent` : null,
               showEffort && selected?.thinkingLevel
                 ? thinkingLevelLabel(selected.thinkingLevel)
                 : null,
@@ -177,24 +188,31 @@ export function ComposerModelPickerView({
               .filter(Boolean)
               .join(": ")
       }
-      className={`flex h-8 max-w-[104px] shrink-0 items-center gap-1.5 rounded-2xl py-0 pl-2.5 pr-2 text-body-sm hover:bg-accent data-popup-open:bg-accent sm:max-w-[220px] ${pinned ? "text-muted-foreground" : "text-foreground"} ${empty ? "border border-border" : "border-0"}`}
+      className={`flex h-8 max-w-[104px] shrink-0 items-center gap-1.5 rounded-2xl py-0 pl-2.5 pr-2 text-body-sm hover:bg-accent data-popup-open:bg-accent sm:max-w-[220px] text-foreground ${empty ? "border border-border" : "border-0"}`}
     >
-      {empty ? (
+      {display === "icon" ? (
+        <>
+          <SlidersHorizontal size={16} />
+          <span data-model-name className="sr-only">
+            {empty ? t`Connect a subscription` : name}
+          </span>
+        </>
+      ) : empty ? (
         <>
           <Plus size={12} className="shrink-0" />
-          <span>{narrow ? t`Connect` : t`Connect a subscription`}</span>
+          <span data-model-name>{narrow ? t`Connect` : t`Connect a subscription`}</span>
         </>
       ) : (
         <>
-          {pinned ? <LockKeyhole size={12} className="shrink-0" /> : null}
-          <span className="truncate font-medium">{name}</span>
+          <span data-model-name className="truncate font-medium">
+            {name}
+          </span>
           {showEffort && selected?.thinkingLevel ? (
             <span className="hidden items-center gap-1 font-normal text-muted-foreground sm:flex">
-              {value?.effortFixed ? <LockKeyhole size={12} className="shrink-0" /> : null}
               <span className="hidden sm:inline">{thinkingLevelLabel(selected.thinkingLevel)}</span>
             </span>
           ) : null}
-          {!fixed ? <ChevronDown size={12} className="shrink-0 text-foreground/50" /> : null}
+          <ChevronDown size={12} className="shrink-0 text-foreground/50" />
         </>
       )}
     </button>
@@ -208,10 +226,7 @@ export function ComposerModelPickerView({
     });
   const effort = selected && (
     <div className="border-t border-border px-4 py-3">
-      <p className="mb-2 text-label text-muted-foreground">
-        {value?.effortFixed ? t`Effort fixed by the agent` : t`Reasoning effort`}
-        {value?.effortFixed ? <LockKeyhole size={12} className="ml-1 inline" /> : null}
-      </p>
+      <p className="mb-2 text-label text-muted-foreground">{t`Reasoning effort`}</p>
       {selected.thinkingLevels.length ? (
         <fieldset
           aria-label={t`Reasoning effort`}
@@ -221,7 +236,7 @@ export function ComposerModelPickerView({
             <button
               type="button"
               key={level}
-              disabled={pending || value?.effortFixed}
+              disabled={pending}
               aria-pressed={selected.thinkingLevel === level}
               onClick={() =>
                 onChoose({
@@ -246,8 +261,7 @@ export function ComposerModelPickerView({
   const defaultEffort = value?.defaultModel?.thinkingLevel
     ? thinkingLevelLabel(value.defaultModel.thinkingLevel).toLocaleLowerCase()
     : "";
-  const agentName = pinned?.agentName ?? activeName ?? "";
-  const modelName = pinned?.modelName ?? name;
+  const agentName = activeName ?? "";
   const unavailableModel = value?.unavailableModel;
   const contents = (
     <>
@@ -256,22 +270,10 @@ export function ComposerModelPickerView({
           {error}
         </p>
       ) : null}
-      {unavailableModel && (empty || pinned) ? (
+      {unavailableModel && empty ? (
         <p className="px-4 pt-3 text-label text-muted-foreground">{t`${unavailableModel} is no longer available: you now use the default.`}</p>
       ) : null}
-      {pinned ? (
-        <>
-          <div className="p-4">
-            <h2 className="mb-2 text-body font-semibold">{t`Model fixed`}</h2>
-            <p className="text-body-sm leading-5 text-muted-foreground">
-              {fixed
-                ? t`The creator of ${agentName} chose ${modelName} for everyone. You cannot change it in this chat.`
-                : t`The creator of ${agentName} chose ${modelName} for everyone. You can only change the effort.`}
-            </p>
-          </div>
-          {!fixed ? effort : null}
-        </>
-      ) : empty ? (
+      {empty ? (
         <div className="p-4">
           <h2 className="mb-2 text-body font-semibold">{t`No subscription connected`}</h2>
           <p className="mb-4 text-body-sm leading-5 text-muted-foreground">{t`Connect your subscription in settings to choose a model for this chat.`}</p>
@@ -335,9 +337,13 @@ export function ComposerModelPickerView({
               <span className="min-w-0 flex-1">
                 <span className="block text-body">{t`Default`}</span>
                 <span className="block text-label font-normal text-muted-foreground">
-                  {defaultEffort
-                    ? t`${defaultName} with ${defaultEffort} effort, from settings`
-                    : t`${defaultName}, from settings`}
+                  {value.defaultFromAgent
+                    ? defaultEffort
+                      ? t`Agent default: ${defaultName} with ${defaultEffort} effort`
+                      : t`Agent default: ${defaultName}`
+                    : defaultEffort
+                      ? t`${defaultName} with ${defaultEffort} effort, from settings`
+                      : t`${defaultName}, from settings`}
                 </span>
               </span>
               {!value.choice ? <Check size={16} /> : null}
@@ -409,6 +415,7 @@ export function ComposerModelPickerView({
         <SheetTrigger render={trigger} />
         <SheetContent
           side="bottom"
+          finalFocus={display === "menu" ? () => space?.attach.current ?? true : undefined}
           initialFocus={() =>
             list.current?.querySelector<HTMLElement>('[aria-selected="true"]') ?? true
           }
@@ -444,7 +451,7 @@ export function ComposerModelPickerView({
         }
         align="end"
         sideOffset={18}
-        className={`gap-0 overflow-hidden rounded-2xl border border-border bg-popover p-0 text-foreground ring-0 shadow-[0_8px_28px_rgb(0_0_0/0.1)] dark:shadow-[0_8px_28px_rgb(0_0_0/0.5)] ${fixed ? "w-[300px] rounded-[14px]" : empty ? "w-[300px]" : "w-[320px]"}`}
+        className={`gap-0 overflow-hidden rounded-2xl border border-border bg-popover p-0 text-foreground ring-0 shadow-[0_8px_28px_rgb(0_0_0/0.1)] dark:shadow-[0_8px_28px_rgb(0_0_0/0.5)] ${empty ? "w-[300px]" : "w-[320px]"}`}
       >
         {contents}
       </PopoverContent>

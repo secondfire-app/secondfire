@@ -60,6 +60,11 @@ import {
   PendingAttachmentChips,
   SlashPicker,
 } from "./composer-parts";
+import {
+  KoalaComposerAttach,
+  KoalaComposerField,
+  KoalaComposerSpace,
+} from "./koala-composer-space";
 import { isApplePlatform, isEditableTarget, primaryModifier } from "./shell-shortcuts";
 import { useComposerFileDrop } from "./use-composer-file-drop";
 import { useComposerLayout } from "./use-composer-layout";
@@ -582,6 +587,11 @@ const ComposerBody = memo(function Composer({
   }
 
   const showComposerPlaceholder = draft.length === 0 && selectedSkill === null;
+  const placeholder = showComposerPlaceholder
+    ? activeName
+      ? t`Message ${activeName}`
+      : t`Message…`
+    : undefined;
 
   const replyName = replyTarget ? (replyTargetName ?? previewMessageText(replyTarget)) : "";
   const replyNameRef = useRef(replyName);
@@ -624,7 +634,10 @@ const ComposerBody = memo(function Composer({
   }, [replyTarget, replyName, t]);
 
   return (
-    <fieldset
+    <KoalaComposerSpace
+      bar={composerBarRef}
+      actions={composerActionsRef}
+      attach={attachButtonRef}
       aria-label={t`Message composer`}
       data-dragging={draggingFiles ? "files" : undefined}
       {...dropHandlers}
@@ -735,19 +748,19 @@ const ComposerBody = memo(function Composer({
           className="hidden"
           onChange={(event) => pickAttachments(event.target.files)}
         />
-        <Button
+        <KoalaComposerAttach
           ref={attachButtonRef}
           variant="ghost"
           size="icon"
           aria-label={t`Attach file`}
           disabled={disabled}
-          onClick={() => fileInputRef.current?.click()}
+          onAttach={() => fileInputRef.current?.click()}
           className={`col-start-1 size-8 shrink-0 rounded-full border border-border bg-muted text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${
             expanded ? "row-start-2" : ""
           }`}
         >
           <Plus size={16} strokeWidth={2} />
-        </Button>
+        </KoalaComposerAttach>
         <div
           ref={composerFieldRef}
           data-testid="composer-field"
@@ -767,7 +780,7 @@ const ComposerBody = memo(function Composer({
             />
           ) : null}
           <HoldToTalkStrip talk={talk} />
-          <div className="relative min-w-[8rem] flex-1" hidden={talk.recording !== null}>
+          <KoalaComposerField placeholder={placeholder} hidden={talk.recording !== null}>
             <textarea
               ref={textareaRef}
               value={draft}
@@ -866,13 +879,7 @@ const ComposerBody = memo(function Composer({
                 }
               }}
               disabled={disabled}
-              placeholder={
-                showComposerPlaceholder
-                  ? activeName
-                    ? t`Message ${activeName}`
-                    : t`Message…`
-                  : undefined
-              }
+              placeholder={placeholder}
               aria-label={activeName ? t`Message ${activeName}` : t`Message`}
               role="combobox"
               aria-autocomplete="list"
@@ -893,7 +900,7 @@ const ComposerBody = memo(function Composer({
               targets={mentionTargets ?? []}
               className={`${COMPOSER_TEXT} pointer-events-none absolute inset-0 overflow-y-hidden text-foreground [unicode-bidi:plaintext] forced-colors:hidden ${disabled ? "opacity-40" : ""}`}
             />
-          </div>
+          </KoalaComposerField>
         </div>
         <ComposerActions
           modelPicker={modelPicker}
@@ -910,7 +917,7 @@ const ComposerBody = memo(function Composer({
           onStop={() => void onStop()}
         />
       </div>
-    </fieldset>
+    </KoalaComposerSpace>
   );
 });
 

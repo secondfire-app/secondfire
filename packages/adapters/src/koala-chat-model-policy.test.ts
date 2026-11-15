@@ -155,7 +155,7 @@ it("does not retain a secret failure between Koala calls or replace the supplied
   expect(store.load).toHaveBeenCalledTimes(2);
 });
 
-it("clamps the agent's fixed effort to the chosen model's closest valid level without a write", async () => {
+it("clamps personal effort to the chosen model instead of the agent effort without a write", async () => {
   const deps = fixture();
   deps.catalog = [{ ...model, thinkingLevels: ["low", "max"] }];
   const actual = await resolveChatModelPreference(deps, {
@@ -164,7 +164,7 @@ it("clamps the agent's fixed effort to the chosen model's closest valid level wi
     groupId: null,
     fromUser: true,
   });
-  expect(actual).toMatchObject({ modelId: model.id, thinkingLevel: "low" });
+  expect(actual).toMatchObject({ modelId: model.id, thinkingLevel: "max" });
   expect(deps.row.thinkingLevel).toBe("high");
   expect(deps.updateMany).not.toHaveBeenCalled();
 });

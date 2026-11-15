@@ -1250,6 +1250,14 @@ msgstr "Avanzate..."
 msgid "Agent"
 msgstr "Agente"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Agent default: {defaultName}"
+msgstr "Predefinito dell’agente: {defaultName}"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Agent default: {defaultName} with {defaultEffort} effort"
+msgstr "Predefinito dell’agente: {defaultName} con effort {defaultEffort}"
+
 #: apps/web/src/components/AccountDataSettings.tsx
 msgid "Agent from another app"
 msgstr "Agente da un'altra app"
@@ -1673,6 +1681,7 @@ msgstr "alle {timeSelect}"
 
 #: apps/mobile/components/thread-composer.tsx
 #: apps/web/src/pages/shell/composer.tsx
+#: apps/web/src/pages/shell/koala-composer-space.tsx
 msgid "Attach file"
 msgstr "Allega file"
 
@@ -4895,10 +4904,6 @@ msgstr "Modifica profilo"
 msgid "Edit routine"
 msgstr "Modifica attività programmata"
 
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "Effort fixed by the agent"
-msgstr "Effort fissato dall’agente"
-
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/app/sign-in.tsx
 #: apps/mobile/components/vault-item-editor.tsx
@@ -6648,6 +6653,7 @@ msgid "Model \"{modelId}\" was not listed."
 msgstr "Il modello \"{modelId}\" non è nell'elenco."
 
 #: apps/web/src/pages/shell/koala-composer-model.tsx
+#: apps/web/src/pages/shell/koala-composer-space.tsx
 msgid "Model and effort"
 msgstr "Modello ed effort"
 
@@ -6658,10 +6664,6 @@ msgstr "Collegamenti ai modelli"
 #: packages/i18n/src/koala-rpc-error.ts
 msgid "Model credentials changed; retry."
 msgstr "Le credenziali del modello sono cambiate. Riprova."
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "Model fixed"
-msgstr "Modello fissato"
 
 #: apps/mobile/components/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -6744,6 +6746,7 @@ msgstr "Il primo giorno di ogni mese"
 #: apps/web/src/components/SpaceMembersSettings.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 #: apps/web/src/pages/PluginsOverlay.tsx
+#: apps/web/src/pages/shell/koala-composer-space.tsx
 #: apps/web/src/pages/shell/message-hover-actions.tsx
 msgid "More"
 msgstr "Altro"
@@ -10144,14 +10147,6 @@ msgstr "Il computer su cui lavorano i tuoi agenti."
 #: apps/web/src/lib/model-connection-preflight.ts
 msgid "The connection timed out."
 msgstr "Tempo del collegamento scaduto."
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "The creator of {agentName} chose {modelName} for everyone. You can only change the effort."
-msgstr "Chi ha creato {agentName} ha scelto {modelName} per tutti. Puoi scegliere solo l’effort."
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "The creator of {agentName} chose {modelName} for everyone. You cannot change it in this chat."
-msgstr "Chi ha creato {agentName} ha scelto {modelName} per tutti. In questa chat non si può cambiare."
 
 #: packages/i18n/src/bot-removal.ts
 msgid "The group {names} will be deleted too, including its messages, files, and pages."
