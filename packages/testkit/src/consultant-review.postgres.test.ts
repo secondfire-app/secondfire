@@ -207,6 +207,23 @@ suite("consultant security review through real registration and HTTP", () => {
   it("denies device pairing to a real consultant session", async () => {
     expect((await post("/api/devices/pair", {}, consultant.cookie)).status).toBe(403);
   });
+  it("keeps CORS on a trusted origin's forbidden request while rejecting authenticated preflight", async () => {
+    const route = "/api/auth/delete-user";
+    const headers = { origin, "access-control-request-method": "POST" };
+    const anonymous = await handles.app.request(route, { method: "OPTIONS", headers });
+    expect(anonymous.status).toBe(204);
+    expect(anonymous.headers.get("access-control-allow-origin")).toBe(origin);
+    expect(anonymous.headers.get("access-control-allow-credentials")).toBe("true");
+    const authenticated = await handles.app.request(route, {
+      method: "OPTIONS",
+      headers: { ...headers, cookie: consultant.cookie },
+    });
+    expect(authenticated.status).toBe(403);
+    const forbidden = await post(route, {}, consultant.cookie);
+    expect(forbidden.status).toBe(403);
+    expect(forbidden.headers.get("access-control-allow-origin")).toBe(origin);
+    expect(forbidden.headers.get("access-control-allow-credentials")).toBe("true");
+  });
   const allowedPaths = [
     ["GET", "/api/auth/get-session"],
     ["GET", "/api/v1/assets/page-runtime.js"],
@@ -627,6 +644,46 @@ suite("consultant security review through real registration and HTTP", () => {
         where: { userId: ownerId, type: "consultant.assignment.removed", spaceId },
       }),
     ).toBeGreaterThan(0);
+  });
+  it("shares the 30-request registration limit across canonical and encoded paths with CORS", async () => {
+    const address = email("throttled-registration");
+    const invitation = await invite(address);
+    const { createApp } = await import("@rakazo/api/app");
+    const limited = await createApp({
+      databaseUrl: process.env.DATABASE_URL!,
+      encryptionKey: "invented-review-encryption",
+      dataDir: path.join(dir, "throttle"),
+      sandboxProvider: "fake",
+      agentRuntime: "scripted",
+      wakeupDriver: "memory",
+      webOrigin: origin,
+    });
+    const paths = ["/api/consultant/register", "/api/consultant/registe%72"];
+    const request = (route: string, data: unknown) =>
+      limited.app.request(route, {
+        method: "POST",
+        headers: { origin, "content-type": "application/json" },
+        body: JSON.stringify(data),
+      });
+    try {
+      for (let n = 0; n < 30; n++) expect((await request(paths[n % 2]!, {})).status).toBe(400);
+      for (const route of [...paths].reverse()) {
+        const response = await request(route, {
+          token: invitation.token,
+          name: "Throttled",
+          email: address,
+          password,
+        });
+        expect(response.status, route).toBe(429);
+        expect(response.headers.get("retry-after")).toBe("60");
+        expect(response.headers.get("access-control-allow-origin")).toBe(origin);
+        expect(response.headers.get("access-control-allow-credentials")).toBe("true");
+      }
+      expect(await db.user.count({ where: { email: address } })).toBe(0);
+      expect((await limited.app.request("/api/auth/get-session")).status).toBe(200);
+    } finally {
+      await limited.stop();
+    }
   });
   it("denies forbidden HTTP routes with real __Secure- cookies and whitespace variants", async () => {
     const { createApp } = await import("@rakazo/api/app");

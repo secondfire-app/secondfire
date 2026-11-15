@@ -1,7 +1,10 @@
+import { databaseOutage } from "@rakazo/db";
 import { Hono } from "hono";
+import { cors } from "hono/cors";
 import { expect, it, vi } from "vitest";
 import { guardConsultantRpc } from "./consultant-access.js";
 import { createConsultantBoundary } from "./consultant-http.js";
+import { handleHttpError } from "./rpc-errors.js";
 
 function fixture() {
   const getSession = vi.fn(async () => ({
@@ -19,6 +22,8 @@ function fixture() {
     { webOrigin: "http://localhost", passwordAuth: true },
     () => undefined,
   );
+  app.use("*", cors({ origin: "http://localhost", credentials: true }));
+  app.use("*", boundary.afterCors);
   app.get("/ordinary", async (c) => c.json(await boundary.session(c.req.raw)));
   app.post("/rpc/ordinary", async (c) => {
     const session = await boundary.session(c.req.raw);
@@ -121,4 +126,22 @@ it("rejects a consultant at device authentication even without the general bound
       }),
     ),
   ).toBeNull();
+});
+
+it("keeps CORS on a database error from the consultant boundary", async () => {
+  const f = fixture();
+  f.findUnique.mockRejectedValue(
+    Object.assign(new Error("invented database outage"), { code: "P1001" }),
+  );
+  f.app.onError(handleHttpError);
+  try {
+    const response = await f.app.request("/ordinary", {
+      headers: { cookie: "better-auth.session_token=invented", origin: "http://localhost" },
+    });
+    expect(response.status).toBe(503);
+    expect(response.headers.get("access-control-allow-origin")).toBe("http://localhost");
+    expect(response.headers.get("access-control-allow-credentials")).toBe("true");
+  } finally {
+    databaseOutage.succeeded();
+  }
 });

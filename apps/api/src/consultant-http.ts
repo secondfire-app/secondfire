@@ -12,7 +12,7 @@ import {
   runAsSystem,
   withConsultantRequest,
 } from "@rakazo/db";
-import type { Context, Hono } from "hono";
+import type { Context, Hono, MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { HTTPException } from "hono/http-exception";
 import { CONSULTANT_RPC_PATHS, consultantHttpAllowed } from "./consultant-access.js";
@@ -57,7 +57,7 @@ export function createConsultantBoundary(
     return result;
   };
   const attempts = windowCounter(60_000);
-  app.use("*", (c, next) =>
+  const guard: MiddlewareHandler = (c, next) =>
     fresh(async () => {
       const path = new URL(c.req.url).pathname;
       if (
@@ -65,7 +65,7 @@ export function createConsultantBoundary(
           "/api/consultant/register",
           "/rpc/consultant/previewInvite",
           "/rpc/consultant/acceptInvite",
-        ].includes(path) &&
+        ].includes(c.req.path) &&
         attempts(throttleKey(clientIp(c))) > 30
       )
         return c.json({ error: "Troppi tentativi. Riprova fra un minuto." }, 429, {
@@ -81,9 +81,13 @@ export function createConsultantBoundary(
           return c.json({ error: "Non permesso" }, 403, { "cache-control": "no-store" });
       }
       return next();
-    }),
-  );
+    });
+  // Credentialed preflights must be checked before CORS short-circuits OPTIONS.
+  app.use("*", (c, next) => (c.req.method === "OPTIONS" ? guard(c, next) : next()));
+  const afterCors: MiddlewareHandler = (c, next) =>
+    c.req.method === "OPTIONS" ? next() : guard(c, next);
   return {
+    afterCors,
     session,
     deviceSession: async (request: Request) => {
       const found = await session(request);
