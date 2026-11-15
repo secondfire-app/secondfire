@@ -104,4 +104,6 @@ Sui disegni di Leonardo per la pagina «Memoria» e sulla forma dei koala l'owne
 
 Al parere di chi guida sui disegni (approvarli; far collegare i fogli agli agenti e far scrivere sempre «detto da» e «quando»; aggiungere nella mappa il filtro per agente dalla legenda) e alla tavola di varianti dei koala l'owner ha risposto: «1. Sono d'accordo con te 2 idem procedi pure».
 
+Poi l'owner ha chiesto: «Vorrei anche un sistemi di ricerca semantica gli agenti dovrebbero averla già usando openknoledge». Verificato: OpenKnowledge ce l'ha ma nella memoria degli agenti era spenta, e il suo valore predefinito manda i testi a un servizio esterno; si accende con un modello che gira sul Mac, senza far uscire nulla.
+
 Sulle tre skill trovate dall'owner («Continuous Learning v2», «coordinating-work», «self-improving»): nessuna installata; le idee utili sono passate a Director e sono entrate nella skill `director` lo stesso giorno.
