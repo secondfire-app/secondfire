@@ -110,4 +110,6 @@ Poi l'owner ha chiesto: «Vorrei anche un sistemi di ricerca semantica gli agent
 
 Viste le tavole di Leonardo e il consiglio (strada 5: forma delle orecchie più forma del naso, colore solo nel naso), l'owner ha risposto: «Va bene le vostre scelte». Leonardo rifinisce le forme per il prodotto; poi si costruisce il koala come unica figura degli agenti.
 
+A quadro fatto (aggiornamento da Rakazo in corso, pagina «Memoria» e koala con forme diverse da costruire) l'owner ha scritto: «Ok procedo con tutto come da richiesta aspetto il lavoro finito». Quindi: avanti su tutto senza altre domande, e avviso a lavoro finito.
+
 Sulle tre skill trovate dall'owner («Continuous Learning v2», «coordinating-work», «self-improving»): nessuna installata; le idee utili sono passate a Director e sono entrate nella skill `director` lo stesso giorno.
