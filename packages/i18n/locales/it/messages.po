@@ -907,7 +907,7 @@ msgstr "Il risultato di un comando"
 #: apps/mobile/app/(settings)/labs.tsx
 #: apps/web/src/pages/LabsSettingsPanel.tsx
 msgid "A kanban board of tickets your bots can work on"
-msgstr "Una bacheca kanban di attività per i tuoi agenti"
+msgstr "Una bacheca kanban di richieste su cui i tuoi agenti possono lavorare"
 
 #: apps/mobile/components/approval-settings-rows.tsx
 #: apps/web/src/components/ApprovalRulesSettings.tsx
@@ -2813,7 +2813,7 @@ msgstr "Tastiera del computer"
 
 #: packages/i18n/src/koala-rpc-error.ts
 msgid "computer must be running"
-msgstr "Il computer deve essere avviato"
+msgstr "Il computer deve essere in esecuzione"
 
 #: apps/mobile/app/(settings)/models.tsx
 #: apps/web/src/pages/ModelSettingsOverlay.tsx
@@ -3102,7 +3102,7 @@ msgstr "Continua con l’email"
 #: apps/mobile/components/social-sign-in-buttons.tsx
 #: apps/web/src/components/SocialSignInButtons.tsx
 msgid "Continue with passkey"
-msgstr "Continua con una passkey"
+msgstr "Continua con passkey"
 
 #: apps/mobile/components/computer-keyboard-bar.tsx
 msgid "Control"
@@ -4434,7 +4434,6 @@ msgid "Current plan"
 msgstr "Piano attuale"
 
 #: apps/mobile/app/(settings)/integrations.tsx
-#: apps/web/src/pages/PluginsOverlay.tsx
 msgid "Custom connector"
 msgstr "Collegamento personalizzato"
 
@@ -6305,7 +6304,7 @@ msgstr "Ultimo controllo {0}: nessuna modifica"
 
 #: apps/web/src/components/SocialSignInButtons.tsx
 msgid "Last used"
-msgstr "Ultimo utilizzo"
+msgstr "Usato di recente"
 
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Later"
@@ -9545,7 +9544,7 @@ msgstr "Su server proprio"
 
 #: apps/web/src/pages/memory-providers/registry.ts
 msgid "Self-hosted ({url})"
-msgstr "Sul tuo server ({url})"
+msgstr "Su server proprio ({url})"
 
 #: apps/mobile/components/thread-composer.tsx
 #: apps/web/src/pages/shell/composer-parts.tsx
@@ -10588,11 +10587,11 @@ msgstr "L'agente non ha risposto perché il fornitore ha raggiunto il limite set
 
 #: packages/i18n/src/koala-rpc-error.ts
 msgid "The bot is no longer waiting"
-msgstr "L’agente non è più in attesa"
+msgstr "L'agente non è più in attesa"
 
 #: packages/i18n/src/koala-rpc-error.ts
 msgid "The bot is waiting for someone else"
-msgstr "L’agente attende una risposta da un’altra persona"
+msgstr "L'agente attende una risposta da un'altra persona"
 
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/web/src/components/SecretAskCard.tsx
@@ -11349,7 +11348,7 @@ msgstr "Unità"
 
 #: packages/i18n/src/koala-rpc-error.ts
 msgid "Unknown model for that connection"
-msgstr "Modello non disponibile per questo collegamento"
+msgstr "Modello sconosciuto per questo collegamento"
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/MessagingSettingsPanel.tsx

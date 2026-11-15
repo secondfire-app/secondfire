@@ -22,7 +22,6 @@ import { authClient } from "./lib/auth";
 import { getLabs, getMemorySheetsEnabled, subscribeLabs } from "./lib/bootstrap";
 import { syncCallIdentity } from "./lib/call-session";
 import { desktopBridge } from "./lib/desktop";
-import { setUiLocaleUser } from "./lib/i18n";
 import { syncWebLogoAvatarIdentity } from "./lib/logo-avatar-activity";
 import { identifyMonitoringUser } from "./lib/monitoring";
 import { markAfterPaint, markOnce } from "./lib/performance";
@@ -150,7 +149,6 @@ function SessionApp() {
   const gate = sessionGate(session);
   useLayoutEffect(() => {
     if (gate !== "authenticated" && gate !== "anonymous") return;
-    void setUiLocaleUser(analyticsUserId ?? null);
     syncWebLogoAvatarIdentity(analyticsUserId ?? null);
     syncCallIdentity(analyticsUserId ?? null);
     syncLogOutFailure(gate === "authenticated");

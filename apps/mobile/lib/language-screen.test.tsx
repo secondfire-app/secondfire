@@ -1,4 +1,3 @@
-import { localeScope } from "./koala-locale-scope";
 // @vitest-environment jsdom
 
 import { APP_LOCALE_LABELS } from "@rakazo/core";
@@ -12,7 +11,7 @@ import Language from "../app/(settings)/language";
 import { rpc } from "./api";
 import * as i18n from "./i18n";
 import { resumeLiveNotifications } from "./live-notifications";
-import { UI_LOCALES } from "./ui-locale";
+import { UI_LOCALE_STORAGE_KEY, UI_LOCALES } from "./ui-locale";
 
 vi.mock("./side-insets", () => ({ useSideInsets: () => ({}) }));
 vi.mock("./api-server", () => ({}));
@@ -69,13 +68,12 @@ vi.mock("react-native", () => {
 
 let container: HTMLDivElement;
 let root: Root;
-beforeEach(async () => {
+beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.mocked(setItemAsync).mockReset();
   vi.mocked(resumeLiveNotifications).mockClear();
   vi.mocked(rpc).mockClear();
   i18n.resetI18nForTests();
-  await i18n.adoptAccountUiLocale("en", "test-user", "https://rakazo.test");
   vi.spyOn(i18n, "setUiLocale");
   container = document.createElement("div");
   root = createRoot(container);
@@ -118,7 +116,7 @@ it.each(["ru", "de", "zh-TW"] as const)(
 
     await act(async () => row(APP_LOCALE_LABELS[locale]).click());
     expect(i18n.setUiLocale).toHaveBeenCalledExactlyOnceWith(locale);
-    expect(setItemAsync).toHaveBeenCalledExactlyOnceWith(localeScope.key()!, locale);
+    expect(setItemAsync).toHaveBeenCalledExactlyOnceWith(UI_LOCALE_STORAGE_KEY, locale);
     expect(i18n.getActiveUiLocale()).toBe("en");
     expectSelected("English");
     expect([...container.querySelectorAll("button")].every((button) => button.disabled)).toBe(true);

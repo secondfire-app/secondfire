@@ -4434,7 +4434,6 @@ msgid "Current plan"
 msgstr "Aktueller Tarif"
 
 #: apps/mobile/app/(settings)/integrations.tsx
-#: apps/web/src/pages/PluginsOverlay.tsx
 msgid "Custom connector"
 msgstr "Eigener Connector"
 

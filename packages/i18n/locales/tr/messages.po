@@ -4434,7 +4434,6 @@ msgid "Current plan"
 msgstr "Mevcut plan"
 
 #: apps/mobile/app/(settings)/integrations.tsx
-#: apps/web/src/pages/PluginsOverlay.tsx
 msgid "Custom connector"
 msgstr "Özel bağlayıcı"
 

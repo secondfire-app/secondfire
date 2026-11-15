@@ -9,7 +9,7 @@ const state = vi.hoisted(() => ({
   rpc: vi.fn(),
   userId: 0,
   generation: 0,
-  locale: "de" as string | null | undefined,
+  locale: "de" as string | null,
 }));
 vi.mock("./api", () => ({
   currentApiBase: () => "https://example.test",
@@ -79,13 +79,13 @@ it("does not report Italian when neither account nor device has a choice", async
   expect(getActiveUiLocale()).toBe("it");
   expect(state.rpc.mock.calls.filter(([route]) => route === "preferences/update")).toEqual([]);
 });
-it("adopts the server language before a choice without a verified owner", async () => {
+it("preserves and reports an explicit local choice", async () => {
   await setUiLocale("es");
   await act(async () => {
     await load();
   });
-  expect(getActiveUiLocale()).toBe("de");
-  expect(state.rpc.mock.calls.filter(([route]) => route === "preferences/update")).toEqual([]);
+  expect(getActiveUiLocale()).toBe("es");
+  expect(state.rpc).toHaveBeenCalledWith("preferences/update", { locale: "es" });
 });
 
 it("reads the account language again after a new sign-in to the same account", async () => {
@@ -98,16 +98,6 @@ it("reads the account language again after a new sign-in to the same account", a
   await act(async () => {
     await load();
   });
-  expect(getActiveUiLocale()).toBe("es");
-  expect(state.rpc.mock.calls.filter(([route]) => route === "preferences/update")).toEqual([]);
-});
-
-it("keeps a local choice usable with a server that does not report its locale", async () => {
-  state.locale = undefined;
-  await act(async () => {
-    await load();
-  });
-  await setUiLocale("es");
   expect(getActiveUiLocale()).toBe("es");
   expect(state.rpc.mock.calls.filter(([route]) => route === "preferences/update")).toEqual([]);
 });

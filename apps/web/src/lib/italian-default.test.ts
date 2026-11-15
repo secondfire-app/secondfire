@@ -1,8 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { localeScope } from "./koala-locale-scope";
-import { persistUiLocale, resolveUiLocale } from "./ui-locale";
-
-afterEach(() => localeScope.setUser(null));
+import { describe, expect, it } from "vitest";
+import { persistUiLocale, resolveUiLocale, UI_LOCALE_STORAGE_KEY } from "./ui-locale";
 
 describe("Italian by default", () => {
   it.each(["en-US", "de-DE", null])("ignores browser/device language %s", (language) => {
@@ -19,9 +16,8 @@ describe("Italian by default", () => {
         values.set(key, value);
       },
     };
-    localeScope.setUser("test-user");
     persistUiLocale("en", storage);
-    expect(values.get(localeScope.key()!)).toBe("en");
+    expect(values.get(UI_LOCALE_STORAGE_KEY)).toBe("en");
     expect(resolveUiLocale({ storage, envDefault: null, navigatorLanguage: "it-IT" })).toBe("en");
   });
 });

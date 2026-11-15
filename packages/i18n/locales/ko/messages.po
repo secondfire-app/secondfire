@@ -4434,7 +4434,6 @@ msgid "Current plan"
 msgstr "현재 요금제"
 
 #: apps/mobile/app/(settings)/integrations.tsx
-#: apps/web/src/pages/PluginsOverlay.tsx
 msgid "Custom connector"
 msgstr "사용자 지정 커넥터"
 

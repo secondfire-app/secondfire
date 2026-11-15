@@ -11,7 +11,6 @@
     "./locales/*": "./locales/*",
     "./koala-rpc-error": "./src/koala-rpc-error.ts",
     "./koala-auth-error": "./src/koala-auth-error.ts",
-    "./koala-locale-scope": "./src/koala-locale-scope.ts",
     "./koala-appearance": "./src/koala-appearance.ts"
   },
   "scripts": {

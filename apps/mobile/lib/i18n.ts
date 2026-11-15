@@ -19,10 +19,14 @@ import { messages as tr } from "@rakazo/i18n/locales/tr/messages.po";
 import { messages as zhCN } from "@rakazo/i18n/locales/zh-CN/messages.po";
 import { messages as zhTW } from "@rakazo/i18n/locales/zh-TW/messages.po";
 import { useSyncExternalStore } from "react";
-import { localeScope } from "./koala-locale-scope";
 import { installPluralRules } from "./plural-rules";
 import type { UiLocale } from "./ui-locale";
-import { htmlLangForLocale, normalizeUiLocale, UI_LOCALE_STORAGE_KEY } from "./ui-locale";
+import {
+  htmlLangForLocale,
+  normalizeUiLocale,
+  resolveUiLocale,
+  UI_LOCALE_STORAGE_KEY,
+} from "./ui-locale";
 
 const catalogs: Record<UiLocale, Messages> = {
   en,
@@ -117,24 +121,29 @@ export async function deviceLanguage(): Promise<string | null> {
 }
 
 export async function bootstrapI18n(): Promise<UiLocale> {
-  localeScope.setUser(null);
-  explicitLocale = null;
-  activateUiLocale("it");
-  await applyDirection("it");
-  return "it";
-}
-
-localeScope.subscribe(() => {
-  explicitLocale = null;
-  activateUiLocale("it");
-  void applyDirection("it");
-});
-
-export async function persistUiLocale(locale: UiLocale, key = localeScope.key()): Promise<void> {
-  if (!key) return;
+  let stored: string | null = null;
+  // Lazy: nearly every module imports i18n, including ones evaluated without native modules.
   try {
     const SecureStore = await import("expo-secure-store");
-    await SecureStore.setItemAsync(key, locale);
+    stored = await SecureStore.getItemAsync(UI_LOCALE_STORAGE_KEY);
+  } catch {
+    stored = null;
+  }
+  explicitLocale = stored ? normalizeUiLocale(stored) : null;
+  const envDefault =
+    typeof process !== "undefined" && typeof process.env.EXPO_PUBLIC_DEFAULT_UI_LOCALE === "string"
+      ? process.env.EXPO_PUBLIC_DEFAULT_UI_LOCALE
+      : null;
+  const locale = resolveUiLocale({ stored, envDefault, deviceLanguage: await deviceLanguage() });
+  activateUiLocale(locale);
+  await applyDirection(locale);
+  return locale;
+}
+
+export async function persistUiLocale(locale: UiLocale): Promise<void> {
+  try {
+    const SecureStore = await import("expo-secure-store");
+    await SecureStore.setItemAsync(UI_LOCALE_STORAGE_KEY, locale);
   } catch {
     // Ignore SecureStore failures; in-memory locale still applies.
   }
@@ -144,13 +153,9 @@ export async function persistUiLocale(locale: UiLocale, key = localeScope.key())
 let uiLocaleWriteChain: Promise<void> = Promise.resolve();
 
 export async function setUiLocale(locale: UiLocale): Promise<UiLocale> {
-  const key = localeScope.key();
-  if (!key) return activateUiLocale("it");
-  const generation = localeScope.generation();
   explicitLocale = locale;
   const write = uiLocaleWriteChain.then(async () => {
-    await persistUiLocale(locale, key);
-    if (generation !== localeScope.generation()) return activeLocale;
+    await persistUiLocale(locale);
     activateUiLocale(locale);
     await applyDirection(locale);
     return locale;
@@ -164,7 +169,6 @@ export async function setUiLocale(locale: UiLocale): Promise<UiLocale> {
 
 /** Clear after queued picker writes, so sign-out cannot leave a choice for another person. */
 export async function clearUiLocaleChoice(): Promise<boolean> {
-  localeScope.setUser(null);
   explicitLocale = null;
   const write = uiLocaleWriteChain.then(async () => {
     const SecureStore = await import("expo-secure-store");
@@ -188,33 +192,15 @@ export async function clearUiLocaleChoice(): Promise<boolean> {
 }
 
 /** Account adoption changes the display without turning it into a local choice. */
-export async function adoptAccountUiLocale(
-  saved: string | null,
-  userId: string,
-  server: string,
-): Promise<void> {
-  localeScope.setUser(userId, server);
-  const generation = localeScope.generation();
-  const key = localeScope.key();
-  let stored: string | null = null;
-  if (!saved && key) {
-    try {
-      const SecureStore = await import("expo-secure-store");
-      stored = await SecureStore.getItemAsync(key);
-    } catch {
-      // Storage is optional; the server or Italian default still applies.
-    }
-  }
-  if (generation !== localeScope.generation()) return;
-  explicitLocale = stored ? normalizeUiLocale(stored) : null;
-  const locale = saved ? normalizeUiLocale(saved) : (explicitLocale ?? "it");
+export async function adoptAccountUiLocale(saved: string | null): Promise<void> {
+  if (explicitLocale || !saved) return;
+  const locale = normalizeUiLocale(saved);
   activateUiLocale(locale);
   await applyDirection(locale);
 }
 
 /** Test-only: set the in-memory locale without I/O. */
 export function resetI18nForTests(locale: UiLocale = "en"): void {
-  localeScope.setUser(null);
   explicitLocale = null;
   activeLocale = locale;
   i18n.activate(locale);

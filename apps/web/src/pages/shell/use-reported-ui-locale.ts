@@ -1,8 +1,8 @@
 import { reportUiLocale } from "@rakazo/core";
 import { useEffect, useRef } from "react";
-import { adoptAccountUiLocale, getExplicitUiLocale, i18n } from "../../lib/i18n";
-import { localeScope } from "../../lib/koala-locale-scope";
+import { activateUiLocale, getExplicitUiLocale, i18n } from "../../lib/i18n";
 import type { createSpaceRpc } from "../../lib/rpc";
+import { normalizeUiLocale } from "../../lib/ui-locale";
 
 /**
  * Adopts the account language unless the person chose one locally; only choices are reported. `saved` is
@@ -11,21 +11,11 @@ import type { createSpaceRpc } from "../../lib/rpc";
 export function useReportedUiLocale(
   rpc: ReturnType<typeof createSpaceRpc>,
   saved: string | null | undefined,
-  userId: string | undefined,
 ): void {
   const reported = useRef<string | null>(null);
-  const adopted = useRef<string | null>(null);
   useEffect(() => {
-    if (!userId) return;
     if (saved === undefined) return;
-    const generation = localeScope.generation();
-    if (adopted.current !== userId) {
-      adopted.current = userId;
-      reported.current = null;
-      void adoptAccountUiLocale(saved);
-    } else if (!getExplicitUiLocale() && saved) {
-      void adoptAccountUiLocale(saved);
-    }
+    if (!getExplicitUiLocale() && saved) void activateUiLocale(normalizeUiLocale(saved));
     let listening = true;
     let reporting = false;
     const report = () => {
@@ -36,8 +26,7 @@ export function useReportedUiLocale(
       void reportUiLocale(
         () => getExplicitUiLocale() ?? locale,
         (locale) => {
-          if (!listening || generation !== localeScope.generation() || !getExplicitUiLocale())
-            return Promise.resolve();
+          if (!listening || !getExplicitUiLocale()) return Promise.resolve();
           reported.current = locale;
           return rpc.preferences.update({ locale });
         },
@@ -54,5 +43,5 @@ export function useReportedUiLocale(
       listening = false;
       unsubscribe();
     };
-  }, [rpc, saved, userId]);
+  }, [rpc, saved]);
 }

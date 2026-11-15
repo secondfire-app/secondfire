@@ -19,10 +19,10 @@ it("translates RPC errors shown by model and computer settings", async () => {
   await activateUiLocale("it");
   expect(errorText(new Error("Connection not found"))).toBe("Collegamento non trovato");
   expect(errorText(new Error("Unknown model for that connection"))).toBe(
-    "Modello non disponibile per questo collegamento",
+    "Modello sconosciuto per questo collegamento",
   );
   expect(errorText(new Error("The bot is waiting for someone else"))).toBe(
-    "L’agente attende una risposta da un’altra persona",
+    "L'agente attende una risposta da un'altra persona",
   );
   expect(errorText(new Error("Computer is busy"))).toBe("Il computer è occupato");
 });

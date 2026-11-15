@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { isRetryableError } from "@rakazo/core";
+import { isRetryableError, reportUiLocale } from "@rakazo/core";
 import { useRouter } from "expo-router";
 import type { RefObject } from "react";
 import { useCallback, useRef, useState } from "react";
@@ -7,10 +7,8 @@ import { currentApiBase, rpc, selectedSpaceId } from "./api";
 import { selectInitialSpace } from "./api-server";
 import { appBadgeGeneration } from "./app-badge";
 import { isPaywallShown } from "./billing";
-import { adoptAccountUiLocale, getExplicitUiLocale } from "./i18n";
+import { adoptAccountUiLocale, getActiveUiLocale, getExplicitUiLocale } from "./i18n";
 import { retainInboxValue } from "./inbox-retention";
-import { reportCurrentUiLocale } from "./koala-locale-report";
-import { localeScope } from "./koala-locale-scope";
 import type {
   MobileBot,
   MobileBotSection,
@@ -105,15 +103,16 @@ export function useHomeInbox(
       // per session: polls must not undo a language picked on another device since.
       // A server that predates it leaves `locale` out.
       const localeSession = JSON.stringify([apiBase, generation, nextMe.userId]);
-      if (localeReportedFor !== localeSession) {
+      if (localeReportedFor !== localeSession && nextMe.locale !== undefined) {
         localeReportedFor = localeSession;
-        const adoption = adoptAccountUiLocale(nextMe.locale ?? null, nextMe.userId, apiBase);
-        const localeGeneration = localeScope.generation();
-        await adoption;
-        if (localeGeneration !== localeScope.generation()) return;
         const explicit = getExplicitUiLocale();
-        if (nextMe.locale !== undefined && explicit && nextMe.locale !== explicit) {
-          void reportCurrentUiLocale(localeGeneration).catch(() => undefined);
+        if (!explicit) {
+          await adoptAccountUiLocale(nextMe.locale);
+        } else if (nextMe.locale !== explicit) {
+          void reportUiLocale(
+            () => getExplicitUiLocale() ?? getActiveUiLocale(),
+            (locale) => rpc("preferences/update", { locale }),
+          ).catch(() => undefined);
         }
       }
       inboxLoaded.current = true;

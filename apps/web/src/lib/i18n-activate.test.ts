@@ -6,16 +6,14 @@ import {
   setCatalogLoadersForTests,
   setUiLocale,
 } from "./i18n";
-import { localeScope } from "./koala-locale-scope";
 import type { UiLocale } from "./ui-locale";
-import { UI_LOCALES } from "./ui-locale";
+import { UI_LOCALE_STORAGE_KEY, UI_LOCALES } from "./ui-locale";
 
 vi.mock("./apply-ui-direction", () => ({
   applyUiDirection: vi.fn(),
 }));
 
 function stubLocaleStorage() {
-  localeScope.setUser("test-user");
   const store = new Map<string, string>();
   vi.stubGlobal("localStorage", {
     getItem: (key: string) => store.get(key) ?? null,
@@ -229,16 +227,15 @@ describe("activateUiLocale", () => {
     });
 
     await activateUiLocale("en");
-    localeScope.setUser("test-user");
     const pendingDe = setUiLocale("de");
     const pendingKo = setUiLocale("ko");
-    expect(store.get(localeScope.key()!)).toBe("ko");
+    expect(store.get(UI_LOCALE_STORAGE_KEY)).toBe("ko");
 
     resolveDe({ messages: { Settings: "Einstellungen" } });
     await expect(pendingDe).resolves.toBe("ko");
     await expect(pendingKo).resolves.toBe("ko");
     expect(getActiveUiLocale()).toBe("ko");
-    expect(store.get(localeScope.key()!)).toBe("ko");
+    expect(store.get(UI_LOCALE_STORAGE_KEY)).toBe("ko");
   });
 
   it("tells the desktop app the language it activated, even when the desktop refuses", async () => {

@@ -5,6 +5,7 @@ import { InputRevealLabelsProvider } from "@rakazo/ui-web";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { bootstrapI18n, getActiveUiLocale } from "../lib/i18n";
+import { resolveUiLocale } from "../lib/ui-locale";
 import { MarkdownChrome } from "./markdown-copy";
 
 export function I18nBootstrap({ children }: { children: ReactNode }) {
@@ -13,7 +14,7 @@ export function I18nBootstrap({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     // activateUiLocale already falls back to English on catalog failure.
-    void bootstrapI18n().finally(() => {
+    void bootstrapI18n(resolveUiLocale()).finally(() => {
       if (!cancelled) setReady(true);
     });
     return () => {

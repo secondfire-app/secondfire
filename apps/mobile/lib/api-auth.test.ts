@@ -6,7 +6,6 @@ import {
   resetI18nForTests,
   setUiLocale,
 } from "./i18n";
-import { localeScope } from "./koala-locale-scope";
 
 vi.mock("./ai-consent", () => ({ promptAiConsent: vi.fn() }));
 vi.mock("react-native", () => ({ Platform: { OS: "ios" } }));
@@ -2188,7 +2187,6 @@ it.each([
   resetI18nForTests("it");
   await request("prova@example.test");
   expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).has("x-koala-ui-locale")).toBe(false);
-  await adoptAccountUiLocale(null, "first-person", "https://example.test");
   await setUiLocale("es");
   await request("prova@example.test");
   expect(new Headers(fetchMock.mock.calls[1]?.[1]?.headers).get("x-koala-ui-locale")).toBe("es");
@@ -2202,7 +2200,6 @@ it("clears the first person's language before a second account signs in", async 
     vi.fn(async () => Response.json({ success: true })),
   );
   await restoreSessionToken("invented-first-person-session");
-  await adoptAccountUiLocale(null, "first-person", "https://example.test");
   await setUiLocale("es");
   expect(getExplicitUiLocale()).toBe("es");
   await signOut();
@@ -2210,7 +2207,7 @@ it("clears the first person's language before a second account signs in", async 
   expect(getExplicitUiLocale()).toBeNull();
   await bootstrapI18n();
   expect(getActiveUiLocale()).toBe("it");
-  await adoptAccountUiLocale("de", "second-person", "https://example.test");
+  await adoptAccountUiLocale("de");
   expect(getActiveUiLocale()).toBe("de");
   expect(getExplicitUiLocale()).toBeNull();
 });
@@ -2223,18 +2220,18 @@ it("clears a language write still pending when the person signs out", async () =
     vi.fn(async () => Response.json({ success: true })),
   );
   await restoreSessionToken("invented-first-person-session");
-  await adoptAccountUiLocale(null, "first-person", "https://example.test");
-  const localeKey = localeScope.key()!;
   let release!: () => void;
   const held = new Promise<void>((resolve) => {
     release = resolve;
   });
   vi.mocked(SecureStore.setItemAsync).mockImplementation(async (key, value) => {
-    if (key === localeKey) await held;
+    if (key === "rakazo.uiLocale") await held;
     store.set(key, value);
   });
   const choosing = setUiLocale("es");
-  await vi.waitFor(() => expect(SecureStore.setItemAsync).toHaveBeenCalledWith(localeKey, "es"));
+  await vi.waitFor(() =>
+    expect(SecureStore.setItemAsync).toHaveBeenCalledWith("rakazo.uiLocale", "es"),
+  );
   const leaving = signOut();
   release();
   await Promise.all([choosing, leaving]);

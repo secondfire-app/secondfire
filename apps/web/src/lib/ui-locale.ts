@@ -1,6 +1,5 @@
 import { AppLocaleSchema } from "@rakazo/contracts";
 import { matchUiLocale } from "@rakazo/core";
-import { localeScope } from "./koala-locale-scope";
 import { readableLocalStorage } from "./stored-preference";
 
 export const UI_LOCALES = AppLocaleSchema.options;
@@ -15,10 +14,9 @@ export function normalizeUiLocale(raw: string | null | undefined): UiLocale {
 }
 
 function readStoredLocale(storage: Pick<Storage, "getItem"> | null | undefined): string | null {
-  const key = localeScope.key();
-  if (!storage || !key) return null;
+  if (!storage) return null;
   try {
-    return storage.getItem(key);
+    return storage.getItem(UI_LOCALE_STORAGE_KEY);
   } catch {
     return null;
   }
@@ -75,10 +73,9 @@ export function persistUiLocale(
   locale: UiLocale,
   storage: Pick<Storage, "setItem"> | null = readableLocalStorage(),
 ): boolean {
-  const key = localeScope.key();
-  if (!storage || !key) return false;
+  if (!storage) return false;
   try {
-    storage.setItem(key, locale);
+    storage.setItem(UI_LOCALE_STORAGE_KEY, locale);
     return true;
   } catch {
     // Ignore quota / private-mode failures; in-memory locale still applies.

@@ -4,7 +4,6 @@ import {
   rotateArtifactCacheSession,
   rotatedArtifactCacheToken,
 } from "./artifact-cache-session";
-import { localeScope } from "./koala-locale-scope";
 import { stopLiveNotifications } from "./live-notifications";
 import { clearNetworkCache } from "./network-cache";
 import { forgetReferrals } from "./referral";
@@ -51,7 +50,6 @@ function invalidateSessionCaches(
   sameAccount = keepUnsent,
   rejectedUnsent = false,
 ): Promise<void> {
-  if (!sameAccount) localeScope.setUser(null);
   scopeInvalidated = true;
   if (!keepUnsent && !rejectedUnsent) clearFailedSends();
   clearNetworkCache();
