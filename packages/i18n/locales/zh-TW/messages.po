@@ -12330,6 +12330,14 @@ msgid "Unavailable"
 msgstr "無法使用"
 
 #: packages/i18n/src/koala-approval-summary.ts
+msgid "… ({count} characters omitted from the summary)"
+msgstr "…（摘要中省略了 {count} 個字元）"
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "… (1 character omitted from the summary)"
+msgstr "…（摘要中省略了 1 個字元）"
+
+#: packages/i18n/src/koala-approval-summary.ts
 msgid "Cc: {recipients}"
 msgstr "副本：{recipients}"
 
@@ -12344,10 +12352,6 @@ msgstr "刪除前檢查"
 #: packages/i18n/src/koala-approval-summary.ts
 msgid "Review before sending"
 msgstr "傳送前檢查"
-
-#: packages/i18n/src/koala-approval-summary.ts
-msgid "Review before using the tool"
-msgstr "使用工具前檢查"
 
 #: packages/i18n/src/koala-approval-summary.ts
 msgid "Send an email to {recipients}"
@@ -12368,7 +12372,3 @@ msgstr "此操作無法復原"
 #: packages/i18n/src/koala-approval-summary.ts
 msgid "To: {recipients}"
 msgstr "收件者：{recipients}"
-
-#: packages/i18n/src/koala-approval-summary.ts
-msgid "Use {tool} on {server}"
-msgstr "在 {server} 上使用 {tool}"

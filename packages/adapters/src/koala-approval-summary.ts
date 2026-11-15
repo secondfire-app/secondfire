@@ -33,10 +33,9 @@ export function koalaApprovalSummary(
 ): KoalaApprovalSummary | undefined {
   // Redact first, so invisible characters cannot split a secret before it is masked.
   const clean = (value: string) =>
-    redactSecrets(value, secrets).replace(
-      /[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2028\u2029]/gu,
-      " ",
-    );
+    redactSecrets(value, secrets)
+      .replace(/[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2028\u2029]/gu, " ")
+      .replace(/\s+/gu, " ");
   if (toolName === "send_email") {
     const parsed = email.safeParse(args);
     if (!parsed.success) return undefined;
@@ -46,14 +45,15 @@ export function koalaApprovalSummary(
       const normalized = BotEmailRecipientSchema.safeParse(redacted);
       return normalized.success ? normalized.data : redacted;
     };
-    const preview = clean(text).trim();
+    const characters = Array.from(clean(text).trim());
     return {
       version: 2,
       kind: "email",
       target: to.map(address).join(", "),
       ...(cc?.length ? { cc: cc.map(address).join(", ") } : {}),
       subject: clean(subject).trim(),
-      preview: preview.length > 240 ? `${preview.slice(0, 240)}…` : preview,
+      preview: characters.slice(0, 240).join(""),
+      ...(characters.length > 240 ? { omittedCharacters: characters.length - 240 } : {}),
     };
   }
   if (toolName === "delete_email") {
@@ -66,8 +66,5 @@ export function koalaApprovalSummary(
         }
       : undefined;
   }
-  const mcp = /^mcp__(.+?)__(.+)$/s.exec(toolName);
-  return mcp
-    ? { version: 2, kind: "tool", server: clean(mcp[1]!), target: clean(mcp[2]!) }
-    : undefined;
+  return undefined;
 }

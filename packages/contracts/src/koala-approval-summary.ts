@@ -28,6 +28,7 @@ export const KoalaApprovalSummarySchema = z.union([
       cc: z.string().optional(),
       subject: z.string(),
       preview: z.string(),
+      omittedCharacters: z.number().int().nonnegative().optional(),
     }),
     z.object({ version: z.literal(2), kind: z.literal("delete"), target: z.string() }),
     z.object({

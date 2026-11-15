@@ -12329,6 +12329,14 @@ msgid "Unavailable"
 msgstr "Недоступна"
 
 #: packages/i18n/src/koala-approval-summary.ts
+msgid "… ({count} characters omitted from the summary)"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "… (1 character omitted from the summary)"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts
 msgid "Cc: {recipients}"
 msgstr ""
 
@@ -12342,10 +12350,6 @@ msgstr ""
 
 #: packages/i18n/src/koala-approval-summary.ts
 msgid "Review before sending"
-msgstr ""
-
-#: packages/i18n/src/koala-approval-summary.ts
-msgid "Review before using the tool"
 msgstr ""
 
 #: packages/i18n/src/koala-approval-summary.ts
@@ -12366,8 +12370,4 @@ msgstr ""
 
 #: packages/i18n/src/koala-approval-summary.ts
 msgid "To: {recipients}"
-msgstr ""
-
-#: packages/i18n/src/koala-approval-summary.ts
-msgid "Use {tool} on {server}"
 msgstr ""

@@ -4,7 +4,7 @@ import { formatter } from "@lingui/format-po";
 import { expect, it } from "vitest";
 import { koalaApprovalSummaryText, koalaApprovalSummaryTitle } from "./koala-approval-summary.js";
 
-it("labels every email field and localizes all three summary titles", async () => {
+it("labels every email field and localizes email and deletion titles", async () => {
   const filename = new URL("../locales/it/messages.po", import.meta.url);
   const catalog = await formatter().parse(readFileSync(filename, "utf8"), {
     locale: "it",
@@ -33,21 +33,21 @@ it("labels every email field and localizes all three summary titles", async () =
       "Controlla prima di cancellare",
     );
     expect(
-      koalaApprovalSummaryTitle({
-        version: 2,
-        kind: "tool",
-        target: "send_email",
-        server: "gmail",
-      }),
-    ).toBe("Controlla prima di usare lo strumento");
+      koalaApprovalSummaryText({ ...email, preview: "Inizio", omittedCharacters: 42 }),
+    ).toContain("Testo: Inizio… (42 caratteri omessi dal riassunto)");
     expect(
-      koalaApprovalSummaryText({ version: 2, kind: "tool", target: "send_email", server: "gmail" }),
-    ).toBe("Usa send_email di gmail");
+      koalaApprovalSummaryText({ ...email, preview: "Inizio", omittedCharacters: 1 }),
+    ).toContain("Testo: Inizio… (1 carattere omesso dal riassunto)");
+    expect(koalaApprovalSummaryText({ ...email, preview: "Fine…" })).toContain("Testo: Fine…");
+    expect(koalaApprovalSummaryText({ ...email, preview: "Fine…" })).not.toContain(
+      "caratteri sotto",
+    );
   } finally {
     i18n.activate("en");
   }
 });
 it.each([
+  { version: 2 as const, kind: "tool" as const, target: "b__c", server: "a" },
   { kind: "email" as const, target: "inferred", preview: "untrusted\ntext" },
   { kind: "delete" as const, target: "inferred" },
   { kind: "request" as const, target: "site" },

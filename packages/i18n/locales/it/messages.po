@@ -12329,6 +12329,14 @@ msgid "Unavailable"
 msgstr "Non raggiungibile"
 
 #: packages/i18n/src/koala-approval-summary.ts
+msgid "… ({count} characters omitted from the summary)"
+msgstr "… ({count} caratteri omessi dal riassunto)"
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "… (1 character omitted from the summary)"
+msgstr "… (1 carattere omesso dal riassunto)"
+
+#: packages/i18n/src/koala-approval-summary.ts
 msgid "Cc: {recipients}"
 msgstr "Cc: {recipients}"
 
@@ -12343,10 +12351,6 @@ msgstr "Controlla prima di cancellare"
 #: packages/i18n/src/koala-approval-summary.ts
 msgid "Review before sending"
 msgstr "Controlla prima di inviare"
-
-#: packages/i18n/src/koala-approval-summary.ts
-msgid "Review before using the tool"
-msgstr "Controlla prima di usare lo strumento"
 
 #: packages/i18n/src/koala-approval-summary.ts
 msgid "Send an email to {recipients}"
@@ -12367,7 +12371,3 @@ msgstr "Non si può annullare"
 #: packages/i18n/src/koala-approval-summary.ts
 msgid "To: {recipients}"
 msgstr "A: {recipients}"
-
-#: packages/i18n/src/koala-approval-summary.ts
-msgid "Use {tool} on {server}"
-msgstr "Usa {tool} di {server}"

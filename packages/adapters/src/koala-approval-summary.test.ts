@@ -9,7 +9,9 @@ const email = {
   text: "Ci vediamo domani.",
 };
 function card(tool: string, args: Record<string, unknown>, secrets: string[] = []) {
-  return buildApprovalAskBlock("effect", tool, args, secrets);
+  const block = buildApprovalAskBlock("effect", tool, args, secrets);
+  if (block.kind !== "ask") throw new Error("Expected approval card");
+  return block;
 }
 function summary(tool: string, args: Record<string, unknown>, secrets: string[] = []) {
   return Reflect.get(card(tool, args, secrets), "approvalSummary");
@@ -52,7 +54,10 @@ describe("Koala conservative approval summaries", () => {
   });
   it("bounds only the body preview and leaves the raw detail unchanged", () => {
     const args = { to: "alice@example.test", subject: "Incontro", text: "a".repeat(5000) };
-    expect(summary("send_email", args).preview).toBe(`${"a".repeat(240)}…`);
+    expect(summary("send_email", args)).toMatchObject({
+      preview: "a".repeat(240),
+      omittedCharacters: 4760,
+    });
     expect(card("send_email", args)).toHaveProperty(
       "detail",
       `${`to: ${args.to}\nsubject: ${args.subject}\ntext: ${args.text}`.slice(0, 4000)}…`,
@@ -60,7 +65,7 @@ describe("Koala conservative approval summaries", () => {
   });
   it("never truncates recipients, including long valid addresses", () => {
     const to = Array.from({ length: 10 }, (_, i) => `${"a".repeat(55)}${i}@example.test`);
-    expect(summary("send_email", { ...email, to, cc: [] }).target).toBe(to.join(", "));
+    expect(summary("send_email", { ...email, to, cc: [] })).toHaveProperty("target", to.join(", "));
   });
   it("redacts before truncating and preserves masked values", () => {
     const value = summary(
@@ -68,10 +73,12 @@ describe("Koala conservative approval summaries", () => {
       { ...email, subject: "[redacted]", text: `${"x".repeat(235)}fake-secret` },
       ["fake-secret", "alice@example.test"],
     );
-    expect(value.target).toBe("[redacted], bob@example.test");
-    expect(value.subject).toBe("[redacted]");
+    expect(value).toMatchObject({ target: "[redacted], bob@example.test", subject: "[redacted]" });
     expect(JSON.stringify(value)).not.toContain("fake-");
-    expect(summary("send_email", { ...email, text: "[redacted]" }).preview).toBe("[redacted]");
+    expect(summary("send_email", { ...email, text: "[redacted]" })).toHaveProperty(
+      "preview",
+      "[redacted]",
+    );
   });
   it("redacts before address normalization or trimming can change a secret", () => {
     const value = summary(
@@ -93,23 +100,15 @@ describe("Koala conservative approval summaries", () => {
     expect(summary("delete_email", { ids: [" fake-id "] }, [" fake-id "])).toMatchObject({
       target: "[redacted]",
     });
-    expect(summary("mcp__fake-server__fake-tool", {}, ["fake-server", "fake-tool"])).toMatchObject({
-      server: "[redacted]",
-      target: "[redacted]",
-    });
   });
   it("replaces newlines, controls, direction and zero-width characters with spaces", () => {
     const injected = "a\n\r\t\u0000\u202e\u2066\u2069\u200b\u034f\ufe0f\u2028b";
-    const clean = `a${" ".repeat(11)}b`;
+    const clean = "a b";
     expect(summary("send_email", { ...email, subject: injected, text: injected })).toMatchObject({
       subject: clean,
       preview: clean,
     });
     expect(summary("delete_email", { ids: [injected] })).toMatchObject({ target: clean });
-    expect(summary(`mcp__${injected}__${injected}`, {})).toMatchObject({
-      server: clean,
-      target: clean,
-    });
   });
   it("describes every internal deletion id", () => {
     expect(summary("delete_email", { ids: ["mail-1", "mail-2"] })).toEqual({
@@ -124,14 +123,61 @@ describe("Koala conservative approval summaries", () => {
       expect(summary("delete_email", args)).toBeUndefined();
     },
   );
-  it.each(["send_email", "sendMail", "delete_email", "remove_label", "update_page", "list_pages"])(
-    "uses only the explicit MCP identity for %s",
+  it.each(["mcp__gmail__send_email", "mcp__drive__delete_file", "mcp__a__b__c"])(
+    "keeps the original card for %s without inferring a server",
     (tool) => {
-      expect(summary(`mcp__gmail__${tool}`, { ...email, id: "x", access_token: "secret" })).toEqual(
-        { version: 2, kind: "tool", target: tool, server: "gmail" },
+      const block = card(tool, email);
+      expect(block).not.toHaveProperty("approvalSummary");
+      expect(block.text).toContain(tool);
+      expect(block.detail).toContain("alice@example.test");
+    },
+  );
+  it.each([
+    { version: 2, kind: "tool", target: "b__c", server: "a" },
+    { kind: "tool", target: "b__c", server: "a", arguments: [] },
+  ])("still parses saved tool summaries without losing the original card", (approvalSummary) => {
+    const block = { ...card("mcp__a__b__c", email), approvalSummary };
+    const parsed = MessageBlock.parse(block);
+    expect(parsed).toHaveProperty("text", block.text);
+    expect(parsed).toHaveProperty("detail", block.detail);
+  });
+  it.each([
+    [`${"a".repeat(239)}🙂界`, `${"a".repeat(239)}🙂`, 1],
+    ["🙂".repeat(250), "🙂".repeat(240), 10],
+  ])(
+    "counts and cuts code points without splitting a character",
+    (text, preview, omittedCharacters) => {
+      const block = card("send_email", { ...email, text });
+      const value = summary("send_email", { ...email, text });
+      expect(value).toMatchObject({ preview, omittedCharacters });
+      expect(MessageBlock.parse(block)).toHaveProperty(
+        "approvalSummary.omittedCharacters",
+        omittedCharacters,
       );
     },
   );
+  it("does not mark an author's ellipsis or an exactly 240-character body as truncated", () => {
+    expect(summary("send_email", { ...email, text: "Fine…" })).toMatchObject({ preview: "Fine…" });
+    expect(summary("send_email", { ...email, text: "🙂".repeat(240) })).not.toHaveProperty(
+      "omittedCharacters",
+    );
+  });
+  it("collapses whitespace after cleaning in each displayed field and leaves raw detail intact", () => {
+    const text = `Prima${" ".repeat(500)}Oggetto: finto`;
+    const args = { ...email, subject: "Un  oggetto\u00a0\u2003solo", text };
+    expect(summary("send_email", args)).toMatchObject({
+      subject: "Un oggetto solo",
+      preview: "Prima Oggetto: finto",
+    });
+    expect(summary("send_email", args)).not.toHaveProperty("omittedCharacters");
+    expect(card("send_email", args).detail).toContain(text);
+    expect(summary("delete_email", { ids: ["mail  1", "mail\t\u202e 2"] })).toMatchObject({
+      target: "mail 1, mail 2",
+    });
+    expect(
+      summary("send_email", { ...email, subject: "fake  secret" }, ["fake  secret"]),
+    ).toMatchObject({ subject: "[redacted]" });
+  });
   it.each([
     "gmail_send_email",
     "GMAIL_SEND_EMAIL",

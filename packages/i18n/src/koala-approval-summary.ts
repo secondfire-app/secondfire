@@ -1,7 +1,15 @@
 import { ph, t } from "@lingui/core/macro";
 
 type Summary =
-  | { version: 2; kind: "email"; target: string; cc?: string; subject: string; preview: string }
+  | {
+      version: 2;
+      kind: "email";
+      target: string;
+      cc?: string;
+      subject: string;
+      preview: string;
+      omittedCharacters?: number;
+    }
   | { version: 2; kind: "delete"; target: string }
   | { version: 2; kind: "tool"; target: string; server: string }
   | {
@@ -15,20 +23,26 @@ export function koalaApprovalSummaryText(summary: Summary | undefined): string |
   if (summary?.version !== 2) return undefined;
   const target = summary.target;
   switch (summary.kind) {
-    case "email":
+    case "email": {
+      const count = summary.omittedCharacters ?? 0;
+      const suffix =
+        count === 1
+          ? t`… (1 character omitted from the summary)`
+          : count > 1
+            ? t`… (${ph({ count })} characters omitted from the summary)`
+            : "";
       return [
         t`Send an email to ${ph({ recipients: target })}`,
         t`To: ${ph({ recipients: target })}`,
         summary.cc ? t`Cc: ${ph({ recipients: summary.cc })}` : undefined,
         t`Subject: ${ph({ subject: summary.subject })}`,
-        t`Text: ${ph({ text: summary.preview })}`,
+        t`Text: ${ph({ text: summary.preview + suffix })}`,
       ]
         .filter(Boolean)
         .join("\n");
+    }
     case "delete":
       return `${t`Delete ${ph({ target })}`}\n${t`This cannot be undone`}`;
-    case "tool":
-      return t`Use ${ph({ tool: target })} on ${ph({ server: summary.server })}`;
     default:
       return undefined;
   }
@@ -42,8 +56,6 @@ export function koalaApprovalSummaryTitle(summary: Summary | undefined): string 
       return t`Review before sending`;
     case "delete":
       return t`Review before deleting`;
-    case "tool":
-      return t`Review before using the tool`;
     default:
       return undefined;
   }
