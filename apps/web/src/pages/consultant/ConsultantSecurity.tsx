@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { authClient } from "../../lib/auth";
 
@@ -39,6 +40,7 @@ export function ConsultantSecurity() {
       </button>
       <details className="consultant-password-change">
         <summary>
+          <ChevronRight size={14} className="consultant-password-chevron" aria-hidden="true" />
           <Trans>Change password</Trans>
         </summary>
         <form

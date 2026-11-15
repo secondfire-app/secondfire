@@ -337,7 +337,21 @@
   opacity: 0;
 }
 .consultant-password-change summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  list-style: none;
   cursor: pointer;
+}
+.consultant-password-change summary::-webkit-details-marker {
+  display: none;
+}
+.consultant-password-chevron {
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+}
+.consultant-password-change[open] .consultant-password-chevron {
+  transform: rotate(90deg);
 }
 .consultant-comment:hover summary,
 .consultant-comment-menu:focus-within summary {
@@ -821,6 +835,7 @@
 }
 .consultant-person-name {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   font-weight: 500;
@@ -857,9 +872,8 @@
 
 .consultant-person-label {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .consultant-share-mobile-icon {
   display: none;
