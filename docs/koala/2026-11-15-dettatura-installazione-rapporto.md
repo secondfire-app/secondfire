@@ -1,8 +1,8 @@
 # Dettatura con il server dell'installazione
 
 Ramo: `matteoeusebi/koala-audio-20261115`. Prima implementazione: `601691531`, su base
-`f8ff341ee`. Questo rapporto comprende il successivo giro di correzioni, senza riscrivere
-la storia del ramo.
+`f8ff341ee`. Primo giro di correzioni: `f12b4367e`. Questo rapporto comprende anche
+il secondo giro di tre ritocchi sopra `f12b4367e`, senza riscrivere la storia del ramo.
 
 ## Modifiche
 
@@ -20,9 +20,11 @@ la storia del ramo.
   `packages/contracts/src/domain.ts`: lo stato autenticato della voce può includere
   `dictationTranscribe: true`. Non include l'URL dell'installazione e non cambia `configured`,
   `ready`, `transcribe`, `provider` o `voiceId`.
-- Web: `Shell.tsx` usa la nuova disponibilità solo per il compositore; `dictation.ts` distingue
+- Web: `Shell.tsx` usa la nuova disponibilità per il compositore e l’elenco delle scorciatoie;
+  `dictation.ts` distingue
   la dettatura dalle chiamate nel corpo della richiesta. Il microfono e la scorciatoia funzionano
-  anche con `PHONE_CALLS_ENABLED=false` quando la trascrizione è disponibile. Il pulsante
+  anche con `PHONE_CALLS_ENABLED=false` quando la riserva dell’installazione è attiva.
+  Il solo fornitore personale non rende visibile il microfono con chiamate spente. Il pulsante
   delle chiamate resta subordinato a quella variabile. Con `dictationTranscribe: true`,
   anche Chrome usa il server e non il riconoscimento vocale del browser; senza la riserva
   mantiene la scelta precedente.
@@ -134,7 +136,7 @@ Registri locali delle esecuzioni: `/tmp/koala-audio-red.log`,
 `/tmp/koala-audio-check.log`, `/tmp/koala-audio-lint.log` e
 `/tmp/koala-audio-packages-one-worker.log`.
 
-## Prove del giro di correzioni
+## Prove del primo giro di correzioni (`f12b4367e`)
 
 Una sola verifica pesante alla volta; controlli dei tipi limitati ai cinque pacchetti
 modificati e prove con un solo worker.
@@ -225,6 +227,55 @@ Registri del giro: `/tmp/koala-audio-review-lint-red.log`,
 `/tmp/koala-audio-review-check-final.log`, `/tmp/koala-audio-review-green-final.log`,
 `/tmp/koala-audio-review-lint.log` e `/tmp/koala-audio-review-lint-final.log`.
 
+## Secondo giro di correzioni sopra `f12b4367e`
+
+Modifiche limitate ai tre punti della seconda rilettura:
+
+- `apps/web/src/pages/shell/composer.tsx`: disponibilità del tieni-premuto subordinata a
+  `phoneCallsEnabled || dictationServerOnly === true`. Senza riserva e con chiamate spente,
+  un fornitore personale capace di trascrivere non mostra più il microfono.
+- `apps/web/src/pages/Shell.tsx`: l’elenco delle scorciatoie usa la stessa condizione,
+  leggendo `voiceStatus.dictationTranscribe === true` come il valore passato al compositore
+  in `dictationServerOnly`. La voce Ctrl+D compare anche con la sola riserva attiva.
+- `apps/api/src/default-transcription.ts`: riuso di `voiceContext` importato da `voice.js`,
+  eliminando la copia locale del contesto.
+
+La prova di regressione è stata scritta prima della correzione:
+
+```sh
+corepack pnpm exec vitest run apps/web/src/pages/shell/composer.test.tsx --maxWorkers=1
+```
+
+Prima esecuzione: uscita 1, **1 prova fallita e 136 riuscite**. La prova fallita si chiama
+`keeps dictation hidden for a personal provider when calls and installation dictation are off`:
+con `dictationTranscribe=true`, `dictationServerOnly=false` e `phoneCallsEnabled=false`
+il pulsante risultava visibile. La prova verifica anche che Ctrl+D non avvii la registrazione.
+
+```sh
+corepack pnpm exec vitest run apps/web/src/pages/shell/composer.test.tsx apps/web/src/pages/shell/shell-shortcuts.test.ts apps/api/src/default-transcription.test.ts apps/api/src/voice.test.ts --maxWorkers=1
+```
+
+Dopo i tre ritocchi: uscita 0, **4 file e 273 prove riuscite**, durata 8,87 secondi.
+Sono comprese le prove già presenti del microfono e di Ctrl+D con riserva attiva e chiamate
+spente, insieme alle prove API sul server finto dopo il riuso del contesto.
+
+```sh
+corepack pnpm check --concurrency=1 --only --filter=@rakazo/api --filter=@rakazo/web
+```
+
+Uscita 0, **2 attività riuscite su 2**, entrambe eseguite senza cache.
+
+```sh
+corepack pnpm exec biome check apps/api apps/web docs/koala/2026-11-15-dettatura-installazione-rapporto.md
+```
+
+Uscita 0, **nessun errore, 10 avvisi e 10 note**, su 1.112 file. Controllo limitato ai
+due pacchetti toccati e al rapporto aggiornato. Anche `git diff --check` è riuscito.
+
+Registri: `/tmp/koala-audio-review2-red.log`, `/tmp/koala-audio-review2-green.log` e
+`/tmp/koala-audio-review2-check.log`, `/tmp/koala-audio-review2-lint.log` e
+`/tmp/koala-audio-review2-lint-final.log`.
+
 ## Limiti della verifica
 
 La prova usa audio inventato e un server finto: verifica il protocollo, non la qualità del
@@ -235,9 +286,12 @@ verifica e non usano il database con dati reali.
 Le prove HTTP esercitano route e adattatore reali con un autenticatore finto e una persona
 inventata. La convalida dell'avvio è provata chiamando `loadEnv` e
 `runRuntimeEnvFromProcess`: non sono stati avviati gli entrypoint API/worker con variabili
-non valide. Il giro di correzioni ha ripetuto le 435 prove mirate; non ha ripetuto l’intera
-suite dei pacchetti della prima implementazione. I contatori sono in memoria nel processo
-API dell’installazione: più repliche API richiederebbero un limite condiviso.
+non valide. Il primo giro di correzioni ha ripetuto le 435 prove mirate; il secondo giro
+ne ha eseguite 273 nei soli pacchetti API e web. Non è stata ripetuta l’intera suite dei
+pacchetti della prima implementazione. L’allineamento della condizione nell’elenco delle
+scorciatoie è stato verificato sul codice, senza una nuova prova di rendering di `Shell.tsx`.
+I contatori sono in memoria nel processo API dell’installazione: più repliche API
+richiederebbero un limite condiviso.
 
 La suite generale resta al coordinatore, come richiesto per limitare il carico del Mac.
 `packages/testkit/src/backup-scripts.test.ts` e

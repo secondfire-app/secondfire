@@ -2149,6 +2149,27 @@ it("hides call dictation until the server enables it", () => {
   expect(container?.querySelector('button[aria-label="Hold to talk"]')).toBeNull();
 });
 
+it("keeps dictation hidden for a personal provider when calls and installation dictation are off", () => {
+  const listen = vi.spyOn(dictation, "listen").mockResolvedValue(undefined);
+  try {
+    const textarea = renderComposer(vi.fn().mockResolvedValue(true), {
+      phoneCallsEnabled: false,
+      dictationTranscribe: true,
+      dictationServerOnly: false,
+    });
+    expect(container?.querySelector('button[aria-label="Hold to talk"]')).toBeNull();
+    act(() => {
+      textarea.focus();
+      textarea.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "d", ctrlKey: true, bubbles: true }),
+      );
+    });
+    expect(listen).not.toHaveBeenCalled();
+  } finally {
+    listen.mockRestore();
+  }
+});
+
 it.each(["button", "shortcut"])("dictates with calls disabled through the %s", async (entry) => {
   const onSend = vi.fn(async () => true);
   let onFinal!: (text: string) => void;

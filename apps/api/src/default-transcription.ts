@@ -10,6 +10,7 @@ import {
 } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { getLogger } from "@rakazo/logging";
+import { voiceContext } from "./voice.js";
 
 // All fallback requests share two slots, with one per person across their Spaces.
 const activeUsers = new Set<string>();
@@ -67,13 +68,7 @@ export async function transcribeDefault(
           { allowPrivate: true },
         ),
       },
-      {
-        operationId: "voice",
-        traceId: "voice",
-        userId: actor.userId,
-        spaceId: actor.spaceId,
-        signal: input.signal ?? new AbortController().signal,
-      },
+      voiceContext(actor, input.signal),
     );
   } catch (error) {
     if (input.signal?.aborted) throw error;

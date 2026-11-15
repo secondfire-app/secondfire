@@ -235,7 +235,7 @@ const ComposerBody = memo(function Composer({
     onSlashAction,
   });
   const onCall = useCallSession() !== null;
-  const dictationEnabled = phoneCallsEnabled || dictationTranscribe === true;
+  const dictationEnabled = phoneCallsEnabled || dictationServerOnly === true;
   const talk = useHoldToTalk({
     transcribe: dictationTranscribe,
     serverOnly: dictationServerOnly,

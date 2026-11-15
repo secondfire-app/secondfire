@@ -1400,7 +1400,9 @@ function SpaceShell() {
         open={shortcutsOpen}
         onOpenChange={setShortcutsOpen}
         host={{ desktop: Boolean(desktopBridge()), apple: isApplePlatform() }}
-        dictation={Boolean(bootstrapMe?.phoneCallsEnabled)}
+        dictation={
+          Boolean(bootstrapMe?.phoneCallsEnabled) || voiceStatus?.dictationTranscribe === true
+        }
       />
 
       {computerOpen && computerBot ? (
