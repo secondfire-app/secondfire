@@ -10,6 +10,7 @@ import { sitesInText, urlSite } from "@rakazo/core/egress";
 import { findAutoReviewPreference, listApprovalRules, storedBatchActions } from "@rakazo/db";
 import { boundDirectApprovalDetails, catalogApprovalDetails } from "./approval-effect.js";
 import type { ExecutorDeps } from "./executor-deps.js";
+import { koalaApprovalPreference } from "./koala-approval-default.js";
 import type { EffectiveModelRole } from "./model-roles.js";
 import { effectiveModelRole } from "./model-roles.js";
 import { routineTaskInstructions } from "./routine-watch.js";
@@ -102,10 +103,7 @@ export function createRunTrustLoaders(
     autoReviewPreferencePromise ??= findAutoReviewPreference(deps.prisma, {
       userId: run.userId,
       spaceId: run.spaceId,
-    }).then((row) => ({
-      enabled: row?.enabled ?? true,
-      skipApprovals: row?.skipApprovals ?? false,
-    }));
+    }).then((row) => koalaApprovalPreference(row, deps.defaultApprovalMode));
     return autoReviewPreferencePromise;
   };
   // The owner's own words for this run: the message they sent (in Rakazo or their own chat app),

@@ -13,7 +13,7 @@ import { ComposerModelPickerView, nearestChatEffort } from "./koala-composer-mod
 let root: Root;
 let container: HTMLDivElement;
 const selected = {
-  provider: "fixture",
+  provider: "anthropic",
   modelId: "sonnet",
   credentialId: "personal",
   name: "Sonnet 4.6",
@@ -284,3 +284,37 @@ it.each([null, "high"] as const)(
     expect(trigger.querySelector("svg.lucide-lock-keyhole")).toBeNull();
   },
 );
+
+it.each([
+  ["openai-codex", "ChatGPT"],
+  ["anthropic", "Claude"],
+  ["xai", "Grok"],
+])("names the %s group after the subscription", async (provider, name) => {
+  const state = view();
+  state.connections[0]!.label = "person@example.test";
+  state.connections[0]!.models = state.connections[0]!.models.map((model) => ({
+    ...model,
+    provider,
+  }));
+  await render(state);
+  await click(container.querySelector("button"));
+  const group = document.querySelector('[role="group"]');
+  expect(group?.getAttribute("aria-label")).toBe(name);
+  expect(group?.querySelector("p")?.textContent).toBe(name);
+  expect(group?.textContent).not.toContain("person@example.test");
+});
+it("disambiguates two connections of the same provider in muted parentheses", async () => {
+  const state = view();
+  const first = state.connections[0]!;
+  first.label = "Personale";
+  first.models = first.models.map((model) => ({ ...model, provider: "openai-codex" }));
+  state.connections.push({ ...first, id: "work", label: "Lavoro" });
+  await render(state);
+  await click(container.querySelector("button"));
+  const groups = [...document.querySelectorAll('[role="group"]')];
+  expect(groups.map((group) => group.querySelector("p")?.textContent)).toEqual([
+    "ChatGPT (Personale)",
+    "ChatGPT (Lavoro)",
+  ]);
+  expect(groups[0]?.querySelector("p span")?.className).toContain("text-muted-foreground");
+});

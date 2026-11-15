@@ -3,6 +3,7 @@ import { useLingui } from "@lingui/react/macro";
 import type { LoginFieldInput } from "@rakazo/contracts";
 import { normalizeOneTimeCode, vaultKind } from "@rakazo/contracts";
 import { isQuestionAskBlock, isSecretAskBlock } from "@rakazo/core";
+import { koalaApprovalSummaryText } from "@rakazo/i18n/koala-approval-summary";
 import { secretAnswerErrorText } from "@rakazo/i18n/vault";
 import { fontWeight, typeScale } from "@rakazo/ui-tokens";
 import { useRef, useState } from "react";
@@ -275,6 +276,11 @@ export function AskBlock({
       {secretInput && ask.replaces && !ownerOnly && !answered ? (
         <Text style={{ color: tokens.mutedForeground, ...typeScale.secondary }}>
           {t`Replaces the login saved for ${ph({ site: ask.replaces.origin })}`}
+        </Text>
+      ) : null}
+      {ask.approvalSummary ? (
+        <Text style={{ color: tokens.foreground, ...typeScale.secondary }}>
+          {koalaApprovalSummaryText(ask.approvalSummary)}
         </Text>
       ) : null}
       {ask.detail && (!secretInput || ask.oneTimeCode) ? (

@@ -1,0 +1,134 @@
+// @vitest-environment jsdom
+
+import { i18n } from "@lingui/core";
+import type { MessageBlock } from "@rakazo/contracts";
+import type { ReactNode } from "react";
+import { act, createContext, createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { expect, it, vi } from "vitest";
+
+vi.mock("react-native", () => ({
+  Platform: { OS: "ios", select: (options: { ios?: unknown }) => options.ios },
+  Appearance: { getColorScheme: () => "light", addChangeListener: () => ({ remove() {} }) },
+  useWindowDimensions: () => ({ width: 390, height: 900, scale: 1, fontScale: 1 }),
+  StyleSheet: { create: <T,>(styles: T) => styles },
+  View: ({ children }: { children?: ReactNode }) => createElement("div", null, children),
+  Text: ({ children }: { children?: ReactNode }) => createElement("span", null, children),
+  TextInput: () => null,
+}));
+vi.mock("./native", () => ({
+  native: {},
+  useMobileTokens: () => ({}),
+  useResolvedAppearance: () => "light",
+}));
+vi.mock("./appearance", () => ({ mobileTokens: () => ({}) }));
+vi.mock("../components/native-action-button", () => ({ NativeActionButton: () => null }));
+vi.mock("../components/native-symbol", () => ({ NativeSymbol: () => null }));
+vi.mock("../components/secret-ask-sheet", () => ({ SecretAskSheet: () => null }));
+vi.mock("../components/vault-item-editor", () => ({ VaultItemEditor: () => null }));
+vi.mock("../components/vault-tile", () => ({ VaultTile: () => null }));
+
+vi.mock("react-native-reanimated", async () => {
+  const { View } = await import("react-native");
+  return {
+    default: { View },
+    useAnimatedStyle: (style: () => unknown) => style(),
+    useReducedMotion: () => true,
+    useSharedValue: (value: number) => ({ value }),
+    withTiming: (value: number) => value,
+  };
+});
+vi.mock("@rakazo/chat-ui/native", () => ({
+  MarkdownLongPressContext: createContext(undefined),
+  ChatMarkdown: ({ children }: { children: string }) => <p>{children}</p>,
+  withBlockMentions: <T,>(blocks: T) => blocks,
+}));
+vi.mock("expo-secure-store", () => ({}));
+vi.mock("./live-notifications", () => ({ resumeLiveNotifications: vi.fn() }));
+vi.mock("./network-cache", () => ({ clearNetworkCache: vi.fn() }));
+vi.mock("./artifact-open", () => ({ openMobileArtifact: vi.fn() }));
+vi.mock("../components/message-caption", () => ({ MessageCaption: () => null }));
+vi.mock("../components/bot-avatar", () => ({ BotAvatar: () => null }));
+vi.mock("../components/AppConnectCard", () => ({ AppConnectCard: () => null }));
+vi.mock("../components/audio-attachment", () => ({ AudioAttachment: () => null }));
+vi.mock("../components/ChoiceCard", () => ({ ChoiceCard: () => null }));
+vi.mock("../components/ImportSetupCard", () => ({ ImportSetupCard: () => null }));
+vi.mock("../components/ComputerCard", () => ({ ComputerCard: () => null }));
+vi.mock("../components/pages/page-card", () => ({ PageCard: () => null }));
+vi.mock("../components/thread/mcp-app-card", () => ({ McpAppCard: () => null }));
+vi.mock("../components/inline-image-attachment", () => ({ InlineImageAttachment: () => null }));
+vi.mock("../components/change-undo", () => ({
+  ChangeUndo: () => null,
+  isUndoableChange: () => false,
+}));
+
+import { AskBlock } from "../components/thread/ask-block";
+import { MessageBubble } from "../components/thread/message-bubble";
+
+it.each([
+  ["send_email", "ask"],
+  ["delete_email", "ask"],
+  ["send_email", "bubble"],
+  ["delete_email", "bubble"],
+])("renders %s summary before raw arguments through mobile %s", async (tool, surface) => {
+  i18n.load("en", {});
+  i18n.activate("en");
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const ask: Extract<MessageBlock, { kind: "ask" }> = {
+    kind: "ask",
+    text: "Review before action",
+    approvalEffectId: "fixture-effect",
+    detail: "to: alice@example.test\nsubject: Incontro\nbody: Domani\nids: mail-1",
+    status: "pending",
+    approvalSummary:
+      tool === "send_email"
+        ? { kind: "email", target: "alice@example.test", subject: "Incontro", preview: "Domani" }
+        : { kind: "delete", target: "mail-1" },
+    actions: [
+      { id: "allow", label: "Allow once" },
+      { id: "deny", label: "Deny" },
+    ],
+  };
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () =>
+      root.render(
+        surface === "bubble" ? (
+          <MessageBubble
+            botId="fixture-bot"
+            bots={[]}
+            showBotSenderName={false}
+            canAnswer
+            canDismiss={false}
+            message={{ id: "fixture-message", role: "bot", blocks: [ask] }}
+            onAnswer={async () => {}}
+            onOpenBot={() => {}}
+            onOpenComputer={() => {}}
+            onPreviewFile={() => {}}
+            onPreviewImage={() => {}}
+            onOpenPeerChat={() => {}}
+            actionProps={{}}
+          />
+        ) : (
+          <AskBlock
+            ask={ask}
+            canAnswer
+            canDismiss={false}
+            onAnswer={async () => {}}
+            onDismiss={async () => {}}
+            actionProps={{}}
+          />
+        ),
+      ),
+    );
+    const text = container.textContent ?? "";
+    const title = tool === "send_email" ? "Send an email to alice@example.test" : "Delete mail-1";
+    expect(text).toContain(title);
+    if (tool === "delete_email") expect(text).toContain("This cannot be undone");
+    expect(text.indexOf(title)).toBeLessThan(text.indexOf(ask.detail!));
+  } finally {
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});

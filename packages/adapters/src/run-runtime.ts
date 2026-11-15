@@ -28,6 +28,7 @@ import type { RemoteConnectorDependencies } from "./installed-connectors.js";
 import { InstalledConnectorProvider } from "./installed-connectors.js";
 import { IntegrationProviderSettings } from "./integration-provider-settings.js";
 import { createJobReconciler } from "./job-reconciler.js";
+import { koalaDefaultApprovalMode } from "./koala-approval-default.js";
 import { deploymentLabsFromEnv } from "./labs-env.js";
 import { McpConnector, mcpStdioOptionsFromEnv } from "./mcp-connector.js";
 import { McpOAuthBroker } from "./mcp-oauth.js";
@@ -74,6 +75,7 @@ export interface RunRuntimeEnv extends PipedreamEnvironmentValues {
   mcpAllowPrivateEndpoint: boolean;
   spaceMemory?: ReturnType<typeof spaceMemoryFromEnv>;
   defaultTranscription?: ReturnType<typeof defaultTranscriptionFromEnv>;
+  defaultApprovalMode?: "ask" | "auto";
   installationDisabledBuiltinTools?: string[];
   deploymentLabs: LabFeature[];
   phoneCallsEnabled: boolean;
@@ -86,6 +88,7 @@ export interface RunRuntimeEnv extends PipedreamEnvironmentValues {
 
 /** The worker's reading of the run runtime settings, values and defaults as the worker has them. */
 export function runRuntimeEnvFromProcess(source: NodeJS.ProcessEnv): RunRuntimeEnv {
+  const defaultApprovalMode = koalaDefaultApprovalMode(source);
   const spaceMemory = spaceMemoryFromEnv(source);
   const defaultTranscription = defaultTranscriptionFromEnv(source);
   const installationDisabledBuiltinTools = parseInstallationDisabledBuiltinTools(
@@ -95,6 +98,7 @@ export function runRuntimeEnvFromProcess(source: NodeJS.ProcessEnv): RunRuntimeE
   // Same resolver the API uses, so both processes agree on provider, model and key.
   const deploymentModel = resolveDeploymentModel(source);
   return {
+    ...(defaultApprovalMode ? { defaultApprovalMode } : {}),
     dataDir: source.DATA_DIR ?? "./data",
     encryptionKey: resolveEncryptionKey(source),
     composioApiKey: source.COMPOSIO_API_KEY,
@@ -219,6 +223,7 @@ type SetByRunRuntime =
   | "deploymentModelKey"
   | "deploymentModelConfigured"
   | "dataDir"
+  | "defaultApprovalMode"
   | "installationDisabledBuiltinTools"
   | "deploymentLabs"
   | "phoneCallsEnabled"
@@ -295,6 +300,7 @@ export function createRunRuntime(
     deploymentModelKey: env.deploymentModelKey,
     deploymentModelConfigured: env.deploymentModelConfigured,
     dataDir: env.dataDir,
+    defaultApprovalMode: env.defaultApprovalMode,
     installationDisabledBuiltinTools: env.installationDisabledBuiltinTools,
     deploymentLabs: env.deploymentLabs,
     phoneCallsEnabled: env.phoneCallsEnabled,

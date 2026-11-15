@@ -1,0 +1,91 @@
+import { createRouterClient } from "@orpc/server";
+import type { Actor } from "@rakazo/contracts";
+import { describe, expect, it } from "vitest";
+import { loadEnv } from "./env.js";
+import type { RouterDeps } from "./router.js";
+import { createRouter } from "./router.js";
+
+const base = {
+  DATABASE_URL: "postgres://fixture:fixture@127.0.0.1:5433/fixture",
+  NODE_ENV: "test",
+};
+const actor: Actor = {
+  userId: "person",
+  spaceId: "space",
+  email: "person@example.test",
+  isDeploymentOwner: false,
+};
+function setup(
+  mode?: "ask" | "auto",
+  initial: { enabled: boolean; skipApprovals: boolean } | null = null,
+) {
+  let row = initial;
+  const table = {
+    findUnique: async () => row,
+    upsert: async ({
+      create,
+      update,
+    }: {
+      create: typeof initial;
+      update: Partial<NonNullable<typeof initial>>;
+    }) => {
+      row = row
+        ? {
+            ...row,
+            ...Object.fromEntries(
+              Object.entries(update).filter(([, value]) => value !== undefined),
+            ),
+          }
+        : create;
+      return row;
+    },
+  };
+  const prisma = {
+    userModelCredential: { findFirst: async () => null },
+    spaceSettingOverride: { findUnique: async () => null },
+    userActionAutoReviewPreference: table,
+    actionAutoReviewPreference: table,
+    userModelRoleChoice: { findMany: async () => [] },
+    spaceModelRoleChoice: { findMany: async () => [] },
+    $queryRaw: async () => [{ locked: 1 }],
+    $transaction: async (work: (tx: unknown) => unknown) => work(prisma),
+  };
+  return createRouterClient(
+    createRouter({ prisma, env: { defaultApprovalMode: mode } } as unknown as RouterDeps),
+    { context: { actor } as never },
+  ).autoReview;
+}
+describe("Koala approval default in settings", () => {
+  it.each([undefined, "auto", "ask"] as const)("validates API startup mode %s", (mode) => {
+    const env = loadEnv({ ...base, KOALA_DEFAULT_APPROVAL_MODE: mode });
+    expect(Reflect.get(env, "defaultApprovalMode")).toBe(mode);
+  });
+  it.each(["never", "ASK", "invalid"])("rejects invalid API mode %s", (mode) => {
+    expect(() => loadEnv({ ...base, KOALA_DEFAULT_APPROVAL_MODE: mode })).toThrow(
+      "KOALA_DEFAULT_APPROVAL_MODE",
+    );
+  });
+  it.each([
+    [undefined, "auto"],
+    ["auto", "auto"],
+    ["ask", "ask"],
+  ] as const)("shows %s as %s without a saved row", async (mode, expected) => {
+    await expect(setup(mode).get({})).resolves.toMatchObject({
+      mode: expected,
+      skipApprovals: false,
+    });
+  });
+  it.each(["ask", "auto", "never"] as const)("lets a person save and retain %s", async (mode) => {
+    const api = setup("ask");
+    await expect(api.set({ mode })).resolves.toHaveProperty("mode", mode);
+    await expect(api.get({})).resolves.toHaveProperty("mode", mode);
+  });
+  it("uses Ask for omitted fields on the first legacy partial save", async () => {
+    await expect(setup("ask").set({ skipApprovals: false })).resolves.toHaveProperty("mode", "ask");
+  });
+  it.each(["account", "space"] as const)("honors saved Auto in %s", async (scope) => {
+    await expect(
+      setup("ask", { enabled: true, skipApprovals: false }).get({ scope }),
+    ).resolves.toHaveProperty("mode", "auto");
+  });
+});

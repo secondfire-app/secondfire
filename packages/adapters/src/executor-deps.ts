@@ -57,6 +57,7 @@ export interface ExecutorDeps {
   jobs: JobPublisher;
   /** Publishes board-change signals and wakes ticket owners; absent disables both. */
   onTicketChange?: TicketChangeNotifier;
+  defaultApprovalMode?: "ask" | "auto";
   /** Built-ins disabled for every agent by the installation operator. */
   installationDisabledBuiltinTools?: readonly string[];
   /** Labs features this deployment turns on for every account. */

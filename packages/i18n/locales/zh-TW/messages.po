@@ -12328,3 +12328,35 @@ msgstr "工具：{0}"
 #: apps/web/src/components/SpaceMemoryServerRow.tsx
 msgid "Unavailable"
 msgstr "無法使用"
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "Delete {target}"
+msgstr "刪除 {target}"
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "Send an email"
+msgstr "傳送電子郵件"
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "Send an email to {recipients}"
+msgstr "傳送電子郵件給 {recipients}"
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "Send data to {site}"
+msgstr "傳送資料至 {site}"
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "Send data to service {service}"
+msgstr "傳送資料至服務 {service}"
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "Subject: {subject}"
+msgstr "主旨：{subject}"
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "This cannot be undone"
+msgstr "此操作無法復原"
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "Use {tool} on {server}"
+msgstr "在 {server} 上使用 {tool}"

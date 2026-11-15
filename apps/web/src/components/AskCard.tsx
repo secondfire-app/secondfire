@@ -11,6 +11,7 @@ import {
   resolveAskChoice,
   selectedAskActionLabel,
 } from "@rakazo/core";
+import { koalaApprovalSummaryText } from "@rakazo/i18n/koala-approval-summary";
 import { Button, cn, Textarea } from "@rakazo/ui-web";
 import { Check } from "lucide-react";
 import { useState } from "react";
@@ -263,6 +264,14 @@ function PromptAskCard({
           <ChatMarkdown>{block.text}</ChatMarkdown>
         )}
       </div>
+      {block.approvalSummary ? (
+        <p
+          data-testid="koala-approval-summary"
+          className="mt-3 whitespace-pre-wrap break-words text-body-lg leading-[1.5] text-foreground"
+        >
+          {koalaApprovalSummaryText(block.approvalSummary)}
+        </p>
+      ) : null}
       {block.receipt ? (
         <AskReceiptView receipt={block.receipt} />
       ) : block.detail ? (
