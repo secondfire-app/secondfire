@@ -116,4 +116,6 @@ Altre due richieste dell'owner il 15/11, con richiesta di parere: «Vorrei aggiu
 
 Alle due proposte (pulsante nella chat che cambia modello ed effort della persona per tutte le chat; audio acceso con una trascrizione che gira sul Mac) l'owner ha risposto: «Ok perfetto tutto ma per l'audio se uno è entrato solo con Claude non funziona?». Approvate entrambe. Requisito aggiunto per l'audio: deve funzionare per chiunque, qualunque abbonamento abbia collegato, senza che la persona debba impostare nulla.
 
+Sul pulsante del modello l'owner ha poi deciso diversamente dalla proposta: «4. Lo vorrei per ogni chat/ agente diversa anche se non comodo e più difficile». Quindi la scelta di modello ed effort vale per la persona e per quell'agente (o chat di gruppo), non per tutte le chat.
+
 Sulle tre skill trovate dall'owner («Continuous Learning v2», «coordinating-work», «self-improving»): nessuna installata; le idee utili sono passate a Director e sono entrate nella skill `director` lo stesso giorno.
