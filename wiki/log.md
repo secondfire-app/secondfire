@@ -100,4 +100,6 @@ L'owner ha chiesto a un suo agente come funziona la memoria aziendale e ha visto
 
 Nello stesso scambio l'owner ha chiesto: «Dato che ci sei voglio che sostituisci le icone degli agenti dove possiamo modificare forma e colore con i koala che Leonardo ha già fatto e adottarli di animazioni come già previsto». Quindi: le figure degli agenti (quelle di cui si sceglie forma e colore) diventano i koala di Leonardo, animati.
 
+Sui disegni di Leonardo per la pagina «Memoria» e sulla forma dei koala l'owner ha risposto: «1. Direi di si aspetto anche un tuo parere 2. Possiamo fare anche una valutazione di varianti forma e colore poi decidiamo cosa dici?». Quindi: disegni approvati, con il parere di chi guida; per i koala Leonardo prepara una tavola di varianti di forma e colore e poi si decide.
+
 Sulle tre skill trovate dall'owner («Continuous Learning v2», «coordinating-work», «self-improving»): nessuna installata; le idee utili sono passate a Director e sono entrate nella skill `director` lo stesso giorno.
