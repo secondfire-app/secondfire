@@ -10,10 +10,10 @@ export function usePersonComposerMentions(
   },
 ) {
   const original = useComposerMentions(props);
-  const people = useComposerPeople(props.rpc, props.spaceId, props.userId);
+  const { people, loadPeople } = useComposerPeople(props.rpc, props.spaceId, props.userId);
   const composerMentionTargets = useMemo(
     () => withPersonMentionOptions(original.composerMentionTargets, people, props.userId),
     [original.composerMentionTargets, people, props.userId],
   );
-  return { ...original, composerMentionTargets };
+  return { ...original, composerMentionTargets, onMentionOpen: loadPeople };
 }

@@ -96,3 +96,26 @@ it("replays a person-only receipt and notifies realtime subscribers", async () =
   expect(result).toMatchObject({ personCallOnly: true, seq: 3, runIds: [] });
   expect(notify).toHaveBeenCalledWith("chat", 42);
 });
+
+it("precomputes only boolean model verdicts before routing valid or invalid namesakes", async () => {
+  const { personCallModelVerdicts, personCallNeedsModel } = await import(
+    "./koala-person-call-send.js"
+  );
+  let locked = false;
+  const runnable = vi.fn(async (id: string) => {
+    expect(locked).toBe(false);
+    return id === "b";
+  });
+  const verdicts = await personCallModelVerdicts(["a", "b"], runnable);
+  expect(verdicts).toEqual({ a: true, b: false });
+  locked = true;
+  const input = { text: "@Ada @Bea", mentions: [person, { kind: "bot" as const, id: "b" }] };
+  expect(personCallNeedsModel(verdicts, sendTargetBotIds(group, input))).toBe(false);
+  expect(
+    personCallNeedsModel(
+      verdicts,
+      sendTargetBotIds(group, { ...input, mentions: [{ kind: "bot", id: "b" }] }),
+    ),
+  ).toBe(true);
+  expect(runnable).toHaveBeenCalledTimes(2);
+});

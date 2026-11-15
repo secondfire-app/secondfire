@@ -58,6 +58,7 @@ import {
   commitPersonCallOnly,
   commitWithPersonCalls,
   personAwareGroupTargets,
+  personCallNeedsModel,
   personCallReceipt,
 } from "./koala-person-call-send.js";
 import type { ImageAdmissionRun } from "./thread-image-admission.js";
@@ -519,7 +520,7 @@ export async function sendThreadMessage(
     analytics?: ProductAnalytics;
     sandbox: SandboxProvider;
     notifications?: NotificationProvider;
-    personCallModelCheck?: (botIds: string[]) => Promise<boolean>;
+    personCallModels?: Readonly<Record<string, boolean>>;
   },
   actor: Actor,
   target: ThreadTarget,
@@ -707,7 +708,10 @@ export async function sendThreadMessage(
         });
         // A bare "stop" from the owner while work is active is the Stop button, not a reply.
         const stopping = activeRuns.length > 0 && !routineRuns.length && isStopMessage(input);
-        if ((input.noModel || (await deps.personCallModelCheck?.([target.botId]))) && !stopping) {
+        if (
+          !stopping &&
+          (input.noModel || personCallNeedsModel(deps.personCallModels, [target.botId]))
+        ) {
           throw new ORPCError("BAD_REQUEST", { message: MODEL_REQUIRED_SEND_ERROR });
         }
         const answered: typeof activeRuns = [];
@@ -992,7 +996,7 @@ export async function sendThreadMessage(
         )(tx);
         return { message, runs: [working], routineRuns, eventSeq: event.seq, stop };
       }
-      if (input.noModel || (await deps.personCallModelCheck?.(targetBotIds))) {
+      if (input.noModel || personCallNeedsModel(deps.personCallModels, targetBotIds)) {
         throw new ORPCError("BAD_REQUEST", { message: MODEL_REQUIRED_SEND_ERROR });
       }
       const activeByBotId = new Map<string, (typeof activeRuns)[number]>();

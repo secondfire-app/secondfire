@@ -2,7 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import type { PersonCall, PersonCallChat, ThreadSnapshot } from "@rakazo/contracts";
 import type { ComposerMention } from "@rakazo/core";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
 import { createContext, useCallback, useContext, useMemo } from "react";
 import type { RpcClient } from "../../lib/rpc";
@@ -13,13 +13,16 @@ import type { SidebarRoster } from "./sidebar-roster";
 
 export function useComposerPeople(rpc: RpcClient, spaceId?: string | null, userId?: string) {
   const { t } = useLingui();
+  const client = useQueryClient();
+  const queryKey = ["koala-composer-people", userId, spaceId];
+  const queryFn = () => rpc.spaces.members.list({ spaceId: spaceId! });
   const members = useQuery({
-    queryKey: ["koala-composer-people", userId, spaceId],
-    enabled: Boolean(userId && spaceId),
-    queryFn: () => rpc.spaces.members.list({ spaceId: spaceId! }),
-    staleTime: 30_000,
+    queryKey,
+    enabled: false,
+    queryFn,
+    staleTime: 300_000,
   }).data?.members;
-  return useMemo(
+  const people = useMemo(
     () =>
       (members ?? []).map((person) => ({
         ...person,
@@ -27,6 +30,17 @@ export function useComposerPeople(rpc: RpcClient, spaceId?: string | null, userI
       })),
     [members, t],
   );
+  const loadPeople = useCallback(async () => {
+    if (!userId || !spaceId) return;
+    await client
+      .fetchQuery({
+        queryKey: ["koala-composer-people", userId, spaceId],
+        queryFn: () => rpc.spaces.members.list({ spaceId }),
+        staleTime: 300_000,
+      })
+      .catch(() => undefined);
+  }, [client, rpc, spaceId, userId]);
+  return { people, loadPeople };
 }
 
 export function PersonMentionAvatar({ mention, size }: { mention: ComposerMention; size: number }) {
@@ -59,7 +73,7 @@ type PersonCallsValue = { calls: PersonCall[]; unread: Set<string> };
 const combineCalls = (rows: UseQueryResult<PersonCall[]>[]) =>
   rows.flatMap((row) => row.data ?? []);
 
-/** One index per space; only chats with saved calls load decorations. No timers or activity refetches. */
+/** One index per space; only chats with saved calls load decorations. Refreshes come only from the roster stream, never shell renders or timers. */
 export function usePersonCallsData({
   userId,
   spaceId,

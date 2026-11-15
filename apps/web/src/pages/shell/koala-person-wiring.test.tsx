@@ -6,7 +6,7 @@ import { act, memo, useContext } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { usePersonComposerMentions } from "./koala-composer-mentions";
-import { applyPersonCallRosterFrame } from "./koala-person-call-cache";
+import { refreshPersonCallsOnFrame } from "./koala-person-call-cache";
 import {
   PersonCallsContext,
   PersonCallsProvider,
@@ -147,48 +147,35 @@ it("wires saved calls through the provider and both real sidebar forms, ignoring
     });
   };
   await render();
-  expect(container.querySelector('[data-person-call="called"]')).not.toBeNull();
+  await vi.waitFor(async () => {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(container.querySelector('[data-person-call="called"]')).not.toBeNull();
+  });
   expect(container.querySelectorAll("[data-person-call-unread]")).toHaveLength(1);
   const calls = service.unread.mock.calls.length;
   await render(true, "2");
   expect(service.unread).toHaveBeenCalledTimes(calls);
   expect(service.list).toHaveBeenCalledTimes(1);
-  await act(async () =>
-    applyPersonCallRosterFrame(client, "called", {
-      personCalls: [
-        {
-          spaceId: "space",
-          chats: [
-            { threadId: "thread", groupId: "group", botId: null, revision: "1:1", unread: true },
-            {
-              threadId: "other-thread",
-              groupId: "other",
-              botId: null,
-              revision: "1:2",
-              unread: false,
-            },
-          ],
-        },
-      ],
-    }),
-  );
+  service.unread.mockResolvedValueOnce([
+    { threadId: "thread", groupId: "group", botId: null, revision: "1:1", unread: true },
+    { threadId: "other-thread", groupId: "other", botId: null, revision: "1:2", unread: false },
+  ]);
+  await act(async () => {
+    await refreshPersonCallsOnFrame(client, "called", { type: "roster" });
+  });
   await render(true, "3");
   expect(service.list).toHaveBeenCalledTimes(1);
-  await act(async () =>
-    applyPersonCallRosterFrame(client, "called", {
-      personCalls: [
-        {
-          spaceId: "space",
-          chats: [
-            { threadId: "thread", groupId: "group", botId: null, revision: "2:4", unread: true },
-          ],
-        },
-      ],
-    }),
-  );
+  service.unread.mockResolvedValueOnce([
+    { threadId: "thread", groupId: "group", botId: null, revision: "2:4", unread: true },
+  ]);
+  await act(async () => {
+    await refreshPersonCallsOnFrame(client, "called", { type: "roster" });
+  });
   await render(true, "4");
   expect(service.list).toHaveBeenCalledTimes(2);
-  expect(service.unread).toHaveBeenCalledTimes(calls);
+  expect(service.unread).toHaveBeenCalledTimes(calls + 2);
 
   await render(true, "2", true);
   expect(container.querySelectorAll("[data-person-call-unread]")).toHaveLength(1);
@@ -244,14 +231,36 @@ it("wires actual space members into the composer hook, excluding self and disamb
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
   });
+  expect(members).not.toHaveBeenCalled();
+  await act(async () => {
+    await latest!.onMentionOpen();
+  });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
   expect(members).toHaveBeenCalledWith({ spaceId: "space" });
+  await act(async () => {
+    await latest!.onMentionOpen();
+  });
+  expect(members).toHaveBeenCalledTimes(1);
+  vi.setSystemTime(new Date(Date.now() + 299_000));
+  await act(async () => {
+    await latest!.onMentionOpen();
+  });
+  expect(members).toHaveBeenCalledTimes(1);
+  vi.setSystemTime(new Date(Date.now() + 2_000));
+  await act(async () => {
+    await latest!.onMentionOpen();
+  });
+  expect(members).toHaveBeenCalledTimes(2);
+  vi.useRealTimers();
   expect(latest!.composerMentionTargets).toMatchObject([
     { kind: "bot", id: "bot" },
     { kind: "user", id: "ada", subtitle: "ada@koala.test", image: "/ada.png" },
   ]);
 });
 
-it("keeps ten results in the real composer picker, including when people are available", async () => {
+it("keeps ten original results and appends people in the real composer picker", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const { useComposerTriggers } = await import("./use-composer-triggers");
   let latest: ReturnType<typeof useComposerTriggers>;
@@ -279,12 +288,13 @@ it("keeps ten results in the real composer picker, including when people are ava
   const root = createRoot(document.createElement("div"));
   roots.push(root);
   await act(async () => root.render(<Probe />));
-  expect(latest!.mentionOptions).toHaveLength(10);
+  expect(latest!.mentionOptions).toHaveLength(11);
+  expect(latest!.mentionOptions.at(-1)?.id).toBe("ada");
   await act(async () => latest!.setMentionQuery("ada"));
   expect(latest!.mentionOptions.map((option) => option.id)).toEqual(["ada"]);
 });
 
-it("loads one summary per space and adds no calls or context renders for ten ordinary messages", async () => {
+it("keeps queries and context stable across ten shell redraws without roster signals", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   service.unread.mockResolvedValue([] as never);
   const client = new QueryClient({

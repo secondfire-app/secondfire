@@ -25,10 +25,6 @@ export const PersonCallChatSchema = z.object({
   unread: z.boolean(),
 });
 export type PersonCallChat = z.infer<typeof PersonCallChatSchema>;
-export const PersonCallRosterSchema = z.array(
-  z.object({ spaceId: Id, chats: z.array(PersonCallChatSchema) }),
-);
-export type PersonCallRoster = z.infer<typeof PersonCallRosterSchema>;
 export const personCallsContract = {
   list: oc
     .input(z.object({ threadId: Id, messageIds: z.array(Id).min(1).max(200) }))

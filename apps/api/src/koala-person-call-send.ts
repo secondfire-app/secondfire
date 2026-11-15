@@ -125,3 +125,20 @@ export function personAwareGroupTargets(
     return { botIds: [replied], namesNobody: false, personCallOnly };
   return { botIds: resolveGroupTargetBotIds(targeting), namesNobody: !named, personCallOnly };
 }
+
+/** All database and secret reads finish before the message transaction starts. Values mean no model. */
+export async function personCallModelVerdicts(
+  botIds: readonly string[],
+  runnable: (botId: string) => Promise<boolean>,
+): Promise<Readonly<Record<string, boolean>>> {
+  return Object.fromEntries(
+    await Promise.all(botIds.map(async (id) => [id, !(await runnable(id))])),
+  );
+}
+
+export function personCallNeedsModel(
+  verdicts: Readonly<Record<string, boolean>> | undefined,
+  botIds: readonly string[],
+) {
+  return Boolean(verdicts && botIds.some((id) => verdicts[id] !== false));
+}

@@ -693,7 +693,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
       }),
     [archivedBots, bots, transcriptMembers],
   );
-  const { composerMentionTargets, footerLogos, setFooterLogos } = useComposerMentions({
+  const composerMentions = useComposerMentions({
     rpc,
     userId,
     spaceId: shellSpaceId,
@@ -705,6 +705,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     integrationsOpen: overlay?.kind === "integrations",
     initialBotsLoaded,
   });
+  const { composerMentionTargets, footerLogos, setFooterLogos } = composerMentions;
   const shellReady =
     initialBotsLoaded &&
     (inGroup
@@ -1274,6 +1275,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
               replyTargetName={replyTargetName}
               onClearReply={composer.clearReply}
               mentionTargets={composerMentionTargets}
+              onMentionOpen={composerMentions.onMentionOpen}
               agentSkills={agentSkills}
               onSlashOpen={refreshAgentSkills}
               onSlashAction={(action) => {

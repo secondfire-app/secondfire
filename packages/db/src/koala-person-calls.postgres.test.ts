@@ -27,6 +27,15 @@ const url = process.env.VERIFY_DATABASE === "1" ? process.env.DATABASE_URL : und
       CREATE FUNCTION app_rls_bypass() RETURNS boolean LANGUAGE sql AS $$ SELECT false $$;`);
     await db.query(migration());
     await db.query(migration());
+    const indexMigration = readFileSync(
+      new URL(
+        "../prisma/migrations/29990105010000_koala_person_calls_space_index/migration.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    await db.query(indexMigration);
+    await db.query(indexMigration);
     await db.query(
       `CREATE ROLE "${role}" NOLOGIN; GRANT USAGE ON SCHEMA "${schema}" TO "${role}"; GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA "${schema}" TO "${role}"`,
     );
@@ -50,6 +59,15 @@ const url = process.env.VERIFY_DATABASE === "1" ? process.env.DATABASE_URL : und
       `INSERT INTO koala_person_calls ("spaceId","threadId","userId","messageId",ranges) VALUES ($1,$2,$3,$4,'[{"start":0,"end":4}]')`,
       [space, chat, user, message],
     );
+  it("indexes every call by space and thread, including already read calls", async () => {
+    const indexes = await db.query(
+      "SELECT indexdef FROM pg_indexes WHERE schemaname = $1 AND indexname = 'koala_person_calls_space_thread_idx'",
+      [schema],
+    );
+    expect(indexes.rows).toHaveLength(1);
+    expect(indexes.rows[0].indexdef).toContain('("spaceId", "threadId")');
+    expect(indexes.rows[0].indexdef).not.toContain("WHERE");
+  });
   it("replays additively and deduplicates recipients of a message", async () => {
     await insert();
     await db.query(migration());

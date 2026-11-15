@@ -148,3 +148,12 @@ export function withPersonMentionOptions(
       option.subtitle = emails.get(option.id);
   return [...targets, ...options];
 }
+
+/** Preserve the upstream ten-result budget and reserve a separate, bounded people section. */
+export function personMentionPickerOptions(targets: readonly ComposerMention[], query: string) {
+  const matches = targets.filter((target) => !query || target.name.toLowerCase().startsWith(query));
+  return [
+    ...matches.filter((target) => target.kind !== "user").slice(0, 10),
+    ...matches.filter((target) => target.kind === "user").slice(0, 5),
+  ];
+}

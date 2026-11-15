@@ -3,6 +3,7 @@ import { LinkifiedText } from "@rakazo/chat-ui/web";
 import type { PersonCall } from "@rakazo/contracts";
 import type { ComposerMention } from "@rakazo/core";
 import type { ComponentProps, ReactNode } from "react";
+import { useEffect, useRef } from "react";
 
 export function PersonCallText({
   text,
@@ -89,4 +90,34 @@ export function personMentionRows(
         option,
       ]
     : [option];
+}
+
+/** Only the added people section needs a bounded scroll surface; upstream-only lists stay unchanged. */
+export function PersonMentionList({
+  hasPeople,
+  activeIndex,
+  children,
+  ...props
+}: ComponentProps<"div"> & { hasPeople: boolean; activeIndex: number }) {
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (hasPeople)
+      list.current
+        ?.querySelectorAll<HTMLElement>('[role="option"]')
+        [activeIndex]?.scrollIntoView?.({ block: "nearest" });
+  }, [activeIndex, hasPeople]);
+  return (
+    <div {...props} ref={list}>
+      {hasPeople ? (
+        <div
+          data-person-mention-list
+          className="max-h-[min(60dvh,32rem)] overflow-y-auto overscroll-contain"
+        >
+          {children}
+        </div>
+      ) : (
+        children
+      )}
+    </div>
+  );
 }

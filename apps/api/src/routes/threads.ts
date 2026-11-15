@@ -26,6 +26,7 @@ import {
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { answerComputerRequest } from "../computer-control.js";
+import { personCallModelVerdicts } from "../koala-person-call-send.js";
 import type { RouterDeps } from "../router.js";
 import { createRoutineTestRun, routineTestRunNonce, routineTestTarget } from "../routines.js";
 import { assertTeachingSendAllowed } from "../taught-skills.js";
@@ -127,6 +128,13 @@ export function threadsRoutes(ctx: RouterContext) {
       !hasPeople &&
       setup.needsModel &&
       !(await botsRunOwnModels(deps, actor, sendTargetBotIds(target, input, replied)));
+    const personCallModels =
+      hasPeople && setup.needsModel
+        ? await personCallModelVerdicts(
+            target.kind === "bot" ? [target.botId] : target.memberBotIds,
+            (botId) => botsRunOwnModels(deps, actor, [botId]),
+          )
+        : undefined;
     if (noModel && !isStopMessage(input)) {
       throw new ORPCError("BAD_REQUEST", { message: MODEL_REQUIRED_SEND_ERROR });
     }
@@ -142,9 +150,7 @@ export function threadsRoutes(ctx: RouterContext) {
     return sendThreadMessage(
       {
         ...deps,
-        personCallModelCheck: hasPeople
-          ? async (botIds) => setup.needsModel && !(await botsRunOwnModels(deps, actor, botIds))
-          : undefined,
+        personCallModels,
         maxAttachmentsPerMessage: deps.env.maxAttachmentsPerMessage,
         imageAdmission: confirmingImages
           ? {

@@ -166,3 +166,23 @@ it("appends people after every existing mention without displacing the original 
   expect(withPeople.at(-1)).toMatchObject({ kind: "user", id: "ada" });
   expect(withPeople.slice(0, 10)).toEqual(original.slice(0, 10));
 });
+
+it("limits original matches to ten and appends up to five matching people", async () => {
+  const { personMentionPickerOptions } = await import("./koala-person-mentions.js");
+  const bots = Array.from({ length: 12 }, (_, n) => ({
+    kind: "bot" as const,
+    id: `bot-${n}`,
+    name: `Agent ${n}`,
+  }));
+  const people = Array.from({ length: 8 }, (_, n) => ({
+    kind: "user" as const,
+    id: `person-${n}`,
+    name: `Persona ${n}`,
+  }));
+  expect(personMentionPickerOptions([...bots, ...people], "")).toEqual([
+    ...bots.slice(0, 10),
+    ...people.slice(0, 5),
+  ]);
+  expect(personMentionPickerOptions([...bots, ...people], "persona 6")).toEqual([people[6]]);
+  expect(personMentionPickerOptions(bots, "")).toEqual(bots.slice(0, 10));
+});

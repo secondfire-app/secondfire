@@ -108,6 +108,7 @@ const ComposerBody = memo(function Composer({
   mentionTargets,
   agentSkills,
   onSlashOpen,
+  onMentionOpen,
   onSlashAction,
   draftKey,
   enterToSend,
@@ -153,6 +154,7 @@ const ComposerBody = memo(function Composer({
   mentionTargets?: ComposerMention[];
   agentSkills?: AgentSkillCatalogEntry[];
   onSlashOpen?: () => void;
+  onMentionOpen?: () => void;
   onSlashAction?: (action: SlashActionId) => void;
   draftKey: string;
   enterToSend: boolean;
@@ -239,6 +241,7 @@ const ComposerBody = memo(function Composer({
     markEdited,
     commitComposition,
     onSlashOpen,
+    onMentionOpen,
     onSlashAction,
   });
   const onCall = useCallSession() !== null;

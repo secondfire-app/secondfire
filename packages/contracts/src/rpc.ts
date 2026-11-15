@@ -174,7 +174,6 @@ import {
 } from "./koala-chat-model.js";
 import {
   PersonCallOnlyReceiptSchema,
-  PersonCallRosterSchema,
   PersonMentionSchema,
   personCallsContract,
 } from "./koala-person-calls.js";
@@ -1519,7 +1518,6 @@ export const appContract = {
       eventIterator(
         z.object({
           type: z.enum(["alert", "roster", "computerUpdates", "heartbeat"]),
-          personCalls: PersonCallRosterSchema.optional(),
           alert: ChatAlertSchema.optional(),
         }),
       ),

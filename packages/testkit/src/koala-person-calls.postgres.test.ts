@@ -170,7 +170,9 @@ const origin = "http://127.0.0.1:56645";
       }),
     ).toEqual([]);
     expect(await rpc(outsider.cookie, "personCalls/unread")).toEqual([]);
-    expect(await personCallChatIndex(handles.prisma, outsider.actor.userId)).toEqual([]);
+    expect(
+      await personCallChatIndex(handles.prisma, outsider.actor.userId, owner.actor.spaceId),
+    ).toEqual([]);
     expect(await rpc(peer.cookie, "personCalls/unread", {}, owner.actor.spaceId)).toEqual([
       expect.objectContaining({ groupId, unread: true }),
     ]);
@@ -398,10 +400,79 @@ const origin = "http://127.0.0.1:56645";
       await expect(
         rpc(owner.cookie, "threads/send", { groupId, text: "Ciao", clientNonce: randomUUID() }),
       ).rejects.toThrow();
+      await rpc(owner.cookie, "models/connect", {
+        provider: "openai-compatible",
+        modelId: "invented-model",
+        apiKey: "invented-fixture-key",
+        baseUrl: "http://127.0.0.1:59999/v1",
+      });
+      await db.userModelRoleChoice.deleteMany({ where: { userId: owner.actor.userId } });
+      await db.spaceModelRoleChoice.deleteMany({ where: { userId: owner.actor.userId } });
+      await db.bot.update({
+        where: { id: agentIds[1] },
+        data: { modelProvider: "openai-compatible", modelId: "invented-model" },
+      });
+      expect(await rpc(owner.cookie, "me")).toMatchObject({ needsModel: true });
+      const mixed = {
+        groupId,
+        text: "@Ada @Bea guarda",
+        clientNonce: randomUUID(),
+        mentions: [
+          { kind: "user", id: peer.actor.userId, ranges: [{ start: 0, end: 4 }] },
+          { kind: "bot", id: agentIds[1] },
+        ],
+      };
+      const mixedReceipt = await rpc<{ runIds: string[] }>(owner.cookie, "threads/send", mixed);
+      expect(
+        await db.run.findMany({
+          where: { id: { in: mixedReceipt.runIds } },
+          select: { botId: true },
+        }),
+      ).toEqual([{ botId: agentIds[1] }]);
+      // An invalid person mention no longer masks Ada the agent, who has no model.
+      await expect(
+        rpc(owner.cookie, "threads/send", {
+          ...mixed,
+          clientNonce: randomUUID(),
+          mentions: [
+            { kind: "user", id: outsider.actor.userId, ranges: [{ start: 0, end: 4 }] },
+            { kind: "bot", id: agentIds[1] },
+          ],
+        }),
+      ).rejects.toThrow("Connect a model");
     } finally {
       handles = original;
       await noModel.stop();
     }
+  });
+  it("excludes archived, implicitly archived and cleared chats from the space index", async () => {
+    const db = asSystem(handles.prisma);
+    const called = await rpc<{ id: string }>(owner.cookie, "groups/create", {
+      name: "Archived fixture",
+      botIds: agentIds,
+    });
+    const send = () =>
+      rpc(owner.cookie, "threads/send", {
+        groupId: called.id,
+        text: "@Ada guarda",
+        clientNonce: randomUUID(),
+        mentions: [{ kind: "user", id: peer.actor.userId, ranges: [{ start: 0, end: 4 }] }],
+      });
+    const indexed = async () =>
+      (await rpc<Array<{ groupId: string | null }>>(owner.cookie, "personCalls/unread")).some(
+        (row) => row.groupId === called.id,
+      );
+    await send();
+    expect(await indexed()).toBe(true);
+    await db.chatGroup.update({ where: { id: called.id }, data: { archivedAt: new Date() } });
+    expect(await indexed()).toBe(false);
+    await db.chatGroup.update({ where: { id: called.id }, data: { archivedAt: null } });
+    await db.bot.update({ where: { id: agentIds[0] }, data: { archivedAt: new Date() } });
+    expect(await indexed()).toBe(false);
+    await db.bot.update({ where: { id: agentIds[0] }, data: { archivedAt: null } });
+    expect(await indexed()).toBe(true);
+    await rpc(owner.cookie, "threads/clear", { groupId: called.id });
+    expect(await indexed()).toBe(false);
   });
   it("removes calls when a member leaves and denies the departed member any saved calls", async () => {
     const db = asSystem(handles.prisma);

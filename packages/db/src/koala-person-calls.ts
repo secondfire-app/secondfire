@@ -157,8 +157,8 @@ export async function unreadPersonCalls(prisma: PrismaClient, actor: Actor) {
   return rows.map(({ spaceId: _spaceId, ...chat }) => chat);
 }
 
-/** Roster signals already cover all visible spaces; never expose another member's inbox. */
-export async function personCallChatIndex(prisma: PrismaClient, userId: string, spaceId?: string) {
+/** Bound every index lookup to one authorized space; never expose another member's inbox. */
+export async function personCallChatIndex(prisma: PrismaClient, userId: string, spaceId: string) {
   return runAsSystem("summarize person calls only in this user's current spaces", () =>
     prisma.$queryRaw<Array<PersonCallChat & { spaceId: string }>>(Sql.sql`
       SELECT c."spaceId", c."threadId", t."botId", t."groupId",
@@ -166,10 +166,16 @@ export async function personCallChatIndex(prisma: PrismaClient, userId: string, 
         coalesce(bool_or(c."userId" = ${userId} AND c."readAt" IS NULL AND r.unread), false) AS unread
       FROM koala_person_calls c
       JOIN threads t ON t.id = c."threadId" AND t."spaceId" = c."spaceId"
+      LEFT JOIN bots b ON b.id = t."botId"
+      LEFT JOIN chat_groups g ON g.id = t."groupId"
       JOIN messages m ON m.id = c."messageId" AND m."threadId" = c."threadId"
       LEFT JOIN thread_reads r ON r."threadId" = c."threadId" AND r."spaceId" = c."spaceId" AND r."userId" = ${userId}
-      WHERE EXISTS (SELECT 1 FROM space_members sm WHERE sm."spaceId" = c."spaceId" AND sm."userId" = ${userId})
-        ${spaceId ? Sql.sql`AND c."spaceId" = ${spaceId}` : Sql.empty}
+      WHERE c."spaceId" = ${spaceId}
+        AND EXISTS (SELECT 1 FROM space_members sm WHERE sm."spaceId" = ${spaceId} AND sm."userId" = ${userId})
+        AND ((b.id IS NOT NULL AND b."archivedAt" IS NULL) OR
+          (g.id IS NOT NULL AND g."archivedAt" IS NULL AND
+            (SELECT count(*) FROM chat_group_members gm JOIN bots gb ON gb.id = gm."botId"
+             WHERE gm."groupId" = g.id AND gb."archivedAt" IS NULL) >= 2))
       GROUP BY c."spaceId", c."threadId", t."botId", t."groupId"
       ORDER BY c."spaceId", c."threadId"`),
   );
