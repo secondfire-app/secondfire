@@ -17,7 +17,7 @@ export interface SpaceMemoryConfig {
 /** The same canonical comparison for configured and personal endpoints. */
 export function normalizeMemoryEndpoint(value: string): string {
   const url = new URL(value.trim());
-  if (url.hostname === "localhost") url.hostname = "127.0.0.1";
+  if (["localhost", "localhost.", "[::1]"].includes(url.hostname)) url.hostname = "127.0.0.1";
   url.pathname = url.pathname.replace(/\/+$/, "") || "/";
   return url.href;
 }

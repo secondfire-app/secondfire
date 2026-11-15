@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js";
 import type {
   AdapterContext,
   ConnectorCall,
@@ -81,7 +82,7 @@ export class SpaceMemoryConnector implements ConnectorProvider {
         AND: [
           {
             OR: [
-              { allBots: true },
+              { allBots: true, assignments: { none: { botId: context.botId } } },
               {
                 assignments: {
                   some: { botId: context.botId, spaceId: context.spaceId, userId: context.userId },
@@ -180,7 +181,7 @@ export class SpaceMemoryConnector implements ConnectorProvider {
     return tools;
   }
 
-  private failure(error: unknown, unavailable = true): void {
+  private failure(error: unknown, unavailable = true, pauseDiscovery = unavailable): void {
     getLogger().warn(
       unavailable ? "space memory MCP unavailable" : "space memory MCP tool failed",
       {
@@ -195,11 +196,11 @@ export class SpaceMemoryConnector implements ConnectorProvider {
       toolCount: null,
       checkedAt: new Date().toISOString(),
     };
-    this.retryAt = Date.now() + RETRY_MS;
+    if (pauseDiscovery) this.retryAt = Date.now() + RETRY_MS;
   }
 
-  private async list(context: AdapterContext): Promise<ConnectorTool[]> {
-    if (Date.now() < this.retryAt) return [this.unavailableTool()];
+  private async list(context: AdapterContext, probe = false): Promise<ConnectorTool[]> {
+    if (!probe && Date.now() < this.retryAt) return [this.unavailableTool()];
     const budget = this.options.discoveryTimeoutMs ?? DEFAULT_MCP_DISCOVERY_TIMEOUT_MS;
     const signal =
       budget > 0 ? AbortSignal.any([context.signal, AbortSignal.timeout(budget)]) : context.signal;
@@ -212,7 +213,7 @@ export class SpaceMemoryConnector implements ConnectorProvider {
         toolCount: tools.length,
         checkedAt: new Date().toISOString(),
       };
-      this.retryAt = 0;
+      if (!probe) this.retryAt = 0;
       return tools.map((tool) => ({
         name: `mcp__${this.config.slug}__${tool.name}`,
         description: String(
@@ -228,7 +229,7 @@ export class SpaceMemoryConnector implements ConnectorProvider {
         },
       }));
     } catch (error) {
-      if (!context.signal.aborted) this.failure(error);
+      if (!context.signal.aborted) this.failure(error, true, !probe);
       const key = JSON.stringify([
         context.spaceId,
         context.userId,
@@ -300,8 +301,10 @@ export class SpaceMemoryConnector implements ConnectorProvider {
       yield { type: "result", data: redactConnectorPayload(result, [this.config.url]) };
     } catch (error) {
       const keepsSession = calling && keepsMcpSession(used?.session, error, context.signal);
+      const toolTimedOut =
+        calling && error instanceof McpError && error.code === ErrorCode.RequestTimeout;
       if (!context.signal.aborted) {
-        this.failure(error, !keepsSession);
+        this.failure(error, !keepsSession && !toolTimedOut);
         if (used && !keepsSession) {
           const key = JSON.stringify([
             context.spaceId,
@@ -330,17 +333,20 @@ export class SpaceMemoryConnector implements ConnectorProvider {
       const controller = new AbortController();
       try {
         await withDeadline(
-          this.list({
-            operationId,
-            traceId: operationId,
-            spaceId,
-            userId: "installation",
-            signal: controller.signal,
-          }),
+          this.list(
+            {
+              operationId,
+              traceId: operationId,
+              spaceId,
+              userId: "installation",
+              signal: controller.signal,
+            },
+            true,
+          ),
           PROBE_MS,
         );
       } catch (error) {
-        this.failure(error);
+        this.failure(error, true, false);
       } finally {
         controller.abort();
         const key = JSON.stringify([spaceId, "installation", operationId]);

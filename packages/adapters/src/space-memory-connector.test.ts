@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
+import { ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js";
 import type { ConnectorEvent, ConnectorTool } from "@rakazo/adapter-kit";
 import { createLogger, createTestSink, getLogger, installLogger } from "@rakazo/logging";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -372,4 +373,114 @@ describe("space memory review regressions", () => {
     expect(Date.now() - before).toBeLessThan(3500);
     expect(result?.health).toMatchObject({ status: "error", message: null });
   }, 25_000);
+});
+
+describe("space memory second review regressions", () => {
+  it.each(["timeout", "connection"])(
+    "does not pause agent discovery after a settings probe %s",
+    async (failure) => {
+      const fake = memoryServer();
+      fake.state.hang = failure === "timeout";
+      fake.state.failure = failure === "connection";
+      const provider = new SpaceMemoryConnector(MEMORY_CONFIG, memoryPrisma(), {
+        network: fake.network,
+      });
+      opened.push(provider);
+      expect(await provider.server("space-a")).toMatchObject({ health: { status: "error" } });
+      fake.state.hang = false;
+      fake.state.failure = false;
+      const tools = await provider.discoverTools(memoryContext({ runId: "after-probe" }));
+      expect(tools.map((tool) => tool.name)).toEqual([
+        "mcp__memoria-koala__search",
+        "mcp__memoria-koala__write",
+      ]);
+    },
+  );
+  it("does not clear an agent discovery pause when a concurrent settings probe succeeds", async () => {
+    const fake = memoryServer();
+    let release!: () => void;
+    let began!: () => void;
+    const waiting = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const started = new Promise<void>((resolve) => {
+      began = resolve;
+    });
+    let listings = 0;
+    const provider = new SpaceMemoryConnector(MEMORY_CONFIG, memoryPrisma(), {
+      network: {
+        ...fake.network,
+        fetch: async (input, init) => {
+          const request = new Request(input, init);
+          const message = request.method === "POST" ? await request.clone().json() : null;
+          if (message?.method === "tools/list") {
+            listings++;
+            if (listings === 1) {
+              began();
+              await waiting;
+            } else if (listings === 2) throw new Error("Invented discovery outage");
+          }
+          return fake.network.fetch(request);
+        },
+      },
+    });
+    opened.push(provider);
+    const probe = provider.server("space-a");
+    try {
+      await started;
+      expect((await provider.discoverTools(memoryContext()))[0]?.name).toBe(
+        "mcp__memoria-koala__unavailable",
+      );
+      release();
+      expect(await probe).toMatchObject({ health: { status: "ok" } });
+      expect((await provider.discoverTools(memoryContext({ runId: "another-run" })))[0]?.name).toBe(
+        "mcp__memoria-koala__unavailable",
+      );
+      expect(listings).toBe(2);
+    } finally {
+      release();
+      await probe;
+    }
+  });
+  it("closes a timed-out tool session without pausing other agent runs", async () => {
+    const { provider, state } = setup();
+    const [tool] = await provider.discoverTools(memoryContext());
+    const call = vi
+      .spyOn(McpSession.prototype, "callTool")
+      .mockRejectedValueOnce(new McpError(ErrorCode.RequestTimeout, "Invented tool timeout"));
+    const close = vi.spyOn(McpSession.prototype, "close");
+    try {
+      expect(await execute(provider, tool!)).toMatchObject([{ type: "error" }]);
+      expect(close).toHaveBeenCalledOnce();
+      expect(await provider.discoverTools(memoryContext({ runId: "after-timeout" }))).toHaveLength(
+        2,
+      );
+      expect(state.initializations).toBe(2);
+    } finally {
+      call.mockRestore();
+      close.mockRestore();
+    }
+  });
+  it("offers space memory when an all-bots personal duplicate has an assignment outside this caller", async () => {
+    const row = {
+      ...personal,
+      slug: "memoria-koala",
+      transport: "streamable_http",
+      revision: 1,
+      secretId: null,
+      assignments: [{ botId: "bot-a", userId: "someone-else", spaceId: "space-a" }],
+    };
+    const { provider, prisma, network } = setup([row]);
+    const own = new McpConnector(prisma, {} as never, { network, allowPrivateEndpoint: true });
+    try {
+      const tools = await new ConnectorRegistry([own, provider]).discoverTools(memoryContext());
+      expect(tools.map((tool) => tool.name)).toEqual([
+        "mcp__memoria-koala__search",
+        "mcp__memoria-koala__write",
+      ]);
+      expect(tools.every((tool) => tool.route?.connectorId === "koala_space_memory")).toBe(true);
+    } finally {
+      await own.close();
+    }
+  });
 });

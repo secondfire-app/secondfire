@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { runRuntimeEnvFromProcess } from "./run-runtime.js";
-import { spaceMemoryFromEnv } from "./space-memory-config.js";
+import { normalizeMemoryEndpoint, spaceMemoryFromEnv } from "./space-memory-config.js";
 
 const base = { NODE_ENV: "test" };
 const valid = {
@@ -85,3 +85,13 @@ it("documents the installation keys and the Docker loopback boundary", () => {
   expect(docs).toContain("KOALA_SPACE_MEMORY_MCP_SLUG");
   expect(docs).toMatch(/Docker[^\n]*127\.0\.0\.1[^\n]*contenitore/);
 });
+
+it.each(["[::1]", "localhost."])(
+  "compares %s as loopback without changing the configured endpoint",
+  (host) => {
+    const url = `http://${host}:18763/mcp/`;
+    const config = spaceMemoryFromEnv({ ...valid, KOALA_SPACE_MEMORY_MCP_URL: url });
+    expect(config?.url).toBe(url);
+    expect(normalizeMemoryEndpoint(url)).toBe("http://127.0.0.1:18763/mcp");
+  },
+);
