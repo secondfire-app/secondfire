@@ -36,7 +36,7 @@ type SessionEntry = {
   ready: Promise<void>;
   runId?: string;
   timer?: ReturnType<typeof setTimeout>;
-  tools?: Map<string, boolean>;
+  tools?: Set<string>;
 };
 
 /** Installation memory joins the ordinary connector registry, so the run's approval gate still owns every call. */
@@ -177,9 +177,7 @@ export class SpaceMemoryConnector implements ConnectorProvider {
 
   private async loadTools(entry: SessionEntry, signal: AbortSignal) {
     const { tools } = await entry.session.listTools({ signal });
-    entry.tools = new Map(
-      tools.map((tool) => [tool.name, tool.annotations?.readOnlyHint === true]),
-    );
+    entry.tools = new Set(tools.map((tool) => tool.name));
     return tools;
   }
 
@@ -300,8 +298,8 @@ export class SpaceMemoryConnector implements ConnectorProvider {
       const result = await entry.session.callTool(route.toolName, call.args, {
         signal: context.signal,
       });
-      if (!result.isError && !entry.tools?.get(route.toolName))
-        await recordMemoryReceipts(this.prisma, context, route.toolName, call.args);
+      if (!result.isError)
+        void recordMemoryReceipts(this.prisma, context, route.toolName, call.args);
       yield { type: "result", data: redactConnectorPayload(result, [this.config.url]) };
     } catch (error) {
       const keepsSession = calling && keepsMcpSession(used?.session, error, context.signal);

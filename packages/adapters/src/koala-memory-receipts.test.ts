@@ -27,7 +27,8 @@ function fixture(toolName = "write", readOnlyHint?: boolean) {
     threadId: "chat-a",
     trigger: "user",
     sourceMessageId: "message-a",
-    sourceMessage: { id: "message-a", threadId: "chat-a", authorUserId: "user-a" },
+    sourceMessage: { id: "message-a", threadId: "chat-a", authorUserId: "user-a", role: "user" },
+    routine: null as { name: string } | null,
     bot: { id: "bot-a", name: "Invented Agent" },
   };
   const users = new Map([
@@ -45,6 +46,12 @@ function fixture(toolName = "write", readOnlyHint?: boolean) {
   const prisma = {
     ...memoryPrisma(),
     run: { findFirst: lookup },
+    bot: {
+      findFirst: async ({ where }: { where: { id: string } }) => ({
+        id: where.id,
+        name: where.id === "bot-a" ? "Invented Agent" : "Invented Helper",
+      }),
+    },
     user: {
       findUnique: async ({ where }: { where: { id: string } }) =>
         users.has(where.id) ? { id: where.id, name: users.get(where.id) } : null,
@@ -78,26 +85,36 @@ function fixture(toolName = "write", readOnlyHint?: boolean) {
     },
   });
   opened.push(provider);
-  async function execute(args: Record<string, unknown> = { document: { path: "notes/fact.md" } }) {
-    const [tool] = await provider.discoverTools(memoryContext());
+  async function execute(
+    args: Record<string, unknown> = { document: { path: "notes/fact" } },
+    context = memoryContext(),
+  ) {
+    const [tool] = await provider.discoverTools(context);
     const events: ConnectorEvent[] = [];
     for await (const event of provider.execute(
       { tool: tool!.name, route: tool!.route, args, executionId: "call-a" },
-      memoryContext(),
+      context,
     ))
       events.push(event);
+    await new Promise<void>((resolve) => setImmediate(resolve));
     return events;
   }
   return { ...fake, faults, saved, run, users, lookup, persist, execute };
 }
 
-it.each(["write", "edit", "move", "delete"])(
-  "records successful %s with service-owned identities",
-  async (tool) => {
+it.each([
+  ["write", { document: { path: "notes/fact", content: "Invented" } }],
+  ["edit", { document: { path: "/notes/fact.md", find: "a", replace: "b" } }],
+  ["move", { from: "notes/fact", to: "notes/fact.md" }],
+  ["delete", { document: "notes/fact" }],
+  ["restore_version", { document: "notes/fact", version: "invented-version" }],
+] as const)(
+  "records successful %s with real arguments and service-owned identities",
+  async (tool, args) => {
     const f = fixture(tool);
-    expect(
-      await f.execute({ document: { path: "notes/fact.md" }, userId: "forged", botId: "forged" }),
-    ).toMatchObject([{ type: "result", data: { content: [{ text: "invented memory" }] } }]);
+    expect(await f.execute({ ...args, userId: "forged", botId: "forged" })).toMatchObject([
+      { type: "result", data: { content: [{ text: "invented memory" }] } },
+    ]);
     expect(f.saved).toEqual([
       expect.objectContaining({
         spaceId: "space-a",
@@ -113,6 +130,7 @@ it.each(["write", "edit", "move", "delete"])(
         sourceThreadId: "chat-a",
         toolName: tool,
         originType: "user",
+        startedByPerson: true,
       }),
     ]);
   },
@@ -129,19 +147,76 @@ it("records the distinct author in a group", async () => {
   });
 });
 it.each(["routine", "webhook", "messaging"])(
-  "records %s without inventing a person",
+  "records %s as automated even with its real owner account",
   async (trigger) => {
     const f = fixture();
     f.run.trigger = trigger;
-    f.users.clear();
-    Object.assign(f.run, { sourceMessageId: null, sourceMessage: null });
+    if (trigger === "routine") f.run.routine = { name: "Invented scheduled task" };
     await f.execute();
     expect(f.saved[0]).toMatchObject({
-      userId: null,
-      userName: null,
+      userId: "user-a",
+      userName: "Invented Person",
       originType: trigger,
-      sourceMessageId: null,
+      startedByPerson: false,
+      routineName: trigger === "routine" ? "Invented scheduled task" : null,
     });
+  },
+);
+it.each([
+  ["user", "user", true],
+  ["call_end", "user", true],
+  ["follow_up", "user", true],
+  ["follow_up", "assistant", false],
+  ["bot_message", "user", false],
+  ["unknown", "user", false],
+] as const)("attributes %s / %s only to a real human start", async (trigger, role, expected) => {
+  const f = fixture();
+  f.run.trigger = trigger;
+  f.run.sourceMessage.role = role;
+  await f.execute();
+  expect(f.saved[0]).toMatchObject({ startedByPerson: expected });
+});
+it("attributes a helper call to the calling agent, even when the run belongs to another agent", async () => {
+  const f = fixture();
+  await f.execute({ document: "notes/fact" }, memoryContext({ botId: "helper" }));
+  expect(f.saved[0]).toMatchObject({ runId: "run-a", botId: "helper", botName: "Invented Helper" });
+});
+it.each([
+  "exec",
+  "search",
+  "audit",
+  "palette",
+  "config",
+  "share_link",
+  "links",
+  "history",
+  "skills",
+  "checkpoint",
+  "install",
+  "import",
+  "lint",
+  "preview_url",
+])("ignores non-allowed %s even without readOnlyHint", async (tool) => {
+  const f = fixture(tool);
+  await f.execute({ document: "notes/fact", command: "cat notes/fact.md" });
+  expect(f.saved).toEqual([]);
+  expect(f.lookup).not.toHaveBeenCalled();
+});
+it.each([undefined, false, true])(
+  "uses the write allowlist regardless of readOnlyHint=%s",
+  async (hint) => {
+    const f = fixture("write", hint);
+    await f.execute();
+    expect(f.saved).toHaveLength(1);
+  },
+);
+it.each(["folder", "template", "skill", "asset"])(
+  "ignores a write of %s without documents",
+  async (kind) => {
+    const f = fixture();
+    await f.execute({ [kind]: { path: "notes/fact" } });
+    expect(f.saved).toEqual([]);
+    expect(f.lookup).not.toHaveBeenCalled();
   },
 );
 it("does no receipt lookup for a read-only call", async () => {
@@ -165,11 +240,37 @@ it.each(["failure", "rpcError", "toolError"] as const)(
     expect(f.lookup).not.toHaveBeenCalled();
   },
 );
-it("does not parse shell commands or sheet contents for paths", async () => {
+it("does not parse commands or sheet contents for paths", async () => {
   const f = fixture("exec");
-  await f.execute({ command: "echo text > notes/fact.md", content: { path: "forged.md" } });
+  await f.execute({ command: "cat notes/fact.md", content: { path: "forged.md" } });
+  expect(f.saved).toEqual([]);
+});
+it("returns the tool result while provenance lookup is still pending", async () => {
+  const f = fixture();
+  let release!: () => void;
+  const waiting = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  f.lookup.mockImplementation(async () => {
+    await waiting;
+    return f.run;
+  });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const result = await Promise.race([
+      f.execute(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("Tool waited for provenance")), 250);
+      }),
+    ]);
+    expect(result).toMatchObject([{ type: "result" }]);
+    expect(f.saved).toEqual([]);
+  } finally {
+    clearTimeout(timer);
+    release();
+    await new Promise<void>((resolve) => setImmediate(resolve));
+  }
   expect(f.saved).toHaveLength(1);
-  expect(f.saved[0]).toMatchObject({ path: null, toolName: "exec" });
 });
 it("keeps the tool response and logs receipt failure with context", async () => {
   const f = fixture();
@@ -195,15 +296,15 @@ it("normalizes, deduplicates and caps structured paths", async () => {
   await f.execute({
     from: "./notes/fact.md",
     to: "notes/../notes/fact.md",
-    path: Array.from({ length: 30 }, (_, n) => `notes/${n}.md`),
+    documents: Array.from({ length: 30 }, (_, n) => ({ path: `notes/${n}` })),
   });
   expect(f.saved).toHaveLength(20);
   expect(new Set(f.saved.map((r) => r.path)).size).toBe(20);
 });
-it("keeps a pathless receipt for paths over 512 characters", async () => {
+it("ignores sheet paths over 512 characters", async () => {
   const f = fixture();
-  await f.execute({ path: `${"a".repeat(510)}.md` });
-  expect(f.saved).toEqual([expect.objectContaining({ path: null })]);
+  await f.execute({ document: `${"a".repeat(510)}.md` });
+  expect(f.saved).toEqual([]);
 });
 
 it("creates no memory provider or provenance queries when space memory is absent", async () => {

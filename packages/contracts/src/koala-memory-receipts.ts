@@ -1,6 +1,13 @@
 import { oc } from "@orpc/contract";
 import * as z from "zod";
-import { RunTriggerSchema } from "./runs.js";
+export const MemoryReceiptOriginSchema = z.enum([
+  "person",
+  "routine",
+  "external",
+  "agent",
+  "other",
+]);
+export type MemoryReceiptOrigin = z.infer<typeof MemoryReceiptOriginSchema>;
 
 export const MemoryReceiptSchema = z.object({
   id: z.string(),
@@ -8,7 +15,9 @@ export const MemoryReceiptSchema = z.object({
   userName: z.string().nullable(),
   sourceAuthorName: z.string().nullable(),
   toolName: z.string(),
-  originType: RunTriggerSchema.nullable(),
+  startedByPerson: z.boolean(),
+  originType: MemoryReceiptOriginSchema,
+  routineName: z.string().nullable(),
   createdAt: z.string(),
   sourceThreadId: z.string().nullable(),
   sourceMessageId: z.string().nullable(),

@@ -2983,7 +2983,7 @@ model MemoryReceipt {
   id String @id @default(cuid())
   spaceId String
   space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  path String?
+  path String
   botId String?
   botName String?
   userId String?
@@ -2995,7 +2995,10 @@ model MemoryReceipt {
   sourceThreadId String?
   toolName String
   originType String?
+  startedByPerson Boolean @default(false)
+  routineName String?
   createdAt DateTime @default(now())
+  // koala_memory_receipts_lookup_idx is raw SQL: Prisma cannot express lower(path).
   @@index([spaceId, path, createdAt(sort: Desc), id(sort: Desc)], map: "koala_memory_receipts_sheet_idx")
   @@map("koala_memory_receipts")
 }

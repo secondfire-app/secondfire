@@ -1,7 +1,11 @@
 import { ORPCError } from "@orpc/server";
-import type { MemoryReceipt } from "@rakazo/contracts";
-import { GUEST_ROLE, IsolationError, normalizeMemoryReceiptPath } from "@rakazo/db";
-import { resolveThreadTarget } from "../thread-target.js";
+import {
+  GUEST_ROLE,
+  listMemoryReceipts,
+  memoryReceiptOrigin,
+  normalizeMemoryReceiptPath,
+  visibleMemoryReceiptThreads,
+} from "@rakazo/db";
 import type { RouterContext } from "./context.js";
 import { asTenant } from "./context.js";
 
@@ -27,36 +31,10 @@ export function memoryReceiptsRoutes({ deps, os }: RouterContext) {
       list: memory.memoryReceipts.list.handler(async ({ context, input }) => {
         const path = normalizeMemoryReceiptPath(input.path);
         if (!path) throw new ORPCError("BAD_REQUEST");
-        const rows = await deps.prisma.memoryReceipt.findMany({
-          where: { spaceId: context.actor.spaceId, path },
-          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-          take: 20,
-        });
-        const visible = new Set<string>();
-        for (const id of new Set(
-          rows.flatMap((row) => (row.sourceThreadId ? [row.sourceThreadId] : [])),
-        )) {
-          const thread = await deps.prisma.thread.findFirst({
-            where: { id, spaceId: context.actor.spaceId },
-            select: { botId: true, groupId: true },
-          });
-          if (!thread) continue;
-          try {
-            // Use exactly the same access path as threads.get/messages, including archived DMs.
-            const target = await resolveThreadTarget(
-              deps.prisma,
-              context.actor,
-              {
-                botId: thread.botId ?? undefined,
-                groupId: thread.groupId ?? undefined,
-              },
-              { includeArchived: true },
-            );
-            if (target.threadId === id) visible.add(id);
-          } catch (error) {
-            if (!(error instanceof IsolationError)) throw error;
-          }
-        }
+        const rows = await listMemoryReceipts(deps.prisma, context.actor.spaceId, path);
+        const visible = await visibleMemoryReceiptThreads(deps.prisma, context.actor.spaceId, [
+          ...new Set(rows.flatMap((row) => (row.sourceThreadId ? [row.sourceThreadId] : []))),
+        ]);
         return {
           receipts: rows.map((row) => ({
             id: row.id,
@@ -64,7 +42,9 @@ export function memoryReceiptsRoutes({ deps, os }: RouterContext) {
             userName: row.userName,
             sourceAuthorName: row.sourceAuthorName,
             toolName: row.toolName,
-            originType: row.originType as MemoryReceipt["originType"],
+            startedByPerson: row.startedByPerson,
+            originType: memoryReceiptOrigin(row.originType, row.startedByPerson),
+            routineName: row.routineName,
             createdAt: row.createdAt.toISOString(),
             sourceThreadId:
               row.sourceThreadId && visible.has(row.sourceThreadId) ? row.sourceThreadId : null,

@@ -72,7 +72,7 @@ export function memorySheetsRoutes({ deps, os }: RouterContext) {
           content = `Detto da: ${name}\nQuando: ${new Date().toISOString().slice(0, 10)}\n\n${content}`;
         }
         const sheet = await context.store.write({ ...input, content });
-        await recordMemoryReceipts(deps.prisma, context.actor, "write", { path: sheet.path });
+        await recordMemoryReceipts(deps.prisma, context.actor, "write", { document: sheet.path });
         return withAgent(sheet, await agents(context.actor));
       }),
     },

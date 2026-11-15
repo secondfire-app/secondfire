@@ -1,20 +1,75 @@
-import type { Actor } from "@rakazo/contracts";
-import { resolveMemoryLink } from "@rakazo/core";
+import type { Actor, MemoryReceipt, MemoryReceiptOrigin, RunTrigger } from "@rakazo/contracts";
+import { GROUP_MEMBER_MIN } from "@rakazo/contracts";
+import { isOwnerStartedRun, resolveMemoryLink } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
 import type { PrismaClient } from "./client.js";
+import { Prisma } from "./client.js";
 
+/** The remote service omits hints on several read tools; only these tools write sheets. */
+export const MEMORY_RECEIPT_WRITE_TOOLS: ReadonlySet<string> = new Set([
+  "write",
+  "edit",
+  "delete",
+  "move",
+  "restore_version",
+]);
 /** Only explicit structured paths. Never inspect commands, content or arbitrary nested objects. */
-export const MEMORY_RECEIPT_PATH_FIELDS = ["document.path", "path", "from", "to"] as const;
+export const MEMORY_RECEIPT_PATH_FIELDS = [
+  "document.path",
+  "documents[].path",
+  "document",
+  "from",
+  "to",
+] as const;
 const MAX_PATHS = 20;
 const MAX_PATH_LENGTH = 512;
 
+/** A stable public origin, independent of future additions to the internal run triggers. */
+export const MEMORY_RECEIPT_ORIGINS = {
+  user: "person",
+  routine: "routine",
+  resume: "agent",
+  follow_up: "agent",
+  reaction: "other",
+  call_end: "person",
+  spawn: "agent",
+  skill: "agent",
+  bot_message: "agent",
+  webhook: "external",
+  messaging: "external",
+  cloud_agent: "external",
+  purchase: "external",
+  media: "external",
+  created: "other",
+  tickets: "external",
+  helper: "agent",
+  helper_result: "agent",
+} as const satisfies Record<RunTrigger, MemoryReceiptOrigin>;
+
+export function memoryReceiptOrigin(
+  trigger: string | null,
+  startedByPerson: boolean,
+): MemoryReceiptOrigin {
+  if (trigger === "follow_up" && startedByPerson) return "person";
+  return Object.hasOwn(MEMORY_RECEIPT_ORIGINS, trigger ?? "")
+    ? MEMORY_RECEIPT_ORIGINS[trigger as RunTrigger]
+    : "other";
+}
+
 export function normalizeMemoryReceiptPath(path: string): string | null {
-  if (path.length > MAX_PATH_LENGTH) return null;
+  if (!path || path.length > MAX_PATH_LENGTH) return null;
   // Structured paths are file names, not URLs: protect literal %, ? and # from link parsing.
   try {
+    let canonical = path
+      .normalize("NFC")
+      .toLowerCase()
+      .normalize("NFC")
+      .replace(/\/+/g, "/")
+      .replace(/^\//, "");
+    if (!canonical.split("/").at(-1)?.includes(".")) canonical += ".md";
     const normalized = resolveMemoryLink(
       "root.md",
-      path.split("/").map(encodeURIComponent).join("/"),
+      canonical.split("/").map(encodeURIComponent).join("/"),
     );
     return normalized && normalized.length <= MAX_PATH_LENGTH ? normalized : null;
   } catch {
@@ -22,23 +77,67 @@ export function normalizeMemoryReceiptPath(path: string): string | null {
   }
 }
 
-export function memoryReceiptPaths(args: Record<string, unknown>): Array<string | null> {
-  const paths = new Set<string | null>();
+export function memoryReceiptPaths(args: Record<string, unknown>): string[] {
+  const paths = new Set<string>();
   function visit(value: unknown, fields: string[]) {
     if (paths.size >= MAX_PATHS) return;
-    if (Array.isArray(value)) {
-      for (const item of value) {
-        visit(item, fields);
+    if (!fields.length) {
+      if (typeof value === "string") {
+        const path = normalizeMemoryReceiptPath(value);
+        if (path) paths.add(path);
+      }
+      return;
+    }
+    const [field, ...rest] = fields;
+    const array = field!.endsWith("[]");
+    const key = array ? field!.slice(0, -2) : field!;
+    if (!value || typeof value !== "object" || !Object.hasOwn(value, key)) return;
+    const child = (value as Record<string, unknown>)[key];
+    if (array && Array.isArray(child)) {
+      for (const item of child) {
+        visit(item, rest);
         if (paths.size >= MAX_PATHS) break;
       }
-    } else if (!fields.length) {
-      if (typeof value === "string") paths.add(normalizeMemoryReceiptPath(value));
-    } else if (value && typeof value === "object" && Object.hasOwn(value, fields[0]!)) {
-      visit((value as Record<string, unknown>)[fields[0]!], fields.slice(1));
-    }
+    } else if (!array) visit(child, rest);
   }
   for (const field of MEMORY_RECEIPT_PATH_FIELDS) visit(args, field.split("."));
-  return paths.size ? [...paths] : [null];
+  return [...paths];
+}
+
+/** Exact file identity, case-insensitive but never LIKE-pattern matching for % or _. */
+export async function listMemoryReceipts(prisma: PrismaClient, spaceId: string, path: string) {
+  return prisma.$queryRaw<
+    Array<
+      Omit<MemoryReceipt, "originType" | "createdAt"> & {
+        originType: string | null;
+        createdAt: Date;
+      }
+    >
+  >(Prisma.sql`
+    SELECT id, "botName", "userName", "sourceAuthorName", "toolName", "startedByPerson",
+      "originType", "routineName", "createdAt", "sourceThreadId", "sourceMessageId"
+    FROM koala_memory_receipts
+    WHERE "spaceId" = ${spaceId} AND lower(path) = lower(${path})
+    ORDER BY "createdAt" DESC, id DESC LIMIT 20`);
+}
+
+/** Same targets as threads.get/messages: archived DMs, and active groups with enough active bots.
+ * One SQL query also excludes helper-only and external threads that those routes cannot open. */
+export async function visibleMemoryReceiptThreads(
+  prisma: PrismaClient,
+  spaceId: string,
+  ids: string[],
+): Promise<Set<string>> {
+  if (!ids.length) return new Set();
+  const rows = await prisma.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+    SELECT t.id FROM threads t
+    WHERE t."spaceId" = ${spaceId} AND t.id IN (${Prisma.join(ids)})
+      AND (EXISTS (SELECT 1 FROM bots b WHERE b.id = t."botId" AND b."spaceId" = ${spaceId})
+        OR EXISTS (SELECT 1 FROM chat_groups g WHERE g.id = t."groupId" AND g."spaceId" = ${spaceId}
+          AND g."archivedAt" IS NULL AND
+            (SELECT count(*) FROM chat_group_members gm JOIN bots b ON b.id = gm."botId"
+             WHERE gm."groupId" = g.id AND b."spaceId" = ${spaceId} AND b."archivedAt" IS NULL) >= ${GROUP_MEMBER_MIN}))`);
+  return new Set(rows.map((row) => row.id));
 }
 
 type ReceiptContext = Pick<Actor, "spaceId" | "userId"> & { botId?: string; runId?: string };
@@ -51,10 +150,12 @@ export async function recordMemoryReceipts(
   args: Record<string, unknown>,
 ): Promise<void> {
   try {
+    if (!MEMORY_RECEIPT_WRITE_TOOLS.has(toolName)) return;
     const paths = memoryReceiptPaths(args);
+    if (!paths.length) return;
     const run = context.runId
       ? await prisma.run.findFirst({
-          where: { id: context.runId, spaceId: context.spaceId, botId: context.botId },
+          where: { id: context.runId, spaceId: context.spaceId },
           select: {
             id: true,
             userId: true,
@@ -62,14 +163,15 @@ export async function recordMemoryReceipts(
             threadId: true,
             trigger: true,
             sourceMessageId: true,
-            sourceMessage: { select: { id: true, threadId: true, authorUserId: true } },
+            sourceMessage: { select: { id: true, threadId: true, authorUserId: true, role: true } },
+            routine: { select: { name: true } },
             bot: { select: { id: true, name: true } },
           },
         })
       : null;
     if (context.runId && !run) throw new Error("Memory receipt run not found in its space");
     const bot =
-      run?.bot ??
+      (run?.botId === context.botId ? run?.bot : null) ??
       (context.botId
         ? await prisma.bot.findFirst({
             where: { id: context.botId, spaceId: context.spaceId },
@@ -99,7 +201,11 @@ export async function recordMemoryReceipts(
       sourceMessageId: run?.sourceMessageId ?? null,
       sourceThreadId: run?.sourceMessage?.threadId ?? run?.threadId ?? null,
       toolName,
-      originType: run?.trigger ?? (bot ? null : "user"),
+      originType: run?.trigger ?? (context.botId ? null : "user"),
+      startedByPerson: run
+        ? isOwnerStartedRun(run.trigger, run.sourceMessage?.role === "user")
+        : !context.botId,
+      routineName: run?.trigger === "routine" ? (run.routine?.name ?? null) : null,
     };
     await prisma.memoryReceipt.createMany({
       data: paths.map((path) => ({ ...snapshot, path })),
