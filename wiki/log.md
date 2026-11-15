@@ -90,4 +90,6 @@ Sui rami aperti l'owner ha scritto: «Uno è mio: koala-fornitori-ammessi [...] 
 
 La chat Codex dell'owner ha unito la PR 5 nel ramo `matteoeusebi/koala-manager-fork` (commit `80e06b9a1`), con il sì dell'owner del 14/11. La copia dell'owner è stata portata alla stessa versione da chi guida, di notte, dopo una copia di sicurezza.
 
+Alle due domande (1: eliminare i quattro rami vecchi solo locali; 2: portare dentro tutti gli aggiornamenti ufficiali di Rakazo una volta a settimana) l'owner ha risposto: «1. Si 2. Voglio aggiornamenti giornalieri». Quindi: i quattro rami si eliminano (restano nell'archivio); gli aggiornamenti di Rakazo si portano nel fork ogni giorno.
+
 Sulle tre skill trovate dall'owner («Continuous Learning v2», «coordinating-work», «self-improving»): nessuna installata; le idee utili sono passate a Director e sono entrate nella skill `director` lo stesso giorno.
