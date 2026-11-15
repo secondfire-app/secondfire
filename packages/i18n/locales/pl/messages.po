@@ -4930,6 +4930,7 @@ msgstr "Nie masz konta?"
 #: apps/web/src/pages/ActivityList.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
 #: apps/web/src/pages/shell/import-setup-card.tsx
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
 msgid "Done"
 msgstr "Gotowe"
 
@@ -5350,6 +5351,7 @@ msgstr "błąd"
 #: apps/mobile/lib/activity.ts
 #: apps/web/src/components/SubagentCard.tsx
 #: apps/web/src/pages/ActivityList.tsx
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
 msgid "Failed"
 msgstr "Błąd"
 
@@ -6449,6 +6451,7 @@ msgstr "Wczytywanie dostawców głosu…"
 #: apps/web/src/pages/PluginSubmissionsPanel.tsx
 #: apps/web/src/pages/RoutineRunHistory.tsx
 #: apps/web/src/pages/shell/transcript.tsx
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
 msgid "Loading…"
 msgstr "Wczytywanie…"
 
@@ -12371,3 +12374,124 @@ msgstr "Tej czynności nie można cofnąć"
 #: packages/i18n/src/koala-approval-summary.ts
 msgid "To: {recipients}"
 msgstr "Do: {recipients}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "{done, plural, one {# completed job} other {# completed jobs}}"
+msgstr "{done, plural, one {# ukończone zadanie} few {# ukończone zadania} many {# ukończonych zadań} other {# ukończonego zadania}}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "{failed, plural, one {# unsuccessful job} other {# unsuccessful jobs}}"
+msgstr "{failed, plural, one {# nieudane zadanie} few {# nieudane zadania} many {# nieudanych zadań} other {# nieudanego zadania}}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "{text}, in group {group}"
+msgstr "{text}, w grupie {group}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "{waiting, plural, one {# waiting for you} other {# waiting for you}}"
+msgstr "{waiting, plural, one {# czeka na Ciebie} few {# czekają na Ciebie} many {# czeka na Ciebie} other {# czeka na Ciebie}}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "another agent"
+msgstr "innego agenta"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Back to the list"
+msgstr "Wróć do listy"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Could not save your confirmation. Try again."
+msgstr "Nie udało się zapisać potwierdzenia. Spróbuj ponownie."
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Mark as seen"
+msgstr "Oznacz jako przeczytane"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Message from {from}"
+msgstr "Wiadomość od {from}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "No work to review."
+msgstr "Brak zadań do przejrzenia."
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Passed from {from}"
+msgstr "Przekazane przez {from}"
+
+#. placeholder {0}: task.text
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Passed from {from}: {0}"
+msgstr "Przekazane przez {from}: {0}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Show {remaining} more"
+msgstr "Pokaż jeszcze {remaining}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Show fewer"
+msgstr "Pokaż mniej"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "since {date} at {time}"
+msgstr "od {date}, {time}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "since {weekday} at {time}"
+msgstr "od {weekday}, {time}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "since today at {time}"
+msgstr "od dzisiaj, {time}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "since yesterday at {time}"
+msgstr "od wczoraj, {time}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "The summary closes and returns when there is something new."
+msgstr "Podsumowanie zamknie się i wróci, gdy pojawi się coś nowego."
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Waiting for you"
+msgstr "Czeka na Ciebie"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "While you were away"
+msgstr "Podczas Twojej nieobecności"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "yesterday {time}"
+msgstr "wczoraj {time}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Incoming message"
+msgstr "Wiadomość przychodząca"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Replied with an attachment"
+msgstr "Odpowiedź zawiera załącznik"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgctxt "one o’clock"
+msgid "since {date} at {time}"
+msgstr "od {date}, {time}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgctxt "one o’clock"
+msgid "since {weekday} at {time}"
+msgstr "od {weekday}, {time}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgctxt "one o’clock"
+msgid "since today at {time}"
+msgstr "od dzisiaj, {time}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgctxt "one o’clock"
+msgid "since yesterday at {time}"
+msgstr "od wczoraj, {time}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "There are more: find them in Activity"
+msgstr "Jest ich więcej: znajdziesz je w Aktywności"

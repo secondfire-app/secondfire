@@ -66,6 +66,7 @@ import { markShellReady, useSpaceEpoch } from "../lib/space-switch";
 import { toolActivityPreference } from "../lib/tool-activity-preference";
 import { useDesktopBadge } from "../lib/use-desktop-badge";
 import { errorText } from "../lib/user-error";
+import * as Away from "./away-summary/ShellAwaySummary";
 import { HostComputerPrompt } from "./HostComputerPrompt";
 import { MemoryPage } from "./memory/MemoryPage";
 import { RoutineList } from "./RoutineList";
@@ -121,13 +122,14 @@ import type { SettingsSection } from "./shell-overlay";
 const NO_AGENT_SKILLS: AgentSkillCatalogEntry[] = [];
 const NO_PROVIDERS: string[] = [];
 
-export function ShellPage({ memory = false }: { memory?: boolean }) {
+export function ShellPage({ memory = false, awaySummary = false }: Away.ShellRoute) {
   // A new key per space switch, so nothing from the previous space survives it.
   const spaceEpoch = useSpaceEpoch();
-  return <SpaceShell key={spaceEpoch} memory={memory} />;
+  return <SpaceShell key={spaceEpoch} memory={memory} awaySummary={awaySummary} />;
 }
 
-function SpaceShell({ memory }: { memory: boolean }) {
+function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRoute>) {
+  const memory = memoryRoute || awaySummary;
   const { t } = useLingui();
   const routeParams = useParams();
   const lastChatParams = useRef(routeParams);
@@ -988,7 +990,8 @@ function SpaceShell({ memory }: { memory: boolean }) {
       ) : null}
       <ShellSidebar
         memoryEnabled={bootstrapMe?.memorySheetsEnabled === true}
-        memoryActive={memory}
+        memoryActive={memoryRoute}
+        awaySummaryCard={<Away.ShellAwaySummary card {...{ navigate, setMobileSidebarOpen }} />}
         isMobile={isMobileSidebar}
         mobileOpen={mobileSidebarOpen}
         setMobileOpen={setMobileSidebarOpen}
@@ -1092,9 +1095,10 @@ function SpaceShell({ memory }: { memory: boolean }) {
           />
         ) : null}
         <CallReturnBar />
-        {memory ? (
+        {memoryRoute ? (
           <MemoryPage rpc={rpc} onOpenNavigation={() => setMobileSidebarOpen(true)} />
         ) : null}
+        <Away.ShellAwaySummary {...{ navigate, botId, groupId, setMobileSidebarOpen }} />
         {/* The header floats so the transcript scrolls under its buttons. */}
         <div
           ref={chatColumnRef}

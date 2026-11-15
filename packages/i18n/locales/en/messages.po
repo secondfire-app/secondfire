@@ -4930,6 +4930,7 @@ msgstr "Don’t have an account?"
 #: apps/web/src/pages/ActivityList.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
 #: apps/web/src/pages/shell/import-setup-card.tsx
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
 msgid "Done"
 msgstr "Done"
 
@@ -5350,6 +5351,7 @@ msgstr "failed"
 #: apps/mobile/lib/activity.ts
 #: apps/web/src/components/SubagentCard.tsx
 #: apps/web/src/pages/ActivityList.tsx
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
 msgid "Failed"
 msgstr "Failed"
 
@@ -6449,6 +6451,7 @@ msgstr "Loading voice providers…"
 #: apps/web/src/pages/PluginSubmissionsPanel.tsx
 #: apps/web/src/pages/RoutineRunHistory.tsx
 #: apps/web/src/pages/shell/transcript.tsx
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
 msgid "Loading…"
 msgstr "Loading…"
 
@@ -12371,3 +12374,124 @@ msgstr "This cannot be undone"
 #: packages/i18n/src/koala-approval-summary.ts
 msgid "To: {recipients}"
 msgstr "To: {recipients}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "{done, plural, one {# completed job} other {# completed jobs}}"
+msgstr "{done, plural, one {# completed job} other {# completed jobs}}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "{failed, plural, one {# unsuccessful job} other {# unsuccessful jobs}}"
+msgstr "{failed, plural, one {# unsuccessful job} other {# unsuccessful jobs}}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "{text}, in group {group}"
+msgstr "{text}, in group {group}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "{waiting, plural, one {# waiting for you} other {# waiting for you}}"
+msgstr "{waiting, plural, one {# waiting for you} other {# waiting for you}}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "another agent"
+msgstr "another agent"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Back to the list"
+msgstr "Back to the list"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Could not save your confirmation. Try again."
+msgstr "Could not save your confirmation. Try again."
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Mark as seen"
+msgstr "Mark as seen"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Message from {from}"
+msgstr "Message from {from}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "No work to review."
+msgstr "No work to review."
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Passed from {from}"
+msgstr "Passed from {from}"
+
+#. placeholder {0}: task.text
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Passed from {from}: {0}"
+msgstr "Passed from {from}: {0}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Show {remaining} more"
+msgstr "Show {remaining} more"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Show fewer"
+msgstr "Show fewer"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "since {date} at {time}"
+msgstr "since {date} at {time}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "since {weekday} at {time}"
+msgstr "since {weekday} at {time}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "since today at {time}"
+msgstr "since today at {time}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "since yesterday at {time}"
+msgstr "since yesterday at {time}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "The summary closes and returns when there is something new."
+msgstr "The summary closes and returns when there is something new."
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Waiting for you"
+msgstr "Waiting for you"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "While you were away"
+msgstr "While you were away"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "yesterday {time}"
+msgstr "yesterday {time}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Incoming message"
+msgstr "Incoming message"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Replied with an attachment"
+msgstr "Replied with an attachment"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgctxt "one o’clock"
+msgid "since {date} at {time}"
+msgstr "since {date} at {time}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgctxt "one o’clock"
+msgid "since {weekday} at {time}"
+msgstr "since {weekday} at {time}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgctxt "one o’clock"
+msgid "since today at {time}"
+msgstr "since today at {time}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgctxt "one o’clock"
+msgid "since yesterday at {time}"
+msgstr "since yesterday at {time}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "There are more: find them in Activity"
+msgstr "There are more: find them in Activity"

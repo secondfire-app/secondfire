@@ -22,6 +22,7 @@ model AiDataConsent {
 }
 
 model User {
+  awaySummaryReads AwaySummaryRead[]
   chatModelPreferences ChatModelPreference[]
   aiDataConsents AiDataConsent[]
   pages          Page[]
@@ -634,6 +635,7 @@ model Member {
 }
 
 model Space {
+  awaySummaryReads AwaySummaryRead[]
   aiDataConsents              AiDataConsent[]
   id                          String                       @id
   organizationId              String
@@ -1207,6 +1209,7 @@ model Message {
   @@index([replyToMessageId])
   @@index([runId, seq])
   @@index([searchTokens], type: Gin)
+  // koala_away_authored_messages_idx is raw SQL: Prisma cannot express partial indexes.
   // Partial index messages_tool_work_idx (bot replies that used tools) is created in SQL.
   @@map("messages")
 }
@@ -1313,6 +1316,7 @@ model Run {
   @@index([threadId, status, createdAt])
   @@index([threadId, createdAt, id])
   @@index([userId, status, createdAt])
+  // koala_away_runs_idx is raw SQL: Prisma cannot express partial expression indexes.
   // Partial index runs_recent_activity_idx (recent foreground activity) is created in SQL.
   // Partial index runs_bot_outcome_pending_idx (unreturned bot-message outcomes) is created in SQL.
   // Partial index runs_helper_outcome_pending_idx (unreturned background-helper outcomes) is created in SQL.
@@ -2865,4 +2869,17 @@ model ChatModelPreference {
   @@unique([userId, groupId])
   @@index([spaceId, userId])
   @@map("koala_chat_model_preferences")
+}
+
+/// Koala fork: one acknowledgement per person and space, independent of pending approvals.
+model AwaySummaryRead {
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  spaceId String
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  acknowledgedAt DateTime
+
+  @@id([userId, spaceId])
+  @@index([spaceId], map: "koala_away_summary_reads_spaceId_idx")
+  @@map("koala_away_summary_reads")
 }

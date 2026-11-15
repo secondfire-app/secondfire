@@ -19,6 +19,7 @@ import {
   ATTACHMENT_COUNT_CEILING,
 } from "./attachments.js";
 import { AuditEventListInputSchema, AuditEventPageSchema } from "./audit-events.js";
+import { awaySummaryContract } from "./away-summary.js";
 import {
   BillingClientSchema,
   BillingStatusSchema,
@@ -316,6 +317,7 @@ export type OrganizationList = z.infer<typeof OrganizationListSchema>;
 
 export const appContract = {
   memorySheets: memorySheetsContract,
+  awaySummary: awaySummaryContract,
   analytics: { screen: oc.input(AnalyticsScreenInput).output(z.object({ ok: z.literal(true) })) },
   aiConsent: {
     status: oc.input(AiConsentQuerySchema).output(AiConsentStatusSchema),
