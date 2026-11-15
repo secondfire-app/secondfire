@@ -18,6 +18,7 @@ import { Copy, MoreHorizontal, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSpaceRpc } from "../lib/space-rpc";
 import { errorText } from "../lib/user-error";
+import { useConsultants } from "../pages/consultant/MemberSettings";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { SettingsGroup } from "./SettingsRows";
 
@@ -77,6 +78,7 @@ export function SpaceMembersSettings({
     setError(null);
     try {
       await rpc.spaces.invites.cancel({ spaceId: space.id });
+      consultants.clearCollaborator();
       setInviteUrl(null);
       setMembers((current) => (current ? { ...current, openInvites: 0 } : current));
     } catch (err) {
@@ -94,6 +96,7 @@ export function SpaceMembersSettings({
         current ? { ...current, openInvites: (current.openInvites ?? 0) + 1 } : current,
       );
       await copy(link.url);
+      return link.url;
     } catch (err) {
       setError(errorText(err, t`Could not create invite link`));
     } finally {
@@ -133,11 +136,12 @@ export function SpaceMembersSettings({
   }
 
   const canManage = members?.canManage === true;
+  const consultants = useConsultants(space.id, canManage, invite, inviteUrl);
   const memberName =
     confirm?.kind === "remove" ? accountDisplay(confirm.member, confirm.member.email).label : "";
   const action = !members ? null : canManage ? (
     <div className="flex items-center gap-1">
-      <Button variant="ghost" size="sm" disabled={inviting} onClick={() => void invite()}>
+      <Button variant="ghost" size="sm" disabled={inviting} onClick={consultants.openInvite}>
         <UserPlus />
         <Trans>Invite</Trans>
       </Button>
@@ -194,6 +198,7 @@ export function SpaceMembersSettings({
                 }
               />
             ))}
+            {consultants.members}
           </ul>
         ) : (
           <p className="px-4 py-3 text-body-sm text-muted-foreground">
@@ -202,6 +207,7 @@ export function SpaceMembersSettings({
         )}
       </SettingsGroup>
       {members && error ? <p className="px-1 text-body-sm text-destructive">{error}</p> : null}
+      {consultants.collaboratorLabel}
       {canManage && inviteUrl ? (
         <InputGroup>
           <InputGroupInput
@@ -221,6 +227,7 @@ export function SpaceMembersSettings({
           </InputGroupAddon>
         </InputGroup>
       ) : null}
+      {consultants.controls}
       {confirm ? (
         <ConfirmDialog
           onCancel={() => setConfirm(null)}

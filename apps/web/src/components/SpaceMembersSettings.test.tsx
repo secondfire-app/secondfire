@@ -8,6 +8,7 @@ import { SpaceMembersSettings } from "./SpaceMembersSettings";
 
 const { rpc, toast } = vi.hoisted(() => ({
   rpc: {
+    consultantAdmin: { invite: vi.fn() },
     spaces: {
       members: { list: vi.fn(), remove: vi.fn(), leave: vi.fn() },
       invites: { create: vi.fn(), cancel: vi.fn() },
@@ -75,6 +76,7 @@ let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 
 beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.clearAllMocks();
   host = document.createElement("div");
   document.body.append(host);
@@ -127,7 +129,7 @@ it("a member cannot invite or remove, and leaves after confirming", async () => 
   expect(onLeft).toHaveBeenCalledWith("space-own");
 });
 
-it("copies a new invite link, and shows it only when copying fails", async () => {
+it("copies a collaborator invite and keeps its labeled link visible", async () => {
   const writeText = vi.fn(async () => undefined);
   Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
   await renderWith({ spaceName: "Home", members: [owner], canManage: true });
@@ -135,18 +137,23 @@ it("copies a new invite link, and shows it only when copying fails", async () =>
     url: "https://rakazo.example/invite/token-1",
     expiresAt: new Date().toISOString(),
   });
-  const linkField = () => host.querySelector<HTMLInputElement>('input[aria-label="Invite link"]');
+  const linkField = () =>
+    host.querySelector<HTMLInputElement>('input[aria-label="Collaborator invitation link"]');
 
   await act(async () => buttonNamed("Invite")?.click());
+  await act(async () => buttonNamed("Crea il link di invito")?.click());
   expect(rpc.spaces.invites.create).toHaveBeenCalledWith({ spaceId: space.id });
   expect(writeText).toHaveBeenCalledWith("https://rakazo.example/invite/token-1");
   expect(toast).toHaveBeenCalledWith("Invite link copied");
-  expect(linkField()).toBeNull();
+  expect(linkField()?.value).toBe("https://rakazo.example/invite/token-1");
 
   writeText.mockRejectedValueOnce(new Error("denied"));
   await act(async () => buttonNamed("Invite")?.click());
-  expect(linkField()?.value).toBe("https://rakazo.example/invite/token-1");
-  expect(linkField()?.readOnly).toBe(true);
+  await act(async () => buttonNamed("Crea il link di invito")?.click());
+  const fallback = host.querySelector<HTMLInputElement>('input[aria-label="Invite link"]');
+  expect(fallback?.value).toBe("https://rakazo.example/invite/token-1");
+  expect(fallback?.readOnly).toBe(true);
+  expect(host.textContent).toContain("Collaborator invitation link");
 });
 
 it("cancels open invite links only when there are some", async () => {
@@ -175,4 +182,61 @@ it("removes a member only after confirming", async () => {
   });
   expect(host.querySelectorAll('ul[aria-label="Members"] > li')).toHaveLength(1);
   expect(host.querySelector("h2")).toBeNull();
+});
+
+vi.mock("../pages/consultant/ConsultantSettings", async (original) => ({
+  ConsultantInvitationLinks: (
+    await original<typeof import("../pages/consultant/ConsultantSettings")>()
+  ).ConsultantInvitationLinks,
+  ConsultantMembers: () => null,
+  ConsultantCancelInvites: () => null,
+  ConsultantInviteDialog: ({
+    open,
+    onCollaborator,
+    onConsultant,
+    onClose,
+  }: {
+    open: boolean;
+    onCollaborator: () => Promise<unknown>;
+    onConsultant: (email: string) => Promise<unknown>;
+    onClose: () => void;
+  }) =>
+    open ? (
+      <>
+        <button type="button" onClick={() => void onCollaborator().then(onClose)}>
+          Crea il link di invito
+        </button>
+        <button
+          type="button"
+          onClick={() => void onConsultant("giulia@example.test").then(onClose)}
+        >
+          Invita consulente
+        </button>
+      </>
+    ) : null,
+}));
+
+it("keeps the fork invitation links separate and clears them when the space changes", async () => {
+  Object.defineProperty(navigator, "clipboard", {
+    value: { writeText: vi.fn(async () => undefined) },
+    configurable: true,
+  });
+  await renderWith({ spaceName: "Home", members: [owner], canManage: true });
+  rpc.spaces.invites.create.mockResolvedValue({ url: "https://example.test/collaborator" });
+  rpc.consultantAdmin.invite.mockResolvedValue({ url: "https://example.test/consultant" });
+  await act(async () => buttonNamed("Invite")?.click());
+  await act(async () => buttonNamed("Crea il link di invito")?.click());
+  await act(async () => buttonNamed("Invite")?.click());
+  await act(async () => buttonNamed("Invita consulente")?.click());
+  expect([...host.querySelectorAll("input")].map((input) => input.value)).toEqual([
+    "https://example.test/collaborator",
+    "https://example.test/consultant",
+  ]);
+  expect(rpc.consultantAdmin.invite).toHaveBeenCalledWith({ email: "giulia@example.test" });
+  await act(async () =>
+    root.render(
+      <SpaceMembersSettings space={{ id: "another", name: "Another" }} onLeft={vi.fn()} />,
+    ),
+  );
+  expect(host.querySelectorAll("input")).toHaveLength(0);
 });

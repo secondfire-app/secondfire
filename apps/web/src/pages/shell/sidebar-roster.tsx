@@ -33,6 +33,7 @@ import {
 } from "../../lib/roster-status";
 import type { ChatMenuState } from "./chat-context-menu";
 import { ChatMenu } from "./chat-context-menu";
+import { SavedPersonCallIndicator } from "./koala-person-calls";
 import type { RosterDropAction, RosterDropTarget } from "./roster-drop";
 import type { sidebarGroupsForSpaces } from "./space-sidebar";
 import { useRedrawAtMidnight } from "./use-redraw-at-midnight";
@@ -430,20 +431,27 @@ export function SidebarRoster({
                             {compactStatusLabel}
                           </span>
                         ) : null}
+                        <SavedPersonCallIndicator
+                          spaceId={group.spaceId}
+                          kind={item.kind}
+                          id={item.chat.id}
+                          unread={Boolean(item.chat.unread)}
+                          badge
+                          className="absolute -end-2 -top-2"
+                        >
+                          <span
+                            aria-hidden="true"
+                            data-roster-unread-dot
+                            className="absolute -end-0.5 top-0 size-2 rounded-full bg-unread ring-2 ring-sidebar"
+                          />
+                        </SavedPersonCallIndicator>
                         {item.chat.unread ? (
-                          <>
-                            <span
-                              aria-hidden="true"
-                              data-roster-unread-dot
-                              className="absolute -end-0.5 top-0 size-2 rounded-full bg-unread ring-2 ring-sidebar"
-                            />
-                            <span
-                              id={`roster-unread-${item.kind}-${item.chat.id}`}
-                              className="sr-only"
-                            >
-                              <Trans> (unread)</Trans>
-                            </span>
-                          </>
+                          <span
+                            id={`roster-unread-${item.kind}-${item.chat.id}`}
+                            className="sr-only"
+                          >
+                            <Trans> (unread)</Trans>
+                          </span>
                         ) : null}
                       </span>
                     ) : (
@@ -484,13 +492,18 @@ export function SidebarRoster({
                                 {formatRosterTime(item.chat.updatedAt)}
                               </span>
                             ) : null}
-                            {item.chat.unread ? (
+                            <SavedPersonCallIndicator
+                              spaceId={group.spaceId}
+                              kind={item.kind}
+                              id={item.chat.id}
+                              unread={Boolean(item.chat.unread)}
+                            >
                               <span
                                 aria-hidden="true"
                                 data-roster-unread-dot
                                 className="inline-block h-2 w-2 rounded-full bg-unread"
                               />
-                            ) : null}
+                            </SavedPersonCallIndicator>
                           </div>
                         </div>
                         {compact ? (

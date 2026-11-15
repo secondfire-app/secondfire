@@ -16,6 +16,7 @@ import {
 import type { PrismaClient, SecurityEventType } from "@rakazo/db";
 import {
   bootstrapUserSpace,
+  isConsultantAccount,
   personalOrganizationIds,
   recordSecurityEvent,
   SpaceDeletionInProgressError,
@@ -675,6 +676,15 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
         } else if (policy) {
           requireEmailVerification = policy.allowlist.length > 0;
         }
+        if (ctx.path === "/sign-in/email") {
+          const candidate = await ctx.context.internalAdapter.findUserByEmail(
+            String(ctx.body?.email ?? "")
+              .trim()
+              .toLowerCase(),
+          );
+          if (candidate && (await isConsultantAccount(prisma, candidate.user.id)))
+            requireEmailVerification = false;
+        }
         const { findSession, updateUser } = ctx.context.internalAdapter;
         // An SSO sign-in may find an account the directory made; validateUserInfo decides.
         const directoryClaim = Boolean(env.directoryProvisioning) && isOidcCallback(ctx);
@@ -719,7 +729,11 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
                   const session = await findSession(token);
                   if (!session || isMessagingEmail(session.user.email)) return null;
                   if (deactivated(session.user)) return null;
-                  if (session.user.emailVerified) return session;
+                  if (
+                    session.user.emailVerified ||
+                    (await isConsultantAccount(prisma, session.user.id))
+                  )
+                    return session;
                   if (env.oidc?.allowSignupBypass) {
                     const accounts = await ctx.context.internalAdapter.findAccounts(
                       session.user.id,
@@ -798,6 +812,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
                 message: "This account is deactivated",
               });
             }
+            if (await isConsultantAccount(prisma, user.id)) return;
             if (!user.emailVerified && policy.allowlist.length > 0 && !bypassAllowlist) {
               throw new APIError("FORBIDDEN", {
                 code: "EMAIL_VERIFICATION_REQUIRED",
@@ -826,12 +841,14 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
             }
           },
           after: async (session, ctx) => {
-            await env.afterSignIn?.(session.userId, ctx?.headers);
-            env.analytics?.capture(
-              session.userId,
-              { name: "signed_in" },
-              { id: session.id, at: session.createdAt },
-            );
+            if (!(await isConsultantAccount(prisma, session.userId))) {
+              await env.afterSignIn?.(session.userId, ctx?.headers);
+              env.analytics?.capture(
+                session.userId,
+                { name: "signed_in" },
+                { id: session.id, at: session.createdAt },
+              );
+            }
             if (!replacedSession(ctx)) {
               await recordSecurityEvent({
                 type: "auth.sign_in",
@@ -1143,3 +1160,5 @@ function isOidcCallback(
 ): boolean {
   return ctx?.path === "/callback/:id" && ctx.params?.id === "oidc";
 }
+
+export { consultantPasswordHash } from "./consultant-password.js";

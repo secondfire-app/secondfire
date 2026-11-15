@@ -12494,3 +12494,389 @@ msgstr ""
 #: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
 msgid "There are more: find them in Activity"
 msgstr ""
+
+#. js-lingui-explicit-id
+#: apps/web/src/pages/shell/koala-composer-mentions.ts
+#: apps/web/src/pages/shell/koala-person-calls.tsx
+msgid "koala.person"
+msgstr "Pessoa"
+
+#: apps/web/src/pages/shell/koala-person-call-view.tsx
+msgid "You were mentioned"
+msgstr "Você foi mencionado"
+
+#. placeholder {0}: preview.data.name
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "{0} invites you to read and comment on shared documents."
+msgstr ""
+
+#. placeholder {0}: person.documents
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "{0} shared documents"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "{count} documents shared with you"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "{count} new comments"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "{count} new questions"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "1 document shared with you"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "1 new comment"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "1 new question"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "1 shared document"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Accept invitation"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "Account menu"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Already have a consultant account? Sign in"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "Back to documents"
+msgstr ""
+
+#. placeholder {0}: row.author.name
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "by {0}"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Cancel open consultant invitations"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Changed since your last visit"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Collaborator"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Comment options"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "Company"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Consultant"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Consultant conversation"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Consultant invitation"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Consultant invitations cancelled"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Consultant options"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Consultants"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Could not accept the invitation."
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Could not cancel the invitations."
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Could not change sharing."
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Could not create the invitation."
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Could not delete the comment."
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Could not load consultants."
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Could not load documents."
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Could not remove the consultant."
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "Could not verify your account."
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Create a consultant account"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Create consultant account"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Create invitation link"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Delete comment"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "Document"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "Documents"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "Documents are unavailable. Your access may have been revoked."
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Documents shared with consultants will appear here."
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Documents you have shared"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Each consultant sees only their own conversation."
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "External consultant"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Firm"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Free access. You only see documents shared with you."
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Invalid email or password."
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Invitation link"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Invite a consultant"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "new"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "No documents shared yet"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Only sees documents you share, reads them and leaves comments. Free."
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Profession"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Questions and comments"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Remove from space"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Reply to the consultant"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Send comment"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Share with consultant"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "Shared by"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "Shared documents"
+msgstr ""
+
+#. placeholder {0}: shared[0]!.name
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Shared with {0}"
+msgstr ""
+
+#. placeholder {0}: shared.length
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Shared with {0} consultants"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Sign in and accept"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Sign out and use another account"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "The consultant can read this document and write comments. They cannot see agents or chats."
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "This conversation is unavailable."
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "This document is no longer shared with you."
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "This invitation has expired, has already been used or was cancelled."
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Unread questions"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "Updated"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "When {company} shares a document with you, you will find it here."
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Who would you like to invite?"
+msgstr ""
+
+#. placeholder {0}: row.consultantName
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "with {0}"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Works with agents and sees the space's chats."
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Write a question or comment"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "You have not invited a consultant yet."
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Your comment was not sent. Try again."
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Reply to {replyTo}"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Collaborator invitation link"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantSecurity.tsx
+msgid "Confirm new password"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Consultant email"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Consultant invitation link"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantSecurity.tsx
+msgid "Other sessions signed out"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantSecurity.tsx
+msgid "Password changed"
+msgstr ""
+
+#. placeholder {0}: removing.name
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Remove {0}?"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantSecurity.tsx
+msgid "Sign out other sessions"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Sharing updated"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Unverified email"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Koala does not send email: send the link to the consultant yourself. The address is not verified."
+msgstr ""
+
+#: apps/web/src/components/pages/SharePopover.tsx
+msgid "Public link"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "The consultant immediately loses access to all shared documents."
+msgstr ""

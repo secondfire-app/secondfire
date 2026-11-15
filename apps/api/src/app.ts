@@ -143,6 +143,7 @@ import {
   requestClientIp,
   withClientIp,
 } from "./client-ip.js";
+import { createConsultantBoundary } from "./consultant-http.js";
 import { cspReportRoutes } from "./csp-report.js";
 import { configuredEmailProvider } from "./email.js";
 import { mountEmailInboundRoute } from "./email-inbound.js";
@@ -847,6 +848,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   app.use("*", inFlight.middleware);
   app.use("*", requestLogging(logger));
   app.use("*", clientIpMiddleware(clientIp, env.clientIpHeader));
+  const consultant = createConsultantBoundary(app, prisma, auth, env, requestClientIp);
   app.use(
     "*",
     cors({
@@ -860,6 +862,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       exposeHeaders: [SERVER_BUILD_HEADER],
     }),
   );
+  app.use("*", consultant.afterCors);
   // Session and account replies must never be stored by a client or an HTTP cache.
   for (const path of ["/api/auth/*", "/rpc/*"]) {
     app.use(path, async (c, next) => {
@@ -919,6 +922,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   mountScreenTarget(app, prisma, env.screenProxySecret);
   mountScriptAssets(app);
   mountSharedPages(app, prisma, requestClientIp);
+  consultant.register();
   const auditAuthResponse = createAuthResponseAudit();
   for (const [path, reason] of SYSTEM_CONTEXT_PATHS) {
     app.use(path, (_c, next) => runAsSystem(reason, next));
@@ -985,9 +989,9 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     sandboxProvider: env.sandboxProvider,
     prisma,
   });
-  const requestSession = async (request: Request) => {
+  const requestSession = consultant.requestSession(async (request: Request) => {
     // The bearer plugin turns a signed `Authorization: Bearer` into the session cookie.
-    const session = await auth.api.getSession({ headers: request.headers });
+    const session = await consultant.session(request);
     if (!session?.user) return null;
     const actor = await actorFromMembership(
       requireMembership(
@@ -998,8 +1002,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       ),
     );
     return actor && { actor, sessionId: session.session.id };
-  };
-  const sessionActor = async (request: Request) => (await requestSession(request))?.actor ?? null;
+  });
+  const sessionActor = (request: Request) => consultant.sessionActor(request, requestSession);
   if (userDeviceHub && userDevices) {
     mountUserDeviceRoutes(app, {
       prisma,
@@ -1007,7 +1011,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       devices: userDevices,
       forwardSecret: userDeviceSecret,
       session: async (request) => {
-        const found = await auth.api.getSession({ headers: request.headers });
+        const found = await consultant.deviceSession(request);
         return found ? { userId: found.user.id, sessionId: found.session.id } : null;
       },
       trustedOrigin: (origin) => isTrustedOrigin(origin, env),
@@ -1032,7 +1036,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   app.use("/rpc/*", async (c, next) => {
     const session = await requestSession(c.req.raw);
     const actor = session?.actor ?? null;
-    const tooLarge = await limitRpcBody(c, actor !== null);
+    const tooLarge = await consultant.requestBody(c, actor !== null, limitRpcBody);
     if (tooLarge) return tooLarge;
     if (actor) {
       enrichLogContext({ "user.id": actor.userId, "space.id": actor.spaceId });
@@ -1046,7 +1050,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         // Same user in the same space, so leaving the space also ends a stream.
         // A database failure rejects this check; only a missing membership is unauthorized.
         stillAuthorized: async () => {
-          const current = await sessionActor(c.req.raw);
+          const current = await consultant.recheck(() => sessionActor(c.req.raw));
           return Boolean(
             actor && current?.userId === actor.userId && current.spaceId === actor.spaceId,
           );
@@ -1061,7 +1065,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     else if (actor && reply.status < 500) databaseOutage.succeeded();
     return reply;
   });
-  mountAccountExportRoute(app, { prisma, auth, artifacts, home });
+  mountAccountExportRoute(app, { prisma, auth: consultant.exportAuth, artifacts, home });
   mountAuditExportRoute(app, { prisma, sessionActor });
   mountVoiceHttpRoutes(app, { prisma, secrets, env }, async (c) => {
     const actor = await sessionActor(c.req.raw);

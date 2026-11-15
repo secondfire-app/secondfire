@@ -10,6 +10,7 @@ import {
   clampMentionHighlightIndex,
   composerMentionQuery,
   mentionChipKey,
+  personMentionPickerOptions,
   SLASH_ACTIONS,
 } from "@rakazo/core";
 import type { RefObject } from "react";
@@ -32,6 +33,7 @@ export function useComposerTriggers({
   markEdited,
   commitComposition,
   onSlashOpen,
+  onMentionOpen,
   onSlashAction,
 }: {
   draft: string;
@@ -45,6 +47,7 @@ export function useComposerTriggers({
   markEdited: () => void;
   commitComposition: (next: Composition) => void;
   onSlashOpen?: () => void;
+  onMentionOpen?: () => void;
   onSlashAction?: (action: SlashActionId) => void;
 }) {
   const [mentionQuery, setMentionQuery] = useState<string | null>(
@@ -52,6 +55,10 @@ export function useComposerTriggers({
       composerMentionQuery(draft, draft.length, draft.length, mentionTargets, mentionBindings)
         ?.query ?? null,
   );
+  const mentionOpen = mentionQuery !== null;
+  useEffect(() => {
+    if (mentionOpen) onMentionOpen?.();
+  }, [mentionOpen, onMentionOpen]);
   const [mentionHighlightKey, setMentionHighlightKey] = useState<string | null>(null);
   const [slashQuery, setSlashQuery] = useState<string | null>(() => {
     const slashMatch = /^\/([^\n]*)$/.exec(draft);
@@ -120,9 +127,7 @@ export function useComposerTriggers({
   const mentionOptions = useMemo(() => {
     if (mentionQuery === null || !mentionTargets?.length) return [];
     const query = mentionQuery.trim().toLowerCase();
-    return mentionTargets
-      .filter((target) => !query || target.name.toLowerCase().startsWith(query))
-      .slice(0, 10);
+    return personMentionPickerOptions(mentionTargets, query);
   }, [mentionQuery, mentionTargets]);
 
   useEffect(() => {

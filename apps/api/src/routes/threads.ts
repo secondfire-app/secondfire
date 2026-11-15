@@ -26,6 +26,7 @@ import {
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { answerComputerRequest } from "../computer-control.js";
+import { personCallModelVerdicts } from "../koala-person-call-send.js";
 import type { RouterDeps } from "../router.js";
 import { createRoutineTestRun, routineTestRunNonce, routineTestTarget } from "../routines.js";
 import { assertTeachingSendAllowed } from "../taught-skills.js";
@@ -115,14 +116,25 @@ export function threadsRoutes(ctx: RouterContext) {
     input: Parameters<typeof sendThreadMessage>[3] & { botId?: string; groupId?: string },
     startRoutines?: Parameters<typeof sendThreadMessage>[5],
   ) => {
+    const hasPeople = input.mentions?.some(
+      (mention) => typeof mention !== "string" && mention.kind === "user",
+    );
     const setup = await modelSetup(deps, actor);
     const target = await resolveThreadTarget(deps.prisma, actor, input);
     // A bot with its own runnable model needs no main model, and stopping work needs none.
     const replied =
       target.kind === "group" ? await replyParentBotId(deps.prisma, target, input) : undefined;
     const noModel =
+      !hasPeople &&
       setup.needsModel &&
       !(await botsRunOwnModels(deps, actor, sendTargetBotIds(target, input, replied)));
+    const personCallModels =
+      hasPeople && setup.needsModel
+        ? await personCallModelVerdicts(
+            target.kind === "bot" ? [target.botId] : target.memberBotIds,
+            (botId) => botsRunOwnModels(deps, actor, [botId]),
+          )
+        : undefined;
     if (noModel && !isStopMessage(input)) {
       throw new ORPCError("BAD_REQUEST", { message: MODEL_REQUIRED_SEND_ERROR });
     }
@@ -138,6 +150,7 @@ export function threadsRoutes(ctx: RouterContext) {
     return sendThreadMessage(
       {
         ...deps,
+        personCallModels,
         maxAttachmentsPerMessage: deps.env.maxAttachmentsPerMessage,
         imageAdmission: confirmingImages
           ? {

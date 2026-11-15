@@ -126,3 +126,7 @@ it("announces why a page is not showing", async () => {
   );
   root.unmount();
 });
+
+vi.mock("../../pages/consultant/ConsultantCompany", () => ({
+  useConsultantPage: () => ({ share: null, aside: null }),
+}));

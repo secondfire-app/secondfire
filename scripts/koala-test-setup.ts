@@ -12,3 +12,31 @@ vi.mock("../packages/adapters/src/executor.js", async (original) => {
     },
   };
 });
+
+// Keep the real boundary; legacy router/auth fakes gain an empty consultant table.
+vi.mock("../apps/api/src/consultant-access.js", async (original) => {
+  const module = await original<typeof import("../apps/api/src/consultant-access.js")>();
+  const { withEmptyConsultantAccounts } = await import(
+    "../packages/testkit/src/consultant-fixtures.js"
+  );
+  return {
+    ...module,
+    guardConsultantRpc: (...args: Parameters<typeof module.guardConsultantRpc>) => {
+      args[0] = withEmptyConsultantAccounts(args[0]);
+      return module.guardConsultantRpc(...args);
+    },
+  };
+});
+vi.mock("../packages/auth/src/index.js", async (original) => {
+  const module = await original<typeof import("../packages/auth/src/index.js")>();
+  const { withEmptyConsultantAccounts } = await import(
+    "../packages/testkit/src/consultant-fixtures.js"
+  );
+  return {
+    ...module,
+    createAuth: (...args: Parameters<typeof module.createAuth>) => {
+      args[0] = withEmptyConsultantAccounts(args[0]);
+      return module.createAuth(...args);
+    },
+  };
+});
