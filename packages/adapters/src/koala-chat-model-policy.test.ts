@@ -97,6 +97,31 @@ it("clamps effort for the run without repairing the stored row", async () => {
   expect(deps.row.thinkingLevel).toBe("medium");
   expect(deps.updateMany).not.toHaveBeenCalled();
 });
+it.each([
+  [undefined, null],
+  [false, null],
+  [true, "high"],
+] as const)(
+  "uses model reasoning settings %s, never saved effort as a capability",
+  async (reasoning, expected) => {
+    const deps = fixture();
+    deps.row.modelId = "openai/gpt-5.99";
+    deps.catalog = [];
+    deps.secretStore.load.mockResolvedValue(
+      JSON.stringify({
+        kind: "api_key",
+        key: "invented",
+        ...(reasoning === undefined ? {} : { models: { [deps.row.modelId]: { reasoning } } }),
+      }),
+    );
+    expect(liveCatalogEntry(model.provider, deps.row.modelId)).toBeDefined();
+    expect(
+      await resolveChatModelPreference(deps, { run, bot, groupId: null, fromUser: true }),
+    ).toMatchObject({ modelId: deps.row.modelId, thinkingLevel: expected });
+    expect(deps.row.thinkingLevel).toBe("high");
+    expect(deps.updateMany).not.toHaveBeenCalled();
+  },
+);
 it("logs an unexpected error's name, never its message or secrets, before falling back", async () => {
   const deps = fixture();
   const warn = vi.spyOn(getLogger(), "warn").mockImplementation(() => {});

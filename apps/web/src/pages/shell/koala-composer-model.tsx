@@ -135,6 +135,9 @@ export function ComposerModelPickerView({
   const selected = value?.effective;
   const empty = Boolean(value && !pinned && !value.unavailableChoice && !value.connections.length);
   const fixed = Boolean(pinned?.effortFixed || (pinned && !selected?.thinkingLevels.length));
+  const showEffort = Boolean(
+    (!fixed || value?.effortFixed) && selected?.thinkingLevels.length && selected.thinkingLevel,
+  );
   const changeOpen = (next: boolean) => {
     setOpen(next);
     if (next) onOpen?.();
@@ -165,8 +168,8 @@ export function ComposerModelPickerView({
           : [
               t`Model and effort`,
               name,
-              value?.effortFixed ? t`Effort fixed by the agent` : null,
-              (!fixed || value?.effortFixed) && selected?.thinkingLevel
+              showEffort && value?.effortFixed ? t`Effort fixed by the agent` : null,
+              showEffort && selected?.thinkingLevel
                 ? thinkingLevelLabel(selected.thinkingLevel)
                 : null,
             ]
@@ -184,10 +187,8 @@ export function ComposerModelPickerView({
         <>
           {pinned ? <LockKeyhole size={12} className="shrink-0" /> : null}
           <span className="truncate font-medium">{name}</span>
-          {(!fixed || value?.effortFixed) && selected?.thinkingLevel ? (
-            <span
-              className={`${value?.effortFixed ? "flex" : "hidden sm:flex"} items-center gap-1 font-normal text-muted-foreground`}
-            >
+          {showEffort && selected?.thinkingLevel ? (
+            <span className="hidden items-center gap-1 font-normal text-muted-foreground sm:flex">
               {value?.effortFixed ? <LockKeyhole size={12} className="shrink-0" /> : null}
               <span className="hidden sm:inline">{thinkingLevelLabel(selected.thinkingLevel)}</span>
             </span>
@@ -213,7 +214,7 @@ export function ComposerModelPickerView({
       {selected.thinkingLevels.length ? (
         <fieldset
           aria-label={t`Reasoning effort`}
-          className="flex min-w-0 rounded-[10px] bg-muted p-0.5"
+          className="flex min-w-0 rounded-[10px] bg-muted p-0.5 dark:bg-accent"
         >
           {selected.thinkingLevels.map((level) => (
             <button
@@ -260,7 +261,7 @@ export function ComposerModelPickerView({
       {pinned ? (
         <>
           <div className="p-4">
-            <h2 className="mb-2 text-body font-medium">{t`Model fixed`}</h2>
+            <h2 className="mb-2 text-body font-semibold">{t`Model fixed`}</h2>
             <p className="text-body-sm leading-5 text-muted-foreground">
               {fixed
                 ? t`The creator of ${agentName} chose ${modelName} for everyone. You cannot change it in this chat.`
@@ -271,7 +272,7 @@ export function ComposerModelPickerView({
         </>
       ) : empty ? (
         <div className="p-4">
-          <h2 className="mb-2 text-body font-medium">{t`No subscription connected`}</h2>
+          <h2 className="mb-2 text-body font-semibold">{t`No subscription connected`}</h2>
           <p className="mb-4 text-body-sm leading-5 text-muted-foreground">{t`Connect your subscription in settings to choose a model for this chat.`}</p>
           <Button
             onClick={() => {
@@ -433,7 +434,7 @@ export function ComposerModelPickerView({
           list.current?.querySelector<HTMLElement>('[aria-selected="true"]') ?? true
         }
         align="end"
-        sideOffset={8}
+        sideOffset={18}
         className={`gap-0 overflow-hidden rounded-2xl border border-border bg-popover p-0 text-foreground ring-0 shadow-[0_8px_28px_rgb(0_0_0/0.1)] dark:shadow-[0_8px_28px_rgb(0_0_0/0.5)] ${fixed ? "w-[300px] rounded-[14px]" : empty ? "w-[300px]" : "w-[320px]"}`}
       >
         {contents}

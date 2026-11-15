@@ -114,6 +114,7 @@ export function chatConnectionModels(
 export function usableChatModel(
   state: ChatConnectionState | undefined,
   choice: ModelRoleChoice,
+  // Test-only override; production uses the bundled catalog and local live descriptions.
   catalog?: readonly ModelCatalogEntry[],
 ): ChatModelOption | undefined {
   try {
@@ -125,14 +126,7 @@ export function usableChatModel(
     const entry: ModelCatalogEntry | undefined =
       (catalog ?? listAvailablePiCatalog({ [provider]: state.authKind })).find(
         (entry) => entry.provider === provider && entry.id === choice.modelId && !entry.placeholder,
-      ) ??
-      liveCatalogEntry(
-        provider,
-        choice.modelId,
-        state.modelSettings?.[choice.modelId] ?? {
-          reasoning: Boolean(choice.thinkingLevel),
-        },
-      );
+      ) ?? liveCatalogEntry(provider, choice.modelId, state.modelSettings?.[choice.modelId]);
     if (
       !entry ||
       entry.personalConnectionAllowed === false ||

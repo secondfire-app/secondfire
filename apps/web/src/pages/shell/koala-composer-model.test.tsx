@@ -270,3 +270,17 @@ it("shows the agent's fixed effort in the menu and accessible name without locki
     ),
   ).toBe(true);
 });
+
+it.each([null, "high"] as const)(
+  "omits fixed effort from the trigger when the model has no levels (saved %s)",
+  async (thinkingLevel) => {
+    const state = view();
+    state.effortFixed = true;
+    state.effective = { ...state.effective!, thinkingLevels: [], thinkingLevel };
+    await render(state);
+    const trigger = container.querySelector("button")!;
+    expect(trigger.getAttribute("aria-label")).toBe("Model and effort: Sonnet 4.6");
+    expect(trigger.textContent).toBe("Sonnet 4.6");
+    expect(trigger.querySelector("svg.lucide-lock-keyhole")).toBeNull();
+  },
+);
