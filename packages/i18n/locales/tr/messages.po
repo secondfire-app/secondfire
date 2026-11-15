@@ -1744,6 +1744,7 @@ msgstr "Dosya olarak ekle"
 
 #: apps/mobile/components/thread-composer.tsx
 #: apps/web/src/pages/shell/composer.tsx
+#: apps/web/src/pages/shell/koala-composer-space.tsx
 msgid "Attach file"
 msgstr "Dosya ekle"
 
@@ -6850,6 +6851,7 @@ msgid "Model \"{modelId}\" was not listed."
 msgstr "\"{modelId}\" modeli listelenmedi."
 
 #: apps/web/src/pages/shell/koala-composer-model.tsx
+#: apps/web/src/pages/shell/koala-composer-space.tsx
 msgid "Model and effort"
 msgstr "Model ve düşünme düzeyi"
 
@@ -6942,6 +6944,7 @@ msgstr "Her ayın 1'inde"
 #: apps/web/src/components/SpaceMembersSettings.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 #: apps/web/src/pages/PluginsOverlay.tsx
+#: apps/web/src/pages/shell/koala-composer-space.tsx
 #: apps/web/src/pages/shell/message-hover-actions.tsx
 msgid "More"
 msgstr "Daha fazla"

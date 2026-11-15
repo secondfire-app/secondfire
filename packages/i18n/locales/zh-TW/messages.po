@@ -1277,11 +1277,11 @@ msgstr "代理程式"
 
 #: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "Agent default: {defaultName}"
-msgstr ""
+msgstr "代理程式預設：{defaultName}"
 
 #: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "Agent default: {defaultName} with {defaultEffort} effort"
-msgstr ""
+msgstr "代理程式預設：{defaultName}，思考強度為{defaultEffort}"
 
 #: apps/web/src/components/AccountDataSettings.tsx
 msgid "Agent from another app"
@@ -1745,6 +1745,7 @@ msgstr "以檔案附加"
 
 #: apps/mobile/components/thread-composer.tsx
 #: apps/web/src/pages/shell/composer.tsx
+#: apps/web/src/pages/shell/koala-composer-space.tsx
 msgid "Attach file"
 msgstr "附加檔案"
 
@@ -6851,6 +6852,7 @@ msgid "Model \"{modelId}\" was not listed."
 msgstr "模型「{modelId}」未列出。"
 
 #: apps/web/src/pages/shell/koala-composer-model.tsx
+#: apps/web/src/pages/shell/koala-composer-space.tsx
 msgid "Model and effort"
 msgstr "模型與思考強度"
 
@@ -6943,6 +6945,7 @@ msgstr "每月 1 日"
 #: apps/web/src/components/SpaceMembersSettings.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 #: apps/web/src/pages/PluginsOverlay.tsx
+#: apps/web/src/pages/shell/koala-composer-space.tsx
 #: apps/web/src/pages/shell/message-hover-actions.tsx
 msgid "More"
 msgstr "更多"

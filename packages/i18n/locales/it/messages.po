@@ -1681,6 +1681,7 @@ msgstr "alle {timeSelect}"
 
 #: apps/mobile/components/thread-composer.tsx
 #: apps/web/src/pages/shell/composer.tsx
+#: apps/web/src/pages/shell/koala-composer-space.tsx
 msgid "Attach file"
 msgstr "Allega file"
 
@@ -6652,6 +6653,7 @@ msgid "Model \"{modelId}\" was not listed."
 msgstr "Il modello \"{modelId}\" non è nell'elenco."
 
 #: apps/web/src/pages/shell/koala-composer-model.tsx
+#: apps/web/src/pages/shell/koala-composer-space.tsx
 msgid "Model and effort"
 msgstr "Modello ed effort"
 
@@ -6744,6 +6746,7 @@ msgstr "Il primo giorno di ogni mese"
 #: apps/web/src/components/SpaceMembersSettings.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 #: apps/web/src/pages/PluginsOverlay.tsx
+#: apps/web/src/pages/shell/koala-composer-space.tsx
 #: apps/web/src/pages/shell/message-hover-actions.tsx
 msgid "More"
 msgstr "Altro"

@@ -1744,6 +1744,7 @@ msgstr "צירוף כקובץ"
 
 #: apps/mobile/components/thread-composer.tsx
 #: apps/web/src/pages/shell/composer.tsx
+#: apps/web/src/pages/shell/koala-composer-space.tsx
 msgid "Attach file"
 msgstr "צירוף קובץ"
 
@@ -6850,6 +6851,7 @@ msgid "Model \"{modelId}\" was not listed."
 msgstr "המודל \"{modelId}\" לא הופיע ברשימה."
 
 #: apps/web/src/pages/shell/koala-composer-model.tsx
+#: apps/web/src/pages/shell/koala-composer-space.tsx
 msgid "Model and effort"
 msgstr "מודל ורמת חשיבה"
 
@@ -6942,6 +6944,7 @@ msgstr "ב-1 בכל חודש"
 #: apps/web/src/components/SpaceMembersSettings.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 #: apps/web/src/pages/PluginsOverlay.tsx
+#: apps/web/src/pages/shell/koala-composer-space.tsx
 #: apps/web/src/pages/shell/message-hover-actions.tsx
 msgid "More"
 msgstr "עוד"

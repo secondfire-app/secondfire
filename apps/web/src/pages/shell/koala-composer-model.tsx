@@ -17,12 +17,13 @@ import {
   SheetTrigger,
 } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronDown, Plus } from "lucide-react";
+import { Check, ChevronDown, Plus, SlidersHorizontal } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { thinkingLevelLabel } from "../../lib/model-catalog";
 import { useMedia } from "../../lib/pages";
 import { useQueryUserId, useSpaceQueries } from "../../lib/query";
 import { useSpaceRpc } from "../../lib/space-rpc";
+import { useKoalaComposerSpace } from "./koala-composer-space";
 import { koalaModelGroup } from "./koala-model-group";
 
 // off-scale: the approved chat model menu specifies 11.5 px connection labels.
@@ -128,6 +129,8 @@ export function ComposerModelPickerView({
 }) {
   const { t } = useLingui();
   const narrow = useMedia("(max-width: 639px)");
+  const space = useKoalaComposerSpace();
+  const display = space?.display ?? "full";
   const [open, setOpen] = useState(false);
   const list = useRef<HTMLDivElement>(null);
   const noticeSeen = useRef<string | null>(null);
@@ -159,6 +162,19 @@ export function ComposerModelPickerView({
   const trigger = (
     <button
       type="button"
+      ref={space?.modelTrigger}
+      data-koala-model
+      data-model-display={display}
+      hidden={display === "menu"}
+      style={
+        display === "menu"
+          ? { display: "none" }
+          : space?.compact
+            ? display === "icon"
+              ? { width: 32, padding: 0, justifyContent: "center" }
+              : { maxWidth: "none" }
+            : undefined
+      }
       aria-label={
         empty
           ? t`Connect a subscription`
@@ -174,14 +190,23 @@ export function ComposerModelPickerView({
       }
       className={`flex h-8 max-w-[104px] shrink-0 items-center gap-1.5 rounded-2xl py-0 pl-2.5 pr-2 text-body-sm hover:bg-accent data-popup-open:bg-accent sm:max-w-[220px] text-foreground ${empty ? "border border-border" : "border-0"}`}
     >
-      {empty ? (
+      {display === "icon" ? (
+        <>
+          <SlidersHorizontal size={16} />
+          <span data-model-name className="sr-only">
+            {empty ? t`Connect a subscription` : name}
+          </span>
+        </>
+      ) : empty ? (
         <>
           <Plus size={12} className="shrink-0" />
-          <span>{narrow ? t`Connect` : t`Connect a subscription`}</span>
+          <span data-model-name>{narrow ? t`Connect` : t`Connect a subscription`}</span>
         </>
       ) : (
         <>
-          <span className="truncate font-medium">{name}</span>
+          <span data-model-name className="truncate font-medium">
+            {name}
+          </span>
           {showEffort && selected?.thinkingLevel ? (
             <span className="hidden items-center gap-1 font-normal text-muted-foreground sm:flex">
               <span className="hidden sm:inline">{thinkingLevelLabel(selected.thinkingLevel)}</span>
@@ -390,6 +415,7 @@ export function ComposerModelPickerView({
         <SheetTrigger render={trigger} />
         <SheetContent
           side="bottom"
+          finalFocus={display === "menu" ? () => space?.attach.current ?? true : undefined}
           initialFocus={() =>
             list.current?.querySelector<HTMLElement>('[aria-selected="true"]') ?? true
           }
