@@ -22,6 +22,12 @@ model AiDataConsent {
 }
 
 model User {
+  consultantAccount ConsultantAccount?
+  consultantInvitations ConsultantInvite[] @relation("ConsultantInviter")
+  consultantAssignmentsInvited ConsultantAssignment[] @relation("ConsultantAssignmentInviter")
+  consultantSharesCreated ConsultantShare[] @relation("ConsultantSharer")
+  consultantComments ConsultantComment[]
+  consultantReads ConsultantRead[]
   awaySummaryReads AwaySummaryRead[]
   chatModelPreferences ChatModelPreference[]
   aiDataConsents AiDataConsent[]
@@ -635,6 +641,8 @@ model Member {
 }
 
 model Space {
+  consultantAssignments ConsultantAssignment[]
+  consultantInvites ConsultantInvite[]
   awaySummaryReads AwaySummaryRead[]
   aiDataConsents              AiDataConsent[]
   id                          String                       @id
@@ -1992,6 +2000,7 @@ model Artifact {
 
 /// A page a bot built: a report, dashboard or tracker the user opens from chat and can share.
 model Page {
+  consultantShares ConsultantShare[]
   id             String        @id @default(cuid())
   spaceId        String
   space          Space         @relation(fields: [spaceId], references: [id], onDelete: Cascade)
@@ -2882,4 +2891,87 @@ model AwaySummaryRead {
   @@id([userId, spaceId])
   @@index([spaceId], map: "koala_away_summary_reads_spaceId_idx")
   @@map("koala_away_summary_reads")
+}
+
+// Koala fork: consultants are separate identities, never space members.
+model ConsultantAccount {
+  userId String @id
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  firm String @default("")
+  profession String @default("")
+  createdAt DateTime @default(now())
+  assignments ConsultantAssignment[]
+  @@map("koala_consultant_accounts")
+}
+
+model ConsultantAssignment {
+  id String @id @default(cuid())
+  consultantId String
+  consultant ConsultantAccount @relation(fields: [consultantId], references: [userId], onDelete: Cascade)
+  spaceId String
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  invitedByUserId String
+  invitedBy User @relation("ConsultantAssignmentInviter", fields: [invitedByUserId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  removedAt DateTime?
+  shares ConsultantShare[]
+  @@unique([spaceId, consultantId])
+  @@index([consultantId, removedAt])
+  @@map("koala_consultant_assignments")
+}
+
+model ConsultantInvite {
+  id String @id @default(cuid())
+  tokenHash String @unique
+  spaceId String
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  createdByUserId String
+  createdBy User @relation("ConsultantInviter", fields: [createdByUserId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  usedAt DateTime?
+  cancelledAt DateTime?
+  @@index([spaceId, expiresAt])
+  @@map("koala_consultant_invites")
+}
+
+model ConsultantShare {
+  id String @id @default(cuid())
+  pageId String
+  page Page @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  spaceId String
+  consultantId String
+  assignment ConsultantAssignment @relation(fields: [spaceId, consultantId], references: [spaceId, consultantId], onDelete: Cascade)
+  sharedByUserId String
+  sharedBy User @relation("ConsultantSharer", fields: [sharedByUserId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  removedAt DateTime?
+  comments ConsultantComment[]
+  reads ConsultantRead[]
+  @@unique([pageId, consultantId])
+  @@index([spaceId, consultantId, removedAt])
+  @@map("koala_consultant_shares")
+}
+
+model ConsultantComment {
+  id String @id @default(cuid())
+  shareId String
+  share ConsultantShare @relation(fields: [shareId], references: [id], onDelete: Cascade)
+  authorUserId String
+  author User @relation(fields: [authorUserId], references: [id], onDelete: Cascade)
+  text String
+  createdAt DateTime @default(now())
+  @@index([shareId, createdAt])
+  @@map("koala_consultant_comments")
+}
+
+model ConsultantRead {
+  shareId String
+  share ConsultantShare @relation(fields: [shareId], references: [id], onDelete: Cascade)
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  readAt DateTime
+  version Int
+  @@id([shareId, userId])
+  @@map("koala_consultant_reads")
 }

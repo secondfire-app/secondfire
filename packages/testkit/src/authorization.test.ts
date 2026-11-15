@@ -35,7 +35,7 @@ type RpcPath<T, Prefix extends string = ""> = T extends { "~orpc": unknown }
         [Key in keyof T & string]: RpcPath<T[Key], Prefix extends "" ? Key : `${Prefix}/${Key}`>;
       }[keyof T & string]
     : never;
-type ProtectedRpcPath = Exclude<RpcPath<typeof appContract>, "health">;
+type ProtectedRpcPath = Exclude<RpcPath<typeof appContract>, "health" | "consultant/previewInvite">;
 
 process.env.WAKEUP_DRIVER = "memory";
 process.env.SANDBOX_PROVIDER = "fake";
@@ -458,6 +458,29 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["pages/setVisibility"],
       ["pages/pin"],
       ["pages/remove"],
+      ["consultant/status"],
+      ["consultant/profile"],
+      ["consultant/companies"],
+      ["consultant/documents"],
+      ["consultant/document"],
+      ["consultant/comments"],
+      ["consultant/comment"],
+      ["consultant/removeComment"],
+      ["consultant/markRead"],
+      ["consultant/acceptInvite"],
+      ["consultantAdmin/list"],
+      ["consultantAdmin/invite"],
+      ["consultantAdmin/cancelInvites"],
+      ["consultantAdmin/remove"],
+      ["consultantShares/summary"],
+      ["consultantShares/forPage"],
+      ["consultantShares/set"],
+      ["consultantShares/list"],
+      ["consultantShares/comments"],
+      ["consultantShares/comment"],
+      ["consultantShares/removeComment"],
+      ["consultantShares/markRead"],
+
       ["usage/list"],
       ["usage/summary"],
       ["usage/limits"],

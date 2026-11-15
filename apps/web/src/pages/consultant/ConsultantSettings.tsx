@@ -1,0 +1,218 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import {
+  Badge,
+  Button,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@rakazo/ui-web";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { MoreHorizontal } from "lucide-react";
+import { useState } from "react";
+import { useSpaceQueries } from "../../lib/query";
+import { useSpaceRpc } from "../../lib/space-rpc";
+import { Initial } from "./ConsultantViews";
+import "./consultant.css";
+
+export function ConsultantInviteDialog({
+  open,
+  onClose,
+  onCollaborator,
+  onConsultant,
+  defaultConsultant = false,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onCollaborator: () => Promise<unknown>;
+  onConsultant: () => Promise<unknown>;
+  defaultConsultant?: boolean;
+}) {
+  const { t } = useLingui();
+  const [selected, setSelected] = useState(defaultConsultant ? "consultant" : "collaborator");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && !pending) {
+          onClose();
+          setSelected(defaultConsultant ? "consultant" : "collaborator");
+          setError("");
+        }
+      }}
+    >
+      <DialogContent className="sm:max-w-[440px] rounded-[18px] p-6">
+        <DialogTitle className="consultant-dialog-title">
+          <Trans>Who would you like to invite?</Trans>
+        </DialogTitle>
+        <div className="consultant-invite-options">
+          {!defaultConsultant ? (
+            <label className="consultant-invite-option">
+              <input
+                type="radio"
+                name="invitation-kind"
+                value="collaborator"
+                checked={selected === "collaborator"}
+                onChange={() => setSelected("collaborator")}
+              />
+              <span>
+                <strong>
+                  <Trans>Collaborator</Trans>
+                </strong>
+                <small>
+                  <Trans>Works with agents and sees the space's chats.</Trans>
+                </small>
+              </span>
+            </label>
+          ) : null}
+          <label className="consultant-invite-option">
+            <input
+              type="radio"
+              name="invitation-kind"
+              value="consultant"
+              checked={selected === "consultant"}
+              onChange={() => setSelected("consultant")}
+            />
+            <span>
+              <strong>
+                <Trans>External consultant</Trans>
+              </strong>
+              <small>
+                <Trans>Only sees documents you share, reads them and leaves comments. Free.</Trans>
+              </small>
+            </span>
+          </label>
+        </div>
+        {error ? (
+          <p role="alert" className="text-body-sm">
+            {error}
+          </p>
+        ) : null}
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" disabled={pending} onClick={onClose}>
+            <Trans>Cancel</Trans>
+          </Button>
+          <Button
+            disabled={pending}
+            onClick={() => {
+              setPending(true);
+              setError("");
+              void (selected === "consultant" ? onConsultant() : onCollaborator())
+                .then(() => {
+                  onClose();
+                  setSelected(defaultConsultant ? "consultant" : "collaborator");
+                })
+                .catch((error: unknown) =>
+                  setError(
+                    error instanceof Error ? error.message : t`Could not create the invitation.`,
+                  ),
+                )
+                .finally(() => setPending(false));
+            }}
+          >
+            <Trans>Create invitation link</Trans>
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+export function ConsultantMembers({ canManage }: { canManage: boolean }) {
+  const { t } = useLingui();
+  const queries = useSpaceQueries();
+  const rpc = useSpaceRpc();
+  const client = useQueryClient();
+  const consultants = useQuery({
+    ...queries.consultantAdmin.list.queryOptions(),
+    enabled: canManage,
+  });
+  const [error, setError] = useState("");
+  if (!canManage) return null;
+  return (
+    <>
+      {consultants.isError ? (
+        <p role="alert" className="p-4 text-body-sm">
+          <Trans>Could not load consultants.</Trans>
+        </p>
+      ) : (
+        consultants.data?.map((person) => (
+          <li className="flex items-center gap-3 px-4 py-3" key={person.consultantId}>
+            <Initial name={person.name} />
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2 consultant-member-name">
+                {person.name}
+                <Badge variant="outline" className="rounded-full bg-accent consultant-member-badge">
+                  <Trans>External consultant</Trans>
+                </Badge>
+              </div>
+              {person.firm ? (
+                <p className="text-caption text-muted-foreground">{person.firm}</p>
+              ) : null}
+            </div>
+            <span className="consultant-action-text text-muted-foreground">
+              {person.documents === 1
+                ? t`1 shared document`
+                : t`${person.documents} shared documents`}
+            </span>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                aria-label={t`Consultant options`}
+                render={<Button variant="ghost" size="icon-sm" />}
+              >
+                <MoreHorizontal size={16} />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  onClick={() => {
+                    void rpc.consultantAdmin
+                      .remove({ consultantId: person.consultantId })
+                      .then(async () => {
+                        await consultants.refetch();
+                        await client.invalidateQueries({
+                          queryKey: queries.consultantShares.key(),
+                        });
+                      })
+                      .catch(() => setError(t`Could not remove the consultant.`));
+                  }}
+                >
+                  <Trans>Remove from space</Trans>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </li>
+        ))
+      )}
+      {error ? (
+        <li role="alert" className="p-4 text-body-sm">
+          {error}
+        </li>
+      ) : null}
+    </>
+  );
+}
+export function ConsultantCancelInvites() {
+  const { t } = useLingui();
+  const rpc = useSpaceRpc();
+  const [message, setMessage] = useState("");
+  return (
+    <div className="px-1 text-caption text-muted-foreground">
+      <button
+        type="button"
+        onClick={() => {
+          void rpc.consultantAdmin
+            .cancelInvites()
+            .then(() => setMessage(t`Consultant invitations cancelled`))
+            .catch(() => setMessage(t`Could not cancel the invitations.`));
+        }}
+      >
+        <Trans>Cancel open consultant invitations</Trans>
+      </button>
+      {message ? <p role="status">{message}</p> : null}
+    </div>
+  );
+}

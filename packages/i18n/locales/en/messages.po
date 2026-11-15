@@ -12495,3 +12495,322 @@ msgstr "since yesterday at {time}"
 #: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
 msgid "There are more: find them in Activity"
 msgstr "There are more: find them in Activity"
+
+#. placeholder {0}: preview.data.name
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "{0} invites you to read and comment on shared documents."
+msgstr "{0} invites you to read and comment on shared documents."
+
+#. placeholder {0}: person.documents
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "{0} shared documents"
+msgstr "{0} shared documents"
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "{count} documents shared with you"
+msgstr "{count} documents shared with you"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "{count} new comments"
+msgstr "{count} new comments"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "{count} new questions"
+msgstr "{count} new questions"
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "1 document shared with you"
+msgstr "1 document shared with you"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "1 new comment"
+msgstr "1 new comment"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "1 new question"
+msgstr "1 new question"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "1 shared document"
+msgstr "1 shared document"
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Accept invitation"
+msgstr "Accept invitation"
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "Account menu"
+msgstr "Account menu"
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Already have a consultant account? Sign in"
+msgstr "Already have a consultant account? Sign in"
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "Back to documents"
+msgstr "Back to documents"
+
+#. placeholder {0}: row.author.name
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "by {0}"
+msgstr "by {0}"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Cancel open consultant invitations"
+msgstr "Cancel open consultant invitations"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Changed since your last visit"
+msgstr "Changed since your last visit"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Collaborator"
+msgstr "Collaborator"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Comment options"
+msgstr "Comment options"
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "Company"
+msgstr "Company"
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Consultant"
+msgstr "Consultant"
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Consultant conversation"
+msgstr "Consultant conversation"
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Consultant invitation"
+msgstr "Consultant invitation"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Consultant invitations cancelled"
+msgstr "Consultant invitations cancelled"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Consultant options"
+msgstr "Consultant options"
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Consultants"
+msgstr "Consultants"
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Could not accept the invitation."
+msgstr "Could not accept the invitation."
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Could not cancel the invitations."
+msgstr "Could not cancel the invitations."
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Could not change sharing."
+msgstr "Could not change sharing."
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Could not create the invitation."
+msgstr "Could not create the invitation."
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Could not delete the comment."
+msgstr "Could not delete the comment."
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Could not load consultants."
+msgstr "Could not load consultants."
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Could not load documents."
+msgstr "Could not load documents."
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Could not remove the consultant."
+msgstr "Could not remove the consultant."
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "Could not verify your account."
+msgstr "Could not verify your account."
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Create a consultant account"
+msgstr "Create a consultant account"
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Create consultant account"
+msgstr "Create consultant account"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Create invitation link"
+msgstr "Create invitation link"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Delete comment"
+msgstr "Delete comment"
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "Document"
+msgstr "Document"
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "Documents"
+msgstr "Documents"
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "Documents are unavailable. Your access may have been revoked."
+msgstr "Documents are unavailable. Your access may have been revoked."
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Documents shared with consultants will appear here."
+msgstr "Documents shared with consultants will appear here."
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Documents you have shared"
+msgstr "Documents you have shared"
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Each consultant sees only their own conversation."
+msgstr "Each consultant sees only their own conversation."
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "External consultant"
+msgstr "External consultant"
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Firm"
+msgstr "Firm"
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Free access. You only see documents shared with you."
+msgstr "Free access. You only see documents shared with you."
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Invalid email or password."
+msgstr "Invalid email or password."
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Invitation link"
+msgstr "Invitation link"
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Invite a consultant"
+msgstr "Invite a consultant"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "new"
+msgstr "new"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "No documents shared yet"
+msgstr "No documents shared yet"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Only sees documents you share, reads them and leaves comments. Free."
+msgstr "Only sees documents you share, reads them and leaves comments. Free."
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Profession"
+msgstr "Profession"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Questions and comments"
+msgstr "Questions and comments"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Remove from space"
+msgstr "Remove from space"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Reply to the consultant"
+msgstr "Reply to the consultant"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Send comment"
+msgstr "Send comment"
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Share with consultant"
+msgstr "Share with consultant"
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "Shared by"
+msgstr "Shared by"
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "Shared documents"
+msgstr "Shared documents"
+
+#. placeholder {0}: shared[0]!.name
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Shared with {0}"
+msgstr "Shared with {0}"
+
+#. placeholder {0}: shared.length
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Shared with {0} consultants"
+msgstr "Shared with {0} consultants"
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Sign in and accept"
+msgstr "Sign in and accept"
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Sign out and use another account"
+msgstr "Sign out and use another account"
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "The consultant can read this document and write comments. They cannot see agents or chats."
+msgstr "The consultant can read this document and write comments. They cannot see agents or chats."
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "This conversation is unavailable."
+msgstr "This conversation is unavailable."
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "This document is no longer shared with you."
+msgstr "This document is no longer shared with you."
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "This invitation has expired, has already been used or was cancelled."
+msgstr "This invitation has expired, has already been used or was cancelled."
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Unread questions"
+msgstr "Unread questions"
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "Updated"
+msgstr "Updated"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "When {company} shares a document with you, you will find it here."
+msgstr "When {company} shares a document with you, you will find it here."
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Who would you like to invite?"
+msgstr "Who would you like to invite?"
+
+#. placeholder {0}: row.consultantName
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "with {0}"
+msgstr "with {0}"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Works with agents and sees the space's chats."
+msgstr "Works with agents and sees the space's chats."
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Write a question or comment"
+msgstr "Write a question or comment"
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "You have not invited a consultant yet."
+msgstr "You have not invited a consultant yet."
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Your comment was not sent. Try again."
+msgstr "Your comment was not sent. Try again."

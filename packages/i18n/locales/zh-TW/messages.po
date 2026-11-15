@@ -12496,3 +12496,322 @@ msgstr "從昨天 {time} 起"
 #: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
 msgid "There are more: find them in Activity"
 msgstr "還有更多：請在活動中查看"
+
+#. placeholder {0}: preview.data.name
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "{0} invites you to read and comment on shared documents."
+msgstr "{0} 邀請你閱讀並評論共用文件。"
+
+#. placeholder {0}: person.documents
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "{0} shared documents"
+msgstr "{0} 份共用文件"
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "{count} documents shared with you"
+msgstr "與你共用了 {count} 份文件"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "{count} new comments"
+msgstr "{count} 則新留言"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "{count} new questions"
+msgstr "{count} 個新問題"
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "1 document shared with you"
+msgstr "與你共用了 1 份文件"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "1 new comment"
+msgstr "1 則新留言"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "1 new question"
+msgstr "1 個新問題"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "1 shared document"
+msgstr "1 份共用文件"
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Accept invitation"
+msgstr "接受邀請"
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "Account menu"
+msgstr "帳戶選單"
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Already have a consultant account? Sign in"
+msgstr "已有顧問帳戶？登入"
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "Back to documents"
+msgstr "返回文件"
+
+#. placeholder {0}: row.author.name
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "by {0}"
+msgstr "作者：{0}"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Cancel open consultant invitations"
+msgstr "取消未使用的顧問邀請"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Changed since your last visit"
+msgstr "自上次造訪後已變更"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Collaborator"
+msgstr "協作者"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Comment options"
+msgstr "留言選項"
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "Company"
+msgstr "公司"
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Consultant"
+msgstr "顧問"
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Consultant conversation"
+msgstr "與顧問的對話"
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Consultant invitation"
+msgstr "顧問邀請"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Consultant invitations cancelled"
+msgstr "已取消顧問邀請"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Consultant options"
+msgstr "顧問選項"
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Consultants"
+msgstr "顧問"
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Could not accept the invitation."
+msgstr "無法接受邀請。"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Could not cancel the invitations."
+msgstr "無法取消邀請。"
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Could not change sharing."
+msgstr "無法變更共用設定。"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Could not create the invitation."
+msgstr "無法建立邀請。"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Could not delete the comment."
+msgstr "無法刪除留言。"
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Could not load consultants."
+msgstr "無法載入顧問。"
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Could not load documents."
+msgstr "無法載入文件。"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Could not remove the consultant."
+msgstr "無法移除顧問。"
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "Could not verify your account."
+msgstr "無法驗證你的帳戶。"
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Create a consultant account"
+msgstr "建立顧問帳戶"
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Create consultant account"
+msgstr "建立顧問帳戶"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Create invitation link"
+msgstr "建立邀請連結"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Delete comment"
+msgstr "刪除留言"
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "Document"
+msgstr "文件"
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "Documents"
+msgstr "文件"
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "Documents are unavailable. Your access may have been revoked."
+msgstr "文件無法使用。你的存取權限可能已被撤銷。"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Documents shared with consultants will appear here."
+msgstr "與顧問共用的文件將顯示在這裡。"
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Documents you have shared"
+msgstr "你共用的文件"
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Each consultant sees only their own conversation."
+msgstr "每位顧問只能看到自己的對話。"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "External consultant"
+msgstr "外部顧問"
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Firm"
+msgstr "事務所"
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Free access. You only see documents shared with you."
+msgstr "免費存取。你只能看到與你共用的文件。"
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Invalid email or password."
+msgstr "電子郵件或密碼無效。"
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Invitation link"
+msgstr "邀請連結"
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Invite a consultant"
+msgstr "邀請顧問"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "new"
+msgstr "新"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "No documents shared yet"
+msgstr "尚未共用任何文件"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Only sees documents you share, reads them and leaves comments. Free."
+msgstr "只能查看、閱讀和評論你共用的文件。免費。"
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Profession"
+msgstr "職業"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Questions and comments"
+msgstr "問題與留言"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Remove from space"
+msgstr "從空間中移除"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Reply to the consultant"
+msgstr "回覆顧問"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Send comment"
+msgstr "傳送留言"
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Share with consultant"
+msgstr "與顧問共用"
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "Shared by"
+msgstr "共用者"
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "Shared documents"
+msgstr "共用文件"
+
+#. placeholder {0}: shared[0]!.name
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Shared with {0}"
+msgstr "已與 {0} 共用"
+
+#. placeholder {0}: shared.length
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Shared with {0} consultants"
+msgstr "已與 {0} 位顧問共用"
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Sign in and accept"
+msgstr "登入並接受"
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "Sign out and use another account"
+msgstr "登出並使用其他帳戶"
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "The consultant can read this document and write comments. They cannot see agents or chats."
+msgstr "顧問可以閱讀此文件並留言。無法查看代理或聊天。"
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "This conversation is unavailable."
+msgstr "此對話無法使用。"
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "This document is no longer shared with you."
+msgstr "此文件不再與你共用。"
+
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
+msgid "This invitation has expired, has already been used or was cancelled."
+msgstr "此邀請已過期、已被使用或已取消。"
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Unread questions"
+msgstr "未讀問題"
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
+msgid "Updated"
+msgstr "已更新"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "When {company} shares a document with you, you will find it here."
+msgstr "當 {company} 與你共用文件時，你會在這裡看到它。"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Who would you like to invite?"
+msgstr "你想邀請誰？"
+
+#. placeholder {0}: row.consultantName
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "with {0}"
+msgstr "與 {0}"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Works with agents and sees the space's chats."
+msgstr "與代理協作並查看空間中的聊天。"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Write a question or comment"
+msgstr "寫下問題或留言"
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "You have not invited a consultant yet."
+msgstr "你尚未邀請顧問。"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Your comment was not sent. Try again."
+msgstr "留言未傳送。請重試。"

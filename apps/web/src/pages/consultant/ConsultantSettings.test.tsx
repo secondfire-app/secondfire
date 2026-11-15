@@ -1,0 +1,52 @@
+// @vitest-environment jsdom
+import type { ComponentProps, ReactNode } from "react";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { expect, it, vi } from "vitest";
+import { ConsultantInviteDialog } from "./ConsultantSettings";
+
+vi.mock("@lingui/react/macro", () => ({
+  useLingui: () => ({ t: String.raw }),
+  Trans: ({ children }: { children: ReactNode }) => children,
+}));
+vi.mock("@rakazo/ui-web", () => ({
+  Dialog: ({ children }: { children: ReactNode }) => children,
+  DialogContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  DialogTitle: ({ children }: { children: ReactNode }) => <h1>{children}</h1>,
+  Button: ({ variant: _variant, ...props }: ComponentProps<"button"> & { variant?: string }) => (
+    <button type="button" {...props} />
+  ),
+}));
+it("chooses the separate consultant invitation without inviting a full member", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  const consultant = vi.fn(async () => undefined),
+    collaborator = vi.fn(async () => undefined);
+  await act(async () =>
+    root.render(
+      <ConsultantInviteDialog
+        open
+        onClose={() => undefined}
+        onCollaborator={collaborator}
+        onConsultant={consultant}
+      />,
+    ),
+  );
+  expect((host.querySelector('input[value="collaborator"]') as HTMLInputElement).checked).toBe(
+    true,
+  );
+  await act(async () =>
+    (host.querySelector('input[value="consultant"]') as HTMLInputElement).click(),
+  );
+  await act(async () =>
+    [...host.querySelectorAll("button")]
+      .find((button) => button.textContent === "Create invitation link")
+      ?.click(),
+  );
+  expect(consultant).toHaveBeenCalledOnce();
+  expect(collaborator).not.toHaveBeenCalled();
+  await act(async () => root.unmount());
+  host.remove();
+  vi.unstubAllGlobals();
+});

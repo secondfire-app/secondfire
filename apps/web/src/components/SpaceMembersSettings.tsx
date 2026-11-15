@@ -18,6 +18,11 @@ import { Copy, MoreHorizontal, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSpaceRpc } from "../lib/space-rpc";
 import { errorText } from "../lib/user-error";
+import {
+  ConsultantCancelInvites,
+  ConsultantInviteDialog,
+  ConsultantMembers,
+} from "../pages/consultant/ConsultantSettings";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { SettingsGroup } from "./SettingsRows";
 
@@ -36,6 +41,7 @@ export function SpaceMembersSettings({
   const [members, setMembers] = useState<SpaceMembers | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
+  const [inviteChoice, setInviteChoice] = useState(false);
   const [inviting, setInviting] = useState(false);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -137,7 +143,7 @@ export function SpaceMembersSettings({
     confirm?.kind === "remove" ? accountDisplay(confirm.member, confirm.member.email).label : "";
   const action = !members ? null : canManage ? (
     <div className="flex items-center gap-1">
-      <Button variant="ghost" size="sm" disabled={inviting} onClick={() => void invite()}>
+      <Button variant="ghost" size="sm" disabled={inviting} onClick={() => setInviteChoice(true)}>
         <UserPlus />
         <Trans>Invite</Trans>
       </Button>
@@ -194,6 +200,7 @@ export function SpaceMembersSettings({
                 }
               />
             ))}
+            <ConsultantMembers canManage={canManage} />
           </ul>
         ) : (
           <p className="px-4 py-3 text-body-sm text-muted-foreground">
@@ -201,6 +208,20 @@ export function SpaceMembersSettings({
           </p>
         )}
       </SettingsGroup>
+      {canManage ? (
+        <>
+          <ConsultantInviteDialog
+            open={inviteChoice}
+            onClose={() => setInviteChoice(false)}
+            onCollaborator={invite}
+            onConsultant={async () => {
+              const result = await rpc.consultantAdmin.invite();
+              setInviteUrl(result.url);
+            }}
+          />
+          <ConsultantCancelInvites />
+        </>
+      ) : null}
       {members && error ? <p className="px-1 text-body-sm text-destructive">{error}</p> : null}
       {canManage && inviteUrl ? (
         <InputGroup>

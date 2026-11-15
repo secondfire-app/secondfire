@@ -1,0 +1,314 @@
+import { Trans, useLingui } from "@lingui/react/macro";
+import { Button, Popover, PopoverContent, PopoverTrigger, useSidebar } from "@rakazo/ui-web";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Briefcase, Check } from "lucide-react";
+import { useEffect, useState } from "react";
+import type { NavigateFunction } from "react-router-dom";
+import { useMatch, useSearchParams } from "react-router-dom";
+import { PAGE_PARAM } from "../../lib/pages";
+import { useSpaceQueries } from "../../lib/query";
+import { useSpaceRpc } from "../../lib/space-rpc";
+import { ConsultantInviteDialog } from "./ConsultantSettings";
+import { CommentsPanel, DocumentList, EmptyDocuments, Initial } from "./ConsultantViews";
+
+export function useConsultantRoute() {
+  return Boolean(useMatch("/app/consultant"));
+}
+export function ConsultantCompany({
+  card = false,
+  navigate,
+  setMobileSidebarOpen,
+}: {
+  card?: boolean;
+  navigate: NavigateFunction;
+  setMobileSidebarOpen: (value: boolean) => void;
+}) {
+  const active = useConsultantRoute();
+  return card ? (
+    <ConsultantCard
+      active={active}
+      onOpen={() => {
+        setMobileSidebarOpen(false);
+        navigate("/app/consultant");
+      }}
+    />
+  ) : active ? (
+    <CompanyDocuments />
+  ) : null;
+}
+function ConsultantCard({ active, onOpen }: { active: boolean; onOpen: () => void }) {
+  const { t } = useLingui();
+  const { state, isMobile } = useSidebar();
+  const summary = useQuery({
+    ...useSpaceQueries().consultantShares.summary.queryOptions(),
+    refetchInterval: 15_000,
+  });
+  if (!summary.data?.consultants || summary.isError) return null;
+  const mini = state === "collapsed" && !isMobile;
+  const label = summary.data.consultants > 1 ? t`Consultants` : t`Consultant`;
+  return (
+    <button
+      data-testid="sidebar-consultant"
+      type="button"
+      title={mini ? label : undefined}
+      aria-label={label}
+      aria-current={active ? "page" : undefined}
+      onClick={onOpen}
+      className={`mx-2.5 mb-1.5 flex h-11 shrink-0 items-center gap-3.5 rounded-xl px-3.5 consultant-navigation-text font-medium hover:bg-sidebar-accent ${active ? "bg-sidebar-accent" : ""} ${mini ? "justify-center px-0" : ""}`}
+    >
+      <span className="grid size-8 place-items-center">
+        <Briefcase size={18} />
+      </span>
+      {!mini ? <span className="flex-1 text-left">{label}</span> : null}
+      {summary.data.unread ? (
+        <span role="img" className="consultant-dot on" aria-label={t`Unread questions`} />
+      ) : null}
+    </button>
+  );
+}
+function CompanyDocuments() {
+  const { t } = useLingui();
+  const queries = useSpaceQueries();
+  const list = useQuery({
+    ...queries.consultantShares.list.queryOptions(),
+    refetchInterval: 15_000,
+  });
+  const [, setSearch] = useSearchParams();
+  return (
+    <section className="min-h-0 flex-1 overflow-auto bg-background">
+      <div className="consultant-main">
+        <h1>
+          <Trans>Consultant</Trans>
+        </h1>
+        <p className="consultant-count">
+          <Trans>Documents you have shared</Trans>
+        </p>
+        {list.isError ? (
+          <p role="alert">{t`Could not load documents.`}</p>
+        ) : list.data?.length ? (
+          <DocumentList
+            rows={list.data}
+            company
+            onOpen={(row) =>
+              setSearch((current) => {
+                const next = new URLSearchParams(current);
+                next.set(PAGE_PARAM, row.pageId);
+                next.set("consultant", row.consultantId);
+                return next;
+              })
+            }
+          />
+        ) : list.data ? (
+          <EmptyDocuments />
+        ) : (
+          <p>
+            <Trans>Loading…</Trans>
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+export function useConsultantPage(pageId: string, enabled: boolean) {
+  const queries = useSpaceQueries();
+  const recipients = useQuery({
+    ...queries.consultantShares.forPage.queryOptions({ input: { pageId } }),
+    enabled,
+    refetchInterval: enabled ? 15_000 : false,
+    retry: false,
+  });
+  const shared = recipients.isError
+    ? []
+    : (recipients.data?.filter((person) => person.shared) ?? []);
+  return {
+    share: enabled ? <ConsultantShareControl pageId={pageId} /> : null,
+    aside:
+      enabled && shared.length ? (
+        <OwnerConversation key={pageId} pageId={pageId} people={shared} />
+      ) : null,
+  };
+}
+function ConsultantShareControl({ pageId }: { pageId: string }) {
+  const { t } = useLingui();
+  const rpc = useSpaceRpc();
+  const queries = useSpaceQueries();
+  const client = useQueryClient();
+  const recipients = useQuery(queries.consultantShares.forPage.queryOptions({ input: { pageId } }));
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState<string | null>(null);
+  const [invite, setInvite] = useState(false);
+  const [inviteUrl, setInviteUrl] = useState("");
+  const shared = recipients.data?.filter((person) => person.shared) ?? [];
+  const label =
+    shared.length === 1
+      ? t`Shared with ${shared[0]!.name}`
+      : shared.length > 1
+        ? t`Shared with ${shared.length} consultants`
+        : t`Share with consultant`;
+  return (
+    <>
+      <Popover>
+        <PopoverTrigger
+          render={
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 rounded-[9px] consultant-action-text"
+            />
+          }
+        >
+          {shared.length ? <Check size={14} /> : null}
+          {label}
+        </PopoverTrigger>
+        <PopoverContent align="end" sideOffset={8} className="consultant-share-popover">
+          <h2>
+            <Trans>Share with consultant</Trans>
+          </h2>
+          {recipients.isError ? (
+            <p role="alert">
+              <Trans>Could not load consultants.</Trans>
+            </p>
+          ) : recipients.data?.length ? (
+            recipients.data.map((person) => (
+              <div className="consultant-person-row" key={person.consultantId}>
+                <Initial name={person.name} />
+                <div>
+                  {person.name}
+                  <small>{[person.firm, person.profession].filter(Boolean).join(", ")}</small>
+                </div>
+                <Button
+                  variant={person.shared ? "outline" : "default"}
+                  size="sm"
+                  disabled={pending !== null}
+                  onClick={() => {
+                    setPending(person.consultantId);
+                    setError("");
+                    void rpc.consultantShares
+                      .set({ pageId, consultantId: person.consultantId, shared: !person.shared })
+                      .then(async () => {
+                        await recipients.refetch();
+                        await client.invalidateQueries({
+                          queryKey: queries.consultantShares.key(),
+                        });
+                      })
+                      .catch(() => setError(t`Could not change sharing.`))
+                      .finally(() => setPending(null));
+                  }}
+                >
+                  {person.shared ? t`Remove` : t`Share`}
+                </Button>
+              </div>
+            ))
+          ) : (
+            <>
+              <p className="consultant-muted">
+                <Trans>You have not invited a consultant yet.</Trans>
+              </p>
+              <Button className="mt-3" size="sm" onClick={() => setInvite(true)}>
+                <Trans>Invite a consultant</Trans>
+              </Button>
+            </>
+          )}
+          {error ? <p role="alert">{error}</p> : null}
+          {inviteUrl ? (
+            <input
+              className="mt-3 w-full rounded border p-2"
+              readOnly
+              value={inviteUrl}
+              aria-label={t`Invitation link`}
+              onFocus={(event) => event.currentTarget.select()}
+            />
+          ) : null}
+          <footer>
+            <Trans>
+              The consultant can read this document and write comments. They cannot see agents or
+              chats.
+            </Trans>
+            {shared.length > 1 ? (
+              <p className="mt-2">
+                <Trans>Each consultant sees only their own conversation.</Trans>
+              </p>
+            ) : null}
+          </footer>
+        </PopoverContent>
+      </Popover>
+      <ConsultantInviteDialog
+        open={invite}
+        onClose={() => setInvite(false)}
+        defaultConsultant
+        onCollaborator={async () => undefined}
+        onConsultant={async () => {
+          const result = await rpc.consultantAdmin.invite();
+          setInviteUrl(result.url);
+        }}
+      />
+    </>
+  );
+}
+function OwnerConversation({
+  pageId,
+  people,
+}: {
+  pageId: string;
+  people: { consultantId: string; name: string }[];
+}) {
+  const { t } = useLingui();
+  const [search] = useSearchParams();
+  const [chosen, setChosen] = useState(search.get("consultant") ?? "");
+  const consultantId =
+    people.find((person) => person.consultantId === chosen)?.consultantId ??
+    people[0]!.consultantId;
+  return (
+    <div className="consultant-owner-conversation">
+      {people.length > 1 ? (
+        <select
+          className="consultant-conversation-picker"
+          aria-label={t`Consultant conversation`}
+          value={consultantId}
+          onChange={(event) => setChosen(event.target.value)}
+        >
+          {people.map((person) => (
+            <option key={person.consultantId} value={person.consultantId}>
+              {person.name}
+            </option>
+          ))}
+        </select>
+      ) : null}
+      <OwnerComments key={consultantId} pageId={pageId} consultantId={consultantId} />
+    </div>
+  );
+}
+function OwnerComments({ pageId, consultantId }: { pageId: string; consultantId: string }) {
+  const { t } = useLingui();
+  const queries = useSpaceQueries();
+  const rpc = useSpaceRpc();
+  const client = useQueryClient();
+  const input = { pageId, consultantId };
+  const comments = useQuery({
+    ...queries.consultantShares.comments.queryOptions({ input }),
+    refetchInterval: 15_000,
+    retry: false,
+  });
+  useEffect(() => {
+    if (!comments.data || comments.isError) return;
+    void rpc.consultantShares
+      .markRead({ ...input, through: comments.data.through, version: comments.data.version })
+      .then(() => client.invalidateQueries({ queryKey: queries.consultantShares.summary.key() }))
+      .catch(() => undefined);
+  }, [comments.data?.through, comments.isError]);
+  return (
+    <CommentsPanel
+      company
+      data={comments.isError ? undefined : comments.data}
+      error={comments.isError ? t`This conversation is unavailable.` : undefined}
+      onSend={async (text) => {
+        await rpc.consultantShares.comment({ ...input, text });
+        await comments.refetch();
+      }}
+      onRemove={async (commentId) => {
+        await rpc.consultantShares.removeComment({ ...input, commentId });
+        await comments.refetch();
+      }}
+    />
+  );
+}

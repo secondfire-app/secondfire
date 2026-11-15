@@ -247,3 +247,7 @@ it("stops ringing when the call stream says the call ended, and ignores other Sp
   expect(find('[data-testid="incoming-call"]')).toBeNull();
   expect(mocks.subscribeCalls).toHaveBeenCalledOnce();
 });
+
+vi.mock("./pages/consultant/ConsultantShell", () => ({
+  ConsultantAccountBoundary: ({ children }: { children: import("react").ReactNode }) => children,
+}));

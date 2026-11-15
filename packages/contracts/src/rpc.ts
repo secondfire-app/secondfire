@@ -69,6 +69,11 @@ import {
   ComputerUpdateSchema,
 } from "./computer.js";
 import {
+  consultantAdminContract,
+  consultantContract,
+  consultantSharesContract,
+} from "./consultant.js";
+import {
   AccessGrantInputSchema,
   AccessGrantSchema,
   AccountItemSchema,
@@ -318,6 +323,9 @@ export type OrganizationList = z.infer<typeof OrganizationListSchema>;
 export const appContract = {
   memorySheets: memorySheetsContract,
   awaySummary: awaySummaryContract,
+  consultant: consultantContract,
+  consultantAdmin: consultantAdminContract,
+  consultantShares: consultantSharesContract,
   analytics: { screen: oc.input(AnalyticsScreenInput).output(z.object({ ok: z.literal(true) })) },
   aiConsent: {
     status: oc.input(AiConsentQuerySchema).output(AiConsentStatusSchema),

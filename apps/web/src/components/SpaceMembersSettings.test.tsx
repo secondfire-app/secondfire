@@ -138,6 +138,7 @@ it("copies a new invite link, and shows it only when copying fails", async () =>
   const linkField = () => host.querySelector<HTMLInputElement>('input[aria-label="Invite link"]');
 
   await act(async () => buttonNamed("Invite")?.click());
+  await act(async () => buttonNamed("Crea il link di invito")?.click());
   expect(rpc.spaces.invites.create).toHaveBeenCalledWith({ spaceId: space.id });
   expect(writeText).toHaveBeenCalledWith("https://rakazo.example/invite/token-1");
   expect(toast).toHaveBeenCalledWith("Invite link copied");
@@ -145,6 +146,7 @@ it("copies a new invite link, and shows it only when copying fails", async () =>
 
   writeText.mockRejectedValueOnce(new Error("denied"));
   await act(async () => buttonNamed("Invite")?.click());
+  await act(async () => buttonNamed("Crea il link di invito")?.click());
   expect(linkField()?.value).toBe("https://rakazo.example/invite/token-1");
   expect(linkField()?.readOnly).toBe(true);
 });
@@ -176,3 +178,20 @@ it("removes a member only after confirming", async () => {
   expect(host.querySelectorAll('ul[aria-label="Members"] > li')).toHaveLength(1);
   expect(host.querySelector("h2")).toBeNull();
 });
+
+vi.mock("../pages/consultant/ConsultantSettings", () => ({
+  ConsultantMembers: () => null,
+  ConsultantCancelInvites: () => null,
+  ConsultantInviteDialog: ({
+    open,
+    onCollaborator,
+  }: {
+    open: boolean;
+    onCollaborator: () => Promise<void>;
+  }) =>
+    open ? (
+      <button type="button" onClick={() => void onCollaborator()}>
+        Crea il link di invito
+      </button>
+    ) : null,
+}));

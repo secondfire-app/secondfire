@@ -11,6 +11,7 @@ vi.mock("better-auth/adapters/prisma", async () => {
   };
 });
 vi.mock("@rakazo/db", () => ({
+  isConsultantAccount: vi.fn(async () => false),
   bootstrapUserSpace: vi.fn(async () => ({ spaceId: "space-1" })),
   leaveInvitedSpaces: vi.fn(async () => ({ ownedOrganizationIds: [] })),
   recordSecurityEvent: vi.fn(async () => undefined),
