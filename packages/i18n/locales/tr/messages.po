@@ -4971,6 +4971,10 @@ msgstr "Profili Düzenle"
 msgid "Edit routine"
 msgstr "Rutini düzenle"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Effort fixed by the agent"
+msgstr "Ajanın sabitlediği düşünme düzeyi"
+
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/app/sign-in.tsx
 #: apps/mobile/components/vault-item-editor.tsx
@@ -11059,6 +11063,10 @@ msgstr "Yanıtını yaz"
 #: apps/web/src/pages/Shell.tsx
 msgid "Unassigned"
 msgstr "Atanmamış"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Unavailable right now: using the default"
+msgstr "Şu anda kullanılamıyor: varsayılan kullanılıyor"
 
 #: apps/mobile/components/change-undo.tsx
 #: apps/web/src/components/AskCard.tsx

@@ -1,9 +1,13 @@
 import { listPiCatalog } from "@rakazo/adapters";
 import type { Actor, MessageBlock } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { assertThreadImageInput } from "./thread-image-admission.js";
 
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 it.each([true, false])(
   "admits images using the personal model's image support (%s), not the opposite default",
   async (images) => {
@@ -53,17 +57,26 @@ it.each([true, false])(
         })),
       },
     } as unknown as PrismaClient;
+    vi.stubEnv("RAKAZO_LIVE_MODEL_CATALOG", "on");
+    const fetch = vi.fn(async () => {
+      throw new Error("Network forbidden during image send");
+    });
+    vi.stubGlobal("fetch", fetch);
+    const load = vi.fn(async (value: string) => value);
     const result = assertThreadImageInput(
       prisma,
       actor,
       "agent-a",
       [{ kind: "image", artifactId: "invented" }] as MessageBlock[],
       undefined,
-      { secrets: { load: async (value) => value }, deployment: null },
+      { secrets: { load }, deployment: null },
       "group-a",
     );
     if (images) await expect(result).resolves.toBeUndefined();
     else await expect(result).rejects.toMatchObject({ code: "CONFLICT" });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(load).not.toHaveBeenCalled();
+    expect(prisma.chatModelPreference.updateMany).not.toHaveBeenCalled();
     expect(findFirst).toHaveBeenCalledWith({
       where: { userId: actor.userId, spaceId: actor.spaceId, groupId: "group-a" },
     });

@@ -1,6 +1,5 @@
 import { usableModelId } from "@rakazo/contracts";
 import { vi } from "vitest";
-import { withEmptyChatModelPreferences } from "./koala-chat-model.js";
 
 type RoleRow = {
   userId: string;
@@ -47,7 +46,6 @@ export function mainRole(
 export function withModelRoles<T>(prisma: T, rows: RoleRow[] = []): T {
   const client = prisma as MockClient | null;
   if (!client || typeof client !== "object") return prisma;
-  withEmptyChatModelPreferences(client);
   const written = new Map<string, RoleRow[]>();
   const key = (where: RoleWhere) => JSON.stringify([where.userId, where.role]);
   for (const row of rows) written.set(key(row), [...(written.get(key(row)) ?? []), row]);

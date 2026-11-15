@@ -110,7 +110,7 @@ import {
   neutralizeSpeakerLabels,
   personSpeaker,
 } from "./history-speakers.js";
-import { createChatModelRequest, resolveChatModelPreference } from "./koala-chat-model.js";
+import { resolveChatModelPreference } from "./koala-chat-model.js";
 import { createMediaGenerationProvider } from "./media-generation-factory.js";
 import { loadRunMemoryContext } from "./memory-context.js";
 import { resolveMemberMainModel, selectConfiguredModel } from "./model-roles.js";
@@ -477,7 +477,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
       }
 
       // A newer claim of this run now rejects this attempt's history writes.
-      deps = createChatModelRequest(withRunLease(deps, runId, { owner: workerId, fence }));
+      deps = withRunLease(deps, runId, { owner: workerId, fence });
       const lease: RunLeaseState = {
         valid: true,
         completed: false,

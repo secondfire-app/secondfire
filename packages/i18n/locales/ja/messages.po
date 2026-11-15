@@ -4971,6 +4971,10 @@ msgstr "プロフィールを編集"
 msgid "Edit routine"
 msgstr "ルーティンを編集"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Effort fixed by the agent"
+msgstr "エージェントが固定した推論の強度"
+
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/app/sign-in.tsx
 #: apps/mobile/components/vault-item-editor.tsx
@@ -11059,6 +11063,10 @@ msgstr "回答を入力"
 #: apps/web/src/pages/Shell.tsx
 msgid "Unassigned"
 msgstr "未割り当て"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Unavailable right now: using the default"
+msgstr "現在利用できません：デフォルトを使用します"
 
 #: apps/mobile/components/change-undo.tsx
 #: apps/web/src/components/AskCard.tsx

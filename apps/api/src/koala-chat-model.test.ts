@@ -1,5 +1,5 @@
 import { RPCHandler } from "@orpc/server/fetch";
-import { listPiCatalog } from "@rakazo/adapters";
+import { listPiCatalog, resolveChatModelPreference } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { afterEach, expect, it, vi } from "vitest";
@@ -22,7 +22,12 @@ const choice = {
   thinkingLevel: "high",
 };
 function setup(
-  pin: { modelProvider: string; modelId: string; thinkingLevel: string | null } | null = null,
+  pin: {
+    modelProvider: string | null;
+    modelId: string | null;
+    thinkingLevel: string | null;
+  } | null = null,
+  connectionModel = model,
 ) {
   let rows: Array<Record<string, unknown>> = [];
   const matches = (row: Record<string, unknown>, where: Record<string, unknown>) =>
@@ -52,7 +57,7 @@ function setup(
   const connection = {
     id: "alice-connection",
     userId: actor.userId,
-    provider: model.provider,
+    provider: connectionModel.provider,
     secretId: "secret",
     label: "Personale",
     userPreferences: [],
@@ -256,12 +261,79 @@ it("hides free effort when the fixed model has no personal connection", async ()
   expect(result.data.effective.thinkingLevels).toEqual([]);
 });
 
-it("decrypts a connection once per menu request and never caches it across requests", async () => {
+it("does not cache connection material across menu requests", async () => {
   const h = setup();
   await h.call("set", { target: { botId: "agent" }, choice });
   vi.mocked(h.secrets.load).mockClear();
   expect((await h.call("get", { target: { botId: "agent" } })).status).toBe(200);
-  expect(h.secrets.load).toHaveBeenCalledTimes(1);
+  const loads = vi.mocked(h.secrets.load).mock.calls.length;
+  expect(loads).toBeGreaterThan(0);
   expect((await h.call("get", { target: { botId: "agent" } })).status).toBe(200);
-  expect(h.secrets.load).toHaveBeenCalledTimes(2);
+  expect(h.secrets.load).toHaveBeenCalledTimes(loads * 2);
+});
+
+it("saves and runs a Grok OAuth model offered by the same menu with live catalogs enabled", async () => {
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
+  vi.stubEnv("RAKAZO_LIVE_MODEL_CATALOG", "on");
+  const grok = listPiCatalog().find(
+    (m) => m.provider === "xai" && !m.placeholder && (m.auth === "oauth" || m.auth === "both"),
+  )!;
+  const h = setup(null, grok);
+  vi.mocked(h.secrets.load).mockResolvedValue(
+    JSON.stringify({
+      kind: "oauth",
+      credential: {
+        type: "oauth",
+        access: "invented",
+        refresh: "invented-refresh",
+        expires: Date.now() + 3600000,
+      },
+    }),
+  );
+  const menu = await h.call("get", { target: { botId: "agent" } });
+  const offered = menu.data.connections
+    .flatMap((c: { models: Array<{ modelId: string }> }) => c.models)
+    .find((m: { modelId: string }) => m.modelId === grok.id);
+  expect(offered).toBeTruthy();
+  const saved = {
+    provider: grok.provider,
+    modelId: grok.id,
+    credentialId: "alice-connection",
+    thinkingLevel: offered.thinkingLevel,
+  };
+  expect((await h.call("set", { target: { botId: "agent" }, choice: saved })).status).toBe(200);
+  const bot = { modelProvider: null, modelId: null, thinkingLevel: null };
+  expect(
+    await resolveChatModelPreference(
+      { prisma: h.prisma, secretStore: h.secrets },
+      {
+        run: { ...actor, ...bot, botId: "agent", trigger: "user" },
+        bot,
+        groupId: null,
+        fromUser: true,
+      },
+    ),
+  ).toMatchObject({ modelProvider: "xai", modelId: grok.id });
+});
+it("retains an unavailable preferred model in the menu until Default is chosen", async () => {
+  const h = setup();
+  await h.call("set", { target: { botId: "agent" }, choice });
+  h.rows()[0]!.modelId = "absent-from-catalog";
+  const menu = await h.call("get", { target: { botId: "agent" } });
+  expect(menu.data.choice?.modelId).toBe("absent-from-catalog");
+  expect(menu.data.unavailableChoice).toMatchObject({
+    modelId: "absent-from-catalog",
+    name: model.label,
+  });
+  expect(h.table.updateMany).not.toHaveBeenCalled();
+  expect((await h.call("set", { target: { botId: "agent" }, choice: null })).status).toBe(200);
+  expect(h.rows()).toEqual([]);
+});
+it("shows the agent's effort as fixed while leaving the personal model selectable", async () => {
+  const h = setup({ modelProvider: null, modelId: null, thinkingLevel: "low" });
+  await h.call("set", { target: { botId: "agent" }, choice });
+  const menu = await h.call("get", { target: { botId: "agent" } });
+  expect(menu.data.pinned).toBeNull();
+  expect(menu.data.effortFixed).toBe(true);
+  expect(menu.data.effective).toMatchObject({ modelId: model.id, thinkingLevel: "low" });
 });

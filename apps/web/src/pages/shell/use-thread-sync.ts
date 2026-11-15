@@ -463,10 +463,7 @@ export function useThreadSync({
           }
           void refreshComputerScreen(active.id).catch(() => undefined);
         }
-        if (isRunTerminalEvent(event)) {
-          refreshRoutineHistory(event.runId);
-          void queryClient.invalidateQueries({ queryKey: queries.chatModels.get.key() });
-        }
+        if (isRunTerminalEvent(event)) refreshRoutineHistory(event.runId);
       },
     });
     return () => {
@@ -557,10 +554,7 @@ export function useThreadSync({
         if (isComputerStatusEvent(event) && computerBotId && event.botId === computerBotId) {
           void refreshComputerScreen(computerBotId).catch(() => undefined);
         }
-        if (isRunTerminalEvent(event)) {
-          refreshRoutineHistory(event.runId);
-          void queryClient.invalidateQueries({ queryKey: queries.chatModels.get.key() });
-        }
+        if (isRunTerminalEvent(event)) refreshRoutineHistory(event.runId);
       },
     });
     return () => {

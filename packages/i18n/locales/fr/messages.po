@@ -4971,6 +4971,10 @@ msgstr "Modifier le profil"
 msgid "Edit routine"
 msgstr "Modifier la routine"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Effort fixed by the agent"
+msgstr "Effort fixé par l’agent"
+
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/app/sign-in.tsx
 #: apps/mobile/components/vault-item-editor.tsx
@@ -11059,6 +11063,10 @@ msgstr "Saisissez votre réponse"
 #: apps/web/src/pages/Shell.tsx
 msgid "Unassigned"
 msgstr "Non assigné"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Unavailable right now: using the default"
+msgstr "Indisponible pour le moment : utilisation du modèle par défaut"
 
 #: apps/mobile/components/change-undo.tsx
 #: apps/web/src/components/AskCard.tsx

@@ -5,12 +5,10 @@ import {
   CHATGPT_OAUTH_PROVIDER,
   codexLiveModel,
   connectionModelSettings,
-  createChatModelRequest,
   findConnectedModelCredential,
   knownModelImageInput,
   modelAcceptsImageInput,
   parseModelSecret,
-  resolveChatModelPreference,
   resolveMemberMainModel,
   runModelChoice,
   runtimeModelAcceptsImages,
@@ -21,6 +19,8 @@ import { OPENAI_COMPATIBLE_PROVIDER_ID } from "@rakazo/contracts";
 import { MODEL_IMAGE_INPUT_ERROR, MODEL_IMAGE_INPUT_UNKNOWN } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { appliedModelRole, findModelCredential, findModelCredentialById } from "@rakazo/db";
+
+import { koalaImageModelChoice } from "./koala-image-model-choice.js";
 
 type ModelChoice = {
   modelProvider: string | null;
@@ -57,61 +57,31 @@ export async function assertThreadImageInput(
   if (!bot) return;
   // A running turn has already selected its model, including any backup switch.
   const running = run?.status === "running" && run.modelProvider && run.modelId;
-  const modelDeps = configuration
-    ? createChatModelRequest({
-        prisma,
-        secretStore: configuration.secrets,
-        codexCatalog: configuration.codexCatalog,
-      })
-    : undefined;
-  const fromUser =
-    modelDeps && !running && run?.trigger === "follow_up" && run.sourceMessageId
-      ? (
-          await prisma.message.findUnique({
-            where: { id: run.sourceMessageId },
-            select: { role: true },
-          })
-        )?.role === "user"
-      : false;
-  const override: Awaited<ReturnType<typeof resolveChatModelPreference>> = running
+  const override: ModelChoice & { credentialId?: string } = running
     ? run
-    : modelDeps
-      ? await resolveChatModelPreference(modelDeps, {
-          run: {
-            ...actor,
-            botId,
-            modelProvider: run?.modelProvider ?? null,
-            modelId: run?.modelId ?? null,
-            thinkingLevel: run?.thinkingLevel ?? null,
-            modelPinned: run?.modelPinned,
-            trigger: run?.trigger ?? "user",
-          },
-          bot,
-          groupId,
-          fromUser,
-        })
+    : configuration
+      ? await koalaImageModelChoice(prisma, actor, botId, bot, run, groupId)
       : run
         ? runModelChoice(run, bot)
         : bot;
   const overrideCredential =
     override.modelProvider && override.modelId
       ? configuration
-        ? (override.credential ??
-          (await findConnectedModelCredential(
+        ? await findConnectedModelCredential(
             prisma,
-            modelDeps!.secretStore,
+            configuration.secrets,
             actor,
             override.modelProvider,
             override.modelId,
             { credentialId: override.credentialId },
-          )))
+          )
         : await findModelCredential(prisma, actor, override.modelProvider, override.modelId)
       : null;
   const selected = selectConfiguredModel({
     override,
     overrideCredential,
     main: configuration
-      ? await resolveMemberMainModel(modelDeps!, actor)
+      ? await resolveMemberMainModel({ prisma, secretStore: configuration.secrets }, actor)
       : await mainModelWithoutSecrets(prisma, actor),
     defaults: {
       settings: await prisma.deploymentSettings.findUnique({ where: { id: "default" } }),
@@ -127,7 +97,7 @@ export async function assertThreadImageInput(
   if (supportsImages === undefined && configuration && credential) {
     // A model the catalog cannot describe reads images when its settings say so; without
     // one its capability is unknown, so the user is asked to configure it.
-    const secret = await loadModelSecret(prisma, modelDeps!.secretStore, actor, credential);
+    const secret = await loadModelSecret(prisma, configuration.secrets, actor, credential);
     if (secret) {
       const settings = connectionModelSettings(secret, provider, id, {
         defaultModel: credential.defaultModel,
@@ -140,7 +110,7 @@ export async function assertThreadImageInput(
     }
   }
   if (provider === CHATGPT_OAUTH_PROVIDER && configuration?.codexCatalog && credential) {
-    const secret = await loadModelSecret(prisma, modelDeps!.secretStore, actor, credential);
+    const secret = await loadModelSecret(prisma, configuration.secrets, actor, credential);
     const live = secret
       ? await codexLiveModel(configuration.codexCatalog, actor.userId, secret, id, {
           waitMs: 0,

@@ -230,3 +230,38 @@ it("hides the whole effort row when the fixed model has no owned connection", as
   expect(document.body.textContent).not.toContain("Reasoning effort");
   expect(document.body.textContent).not.toContain("This model has no effort levels.");
 });
+
+it("keeps an unavailable preference marked and explains the temporary default", async () => {
+  const state = view();
+  state.unavailableChoice = { ...selected, thinkingLevels: [...selected.thinkingLevels] };
+  state.connections = [];
+  const h = await render(state);
+  await click(container.querySelector("button"));
+  expect(document.body.textContent).toContain("Unavailable right now: using the default");
+  expect(document.querySelector('[role="option"][aria-selected="true"]')?.textContent).toContain(
+    selected.name,
+  );
+  await click(
+    [...document.querySelectorAll('[role="option"]')].find((row) =>
+      row.textContent?.includes("Default"),
+    ) ?? null,
+  );
+  expect(h.choose).toHaveBeenCalledWith(null);
+});
+it("shows the agent's fixed effort in the menu and accessible name without locking the model", async () => {
+  const state = view();
+  state.effortFixed = true;
+  state.effective!.thinkingLevel = "low";
+  await render(state);
+  expect(container.querySelector("button")?.getAttribute("aria-label")).toContain("Low");
+  await click(container.querySelector("button"));
+  expect(document.body.textContent).toContain("Effort fixed by the agent");
+  const effort = document.querySelector('fieldset[aria-label="Reasoning effort"]');
+  expect(effort).toBeTruthy();
+  expect([...effort!.querySelectorAll("button")].every((button) => button.disabled)).toBe(true);
+  expect(
+    [...document.querySelectorAll<HTMLButtonElement>('[role="option"]')].every(
+      (button) => !button.disabled,
+    ),
+  ).toBe(true);
+});

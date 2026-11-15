@@ -1,0 +1,127 @@
+import type { PrismaClient } from "@rakazo/db";
+import { getLogger } from "@rakazo/logging";
+import { afterEach, expect, it, vi } from "vitest";
+import {
+  readChatModelPreference,
+  resolveChatModelPreference,
+  validateChatModelChoice,
+} from "./koala-chat-model.js";
+import { listPiCatalog } from "./pi-models.js";
+
+const scope = { userId: "person", spaceId: "space" };
+const model = listPiCatalog().find(
+  (m) => m.provider === "openrouter" && !m.placeholder && m.thinkingLevels?.includes("high"),
+)!;
+const bot = { modelProvider: null, modelId: null, thinkingLevel: null };
+const run = { ...scope, ...bot, botId: "agent", trigger: "user" };
+function fixture() {
+  const row = {
+    id: "preference",
+    ...scope,
+    botId: run.botId,
+    provider: model.provider,
+    modelId: model.id,
+    credentialId: "owned",
+    thinkingLevel: "high",
+    modelName: model.label,
+    noticeId: null,
+    unavailableModel: null,
+  };
+  const credential = {
+    id: "owned",
+    ...scope,
+    provider: model.provider,
+    secretId: "secret",
+    userPreferences: [],
+    defaultModel: null,
+    thinkingLevel: null,
+  };
+  const updateMany = vi.fn(async ({ data }) => {
+    Object.assign(row, data);
+    return { count: 1 };
+  });
+  const prisma = {
+    chatModelPreference: { findFirst: vi.fn(async () => row), updateMany },
+    userModelCredential: {
+      findFirst: vi.fn(async () => credential),
+      findMany: vi.fn(async () => [credential]),
+    },
+    secret: { findFirst: vi.fn(async () => ({ id: "secret", ciphertext: "invented" })) },
+  } as unknown as PrismaClient;
+  return {
+    prisma,
+    secretStore: { load: vi.fn(async () => "invented") },
+    catalog: [model],
+    row,
+    updateMany,
+  };
+}
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+it("keeps a generic provider's saved model when this worker's catalog does not list it", async () => {
+  const deps = fixture();
+  deps.catalog = [];
+  expect(
+    await resolveChatModelPreference(deps, { run, bot, groupId: null, fromUser: true }),
+  ).toEqual(bot);
+  expect(deps.row.modelId).toBe(model.id);
+  expect(deps.updateMany).not.toHaveBeenCalled();
+});
+it("never writes during a run, even after its connection is removed; only the menu clears with a notice", async () => {
+  const deps = fixture();
+  vi.mocked(deps.prisma.userModelCredential.findFirst).mockResolvedValue(null);
+  vi.mocked(deps.prisma.userModelCredential.findMany).mockResolvedValue([]);
+  expect(
+    await resolveChatModelPreference(deps, { run, bot, groupId: null, fromUser: true }),
+  ).toEqual(bot);
+  expect(deps.updateMany).not.toHaveBeenCalled();
+  const menu = await readChatModelPreference(deps, scope, { botId: run.botId });
+  expect(menu).toMatchObject({ choice: null, unavailableModel: model.label });
+  expect(menu.noticeId).toBeTruthy();
+  expect(deps.row.modelId).toBeNull();
+});
+it("clamps effort for the run without repairing the stored row", async () => {
+  const deps = fixture();
+  deps.row.thinkingLevel = "medium";
+  deps.catalog = [{ ...model, thinkingLevels: ["low", "max"] }];
+  expect(
+    await resolveChatModelPreference(deps, { run, bot, groupId: null, fromUser: true }),
+  ).toMatchObject({ modelId: model.id, thinkingLevel: "low" });
+  expect(deps.row.thinkingLevel).toBe("medium");
+  expect(deps.updateMany).not.toHaveBeenCalled();
+});
+it("logs an unexpected error's name, never its message or secrets, before falling back", async () => {
+  const deps = fixture();
+  const warn = vi.spyOn(getLogger(), "warn").mockImplementation(() => {});
+  vi.mocked(deps.prisma.chatModelPreference.findFirst).mockRejectedValue(
+    new TypeError("invented sensitive material"),
+  );
+  await expect(
+    resolveChatModelPreference(deps, { run, bot, groupId: null, fromUser: true }),
+  ).resolves.toEqual(bot);
+  expect(warn).toHaveBeenCalledWith("Chat model preference unavailable", {
+    errorName: "TypeError",
+  });
+  expect(JSON.stringify(warn.mock.calls)).not.toContain("invented sensitive material");
+  expect(deps.updateMany).not.toHaveBeenCalled();
+});
+it("does not retain a secret failure between Koala calls or replace the supplied store", async () => {
+  const deps = fixture();
+  const store = deps.secretStore;
+  store.load.mockRejectedValueOnce(new Error("temporary")).mockResolvedValue("invented");
+  expect(
+    await resolveChatModelPreference(deps, { run, bot, groupId: null, fromUser: true }),
+  ).toEqual(bot);
+  await expect(
+    validateChatModelChoice(deps, scope, {
+      provider: model.provider,
+      modelId: model.id,
+      credentialId: "owned",
+    }),
+  ).resolves.toMatchObject({ modelId: model.id });
+  expect(deps.secretStore).toBe(store);
+  expect(store.load).toHaveBeenCalledTimes(2);
+});

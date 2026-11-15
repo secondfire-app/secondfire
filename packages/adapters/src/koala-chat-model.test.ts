@@ -216,6 +216,8 @@ describe("Koala personal chat model", () => {
     expect(
       await resolveChatModelPreference(deps, { run, bot, groupId: null, fromUser: true }),
     ).toEqual(bot);
+    expect(deps.table.updateMany).not.toHaveBeenCalled();
+    const state = await readChatModelPreference(deps, scope, { botId: run.botId });
     expect(deps.rows[0]).toMatchObject({
       provider: null,
       modelId: null,
@@ -223,7 +225,6 @@ describe("Koala personal chat model", () => {
       credentialId: null,
       unavailableModel: model.label,
     });
-    const state = await readChatModelPreference(deps, scope, { botId: run.botId });
     expect(state.choice).toBeNull();
     expect(state.unavailableModel).toBe(model.label);
     expect(state.noticeId).toBeTruthy();
@@ -237,52 +238,12 @@ it("does not clear a preference on a temporary secret-store failure", async () =
   await readChatModelPreference(deps, scope, { botId: run.botId }).catch(() => undefined);
   expect(deps.rows[0]).toMatchObject({ modelId: model.id, credentialId: "connection-a" });
 });
-it("checks the exact subscription's live effort levels and retirement, including bundled models", async () => {
-  const codex = listPiCatalog().find(
-    (entry) =>
-      entry.provider === "openai-codex" &&
-      entry.thinkingLevels?.includes("high") &&
-      !entry.id.includes("spark"),
-  )!;
-  const other = listPiCatalog().find(
-    (entry) => entry.provider === "openai-codex" && entry.id !== codex.id,
-  )!;
-  const deps = setup();
-  const plaintext = JSON.stringify({
-    kind: "oauth",
-    credential: {
-      type: "oauth",
-      access: "invented-token",
-      refresh: "invented-refresh",
-      expires: Date.now() + 3600_000,
-      accountId: "invented-account",
-    },
-  });
-  deps.secretStore.load.mockResolvedValue(plaintext);
-  vi.mocked(deps.prisma.userModelCredential.findFirst).mockResolvedValue({
-    id: "connection-a",
-    userId: scope.userId,
-    provider: "openai-codex",
-    secretId: "secret-a",
-    userPreferences: [],
-  } as never);
-  deps.prisma.secret.findMany = vi.fn(async () => [
-    { id: "secret-a", ciphertext: plaintext },
-  ]) as never;
-  const read = vi.fn(async (_userId: string) => [
-    { slug: codex.id, reasoningEfforts: ["low"], supportsFastTier: false },
-  ]);
-  const liveDeps = { ...deps, codexCatalog: { read } };
-  const chosen = { ...choice, provider: "openai-codex", modelId: codex.id };
-  await expect(validateChatModelChoice(liveDeps, scope, chosen)).rejects.toThrow(/effort/i);
-  expect(
-    await validateChatModelChoice(liveDeps, scope, { ...chosen, thinkingLevel: "low" }),
-  ).toMatchObject({ thinkingLevels: ["low"] });
-  read.mockResolvedValue([{ slug: other.id, reasoningEfforts: ["low"], supportsFastTier: false }]);
+it("validates effort against the same available catalog used by the menu", async () => {
+  const deps = { ...setup(), catalog: [{ ...model, thinkingLevels: ["low" as const] }] };
+  await expect(validateChatModelChoice(deps, scope, choice)).rejects.toThrow(/effort/i);
   await expect(
-    validateChatModelChoice(liveDeps, scope, { ...chosen, thinkingLevel: "low" }),
-  ).rejects.toThrow();
-  expect(read.mock.calls.every(([userId]) => userId === scope.userId)).toBe(true);
+    validateChatModelChoice(deps, scope, { ...choice, thinkingLevel: "low" }),
+  ).resolves.toMatchObject({ thinkingLevels: ["low"] });
 });
 
 function liveOnlyFixture() {
@@ -339,33 +300,15 @@ it("keeps a live-only preference on a cold unavailable catalog and uses default 
   });
   expect(deps.table.updateMany).not.toHaveBeenCalled();
 });
-it("clears a live-only preference only after a successful catalog excludes it", async () => {
+it("keeps a live-only preference even when a supplied live catalog excludes it", async () => {
   const deps = liveOnlyFixture();
   deps.codexCatalog.read.mockResolvedValue([
     { slug: deps.known.id, reasoningEfforts: ["low"], supportsFastTier: false },
   ]);
   await resolveChatModelPreference(deps, { run, bot, groupId: null, fromUser: true });
-  expect(deps.rows[0]).toMatchObject({ modelId: null, unavailableModel: model.label });
-});
-it("repairs an obsolete effort to the nearest supported level without clearing the model", async () => {
-  const deps = liveOnlyFixture();
-  deps.rows[0]!.thinkingLevel = "medium";
-  deps.codexCatalog.read.mockResolvedValue([
-    { slug: deps.known.id, reasoningEfforts: ["low"], supportsFastTier: false },
-    { slug: deps.modelId, reasoningEfforts: ["low", "max"], supportsFastTier: false },
-  ]);
-  const result = await resolveChatModelPreference(deps, {
-    run,
-    bot,
-    groupId: null,
-    fromUser: true,
-  });
-  expect(result).toMatchObject({ modelId: deps.modelId, thinkingLevel: "low" });
-  expect(deps.rows[0]).toMatchObject({
-    modelId: deps.modelId,
-    thinkingLevel: "low",
-    noticeId: null,
-  });
+  expect(deps.rows[0]).toMatchObject({ modelId: deps.modelId, unavailableModel: null });
+  expect(deps.table.updateMany).not.toHaveBeenCalled();
+  expect(deps.codexCatalog.read).not.toHaveBeenCalled();
 });
 it("uses the person's group preference for an agent handoff, but never outside a group", async () => {
   const deps = setup([saved({ botId: null, groupId: "group-a" })]);
@@ -411,8 +354,8 @@ it("survives deletion during invalidation and retries a concurrent write at most
     return { count: 0 };
   });
   await expect(
-    resolveChatModelPreference(removed, { run, bot, groupId: null, fromUser: true }),
-  ).resolves.toEqual(bot);
+    readChatModelPreference(removed, scope, { botId: run.botId }),
+  ).resolves.toMatchObject({ choice: null });
   const racing = setup([saved()], false);
   racing.table.updateMany.mockResolvedValue({ count: 0 });
   racing.table.findFirst.mockImplementation(async () => {
@@ -420,9 +363,9 @@ it("survives deletion during invalidation and retries a concurrent write at most
       throw new Error("unbounded preference retries");
     return racing.rows[0]!;
   });
-  await expect(
-    resolveChatModelPreference(racing, { run, bot, groupId: null, fromUser: true }),
-  ).resolves.toEqual(bot);
+  await expect(readChatModelPreference(racing, scope, { botId: run.botId })).resolves.toMatchObject(
+    { choice: null },
+  );
   expect(racing.table.findFirst).toHaveBeenCalledTimes(2);
 });
 it("loads a chosen credential and decrypts its secret only once for validation", async () => {
@@ -433,7 +376,7 @@ it("loads a chosen credential and decrypts its secret only once for validation",
   expect(deps.secretStore.load).toHaveBeenCalledTimes(1);
 });
 
-it("keeps a bundled preference too when its provider's live catalog is temporarily unavailable", async () => {
+it("uses a bundled preference without consulting the live provider catalog", async () => {
   const entry = listPiCatalog().find(
     (item) =>
       item.provider !== "openai-codex" &&
@@ -453,8 +396,8 @@ it("keeps a bundled preference too when its provider's live catalog is temporari
   try {
     expect(
       await resolveChatModelPreference(deps, { run, bot, groupId: null, fromUser: true }),
-    ).toEqual(bot);
-    expect(read).toHaveBeenCalled();
+    ).toMatchObject({ modelProvider: entry.provider, modelId: entry.id });
+    expect(read).not.toHaveBeenCalled();
     expect(deps.table.updateMany).not.toHaveBeenCalled();
     expect(deps.rows[0]?.modelId).toBe(entry.id);
   } finally {

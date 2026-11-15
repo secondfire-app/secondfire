@@ -4972,6 +4972,10 @@ msgstr "編輯資料"
 msgid "Edit routine"
 msgstr "編輯例行任務"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Effort fixed by the agent"
+msgstr "代理固定的推理強度"
+
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/app/sign-in.tsx
 #: apps/mobile/components/vault-item-editor.tsx
@@ -11038,6 +11042,10 @@ msgstr "輸入你的回答"
 #: apps/web/src/pages/Shell.tsx
 msgid "Unassigned"
 msgstr "未分配"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Unavailable right now: using the default"
+msgstr "暫時無法使用：改用預設模型"
 
 #: apps/mobile/components/change-undo.tsx
 #: apps/web/src/components/AskCard.tsx

@@ -68,6 +68,21 @@ if (scenario === "notice") {
   initial.unavailableModel = "Sonnet 4.5";
   initial.noticeId = "invented-notice";
 }
+if (scenario === "unavailable") {
+  initial.choice = { ...sonnet, modelId: "temporarily-missing" };
+  initial.unavailableChoice = {
+    ...sonnet,
+    ...initial.choice,
+    name: "Modello preferito",
+    thinkingLevels: [],
+  };
+  initial.effective = initial.defaultModel;
+}
+if (scenario === "effort-only") {
+  initial.effortFixed = true;
+  initial.effective = { ...sonnet, thinkingLevel: "low" };
+  initial.defaultModel = initial.effective;
+}
 function Fixture() {
   const [value, setValue] = useState(initial);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -80,6 +95,7 @@ function Fixture() {
     setValue({
       ...value,
       choice,
+      unavailableChoice: null,
       effective:
         choice && entry ? { ...entry, thinkingLevel: choice.thinkingLevel } : value.defaultModel,
     });

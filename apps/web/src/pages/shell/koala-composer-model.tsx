@@ -133,7 +133,7 @@ export function ComposerModelPickerView({
   const dragStart = useRef<number | null>(null);
   const pinned = value?.pinned;
   const selected = value?.effective;
-  const empty = Boolean(value && !pinned && !value.connections.length);
+  const empty = Boolean(value && !pinned && !value.unavailableChoice && !value.connections.length);
   const fixed = Boolean(pinned?.effortFixed || (pinned && !selected?.thinkingLevels.length));
   const changeOpen = (next: boolean) => {
     setOpen(next);
@@ -165,7 +165,9 @@ export function ComposerModelPickerView({
           : [
               t`Model and effort`,
               name,
-              !fixed && selected?.thinkingLevel ? thinkingLevelLabel(selected.thinkingLevel) : null,
+              (!fixed || value?.effortFixed) && selected?.thinkingLevel
+                ? thinkingLevelLabel(selected.thinkingLevel)
+                : null,
             ]
               .filter(Boolean)
               .join(": ")
@@ -181,7 +183,7 @@ export function ComposerModelPickerView({
         <>
           {pinned ? <LockKeyhole size={12} className="shrink-0" /> : null}
           <span className="truncate font-medium">{name}</span>
-          {!fixed && selected?.thinkingLevel ? (
+          {(!fixed || value?.effortFixed) && selected?.thinkingLevel ? (
             <span className="hidden font-normal text-muted-foreground sm:inline">
               {thinkingLevelLabel(selected.thinkingLevel)}
             </span>
@@ -200,7 +202,10 @@ export function ComposerModelPickerView({
     });
   const effort = selected && (
     <div className="border-t border-border px-4 py-3">
-      <p className="mb-2 text-label text-muted-foreground">{t`Reasoning effort`}</p>
+      <p className="mb-2 text-label text-muted-foreground">
+        {value?.effortFixed ? t`Effort fixed by the agent` : t`Reasoning effort`}
+        {value?.effortFixed ? <LockKeyhole size={12} className="ml-1 inline" /> : null}
+      </p>
       {selected.thinkingLevels.length ? (
         <fieldset
           aria-label={t`Reasoning effort`}
@@ -210,7 +215,7 @@ export function ComposerModelPickerView({
             <button
               type="button"
               key={level}
-              disabled={pending}
+              disabled={pending || value?.effortFixed}
               aria-pressed={selected.thinkingLevel === level}
               onClick={() =>
                 onChoose({
@@ -275,6 +280,12 @@ export function ComposerModelPickerView({
         <>
           <div className="px-4 pb-2 pt-3 text-label text-muted-foreground">
             <p>{group ? t`For you, in this group` : t`For you, in this chat with ${agentName}`}</p>
+            {value.unavailableChoice &&
+            value.connections.some((connection) =>
+              connection.models.some((model) => sameModel(value.choice, model)),
+            ) ? (
+              <p className="mt-2">{t`Unavailable right now: using the default`}</p>
+            ) : null}
             {unavailableModel ? (
               <p className="mt-2">{t`${unavailableModel} is no longer available: you now use the default.`}</p>
             ) : null}
@@ -325,6 +336,24 @@ export function ComposerModelPickerView({
               </span>
               {!value.choice ? <Check size={16} /> : null}
             </button>
+            {value.unavailableChoice &&
+            !value.connections.some((connection) =>
+              connection.models.some((model) => sameModel(value.choice, model)),
+            ) ? (
+              <button
+                type="button"
+                role="option"
+                aria-selected="true"
+                disabled
+                className="flex w-full items-center gap-2 rounded-[9px] bg-accent px-2.5 py-2 text-left"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block text-body">{value.unavailableChoice.name}</span>
+                  <span className="block text-label text-muted-foreground">{t`Unavailable right now: using the default`}</span>
+                </span>
+                <Check size={16} />
+              </button>
+            ) : null}
             {value.connections.map((connection) => (
               // biome-ignore lint/a11y/useSemanticElements: ARIA listbox options belong to a labelled group, not a form fieldset.
               <div key={connection.id} role="group" aria-label={connection.label}>

@@ -5,11 +5,11 @@ import { beforeEach, expect, it, vi } from "vitest";
 import type * as AutoReviewModule from "./auto-review.js";
 import type * as ComputerLifecycleModule from "./computer-lifecycle.js";
 import { PINNED_COMPUTER_MODEL_LOST_RUN_ERROR } from "./computer-model-settings.js";
+import { createRunExecutor } from "./executor.js";
 import type * as ModelRolesModule from "./model-roles.js";
 import type * as ModelSelectionModule from "./model-selection.js";
 import { findConnectedModelCredential } from "./model-selection.js";
 import type * as RunModelModule from "./run-model.js";
-import { createRunExecutor } from "./testing/koala-executor.js";
 
 vi.mock("./model-selection.js", async (importOriginal) => ({
   ...(await importOriginal<typeof ModelSelectionModule>()),

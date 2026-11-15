@@ -19,9 +19,9 @@ import {
   retainRunConversation,
   settleRetainedConversation,
 } from "./conversation-memory.js";
+import { createRunExecutor } from "./executor.js";
 import { compactHistory } from "./history-compaction.js";
 import type { EncryptedSecretStore } from "./secrets.js";
-import { createRunExecutor } from "./testing/koala-executor.js";
 
 vi.mock("./conversation-memory.js", () => ({
   abandonRetainedConversation: vi.fn(async () => undefined),
