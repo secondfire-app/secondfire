@@ -8,18 +8,15 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
   toast,
 } from "@rakazo/ui-web";
-import { Copy, MoreHorizontal, UserPlus } from "lucide-react";
+import { MoreHorizontal, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSpaceRpc } from "../lib/space-rpc";
 import { errorText } from "../lib/user-error";
 import {
   ConsultantCancelInvites,
+  ConsultantInvitationLinks,
   ConsultantInviteDialog,
   ConsultantMembers,
 } from "../pages/consultant/ConsultantSettings";
@@ -41,6 +38,7 @@ export function SpaceMembersSettings({
   const [members, setMembers] = useState<SpaceMembers | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
+  const [consultantInviteUrl, setConsultantInviteUrl] = useState<string | null>(null);
   const [inviteChoice, setInviteChoice] = useState(false);
   const [inviting, setInviting] = useState(false);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
@@ -54,6 +52,7 @@ export function SpaceMembersSettings({
     setMembers(null);
     setError(null);
     setInviteUrl(null);
+    setConsultantInviteUrl(null);
     rpc.spaces.members
       .list({ spaceId: space.id })
       .then((next) => {
@@ -67,12 +66,11 @@ export function SpaceMembersSettings({
     };
   }, [rpc, space.id]);
 
-  /** Copies the link; only when that fails is the link shown, to copy by hand. */
+  /** Keep the labeled collaborator link visible even after copying it. */
   async function copy(url: string) {
     try {
       if (!navigator.clipboard) throw new Error("No clipboard");
       await navigator.clipboard.writeText(url);
-      setInviteUrl(null);
       toast(t`Invite link copied`);
     } catch {
       setInviteUrl(url);
@@ -99,6 +97,7 @@ export function SpaceMembersSettings({
       setMembers((current) =>
         current ? { ...current, openInvites: (current.openInvites ?? 0) + 1 } : current,
       );
+      setInviteUrl(link.url);
       await copy(link.url);
     } catch (err) {
       setError(errorText(err, t`Could not create invite link`));
@@ -214,33 +213,17 @@ export function SpaceMembersSettings({
             open={inviteChoice}
             onClose={() => setInviteChoice(false)}
             onCollaborator={invite}
-            onConsultant={async () => {
-              const result = await rpc.consultantAdmin.invite();
-              setInviteUrl(result.url);
+            onConsultant={async (email) => {
+              const result = await rpc.consultantAdmin.invite({ email });
+              setConsultantInviteUrl(result.url);
             }}
           />
           <ConsultantCancelInvites />
         </>
       ) : null}
       {members && error ? <p className="px-1 text-body-sm text-destructive">{error}</p> : null}
-      {canManage && inviteUrl ? (
-        <InputGroup>
-          <InputGroupInput
-            readOnly
-            aria-label={t`Invite link`}
-            value={inviteUrl}
-            onFocus={(event) => event.currentTarget.select()}
-          />
-          <InputGroupAddon align="inline-end">
-            <InputGroupButton
-              size="icon-sm"
-              aria-label={t`Copy invite link`}
-              onClick={() => void copy(inviteUrl)}
-            >
-              <Copy />
-            </InputGroupButton>
-          </InputGroupAddon>
-        </InputGroup>
+      {canManage ? (
+        <ConsultantInvitationLinks collaborator={inviteUrl} consultant={consultantInviteUrl} />
       ) : null}
       {confirm ? (
         <ConfirmDialog

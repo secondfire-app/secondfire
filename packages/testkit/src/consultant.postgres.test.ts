@@ -38,7 +38,7 @@ suite("Koala consultant isolation through real HTTP and PostgreSQL", () => {
   let db: typeof handles.prisma;
   let owner: string, peer: string, consultant: string, other: string;
   let spaceId: string, otherSpaceId: string, ownerId: string, consultantId: string, otherId: string;
-  let pageId: string, privatePage: string, shareId: string;
+  let pageId: string, privatePage: string;
   const dir = mkdtempSync(path.join(tmpdir(), "koala-consultant-test-"));
   const tag = Date.now().toString(36);
   const raw = (cookie: string, route: string, input: unknown = {}, space = spaceId) =>
@@ -50,7 +50,12 @@ suite("Koala consultant isolation through real HTTP and PostgreSQL", () => {
         "content-type": "application/json",
         ...(space ? { "x-rakazo-space-id": space } : {}),
       },
-      body: JSON.stringify({ json: input }),
+      body: JSON.stringify({
+        json:
+          route === "consultantAdmin/invite"
+            ? { email: `consultant-${tag}@example.test`, ...(input as object) }
+            : input,
+      }),
     });
   const rpc = async <P extends RpcPath>(
     cookie: string,
@@ -88,21 +93,37 @@ suite("Koala consultant isolation through real HTTP and PostgreSQL", () => {
     db = asSystem(handles.prisma);
     owner = await signup("Owner");
     peer = await signup("Peer");
-    consultant = await signup("Consultant");
-    other = await signup("Other");
     const me = await rpc(owner, "me", {}, "");
     ownerId = me.userId;
     spaceId = me.spaceId;
     const peerMe = await rpc(peer, "me", {}, "");
     otherSpaceId = peerMe.spaceId;
-    consultantId = (await rpc(consultant, "me", {}, "")).userId;
-    otherId = (await rpc(other, "me", {}, "")).userId;
-    for (const userId of [consultantId, otherId]) {
-      await db.consultantAccount.create({ data: { userId } });
-      await db.consultantAssignment.create({
-        data: { spaceId, consultantId: userId, invitedByUserId: ownerId },
+    const register = async (name: string) => {
+      const email = `${name.toLowerCase()}-${tag}@example.test`;
+      const invitation = await rpc(owner, "consultantAdmin/invite", { email });
+      const response = await handles.app.request("/api/consultant/register", {
+        method: "POST",
+        headers: { origin, "content-type": "application/json" },
+        body: JSON.stringify({ name, email, password, token: invitation.token }),
       });
-    }
+      expect(response.status, await response.text()).toBe(200);
+      const login = await handles.app.request("/api/auth/sign-in/email", {
+        method: "POST",
+        headers: { origin, "content-type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      expect(login.status).toBe(200);
+      return {
+        cookie: sessionCookieHeader(login),
+        userId: (await db.user.findUniqueOrThrow({ where: { email } })).id,
+      };
+    };
+    const first = await register("Consultant"),
+      second = await register("Other");
+    consultant = first.cookie;
+    consultantId = first.userId;
+    other = second.cookie;
+    otherId = second.userId;
     const space = await db.space.findUniqueOrThrow({ where: { id: spaceId } });
     await db.member.create({
       data: {
@@ -135,11 +156,9 @@ suite("Koala consultant isolation through real HTTP and PostgreSQL", () => {
     ).id;
     privatePage = (await db.page.create({ data: { spaceId, userId: ownerId, title: "Private" } }))
       .id;
-    shareId = (
-      await db.consultantShare.create({
-        data: { pageId, spaceId, consultantId, sharedByUserId: ownerId },
-      })
-    ).id;
+    await db.consultantShare.create({
+      data: { pageId, spaceId, consultantId, sharedByUserId: ownerId },
+    });
     await db.consultantShare.create({
       data: { pageId, spaceId, consultantId: otherId, sharedByUserId: ownerId },
     });
@@ -169,31 +188,27 @@ suite("Koala consultant isolation through real HTTP and PostgreSQL", () => {
     expect(JSON.stringify(result)).not.toMatch(/secret source|other-version|versions|userId|email/);
   });
   it("does not read after share revocation, including comments", async () => {
-    await db.consultantShare.update({ where: { id: shareId }, data: { removedAt: new Date() } });
+    await rpc(owner, "consultantShares/set", { pageId, consultantId, shared: false });
     try {
       for (const route of ["document", "comments"])
         expect((await raw(consultant, `consultant/${route}`, { spaceId, pageId })).status).toBe(
           404,
         );
     } finally {
-      await db.consultantShare.update({ where: { id: shareId }, data: { removedAt: null } });
+      await rpc(owner, "consultantShares/set", { pageId, consultantId, shared: true });
     }
   });
   it("does not read after assignment revocation, including comments", async () => {
-    await db.consultantAssignment.update({
-      where: { spaceId_consultantId: { spaceId, consultantId } },
-      data: { removedAt: new Date() },
-    });
+    await rpc(owner, "consultantAdmin/remove", { consultantId });
     try {
       for (const route of ["document", "comments"])
         expect((await raw(consultant, `consultant/${route}`, { spaceId, pageId })).status).toBe(
           404,
         );
     } finally {
-      await db.consultantAssignment.update({
-        where: { spaceId_consultantId: { spaceId, consultantId } },
-        data: { removedAt: null },
-      });
+      const invite = await rpc(owner, "consultantAdmin/invite");
+      await rpc(consultant, "consultant/acceptInvite", { token: invite.token });
+      await rpc(owner, "consultantShares/set", { pageId, consultantId, shared: true });
     }
   });
   it("keeps conversations apart and never starts an agent", async () => {
@@ -295,7 +310,7 @@ suite("Koala consultant isolation through real HTTP and PostgreSQL", () => {
     const invite = await rpc(owner, "consultantAdmin/invite");
     const response = await raw(peer, "consultant/acceptInvite", { token: invite.token });
     expect(response.status).toBe(403);
-    expect(await response.text()).toContain("Questo indirizzo ha già un conto Koala completo");
+    expect(await response.text()).toContain("Questo indirizzo ha già un account Koala completo");
   });
   it("lists only permitted metadata and records read markers", async () => {
     expect(await rpc(consultant, "consultant/status")).toEqual({ consultant: true });
@@ -370,7 +385,7 @@ suite("Koala consultant isolation through real HTTP and PostgreSQL", () => {
       expect(
         (await post("/api/consultant/register", { ...input, token: "x".repeat(43) })).status,
       ).toBe(404);
-      const invite = await rpc(owner, "consultantAdmin/invite");
+      const invite = await rpc(owner, "consultantAdmin/invite", { email: input.email });
       expect(
         (await post("/api/consultant/register", { ...input, token: invite.token })).status,
       ).toBe(200);
@@ -400,7 +415,7 @@ suite("Koala consultant isolation through real HTTP and PostgreSQL", () => {
     const invite = await rpc(owner, "consultantAdmin/invite");
     const responses = await Promise.all([
       raw(consultant, "consultant/acceptInvite", { token: invite.token }),
-      raw(other, "consultant/acceptInvite", { token: invite.token }),
+      raw(consultant, "consultant/acceptInvite", { token: invite.token }),
     ]);
     expect(responses.map((r) => r.status).sort()).toEqual([200, 404]);
   });
@@ -439,7 +454,9 @@ suite("Koala consultant isolation through real HTTP and PostgreSQL", () => {
     }
   });
   it("caps active consultants at twenty and leaves the invitation unused", async () => {
-    const invite = await rpc(owner, "consultantAdmin/invite");
+    const invite = await rpc(owner, "consultantAdmin/invite", {
+      email: `capacity-over-${tag}@example.test`,
+    });
     const ids: string[] = [];
     try {
       const count = await db.consultantAssignment.count({ where: { spaceId, removedAt: null } });

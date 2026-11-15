@@ -80,8 +80,8 @@ export function consultantRoutes({ deps, os, authed }: RouterContext) {
       list: authed.consultantAdmin.list.handler(({ context }) =>
         call(() => service.listConsultants(context.actor)),
       ),
-      invite: authed.consultantAdmin.invite.handler(({ context }) =>
-        call(() => service.invite(context.actor, deps.env.webOrigin)),
+      invite: authed.consultantAdmin.invite.handler(({ context, input }) =>
+        call(() => service.invite(context.actor, deps.env.webOrigin, input.email)),
       ),
       cancelInvites: authed.consultantAdmin.cancelInvites.handler(({ context }) =>
         call(() => service.cancelInvites(context.actor)),

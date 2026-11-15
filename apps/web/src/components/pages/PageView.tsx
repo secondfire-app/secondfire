@@ -30,6 +30,7 @@ export function PageView({
   onRename,
   renameError = null,
   share,
+  shareAction,
   aside,
   composer,
   onReply,
@@ -45,6 +46,7 @@ export function PageView({
   onRename?: (title: string) => void;
   renameError?: string | null;
   share: ReactNode;
+  shareAction?: ReactNode;
   aside?: ReactNode;
   composer?: ReactNode;
   /** Takes a page's reply text into the docked composer. */
@@ -180,6 +182,7 @@ export function PageView({
                 labelClassName="sr-only"
               />
             ) : null}
+            {shareAction}
             {share}
           </div>
           {/* After the controls, so Tab reaches Close, Download PDF and Share before the page's stops. */}
@@ -188,39 +191,37 @@ export function PageView({
             aria-label={title || undefined}
             className={`absolute inset-x-0 bottom-0 print:static ${compact ? "top-[50px]" : macChrome ? "top-[70px]" : "top-[34px]"}`}
           >
-            <div className="relative h-full min-h-0 min-w-0 flex-1">
-              {notice ?? (
-                <>
-                  {document !== null && !stalled ? (
-                    <div
-                      key={attempt}
-                      className={`h-full transition-opacity duration-200 motion-reduce:transition-none ${drawn ? "opacity-100" : "opacity-0"}`}
-                    >
-                      <PageFrame
-                        document={document}
-                        title={title}
-                        interactive
-                        onReply={onReply}
-                        onHeight={onDrawn}
-                      />
-                    </div>
-                  ) : null}
-                  {stalled ? (
-                    <PageNotice
-                      title={t`This page couldn't load`}
-                      detail={t`Check your connection and try again.`}
-                      onRetry={() => {
-                        setStalled(false);
-                        setAttempt((count) => count + 1);
-                      }}
-                      onClose={() => onOpenChange(false)}
+            {notice ?? (
+              <>
+                {document !== null && !stalled ? (
+                  <div
+                    key={attempt}
+                    className={`h-full transition-opacity duration-200 motion-reduce:transition-none ${drawn ? "opacity-100" : "opacity-0"}`}
+                  >
+                    <PageFrame
+                      document={document}
+                      title={title}
+                      interactive
+                      onReply={onReply}
+                      onHeight={onDrawn}
                     />
-                  ) : !drawn ? (
-                    <PageLoading />
-                  ) : null}
-                </>
-              )}
-            </div>
+                  </div>
+                ) : null}
+                {stalled ? (
+                  <PageNotice
+                    title={t`This page couldn't load`}
+                    detail={t`Check your connection and try again.`}
+                    onRetry={() => {
+                      setStalled(false);
+                      setAttempt((count) => count + 1);
+                    }}
+                    onClose={() => onOpenChange(false)}
+                  />
+                ) : !drawn ? (
+                  <PageLoading />
+                ) : null}
+              </>
+            )}
             {aside}
           </section>
         </div>

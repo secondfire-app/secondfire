@@ -46,6 +46,9 @@ describe("consultant deny-by-default boundary", () => {
     ["POST", "/api/auth/organization/create"],
     ["GET", "/api/future"],
     ["POST", "/api/auth/get-session"],
+    ["GET", "/api/auth/list-sessions"],
+    ["POST", "/api/auth/revoke-session"],
+    ["POST", "/api/auth/revoke-sessions"],
   ])("denies non-RPC %s %s", (method, path) => {
     expect(consultantHttpAllowed(method!, path!)).toBe(false);
   });
@@ -53,6 +56,8 @@ describe("consultant deny-by-default boundary", () => {
     ["GET", "/api/v1/assets/page-runtime.js"],
     ["GET", "/api/auth/get-session"],
     ["POST", "/api/auth/sign-out"],
+    ["POST", "/api/auth/change-password"],
+    ["POST", "/api/auth/revoke-other-sessions"],
   ])("allows session and exit: %s %s", (method, path) => {
     expect(consultantHttpAllowed(method!, path!)).toBe(true);
   });

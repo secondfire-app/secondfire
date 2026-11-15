@@ -23,7 +23,12 @@ export function consultantHttpAllowed(method: string, path: string): boolean {
   return (
     (method === "GET" &&
       ["/api/auth/get-session", "/api/v1/assets/page-runtime.js"].includes(path)) ||
-    (method === "POST" && path === "/api/auth/sign-out")
+    (method === "POST" &&
+      [
+        "/api/auth/sign-out",
+        "/api/auth/change-password",
+        "/api/auth/revoke-other-sessions",
+      ].includes(path))
   );
 }
 export async function guardConsultantRpc(

@@ -7,6 +7,10 @@ import { SharedPageSchema } from "./pages.js";
 /** Koala fork. No upstream resource DTO may cross the consultant boundary. */
 export const ConsultantCommentText = z.string().trim().min(1).max(4000);
 export const ConsultantToken = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+export const ConsultantEmail = z
+  .email()
+  .max(254)
+  .transform((value) => value.trim().toLowerCase());
 export const ConsultantDocumentRef = z.object({ spaceId: Id, pageId: Id });
 export const ConsultantConversationRef = z.object({ pageId: Id, consultantId: Id });
 const readInput = { through: IsoDate, version: z.number().int().positive() };
@@ -45,6 +49,7 @@ export type ConsultantComments = z.infer<typeof ConsultantCommentsSchema>;
 export const ConsultantPersonSchema = z.strictObject({
   consultantId: Id,
   name: z.string(),
+  email: z.string(),
   firm: z.string(),
   profession: z.string(),
   shared: z.boolean(),
@@ -77,13 +82,19 @@ export const consultantContract = {
 };
 export const consultantAdminContract = {
   list: oc.output(z.array(ConsultantPersonSchema)),
-  invite: oc.output(z.object({ token: ConsultantToken, url: z.string(), expiresAt: IsoDate })),
+  invite: oc
+    .input(z.object({ email: ConsultantEmail }))
+    .output(z.object({ token: ConsultantToken, url: z.string(), expiresAt: IsoDate })),
   cancelInvites: oc.output(done),
   remove: oc.input(z.object({ consultantId: Id })).output(done),
 };
 export const consultantSharesContract = {
   summary: oc.output(
-    z.object({ consultants: z.number().int().nonnegative(), unread: z.boolean() }),
+    z.object({
+      consultants: z.number().int().nonnegative(),
+      unread: z.boolean(),
+      canInvite: z.boolean(),
+    }),
   ),
   forPage: oc.input(z.object({ pageId: Id })).output(z.array(ConsultantPageRecipientSchema)),
   set: oc.input(ConsultantConversationRef.extend({ shared: z.boolean() })).output(done),

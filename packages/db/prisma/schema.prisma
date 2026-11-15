@@ -2910,8 +2910,8 @@ model ConsultantAssignment {
   consultant ConsultantAccount @relation(fields: [consultantId], references: [userId], onDelete: Cascade)
   spaceId String
   space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  invitedByUserId String
-  invitedBy User @relation("ConsultantAssignmentInviter", fields: [invitedByUserId], references: [id], onDelete: Cascade)
+  invitedByUserId String?
+  invitedBy User? @relation("ConsultantAssignmentInviter", fields: [invitedByUserId], references: [id], onDelete: SetNull)
   createdAt DateTime @default(now())
   removedAt DateTime?
   shares ConsultantShare[]
@@ -2923,6 +2923,7 @@ model ConsultantAssignment {
 model ConsultantInvite {
   id String @id @default(cuid())
   tokenHash String @unique
+  email String @default("")
   spaceId String
   space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
   createdByUserId String

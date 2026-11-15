@@ -16,6 +16,7 @@ import {
 import type { PrismaClient, SecurityEventType } from "@rakazo/db";
 import {
   bootstrapUserSpace,
+  consultantRequestSession,
   isConsultantAccount,
   personalOrganizationIds,
   recordSecurityEvent,
@@ -726,7 +727,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
                 // Authorize at lookup: bearer conversion happens after before
                 // hooks, and auth mutations also read sessions through here.
                 findSession: async (token: string) => {
-                  const session = await findSession(token);
+                  const session = await consultantRequestSession(token, () => findSession(token));
                   if (!session || isMessagingEmail(session.user.email)) return null;
                   if (deactivated(session.user)) return null;
                   if (
@@ -841,13 +842,14 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
             }
           },
           after: async (session, ctx) => {
-            if (await isConsultantAccount(prisma, session.userId)) return;
-            await env.afterSignIn?.(session.userId, ctx?.headers);
-            env.analytics?.capture(
-              session.userId,
-              { name: "signed_in" },
-              { id: session.id, at: session.createdAt },
-            );
+            if (!(await isConsultantAccount(prisma, session.userId))) {
+              await env.afterSignIn?.(session.userId, ctx?.headers);
+              env.analytics?.capture(
+                session.userId,
+                { name: "signed_in" },
+                { id: session.id, at: session.createdAt },
+              );
+            }
             if (!replacedSession(ctx)) {
               await recordSecurityEvent({
                 type: "auth.sign_in",

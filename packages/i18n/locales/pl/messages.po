@@ -12818,3 +12818,36 @@ msgstr "Komentarz nie został wysłany. Spróbuj ponownie."
 #: apps/web/src/pages/consultant/ConsultantViews.tsx
 msgid "Reply to {replyTo}"
 msgstr "Odpowiedz do {replyTo}"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Collaborator invitation link"
+msgstr "Link zaproszenia współpracownika"
+
+#: apps/web/src/pages/consultant/ConsultantSecurity.tsx
+msgid "Confirm new password"
+msgstr "Potwierdź nowe hasło"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Consultant email"
+msgstr "Adres e-mail doradcy"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Consultant invitation link"
+msgstr "Link zaproszenia doradcy"
+
+#: apps/web/src/pages/consultant/ConsultantSecurity.tsx
+msgid "Other sessions signed out"
+msgstr "Wylogowano inne sesje"
+
+#: apps/web/src/pages/consultant/ConsultantSecurity.tsx
+msgid "Password changed"
+msgstr "Hasło zmienione"
+
+#. placeholder {0}: removing.name
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Remove {0}?"
+msgstr "Usunąć {0}?"
+
+#: apps/web/src/pages/consultant/ConsultantSecurity.tsx
+msgid "Sign out other sessions"
+msgstr "Wyloguj inne sesje"

@@ -106,7 +106,6 @@ import {
   IsolationError,
   installAuditEventStore,
   installSecurityEventStore,
-  isConsultantAccount,
   observeThreadChanges,
   parsePositiveInteger,
   pushSessionExpiresAt,
@@ -144,13 +143,7 @@ import {
   requestClientIp,
   withClientIp,
 } from "./client-ip.js";
-import { consultantHttpAllowed } from "./consultant-access.js";
-import {
-  consultantExportUser,
-  consultantRequestBody,
-  mountConsultantBoundary,
-  mountConsultantRegistration,
-} from "./consultant-http.js";
+import { createConsultantBoundary } from "./consultant-http.js";
 import { cspReportRoutes } from "./csp-report.js";
 import { configuredEmailProvider } from "./email.js";
 import { mountEmailInboundRoute } from "./email-inbound.js";
@@ -868,7 +861,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       exposeHeaders: [SERVER_BUILD_HEADER],
     }),
   );
-  mountConsultantBoundary(app, prisma, auth, requestClientIp);
+  const consultant = createConsultantBoundary(app, prisma, auth, env, requestClientIp);
   // Session and account replies must never be stored by a client or an HTTP cache.
   for (const path of ["/api/auth/*", "/rpc/*"]) {
     app.use(path, async (c, next) => {
@@ -928,13 +921,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   mountScreenTarget(app, prisma, env.screenProxySecret);
   mountScriptAssets(app);
   mountSharedPages(app, prisma, requestClientIp);
-  mountConsultantRegistration(app, {
-    prisma,
-    auth,
-    webOrigin: env.webOrigin,
-    passwordAuth: env.passwordAuth !== false,
-    checkBreaches: Boolean(env.breachedPasswordCheck),
-  });
+  consultant.register();
   const auditAuthResponse = createAuthResponseAudit();
   for (const [path, reason] of SYSTEM_CONTEXT_PATHS) {
     app.use(path, (_c, next) => runAsSystem(reason, next));
@@ -1001,20 +988,10 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     sandboxProvider: env.sandboxProvider,
     prisma,
   });
-  const requestSession = async (request: Request) => {
+  const requestSession = consultant.requestSession(async (request: Request) => {
     // The bearer plugin turns a signed `Authorization: Bearer` into the session cookie.
-    const session = await auth.api.getSession({ headers: request.headers });
+    const session = await consultant.session(request);
     if (!session?.user) return null;
-    if (await isConsultantAccount(prisma, session.user.id))
-      return {
-        actor: {
-          userId: session.user.id,
-          email: session.user.email,
-          spaceId: "consultant",
-          isDeploymentOwner: false,
-        },
-        sessionId: session.session.id,
-      };
     const actor = await actorFromMembership(
       requireMembership(
         prisma,
@@ -1024,17 +1001,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       ),
     );
     return actor && { actor, sessionId: session.session.id };
-  };
-  const sessionActor = async (request: Request) => {
-    const actor = (await requestSession(request))?.actor ?? null;
-    if (
-      actor &&
-      (await isConsultantAccount(prisma, actor.userId)) &&
-      !consultantHttpAllowed(request.method, new URL(request.url).pathname)
-    )
-      return null;
-    return actor;
-  };
+  });
+  const sessionActor = (request: Request) => consultant.sessionActor(request, requestSession);
   if (userDeviceHub && userDevices) {
     mountUserDeviceRoutes(app, {
       prisma,
@@ -1042,10 +1010,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       devices: userDevices,
       forwardSecret: userDeviceSecret,
       session: async (request) => {
-        const found = await auth.api.getSession({ headers: request.headers });
-        return found && !(await isConsultantAccount(prisma, found.user.id))
-          ? { userId: found.user.id, sessionId: found.session.id }
-          : null;
+        const found = await consultant.session(request);
+        return found ? { userId: found.user.id, sessionId: found.session.id } : null;
       },
       trustedOrigin: (origin) => isTrustedOrigin(origin, env),
     });
@@ -1069,7 +1035,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   app.use("/rpc/*", async (c, next) => {
     const session = await requestSession(c.req.raw);
     const actor = session?.actor ?? null;
-    const tooLarge = await consultantRequestBody(c, actor !== null, limitRpcBody);
+    const tooLarge = await consultant.requestBody(c, actor !== null, limitRpcBody);
     if (tooLarge) return tooLarge;
     if (actor) {
       enrichLogContext({ "user.id": actor.userId, "space.id": actor.spaceId });
@@ -1083,7 +1049,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         // Same user in the same space, so leaving the space also ends a stream.
         // A database failure rejects this check; only a missing membership is unauthorized.
         stillAuthorized: async () => {
-          const current = await sessionActor(c.req.raw);
+          const current = await consultant.recheck(() => sessionActor(c.req.raw));
           return Boolean(
             actor && current?.userId === actor.userId && current.spaceId === actor.spaceId,
           );
@@ -1098,17 +1064,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     else if (actor && reply.status < 500) databaseOutage.succeeded();
     return reply;
   });
-  mountAccountExportRoute(app, {
-    prisma,
-    auth: {
-      consumeAccountExportToken: async (token) => {
-        const userId = await auth.consumeAccountExportToken(token);
-        return consultantExportUser(prisma, userId);
-      },
-    },
-    artifacts,
-    home,
-  });
+  mountAccountExportRoute(app, { prisma, auth: consultant.exportAuth, artifacts, home });
   mountAuditExportRoute(app, { prisma, sessionActor });
   mountVoiceHttpRoutes(app, { prisma, secrets, env }, async (c) => {
     const actor = await sessionActor(c.req.raw);

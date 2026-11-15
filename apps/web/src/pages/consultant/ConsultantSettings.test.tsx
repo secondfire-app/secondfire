@@ -44,7 +44,22 @@ it("chooses the separate consultant invitation without inviting a full member", 
       .find((button) => button.textContent === "Create invitation link")
       ?.click(),
   );
-  expect(consultant).toHaveBeenCalledOnce();
+  expect(consultant).not.toHaveBeenCalled();
+  const address = host.querySelector('input[type="email"]') as HTMLInputElement;
+  expect(address).not.toBeNull();
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+      address,
+      "giulia@example.test",
+    );
+    address.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await act(async () =>
+    [...host.querySelectorAll("button")]
+      .find((button) => button.textContent === "Create invitation link")
+      ?.click(),
+  );
+  expect(consultant).toHaveBeenCalledWith("giulia@example.test");
   expect(collaborator).not.toHaveBeenCalled();
   await act(async () => root.unmount());
   host.remove();

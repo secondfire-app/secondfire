@@ -75,6 +75,7 @@ let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 
 beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.clearAllMocks();
   host = document.createElement("div");
   document.body.append(host);
@@ -127,7 +128,7 @@ it("a member cannot invite or remove, and leaves after confirming", async () => 
   expect(onLeft).toHaveBeenCalledWith("space-own");
 });
 
-it("copies a new invite link, and shows it only when copying fails", async () => {
+it("copies a collaborator invite and keeps its labeled link visible", async () => {
   const writeText = vi.fn(async () => undefined);
   Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
   await renderWith({ spaceName: "Home", members: [owner], canManage: true });
@@ -135,14 +136,15 @@ it("copies a new invite link, and shows it only when copying fails", async () =>
     url: "https://rakazo.example/invite/token-1",
     expiresAt: new Date().toISOString(),
   });
-  const linkField = () => host.querySelector<HTMLInputElement>('input[aria-label="Invite link"]');
+  const linkField = () =>
+    host.querySelector<HTMLInputElement>('input[aria-label="Collaborator invitation link"]');
 
   await act(async () => buttonNamed("Invite")?.click());
   await act(async () => buttonNamed("Crea il link di invito")?.click());
   expect(rpc.spaces.invites.create).toHaveBeenCalledWith({ spaceId: space.id });
   expect(writeText).toHaveBeenCalledWith("https://rakazo.example/invite/token-1");
   expect(toast).toHaveBeenCalledWith("Invite link copied");
-  expect(linkField()).toBeNull();
+  expect(linkField()?.value).toBe("https://rakazo.example/invite/token-1");
 
   writeText.mockRejectedValueOnce(new Error("denied"));
   await act(async () => buttonNamed("Invite")?.click());
@@ -179,7 +181,10 @@ it("removes a member only after confirming", async () => {
   expect(host.querySelector("h2")).toBeNull();
 });
 
-vi.mock("../pages/consultant/ConsultantSettings", () => ({
+vi.mock("../pages/consultant/ConsultantSettings", async (original) => ({
+  ConsultantInvitationLinks: (
+    await original<typeof import("../pages/consultant/ConsultantSettings")>()
+  ).ConsultantInvitationLinks,
   ConsultantMembers: () => null,
   ConsultantCancelInvites: () => null,
   ConsultantInviteDialog: ({

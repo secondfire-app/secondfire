@@ -12818,3 +12818,36 @@ msgstr "评论未发送。请重试。"
 #: apps/web/src/pages/consultant/ConsultantViews.tsx
 msgid "Reply to {replyTo}"
 msgstr "回复 {replyTo}"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Collaborator invitation link"
+msgstr "协作者邀请链接"
+
+#: apps/web/src/pages/consultant/ConsultantSecurity.tsx
+msgid "Confirm new password"
+msgstr "确认新密码"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Consultant email"
+msgstr "顾问电子邮箱"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Consultant invitation link"
+msgstr "顾问邀请链接"
+
+#: apps/web/src/pages/consultant/ConsultantSecurity.tsx
+msgid "Other sessions signed out"
+msgstr "已退出其他会话"
+
+#: apps/web/src/pages/consultant/ConsultantSecurity.tsx
+msgid "Password changed"
+msgstr "密码已更改"
+
+#. placeholder {0}: removing.name
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Remove {0}?"
+msgstr "移除 {0}？"
+
+#: apps/web/src/pages/consultant/ConsultantSecurity.tsx
+msgid "Sign out other sessions"
+msgstr "退出其他会话"

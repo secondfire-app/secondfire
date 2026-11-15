@@ -1,9 +1,17 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import type { Auth } from "@rakazo/auth";
 import { consultantPasswordHash } from "@rakazo/auth";
+import type { Actor } from "@rakazo/contracts";
 import { ConsultantRegistrationSchema } from "@rakazo/contracts";
 import { isMessagingEmail } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { ConsultantError, createConsultantService, isConsultantAccount } from "@rakazo/db";
+import {
+  ConsultantError,
+  createConsultantService,
+  isConsultantAccount,
+  runAsSystem,
+  withConsultantRequest,
+} from "@rakazo/db";
 import type { Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { HTTPException } from "hono/http-exception";
@@ -11,38 +19,105 @@ import { consultantHttpAllowed } from "./consultant-access.js";
 import { requestBodyLimit } from "./request-body-limit.js";
 import { throttleKey, windowCounter } from "./window-counter.js";
 
-/** Every HTTP session is checked before routing; RPC has its path-aware base middleware. */
-export function mountConsultantBoundary(
+type Session = Awaited<ReturnType<Auth["api"]["getSession"]>>;
+type ActorSession = { actor: Actor; sessionId: string } | null;
+/** The fork's single HTTP integration: request-local auth, deny-by-default and registration. */
+export function createConsultantBoundary(
   app: Hono,
   prisma: PrismaClient,
   auth: Auth,
+  env: { webOrigin: string; passwordAuth?: boolean; breachedPasswordCheck?: boolean },
   clientIp: (c: Context) => string | undefined,
 ) {
-  const attempts = windowCounter(60_000);
-  app.use("*", async (c, next) => {
-    const path = c.req.path;
+  const sessions = new AsyncLocalStorage<WeakMap<Request, Promise<Session>>>();
+  const fresh = <T>(work: () => T) =>
+    withConsultantRequest(() => sessions.run(new WeakMap(), work));
+  const session = (request: Request): Promise<Session> => {
+    const cookie = request.headers.get("cookie") ?? "";
     if (
-      [
-        "/api/consultant/register",
-        "/rpc/consultant/previewInvite",
-        "/rpc/consultant/acceptInvite",
-      ].includes(path) &&
-      attempts(throttleKey(clientIp(c))) > 30
+      !/(?:^|;\s*)(?:__Secure-)?better-auth\.session_token=/.test(cookie) &&
+      !/^Bearer\s+\S+/i.test(request.headers.get("authorization") ?? "")
     )
-      return c.json({ error: "Troppi tentativi. Riprova fra un minuto." }, 429, {
-        "retry-after": "60",
-      });
-    if (!path.startsWith("/rpc/")) {
-      const session = await auth.api.getSession({ headers: c.req.raw.headers });
-      if (
-        session &&
-        (await isConsultantAccount(prisma, session.user.id)) &&
-        !consultantHttpAllowed(c.req.method, path)
-      )
-        return c.json({ error: "Non permesso" }, 403, { "cache-control": "no-store" });
+      return Promise.resolve(null);
+    const cache = sessions.getStore();
+    let result = cache?.get(request);
+    if (!result) {
+      result = auth.api.getSession({ headers: request.headers });
+      cache?.set(request, result);
     }
-    return next();
-  });
+    return result;
+  };
+  const attempts = windowCounter(60_000);
+  app.use("*", (c, next) =>
+    fresh(async () => {
+      const path = c.req.path;
+      if (
+        [
+          "/api/consultant/register",
+          "/rpc/consultant/previewInvite",
+          "/rpc/consultant/acceptInvite",
+        ].includes(path) &&
+        attempts(throttleKey(clientIp(c))) > 30
+      )
+        return c.json({ error: "Troppi tentativi. Riprova fra un minuto." }, 429, {
+          "retry-after": "60",
+        });
+      if (!path.startsWith("/rpc/") && !consultantHttpAllowed(c.req.method, path)) {
+        const found = await session(c.req.raw);
+        if (found && (await isConsultantAccount(prisma, found.user.id)))
+          return c.json({ error: "Non permesso" }, 403, { "cache-control": "no-store" });
+      }
+      return next();
+    }),
+  );
+  return {
+    session,
+    register: () =>
+      mountConsultantRegistration(app, {
+        prisma,
+        auth,
+        webOrigin: env.webOrigin,
+        passwordAuth: env.passwordAuth !== false,
+        checkBreaches: Boolean(env.breachedPasswordCheck),
+      }),
+    requestSession:
+      (ordinary: (request: Request) => Promise<ActorSession>) =>
+      async (request: Request): Promise<ActorSession> => {
+        const found = await session(request);
+        if (!found) return null;
+        if (await isConsultantAccount(prisma, found.user.id))
+          return {
+            actor: {
+              userId: found.user.id,
+              email: found.user.email,
+              spaceId: "consultant",
+              isDeploymentOwner: false,
+            },
+            sessionId: found.session.id,
+          };
+        return ordinary(request);
+      },
+    sessionActor: async (
+      request: Request,
+      resolve: (request: Request) => Promise<ActorSession>,
+    ) => {
+      const found = await resolve(request);
+      if (
+        found &&
+        (await isConsultantAccount(prisma, found.actor.userId)) &&
+        !consultantHttpAllowed(request.method, new URL(request.url).pathname)
+      )
+        return null;
+      return found?.actor ?? null;
+    },
+    // Streams must reauthenticate against fresh data, outside the completed request's memo.
+    recheck: fresh,
+    requestBody: consultantRequestBody,
+    exportAuth: {
+      consumeAccountExportToken: async (token: string) =>
+        consultantExportUser(prisma, await auth.consumeAccountExportToken(token)),
+    },
+  };
 }
 export function mountConsultantRegistration(
   app: Hono,
@@ -85,8 +160,17 @@ export function mountConsultantRegistration(
                 : 400,
         );
       // Concurrent registrations of one address must not leak a database failure.
-      if (error && typeof error === "object" && "code" in error && error.code === "P2002")
-        return c.json({ error: "Questo indirizzo ha già un conto Koala completo" }, 409);
+      if (error && typeof error === "object" && "code" in error && error.code === "P2002") {
+        const existing = await runAsSystem("identify a registration conflict", () =>
+          deps.prisma.user.findFirst({
+            where: { email: { equals: parsed.data.email, mode: "insensitive" } },
+            select: { consultantAccount: { select: { userId: true } } },
+          }),
+        );
+        return existing?.consultantAccount
+          ? c.json({ error: "Hai già un conto consulente: entra e accetta l'invito" }, 409)
+          : c.json({ error: "Questo indirizzo ha già un account Koala completo" }, 403);
+      }
       throw error;
     }
   });

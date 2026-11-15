@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { ConsultantEmail } from "@rakazo/contracts";
 import {
   Badge,
   Button,
@@ -13,6 +14,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MoreHorizontal } from "lucide-react";
 import { useState } from "react";
+import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { useSpaceQueries } from "../../lib/query";
 import { useSpaceRpc } from "../../lib/space-rpc";
 import { Initial } from "./ConsultantViews";
@@ -28,13 +30,14 @@ export function ConsultantInviteDialog({
   open: boolean;
   onClose: () => void;
   onCollaborator: () => Promise<unknown>;
-  onConsultant: () => Promise<unknown>;
+  onConsultant: (email: string) => Promise<unknown>;
   defaultConsultant?: boolean;
 }) {
   const { t } = useLingui();
   const [selected, setSelected] = useState(defaultConsultant ? "consultant" : "collaborator");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [email, setEmail] = useState("");
   return (
     <Dialog
       open={open}
@@ -88,6 +91,19 @@ export function ConsultantInviteDialog({
             </span>
           </label>
         </div>
+        {selected === "consultant" ? (
+          <label className="consultant-invite-email">
+            <Trans>Consultant email</Trans>
+            <input
+              type="email"
+              autoComplete="email"
+              value={email}
+              required
+              maxLength={254}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </label>
+        ) : null}
         {error ? (
           <p role="alert" className="text-body-sm">
             {error}
@@ -98,14 +114,21 @@ export function ConsultantInviteDialog({
             <Trans>Cancel</Trans>
           </Button>
           <Button
-            disabled={pending}
+            disabled={
+              pending || (selected === "consultant" && !ConsultantEmail.safeParse(email).success)
+            }
             onClick={() => {
               setPending(true);
               setError("");
-              void (selected === "consultant" ? onConsultant() : onCollaborator())
+              void (
+                selected === "consultant"
+                  ? onConsultant(email.trim().toLowerCase())
+                  : onCollaborator()
+              )
                 .then(() => {
                   onClose();
                   setSelected(defaultConsultant ? "consultant" : "collaborator");
+                  setEmail("");
                 })
                 .catch((error: unknown) =>
                   setError(
@@ -132,6 +155,8 @@ export function ConsultantMembers({ canManage }: { canManage: boolean }) {
     enabled: canManage,
   });
   const [error, setError] = useState("");
+  const [removing, setRemoving] = useState<{ consultantId: string; name: string } | null>(null);
+  const [busy, setBusy] = useState(false);
   if (!canManage) return null;
   return (
     <>
@@ -153,6 +178,7 @@ export function ConsultantMembers({ canManage }: { canManage: boolean }) {
               {person.firm ? (
                 <p className="text-caption text-muted-foreground">{person.firm}</p>
               ) : null}
+              <p className="text-caption text-muted-foreground">{person.email}</p>
             </div>
             <span className="consultant-action-text text-muted-foreground">
               {person.documents === 1
@@ -169,15 +195,8 @@ export function ConsultantMembers({ canManage }: { canManage: boolean }) {
               <DropdownMenuContent align="end">
                 <DropdownMenuItem
                   onClick={() => {
-                    void rpc.consultantAdmin
-                      .remove({ consultantId: person.consultantId })
-                      .then(async () => {
-                        await consultants.refetch();
-                        await client.invalidateQueries({
-                          queryKey: queries.consultantShares.key(),
-                        });
-                      })
-                      .catch(() => setError(t`Could not remove the consultant.`));
+                    setError("");
+                    setRemoving(person);
                   }}
                 >
                   <Trans>Remove from space</Trans>
@@ -187,12 +206,82 @@ export function ConsultantMembers({ canManage }: { canManage: boolean }) {
           </li>
         ))
       )}
+      {removing ? (
+        <ConfirmDialog
+          title={t`Remove ${removing.name}?`}
+          confirmLabel={t`Remove`}
+          busy={busy}
+          error={error}
+          onCancel={() => setRemoving(null)}
+          onConfirm={() => {
+            setBusy(true);
+            setError("");
+            void rpc.consultantAdmin
+              .remove({ consultantId: removing.consultantId })
+              .then(async () => {
+                await consultants.refetch();
+                await client.invalidateQueries({ queryKey: queries.consultantShares.key() });
+                setRemoving(null);
+              })
+              .catch(() => setError(t`Could not remove the consultant.`))
+              .finally(() => setBusy(false));
+          }}
+        />
+      ) : null}
       {error ? (
         <li role="alert" className="p-4 text-body-sm">
           {error}
         </li>
       ) : null}
     </>
+  );
+}
+export function ConsultantInviteAction({
+  canInvite,
+  onInvite,
+}: {
+  canInvite: boolean;
+  onInvite: () => void;
+}) {
+  return canInvite ? (
+    <Button className="mt-3" size="sm" onClick={onInvite}>
+      <Trans>Invite a consultant</Trans>
+    </Button>
+  ) : null;
+}
+export function ConsultantInvitationLinks({
+  collaborator,
+  consultant,
+}: {
+  collaborator?: string | null;
+  consultant?: string | null;
+}) {
+  const { t } = useLingui();
+  return (
+    <div className="consultant-invitation-links">
+      {collaborator ? (
+        <label>
+          <Trans>Collaborator invitation link</Trans>
+          <input
+            readOnly
+            aria-label={t`Collaborator invitation link`}
+            value={collaborator}
+            onFocus={(event) => event.currentTarget.select()}
+          />
+        </label>
+      ) : null}
+      {consultant ? (
+        <label>
+          <Trans>Consultant invitation link</Trans>
+          <input
+            readOnly
+            aria-label={t`Consultant invitation link`}
+            value={consultant}
+            onFocus={(event) => event.currentTarget.select()}
+          />
+        </label>
+      ) : null}
+    </div>
   );
 }
 export function ConsultantCancelInvites() {

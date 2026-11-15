@@ -1,0 +1,354 @@
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import type { createApp } from "@rakazo/api/app";
+import type { RpcOutput, RpcPath } from "@rakazo/contracts";
+import { asSystem, createConsultantService, createPool } from "@rakazo/db";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { sessionCookieHeader } from "./index.js";
+
+const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
+suite("consultant security review through real registration and HTTP", () => {
+  let handles: Awaited<ReturnType<typeof createApp>>;
+  let db: typeof handles.prisma;
+  let owner: string, peer: string, ownerId: string, peerId: string, spaceId: string;
+  let consultant: { id: string; email: string; cookie: string };
+  let pageId: string;
+  const tag = Date.now().toString(36);
+  const password = "invented-password12";
+  const origin = "http://127.0.0.1:54639";
+  const dir = mkdtempSync(path.join(tmpdir(), "consultant-review-"));
+  const email = (name: string) => `${name}-${tag}@example.test`;
+  const post = async (route: string, data: unknown, cookie = "", scope = spaceId) =>
+    handles.app.request(route, {
+      method: "POST",
+      headers: {
+        cookie,
+        origin,
+        "content-type": "application/json",
+        "x-rakazo-space-id": scope ?? "",
+      },
+      body: JSON.stringify(data),
+    });
+  const raw = (cookie: string, route: string, data: unknown = {}) =>
+    post(`/rpc/${route}`, { json: data }, cookie);
+  const rpc = async <P extends RpcPath>(
+    cookie: string,
+    route: P,
+    data: unknown = {},
+  ): Promise<RpcOutput<P>> => {
+    const response = await raw(cookie, route, data);
+    const body = await response.json();
+    expect(response.status, JSON.stringify(body)).toBe(200);
+    return body.json;
+  };
+  const invite = (address: string) => rpc(owner, "consultantAdmin/invite", { email: address });
+  const register = (address: string, token: string) =>
+    post("/api/consultant/register", {
+      name: "Consulente inventato",
+      email: address,
+      token,
+      password,
+    });
+  const enroll = async (name: string) => {
+    const address = email(name);
+    expect((await register(address, (await invite(address)).token)).status).toBe(200);
+    const login = await post("/api/auth/sign-in/email", { email: address, password });
+    expect(login.status).toBe(200);
+    return {
+      email: address,
+      id: (await db.user.findUniqueOrThrow({ where: { email: address } })).id,
+      cookie: sessionCookieHeader(login),
+    };
+  };
+  const share = (cookie: string, id: string, person = consultant.id, shared = true) =>
+    rpc(cookie, "consultantShares/set", { pageId: id, consultantId: person, shared });
+  beforeAll(async () => {
+    process.env.BETTER_AUTH_URL = origin;
+    process.env.WEB_ORIGIN = origin;
+    const { createApp } = await import("@rakazo/api/app");
+    handles = await createApp({
+      databaseUrl: process.env.DATABASE_URL!,
+      encryptionKey: "invented-review-encryption",
+      dataDir: dir,
+      sandboxProvider: "fake",
+      agentRuntime: "scripted",
+      wakeupDriver: "memory",
+      signupsEnabled: "true",
+    });
+    db = asSystem(handles.prisma);
+    owner = sessionCookieHeader(
+      await post("/api/auth/sign-up/email", { name: "Owner", email: email("owner"), password }),
+    );
+    const me = await rpc(owner, "me");
+    ownerId = me.userId;
+    spaceId = me.spaceId;
+    peer = sessionCookieHeader(
+      await post("/api/auth/sign-up/email", { name: "Peer", email: email("peer"), password }),
+    );
+    peerId = (await db.user.findUniqueOrThrow({ where: { email: email("peer") } })).id;
+    const link = await rpc(owner, "spaces/invites/create", { spaceId });
+    const joined = await post(
+      "/rpc/spaces/invites/accept",
+      { json: { token: new URL(link.url).pathname.split("/").at(-1) } },
+      peer,
+      "",
+    );
+    expect(joined.status, await joined.text()).toBe(200);
+    consultant = await enroll("consultant");
+    pageId = (
+      await db.page.create({
+        data: {
+          spaceId,
+          userId: ownerId,
+          title: "Invented review",
+          versions: {
+            create: { version: 1, title: "Invented review", source: "private", code: "compiled" },
+          },
+        },
+      })
+    ).id;
+    await share(owner, pageId);
+  });
+  afterAll(async () => {
+    await handles?.stop();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  it("creates a consultant through registration without a personal space and records registration and sign-in", async () => {
+    expect(await db.spaceMember.count({ where: { userId: consultant.id } })).toBe(0);
+    expect(await db.consultantAccount.count({ where: { userId: consultant.id } })).toBe(1);
+    for (const type of ["auth.sign_up", "auth.sign_in"])
+      expect(
+        await db.securityEvent.count({ where: { userId: consultant.id, type } }),
+      ).toBeGreaterThan(0);
+  });
+  it("applies both migrations twice on the real schema and preserves assignments when their inviter is deleted", async () => {
+    const pool = createPool(process.env.DATABASE_MIGRATION_URL!);
+    try {
+      for (const migration of [
+        "29990104000000_koala_consultants",
+        "29990104010000_consultant_review",
+      ])
+        for (let repeat = 0; repeat < 2; repeat++)
+          await pool.query(
+            readFileSync(
+              new URL(`../../db/prisma/migrations/${migration}/migration.sql`, import.meta.url),
+              "utf8",
+            ),
+          );
+      const inviter = await db.user.create({
+        data: { id: `inviter-${tag}`, email: email("inviter"), name: "Former inviter" },
+      });
+      await db.consultantAssignment.update({
+        where: { spaceId_consultantId: { spaceId, consultantId: consultant.id } },
+        data: { invitedByUserId: inviter.id },
+      });
+      await db.user.delete({ where: { id: inviter.id } });
+      expect(
+        (
+          await db.consultantAssignment.findUniqueOrThrow({
+            where: { spaceId_consultantId: { spaceId, consultantId: consultant.id } },
+          })
+        ).invitedByUserId,
+      ).toBeNull();
+      expect(
+        await db.consultantShare.count({ where: { pageId, consultantId: consultant.id } }),
+      ).toBe(1);
+    } finally {
+      await pool.end();
+    }
+  });
+  it("rejects a different invite email without consuming the token, and accepts case-insensitive equality", async () => {
+    const address = email("bound");
+    const link = await invite(address.toUpperCase());
+    expect((await register(email("interceptor"), link.token)).status).toBe(403);
+    expect(await db.user.count({ where: { email: email("interceptor") } })).toBe(0);
+    expect((await register(address, link.token)).status).toBe(200);
+  });
+  it("rejects accepting another email's invitation through an existing consultant session", async () => {
+    const link = await invite(email("someone-else"));
+    expect(
+      (await raw(consultant.cookie, "consultant/acceptInvite", { token: link.token })).status,
+    ).toBe(403);
+  });
+  it("shows the verified account email only to the owner and document sharer", async () => {
+    for (const rows of [
+      await rpc(owner, "consultantAdmin/list"),
+      await rpc(owner, "consultantShares/forPage", { pageId }),
+    ])
+      expect(rows.find((p) => p.consultantId === consultant.id)).toMatchObject({
+        email: consultant.email,
+      });
+    expect(
+      JSON.stringify(await rpc(consultant.cookie, "consultant/documents", { spaceId })),
+    ).not.toContain(consultant.email);
+  });
+  it("creates only one account for two concurrent registrations of one token", async () => {
+    const address = email("concurrent");
+    const link = await invite(address);
+    const results = await Promise.all([
+      register(address, link.token),
+      register(address, link.token),
+    ]);
+    expect(results.map((r) => r.status).sort()).toEqual([200, 404]);
+    expect(await db.user.count({ where: { email: address } })).toBe(1);
+  });
+  it("rejects a complete account at registration without consuming the invite", async () => {
+    const link = await invite(email("peer"));
+    const response = await register(email("peer"), link.token);
+    expect(response.status).toBe(403);
+    expect(await response.text()).toContain("Questo indirizzo ha già un account Koala completo");
+    expect((await raw("", "consultant/previewInvite", { token: link.token })).status).toBe(200);
+    expect(await db.consultantAccount.count({ where: { userId: peerId } })).toBe(0);
+  });
+  it("tells an existing consultant to sign in without consuming the invite", async () => {
+    const link = await invite(consultant.email);
+    const response = await register(consultant.email, link.token);
+    expect(response.status).toBe(409);
+    expect(await response.text()).toContain(
+      "Hai già un conto consulente: entra e accetta l'invito",
+    );
+    await rpc(consultant.cookie, "consultant/acceptInvite", { token: link.token });
+  });
+  it("restores the previous conversation after real API revocation and resharing", async () => {
+    await rpc(consultant.cookie, "consultant/comment", {
+      spaceId,
+      pageId,
+      text: "A preserved question",
+    });
+    await share(owner, pageId, consultant.id, false);
+    expect((await raw(consultant.cookie, "consultant/comments", { spaceId, pageId })).status).toBe(
+      404,
+    );
+    await share(owner, pageId);
+    expect(
+      (await rpc(consultant.cookie, "consultant/comments", { spaceId, pageId })).comments.some(
+        (c) => c.text === "A preserved question",
+      ),
+    ).toBe(true);
+  });
+  it("lets the owner revoke another creator's share without granting access to that conversation", async () => {
+    const page = await db.page.create({ data: { userId: peerId, spaceId, title: "Peer page" } });
+    await share(peer, page.id);
+    expect(
+      (
+        await raw(owner, "consultantShares/comments", {
+          pageId: page.id,
+          consultantId: consultant.id,
+        })
+      ).status,
+    ).toBe(404);
+    await share(owner, page.id, consultant.id, false);
+    expect(
+      (await raw(consultant.cookie, "consultant/comments", { spaceId, pageId: page.id })).status,
+    ).toBe(404);
+  });
+  it("hides documents and comments when their creator leaves through the real API", async () => {
+    const page = await db.page.create({
+      data: { userId: peerId, spaceId, title: "Departing creator" },
+    });
+    await share(peer, page.id);
+    await rpc(peer, "spaces/members/leave", { spaceId });
+    expect(
+      (await rpc(consultant.cookie, "consultant/documents", { spaceId })).some(
+        (p) => p.pageId === page.id,
+      ),
+    ).toBe(false);
+    for (const route of ["document", "comments"])
+      expect(
+        (await raw(consultant.cookie, `consultant/${route}`, { spaceId, pageId: page.id })).status,
+      ).toBe(404);
+    await share(owner, page.id, consultant.id, false);
+  });
+  it("hides document lists and documents while the company is being deleted", async () => {
+    await db.space.update({ where: { id: spaceId }, data: { deletingAt: new Date() } });
+    try {
+      for (const route of ["documents", "document", "comments"])
+        expect(
+          (await raw(consultant.cookie, `consultant/${route}`, { spaceId, pageId })).status,
+        ).toBe(404);
+    } finally {
+      await db.space.update({ where: { id: spaceId }, data: { deletingAt: null } });
+    }
+  });
+  it("reads without waiting for the exclusive space lock and rejects identity before acquiring it", async () => {
+    const pool = createPool(process.env.DATABASE_MIGRATION_URL!);
+    const conn = await pool.connect();
+    const key = `koala-consultant:${spaceId}`;
+    await conn.query("SELECT pg_advisory_lock(hashtext($1))", [key]);
+    const read = raw(consultant.cookie, "consultant/documents", { spaceId });
+    const denied = createConsultantService(handles.prisma)
+      .invite(
+        { userId: consultant.id, email: consultant.email, spaceId, isDeploymentOwner: false },
+        origin,
+        email("forged"),
+      )
+      .then(
+        () => "allowed",
+        () => "denied",
+      );
+    try {
+      expect(
+        await Promise.race([
+          read.then((r) => r.status),
+          new Promise((resolve) => setTimeout(() => resolve("blocked"), 1500)),
+        ]),
+      ).toBe(200);
+      expect(
+        await Promise.race([
+          denied,
+          new Promise((resolve) => setTimeout(() => resolve("blocked"), 1500)),
+        ]),
+      ).toBe("denied");
+    } finally {
+      await conn.query("SELECT pg_advisory_unlock(hashtext($1))", [key]);
+      await Promise.all([read, denied]);
+      conn.release();
+      await pool.end();
+    }
+  });
+  it("lets consultants change password and revoke only their other sessions", async () => {
+    const person = await enroll("security");
+    const second = sessionCookieHeader(
+      await post("/api/auth/sign-in/email", { email: person.email, password }),
+    );
+    expect((await post("/api/auth/revoke-other-sessions", {}, person.cookie)).status).toBe(200);
+    expect((await raw(second, "consultant/status")).status).toBe(401);
+    expect(
+      (
+        await post(
+          "/api/auth/change-password",
+          {
+            currentPassword: password,
+            newPassword: "invented-new-password12",
+            revokeOtherSessions: true,
+          },
+          person.cookie,
+        )
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await post("/api/auth/sign-in/email", {
+          email: person.email,
+          password: "invented-new-password12",
+        })
+      ).status,
+    ).toBe(200);
+  });
+  it("removes the consultant and cancels their open email-bound invitations through the API", async () => {
+    const person = await enroll("removed");
+    const link = await invite(person.email);
+    await share(owner, pageId, person.id);
+    await rpc(owner, "consultantAdmin/remove", { consultantId: person.id });
+    expect((await raw(person.cookie, "consultant/document", { spaceId, pageId })).status).toBe(404);
+    expect(
+      (await raw(person.cookie, "consultant/acceptInvite", { token: link.token })).status,
+    ).toBe(404);
+    expect(
+      await db.securityEvent.count({
+        where: { userId: ownerId, type: "consultant.assignment.removed", spaceId },
+      }),
+    ).toBeGreaterThan(0);
+  });
+});

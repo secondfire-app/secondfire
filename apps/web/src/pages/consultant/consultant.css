@@ -725,10 +725,20 @@
   }
 }
 [data-consultant-page-body="true"] {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+}
+[data-consultant-page-body="true"] > * {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+[data-consultant-page-body="true"] > .consultant-owner-conversation {
+  grid-column: 2;
 }
 @media (max-width: 900px) {
   [data-consultant-page-body="true"] {
+    display: flex;
     flex-direction: column;
     overflow: auto;
   }
@@ -751,4 +761,33 @@
 }
 .consultant-member-badge {
   font-size: 11.5px;
+}
+
+.consultant-invite-email,
+.consultant-invitation-links label,
+.consultant-security label {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+.consultant-invite-email input,
+.consultant-invitation-links input,
+.consultant-security input {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: var(--background);
+}
+.consultant-security {
+  margin: 24px 0;
+  max-width: 420px;
+}
+.consultant-security h2 {
+  margin-bottom: 16px;
+  font-weight: 600;
+}
+.consultant-security form {
+  margin-bottom: 16px;
 }

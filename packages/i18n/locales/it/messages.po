@@ -12544,7 +12544,7 @@ msgstr "Menu personale"
 
 #: apps/web/src/pages/consultant/ConsultantInvite.tsx
 msgid "Already have a consultant account? Sign in"
-msgstr "Hai già un conto consulente? Entra"
+msgstr "Hai già un account consulente? Entra"
 
 #: apps/web/src/pages/consultant/ConsultantShell.tsx
 msgid "Back to documents"
@@ -12634,15 +12634,15 @@ msgstr "Non è stato possibile togliere il consulente."
 
 #: apps/web/src/pages/consultant/ConsultantShell.tsx
 msgid "Could not verify your account."
-msgstr "Non è stato possibile verificare il conto."
+msgstr "Non è stato possibile verificare l’account."
 
 #: apps/web/src/pages/consultant/ConsultantInvite.tsx
 msgid "Create a consultant account"
-msgstr "Crea un conto consulente"
+msgstr "Crea un account consulente"
 
 #: apps/web/src/pages/consultant/ConsultantInvite.tsx
 msgid "Create consultant account"
-msgstr "Crea il conto consulente"
+msgstr "Crea l’account consulente"
 
 #: apps/web/src/pages/consultant/ConsultantSettings.tsx
 msgid "Create invitation link"
@@ -12760,7 +12760,7 @@ msgstr "Entra e accetta"
 
 #: apps/web/src/pages/consultant/ConsultantInvite.tsx
 msgid "Sign out and use another account"
-msgstr "Esci e usa un altro conto"
+msgstr "Esci e usa un altro account"
 
 #: apps/web/src/pages/consultant/ConsultantCompany.tsx
 msgid "The consultant can read this document and write comments. They cannot see agents or chats."
@@ -12818,3 +12818,36 @@ msgstr "Il commento non è stato inviato. Riprova."
 #: apps/web/src/pages/consultant/ConsultantViews.tsx
 msgid "Reply to {replyTo}"
 msgstr "Rispondi a {replyTo}"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Collaborator invitation link"
+msgstr "Link invito per collaboratore"
+
+#: apps/web/src/pages/consultant/ConsultantSecurity.tsx
+msgid "Confirm new password"
+msgstr "Ripeti la nuova password"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Consultant email"
+msgstr "Email del consulente"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Consultant invitation link"
+msgstr "Link invito per consulente"
+
+#: apps/web/src/pages/consultant/ConsultantSecurity.tsx
+msgid "Other sessions signed out"
+msgstr "Altre sessioni chiuse"
+
+#: apps/web/src/pages/consultant/ConsultantSecurity.tsx
+msgid "Password changed"
+msgstr "Password cambiata"
+
+#. placeholder {0}: removing.name
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Remove {0}?"
+msgstr "Togli {0}?"
+
+#: apps/web/src/pages/consultant/ConsultantSecurity.tsx
+msgid "Sign out other sessions"
+msgstr "Esci dalle altre sessioni"

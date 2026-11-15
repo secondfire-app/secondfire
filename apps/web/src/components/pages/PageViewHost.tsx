@@ -150,29 +150,27 @@ function OpenPage({
       composer={<div ref={setDockNode} />}
       onReply={session.offerReply}
       aside={consultant.aside}
+      shareAction={consultant.share}
       share={
         data ? (
-          <>
-            {consultant.share}
-            <SharePopover
-              compact={compact}
-              title={data.title}
-              owner={data.owner}
-              visibility={shownVisibility}
-              shareUrl={link.data?.shareUrl ?? null}
-              open={shareOpen}
-              onOpenChange={setShareOpen}
-              pending={visibility.isPending}
-              error={
-                visibility.isError ? t`Could not change who can view this page. Try again.` : null
+          <SharePopover
+            compact={compact}
+            title={data.title}
+            owner={data.owner}
+            visibility={shownVisibility}
+            shareUrl={link.data?.shareUrl ?? null}
+            open={shareOpen}
+            onOpenChange={setShareOpen}
+            pending={visibility.isPending}
+            error={
+              visibility.isError ? t`Could not change who can view this page. Try again.` : null
+            }
+            onVisibilityChange={(next) => {
+              if (pageId && next !== shownVisibility && !visibility.isPending) {
+                visibility.mutate({ pageId, visibility: next });
               }
-              onVisibilityChange={(next) => {
-                if (pageId && next !== shownVisibility && !visibility.isPending) {
-                  visibility.mutate({ pageId, visibility: next });
-                }
-              }}
-            />
-          </>
+            }}
+          />
         ) : null
       }
     />

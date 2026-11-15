@@ -11,6 +11,7 @@ import { authClient } from "../../lib/auth";
 import { usePageDocument } from "../../lib/pages";
 import { QueryUserProvider } from "../../lib/query";
 import { rpc } from "../../lib/rpc";
+import { ConsultantSecurity } from "./ConsultantSecurity";
 import {
   AuthorAvatar,
   CommentsPanel,
@@ -19,6 +20,7 @@ import {
   EmptyDocuments,
   Initial,
 } from "./ConsultantViews";
+import { consultantDocumentRefresh, consultantRefresh } from "./consultant-refresh";
 
 export function ConsultantAccountBoundary({
   user,
@@ -48,10 +50,11 @@ export function ConsultantGate({
     queryFn: () => rpc.consultant.status(),
     enabled: Boolean(user),
     staleTime: 0,
+    refetchOnReconnect: false,
     retry: false,
   });
   if (!user) return children;
-  if (status.isError)
+  if (status.isError && status.data === undefined)
     return (
       <div className="consultant-empty" role="alert">
         <p>
@@ -70,11 +73,12 @@ export function ConsultantShell({ userId }: { userId: string }) {
   const companies = useQuery({
     queryKey: [...key, "companies"],
     queryFn: () => rpc.consultant.companies(),
-    refetchInterval: 15_000,
+    ...consultantRefresh,
   });
   const profile = useQuery({
     queryKey: [...key, "profile"],
     queryFn: () => rpc.consultant.profile(),
+    ...consultantRefresh,
   });
   const [chosen, setChosen] = useState("");
   const [document, setDocument] = useState<ConsultantDocument | null>(null);
@@ -85,7 +89,7 @@ export function ConsultantShell({ userId }: { userId: string }) {
     queryKey: [...key, spaceId, "documents"],
     queryFn: () => rpc.consultant.documents({ spaceId }),
     enabled: Boolean(spaceId),
-    refetchInterval: 15_000,
+    ...consultantRefresh,
   });
   const name = profile.data?.name ?? "";
   const count = documents.data?.length ?? 0;
@@ -147,6 +151,7 @@ export function ConsultantShell({ userId }: { userId: string }) {
           <p>{profile.data?.email}</p>
           <p>{profile.data?.firm}</p>
           <p>{profile.data?.profession}</p>
+          <ConsultantSecurity />
           <button type="button" onClick={() => setShowProfile(false)}>
             <Trans>Close</Trans>
           </button>
@@ -215,13 +220,13 @@ function ConsultantOpenDocument({
   const page = useQuery({
     queryKey: [...key, "page"],
     queryFn: () => rpc.consultant.document(input),
-    refetchInterval: 15_000,
+    ...consultantDocumentRefresh,
     retry: false,
   });
   const comments = useQuery({
     queryKey: [...key, "comments"],
     queryFn: () => rpc.consultant.comments(input),
-    refetchInterval: 15_000,
+    ...consultantDocumentRefresh,
     retry: false,
   });
   const viewer = usePageDocument(page.isError ? undefined : page.data?.code, "background");

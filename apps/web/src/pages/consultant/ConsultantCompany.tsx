@@ -11,8 +11,9 @@ import { PAGE_PARAM } from "../../lib/pages";
 import { useSpaceQueries } from "../../lib/query";
 import { useSpaceRpc } from "../../lib/space-rpc";
 import { ConsultantConversationChoice, useConversationSelection } from "./ConsultantConversations";
-import { ConsultantInviteDialog } from "./ConsultantSettings";
+import { ConsultantInviteAction, ConsultantInviteDialog } from "./ConsultantSettings";
 import { CommentsPanel, DocumentList, EmptyDocuments, Initial } from "./ConsultantViews";
+import { consultantDocumentRefresh, consultantRefresh } from "./consultant-refresh";
 
 export function useConsultantRoute() {
   return Boolean(useMatch("/app/consultant"));
@@ -44,7 +45,7 @@ function ConsultantCard({ active, onOpen }: { active: boolean; onOpen: () => voi
   const { state, isMobile } = useSidebar();
   const summary = useQuery({
     ...useSpaceQueries().consultantShares.summary.queryOptions(),
-    refetchInterval: 15_000,
+    ...consultantRefresh,
   });
   if (!summary.data?.consultants || summary.isError) return null;
   const mini = state === "collapsed" && !isMobile;
@@ -74,7 +75,7 @@ function CompanyDocuments() {
   const queries = useSpaceQueries();
   const list = useQuery({
     ...queries.consultantShares.list.queryOptions(),
-    refetchInterval: 15_000,
+    ...consultantRefresh,
   });
   const [, setSearch] = useSearchParams();
   return (
@@ -117,7 +118,7 @@ export function useConsultantPage(pageId: string, enabled: boolean) {
   const recipients = useQuery({
     ...queries.consultantShares.forPage.queryOptions({ input: { pageId } }),
     enabled,
-    refetchInterval: enabled ? 15_000 : false,
+    ...consultantDocumentRefresh,
     retry: false,
   });
   const shared = recipients.isError
@@ -136,7 +137,14 @@ function ConsultantShareControl({ pageId }: { pageId: string }) {
   const rpc = useSpaceRpc();
   const queries = useSpaceQueries();
   const client = useQueryClient();
-  const recipients = useQuery(queries.consultantShares.forPage.queryOptions({ input: { pageId } }));
+  const recipients = useQuery({
+    ...queries.consultantShares.forPage.queryOptions({ input: { pageId } }),
+    ...consultantRefresh,
+  });
+  const permissions = useQuery({
+    ...queries.consultantShares.summary.queryOptions(),
+    ...consultantRefresh,
+  });
   const [error, setError] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const [invite, setInvite] = useState(false);
@@ -177,6 +185,7 @@ function ConsultantShareControl({ pageId }: { pageId: string }) {
                 <Initial name={person.name} />
                 <div>
                   {person.name}
+                  <small>{person.email}</small>
                   <small>{[person.firm, person.profession].filter(Boolean).join(", ")}</small>
                 </div>
                 <Button
@@ -207,9 +216,10 @@ function ConsultantShareControl({ pageId }: { pageId: string }) {
               <p className="consultant-muted">
                 <Trans>You have not invited a consultant yet.</Trans>
               </p>
-              <Button className="mt-3" size="sm" onClick={() => setInvite(true)}>
-                <Trans>Invite a consultant</Trans>
-              </Button>
+              <ConsultantInviteAction
+                canInvite={permissions.data?.canInvite === true}
+                onInvite={() => setInvite(true)}
+              />
             </>
           )}
           {error ? <p role="alert">{error}</p> : null}
@@ -240,8 +250,8 @@ function ConsultantShareControl({ pageId }: { pageId: string }) {
         onClose={() => setInvite(false)}
         defaultConsultant
         onCollaborator={async () => undefined}
-        onConsultant={async () => {
-          const result = await rpc.consultantAdmin.invite();
+        onConsultant={async (email) => {
+          const result = await rpc.consultantAdmin.invite({ email });
           setInviteUrl(result.url);
         }}
       />
@@ -290,7 +300,7 @@ function OwnerComments({
   const input = { pageId, consultantId };
   const comments = useQuery({
     ...queries.consultantShares.comments.queryOptions({ input }),
-    refetchInterval: 15_000,
+    ...consultantDocumentRefresh,
     retry: false,
   });
   useEffect(() => {
