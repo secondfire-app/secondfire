@@ -146,6 +146,7 @@ export function CallCard() {
         <BotAvatar
           color={call.botColor}
           avatarSet={call.botAvatarSet}
+          koalaAppearance={call.koalaAppearance}
           identity={call.botId}
           size={28}
           motion="live"

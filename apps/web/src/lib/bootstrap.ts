@@ -7,6 +7,10 @@ import { markOnce } from "./performance";
 import { rpc, selectedSpaceId } from "./rpc";
 
 let labs: readonly LabFeature[] = [];
+let memorySheetsEnabled = false;
+export function getMemorySheetsEnabled() {
+  return memorySheetsEnabled;
+}
 let maxUploadSizeBytes = ATTACHMENT_MAX_BYTES;
 export function getMaxUploadSizeBytes() {
   return maxUploadSizeBytes;
@@ -116,6 +120,7 @@ function requestBootstrap(botId?: string, spaceId?: string) {
 
 function applyCapabilities(bootstrap: AppBootstrap): AppBootstrap {
   labs = parseLabs(bootstrap.me.labs);
+  memorySheetsEnabled = bootstrap.me.memorySheetsEnabled === true;
   maxUploadSizeBytes = attachmentMaxBytes(bootstrap.me);
   for (const listener of capabilityListeners) listener();
   return bootstrap;

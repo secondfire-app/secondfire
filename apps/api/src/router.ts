@@ -50,6 +50,7 @@ import { contentRoutes } from "./routes/content.js";
 import { createRouterContext } from "./routes/context.js";
 import { mcpRoutes } from "./routes/mcp.js";
 import { memoryRoutes } from "./routes/memory.js";
+import { memorySheetsRoutes } from "./routes/memory-sheets.js";
 import { messagingRoutes } from "./routes/messaging.js";
 import { modelsRoutes } from "./routes/models.js";
 import { onboardingRoutes } from "./routes/onboarding.js";
@@ -136,6 +137,7 @@ export interface RouterDeps {
     /** Domain of bots' email addresses; unset when this server receives no email. */
     inboundEmailDomain?: string;
     installationDisabledBuiltinTools?: string[];
+    memorySheets?: { directory: string; spaceId: string };
     navLinks?: NavLink[];
     adminEmails?: string[];
     /** Labs features this deployment turns on for every account. */
@@ -158,6 +160,7 @@ export interface RouterDeps {
     gitSha?: string;
     integrationsCatalogUrl?: string;
     mcpAllowPrivateEndpoint?: boolean;
+    defaultTranscription?: NonNullable<VoiceDeps["env"]>["defaultTranscription"];
     desktopHostChoiceEnabled?: boolean;
     computerSettingsEnabled?: boolean;
     mcpStdioEnabled?: boolean;
@@ -179,6 +182,7 @@ export function createRouter(deps: RouterDeps) {
     ...computerRoutes(ctx),
     ...computerProviderRoutes(ctx),
     ...memoryRoutes(ctx),
+    ...memorySheetsRoutes(ctx),
     ...routinesRoutes(ctx),
     ...boardsRoutes(ctx),
     ...capabilitiesRoutes(ctx),

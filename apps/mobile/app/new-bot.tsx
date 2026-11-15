@@ -118,6 +118,9 @@ export default function NewBot() {
       >
         <View style={{ alignItems: "center", marginTop: 8, marginBottom: 24 }}>
           <BotAvatar color={look.color} identity={identity} avatarSet={avatarSet} size={96} />
+          <Text
+            style={{ color: tokens.mutedForeground, textAlign: "center", marginTop: 12 }}
+          >{t`Ears and nose are assigned when you create the agent; you can change them in Appearance.`}</Text>
         </View>
         <TextInput
           autoFocus

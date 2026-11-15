@@ -277,6 +277,10 @@ export function SpecialMessageCard(props: SpecialMessageCardProps) {
       >
         <BotMention
           block={special}
+          koalaAppearance={
+            bots.find((bot) => bot.id === special.botId)?.koalaAppearance ??
+            members?.find((member) => member.botId === special.botId)?.koalaAppearance
+          }
           color={
             bots.find((bot) => bot.id === special.botId)?.color ??
             members?.find((member) => member.botId === special.botId)?.color

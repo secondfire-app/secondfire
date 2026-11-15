@@ -1,5 +1,5 @@
-import type { BotAvatarSet, BotColorDef } from "@rakazo/contracts";
-import { BOT_COLOR_LIST, BOT_COLORS } from "@rakazo/contracts";
+import type { BotAvatarSet, BotColorDef, KoalaAppearance } from "@rakazo/contracts";
+import { BOT_COLOR_LIST, BOT_COLORS, KOALA_ONLY_AVATARS } from "@rakazo/contracts";
 import type { AvatarEyes, LogoAvatarActivity } from "@rakazo/core";
 import {
   ACTIVE_RUN_STATUSES,
@@ -26,7 +26,7 @@ import { cn } from "./lib/utils.js";
 import { LogoAvatar } from "./logo-avatar.js";
 import "./styles.css";
 
-export type { BotColorDef };
+export type { BotColorDef, KoalaAppearance };
 export { BOT_COLOR_LIST, BOT_COLORS, DEFAULT_BOT_AVATAR_COLOR, resolvePersonaColorDef };
 
 export const BOT_SHAPES = SHIPPED_BOT_AVATAR_SHAPES;
@@ -79,6 +79,7 @@ export function defaultBotAvatarValue(rawColor: string): string {
 export interface BotAvatarProps {
   color: string;
   avatarSet?: BotAvatarSet;
+  koalaAppearance?: KoalaAppearance;
   activity?: LogoAvatarActivity;
   size?: number;
   status?: string;
@@ -88,6 +89,7 @@ export interface BotAvatarProps {
 
 export const BotAvatar = memo(function BotAvatar({
   color,
+  koalaAppearance,
   avatarSet,
   activity,
   size = 36,
@@ -143,12 +145,13 @@ export const BotAvatar = memo(function BotAvatar({
     );
   }
 
-  if (parsed.shapeIndex === undefined && avatarSet === "rakazo") {
+  if (KOALA_ONLY_AVATARS || (parsed.shapeIndex === undefined && avatarSet === "rakazo")) {
     const Avatar = activity === undefined ? LiveLogoAvatar : LogoAvatar;
     return (
       <Avatar
         avatarValue={color ? colorDef.hex : undefined}
         identity={effectiveId}
+        koalaAppearance={koalaAppearance}
         size={size}
         activity={activity}
         status={status}
@@ -393,7 +396,7 @@ export function BotShapePreview({
           : "hover:bg-white/5",
       )}
     >
-      {shapeIndex === undefined ? (
+      {KOALA_ONLY_AVATARS || shapeIndex === undefined ? (
         <BotAvatar color={color} identity={identity} size={32} />
       ) : (
         <svg viewBox={VIEWBOX} className="size-8 overflow-visible" aria-hidden="true">

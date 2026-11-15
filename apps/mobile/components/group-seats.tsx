@@ -34,13 +34,15 @@ import {
   groupSeatsWidth,
 } from "../lib/group-seats";
 import { native, useMobileTokens, useResolvedAppearance } from "../lib/native";
+import type { KoalaSeatMember } from "./koala-seat-art";
+import { koalaSeatArt } from "./koala-seat-art";
 
-type SeatMember = { botId?: string; name?: string; color: string };
+type SeatMember = KoalaSeatMember;
 
 type Paint = { fill: ColorValue; stroke?: string; strokeWidth?: number };
 
 /** A seat's drawing in its own units; its outline cuts the seat under it. */
-type SeatArt = {
+export type SeatArt = {
   box: [number, number, number];
   outline: (paint: Paint) => ReactNode;
   face: ReactNode;
@@ -182,6 +184,8 @@ function seatArt(
       ),
     };
   }
+  const koala = koalaSeatArt(member);
+  if (koala) return koala;
   if (parsed.kind === "shape") {
     const [x, y, units] = SHIPPED_BOT_AVATAR_VIEWBOX.split(" ").map(Number) as [
       number,

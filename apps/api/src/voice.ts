@@ -1,6 +1,7 @@
 import { ORPCError } from "@orpc/server";
 import type { AdapterContext, SecretStore } from "@rakazo/adapter-kit";
 import { VoiceAccountError } from "@rakazo/adapter-kit";
+import type { DefaultTranscription } from "@rakazo/adapters";
 import {
   createVoiceProvider,
   isModelConnectionVoiceSecret,
@@ -47,6 +48,7 @@ import {
 import { getLogger } from "@rakazo/logging";
 import { markExpectedFailure } from "@rakazo/logging/hono";
 import type { Context, Hono } from "hono";
+import { DefaultTranscriptionError, transcribeDefault } from "./default-transcription.js";
 import { readBoundedBody } from "./http-body.js";
 import type { SpeechSummarizer } from "./speech-summary.js";
 
@@ -54,7 +56,7 @@ export interface VoiceDeps {
   prisma: PrismaClient;
   secrets: SecretStore;
   /** The instance flag (`MCP_ALLOW_PRIVATE_ENDPOINT`). */
-  env?: { mcpAllowPrivateEndpoint?: boolean };
+  env?: { mcpAllowPrivateEndpoint?: boolean; defaultTranscription?: DefaultTranscription };
   /** Set only when `VOICE_SUMMARY_MIN_CHARS` turns spoken summaries on. */
   speechSummary?: { summarize: SpeechSummarizer; minChars: number };
 }
@@ -106,12 +108,16 @@ export function catalogEntry(provider: string) {
   return voiceCatalogEntry(provider);
 }
 
-export function toVoiceStatus(cred: { provider: string; voiceId: string } | null): VoiceStatus {
+export function toVoiceStatus(
+  cred: { provider: string; voiceId: string } | null,
+  defaultTranscription?: DefaultTranscription,
+): VoiceStatus {
   const entry = cred ? catalogEntry(cred.provider) : undefined;
   return {
     configured: Boolean(cred),
     ready: Boolean(cred?.voiceId),
     transcribe: Boolean(entry?.transcribe && cred),
+    ...(defaultTranscription ? { dictationTranscribe: true } : {}),
     provider: cred?.provider ?? null,
     voiceId: cred?.voiceId ?? "",
   };
@@ -670,9 +676,17 @@ export async function synthesizeVoice(
 export async function transcribeVoice(
   deps: VoiceDeps,
   actor: Actor,
-  input: { audio: Uint8Array; mimeType: string; language?: string; signal?: AbortSignal },
+  input: {
+    audio: Uint8Array;
+    mimeType: string;
+    language?: string;
+    signal?: AbortSignal;
+    purpose?: "call";
+  },
 ) {
   const loaded = await loadDefaultVoiceCredential(deps, actor, undefined, input.signal);
+  const fallback = await transcribeDefault(deps, actor, input, loaded);
+  if (fallback) return fallback;
   if (!loaded) throw new NoVoiceConfigured("key");
   const provider = await voiceProviderFor(deps, loaded.cred.provider);
   if (!provider.transcribe) {
@@ -775,11 +789,13 @@ export function mountVoiceHttpRoutes(
           audio,
           mimeType: String((body as { mimeType?: unknown }).mimeType ?? "audio/webm"),
           language,
+          purpose: body.purpose === "call" ? "call" : undefined,
           signal: c.req.raw.signal,
         }),
       );
       return c.json({ text: result.text });
     } catch (error) {
+      if (c.req.raw.signal.aborted) return new Response(null, { status: 499 });
       return voiceHttpError(c, error);
     }
   });
@@ -815,6 +831,10 @@ export function voiceAccountErrorStatus(code: VoiceAccountErrorCode | undefined)
 }
 
 function voiceHttpError(c: Context, error: unknown) {
+  if (error instanceof DefaultTranscriptionError) {
+    markExpectedFailure();
+    return c.json({ error: error.message, code: error.code }, error.status);
+  }
   if (error instanceof IsolationError) {
     return c.json({ error: "Resource not found" }, 404);
   }

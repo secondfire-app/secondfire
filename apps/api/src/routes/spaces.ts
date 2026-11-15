@@ -1,5 +1,6 @@
 import { ORPCError } from "@orpc/server";
 import type { Actor, SpaceNavigation } from "@rakazo/contracts";
+import { readKoalaAppearance } from "@rakazo/contracts";
 import type { createGroupRepos, createRepos, PrismaClient } from "@rakazo/db";
 import {
   acceptSpaceInvite,
@@ -494,6 +495,7 @@ async function memberSpaceNavigation(
           title: "",
           color: bot.color,
           avatarSet: bot.avatarSet,
+          koalaAppearance: readKoalaAppearance(bot.koalaAppearance),
           notifyOnFinish: bot.notifyOnFinish,
           pinned: bot.pinned,
           sectionId: bot.sectionId,

@@ -1,5 +1,5 @@
 import { plainTextLinkParts } from "@rakazo/chat-ui/native";
-import type { BotAvatarSet } from "@rakazo/contracts";
+import type { BotAvatarSet, KoalaAppearance } from "@rakazo/contracts";
 import type { MentionTextPart } from "@rakazo/core";
 import { displayName, splitMentionText } from "@rakazo/core";
 import type { ReactNode } from "react";
@@ -12,7 +12,14 @@ export const MessageMentionsContext = createContext<((id: string) => ReactNode) 
 
 /** A group member a sent message can name with `@Name`, or everyone in the group. */
 export type UserMentionTarget =
-  | { kind: "bot"; id: string; name: string; color: string; avatarSet?: BotAvatarSet }
+  | {
+      kind: "bot";
+      id: string;
+      name: string;
+      color: string;
+      koalaAppearance?: KoalaAppearance;
+      avatarSet?: BotAvatarSet;
+    }
   | { kind: "everyone"; id: "everyone"; name: "everyone" };
 
 /** Who a sent message's `@Name` can refer to; absent outside groups. */
@@ -30,7 +37,13 @@ export const UserMentionsContext = createContext<
  * one was meant.
  */
 export function userMentionTargets(
-  members: readonly { botId: string; name: string; color: string; avatarSet?: BotAvatarSet }[],
+  members: readonly {
+    botId: string;
+    name: string;
+    color: string;
+    koalaAppearance?: KoalaAppearance;
+    avatarSet?: BotAvatarSet;
+  }[],
 ): UserMentionTarget[] {
   const named = members.map((member) => ({ member, name: displayName(member.name, "Bot") }));
   const everyone = members.length >= 2;
@@ -45,6 +58,7 @@ export function userMentionTargets(
       name,
       color: member.color,
       avatarSet: member.avatarSet,
+      koalaAppearance: member.koalaAppearance,
     }));
   if (everyone) targets.unshift({ kind: "everyone", id: "everyone", name: "everyone" });
   return targets;

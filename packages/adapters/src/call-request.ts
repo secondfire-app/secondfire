@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { JobPublisher, NotificationProvider } from "@rakazo/adapter-kit";
 import { callExpireJob } from "@rakazo/adapter-kit";
 import type { IncomingBotCall, MessageBlock } from "@rakazo/contracts";
-import { resolveBotAvatarSet } from "@rakazo/contracts";
+import { readKoalaAppearance, resolveBotAvatarSet } from "@rakazo/contracts";
 import type { CallRequestBlock } from "@rakazo/core";
 import {
   CALL_CLIENT_NONCE_PREFIX,
@@ -311,7 +311,16 @@ export async function loadUserIncomingCalls(
         blocks: true,
         thread: {
           select: {
-            bot: { select: { id: true, spaceId: true, name: true, color: true, avatarSet: true } },
+            bot: {
+              select: {
+                id: true,
+                spaceId: true,
+                name: true,
+                color: true,
+                avatarSet: true,
+                koalaAppearance: true,
+              },
+            },
           },
         },
       },
@@ -325,7 +334,14 @@ export async function loadUserIncomingCalls(
       const bot = message.thread.bot;
       if (!incomingCall || !bot || seen.has(bot.id)) return [];
       seen.add(bot.id);
-      return [{ ...bot, avatarSet: resolveBotAvatarSet(bot.avatarSet), incomingCall }];
+      return [
+        {
+          ...bot,
+          avatarSet: resolveBotAvatarSet(bot.avatarSet),
+          koalaAppearance: readKoalaAppearance(bot.koalaAppearance),
+          incomingCall,
+        },
+      ];
     });
   });
 }

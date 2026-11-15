@@ -14,6 +14,9 @@ interface SessionState {
 const signedIn: SessionState = { isPending: false, data: { user: { id: "user-1" } }, error: null };
 const capability = vi.hoisted(() => ({
   enabled: false,
+  memoryEnabled: false,
+  shellMounts: 0,
+  navigate: (_path: string) => {},
   boardLoaded: vi.fn(),
   screen: vi.fn(async () => ({ ok: true })),
   session: null as SessionState | null,
@@ -25,6 +28,7 @@ vi.mock("@lingui/react/macro", () => ({
   useLingui: () => ({ t: (parts: TemplateStringsArray) => parts.join("") }),
 }));
 vi.mock("./lib/bootstrap", () => ({
+  getMemorySheetsEnabled: () => capability.memoryEnabled,
   getLabs: () => (capability.enabled ? ["board"] : []),
   subscribeLabs: () => () => {},
 }));
@@ -53,7 +57,19 @@ vi.mock("./lib/rpc", () => ({ rpc: { analytics: { screen: capability.screen } } 
 vi.mock("./components/SubscriptionGate", () => ({
   SubscriptionGate: ({ children }: { children: ReactNode }) => children,
 }));
-vi.mock("./pages/Shell", () => ({ ShellPage: () => <div>Shell</div> }));
+vi.mock("./pages/Shell", async () => {
+  const { useEffect } = await import("react");
+  const { useNavigate } = await import("react-router-dom");
+  return {
+    ShellPage: ({ memory = false }: { memory?: boolean }) => {
+      capability.navigate = useNavigate();
+      useEffect(() => {
+        capability.shellMounts++;
+      }, []);
+      return <div>{memory ? "Memory shell" : "Shell"}</div>;
+    },
+  };
+});
 vi.mock("./components/call/CallLayout", async () => {
   const { Outlet } = await import("react-router-dom");
   return { CallLayout: () => <Outlet /> };
@@ -217,6 +233,35 @@ it("tells the call session who is signed in, without counting an unreachable loo
   } finally {
     capability.session = null;
     await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});
+
+it("keeps the old route when memory is disabled and preserves the shell across memory navigation", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  capability.memoryEnabled = false;
+  capability.shellMounts = 0;
+  const render = () => (
+    <MemoryRouter initialEntries={["/app/memory"]}>
+      <App />
+    </MemoryRouter>
+  );
+  try {
+    await act(async () => root.render(render()));
+    expect(container.textContent).toBe("Shell");
+    capability.memoryEnabled = true;
+    await act(async () => root.render(render()));
+    expect(container.textContent).toBe("Memory shell");
+    await act(async () => capability.navigate("/app/bot-one"));
+    expect(container.textContent).toBe("Shell");
+    await act(async () => capability.navigate("/app/memory"));
+    expect(container.textContent).toBe("Memory shell");
+    expect(capability.shellMounts).toBe(1);
+  } finally {
+    await act(async () => root.unmount());
+    capability.memoryEnabled = false;
     vi.unstubAllGlobals();
   }
 });

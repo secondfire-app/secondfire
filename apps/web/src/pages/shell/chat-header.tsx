@@ -66,6 +66,7 @@ export function ChatHeader({
         ) : active ? (
           <BotAvatar
             avatarSet={active.avatarSet}
+            koalaAppearance={active.koalaAppearance}
             color={active.color}
             identity={active.id}
             size={26}

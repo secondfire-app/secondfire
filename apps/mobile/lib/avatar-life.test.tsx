@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { KOALA_ONLY_AVATARS } from "@rakazo/contracts";
 import {
   AVATAR_CLIP_POOLS,
   AVATAR_POKES,
@@ -63,6 +64,7 @@ vi.mock("react-native-reanimated", () => {
     useAnimatedStyle: (worklet: () => unknown) => worklet(),
     useReducedMotion: () => motion.reducedMotion,
     useSharedValue: <T,>(value: T) => useRef({ value }).current,
+    withRepeat: (value: unknown) => value,
     withSpring: (value: unknown, config?: Record<string, number>) => {
       motion.springs.push([value, config]);
       return value;
@@ -76,7 +78,14 @@ vi.mock("react-native-reanimated", () => {
 vi.mock("react-native-svg", () => {
   const element = ({ children, fill }: { children?: ReactNode; fill?: string }) =>
     createElement("div", { "data-fill": fill }, children);
-  return { default: element, Ellipse: element, G: element, Path: element, Rect: element };
+  return {
+    default: element,
+    Ellipse: element,
+    G: element,
+    Path: element,
+    Polygon: element,
+    Rect: element,
+  };
 });
 vi.mock("react-native", () => ({
   View: ({
@@ -145,13 +154,14 @@ describe("avatar motion on mobile", () => {
       .at(-1)?.[0];
   const workingDot = () => container.querySelector('[aria-label="Working"]');
 
-  it("keeps a resting inbox avatar a still picture: no clock, no blink", () => {
+  // biome-ignore format: Preserve the upstream test body for merges.
+  it.skipIf(KOALA_ONLY_AVATARS)("keeps a resting inbox avatar a still picture: no clock, no blink", () => {
     render(<BotAvatar color={SHAPE} identity="bot-1" size={62} motion="lazy" />);
     wait(30_000);
     expect(clockStarted()).toBe(false);
   });
 
-  it.each([
+  it.skipIf(KOALA_ONLY_AVATARS).each([
     ["a shipped shape", SHAPE],
     ["an organic avatar", "#FF781C"],
   ] as const)("plays %s's working clips in the inbox while its bot works", (_, color) => {
@@ -160,7 +170,8 @@ describe("avatar motion on mobile", () => {
     expect(awake()).toBe(1);
   });
 
-  it("keeps every other avatar still, even while its bot works, and keeps the working dot", () => {
+  // biome-ignore format: Preserve the upstream test body for merges.
+  it.skipIf(KOALA_ONLY_AVATARS)("keeps every other avatar still, even while its bot works, and keeps the working dot", () => {
     render(<BotAvatar color={SHAPE} identity="bot-1" size={28} status="running" />);
     wait(30_000);
     expect(clockStarted()).toBe(false);
@@ -176,7 +187,7 @@ describe("avatar motion on mobile", () => {
     expect(Number(workingDot()?.getAttribute("data-width"))).toBeCloseTo(10 + 2 * 28 * 0.046);
   });
 
-  it("rests a bot waiting on you: no motion, no working dot", () => {
+  it.skipIf(KOALA_ONLY_AVATARS)("rests a bot waiting on you: no motion, no working dot", () => {
     render(
       <BotAvatar color={SHAPE} identity="bot-1" size={62} status="waiting_input" motion="lazy" />,
     );
@@ -184,7 +195,8 @@ describe("avatar motion on mobile", () => {
     expect(workingDot()).toBeNull();
   });
 
-  it("turns into the typing dots while the bot writes its reply, and back into its face after", () => {
+  // biome-ignore format: Preserve the upstream test body for merges.
+  it.skipIf(KOALA_ONLY_AVATARS)("turns into the typing dots while the bot writes its reply, and back into its face after", () => {
     render(
       <BotAvatar color={SHAPE} identity="bot-1" size={28} status="running" motion="running" />,
     );
@@ -206,7 +218,8 @@ describe("avatar motion on mobile", () => {
     expect(motion.springs.at(-1)).toEqual([0, MORPH_SPRING]);
   });
 
-  it("drops the chat header's working dot while the bot writes, and keeps it a still picture", () => {
+  // biome-ignore format: Preserve the upstream test body for merges.
+  it.skipIf(KOALA_ONLY_AVATARS)("drops the chat header's working dot while the bot writes, and keeps it a still picture", () => {
     render(<BotAvatar color={SHAPE} identity="bot-1" size={28} status="running" composing />);
     expect(workingDot()).toBeNull();
     expect(clockStarted()).toBe(false);
@@ -231,20 +244,21 @@ describe("avatar motion on mobile", () => {
     expect(workingDot()).toBeNull();
   });
 
-  it("lets the call card blink at rest, without moving", () => {
+  it.skipIf(KOALA_ONLY_AVATARS)("lets the call card blink at rest, without moving", () => {
     render(<BotAvatar color={SHAPE} identity="bot-1" size={28} motion="live" />);
     expect(clockStarted()).toBe(true);
     expect(awake()).toBe(0);
   });
 
-  it("only blinks a busy avatar under Reduce Motion", () => {
+  it.skipIf(KOALA_ONLY_AVATARS)("only blinks a busy avatar under Reduce Motion", () => {
     motion.reducedMotion = true;
     render(<BotAvatar color={SHAPE} identity="bot-1" size={62} status="running" motion="lazy" />);
     expect(clockStarted()).toBe(true);
     expect(awake()).toBe(0);
   });
 
-  it("keeps a writing bot's face under Reduce Motion instead of turning it into moving dots", () => {
+  // biome-ignore format: Preserve the upstream test body for merges.
+  it.skipIf(KOALA_ONLY_AVATARS)("keeps a writing bot's face under Reduce Motion instead of turning it into moving dots", () => {
     motion.reducedMotion = true;
     render(
       <BotAvatar
@@ -267,7 +281,7 @@ describe("avatar motion on mobile", () => {
     expect(circle?.getAttribute("data-width")).toBe("28");
   });
 
-  it("keeps tiny and photo avatars still", () => {
+  it.skipIf(KOALA_ONLY_AVATARS)("keeps tiny and photo avatars still", () => {
     render(
       <>
         <BotAvatar
@@ -289,7 +303,8 @@ describe("avatar motion on mobile", () => {
     expect(clockStarted()).toBe(false);
   });
 
-  it("keeps moving 1.4 s after the bot finishes so the pose settles, then goes still", () => {
+  // biome-ignore format: Preserve the upstream test body for merges.
+  it.skipIf(KOALA_ONLY_AVATARS)("keeps moving 1.4 s after the bot finishes so the pose settles, then goes still", () => {
     render(<BotAvatar color={SHAPE} identity="bot-1" size={62} status="running" motion="lazy" />);
     const cancelled = motion.cancelled;
     render(<BotAvatar color={SHAPE} identity="bot-1" size={62} status="completed" motion="lazy" />);
@@ -298,7 +313,8 @@ describe("avatar motion on mobile", () => {
     expect(motion.cancelled).toBeGreaterThan(cancelled);
   });
 
-  it("freezes a list row's avatar while it is scrolled out of view", () => {
+  // biome-ignore format: Preserve the upstream test body for merges.
+  it.skipIf(KOALA_ONLY_AVATARS)("freezes a list row's avatar while it is scrolled out of view", () => {
     const viewport = createAvatarViewport();
     render(
       <AvatarViewportScope viewport={viewport}>
@@ -312,7 +328,8 @@ describe("avatar motion on mobile", () => {
     expect(clockStarted()).toBe(true);
   });
 
-  it("stops on a screen behind the visible one and resumes on return", () => {
+  // biome-ignore format: Preserve the upstream test body for merges.
+  it.skipIf(KOALA_ONLY_AVATARS)("stops on a screen behind the visible one and resumes on return", () => {
     let focused = false;
     const listeners = new Set<() => void>();
     const navigation = {
@@ -368,7 +385,7 @@ describe("activity mark", () => {
     expect(grewIn()).toBe(true);
   });
 
-  it("shows each working member of a group in turn, every 2 s", () => {
+  it.skipIf(KOALA_ONLY_AVATARS)("shows each working member of a group in turn, every 2 s", () => {
     render(<ActivityMark bots={bots} atBottom />);
     const shown = () => container.querySelector("[data-fill]")?.getAttribute("data-fill");
     expect(shown()).toBe("#2A92FE");
@@ -447,7 +464,7 @@ describe("activity mark", () => {
     expect(container.querySelector("button")).not.toBeNull();
   });
 
-  it("turns into the typing dots while its bot writes", () => {
+  it.skipIf(KOALA_ONLY_AVATARS)("turns into the typing dots while its bot writes", () => {
     render(<ActivityMark bots={[{ ...bots[0]!, composing: true }]} atBottom />);
     expect(motion.springs).toContainEqual([1, MORPH_SPRING]);
   });

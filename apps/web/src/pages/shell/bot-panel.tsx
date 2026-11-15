@@ -4,6 +4,7 @@ import type {
   Bot,
   BotAvatarSet,
   ComputerMode,
+  KoalaAppearance,
   ModelCatalogEntry,
   ReplyMode,
   ThinkingLevel,
@@ -98,6 +99,7 @@ export function BotSettings({
     instructions?: string;
     color?: string;
     avatarSet?: BotAvatarSet;
+    koalaAppearance?: KoalaAppearance;
     notifyOnFinish?: boolean;
     computerMode?: ComputerMode;
     memoryScope?: "isolated" | "shared" | null;
@@ -133,6 +135,7 @@ export function BotSettings({
   // voice change treats that stale text as an edit and overwrites instructions.
   const savedDescriptionRef = useRef(bot.description ?? "");
   const [color, setColor] = useState(bot.color);
+  const [koalaAppearance, setKoalaAppearance] = useState(bot.koalaAppearance);
   const [avatarSet, setAvatarSet] = useState(() => resolveBotAvatarSet(bot.avatarSet));
   const [notifyOnFinish, setNotifyOnFinish] = useState(bot.notifyOnFinish ?? true);
   const acceptedAutomatic = useRef({
@@ -215,6 +218,7 @@ export function BotSettings({
         description?: string;
         color?: string;
         avatarSet?: BotAvatarSet;
+        koalaAppearance?: KoalaAppearance;
         notifyOnFinish?: boolean;
         fleetManagement?: boolean;
         replyMode?: ReplyMode;
@@ -233,6 +237,7 @@ export function BotSettings({
   useEffect(() => {
     if (bot.updatedAt <= shownBotRef.current.updatedAt) return;
     shownBotRef.current = bot;
+    setKoalaAppearance(bot.koalaAppearance);
     if (name.trim() === savedNameRef.current.trim()) setName(bot.name);
     savedNameRef.current = bot.name;
     if (description.trim() === savedDescriptionRef.current) setDescription(bot.description);
@@ -305,6 +310,7 @@ export function BotSettings({
       description?: string;
       color?: string;
       avatarSet?: BotAvatarSet;
+      koalaAppearance?: KoalaAppearance;
       notifyOnFinish?: boolean;
       fleetManagement?: boolean;
       replyMode?: ReplyMode;
@@ -318,6 +324,18 @@ export function BotSettings({
     try {
       setSaving(true);
       setError(null);
+      if (patchOverrides?.koalaAppearance) {
+        await onSave({
+          color: patchOverrides.color,
+          koalaAppearance: patchOverrides.koalaAppearance,
+        });
+        setKoalaAppearance(patchOverrides.koalaAppearance);
+        if (patchOverrides.color !== undefined) {
+          setColor(patchOverrides.color);
+          acceptedAutomatic.current.color = patchOverrides.color;
+        }
+        return;
+      }
       if (patchOverrides?.crossSpaceCommunication !== undefined) {
         await onSave({ crossSpaceCommunication: patchOverrides.crossSpaceCommunication });
         return;
@@ -442,6 +460,7 @@ export function BotSettings({
         setFleetManagement(!patchOverrides.fleetManagement);
       if (patchOverrides?.replyMode !== undefined) setReplyMode(bot.replyMode);
       setError(errorText(err, t`Could not save`));
+      if (patchOverrides?.koalaAppearance) throw err;
     } finally {
       pendingSavesRef.current -= 1;
       if (pendingSavesRef.current === 0) {
@@ -468,6 +487,7 @@ export function BotSettings({
     description?: string;
     color?: string;
     avatarSet?: BotAvatarSet;
+    koalaAppearance?: KoalaAppearance;
     notifyOnFinish?: boolean;
     fleetManagement?: boolean;
     replyMode?: ReplyMode;
@@ -502,11 +522,15 @@ export function BotSettings({
         <div className="flex justify-center pb-4">
           <AvatarStudioPopover
             value={color}
+            name={name}
+            koalaAppearance={koalaAppearance}
             identity={bot.id}
             status={bot.status}
             size={76}
             avatarSet={avatarSet}
-            onChange={(newColor, nextAvatarSet) => {
+            onChange={(newColor, nextAvatarSet, nextAppearance) => {
+              if (nextAppearance)
+                return enqueueSave({ color: newColor, koalaAppearance: nextAppearance });
               setColor(newColor);
               if (nextAvatarSet !== undefined) setAvatarSet(nextAvatarSet);
               void enqueueSave({

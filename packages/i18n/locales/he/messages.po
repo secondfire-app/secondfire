@@ -1221,7 +1221,6 @@ msgstr "שורת כתובת 2"
 msgid "Adds"
 msgstr "מה יתווסף"
 
-#: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/components/compatible-endpoint-form.tsx
 #: apps/mobile/components/routine-schedule-editor.tsx
@@ -1229,7 +1228,6 @@ msgstr "מה יתווסף"
 #: apps/web/src/pages/McpServerForm.tsx
 #: apps/web/src/pages/memory-providers/MemoryProviderAdvanced.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
 #: apps/web/src/pages/routine-editor/model-settings.tsx
 #: apps/web/src/pages/shell/bot-panel.tsx
@@ -1559,7 +1557,9 @@ msgid "API URL"
 msgstr "כתובת URL של ה-API"
 
 #: apps/mobile/app/(settings)/general.tsx
+#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Appearance"
 msgstr "מראה"
 
@@ -1800,7 +1800,7 @@ msgstr "Avatar Studio"
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
-#: apps/web/src/components/vault/VaultPageHeader.tsx
+#: apps/web/src/components/SettingsPageHeader.tsx
 #: apps/web/src/pages/AdminAccessPage.tsx
 #: apps/web/src/pages/AdminPluginsPage.tsx
 #: apps/web/src/pages/Artifacts.tsx
@@ -1891,10 +1891,17 @@ msgstr "לחסום"
 msgid "Blocked"
 msgstr "חסום"
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "Blue"
+msgstr ""
+
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
+#: apps/mobile/app/(settings)/labs.tsx
 #: apps/web/src/components/SidebarFooter.tsx
 #: apps/web/src/pages/Board.tsx
+#: apps/web/src/pages/LabsSettingsPanel.tsx
 msgid "Board"
 msgstr "לוח"
 
@@ -2021,6 +2028,11 @@ msgstr "בוטים עם מודל משלהם"
 #: apps/web/src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Brain label"
 msgstr "תווית Brain"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "Brown"
+msgstr ""
 
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
@@ -2168,6 +2180,7 @@ msgstr "לא ניתן לקרוא תמונות"
 #: apps/web/src/pages/PluginSubmissionsPanel.tsx
 #: apps/web/src/pages/shell/create-bot-dialog.tsx
 #: apps/web/src/pages/shell/dialogs.tsx
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Cancel"
 msgstr "ביטול"
 
@@ -2408,8 +2421,13 @@ msgstr "בחירת ספק"
 msgid "Choose backup"
 msgstr "בחירת גיבוי"
 
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
+msgid "Choose ears, nose and color for your agent."
+msgstr ""
+
 #: apps/web/src/pages/shell/agent-import.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Choose file"
 msgstr "בחירת קובץ"
 
@@ -2444,6 +2462,16 @@ msgstr "תפוס"
 #: apps/mobile/components/bot-email.tsx
 msgid "Claim {address}"
 msgstr "שריון {address}"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Classic ears"
+msgstr ""
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
+msgid "Classic nose"
+msgstr ""
 
 #: apps/web/src/lib/localized-provider-hint.ts
 msgid "Claude subscription"
@@ -2617,7 +2645,9 @@ msgid "Collapse {name}"
 msgstr "כיווץ {name}"
 
 #: apps/mobile/components/bot-look-picker.tsx
+#: apps/mobile/components/koala-appearance-picker.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
 msgid "Color"
 msgstr "צבע"
 
@@ -2949,9 +2979,8 @@ msgstr "אנשי קשר"
 msgid "Contains code to run"
 msgstr "מכיל קוד להרצה"
 
-#: apps/mobile/components/compatible-endpoint-form.tsx
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Context limit"
 msgstr "מגבלת הקשר"
 
@@ -3530,9 +3559,11 @@ msgstr "לא ניתן לטעון את הזיכרון"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/mobile/app/(settings)/model-picker.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/mobile/app/(settings)/models.tsx
 #: apps/mobile/app/bot-model.tsx
 #: apps/mobile/app/bot-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 #: apps/web/src/pages/model-settings/use-model-settings.ts
 msgid "Could not load model settings"
 msgstr "לא ניתן לטעון את הגדרות המודל"
@@ -3813,14 +3844,17 @@ msgid "Could not run routine"
 msgstr "לא ניתן להריץ את הרוטינה"
 
 #: apps/mobile/app/(settings)/general.tsx
+#: apps/mobile/app/(settings)/labs.tsx
 #: apps/mobile/app/(settings)/memory-note.tsx
 #: apps/mobile/app/(settings)/team-conversation.tsx
+#: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/components/vault-item-editor.tsx
 #: apps/web/src/pages/ExternalConversationSettings.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
 #: apps/web/src/pages/McpServersOverlay.tsx
 #: apps/web/src/pages/shell/bot-panel.tsx
 #: apps/web/src/pages/shell/dialogs.tsx
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 #: apps/web/src/pages/shell/use-chat-snooze.ts
 #: apps/web/src/pages/shell/use-space-roster.ts
 msgid "Could not save"
@@ -4327,8 +4361,14 @@ msgid "Customize {setting}"
 msgstr "התאמה אישית של {setting}"
 
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Customize bot avatar"
 msgstr "התאמת תמונת הבוט"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "Cyan"
+msgstr ""
 
 #: apps/mobile/app/(settings)/spending-limit.tsx
 #: apps/web/src/components/SpendingLimitSettings.tsx
@@ -4382,13 +4422,10 @@ msgstr "דחייה"
 
 #: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/components/bot-look-picker.tsx
-#: apps/mobile/components/compatible-endpoint-form.tsx
 #: apps/mobile/components/model-role-settings.tsx
 #: apps/web/src/components/ComputerProviderSettings.tsx
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
 #: apps/web/src/pages/ModelRoleSettings.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
 msgid "Default"
 msgstr "ברירת מחדל"
@@ -4635,6 +4672,11 @@ msgstr "קול המכשיר"
 msgid "Diagram"
 msgstr "תרשים"
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
+msgid "Diamond"
+msgstr ""
+
 #: apps/mobile/components/thread-composer.tsx
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Dictate"
@@ -4672,6 +4714,10 @@ msgstr "השבתת כלי"
 #: apps/web/src/pages/plugins/parts.tsx
 msgid "Disabled"
 msgstr "מושבת"
+
+#: apps/web/src/pages/shell/bot-settings-sections.tsx
+msgid "Disabled for this entire installation."
+msgstr ""
 
 #: apps/mobile/app/(settings)/memory-note.tsx
 msgid "Discard"
@@ -4776,10 +4822,6 @@ msgstr "Docker"
 msgid "Docker limits access to your computer for added security. Using {hostLabel} lets bots work with your local files and tools."
 msgstr "Docker מגביל את הגישה למחשב לאבטחה נוספת. שימוש ב-{hostLabel} מאפשר לבוטים לעבוד עם הקבצים והכלים המקומיים."
 
-#: apps/web/src/components/SidebarFooter.tsx
-msgid "Docs"
-msgstr "תיעוד"
-
 #: apps/web/src/pages/KnowledgeSection.tsx
 msgid "Document changed. Reopen to edit the latest version."
 msgstr "המסמך השתנה. יש לפתוח אותו מחדש כדי לערוך את הגרסה העדכנית."
@@ -4790,7 +4832,6 @@ msgid "Don’t have an account?"
 msgstr "אין חשבון?"
 
 #: apps/mobile/app/(settings)/vault.tsx
-#: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/components/ComputerCard.tsx
 #: apps/mobile/components/ImportSetupCard.tsx
 #: apps/mobile/components/select-text-sheet.tsx
@@ -4849,6 +4890,7 @@ msgid "Draft skill"
 msgstr "טיוטת מיומנות"
 
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Drag, drop, or paste an image"
 msgstr "אפשר לגרור, לשחרר או להדביק תמונה"
 
@@ -4859,6 +4901,16 @@ msgstr "שכפול"
 #: apps/web/src/pages/McpServerForm.tsx
 msgid "Each name can be used once."
 msgstr "ניתן להשתמש בכל שם פעם אחת בלבד."
+
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Ears"
+msgstr ""
+
+#: apps/mobile/app/new-bot.tsx
+#: apps/web/src/pages/shell/create-bot-dialog.tsx
+msgid "Ears and nose are assigned when you create the agent; you can change them in Appearance."
+msgstr ""
 
 #: apps/mobile/app/(settings)/vault.tsx
 #: apps/mobile/app/bot-profile.tsx
@@ -4951,10 +5003,6 @@ msgstr "מסתיים"
 msgid "Ends {day}"
 msgstr "מסתיים ב-{day}"
 
-#: apps/web/src/components/GitHubStarPrompt.tsx
-msgid "Enjoying Rakazo?"
-msgstr "נהנים מ-Rakazo?"
-
 #: apps/mobile/lib/user-error.ts
 #: apps/web/src/lib/user-error.ts
 msgid "Enter a password"
@@ -4969,27 +5017,24 @@ msgstr "יש להזין כתובת שרת"
 msgid "Enter a valid email"
 msgstr "יש להזין אימייל תקין"
 
-#: apps/web/src/pages/model-settings/use-model-settings.ts
-#: apps/web/src/pages/onboarding/use-onboarding-model.ts
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Enter a whole number from 1 to {MAX_MODEL_CONTEXT_WINDOW} for the context limit."
 msgstr "יש להזין מספר שלם בין 1 ל-{MAX_MODEL_CONTEXT_WINDOW} עבור מגבלת ההקשר."
 
-#: apps/web/src/pages/model-settings/use-model-settings.ts
-#: apps/web/src/pages/onboarding/use-onboarding-model.ts
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Enter a whole number from 1 to {MAX_MODEL_MAX_TOKENS} for maximum output tokens."
 msgstr "יש להזין מספר שלם בין 1 ל-{MAX_MODEL_MAX_TOKENS} עבור מספר טוקני הפלט המרבי."
 
-#: apps/mobile/app/(settings)/model-connection.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
 msgid "Enter a whole number from 1 to {max} for maximum output tokens."
 msgstr "יש להזין מספר שלם בין 1 ל-{max} למספר טוקני הפלט המרבי."
 
-#: apps/mobile/app/(settings)/model-connection.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
 msgid "Enter a whole number from 1 to {max} for the context limit."
 msgstr "יש להזין מספר שלם בין 1 ל-{max} למגבלת ההקשר."
 
-#: apps/mobile/app/(settings)/model-connection.tsx
-#: apps/web/src/pages/model-settings/use-model-settings.ts
-#: apps/web/src/pages/onboarding/use-onboarding-model.ts
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Enter a whole number from 1 to 1000 for the image limit."
 msgstr "יש להזין מספר שלם בין 1 ל-1000 עבור מגבלת התמונות."
 
@@ -5196,8 +5241,6 @@ msgid "External conversation"
 msgstr "שיחה חיצונית"
 
 #: apps/mobile/lib/thinking-level.ts
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Extra high"
 msgstr "גבוה מאוד"
 
@@ -5462,10 +5505,6 @@ msgstr "קבלת כתובת אימייל"
 msgid "Get notified when this Bot finishes or needs input"
 msgstr "קבלת התראה כשהבוט הזה מסיים או צריך קלט"
 
-#: apps/web/src/components/SidebarFooter.tsx
-msgid "Get the mobile app"
-msgstr "הורדת האפליקציה לנייד"
-
 #: apps/mobile/components/computer-update-progress.tsx
 #: apps/web/src/components/ComputerUpdateProgress.tsx
 msgid "Getting ready"
@@ -5502,6 +5541,16 @@ msgstr "מעניק…"
 #: apps/mobile/components/add-custom-integration.tsx
 msgid "GraphQL endpoint"
 msgstr "נקודת קצה של GraphQL"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "Gray"
+msgstr ""
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "Green"
+msgstr ""
 
 #: apps/web/src/pages/shell/agent-import.tsx
 msgid "Grok Bot"
@@ -5618,6 +5667,11 @@ msgstr "שלום {name}, כאן {bot}."
 msgid "Hello, {bot} here."
 msgstr "שלום, כאן {bot}."
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
+msgid "Hexagon"
+msgstr ""
+
 #: apps/mobile/app/bot-settings.tsx
 msgid "Hi, I'm {name}."
 msgstr "היי, אני {name}."
@@ -5669,8 +5723,6 @@ msgstr "הסתרת התמליל"
 #: apps/mobile/lib/thinking-level.ts
 #: apps/web/src/lib/ticket-priority.ts
 #: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
 msgid "High"
 msgstr "גבוהה"
 
@@ -5761,7 +5813,6 @@ msgstr "https://example.com/openapi.json"
 msgid "I’m done"
 msgstr "סיימתי"
 
-#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
 msgid "Icon set"
 msgstr "ערכת סמלים"
@@ -5790,6 +5841,7 @@ msgid "Image input is not configured for this model."
 msgstr "קלט תמונה לא מוגדר עבור המודל הזה."
 
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Image upload area"
 msgstr "אזור העלאת תמונה"
 
@@ -6060,6 +6112,10 @@ msgstr "מפתחות"
 msgid "Kind"
 msgstr "סוג"
 
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
+msgid "Koala"
+msgstr ""
+
 #: apps/mobile/components/login-fields-editor.tsx
 #: apps/mobile/components/vault-item-editor.tsx
 #: apps/web/src/components/vault/LoginFieldsInput.tsx
@@ -6073,6 +6129,11 @@ msgstr "תווית"
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 msgid "Language"
 msgstr "שפה"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Large ears"
+msgstr ""
 
 #: apps/web/src/pages/shell/composer.tsx
 msgid "Large paste"
@@ -6295,6 +6356,11 @@ msgstr "פרטי התחברות"
 msgid "Logins and keys your bots can use."
 msgstr "פרטי התחברות ומפתחות שהבוטים שלך יכולים להשתמש בהם."
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
+msgid "Long"
+msgstr ""
+
 #: apps/mobile/app/artifacts.tsx
 #: apps/mobile/components/failed-send-bubble.tsx
 msgid "Long press to delete"
@@ -6315,8 +6381,6 @@ msgstr "נראה שמכיל מפתח"
 #: apps/mobile/lib/thinking-level.ts
 #: apps/web/src/lib/ticket-priority.ts
 #: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Low"
 msgstr "נמוך"
 
@@ -6324,6 +6388,11 @@ msgstr "נמוך"
 #: apps/web/src/lib/model-catalog.ts
 msgid "Low"
 msgstr "נמוך"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Low ears"
+msgstr ""
 
 #: apps/mobile/app/artifacts.tsx
 #: apps/web/src/pages/Artifacts.tsx
@@ -6341,15 +6410,9 @@ msgid "Manage"
 msgstr "ניהול"
 
 #. placeholder {0}: option.name
-#. placeholder {0}: providerName(choice)
-#: apps/web/src/pages/ModelRoleSettings.tsx
 #: apps/web/src/pages/SettingsOverlay.tsx
 msgid "Manage {0}"
 msgstr "ניהול {0}"
-
-#: apps/mobile/components/model-role-settings.tsx
-msgid "Manage {provider}"
-msgstr "ניהול {provider}"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/ModelCredits.tsx
@@ -6400,8 +6463,6 @@ msgid "Marketing"
 msgstr "שיווק"
 
 #: apps/mobile/lib/thinking-level.ts
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Max"
 msgstr "מקסימלי"
 
@@ -6414,17 +6475,13 @@ msgstr "מקסימלי"
 msgid "Maximize"
 msgstr "הגדלה"
 
-#: apps/mobile/components/compatible-endpoint-form.tsx
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Maximum images per request"
 msgstr "מספר תמונות מרבי לבקשה"
 
-#: apps/mobile/app/(settings)/model-connection.tsx
-#: apps/mobile/components/compatible-endpoint-form.tsx
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/ModelSettingsOverlay.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Maximum output tokens"
 msgstr "מספר טוקנים מרבי בפלט"
 
@@ -6445,8 +6502,6 @@ msgstr "שרתי MCP"
 
 #: apps/mobile/lib/thinking-level.ts
 #: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Medium"
 msgstr "בינוני"
 
@@ -6589,8 +6644,6 @@ msgid "Microphone failed"
 msgstr "המיקרופון נכשל"
 
 #: apps/mobile/lib/thinking-level.ts
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Minimal"
 msgstr "מינימלי"
 
@@ -6671,6 +6724,8 @@ msgstr "ספק המודל"
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/(settings)/space.tsx
+#: apps/mobile/components/connection-model-list.tsx
+#: apps/web/src/pages/model-settings/provider-page.tsx
 #: apps/web/src/pages/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/settings-nav.ts
 #: apps/web/src/pages/SpaceSettingOverrides.tsx
@@ -7094,8 +7149,10 @@ msgstr "אין תוצרים תואמים בדף הזה."
 msgid "No matching bots"
 msgstr "אין בוטים תואמים"
 
+#: apps/mobile/components/connection-model-list.tsx
 #: apps/mobile/components/model-picker-list.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
+#: apps/web/src/pages/model-settings/provider-page.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
 #: apps/web/src/pages/shell/chat-model-picker.tsx
 msgid "No matching models"
@@ -7233,6 +7290,11 @@ msgstr "ללא"
 msgid "Normal"
 msgstr "רגיל"
 
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Nose"
+msgstr ""
+
 #: apps/web/src/pages/shell/agent-import-plan.tsx
 msgid "Not a valid skill"
 msgstr "מיומנות לא תקינה"
@@ -7273,7 +7335,6 @@ msgstr "לא נמצא בקטלוג התוספים"
 #: apps/mobile/lib/composer-dictation.ts
 #: apps/mobile/lib/passkey.ts
 #: apps/mobile/lib/thread-voice.ts
-#: apps/web/src/components/GitHubStarPrompt.tsx
 #: apps/web/src/pages/shell/message-cards.tsx
 msgid "Not now"
 msgstr "לא עכשיו"
@@ -7600,6 +7661,11 @@ msgstr "או חיבור מפתח API"
 msgid "Or paste an API key"
 msgstr "או הדבקת מפתח API"
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "Orange"
+msgstr ""
+
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/web/src/components/ComputerProviderSettings.tsx
@@ -7612,7 +7678,6 @@ msgid "Organization API key"
 msgstr "מפתח API של הארגון"
 
 #: apps/mobile/app/(settings)/general.tsx
-#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
 msgid "Original"
@@ -7896,6 +7961,11 @@ msgstr "יש לבחור כלי לבדיקה"
 msgid "Pin"
 msgstr "הצמדה"
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "Pink"
+msgstr ""
+
 #: apps/mobile/app/pages.tsx
 #: apps/mobile/lib/inbox-spaces.ts
 #: apps/web/src/components/pages/PagesList.tsx
@@ -7946,6 +8016,11 @@ msgstr "הגשות תוספים"
 #: apps/web/src/components/integrations/skills-dialog.tsx
 msgid "Plugins"
 msgstr "תוספים"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Pointed"
+msgstr ""
 
 #: apps/web/src/pages/routine-editor/trigger-cards.tsx
 msgid "Post a chat message when a check finds no changes. The routine won't run."
@@ -8082,7 +8157,6 @@ msgstr "ציטוט"
 
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 #: apps/mobile/app/(settings)/general.tsx
-#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
 msgid "Rakazo"
@@ -8123,12 +8197,6 @@ msgstr "מוכן"
 #: apps/web/src/pages/PluginSubmissionsPanel.tsx
 msgid "Reason"
 msgstr "סיבה"
-
-#: apps/mobile/components/compatible-endpoint-form.tsx
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
-msgid "Reasoning effort"
-msgstr "רמת חשיבה"
 
 #: apps/web/src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Recall and write"
@@ -8256,6 +8324,11 @@ msgstr "יוצר מחדש את המחשב"
 #: apps/web/src/pages/plugins/use-catalog-browse.ts
 msgid "Recruiting & HR"
 msgstr "גיוס ומשאבי אנוש"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "Red"
+msgstr ""
 
 #: apps/web/src/pages/McpServerForm.tsx
 msgid "Redirect URI"
@@ -8572,6 +8645,7 @@ msgstr "מחקר וכתיבה"
 #: apps/web/src/components/ComputerMaintenanceActions.tsx
 #: apps/web/src/pages/ExternalConversationSettings.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Reset"
 msgstr "איפוס"
 
@@ -8883,6 +8957,7 @@ msgstr "שבת"
 
 #: apps/mobile/app/(settings)/memory-note.tsx
 #: apps/mobile/app/(settings)/model-connection.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/mobile/app/(settings)/profile.tsx
 #: apps/mobile/app/(settings)/skill.tsx
 #: apps/mobile/app/(settings)/spending-limit.tsx
@@ -8914,11 +8989,13 @@ msgstr "שבת"
 #: apps/web/src/pages/KnowledgeSection.tsx
 #: apps/web/src/pages/McpServerForm.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 #: apps/web/src/pages/model-settings/providers-section.tsx
 #: apps/web/src/pages/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/RoutineEditor.tsx
 #: apps/web/src/pages/shell/bot-panel.tsx
 #: apps/web/src/pages/shell/dialogs.tsx
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Save"
 msgstr "שמירה"
 
@@ -8977,7 +9054,9 @@ msgid "Saved, but this server fills logins only on their own site."
 msgstr "נשמר, אבל השרת הזה ממלא פרטי התחברות רק באתר שלהם."
 
 #: apps/mobile/app/(settings)/model-connection.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/mobile/lib/use-subscription-sign-in.ts
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 #: apps/web/src/pages/model-settings/use-model-settings.ts
 msgid "Saved."
 msgstr "נשמר."
@@ -8992,6 +9071,7 @@ msgid "Saving..."
 msgstr "שומר..."
 
 #: apps/mobile/app/(settings)/model-connection.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/app/group-settings.tsx
 #: apps/web/src/components/SecretAskCard.tsx
@@ -9000,6 +9080,7 @@ msgstr "שומר..."
 #: apps/web/src/pages/GroupPanel.tsx
 #: apps/web/src/pages/McpServerForm.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 #: apps/web/src/pages/model-settings/providers-section.tsx
 #: apps/web/src/pages/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/RoutineEditor.tsx
@@ -9043,6 +9124,7 @@ msgstr "המסך אינו מחובר"
 #: apps/web/src/components/VaultSettings.tsx
 #: apps/web/src/pages/Artifacts.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
+#: apps/web/src/pages/model-settings/provider-page.tsx
 #: apps/web/src/pages/model-settings/providers-section.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
 #: apps/web/src/pages/plugins/domain-search.tsx
@@ -9093,6 +9175,7 @@ msgstr "חיפוש „{query}” בשרתי MCP"
 
 #: apps/web/src/components/FoundModelPicker.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
+#: apps/web/src/pages/model-settings/provider-page.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
 #: apps/web/src/pages/shell/chat-model-picker.tsx
 msgid "Search models"
@@ -9305,7 +9388,6 @@ msgid "Setup complete"
 msgstr "ההגדרה הושלמה"
 
 #: apps/mobile/components/compatible-endpoint-form.tsx
-#: apps/web/src/components/ComputersUnavailableHint.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 msgid "Setup help"
 msgstr "עזרה בהגדרה"
@@ -9370,6 +9452,11 @@ msgstr "משותף"
 #: apps/web/src/pages/KnowledgeSection.tsx
 msgid "Shared memory"
 msgstr "זיכרון משותף"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
+msgid "Shield"
+msgstr ""
 
 #: apps/mobile/components/vault-item-sheet.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
@@ -9481,7 +9568,6 @@ msgid "Sign in to continue to Rakazo"
 msgstr "יש להתחבר כדי להמשיך ל-Rakazo"
 
 #: apps/mobile/app/sign-in.tsx
-#: apps/web/src/pages/Auth.tsx
 msgid "Sign in to Rakazo"
 msgstr "התחברות ל-Rakazo"
 
@@ -9634,6 +9720,16 @@ msgstr "Slack לא מופעל"
 msgid "Slide up to lock"
 msgstr "החלקה למעלה לנעילה"
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Small ears"
+msgstr ""
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
+msgid "Small nose"
+msgstr ""
+
 #: apps/mobile/components/bot-organize-modal.tsx
 #: apps/mobile/components/inbox-swipe-row.ios.tsx
 #: apps/web/src/pages/BotContextMenu.tsx
@@ -9738,6 +9834,17 @@ msgstr "המרחב נוצר"
 msgid "Space default"
 msgstr "ברירת המחדל של המרחב"
 
+#: apps/mobile/app/(settings)/memory-note.tsx
+#: apps/mobile/app/(settings)/memory.tsx
+#: apps/web/src/pages/KnowledgeSection.tsx
+msgid "Space rules"
+msgstr ""
+
+#: apps/mobile/app/(settings)/memory-note.tsx
+#: apps/web/src/pages/KnowledgeSection.tsx
+msgid "Space rules exceed 8 KB. Agents receive only the beginning; the rest is left out."
+msgstr ""
+
 #: apps/web/src/pages/SettingsOverlay.tsx
 msgid "Spaces"
 msgstr "מרחבים"
@@ -9779,10 +9886,6 @@ msgstr "SSO"
 #: apps/web/src/lib/user-error.ts
 msgid "SSO is temporarily unavailable. Try again."
 msgstr "SSO אינו זמין כרגע. אפשר לנסות שוב."
-
-#: apps/web/src/components/GitHubStarPrompt.tsx
-msgid "Star on GitHub"
-msgstr "כוכב ב-GitHub"
 
 #: apps/web/src/pages/shell/computer-overlay.tsx
 msgid "Start"
@@ -9868,6 +9971,11 @@ msgstr "סטטוס"
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "Steps"
 msgstr "שלבים"
+
+#: apps/mobile/lib/user-error.ts
+#: apps/web/src/lib/user-error.ts
+msgid "Still transcribing. Try again shortly."
+msgstr "התמלול עדיין מתבצע. נסו שוב בעוד זמן קצר."
 
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/mobile/components/voice-player-bar.tsx
@@ -9970,15 +10078,13 @@ msgstr "סיכומים ועובדות"
 msgid "Sunday"
 msgstr "יום ראשון"
 
-#: apps/mobile/components/compatible-endpoint-form.tsx
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Supports images"
 msgstr "תומך בתמונות"
 
-#: apps/mobile/components/compatible-endpoint-form.tsx
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Supports thinking"
 msgstr "תומך בחשיבה"
 
@@ -10288,6 +10394,12 @@ msgstr "הקבצים האלה גדולים מדי לייבוא."
 msgid "These files or choices no longer match. Choose the files again."
 msgstr "הקבצים או הבחירות כבר לא תואמים. יש לבחור את הקבצים שוב."
 
+#: apps/mobile/app/(settings)/memory-note.tsx
+#: apps/mobile/app/(settings)/memory.tsx
+#: apps/web/src/pages/KnowledgeSection.tsx
+msgid "These rules apply to every agent in this space. Only people can edit them."
+msgstr ""
+
 #: apps/mobile/components/vault-item-sheet.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/components/VaultSettings.tsx
@@ -10542,6 +10654,11 @@ msgstr "לא ניתן לבדוק את הספק הזה בלי לשמור."
 msgid "This provider is not connected yet."
 msgstr "הספק הזה עדיין לא מחובר."
 
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-error.ts
+msgid "This provider or connection type is not allowed. Connect an allowed provider in Settings."
+msgstr ""
+
 #: apps/mobile/lib/bot-lifecycle.ts
 msgid "This removes every message and stops current work. The bot, computer, memory, and routines are kept."
 msgstr "הפעולה תסיר את כל ההודעות ותעצור את העבודה הנוכחית. הבוט, המחשב, הזיכרון והרוטינות נשמרים."
@@ -10723,6 +10840,11 @@ msgstr "מתמלל…"
 msgid "Transcript"
 msgstr "תמליל"
 
+#: apps/mobile/lib/user-error.ts
+#: apps/web/src/lib/user-error.ts
+msgid "Transcription is temporarily unavailable. Try again shortly."
+msgstr "התמלול אינו זמין כרגע. נסו שוב בעוד זמן קצר."
+
 #: apps/mobile/app/(settings)/voice.tsx
 #: apps/web/src/pages/VoiceSettingsOverlay.tsx
 msgid "Transcription model"
@@ -10753,6 +10875,11 @@ msgstr "תקופת הניסיון מסתיימת {day}"
 #: apps/web/src/components/ModelCredits.tsx
 msgid "Trials get fewer hours to prevent abuse."
 msgstr "בתקופת ניסיון יש פחות שעות כדי למנוע ניצול לרעה."
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
+msgid "Triangle"
+msgstr ""
 
 #: apps/web/src/components/ErrorNotice.tsx
 msgid "Troubleshoot"
@@ -11027,6 +11154,10 @@ msgstr "שדרוג עכשיו"
 msgid "Upload"
 msgstr "העלאה"
 
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
+msgid "Upload a photo"
+msgstr ""
+
 #: apps/web/src/lib/ticket-priority.ts
 msgid "Urgent"
 msgstr "דחוף"
@@ -11103,6 +11234,10 @@ msgstr "שימוש בברירות המחדל עבור {label}"
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 msgid "Use in this bot"
 msgstr "שימוש בבוט הזה"
+
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
+msgid "Use Koala"
+msgstr ""
 
 #: apps/mobile/app/(settings)/memory-note.tsx
 msgid "Use latest"
@@ -11255,6 +11390,11 @@ msgstr "הצגת הכול"
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 msgid "View source"
 msgstr "צפייה במקור"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "Violet"
+msgstr ""
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
@@ -11469,6 +11609,11 @@ msgstr "איזה בוט?"
 msgid "Which LLMs your bots use."
 msgstr "באילו מודלי LLM הבוטים שלך משתמשים."
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "White"
+msgstr ""
+
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "Who can open this page"
 msgstr "מי יכול לפתוח את הדף הזה"
@@ -11481,6 +11626,11 @@ msgstr "מי יכול להפעיל"
 #: apps/mobile/app/page-share.tsx
 msgid "Who can view"
 msgstr "מי יכול לצפות"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
+msgid "Wide"
+msgstr ""
 
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 msgid "Withdraw"
@@ -11564,6 +11714,11 @@ msgstr "שנתי"
 #: apps/mobile/app/paywall.tsx
 msgid "Yearly −{percent}%"
 msgstr "שנתי −{percent}%"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "Yellow"
+msgstr ""
 
 #: apps/mobile/components/time-separator.tsx
 #: apps/web/src/pages/shell/chat-context.tsx
@@ -11755,3 +11910,170 @@ msgstr "ספק הקול שלך דחה את המפתח."
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "ZIP or postal code"
 msgstr "מיקוד"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "{count, plural, one {# sheet} other {# sheets}}"
+msgstr "{count, plural, one {# דף} two {# דפים} other {# דפים}}"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "A sheet cannot exceed 256 KB."
+msgstr "גודל דף לא יכול לעלות על 256 KB."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Choose a sheet to read it."
+msgstr "בחרו דף לקריאה."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Could not load or save the sheet. Try again."
+msgstr "לא ניתן לטעון או לשמור את הדף. נסו שוב."
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Filter by agent"
+msgstr "סינון לפי סוכן"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Folder and sheet filename"
+msgstr "תיקייה ושם קובץ הדף"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Linked sheets"
+msgstr "דפים מקושרים"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Loading..."
+msgstr "בטעינה..."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Map"
+msgstr "מפה"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Map of memory sheets"
+msgstr "מפת דפי הזיכרון"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory is limited to 2,000 sheets and 256 KB per sheet."
+msgstr "הזיכרון מוגבל ל־2,000 דפים ול־256 KB לכל דף."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory is still empty"
+msgstr "הזיכרון עדיין ריק"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory not found."
+msgstr "הזיכרון לא נמצא."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory view"
+msgstr "תצוגת זיכרון"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "New sheet"
+msgstr "דף חדש"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "No linked sheets"
+msgstr "אין דפים מקושרים"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "No sheets found"
+msgstr "לא נמצאו דפים"
+
+#: apps/web/src/pages/MemorySettingsOverlay.tsx
+#: apps/web/src/pages/settings-nav.ts
+msgid "Notes and rules"
+msgstr "הערות וכללים"
+
+#: apps/web/src/pages/MemorySettingsOverlay.tsx
+msgid "Open memory sheets"
+msgstr "פתיחת דפי הזיכרון"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Open sheet"
+msgstr "פתיחת הדף"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Said by"
+msgstr "נאמר על ידי"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Search sheets"
+msgstr "חיפוש בדפים"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Selected sheet"
+msgstr "הדף שנבחר"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Sheet text"
+msgstr "תוכן הדף"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Sheets"
+msgstr "דפים"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "The sheet changed. Your edits are still here. Copy them, then reopen the sheet before saving."
+msgstr "הדף השתנה. השינויים שלכם עדיין כאן. העתיקו אותם ופתחו את הדף מחדש לפני השמירה."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Use a folder and a .md filename, without hidden names or parent paths."
+msgstr "השתמשו בתיקייה ובשם קובץ עם הסיומת .md, בלי שמות מוסתרים או נתיבים לתיקיות אב."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "View in map"
+msgstr "הצגה במפה"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "When"
+msgstr "מתי"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Write the first sheet"
+msgstr "כתיבת הדף הראשון"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Written by"
+msgstr "נכתב על ידי"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "You can also write the first sheet."
+msgstr "אפשר גם לכתוב את הדף הראשון."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "You cannot access this memory."
+msgstr "אין לכם גישה לזיכרון הזה."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Your agents will collect what they learn here."
+msgstr "כאן הסוכנים יאספו את מה שהם לומדים."
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Zoom in"
+msgstr "הגדלה"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Zoom out"
+msgstr "הקטנה"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Unfiled"
+msgstr "ללא תיקייה"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "agent/new-sheet.md"
+msgstr "agent/new-sheet.md"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Someone else is saving this sheet. Try again."
+msgstr "מישהו אחר שומר את הדף הזה. נסו שוב."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
+msgstr "{skipped, plural, one {לא ניתן לקרוא דף אחד.} two {לא ניתן לקרוא שני דפים.} other {לא ניתן לקרוא # דפים.}}"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Search in the map"
+msgstr "חיפוש במפה"

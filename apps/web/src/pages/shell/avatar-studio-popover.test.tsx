@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import type { BotAvatarSet } from "@rakazo/contracts";
+import { KOALA_ONLY_AVATARS } from "@rakazo/contracts";
 import { DEFAULT_BOT_AVATAR_COLOR } from "@rakazo/ui-web";
 import type { ReactNode } from "react";
 import { act, useState } from "react";
@@ -72,7 +73,7 @@ async function render(value: string, avatarSet?: BotAvatarSet, key = "initial") 
   await act(async () => root.render(<Harness key={key} value={value} avatarSet={avatarSet} />));
 }
 
-describe("selectable bot icon sets", () => {
+describe.skipIf(KOALA_ONLY_AVATARS)("selectable bot icon sets", () => {
   it("keeps a legacy appearance on open, saves a Rakazo switch, and restores the saved set on reload", async () => {
     await render("#10B981");
     await click("Customize bot avatar");

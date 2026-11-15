@@ -94,6 +94,7 @@ const ComposerBody = memo(function Composer({
   onStop,
   phoneCallsEnabled,
   dictationTranscribe,
+  dictationServerOnly,
   replyTarget,
   replyQuote,
   replyTargetName,
@@ -136,6 +137,7 @@ const ComposerBody = memo(function Composer({
   phoneCallsEnabled?: boolean;
   /** Hold-to-talk falls back to the voice provider's transcription; undefined while unknown. */
   dictationTranscribe?: boolean;
+  dictationServerOnly?: boolean;
   artifactTarget: ArtifactTarget;
   replyTarget?: ThreadMessage | null;
   replyQuote?: string | null;
@@ -233,9 +235,11 @@ const ComposerBody = memo(function Composer({
     onSlashAction,
   });
   const onCall = useCallSession() !== null;
+  const dictationEnabled = phoneCallsEnabled || dictationServerOnly === true;
   const talk = useHoldToTalk({
     transcribe: dictationTranscribe,
-    disabled: disabled || onCall || !phoneCallsEnabled,
+    serverOnly: dictationServerOnly,
+    disabled: disabled || onCall || !dictationEnabled,
     onText: (text) => {
       // Dictation rides the typed-message path: the words land in the draft and
       // the normal send carries them, with its nonce, edit guards and recovery.
@@ -338,7 +342,7 @@ const ComposerBody = memo(function Composer({
   const dictateKey = useRef({ talk, available: false });
   dictateKey.current = {
     talk,
-    available: Boolean(phoneCallsEnabled) && !disabled && !onCall && draft.trim().length === 0,
+    available: Boolean(dictationEnabled) && !disabled && !onCall && draft.trim().length === 0,
   };
   useEffect(() => {
     const apple = isApplePlatform();
@@ -894,7 +898,7 @@ const ComposerBody = memo(function Composer({
           expanded={expanded}
           talk={talk}
           running={running}
-          showTalk={Boolean(phoneCallsEnabled) && draft.trim().length === 0}
+          showTalk={Boolean(dictationEnabled) && draft.trim().length === 0}
           talkDisabled={disabled || onCall}
           sendDisabled={sending || !canSend || disabled}
           stopDisabled={sending}

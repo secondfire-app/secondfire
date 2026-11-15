@@ -20,6 +20,7 @@ export type MobileBot = Pick<
   | "preview"
   | "color"
   | "avatarSet"
+  | "koalaAppearance"
   | "instructionHistory"
   | "notifyOnFinish"
   | "threadId"

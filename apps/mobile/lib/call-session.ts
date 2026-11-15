@@ -1,5 +1,5 @@
 import { ph, t } from "@lingui/core/macro";
-import type { BotAvatarSet } from "@rakazo/contracts";
+import type { BotAvatarSet, KoalaAppearance } from "@rakazo/contracts";
 import type { CallExchange } from "@rakazo/core";
 import {
   ACTIVE_RUN_STATUSES,
@@ -66,6 +66,7 @@ export type CallState = {
   botName: string;
   botColor: string;
   botAvatarSet?: BotAvatarSet;
+  koalaAppearance?: KoalaAppearance;
   phase: CallPhase;
   muted: boolean;
   transcriptOpen: boolean;
@@ -254,6 +255,7 @@ export function startCall(
     botName: string;
     botColor?: string;
     botAvatarSet?: BotAvatarSet;
+    koalaAppearance?: KoalaAppearance;
     transcribe?: boolean;
     /** Spoken as the call connects, before the caller's first turn. */
     greeting?: string;
@@ -284,6 +286,7 @@ export function startCall(
     botName: call.botName,
     botColor: call.botColor ?? "",
     botAvatarSet: call.botAvatarSet,
+    koalaAppearance: call.koalaAppearance,
     phase: "listening",
     muted: false,
     transcriptOpen: false,
@@ -1040,6 +1043,7 @@ export async function transcribeClip(
   clip: CallClip,
   signal: AbortSignal,
   requestContext: ApiRequestContext,
+  purpose: "call" | "dictation" = "call",
 ): Promise<string> {
   const { apiBase, headers } = requestContext;
   const res = await fetchServer(
@@ -1047,7 +1051,7 @@ export async function transcribeClip(
     {
       method: "POST",
       headers: { "content-type": "application/json", origin: "rakazo://", ...headers },
-      body: JSON.stringify({ audioBase64: clip.base64, mimeType: clip.mimeType }),
+      body: JSON.stringify({ audioBase64: clip.base64, mimeType: clip.mimeType, purpose }),
       signal,
     },
     apiBase,

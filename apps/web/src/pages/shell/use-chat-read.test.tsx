@@ -43,10 +43,19 @@ const rpc = {
   threads: { markRead: request("markRead"), markUnread: request("markUnread") },
 } as unknown as ReturnType<typeof createSpaceRpc>;
 
-function Harness({ active, group }: { active?: Bot; group?: Group }) {
+function Harness({
+  active,
+  group,
+  memory = false,
+}: {
+  active?: Bot;
+  group?: Group;
+  memory?: boolean;
+}) {
   const [bots, setBots] = useState([botA, botB]);
   const [groups, setGroups] = useState([groupG]);
   const read = useChatRead({
+    enabled: !memory,
     rpc,
     active,
     groupId: group?.id,
@@ -64,7 +73,7 @@ async function flush() {
   });
 }
 
-async function open(chat: { active?: Bot; group?: Group }) {
+async function open(chat: { active?: Bot; group?: Group; memory?: boolean }) {
   act(() => root.render(<Harness {...chat} />));
   await flush();
 }
@@ -245,4 +254,42 @@ describe("useChatRead Mark as Unread", () => {
     await flush();
     expect(sent()).toHaveLength(2);
   });
+});
+
+describe("memory leaves the hidden chat unread", () => {
+  it.each(["bot", "group"])(
+    "ignores focus and incoming replies for a hidden %s, then resumes on return",
+    async (kind) => {
+      const chat = kind === "bot" ? { active: botA } : { group: groupG };
+      await open({ ...chat, memory: true });
+      await focus();
+      act(() => {
+        if (kind === "bot") latest.read.markBotReadIfVisible(botA.id);
+        else latest.read.markGroupReadOnReply(groupG.id);
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      await flush();
+      expect(sent()).toEqual([]);
+      expect(kind === "bot" ? latest.bots[0]?.unread : latest.groups[0]?.unread).toBe(true);
+      await open({ ...chat, memory: false });
+      expect(sent()).toEqual([["markRead", kind === "bot" ? botA.id : groupG.id]]);
+      await settle(0);
+      expect(kind === "bot" ? latest.bots[0]?.unread : latest.groups[0]?.unread).toBe(false);
+    },
+  );
+  it.each(["bot", "group"])(
+    "cancels queued automatic reads and ignores late answers after hiding a %s",
+    async (kind) => {
+      const chat = kind === "bot" ? { active: botA } : { group: groupG };
+      await open(chat);
+      act(() => {
+        if (kind === "bot") latest.read.markBotReadIfVisible(botA.id);
+        else latest.read.markGroupReadOnReply(groupG.id);
+      });
+      await open({ ...chat, memory: true });
+      await settle(0);
+      expect(sent()).toHaveLength(1);
+      expect(kind === "bot" ? latest.bots[0]?.unread : latest.groups[0]?.unread).toBe(true);
+    },
+  );
 });

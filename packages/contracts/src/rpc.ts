@@ -172,6 +172,7 @@ import {
   McpServerSchema,
   McpSourcePresetSchema,
 } from "./mcp.js";
+import { memorySheetsContract } from "./memory-sheets.js";
 import {
   ModelApiProtocolSchema,
   ModelBackupChoiceSchema,
@@ -308,6 +309,7 @@ export const OrganizationListSchema = z.object({
 export type OrganizationList = z.infer<typeof OrganizationListSchema>;
 
 export const appContract = {
+  memorySheets: memorySheetsContract,
   analytics: { screen: oc.input(AnalyticsScreenInput).output(z.object({ ok: z.literal(true) })) },
   aiConsent: {
     status: oc.input(AiConsentQuerySchema).output(AiConsentStatusSchema),

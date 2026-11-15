@@ -1,11 +1,18 @@
+import type { KoalaAppearance } from "@rakazo/contracts";
 import { notificationAvatarSource } from "@rakazo/core";
 
-type AvatarBot = { id: string; color: string; avatarSet?: string | null };
+type AvatarBot = {
+  id: string;
+  color: string;
+  avatarSet?: string | null;
+  koalaAppearance?: KoalaAppearance;
+};
 
 const ICON_SIZE = 96;
 const icons = new Map<string, { key: string; icon?: string }>();
 
-const avatarKey = (bot: AvatarBot) => `${bot.avatarSet ?? ""}\n${bot.color}`;
+const avatarKey = (bot: AvatarBot) =>
+  `${bot.avatarSet ?? ""}\n${bot.color}\n${JSON.stringify(bot.koalaAppearance)}`;
 
 // Chromium and Electron do not reliably draw SVG notification icons.
 function rasterize(svgUrl: string): Promise<string | undefined> {

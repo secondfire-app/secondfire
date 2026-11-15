@@ -1,3 +1,5 @@
+export { KoalaAvatar as LogoAvatar } from "./koala-avatar";
+
 import type { AvatarMotionMode, AvatarPoke, LogoAvatarActivity } from "@rakazo/core";
 import {
   avatarPokeFrame,
@@ -46,7 +48,7 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
 
 /** Native SVG renderer: paths/gradients only, driven by shared deterministic motion. */
-export function LogoAvatar({
+export function LegacyLogoAvatar({
   color,
   identity,
   size,

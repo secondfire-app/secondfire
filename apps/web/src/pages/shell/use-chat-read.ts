@@ -11,6 +11,7 @@ import type { createSpaceRpc } from "../../lib/rpc";
  * and the "New" divider that marks where the user had read up to.
  */
 export function useChatRead({
+  enabled = true,
   rpc,
   active,
   groupId,
@@ -18,6 +19,7 @@ export function useChatRead({
   setBots,
   setGroups,
 }: {
+  enabled?: boolean;
   rpc: ReturnType<typeof createSpaceRpc>;
   active: Bot | undefined;
   groupId: string | undefined;
@@ -25,6 +27,8 @@ export function useChatRead({
   setBots: Dispatch<SetStateAction<Bot[]>>;
   setGroups: Dispatch<SetStateAction<Group[]>>;
 }) {
+  const enabledRef = useRef(enabled);
+  enabledRef.current = enabled;
   const manuallyUnread = useRef(new Set<string>());
   const [markedUnread, setMarkedUnread] = useState<{ visit: number; messageId: string } | null>(
     null,
@@ -36,7 +40,13 @@ export function useChatRead({
   const [readBoundary, setReadBoundary] = useState<ReadBoundary | null>(null);
   // A chat's markRead calls run one at a time so the request that opened it answers first.
   const [readInOrder] = useState(createChatQueues);
-  const openChat = groupId ? `group:${groupId}` : active ? `bot:${active.id}` : null;
+  const openChat = !enabled
+    ? null
+    : groupId
+      ? `group:${groupId}`
+      : active
+        ? `bot:${active.id}`
+        : null;
   if (readVisit.current.chat !== openChat) {
     readVisit.current = { chat: openChat, visit: readVisit.current.visit + 1 };
   }
@@ -74,7 +84,7 @@ export function useChatRead({
       const answer = await readInOrder(`bot:${id}`, () =>
         !stillWanted || stillWanted() ? rpc.threads.markRead({ botId: id }) : Promise.resolve(null),
       );
-      if (!answer) return undefined;
+      if (!answer || (stillWanted && !enabledRef.current)) return undefined;
       endBotWake(id);
       if (!manuallyUnread.current.has(id)) updateBotUnread(id, false);
       return answer.unreadAfterSeq;
@@ -103,13 +113,15 @@ export function useChatRead({
   // otherwise the auto-read below would undo the action on the next window focus.
   const markBotReadIfVisible = useCallback(
     (id: string) => {
-      if (manuallyUnread.current.has(id)) return;
+      if (!enabledRef.current || manuallyUnread.current.has(id)) return;
       if (document.visibilityState === "visible" && document.hasFocus()) {
         const visit = readVisit.current.visit;
         void markBotRead(
           id,
           () =>
-            !manuallyUnread.current.has(id) && autoReadStillWanted(readVisit.current.visit, visit),
+            enabledRef.current &&
+            !manuallyUnread.current.has(id) &&
+            autoReadStillWanted(readVisit.current.visit, visit),
         )
           .then((seq) => {
             if (seq !== undefined) captureReadBoundary(visit, seq);
@@ -122,6 +134,7 @@ export function useChatRead({
   const markGroupReadIfVisible = useCallback(
     (groupId: string) => {
       if (
+        !enabledRef.current ||
         document.visibilityState !== "visible" ||
         !document.hasFocus() ||
         readVisibleGroups.current.has(groupId) ||
@@ -132,12 +145,14 @@ export function useChatRead({
       readVisibleGroups.current.add(groupId);
       const visit = readVisit.current.visit;
       void readInOrder(`group:${groupId}`, () =>
-        !manuallyUnread.current.has(groupId) && autoReadStillWanted(readVisit.current.visit, visit)
+        enabledRef.current &&
+        !manuallyUnread.current.has(groupId) &&
+        autoReadStillWanted(readVisit.current.visit, visit)
           ? rpc.threads.markRead({ groupId })
           : Promise.resolve(null),
       )
         .then((answer) => {
-          if (!answer) {
+          if (!answer || !enabledRef.current) {
             readVisibleGroups.current.delete(groupId);
             return;
           }
@@ -167,7 +182,7 @@ export function useChatRead({
   );
 
   useEffect(() => {
-    if (!active) return;
+    if (!enabled || !active) return;
     // Opening a bot clears the manual unread flag so it can auto-read again.
     manuallyUnread.current.delete(active.id);
     const markVisibleBotRead = () => {
@@ -180,10 +195,10 @@ export function useChatRead({
       window.removeEventListener("focus", markVisibleBotRead);
       document.removeEventListener("visibilitychange", markVisibleBotRead);
     };
-  }, [active?.id, markBotReadIfVisible]);
+  }, [enabled, active?.id, markBotReadIfVisible]);
 
   useEffect(() => {
-    if (!groupId || !activeGroup) return;
+    if (!enabled || !groupId || !activeGroup) return;
     manuallyUnread.current.delete(activeGroup.id);
     readVisibleGroups.current.delete(groupId);
     const markVisibleGroupRead = () => markGroupReadIfVisible(groupId);
@@ -194,7 +209,7 @@ export function useChatRead({
       window.removeEventListener("focus", markVisibleGroupRead);
       document.removeEventListener("visibilitychange", markVisibleGroupRead);
     };
-  }, [activeGroup?.id, groupId, markGroupReadIfVisible]);
+  }, [enabled, activeGroup?.id, groupId, markGroupReadIfVisible]);
 
   /** Mark as Unread from a group message: the next open starts the New divider there. */
   const markGroupUnreadFrom = useCallback(

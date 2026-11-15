@@ -21,6 +21,7 @@ import type {
   Bot,
   BotAvatarSet,
   CreateRoutineInput as CreateRoutineInputType,
+  KoalaAppearance,
   McpServerConfigInput,
   MessageBlock,
 } from "@rakazo/contracts";
@@ -66,6 +67,7 @@ export type AgentImportServices<PreparedKey = unknown> = {
       notifyOnFinish: boolean;
       color?: string;
       avatarSet?: BotAvatarSet;
+      koalaAppearance?: KoalaAppearance;
       computerMode: AgentImportCreateInput["computerMode"];
       modelProvider: string | null;
       modelId: string | null;
@@ -342,7 +344,14 @@ export async function createImportedBot<PreparedKey>(
 /** A bot to create from a plan: an import's files or a template build it. */
 export type ImportedBotRequest = Pick<
   AgentImportCreateInput,
-  "importKey" | "selection" | "name" | "description" | "computerMode" | "color" | "avatarSet"
+  | "importKey"
+  | "selection"
+  | "name"
+  | "description"
+  | "computerMode"
+  | "color"
+  | "avatarSet"
+  | "koalaAppearance"
 > & {
   /** Of the request without its key: reusing a key for another request is refused. */
   digest: string;
@@ -675,6 +684,7 @@ export async function writeImportedBot<PreparedKey>(
       notifyOnFinish: true,
       color: input.color,
       avatarSet: input.avatarSet,
+      koalaAppearance: input.koalaAppearance,
       computerMode: input.computerMode,
       modelProvider: model?.provider ?? null,
       modelId: model?.modelId ?? null,

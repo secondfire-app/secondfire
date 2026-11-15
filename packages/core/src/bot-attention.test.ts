@@ -41,10 +41,7 @@ describe("avatar attention", () => {
   });
 
   it.each([
-    { ...bot, avatarSet: "organic" },
-    { color: "orange" },
     { ...bot, color: "data:image/png;base64,fixture" },
-    { ...bot, color: "orange::shape_3" },
     { ...bot, archivedAt: "2026-01-01T00:00:00.000Z" },
   ])("excludes avatars without a visible waiting state: %j", (avatar) => {
     expect(logoAvatarNeedsAttention(botAvatarActivity(avatar, "waiting"))).toBe(false);
@@ -69,6 +66,13 @@ describe("avatar attention", () => {
     });
     expect(needsAttention(store.getActivity("bot", "idle"))).toBe(true);
   });
+
+  it.each([{ avatarSet: "organic", color: "#2A92FE" }, { color: "#2A92FE::shape_3" }])(
+    "shows Koala waiting activity for legacy metadata %j",
+    (avatar) => {
+      expect(logoAvatarNeedsAttention(botAvatarActivity(avatar, "waiting"))).toBe(true);
+    },
+  );
 
   it("uses the same avatar selection as rendering", () => {
     expect(usesLogoAvatar(bot)).toBe(true);

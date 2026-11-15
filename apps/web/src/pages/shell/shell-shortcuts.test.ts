@@ -293,3 +293,46 @@ describe("useShellShortcuts", () => {
     expect(stop).toHaveBeenCalled();
   });
 });
+
+it("leaves keys, typing and desktop commands alone while memory disables shell shortcuts", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  let send: ((command: string) => void) | undefined;
+  window.rakazoDesktop = {
+    platform: "linux",
+    menu: {
+      onCommand: (listener: (command: string) => void) => {
+        send = listener;
+        return () => {};
+      },
+    },
+  } as unknown as RakazoDesktop;
+  const run = vi.fn(() => true),
+    onTyping = vi.fn();
+  const root = createRoot(document.createElement("div"));
+  function Probe({ memory }: { memory: boolean }) {
+    useShellShortcuts({ enabled: !memory, run, onTyping });
+    return null;
+  }
+  try {
+    await act(async () => root.render(createElement(Probe, { memory: false })));
+    send?.("find");
+    expect(run).toHaveBeenCalledOnce();
+    run.mockClear();
+    await act(async () => root.render(createElement(Probe, { memory: true })));
+    for (const chord of [{ key: "f", ctrlKey: true }, { key: "f", metaKey: true }, { key: "h" }]) {
+      const press = new KeyboardEvent("keydown", { ...chord, cancelable: true });
+      window.dispatchEvent(press);
+      expect(press.defaultPrevented).toBe(false);
+    }
+    send?.("find");
+    expect(run).not.toHaveBeenCalled();
+    expect(onTyping).not.toHaveBeenCalled();
+    await act(async () => root.render(createElement(Probe, { memory: false })));
+    send?.("find");
+    expect(run).toHaveBeenCalledOnce();
+  } finally {
+    await act(async () => root.unmount());
+    delete window.rakazoDesktop;
+    vi.unstubAllGlobals();
+  }
+});

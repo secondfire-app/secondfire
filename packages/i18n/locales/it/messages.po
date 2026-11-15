@@ -721,7 +721,16 @@ msgid "**12 new since 8:00**\n"
 "**For your information**: a shipping update and a calendar change\n"
 "\n"
 "**Low priority**: 7 newsletters and notifications"
-msgstr "**12 novità dalle 8:00**\n\n**Serve una risposta**\n1. Priya vuole spostare la revisione di venerdì. Bozza: \"Venerdì va bene se iniziamo alle 14.\"\n2. La tua carta scade il 30. Bozza pronta.\n3. Sam ha chiesto dei limiti API. Bozza pronta.\n\n**Per informazione**: aggiornamento su una spedizione e modifica al calendario\n\n**Bassa priorità**: 7 newsletter e notifiche"
+msgstr "**12 novità dalle 8:00**\n"
+"\n"
+"**Serve una risposta**\n"
+"1. Priya vuole spostare la revisione di venerdì. Bozza: \"Venerdì va bene se iniziamo alle 14.\"\n"
+"2. La tua carta scade il 30. Bozza pronta.\n"
+"3. Sam ha chiesto dei limiti API. Bozza pronta.\n"
+"\n"
+"**Per informazione**: aggiornamento su una spedizione e modifica al calendario\n"
+"\n"
+"**Bassa priorità**: 7 newsletter e notifiche"
 
 #: apps/mobile/lib/bot-template-copy.ts
 #: apps/web/src/components/bot-templates/bot-template-copy.ts
@@ -735,7 +744,16 @@ msgid "**2 pull requests are waiting on you**\n"
 "\n"
 "**#479 Fix date parsing in reports**\n"
 "Looks good. Suggested review: approve."
-msgstr "**2 richieste di modifica al codice ti aspettano**\n\n**#482 Aggiunta di nuovi tentativi per i webhook**\n- Riprova anche con errore 404: un indirizzo eliminato viene richiamato cinque volte. Riprovare solo con errori 5xx e scadenze?\n- Manca una prova sul limite dell'attesa tra i tentativi.\n\nRevisione suggerita: richiedi modifiche.\n\n**#479 Correzione della lettura delle date nei resoconti**\nSembra corretto. Revisione suggerita: approva."
+msgstr "**2 richieste di modifica al codice ti aspettano**\n"
+"\n"
+"**#482 Aggiunta di nuovi tentativi per i webhook**\n"
+"- Riprova anche con errore 404: un indirizzo eliminato viene richiamato cinque volte. Riprovare solo con errori 5xx e scadenze?\n"
+"- Manca una prova sul limite dell'attesa tra i tentativi.\n"
+"\n"
+"Revisione suggerita: richiedi modifiche.\n"
+"\n"
+"**#479 Correzione della lettura delle date nei resoconti**\n"
+"Sembra corretto. Revisione suggerita: approva."
 
 #: apps/mobile/lib/bot-template-copy.ts
 #: apps/web/src/components/bot-templates/bot-template-copy.ts
@@ -749,7 +767,16 @@ msgid "**This week**\n"
 "- Pricing: the Team plan went from $20 to $25 per seat\n"
 "\n"
 "Nothing new on battery recycling."
-msgstr "**Questa settimana**\n\n**Agenti IA a codice aperto**\n- Una nuova versione aggiunge attività programmate (3 giorni fa)\n- Due nuovi confronti: entrambi indicano la memoria come limite principale\n\n**competitor.example**\n- Prezzi: il piano Team passa da 20 a 25 dollari per posto\n\nNessuna novità sul riciclo delle batterie."
+msgstr "**Questa settimana**\n"
+"\n"
+"**Agenti IA a codice aperto**\n"
+"- Una nuova versione aggiunge attività programmate (3 giorni fa)\n"
+"- Due nuovi confronti: entrambi indicano la memoria come limite principale\n"
+"\n"
+"**competitor.example**\n"
+"- Prezzi: il piano Team passa da 20 a 25 dollari per posto\n"
+"\n"
+"Nessuna novità sul riciclo delle batterie."
 
 #: apps/mobile/lib/bot-template-copy.ts
 #: apps/web/src/components/bot-templates/bot-template-copy.ts
@@ -766,7 +793,19 @@ msgid "**Thursday**\n"
 "**Worth knowing**\n"
 "- Light rain after 4pm\n"
 "- Two stories on the topics you follow"
-msgstr "**Giovedì**\n\n**Calendario**\n- 10:00 Revisione del progetto, spostata alle 11:30\n- 14:00 Chiamata con Dana\n\n**Serve il tuo intervento**\n- Alex ha chiesto i dati del quarto trimestre entro mezzogiorno\n- Un contratto attende la tua firma\n\n**Da sapere**\n- Pioggia leggera dopo le 16\n- Due notizie sugli argomenti che segui"
+msgstr "**Giovedì**\n"
+"\n"
+"**Calendario**\n"
+"- 10:00 Revisione del progetto, spostata alle 11:30\n"
+"- 14:00 Chiamata con Dana\n"
+"\n"
+"**Serve il tuo intervento**\n"
+"- Alex ha chiesto i dati del quarto trimestre entro mezzogiorno\n"
+"- Un contratto attende la tua firma\n"
+"\n"
+"**Da sapere**\n"
+"- Pioggia leggera dopo le 16\n"
+"- Due notizie sugli argomenti che segui"
 
 #: apps/web/src/components/ModelCredits.tsx
 msgid "/ month"
@@ -931,7 +970,9 @@ msgid "Active: {name}"
 msgstr "Attivo: {name}"
 
 #: apps/mobile/components/inbox-header.tsx
+#: apps/mobile/components/vault-item-sheet.tsx
 #: apps/mobile/lib/use-home-header.ts
+#: apps/web/src/components/vault/VaultItemActivity.tsx
 #: apps/web/src/pages/shell/sidebar-header.tsx
 msgid "Activity"
 msgstr "Attività"
@@ -1156,14 +1197,13 @@ msgstr "Indirizzo, seconda riga"
 msgid "Adds"
 msgstr "Aggiunge"
 
-#: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/components/compatible-endpoint-form.tsx
 #: apps/mobile/components/routine-schedule-editor.tsx
 #: apps/web/src/lib/cron.ts
 #: apps/web/src/pages/McpServerForm.tsx
+#: apps/web/src/pages/memory-providers/MemoryProviderAdvanced.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
 #: apps/web/src/pages/routine-editor/model-settings.tsx
 #: apps/web/src/pages/shell/bot-panel.tsx
@@ -1212,6 +1252,7 @@ msgid "All {price} goes to model usage."
 msgstr "Tutti i {price} vanno all'uso dei modelli."
 
 #: apps/mobile/app/artifacts.tsx
+#: apps/mobile/components/vault-item-editor.tsx
 #: apps/web/src/components/integrations/agent-access.tsx
 #: apps/web/src/pages/Artifacts.tsx
 #: apps/web/src/pages/shell/agent-import-plan.tsx
@@ -1373,7 +1414,6 @@ msgstr "Un altro assistente"
 
 #: apps/mobile/components/IncomingCall.tsx
 #: apps/mobile/lib/incoming-calls.ts
-#: apps/web/src/components/AskCard.tsx
 msgid "Answer"
 msgstr "Rispondi"
 
@@ -1428,6 +1468,7 @@ msgstr "Chiunque abbia il link"
 #: apps/web/src/components/SecretAskCard.tsx
 #: apps/web/src/components/vault/kinds.tsx
 #: apps/web/src/lib/localized-provider-hint.ts
+#: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx
 #: apps/web/src/pages/memory-providers/HonchoSettingsForm.tsx
 #: apps/web/src/pages/model-settings/compatible-key-field.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
@@ -1462,7 +1503,9 @@ msgid "API URL"
 msgstr "Indirizzo API"
 
 #: apps/mobile/app/(settings)/general.tsx
+#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Appearance"
 msgstr "Aspetto"
 
@@ -1535,7 +1578,9 @@ msgid "archived"
 msgstr "archiviato"
 
 #: apps/mobile/app/(settings)/_layout.tsx
+#: apps/mobile/app/(settings)/vault.tsx
 #: apps/mobile/components/inbox-rows.tsx
+#: apps/web/src/components/vault/VaultItemAccess.tsx
 #: apps/web/src/pages/shell/archived-chats.tsx
 msgid "Archived"
 msgstr "Archiviato"
@@ -1680,10 +1725,11 @@ msgstr "Laboratorio avatar"
 #: apps/mobile/app/sign-in.tsx
 #: apps/mobile/components/add-custom-integration.tsx
 #: apps/mobile/components/integration-detail.tsx
+#: apps/mobile/components/vault-item-sheet.tsx
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
-#: apps/web/src/components/vault/VaultPageHeader.tsx
+#: apps/web/src/components/SettingsPageHeader.tsx
 #: apps/web/src/pages/AdminAccessPage.tsx
 #: apps/web/src/pages/AdminPluginsPage.tsx
 #: apps/web/src/pages/Artifacts.tsx
@@ -1769,10 +1815,17 @@ msgstr "Blocca"
 msgid "Blocked"
 msgstr "Bloccato"
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "Blue"
+msgstr "Blu"
+
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
+#: apps/mobile/app/(settings)/labs.tsx
 #: apps/web/src/components/SidebarFooter.tsx
 #: apps/web/src/pages/Board.tsx
+#: apps/web/src/pages/LabsSettingsPanel.tsx
 msgid "Board"
 msgstr "Bacheca"
 
@@ -1887,6 +1940,11 @@ msgstr "Agenti con un modello proprio"
 #: apps/web/src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Brain label"
 msgstr "Etichetta del ragionamento"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "Brown"
+msgstr "Marrone"
 
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
@@ -2034,6 +2092,7 @@ msgstr "Non legge le immagini"
 #: apps/web/src/pages/PluginSubmissionsPanel.tsx
 #: apps/web/src/pages/shell/create-bot-dialog.tsx
 #: apps/web/src/pages/shell/dialogs.tsx
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Cancel"
 msgstr "Annulla"
 
@@ -2274,8 +2333,13 @@ msgstr "Scegli un fornitore"
 msgid "Choose backup"
 msgstr "Scegli la riserva"
 
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
+msgid "Choose ears, nose and color for your agent."
+msgstr "Scegli orecchie, naso e colore del tuo agente."
+
 #: apps/web/src/pages/shell/agent-import.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Choose file"
 msgstr "Scegli file"
 
@@ -2301,6 +2365,16 @@ msgstr "Rivendica"
 #: apps/mobile/components/bot-email.tsx
 msgid "Claim {address}"
 msgstr "Rivendica {address}"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Classic ears"
+msgstr "Classiche"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
+msgid "Classic nose"
+msgstr "Classico"
 
 #: apps/web/src/lib/localized-provider-hint.ts
 msgid "Claude subscription"
@@ -2474,7 +2548,9 @@ msgid "Collapse {name}"
 msgstr "Comprimi {name}"
 
 #: apps/mobile/components/bot-look-picker.tsx
+#: apps/mobile/components/koala-appearance-picker.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
 msgid "Color"
 msgstr "Colore"
 
@@ -2640,6 +2716,7 @@ msgstr "Controlla che l'indirizzo sia raggiungibile da questo browser, poi ripro
 #: apps/mobile/lib/app-connect.ts
 #: apps/web/src/components/integrations/IntegrationSetup.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
+#: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx
 #: apps/web/src/pages/memory-providers/HonchoSettingsForm.tsx
 #: apps/web/src/pages/memory-providers/SerenitySettingsForm.tsx
 #: apps/web/src/pages/memory-providers/SupermemorySettingsForm.tsx
@@ -2753,6 +2830,7 @@ msgstr "Collegato."
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/pages/McpServersOverlay.tsx
+#: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx
 #: apps/web/src/pages/memory-providers/HonchoSettingsForm.tsx
 #: apps/web/src/pages/memory-providers/SerenitySettingsForm.tsx
 #: apps/web/src/pages/memory-providers/SupermemorySettingsForm.tsx
@@ -2800,9 +2878,8 @@ msgstr "Contatti"
 msgid "Contains code to run"
 msgstr "Contiene codice da eseguire"
 
-#: apps/mobile/components/compatible-endpoint-form.tsx
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Context limit"
 msgstr "Limite del contesto"
 
@@ -2833,12 +2910,12 @@ msgstr "Continua in sottofondo"
 msgid "Continue to checkout"
 msgstr "Continua al pagamento"
 
-#. placeholder {0}: reset.sso.name
-#: apps/web/src/pages/Auth.tsx
+#. placeholder {0}: provider.name
+#: apps/web/src/components/SocialSignInButtons.tsx
 msgid "Continue with {0}"
 msgstr "Continua con {0}"
 
-#: apps/mobile/app/sign-in.tsx
+#: apps/mobile/components/social-sign-in-buttons.tsx
 msgid "Continue with {name}"
 msgstr "Continua con {name}"
 
@@ -3277,6 +3354,7 @@ msgid "Could not load"
 msgstr "Impossibile caricare"
 
 #: apps/mobile/components/inbox-activity.tsx
+#: apps/web/src/components/vault/VaultItemActivity.tsx
 #: apps/web/src/pages/ActivityList.tsx
 msgid "Could not load activity"
 msgstr "Impossibile caricare l'attività"
@@ -3361,9 +3439,11 @@ msgstr "Impossibile caricare la memoria"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/mobile/app/(settings)/model-picker.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/mobile/app/(settings)/models.tsx
 #: apps/mobile/app/bot-model.tsx
 #: apps/mobile/app/bot-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 #: apps/web/src/pages/model-settings/use-model-settings.ts
 msgid "Could not load model settings"
 msgstr "Impossibile caricare le impostazioni dei modelli"
@@ -3644,14 +3724,17 @@ msgid "Could not run routine"
 msgstr "Impossibile eseguire l'attività programmata"
 
 #: apps/mobile/app/(settings)/general.tsx
+#: apps/mobile/app/(settings)/labs.tsx
 #: apps/mobile/app/(settings)/memory-note.tsx
 #: apps/mobile/app/(settings)/team-conversation.tsx
+#: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/components/vault-item-editor.tsx
 #: apps/web/src/pages/ExternalConversationSettings.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
 #: apps/web/src/pages/McpServersOverlay.tsx
 #: apps/web/src/pages/shell/bot-panel.tsx
 #: apps/web/src/pages/shell/dialogs.tsx
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 #: apps/web/src/pages/shell/use-chat-snooze.ts
 #: apps/web/src/pages/shell/use-space-roster.ts
 msgid "Could not save"
@@ -4153,8 +4236,14 @@ msgid "Customize {setting}"
 msgstr "Personalizza {setting}"
 
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Customize bot avatar"
 msgstr "Personalizza avatar dell'agente"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "Cyan"
+msgstr "Ciano"
 
 #: apps/mobile/app/(settings)/spending-limit.tsx
 #: apps/web/src/components/SpendingLimitSettings.tsx
@@ -4208,13 +4297,10 @@ msgstr "Rifiuta"
 
 #: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/components/bot-look-picker.tsx
-#: apps/mobile/components/compatible-endpoint-form.tsx
 #: apps/mobile/components/model-role-settings.tsx
 #: apps/web/src/components/ComputerProviderSettings.tsx
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
 #: apps/web/src/pages/ModelRoleSettings.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
 msgid "Default"
 msgstr "Predefinito"
@@ -4456,6 +4542,11 @@ msgstr "Voce del dispositivo"
 msgid "Diagram"
 msgstr "Diagramma"
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
+msgid "Diamond"
+msgstr "Rombo"
+
 #: apps/mobile/components/thread-composer.tsx
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Dictate"
@@ -4601,10 +4692,6 @@ msgstr "Docker"
 msgid "Docker limits access to your computer for added security. Using {hostLabel} lets bots work with your local files and tools."
 msgstr "Docker limita l'accesso al tuo computer per maggiore sicurezza. Con {hostLabel} gli agenti possono usare i tuoi file e strumenti locali."
 
-#: apps/web/src/components/SidebarFooter.tsx
-msgid "Docs"
-msgstr "Documentazione"
-
 #: apps/web/src/pages/KnowledgeSection.tsx
 msgid "Document changed. Reopen to edit the latest version."
 msgstr "Il documento è cambiato. Riaprilo per modificare l'ultima versione."
@@ -4615,7 +4702,6 @@ msgid "Don’t have an account?"
 msgstr "Non hai un account?"
 
 #: apps/mobile/app/(settings)/vault.tsx
-#: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/components/ComputerCard.tsx
 #: apps/mobile/components/ImportSetupCard.tsx
 #: apps/mobile/components/select-text-sheet.tsx
@@ -4626,6 +4712,7 @@ msgstr "Non hai un account?"
 #: apps/web/src/components/AccountDataSettings.tsx
 #: apps/web/src/components/ComputerCard.tsx
 #: apps/web/src/components/ToolActivityDisclosure.tsx
+#: apps/web/src/components/vault/VaultImport.tsx
 #: apps/web/src/lib/ticket-status.ts
 #: apps/web/src/pages/ActivityList.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
@@ -4673,6 +4760,7 @@ msgid "Draft skill"
 msgstr "Bozza di competenza"
 
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Drag, drop, or paste an image"
 msgstr "Trascina, rilascia o incolla un'immagine"
 
@@ -4683,6 +4771,16 @@ msgstr "Duplica"
 #: apps/web/src/pages/McpServerForm.tsx
 msgid "Each name can be used once."
 msgstr "Ogni nome può essere usato una sola volta."
+
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Ears"
+msgstr "Orecchie"
+
+#: apps/mobile/app/new-bot.tsx
+#: apps/web/src/pages/shell/create-bot-dialog.tsx
+msgid "Ears and nose are assigned when you create the agent; you can change them in Appearance."
+msgstr "Orecchie e naso si assegnano alla creazione, poi li cambi da Aspetto"
 
 #: apps/mobile/app/(settings)/vault.tsx
 #: apps/mobile/app/bot-profile.tsx
@@ -4775,10 +4873,6 @@ msgstr "Termina"
 msgid "Ends {day}"
 msgstr "Termina {day}"
 
-#: apps/web/src/components/GitHubStarPrompt.tsx
-msgid "Enjoying Rakazo?"
-msgstr "Ti piace Rakazo?"
-
 #: apps/mobile/lib/user-error.ts
 #: apps/web/src/lib/user-error.ts
 msgid "Enter a password"
@@ -4793,27 +4887,24 @@ msgstr "Inserisci l'indirizzo del server"
 msgid "Enter a valid email"
 msgstr "Inserisci un'email valida"
 
-#: apps/web/src/pages/model-settings/use-model-settings.ts
-#: apps/web/src/pages/onboarding/use-onboarding-model.ts
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Enter a whole number from 1 to {MAX_MODEL_CONTEXT_WINDOW} for the context limit."
 msgstr "Inserisci un numero intero da 1 a {MAX_MODEL_CONTEXT_WINDOW} per il limite del contesto."
 
-#: apps/web/src/pages/model-settings/use-model-settings.ts
-#: apps/web/src/pages/onboarding/use-onboarding-model.ts
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Enter a whole number from 1 to {MAX_MODEL_MAX_TOKENS} for maximum output tokens."
 msgstr "Inserisci un numero intero da 1 a {MAX_MODEL_MAX_TOKENS} per il massimo di token in uscita."
 
-#: apps/mobile/app/(settings)/model-connection.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
 msgid "Enter a whole number from 1 to {max} for maximum output tokens."
 msgstr "Inserisci un numero intero da 1 a {max} per il massimo di token in uscita."
 
-#: apps/mobile/app/(settings)/model-connection.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
 msgid "Enter a whole number from 1 to {max} for the context limit."
 msgstr "Inserisci un numero intero da 1 a {max} per il limite del contesto."
 
-#: apps/mobile/app/(settings)/model-connection.tsx
-#: apps/web/src/pages/model-settings/use-model-settings.ts
-#: apps/web/src/pages/onboarding/use-onboarding-model.ts
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Enter a whole number from 1 to 1000 for the image limit."
 msgstr "Inserisci un numero intero da 1 a 1000 per il limite di immagini."
 
@@ -4917,6 +5008,7 @@ msgstr "Ogni ora al minuto :{minute}"
 msgid "Every message"
 msgstr "Ogni messaggio"
 
+#: apps/mobile/components/routine-schedule-editor.tsx
 #: apps/mobile/lib/cron.ts
 #: apps/web/src/lib/cron.ts
 msgid "Every Monday"
@@ -5005,8 +5097,6 @@ msgid "External conversation"
 msgstr "Conversazione esterna"
 
 #: apps/mobile/lib/thinking-level.ts
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Extra high"
 msgstr "Molto alto"
 
@@ -5267,10 +5357,6 @@ msgstr "Ottieni un indirizzo email"
 msgid "Get notified when this Bot finishes or needs input"
 msgstr "Ricevi una notifica quando questo agente finisce o ha bisogno di te"
 
-#: apps/web/src/components/SidebarFooter.tsx
-msgid "Get the mobile app"
-msgstr "Scarica l'app per il telefono"
-
 #: apps/mobile/components/computer-update-progress.tsx
 #: apps/web/src/components/ComputerUpdateProgress.tsx
 msgid "Getting ready"
@@ -5307,6 +5393,16 @@ msgstr "Concessione…"
 #: apps/mobile/components/add-custom-integration.tsx
 msgid "GraphQL endpoint"
 msgstr "Indirizzo GraphQL"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "Gray"
+msgstr "Grigio"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "Green"
+msgstr "Verde"
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/(settings)/messaging.tsx
@@ -5347,7 +5443,7 @@ msgstr "Impostazioni del gruppo"
 msgid "Group updates"
 msgstr "Aggiornamenti del gruppo"
 
-#: apps/web/src/pages/shell/dialogs.tsx
+#: packages/i18n/src/bot-removal.ts
 msgid "Groups left with fewer than two bots are deleted too, including their messages, files, and pages."
 msgstr "Anche i gruppi con meno di due agenti vengono eliminati, insieme a messaggi, file e pagine."
 
@@ -5414,6 +5510,11 @@ msgstr "Ciao {name}, sono {bot}."
 msgid "Hello, {bot} here."
 msgstr "Ciao, sono {bot}."
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
+msgid "Hexagon"
+msgstr "Esagono"
+
 #: apps/mobile/app/bot-settings.tsx
 msgid "Hi, I'm {name}."
 msgstr "Ciao, sono {name}."
@@ -5464,8 +5565,7 @@ msgstr "Nascondi trascrizione"
 
 #: apps/mobile/lib/thinking-level.ts
 #: apps/web/src/lib/ticket-priority.ts
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx
 msgid "High"
 msgstr "Alto"
 
@@ -5552,7 +5652,6 @@ msgstr "https://example.com/openapi.json"
 msgid "I’m done"
 msgstr "Ho finito"
 
-#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
 msgid "Icon set"
 msgstr "Stile delle icone"
@@ -5581,10 +5680,13 @@ msgid "Image input is not configured for this model."
 msgstr "Le immagini non sono configurate per questo modello."
 
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Image upload area"
 msgstr "Area di caricamento immagini"
 
+#: apps/mobile/app/(settings)/vault.tsx
 #: apps/web/src/components/AccountDataSettings.tsx
+#: apps/web/src/components/vault/VaultImport.tsx
 msgid "Import"
 msgstr "Importa"
 
@@ -5839,6 +5941,10 @@ msgstr "Chiavi"
 msgid "Kind"
 msgstr "Tipo"
 
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
+msgid "Koala"
+msgstr "Koala"
+
 #: apps/mobile/components/login-fields-editor.tsx
 #: apps/mobile/components/vault-item-editor.tsx
 #: apps/web/src/components/vault/LoginFieldsInput.tsx
@@ -5852,6 +5958,11 @@ msgstr "Etichetta"
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 msgid "Language"
 msgstr "Lingua"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Large ears"
+msgstr "Grandi"
 
 #. placeholder {0}: new Date(state.checkedAt).toLocaleString()
 #: apps/web/src/pages/routine-editor/trigger-cards.tsx
@@ -6052,6 +6163,11 @@ msgstr "Accessi"
 msgid "Logins and keys your bots can use."
 msgstr "Accessi e chiavi che i tuoi agenti possono usare."
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
+msgid "Long"
+msgstr "Lungo"
+
 #: apps/mobile/app/artifacts.tsx
 #: apps/mobile/components/failed-send-bubble.tsx
 msgid "Long press to delete"
@@ -6071,8 +6187,7 @@ msgstr "Sembra contenere una chiave"
 
 #: apps/mobile/lib/thinking-level.ts
 #: apps/web/src/lib/ticket-priority.ts
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx
 msgid "Low"
 msgstr "Basso"
 
@@ -6080,6 +6195,11 @@ msgstr "Basso"
 #: apps/web/src/lib/model-catalog.ts
 msgid "Low"
 msgstr "Basso"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Low ears"
+msgstr "Basse"
 
 #: apps/mobile/app/artifacts.tsx
 #: apps/web/src/pages/Artifacts.tsx
@@ -6097,15 +6217,9 @@ msgid "Manage"
 msgstr "Gestisci"
 
 #. placeholder {0}: option.name
-#. placeholder {0}: providerName(choice)
-#: apps/web/src/pages/ModelRoleSettings.tsx
 #: apps/web/src/pages/SettingsOverlay.tsx
 msgid "Manage {0}"
 msgstr "Gestisci {0}"
-
-#: apps/mobile/components/model-role-settings.tsx
-msgid "Manage {provider}"
-msgstr "Gestisci {provider}"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/ModelCredits.tsx
@@ -6156,8 +6270,6 @@ msgid "Marketing"
 msgstr "Marketing"
 
 #: apps/mobile/lib/thinking-level.ts
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Max"
 msgstr "Massimo"
 
@@ -6170,17 +6282,13 @@ msgstr "Massimo"
 msgid "Maximize"
 msgstr "Ingrandisci"
 
-#: apps/mobile/components/compatible-endpoint-form.tsx
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Maximum images per request"
 msgstr "Massimo di immagini per richiesta"
 
-#: apps/mobile/app/(settings)/model-connection.tsx
-#: apps/mobile/components/compatible-endpoint-form.tsx
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/ModelSettingsOverlay.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Maximum output tokens"
 msgstr "Massimo di token in uscita"
 
@@ -6200,8 +6308,7 @@ msgid "MCP servers"
 msgstr "Server MCP"
 
 #: apps/mobile/lib/thinking-level.ts
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx
 msgid "Medium"
 msgstr "Medio"
 
@@ -6344,8 +6451,6 @@ msgid "Microphone failed"
 msgstr "Errore del microfono"
 
 #: apps/mobile/lib/thinking-level.ts
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Minimal"
 msgstr "Minimo"
 
@@ -6426,6 +6531,8 @@ msgstr "Fornitore del modello"
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/(settings)/space.tsx
+#: apps/mobile/components/connection-model-list.tsx
+#: apps/web/src/pages/model-settings/provider-page.tsx
 #: apps/web/src/pages/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/settings-nav.ts
 #: apps/web/src/pages/SpaceSettingOverrides.tsx
@@ -6475,6 +6582,7 @@ msgstr "Crediti mensili"
 msgid "Monthly credits expire at renewal. Top-ups do not expire."
 msgstr "I crediti mensili scadono al rinnovo. Le ricariche non scadono."
 
+#: apps/mobile/components/routine-schedule-editor.tsx
 #: apps/web/src/lib/cron.ts
 msgid "Monthly on the 1st"
 msgstr "Il primo giorno di ogni mese"
@@ -6630,7 +6738,6 @@ msgstr "Serve il tuo controllo"
 #: apps/mobile/components/ComputerCard.tsx
 #: apps/web/src/components/ComputerCard.tsx
 #: apps/web/src/lib/roster-status.ts
-#: apps/web/src/pages/shell/computer-overlay.tsx
 msgid "Needs you"
 msgstr "Ha bisogno di te"
 
@@ -6844,8 +6951,10 @@ msgstr "Nessun risultato corrispondente in questa pagina."
 msgid "No matching bots"
 msgstr "Nessun agente corrispondente"
 
+#: apps/mobile/components/connection-model-list.tsx
 #: apps/mobile/components/model-picker-list.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
+#: apps/web/src/pages/model-settings/provider-page.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
 #: apps/web/src/pages/shell/chat-model-picker.tsx
 msgid "No matching models"
@@ -6969,6 +7078,11 @@ msgstr "Nessuno"
 msgid "Normal"
 msgstr "Normale"
 
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Nose"
+msgstr "Naso"
+
 #: apps/web/src/pages/shell/agent-import-plan.tsx
 msgid "Not a valid skill"
 msgstr "Competenza non valida"
@@ -7009,7 +7123,6 @@ msgstr "Non nel catalogo delle estensioni"
 #: apps/mobile/lib/composer-dictation.ts
 #: apps/mobile/lib/passkey.ts
 #: apps/mobile/lib/thread-voice.ts
-#: apps/web/src/components/GitHubStarPrompt.tsx
 #: apps/web/src/pages/shell/message-cards.tsx
 msgid "Not now"
 msgstr "Non ora"
@@ -7322,6 +7435,11 @@ msgstr "Oppure collega una chiave API"
 msgid "Or paste an API key"
 msgstr "Oppure incolla una chiave API"
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "Orange"
+msgstr "Arancione"
+
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/web/src/components/ComputerProviderSettings.tsx
@@ -7334,7 +7452,6 @@ msgid "Organization API key"
 msgstr "Chiave API dell'organizzazione"
 
 #: apps/mobile/app/(settings)/general.tsx
-#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
 msgid "Original"
@@ -7614,6 +7731,11 @@ msgstr "Scegli uno strumento da controllare"
 msgid "Pin"
 msgstr "Fissa"
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "Pink"
+msgstr "Rosa"
+
 #: apps/mobile/app/pages.tsx
 #: apps/mobile/lib/inbox-spaces.ts
 #: apps/web/src/components/pages/PagesList.tsx
@@ -7664,6 +7786,11 @@ msgstr "Estensioni inviate"
 #: apps/web/src/components/integrations/skills-dialog.tsx
 msgid "Plugins"
 msgstr "Estensioni"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Pointed"
+msgstr "A punta"
 
 #: apps/mobile/lib/bot-template-copy.ts
 #: apps/web/src/components/bot-templates/bot-template-copy.ts
@@ -7751,6 +7878,7 @@ msgstr "Campo protetto"
 msgid "Protocol"
 msgstr "Protocollo"
 
+#: apps/mobile/app/(settings)/voice.tsx
 #: apps/web/src/pages/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
 #: apps/web/src/pages/VoiceSettingsOverlay.tsx
@@ -7795,7 +7923,6 @@ msgstr "Cita"
 
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 #: apps/mobile/app/(settings)/general.tsx
-#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
 msgid "Rakazo"
@@ -7836,12 +7963,6 @@ msgstr "Pronto"
 #: apps/web/src/pages/PluginSubmissionsPanel.tsx
 msgid "Reason"
 msgstr "Motivo"
-
-#: apps/mobile/components/compatible-endpoint-form.tsx
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
-msgid "Reasoning effort"
-msgstr "Impegno nel ragionamento"
 
 #: apps/web/src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Recall and write"
@@ -7904,14 +8025,12 @@ msgstr "Registrazione iniziata. Aggiorna la vista per continuare."
 msgid "Recording: {0}"
 msgstr "Registrazione: {0}"
 
-#: apps/mobile/components/computer-maintenance-actions.tsx
 #: apps/mobile/components/computer-update-progress.tsx
 #: apps/web/src/components/ComputerMaintenanceActions.tsx
 #: apps/web/src/components/ComputerUpdateProgress.tsx
 msgid "Recover computer"
 msgstr "Ripristina computer"
 
-#: apps/mobile/components/computer-maintenance-actions.tsx
 #: apps/web/src/components/ComputerMaintenanceActions.tsx
 msgid "Recover computer?"
 msgstr "Vuoi ripristinare il computer?"
@@ -7944,7 +8063,6 @@ msgstr "Ripristino non riuscito"
 msgid "Recovery is unavailable until the previous operation has stopped."
 msgstr "Il ripristino non è disponibile finché l'operazione precedente non si ferma."
 
-#: apps/mobile/components/computer-maintenance-actions.tsx
 #: apps/mobile/components/computer-update-progress.tsx
 #: apps/web/src/components/ComputerMaintenanceActions.tsx
 #: apps/web/src/components/ComputerUpdateProgress.tsx
@@ -7960,6 +8078,11 @@ msgstr "Ricreazione del computer"
 #: apps/web/src/pages/plugins/use-catalog-browse.ts
 msgid "Recruiting & HR"
 msgstr "Selezione e risorse umane"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "Red"
+msgstr "Rosso"
 
 #: apps/web/src/pages/McpServerForm.tsx
 msgid "Redirect URI"
@@ -8267,6 +8390,7 @@ msgstr "Ricerca e scrittura"
 #: apps/web/src/components/ComputerMaintenanceActions.tsx
 #: apps/web/src/pages/ExternalConversationSettings.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Reset"
 msgstr "Reimposta"
 
@@ -8314,6 +8438,7 @@ msgstr "Si azzera {date}."
 msgid "Resets in {reset}"
 msgstr "Si azzera tra {reset}"
 
+#: apps/mobile/components/computer-maintenance-actions.tsx
 #: apps/web/src/components/ComputerMaintenanceActions.tsx
 msgid "Resetting…"
 msgstr "Reimpostazione…"
@@ -8390,6 +8515,7 @@ msgstr "Riattiva notifiche"
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
 #: apps/web/src/components/PasskeySettings.tsx
+#: apps/web/src/components/vault/VaultItemActivity.tsx
 #: apps/web/src/pages/AdminAccessPage.tsx
 #: apps/web/src/pages/Auth.tsx
 #: apps/web/src/pages/Invite.tsx
@@ -8571,6 +8697,7 @@ msgstr "Sabato"
 
 #: apps/mobile/app/(settings)/memory-note.tsx
 #: apps/mobile/app/(settings)/model-connection.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/mobile/app/(settings)/profile.tsx
 #: apps/mobile/app/(settings)/skill.tsx
 #: apps/mobile/app/(settings)/spending-limit.tsx
@@ -8602,11 +8729,13 @@ msgstr "Sabato"
 #: apps/web/src/pages/KnowledgeSection.tsx
 #: apps/web/src/pages/McpServerForm.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 #: apps/web/src/pages/model-settings/providers-section.tsx
 #: apps/web/src/pages/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/RoutineEditor.tsx
 #: apps/web/src/pages/shell/bot-panel.tsx
 #: apps/web/src/pages/shell/dialogs.tsx
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Save"
 msgstr "Salva"
 
@@ -8640,7 +8769,9 @@ msgid "Saved, but list refresh failed"
 msgstr "Salvato, ma l'elenco non si è aggiornato"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/mobile/lib/use-subscription-sign-in.ts
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 #: apps/web/src/pages/model-settings/use-model-settings.ts
 msgid "Saved."
 msgstr "Salvato."
@@ -8655,6 +8786,7 @@ msgid "Saving..."
 msgstr "Salvataggio..."
 
 #: apps/mobile/app/(settings)/model-connection.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/app/group-settings.tsx
 #: apps/web/src/components/SecretAskCard.tsx
@@ -8663,6 +8795,7 @@ msgstr "Salvataggio..."
 #: apps/web/src/pages/GroupPanel.tsx
 #: apps/web/src/pages/McpServerForm.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 #: apps/web/src/pages/model-settings/providers-section.tsx
 #: apps/web/src/pages/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/RoutineEditor.tsx
@@ -8706,6 +8839,7 @@ msgstr "Schermo non collegato"
 #: apps/web/src/components/VaultSettings.tsx
 #: apps/web/src/pages/Artifacts.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
+#: apps/web/src/pages/model-settings/provider-page.tsx
 #: apps/web/src/pages/model-settings/providers-section.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
 #: apps/web/src/pages/plugins/domain-search.tsx
@@ -8756,6 +8890,7 @@ msgstr "Cerca server MCP per “{query}”"
 
 #: apps/web/src/components/FoundModelPicker.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
+#: apps/web/src/pages/model-settings/provider-page.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
 #: apps/web/src/pages/shell/chat-model-picker.tsx
 msgid "Search models"
@@ -8852,7 +8987,6 @@ msgid "Send <0>{linkCode}</0> to <1>{linkAddress}</1> from {linkApp} within 10 m
 msgstr "Invia <0>{linkCode}</0> a <1>{linkAddress}</1> da {linkApp} entro 10 minuti."
 
 #: apps/mobile/components/thread/ask-block.tsx
-#: apps/web/src/components/AskCard.tsx
 msgid "Send answer"
 msgstr "Invia risposta"
 
@@ -8969,7 +9103,6 @@ msgid "Setup complete"
 msgstr "Configurazione completata"
 
 #: apps/mobile/components/compatible-endpoint-form.tsx
-#: apps/web/src/components/ComputersUnavailableHint.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 msgid "Setup help"
 msgstr "Aiuto per la configurazione"
@@ -9034,6 +9167,11 @@ msgstr "Condiviso"
 #: apps/web/src/pages/KnowledgeSection.tsx
 msgid "Shared memory"
 msgstr "Memoria condivisa"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
+msgid "Shield"
+msgstr "Scudo"
 
 #: apps/mobile/components/vault-item-sheet.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
@@ -9141,7 +9279,6 @@ msgid "Sign in at <0>{0}</0>, then paste the code here."
 msgstr "Accedi su <0>{0}</0>, poi incolla qui il codice."
 
 #: apps/mobile/app/sign-in.tsx
-#: apps/web/src/pages/Auth.tsx
 msgid "Sign in to Rakazo"
 msgstr "Accedi a Rakazo"
 
@@ -9285,6 +9422,16 @@ msgstr "Slack non attivo"
 msgid "Slide up to lock"
 msgstr "Scorri in alto per bloccare"
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Small ears"
+msgstr "Piccole"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
+msgid "Small nose"
+msgstr "Piccolo"
+
 #: apps/mobile/components/bot-organize-modal.tsx
 #: apps/mobile/components/inbox-swipe-row.ios.tsx
 #: apps/web/src/pages/BotContextMenu.tsx
@@ -9411,6 +9558,7 @@ msgstr "Modello vocale"
 msgid "Spending limit"
 msgstr "Limite di spesa"
 
+#: apps/mobile/app/(settings)/profile.tsx
 #: apps/web/src/components/AccountAccess.tsx
 msgid "SSO"
 msgstr "SSO"
@@ -9419,10 +9567,6 @@ msgstr "SSO"
 #: apps/web/src/lib/user-error.ts
 msgid "SSO is temporarily unavailable. Try again."
 msgstr "SSO non è disponibile al momento. Riprova."
-
-#: apps/web/src/components/GitHubStarPrompt.tsx
-msgid "Star on GitHub"
-msgstr "Metti una stella su GitHub"
 
 #: apps/web/src/pages/shell/computer-overlay.tsx
 msgid "Start"
@@ -9504,6 +9648,11 @@ msgstr "Stato"
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "Steps"
 msgstr "Passaggi"
+
+#: apps/mobile/lib/user-error.ts
+#: apps/web/src/lib/user-error.ts
+msgid "Still transcribing. Try again shortly."
+msgstr "Sto ancora trascrivendo, riprova fra poco."
 
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/mobile/components/voice-player-bar.tsx
@@ -9594,15 +9743,13 @@ msgstr "Abbonamento richiesto"
 msgid "Sunday"
 msgstr "Domenica"
 
-#: apps/mobile/components/compatible-endpoint-form.tsx
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Supports images"
 msgstr "Supporta immagini"
 
-#: apps/mobile/components/compatible-endpoint-form.tsx
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Supports thinking"
 msgstr "Supporta ragionamento"
 
@@ -9807,11 +9954,11 @@ msgstr "Il computer su cui lavorano i tuoi agenti."
 msgid "The connection timed out."
 msgstr "Tempo del collegamento scaduto."
 
-#: apps/web/src/pages/shell/dialogs.tsx
+#: packages/i18n/src/bot-removal.ts
 msgid "The group {names} will be deleted too, including its messages, files, and pages."
 msgstr "Anche il gruppo {names} verrà eliminato, insieme a messaggi, file e pagine."
 
-#: apps/web/src/pages/shell/dialogs.tsx
+#: packages/i18n/src/bot-removal.ts
 msgid "The groups {names} will be deleted too, including their messages, files, and pages."
 msgstr "Anche i gruppi {names} verranno eliminati, insieme a messaggi, file e pagine."
 
@@ -10291,6 +10438,11 @@ msgstr "Trascrizione…"
 msgid "Transcript"
 msgstr "Trascrizione"
 
+#: apps/mobile/lib/user-error.ts
+#: apps/web/src/lib/user-error.ts
+msgid "Transcription is temporarily unavailable. Try again shortly."
+msgstr "La trascrizione non è disponibile al momento. Riprova tra poco."
+
 #: apps/mobile/app/(settings)/voice.tsx
 #: apps/web/src/pages/VoiceSettingsOverlay.tsx
 msgid "Transcription model"
@@ -10321,6 +10473,11 @@ msgstr "La prova termina {day}"
 #: apps/web/src/components/ModelCredits.tsx
 msgid "Trials get fewer hours to prevent abuse."
 msgstr "Le prove includono meno ore per evitare abusi."
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
+msgid "Triangle"
+msgstr "Triangolo"
 
 #: apps/web/src/components/ErrorNotice.tsx
 msgid "Troubleshoot"
@@ -10415,7 +10572,6 @@ msgid "Type without recording"
 msgstr "Scrivi senza registrare"
 
 #: apps/mobile/components/thread/ask-block.tsx
-#: apps/web/src/components/AskCard.tsx
 msgid "Type your answer"
 msgstr "Scrivi la tua risposta"
 
@@ -10563,6 +10719,7 @@ msgstr "Aggiornamento del computer di {name}"
 msgid "Updating Team Computer"
 msgstr "Aggiornamento del computer del gruppo"
 
+#: apps/mobile/components/computer-maintenance-actions.tsx
 #: apps/web/src/components/ComputerMaintenanceActions.tsx
 msgid "Updating…"
 msgstr "Aggiornamento…"
@@ -10583,6 +10740,10 @@ msgstr "Passa ora al piano superiore"
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
 msgid "Upload"
 msgstr "Carica"
+
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
+msgid "Upload a photo"
+msgstr "Carica una foto"
 
 #: apps/web/src/lib/ticket-priority.ts
 msgid "Urgent"
@@ -10655,6 +10816,10 @@ msgstr "Usa predefiniti per {label}"
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 msgid "Use in this bot"
 msgstr "Usa in questo agente"
+
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
+msgid "Use Koala"
+msgstr "Usa il koala"
 
 #: apps/mobile/app/(settings)/memory-note.tsx
 msgid "Use latest"
@@ -10798,10 +10963,16 @@ msgstr "Vedi tutti"
 msgid "View source"
 msgstr "Vedi sorgente"
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "Violet"
+msgstr "Viola"
+
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 #: apps/mobile/app/(settings)/space.tsx
+#: apps/mobile/app/(settings)/voice.tsx
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/settings-nav.ts
 #: apps/web/src/pages/shell/bot-settings-sections.tsx
@@ -10997,6 +11168,11 @@ msgstr "Da dove pagano i tuoi agenti."
 msgid "Which LLMs your bots use."
 msgstr "Quali modelli IA usano i tuoi agenti."
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "White"
+msgstr "Bianco"
+
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "Who can open this page"
 msgstr "Chi può aprire questa pagina"
@@ -11009,6 +11185,11 @@ msgstr "Chi può avviarla"
 #: apps/mobile/app/page-share.tsx
 msgid "Who can view"
 msgstr "Chi può vedere"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
+msgid "Wide"
+msgstr "Largo"
 
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 msgid "Withdraw"
@@ -11088,6 +11269,11 @@ msgstr "Annuale"
 #: apps/mobile/app/paywall.tsx
 msgid "Yearly −{percent}%"
 msgstr "Annuale −{percent}%"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "Yellow"
+msgstr "Giallo"
 
 #: apps/mobile/components/time-separator.tsx
 #: apps/web/src/pages/shell/chat-context.tsx
@@ -11280,446 +11466,614 @@ msgstr "Codice postale"
 msgid "This provider or connection type is not allowed. Connect an allowed provider in Settings."
 msgstr "Questo fornitore o tipo di collegamento non è consentito. Collega un fornitore ammesso nelle Impostazioni."
 
-#: apps/web/src/pages/KnowledgeSection.tsx
 #: apps/mobile/app/(settings)/memory-note.tsx
+#: apps/mobile/app/(settings)/memory.tsx
+#: apps/web/src/pages/KnowledgeSection.tsx
 msgid "Space rules"
 msgstr "Regole comuni"
 
-#: apps/web/src/pages/KnowledgeSection.tsx
 #: apps/mobile/app/(settings)/memory-note.tsx
+#: apps/mobile/app/(settings)/memory.tsx
+#: apps/web/src/pages/KnowledgeSection.tsx
 msgid "These rules apply to every agent in this space. Only people can edit them."
 msgstr "Queste regole valgono per ogni agente dello spazio. Solo le persone possono modificarle."
 
-#: apps/web/src/pages/KnowledgeSection.tsx
 #: apps/mobile/app/(settings)/memory-note.tsx
+#: apps/web/src/pages/KnowledgeSection.tsx
 msgid "Space rules exceed 8 KB. Agents receive only the beginning; the rest is left out."
 msgstr "Le regole comuni superano 8 KB. Gli agenti ricevono solo la parte iniziale; il resto viene escluso."
 
-
 #. placeholder {0}: base.name
-#: apps/web/src/components/ModelCredits.tsx:
+#: apps/web/src/components/ModelCredits.tsx
 msgid "{memoryGb} GB of RAM and {usage}× the computer time of {0}. Time counts only while your bot uses its computer."
 msgstr "{memoryGb} GB di RAM e {usage} volte il tempo al computer di {0}. Il tempo viene contato solo mentre il bot usa il computer."
 
-#: apps/web/src/components/ModelCredits.tsx:
+#: apps/web/src/components/ModelCredits.tsx
 msgid "A {times}× more powerful computer for your bot"
 msgstr "Un computer {times} volte più potente per il tuo bot"
 
-#: apps/mobile/components/vault-item-editor.tsx:
-#: apps/web/src/components/vault/VaultItemEditor.tsx:
+#: apps/mobile/components/vault-item-editor.tsx
+#: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "Add an authenticator key"
 msgstr "Aggiungi una chiave di autenticazione"
 
-#: apps/mobile/components/vault-item-editor.tsx:
-#: apps/web/src/components/vault/VaultItemEditor.tsx:
+#: apps/mobile/components/vault-item-editor.tsx
+#: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "Add other sites"
 msgstr "Aggiungi altri siti"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts:
+#: packages/i18n/src/vault.ts
 msgid "Added"
 msgstr "Aggiunto"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts:
+#: packages/i18n/src/vault.ts
 msgid "Allow"
 msgstr "Consenti"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts:
+#: packages/i18n/src/vault.ts
 msgid "Already saved"
 msgstr "Già salvato"
 
-#: apps/mobile/components/vault-item-editor.tsx:
-#: apps/mobile/components/vault-item-sheet.tsx:
-#: apps/web/src/components/vault/VaultItemDetail.tsx:
-#: apps/web/src/components/vault/VaultItemEditor.tsx:
+#: apps/mobile/components/vault-item-editor.tsx
+#: apps/mobile/components/vault-item-sheet.tsx
+#: apps/web/src/components/vault/VaultItemDetail.tsx
+#: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "Also on"
 msgstr "Anche su"
 
-#: apps/web/src/pages/MemorySettingsOverlay.tsx:
+#: apps/web/src/pages/MemorySettingsOverlay.tsx
 msgid "An external memory service for storing and recalling context across chats."
 msgstr "Un servizio di memoria esterno per salvare e richiamare informazioni tra le chat."
 
-#: apps/web/src/pages/routine-editor/trigger-cards.tsx:
+#: apps/web/src/pages/routine-editor/trigger-cards.tsx
 msgid "An HTTPS endpoint"
 msgstr "Un indirizzo HTTPS"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts:
+#: packages/i18n/src/vault.ts
 msgid "And {more} more"
 msgstr "E altri {more}"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts:
+#: packages/i18n/src/vault.ts
 msgid "Ask first"
 msgstr "Chiedi prima"
 
-#: apps/web/src/pages/shell/composer.tsx:
+#: apps/web/src/pages/shell/composer.tsx
 msgid "Attach as file"
 msgstr "Allega come file"
 
-#: apps/mobile/app/(settings)/vault.tsx:
-#: apps/mobile/components/vault-item-editor.tsx:
-#: apps/mobile/components/vault-item-sheet.tsx:
-#: apps/web/src/components/vault/VaultItemDetail.tsx:
-#: apps/web/src/components/vault/VaultItemEditor.tsx:
+#: apps/mobile/app/(settings)/vault.tsx
+#: apps/mobile/components/vault-item-editor.tsx
+#: apps/mobile/components/vault-item-sheet.tsx
+#: apps/web/src/components/vault/VaultItemDetail.tsx
+#: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "Authenticator key"
 msgstr "Chiave di autenticazione"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts:
+#: packages/i18n/src/vault.ts
 msgid "Block"
 msgstr "Blocca"
 
-#: apps/mobile/components/vault-item-editor.tsx:
-#: apps/mobile/components/vault-item-sheet.tsx:
-#: apps/web/src/components/vault/VaultItemAccess.tsx:
-#: apps/web/src/components/vault/VaultItemDetail.tsx:
+#: apps/mobile/components/vault-item-editor.tsx
+#: apps/mobile/components/vault-item-sheet.tsx
+#: apps/web/src/components/vault/VaultItemAccess.tsx
+#: apps/web/src/components/vault/VaultItemDetail.tsx
 msgid "Bots"
 msgstr "Agenti"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts:
+#: packages/i18n/src/vault.ts
 msgid "Bots can use each imported login until you change its Bots setting."
 msgstr "Gli agenti possono usare ogni accesso importato finché non cambi la sua impostazione Agenti."
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts:
+#: packages/i18n/src/vault.ts
 msgid "Chosen bots"
 msgstr "Agenti scelti"
 
-#: apps/mobile/components/vault-item-editor.tsx:
+#: apps/mobile/components/vault-item-editor.tsx
 msgid "Chosen bots"
 msgstr "Agenti scelti"
 
-#: apps/web/src/pages/shell/agent-import-plan.tsx:
+#: apps/web/src/pages/shell/agent-import-plan.tsx
 msgid "Connect it again"
 msgstr "Collegalo di nuovo"
 
-#: apps/mobile/components/social-sign-in-buttons.tsx:
-#: apps/web/src/components/SocialSignInButtons.tsx:
+#: apps/mobile/components/social-sign-in-buttons.tsx
+#: apps/web/src/components/SocialSignInButtons.tsx
 msgid "Continue with email"
 msgstr "Continua con l’email"
 
-#: apps/mobile/lib/ai-consent.ts:
+#: apps/mobile/lib/ai-consent.ts
 msgid "Conversations, names, memories, searches and bot and Space IDs are sent to store and recall context."
 msgstr "Conversazioni, nomi, ricordi, ricerche e identificativi di agenti e spazi vengono inviati per salvare e richiamare informazioni."
 
-#: apps/mobile/app/(settings)/vault.tsx:
-#: apps/web/src/components/VaultSettings.tsx:
+#: apps/mobile/app/(settings)/vault.tsx
+#: apps/web/src/components/VaultSettings.tsx
 msgid "Could not import"
 msgstr "Importazione non riuscita"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts:
+#: packages/i18n/src/vault.ts
 msgid "Could not load bots. Reload to try again."
 msgstr "Impossibile caricare gli agenti. Ricarica per riprovare."
 
-#: apps/mobile/app/sign-in.tsx:
-#: apps/web/src/pages/Auth.tsx:
+#: apps/mobile/app/sign-in.tsx
+#: apps/web/src/pages/Auth.tsx
 msgid "Create your account"
 msgstr "Crea il tuo account"
 
-#: apps/mobile/app/(settings)/vault.tsx:
-#: apps/web/src/components/vault/VaultImport.tsx:
+#: apps/mobile/app/(settings)/vault.tsx
+#: apps/web/src/components/vault/VaultImport.tsx
 msgid "Delete the exported file now. It holds your passwords unencrypted."
 msgstr "Elimina ora il file esportato. Contiene le tue password non cifrate."
 
-#: apps/web/src/lib/routine-draft.ts:
+#: apps/web/src/lib/routine-draft.ts
 msgid "Enter an HTTPS URL"
 msgstr "Inserisci un indirizzo HTTPS"
 
-#: apps/mobile/components/vault-item-editor.tsx:
-#: apps/web/src/components/vault/VaultItemEditor.tsx:
+#: apps/mobile/components/vault-item-editor.tsx
+#: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "Enter each site as an HTTPS address a login can be saved for."
 msgstr "Inserisci ogni sito come indirizzo HTTPS per cui è possibile salvare un accesso."
 
 #. placeholder {0}: first.name
-#: apps/web/src/components/ModelCredits.tsx:
+#: apps/web/src/components/ModelCredits.tsx
 msgid "Everything in {0}"
 msgstr "Tutto ciò che include {0}"
 
-#: apps/web/src/pages/routine-editor/trigger-cards.tsx:
+#: apps/web/src/pages/routine-editor/trigger-cards.tsx
 msgid "Fields to compare (optional)"
 msgstr "Campi da confrontare (facoltativi)"
 
-#: apps/web/src/pages/shell/agent-import.tsx:
+#: apps/web/src/pages/shell/agent-import.tsx
 msgid "Grok Bot"
 msgstr "Bot Grok"
 
-#: apps/mobile/app/computer.tsx:
-#: apps/web/src/pages/shell/computer-release-actions.tsx:
+#: apps/mobile/app/computer.tsx
+#: apps/web/src/pages/shell/computer-release-actions.tsx
 msgid "Hand back control"
 msgstr "Restituisci il controllo"
 
-#: apps/web/src/pages/routine-editor/trigger-cards.tsx:
+#: apps/web/src/pages/routine-editor/trigger-cards.tsx
 msgid "HTTPS URL"
 msgstr "Indirizzo HTTPS"
 
-#: apps/mobile/app/(settings)/vault.tsx:
-#: apps/web/src/components/vault/VaultImport.tsx:
-#: apps/web/src/components/VaultSettings.tsx:
+#: apps/mobile/app/(settings)/vault.tsx
+#: apps/web/src/components/vault/VaultImport.tsx
+#: apps/web/src/components/VaultSettings.tsx
 msgid "Import CSV"
 msgstr "Importa CSV"
 
-#: apps/web/src/pages/shell/composer.tsx:
+#: apps/web/src/pages/shell/composer.tsx
 msgid "Keep inline"
 msgstr "Mantieni nel messaggio"
 
-#: apps/web/src/pages/shell/composer.tsx:
+#: apps/web/src/pages/shell/composer.tsx
 msgid "Large paste"
 msgstr "Testo incollato molto lungo"
 
-#: apps/web/src/pages/shell/composer.tsx:
+#: apps/web/src/pages/shell/composer.tsx
 msgid "Large text pasted inline"
 msgstr "Testo lungo incollato nel messaggio"
 
-#: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx:
+#: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx
 msgid "Learn from conversations"
 msgstr "Impara dalle conversazioni"
 
 #. placeholder {0}: provider.name
 #. placeholder {0}: security.sso.name === "SSO" ? t`SSO` : security.sso.name
-#: apps/mobile/app/(settings)/profile.tsx:
+#: apps/mobile/app/(settings)/profile.tsx
 msgid "Link {0}"
 msgstr "Collega {0}"
 
-#: apps/web/src/components/AccountAccess.tsx:
+#: apps/web/src/components/AccountAccess.tsx
 msgid "Link {providerName}"
 msgstr "Collega {providerName}"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts:
+#: packages/i18n/src/vault.ts
 msgid "No bots"
 msgstr "Nessun agente"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts:
+#: packages/i18n/src/vault.ts
 msgid "No password"
 msgstr "Nessuna password"
 
-#: apps/web/src/components/ModelCredits.tsx:
+#: apps/web/src/components/ModelCredits.tsx
 msgid "No plan or key? Use credits"
 msgstr "Non hai un abbonamento o una chiave? Usa i crediti"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts:
+#: packages/i18n/src/vault.ts
 msgid "No website and password columns found."
 msgstr "Colonne del sito e della password non trovate."
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts:
+#: packages/i18n/src/vault.ts
 msgid "Not on an HTTPS site"
 msgstr "Il sito non usa HTTPS"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts:
+#: packages/i18n/src/vault.ts
 msgid "Not saved"
 msgstr "Non salvato"
 
-#: apps/mobile/components/social-sign-in-buttons.tsx:
+#: apps/mobile/components/social-sign-in-buttons.tsx
 msgid "or"
 msgstr "oppure"
 
-#: apps/mobile/app/sign-in.tsx:
+#: apps/mobile/app/sign-in.tsx
 msgid "Persistent AI teammates that do real work"
 msgstr "Assistenti IA sempre disponibili che svolgono attività concrete"
 
-#: apps/web/src/pages/routine-editor/trigger-cards.tsx:
+#: apps/web/src/pages/routine-editor/trigger-cards.tsx
 msgid "Post a chat message when a check finds no changes. The routine won't run."
 msgstr "Invia un messaggio in chat quando un controllo non rileva cambiamenti. La routine non verrà eseguita."
 
-#: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx:
+#: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx
 msgid "Recall automatically"
 msgstr "Richiama automaticamente"
 
-#: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx:
+#: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx
 msgid "Recall depth"
 msgstr "Profondità del richiamo"
 
-#: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx:
+#: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx
 msgid "Recall from banks"
 msgstr "Richiama dagli archivi"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts:
+#: packages/i18n/src/vault.ts
 msgid "Repeated in the file"
 msgstr "Ripetuto nel file"
 
-#: apps/web/src/pages/routine-editor/trigger-cards.tsx:
+#: apps/web/src/pages/routine-editor/trigger-cards.tsx
 msgid "Report unchanged checks"
 msgstr "Segnala i controlli senza cambiamenti"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts:
+#: packages/i18n/src/vault.ts
 msgid "Row {line}"
 msgstr "Riga {line}"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts:
+#: packages/i18n/src/vault.ts
 msgid "Saved, but this server can't ask you first."
 msgstr "Salvato, ma questo server non può ancora chiederti il permesso prima."
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts:
+#: packages/i18n/src/vault.ts
 msgid "Saved, but this server can't block bots yet."
 msgstr "Salvato, ma questo server non può ancora bloccare gli agenti."
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts:
+#: packages/i18n/src/vault.ts
 msgid "Saved, but this server can't keep authenticator keys yet."
 msgstr "Salvato, ma questo server non può ancora conservare chiavi di autenticazione."
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts:
+#: packages/i18n/src/vault.ts
 msgid "Saved, but this server can't limit an item to chosen bots."
 msgstr "Salvato, ma questo server non può limitare un elemento agli agenti scelti."
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts:
+#: packages/i18n/src/vault.ts
 msgid "Saved, but this server fills logins only on their own site."
 msgstr "Salvato, ma questo server compila gli accessi solo sul loro sito."
 
-#: apps/mobile/app/sign-in.tsx:
+#: apps/mobile/app/sign-in.tsx
 msgid "Sign in to continue to Rakazo"
 msgstr "Accedi per continuare su Rakazo"
 
-#: apps/mobile/lib/user-error.ts:
-#: apps/web/src/lib/user-error.ts:
+#: apps/mobile/lib/user-error.ts
+#: apps/web/src/lib/user-error.ts
 msgid "Sign in to your account, then link this provider in settings"
 msgstr "Accedi al tuo account, poi collega questo fornitore nelle impostazioni"
 
-#: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx:
+#: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx
 msgid "Skip unrelated memories"
 msgstr "Escludi i ricordi non pertinenti"
 
-#: apps/mobile/app/(settings)/vault.tsx:
-#: apps/web/src/components/VaultSettings.tsx:
+#: apps/mobile/app/(settings)/vault.tsx
+#: apps/web/src/components/VaultSettings.tsx
 msgid "Some logins may have been saved. Importing the file again skips them."
 msgstr "Alcuni accessi potrebbero essere stati salvati. Se importi di nuovo il file, verranno ignorati."
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/run-error.ts:
+#: packages/i18n/src/run-error.ts
 msgid "Something went wrong. Try again."
 msgstr "Qualcosa è andato storto. Riprova."
 
-#: apps/web/src/components/ModelCredits.tsx:
+#: apps/web/src/components/ModelCredits.tsx
 msgid "Start {name} trial"
 msgstr "Inizia la prova di {name}"
 
-#: apps/web/src/components/ModelCredits.tsx:
+#: apps/web/src/components/ModelCredits.tsx
 msgid "Subscribe to {name}"
 msgstr "Abbonati a {name}"
 
-#: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx:
+#: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx
 msgid "Summaries"
 msgstr "Riepiloghi"
 
-#: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx:
+#: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx
 msgid "Summaries and facts"
 msgstr "Riepiloghi e fatti"
 
-#: apps/web/src/lib/agent-import-errors.ts:
+#: apps/web/src/lib/agent-import-errors.ts
 msgid "That isn't a Grok Bot export. Paste the Bot's whole reply."
 msgstr "Questa non è un’esportazione di un bot Grok. Incolla l’intera risposta del bot."
 
-#: apps/web/src/lib/agent-import-errors.ts:
+#: apps/web/src/lib/agent-import-errors.ts
 msgid "The reply looks cut off. Ask the Bot for the rest, then paste both."
 msgstr "La risposta sembra incompleta. Chiedi al bot la parte restante, poi incolla entrambe."
 
-#: apps/mobile/components/vault-item-editor.tsx:
-#: apps/web/src/components/vault/VaultItemEditor.tsx:
+#: apps/mobile/components/vault-item-editor.tsx
+#: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "This authenticator key can't be read."
 msgstr "Questa chiave di autenticazione non è leggibile."
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts:
+#: packages/i18n/src/vault.ts
 msgid "This bot can't use this item. Change it in the Vault, or dismiss the request."
 msgstr "Questo agente non può usare questo elemento. Modifica l’impostazione nella cassaforte oppure rifiuta la richiesta."
 
-#: apps/web/src/lib/agent-import-errors.ts:
+#: apps/web/src/lib/agent-import-errors.ts
 msgid "This export is newer than Rakazo can read. Update Rakazo and try again."
 msgstr "Questa esportazione è più recente di quanto Rakazo possa leggere. Aggiorna Rakazo e riprova."
 
-#: apps/web/src/lib/agent-import-errors.ts:
+#: apps/web/src/lib/agent-import-errors.ts
 msgid "This export is too large to import."
 msgstr "Questa esportazione è troppo grande da importare."
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts:
+#: packages/i18n/src/vault.ts
 msgid "This file can't be read as CSV."
 msgstr "Questo file non è leggibile come CSV."
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts:
+#: packages/i18n/src/vault.ts
 msgid "This file is too large to import."
 msgstr "Questo file è troppo grande da importare."
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts:
+#: packages/i18n/src/vault.ts
 msgid "This item is blocked for bots. Allow it in the Vault, or dismiss the request."
 msgstr "Questo elemento è bloccato per gli agenti. Consentilo nella cassaforte oppure rifiuta la richiesta."
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts:
+#: packages/i18n/src/vault.ts
 msgid "This limits only this Space's bots. Your other Spaces choose for their own."
 msgstr "Questo limite vale solo per gli agenti di questo spazio. Gli altri spazi scelgono in modo indipendente."
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts:
+#: packages/i18n/src/vault.ts
 msgid "This Space keeps its own vault, so its bots can't use account items."
 msgstr "Questo spazio ha una propria cassaforte: i suoi agenti non possono usare gli elementi dell’account."
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts:
+#: packages/i18n/src/vault.ts
 msgid "To add"
 msgstr "Da aggiungere"
 
-#: apps/mobile/components/vault-item-editor.tsx:
-#: apps/web/src/components/vault/VaultItemEditor.tsx:
+#: apps/mobile/components/vault-item-editor.tsx
+#: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "Up to {limit} sites."
 msgstr "Fino a {limit} siti."
 
-#: apps/mobile/app/(settings)/vault.tsx:
-#: apps/mobile/lib/api.ts:
-#: apps/web/src/components/VaultSettings.tsx:
+#: apps/mobile/app/(settings)/vault.tsx
+#: apps/mobile/lib/api.ts
+#: apps/web/src/components/VaultSettings.tsx
 msgid "Update your server to import logins."
 msgstr "Aggiorna il server per importare gli accessi."
 
-#: apps/mobile/lib/user-error.ts:
-#: apps/web/src/lib/user-error.ts:
+#: apps/mobile/lib/user-error.ts
+#: apps/web/src/lib/user-error.ts
 msgid "Use an account with the same email address"
 msgstr "Usa un account con lo stesso indirizzo email"
 
-#: apps/mobile/components/vault-item-sheet.tsx:
-#: apps/web/src/components/vault/VaultItemActivity.tsx:
+#: apps/mobile/components/vault-item-sheet.tsx
+#: apps/web/src/components/vault/VaultItemActivity.tsx
 msgid "Used {when} by {bot}"
 msgstr "Usato {when} da {bot}"
 
 #. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts:
+#: packages/i18n/src/vault.ts
 msgid "Vault full"
 msgstr "Cassaforte piena"
 
-#: apps/mobile/app/sign-in.tsx:
-#: apps/web/src/pages/Auth.tsx:
+#: apps/mobile/app/sign-in.tsx
+#: apps/web/src/pages/Auth.tsx
 msgid "Welcome back"
 msgstr "Bentornato"
 
-#: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx:
+#: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx
 msgid "What to recall"
 msgstr "Cosa richiamare"
 
-#: apps/web/src/pages/shell/agent-import.tsx:
+#: apps/web/src/pages/shell/agent-import.tsx
 msgid "Which Bot?"
 msgstr "Quale bot?"
 
-#: apps/web/src/components/ModelCredits.tsx:
+#: apps/web/src/components/ModelCredits.tsx
 msgid "Works with your ChatGPT or Claude plan, or an API key."
 msgstr "Funziona con il tuo abbonamento ChatGPT o Claude oppure con una chiave API."
 
-#: apps/mobile/app/(settings)/billing.tsx:
-#: apps/web/src/components/ModelCredits.tsx:
+#: apps/mobile/app/(settings)/billing.tsx
+#: apps/web/src/components/ModelCredits.tsx
 msgid "Your card was not charged"
 msgstr "La tua carta non è stata addebitata"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "{count, plural, one {# sheet} other {# sheets}}"
+msgstr "{count, plural, one {# foglio} many {# fogli} other {# fogli}}"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "A sheet cannot exceed 256 KB."
+msgstr "Un foglio non può superare 256 KB."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Choose a sheet to read it."
+msgstr "Scegli un foglio per leggerlo."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Could not load or save the sheet. Try again."
+msgstr "Non è stato possibile leggere o salvare il foglio. Riprova."
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Filter by agent"
+msgstr "Filtra per agente"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Folder and sheet filename"
+msgstr "Cartella e nome del foglio"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Linked sheets"
+msgstr "Fogli collegati"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Loading..."
+msgstr "Caricamento..."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Map"
+msgstr "Mappa"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Map of memory sheets"
+msgstr "Mappa dei fogli della memoria"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory is limited to 2,000 sheets and 256 KB per sheet."
+msgstr "La memoria può contenere al massimo 2.000 fogli da 256 KB ciascuno."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory is still empty"
+msgstr "La memoria è ancora vuota"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory not found."
+msgstr "Memoria non trovata."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory view"
+msgstr "Vista della memoria"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "New sheet"
+msgstr "Nuovo foglio"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "No linked sheets"
+msgstr "Nessun foglio collegato"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "No sheets found"
+msgstr "Nessun foglio trovato"
+
+#: apps/web/src/pages/MemorySettingsOverlay.tsx
+#: apps/web/src/pages/settings-nav.ts
+msgid "Notes and rules"
+msgstr "Note e regole"
+
+#: apps/web/src/pages/MemorySettingsOverlay.tsx
+msgid "Open memory sheets"
+msgstr "Apri i fogli della memoria"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Open sheet"
+msgstr "Apri il foglio"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Said by"
+msgstr "Detto da"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Search sheets"
+msgstr "Cerca nei fogli"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Selected sheet"
+msgstr "Foglio scelto"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Sheet text"
+msgstr "Testo del foglio"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Sheets"
+msgstr "Fogli"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "The sheet changed. Your edits are still here. Copy them, then reopen the sheet before saving."
+msgstr "Il foglio è cambiato. Le tue modifiche sono ancora qui. Copiale, poi riapri il foglio prima di salvare."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Use a folder and a .md filename, without hidden names or parent paths."
+msgstr "Usa una cartella e un nome di file .md, senza nomi nascosti o percorsi che risalgono alle cartelle superiori."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "View in map"
+msgstr "Vedi nella mappa"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "When"
+msgstr "Quando"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Write the first sheet"
+msgstr "Scrivi il primo foglio"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Written by"
+msgstr "Scritto da"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "You can also write the first sheet."
+msgstr "Puoi anche scrivere il primo foglio."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "You cannot access this memory."
+msgstr "Non puoi accedere a questa memoria."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Your agents will collect what they learn here."
+msgstr "Qui gli agenti raccoglieranno ciò che imparano."
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Zoom in"
+msgstr "Avvicina"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Zoom out"
+msgstr "Allontana"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Unfiled"
+msgstr "Senza cartella"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "agent/new-sheet.md"
+msgstr "legale/nuovo-foglio.md"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Someone else is saving this sheet. Try again."
+msgstr "Qualcun altro sta salvando questo foglio. Riprova."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
+msgstr "{skipped, plural, one {Non è stato possibile leggere # foglio.} many {Non è stato possibile leggere # fogli.} other {Non è stato possibile leggere # fogli.}}"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Search in the map"
+msgstr "Cerca nella mappa"

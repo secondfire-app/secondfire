@@ -194,6 +194,7 @@ export function ActivityList({
                   identity={bot.id}
                   color={bot.color}
                   avatarSet={bot.avatarSet}
+                  koalaAppearance={bot.koalaAppearance}
                   size={28}
                 />
               }
@@ -451,6 +452,7 @@ function ActivityRow({
         identity={run.botId}
         color={bot?.color ?? ""}
         avatarSet={bot?.avatarSet}
+        koalaAppearance={bot?.koalaAppearance}
         status={run.status}
         size={28}
       />

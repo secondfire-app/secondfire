@@ -2,7 +2,7 @@ import { ORPCError } from "@orpc/server";
 import type { UsageOperationKind } from "@rakazo/adapter-kit";
 import { planLimitsReader, readMemberPlanLimits, resolveBotWorkspacePath } from "@rakazo/adapters";
 import type { ExportManifest } from "@rakazo/contracts";
-import { attachmentMaxBytes, resolveBotAvatarSet } from "@rakazo/contracts";
+import { attachmentMaxBytes, readKoalaAppearance, resolveBotAvatarSet } from "@rakazo/contracts";
 import { AttachmentValidationError } from "@rakazo/core";
 import { IsolationError, LISTED_ARTIFACT, parseComputerMode } from "@rakazo/db";
 import {
@@ -246,6 +246,7 @@ export function contentRoutes(ctx: RouterContext) {
             instructions: bot.instructions,
             color: bot.color,
             avatarSet: resolveBotAvatarSet(bot.avatarSet),
+            koalaAppearance: readKoalaAppearance(bot.koalaAppearance),
           },
           memory: memory.map((m) => ({ path: m.path, content: m.content })),
           routines: routines.map((r) => ({

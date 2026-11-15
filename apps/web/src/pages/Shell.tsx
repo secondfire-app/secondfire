@@ -67,6 +67,7 @@ import { toolActivityPreference } from "../lib/tool-activity-preference";
 import { useDesktopBadge } from "../lib/use-desktop-badge";
 import { errorText } from "../lib/user-error";
 import { HostComputerPrompt } from "./HostComputerPrompt";
+import { MemoryPage } from "./memory/MemoryPage";
 import { RoutineList } from "./RoutineList";
 import { ArchivedChats } from "./shell/archived-chats";
 import type { ChatMenuState, ChatMenuTarget } from "./shell/chat-context-menu";
@@ -119,15 +120,18 @@ import type { SettingsSection } from "./shell-overlay";
 const NO_AGENT_SKILLS: AgentSkillCatalogEntry[] = [];
 const NO_PROVIDERS: string[] = [];
 
-export function ShellPage() {
+export function ShellPage({ memory = false }: { memory?: boolean }) {
   // A new key per space switch, so nothing from the previous space survives it.
   const spaceEpoch = useSpaceEpoch();
-  return <SpaceShell key={spaceEpoch} />;
+  return <SpaceShell key={spaceEpoch} memory={memory} />;
 }
 
-function SpaceShell() {
+function SpaceShell({ memory }: { memory: boolean }) {
   const { t } = useLingui();
-  const { botId, groupId } = useParams();
+  const routeParams = useParams();
+  const lastChatParams = useRef(routeParams);
+  if (!memory) lastChatParams.current = routeParams;
+  const { botId, groupId } = memory ? lastChatParams.current : routeParams;
   const [shellSpaceId] = useState(selectedSpaceId);
   const [rpc] = useState(() => createSpaceRpc(shellSpaceId));
   const session = authClient.useSession();
@@ -141,7 +145,10 @@ function SpaceShell() {
     if (primed) return { seed: primed, startChat: undefined };
     const cached = queryClient.getQueryData(spaceSeedKey(userId ?? null, shellSpaceId));
     const lastChat = queryClient.getQueryData(lastChatKey(userId ?? null, shellSpaceId));
-    return { seed: cached, startChat: botId || groupId ? undefined : lastChatOf(cached, lastChat) };
+    return {
+      seed: cached,
+      startChat: botId || groupId || memory ? undefined : lastChatOf(cached, lastChat),
+    };
   });
   const {
     navigate,
@@ -156,7 +163,15 @@ function SpaceShell() {
     setOverlay,
   } = useShellNavigation();
   const queries = spaceQueries(userId ?? null, shellSpaceId);
-  const roster = useSpaceRoster({ rpc, seed, botId, groupId, navigate, redirectKeepingOverlay });
+  const roster = useSpaceRoster({
+    rpc,
+    seed,
+    botId,
+    groupId,
+    navigate,
+    redirectKeepingOverlay,
+    preserveRoute: memory,
+  });
   const {
     groups,
     setGroups,
@@ -246,6 +261,7 @@ function SpaceShell() {
       botName: bot.name,
       botColor: bot.color,
       botAvatarSet: bot.avatarSet,
+      koalaAppearance: bot.koalaAppearance,
       transcribe: voiceStatus ? Boolean(voiceStatus.transcribe) : undefined,
     });
   };
@@ -335,6 +351,7 @@ function SpaceShell() {
   // Matches belong to the chat they were found in.
   useEffect(() => setFindOpen(false), [botId, groupId]);
   useShellShortcuts({
+    enabled: !memory,
     run: (shortcut) => {
       switch (shortcut.type) {
         case "command-menu":
@@ -431,6 +448,7 @@ function SpaceShell() {
   }
   const openSpaceChatRef = useRef<(spaceId: string, path: string) => void>(() => {});
   const rosterSignals = useSpaceBootstrap({
+    preserveRoute: memory,
     rpc,
     roster,
     thread,
@@ -468,7 +486,15 @@ function SpaceShell() {
     callBotId: call?.botId,
     activeBotId,
   });
-  const read = useChatRead({ rpc, active, groupId, activeGroup, setBots, setGroups });
+  const read = useChatRead({
+    enabled: !memory,
+    rpc,
+    active,
+    groupId,
+    activeGroup,
+    setBots,
+    setGroups,
+  });
   // A chat that wakes while it is open is already seen: read it, which ends the snooze.
   const openChatWoke = active
     ? chatWoke(active, snoozeNow)
@@ -641,6 +667,7 @@ function SpaceShell() {
       botId: run.botId,
       color: bot?.color ?? FALLBACK_BOT_COLOR,
       avatarSet: bot?.avatarSet,
+      koalaAppearance: bot?.koalaAppearance,
       name: bot?.name,
       status: run.status,
     };
@@ -959,6 +986,8 @@ function SpaceShell() {
         <HostComputerPrompt initialMe={bootstrapMe ?? undefined} onMeUpdated={setBootstrapMe} />
       ) : null}
       <ShellSidebar
+        memoryEnabled={bootstrapMe?.memorySheetsEnabled === true}
+        memoryActive={memory}
         isMobile={isMobileSidebar}
         mobileOpen={mobileSidebarOpen}
         setMobileOpen={setMobileSidebarOpen}
@@ -997,8 +1026,8 @@ function SpaceShell() {
             setDeleteSectionTarget={dialogs.setDeleteSectionTarget}
             toggleSidebarSection={toggleSidebarSection}
             inGroup={inGroup}
-            active={active}
-            activeGroup={activeGroup}
+            active={memory ? undefined : active}
+            activeGroup={memory ? undefined : activeGroup}
             botsSidebarDensity={botsSidebarDensity}
             dismissedRunErrorIds={composer.dismissedRunErrorIds}
             displayedRunError={composer.displayedRunError}
@@ -1062,8 +1091,14 @@ function SpaceShell() {
           />
         ) : null}
         <CallReturnBar />
+        {memory ? (
+          <MemoryPage rpc={rpc} onOpenNavigation={() => setMobileSidebarOpen(true)} />
+        ) : null}
         {/* The header floats so the transcript scrolls under its buttons. */}
-        <div ref={chatColumnRef} className="relative flex min-h-0 flex-1 flex-col">
+        <div
+          ref={chatColumnRef}
+          className={memory ? "hidden" : "relative flex min-h-0 flex-1 flex-col"}
+        >
           {/* Only the pills take input; the gaps pass clicks and scrolling to the transcript. */}
           <div aria-hidden="true" className="app-drag absolute inset-x-0 top-0 z-10 h-3" />
           {findOpen ? (
@@ -1157,7 +1192,7 @@ function SpaceShell() {
         </div>
         {active || activeGroup ? (
           // Let messages continue behind the composer's rounded top corners.
-          <div className="pointer-events-none relative z-30 -mt-7">
+          <div className={memory ? "hidden" : "pointer-events-none relative z-30 -mt-7"}>
             {recordingSkill ? (
               <div className="pointer-events-auto bg-background px-6 pb-2 text-center text-body-sm text-destructive">
                 <Trans>Teaching in progress. Stop teaching before sending a new message.</Trans>
@@ -1201,7 +1236,12 @@ function SpaceShell() {
               onSend={composer.sendMessage}
               onStop={stopRun}
               phoneCallsEnabled={bootstrapMe?.phoneCallsEnabled === true}
-              dictationTranscribe={voiceStatus ? Boolean(voiceStatus.transcribe) : undefined}
+              dictationTranscribe={
+                voiceStatus
+                  ? Boolean(voiceStatus.dictationTranscribe ?? voiceStatus.transcribe)
+                  : undefined
+              }
+              dictationServerOnly={voiceStatus?.dictationTranscribe === true}
               artifactTarget={transcriptArtifactTarget}
               replyTarget={composer.replyTarget}
               replyQuote={composer.replyQuote}
@@ -1238,7 +1278,7 @@ function SpaceShell() {
 
       <ShellSidePanel
         rpc={rpc}
-        panel={panel}
+        panel={memory ? null : panel}
         setPanel={setPanel}
         active={active}
         activeGroup={activeGroup}
@@ -1252,7 +1292,7 @@ function SpaceShell() {
         refreshGroupThread={refreshGroupThread}
         discardChatAttachments={composer.discardThreadAttachments}
         computer={computer}
-        computerOpen={computerOpen}
+        computerOpen={!memory && computerOpen}
         computerPanel={
           active ? (
             <ComputerPanel
@@ -1395,7 +1435,9 @@ function SpaceShell() {
         open={shortcutsOpen}
         onOpenChange={setShortcutsOpen}
         host={{ desktop: Boolean(desktopBridge()), apple: isApplePlatform() }}
-        dictation={Boolean(bootstrapMe?.phoneCallsEnabled)}
+        dictation={
+          Boolean(bootstrapMe?.phoneCallsEnabled) || voiceStatus?.dictationTranscribe === true
+        }
       />
 
       {computerOpen && computerBot ? (

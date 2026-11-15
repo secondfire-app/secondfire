@@ -5,6 +5,7 @@ import type {
   SignInProvider,
   UsageSummary,
 } from "@rakazo/contracts";
+import { KOALA_ONLY_AVATARS } from "@rakazo/contracts";
 import {
   APP_LOCALE_LABELS,
   accountDisplay,
@@ -295,7 +296,7 @@ export function GeneralSettingsPanels({
             />
           }
         />
-        {onBotAvatarSetChange ? (
+        {!KOALA_ONLY_AVATARS && onBotAvatarSetChange ? (
           <SettingsRow
             label={
               <span id={botStyleLabelId}>

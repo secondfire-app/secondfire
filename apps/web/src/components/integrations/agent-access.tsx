@@ -1,5 +1,5 @@
 import { Trans } from "@lingui/react/macro";
-import type { BotAvatarSet } from "@rakazo/contracts";
+import type { BotAvatarSet, KoalaAppearance } from "@rakazo/contracts";
 import {
   BotAvatar,
   Button,
@@ -13,7 +13,13 @@ import { ChevronDown } from "lucide-react";
 
 export type AgentAccess = { allBots: boolean; botIds: string[] };
 
-type AccessBot = { id: string; name: string; color: string; avatarSet?: BotAvatarSet };
+type AccessBot = {
+  id: string;
+  name: string;
+  color: string;
+  koalaAppearance?: KoalaAppearance;
+  avatarSet?: BotAvatarSet;
+};
 
 const SHOWN_AVATARS = 4;
 
@@ -50,6 +56,7 @@ export function AgentAccessControl({
             key={bot.id}
             color={bot.color}
             avatarSet={bot.avatarSet}
+            koalaAppearance={bot.koalaAppearance}
             identity={bot.id}
             size={18}
           />
@@ -97,7 +104,13 @@ export function AgentAccessControl({
               checked={chosen.includes(bot.id)}
               onCheckedChange={() => toggle(bot.id)}
             >
-              <BotAvatar color={bot.color} avatarSet={bot.avatarSet} identity={bot.id} size={18} />
+              <BotAvatar
+                color={bot.color}
+                avatarSet={bot.avatarSet}
+                koalaAppearance={bot.koalaAppearance}
+                identity={bot.id}
+                size={18}
+              />
               {bot.name}
             </DropdownMenuCheckboxItem>
           ))}

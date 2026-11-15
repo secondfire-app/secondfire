@@ -25,11 +25,11 @@ it.each([
       ["avatar", 96],
       ["avatarLarge", 120],
     ] as const) {
-      if (avatarSet === "rakazo" && field === "avatarLarge") {
+      if (field === "avatarLarge") {
         expect(identity[field]).toBeUndefined();
         continue;
       }
-      const width = avatarSet === "rakazo" ? 64 : requestedWidth;
+      const width = requestedWidth === 96 ? 64 : requestedWidth;
       const bytes = Buffer.from(identity[field]!, "base64");
       expect(bytes.length).toBeLessThanOrEqual(MAX_AVATAR_BYTES);
       expect(await sharp(bytes).metadata()).toMatchObject({ width, height: width, format: "png" });
@@ -129,4 +129,24 @@ it("shares one render per avatar and does not retry a broken one", async () => {
   expect(second).toEqual(first);
   expect(render).toHaveBeenCalledTimes(1);
   render.mockRestore();
+});
+
+it("renders a saved pair and invalidates the notification cache when only that pair changes", async () => {
+  const bot = { id: "koala-cache", name: "Legale", color: "#2A92FE", avatarSet: "organic" };
+  const first = await notificationIdentity({
+    ...bot,
+    koalaAppearance: { ears: "classiche", nose: "classico" },
+  });
+  const changed = await notificationIdentity({
+    ...bot,
+    koalaAppearance: { ears: "punta", nose: "rombo" },
+  });
+  expect(changed.avatar).toBeTruthy();
+  expect(changed.avatar).not.toBe(first.avatar);
+  const samePair = await notificationIdentity({
+    ...bot,
+    id: "koala-cache-fresh",
+    koalaAppearance: { ears: "punta", nose: "rombo" },
+  });
+  expect(changed.avatar).toBe(samePair.avatar);
 });

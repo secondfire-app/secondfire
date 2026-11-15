@@ -23,13 +23,13 @@ describe("newBotLook", () => {
     const look = { id: "c".padEnd(25, "a"), color: "#2A92FE", identity: "look-3-0" };
     expect(newBotPreviewIdentity("rakazo", look)).toBe(look.id);
     expect(newBotLookInput("rakazo", look)).toEqual({ color: look.color, id: look.id });
-    expect(newBotPreviewIdentity("organic", look)).toBe(look.identity);
+    expect(newBotPreviewIdentity("organic", look)).toBe(look.id);
     expect(newBotLookInput("organic", look)).toEqual({
       color: look.color,
-      avatarFamily: organicAvatarFamily(look.identity),
+      id: look.id,
     });
     const shaped = { ...look, color: "#2A92FE::shape_2" };
-    expect(newBotLookInput("organic", shaped)).toEqual({ color: shaped.color });
+    expect(newBotLookInput("organic", shaped)).toEqual({ color: look.color, id: look.id });
     expect(newBotLookInput("rakazo", shaped)).toEqual({ color: look.color, id: look.id });
   });
 });

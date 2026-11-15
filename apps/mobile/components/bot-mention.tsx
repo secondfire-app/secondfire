@@ -1,4 +1,4 @@
-import type { BotAvatarSet } from "@rakazo/contracts";
+import type { BotAvatarSet, KoalaAppearance } from "@rakazo/contracts";
 import type { ChildBotBlock } from "@rakazo/core";
 import { resolvePersonaColorDef } from "@rakazo/core";
 import type { ColorTokens } from "@rakazo/ui-tokens";
@@ -15,11 +15,13 @@ export function BotMention({
   block,
   color,
   avatarSet,
+  koalaAppearance,
   tokens,
   onOpenBot,
 }: {
   block: ChildBotBlock;
   color: string | undefined;
+  koalaAppearance?: KoalaAppearance;
   avatarSet?: BotAvatarSet;
   tokens: ColorTokens;
   onOpenBot: (botId: string, name: string) => void;
@@ -37,7 +39,13 @@ export function BotMention({
       {/* An inline view sits on the baseline; this lowers it to centre on the capitals. */}
       <View style={{ width: ICON_SIZE + 5, height: ICON_SIZE, transform: [{ translateY: 3 }] }}>
         {live ? (
-          <BotAvatar color={color} avatarSet={avatarSet} identity={block.botId} size={ICON_SIZE} />
+          <BotAvatar
+            color={color}
+            avatarSet={avatarSet}
+            koalaAppearance={koalaAppearance}
+            identity={block.botId}
+            size={ICON_SIZE}
+          />
         ) : (
           <NativeSymbol
             ios="person"
@@ -57,12 +65,14 @@ export function MessageMentions({
   mentions,
   colorOf,
   avatarSetOf,
+  appearanceOf,
   tokens,
   onOpenBot,
   children,
 }: {
   mentions: readonly ChildBotBlock[];
   colorOf: (botId: string) => string | undefined;
+  appearanceOf?: (botId: string) => KoalaAppearance | undefined;
   avatarSetOf?: (botId: string) => BotAvatarSet | undefined;
   tokens: ColorTokens;
   onOpenBot: (botId: string, name: string) => void;
@@ -75,6 +85,7 @@ export function MessageMentions({
         block={block}
         color={colorOf(id)}
         avatarSet={avatarSetOf?.(id)}
+        koalaAppearance={appearanceOf?.(id)}
         tokens={tokens}
         onOpenBot={onOpenBot}
       />

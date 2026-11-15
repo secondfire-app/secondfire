@@ -184,6 +184,7 @@ export function useThreadRows({
           activityBotId={activityBotId}
           activityColor={activityBot?.color}
           activityAvatarSet={activityBot?.avatarSet}
+          activityAppearance={activityBot?.koalaAppearance}
           activityStatus={activityStatus}
           userBubble={userBubble}
           inGroup={inGroup}

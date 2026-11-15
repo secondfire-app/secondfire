@@ -472,7 +472,7 @@ describe("removeInboxSpace", () => {
 describe("inbox attention pills", () => {
   beforeEach(() => mobileLogoAvatarActivity.clear());
 
-  it("does not count a read legacy row with a routine wait and no waiting indicator", () => {
+  it("counts a read legacy row now that it has the Koala waiting indicator", () => {
     const waiting = { ...bot, status: "waiting_input", sectionId: "custom" };
     const items = spaceInboxItems([
       space({
@@ -493,15 +493,8 @@ describe("inbox attention pills", () => {
       }),
     ]);
     const signals = items.map(inboxSignal);
-    expect(signals.every((signal) => signal.unread === 0 && signal.attention === 0)).toBe(true);
-    expect(offscreenUnreads(signals, { first: 0, last: 0 })).toEqual({
-      above: undefined,
-      below: undefined,
-    });
-    expect(offscreenUnreads(signals, { first: 10, last: 20 })).toEqual({
-      above: undefined,
-      below: undefined,
-    });
+    expect(signals.reduce((sum, signal) => sum + signal.unread, 0)).toBe(0);
+    expect(signals.reduce((sum, signal) => sum + signal.attention, 0)).toBe(1);
   });
 
   it("still jumps to a genuinely waiting avatar above or below the viewport", () => {

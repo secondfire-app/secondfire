@@ -249,6 +249,7 @@ export function useThreadVoiceCall({
         botName,
         botColor: mentionBots.find((bot) => bot.id === targetBotId)?.color,
         botAvatarSet: mentionBots.find((bot) => bot.id === targetBotId)?.avatarSet,
+        koalaAppearance: mentionBots.find((bot) => bot.id === targetBotId)?.koalaAppearance,
         transcribe: plan.transcribe,
         greeting: greet ? callGreeting(botName, callerName, switchedHere) : undefined,
         session: setupSession,

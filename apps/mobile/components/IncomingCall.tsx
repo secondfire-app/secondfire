@@ -80,6 +80,7 @@ export function IncomingCall() {
           identity={incoming.id}
           color={incoming.color}
           avatarSet={incoming.avatarSet}
+          koalaAppearance={incoming.koalaAppearance}
           size={120}
         />
         <Text style={[styles.name, { color: tokens.foreground }]}>{incoming.name}</Text>
