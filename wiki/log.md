@@ -106,4 +106,8 @@ Al parere di chi guida sui disegni (approvarli; far collegare i fogli agli agent
 
 Poi l'owner ha chiesto: «Vorrei anche un sistemi di ricerca semantica gli agenti dovrebbero averla già usando openknoledge». Verificato: OpenKnowledge ce l'ha ma nella memoria degli agenti era spenta, e il suo valore predefinito manda i testi a un servizio esterno; si accende con un modello che gira sul Mac, senza far uscire nulla.
 
+## 2026-11-15 — Koala degli agenti: scelta la strada
+
+Viste le tavole di Leonardo e il consiglio (strada 5: forma delle orecchie più forma del naso, colore solo nel naso), l'owner ha risposto: «Va bene le vostre scelte». Leonardo rifinisce le forme per il prodotto; poi si costruisce il koala come unica figura degli agenti.
+
 Sulle tre skill trovate dall'owner («Continuous Learning v2», «coordinating-work», «self-improving»): nessuna installata; le idee utili sono passate a Director e sono entrate nella skill `director` lo stesso giorno.
