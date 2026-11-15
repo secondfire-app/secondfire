@@ -11781,98 +11781,122 @@ msgid "Space rules exceed 8 KB. Agents receive only the beginning; the rest is l
 msgstr "Space rules exceed 8 KB. Agents receive only the beginning; the rest is left out."
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
 msgid "Classic ears"
 msgstr "Klasyczne"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
 msgid "Pointed"
 msgstr "Spiczaste"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
 msgid "Small ears"
 msgstr "Małe"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
 msgid "Large ears"
 msgstr "Duże"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
 msgid "Low ears"
 msgstr "Niskie"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
 msgid "Classic nose"
 msgstr "Klasyczny"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
 msgid "Diamond"
 msgstr "Romb"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
 msgid "Wide"
 msgstr "Szeroki"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
 msgid "Long"
 msgstr "Długi"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
 msgid "Triangle"
 msgstr "Trójkąt"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
 msgid "Hexagon"
 msgstr "Sześciokąt"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
 msgid "Shield"
 msgstr "Tarcza"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
 msgid "Small nose"
 msgstr "Mały"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "White"
 msgstr "Biały"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "Violet"
 msgstr "Fioletowy"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "Green"
 msgstr "Zielony"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "Orange"
 msgstr "Pomarańczowy"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "Cyan"
 msgstr "Cyjan"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "Blue"
 msgstr "Niebieski"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "Yellow"
 msgstr "Żółty"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "Brown"
 msgstr "Brązowy"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "Red"
 msgstr "Czerwony"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "Pink"
 msgstr "Różowy"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "Gray"
 msgstr "Szary"
 
@@ -11893,3 +11917,13 @@ msgstr "Wybierz uszy, nos i kolor swojego agenta."
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
 msgid "Koala"
 msgstr "Koala"
+
+
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
+msgid "Use Koala"
+msgstr "Użyj koali"
+
+#: apps/web/src/pages/shell/create-bot-dialog.tsx
+#: apps/mobile/app/new-bot.tsx
+msgid "Ears and nose are assigned when you create the agent; you can change them in Appearance."
+msgstr "Uszy i nos są przypisywane przy tworzeniu agenta; później zmienisz je w Wyglądzie."

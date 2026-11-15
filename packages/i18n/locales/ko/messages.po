@@ -11757,98 +11757,122 @@ msgid "ZIP or postal code"
 msgstr "우편번호"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
 msgid "Classic ears"
 msgstr ""
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
 msgid "Pointed"
 msgstr ""
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
 msgid "Small ears"
 msgstr ""
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
 msgid "Large ears"
 msgstr ""
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
 msgid "Low ears"
 msgstr ""
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
 msgid "Classic nose"
 msgstr ""
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
 msgid "Diamond"
 msgstr ""
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
 msgid "Wide"
 msgstr ""
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
 msgid "Long"
 msgstr ""
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
 msgid "Triangle"
 msgstr ""
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
 msgid "Hexagon"
 msgstr ""
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
 msgid "Shield"
 msgstr ""
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
 msgid "Small nose"
 msgstr ""
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "White"
 msgstr ""
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "Violet"
 msgstr ""
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "Green"
 msgstr ""
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "Orange"
 msgstr ""
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "Cyan"
 msgstr ""
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "Blue"
 msgstr ""
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "Yellow"
 msgstr ""
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "Brown"
 msgstr ""
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "Red"
 msgstr ""
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "Pink"
 msgstr ""
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "Gray"
 msgstr ""
 
@@ -11868,4 +11892,14 @@ msgstr ""
 
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
 msgid "Koala"
+msgstr ""
+
+
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
+msgid "Use Koala"
+msgstr ""
+
+#: apps/web/src/pages/shell/create-bot-dialog.tsx
+#: apps/mobile/app/new-bot.tsx
+msgid "Ears and nose are assigned when you create the agent; you can change them in Appearance."
 msgstr ""

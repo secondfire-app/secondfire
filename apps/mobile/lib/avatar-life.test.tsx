@@ -428,9 +428,18 @@ describe("activity mark", () => {
     expect(working + tap).toBeLessThanOrEqual((ROW_HEIGHT - MARK_SIZE) / 2);
   });
 
-  it("keeps the four Koala poses without adding a tap reaction or typing-dot morph", () => {
+  it("stays tappable for its reaction (the poke curves are tested in core)", () => {
+    render(<ActivityMark bots={bots.slice(0, 1)} atBottom />);
+    const tap = () => act(() => container.querySelector("button")?.click());
+    // Pokes land on the avatar's shared value; the button stays tappable throughout.
+    tap();
+    tap();
+    tap();
+    expect(container.querySelector("button")).not.toBeNull();
+  });
+
+  it("keeps the four Koala poses without a typing-dot morph", () => {
     render(<ActivityMark bots={[{ ...bots[0]!, composing: true }]} atBottom />);
-    expect(container.querySelector("button")).toBeNull();
     expect(container.querySelector("[data-fill]")).not.toBeNull();
     expect(motion.springs).not.toContainEqual([1, MORPH_SPRING]);
   });

@@ -11781,98 +11781,122 @@ msgid "Space rules exceed 8 KB. Agents receive only the beginning; the rest is l
 msgstr "Space rules exceed 8 KB. Agents receive only the beginning; the rest is left out."
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
 msgid "Classic ears"
 msgstr "经典"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
 msgid "Pointed"
 msgstr "尖耳"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
 msgid "Small ears"
 msgstr "小耳"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
 msgid "Large ears"
 msgstr "大耳"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
 msgid "Low ears"
 msgstr "低耳"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
 msgid "Classic nose"
 msgstr "经典"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
 msgid "Diamond"
 msgstr "菱形"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
 msgid "Wide"
 msgstr "宽鼻"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
 msgid "Long"
 msgstr "长鼻"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
 msgid "Triangle"
 msgstr "三角形"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
 msgid "Hexagon"
 msgstr "六边形"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
 msgid "Shield"
 msgstr "盾形"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
 msgid "Small nose"
 msgstr "小鼻"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "White"
 msgstr "白色"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "Violet"
 msgstr "紫色"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "Green"
 msgstr "绿色"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "Orange"
 msgstr "橙色"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "Cyan"
 msgstr "青色"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "Blue"
 msgstr "蓝色"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "Yellow"
 msgstr "黄色"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "Brown"
 msgstr "棕色"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "Red"
 msgstr "红色"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "Pink"
 msgstr "粉色"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
 msgid "Gray"
 msgstr "灰色"
 
@@ -11893,3 +11917,13 @@ msgstr "选择智能体的耳朵、鼻子和颜色。"
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
 msgid "Koala"
 msgstr "Koala"
+
+
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
+msgid "Use Koala"
+msgstr "使用考拉"
+
+#: apps/web/src/pages/shell/create-bot-dialog.tsx
+#: apps/mobile/app/new-bot.tsx
+msgid "Ears and nose are assigned when you create the agent; you can change them in Appearance."
+msgstr "创建智能体时分配耳朵和鼻子，之后可在外观中更改。"

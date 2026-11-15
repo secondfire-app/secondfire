@@ -501,8 +501,12 @@ export function createRepos(
           const positions = await tx.bot.aggregate({
             where: { spaceId: actor.spaceId },
             _max: { position: true },
-            _count: true,
           });
+          // One snapshot avoids counting a deletion twice if it commits between two reads.
+          const [history] = await tx.$queryRaw<{ createdCount: bigint }[]>`
+            SELECT (SELECT COUNT(*) FROM bots WHERE "spaceId" = ${actor.spaceId})
+                 + (SELECT COUNT(*) FROM bot_deletions WHERE "spaceId" = ${actor.spaceId})
+              AS "createdCount"`;
           // Koala is the only new portrait; keep the legacy owner pin metadata compatible.
           // Held until this bot commits, so a concurrent default change restyles it afterwards.
           const [owner] = await tx.$queryRaw<{ botAvatarSet: string }[]>`
@@ -511,16 +515,17 @@ export function createRepos(
             ? resolveBotAvatarSet(owner.botAvatarSet)
             : DEFAULT_NEW_BOT_AVATAR_SET;
           const avatarSet = DEFAULT_NEW_BOT_AVATAR_SET;
+          const colorAvatarSet = input.avatarSet ?? defaultSet;
           // Only Original balances existing looks; seeded logo colours need no roster read.
           const avatar = chooseBotAvatar(
-            avatarSet === "organic"
+            colorAvatarSet === "organic"
               ? await tx.bot.findMany({
                   where: { spaceId: actor.spaceId, archivedAt: null },
                   select: { id: true, color: true },
                 })
               : [],
             input.color,
-            { family: input.avatarFamily, avatarSet, id: input.id },
+            { family: input.avatarFamily, avatarSet: colorAvatarSet, id: input.id },
           );
           const teamComputer = await ensureComputerRecord(tx, {
             mode: "team",
@@ -542,7 +547,8 @@ export function createRepos(
               replyMode: input.replyMode,
               color: avatar.color,
               avatarSet,
-              koalaAppearance: input.koalaAppearance ?? koalaAppearanceForIndex(positions._count),
+              koalaAppearance:
+                input.koalaAppearance ?? koalaAppearanceForIndex(Number(history!.createdCount)),
               avatarSetPinned: input.avatarSetPinned ?? avatarSet !== defaultSet,
               position: (positions._max.position ?? -1) + 1,
               parentBotId: input.parentBotId ?? null,

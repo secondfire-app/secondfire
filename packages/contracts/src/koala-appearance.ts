@@ -18,7 +18,7 @@ export const KoalaAppearanceSchema = z.object({
 });
 export type KoalaAppearance = z.infer<typeof KoalaAppearanceSchema>;
 
-/** Called under the space creation lock; archived bots count too. */
+/** Called under the space creation lock; archived and permanently deleted bots count too. */
 export function koalaAppearanceForIndex(index: number): KoalaAppearance {
   return { ears: KOALA_EARS[index % 5]!, nose: KOALA_NOSES[index % 8]! };
 }
@@ -28,3 +28,6 @@ export function readKoalaAppearance(value: unknown): KoalaAppearance | undefined
   const parsed = KoalaAppearanceSchema.safeParse(value);
   return parsed.success ? parsed.data : undefined;
 }
+
+/** Fork policy: legacy renderer branches stay available for upstream merges, but are not mounted. */
+export const KOALA_ONLY_AVATARS = true;

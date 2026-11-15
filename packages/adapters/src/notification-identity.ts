@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { readKoalaAppearance } from "@rakazo/contracts";
 import { notificationAvatarSource } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
 
@@ -16,8 +17,16 @@ const MAX_CACHED_AVATARS = 1000;
 type RenderedAvatar = { avatar: string | undefined; avatarLarge: string | undefined };
 const avatars = new Map<string, { key: string; avatar: Promise<RenderedAvatar | undefined> }>();
 
-async function renderAvatar(bot: { id: string; color: string; avatarSet?: string | null }) {
-  const source = notificationAvatarSource(bot);
+async function renderAvatar(bot: {
+  id: string;
+  color: string;
+  avatarSet?: string | null;
+  koalaAppearance?: unknown;
+}) {
+  const source = notificationAvatarSource({
+    ...bot,
+    koalaAppearance: readKoalaAppearance(bot.koalaAppearance),
+  });
   const comma = source.indexOf(",");
   const drawn = source.startsWith("data:image/svg+xml,");
   const bytes = drawn
@@ -60,9 +69,12 @@ export async function notificationIdentity(bot: {
   name: string;
   color: string;
   avatarSet?: string | null;
+  koalaAppearance?: unknown;
 }) {
   const key = createHash("sha256")
-    .update(`${bot.avatarSet ?? ""}\n${bot.color}`)
+    .update(
+      `${bot.avatarSet ?? ""}\n${bot.color}\n${JSON.stringify(readKoalaAppearance(bot.koalaAppearance))}`,
+    )
     .digest("base64url");
   let cached = avatars.get(bot.id);
   if (cached?.key !== key) {

@@ -119,7 +119,7 @@ describe("Koala appearance editor", () => {
     await click("Customize bot avatar");
     await click("Upload");
     await click("Reset");
-    expect(changed.mock.calls.at(-1)?.[0]).not.toBe(photo);
+    expect(changed).not.toHaveBeenCalled();
     await click("Save");
     expect(changed.mock.calls.at(-1)?.[0]).not.toBe(photo);
     expect(container.querySelector("img")).toBeNull();
@@ -134,6 +134,84 @@ describe("Koala appearance editor", () => {
     await click("Cancel");
     expect(changed).not.toHaveBeenCalled();
     expect(container.querySelector("img")?.getAttribute("src")).toBe(photo);
+  });
+  it("keeps a photo when only the saved pair or koala color changes", async () => {
+    const photo = "data:image/png;base64,aGVsbG8=";
+    await render(photo);
+    await click("Customize bot avatar");
+    await click("Large ears");
+    await click("Shield");
+    await click("Gray");
+    await click("Save");
+    expect(changed).toHaveBeenLastCalledWith(photo, "rakazo", { ears: "grandi", nose: "scudo" });
+    expect(container.querySelector("img")?.getAttribute("src")).toBe(photo);
+  });
+  it("cancels an explicit switch from a photo to the koala", async () => {
+    const photo = "data:image/png;base64,aGVsbG8=";
+    await render(photo);
+    await click("Customize bot avatar");
+    await click("Use Koala");
+    expect(document.querySelector('[data-testid="avatar-studio"] img')).toBeNull();
+    await click("Cancel");
+    expect(changed).not.toHaveBeenCalled();
+    expect(container.querySelector("img")?.getAttribute("src")).toBe(photo);
+  });
+  it("keeps an uploaded photo in the draft until Save", async () => {
+    const photo = "data:image/webp;base64,dXBsb2Fk";
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      beginPath() {},
+      arc() {},
+      clip() {},
+      drawImage() {},
+    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(photo);
+    vi.stubGlobal(
+      "FileReader",
+      class {
+        onload?: (event: unknown) => void;
+        readAsDataURL() {
+          this.onload?.({ target: { result: photo } });
+        }
+      },
+    );
+    vi.stubGlobal(
+      "Image",
+      class {
+        width = 48;
+        height = 48;
+        onload?: () => void;
+        set src(_: string) {
+          this.onload?.();
+        }
+      },
+    );
+    try {
+      await render("#2A92FE");
+      await click("Customize bot avatar");
+      await click("Upload");
+      const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+      Object.defineProperty(input, "files", {
+        value: [new File(["image"], "photo.png", { type: "image/png" })],
+      });
+      await act(async () => input.dispatchEvent(new Event("change", { bubbles: true })));
+      expect(changed).not.toHaveBeenCalled();
+      expect(document.querySelector('[data-testid="avatar-studio"] img')?.getAttribute("src")).toBe(
+        photo,
+      );
+      await click("Save");
+      expect(changed.mock.calls.at(-1)?.[0]).toBe(photo);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    }
+  });
+  it("does not append an empty color to a custom-color caption", async () => {
+    await render("#123456");
+    await click("Customize bot avatar");
+    const captions = [...document.querySelectorAll("div")].filter((el) =>
+      el.textContent?.startsWith("Pointed, diamond"),
+    );
+    expect(captions.some((el) => el.textContent === "Pointed, diamond")).toBe(true);
   });
   it("keeps the draft open when saving fails", async () => {
     await render("#2A92FE");

@@ -22,7 +22,7 @@ describePostgres("Koala appearance migration", () => {
       await client.query(
         await readFile(
           new URL(
-            "../prisma/migrations/20261115090000_koala_appearance/migration.sql",
+            "../prisma/migrations/29990101000000_koala_appearance/migration.sql",
             import.meta.url,
           ),
           "utf8",

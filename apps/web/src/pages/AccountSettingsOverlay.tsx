@@ -5,6 +5,7 @@ import type {
   SignInProvider,
   UsageSummary,
 } from "@rakazo/contracts";
+import { KOALA_ONLY_AVATARS } from "@rakazo/contracts";
 import {
   APP_LOCALE_LABELS,
   accountDisplay,
@@ -86,6 +87,8 @@ export function GeneralSettingsPanels({
   onNameSaved,
   timezone = null,
   onTimezoneChange,
+  botAvatarSet,
+  onBotAvatarSetChange,
   onAccountImported,
   onImportAgent,
 }: SettingsGeneralProps) {
@@ -137,6 +140,8 @@ export function GeneralSettingsPanels({
   );
   const sidebarDensity = botsSidebarDensityPreference.use();
   const sidebarDensityLabelId = useId();
+  const botStyleLabelId = useId();
+  const [botStyleError, setBotStyleError] = useState<string | null>(null);
   const streamReplies = responseStreamingPreference.use();
   const streamRepliesId = useId();
   const showToolActivity = toolActivityPreference.use();
@@ -291,6 +296,51 @@ export function GeneralSettingsPanels({
             />
           }
         />
+        {!KOALA_ONLY_AVATARS && onBotAvatarSetChange ? (
+          <SettingsRow
+            label={
+              <span id={botStyleLabelId}>
+                <Trans>Bot style</Trans>
+              </span>
+            }
+            control={
+              <div className="space-y-1">
+                <ToggleGroup
+                  aria-labelledby={botStyleLabelId}
+                  data-testid="bot-style-select"
+                  value={botAvatarSet ? [botAvatarSet] : []}
+                  onValueChange={([next]) => {
+                    if (!next || next === botAvatarSet) return;
+                    setBotStyleError(null);
+                    onBotAvatarSetChange(next as BotAvatarSet).catch(() =>
+                      setBotStyleError(t`Couldn't update bot style`),
+                    );
+                  }}
+                  spacing={1}
+                  className="grid min-w-0 grid-cols-2 rounded-lg bg-muted p-1"
+                >
+                  <ToggleGroupItem
+                    value="organic"
+                    className="text-body-sm aria-pressed:bg-background aria-pressed:shadow-sm"
+                  >
+                    <Trans>Original</Trans>
+                  </ToggleGroupItem>
+                  <ToggleGroupItem
+                    value="rakazo"
+                    className="text-body-sm aria-pressed:bg-background aria-pressed:shadow-sm"
+                  >
+                    <Trans>Rakazo</Trans>
+                  </ToggleGroupItem>
+                </ToggleGroup>
+                {botStyleError ? (
+                  <p role="alert" className="text-body-sm text-destructive">
+                    {botStyleError}
+                  </p>
+                ) : null}
+              </div>
+            }
+          />
+        ) : null}
         <SettingsRow
           label={
             <span id={sidebarDensityLabelId}>

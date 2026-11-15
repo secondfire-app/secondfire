@@ -92,13 +92,15 @@ export default function BotSettingsScreen() {
   const [avatarSet, setAvatarSet] = useState<BotAvatarSet>("organic");
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [draftColor, setDraftColor] = useState(color);
+  const [draftPhoto, setDraftPhoto] = useState<string | null>(null);
   const [draftAppearance, setDraftAppearance] = useState<KoalaAppearance>(
     koalaAppearanceForIndex(0),
   );
   const [appearanceError, setAppearanceError] = useState<string | null>(null);
   const appearanceLabels = koalaAppearanceLabels();
   function openAppearance() {
-    setDraftColor(color);
+    setDraftColor(botLookState(color).color);
+    setDraftPhoto(botLookState(color).photo ? color : null);
     setDraftAppearance(bot?.koalaAppearance ?? koalaAppearanceForIndex(0));
     setAppearanceError(null);
     setAvatarOpen(true);
@@ -108,10 +110,11 @@ export default function BotSettingsScreen() {
     pendingRef.current = true;
     setPending(true);
     try {
-      await rpc("bots/update", { botId, color: draftColor, koalaAppearance: draftAppearance });
-      setColor(draftColor);
+      const nextColor = draftPhoto ?? draftColor;
+      await rpc("bots/update", { botId, color: nextColor, koalaAppearance: draftAppearance });
+      setColor(nextColor);
       setBot((current) =>
-        current ? { ...current, color: draftColor, koalaAppearance: draftAppearance } : current,
+        current ? { ...current, color: nextColor, koalaAppearance: draftAppearance } : current,
       );
       setAvatarOpen(false);
     } catch (err) {
@@ -903,7 +906,7 @@ export default function BotSettingsScreen() {
             >{t`Appearance`}</Text>
             <View style={{ alignItems: "center", gap: 8 }}>
               <BotAvatar
-                color={draftColor}
+                color={draftPhoto ?? draftColor}
                 identity={botId}
                 koalaAppearance={draftAppearance}
                 size={112}
@@ -912,21 +915,23 @@ export default function BotSettingsScreen() {
                 {name}
               </Text>
               <Text style={{ color: tokens.mutedForeground }}>
-                {appearanceLabels.ears[draftAppearance.ears]},{" "}
-                {appearanceLabels.noses[draftAppearance.nose].toLocaleLowerCase()}
-                {", "}
-                {appearanceLabels.colors[
-                  BOT_COLOR_LIST.find(
-                    (option) =>
-                      option.hex.toLowerCase() === botLookState(draftColor).color.toLowerCase(),
-                  )?.id ?? "blue"
-                ]?.toLocaleLowerCase()}
+                {[
+                  appearanceLabels.ears[draftAppearance.ears],
+                  appearanceLabels.noses[draftAppearance.nose].toLocaleLowerCase(),
+                  appearanceLabels.colors[
+                    BOT_COLOR_LIST.find(
+                      (option) => option.hex.toLowerCase() === draftColor.toLowerCase(),
+                    )?.id ?? ""
+                  ]?.toLocaleLowerCase(),
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
               </Text>
             </View>
-            {bot && botLookState(color).photo ? (
+            {draftPhoto ? (
               <Pressable
                 accessibilityRole="button"
-                onPress={() => setDraftColor(botLookState(bot.color).color)}
+                onPress={() => setDraftPhoto(null)}
                 style={{ marginTop: 12 }}
               >
                 <Text style={{ color: tokens.mutedForeground, fontSize: 15 }}>
@@ -939,10 +944,7 @@ export default function BotSettingsScreen() {
                 value={draftColor}
                 identity={bot.id}
                 koalaAppearance={draftAppearance}
-                onAppearanceChange={(next) => {
-                  setDraftAppearance(next);
-                  if (botLookState(draftColor).photo) setDraftColor(botLookState(draftColor).color);
-                }}
+                onAppearanceChange={setDraftAppearance}
                 onChange={setDraftColor}
               />
             ) : null}

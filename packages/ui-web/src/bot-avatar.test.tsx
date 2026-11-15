@@ -114,4 +114,12 @@ describe("BotAvatar", () => {
     expect(html).toContain('aria-pressed="true"');
     expect(html).toContain('data-parte="naso"');
   });
+  it("exposes shape picker name and pressed state", () => {
+    const html = renderToString(
+      <BotShapePreview shapeIndex={0} color="#8B5CF6" selected onClick={() => undefined} />,
+    );
+    expect(html).toContain('aria-label="hex"');
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).toContain("focus-visible:ring-2");
+  });
 });

@@ -66,6 +66,13 @@ describe("reconcileStuckWork", () => {
 
     await reconcileStuckWork({ prisma, jobs, now, batchSize: 100 });
 
+    expect(prisma.run.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          bot: { select: expect.objectContaining({ koalaAppearance: true }) },
+        }),
+      }),
+    );
     expect(eventFindMany).not.toHaveBeenCalled();
     expect(enqueue).not.toHaveBeenCalled();
   });
