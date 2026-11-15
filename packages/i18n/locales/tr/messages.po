@@ -4991,6 +4991,10 @@ msgstr "Görüntüyü sürükleyip bırakın veya yapıştırın"
 msgid "Duplicate"
 msgstr "Çoğalt"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Each agent uses its own model, or the one from your settings"
+msgstr "Her ajan kendi modelini veya ayarlarınızdaki modeli kullanır"
+
 #: apps/web/src/pages/McpServerForm.tsx
 msgid "Each name can be used once."
 msgstr "Her ad yalnızca bir kez kullanılabilir."

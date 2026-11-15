@@ -4991,6 +4991,10 @@ msgstr "이미지를 끌어다 놓거나 붙여넣으세요"
 msgid "Duplicate"
 msgstr "복제"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Each agent uses its own model, or the one from your settings"
+msgstr "각 에이전트는 자체 모델 또는 설정에서 선택한 모델을 사용합니다"
+
 #: apps/web/src/pages/McpServerForm.tsx
 msgid "Each name can be used once."
 msgstr "각 이름은 한 번만 사용할 수 있습니다."

@@ -7,7 +7,13 @@ import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { rpc } from "../../lib/rpc";
+import * as transcriptScroll from "../../lib/transcript-scroll";
 import { Transcript } from "./transcript";
+
+const viewport = vi.hoisted(() => ({ resizing: false }));
+vi.mock("./koala-chat-viewport", () => ({
+  useKoalaTranscriptViewport: () => () => viewport.resizing,
+}));
 
 const stableT = (strings: TemplateStringsArray, ...values: unknown[]) =>
   String.raw(strings, ...values);
@@ -29,6 +35,7 @@ let root: Root;
 let scrollRef: RefObject<HTMLDivElement | null>;
 
 beforeEach(() => {
+  viewport.resizing = false;
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   window.matchMedia ??= ((query: string) => ({
     matches: false,
@@ -48,6 +55,7 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 let seq = 0;
@@ -223,4 +231,26 @@ it("drops the quote pill when an edit removes only one end of the selection", as
 
   expect(window.getSelection()!.getRangeAt(0).collapsed).toBe(false);
   expect(document.querySelector("[data-quote-selection]")).toBeNull();
+});
+
+it("compares the next real scroll with the position reached during a viewport resize", () => {
+  render(baseProps(history()));
+  const scroller = scrollRef.current!;
+  Object.defineProperties(scroller, {
+    scrollHeight: { value: 1000, configurable: true },
+    clientHeight: { value: 100, configurable: true },
+  });
+  const movedDown = vi.spyOn(transcriptScroll, "transcriptMovedDown");
+  const scroll = (top: number) =>
+    act(() => {
+      scroller.scrollTop = top;
+      scroller.dispatchEvent(new Event("scroll", { bubbles: true }));
+    });
+  scroll(700);
+  viewport.resizing = true;
+  scroll(850);
+  viewport.resizing = false;
+  scroll(830);
+  expect(movedDown).toHaveBeenLastCalledWith(850, 830);
+  expect(movedDown.mock.results.at(-1)?.value).toBe(false);
 });

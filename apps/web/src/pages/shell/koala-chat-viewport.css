@@ -47,6 +47,7 @@
     align-self: center;
     margin-block: 6px;
     transform: none;
+    translate: none;
   }
 
   .koala-chat-viewport [data-koala-jump-latest][aria-hidden="true"] {

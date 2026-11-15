@@ -137,6 +137,7 @@ export function ComposerModelPickerView({
   const dragStart = useRef<number | null>(null);
   const selected = value?.effective;
   const empty = Boolean(value && !value.unavailableChoice && !value.connections.length);
+  const showConnect = empty && !(value?.defaultFromAgent && selected);
   const showEffort = Boolean(selected?.thinkingLevels.length && selected.thinkingLevel);
   const changeOpen = (next: boolean) => {
     setOpen(next);
@@ -176,7 +177,7 @@ export function ComposerModelPickerView({
             : undefined
       }
       aria-label={
-        empty
+        showConnect
           ? t`Connect a subscription`
           : [
               t`Model and effort`,
@@ -188,16 +189,16 @@ export function ComposerModelPickerView({
               .filter(Boolean)
               .join(": ")
       }
-      className={`flex h-8 max-w-[104px] shrink-0 items-center gap-1.5 rounded-2xl py-0 pl-2.5 pr-2 text-body-sm hover:bg-accent data-popup-open:bg-accent sm:max-w-[220px] text-foreground ${empty ? "border border-border" : "border-0"}`}
+      className={`flex h-8 max-w-[104px] shrink-0 items-center gap-1.5 rounded-2xl py-0 pl-2.5 pr-2 text-body-sm hover:bg-accent data-popup-open:bg-accent sm:max-w-[220px] text-foreground ${showConnect ? "border border-border" : "border-0"}`}
     >
       {display === "icon" ? (
         <>
           <SlidersHorizontal size={16} />
           <span data-model-name className="sr-only">
-            {empty ? t`Connect a subscription` : name}
+            {showConnect ? t`Connect a subscription` : name}
           </span>
         </>
-      ) : empty ? (
+      ) : showConnect ? (
         <>
           <Plus size={12} className="shrink-0" />
           <span data-model-name>{narrow ? t`Connect` : t`Connect a subscription`}</span>
@@ -337,13 +338,15 @@ export function ComposerModelPickerView({
               <span className="min-w-0 flex-1">
                 <span className="block text-body">{t`Default`}</span>
                 <span className="block text-label font-normal text-muted-foreground">
-                  {value.defaultFromAgent
-                    ? defaultEffort
-                      ? t`Agent default: ${defaultName} with ${defaultEffort} effort`
-                      : t`Agent default: ${defaultName}`
-                    : defaultEffort
-                      ? t`${defaultName} with ${defaultEffort} effort, from settings`
-                      : t`${defaultName}, from settings`}
+                  {group
+                    ? t`Each agent uses its own model, or the one from your settings`
+                    : value.defaultFromAgent
+                      ? defaultEffort
+                        ? t`Agent default: ${defaultName} with ${defaultEffort} effort`
+                        : t`Agent default: ${defaultName}`
+                      : defaultEffort
+                        ? t`${defaultName} with ${defaultEffort} effort, from settings`
+                        : t`${defaultName}, from settings`}
                 </span>
               </span>
               {!value.choice ? <Check size={16} /> : null}
