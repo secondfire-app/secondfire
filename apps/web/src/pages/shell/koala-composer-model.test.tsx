@@ -76,7 +76,7 @@ const click = async (element: Element | null) => {
   expect(element).toBeTruthy();
   await act(async () => (element as HTMLElement).click());
 };
-async function render(value = view()) {
+async function render(value = view(), group = false) {
   const choose = vi.fn();
   const acknowledge = vi.fn();
   const settings = vi.fn();
@@ -85,7 +85,7 @@ async function render(value = view()) {
       <ComposerModelPickerView
         value={value}
         activeName="Legale"
-        group={false}
+        group={group}
         onChoose={choose}
         onAcknowledge={acknowledge}
         onOpenSettings={settings}
@@ -146,6 +146,21 @@ it("describes an agent default without effort levels", async () => {
   expect(document.body.textContent).toContain("Agent default: Sonnet 4.6");
   expect(document.body.textContent).not.toContain("from settings");
 });
+it.each([false, true])(
+  "describes group defaults without naming one shared model (agent default: %s)",
+  async (defaultFromAgent) => {
+    const state = view();
+    state.defaultFromAgent = defaultFromAgent;
+    const h = await render(state, true);
+    await click(container.querySelector("button"));
+    const row = document.querySelector('[role="option"]');
+    expect(row?.textContent).toBe(
+      "DefaultEach agent uses its own model, or the one from your settings",
+    );
+    await click(row);
+    expect(h.choose).toHaveBeenCalledWith(null);
+  },
+);
 it("acknowledges an unavailable model once, only after showing and closing the menu", async () => {
   const state = view();
   state.unavailableModel = "Old model";
@@ -251,9 +266,13 @@ it("shows subscription settings when the agent model has no owned connection", a
   state.choice = null;
   state.effective = { ...selected, credentialId: undefined, thinkingLevels: [] };
   await render(state);
+  const trigger = container.querySelector("button")!;
+  expect(trigger.textContent).toBe("Sonnet 4.6");
+  expect(trigger.getAttribute("aria-label")).toBe("Model and effort: Sonnet 4.6");
   await click(container.querySelector("button"));
   expect(document.body.textContent).not.toContain("Reasoning effort");
   expect(document.body.textContent).not.toContain("This model has no effort levels.");
+  expect(document.body.textContent).toContain("No subscription connected");
 });
 
 it("keeps an unavailable preference marked and explains the temporary default", async () => {

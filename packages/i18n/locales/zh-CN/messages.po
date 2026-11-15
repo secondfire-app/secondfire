@@ -4991,6 +4991,10 @@ msgstr "拖放或粘贴图片"
 msgid "Duplicate"
 msgstr "复制"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Each agent uses its own model, or the one from your settings"
+msgstr "每个智能体使用自己的模型，或你在设置中选择的模型"
+
 #: apps/web/src/pages/McpServerForm.tsx
 msgid "Each name can be used once."
 msgstr "每个名称只能使用一次。"

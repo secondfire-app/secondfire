@@ -174,6 +174,9 @@ test("the jump control reserves its own space, and a growing composer never over
   const scroll = await transcript.boundingBox();
   const button = await jump.boundingBox();
   expect(button!.y).toBeGreaterThanOrEqual(scroll!.y + scroll!.height);
+  expect(
+    Math.abs(button!.x + button!.width / 2 - (scroll!.x + scroll!.width / 2)),
+  ).toBeLessThanOrEqual(1);
   const readingPosition = await transcript.evaluate((el) => el.scrollTop);
   await page.evaluate(() => window.setKoalaTestViewport(440, 72));
   await expect

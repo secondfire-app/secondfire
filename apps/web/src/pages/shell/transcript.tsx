@@ -515,7 +515,10 @@ export const Transcript = memo(function Transcript({
           }
         }}
         onScroll={(event) => {
-          if (resizingWhileFollowing()) return;
+          if (resizingWhileFollowing()) {
+            lastScrollTop.current = event.currentTarget.scrollTop;
+            return;
+          }
           const scrolledDown = transcriptMovedDown(
             lastScrollTop.current,
             event.currentTarget.scrollTop,

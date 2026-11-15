@@ -4856,6 +4856,10 @@ msgstr "Trascina, rilascia o incolla un'immagine"
 msgid "Duplicate"
 msgstr "Duplica"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Each agent uses its own model, or the one from your settings"
+msgstr "Ogni agente usa il suo modello, o quello delle tue impostazioni"
+
 #: apps/web/src/pages/McpServerForm.tsx
 msgid "Each name can be used once."
 msgstr "Ogni nome può essere usato una sola volta."
