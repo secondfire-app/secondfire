@@ -134,4 +134,4 @@ Chiuso il 15/11 alle 06:10: koala unica figura con schermata «Aspetto», pagina
 
 Letto il riepilogo dell'installazione e del piano aggiornato, l'owner ha risposto: «Ok per me va bene». Interpretazione di chi guida: conferma del lavoro fatto e del modo di procedere; non è una risposta alle tre scelte ancora sue (posta, funzioni della ricerca, indirizzo fisso).
 
-Subito dopo l'owner ha aggiunto: «Sii più autonomo su queste decisioni basic una volta capito il mio intento».
+Subito dopo l'owner ha aggiunto: «Sii più autonomo su queste decisioni basic una volta capito il mio intento». E ha precisato: «Puoi scrivermi e aggiornarmi devi contattarmi solamente quando non sei così sicuro diciamo non c'è bisogno che chiedi la mia autorizzazione per un lavoro già provato dove hai capito il mio intento tutt'al più se il risultato poi non mi piace faremo delle piccole modifiche».
