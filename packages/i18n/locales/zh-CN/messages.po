@@ -4930,6 +4930,7 @@ msgstr "还没有账户？"
 #: apps/web/src/pages/ActivityList.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
 #: apps/web/src/pages/shell/import-setup-card.tsx
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
 msgid "Done"
 msgstr "完成"
 
@@ -5350,6 +5351,7 @@ msgstr "失败"
 #: apps/mobile/lib/activity.ts
 #: apps/web/src/components/SubagentCard.tsx
 #: apps/web/src/pages/ActivityList.tsx
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
 msgid "Failed"
 msgstr "失败"
 
@@ -6449,6 +6451,7 @@ msgstr "正在加载语音提供商…"
 #: apps/web/src/pages/PluginSubmissionsPanel.tsx
 #: apps/web/src/pages/RoutineRunHistory.tsx
 #: apps/web/src/pages/shell/transcript.tsx
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
 msgid "Loading…"
 msgstr "加载中…"
 
@@ -12327,3 +12330,92 @@ msgstr "工具：{0}"
 #: apps/web/src/components/SpaceMemoryServerRow.tsx
 msgid "Unavailable"
 msgstr "不可用"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "{done, plural, one {# completed job} other {# completed jobs}}"
+msgstr "{done, plural, one {# 项工作已完成} other {# 项工作已完成}}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "{failed, plural, one {# unsuccessful job} other {# unsuccessful jobs}}"
+msgstr "{failed, plural, one {# 项工作未成功} other {# 项工作未成功}}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "{text}, in group {group}"
+msgstr "{text}，在群组{group}中"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "{waiting, plural, one {# waiting for you} other {# waiting for you}}"
+msgstr "{waiting, plural, one {# 项等待你处理} other {# 项等待你处理}}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "another agent"
+msgstr "另一位智能体"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Back to the list"
+msgstr "返回列表"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Could not save your confirmation. Try again."
+msgstr "无法保存你的确认。请重试。"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Mark as seen"
+msgstr "标记为已读"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Message from {from}"
+msgstr "来自{from}的消息"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "No work to review."
+msgstr "没有需要查看的工作。"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Passed from {from}"
+msgstr "由{from}转交"
+
+#. placeholder {0}: task.text
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Passed from {from}: {0}"
+msgstr "由{from}转交：{0}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Show {remaining} more"
+msgstr "再显示 {remaining} 项"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Show fewer"
+msgstr "收起"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "since {date} at {time}"
+msgstr "从{date} {time} 起"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "since {weekday} at {time}"
+msgstr "从{weekday} {time} 起"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "since today at {time}"
+msgstr "从今天 {time} 起"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "since yesterday at {time}"
+msgstr "从昨天 {time} 起"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "The summary closes and returns when there is something new."
+msgstr "摘要会关闭，有新内容时会再次显示。"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Waiting for you"
+msgstr "等待你处理"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "While you were away"
+msgstr "你离开期间"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "yesterday {time}"
+msgstr "昨天 {time}"

@@ -381,6 +381,8 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["computerProvider/account/get"],
       ["computerProvider/account/update", { provider: "default" }],
       ["memory/list", {}],
+      ["awaySummary/get"],
+      ["awaySummary/acknowledge"],
       ["memorySheets/status"],
       ["memorySheets/list", {}],
       ["memorySheets/read", { path: "invented.md" }],

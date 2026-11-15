@@ -61,12 +61,18 @@ vi.mock("./pages/Shell", async () => {
   const { useEffect } = await import("react");
   const { useNavigate } = await import("react-router-dom");
   return {
-    ShellPage: ({ memory = false }: { memory?: boolean }) => {
+    ShellPage: ({
+      memory = false,
+      awaySummary = false,
+    }: {
+      memory?: boolean;
+      awaySummary?: boolean;
+    }) => {
       capability.navigate = useNavigate();
       useEffect(() => {
         capability.shellMounts++;
       }, []);
-      return <div>{memory ? "Memory shell" : "Shell"}</div>;
+      return <div>{memory ? "Memory shell" : awaySummary ? "Away shell" : "Shell"}</div>;
     },
   };
 });
@@ -262,6 +268,30 @@ it("keeps the old route when memory is disabled and preserves the shell across m
   } finally {
     await act(async () => root.unmount());
     capability.memoryEnabled = false;
+    vi.unstubAllGlobals();
+  }
+});
+
+it("opens the personal away summary without remounting the chat shell", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  capability.shellMounts = 0;
+  try {
+    await act(async () =>
+      root.render(
+        <MemoryRouter initialEntries={["/app/bot-one"]}>
+          <App />
+        </MemoryRouter>,
+      ),
+    );
+    await act(async () => capability.navigate("/app/away"));
+    expect(container.textContent).toBe("Away shell");
+    await act(async () => capability.navigate("/app/g/group-one?m=reply"));
+    expect(container.textContent).toBe("Shell");
+    expect(capability.shellMounts).toBe(1);
+  } finally {
+    await act(async () => root.unmount());
     vi.unstubAllGlobals();
   }
 });

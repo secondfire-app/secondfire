@@ -1,0 +1,337 @@
+/* Koala fork: the approved away-summary dimensions use the existing color tokens. */
+.away-card {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 14px;
+  height: 56px;
+  margin: 0 10px 8px;
+  padding: 0 13px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+  color: var(--foreground);
+  text-align: start;
+}
+.away-card[aria-current="page"] {
+  background: var(--sidebar-accent);
+  border-color: transparent;
+}
+.away-card:hover {
+  background: var(--accent);
+}
+.away-card-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+.away-card-copy {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+}
+.away-card-title {
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 19px;
+  white-space: nowrap;
+}
+.away-card-detail {
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  line-height: 18px;
+}
+.away-card-detail.away-waiting {
+  color: var(--foreground);
+}
+.away-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--foreground);
+}
+.away-card[data-mini] {
+  margin-inline: 6px;
+  padding-inline: 0;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+}
+.away-card[data-mini] .away-dot {
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+.away-page {
+  outline: none;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  background: var(--background);
+  color: var(--foreground);
+}
+.away-header {
+  height: 64px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 18px 32px;
+  border-bottom: 1px solid var(--border);
+}
+.away-header h1 {
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 28px;
+  white-space: nowrap;
+}
+.away-period-desktop {
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.away-back,
+.away-period-mobile {
+  display: none;
+}
+.away-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.away-content {
+  max-width: 800px;
+  padding: 24px 20px;
+}
+.away-group + .away-group {
+  margin-top: 26px;
+}
+.away-group h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 12px 6px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.away-row {
+  display: flex;
+  align-items: center;
+  position: relative;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  height: 60px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  text-align: start;
+}
+.away-row:hover {
+  background: var(--accent);
+}
+.away-avatar {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+.away-row-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.away-row-title {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.away-name {
+  font-weight: 500;
+  flex-shrink: 0;
+  max-width: 65%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.away-task {
+  color: var(--muted-foreground);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.away-preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--foreground) 50%, transparent);
+  font-size: 13.5px;
+  line-height: 20px;
+}
+.away-row[data-waiting] .away-preview {
+  color: var(--foreground);
+}
+.away-time {
+  flex-shrink: 0;
+  align-self: flex-start;
+  font-size: 12.5px;
+  color: color-mix(in srgb, var(--foreground) 50%, transparent);
+  line-height: 20px;
+}
+.away-more {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: 58px;
+  height: 40px;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.away-arrow-up {
+  transform: rotate(180deg);
+}
+.away-footer {
+  min-height: 72px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 32px;
+  border-top: 1px solid var(--border);
+}
+.away-footer > button {
+  flex-shrink: 0;
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 14px;
+  font-weight: 500;
+}
+.away-footer > button:disabled {
+  opacity: 0.5;
+}
+.away-footer > span,
+.away-footer p,
+.away-empty {
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.away-group h2 span {
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+.away-page button:focus-visible,
+.away-card:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+@media (max-width: 767px) {
+  .away-card {
+    height: 62px;
+  }
+  .away-card-title {
+    font-size: 15px;
+    line-height: 21px;
+  }
+  .away-card-detail {
+    font-size: 13.5px;
+    line-height: 20px;
+  }
+  .away-header {
+    position: relative;
+    align-items: center;
+    justify-content: center;
+    height: 56px;
+    padding: 0 48px;
+  }
+  .away-header h1 {
+    font-size: 16px;
+    line-height: 22px;
+  }
+  .away-back {
+    position: absolute;
+    inset-inline-start: 12px;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 40px;
+  }
+  .away-period-desktop {
+    display: none;
+  }
+  .away-period-mobile {
+    display: block;
+    font-size: 13.5px;
+    color: var(--muted-foreground);
+    margin: 0 0 22px;
+  }
+  .away-content {
+    padding: 14px 20px 20px;
+  }
+  .away-group h2 {
+    margin-inline: 0;
+    font-size: 14px;
+  }
+  .away-row {
+    height: 79px;
+    padding: 10px 0;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .away-avatar {
+    width: 36px;
+    height: 36px;
+  }
+  .away-avatar > * {
+    transform: scale(1.125);
+    transform-origin: top left;
+  }
+  .away-row-title {
+    display: contents;
+  }
+  .away-name {
+    font-size: 15px;
+    max-width: calc(100% - 74px);
+    line-height: 21px;
+  }
+  .away-task {
+    font-size: 13.5px;
+    line-height: 20px;
+  }
+  .away-time {
+    position: absolute;
+    inset-inline-end: 0;
+    top: 10px;
+  }
+  .away-more {
+    margin-inline-start: 48px;
+    height: 44px;
+  }
+  .away-footer {
+    min-height: 80px;
+    padding: 12px 16px max(18px, env(safe-area-inset-bottom));
+    flex-direction: column;
+    gap: 8px;
+  }
+  .away-footer > button {
+    width: 100%;
+    height: 46px;
+    border-radius: 12px;
+    font-size: 15px;
+  }
+  .away-footer > span {
+    display: none;
+  }
+}

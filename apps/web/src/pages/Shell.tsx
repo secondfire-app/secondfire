@@ -66,6 +66,12 @@ import { markShellReady, useSpaceEpoch } from "../lib/space-switch";
 import { toolActivityPreference } from "../lib/tool-activity-preference";
 import { useDesktopBadge } from "../lib/use-desktop-badge";
 import { errorText } from "../lib/user-error";
+import {
+  AwaySummaryCard,
+  AwaySummaryPage,
+  awaySummaryChatPath,
+} from "./away-summary/AwaySummaryPage";
+import { useAwaySummary } from "./away-summary/use-away-summary";
 import { HostComputerPrompt } from "./HostComputerPrompt";
 import { MemoryPage } from "./memory/MemoryPage";
 import { RoutineList } from "./RoutineList";
@@ -121,18 +127,25 @@ import type { SettingsSection } from "./shell-overlay";
 const NO_AGENT_SKILLS: AgentSkillCatalogEntry[] = [];
 const NO_PROVIDERS: string[] = [];
 
-export function ShellPage({ memory = false }: { memory?: boolean }) {
+export function ShellPage({
+  memory = false,
+  awaySummary = false,
+}: {
+  memory?: boolean;
+  awaySummary?: boolean;
+}) {
   // A new key per space switch, so nothing from the previous space survives it.
   const spaceEpoch = useSpaceEpoch();
-  return <SpaceShell key={spaceEpoch} memory={memory} />;
+  return <SpaceShell key={spaceEpoch} memory={memory} awaySummary={awaySummary} />;
 }
 
-function SpaceShell({ memory }: { memory: boolean }) {
+function SpaceShell({ memory, awaySummary }: { memory: boolean; awaySummary: boolean }) {
+  const secondaryPage = memory || awaySummary;
   const { t } = useLingui();
   const routeParams = useParams();
   const lastChatParams = useRef(routeParams);
-  if (!memory) lastChatParams.current = routeParams;
-  const { botId, groupId } = memory ? lastChatParams.current : routeParams;
+  if (!secondaryPage) lastChatParams.current = routeParams;
+  const { botId, groupId } = secondaryPage ? lastChatParams.current : routeParams;
   const [shellSpaceId] = useState(selectedSpaceId);
   const [rpc] = useState(() => createSpaceRpc(shellSpaceId));
   const session = authClient.useSession();
@@ -148,7 +161,7 @@ function SpaceShell({ memory }: { memory: boolean }) {
     const lastChat = queryClient.getQueryData(lastChatKey(userId ?? null, shellSpaceId));
     return {
       seed: cached,
-      startChat: botId || groupId || memory ? undefined : lastChatOf(cached, lastChat),
+      startChat: botId || groupId || secondaryPage ? undefined : lastChatOf(cached, lastChat),
     };
   });
   const {
@@ -164,6 +177,7 @@ function SpaceShell({ memory }: { memory: boolean }) {
     setOverlay,
   } = useShellNavigation();
   const queries = spaceQueries(userId ?? null, shellSpaceId);
+  const away = useAwaySummary(rpc, queries, Boolean(userId));
   const roster = useSpaceRoster({
     rpc,
     seed,
@@ -171,7 +185,7 @@ function SpaceShell({ memory }: { memory: boolean }) {
     groupId,
     navigate,
     redirectKeepingOverlay,
-    preserveRoute: memory,
+    preserveRoute: secondaryPage,
   });
   const {
     groups,
@@ -352,7 +366,7 @@ function SpaceShell({ memory }: { memory: boolean }) {
   // Matches belong to the chat they were found in.
   useEffect(() => setFindOpen(false), [botId, groupId]);
   useShellShortcuts({
-    enabled: !memory,
+    enabled: !secondaryPage,
     run: (shortcut) => {
       switch (shortcut.type) {
         case "command-menu":
@@ -449,7 +463,7 @@ function SpaceShell({ memory }: { memory: boolean }) {
   }
   const openSpaceChatRef = useRef<(spaceId: string, path: string) => void>(() => {});
   const rosterSignals = useSpaceBootstrap({
-    preserveRoute: memory,
+    preserveRoute: secondaryPage,
     rpc,
     roster,
     thread,
@@ -488,7 +502,7 @@ function SpaceShell({ memory }: { memory: boolean }) {
     activeBotId,
   });
   const read = useChatRead({
-    enabled: !memory,
+    enabled: !secondaryPage,
     rpc,
     active,
     groupId,
@@ -989,6 +1003,17 @@ function SpaceShell({ memory }: { memory: boolean }) {
       <ShellSidebar
         memoryEnabled={bootstrapMe?.memorySheetsEnabled === true}
         memoryActive={memory}
+        awaySummaryCard={
+          <AwaySummaryCard
+            summary={away.summary}
+            active={awaySummary}
+            mini={miniSidebar}
+            onOpen={() => {
+              setMobileSidebarOpen(false);
+              navigate("/app/away");
+            }}
+          />
+        }
         isMobile={isMobileSidebar}
         mobileOpen={mobileSidebarOpen}
         setMobileOpen={setMobileSidebarOpen}
@@ -1027,8 +1052,8 @@ function SpaceShell({ memory }: { memory: boolean }) {
             setDeleteSectionTarget={dialogs.setDeleteSectionTarget}
             toggleSidebarSection={toggleSidebarSection}
             inGroup={inGroup}
-            active={memory ? undefined : active}
-            activeGroup={memory ? undefined : activeGroup}
+            active={secondaryPage ? undefined : active}
+            activeGroup={secondaryPage ? undefined : activeGroup}
             botsSidebarDensity={botsSidebarDensity}
             dismissedRunErrorIds={composer.dismissedRunErrorIds}
             displayedRunError={composer.displayedRunError}
@@ -1095,10 +1120,25 @@ function SpaceShell({ memory }: { memory: boolean }) {
         {memory ? (
           <MemoryPage rpc={rpc} onOpenNavigation={() => setMobileSidebarOpen(true)} />
         ) : null}
+        {awaySummary ? (
+          <AwaySummaryPage
+            summary={away.summary}
+            onAcknowledge={async () => {
+              const next = await away.acknowledge();
+              if (!next.rows.length)
+                navigate(groupId ? `/app/g/${groupId}` : botId ? `/app/${botId}` : "/app");
+            }}
+            onOpen={(row) => navigate(awaySummaryChatPath(row))}
+            onBack={() => {
+              navigate(groupId ? `/app/g/${groupId}` : botId ? `/app/${botId}` : "/app");
+              if (isMobileSidebar) setMobileSidebarOpen(true);
+            }}
+          />
+        ) : null}
         {/* The header floats so the transcript scrolls under its buttons. */}
         <div
           ref={chatColumnRef}
-          className={memory ? "hidden" : "relative flex min-h-0 flex-1 flex-col"}
+          className={secondaryPage ? "hidden" : "relative flex min-h-0 flex-1 flex-col"}
         >
           {/* Only the pills take input; the gaps pass clicks and scrolling to the transcript. */}
           <div aria-hidden="true" className="app-drag absolute inset-x-0 top-0 z-10 h-3" />
@@ -1193,7 +1233,7 @@ function SpaceShell({ memory }: { memory: boolean }) {
         </div>
         {active || activeGroup ? (
           // Let messages continue behind the composer's rounded top corners.
-          <div className={memory ? "hidden" : "pointer-events-none relative z-30 -mt-7"}>
+          <div className={secondaryPage ? "hidden" : "pointer-events-none relative z-30 -mt-7"}>
             {recordingSkill ? (
               <div className="pointer-events-auto bg-background px-6 pb-2 text-center text-body-sm text-destructive">
                 <Trans>Teaching in progress. Stop teaching before sending a new message.</Trans>
@@ -1286,7 +1326,7 @@ function SpaceShell({ memory }: { memory: boolean }) {
 
       <ShellSidePanel
         rpc={rpc}
-        panel={memory ? null : panel}
+        panel={secondaryPage ? null : panel}
         setPanel={setPanel}
         active={active}
         activeGroup={activeGroup}
@@ -1300,7 +1340,7 @@ function SpaceShell({ memory }: { memory: boolean }) {
         refreshGroupThread={refreshGroupThread}
         discardChatAttachments={composer.discardThreadAttachments}
         computer={computer}
-        computerOpen={!memory && computerOpen}
+        computerOpen={!secondaryPage && computerOpen}
         computerPanel={
           active ? (
             <ComputerPanel

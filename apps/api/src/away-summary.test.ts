@@ -1,0 +1,203 @@
+import type { PrismaClient } from "@rakazo/db";
+import { expect, it, vi } from "vitest";
+import type { AwayRun } from "./away-summary.js";
+import { buildAwaySummaryRow, getAwaySummary } from "./away-summary.js";
+
+const candidate = {
+  id: "run",
+  status: "completed",
+  eventAt: new Date("2026-11-15T11:00:00Z"),
+  messageId: "reply",
+};
+const run = (overrides: Partial<AwayRun> = {}): AwayRun => ({
+  id: "run",
+  userId: "alice",
+  spaceId: "one",
+  botId: "agent",
+  threadId: "chat",
+  status: "completed",
+  trigger: "routine",
+  error: null,
+  bot: { name: "Legale", color: "#2A92FE", koalaAppearance: { ears: "punta", nose: "rombo" } },
+  task: { prompt: "Richiesta\n  inventata" },
+  routine: { name: "Controllo contratti" },
+  sourceMessage: null,
+  thread: { groupId: null, group: null },
+  externalMessage: null,
+  ...overrides,
+});
+const reply = {
+  id: "reply",
+  blocks: [{ kind: "text", text: "Ho controllato\n il contratto: [redacted]." }],
+};
+it("returns real one-line text, agent appearance and an exact message target", () => {
+  expect(buildAwaySummaryRow(run(), candidate, reply)).toMatchObject({
+    runId: "run",
+    botId: "agent",
+    botName: "Legale",
+    color: "#2A92FE",
+    koalaAppearance: { ears: "punta", nose: "rombo" },
+    task: { kind: "request", text: "Controllo contratti" },
+    preview: "Ho controllato il contratto: [redacted].",
+    group: "done",
+    threadId: "chat",
+    messageId: "reply",
+  });
+});
+it("shows the pending question rather than earlier text or secret answers", () => {
+  expect(
+    buildAwaySummaryRow(run({ status: "waiting_input" }), candidate, {
+      id: "reply",
+      blocks: [
+        { kind: "text", text: "Prima" },
+        {
+          kind: "ask",
+          text: "Posso procedere?",
+          status: "pending",
+          input: "secret",
+          answer: "never echo this",
+        },
+      ],
+    }),
+  ).toMatchObject({ group: "waiting", preview: "Posso procedere?" });
+});
+it("does not show an already answered question", () => {
+  expect(
+    buildAwaySummaryRow(run({ status: "waiting_input" }), candidate, {
+      id: "reply",
+      blocks: [{ kind: "ask", text: "Già risposto", status: "answered" }],
+    }),
+  ).toBeNull();
+});
+it("uses the displayable failure reason and strips server paths", () => {
+  expect(
+    buildAwaySummaryRow(
+      run({
+        status: "failed",
+        error: "Errore in /srv/private/server.ts:42:9\n    at run (/srv/private/server.ts:42:9)",
+      }),
+      candidate,
+      reply,
+    ),
+  ).toMatchObject({ group: "failed", preview: "Errore in [path]" });
+});
+it("shows structured handoffs, external senders and group context without routing envelopes", () => {
+  expect(
+    buildAwaySummaryRow(
+      run({
+        trigger: "bot_message",
+        routine: null,
+        sourceMessage: {
+          role: "bot",
+          blocks: [
+            {
+              kind: "bot_message_received",
+              fromBotId: "sales",
+              fromBotName: "Vendite",
+              text: "Verifica\n il contratto",
+              intent: "request",
+            },
+          ],
+        },
+        thread: { groupId: "direction", group: { name: "Direzione" } },
+      }),
+      candidate,
+      reply,
+    ),
+  ).toMatchObject({
+    task: { kind: "handoff", from: "Vendite", text: "Verifica il contratto" },
+    groupId: "direction",
+    groupName: "Direzione",
+  });
+  expect(
+    buildAwaySummaryRow(
+      run({ trigger: "messaging", routine: null, externalMessage: { senderName: "Studio Ferri" } }),
+      candidate,
+      reply,
+    )?.task,
+  ).toEqual({ kind: "message", from: "Studio Ferri" });
+});
+it("caps text, preserves redactions and refuses malformed internal block data", () => {
+  expect(
+    buildAwaySummaryRow(run({ routine: null }), candidate, {
+      id: "reply",
+      blocks: [{ kind: "text", text: "x".repeat(300) }],
+    })?.preview.length,
+  ).toBeLessThanOrEqual(160);
+  expect(
+    buildAwaySummaryRow(
+      run({ trigger: "bot_message", routine: null, task: { prompt: "internal private envelope" } }),
+      candidate,
+      reply,
+    )?.task,
+  ).toEqual({ kind: "handoff", from: "", text: "" });
+});
+it("batches content reads and scopes the hydrated runs again to the person and space", async () => {
+  const findMany = vi.fn(async (_options: unknown) => [run()]);
+  const messages = vi.fn(async () => [reply]);
+  const prisma = {
+    $queryRaw: vi.fn().mockResolvedValueOnce([]).mockResolvedValueOnce([candidate]),
+    run: { findMany },
+    message: { findMany: messages },
+  } as unknown as PrismaClient;
+  const result = await getAwaySummary(
+    prisma,
+    { userId: "alice", spaceId: "one" },
+    new Date("2026-11-15T12:00:00Z"),
+  );
+  expect(result.rows).toHaveLength(1);
+  expect(findMany).toHaveBeenCalledTimes(1);
+  expect(findMany.mock.calls[0]?.[0]).toMatchObject({
+    where: { userId: "alice", spaceId: "one", id: { in: ["run"] } },
+    take: 200,
+  });
+  expect(messages).toHaveBeenCalledTimes(1);
+});
+
+it("labels an inbound channel message by sender, without exposing its delivery envelope", () => {
+  expect(
+    buildAwaySummaryRow(
+      run({
+        trigger: "webhook",
+        routine: null,
+        task: { prompt: "private delivery envelope" },
+        sourceMessage: {
+          role: "user",
+          blocks: [
+            { kind: "delivery" },
+            {
+              kind: "channel_message",
+              provider: "email",
+              channelId: "inbox",
+              fromAddress: "sender@example.test",
+              fromLabel: "Studio Ferri",
+              text: "Richiesta inventata",
+            },
+          ],
+        },
+      }),
+      candidate,
+      reply,
+    )?.task,
+  ).toEqual({ kind: "message", from: "Studio Ferri" });
+});
+
+it("drops a candidate whose outcome changed while its content was loading", async () => {
+  const prisma = {
+    $queryRaw: vi
+      .fn()
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ ...candidate, status: "waiting_input" }]),
+    run: { findMany: vi.fn(async () => [run()]) },
+    message: { findMany: vi.fn(async () => [reply]) },
+  } as unknown as PrismaClient;
+  expect(
+    (
+      await getAwaySummary(
+        prisma,
+        { userId: "alice", spaceId: "one" },
+        new Date("2026-11-15T12:00:00Z"),
+      )
+    ).rows,
+  ).toEqual([]);
+});

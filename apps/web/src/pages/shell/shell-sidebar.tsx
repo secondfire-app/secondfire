@@ -87,6 +87,7 @@ export function ShellSidebar({
   openSpaceChat,
   memoryEnabled = false,
   memoryActive = false,
+  awaySummaryCard,
 }: {
   isMobile: boolean;
   mobileOpen: boolean;
@@ -119,6 +120,7 @@ export function ShellSidebar({
   openSpaceChat: (spaceId: string, path: string) => void;
   memoryEnabled?: boolean;
   memoryActive?: boolean;
+  awaySummaryCard?: ReactNode;
 }) {
   const { t } = useLingui();
   const {
@@ -217,6 +219,7 @@ export function ShellSidebar({
             {mini ? null : <Trans>Memory</Trans>}
           </button>
         ) : null}
+        {awaySummaryCard}
         {mini ||
         !(
           searchOpen ||

@@ -4,6 +4,7 @@ export * from "./approval-settings.js";
 export * from "./artifact-versions.js";
 export * from "./audit-events.js";
 export * from "./availability.js";
+export * from "./away-summary.js";
 export * from "./billing.js";
 export * from "./board.js";
 export * from "./board-live.js";

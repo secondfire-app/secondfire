@@ -4930,6 +4930,7 @@ msgstr "Hesabın yok mu?"
 #: apps/web/src/pages/ActivityList.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
 #: apps/web/src/pages/shell/import-setup-card.tsx
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
 msgid "Done"
 msgstr "Bitti"
 
@@ -5350,6 +5351,7 @@ msgstr "başarısız"
 #: apps/mobile/lib/activity.ts
 #: apps/web/src/components/SubagentCard.tsx
 #: apps/web/src/pages/ActivityList.tsx
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
 msgid "Failed"
 msgstr "Başarısız"
 
@@ -6449,6 +6451,7 @@ msgstr "Ses sağlayıcıları yükleniyor…"
 #: apps/web/src/pages/PluginSubmissionsPanel.tsx
 #: apps/web/src/pages/RoutineRunHistory.tsx
 #: apps/web/src/pages/shell/transcript.tsx
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
 msgid "Loading…"
 msgstr "Yükleniyor…"
 
@@ -12327,3 +12330,92 @@ msgstr "Araçlar: {0}"
 #: apps/web/src/components/SpaceMemoryServerRow.tsx
 msgid "Unavailable"
 msgstr "Kullanılamıyor"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "{done, plural, one {# completed job} other {# completed jobs}}"
+msgstr ""
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "{failed, plural, one {# unsuccessful job} other {# unsuccessful jobs}}"
+msgstr ""
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "{text}, in group {group}"
+msgstr ""
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "{waiting, plural, one {# waiting for you} other {# waiting for you}}"
+msgstr ""
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "another agent"
+msgstr ""
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Back to the list"
+msgstr ""
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Could not save your confirmation. Try again."
+msgstr ""
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Mark as seen"
+msgstr ""
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Message from {from}"
+msgstr ""
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "No work to review."
+msgstr ""
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Passed from {from}"
+msgstr ""
+
+#. placeholder {0}: task.text
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Passed from {from}: {0}"
+msgstr ""
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Show {remaining} more"
+msgstr ""
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Show fewer"
+msgstr ""
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "since {date} at {time}"
+msgstr ""
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "since {weekday} at {time}"
+msgstr ""
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "since today at {time}"
+msgstr ""
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "since yesterday at {time}"
+msgstr ""
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "The summary closes and returns when there is something new."
+msgstr ""
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Waiting for you"
+msgstr ""
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "While you were away"
+msgstr ""
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "yesterday {time}"
+msgstr ""

@@ -1,0 +1,151 @@
+import type { AwaySummary, AwaySummaryRow } from "@rakazo/contracts";
+import { MessageBlock, readKoalaAppearance } from "@rakazo/contracts";
+import {
+  botMessageContext,
+  displayName,
+  isOwnerStartedRun,
+  TAKEOVER_COMPUTER_PENDING_STATE,
+  truncatePlainText,
+  userRunError,
+} from "@rakazo/core";
+import type { AwaySummaryCandidate, Prisma, PrismaClient } from "@rakazo/db";
+import { readAwaySummaryCandidates, readAwaySummaryCursor } from "@rakazo/db";
+
+const awayRunSelect = {
+  id: true,
+  userId: true,
+  spaceId: true,
+  botId: true,
+  threadId: true,
+  status: true,
+  trigger: true,
+  error: true,
+  bot: { select: { name: true, color: true, koalaAppearance: true } },
+  task: { select: { prompt: true } },
+  routine: { select: { name: true } },
+  sourceMessage: { select: { role: true, blocks: true } },
+  thread: { select: { groupId: true, group: { select: { name: true } } } },
+  externalMessage: { select: { senderName: true } },
+} satisfies Prisma.RunSelect;
+export type AwayRun = Prisma.RunGetPayload<{ select: typeof awayRunSelect }>;
+
+function line(value: string): string {
+  const text = value.replace(/\s+/g, " ").trim();
+  return text.length <= 160 ? text : `${truncatePlainText(text, 159)}…`;
+}
+
+export function buildAwaySummaryRow(
+  run: AwayRun,
+  candidate: AwaySummaryCandidate,
+  message?: { id: string; blocks: unknown },
+): AwaySummaryRow | null {
+  if (isOwnerStartedRun(run.trigger, run.sourceMessage?.role === "user")) return null;
+  const group =
+    run.status === "waiting_input" || run.status === "waiting_takeover"
+      ? "waiting"
+      : run.status === "failed"
+        ? "failed"
+        : run.status === "completed"
+          ? "done"
+          : null;
+  if (!group) return null;
+  const parsed = MessageBlock.array().safeParse(message?.blocks);
+  const blocks = parsed.success ? parsed.data : [];
+  const question = blocks.find((block) => block.kind === "ask" && block.status !== "answered");
+  const takeover = blocks.find(
+    (block) => block.kind === "computer" && block.state === TAKEOVER_COMPUTER_PENDING_STATE,
+  );
+  if (run.status === "waiting_input" && !question) return null;
+  const preview =
+    group === "failed"
+      ? userRunError(run.error ?? "")
+      : question?.kind === "ask" && group === "waiting"
+        ? question.text
+        : takeover?.kind === "computer" && group === "waiting"
+          ? takeover.text
+          : blocks
+              .filter((block) => block.kind === "text")
+              .map((block) => block.text)
+              .join(" ");
+  let task: AwaySummaryRow["task"] = {
+    kind: "request",
+    text: line(run.routine?.name || run.task.prompt),
+  };
+  const source = MessageBlock.array().safeParse(run.sourceMessage?.blocks);
+  const channel = source.success
+    ? source.data.find((block) => block.kind === "channel_message")
+    : undefined;
+  if (run.trigger === "bot_message") {
+    const handoff = source.success ? botMessageContext(source.data) : undefined;
+    task = {
+      kind: "handoff",
+      from: line(displayName(handoff?.fromBotName, "")),
+      text: line(handoff?.text ?? ""),
+    };
+  } else if (channel?.kind === "channel_message") {
+    task = { kind: "message", from: line(displayName(channel.fromLabel, channel.fromAddress)) };
+  } else if (run.trigger === "messaging" && run.externalMessage) {
+    task = { kind: "message", from: line(displayName(run.externalMessage.senderName, "")) };
+  }
+  return {
+    runId: run.id,
+    botId: run.botId,
+    botName: displayName(run.bot.name, ""),
+    color: run.bot.color,
+    koalaAppearance: readKoalaAppearance(run.bot.koalaAppearance) ?? null,
+    group,
+    task,
+    preview: line(preview),
+    occurredAt: candidate.eventAt.toISOString(),
+    threadId: run.threadId,
+    groupId: run.thread.groupId,
+    groupName: run.thread.group?.name ?? null,
+    messageId: message?.id ?? null,
+  };
+}
+
+export async function getAwaySummary(
+  prisma: PrismaClient,
+  actor: { userId: string; spaceId: string },
+  now = new Date(),
+): Promise<AwaySummary> {
+  const cursor = await readAwaySummaryCursor(prisma, actor, now);
+  const candidates = await readAwaySummaryCandidates(prisma, actor, cursor, now);
+  if (!candidates.length) return { since: cursor.since.toISOString(), rows: [] };
+  // ORM reads retain the existing content decryption and redactions. Never read checkpoint/tool history.
+  const [runs, messages] = await Promise.all([
+    prisma.run.findMany({
+      where: {
+        userId: actor.userId,
+        spaceId: actor.spaceId,
+        id: { in: candidates.map((row) => row.id) },
+      },
+      select: awayRunSelect,
+      take: 200,
+    }),
+    prisma.message.findMany({
+      where: {
+        id: { in: candidates.flatMap((row) => (row.messageId ? [row.messageId] : [])) },
+        thread: { spaceId: actor.spaceId },
+      },
+      select: { id: true, blocks: true },
+      take: 200,
+    }),
+  ]);
+  const byRun = new Map(runs.map((run) => [run.id, run]));
+  const byMessage = new Map(messages.map((message) => [message.id, message]));
+  return {
+    since: cursor.since.toISOString(),
+    rows: candidates.flatMap((candidate) => {
+      const run = byRun.get(candidate.id);
+      // A resumed/finished run will be reconsidered with its new outcome on the next read.
+      if (!run || run.status !== candidate.status) return [];
+      const row = buildAwaySummaryRow(
+        run,
+        candidate,
+        candidate.messageId ? byMessage.get(candidate.messageId) : undefined,
+      );
+      return row ? [row] : [];
+    }),
+  };
+}
