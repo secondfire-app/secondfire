@@ -9,6 +9,8 @@
     "./run-error": "./src/run-error.ts",
     "./vault": "./src/vault.ts",
     "./locales/*": "./locales/*",
+    "./koala-rpc-error": "./src/koala-rpc-error.ts",
+    "./koala-auth-error": "./src/koala-auth-error.ts",
     "./koala-appearance": "./src/koala-appearance.ts"
   },
   "scripts": {

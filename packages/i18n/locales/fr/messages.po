@@ -17,6 +17,10 @@ msgstr ""
 msgid " (unread)"
 msgstr " (non lu)"
 
+#: apps/mobile/app/peer-chat.tsx
+msgid "[chart: {name}]"
+msgstr ""
+
 #. placeholder {0}: servers.length
 #: apps/web/src/pages/plugins/manage-view.tsx
 msgid "{0, plural, one {# connector} other {# connectors}}"
@@ -36,6 +40,11 @@ msgstr "{0, plural, one {# mois gratuit gagné} other {# mois gratuits gagnés}}
 #: apps/web/src/pages/AdminAccessPage.tsx
 msgid "{0, plural, one {# free month} other {# free months}}"
 msgstr "{0, plural, one {# mois gratuit} other {# mois gratuits}}"
+
+#. placeholder {0}: models.length
+#: apps/web/src/pages/model-settings/provider-page.tsx
+msgid "{0, plural, one {# model} other {# models}}"
+msgstr ""
 
 #. placeholder {0}: skills.length - shownSkills.length
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
@@ -233,6 +242,10 @@ msgstr "{connectedCount, plural, one {# connecté} other {# connectés}}"
 #: apps/web/src/pages/shell/message-view.tsx
 msgid "{count, plural, one {# message with {peer}} other {# messages with {peer}}}"
 msgstr "{count, plural, one {# message avec {peer}} other {# messages avec {peer}}}"
+
+#: apps/mobile/components/model-providers.tsx
+msgid "{count, plural, one {# model} other {# models}}"
+msgstr ""
 
 #: apps/web/src/components/markdown-copy.tsx
 msgid "{count, plural, one {# row} other {# rows}}"
@@ -884,6 +897,11 @@ msgstr "Un peu de tout"
 #: apps/web/src/pages/routine-editor/trigger-cards.tsx
 msgid "A command's output"
 msgstr "La sortie d’une commande"
+
+#: apps/mobile/app/(settings)/labs.tsx
+#: apps/web/src/pages/LabsSettingsPanel.tsx
+msgid "A kanban board of tickets your bots can work on"
+msgstr ""
 
 #: apps/mobile/components/approval-settings-rows.tsx
 #: apps/web/src/components/ApprovalRulesSettings.tsx
@@ -2188,6 +2206,7 @@ msgstr "Ne peut pas lire les images"
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
 #: apps/web/src/pages/PaymentWalletSettingsPanel.tsx
@@ -2541,6 +2560,7 @@ msgstr "Effacement en cours…"
 #: apps/mobile/components/sheet-close-button.tsx
 #: apps/web/src/components/ErrorBoundary.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/MessagingSettingsPanel.tsx
 #: apps/web/src/pages/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/PeerMessagesOverlay.tsx
@@ -2759,6 +2779,10 @@ msgstr "L'ordinateur est en veille. Ouvrez-le pour le réveiller."
 msgid "Computer is asleep. Take control to wake it."
 msgstr "L'ordinateur est en veille. Prenez le contrôle pour le réveiller."
 
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Computer is busy"
+msgstr ""
+
 #: apps/mobile/lib/computer.ts
 #: apps/web/src/pages/shell/computer-overlay.tsx
 #: apps/web/src/pages/shell/computer-view.tsx
@@ -2768,6 +2792,10 @@ msgstr "L'ordinateur est arrêté"
 #: apps/mobile/components/computer-keyboard-bar.tsx
 msgid "Computer keyboard"
 msgstr "Clavier de l'ordinateur"
+
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "computer must be running"
+msgstr ""
 
 #: apps/mobile/app/(settings)/models.tsx
 #: apps/web/src/pages/ModelSettingsOverlay.tsx
@@ -2967,6 +2995,11 @@ msgstr "Connexion en cours…"
 msgid "Connection"
 msgstr "Connexion"
 
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Connection not found"
+msgstr ""
+
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
 msgid "Connection pending"
@@ -3047,6 +3080,11 @@ msgstr "Continuer avec {name}"
 #: apps/web/src/components/SocialSignInButtons.tsx
 msgid "Continue with email"
 msgstr "Continuer avec l’e-mail"
+
+#: apps/mobile/components/social-sign-in-buttons.tsx
+#: apps/web/src/components/SocialSignInButtons.tsx
+msgid "Continue with passkey"
+msgstr ""
 
 #: apps/mobile/components/computer-keyboard-bar.tsx
 msgid "Control"
@@ -3904,6 +3942,11 @@ msgstr "Impossible d'enregistrer le groupe"
 msgid "Could not save model"
 msgstr "Impossible d'enregistrer le modèle"
 
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
+msgid "Could not save model settings"
+msgstr ""
+
 #: apps/mobile/app/routine.tsx
 #: apps/web/src/pages/shell/use-routine-editor.ts
 msgid "Could not save routine"
@@ -4089,6 +4132,10 @@ msgstr "Impossible de changer d'espace"
 msgid "Could not take control"
 msgstr "Impossible de prendre le contrôle"
 
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Could not take control of the computer"
+msgstr ""
+
 #: apps/web/src/pages/McpServersOverlay.tsx
 msgid "Could not test MCP server"
 msgstr "Impossible de tester le serveur MCP"
@@ -4202,6 +4249,10 @@ msgstr "Impossible de démarrer l'ordinateur"
 msgid "Couldn't update bot style"
 msgstr "Impossible de mettre à jour le style des bots"
 
+#: apps/web/src/pages/LabsSettingsPanel.tsx
+msgid "Couldn't update Labs"
+msgstr ""
+
 #: apps/web/src/pages/MessagingSettingsPanel.tsx
 msgid "Couldn't update messaging settings"
 msgstr "Impossible de mettre à jour les paramètres de messagerie"
@@ -4300,6 +4351,10 @@ msgstr "Création en cours…"
 #: apps/web/src/pages/plugins/source-form.tsx
 msgid "Credential"
 msgstr "Identifiant"
+
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Credential not found"
+msgstr ""
 
 #: apps/web/src/pages/plugins/source-form.tsx
 msgid "Credentials are encrypted and never sent to the model."
@@ -4949,6 +5004,7 @@ msgstr ""
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/McpServersOverlay.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "Edit"
 msgstr "Modifier"
 
@@ -5048,6 +5104,10 @@ msgstr "Saisissez une URL de serveur"
 #: apps/web/src/lib/user-error.ts
 msgid "Enter a valid email"
 msgstr "Saisissez une adresse e-mail valide"
+
+#: apps/mobile/components/thread/ask-block.tsx
+msgid "Enter a value"
+msgstr ""
 
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Enter a whole number from 1 to {MAX_MODEL_CONTEXT_WINDOW} for the context limit."
@@ -6037,6 +6097,10 @@ msgstr "Unité de l'intervalle"
 msgid "Invalid code"
 msgstr "Code non valide"
 
+#: packages/i18n/src/koala-auth-error.ts
+msgid "Invalid sign-in link. Try again."
+msgstr ""
+
 #: apps/mobile/app/space-members.tsx
 #: apps/web/src/components/SpaceMembersSettings.tsx
 msgid "Invite"
@@ -6168,6 +6232,13 @@ msgid "Label"
 msgstr "Libellé"
 
 #: apps/mobile/app/(settings)/_layout.tsx
+#: apps/mobile/app/(settings)/account.tsx
+#: apps/mobile/app/(settings)/labs.tsx
+#: apps/web/src/pages/settings-nav.ts
+msgid "Labs"
+msgstr ""
+
+#: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/mobile/app/(settings)/language.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
@@ -6196,6 +6267,10 @@ msgstr "Dernière vérification {0} : modifications"
 #: apps/web/src/pages/routine-editor/trigger-cards.tsx
 msgid "Last check {0}: no changes"
 msgstr "Dernière vérification {0} : aucun changement"
+
+#: apps/web/src/components/SocialSignInButtons.tsx
+msgid "Last used"
+msgstr ""
 
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Later"
@@ -6473,10 +6548,20 @@ msgstr "Gérer la facturation"
 msgid "Manage MCP servers"
 msgstr "Gérer les serveurs MCP"
 
+#: apps/mobile/components/model-role-settings.tsx
+#: apps/web/src/pages/ModelRoleSettings.tsx
+msgid "Manage model"
+msgstr ""
+
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bot-settings-sections.tsx
 msgid "Manage other bots"
 msgstr "Gérer les autres bots"
+
+#: apps/mobile/components/model-role-settings.tsx
+#: apps/web/src/pages/ModelRoleSettings.tsx
+msgid "Manage provider"
+msgstr ""
 
 #: apps/web/src/pages/plugins/domain-search.tsx
 msgid "Manual"
@@ -6533,6 +6618,12 @@ msgstr "Maximum d'images par requête"
 msgid "Maximum output tokens"
 msgstr "Jetons de sortie maximum"
 
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Maximum output tokens must be below the context limit."
+msgstr ""
+
 #: apps/web/src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "MCP endpoint"
 msgstr "Point de terminaison MCP"
@@ -6585,9 +6676,9 @@ msgstr "Membres ({count})"
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 #: apps/mobile/components/bot-context-cards.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
-#: apps/web/src/pages/MemorySettingsOverlay.tsx
-#: apps/web/src/pages/settings-nav.ts
+#: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/shell/agent-import-plan.tsx
+#: apps/web/src/pages/shell/shell-sidebar.tsx
 msgid "Memory"
 msgstr "Mémoire"
 
@@ -6758,6 +6849,10 @@ msgstr "Modèle et effort"
 #: apps/web/src/pages/shell/bot-settings-sections.tsx
 msgid "Model connections"
 msgstr "Connexions aux modèles"
+
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Model credentials changed; retry."
+msgstr ""
 
 #: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "Model fixed"
@@ -7657,6 +7752,7 @@ msgstr "Ouvrir en fenêtre complète"
 msgid "Open link"
 msgstr "Ouvrir le lien"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/shell/chat-header.tsx
 msgid "Open navigation"
 msgstr "Ouvrir la navigation"
@@ -7676,6 +7772,10 @@ msgstr "Ouvrir Voix"
 #: apps/web/src/pages/ScratchpadSection.tsx
 msgid "Open work"
 msgstr "Travaux en cours"
+
+#: packages/i18n/src/koala-auth-error.ts
+msgid "Open your browser to sign in"
+msgstr ""
 
 #: apps/web/src/pages/onboarding/use-onboarding-model.ts
 msgid "OpenAI API"
@@ -8245,6 +8345,10 @@ msgstr "Réagir"
 msgid "Reactions"
 msgstr "Réactions"
 
+#: apps/web/src/pages/memory-providers/registry.ts
+msgid "Read and write"
+msgstr ""
+
 #: apps/mobile/components/ask-receipt.tsx
 #: apps/web/src/components/AskCard.tsx
 msgid "Read from the page, not checked"
@@ -8287,6 +8391,7 @@ msgstr "Rappel depuis les banques"
 msgid "Recall from this peer; save to Rakazo’s own peers."
 msgstr "Consulter ce pair ; enregistrer dans les pairs de Rakazo."
 
+#: apps/web/src/pages/memory-providers/registry.ts
 #: apps/web/src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Recall only"
 msgstr "Rappel uniquement"
@@ -8736,6 +8841,11 @@ msgstr "Réinitialiser l'ordinateur ?"
 msgid "Reset password"
 msgstr "Réinitialiser le mot de passe"
 
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
+msgid "Reset to defaults"
+msgstr ""
+
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/Auth.tsx
 msgid "Reset your password"
@@ -9057,6 +9167,7 @@ msgstr "samedi"
 #: apps/web/src/pages/GroupPanel.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
 #: apps/web/src/pages/McpServerForm.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 #: apps/web/src/pages/model-settings/providers-section.tsx
@@ -9319,6 +9430,10 @@ msgstr "Sélectionner le texte"
 msgid "Self-hosted"
 msgstr "Auto-hébergé"
 
+#: apps/web/src/pages/memory-providers/registry.ts
+msgid "Self-hosted ({url})"
+msgstr ""
+
 #: apps/mobile/components/thread-composer.tsx
 #: apps/web/src/pages/shell/composer-parts.tsx
 msgid "Send"
@@ -9540,6 +9655,7 @@ msgstr "Afficher {label}"
 #: apps/mobile/components/bot-member-picker.tsx
 #: apps/web/src/components/SpendingLimitSettings.tsx
 #: apps/web/src/pages/GroupPanel.tsx
+#: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Show all"
 msgstr "Tout afficher"
 
@@ -10345,6 +10461,14 @@ msgstr "Le bot n'a pas pu répondre car la limite d'utilisation de son fournisse
 msgid "The bot couldn't reply because its provider's weekly limit was reached."
 msgstr "Le bot n'a pas pu répondre car la limite hebdomadaire de son fournisseur a été atteinte."
 
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "The bot is no longer waiting"
+msgstr ""
+
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "The bot is waiting for someone else"
+msgstr ""
+
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/web/src/components/SecretAskCard.tsx
 msgid "The bot's browser stays signed in for everyone in this space"
@@ -10875,6 +10999,10 @@ msgstr "Demain"
 msgid "Too many attempts. Try again in a few minutes."
 msgstr "Trop de tentatives. Réessayez dans quelques minutes."
 
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Too many models on this connection have their own settings"
+msgstr ""
+
 #: apps/mobile/lib/thread-feedback.ts
 msgid "Too many unsent messages"
 msgstr "Trop de messages non envoyés"
@@ -10985,6 +11113,7 @@ msgstr "Sites de confiance"
 #: apps/web/src/components/pages/PageNotice.tsx
 #: apps/web/src/components/pages/PagesList.tsx
 #: apps/web/src/pages/ActivityList.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/onboarding/first-bot.tsx
 #: apps/web/src/pages/SharedPage.tsx
 #: apps/web/src/pages/SpaceSearch.tsx
@@ -11083,6 +11212,10 @@ msgstr "Désinstaller"
 #: apps/mobile/components/routine-schedule-editor.tsx
 msgid "Unit"
 msgstr "Unité"
+
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Unknown model for that connection"
+msgstr ""
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/MessagingSettingsPanel.tsx
@@ -11294,6 +11427,10 @@ msgstr "Utiliser un modèle trouvé"
 #: apps/web/src/lib/user-error.ts
 msgid "Use an account with the same email address"
 msgstr "Utilisez un compte avec la même adresse e-mail"
+
+#: apps/web/src/pages/model-settings/providers-section.tsx
+msgid "Use an API key"
+msgstr ""
 
 #: apps/mobile/lib/endpoint.ts
 msgid "Use an http or https URL"
@@ -12090,7 +12227,6 @@ msgstr "Ouvrir la fiche"
 msgid "Said by"
 msgstr "Dit par"
 
-#: apps/web/src/pages/memory/MemoryMap.tsx
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "Search sheets"
 msgstr "Rechercher dans les fiches"
@@ -12151,6 +12287,7 @@ msgstr "Agrandir"
 msgid "Zoom out"
 msgstr "Réduire"
 
+#: apps/web/src/pages/memory/MemoryMap.tsx
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "Unfiled"
 msgstr "Sans dossier"
