@@ -1,3 +1,4 @@
+import { MODEL_PROVIDER_NOT_ALLOWED_MESSAGE } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ModelChoice } from "./model-choice.js";
@@ -130,6 +131,10 @@ function connected(providers: string[]) {
     userModelCredential: { findMany: vi.fn(async () => credentials) },
     userModelPreference: { findMany: vi.fn(async () => []) },
     secret: {
+      findFirst: vi.fn(async ({ where }: { where: { id: string } }) => ({
+        id: where.id,
+        ciphertext: "fake",
+      })),
       findMany: vi.fn(async () =>
         credentials.map((credential) => ({ id: credential.secretId, ciphertext: "fake" })),
       ),
@@ -205,7 +210,7 @@ describe("personal provider policy in agent model choices", () => {
     vi.stubEnv("KOALA_MODEL_PROVIDERS", "google:api-key,xai:oauth");
     expect(
       await resolveModelChoice(connected(["google", "anthropic", "xai"]), scope, input),
-    ).toMatchObject({ ok: false });
+    ).toMatchObject({ ok: false, error: MODEL_PROVIDER_NOT_ALLOWED_MESSAGE });
   });
   it("does not advise connecting a disabled provider", async () => {
     vi.stubEnv("KOALA_MODEL_PROVIDERS", "google:api-key");
@@ -214,4 +219,35 @@ describe("personal provider policy in agent model choices", () => {
     });
     expect(result).toEqual({ ok: false, error: 'No model matches "Claude Sonnet".' });
   });
+});
+
+it.each([{ provider: "google", model: "gemini-live-test" }, { model: "google/gemini-live-test" }])(
+  "asks to connect an allowed but disconnected provider: %j",
+  async (input) => {
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "google:api-key");
+    try {
+      expect(await resolveModelChoice(connected([]), scope, input)).toEqual({
+        ok: false,
+        error: "Connect that model provider first",
+      });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  },
+);
+
+it("asks to reconnect an unreadable saved secret instead of reporting an excluded connection type", async () => {
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
+  try {
+    const deps = connected(["xai"]);
+    deps.secretStore.load = async () => {
+      throw new Error("invented decryption failure");
+    };
+    expect(await resolveModelChoice(deps, scope, { provider: "xai", model: "grok-4.6" })).toEqual({
+      ok: false,
+      error: "Connect that model provider first",
+    });
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });

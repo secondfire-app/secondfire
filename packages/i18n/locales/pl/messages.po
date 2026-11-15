@@ -4546,6 +4546,10 @@ msgstr "Wyłącz narzędzie"
 msgid "Disabled"
 msgstr "Wyłączone"
 
+#: apps/web/src/pages/shell/bot-settings-sections.tsx
+msgid "Disabled for this entire installation."
+msgstr "Disabled for this entire installation."
+
 #: apps/mobile/app/(settings)/memory-note.tsx
 msgid "Discard"
 msgstr "Odrzuć"
@@ -11416,3 +11420,18 @@ msgstr "Kod pocztowy"
 #: packages/i18n/src/run-error.ts
 msgid "This provider or connection type is not allowed. Connect an allowed provider in Settings."
 msgstr "This provider or connection type is not allowed. Connect an allowed provider in Settings."
+
+#: apps/web/src/pages/KnowledgeSection.tsx
+#: apps/mobile/app/(settings)/memory-note.tsx
+msgid "Space rules"
+msgstr "Space rules"
+
+#: apps/web/src/pages/KnowledgeSection.tsx
+#: apps/mobile/app/(settings)/memory-note.tsx
+msgid "These rules apply to every agent in this space. Only people can edit them."
+msgstr "These rules apply to every agent in this space. Only people can edit them."
+
+#: apps/web/src/pages/KnowledgeSection.tsx
+#: apps/mobile/app/(settings)/memory-note.tsx
+msgid "Space rules exceed 8 KB. Agents receive only the beginning; the rest is left out."
+msgstr "Space rules exceed 8 KB. Agents receive only the beginning; the rest is left out."

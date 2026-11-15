@@ -26,6 +26,36 @@ keeps them up to date.
 
 Find it in **Settings → Memory**, on the web, desktop and mobile apps.
 
+## Space rules
+
+**Space rules** are instructions for every agent in a space, including agents created later.
+Open **Settings → Memory → Space rules** on web, desktop or mobile to edit them. They are stored
+as `RULES.md` in shared memory (`user` scope, with no agent), separately from ordinary notes.
+
+Only people who belong to the space can edit these rules. Agents cannot create, replace or delete
+them through memory tools. The document cannot be deleted; clear its contents to stop
+applying rules. Files in an agent's computer are separate from the memory database and cannot
+change the shared instructions; agents may write a workspace file named `RULES.md`.
+
+Every agent run receives the rules after its own instructions, including group chats, routines
+and messages from other people. The rules do not appear in the ordinary, untrusted durable memory
+block. Missing, empty or whitespace-only rules leave the generated instructions unchanged.
+
+Agents receive at most **8 KB (8,192 UTF-8 bytes)** of rule content. If the document is larger,
+the beginning is included with an explicit truncation notice. Memory settings show a warning,
+including while editing an oversized draft. The full document remains saved, so nothing is lost.
+The `memory.budget` API reports this separate rules budget as well as the ordinary memory budget.
+
+New spaces receive an empty rules document alongside shared memory. For existing spaces, opening
+the shared Memory screen creates it if missing. Concurrent opens reuse one document and never
+replace rules written only by people. If any revision of an existing rules document has a source
+run, the document is moved to `RULES.agent-saved.<document-id>.md` with its content and revision
+history intact, and empty rules are created. Until that first opening, agent-written rules are
+excluded from run memory. Account imports skip shared rules and their revisions, reporting the
+number of skipped rules documents in `skippedSpaceRules`; people can enter rules in Memory settings
+after reviewing the imported data. Bot memory and nested paths such as `memory/RULES.md` remain
+ordinary documents that people can edit and delete.
+
 ## Memory providers
 
 Optionally, connect a memory service so bots can also recall facts by meaning, not just by reading

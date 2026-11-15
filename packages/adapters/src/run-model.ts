@@ -532,6 +532,7 @@ export async function resolveRunModel(
           scope,
           override!.modelProvider!,
           override!.modelId,
+          { ignoreDisabled: true },
         )
       : Promise.resolve(null),
     resolveMemberMainModel(deps, scope),

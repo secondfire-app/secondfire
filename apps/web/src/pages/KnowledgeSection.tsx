@@ -1,7 +1,12 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ORPCError } from "@orpc/client";
 import type { AgentSkill, AgentSkillCatalogEntry, MemoryDocument } from "@rakazo/contracts";
-import { isDeletableMemoryDocument, isEmptyBotMemory } from "@rakazo/contracts";
+import {
+  isDeletableMemoryDocument,
+  isEmptyBotMemory,
+  isSpaceRulesDocument,
+  SPACE_RULES_MAX_BYTES,
+} from "@rakazo/contracts";
 import { fetchFresh, writeSaved } from "@rakazo/core/query";
 import { Badge, Button, SectionHeading, Skeleton, Textarea } from "@rakazo/ui-web";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@rakazo/ui-web/components/ui/tooltip";
@@ -80,7 +85,7 @@ function MemoryDocumentList({
   const listQuery = useQuery({ ...list, refetchOnMount: "always" });
   const docs = listQuery.data ?? NO_DOCS;
   const loading = listQuery.isPending;
-  const budgetInput = input.scope === "bot" && input.botId ? { botId: input.botId } : null;
+  const budgetInput = input.scope === "user" ? {} : input.botId ? { botId: input.botId } : null;
   const budgetOptions = budgetInput
     ? queries.memory.budget.queryOptions({ input: budgetInput })
     : null;
@@ -236,7 +241,7 @@ function MemoryDocumentList({
                     className="min-w-0 truncate text-body font-normal text-foreground"
                     dir="auto"
                   >
-                    {doc.path}
+                    {isSpaceRulesDocument(doc) ? t`Space rules` : doc.path}
                   </span>
                 </Button>
                 <Tooltip>
@@ -253,6 +258,28 @@ function MemoryDocumentList({
                   </TooltipContent>
                 </Tooltip>
               </div>
+              {isSpaceRulesDocument(doc) ? (
+                <>
+                  <p className="pb-2 text-body-sm text-muted-foreground">
+                    <Trans>
+                      These rules apply to every agent in this space. Only people can edit them.
+                    </Trans>
+                  </p>
+                  {(
+                    openId === doc.id
+                      ? new TextEncoder().encode(draft).byteLength > SPACE_RULES_MAX_BYTES
+                      : budget?.spaceRules?.truncated ||
+                        new TextEncoder().encode(doc.content).byteLength > SPACE_RULES_MAX_BYTES
+                  ) ? (
+                    <p role="status" className="pb-2 text-body-sm text-muted-foreground">
+                      <Trans>
+                        Space rules exceed 8 KB. Agents receive only the beginning; the rest is left
+                        out.
+                      </Trans>
+                    </p>
+                  ) : null}
+                </>
+              ) : null}
               {openId === doc.id ? (
                 <div className="pb-2">
                   <Textarea
@@ -283,7 +310,7 @@ function MemoryDocumentList({
                     >
                       <Trans>Cancel</Trans>
                     </Button>
-                    {isDeletableMemoryDocument(doc.path) ? (
+                    {isDeletableMemoryDocument(doc) ? (
                       <Button
                         variant="ghost"
                         type="button"

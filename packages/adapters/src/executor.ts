@@ -105,7 +105,7 @@ import {
   personSpeaker,
 } from "./history-speakers.js";
 import { createMediaGenerationProvider } from "./media-generation-factory.js";
-import { loadAgentMemoryContext } from "./memory-context.js";
+import { loadRunMemoryContext } from "./memory-context.js";
 import { resolveMemberMainModel, selectConfiguredModel } from "./model-roles.js";
 import {
   findConnectedModelCredential,
@@ -658,6 +658,7 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
                 run,
                 modelChoice.modelProvider,
                 modelChoice.modelId,
+                { ignoreDisabled: true },
               )
             : null;
         runAbortController = new AbortController();
@@ -849,16 +850,14 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
         const [
           discovered,
           currentTurnImages,
-          memoryContext,
+          runMemory,
           scratchpadContext,
           ticketContext,
           recalled,
         ] = await Promise.all([
           discoveredPromise,
           loadCurrentTurnImages(deps, turnBlocks, context),
-          nonOwnerChatRun
-            ? Promise.resolve("")
-            : loadAgentMemoryContext(deps.memory, bot.id, context),
+          loadRunMemoryContext(deps.memory, bot.id, context, !nonOwnerChatRun),
           nonOwnerChatRun
             ? Promise.resolve("")
             : loadAgentScratchpadContext(deps, {
@@ -1219,7 +1218,10 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
         const graphicalToolsAllowed = graphical && acceptsImages && !heldForTakeover;
         const pageBrowserAllowed =
           graphical && browser.describe().capabilities.page && !heldForTakeover;
-        const disabledBuiltinTools = disabledBuiltinToolSet(bot.disabledBuiltinTools);
+        const disabledBuiltinTools = disabledBuiltinToolSet([
+          ...(bot.disabledBuiltinTools ?? []),
+          ...(deps.installationDisabledBuiltinTools ?? []),
+        ]);
         const replyMode = runReplyMode(run.trigger, bot.replyMode, disabledBuiltinTools);
         const emailName = deps.inboundEmailDomain
           ? await deps.prisma.botEmailAddress.findUnique({
@@ -1281,8 +1283,8 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
             voiceCall,
             // Every member already got a message that names nobody, so a handoff only repeats it.
             disabledBuiltinTools: groupReplyOptional
-              ? [...(bot.disabledBuiltinTools ?? []), "handoff_to_bot"]
-              : bot.disabledBuiltinTools,
+              ? [...disabledBuiltinTools, "handoff_to_bot"]
+              : [...disabledBuiltinTools],
             fleetManagement: bot.fleetManagement,
             followUpFromUser: sourceMessage?.role === "user",
             userComputer: userComputerShell,
@@ -1791,8 +1793,11 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
                   ? [groupContext, GROUP_UNADDRESSED_REPLY_GUIDANCE].filter(Boolean).join("\n")
                   : groupContext,
                 messagingContext,
-                redactedMemoryContext: memoryContext
-                  ? redactSecrets(memoryContext, runSecrets)
+                spaceRules: runMemory.spaceRules
+                  ? redactSecrets(runMemory.spaceRules, runSecrets)
+                  : undefined,
+                redactedMemoryContext: runMemory.text
+                  ? redactSecrets(runMemory.text, runSecrets)
                   : undefined,
                 redactedScratchpadContext: scratchpadContext
                   ? redactSecrets(scratchpadContext, runSecrets)

@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { signupPolicyFromEnv } from "@rakazo/core";
 import type { PrismaClient } from "./client.js";
 import { isUniqueViolation } from "./prisma-errors.js";
+import { ensureSpaceRulesDocument } from "./space-rules.js";
 
 export interface SignupPolicyEnv {
   signupsEnabled: string | undefined;
@@ -91,6 +92,7 @@ export async function createOrganizationWithDefaultSpace(
         if (!isUniqueViolation(error)) throw error;
       });
   }
+  await ensureSpaceRulesDocument(prisma, { spaceId: orgId, userId });
   await prisma.notificationPreference
     .create({ data: { spaceId: orgId, userId } })
     .catch((error: unknown) => {

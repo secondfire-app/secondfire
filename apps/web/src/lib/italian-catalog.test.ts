@@ -5,6 +5,30 @@ import { withBrandName } from "@rakazo/contracts/brand";
 import { expect, it } from "vitest";
 import exceptions from "../../../../packages/i18n/italian-exceptions.json";
 
+it("translates the space rules editor and its truncation warning", async () => {
+  const filename = new URL("../../../../packages/i18n/locales/it/messages.po", import.meta.url);
+  const catalog = await formatter().parse(readFileSync(filename, "utf8"), {
+    locale: "it",
+    sourceLocale: "en",
+    filename: filename.pathname,
+  });
+  for (const [message, translation] of [
+    ["Space rules", "Regole comuni"],
+    [
+      "These rules apply to every agent in this space. Only people can edit them.",
+      "Queste regole valgono per ogni agente dello spazio. Solo le persone possono modificarle.",
+    ],
+    [
+      "Space rules exceed 8 KB. Agents receive only the beginning; the rest is left out.",
+      "Le regole comuni superano 8 KB. Gli agenti ricevono solo la parte iniziale; il resto viene escluso.",
+    ],
+  ]) {
+    expect(Object.values(catalog).find((entry) => entry.message === message)?.translation).toBe(
+      translation,
+    );
+  }
+});
+
 it("ships a complete Italian catalog with matching placeholders and plural forms", async () => {
   const read = (locale: string) => {
     const filename = new URL(
@@ -81,4 +105,18 @@ it("ships a complete Italian catalog with matching placeholders and plural forms
     }
     expect(withBrandName(translated), original).not.toContain("Rakazo");
   }
+});
+
+it("translates the installation-wide tool restriction", async () => {
+  const filename = new URL("../../../../packages/i18n/locales/it/messages.po", import.meta.url);
+  const catalog = await formatter().parse(readFileSync(filename, "utf8"), {
+    locale: "it",
+    sourceLocale: "en",
+    filename: filename.pathname,
+  });
+  expect(
+    Object.values(catalog).find(
+      (entry) => entry.message === "Disabled for this entire installation.",
+    )?.translation,
+  ).toBe("Disattivato per tutta l’installazione.");
 });

@@ -541,7 +541,26 @@ async function loadModelSecret(
   }
 }
 
+/** Local policy only: never checks credits, live catalogs, token expiry or refresh. */
+export async function modelCredentialPolicyError(
+  prisma: Pick<PrismaClient, "secret">,
+  secretStore: Pick<SecretStore, "load">,
+  userId: string,
+  provider: string,
+  credential: { secretId: string } | null,
+): Promise<string | undefined> {
+  if (!modelProviderPolicy()) return undefined;
+  if (!isModelProviderAllowed(provider)) return MODEL_PROVIDER_NOT_ALLOWED_MESSAGE;
+  if (!credential) return undefined;
+  const secret = await loadModelSecret(prisma, secretStore, userId, credential.secretId);
+  if (secret && !isModelProviderAllowed(provider, secret.kind === "oauth" ? "oauth" : "api-key"))
+    return MODEL_PROVIDER_NOT_ALLOWED_MESSAGE;
+  return undefined;
+}
+
 export type ConnectedModelResolution = {
+  /** Runtime selection treats an operator-disabled personal connection as absent. */
+  ignoreDisabled?: boolean;
   /** The connection a role row is pinned to; nothing else may serve it. */
   credentialId?: string | null;
   hostedProvider?: string;
@@ -559,9 +578,16 @@ export async function findConnectedModelCredential(
   modelId?: string | null,
   resolution: ConnectedModelResolution = {},
 ): Promise<ModelCredential> {
-  if (resolution.credentialId)
-    return findModelCredentialById(prisma, actor, resolution.credentialId, provider);
-  let selected = await findModelCredential(prisma, actor, provider, modelId);
+  let selected = resolution.credentialId
+    ? await findModelCredentialById(prisma, actor, resolution.credentialId, provider)
+    : await findModelCredential(prisma, actor, provider, modelId);
+  if (
+    resolution.ignoreDisabled &&
+    selected &&
+    (await modelCredentialPolicyError(prisma, secretStore, actor.userId, provider, selected))
+  )
+    return null;
+  if (resolution.credentialId) return selected;
   const replacement = resolution.replacement;
   if (
     selected &&
@@ -622,8 +648,8 @@ export type BotModelChangeResult =
 /**
  * The rules for changing a bot's model and thinking level. `provider` and `model`
  * are the values the bot will have; `current` is what it has now. Settings resend
- * the saved model on every save. An active personal-provider policy also rechecks
- * unchanged selections, since the operator may have disabled their connection.
+ * the saved model on every save. Unchanged personal choices only recheck operator
+ * policy locally; credit checks and live-model validation belong to changed choices.
  */
 export async function validateBotModelChange(
   deps: BotModelChangeDeps,
@@ -639,7 +665,24 @@ export async function validateBotModelChange(
   const scope = { userId: input.userId, spaceId: input.spaceId };
   const { provider, model } = input;
   const changing = provider !== input.current?.provider || model !== input.current?.model;
-  if ((changing || modelProviderPolicy()) && provider && model) {
+  if (!changing && modelProviderPolicy() && provider && model && provider !== deps.hostedProvider) {
+    const credential = await findConnectedModelCredential(
+      deps.prisma,
+      deps.secretStore,
+      scope,
+      provider,
+      model,
+    );
+    const error = await modelCredentialPolicyError(
+      deps.prisma,
+      deps.secretStore,
+      input.userId,
+      provider,
+      credential,
+    );
+    if (error) return { ok: false, error };
+  }
+  if (changing && provider && model) {
     const hosted =
       deps.hostedProvider === provider &&
       (await hasHostedModelCredits(deps.prisma, scope, provider));

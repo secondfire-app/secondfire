@@ -3,7 +3,15 @@ import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { asSystem, createDb, createGroupRepos, createRepos, runAsTenant } from "@rakazo/db";
+import {
+  asSystem,
+  createDb,
+  createGroupRepos,
+  createOrganizationWithDefaultSpace,
+  createRepos,
+  createSpaceForMember,
+  runAsTenant,
+} from "@rakazo/db";
 import { MarkdownMemoryStore } from "@rakazo/memory";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "./router.js";
@@ -108,11 +116,12 @@ describePostgres("shared space content (PostgreSQL)", () => {
   }
 
   beforeAll(() => {
-    db = createDb(process.env.DATABASE_URL!);
+    db = createDb(process.env.DATABASE_URL!, { encryptContent: true });
     prisma = db.prisma;
     system = asSystem(prisma);
     const deps = {
       prisma,
+      memory: new MarkdownMemoryStore(prisma),
       env: {
         agentRuntime: "scripted",
         defaultProvider: "fake",
@@ -139,6 +148,205 @@ describePostgres("shared space content (PostgreSQL)", () => {
     await system.user.deleteMany({ where: { id: { in: users } } });
     await prisma.$disconnect();
     await db.pool.end();
+  });
+
+  it("creates one empty rules document on first Memory open, preserves edits and isolates spaces", async () => {
+    const owner = await person("rules-owner");
+    const memberHome = await person("rules-member");
+    await system.member.create({
+      data: {
+        id: randomUUID(),
+        organizationId: owner.spaceId,
+        userId: memberHome.userId,
+        role: "member",
+        createdAt: new Date(),
+      },
+    });
+    const member = { ...memberHome, spaceId: owner.spaceId };
+    const lists = await Promise.all([
+      call(owner, "memory/list", { scope: "user" }),
+      call(member, "memory/list", { scope: "user" }),
+    ]);
+    for (const list of lists) expect(list.status).toBe(200);
+    const docs = lists[0]!.json as Array<{
+      id: string;
+      path: string;
+      content: string;
+      revision: number;
+      botId: string | null;
+      scope: string;
+    }>;
+    const rules = docs.find((doc) => doc.path === "RULES.md");
+    expect(rules).toMatchObject({ content: "", botId: null, scope: "user", revision: 1 });
+    const saved = await call(member, "memory/update", {
+      documentId: rules!.id,
+      content: "Cite primary sources.",
+      expectedRevision: 1,
+    });
+    expect(saved.status).toBe(200);
+    expect(
+      await call(memberHome, "memory/update", { documentId: rules!.id, content: "Wrong space" }),
+    ).toMatchObject({ status: 404 });
+    expect(await call(member, "memory/remove", { documentId: rules!.id })).toMatchObject({
+      status: 400,
+    });
+    const reopened = await call(owner, "memory/list", { scope: "user" });
+    expect((reopened.json as typeof docs).filter((doc) => doc.path === "RULES.md")).toEqual([
+      expect.objectContaining({ id: rules!.id, content: "Cite primary sources.", revision: 2 }),
+    ]);
+    const conflict = await call(owner, "memory/update", {
+      documentId: rules!.id,
+      content: "Stale",
+      expectedRevision: 1,
+    });
+    expect(conflict.status).toBe(409);
+    await call(owner, "memory/update", {
+      documentId: rules!.id,
+      content: "🙂".repeat(3000),
+      expectedRevision: 2,
+    });
+    const budget = await call(owner, "memory/budget", {});
+    expect(budget.status).toBe(200);
+    expect(budget.json).toMatchObject({
+      spaceRules: { limitBytes: 8192, totalBytes: 12000, truncated: true },
+    });
+  });
+
+  it.each(["person", "agent", "agent-stable-id"])(
+    "preserves legacy %s content and revisions on first Memory open",
+    async (origin) => {
+      const owner = await person(`legacy-${origin}`);
+      const agentWritten = origin !== "person";
+      const id = origin === "agent-stable-id" ? `space-rules:${owner.spaceId}` : randomUUID();
+      await system.memoryDocument.create({
+        data: {
+          id,
+          spaceId: owner.spaceId,
+          userId: owner.userId,
+          scope: "user",
+          botId: null,
+          path: "RULES.md",
+          content: "Latest human edit",
+          revision: 2,
+        },
+      });
+      await system.memoryRevision.createMany({
+        data: [
+          {
+            id: randomUUID(),
+            documentId: id,
+            revision: 1,
+            content: "Original content",
+            sourceRunId: agentWritten ? "legacy-run" : null,
+          },
+          { id: randomUUID(), documentId: id, revision: 2, content: "Latest human edit" },
+        ],
+      });
+      const history = await system.memoryRevision.findMany({
+        where: { documentId: id },
+        orderBy: { revision: "asc" },
+      });
+      const before = await runAsTenant(owner, () =>
+        new MarkdownMemoryStore(prisma).read(
+          { scope: "user" },
+          {
+            ...owner,
+            operationId: "legacy-test",
+            traceId: "legacy-test",
+            signal: new AbortController().signal,
+          },
+        ),
+      );
+      expect
+        .soft(before.documents.filter((doc) => doc.path === "RULES.md"))
+        .toHaveLength(agentWritten ? 0 : 1);
+      const opened = await Promise.all([
+        call(owner, "memory/list", { scope: "user" }),
+        call(owner, "memory/list", { scope: "user" }),
+      ]);
+      for (const result of opened) expect(result.status).toBe(200);
+      const saved = await system.memoryDocument.findUniqueOrThrow({ where: { id } });
+      expect(saved.content).toBe("Latest human edit");
+      expect(saved.revision).toBe(2);
+      expect(
+        await system.memoryRevision.findMany({
+          where: { documentId: id },
+          orderBy: { revision: "asc" },
+        }),
+      ).toEqual(history);
+      const rules = await system.memoryDocument.findMany({
+        where: { spaceId: owner.spaceId, scope: "user", botId: null, path: "RULES.md" },
+      });
+      expect(rules).toHaveLength(1);
+      if (agentWritten) {
+        expect(saved.path).toMatch(/^RULES\.agent-saved\..+\.md$/);
+        expect(rules[0]).toMatchObject({ content: "", revision: 1 });
+      } else {
+        expect(rules[0]).toMatchObject({ id, content: "Latest human edit", revision: 2 });
+      }
+      await call(owner, "memory/list", { scope: "user" });
+      expect(await system.memoryDocument.count({ where: { spaceId: owner.spaceId } })).toBe(
+        agentWritten ? 2 : 1,
+      );
+    },
+  );
+
+  it.each(["nested", "bot"])("lets members edit and delete %s RULES.md documents", async (kind) => {
+    const owner = await person("ordinary-rules");
+    const bot = await runAsTenant(owner, () =>
+      createRepos(prisma).createBot(owner, {
+        name: "Writer",
+        description: "",
+        instructions: "",
+        notifyOnFinish: false,
+      }),
+    );
+    const fields =
+      kind === "nested"
+        ? { scope: "user", botId: null, path: "memory/RULES.md" }
+        : { scope: "bot", botId: bot.id, path: "RULES.md" };
+    {
+      const doc = await system.memoryDocument.create({
+        data: { ...fields, spaceId: owner.spaceId, userId: owner.userId, content: "Working notes" },
+      });
+      expect(
+        await call(owner, "memory/update", {
+          documentId: doc.id,
+          content: "Edited notes",
+          expectedRevision: 1,
+        }),
+      ).toMatchObject({ status: 200 });
+      expect(
+        await system.memoryDocument.findUniqueOrThrow({ where: { id: doc.id } }),
+      ).toMatchObject({ content: "Edited notes", revision: 2 });
+      expect(await call(owner, "memory/remove", { documentId: doc.id })).toMatchObject({
+        status: 200,
+      });
+      expect(await system.memoryDocument.findUnique({ where: { id: doc.id } })).toBeNull();
+    }
+  });
+
+  it("seeds empty space rules with shared memory for new and default spaces", async () => {
+    const owner = await person("rules-new");
+    const space = await createSpaceForMember(system, {
+      currentSpaceId: owner.spaceId,
+      userId: owner.userId,
+      name: "Rules test",
+    });
+    expect(
+      await system.memoryDocument.findMany({ where: { spaceId: space.id, path: "RULES.md" } }),
+    ).toEqual([expect.objectContaining({ scope: "user", botId: null, content: "" })]);
+    const defaultId = randomUUID();
+    organizations.push(defaultId);
+    await createOrganizationWithDefaultSpace(system, {
+      userId: owner.userId,
+      orgId: defaultId,
+      name: "Default rules test",
+      slug: defaultId,
+    });
+    expect(
+      await system.memoryDocument.findMany({ where: { spaceId: defaultId, path: "RULES.md" } }),
+    ).toEqual([expect.objectContaining({ scope: "user", botId: null, content: "" })]);
   });
 
   it("shows one member's bots, chats, memory and routines to another, but not their own things", async () => {

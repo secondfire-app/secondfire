@@ -8,7 +8,7 @@ import {
   readAgentMemory,
 } from "@rakazo/adapters";
 import { isDeletableMemoryDocument } from "@rakazo/contracts";
-import { findSpaceMemoryConfig, IsolationError } from "@rakazo/db";
+import { ensureSpaceRulesDocument, findSpaceMemoryConfig, IsolationError } from "@rakazo/db";
 import {
   disconnectMemoryProvider,
   persistMemoryProviderConfig,
@@ -22,6 +22,9 @@ export function memoryRoutes(ctx: RouterContext) {
   return {
     memory: {
       list: authed.memory.list.handler(async ({ context, input }) => {
+        if (!input.botId && input.scope !== "bot") {
+          await ensureSpaceRulesDocument(deps.prisma, context.actor);
+        }
         const docs = await deps.prisma.memoryDocument.findMany({
           where: {
             spaceId: context.actor.spaceId,
@@ -40,7 +43,7 @@ export function memoryRoutes(ctx: RouterContext) {
         }));
       }),
       budget: authed.memory.budget.handler(async ({ context, input }) => {
-        await repos.getBot(context.actor, input.botId);
+        if (input.botId) await repos.getBot(context.actor, input.botId);
         // Read through the store a run uses, so the numbers match what the bot receives.
         const documents = await readAgentMemory(deps.memory, input.botId, {
           operationId: "mem",
@@ -101,7 +104,7 @@ export function memoryRoutes(ctx: RouterContext) {
           },
         });
         if (!doc) throw new IsolationError();
-        if (!isDeletableMemoryDocument(doc.path)) {
+        if (!isDeletableMemoryDocument(doc)) {
           throw new ORPCError("BAD_REQUEST", {
             message: `${doc.path} cannot be deleted; edit its content instead.`,
           });

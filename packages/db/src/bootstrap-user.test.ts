@@ -24,7 +24,13 @@ function makePrisma(settings: { id: string; ownerUserId: string | null } | null)
       ),
       updateMany: vi.fn(async () => ({ count: settings && !settings.ownerUserId ? 1 : 0 })),
     },
-    memoryDocument: { findFirst: vi.fn(async () => null), create: create() },
+    memoryDocument: {
+      findMany: vi.fn(async () => []),
+      findUnique: vi.fn(async () => null),
+      findFirst: vi.fn(async () => null),
+      create: create(),
+      createMany: create(),
+    },
     notificationPreference: { create: create() },
   };
   return prisma;
@@ -134,6 +140,8 @@ describe("bootstrapUserSpace concurrency", () => {
         updateMany: vi.fn(async () => ({ count: 0 })),
       },
       memoryDocument: {
+        findMany: vi.fn(async () => []),
+        createMany: vi.fn(async () => ({ count: 0 })),
         findFirst: vi.fn(async () => ({ id: "mem-1" })),
         create: vi.fn(async () => ({})),
       },

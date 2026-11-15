@@ -47,6 +47,9 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
   // Where the deployment runs computers once an admin's choice in Settings applies.
   const sandboxProvider = effectiveSandboxProvider(setup.settings, deps.env.sandboxProvider);
   return {
+    ...(deps.env.installationDisabledBuiltinTools?.length
+      ? { installationDisabledBuiltinTools: deps.env.installationDisabledBuiltinTools }
+      : {}),
     ticketBoardEnabled: deps.env.ticketBoardEnabled === true,
     phoneCallsEnabled: deps.env.phoneCallsEnabled === true,
     navLinks: deps.env.navLinks ?? [],

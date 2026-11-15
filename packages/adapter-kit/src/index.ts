@@ -1,3 +1,4 @@
+export { isSpaceRulesDocument, isSpaceRulesPath, SPACE_RULES_WRITE_ERROR } from "@rakazo/contracts";
 export * from "./adapter-context.js";
 export * from "./analytics.js";
 export * from "./background-jobs.js";

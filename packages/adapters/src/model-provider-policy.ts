@@ -5,10 +5,22 @@ import { listPiCatalog } from "./pi-models.js";
 /** The catalog's existing connection kinds; stored secrets use api_key/openai_compatible. */
 export type ModelProviderConnectionType = "oauth" | "api-key";
 
-/** Empty means unrestricted. Validate against connection methods actually offered by the app. */
+let cachedPolicy:
+  | { value: string | undefined; allowed: ReadonlySet<string> | undefined }
+  | undefined;
+
+/** Reuse startup validation until configuration changes; failed parses never enter the cache. */
 export function modelProviderPolicy(
   value = process.env.KOALA_MODEL_PROVIDERS,
 ): ReadonlySet<string> | undefined {
+  if (cachedPolicy && cachedPolicy.value === value) return cachedPolicy.allowed;
+  const allowed = parseModelProviderPolicy(value);
+  cachedPolicy = { value, allowed };
+  return allowed;
+}
+
+/** Empty means unrestricted. Validate against connection methods actually offered by the app. */
+function parseModelProviderPolicy(value: string | undefined): ReadonlySet<string> | undefined {
   if (!value?.trim()) return undefined;
   const catalog = listPiCatalog();
   const allowed = new Set<string>();

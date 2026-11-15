@@ -23,6 +23,7 @@ import {
   AccountExportManifestSchema,
   AccountExportRecordSchema,
   attachmentSizeLabel,
+  isSpaceRulesDocument,
   resolveBotAvatarSet,
 } from "@rakazo/contracts";
 import { BRAND_NAME } from "@rakazo/contracts/brand";
@@ -310,6 +311,7 @@ type PendingArtifact = {
 /** One source space being written into a new space owned by the importer. */
 class SpaceImport {
   readonly ids = new Map<string, string>();
+  readonly skippedMemoryDocuments = new Set<string>();
   readonly bots = new Map<
     string,
     { id: string; threadId: string; homeKey: string; directory: string }
@@ -368,6 +370,7 @@ class SpaceImport {
 
 class AccountImporter implements ArchiveSink {
   private manifest: AccountExportManifest | null = null;
+  private skippedSpaceRules = 0;
   private readonly created: Array<{ id: string; name: string; sourceId: string }> = [];
   private readonly finished = new Set<string>();
   private current: SpaceImport | null = null;
@@ -471,6 +474,7 @@ class AccountImporter implements ArchiveSink {
     }
     const byId = new Map(this.created.map((space) => [space.sourceId, space]));
     return {
+      ...(this.skippedSpaceRules ? { skippedSpaceRules: this.skippedSpaceRules } : {}),
       spaces: manifest.spaces.flatMap((space) => {
         const created = byId.get(space.id);
         return created ? [{ id: created.id, name: created.name }] : [];
@@ -719,6 +723,12 @@ class AccountImporter implements ArchiveSink {
         if (record.rootArtifactId) space.mapped(record.rootArtifactId);
         return;
       case "memory_document": {
+        if (isSpaceRulesDocument(record)) {
+          newId();
+          space.skippedMemoryDocuments.add(record.id);
+          this.skippedSpaceRules += 1;
+          return;
+        }
         const botId = record.botId === null ? null : space.mapped(record.botId);
         const existing = await prisma.memoryDocument.findFirst({
           where: { spaceId, scope: record.scope, botId, path: record.path },
@@ -750,6 +760,10 @@ class AccountImporter implements ArchiveSink {
         return;
       }
       case "memory_revision": {
+        if (space.skippedMemoryDocuments.has(record.documentId)) {
+          newId();
+          return;
+        }
         const documentId = space.mapped(record.documentId);
         await prisma.memoryRevision.create({
           data: {

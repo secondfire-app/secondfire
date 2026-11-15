@@ -6,7 +6,11 @@ import {
   modelProviderPolicy,
 } from "./model-provider-policy.js";
 import type { BotModelChangeDeps } from "./model-selection.js";
-import { modelCredentialAuthKindsForSpace } from "./model-selection.js";
+import {
+  loadStoredModelSecret,
+  modelCredentialAuthKindsForSpace,
+  PINNED_PROVIDER_NOT_CONNECTED,
+} from "./model-selection.js";
 import { listAvailablePiCatalog } from "./pi-catalog-availability.js";
 import type { PiCatalogEntry } from "./pi-models.js";
 import { listPiCatalog, offeredCatalog } from "./pi-models.js";
@@ -160,11 +164,25 @@ export async function resolveModelChoice(
     );
     const model = provider ? input.model.trim() : rest.join("/");
     const kind = auth.byModel[explicitProvider]?.[model] ?? auth.byProvider[explicitProvider];
-    if (
-      auth.managedProvider !== explicitProvider &&
-      (!isModelProviderAllowed(explicitProvider) || kind === undefined || kind === "disconnected")
-    )
-      return { ok: false, error: MODEL_PROVIDER_NOT_ALLOWED_MESSAGE };
+    if (auth.managedProvider !== explicitProvider) {
+      if (!isModelProviderAllowed(explicitProvider))
+        return { ok: false, error: MODEL_PROVIDER_NOT_ALLOWED_MESSAGE };
+      if (kind === undefined || kind === "disconnected") {
+        const secretId =
+          auth.secretIdByModel[explicitProvider]?.[model] ??
+          auth.secretIdByProvider[explicitProvider];
+        const stored = secretId
+          ? await loadStoredModelSecret(deps.prisma, deps.secretStore, scope.userId, secretId)
+          : undefined;
+        return {
+          ok: false,
+          error:
+            stored?.status === "loaded"
+              ? MODEL_PROVIDER_NOT_ALLOWED_MESSAGE
+              : PINNED_PROVIDER_NOT_CONNECTED,
+        };
+      }
+    }
   }
   if (provider) return { ok: true, provider, model: input.model.trim() };
   if (rest.length && listPiCatalog().some((entry) => entry.provider === prefix))

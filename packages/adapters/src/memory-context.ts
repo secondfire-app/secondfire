@@ -1,6 +1,11 @@
 import type { AdapterContext, MemoryStore } from "@rakazo/adapter-kit";
 import type { MemoryPromptBudget, MemoryPromptDocumentUse } from "@rakazo/contracts";
-import { BOT_MEMORY_MAX_BYTES, MEMORY_INDEX_PATH } from "@rakazo/contracts";
+import {
+  BOT_MEMORY_MAX_BYTES,
+  MEMORY_INDEX_PATH,
+  SPACE_RULES_MAX_BYTES,
+  SPACE_RULES_PATH,
+} from "@rakazo/contracts";
 import { byteLength, truncateUtf8 } from "./utf8.js";
 
 /** How much durable memory a prompt carries before the rest is left out. */
@@ -25,16 +30,24 @@ const CLOSING = "\n</durable_memory>";
 export function buildAgentMemoryPrompt(
   input: readonly MemoryPromptDocument[],
   maxBytes = AGENT_MEMORY_MAX_BYTES,
-): { text?: string; plan: MemoryPromptBudget } {
+): { text?: string; spaceRules?: string; plan: MemoryPromptBudget } {
+  const rules = input.find(
+    (document) => document.scope === "user" && document.path === SPACE_RULES_PATH,
+  );
+  const { text: spaceRules, budget } = buildSpaceRules(rules?.content ?? "");
   const plan: MemoryPromptBudget = {
     limitBytes: maxBytes,
     usedBytes: 0,
     documents: [],
     omitted: [],
+    ...(rules ? { spaceRules: budget } : {}),
   };
-  if (input.length === 0) return { plan };
+  const notes = input.filter(
+    (document) => document.scope !== "user" || document.path !== SPACE_RULES_PATH,
+  );
+  if (notes.length === 0) return { plan, spaceRules };
 
-  const documents = [...input].sort(
+  const documents = [...notes].sort(
     (left, right) =>
       memoryTimestamp(right.updatedAt) - memoryTimestamp(left.updatedAt) ||
       right.revision - left.revision ||
@@ -47,7 +60,7 @@ export function buildAgentMemoryPrompt(
     const text = truncateUtf8(`${PREAMBLE}${CLOSING}`, maxBytes);
     plan.usedBytes = byteLength(text);
     plan.omitted = documents.map((document) => leaveOut(document));
-    return { text, plan };
+    return { text, plan, spaceRules };
   }
 
   const sections: string[] = [];
@@ -95,7 +108,40 @@ export function buildAgentMemoryPrompt(
 
   const text = `${PREAMBLE}${sections.join("")}${CLOSING}`;
   plan.usedBytes = byteLength(text);
-  return { text, plan };
+  return { text, plan, spaceRules };
+}
+
+/** Rules have their own budget and never consume or enter the untrusted memory block. */
+function buildSpaceRules(content: string) {
+  const heading = "## Space rules\n";
+  const marker = "\n[Space rules truncated at 8 KB]";
+  const totalBytes = byteLength(content);
+  const truncated = totalBytes > SPACE_RULES_MAX_BYTES;
+  const included = truncated ? truncateUtf8(content, SPACE_RULES_MAX_BYTES) : content;
+  return {
+    text: content.trim() ? `${heading}${included}${truncated ? marker : ""}` : undefined,
+    budget: {
+      limitBytes: SPACE_RULES_MAX_BYTES,
+      totalBytes,
+      includedBytes: byteLength(included),
+      truncated,
+    },
+  };
+}
+
+/** Shared rules apply even to runs where personal memory is unavailable. */
+export async function loadRunMemoryContext(
+  memory: MemoryStore,
+  botId: string,
+  context: AdapterContext,
+  includeMemory = true,
+) {
+  const documents = includeMemory
+    ? await readAgentMemory(memory, botId, context)
+    : (await memory.read({ scope: "user", path: SPACE_RULES_PATH }, context)).documents
+        .filter((document) => document.path === SPACE_RULES_PATH)
+        .map((document) => ({ ...document, scope: "user" as const }));
+  return buildAgentMemoryPrompt(documents);
 }
 
 function leaveOut(document: MemoryPromptDocument): MemoryPromptDocumentUse {
@@ -122,11 +168,11 @@ export async function loadAgentMemoryContext(
 /** The bot's own memory plus the user's, in the shape the prompt builder reads. */
 export async function readAgentMemory(
   memory: MemoryStore,
-  botId: string,
+  botId: string | undefined,
   context: AdapterContext,
 ): Promise<MemoryPromptDocument[]> {
   const [botMemory, userMemory] = await Promise.all([
-    memory.read({ scope: "bot", botId }, context),
+    botId ? memory.read({ scope: "bot", botId }, context) : Promise.resolve({ documents: [] }),
     memory.read({ scope: "user" }, context),
   ]);
   return [
