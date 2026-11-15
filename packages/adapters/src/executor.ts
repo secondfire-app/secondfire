@@ -110,6 +110,7 @@ import {
   neutralizeSpeakerLabels,
   personSpeaker,
 } from "./history-speakers.js";
+import { resolveChatModelPreference } from "./koala-chat-model.js";
 import { createMediaGenerationProvider } from "./media-generation-factory.js";
 import { loadRunMemoryContext } from "./memory-context.js";
 import { resolveMemberMainModel, selectConfiguredModel } from "./model-roles.js";
@@ -678,8 +679,10 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
                 sourceClientNonce: messagingSource?.clientNonce,
               }))
             : false);
+        const fromUser =
+          messages.find((message) => message.id === run.sourceMessageId)?.role === "user";
         const replaysToolHistory = runReplaysToolHistory(run.trigger, {
-          fromUser: messages.find((message) => message.id === run.sourceMessageId)?.role === "user",
+          fromUser,
           nonOwnerChat: nonOwnerChatRun,
         });
         const ticketBoardEnabled = hasLab(resolveLabs(ownerLabs, deps.deploymentLabs), "board");
@@ -710,18 +713,27 @@ export function createRunExecutor(executorDeps: ExecutorDeps) {
           initialBotCommandEnvironment,
         );
         // modelPinned distinguishes the captured choice from an attempt's recorded model.
-        const modelChoice = runModelChoice(run, bot);
+        const modelChoice: Awaited<ReturnType<typeof resolveChatModelPreference>> =
+          pinnedComputerModels
+            ? runModelChoice(run, bot)
+            : await resolveChatModelPreference(deps, {
+                run,
+                bot,
+                groupId: thread.groupId,
+                fromUser,
+              });
         const hasModelOverride = Boolean(modelChoice.modelProvider && modelChoice.modelId);
         const overrideCredential =
           !pinnedComputerModels && hasModelOverride && modelChoice.modelProvider
-            ? await findConnectedModelCredential(
+            ? (modelChoice.credential ??
+              (await findConnectedModelCredential(
                 deps.prisma,
                 deps.secretStore,
                 run,
                 modelChoice.modelProvider,
                 modelChoice.modelId,
-                { ignoreDisabled: true },
-              )
+                { ignoreDisabled: true, credentialId: modelChoice.credentialId },
+              )))
             : null;
         runAbortController = new AbortController();
         if (!lease.valid) runAbortController.abort();

@@ -241,3 +241,47 @@ it("keeps all three lesson names visible among 300 sheets", () => {
       .sort(),
   ).toEqual([...replacements.values()].sort());
 });
+
+const crowdedPoints = () =>
+  Array.from({ length: 400 }, (_, i) => ({
+    x: (i % 20) * 20,
+    y: Math.floor(i / 20) * 20,
+    radius: 5,
+  }));
+it("keeps dense lesson fallbacks clear of the selected point and its neighbors", () => {
+  const highlighted = [
+    { x: 200, y: 220, radius: 8, highlighted: true },
+    { x: 200, y: 180, radius: 8, highlighted: true },
+  ];
+  const placed = placeMemoryLabels(
+    [{ ...label, id: "legale/lezioni.md" }],
+    [...crowdedPoints(), ...highlighted],
+    { width: 400, height: 400 },
+  );
+  expect(placed).toHaveLength(1);
+  const result = placed[0]!;
+  expect(result.position).toBe("right");
+  for (const point of highlighted) {
+    const dx = Math.max(result.left - point.x, 0, point.x - result.left - result.width);
+    const dy = Math.max(result.top - point.y, 0, point.y - result.top - result.height);
+    expect(Math.hypot(dx, dy)).toBeGreaterThanOrEqual(point.radius + 3);
+  }
+});
+it("never overlaps another name when dense lessons fall back across dimmed points", () => {
+  const placed = placeMemoryLabels(
+    ["amministrazione", "legale"].map((folder) => ({ ...label, id: `${folder}/lezioni.md` })),
+    crowdedPoints(),
+    { width: 400, height: 400 },
+  );
+  expect(placed).toHaveLength(2);
+  expect(placed.map((item) => item.position)).toEqual(["below", "above"]);
+  expect(placed[1]!.top + placed[1]!.height + 4).toBeLessThanOrEqual(placed[0]!.top);
+});
+it("hides a dense lesson when every nearby fallback would cover a highlighted point", () => {
+  const placed = placeMemoryLabels(
+    [{ ...label, id: "legale/lezioni.md" }],
+    crowdedPoints().map((point) => ({ ...point, highlighted: true })),
+    { width: 400, height: 400 },
+  );
+  expect(placed).toEqual([]);
+});

@@ -15,6 +15,9 @@
   --memory-ink: var(--foreground);
   --memory-graph-line: var(--border);
   --memory-filter-line: var(--input);
+  --memory-other-agent-opacity: 0.15;
+  --memory-unrelated-opacity: 0.38;
+  --memory-legend-opacity: 0.38;
   --memory-muted: var(--faint-foreground);
   display: flex;
   flex-direction: column;
@@ -26,6 +29,18 @@
   font-family: "Koala Memory Inter", var(--font-sans);
   font-size: 14px;
   line-height: 1.4;
+}
+[data-theme="dark"] .memory-page {
+  --memory-graph-line: var(--input);
+  --memory-filter-line: color-mix(in srgb, var(--foreground) 40%, transparent);
+  --memory-other-agent-opacity: 0.32;
+  --memory-unrelated-opacity: 0.5;
+  --memory-legend-opacity: 0.5;
+}
+[data-theme="dark"] .memory-graph > line[data-dimmed="true"] {
+  /* 30% of the 22% base falls below the 10% border floor. */
+  stroke: var(--border);
+  opacity: 1;
 }
 .memory-page button {
   cursor: pointer;
@@ -466,7 +481,7 @@
   color: var(--memory-muted);
 }
 .memory-legend .dimmed .memory-dot {
-  opacity: 0.38;
+  opacity: var(--memory-legend-opacity);
 }
 .memory-zoom {
   position: absolute;

@@ -4,7 +4,7 @@ import type { ComposerMention, SLASH_ACTIONS, SlashActionId } from "@rakazo/core
 import { mentionChipKey, truncateSlashDescription } from "@rakazo/core";
 import { Button } from "@rakazo/ui-web";
 import { ArrowUp, Box, Paperclip, Settings, Square, X } from "lucide-react";
-import type { CSSProperties, RefObject } from "react";
+import type { CSSProperties, ReactNode, RefObject } from "react";
 import type { useHoldToTalk } from "../../components/composer/HoldToTalk";
 import { HoldToTalkControls } from "../../components/composer/HoldToTalk";
 import type { PendingAttachment } from "./chat-shared";
@@ -171,6 +171,7 @@ export function SlashPicker({
 
 /** Hold-to-talk, Send, and while a reply runs, Stop. */
 export function ComposerActions({
+  modelPicker,
   actionsRef,
   expanded,
   talk,
@@ -183,6 +184,7 @@ export function ComposerActions({
   onSend,
   onStop,
 }: {
+  modelPicker?: ReactNode;
   actionsRef: RefObject<HTMLDivElement | null>;
   expanded: boolean;
   talk: ReturnType<typeof useHoldToTalk>;
@@ -210,10 +212,11 @@ export function ComposerActions({
   return (
     <div
       ref={actionsRef}
-      className={`col-start-3 flex shrink-0 items-center gap-2 justify-self-end ${
+      className={`col-start-3 flex shrink-0 items-center gap-1 sm:gap-2 justify-self-end ${
         expanded ? "row-start-2" : ""
       }`}
     >
+      {modelPicker}
       {talk.recording?.locked ? (
         <HoldToTalkControls talk={talk} />
       ) : running ? (

@@ -162,7 +162,7 @@ type MemoryLabelCandidate = MemoryLabelSize & {
 
 export function placeMemoryLabels(
   candidates: MemoryLabelCandidate[],
-  points: readonly { x: number; y: number; radius: number }[],
+  points: readonly { x: number; y: number; radius: number; highlighted?: boolean }[],
   size: { width: number; height: number },
 ) {
   const dense = points.length > 60;
@@ -190,11 +190,12 @@ export function placeMemoryLabels(
         { position: "above-left", left: x - diagonal - width, top: y - diagonal - height },
       ];
     };
-    const free = ({ left, top }: { left: number; top: number }) => {
+    const free = ({ left, top }: { left: number; top: number }, allowDimmedPoints = false) => {
       if (left < 2 || top < 2 || left + width > size.width - 2 || top + height > size.height - 2)
         return false;
       if (
         points.some((point) => {
+          if (allowDimmedPoints && !point.highlighted) return false;
           const dx = Math.max(left - point.x, 0, point.x - left - width);
           const dy = Math.max(top - point.y, 0, point.y - top - height);
           return Math.hypot(dx, dy) < point.radius + 3;
@@ -209,12 +210,15 @@ export function placeMemoryLabels(
           top + height + 4 > other.top,
       );
     };
-    let slot = positions(6).find(free);
+    let slot = positions(6).find((position) => free(position));
     if (lesson) {
-      for (let gap = 7; !slot && gap <= 24; gap++) slot = positions(gap).find(free);
+      for (let gap = 7; !slot && gap <= 24; gap++)
+        slot = positions(gap).find((position) => free(position));
       // Dense maps keep lessons readable even when every nearby slot contains small points.
-      // Their halo is the final fallback; all other labels wait for enough room after zooming.
-      slot ??= positions(6)[0]!;
+      // Their halo may cover dimmed points, but never highlighted points or another label.
+      // If no such slot fits, the lesson waits for enough room after zooming too.
+      for (let gap = 6; !slot && gap <= 24; gap++)
+        slot = positions(gap).find((position) => free(position, true));
     }
     if (slot)
       placed.push({ ...candidate, ...slot, x: slot.left + width / 2, y: slot.top + ascent });

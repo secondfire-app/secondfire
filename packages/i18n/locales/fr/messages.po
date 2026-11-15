@@ -335,6 +335,14 @@ msgstr "{days} jours gratuits, puis {price} / an. Annulable à tout moment."
 msgid "{days}d ago"
 msgstr "il y a {days} j"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "{defaultName} with {defaultEffort} effort, from settings"
+msgstr "{defaultName} avec un effort {defaultEffort}, selon les paramètres"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "{defaultName}, from settings"
+msgstr "{defaultName}, selon les paramètres"
+
 #: apps/mobile/components/thread/message-bubble.tsx
 msgid "{from} messaged {to}"
 msgstr "{from} a écrit à {to}"
@@ -691,6 +699,10 @@ msgstr "{title}, enregistré sous {savedAs}"
 #: apps/web/src/pages/plugins/connector-detail.tsx
 msgid "{toolCount, plural, one {# tool} other {# tools}}"
 msgstr "{toolCount, plural, one {# outil} other {# outils}}"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "{unavailableModel} is no longer available: you now use the default."
+msgstr "{unavailableModel} n’est plus disponible : vous utilisez maintenant le modèle par défaut."
 
 #: apps/mobile/app/(settings)/account.tsx
 msgid "{used}% used"
@@ -2820,6 +2832,7 @@ msgstr "Confirmez que l'URL est accessible depuis cette session du navigateur, p
 #: apps/web/src/pages/MessagingSettingsPanel.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
 #: apps/web/src/pages/PaymentWalletSettingsPanel.tsx
+#: apps/web/src/pages/shell/koala-composer-model.tsx
 #: apps/web/src/pages/shell/message-cards.tsx
 #: apps/web/src/pages/VoiceSettingsOverlay.tsx
 msgid "Connect"
@@ -2849,6 +2862,10 @@ msgstr "Connecter un modèle"
 #: packages/i18n/src/run-error.ts
 msgid "Connect a model in Settings before running bots."
 msgstr "Connectez un modèle dans Paramètres avant d'exécuter des bots."
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Connect a subscription"
+msgstr "Connecter un abonnement"
 
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Connect a voice provider first."
@@ -2901,6 +2918,10 @@ msgstr "Connectez votre IA"
 #: packages/i18n/src/run-error.ts
 msgid "Connect your own API key in Models or choose Rakazo credits in Billing."
 msgstr "Connectez votre propre clé API dans Modèles ou choisissez les crédits Rakazo dans Facturation."
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Connect your subscription in settings to choose a model for this chat."
+msgstr "Connectez votre abonnement dans les paramètres pour choisir un modèle pour cette discussion."
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/mobile/app/(settings)/integrations.tsx
@@ -3932,6 +3953,10 @@ msgstr "Impossible d'enregistrer l'identifiant"
 msgid "Could not save the default space"
 msgstr "Impossible d'enregistrer l'espace par défaut"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Could not save the model. Try again."
+msgstr "Impossible d’enregistrer le modèle. Réessayez."
+
 #: apps/mobile/lib/api-server.ts
 msgid "Could not save the previous server session"
 msgstr "Impossible d'enregistrer la session du serveur précédent"
@@ -4427,6 +4452,7 @@ msgstr "Refuser"
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
 #: apps/web/src/pages/ModelRoleSettings.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
+#: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "Default"
 msgstr "Par défaut"
 
@@ -4945,6 +4971,10 @@ msgstr "Modifier le profil"
 msgid "Edit routine"
 msgstr "Modifier la routine"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Effort fixed by the agent"
+msgstr "Effort fixé par l’agent"
+
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/app/sign-in.tsx
 #: apps/mobile/components/vault-item-editor.tsx
@@ -5392,6 +5422,14 @@ msgstr "Finalisation de la connexion MCP…"
 msgid "Focus message"
 msgstr "Aller au message"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "For you, in this chat with {agentName}"
+msgstr "Pour vous, dans cette discussion avec {agentName}"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "For you, in this group"
+msgstr "Pour vous, dans ce groupe"
+
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/Auth.tsx
 msgid "Forgot password?"
@@ -5529,6 +5567,10 @@ msgstr "Retour à l’accueil"
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Go to bot"
 msgstr "Aller à un bot"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Go to settings"
+msgstr "Ouvrir les paramètres"
 
 #: apps/web/src/pages/AdminAccessPage.tsx
 msgid "Grant"
@@ -6286,6 +6328,10 @@ msgstr "Chargement des paramètres de mémoire…"
 msgid "Loading model catalog…"
 msgstr "Chargement du catalogue de modèles…"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Loading models…"
+msgstr "Chargement des modèles…"
+
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 msgid "Loading plugins…"
 msgstr "Chargement des plugins…"
@@ -6695,6 +6741,7 @@ msgstr "Mode"
 #: apps/web/src/pages/routine-editor/model-settings.tsx
 #: apps/web/src/pages/shell/agent-import-plan.tsx
 #: apps/web/src/pages/shell/bot-settings-sections.tsx
+#: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "Model"
 msgstr "Modèle"
 
@@ -6702,9 +6749,17 @@ msgstr "Modèle"
 msgid "Model \"{modelId}\" was not listed."
 msgstr "Le modèle \"{modelId}\" n'est pas dans la liste."
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Model and effort"
+msgstr "Modèle et effort"
+
 #: apps/web/src/pages/shell/bot-settings-sections.tsx
 msgid "Model connections"
 msgstr "Connexions aux modèles"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Model fixed"
+msgstr "Modèle imposé"
 
 #: apps/mobile/components/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -7178,6 +7233,10 @@ msgstr "Aucun message pour l'instant"
 msgid "No model catalog is available."
 msgstr "Aucun catalogue de modèles disponible."
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "No model selected"
+msgstr "Aucun modèle sélectionné"
+
 #: apps/web/src/lib/model-connection-preflight.ts
 msgid "No models listed."
 msgstr "Aucun modèle listé."
@@ -7255,6 +7314,10 @@ msgstr "Aucune compétence pour le moment"
 #: apps/web/src/pages/PluginSubmissionsPanel.tsx
 msgid "No submissions"
 msgstr "Aucune soumission"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "No subscription connected"
+msgstr "Aucun abonnement connecté"
 
 #: apps/web/src/pages/Board.tsx
 msgid "No tickets yet"
@@ -8197,6 +8260,10 @@ msgstr "Prêt"
 #: apps/web/src/pages/PluginSubmissionsPanel.tsx
 msgid "Reason"
 msgstr "Motif"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Reasoning effort"
+msgstr "Effort de raisonnement"
 
 #: apps/web/src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Recall and write"
@@ -10293,6 +10360,14 @@ msgstr "L'ordinateur sur lequel travaillent vos bots."
 msgid "The connection timed out."
 msgstr "La connexion a expiré."
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "The creator of {agentName} chose {modelName} for everyone. You can only change the effort."
+msgstr "La personne qui a créé {agentName} a choisi {modelName} pour tout le monde. Vous pouvez seulement modifier l’effort."
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "The creator of {agentName} chose {modelName} for everyone. You cannot change it in this chat."
+msgstr "La personne qui a créé {agentName} a choisi {modelName} pour tout le monde. Vous ne pouvez pas le modifier dans cette discussion."
+
 #: packages/i18n/src/bot-removal.ts
 msgid "The group {names} will be deleted too, including its messages, files, and pages."
 msgstr "Le groupe {names} sera également supprimé, avec ses messages, fichiers et pages."
@@ -10586,6 +10661,10 @@ msgstr "Ce modèle ne peut pas lire les images. Choisissez un modèle qui les pr
 #: apps/web/src/lib/user-error.ts
 msgid "This model cannot read images. Choose a model that supports images."
 msgstr "Ce modèle ne peut pas lire les images. Choisissez un modèle qui les prend en charge."
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "This model has no effort levels."
+msgstr "Ce modèle ne propose pas de niveaux d’effort."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -10984,6 +11063,10 @@ msgstr "Saisissez votre réponse"
 #: apps/web/src/pages/Shell.tsx
 msgid "Unassigned"
 msgstr "Non assigné"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Unavailable right now: using the default"
+msgstr "Indisponible pour le moment : utilisation du modèle par défaut"
 
 #: apps/mobile/components/change-undo.tsx
 #: apps/web/src/components/AskCard.tsx
@@ -11923,6 +12006,10 @@ msgstr "Une fiche ne peut pas dépasser 256 Ko."
 msgid "Choose a sheet to read it."
 msgstr "Choisissez une fiche pour la lire."
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Could not load models. Try again."
+msgstr "Impossible de charger les modèles. Réessayez."
+
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "Could not load or save the sheet. Try again."
 msgstr "Impossible de charger ou d’enregistrer la fiche. Réessayez."
@@ -11970,6 +12057,10 @@ msgstr "Vue de la mémoire"
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "New sheet"
 msgstr "Nouvelle fiche"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "no effort"
+msgstr "sans effort"
 
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "No linked sheets"

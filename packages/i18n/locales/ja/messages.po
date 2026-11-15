@@ -335,6 +335,14 @@ msgstr "{days}日間無料、その後は年額 {price}。いつでも解約で�
 msgid "{days}d ago"
 msgstr "{days}日前"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "{defaultName} with {defaultEffort} effort, from settings"
+msgstr "{defaultName}、思考レベル：{defaultEffort}（設定に従う）"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "{defaultName}, from settings"
+msgstr "{defaultName}（設定に従う）"
+
 #: apps/mobile/components/thread/message-bubble.tsx
 msgid "{from} messaged {to}"
 msgstr "{from}が{to}にメッセージを送信しました"
@@ -691,6 +699,10 @@ msgstr "{title}（{savedAs} として保存）"
 #: apps/web/src/pages/plugins/connector-detail.tsx
 msgid "{toolCount, plural, one {# tool} other {# tools}}"
 msgstr "{toolCount, plural, one {#個のツール} other {#個のツール}}"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "{unavailableModel} is no longer available: you now use the default."
+msgstr "{unavailableModel} は利用できなくなりました。現在はデフォルトを使用しています。"
 
 #: apps/mobile/app/(settings)/account.tsx
 msgid "{used}% used"
@@ -2820,6 +2832,7 @@ msgstr "このブラウザセッションからURLにアクセスできること
 #: apps/web/src/pages/MessagingSettingsPanel.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
 #: apps/web/src/pages/PaymentWalletSettingsPanel.tsx
+#: apps/web/src/pages/shell/koala-composer-model.tsx
 #: apps/web/src/pages/shell/message-cards.tsx
 #: apps/web/src/pages/VoiceSettingsOverlay.tsx
 msgid "Connect"
@@ -2849,6 +2862,10 @@ msgstr "モデルを接続"
 #: packages/i18n/src/run-error.ts
 msgid "Connect a model in Settings before running bots."
 msgstr "ボットを実行する前に、設定でモデルを接続してください。"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Connect a subscription"
+msgstr "サブスクリプションを接続"
 
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Connect a voice provider first."
@@ -2901,6 +2918,10 @@ msgstr "AIを接続"
 #: packages/i18n/src/run-error.ts
 msgid "Connect your own API key in Models or choose Rakazo credits in Billing."
 msgstr "モデルで自分のAPIキーを接続するか、請求でRakazoクレジットを選択してください。"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Connect your subscription in settings to choose a model for this chat."
+msgstr "このチャットでモデルを選ぶには、設定でサブスクリプションを接続してください。"
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/mobile/app/(settings)/integrations.tsx
@@ -3932,6 +3953,10 @@ msgstr "認証情報を保存できませんでした"
 msgid "Could not save the default space"
 msgstr "デフォルトのスペースを保存できませんでした"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Could not save the model. Try again."
+msgstr "モデルを保存できませんでした。もう一度お試しください。"
+
 #: apps/mobile/lib/api-server.ts
 msgid "Could not save the previous server session"
 msgstr "前のサーバーのセッションを保存できませんでした"
@@ -4427,6 +4452,7 @@ msgstr "拒否"
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
 #: apps/web/src/pages/ModelRoleSettings.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
+#: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "Default"
 msgstr "デフォルト"
 
@@ -4945,6 +4971,10 @@ msgstr "プロフィールを編集"
 msgid "Edit routine"
 msgstr "ルーティンを編集"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Effort fixed by the agent"
+msgstr "エージェントが固定した推論の強度"
+
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/app/sign-in.tsx
 #: apps/mobile/components/vault-item-editor.tsx
@@ -5392,6 +5422,14 @@ msgstr "MCP接続を完了しています…"
 msgid "Focus message"
 msgstr "メッセージ欄に移動"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "For you, in this chat with {agentName}"
+msgstr "{agentName} とのこのチャットでの、あなた用の設定"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "For you, in this group"
+msgstr "このグループでの、あなた用の設定"
+
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/Auth.tsx
 msgid "Forgot password?"
@@ -5529,6 +5567,10 @@ msgstr "ホームへ"
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Go to bot"
 msgstr "ボットに移動"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Go to settings"
+msgstr "設定を開く"
 
 #: apps/web/src/pages/AdminAccessPage.tsx
 msgid "Grant"
@@ -6286,6 +6328,10 @@ msgstr "メモリ設定を読み込み中…"
 msgid "Loading model catalog…"
 msgstr "モデルカタログを読み込み中…"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Loading models…"
+msgstr "モデルを読み込み中…"
+
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 msgid "Loading plugins…"
 msgstr "プラグインを読み込み中…"
@@ -6695,6 +6741,7 @@ msgstr "モード"
 #: apps/web/src/pages/routine-editor/model-settings.tsx
 #: apps/web/src/pages/shell/agent-import-plan.tsx
 #: apps/web/src/pages/shell/bot-settings-sections.tsx
+#: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "Model"
 msgstr "モデル"
 
@@ -6702,9 +6749,17 @@ msgstr "モデル"
 msgid "Model \"{modelId}\" was not listed."
 msgstr "モデル「{modelId}」は一覧にありませんでした。"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Model and effort"
+msgstr "モデルと思考レベル"
+
 #: apps/web/src/pages/shell/bot-settings-sections.tsx
 msgid "Model connections"
 msgstr "モデル接続"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Model fixed"
+msgstr "モデルは固定されています"
 
 #: apps/mobile/components/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -7178,6 +7233,10 @@ msgstr "まだメッセージはありません"
 msgid "No model catalog is available."
 msgstr "利用できるモデルカタログがありません。"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "No model selected"
+msgstr "モデルが選択されていません"
+
 #: apps/web/src/lib/model-connection-preflight.ts
 msgid "No models listed."
 msgstr "モデルが一覧にありません。"
@@ -7255,6 +7314,10 @@ msgstr "スキルはまだありません"
 #: apps/web/src/pages/PluginSubmissionsPanel.tsx
 msgid "No submissions"
 msgstr "申請はありません"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "No subscription connected"
+msgstr "サブスクリプション未接続"
 
 #: apps/web/src/pages/Board.tsx
 msgid "No tickets yet"
@@ -8197,6 +8260,10 @@ msgstr "準備完了"
 #: apps/web/src/pages/PluginSubmissionsPanel.tsx
 msgid "Reason"
 msgstr "理由"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Reasoning effort"
+msgstr "思考レベル"
 
 #: apps/web/src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Recall and write"
@@ -10293,6 +10360,14 @@ msgstr "ボットが作業するコンピューター。"
 msgid "The connection timed out."
 msgstr "接続がタイムアウトしました。"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "The creator of {agentName} chose {modelName} for everyone. You can only change the effort."
+msgstr "{agentName} の作成者が、全員のモデルを {modelName} に指定しました。変更できるのは思考レベルだけです。"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "The creator of {agentName} chose {modelName} for everyone. You cannot change it in this chat."
+msgstr "{agentName} の作成者が、全員のモデルを {modelName} に指定しました。このチャットでは変更できません。"
+
 #: packages/i18n/src/bot-removal.ts
 msgid "The group {names} will be deleted too, including its messages, files, and pages."
 msgstr "グループ「{names}」も、メッセージ、ファイル、ページとともに削除されます。"
@@ -10586,6 +10661,10 @@ msgstr "このモデルは画像を読み取れません。画像に対応した
 #: apps/web/src/lib/user-error.ts
 msgid "This model cannot read images. Choose a model that supports images."
 msgstr "このモデルは画像を読み取れません。画像に対応したモデルを選択してください。"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "This model has no effort levels."
+msgstr "このモデルには思考レベルの選択肢がありません。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -10984,6 +11063,10 @@ msgstr "回答を入力"
 #: apps/web/src/pages/Shell.tsx
 msgid "Unassigned"
 msgstr "未割り当て"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Unavailable right now: using the default"
+msgstr "現在利用できません：デフォルトを使用します"
 
 #: apps/mobile/components/change-undo.tsx
 #: apps/web/src/components/AskCard.tsx
@@ -11923,6 +12006,10 @@ msgstr "シートは256 KBを超えることはできません。"
 msgid "Choose a sheet to read it."
 msgstr "読むシートを選んでください。"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Could not load models. Try again."
+msgstr "モデルを読み込めませんでした。もう一度お試しください。"
+
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "Could not load or save the sheet. Try again."
 msgstr "シートの読み込みまたは保存ができませんでした。もう一度お試しください。"
@@ -11970,6 +12057,10 @@ msgstr "メモリーの表示"
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "New sheet"
 msgstr "新しいシート"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "no effort"
+msgstr "思考レベルなし"
 
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "No linked sheets"

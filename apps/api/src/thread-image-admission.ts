@@ -20,6 +20,8 @@ import { MODEL_IMAGE_INPUT_ERROR, MODEL_IMAGE_INPUT_UNKNOWN } from "@rakazo/core
 import type { PrismaClient } from "@rakazo/db";
 import { appliedModelRole, findModelCredential, findModelCredentialById } from "@rakazo/db";
 
+import { koalaImageModelChoice } from "./koala-image-model-choice.js";
+
 type ModelChoice = {
   modelProvider: string | null;
   modelId: string | null;
@@ -29,6 +31,7 @@ export type ImageAdmissionRun = ModelChoice & {
   status: string;
   modelPinned?: boolean;
   trigger?: string | null;
+  sourceMessageId?: string | null;
 };
 
 /** Never refresh credentials while admitting a send. A supplied Codex catalog may answer image input. */
@@ -44,6 +47,7 @@ export async function assertThreadImageInput(
     hostedProvider?: string;
     codexCatalog?: CodexLiveCatalog;
   },
+  groupId: string | null = null,
 ) {
   if (!blocks.some((block) => block.kind === "image")) return;
   const bot = await prisma.bot.findFirst({
@@ -53,9 +57,16 @@ export async function assertThreadImageInput(
   if (!bot) return;
   // A running turn has already selected its model, including any backup switch.
   const running = run?.status === "running" && run.modelProvider && run.modelId;
-  const override = running ? run : run ? runModelChoice(run, bot) : bot;
+  const override: Awaited<ReturnType<typeof koalaImageModelChoice>> = running
+    ? run
+    : configuration
+      ? await koalaImageModelChoice(prisma, actor, botId, bot, run, groupId, configuration.secrets)
+      : run
+        ? runModelChoice(run, bot)
+        : bot;
   const overrideCredential =
-    override.modelProvider && override.modelId
+    override.credential ??
+    (override.modelProvider && override.modelId
       ? configuration
         ? await findConnectedModelCredential(
             prisma,
@@ -63,9 +74,10 @@ export async function assertThreadImageInput(
             actor,
             override.modelProvider,
             override.modelId,
+            { credentialId: override.credentialId },
           )
         : await findModelCredential(prisma, actor, override.modelProvider, override.modelId)
-      : null;
+      : null);
   const selected = selectConfiguredModel({
     override,
     overrideCredential,

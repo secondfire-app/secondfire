@@ -165,6 +165,12 @@ import {
   IntegrationProviderConfigSchema,
   IntegrationSetupStateSchema,
 } from "./integration-settings.js";
+import {
+  ChatModelNoticeSchema,
+  ChatModelRequestSchema,
+  ChatModelSaveSchema,
+  ChatModelViewSchema,
+} from "./koala-chat-model.js";
 import { LabFeatureSchema } from "./labs.js";
 import {
   BotMcpServerSchema,
@@ -505,6 +511,11 @@ export const appContract = {
     status: oc.output(ServerUpdateStatusSchema),
     check: oc.input(ServerUpdateRequestSchema).output(ServerUpdateCheckSchema),
     apply: oc.input(ServerUpdateRequestSchema).output(ServerUpdateRunSchema),
+  },
+  chatModels: {
+    get: oc.input(ChatModelRequestSchema).output(ChatModelViewSchema),
+    set: oc.input(ChatModelSaveSchema).output(z.object({ ok: z.literal(true) })),
+    acknowledge: oc.input(ChatModelNoticeSchema).output(z.object({ ok: z.literal(true) })),
   },
   models: {
     forRole: oc

@@ -1,6 +1,111 @@
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 
+for (const theme of ["light", "dark"]) {
+  test(`${theme} dense lesson labels avoid highlighted points and every other label`, async ({
+    page,
+  }) => {
+    await page.goto(`/e2e/fixtures/memory.html?count=300&theme=${theme}`);
+    await page.getByRole("button", { name: "Mappa", exact: true }).click();
+    await page.evaluate(() => document.fonts.ready);
+    const geometry = await page.locator(".memory-graph").evaluate((svg) => {
+      const points = [...svg.querySelectorAll('g[role="button"]')].flatMap((group) => {
+        const circle = group.querySelectorAll("circle")[1]!;
+        if (getComputedStyle(circle).opacity !== "1") return [];
+        return [
+          {
+            x: Number(circle.getAttribute("cx")),
+            y: Number(circle.getAttribute("cy")),
+            radius:
+              Number(circle.getAttribute("r")) +
+              (group.getAttribute("aria-pressed") === "true" ? 4.8 : 0),
+          },
+        ];
+      });
+      const labels = [...svg.querySelectorAll("text")].map((text) => ({
+        title: text.textContent!,
+        box: {
+          x: text.getBBox().x,
+          y: text.getBBox().y,
+          width: text.getBBox().width,
+          height: text.getBBox().height,
+        },
+      }));
+      return { points, labels };
+    });
+    const lessons = geometry.labels.filter((label) => label.title.startsWith("Lezioni di"));
+    expect(geometry.points.length).toBeGreaterThan(1);
+    expect(lessons.length).toBeGreaterThan(0);
+    for (const lesson of lessons) {
+      const box = lesson.box;
+      for (const point of geometry.points) {
+        const distance = Math.hypot(
+          Math.max(box.x - point.x, 0, point.x - box.x - box.width),
+          Math.max(box.y - point.y, 0, point.y - box.y - box.height),
+        );
+        expect(distance - point.radius, lesson.title).toBeGreaterThanOrEqual(2.9);
+      }
+      for (const other of geometry.labels.filter((label) => label.title !== lesson.title)) {
+        const target = other.box;
+        const overlap =
+          box.x < target.x + target.width + 3.9 &&
+          box.x + box.width + 3.9 > target.x &&
+          box.y < target.y + target.height + 3.9 &&
+          box.y + box.height + 3.9 > target.y;
+        expect(overlap, `${lesson.title} / ${other.title}`).toBe(false);
+      }
+    }
+  });
+  test(`${theme} map keeps the specified point and line contrast`, async ({ page }) => {
+    const dark = theme === "dark";
+    await page.goto(`/e2e/fixtures/memory.html?count=7&theme=${theme}`);
+    await page.getByRole("button", { name: "Mappa", exact: true }).click();
+    const points = page.locator('.memory-graph g[role="button"] > circle:nth-of-type(2)');
+    const opacities = () =>
+      points.evaluateAll((nodes) =>
+        [...new Set(nodes.map((node) => getComputedStyle(node).opacity))].sort(),
+      );
+    expect(await opacities()).toEqual([dark ? "0.5" : "0.38", "1"]);
+    await page.locator(".memory-close").click();
+    const lines = () =>
+      page.locator(".memory-graph > line").evaluateAll((nodes) => {
+        const context = document.createElement("canvas").getContext("2d")!;
+        return nodes.map((node) => {
+          const style = getComputedStyle(node);
+          context.clearRect(0, 0, 1, 1);
+          context.fillStyle = style.stroke;
+          context.fillRect(0, 0, 1, 1);
+          const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data;
+          return { rgb: [red, green, blue], alpha: (alpha! / 255) * Number(style.opacity) };
+        });
+      });
+    for (const line of await lines()) {
+      for (const channel of line.rgb)
+        expect(Math.abs(channel! - (dark ? 245 : 28))).toBeLessThanOrEqual(5);
+      expect(line.alpha).toBeCloseTo((dark ? 56 : 31) / 255, 2);
+    }
+    await page.locator(".memory-legend button").filter({ hasText: "Amministrazione" }).click();
+    expect(await opacities()).toEqual([dark ? "0.32" : "0.15", "1"]);
+    await expect(page.locator(".memory-legend .dimmed .memory-dot").first()).toHaveCSS(
+      "opacity",
+      dark ? "0.5" : "0.38",
+    );
+    const filtered = await lines();
+    expect(filtered.some((line) => Math.abs(line.alpha - (dark ? 0.4 : 61 / 255)) < 0.005)).toBe(
+      true,
+    );
+    expect(
+      filtered.some((line) => Math.abs(line.alpha - (dark ? 26 / 255 : (31 / 255) * 0.3)) < 0.005),
+    ).toBe(true);
+    for (const line of filtered)
+      expect(line.alpha).toBeGreaterThanOrEqual(dark ? 26 / 255 : (31 / 255) * 0.3);
+    if (dark && process.env.MEMORY_EVIDENCE_DIR)
+      await page.screenshot({
+        path: join(process.env.MEMORY_EVIDENCE_DIR, "mappa-scura-agente.png"),
+      });
+  });
+}
+
 test("memory sheets edit inline, keep links and selection, and create from empty", async ({
   page,
 }) => {

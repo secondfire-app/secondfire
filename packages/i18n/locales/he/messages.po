@@ -335,6 +335,14 @@ msgstr "{days} ימים בחינם, ואז {price} / שנה. אפשר לבטל �
 msgid "{days}d ago"
 msgstr "לפני {days} ימים"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "{defaultName} with {defaultEffort} effort, from settings"
+msgstr "{defaultName} עם רמת חשיבה {defaultEffort}, לפי ההגדרות"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "{defaultName}, from settings"
+msgstr "{defaultName}, לפי ההגדרות"
+
 #: apps/mobile/components/thread/message-bubble.tsx
 msgid "{from} messaged {to}"
 msgstr "{from} שלח הודעה אל {to}"
@@ -691,6 +699,10 @@ msgstr "{title}, יישמר בשם {savedAs}"
 #: apps/web/src/pages/plugins/connector-detail.tsx
 msgid "{toolCount, plural, one {# tool} other {# tools}}"
 msgstr "{toolCount, plural, one {# כלי} other {# כלים}}"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "{unavailableModel} is no longer available: you now use the default."
+msgstr "{unavailableModel} אינו זמין עוד: כעת נעשה שימוש בברירת המחדל."
 
 #: apps/mobile/app/(settings)/account.tsx
 msgid "{used}% used"
@@ -2820,6 +2832,7 @@ msgstr "יש לוודא שאפשר להגיע לכתובת ה-URL מסשן הד�
 #: apps/web/src/pages/MessagingSettingsPanel.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
 #: apps/web/src/pages/PaymentWalletSettingsPanel.tsx
+#: apps/web/src/pages/shell/koala-composer-model.tsx
 #: apps/web/src/pages/shell/message-cards.tsx
 #: apps/web/src/pages/VoiceSettingsOverlay.tsx
 msgid "Connect"
@@ -2849,6 +2862,10 @@ msgstr "חיבור מודל"
 #: packages/i18n/src/run-error.ts
 msgid "Connect a model in Settings before running bots."
 msgstr "חבר מודל בהגדרות לפני הפעלת בוטים."
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Connect a subscription"
+msgstr "חיבור מינוי"
 
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Connect a voice provider first."
@@ -2901,6 +2918,10 @@ msgstr "חברו את ה-AI שלכם"
 #: packages/i18n/src/run-error.ts
 msgid "Connect your own API key in Models or choose Rakazo credits in Billing."
 msgstr "חבר מפתח API משלך במודלים או בחר בקרדיטים של Rakazo בחיוב."
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Connect your subscription in settings to choose a model for this chat."
+msgstr "אפשר לחבר את המינוי שלך בהגדרות כדי לבחור מודל לצ׳אט הזה."
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/mobile/app/(settings)/integrations.tsx
@@ -3932,6 +3953,10 @@ msgstr "לא ניתן לשמור את פרטי הגישה"
 msgid "Could not save the default space"
 msgstr "לא ניתן לשמור את מרחב ברירת המחדל"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Could not save the model. Try again."
+msgstr "לא ניתן לשמור את המודל. יש לנסות שוב."
+
 #: apps/mobile/lib/api-server.ts
 msgid "Could not save the previous server session"
 msgstr "לא ניתן לשמור את הסשן של השרת הקודם"
@@ -4427,6 +4452,7 @@ msgstr "דחייה"
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
 #: apps/web/src/pages/ModelRoleSettings.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
+#: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "Default"
 msgstr "ברירת מחדל"
 
@@ -4945,6 +4971,10 @@ msgstr "עריכת פרופיל"
 msgid "Edit routine"
 msgstr "עריכת רוטינה"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Effort fixed by the agent"
+msgstr "רמת המאמץ נקבעה על ידי הסוכן"
+
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/app/sign-in.tsx
 #: apps/mobile/components/vault-item-editor.tsx
@@ -5392,6 +5422,14 @@ msgstr "משלים את חיבור ה-MCP…"
 msgid "Focus message"
 msgstr "מעבר להודעה"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "For you, in this chat with {agentName}"
+msgstr "עבורך, בצ׳אט הזה עם {agentName}"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "For you, in this group"
+msgstr "עבורך, בקבוצה הזאת"
+
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/Auth.tsx
 msgid "Forgot password?"
@@ -5529,6 +5567,10 @@ msgstr "לדף הבית"
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Go to bot"
 msgstr "מעבר לבוט"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Go to settings"
+msgstr "מעבר להגדרות"
 
 #: apps/web/src/pages/AdminAccessPage.tsx
 msgid "Grant"
@@ -6286,6 +6328,10 @@ msgstr "טוען הגדרות זיכרון…"
 msgid "Loading model catalog…"
 msgstr "טוען קטלוג מודלים…"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Loading models…"
+msgstr "טעינת מודלים…"
+
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 msgid "Loading plugins…"
 msgstr "טוען תוספים…"
@@ -6695,6 +6741,7 @@ msgstr "מצב"
 #: apps/web/src/pages/routine-editor/model-settings.tsx
 #: apps/web/src/pages/shell/agent-import-plan.tsx
 #: apps/web/src/pages/shell/bot-settings-sections.tsx
+#: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "Model"
 msgstr "מודל"
 
@@ -6702,9 +6749,17 @@ msgstr "מודל"
 msgid "Model \"{modelId}\" was not listed."
 msgstr "המודל \"{modelId}\" לא הופיע ברשימה."
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Model and effort"
+msgstr "מודל ורמת חשיבה"
+
 #: apps/web/src/pages/shell/bot-settings-sections.tsx
 msgid "Model connections"
 msgstr "חיבורים למודלים"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Model fixed"
+msgstr "מודל קבוע"
 
 #: apps/mobile/components/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -7178,6 +7233,10 @@ msgstr "עדיין אין הודעות"
 msgid "No model catalog is available."
 msgstr "אין קטלוג מודלים זמין."
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "No model selected"
+msgstr "לא נבחר מודל"
+
 #: apps/web/src/lib/model-connection-preflight.ts
 msgid "No models listed."
 msgstr "לא נמצאו מודלים ברשימה."
@@ -7255,6 +7314,10 @@ msgstr "עדיין אין מיומנויות"
 #: apps/web/src/pages/PluginSubmissionsPanel.tsx
 msgid "No submissions"
 msgstr "אין הגשות"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "No subscription connected"
+msgstr "אין מינוי מחובר"
 
 #: apps/web/src/pages/Board.tsx
 msgid "No tickets yet"
@@ -8197,6 +8260,10 @@ msgstr "מוכן"
 #: apps/web/src/pages/PluginSubmissionsPanel.tsx
 msgid "Reason"
 msgstr "סיבה"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Reasoning effort"
+msgstr "רמת חשיבה"
 
 #: apps/web/src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Recall and write"
@@ -10293,6 +10360,14 @@ msgstr "המחשב שעליו הבוטים שלך עובדים."
 msgid "The connection timed out."
 msgstr "תם הזמן הקצוב לחיבור."
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "The creator of {agentName} chose {modelName} for everyone. You can only change the effort."
+msgstr "מי שיצר את {agentName} בחר ב־{modelName} לכולם. אפשר לשנות רק את רמת החשיבה."
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "The creator of {agentName} chose {modelName} for everyone. You cannot change it in this chat."
+msgstr "מי שיצר את {agentName} בחר ב־{modelName} לכולם. אי אפשר לשנות זאת בצ׳אט הזה."
+
 #: packages/i18n/src/bot-removal.ts
 msgid "The group {names} will be deleted too, including its messages, files, and pages."
 msgstr "גם הקבוצה {names} תימחק, כולל ההודעות, הקבצים והדפים שלה."
@@ -10586,6 +10661,10 @@ msgstr "המודל הזה לא יכול לקרוא תמונות. בחרו מוד
 #: apps/web/src/lib/user-error.ts
 msgid "This model cannot read images. Choose a model that supports images."
 msgstr "המודל הזה לא יכול לקרוא תמונות. בחרו מודל שתומך בתמונות."
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "This model has no effort levels."
+msgstr "למודל הזה אין רמות חשיבה לבחירה."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -10984,6 +11063,10 @@ msgstr "יש להקליד תשובה"
 #: apps/web/src/pages/Shell.tsx
 msgid "Unassigned"
 msgstr "ללא שיוך"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Unavailable right now: using the default"
+msgstr "לא זמין כרגע: נעשה שימוש בברירת המחדל"
 
 #: apps/mobile/components/change-undo.tsx
 #: apps/web/src/components/AskCard.tsx
@@ -11923,6 +12006,10 @@ msgstr "גודל דף לא יכול לעלות על 256 KB."
 msgid "Choose a sheet to read it."
 msgstr "בחרו דף לקריאה."
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Could not load models. Try again."
+msgstr "לא ניתן לטעון את המודלים. יש לנסות שוב."
+
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "Could not load or save the sheet. Try again."
 msgstr "לא ניתן לטעון או לשמור את הדף. נסו שוב."
@@ -11970,6 +12057,10 @@ msgstr "תצוגת זיכרון"
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "New sheet"
 msgstr "דף חדש"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "no effort"
+msgstr "ללא רמת חשיבה"
 
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "No linked sheets"

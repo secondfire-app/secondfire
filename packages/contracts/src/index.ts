@@ -27,6 +27,7 @@ export * from "./history.js";
 export * from "./ids.js";
 export * from "./integration-settings.js";
 export * from "./koala-appearance.js";
+export * from "./koala-chat-model.js";
 export * from "./labs.js";
 export * from "./local-settings.js";
 export * from "./markdown-text.js";

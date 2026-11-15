@@ -193,6 +193,7 @@ export function MemoryMap({
         x: node.x,
         y: node.y,
         radius: node.radius + (node.sheet.path === selected ? 4.8 : 0),
+        highlighted: node.sheet.path === selected || neighbors.has(node.sheet.path),
       })),
       size,
     ).map((label) => [label.id, label]),
@@ -268,6 +269,7 @@ export function MemoryMap({
                     : "var(--memory-graph-line)"
               }
               strokeWidth={highlighted ? 1.4 : small ? 0.7 : 1}
+              data-dimmed={folder !== null && !sameFolder}
               opacity={folder !== null && !sameFolder ? 0.3 : 1}
             />
           );
@@ -278,9 +280,9 @@ export function MemoryMap({
             folder !== null
               ? node.sheet.folder === folder
                 ? 1
-                : 0.15
+                : "var(--memory-other-agent-opacity)"
               : selected && !chosen && !neighbors.has(node.sheet.path)
-                ? 0.38
+                ? "var(--memory-unrelated-opacity)"
                 : 1;
           return (
             // biome-ignore lint/a11y/useSemanticElements: SVG has no native button; this node handles Enter and Space.

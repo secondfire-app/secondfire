@@ -1,0 +1,444 @@
+import { useLingui } from "@lingui/react/macro";
+import type {
+  ChatModelOption,
+  ChatModelTarget,
+  ChatModelView,
+  ModelRoleChoice,
+  ThinkingLevel,
+} from "@rakazo/contracts";
+import {
+  Button,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from "@rakazo/ui-web";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Check, ChevronDown, LockKeyhole, Plus } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { thinkingLevelLabel } from "../../lib/model-catalog";
+import { useMedia } from "../../lib/pages";
+import { useQueryUserId, useSpaceQueries } from "../../lib/query";
+import { useSpaceRpc } from "../../lib/space-rpc";
+
+// off-scale: the approved chat model menu specifies 11.5 px connection labels.
+const connectionLabelClass = "px-2.5 pb-1 pt-3 text-[11.5px] font-medium text-foreground/50";
+
+const effortOrder: ThinkingLevel[] = ["minimal", "low", "medium", "high", "xhigh", "max"];
+/** Keep effort when supported; ties choose the higher of the two nearest levels. */
+export function nearestChatEffort(
+  level: ThinkingLevel | null | undefined,
+  levels: ThinkingLevel[],
+): ThinkingLevel | null {
+  if (!levels.length) return null;
+  const index = effortOrder.indexOf(level ?? "medium");
+  return (
+    [...levels].sort(
+      (a, b) =>
+        Math.abs(effortOrder.indexOf(a) - index) - Math.abs(effortOrder.indexOf(b) - index) ||
+        effortOrder.indexOf(b) - effortOrder.indexOf(a),
+    )[0] ?? null
+  );
+}
+const sameModel = (a: ModelRoleChoice | null, b: ModelRoleChoice) =>
+  a?.provider === b.provider && a.modelId === b.modelId && a.credentialId === b.credentialId;
+
+export function ComposerModelPicker({
+  target,
+  activeName,
+  onOpenSettings,
+}: {
+  target: ChatModelTarget;
+  activeName?: string;
+  onOpenSettings: () => void;
+}) {
+  const { t } = useLingui();
+  const rpc = useSpaceRpc();
+  const queries = useSpaceQueries();
+  const userId = useQueryUserId();
+  const client = useQueryClient();
+  const input = { target, expectedUserId: userId ?? undefined };
+  const options = queries.chatModels.get.queryOptions({ input });
+  const query = useQuery(options);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // A save is serialized, so an older response cannot replace the last choice.
+  const choose = async (choice: ModelRoleChoice | null) => {
+    if (pending) return;
+    setPending(true);
+    setError(null);
+    try {
+      await rpc.chatModels.set({ ...input, choice });
+      await query.refetch();
+    } catch {
+      setError(t`Could not save the model. Try again.`);
+    } finally {
+      setPending(false);
+    }
+  };
+  return (
+    <ComposerModelPickerView
+      value={query.data ?? null}
+      activeName={activeName}
+      group={"groupId" in target}
+      pending={pending}
+      error={error ?? (query.isError ? t`Could not load models. Try again.` : null)}
+      onOpenSettings={onOpenSettings}
+      onChoose={(choice) => void choose(choice)}
+      onOpen={() => {
+        void query.refetch();
+      }}
+      onAcknowledge={(noticeId) => {
+        client.setQueryData(options.queryKey, (current: ChatModelView | undefined) =>
+          current?.noticeId === noticeId
+            ? { ...current, unavailableModel: null, noticeId: null }
+            : current,
+        );
+        void rpc.chatModels.acknowledge({ ...input, noticeId }).catch(() => {});
+      }}
+    />
+  );
+}
+
+/** Shared presentation for the real composer and offline visual fixtures. */
+export function ComposerModelPickerView({
+  value,
+  activeName,
+  group,
+  onChoose,
+  onAcknowledge,
+  onOpenSettings,
+  onOpen,
+  pending = false,
+  error,
+}: {
+  value: ChatModelView | null;
+  activeName?: string;
+  group: boolean;
+  onChoose: (choice: ModelRoleChoice | null) => void;
+  onAcknowledge: (noticeId: string) => void;
+  onOpenSettings: () => void;
+  onOpen?: () => void;
+  pending?: boolean;
+  error?: string | null;
+}) {
+  const { t } = useLingui();
+  const narrow = useMedia("(max-width: 639px)");
+  const [open, setOpen] = useState(false);
+  const list = useRef<HTMLDivElement>(null);
+  const noticeSeen = useRef<string | null>(null);
+  const dragStart = useRef<number | null>(null);
+  const pinned = value?.pinned;
+  const selected = value?.effective;
+  const empty = Boolean(value && !pinned && !value.unavailableChoice && !value.connections.length);
+  const fixed = Boolean(pinned?.effortFixed || (pinned && !selected?.thinkingLevels.length));
+  const showEffort = Boolean(
+    (!fixed || value?.effortFixed) && selected?.thinkingLevels.length && selected.thinkingLevel,
+  );
+  const changeOpen = (next: boolean) => {
+    setOpen(next);
+    if (next) onOpen?.();
+    else if (noticeSeen.current) {
+      onAcknowledge(noticeSeen.current);
+      noticeSeen.current = null;
+    }
+  };
+  useEffect(() => {
+    if (!open) return;
+    if (value?.noticeId) noticeSeen.current = value.noticeId;
+  }, [open, value]);
+  useEffect(() => {
+    if (!open) return;
+    const focus = (event: FocusEvent) => {
+      if (event.target instanceof HTMLTextAreaElement) changeOpen(false);
+    };
+    document.addEventListener("focusin", focus);
+    return () => document.removeEventListener("focusin", focus);
+  });
+  const name = pinned?.modelName ?? selected?.name ?? t`Model`;
+  const trigger = (
+    <button
+      type="button"
+      aria-label={
+        empty
+          ? t`Connect a subscription`
+          : [
+              t`Model and effort`,
+              name,
+              showEffort && value?.effortFixed ? t`Effort fixed by the agent` : null,
+              showEffort && selected?.thinkingLevel
+                ? thinkingLevelLabel(selected.thinkingLevel)
+                : null,
+            ]
+              .filter(Boolean)
+              .join(": ")
+      }
+      className={`flex h-8 max-w-[104px] shrink-0 items-center gap-1.5 rounded-2xl py-0 pl-2.5 pr-2 text-body-sm hover:bg-accent data-popup-open:bg-accent sm:max-w-[220px] ${pinned ? "text-muted-foreground" : "text-foreground"} ${empty ? "border border-border" : "border-0"}`}
+    >
+      {empty ? (
+        <>
+          <Plus size={12} className="shrink-0" />
+          <span>{narrow ? t`Connect` : t`Connect a subscription`}</span>
+        </>
+      ) : (
+        <>
+          {pinned ? <LockKeyhole size={12} className="shrink-0" /> : null}
+          <span className="truncate font-medium">{name}</span>
+          {showEffort && selected?.thinkingLevel ? (
+            <span className="hidden items-center gap-1 font-normal text-muted-foreground sm:flex">
+              {value?.effortFixed ? <LockKeyhole size={12} className="shrink-0" /> : null}
+              <span className="hidden sm:inline">{thinkingLevelLabel(selected.thinkingLevel)}</span>
+            </span>
+          ) : null}
+          {!fixed ? <ChevronDown size={12} className="shrink-0 text-foreground/50" /> : null}
+        </>
+      )}
+    </button>
+  );
+  const choose = (model: ChatModelOption) =>
+    onChoose({
+      provider: model.provider,
+      modelId: model.modelId,
+      credentialId: model.credentialId,
+      thinkingLevel: nearestChatEffort(selected?.thinkingLevel, model.thinkingLevels),
+    });
+  const effort = selected && (
+    <div className="border-t border-border px-4 py-3">
+      <p className="mb-2 text-label text-muted-foreground">
+        {value?.effortFixed ? t`Effort fixed by the agent` : t`Reasoning effort`}
+        {value?.effortFixed ? <LockKeyhole size={12} className="ml-1 inline" /> : null}
+      </p>
+      {selected.thinkingLevels.length ? (
+        <fieldset
+          aria-label={t`Reasoning effort`}
+          className="flex min-w-0 rounded-[10px] bg-muted p-0.5 dark:bg-accent"
+        >
+          {selected.thinkingLevels.map((level) => (
+            <button
+              type="button"
+              key={level}
+              disabled={pending || value?.effortFixed}
+              aria-pressed={selected.thinkingLevel === level}
+              onClick={() =>
+                onChoose({
+                  provider: selected.provider,
+                  modelId: selected.modelId,
+                  credentialId: selected.credentialId,
+                  thinkingLevel: level,
+                })
+              }
+              className={`h-9 min-w-0 flex-1 rounded-lg px-1 text-body-sm disabled:opacity-50 sm:h-[30px] ${selected.thinkingLevel === level ? "bg-background font-medium text-foreground shadow-sm dark:bg-foreground/20" : "text-muted-foreground"}`}
+            >
+              {thinkingLevelLabel(level)}
+            </button>
+          ))}
+        </fieldset>
+      ) : (
+        <p className="text-label text-muted-foreground">{t`This model has no effort levels.`}</p>
+      )}
+    </div>
+  );
+  const defaultName = value?.defaultModel?.name ?? t`No model selected`;
+  const defaultEffort = value?.defaultModel?.thinkingLevel
+    ? thinkingLevelLabel(value.defaultModel.thinkingLevel).toLocaleLowerCase()
+    : "";
+  const agentName = pinned?.agentName ?? activeName ?? "";
+  const modelName = pinned?.modelName ?? name;
+  const unavailableModel = value?.unavailableModel;
+  const contents = (
+    <>
+      {error ? (
+        <p role="alert" className="px-4 pt-3 text-label text-destructive">
+          {error}
+        </p>
+      ) : null}
+      {unavailableModel && (empty || pinned) ? (
+        <p className="px-4 pt-3 text-label text-muted-foreground">{t`${unavailableModel} is no longer available: you now use the default.`}</p>
+      ) : null}
+      {pinned ? (
+        <>
+          <div className="p-4">
+            <h2 className="mb-2 text-body font-semibold">{t`Model fixed`}</h2>
+            <p className="text-body-sm leading-5 text-muted-foreground">
+              {fixed
+                ? t`The creator of ${agentName} chose ${modelName} for everyone. You cannot change it in this chat.`
+                : t`The creator of ${agentName} chose ${modelName} for everyone. You can only change the effort.`}
+            </p>
+          </div>
+          {!fixed ? effort : null}
+        </>
+      ) : empty ? (
+        <div className="p-4">
+          <h2 className="mb-2 text-body font-semibold">{t`No subscription connected`}</h2>
+          <p className="mb-4 text-body-sm leading-5 text-muted-foreground">{t`Connect your subscription in settings to choose a model for this chat.`}</p>
+          <Button
+            onClick={() => {
+              changeOpen(false);
+              onOpenSettings();
+            }}
+          >{t`Go to settings`}</Button>
+        </div>
+      ) : value ? (
+        <>
+          <div className="px-4 pb-2 pt-3 text-label text-muted-foreground">
+            <p>{group ? t`For you, in this group` : t`For you, in this chat with ${agentName}`}</p>
+            {value.unavailableChoice &&
+            value.connections.some((connection) =>
+              connection.models.some((model) => sameModel(value.choice, model)),
+            ) ? (
+              <p className="mt-2">{t`Unavailable right now: using the default`}</p>
+            ) : null}
+            {unavailableModel ? (
+              <p className="mt-2">{t`${unavailableModel} is no longer available: you now use the default.`}</p>
+            ) : null}
+          </div>
+          <div
+            ref={(node) => {
+              list.current = node;
+              // The popup portal mounts after the open effect; scroll only once its list exists.
+              if (open)
+                node
+                  ?.querySelector<HTMLElement>('[aria-selected="true"]')
+                  ?.scrollIntoView?.({ block: "nearest" });
+            }}
+            role="listbox"
+            aria-label={t`Model`}
+            className={`overflow-y-auto overscroll-contain px-1.5 pb-1.5 ${value.connections.reduce((count, connection) => count + connection.models.length, 0) > 6 ? "max-h-[300px]" : "max-h-[min(480px,calc(100dvh-200px))]"}`}
+            onKeyDown={(event) => {
+              if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+              const rows = Array.from(
+                event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="option"]'),
+              );
+              const index = rows.indexOf(document.activeElement as HTMLButtonElement);
+              const next =
+                event.key === "Home"
+                  ? 0
+                  : event.key === "End"
+                    ? rows.length - 1
+                    : (index + (event.key === "ArrowDown" ? 1 : -1) + rows.length) % rows.length;
+              event.preventDefault();
+              rows[next]?.focus();
+            }}
+          >
+            <button
+              type="button"
+              role="option"
+              aria-selected={!value.choice}
+              disabled={pending}
+              onClick={() => onChoose(null)}
+              className={`flex min-h-11 w-full items-center gap-2 rounded-[9px] px-2.5 py-2 text-left hover:bg-accent ${!value.choice ? "bg-accent font-medium" : ""}`}
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-body">{t`Default`}</span>
+                <span className="block text-label font-normal text-muted-foreground">
+                  {defaultEffort
+                    ? t`${defaultName} with ${defaultEffort} effort, from settings`
+                    : t`${defaultName}, from settings`}
+                </span>
+              </span>
+              {!value.choice ? <Check size={16} /> : null}
+            </button>
+            {value.unavailableChoice &&
+            !value.connections.some((connection) =>
+              connection.models.some((model) => sameModel(value.choice, model)),
+            ) ? (
+              <button
+                type="button"
+                role="option"
+                aria-selected="true"
+                disabled
+                className="flex w-full items-center gap-2 rounded-[9px] bg-accent px-2.5 py-2 text-left"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block text-body">{value.unavailableChoice.name}</span>
+                  <span className="block text-label text-muted-foreground">{t`Unavailable right now: using the default`}</span>
+                </span>
+                <Check size={16} />
+              </button>
+            ) : null}
+            {value.connections.map((connection) => (
+              // biome-ignore lint/a11y/useSemanticElements: ARIA listbox options belong to a labelled group, not a form fieldset.
+              <div key={connection.id} role="group" aria-label={connection.label}>
+                <p className={connectionLabelClass}>{connection.label}</p>
+                {connection.models.map((model) => {
+                  const chosen = sameModel(value.choice, model);
+                  return (
+                    <button
+                      type="button"
+                      role="option"
+                      data-model={model.modelId}
+                      aria-selected={chosen}
+                      key={`${model.provider}:${model.modelId}`}
+                      disabled={pending}
+                      onClick={() => choose(model)}
+                      className={`flex h-11 w-full items-center gap-2 rounded-[9px] px-2.5 text-left text-body hover:bg-accent disabled:opacity-50 sm:h-9 ${chosen ? "bg-accent font-medium" : ""}`}
+                    >
+                      <span className="min-w-0 flex-1 truncate">{model.name}</span>
+                      {!model.thinkingLevels.length ? (
+                        <span className="text-label font-normal text-foreground/50">{t`no effort`}</span>
+                      ) : null}
+                      {chosen ? <Check size={16} className="shrink-0" /> : null}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+          {effort}
+        </>
+      ) : (
+        <p className="p-4 text-body-sm text-muted-foreground">{t`Loading models…`}</p>
+      )}
+    </>
+  );
+  if (narrow)
+    return (
+      <Sheet open={open} onOpenChange={changeOpen}>
+        <SheetTrigger render={trigger} />
+        <SheetContent
+          side="bottom"
+          initialFocus={() =>
+            list.current?.querySelector<HTMLElement>('[aria-selected="true"]') ?? true
+          }
+          showCloseButton={false}
+          className="gap-0 rounded-t-[20px] border-border pb-[env(safe-area-inset-bottom)] text-foreground"
+        >
+          <SheetTitle className="sr-only">{t`Model and effort`}</SheetTitle>
+          <div
+            className="flex h-7 touch-none items-center justify-center"
+            onPointerDown={(event) => {
+              dragStart.current = event.clientY;
+              event.currentTarget.setPointerCapture(event.pointerId);
+            }}
+            onPointerUp={(event) => {
+              if (dragStart.current !== null && event.clientY - dragStart.current > 50)
+                changeOpen(false);
+              dragStart.current = null;
+            }}
+          >
+            <span className="h-1 w-9 rounded-full bg-foreground/20" />
+          </div>
+          {contents}
+        </SheetContent>
+      </Sheet>
+    );
+  return (
+    <Popover open={open} onOpenChange={changeOpen}>
+      <PopoverTrigger render={trigger} />
+      <PopoverContent
+        side="top"
+        initialFocus={() =>
+          list.current?.querySelector<HTMLElement>('[aria-selected="true"]') ?? true
+        }
+        align="end"
+        sideOffset={18}
+        className={`gap-0 overflow-hidden rounded-2xl border border-border bg-popover p-0 text-foreground ring-0 shadow-[0_8px_28px_rgb(0_0_0/0.1)] dark:shadow-[0_8px_28px_rgb(0_0_0/0.5)] ${fixed ? "w-[300px] rounded-[14px]" : empty ? "w-[300px]" : "w-[320px]"}`}
+      >
+        {contents}
+      </PopoverContent>
+    </Popover>
+  );
+}

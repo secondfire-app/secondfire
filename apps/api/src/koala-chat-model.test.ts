@@ -1,0 +1,422 @@
+import { RPCHandler } from "@orpc/server/fetch";
+import {
+  listPiCatalog,
+  liveCatalogEntry,
+  ProviderCatalogCache,
+  resolveChatModelPreference,
+} from "@rakazo/adapters";
+import type { Actor } from "@rakazo/contracts";
+import type { PrismaClient } from "@rakazo/db";
+import { afterEach, expect, it, vi } from "vitest";
+import type { RouterDeps } from "./router.js";
+import { createRouter } from "./router.js";
+
+const actor: Actor = {
+  userId: "alice",
+  spaceId: "space",
+  email: "alice@example.test",
+  isDeploymentOwner: false,
+};
+const model = listPiCatalog().find(
+  (m) => m.provider === "openrouter" && !m.placeholder && m.thinkingLevels?.includes("high"),
+)!;
+const choice = {
+  provider: model.provider,
+  modelId: model.id,
+  credentialId: "alice-connection",
+  thinkingLevel: "high",
+};
+function setup(
+  pin: {
+    modelProvider: string | null;
+    modelId: string | null;
+    thinkingLevel: string | null;
+  } | null = null,
+  connectionModel = model,
+  providerCatalog?: RouterDeps["providerCatalog"],
+) {
+  let rows: Array<Record<string, unknown>> = [];
+  const matches = (row: Record<string, unknown>, where: Record<string, unknown>) =>
+    Object.entries(where).every(([key, value]) => row[key] === value);
+  const table = {
+    findFirst: vi.fn(async ({ where }) => rows.find((row) => matches(row, where)) ?? null),
+    upsert: vi.fn(async ({ where, create, update }) => {
+      const keys = Object.values(where)[0] as Record<string, unknown>;
+      let row = rows.find((row) => matches(row, keys));
+      if (row) Object.assign(row, update);
+      else {
+        row = { id: "pref", ...create };
+        rows.push(row!);
+      }
+      return row;
+    }),
+    updateMany: vi.fn(async ({ where, data }) => {
+      const found = rows.filter((row) => matches(row, where));
+      for (const row of found) Object.assign(row, data);
+      return { count: found.length };
+    }),
+    deleteMany: vi.fn(async ({ where }) => {
+      rows = rows.filter((row) => !matches(row, where));
+      return { count: 1 };
+    }),
+  };
+  const connection = {
+    id: "alice-connection",
+    userId: actor.userId,
+    provider: connectionModel.provider,
+    secretId: "secret",
+    label: "Personale",
+    userPreferences: [],
+    createdAt: new Date(0),
+    updatedAt: new Date(0),
+  };
+  const prisma = {
+    chatModelPreference: table,
+    bot: {
+      findFirst: vi.fn(async ({ where }) =>
+        where.id === "agent" && where.spaceId === actor.spaceId
+          ? {
+              id: "agent",
+              name: "Legale",
+              modelProvider: null,
+              modelId: null,
+              thinkingLevel: null,
+              ...pin,
+            }
+          : null,
+      ),
+      findMany: vi.fn(async () => []),
+    },
+    chatGroup: {
+      findFirst: vi.fn(async ({ where }) =>
+        where.id === "group" && where.spaceId === actor.spaceId
+          ? {
+              id: "group",
+              name: "Gruppo",
+              thread: { id: "group-thread" },
+              members: [{ bot: { id: "one" } }, { bot: { id: "two" } }],
+            }
+          : null,
+      ),
+    },
+    userModelCredential: {
+      findMany: vi.fn(async ({ where }) => (where.userId === actor.userId ? [connection] : [])),
+      findFirst: vi.fn(async ({ where }) =>
+        where.userId === actor.userId && where.id === connection.id ? connection : null,
+      ),
+    },
+    userModelPreference: { findMany: vi.fn(async () => []), findFirst: vi.fn(async () => null) },
+    userModelRoleChoice: { findMany: vi.fn(async () => []) },
+    spaceModelRoleChoice: { findMany: vi.fn(async () => []) },
+    spaceSettingOverride: { findUnique: vi.fn(async () => null) },
+    secret: {
+      findMany: vi.fn(async () => [{ id: "secret", ciphertext: "invented-key" }]),
+      findFirst: vi.fn(async () => ({ id: "secret", ciphertext: "invented-key" })),
+    },
+    routine: { findMany: vi.fn(async () => []) },
+    deploymentSettings: { findUnique: vi.fn(async () => null), findFirst: vi.fn(async () => null) },
+  } as unknown as PrismaClient;
+  const deps = {
+    prisma,
+    providerCatalog,
+    secrets: { load: vi.fn(async (text: string) => text) },
+    env: {
+      agentRuntime: "pi",
+      deploymentModelConfigured: false,
+      webOrigin: "http://example.test",
+      screenProxySecret: "invented",
+      sandboxProvider: "fake",
+    },
+    dataDir: "/tmp/koala-chat-model-fixture",
+  } as unknown as RouterDeps;
+  const handler = new RPCHandler(createRouter(deps));
+  const call = async (method: string, input: unknown, user = actor) => {
+    const { response } = await handler.handle(
+      new Request(`http://example.test/rpc/chatModels/${method}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ json: input }),
+      }),
+      { prefix: "/rpc", context: { actor: user } },
+    );
+    if (!response) throw new Error("missing RPC");
+    return { status: response.status, data: (await response.json()).json };
+  };
+  return { call, table, rows: () => rows, prisma, secrets: deps.secrets };
+}
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+it("saves a personal agent preference without changing the agent or account default", async () => {
+  const h = setup();
+  expect((await h.call("set", { target: { botId: "agent" }, choice })).status).toBe(200);
+  expect(h.rows()).toEqual([
+    expect.objectContaining({ userId: "alice", botId: "agent", ...choice }),
+  ]);
+});
+it("rejects a foreign connection and foreign target", async () => {
+  const h = setup();
+  expect(
+    (
+      await h.call("set", {
+        target: { botId: "agent" },
+        choice: { ...choice, credentialId: "bob-connection" },
+      })
+    ).status,
+  ).toBe(400);
+  expect((await h.call("set", { target: { botId: "foreign-agent" }, choice })).status).toBe(404);
+  expect(h.rows()).toHaveLength(0);
+});
+it("rejects disabled providers and invalid effort before persisting", async () => {
+  const h = setup();
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "google:api-key");
+  expect((await h.call("set", { target: { botId: "agent" }, choice })).status).toBe(400);
+  vi.unstubAllEnvs();
+  const effort = ["minimal", "low", "medium", "high", "xhigh", "max"].find(
+    (level) => !model.thinkingLevels!.includes(level as never),
+  );
+  expect(
+    (
+      await h.call("set", {
+        target: { botId: "agent" },
+        choice: { ...choice, thinkingLevel: effort },
+      })
+    ).status,
+  ).toBe(400);
+  expect(h.rows()).toHaveLength(0);
+});
+it("rejects changes to a pinned model and fixed effort but accepts free effort", async () => {
+  const pin = { modelProvider: model.provider, modelId: model.id, thinkingLevel: null };
+  expect((await setup(pin).call("set", { target: { botId: "agent" }, choice })).status).toBe(200);
+  expect(
+    (
+      await setup(pin).call("set", {
+        target: { botId: "agent" },
+        choice: { ...choice, modelId: "different" },
+      })
+    ).status,
+  ).toBe(400);
+  expect(
+    (
+      await setup({ ...pin, thinkingLevel: "low" }).call("set", {
+        target: { botId: "agent" },
+        choice,
+      })
+    ).status,
+  ).toBe(400);
+});
+it("stores one preference per group and resets it to default", async () => {
+  const h = setup();
+  expect((await h.call("set", { target: { groupId: "group" }, choice })).status).toBe(200);
+  expect((await h.call("set", { target: { groupId: "group" }, choice })).status).toBe(200);
+  expect(h.rows()).toHaveLength(1);
+  expect((await h.call("set", { target: { groupId: "group" }, choice: null })).status).toBe(200);
+  expect(h.rows()).toHaveLength(0);
+});
+it("returns only personal connections and the effective account default", async () => {
+  const h = setup();
+  await h.call("set", { target: { botId: "agent" }, choice });
+  const own = await h.call("get", { target: { botId: "agent" } });
+  expect(own.status).toBe(200);
+  expect(own.data.effective).toMatchObject({ modelId: model.id, thinkingLevel: "high" });
+  expect(own.data.connections.map((connection: { id: string }) => connection.id)).toEqual([
+    "alice-connection",
+  ]);
+  const other = await h.call("get", { target: { botId: "agent" } }, { ...actor, userId: "bob" });
+  expect(other.data.choice).toBeNull();
+  expect(other.data.connections).toEqual([]);
+});
+it("retains an invalidation notice until that person acknowledges it, then shows it no more", async () => {
+  const h = setup();
+  await h.call("set", { target: { botId: "agent" }, choice });
+  vi.mocked(h.prisma.userModelCredential.findFirst).mockResolvedValue(null);
+  vi.mocked(h.prisma.userModelCredential.findMany).mockResolvedValue([]);
+  const first = await h.call("get", { target: { botId: "agent" } });
+  expect(first.data.choice).toBeNull();
+  expect(first.data.unavailableModel).toBe(model.label);
+  await h.call(
+    "acknowledge",
+    { target: { botId: "agent" }, noticeId: first.data.noticeId },
+    { ...actor, userId: "bob" },
+  );
+  expect((await h.call("get", { target: { botId: "agent" } })).data.noticeId).toBe(
+    first.data.noticeId,
+  );
+  await h.call("acknowledge", { target: { botId: "agent" }, noticeId: first.data.noticeId });
+  expect((await h.call("get", { target: { botId: "agent" } })).data.unavailableModel).toBeNull();
+});
+it("rejects a stale user's request and an ambiguous target", async () => {
+  const h = setup();
+  expect(
+    (await h.call("set", { target: { botId: "agent" }, choice, expectedUserId: "bob" })).status,
+  ).toBe(403);
+  expect(
+    (await h.call("set", { target: { botId: "agent", groupId: "group" }, choice })).status,
+  ).toBe(400);
+  expect(h.rows()).toHaveLength(0);
+});
+it("shows the account effort when the fixed model follows that same model's default effort", async () => {
+  const h = setup({ modelProvider: model.provider, modelId: model.id, thinkingLevel: null });
+  vi.mocked(h.prisma.userModelRoleChoice.findMany).mockResolvedValue([
+    { userId: actor.userId, role: "main", position: 0, ...choice },
+  ] as never);
+  const result = await h.call("get", { target: { botId: "agent" } });
+  expect(result.status).toBe(200);
+  expect(result.data.effective.thinkingLevel).toBe("high");
+});
+
+it("hides free effort when the fixed model has no personal connection", async () => {
+  const h = setup({ modelProvider: model.provider, modelId: model.id, thinkingLevel: null });
+  vi.mocked(h.prisma.userModelCredential.findMany).mockResolvedValue([]);
+  vi.mocked(h.prisma.userModelCredential.findFirst).mockResolvedValue(null);
+  const result = await h.call("get", { target: { botId: "agent" } });
+  expect(result.status).toBe(200);
+  expect(result.data.pinned.effortFixed).toBe(false);
+  expect(result.data.effective.thinkingLevels).toEqual([]);
+});
+
+it("does not cache connection material across menu requests", async () => {
+  const h = setup();
+  await h.call("set", { target: { botId: "agent" }, choice });
+  vi.mocked(h.secrets.load).mockClear();
+  expect((await h.call("get", { target: { botId: "agent" } })).status).toBe(200);
+  const loads = vi.mocked(h.secrets.load).mock.calls.length;
+  expect(loads).toBeGreaterThan(0);
+  expect((await h.call("get", { target: { botId: "agent" } })).status).toBe(200);
+  expect(h.secrets.load).toHaveBeenCalledTimes(loads * 2);
+});
+
+it("saves and runs a Grok OAuth model offered by the same menu with live catalogs enabled", async () => {
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
+  vi.stubEnv("RAKAZO_LIVE_MODEL_CATALOG", "on");
+  const grok = listPiCatalog().find(
+    (m) => m.provider === "xai" && !m.placeholder && (m.auth === "oauth" || m.auth === "both"),
+  )!;
+  const h = setup(null, grok);
+  vi.mocked(h.secrets.load).mockResolvedValue(
+    JSON.stringify({
+      kind: "oauth",
+      credential: {
+        type: "oauth",
+        access: "invented",
+        refresh: "invented-refresh",
+        expires: Date.now() + 3600000,
+      },
+    }),
+  );
+  const menu = await h.call("get", { target: { botId: "agent" } });
+  const offered = menu.data.connections
+    .flatMap((c: { models: Array<{ modelId: string }> }) => c.models)
+    .find((m: { modelId: string }) => m.modelId === grok.id);
+  expect(offered).toBeTruthy();
+  const saved = {
+    provider: grok.provider,
+    modelId: grok.id,
+    credentialId: "alice-connection",
+    thinkingLevel: offered.thinkingLevel,
+  };
+  expect((await h.call("set", { target: { botId: "agent" }, choice: saved })).status).toBe(200);
+  const bot = { modelProvider: null, modelId: null, thinkingLevel: null };
+  expect(
+    await resolveChatModelPreference(
+      { prisma: h.prisma, secretStore: h.secrets },
+      {
+        run: { ...actor, ...bot, botId: "agent", trigger: "user" },
+        bot,
+        groupId: null,
+        fromUser: true,
+      },
+    ),
+  ).toMatchObject({ modelProvider: "xai", modelId: grok.id });
+});
+it("retains an unavailable preferred model in the menu until Default is chosen", async () => {
+  const h = setup();
+  await h.call("set", { target: { botId: "agent" }, choice });
+  h.rows()[0]!.modelId = "retired-embedding-model";
+  const menu = await h.call("get", { target: { botId: "agent" } });
+  expect(menu.data.choice?.modelId).toBe("retired-embedding-model");
+  expect(menu.data.unavailableChoice).toMatchObject({
+    modelId: "retired-embedding-model",
+    name: model.label,
+  });
+  expect(h.table.updateMany).not.toHaveBeenCalled();
+  expect((await h.call("set", { target: { botId: "agent" }, choice: null })).status).toBe(200);
+  expect(h.rows()).toEqual([]);
+});
+it("shows the agent's effort as fixed while leaving the personal model selectable", async () => {
+  const h = setup({ modelProvider: null, modelId: null, thinkingLevel: "low" });
+  await h.call("set", { target: { botId: "agent" }, choice });
+  const menu = await h.call("get", { target: { botId: "agent" } });
+  expect(menu.data.pinned).toBeNull();
+  expect(menu.data.effortFixed).toBe(true);
+  expect(menu.data.effective).toMatchObject({ modelId: model.id, thinkingLevel: "low" });
+});
+
+it("saves a live-only model and uses the same local availability for the menu and execution", async () => {
+  const provider = "openai";
+  const modelId = "gpt-koala-live-only-test";
+  const bundled = listPiCatalog().filter((entry) => entry.provider === provider);
+  expect(bundled.some((entry) => entry.id === modelId)).toBe(false);
+  expect(liveCatalogEntry(provider, modelId)).toBeDefined();
+  const providerCatalog = new ProviderCatalogCache({
+    enabled: true,
+    probe: async () => [...bundled.map((entry) => entry.id), modelId],
+  });
+  const h = setup(null, bundled[0]!, providerCatalog);
+  const target = { botId: "agent" };
+  const before = await h.call("get", { target });
+  const offered = before.data.connections
+    .flatMap((connection: { models: Array<{ modelId: string }> }) => connection.models)
+    .find((entry: { modelId: string }) => entry.modelId === modelId);
+  expect(offered).toBeTruthy();
+  expect(
+    (
+      await h.call("set", {
+        target,
+        choice: { provider, modelId, credentialId: "alice-connection", thinkingLevel: null },
+      })
+    ).status,
+  ).toBe(200);
+  const fetch = vi.fn(async () => {
+    throw new Error("Network forbidden during selection");
+  });
+  vi.stubGlobal("fetch", fetch);
+  const bot = { modelProvider: null, modelId: null, thinkingLevel: null };
+  const actual = await resolveChatModelPreference(
+    { prisma: h.prisma, secretStore: h.secrets },
+    {
+      run: { ...actor, ...bot, botId: "agent", trigger: "user" },
+      bot,
+      groupId: null,
+      fromUser: true,
+    },
+  );
+  expect(actual).toMatchObject({
+    modelProvider: "openai",
+    modelId: "gpt-koala-live-only-test",
+    credentialId: "alice-connection",
+  });
+  const menu = await h.call("get", { target });
+  expect(menu.data.effective.modelId).toBe(modelId);
+  expect(menu.data.unavailableChoice).toBeNull();
+  expect(h.table.updateMany).not.toHaveBeenCalled();
+  expect(fetch).not.toHaveBeenCalled();
+});
+it.each(
+  [[], [{ bot: { id: "only-active-agent" } }], [{ bot: null }, { bot: { id: "remaining" } }]].map(
+    (members) => ({ members }),
+  ),
+)(
+  "rejects saving a group hidden by the product's active-member visibility rule: %j",
+  async ({ members }) => {
+    const h = setup();
+    vi.mocked(h.prisma.chatGroup.findFirst).mockResolvedValue({
+      id: "group",
+      thread: { id: "thread" },
+      members,
+    } as never);
+    expect((await h.call("set", { target: { groupId: "group" }, choice })).status).toBe(404);
+    expect(h.rows()).toEqual([]);
+  },
+);

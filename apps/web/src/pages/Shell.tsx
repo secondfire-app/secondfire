@@ -81,6 +81,7 @@ import { ComputerPanel } from "./shell/computer-panel";
 import type { CreateBotDialogInput } from "./shell/create-bot-dialog";
 import type { ImportSetupTarget } from "./shell/import-setup-card";
 import { KeyboardShortcutsDialog } from "./shell/keyboard-shortcuts-dialog";
+import { ComposerModelPicker } from "./shell/koala-composer-model";
 import { ShellDialogs, useShellDialogs } from "./shell/shell-dialogs";
 import { AppOverlays, SettingsOverlays } from "./shell/shell-overlays";
 import { cycleBotId, isApplePlatform, useShellShortcuts } from "./shell/shell-shortcuts";
@@ -1199,6 +1200,13 @@ function SpaceShell({ memory }: { memory: boolean }) {
               </div>
             ) : null}
             <Composer
+              modelPicker={
+                <ComposerModelPicker
+                  target={transcriptArtifactTarget}
+                  activeName={inGroup ? activeGroup?.name : active?.name}
+                  onOpenSettings={() => openSettings("models")}
+                />
+              }
               key={inGroup ? `group:${groupId}` : `bot:${active?.id}`}
               draftKey={inGroup ? `group:${groupId}` : `bot:${active?.id}`}
               enterToSend={enterToSend}

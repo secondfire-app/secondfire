@@ -442,7 +442,7 @@ export async function threadHead(prisma: PrismaClient, target: ThreadTarget) {
 async function assertImageRecipients(
   tx: Prisma.TransactionClient,
   actor: Actor,
-  target: { threadId: string },
+  target: { threadId: string; groupId?: string },
   text: string | undefined,
   attachmentBlocks: MessageBlock[],
   recipient: {
@@ -479,6 +479,7 @@ async function assertImageRecipients(
       attachmentBlocks,
       run && (isConversationalRun(run.trigger) || run.status === "waiting_input") ? run : undefined,
       recipient.imageAdmission,
+      target.groupId ?? null,
     );
   }
 }
@@ -670,6 +671,7 @@ export async function sendThreadMessage(
             userId: true,
             modelProvider: true,
             modelId: true,
+            sourceMessageId: true,
             modelPinned: true,
             thinkingLevel: true,
           },
@@ -893,6 +895,7 @@ export async function sendThreadMessage(
           userId: true,
           modelProvider: true,
           modelId: true,
+          sourceMessageId: true,
           modelPinned: true,
           thinkingLevel: true,
           updatedAt: true,

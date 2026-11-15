@@ -22,6 +22,7 @@ model AiDataConsent {
 }
 
 model User {
+  chatModelPreferences ChatModelPreference[]
   aiDataConsents AiDataConsent[]
   pages          Page[]
   id                          String                       @id
@@ -971,6 +972,7 @@ model SpaceVoicePreference {
 }
 
 model Bot {
+  chatModelPreferences ChatModelPreference[]
   screenGeneration Int @default(0)
   id                String            @id @default(cuid())
   spaceId           String
@@ -1083,6 +1085,7 @@ model BotDeletion {
 }
 
 model ChatGroup {
+  chatModelPreferences ChatModelPreference[]
   id         String            @id @default(cuid())
   spaceId    String
   space      Space             @relation(fields: [spaceId], references: [id], onDelete: Cascade)
@@ -2835,4 +2838,31 @@ model CapabilityInstallSpace {
   @@id([installId, spaceId])
   @@index([spaceId, userId])
   @@map("capability_install_spaces")
+}
+
+/// Koala: one person's choice for an agent or a group. An invalidated choice retains only its unread notice.
+model ChatModelPreference {
+  id               String @id @default(cuid())
+  userId           String
+  user             User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  spaceId          String
+  botId            String?
+  bot              Bot? @relation(fields: [botId], references: [id], onDelete: Cascade)
+  groupId          String?
+  group            ChatGroup? @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  provider         String?
+  modelId          String?
+  thinkingLevel    String?
+  /// Retained when a connection is deleted so the next read can explain the reset.
+  credentialId     String?
+  modelName        String?
+  unavailableModel String?
+  noticeId         String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([userId, botId])
+  @@unique([userId, groupId])
+  @@index([spaceId, userId])
+  @@map("koala_chat_model_preferences")
 }
