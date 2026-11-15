@@ -219,7 +219,7 @@ export function ConsultantMembers({ canManage }: { canManage: boolean }) {
       )}
       {removing ? (
         <ConfirmDialog
-          title={t`Remove`}
+          title={`${t`Remove`} ${removing.name}?`}
           description={t`The consultant immediately loses access to all shared documents.`}
           confirmLabel={t`Remove`}
           busy={busy}
