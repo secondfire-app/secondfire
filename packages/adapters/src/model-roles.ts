@@ -85,7 +85,7 @@ export async function resolveMemberMainModel(
     scope,
     primary.provider,
     primary.modelId,
-    { credentialId: primary.credentialId },
+    { credentialId: primary.credentialId, ignoreDisabled: true },
   );
   return { ...primary, credential };
 }

@@ -73,6 +73,11 @@
       "types": "./src/query.ts",
       "development": "./src/query.ts",
       "default": "./src/query.ts"
+    },
+    "./test-locale": {
+      "types": "./src/test-locale.ts",
+      "development": "./src/test-locale.ts",
+      "default": "./src/test-locale.ts"
     }
   },
   "scripts": {

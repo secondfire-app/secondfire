@@ -1,6 +1,7 @@
 import type { Messages } from "@lingui/core";
 import { i18n } from "@lingui/core";
 import { withBrandName } from "@rakazo/contracts/brand";
+import { registerTestLocaleReset } from "@rakazo/core/test-locale";
 import { messages as de } from "@rakazo/i18n/locales/de/messages.po";
 import { messages as en } from "@rakazo/i18n/locales/en/messages.po";
 import { messages as es } from "@rakazo/i18n/locales/es/messages.po";
@@ -206,3 +207,5 @@ export function resetI18nForTests(locale: UiLocale = "en"): void {
   uiLocaleWriteChain = Promise.resolve();
   emit();
 }
+
+registerTestLocaleReset(() => resetI18nForTests());

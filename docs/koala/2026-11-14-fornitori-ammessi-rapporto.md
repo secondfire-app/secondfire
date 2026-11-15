@@ -1,7 +1,11 @@
 # Fornitori di modelli ammessi — 14 novembre 2026
 
-Le sezioni iniziali documentano la consegna `474f4c944`. La sezione **Correzioni**
-rettifica le conclusioni incomplete di quella consegna e descrive la versione aggiornata.
+Le sezioni iniziali documentano la consegna `474f4c944`. Le sezioni **Correzioni**
+e **Seconda revisione** riportano gli interventi successivi e rettificano le conclusioni
+incomplete delle consegne precedenti. La sezione finale **Recupero minimo da
+92f94b7e8** descrive il ramo attuale e restringe il supporto alle sole connessioni
+personali: le affermazioni precedenti sui modelli del server vanno lette con i
+limiti espliciti di quella sezione.
 
 ## Risultato e configurazione
 
@@ -68,7 +72,8 @@ compare nel menu personale. `resolveDeploymentModel` non è stato modificato.
   prima di aprire il database e avviare i servizi.
 - `packages/contracts/src/model-connections.ts`, `packages/core/src/run-error.ts`,
   `packages/i18n/src/run-error.ts`: messaggio italiano, recupero della connessione
-  e nuova traduzione inglese. Nessun catalogo di altre lingue modificato.
+  e nuova traduzione inglese. Il commit `70fb47332` ha inoltre aggiunto una voce
+  nei cataloghi `pl`, `zh-CN` e `zh-TW`, con autorizzazione documentata sotto.
 - `.env.example`, `docs/self-host-models.md`: documentazione inglese della variabile,
   degli identificativi, dell'avvio rigoroso e dell'eccezione per il modello del server.
 - I tre file Compose (`docker-compose.yml`, `docker-compose.images.yml`,
@@ -163,7 +168,9 @@ Non è stato necessario invocare l'eccezione per un fallimento instabile.
   (`unknown flag: --env-file`): il comando Compose non era disponibile in quel contesto.
   La propagazione è stata verificata con i test YAML già presenti, senza installare
   strumenti o avviare Docker. Non provato l'avvio completo dei contenitori.
-- Nessuna modifica a workflow GitHub, licenza, copyright o cataloghi delle altre lingue.
+- Nessuna modifica a workflow GitHub, licenza o copyright. Il commit `70fb47332`
+  ha aggiunto una voce nei cataloghi `pl`, `zh-CN` e `zh-TW`; quindi la precedente
+  affermazione «nessun catalogo di altre lingue modificato» era falsa per il ramo completo.
   Claude con abbonamento resta ritirato; i controlli `sk-ant-oat` restano intatti.
 - Consegna in un solo commit `feat: ...`, senza push. Il commit è comunicato al coordinatore;
   la configurazione della copia in uso resta a sua cura.
@@ -371,3 +378,263 @@ passa con codice **0**, **41 test riusciti**:
 ```sh
 corepack pnpm exec vitest run apps/web/src/lib/i18n-catalog.test.ts packages/i18n/src/run-error.test.ts apps/web/src/lib/user-error.test.ts apps/mobile/lib/user-error.test.ts --maxWorkers=2 --testTimeout=60000
 ```
+
+## Seconda revisione: ordine delle prove e ripiego del server
+
+Nuovo intervento sopra `70fb47332`, senza riscrivere i due commit precedenti.
+La politica resta `KOALA_MODEL_PROVIDERS=openai-codex:oauth,xai:oauth` per i soli
+abbonamenti ChatGPT e Grok. Nessun catalogo linguistico modificato in questo intervento.
+
+### Modifiche A–D
+
+- **A — Lingua delle prove:** `packages/testkit/src/pin-test-env.ts`, già configurato
+  come `setupFiles` comune in `vitest.config.ts`, carica e attiva l'inglese a ogni file,
+  lo ripristina in `beforeAll` dopo gli import applicativi e in `afterAll`.
+  Questo copre anche il progetto `shared` con `isolate: false`; non sono stati
+  modificati i due file che fallivano. La nuova prova `apps/mobile/lib/test-locale.test.ts`
+  importa l'inizializzazione mobile che attiva l'italiano, verifica l'inglese prima
+  delle prove e dimostra che una prova può comunque attivare esplicitamente l'italiano.
+- **B — Salvataggi invariati:** `validateBotModelChange` in `model-selection.ts`
+  separa il controllo locale della politica dalla convalida di una scelta nuova.
+  Il modello invariato non interroga crediti, cataloghi dal vivo o rinnovi OAuth.
+  Il nuovo `modelCredentialPolicyError` controlla soltanto fornitore e tipo del segreto;
+  le normali verifiche dei campi, come il livello di ragionamento, restano locali.
+  Una configurazione gestita invariata può essere rinominata anche con crediti finiti.
+  Una connessione personale invariata ma vietata resta rifiutata.
+- **C — Ripiego:** `findConnectedModelCredential` accetta l'opzione interna
+  `ignoreDisabled`. `model-roles.ts`, `run-model.ts` ed `executor.ts` la usano prima
+  di scegliere il modello principale o quello del bot. Una connessione personale
+  esclusa equivale così a una connessione assente; può vincere il modello predefinito
+  del server con la sua chiave. Le righe e i segreti personali restano salvati.
+  Le scelte esplicitamente fissate su un'esecuzione conservano i precedenti controlli
+  di connessione mancante: il ripiego non aggira questi controlli.
+- **D — Dettagli:** `model-choice.ts` distingue un fornitore ammesso ma scollegato
+  da una credenziale esistente esclusa dalla politica. Nel primo caso restituisce
+  `Connect that model provider first`. La schermata mobile `model-connection.tsx`
+  applica `personalModelCatalog` quando riceve il catalogo e usa quel risultato per
+  campi, modelli e preset; non offre una chiave personale per un modello solo gestito.
+  `model-provider-policy.ts` conserva la politica già analizzata per il valore
+  configurato: i controlli successivi riusano lo stesso insieme senza scorrere il
+  catalogo. Un cambiamento di valore invalida la cache; un valore errato non viene
+  memorizzato e continua a fallire nominando la voce.
+
+### Scelte gestite e crediti
+
+Il salvataggio di una scelta gestita memorizza una configurazione, non prenota credito.
+È quindi consentito anche quando il credito può non bastare all'esecuzione successiva.
+All'esecuzione rimangono i controlli di accesso e di credito esistenti; se il credito
+non basta l'esecuzione può essere rifiutata per questo motivo. La connessione personale
+non ammessa viene ignorata prima della scelta del modello, quindi non impedisce più
+l'accesso al percorso del server con un errore di politica. Questa distinzione è
+annotata in `apps/api/src/routes/context.ts` e in `docs/self-host-models.md`.
+Nessun credito viene concesso o addebitato da un salvataggio o da una rinomina.
+
+### Rosso e verde
+
+Prove aggiunte prima delle correzioni. Primo giro: **9 fallimenti, 131 successi**,
+codice **1**, sui sei file seguenti:
+
+```sh
+corepack pnpm exec vitest run apps/mobile/lib/test-locale.test.ts packages/adapters/src/model-selection.test.ts packages/adapters/src/model-choice.test.ts packages/adapters/src/model-provider-policy.test.ts packages/adapters/src/run-model-start.test.ts apps/mobile/lib/model-settings.test.tsx --maxWorkers=2 --testTimeout=60000
+```
+
+I fallimenti dimostravano: lingua italiana dopo gli import; lettura del catalogo
+Codex durante un salvataggio invariato; rifiuto della rinomina con crediti finiti;
+connessione personale esclusa che impediva il ripiego, con e senza modello del bot;
+chiave ancora proposta nella schermata mobile; due risposte errate per un fornitore
+ammesso ma scollegato; politica ricostruita a ogni chiamata.
+
+Dopo la correzione e aggiungendo i tre file coinvolti nella contaminazione linguistica:
+**160 successi**, codice **0**. Estese poi le prove a un tipo non ammesso di un fornitore
+ammesso, sia nel ripiego sia nel rifiuto di una connessione invariata: **163 successi**,
+codice **0**:
+
+```sh
+corepack pnpm exec vitest run apps/mobile/lib/test-locale.test.ts apps/mobile/lib/import-setup.test.ts apps/web/src/lib/computer-sandbox.test.ts apps/mobile/lib/routine-draft.test.ts packages/adapters/src/model-selection.test.ts packages/adapters/src/model-choice.test.ts packages/adapters/src/model-provider-policy.test.ts packages/adapters/src/run-model-start.test.ts apps/mobile/lib/model-settings.test.tsx --maxWorkers=2 --testTimeout=60000
+```
+
+### Verifiche della seconda revisione
+
+Vitest `5.1.0` supporta `--sequence.shuffle.files` e `--sequence.seed`, verificati
+tramite `corepack pnpm exec vitest --help --sequence`. I due semi scelti sono
+`20261114` e `20261115`; il log di ciascun giro riporta il seme effettivo.
+Non viene mescolato l'ordine delle prove dentro un file: la regressione riguardava
+lo stato condiviso fra file.
+
+Fra il primo e il secondo giro mescolato ho precisato una sola fixture dei crediti,
+indicando la modalità reale `byok` al posto del valore generico `own`, sempre con
+saldo zero. La verifica mirata di `model-selection.test.ts` è rimasta verde;
+nessun codice applicativo né il setup delle lingue è cambiato fra i due ordini.
+
+Tutti i codici sono letti direttamente dal completamento del comando, non dopo una
+pipe. Nessuna serie completa eseguita in parallelo con un'altra.
+
+| Verifica                                        | Codice | Risultato                                                                        |
+| ----------------------------------------------- | ------ | -------------------------------------------------------------------------------- |
+| `corepack pnpm check --concurrency=2`           | 0      | 24 attività riuscite, 16 dalla cache                                             |
+| `corepack pnpm lint`                            | 0      | 4192 file; 36 avvisi e 21 note preesistenti; nessun errore                       |
+| Serie completa normale                          | 0      | 1273 file riusciti, 81 esclusi; 21752 test riusciti, 625 esclusi; 297,92 secondi |
+| Serie completa, file mescolati, seme `20261114` | 0      | 1273 file riusciti, 81 esclusi; 21752 test riusciti, 625 esclusi; 373,69 secondi |
+| Serie completa, file mescolati, seme `20261115` | 0      | 1273 file riusciti, 81 esclusi; 21752 test riusciti, 625 esclusi; 372,28 secondi |
+
+Comandi completi, nell'ordine di esecuzione:
+
+```sh
+corepack pnpm exec vitest run packages/ui-web/src packages/auth/src packages/adapters/src packages/core/src packages/contracts/src packages/logging/src packages/i18n/src apps/web/src apps/api/src apps/worker/src apps/desktop/src apps/mobile/lib apps/mobile/plugins --maxWorkers=2 --testTimeout=60000
+corepack pnpm exec vitest run packages/ui-web/src packages/auth/src packages/adapters/src packages/core/src packages/contracts/src packages/logging/src packages/i18n/src apps/web/src apps/api/src apps/worker/src apps/desktop/src apps/mobile/lib apps/mobile/plugins --maxWorkers=2 --testTimeout=60000 --sequence.shuffle.files --sequence.seed=20261114
+corepack pnpm exec vitest run packages/ui-web/src packages/auth/src packages/adapters/src packages/core/src packages/contracts/src packages/logging/src packages/i18n/src apps/web/src apps/api/src apps/worker/src apps/desktop/src apps/mobile/lib apps/mobile/plugins --maxWorkers=2 --testTimeout=60000 --sequence.shuffle.files --sequence.seed=20261115
+```
+
+Le due prove segnalate dal coordinatore (`import-setup.test.ts` e
+`computer-sandbox.test.ts`) passano in tutti e tre i giri, senza modifiche locali.
+Rimane il `MaxListenersExceededWarning` già noto; nessun fallimento nelle tre serie.
+I 625 test esclusi restano non verificati in questa configurazione. Rispetto a
+`70fb47332` ci sono 13 test riusciti in più.
+
+La fixture `byok` è stata inoltre verificata da sola con codice **0**, 54 test riusciti:
+
+```sh
+corepack pnpm exec vitest run packages/adapters/src/model-selection.test.ts --maxWorkers=2 --testTimeout=60000
+```
+
+Ripetute anche le due prove note per instabilità, entrambe con codice **0**:
+
+```sh
+corepack pnpm exec vitest run packages/adapters/src/computer-idle.test.ts --maxWorkers=2 --testTimeout=60000
+corepack pnpm exec vitest run packages/adapters/src/linux-desktop.focus.test.ts --maxWorkers=2 --testTimeout=60000
+```
+
+`computer-idle.test.ts`: 133 riusciti e 10 esclusi.
+`linux-desktop.focus.test.ts`: 7 riusciti e uno escluso.
+Nessuna eccezione per instabilità è stata necessaria.
+
+Nessun servizio avviato, nessuna porta o banca dati del titolare usata, nessun push.
+Solo dati e credenziali inventati; nessuna chiamata a un fornitore reale. Le prove
+coprono preparazione, selezione e credenziali del modello, non una risposta reale
+prodotta da un fornitore. Node 24 e pnpm tramite `corepack`, flag prescritti attivi;
+serie complete una alla volta. Restano intatti i controlli Claude e `sk-ant-oat`.
+
+## Recupero minimo da 92f94b7e8
+
+Il commit `efe87a37f` è stato respinto e non viene riportato nel fork. Il ramo
+`matteoeusebi/koala-fornitori-ammessi` resta intatto a quel commit. Il recupero
+avviene nel nuovo ramo `matteoeusebi/koala-fornitori-recupero`, creato direttamente
+da `92f94b7e8`, con un solo commit e senza push.
+
+### Campo effettivamente supportato
+
+Questa sezione restringe le dichiarazioni precedenti: `KOALA_MODEL_PROVIDERS` è
+supportata per installazioni con sole connessioni personali. Un modello predefinito
+del server configurato o i crediti attivi mantengono limiti noti, ora dichiarati
+esplicitamente in inglese in `.env.example` e `docs/self-host-models.md`:
+
+- A crediti spenti, la rinomina di un agente sul fornitore predefinito del server
+  può essere rifiutata mentre l'esecuzione ripiega già sul modello predefinito
+  (`model-selection.ts:668`).
+- Approvazioni, riserve e modalità computer rifiutano connessioni personali non
+  ammesse anziché ignorarle (`run-auto-review.ts:34`, `executor.ts:1189`,
+  `run-model.ts:452`).
+- `ai-consent.ts` e `thread-image-admission.ts` contengono ricerche non filtrate.
+
+Non si amplia l'accesso ai modelli sulla chiave del server. Rimangono identici a
+`92f94b7e8` i file `model-roles.ts`, `model-selection.ts`, `run-model.ts`,
+`run-auto-review.ts`, `executor.ts`, `team-chat-judge.ts`, `routes/context.ts` e
+`routes/shared.ts`. Anche i controlli Claude e `sk-ant-oat` rimangono intatti.
+La configurazione per i soli abbonamenti resta
+`KOALA_MODEL_PROVIDERS=openai-codex:oauth,xai:oauth`.
+
+### Due sole correzioni funzionali
+
+1. Il setup comune richiama `resetApplicationLocalesForTests`, esportata da
+   `@rakazo/core/test-locale`, prima di ogni file, dopo gli import e alla fine.
+   Mobile e web ripristinano lingua attiva e preferenza esplicita; desktop ripristina
+   il proprio predefinito di produzione, restituito da `resolveDesktopLocale(null,
+   undefined)`, attualmente italiano. Il ripristino rifiuta esplicitamente un
+   `NODE_ENV` diverso da `test`, compreso quello assente. La registrazione dei callback
+   nei moduli delle app resta inattiva in produzione, senza modificare le loro
+   inizializzazioni. Le prove della dettatura selezionano esplicitamente la lingua
+   richiesta; non dipendono dal valore ereditato da un altro file.
+2. In `model-choice.ts`, un identificativo di segreto salvato non basta più per
+   dichiarare vietato il tipo di connessione. Solo nel ramo d'errore si usa
+   `loadStoredModelSecret`, già presente nella base: un segreto non decifrabile o
+   mancante produce `Connect that model provider first`; un segreto leggibile di
+   tipo non ammesso conserva il rifiuto di politica. Nessuna modifica alla ricerca
+   delle connessioni, ai ripieghi o alle credenziali usate nell'esecuzione.
+
+Corretto anche il resoconto storico: **`70fb47332` ha aggiunto una voce a `pl`,
+`zh-CN` e `zh-TW`**. Questo recupero non modifica alcun catalogo.
+
+### Prove rosse e verdi
+
+Prima delle correzioni, la serie mirata ha restituito **codice 1**, con **7 fallimenti
+e 40 successi**: segreto illeggibile classificato come vietato, mancato ripristino
+dei tre stati applicativi e preparazione che non rifiutava tre valori non validi
+di `NODE_ENV`. Per quest'ultimo caso il registro era quello copiato da `efe87a37f`,
+ancora privo del controllo esplicito.
+
+```sh
+corepack pnpm exec vitest run packages/core/src/test-locale.test.ts packages/adapters/src/model-choice.test.ts apps/mobile/lib/test-locale.test.ts apps/web/src/lib/test-locale.test.ts apps/desktop/src/test-locale.test.ts --maxWorkers=2 --testTimeout=60000
+```
+
+Dopo le correzioni: **codice 0, 6 file e 147 test riusciti**. Le prove mantengono
+il rifiuto del tipo realmente vietato e verificano che la registrazione dei callback
+resti inattiva in produzione.
+
+```sh
+corepack pnpm exec vitest run packages/core/src/test-locale.test.ts packages/adapters/src/model-choice.test.ts apps/mobile/lib/test-locale.test.ts apps/web/src/lib/test-locale.test.ts apps/desktop/src/test-locale.test.ts apps/web/src/lib/dictation.test.ts --maxWorkers=2 --testTimeout=60000
+```
+
+### Chiusura sul ramo di recupero
+
+Comandi esatti, eseguiti con Node 24, pnpm tramite `corepack`, i flag richiesti e
+serie complete una alla volta. Codici letti direttamente dai processi, senza pipe.
+
+```sh
+corepack pnpm check --concurrency=2
+corepack pnpm lint
+corepack pnpm exec vitest run packages/ui-web/src packages/auth/src packages/adapters/src packages/core/src packages/contracts/src packages/logging/src packages/i18n/src apps/web/src apps/api/src apps/worker/src apps/desktop/src apps/mobile/lib apps/mobile/plugins --maxWorkers=2 --testTimeout=60000
+corepack pnpm exec vitest run packages/ui-web/src packages/auth/src packages/adapters/src packages/core/src packages/contracts/src packages/logging/src packages/i18n/src apps/web/src apps/api/src apps/worker/src apps/desktop/src apps/mobile/lib apps/mobile/plugins --maxWorkers=2 --testTimeout=60000 --sequence.shuffle.files --sequence.seed=20261118
+```
+
+| Comando                               | Codice | Esito                                                                            |
+| ------------------------------------- | ------ | -------------------------------------------------------------------------------- |
+| `corepack pnpm check --concurrency=2` | 0      | 24 attività riuscite                                                             |
+| `corepack pnpm lint`                  | 0      | Nessun errore; restano 36 avvisi e 21 note preesistenti                          |
+| Vitest completo, ordine normale       | 0      | 1276 file riusciti, 81 esclusi; 21759 test riusciti, 625 esclusi; 299.03 secondi |
+| Vitest completo, seme `20261118`      | 0      | 1276 file riusciti, 81 esclusi; 21759 test riusciti, 625 esclusi; 370.22 secondi |
+
+Il log conferma il seme `20261118`; resta il `MaxListenersExceededWarning` già noto.
+Entrambe le serie complete sono verdi;
+nessuna eccezione per instabilità è stata necessaria. I 625 test esclusi restano
+non verificati in questa configurazione. Rispetto a `92f94b7e8`, le sette nuove
+prove coprono il messaggio del segreto illeggibile, i reset applicativi aggiuntivi
+e il rifiuto esplicito della preparazione fuori dall'ambiente di test.
+
+### Differenza dalla base approvata
+
+Output di `git diff 92f94b7e8..HEAD --stat` per l'unico commit del recupero:
+
+```text
+ .env.example                                       |  10 +-
+ apps/desktop/src/i18n.ts                           |   8 ++
+ apps/desktop/src/test-locale.test.ts               |   9 ++
+ apps/mobile/lib/i18n.ts                            |   3 +
+ apps/mobile/lib/test-locale.test.ts                |  15 ++-
+ apps/web/src/lib/dictation.test.ts                 |   9 ++
+ apps/web/src/lib/i18n.ts                           |  15 +++
+ apps/web/src/lib/test-locale.test.ts               |  10 ++
+ .../koala/2026-11-14-fornitori-ammessi-rapporto.md | 137 ++++++++++++++++++++-
+ docs/self-host-models.md                           |  34 +++--
+ packages/adapters/src/model-choice.test.ts         |  23 +++-
+ packages/adapters/src/model-choice.ts              |   9 +-
+ packages/core/package.json                         |   5 +
+ packages/core/src/test-locale.test.ts              |  26 ++++
+ packages/core/src/test-locale.ts                   |  14 +++
+ packages/testkit/src/pin-test-env.ts               |   2 +
+ 16 files changed, 314 insertions(+), 15 deletions(-)
+```
+
+Nessun servizio o contenitore avviato; nessun uso delle porte o delle cartelle
+riservate al titolare. Nessuna nuova dipendenza, installazione, chiamata a fornitori
+reali, automazione GitHub o push. Solo dati inventati; restano non provati gli
+accessi OAuth reali, le risposte dei fornitori e i test esclusi dalla configurazione.

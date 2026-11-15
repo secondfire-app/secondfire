@@ -1,6 +1,7 @@
 import { withBrandName } from "@rakazo/contracts/brand";
 import type { TextDirection } from "@rakazo/core";
 import { matchUiLocale, textDirectionForLocale, translate } from "@rakazo/core";
+import { registerTestLocaleReset } from "@rakazo/core/test-locale";
 import type { IpcMainInvokeEvent } from "electron";
 import type { AppTarget } from "./app-frame.js";
 import { fromAppFrame } from "./app-frame.js";
@@ -133,3 +134,10 @@ export function createLocaleHandler(
     return saving;
   };
 }
+
+registerTestLocaleReset(() => {
+  activeLocale = resolveDesktopLocale(null, undefined);
+  reportedLocale = null;
+  writtenLocale = null;
+  saving = Promise.resolve();
+});

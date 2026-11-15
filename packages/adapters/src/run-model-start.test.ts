@@ -2,6 +2,7 @@ import type { PrismaClient } from "@rakazo/db";
 import { afterEach, expect, it, vi } from "vitest";
 import type { ExecutorDeps } from "./executor-deps.js";
 import { listPiCatalog } from "./pi-models.js";
+import { resolveRunModel } from "./run-model.js";
 import { runModelBackups, startRunModel } from "./run-model-start.js";
 import { mainRole, withModelRoles } from "./testing/model-roles.js";
 
@@ -114,3 +115,58 @@ it("starts the allowed backup when the primary and an earlier backup are disable
   expect(backups.unavailable.size).toBe(1);
   expect(deps.secretStore.put).not.toHaveBeenCalled();
 });
+
+it.each([
+  ["openrouter", false],
+  ["openrouter", true],
+  ["xai", false],
+  ["xai", true],
+] as const)(
+  "uses deployment %s when a personal connection is disabled (bot override: %s)",
+  async (provider, override) => {
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
+    vi.stubEnv("PI_DEFAULT_PROVIDER", provider);
+    vi.stubEnv("PI_DEFAULT_MODEL", "deployment-model");
+    const saved = {
+      id: "personal",
+      userId: run.userId,
+      provider,
+      secretId: "personal-secret",
+      label: "Personal",
+      createdAt: new Date(0),
+      updatedAt: new Date(0),
+    };
+    const prisma = withModelRoles(
+      {
+        bot: {
+          findFirst: vi.fn(async () => ({
+            modelProvider: provider,
+            modelId: "personal-model",
+            thinkingLevel: null,
+          })),
+        },
+        deploymentSettings: { findUnique: vi.fn(async () => null) },
+        userModelPreference: { findMany: vi.fn(async () => []) },
+        userModelCredential: { findMany: vi.fn(async () => [saved]) },
+        secret: {
+          findFirst: vi.fn(async () => ({
+            id: saved.secretId,
+            ciphertext: "invented-personal-key",
+          })),
+        },
+      },
+      [mainRole(run, provider, "personal-model")],
+    ) as unknown as PrismaClient;
+    const deps = {
+      prisma,
+      billingEnabled: false,
+      deploymentModelConfigured: true,
+      deploymentModelKey: "invented-deployment-key",
+      secretStore: { load: vi.fn(async (text: string) => text), put: vi.fn() },
+    } as unknown as ExecutorDeps;
+    expect(
+      await resolveRunModel(deps, { ...run, ...(override ? { botId: "bot-test" } : {}) }),
+    ).toMatchObject({ provider, id: "deployment-model", apiKey: "invented-deployment-key" });
+    expect(deps.secretStore.put).not.toHaveBeenCalled();
+  },
+);

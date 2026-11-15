@@ -355,6 +355,8 @@ export function createRouterContext(deps: RouterDeps) {
         choice.modelId,
         resolution,
       );
+      // A managed choice stores configuration, not a credit reservation. Runtime checks
+      // funding and ignores disabled personal credentials before choosing deployment auth.
       if (modelProviderPolicy() && credential && !(entry?.managed && !choice.credentialId)) {
         const authError = await validateStoredModelAuth(
           deps.prisma,

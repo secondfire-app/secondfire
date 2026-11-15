@@ -408,6 +408,19 @@ it("keeps a managed-only provider out of personal connection choices", async () 
   }
 });
 
+it("does not offer a personal key in the connection screen for a managed-only provider", async () => {
+  saved.managedPersonalAllowed = false;
+  queryClient.clear();
+  try {
+    await remount(() => renderConnection({ provider: "openrouter", credentialId: null }));
+    expect(field("API key")).toBeNull();
+    expect(container.textContent).not.toContain("Connect API key");
+  } finally {
+    saved.managedPersonalAllowed = true;
+    queryClient.clear();
+  }
+});
+
 it("does not offer Ollama Cloud again once it is the saved connection", async () => {
   saved.baseUrl = "https://ollama.com/";
   try {
