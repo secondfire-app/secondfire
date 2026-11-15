@@ -16,6 +16,7 @@ import {
 } from "@rakazo/ui-web";
 import { XIcon } from "lucide-react";
 import { useEffect, useId, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { SETTINGS_CONTENT_WIDTH } from "../components/SettingsRows";
 import { useSpaceRpc } from "../lib/space-rpc";
 import { errorText } from "../lib/user-error";
@@ -65,6 +66,7 @@ export function MemorySettingsOverlay({
   onConfigChange,
   embedded = false,
   onBusyChange,
+  sheetsEnabled = false,
 }: {
   onClose: () => void;
   config: SpaceMemoryConfig | null | undefined;
@@ -72,8 +74,10 @@ export function MemorySettingsOverlay({
   /** Render panel body only for the shared Settings shell. */
   embedded?: boolean;
   onBusyChange?: (busy: boolean) => void;
+  sheetsEnabled?: boolean;
 }) {
   const rpc = useSpaceRpc();
+  const navigate = useNavigate();
   const { t } = useLingui();
   const providerSelectId = useId();
   const defaultRegistration = defaultMemoryProviderSettings();
@@ -164,7 +168,7 @@ export function MemorySettingsOverlay({
         <div className="flex items-start justify-between px-6 pt-6 sm:px-8 sm:pt-7">
           <div>
             <DialogTitle className="text-heading2 font-medium text-foreground">
-              <Trans>Memory</Trans>
+              <Trans>Notes and rules</Trans>
             </DialogTitle>
           </div>
           <DialogClose
@@ -179,6 +183,17 @@ export function MemorySettingsOverlay({
 
       <div className="rk-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-6 pt-6 sm:px-8 sm:pb-8">
         <div className={`space-y-5 ${SETTINGS_CONTENT_WIDTH}`}>
+          {sheetsEnabled ? (
+            <Button
+              variant="outline"
+              onClick={() => {
+                onClose();
+                navigate("/app/memory");
+              }}
+            >
+              <Trans>Open memory sheets</Trans>
+            </Button>
+          ) : null}
           {error ? <p className="text-body-sm text-destructive">{error}</p> : null}
 
           <SpaceMemorySection />

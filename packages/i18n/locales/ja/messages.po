@@ -11755,3 +11755,166 @@ msgstr "音声プロバイダーのキーが拒否されました。"
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "ZIP or postal code"
 msgstr "郵便番号"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "{count, plural, one {# sheet} other {# sheets}}"
+msgstr "{count, plural, other {# 枚のシート}}"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "A sheet cannot exceed 256 KB."
+msgstr "シートは256 KBを超えることはできません。"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Choose a sheet to read it."
+msgstr "読むシートを選んでください。"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Could not load or save the sheet. Try again."
+msgstr "シートの読み込みまたは保存ができませんでした。もう一度お試しください。"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Filter by agent"
+msgstr "エージェントで絞り込む"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Folder and sheet filename"
+msgstr "フォルダーとシートのファイル名"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Linked sheets"
+msgstr "関連するシート"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Loading..."
+msgstr "読み込み中..."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Map"
+msgstr "マップ"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Map of memory sheets"
+msgstr "メモリーシートのマップ"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory is limited to 2,000 sheets and 256 KB per sheet."
+msgstr "メモリーは最大2,000枚、1枚あたり256 KBまでです。"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory is still empty"
+msgstr "メモリーはまだ空です"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory not found."
+msgstr "メモリーが見つかりません。"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory view"
+msgstr "メモリーの表示"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "New sheet"
+msgstr "新しいシート"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "No linked sheets"
+msgstr "関連するシートはありません"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "No sheets found"
+msgstr "シートが見つかりません"
+
+#: apps/web/src/pages/MemorySettingsOverlay.tsx
+#: apps/web/src/pages/settings-nav.ts
+msgid "Notes and rules"
+msgstr "メモとルール"
+
+#: apps/web/src/pages/MemorySettingsOverlay.tsx
+msgid "Open memory sheets"
+msgstr "メモリーシートを開く"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Open sheet"
+msgstr "シートを開く"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Said by"
+msgstr "発言者"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Search sheets"
+msgstr "シートを検索"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Selected sheet"
+msgstr "選択したシート"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Sheet text"
+msgstr "シートの本文"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Sheets"
+msgstr "シート"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "The sheet changed. Your edits are still here. Copy them, then reopen the sheet before saving."
+msgstr "シートが変更されました。編集内容はここに残っています。コピーしてからシートを開き直し、保存してください。"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Use a folder and a .md filename, without hidden names or parent paths."
+msgstr "フォルダーと.mdファイル名を指定してください。隠し名や親フォルダーへのパスは使えません。"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "View in map"
+msgstr "マップで見る"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "When"
+msgstr "日時"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Write the first sheet"
+msgstr "最初のシートを書く"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Written by"
+msgstr "記入者"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "You can also write the first sheet."
+msgstr "最初のシートを自分で書くこともできます。"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "You cannot access this memory."
+msgstr "このメモリーにはアクセスできません。"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Your agents will collect what they learn here."
+msgstr "エージェントが学んだことをここに集めます。"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Zoom in"
+msgstr "拡大"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Zoom out"
+msgstr "縮小"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Unfiled"
+msgstr "フォルダーなし"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "agent/new-sheet.md"
+msgstr "agent/new-sheet.md"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Someone else is saving this sheet. Try again."
+msgstr "他のユーザーがこのノートを保存しています。もう一度お試しください。"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
+msgstr "{skipped, plural, other {# 件のノートを読み込めませんでした。}}"

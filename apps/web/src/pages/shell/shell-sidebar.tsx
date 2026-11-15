@@ -9,7 +9,7 @@ import {
   InputGroupInput,
   Sidebar,
 } from "@rakazo/ui-web";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { Library, Search, SlidersHorizontal } from "lucide-react";
 import type { ReactNode, UIEvent } from "react";
 import { useState } from "react";
 import { InviteDialog } from "../../components/InviteDialog";
@@ -85,6 +85,8 @@ export function ShellSidebar({
   openIntegrations,
   openSkills,
   openSpaceChat,
+  memoryEnabled = false,
+  memoryActive = false,
 }: {
   isMobile: boolean;
   mobileOpen: boolean;
@@ -115,6 +117,8 @@ export function ShellSidebar({
   openIntegrations: () => void;
   openSkills: () => void;
   openSpaceChat: (spaceId: string, path: string) => void;
+  memoryEnabled?: boolean;
+  memoryActive?: boolean;
 }) {
   const { t } = useLingui();
   const {
@@ -194,6 +198,25 @@ export function ShellSidebar({
           setNewSpaceOpen={setNewSpaceOpen}
           setCreateBotOpen={setCreateBotOpen}
         />
+        {memoryEnabled ? (
+          <button
+            type="button"
+            data-testid="sidebar-memory"
+            aria-label={t`Memory`}
+            aria-current={memoryActive ? "page" : undefined}
+            onClick={() => {
+              setMobileOpen(false);
+              navigate("/app/memory");
+            }}
+            // off-scale: the approved Memoria menu row uses 13.5px text.
+            className={`koala-memory-nav mx-2.5 mb-1.5 flex h-11 shrink-0 items-center gap-3.5 rounded-xl px-3.5 text-[13.5px] font-medium ${memoryActive ? "" : "text-sidebar-foreground hover:bg-sidebar-accent"} ${mini ? "justify-center px-0" : ""}`}
+          >
+            <span className="grid size-8 shrink-0 place-items-center">
+              <Library size={18} strokeWidth={1.6} />
+            </span>
+            {mini ? null : <Trans>Memory</Trans>}
+          </button>
+        ) : null}
         {mini ||
         !(
           searchOpen ||

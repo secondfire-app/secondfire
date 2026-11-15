@@ -61,6 +61,7 @@ vi.mock("./lib/auth", () => ({
   },
 }));
 vi.mock("./lib/bootstrap", () => ({
+  getMemorySheetsEnabled: () => false,
   getLabs: () => [],
   subscribeLabs: () => () => {},
 }));

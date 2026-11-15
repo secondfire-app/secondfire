@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { lstatSync, readFileSync } from "node:fs";
+import { isAbsolute } from "node:path";
 import type {
   ApnsVoipConfig,
   PhotonProjectCredentials,
@@ -46,6 +47,8 @@ export { resolveCloudAgentProvider, resolveSandboxProvider } from "@rakazo/adapt
 const DEFAULT_WEB_ORIGIN = "http://127.0.0.1:5173";
 
 export interface AppEnv {
+  /** Filesystem sheets, enabled only with both KOALA_MEMORY_* values. */
+  memorySheets?: { directory: string; spaceId: string };
   passwordAuth?: boolean;
   /** Opt-in Have I Been Pwned check for new passwords. Default off: it calls an outside service. */
   breachedPasswordCheck?: boolean;
@@ -206,6 +209,28 @@ export interface AppEnv {
 }
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
+  const directory = source.KOALA_MEMORY_DIR?.trim();
+  const spaceId = source.KOALA_MEMORY_SPACE_ID?.trim();
+  const memorySheets = directory && spaceId ? { directory, spaceId } : undefined;
+  if (Boolean(directory) !== Boolean(spaceId))
+    getLogger().warn(
+      "KOALA_MEMORY_DIR and KOALA_MEMORY_SPACE_ID must both be set; memory is disabled",
+    );
+  if (memorySheets) {
+    if (
+      !isAbsolute(directory!) ||
+      [...directory!].some((character) => character.charCodeAt(0) < 32)
+    )
+      throw new Error("KOALA_MEMORY_DIR must be an absolute directory");
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(spaceId!))
+      throw new Error("KOALA_MEMORY_SPACE_ID must be a space id");
+    try {
+      const stat = lstatSync(directory!);
+      if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error();
+    } catch {
+      throw new Error("KOALA_MEMORY_DIR must name an existing directory, without a symbolic link");
+    }
+  }
   const installationDisabledBuiltinTools = parseInstallationDisabledBuiltinTools(
     source.KOALA_DISABLED_BUILTIN_TOOLS,
   );
@@ -271,6 +296,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   const cloudAgentProvider = resolveCloudAgentProvider(source);
   const deploymentModel = resolveDeploymentModel(source);
   return {
+    ...(memorySheets ? { memorySheets } : {}),
     passwordAuth,
     breachedPasswordCheck: source.AUTH_BREACHED_PASSWORD_CHECK_ENABLED === "true",
     oidc,

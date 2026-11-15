@@ -1498,6 +1498,7 @@ export const ServerUpdateRequestSchema = z.object({
 
 export const MeSchema = z.object({
   installationDisabledBuiltinTools: DisabledBuiltinToolsSchema.optional(),
+  memorySheetsEnabled: z.boolean().optional(),
   maxUploadSizeBytes: z.number().int().positive().optional(),
   maxAttachmentsPerMessage: z.number().int().positive().optional(),
   /** Labs features this account turned on. Absent from servers that predate Labs. */
