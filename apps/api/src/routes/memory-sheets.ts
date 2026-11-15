@@ -1,7 +1,7 @@
 import { ORPCError } from "@orpc/server";
 import type { Actor, MemorySheet } from "@rakazo/contracts";
 import { memoryFolderColor } from "@rakazo/core";
-import { GUEST_ROLE } from "@rakazo/db";
+import { GUEST_ROLE, recordMemoryReceipts } from "@rakazo/db";
 import { MemoryFiles } from "../memory-files.js";
 import type { RouterContext } from "./context.js";
 import { asTenant } from "./context.js";
@@ -71,10 +71,9 @@ export function memorySheetsRoutes({ deps, os }: RouterContext) {
             .trim();
           content = `Detto da: ${name}\nQuando: ${new Date().toISOString().slice(0, 10)}\n\n${content}`;
         }
-        return withAgent(
-          await context.store.write({ ...input, content }),
-          await agents(context.actor),
-        );
+        const sheet = await context.store.write({ ...input, content });
+        await recordMemoryReceipts(deps.prisma, context.actor, "write", { path: sheet.path });
+        return withAgent(sheet, await agents(context.actor));
       }),
     },
   };

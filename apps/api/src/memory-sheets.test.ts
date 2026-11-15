@@ -56,7 +56,11 @@ function client(
       deploymentSettings: { findUnique: vi.fn(async () => null) },
       spaceMember: { findUnique: member },
       bot: { findMany: bots },
-      user: { findUniqueOrThrow: async () => ({ name: "Marta Bianchi" }) },
+      user: {
+        findUnique: async () => ({ id: "person", name: "Marta Bianchi" }),
+        findUniqueOrThrow: async () => ({ name: "Marta Bianchi" }),
+      },
+      memoryReceipt: { createMany: async () => ({ count: 1 }) },
     },
   } as unknown as RouterDeps;
   return {

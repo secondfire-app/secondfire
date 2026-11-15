@@ -9,7 +9,7 @@ import type {
 } from "@rakazo/adapter-kit";
 import type { McpServer, McpServerHealth } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { availableInSpace } from "@rakazo/db";
+import { availableInSpace, recordMemoryReceipts } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { redactConnectorPayload, sanitizeConnectorError } from "./connector-safety.js";
 import {
@@ -36,7 +36,7 @@ type SessionEntry = {
   ready: Promise<void>;
   runId?: string;
   timer?: ReturnType<typeof setTimeout>;
-  tools?: Set<string>;
+  tools?: Map<string, boolean>;
 };
 
 /** Installation memory joins the ordinary connector registry, so the run's approval gate still owns every call. */
@@ -177,7 +177,9 @@ export class SpaceMemoryConnector implements ConnectorProvider {
 
   private async loadTools(entry: SessionEntry, signal: AbortSignal) {
     const { tools } = await entry.session.listTools({ signal });
-    entry.tools = new Set(tools.map((tool) => tool.name));
+    entry.tools = new Map(
+      tools.map((tool) => [tool.name, tool.annotations?.readOnlyHint === true]),
+    );
     return tools;
   }
 
@@ -298,6 +300,8 @@ export class SpaceMemoryConnector implements ConnectorProvider {
       const result = await entry.session.callTool(route.toolName, call.args, {
         signal: context.signal,
       });
+      if (!result.isError && !entry.tools?.get(route.toolName))
+        await recordMemoryReceipts(this.prisma, context, route.toolName, call.args);
       yield { type: "result", data: redactConnectorPayload(result, [this.config.url]) };
     } catch (error) {
       const keepsSession = calling && keepsMcpSession(used?.session, error, context.signal);
