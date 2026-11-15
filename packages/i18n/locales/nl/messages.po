@@ -17,6 +17,10 @@ msgstr ""
 msgid " (unread)"
 msgstr " (ongelezen)"
 
+#: apps/mobile/app/peer-chat.tsx
+msgid "[chart: {name}]"
+msgstr ""
+
 #. placeholder {0}: servers.length
 #: apps/web/src/pages/plugins/manage-view.tsx
 msgid "{0, plural, one {# connector} other {# connectors}}"
@@ -36,6 +40,11 @@ msgstr "{0, plural, one {# gratis maand verdiend} other {# gratis maanden verdie
 #: apps/web/src/pages/AdminAccessPage.tsx
 msgid "{0, plural, one {# free month} other {# free months}}"
 msgstr "{0, plural, one {# gratis maand} other {# gratis maanden}}"
+
+#. placeholder {0}: models.length
+#: apps/web/src/pages/model-settings/provider-page.tsx
+msgid "{0, plural, one {# model} other {# models}}"
+msgstr ""
 
 #. placeholder {0}: skills.length - shownSkills.length
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
@@ -232,9 +241,17 @@ msgstr "{connectedCount, plural, one {# gekoppeld} other {# gekoppeld}}"
 msgid "{count, plural, one {# message with {peer}} other {# messages with {peer}}}"
 msgstr "{count, plural, one {# bericht met {peer}} other {# berichten met {peer}}}"
 
+#: apps/mobile/components/model-providers.tsx
+msgid "{count, plural, one {# model} other {# models}}"
+msgstr ""
+
 #: apps/web/src/components/markdown-copy.tsx
 msgid "{count, plural, one {# row} other {# rows}}"
 msgstr "{count, plural, one {# rij} other {# rijen}}"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "{count, plural, one {# sheet} other {# sheets}}"
+msgstr "{count, plural, one {# blad} other {# bladen}}"
 
 #: apps/mobile/components/thread/thread-list-controls.tsx
 msgid "{count} agents working"
@@ -667,6 +684,10 @@ msgstr "{shown} vandaag uitgegeven"
 msgid "{size} B"
 msgstr "{size} B"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
+msgstr "{skipped, plural, one {# blad kon niet worden gelezen.} other {# bladen konden niet worden gelezen.}}"
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "{summary} Backup models failed or were unavailable for this request."
@@ -883,10 +904,19 @@ msgstr "Van alles een beetje"
 msgid "A command's output"
 msgstr "De uitvoer van een commando"
 
+#: apps/mobile/app/(settings)/labs.tsx
+#: apps/web/src/pages/LabsSettingsPanel.tsx
+msgid "A kanban board of tickets your bots can work on"
+msgstr ""
+
 #: apps/mobile/components/approval-settings-rows.tsx
 #: apps/web/src/components/ApprovalRulesSettings.tsx
 msgid "A model approves routine actions and asks you about the rest."
 msgstr "Een model keurt routinematige acties goed en vraagt jou om toestemming voor de rest."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "A sheet cannot exceed 256 KB."
+msgstr "Een blad mag niet groter zijn dan 256 KB."
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 msgid "A sign-in page opened — enter this code there:"
@@ -1261,6 +1291,10 @@ msgstr "Agent uit een andere app"
 #: apps/mobile/app/(settings)/general.tsx
 msgid "Agent messages"
 msgstr "Agentberichten"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "agent/new-sheet.md"
+msgstr "agent/nieuw-blad.md"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
@@ -2186,6 +2220,7 @@ msgstr "Kan afbeeldingen niet lezen"
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
 #: apps/web/src/pages/PaymentWalletSettingsPanel.tsx
@@ -2429,6 +2464,10 @@ msgstr "Kies een abonnement"
 msgid "Choose a provider"
 msgstr "Kies een aanbieder"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Choose a sheet to read it."
+msgstr "Kies een blad om te lezen."
+
 #: apps/web/src/pages/shell/agent-import.tsx
 msgid "Choose backup"
 msgstr "Back-up kiezen"
@@ -2539,6 +2578,7 @@ msgstr "Bezig met wissen…"
 #: apps/mobile/components/sheet-close-button.tsx
 #: apps/web/src/components/ErrorBoundary.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/MessagingSettingsPanel.tsx
 #: apps/web/src/pages/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/PeerMessagesOverlay.tsx
@@ -2757,6 +2797,10 @@ msgstr "De computer is in slaapstand. Open hem om hem te laten ontwaken."
 msgid "Computer is asleep. Take control to wake it."
 msgstr "De computer is in slaapstand. Neem de controle over om hem te laten ontwaken."
 
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Computer is busy"
+msgstr ""
+
 #: apps/mobile/lib/computer.ts
 #: apps/web/src/pages/shell/computer-overlay.tsx
 #: apps/web/src/pages/shell/computer-view.tsx
@@ -2766,6 +2810,10 @@ msgstr "De computer is gestopt"
 #: apps/mobile/components/computer-keyboard-bar.tsx
 msgid "Computer keyboard"
 msgstr "Computertoetsenbord"
+
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "computer must be running"
+msgstr ""
 
 #: apps/mobile/app/(settings)/models.tsx
 #: apps/web/src/pages/ModelSettingsOverlay.tsx
@@ -2965,6 +3013,11 @@ msgstr "Bezig met verbinden…"
 msgid "Connection"
 msgstr "Verbinding"
 
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Connection not found"
+msgstr ""
+
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
 msgid "Connection pending"
@@ -3045,6 +3098,11 @@ msgstr "Doorgaan met {name}"
 #: apps/web/src/components/SocialSignInButtons.tsx
 msgid "Continue with email"
 msgstr "Doorgaan met e-mail"
+
+#: apps/mobile/components/social-sign-in-buttons.tsx
+#: apps/web/src/components/SocialSignInButtons.tsx
+msgid "Continue with passkey"
+msgstr ""
 
 #: apps/mobile/components/computer-keyboard-bar.tsx
 msgid "Control"
@@ -3589,6 +3647,14 @@ msgstr "Geheugen kon niet worden geladen"
 msgid "Could not load model settings"
 msgstr "Modelinstellingen laden mislukt"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Could not load models. Try again."
+msgstr "Modellen konden niet worden geladen. Probeer het opnieuw."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Could not load or save the sheet. Try again."
+msgstr "Het blad kon niet worden geladen of opgeslagen. Probeer het opnieuw."
+
 #: apps/mobile/app/pages.tsx
 msgid "Could not load pages."
 msgstr "Pagina's laden mislukt."
@@ -3902,6 +3968,11 @@ msgstr "Groep opslaan mislukt"
 msgid "Could not save model"
 msgstr "Model opslaan mislukt"
 
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
+msgid "Could not save model settings"
+msgstr ""
+
 #: apps/mobile/app/routine.tsx
 #: apps/web/src/pages/shell/use-routine-editor.ts
 msgid "Could not save routine"
@@ -4087,6 +4158,10 @@ msgstr "Van space wisselen mislukt"
 msgid "Could not take control"
 msgstr "Overnemen mislukt"
 
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Could not take control of the computer"
+msgstr ""
+
 #: apps/web/src/pages/McpServersOverlay.tsx
 msgid "Could not test MCP server"
 msgstr "MCP-server testen mislukt"
@@ -4200,6 +4275,10 @@ msgstr "De computer kon niet worden gestart"
 msgid "Couldn't update bot style"
 msgstr "Botstijl bijwerken mislukt"
 
+#: apps/web/src/pages/LabsSettingsPanel.tsx
+msgid "Couldn't update Labs"
+msgstr ""
+
 #: apps/web/src/pages/MessagingSettingsPanel.tsx
 msgid "Couldn't update messaging settings"
 msgstr "Berichtinstellingen bijwerken mislukt"
@@ -4299,6 +4378,10 @@ msgstr "Bezig met aanmaken…"
 msgid "Credential"
 msgstr "Gegeven"
 
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Credential not found"
+msgstr ""
+
 #: apps/web/src/pages/plugins/source-form.tsx
 msgid "Credentials are encrypted and never sent to the model."
 msgstr "Gegevens worden versleuteld en nooit naar het model gestuurd."
@@ -4351,6 +4434,7 @@ msgid "Current plan"
 msgstr "Huidig abonnement"
 
 #: apps/mobile/app/(settings)/integrations.tsx
+#: apps/web/src/pages/PluginsOverlay.tsx
 msgid "Custom connector"
 msgstr "Eigen connector"
 
@@ -4947,6 +5031,7 @@ msgstr ""
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/McpServersOverlay.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "Edit"
 msgstr "Bewerken"
 
@@ -5046,6 +5131,10 @@ msgstr "Voer een server-URL in"
 #: apps/web/src/lib/user-error.ts
 msgid "Enter a valid email"
 msgstr "Voer een geldig e-mailadres in"
+
+#: apps/mobile/components/thread/ask-block.tsx
+msgid "Enter a value"
+msgstr ""
 
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Enter a whole number from 1 to {MAX_MODEL_CONTEXT_WINDOW} for the context limit."
@@ -5339,6 +5428,10 @@ msgstr "Bestanden die je bots maken, zoals rapporten, documenten en afbeeldingen
 msgid "Filter bots"
 msgstr "Bots filteren"
 
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Filter by agent"
+msgstr "Filteren op agent"
+
 #: apps/web/src/pages/Artifacts.tsx
 msgid "Filter by bot"
 msgstr "Filteren op bot"
@@ -5421,6 +5514,10 @@ msgstr "MCP-verbinding afronden…"
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Focus message"
 msgstr "Naar bericht"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Folder and sheet filename"
+msgstr "Map en bestandsnaam van het blad"
 
 #: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "For you, in this chat with {agentName}"
@@ -6035,6 +6132,10 @@ msgstr "Intervaleenheid"
 msgid "Invalid code"
 msgstr "Ongeldige code"
 
+#: packages/i18n/src/koala-auth-error.ts
+msgid "Invalid sign-in link. Try again."
+msgstr ""
+
 #: apps/mobile/app/space-members.tsx
 #: apps/web/src/components/SpaceMembersSettings.tsx
 msgid "Invite"
@@ -6166,6 +6267,13 @@ msgid "Label"
 msgstr "Label"
 
 #: apps/mobile/app/(settings)/_layout.tsx
+#: apps/mobile/app/(settings)/account.tsx
+#: apps/mobile/app/(settings)/labs.tsx
+#: apps/web/src/pages/settings-nav.ts
+msgid "Labs"
+msgstr ""
+
+#: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/mobile/app/(settings)/language.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
@@ -6194,6 +6302,10 @@ msgstr "Laatste controle {0}: gewijzigd"
 #: apps/web/src/pages/routine-editor/trigger-cards.tsx
 msgid "Last check {0}: no changes"
 msgstr "Laatste controle {0}: geen wijzigingen"
+
+#: apps/web/src/components/SocialSignInButtons.tsx
+msgid "Last used"
+msgstr ""
 
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Later"
@@ -6266,6 +6378,10 @@ msgstr "Link gekopieerd"
 #: apps/web/src/pages/MessagingSettingsPanel.tsx
 msgid "Link DMs"
 msgstr "DM’s koppelen"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Linked sheets"
+msgstr "Gekoppelde bladen"
 
 #: apps/web/src/pages/Artifacts.tsx
 msgid "List view"
@@ -6347,6 +6463,10 @@ msgstr "Tools laden…"
 #: apps/web/src/pages/VoiceSettingsOverlay.tsx
 msgid "Loading voice providers…"
 msgstr "Spraakanbieders laden…"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Loading..."
+msgstr "Laden..."
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/mobile/app/(settings)/bot-templates.tsx
@@ -6471,10 +6591,20 @@ msgstr "Facturatie beheren"
 msgid "Manage MCP servers"
 msgstr "MCP-servers beheren"
 
+#: apps/mobile/components/model-role-settings.tsx
+#: apps/web/src/pages/ModelRoleSettings.tsx
+msgid "Manage model"
+msgstr ""
+
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bot-settings-sections.tsx
 msgid "Manage other bots"
 msgstr "Andere bots beheren"
+
+#: apps/mobile/components/model-role-settings.tsx
+#: apps/web/src/pages/ModelRoleSettings.tsx
+msgid "Manage provider"
+msgstr ""
 
 #: apps/web/src/pages/plugins/domain-search.tsx
 msgid "Manual"
@@ -6483,6 +6613,14 @@ msgstr "Handmatig"
 #: apps/web/src/pages/plugins/domain-search.tsx
 msgid "Manual setup required"
 msgstr "Handmatige installatie vereist"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Map"
+msgstr "Kaart"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Map of memory sheets"
+msgstr "Kaart van geheugenbladen"
 
 #: apps/mobile/lib/inbox-swipe.ts
 #: apps/web/src/pages/BotContextMenu.tsx
@@ -6530,6 +6668,12 @@ msgstr "Maximum aantal afbeeldingen per verzoek"
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Maximum output tokens"
 msgstr "Maximaal aantal uitvoertokens"
+
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Maximum output tokens must be below the context limit."
+msgstr ""
 
 #: apps/web/src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "MCP endpoint"
@@ -6583,9 +6727,9 @@ msgstr "Leden ({count})"
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 #: apps/mobile/components/bot-context-cards.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
-#: apps/web/src/pages/MemorySettingsOverlay.tsx
-#: apps/web/src/pages/settings-nav.ts
+#: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/shell/agent-import-plan.tsx
+#: apps/web/src/pages/shell/shell-sidebar.tsx
 msgid "Memory"
 msgstr "Geheugen"
 
@@ -6597,9 +6741,25 @@ msgstr "Geheugen {position}"
 msgid "Memory for {title}"
 msgstr "Geheugen voor {title}"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory is limited to 2,000 sheets and 256 KB per sheet."
+msgstr "Het geheugen is beperkt tot 2.000 bladen van elk 256 KB."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory is still empty"
+msgstr "Het geheugen is nog leeg"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory not found."
+msgstr "Geheugen niet gevonden."
+
 #: apps/web/src/pages/shell/bot-settings-sections.tsx
 msgid "Memory scope"
 msgstr "Geheugenbereik"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory view"
+msgstr "Geheugenweergave"
 
 #: apps/web/src/pages/shell/composer-parts.tsx
 msgid "Mentions"
@@ -6756,6 +6916,10 @@ msgstr "Model en denkniveau"
 #: apps/web/src/pages/shell/bot-settings-sections.tsx
 msgid "Model connections"
 msgstr "Modelverbindingen"
+
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Model credentials changed; retry."
+msgstr ""
 
 #: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "Model fixed"
@@ -7092,6 +7256,10 @@ msgstr "Nieuwe routine"
 msgid "New section"
 msgstr "Nieuwe sectie"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "New sheet"
+msgstr "Nieuw blad"
+
 #: apps/mobile/app/(settings)/skill.tsx
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
@@ -7178,6 +7346,14 @@ msgstr "Geen bots"
 #: apps/web/src/pages/shell/bot-picker.tsx
 msgid "No bots match"
 msgstr "Geen bots gevonden"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "no effort"
+msgstr "geen denkniveau"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "No linked sheets"
+msgstr "Geen gekoppelde bladen"
 
 #: apps/mobile/components/thread/message-bubble.tsx
 #: apps/web/src/components/AskCard.tsx
@@ -7302,6 +7478,11 @@ msgstr "Geen runs komen overeen met deze filters."
 #: apps/web/src/pages/ActivityList.tsx
 msgid "No runs yet"
 msgstr "Nog geen runs"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "No sheets found"
+msgstr "Geen bladen gevonden"
 
 #: apps/mobile/app/page-share.tsx
 msgid "No sign-in needed"
@@ -7446,6 +7627,11 @@ msgstr "Niet gebruikt door Rakazo"
 #: apps/web/src/pages/plugins/parts.tsx
 msgid "Not working"
 msgstr "Werkt niet"
+
+#: apps/web/src/pages/MemorySettingsOverlay.tsx
+#: apps/web/src/pages/settings-nav.ts
+msgid "Notes and rules"
+msgstr "Notities en regels"
 
 #: apps/mobile/app/(settings)/memory.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
@@ -7655,6 +7841,11 @@ msgstr "In volledig venster openen"
 msgid "Open link"
 msgstr "Link openen"
 
+#: apps/web/src/pages/MemorySettingsOverlay.tsx
+msgid "Open memory sheets"
+msgstr "Geheugenbladen openen"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/shell/chat-header.tsx
 msgid "Open navigation"
 msgstr "Navigatie openen"
@@ -7665,6 +7856,10 @@ msgstr "Navigatie openen"
 msgid "Open Rakazo"
 msgstr "Rakazo openen"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Open sheet"
+msgstr "Blad openen"
+
 #: apps/mobile/lib/composer-dictation.ts
 #: apps/mobile/lib/thread-voice.ts
 msgid "Open Voice"
@@ -7674,6 +7869,10 @@ msgstr "Stem openen"
 #: apps/web/src/pages/ScratchpadSection.tsx
 msgid "Open work"
 msgstr "Openstaand werk"
+
+#: packages/i18n/src/koala-auth-error.ts
+msgid "Open your browser to sign in"
+msgstr ""
 
 #: apps/web/src/pages/onboarding/use-onboarding-model.ts
 msgid "OpenAI API"
@@ -8243,6 +8442,10 @@ msgstr "Reageren"
 msgid "Reactions"
 msgstr "Reacties"
 
+#: apps/web/src/pages/memory-providers/registry.ts
+msgid "Read and write"
+msgstr ""
+
 #: apps/mobile/components/ask-receipt.tsx
 #: apps/web/src/components/AskCard.tsx
 msgid "Read from the page, not checked"
@@ -8285,6 +8488,7 @@ msgstr "Ophalen uit banken"
 msgid "Recall from this peer; save to Rakazo’s own peers."
 msgstr "Ophalen uit deze peer; opslaan in Rakazo’s eigen peers."
 
+#: apps/web/src/pages/memory-providers/registry.ts
 #: apps/web/src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Recall only"
 msgstr "Alleen ophalen"
@@ -8734,6 +8938,11 @@ msgstr "Computer opnieuw instellen?"
 msgid "Reset password"
 msgstr "Wachtwoord opnieuw instellen"
 
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
+msgid "Reset to defaults"
+msgstr ""
+
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/Auth.tsx
 msgid "Reset your password"
@@ -8999,6 +9208,10 @@ msgstr "Uitvoeringen"
 msgid "Runs when this bot receives a verified message from this provider."
 msgstr "Draait wanneer deze bot een geverifieerd bericht van deze aanbieder ontvangt."
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Said by"
+msgstr "Gezegd door"
+
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/pages/plugins/use-catalog-browse.ts
 msgid "Sales & CRM"
@@ -9055,6 +9268,7 @@ msgstr "zaterdag"
 #: apps/web/src/pages/GroupPanel.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
 #: apps/web/src/pages/McpServerForm.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 #: apps/web/src/pages/model-settings/providers-section.tsx
@@ -9232,6 +9446,10 @@ msgstr "Bots, acties en instellingen zoeken"
 msgid "Search by domain"
 msgstr "Zoeken op domein"
 
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Search in the map"
+msgstr "Zoeken in de kaart"
+
 #: apps/web/src/components/integrations/IntegrationSetup.tsx
 msgid "Search integrations.sh"
 msgstr "integrations.sh doorzoeken"
@@ -9251,6 +9469,10 @@ msgstr "Modellen zoeken"
 #: apps/web/src/pages/shell/shell-sidebar.tsx
 msgid "Search runs"
 msgstr "Runs zoeken"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Search sheets"
+msgstr "Bladen doorzoeken"
 
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
@@ -9313,9 +9535,17 @@ msgstr "Selecteer een bot"
 msgid "Select text"
 msgstr "Tekst selecteren"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Selected sheet"
+msgstr "Geselecteerd blad"
+
 #: apps/web/src/pages/memory-providers/ConnectionModeFields.tsx
 msgid "Self-hosted"
 msgstr "Zelf gehost"
+
+#: apps/web/src/pages/memory-providers/registry.ts
+msgid "Self-hosted ({url})"
+msgstr ""
 
 #: apps/mobile/components/thread-composer.tsx
 #: apps/web/src/pages/shell/composer-parts.tsx
@@ -9520,6 +9750,14 @@ msgstr "Gedeeld"
 msgid "Shared memory"
 msgstr "Gedeeld geheugen"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Sheet text"
+msgstr "Bladtekst"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Sheets"
+msgstr "Bladen"
+
 #: packages/i18n/src/koala-appearance.ts
 msgctxt "Koala nose"
 msgid "Shield"
@@ -9538,6 +9776,7 @@ msgstr "{label} tonen"
 #: apps/mobile/components/bot-member-picker.tsx
 #: apps/web/src/components/SpendingLimitSettings.tsx
 #: apps/web/src/pages/GroupPanel.tsx
+#: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Show all"
 msgstr "Alles tonen"
 
@@ -9823,6 +10062,10 @@ msgstr "Sommige plugins konden niet worden geladen."
 #: apps/web/src/pages/shell/agent-import-plan.tsx
 msgid "Some settings are not imported"
 msgstr "Sommige instellingen worden niet geïmporteerd"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Someone else is saving this sheet. Try again."
+msgstr "Iemand anders slaat dit blad op. Probeer het opnieuw."
 
 #: apps/mobile/app/computer.tsx
 msgid "Something went wrong while it was starting. Try again in a moment."
@@ -10343,6 +10586,14 @@ msgstr "De bot kon niet antwoorden omdat de gebruikslimiet van zijn provider is 
 msgid "The bot couldn't reply because its provider's weekly limit was reached."
 msgstr "De bot kon niet antwoorden omdat de weeklimiet van zijn provider is bereikt."
 
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "The bot is no longer waiting"
+msgstr ""
+
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "The bot is waiting for someone else"
+msgstr ""
+
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/web/src/components/SecretAskCard.tsx
 msgid "The bot's browser stays signed in for everyone in this space"
@@ -10447,6 +10698,10 @@ msgstr "Er is een probleem met de server. Probeer het zo nog eens."
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "The shared link stops working"
 msgstr "De gedeelde link werkt dan niet meer"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "The sheet changed. Your edits are still here. Copy them, then reopen the sheet before saving."
+msgstr "Het blad is gewijzigd. Je wijzigingen staan hier nog. Kopieer ze en open het blad opnieuw voordat je opslaat."
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/ModelCredits.tsx
@@ -10873,6 +11128,10 @@ msgstr "Morgen"
 msgid "Too many attempts. Try again in a few minutes."
 msgstr "Te veel pogingen. Probeer het over een paar minuten opnieuw."
 
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Too many models on this connection have their own settings"
+msgstr ""
+
 #: apps/mobile/lib/thread-feedback.ts
 msgid "Too many unsent messages"
 msgstr "Te veel onverzonden berichten"
@@ -10983,6 +11242,7 @@ msgstr "Vertrouwde sites"
 #: apps/web/src/components/pages/PageNotice.tsx
 #: apps/web/src/components/pages/PagesList.tsx
 #: apps/web/src/pages/ActivityList.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/onboarding/first-bot.tsx
 #: apps/web/src/pages/SharedPage.tsx
 #: apps/web/src/pages/SpaceSearch.tsx
@@ -11073,6 +11333,11 @@ msgstr "Nu niet beschikbaar: de standaard wordt gebruikt"
 msgid "Undo"
 msgstr "Ongedaan maken"
 
+#: apps/web/src/pages/memory/MemoryMap.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Unfiled"
+msgstr "Zonder map"
+
 #: apps/mobile/components/integration-detail.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
 msgid "Uninstall"
@@ -11081,6 +11346,10 @@ msgstr "Verwijderen"
 #: apps/mobile/components/routine-schedule-editor.tsx
 msgid "Unit"
 msgstr "Eenheid"
+
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Unknown model for that connection"
+msgstr ""
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/MessagingSettingsPanel.tsx
@@ -11282,6 +11551,10 @@ msgstr "Gebruik maximaal 80 tekens"
 msgid "Use a custom server"
 msgstr "Gebruik een eigen server"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Use a folder and a .md filename, without hidden names or parent paths."
+msgstr "Gebruik een map en een .md-bestandsnaam, zonder verborgen namen of bovenliggende paden."
+
 #: apps/mobile/components/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
@@ -11292,6 +11565,10 @@ msgstr "Een gevonden model gebruiken"
 #: apps/web/src/lib/user-error.ts
 msgid "Use an account with the same email address"
 msgstr "Gebruik een account met hetzelfde e-mailadres"
+
+#: apps/web/src/pages/model-settings/providers-section.tsx
+msgid "Use an API key"
+msgstr ""
 
 #: apps/mobile/lib/endpoint.ts
 msgid "Use an http or https URL"
@@ -11469,6 +11746,10 @@ msgstr "Versies"
 msgid "View all"
 msgstr "Alles bekijken"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "View in map"
+msgstr "Op de kaart bekijken"
+
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 msgid "View source"
@@ -11636,6 +11917,10 @@ msgstr "Wat volgen"
 msgid "What your bots remember between chats."
 msgstr "Wat je bots onthouden tussen chats."
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "When"
+msgstr "Wanneer"
+
 #: apps/web/src/pages/routine-editor/trigger-cards.tsx
 #: apps/web/src/pages/RoutineList.tsx
 msgid "When a webhook fires"
@@ -11782,9 +12067,17 @@ msgstr "Werkt met je ChatGPT- of Claude-abonnement."
 msgid "Workspace"
 msgstr "Werkruimte"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Write the first sheet"
+msgstr "Het eerste blad schrijven"
+
 #: apps/mobile/app/routine.tsx
 msgid "Write what this routine should do."
 msgstr "Schrijf wat deze routine moet doen."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Written by"
+msgstr "Geschreven door"
 
 #: apps/web/src/lib/billing.ts
 msgid "year"
@@ -11822,6 +12115,10 @@ msgstr "Gisteren"
 msgid "You"
 msgstr "Jij"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "You can also write the first sheet."
+msgstr "Je kunt ook het eerste blad schrijven."
+
 #: apps/web/src/pages/McpOAuthCallback.tsx
 msgid "You can close this tab if it does not redirect automatically."
 msgstr "Je kunt dit tabblad sluiten als het niet automatisch doorstuurt."
@@ -11834,6 +12131,10 @@ msgstr "Je kunt dit venster sluiten."
 #: apps/mobile/lib/ai-consent.ts
 msgid "You can turn this off in Account → AI data sharing."
 msgstr "Je kunt dit uitschakelen in Account → AI-gegevensdeling."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "You cannot access this memory."
+msgstr "Je hebt geen toegang tot dit geheugen."
 
 #: apps/web/src/components/call/VoiceChatCard.tsx
 msgid "You declined"
@@ -11852,6 +12153,10 @@ msgstr "Alles staat klaar"
 #: apps/mobile/app/(settings)/profile.tsx
 msgid "Your account"
 msgstr "Je account"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Your agents will collect what they learn here."
+msgstr "Je agenten verzamelen hier wat ze leren."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -11994,153 +12299,6 @@ msgstr "Je spraakaanbieder heeft de sleutel geweigerd."
 msgid "ZIP or postal code"
 msgstr "Postcode"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "{count, plural, one {# sheet} other {# sheets}}"
-msgstr "{count, plural, one {# blad} other {# bladen}}"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "A sheet cannot exceed 256 KB."
-msgstr "Een blad mag niet groter zijn dan 256 KB."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Choose a sheet to read it."
-msgstr "Kies een blad om te lezen."
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "Could not load models. Try again."
-msgstr "Modellen konden niet worden geladen. Probeer het opnieuw."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Could not load or save the sheet. Try again."
-msgstr "Het blad kon niet worden geladen of opgeslagen. Probeer het opnieuw."
-
-#: apps/web/src/pages/memory/MemoryMap.tsx
-msgid "Filter by agent"
-msgstr "Filteren op agent"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Folder and sheet filename"
-msgstr "Map en bestandsnaam van het blad"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Linked sheets"
-msgstr "Gekoppelde bladen"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Loading..."
-msgstr "Laden..."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Map"
-msgstr "Kaart"
-
-#: apps/web/src/pages/memory/MemoryMap.tsx
-msgid "Map of memory sheets"
-msgstr "Kaart van geheugenbladen"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Memory is limited to 2,000 sheets and 256 KB per sheet."
-msgstr "Het geheugen is beperkt tot 2.000 bladen van elk 256 KB."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Memory is still empty"
-msgstr "Het geheugen is nog leeg"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Memory not found."
-msgstr "Geheugen niet gevonden."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Memory view"
-msgstr "Geheugenweergave"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "New sheet"
-msgstr "Nieuw blad"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "no effort"
-msgstr "geen denkniveau"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "No linked sheets"
-msgstr "Geen gekoppelde bladen"
-
-#: apps/web/src/pages/memory/MemoryMap.tsx
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "No sheets found"
-msgstr "Geen bladen gevonden"
-
-#: apps/web/src/pages/MemorySettingsOverlay.tsx
-#: apps/web/src/pages/settings-nav.ts
-msgid "Notes and rules"
-msgstr "Notities en regels"
-
-#: apps/web/src/pages/MemorySettingsOverlay.tsx
-msgid "Open memory sheets"
-msgstr "Geheugenbladen openen"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Open sheet"
-msgstr "Blad openen"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Said by"
-msgstr "Gezegd door"
-
-#: apps/web/src/pages/memory/MemoryMap.tsx
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Search sheets"
-msgstr "Bladen doorzoeken"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Selected sheet"
-msgstr "Geselecteerd blad"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Sheet text"
-msgstr "Bladtekst"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Sheets"
-msgstr "Bladen"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "The sheet changed. Your edits are still here. Copy them, then reopen the sheet before saving."
-msgstr "Het blad is gewijzigd. Je wijzigingen staan hier nog. Kopieer ze en open het blad opnieuw voordat je opslaat."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Use a folder and a .md filename, without hidden names or parent paths."
-msgstr "Gebruik een map en een .md-bestandsnaam, zonder verborgen namen of bovenliggende paden."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "View in map"
-msgstr "Op de kaart bekijken"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "When"
-msgstr "Wanneer"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Write the first sheet"
-msgstr "Het eerste blad schrijven"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Written by"
-msgstr "Geschreven door"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "You can also write the first sheet."
-msgstr "Je kunt ook het eerste blad schrijven."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "You cannot access this memory."
-msgstr "Je hebt geen toegang tot dit geheugen."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Your agents will collect what they learn here."
-msgstr "Je agenten verzamelen hier wat ze leren."
-
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Zoom in"
 msgstr "Inzoomen"
@@ -12148,23 +12306,3 @@ msgstr "Inzoomen"
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Zoom out"
 msgstr "Uitzoomen"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Unfiled"
-msgstr "Zonder map"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "agent/new-sheet.md"
-msgstr "agent/nieuw-blad.md"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Someone else is saving this sheet. Try again."
-msgstr "Iemand anders slaat dit blad op. Probeer het opnieuw."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
-msgstr "{skipped, plural, one {# blad kon niet worden gelezen.} other {# bladen konden niet worden gelezen.}}"
-
-#: apps/web/src/pages/memory/MemoryMap.tsx
-msgid "Search in the map"
-msgstr "Zoeken in de kaart"

@@ -18,6 +18,10 @@ msgstr ""
 msgid " (unread)"
 msgstr "（未讀）"
 
+#: apps/mobile/app/peer-chat.tsx
+msgid "[chart: {name}]"
+msgstr "[圖表：{name}]"
+
 #. placeholder {0}: servers.length
 #: apps/web/src/pages/plugins/manage-view.tsx
 msgid "{0, plural, one {# connector} other {# connectors}}"
@@ -37,6 +41,11 @@ msgstr "{0, plural, one {已獲得 # 個月免費} other {已獲得 # 個月免�
 #: apps/web/src/pages/AdminAccessPage.tsx
 msgid "{0, plural, one {# free month} other {# free months}}"
 msgstr "{0, plural, other {# 個月免費使用期}}"
+
+#. placeholder {0}: models.length
+#: apps/web/src/pages/model-settings/provider-page.tsx
+msgid "{0, plural, one {# model} other {# models}}"
+msgstr "{0, plural, other {# 個模型}}"
 
 #. placeholder {0}: skills.length - shownSkills.length
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
@@ -233,9 +242,17 @@ msgstr "{connectedCount, plural, other {已連線 # 個}}"
 msgid "{count, plural, one {# message with {peer}} other {# messages with {peer}}}"
 msgstr "{count, plural, other {與{peer}的 # 則訊息}}"
 
+#: apps/mobile/components/model-providers.tsx
+msgid "{count, plural, one {# model} other {# models}}"
+msgstr "{count, plural, other {# 個模型}}"
+
 #: apps/web/src/components/markdown-copy.tsx
 msgid "{count, plural, one {# row} other {# rows}}"
 msgstr "{count, plural, one {# 列} other {# 列}}"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "{count, plural, one {# sheet} other {# sheets}}"
+msgstr "{count, plural, other {# 個文件}}"
 
 #: apps/mobile/components/thread/thread-list-controls.tsx
 msgid "{count} agents working"
@@ -668,6 +685,10 @@ msgstr "今天已花費 {shown}"
 msgid "{size} B"
 msgstr "{size} B"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
+msgstr "{skipped, plural, other {# 篇筆記無法讀取。}}"
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "{summary} Backup models failed or were unavailable for this request."
@@ -884,10 +905,19 @@ msgstr "什麼都做一點"
 msgid "A command's output"
 msgstr "命令的輸出"
 
+#: apps/mobile/app/(settings)/labs.tsx
+#: apps/web/src/pages/LabsSettingsPanel.tsx
+msgid "A kanban board of tickets your bots can work on"
+msgstr "供機器人處理任務的看板"
+
 #: apps/mobile/components/approval-settings-rows.tsx
 #: apps/web/src/components/ApprovalRulesSettings.tsx
 msgid "A model approves routine actions and asks you about the rest."
 msgstr "由模型核准例行操作，其餘的再詢問你。"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "A sheet cannot exceed 256 KB."
+msgstr "單一文件不能超過 256 KB。"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 msgid "A sign-in page opened — enter this code there:"
@@ -1262,6 +1292,10 @@ msgstr "其他應用程式中的代理程式"
 #: apps/mobile/app/(settings)/general.tsx
 msgid "Agent messages"
 msgstr "代理程式訊息"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "agent/new-sheet.md"
+msgstr "agent/new-sheet.md"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
@@ -2187,6 +2221,7 @@ msgstr "無法讀取影像"
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
 #: apps/web/src/pages/PaymentWalletSettingsPanel.tsx
@@ -2430,6 +2465,10 @@ msgstr "選擇方案"
 msgid "Choose a provider"
 msgstr "選擇供應商"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Choose a sheet to read it."
+msgstr "選擇一個文件來閱讀。"
+
 #: apps/web/src/pages/shell/agent-import.tsx
 msgid "Choose backup"
 msgstr "選擇備份"
@@ -2540,6 +2579,7 @@ msgstr "正在清空…"
 #: apps/mobile/components/sheet-close-button.tsx
 #: apps/web/src/components/ErrorBoundary.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/MessagingSettingsPanel.tsx
 #: apps/web/src/pages/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/PeerMessagesOverlay.tsx
@@ -2758,6 +2798,10 @@ msgstr "電腦正在休眠，開啟即可喚醒。"
 msgid "Computer is asleep. Take control to wake it."
 msgstr "電腦已休眠。接管控制即可喚醒。"
 
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Computer is busy"
+msgstr "電腦忙碌中"
+
 #: apps/mobile/lib/computer.ts
 #: apps/web/src/pages/shell/computer-overlay.tsx
 #: apps/web/src/pages/shell/computer-view.tsx
@@ -2767,6 +2811,10 @@ msgstr "電腦已停止"
 #: apps/mobile/components/computer-keyboard-bar.tsx
 msgid "Computer keyboard"
 msgstr "電腦鍵盤"
+
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "computer must be running"
+msgstr "電腦必須正在執行"
 
 #: apps/mobile/app/(settings)/models.tsx
 #: apps/web/src/pages/ModelSettingsOverlay.tsx
@@ -2966,6 +3014,11 @@ msgstr "正在連線…"
 msgid "Connection"
 msgstr "連線"
 
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Connection not found"
+msgstr "找不到連線"
+
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
 msgid "Connection pending"
@@ -3046,6 +3099,11 @@ msgstr "透過 {name} 繼續"
 #: apps/web/src/components/SocialSignInButtons.tsx
 msgid "Continue with email"
 msgstr "透過電子郵件繼續"
+
+#: apps/mobile/components/social-sign-in-buttons.tsx
+#: apps/web/src/components/SocialSignInButtons.tsx
+msgid "Continue with passkey"
+msgstr "使用通行密鑰繼續"
 
 #: apps/mobile/components/computer-keyboard-bar.tsx
 msgid "Control"
@@ -3590,6 +3648,14 @@ msgstr "無法載入記憶"
 msgid "Could not load model settings"
 msgstr "無法載入模型設定"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Could not load models. Try again."
+msgstr "無法載入模型，請再試一次。"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Could not load or save the sheet. Try again."
+msgstr "無法載入或儲存文件，請再試一次。"
+
 #: apps/mobile/app/pages.tsx
 msgid "Could not load pages."
 msgstr "無法載入頁面。"
@@ -3903,6 +3969,11 @@ msgstr "無法儲存群組"
 msgid "Could not save model"
 msgstr "無法儲存模型"
 
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
+msgid "Could not save model settings"
+msgstr "無法儲存模型設定"
+
 #: apps/mobile/app/routine.tsx
 #: apps/web/src/pages/shell/use-routine-editor.ts
 msgid "Could not save routine"
@@ -4088,6 +4159,10 @@ msgstr "無法切換空間"
 msgid "Could not take control"
 msgstr "無法接管"
 
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Could not take control of the computer"
+msgstr "無法控制電腦"
+
 #: apps/web/src/pages/McpServersOverlay.tsx
 msgid "Could not test MCP server"
 msgstr "無法測試 MCP 伺服器"
@@ -4201,6 +4276,10 @@ msgstr "無法啟動電腦"
 msgid "Couldn't update bot style"
 msgstr "無法更新機器人風格"
 
+#: apps/web/src/pages/LabsSettingsPanel.tsx
+msgid "Couldn't update Labs"
+msgstr "無法更新實驗功能"
+
 #: apps/web/src/pages/MessagingSettingsPanel.tsx
 msgid "Couldn't update messaging settings"
 msgstr "無法更新訊息設定"
@@ -4300,6 +4379,10 @@ msgstr "正在建立…"
 msgid "Credential"
 msgstr "憑證"
 
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Credential not found"
+msgstr "找不到憑證"
+
 #: apps/web/src/pages/plugins/source-form.tsx
 msgid "Credentials are encrypted and never sent to the model."
 msgstr "憑證已加密，不會傳送給模型。"
@@ -4352,6 +4435,7 @@ msgid "Current plan"
 msgstr "目前方案"
 
 #: apps/mobile/app/(settings)/integrations.tsx
+#: apps/web/src/pages/PluginsOverlay.tsx
 msgid "Custom connector"
 msgstr "自訂連接器"
 
@@ -4948,6 +5032,7 @@ msgstr "建立代理時分配耳朵和鼻子，之後可在外觀中變更。"
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/McpServersOverlay.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "Edit"
 msgstr "編輯"
 
@@ -5047,6 +5132,10 @@ msgstr "請輸入伺服器網址"
 #: apps/web/src/lib/user-error.ts
 msgid "Enter a valid email"
 msgstr "請輸入有效的電子郵件地址"
+
+#: apps/mobile/components/thread/ask-block.tsx
+msgid "Enter a value"
+msgstr "請輸入一個值"
 
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Enter a whole number from 1 to {MAX_MODEL_CONTEXT_WINDOW} for the context limit."
@@ -5340,6 +5429,10 @@ msgstr "你的機器人建立的檔案，例如報告、文件和圖片，都會
 msgid "Filter bots"
 msgstr "篩選機器人"
 
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Filter by agent"
+msgstr "依代理篩選"
+
 #: apps/web/src/pages/Artifacts.tsx
 msgid "Filter by bot"
 msgstr "依機器人篩選"
@@ -5422,6 +5515,10 @@ msgstr "正在完成 MCP 連線…"
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Focus message"
 msgstr "移至訊息欄"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Folder and sheet filename"
+msgstr "資料夾和文件檔案名稱"
 
 #: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "For you, in this chat with {agentName}"
@@ -6036,6 +6133,10 @@ msgstr "間隔單位"
 msgid "Invalid code"
 msgstr "驗證碼無效"
 
+#: packages/i18n/src/koala-auth-error.ts
+msgid "Invalid sign-in link. Try again."
+msgstr "登入連結無效。請重試。"
+
 #: apps/mobile/app/space-members.tsx
 #: apps/web/src/components/SpaceMembersSettings.tsx
 msgid "Invite"
@@ -6167,6 +6268,13 @@ msgid "Label"
 msgstr "標籤"
 
 #: apps/mobile/app/(settings)/_layout.tsx
+#: apps/mobile/app/(settings)/account.tsx
+#: apps/mobile/app/(settings)/labs.tsx
+#: apps/web/src/pages/settings-nav.ts
+msgid "Labs"
+msgstr "實驗功能"
+
+#: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/mobile/app/(settings)/language.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
@@ -6195,6 +6303,10 @@ msgstr "上次檢查 {0}：有變化"
 #: apps/web/src/pages/routine-editor/trigger-cards.tsx
 msgid "Last check {0}: no changes"
 msgstr "上次檢查 {0}：無變化"
+
+#: apps/web/src/components/SocialSignInButtons.tsx
+msgid "Last used"
+msgstr "上次使用"
 
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Later"
@@ -6267,6 +6379,10 @@ msgstr "連結已複製"
 #: apps/web/src/pages/MessagingSettingsPanel.tsx
 msgid "Link DMs"
 msgstr "連結私訊"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Linked sheets"
+msgstr "關聯文件"
 
 #: apps/web/src/pages/Artifacts.tsx
 msgid "List view"
@@ -6348,6 +6464,10 @@ msgstr "正在載入工具…"
 #: apps/web/src/pages/VoiceSettingsOverlay.tsx
 msgid "Loading voice providers…"
 msgstr "正在載入語音供應商…"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Loading..."
+msgstr "載入中..."
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/mobile/app/(settings)/bot-templates.tsx
@@ -6472,10 +6592,20 @@ msgstr "管理帳務"
 msgid "Manage MCP servers"
 msgstr "管理 MCP 伺服器"
 
+#: apps/mobile/components/model-role-settings.tsx
+#: apps/web/src/pages/ModelRoleSettings.tsx
+msgid "Manage model"
+msgstr "管理模型"
+
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bot-settings-sections.tsx
 msgid "Manage other bots"
 msgstr "管理其他機器人"
+
+#: apps/mobile/components/model-role-settings.tsx
+#: apps/web/src/pages/ModelRoleSettings.tsx
+msgid "Manage provider"
+msgstr "管理供應商"
 
 #: apps/web/src/pages/plugins/domain-search.tsx
 msgid "Manual"
@@ -6484,6 +6614,14 @@ msgstr "手動"
 #: apps/web/src/pages/plugins/domain-search.tsx
 msgid "Manual setup required"
 msgstr "需要手動設定"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Map"
+msgstr "關係圖"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Map of memory sheets"
+msgstr "記憶文件關係圖"
 
 #: apps/mobile/lib/inbox-swipe.ts
 #: apps/web/src/pages/BotContextMenu.tsx
@@ -6531,6 +6669,12 @@ msgstr "每次請求的最大影像數"
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Maximum output tokens"
 msgstr "最大輸出 token 數"
+
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Maximum output tokens must be below the context limit."
+msgstr "最大輸出權杖數必須小於上下文限制。"
 
 #: apps/web/src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "MCP endpoint"
@@ -6584,9 +6728,9 @@ msgstr "成員 ({count})"
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 #: apps/mobile/components/bot-context-cards.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
-#: apps/web/src/pages/MemorySettingsOverlay.tsx
-#: apps/web/src/pages/settings-nav.ts
+#: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/shell/agent-import-plan.tsx
+#: apps/web/src/pages/shell/shell-sidebar.tsx
 msgid "Memory"
 msgstr "記憶"
 
@@ -6598,9 +6742,25 @@ msgstr "記憶 {position}"
 msgid "Memory for {title}"
 msgstr "{title} 的記憶"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory is limited to 2,000 sheets and 256 KB per sheet."
+msgstr "記憶最多可包含 2,000 個文件，每個文件不超過 256 KB。"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory is still empty"
+msgstr "記憶還是空的"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory not found."
+msgstr "找不到記憶。"
+
 #: apps/web/src/pages/shell/bot-settings-sections.tsx
 msgid "Memory scope"
 msgstr "記憶範圍"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory view"
+msgstr "記憶檢視"
 
 #: apps/web/src/pages/shell/composer-parts.tsx
 msgid "Mentions"
@@ -6757,6 +6917,10 @@ msgstr "模型與思考強度"
 #: apps/web/src/pages/shell/bot-settings-sections.tsx
 msgid "Model connections"
 msgstr "模型連線"
+
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Model credentials changed; retry."
+msgstr "模型憑證已變更。請重試。"
 
 #: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "Model fixed"
@@ -7093,6 +7257,10 @@ msgstr "新增例行任務"
 msgid "New section"
 msgstr "新增分組"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "New sheet"
+msgstr "新增文件"
+
 #: apps/mobile/app/(settings)/skill.tsx
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
@@ -7179,6 +7347,14 @@ msgstr "沒有機器人"
 #: apps/web/src/pages/shell/bot-picker.tsx
 msgid "No bots match"
 msgstr "沒有符合的機器人"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "no effort"
+msgstr "無思考強度選項"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "No linked sheets"
+msgstr "沒有關聯文件"
 
 #: apps/mobile/components/thread/message-bubble.tsx
 #: apps/web/src/components/AskCard.tsx
@@ -7303,6 +7479,11 @@ msgstr "沒有符合篩選條件的執行紀錄。"
 #: apps/web/src/pages/ActivityList.tsx
 msgid "No runs yet"
 msgstr "還沒有執行紀錄"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "No sheets found"
+msgstr "找不到文件"
 
 #: apps/mobile/app/page-share.tsx
 msgid "No sign-in needed"
@@ -7447,6 +7628,11 @@ msgstr "Rakazo 不使用"
 #: apps/web/src/pages/plugins/parts.tsx
 msgid "Not working"
 msgstr "無法正常工作"
+
+#: apps/web/src/pages/MemorySettingsOverlay.tsx
+#: apps/web/src/pages/settings-nav.ts
+msgid "Notes and rules"
+msgstr "筆記與規則"
 
 #: apps/mobile/app/(settings)/memory.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
@@ -7656,6 +7842,11 @@ msgstr "在完整視窗中開啟"
 msgid "Open link"
 msgstr "開啟連結"
 
+#: apps/web/src/pages/MemorySettingsOverlay.tsx
+msgid "Open memory sheets"
+msgstr "開啟記憶文件"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/shell/chat-header.tsx
 msgid "Open navigation"
 msgstr "開啟導覽"
@@ -7666,6 +7857,10 @@ msgstr "開啟導覽"
 msgid "Open Rakazo"
 msgstr "開啟 Rakazo"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Open sheet"
+msgstr "開啟文件"
+
 #: apps/mobile/lib/composer-dictation.ts
 #: apps/mobile/lib/thread-voice.ts
 msgid "Open Voice"
@@ -7675,6 +7870,10 @@ msgstr "開啟語音設定"
 #: apps/web/src/pages/ScratchpadSection.tsx
 msgid "Open work"
 msgstr "待辦"
+
+#: packages/i18n/src/koala-auth-error.ts
+msgid "Open your browser to sign in"
+msgstr "開啟瀏覽器以登入"
 
 #: apps/web/src/pages/onboarding/use-onboarding-model.ts
 msgid "OpenAI API"
@@ -8244,6 +8443,10 @@ msgstr "回應"
 msgid "Reactions"
 msgstr "表情回應"
 
+#: apps/web/src/pages/memory-providers/registry.ts
+msgid "Read and write"
+msgstr "讀寫"
+
 #: apps/mobile/components/ask-receipt.tsx
 #: apps/web/src/components/AskCard.tsx
 msgid "Read from the page, not checked"
@@ -8286,6 +8489,7 @@ msgstr "從記憶庫回想"
 msgid "Recall from this peer; save to Rakazo’s own peers."
 msgstr "從此 peer 讀取；儲存至 Rakazo 自己的 peer。"
 
+#: apps/web/src/pages/memory-providers/registry.ts
 #: apps/web/src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Recall only"
 msgstr "僅回想"
@@ -8735,6 +8939,11 @@ msgstr "重設電腦？"
 msgid "Reset password"
 msgstr "重設密碼"
 
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
+msgid "Reset to defaults"
+msgstr "還原預設值"
+
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/Auth.tsx
 msgid "Reset your password"
@@ -9000,6 +9209,10 @@ msgstr "執行"
 msgid "Runs when this bot receives a verified message from this provider."
 msgstr "當此機器人收到來自這個供應商且通過驗證的訊息時執行。"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Said by"
+msgstr "講述者"
+
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/pages/plugins/use-catalog-browse.ts
 msgid "Sales & CRM"
@@ -9056,6 +9269,7 @@ msgstr "週六"
 #: apps/web/src/pages/GroupPanel.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
 #: apps/web/src/pages/McpServerForm.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 #: apps/web/src/pages/model-settings/providers-section.tsx
@@ -9233,6 +9447,10 @@ msgstr "搜尋機器人、操作和設定"
 msgid "Search by domain"
 msgstr "依網域搜尋"
 
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Search in the map"
+msgstr "在圖譜中搜尋"
+
 #: apps/web/src/components/integrations/IntegrationSetup.tsx
 msgid "Search integrations.sh"
 msgstr "搜尋 integrations.sh"
@@ -9252,6 +9470,10 @@ msgstr "搜尋模型"
 #: apps/web/src/pages/shell/shell-sidebar.tsx
 msgid "Search runs"
 msgstr "搜尋執行紀錄"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Search sheets"
+msgstr "搜尋文件"
 
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
@@ -9314,9 +9536,17 @@ msgstr "選擇機器人"
 msgid "Select text"
 msgstr "選擇文字"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Selected sheet"
+msgstr "選取的文件"
+
 #: apps/web/src/pages/memory-providers/ConnectionModeFields.tsx
 msgid "Self-hosted"
 msgstr "自行託管"
+
+#: apps/web/src/pages/memory-providers/registry.ts
+msgid "Self-hosted ({url})"
+msgstr "自行託管（{url}）"
 
 #: apps/mobile/components/thread-composer.tsx
 #: apps/web/src/pages/shell/composer-parts.tsx
@@ -9521,6 +9751,14 @@ msgstr "共享"
 msgid "Shared memory"
 msgstr "共用記憶"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Sheet text"
+msgstr "文件內容"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Sheets"
+msgstr "文件"
+
 #: packages/i18n/src/koala-appearance.ts
 msgctxt "Koala nose"
 msgid "Shield"
@@ -9539,6 +9777,7 @@ msgstr "顯示 {label}"
 #: apps/mobile/components/bot-member-picker.tsx
 #: apps/web/src/components/SpendingLimitSettings.tsx
 #: apps/web/src/pages/GroupPanel.tsx
+#: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Show all"
 msgstr "顯示全部"
 
@@ -9825,6 +10064,10 @@ msgstr "部分外掛無法載入。"
 msgid "Some settings are not imported"
 msgstr "部分設定不會匯入"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Someone else is saving this sheet. Try again."
+msgstr "其他人正在儲存此筆記，請重試。"
+
 #: apps/mobile/app/computer.tsx
 msgid "Something went wrong while it was starting. Try again in a moment."
 msgstr "啟動時出了點問題。請稍後重試。"
@@ -9901,6 +10144,17 @@ msgstr "空間已建立"
 #: apps/web/src/pages/shell/bot-panel.tsx
 msgid "Space default"
 msgstr "空間預設"
+
+#: apps/mobile/app/(settings)/memory-note.tsx
+#: apps/mobile/app/(settings)/memory.tsx
+#: apps/web/src/pages/KnowledgeSection.tsx
+msgid "Space rules"
+msgstr "Space rules"
+
+#: apps/mobile/app/(settings)/memory-note.tsx
+#: apps/web/src/pages/KnowledgeSection.tsx
+msgid "Space rules exceed 8 KB. Agents receive only the beginning; the rest is left out."
+msgstr "Space rules exceed 8 KB. Agents receive only the beginning; the rest is left out."
 
 #: apps/web/src/pages/SettingsOverlay.tsx
 msgid "Spaces"
@@ -10333,6 +10587,14 @@ msgstr "機器人無法回覆，因為已達到其供應商的使用限額。"
 msgid "The bot couldn't reply because its provider's weekly limit was reached."
 msgstr "機器人無法回覆，因為已達到其供應商的每週限額。"
 
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "The bot is no longer waiting"
+msgstr "機器人已不再等候"
+
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "The bot is waiting for someone else"
+msgstr "機器人正在等候其他人"
+
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/web/src/components/SecretAskCard.tsx
 msgid "The bot's browser stays signed in for everyone in this space"
@@ -10438,6 +10700,10 @@ msgstr "伺服器出現問題。請稍後重試。"
 msgid "The shared link stops working"
 msgstr "共用連結將失效"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "The sheet changed. Your edits are still here. Copy them, then reopen the sheet before saving."
+msgstr "文件已變更。你的編輯內容仍在這裡。請先複製，再重新開啟文件後儲存。"
+
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/ModelCredits.tsx
 msgid "The unused difference is credited to your next invoice."
@@ -10458,6 +10724,12 @@ msgstr "這些檔案太大，無法匯入。"
 #: apps/web/src/lib/agent-import-errors.ts
 msgid "These files or choices no longer match. Choose the files again."
 msgstr "這些檔案或選項已不再相符。請重新選擇檔案。"
+
+#: apps/mobile/app/(settings)/memory-note.tsx
+#: apps/mobile/app/(settings)/memory.tsx
+#: apps/web/src/pages/KnowledgeSection.tsx
+msgid "These rules apply to every agent in this space. Only people can edit them."
+msgstr "These rules apply to every agent in this space. Only people can edit them."
 
 #: apps/mobile/components/vault-item-sheet.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
@@ -10717,6 +10989,11 @@ msgstr "此供應商必須先儲存才能測試。"
 msgid "This provider is not connected yet."
 msgstr "此供應商尚未連線。"
 
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-error.ts
+msgid "This provider or connection type is not allowed. Connect an allowed provider in Settings."
+msgstr "This provider or connection type is not allowed. Connect an allowed provider in Settings."
+
 #: apps/mobile/lib/bot-lifecycle.ts
 msgid "This removes every message and stops current work. The bot, computer, memory, and routines are kept."
 msgstr "這將刪除所有訊息並停止目前工作。機器人、電腦、記憶和例行任務會保留。"
@@ -10852,6 +11129,10 @@ msgstr "明天"
 msgid "Too many attempts. Try again in a few minutes."
 msgstr "嘗試次數過多。請過幾分鐘再試。"
 
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Too many models on this connection have their own settings"
+msgstr "此連線中使用自訂設定的模型過多"
+
 #: apps/mobile/lib/thread-feedback.ts
 msgid "Too many unsent messages"
 msgstr "未傳送訊息過多"
@@ -10962,6 +11243,7 @@ msgstr "受信任的網站"
 #: apps/web/src/components/pages/PageNotice.tsx
 #: apps/web/src/components/pages/PagesList.tsx
 #: apps/web/src/pages/ActivityList.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/onboarding/first-bot.tsx
 #: apps/web/src/pages/SharedPage.tsx
 #: apps/web/src/pages/SpaceSearch.tsx
@@ -11052,6 +11334,11 @@ msgstr "暫時無法使用：改用預設模型"
 msgid "Undo"
 msgstr "復原"
 
+#: apps/web/src/pages/memory/MemoryMap.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Unfiled"
+msgstr "無資料夾"
+
 #: apps/mobile/components/integration-detail.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
 msgid "Uninstall"
@@ -11060,6 +11347,10 @@ msgstr "解除安裝"
 #: apps/mobile/components/routine-schedule-editor.tsx
 msgid "Unit"
 msgstr "單位"
+
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Unknown model for that connection"
+msgstr "此連線的模型未知"
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/MessagingSettingsPanel.tsx
@@ -11261,6 +11552,10 @@ msgstr "請使用不超過 80 個字元"
 msgid "Use a custom server"
 msgstr "使用自訂伺服器"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Use a folder and a .md filename, without hidden names or parent paths."
+msgstr "請使用資料夾和 .md 檔案名稱，不要使用隱藏名稱或上層路徑。"
+
 #: apps/mobile/components/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
@@ -11271,6 +11566,10 @@ msgstr "使用找到的模型"
 #: apps/web/src/lib/user-error.ts
 msgid "Use an account with the same email address"
 msgstr "請使用相同電子郵件地址的帳號"
+
+#: apps/web/src/pages/model-settings/providers-section.tsx
+msgid "Use an API key"
+msgstr "使用 API 金鑰"
 
 #: apps/mobile/lib/endpoint.ts
 msgid "Use an http or https URL"
@@ -11448,6 +11747,10 @@ msgstr "版本"
 msgid "View all"
 msgstr "檢視全部"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "View in map"
+msgstr "在關係圖中檢視"
+
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 msgid "View source"
@@ -11615,6 +11918,10 @@ msgstr "監視內容"
 msgid "What your bots remember between chats."
 msgstr "你的機器人在聊天之間記住的內容。"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "When"
+msgstr "時間"
+
 #: apps/web/src/pages/routine-editor/trigger-cards.tsx
 #: apps/web/src/pages/RoutineList.tsx
 msgid "When a webhook fires"
@@ -11761,9 +12068,17 @@ msgstr "可使用你的 ChatGPT 或 Claude 方案。"
 msgid "Workspace"
 msgstr "工作空間"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Write the first sheet"
+msgstr "撰寫第一個文件"
+
 #: apps/mobile/app/routine.tsx
 msgid "Write what this routine should do."
 msgstr "寫下此例行任務要做的事。"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Written by"
+msgstr "記錄者"
 
 #: apps/web/src/lib/billing.ts
 msgid "year"
@@ -11801,6 +12116,10 @@ msgstr "昨天"
 msgid "You"
 msgstr "你"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "You can also write the first sheet."
+msgstr "你也可以撰寫第一個文件。"
+
 #: apps/web/src/pages/McpOAuthCallback.tsx
 msgid "You can close this tab if it does not redirect automatically."
 msgstr "如果沒有自動重新導向，可以關閉此分頁。"
@@ -11813,6 +12132,10 @@ msgstr "可以關閉此視窗。"
 #: apps/mobile/lib/ai-consent.ts
 msgid "You can turn this off in Account → AI data sharing."
 msgstr "你可以在帳號 → AI 資料分享中關閉此功能。"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "You cannot access this memory."
+msgstr "你無法存取此記憶。"
 
 #: apps/web/src/components/call/VoiceChatCard.tsx
 msgid "You declined"
@@ -11831,6 +12154,10 @@ msgstr "一切就緒"
 #: apps/mobile/app/(settings)/profile.tsx
 msgid "Your account"
 msgstr "你的帳號"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Your agents will collect what they learn here."
+msgstr "代理會在這裡收集學到的內容。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -11973,175 +12300,6 @@ msgstr "你的語音供應商拒絕了該金鑰。"
 msgid "ZIP or postal code"
 msgstr "郵遞區號"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/run-error.ts
-msgid "This provider or connection type is not allowed. Connect an allowed provider in Settings."
-msgstr "This provider or connection type is not allowed. Connect an allowed provider in Settings."
-
-#: apps/mobile/app/(settings)/memory-note.tsx
-#: apps/mobile/app/(settings)/memory.tsx
-#: apps/web/src/pages/KnowledgeSection.tsx
-msgid "Space rules"
-msgstr "Space rules"
-
-#: apps/mobile/app/(settings)/memory-note.tsx
-#: apps/mobile/app/(settings)/memory.tsx
-#: apps/web/src/pages/KnowledgeSection.tsx
-msgid "These rules apply to every agent in this space. Only people can edit them."
-msgstr "These rules apply to every agent in this space. Only people can edit them."
-
-#: apps/mobile/app/(settings)/memory-note.tsx
-#: apps/web/src/pages/KnowledgeSection.tsx
-msgid "Space rules exceed 8 KB. Agents receive only the beginning; the rest is left out."
-msgstr "Space rules exceed 8 KB. Agents receive only the beginning; the rest is left out."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "{count, plural, one {# sheet} other {# sheets}}"
-msgstr "{count, plural, other {# 個文件}}"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "A sheet cannot exceed 256 KB."
-msgstr "單一文件不能超過 256 KB。"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Choose a sheet to read it."
-msgstr "選擇一個文件來閱讀。"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "Could not load models. Try again."
-msgstr "無法載入模型，請再試一次。"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Could not load or save the sheet. Try again."
-msgstr "無法載入或儲存文件，請再試一次。"
-
-#: apps/web/src/pages/memory/MemoryMap.tsx
-msgid "Filter by agent"
-msgstr "依代理篩選"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Folder and sheet filename"
-msgstr "資料夾和文件檔案名稱"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Linked sheets"
-msgstr "關聯文件"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Loading..."
-msgstr "載入中..."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Map"
-msgstr "關係圖"
-
-#: apps/web/src/pages/memory/MemoryMap.tsx
-msgid "Map of memory sheets"
-msgstr "記憶文件關係圖"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Memory is limited to 2,000 sheets and 256 KB per sheet."
-msgstr "記憶最多可包含 2,000 個文件，每個文件不超過 256 KB。"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Memory is still empty"
-msgstr "記憶還是空的"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Memory not found."
-msgstr "找不到記憶。"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Memory view"
-msgstr "記憶檢視"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "New sheet"
-msgstr "新增文件"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "no effort"
-msgstr "無思考強度選項"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "No linked sheets"
-msgstr "沒有關聯文件"
-
-#: apps/web/src/pages/memory/MemoryMap.tsx
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "No sheets found"
-msgstr "找不到文件"
-
-#: apps/web/src/pages/MemorySettingsOverlay.tsx
-#: apps/web/src/pages/settings-nav.ts
-msgid "Notes and rules"
-msgstr "筆記與規則"
-
-#: apps/web/src/pages/MemorySettingsOverlay.tsx
-msgid "Open memory sheets"
-msgstr "開啟記憶文件"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Open sheet"
-msgstr "開啟文件"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Said by"
-msgstr "講述者"
-
-#: apps/web/src/pages/memory/MemoryMap.tsx
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Search sheets"
-msgstr "搜尋文件"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Selected sheet"
-msgstr "選取的文件"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Sheet text"
-msgstr "文件內容"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Sheets"
-msgstr "文件"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "The sheet changed. Your edits are still here. Copy them, then reopen the sheet before saving."
-msgstr "文件已變更。你的編輯內容仍在這裡。請先複製，再重新開啟文件後儲存。"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Use a folder and a .md filename, without hidden names or parent paths."
-msgstr "請使用資料夾和 .md 檔案名稱，不要使用隱藏名稱或上層路徑。"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "View in map"
-msgstr "在關係圖中檢視"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "When"
-msgstr "時間"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Write the first sheet"
-msgstr "撰寫第一個文件"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Written by"
-msgstr "記錄者"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "You can also write the first sheet."
-msgstr "你也可以撰寫第一個文件。"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "You cannot access this memory."
-msgstr "你無法存取此記憶。"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Your agents will collect what they learn here."
-msgstr "代理會在這裡收集學到的內容。"
-
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Zoom in"
 msgstr "放大"
@@ -12149,23 +12307,3 @@ msgstr "放大"
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Zoom out"
 msgstr "縮小"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Unfiled"
-msgstr "無資料夾"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "agent/new-sheet.md"
-msgstr "agent/new-sheet.md"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Someone else is saving this sheet. Try again."
-msgstr "其他人正在儲存此筆記，請重試。"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
-msgstr "{skipped, plural, other {# 篇筆記無法讀取。}}"
-
-#: apps/web/src/pages/memory/MemoryMap.tsx
-msgid "Search in the map"
-msgstr "在圖譜中搜尋"

@@ -17,6 +17,10 @@ msgstr ""
 msgid " (unread)"
 msgstr " (unread)"
 
+#: apps/mobile/app/peer-chat.tsx
+msgid "[chart: {name}]"
+msgstr "[chart: {name}]"
+
 #. placeholder {0}: servers.length
 #: apps/web/src/pages/plugins/manage-view.tsx
 msgid "{0, plural, one {# connector} other {# connectors}}"
@@ -36,6 +40,11 @@ msgstr "{0, plural, one {# free month earned} other {# free months earned}}"
 #: apps/web/src/pages/AdminAccessPage.tsx
 msgid "{0, plural, one {# free month} other {# free months}}"
 msgstr "{0, plural, one {# free month} other {# free months}}"
+
+#. placeholder {0}: models.length
+#: apps/web/src/pages/model-settings/provider-page.tsx
+msgid "{0, plural, one {# model} other {# models}}"
+msgstr "{0, plural, one {# model} other {# models}}"
 
 #. placeholder {0}: skills.length - shownSkills.length
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
@@ -232,9 +241,17 @@ msgstr "{connectedCount, plural, one {# connected} other {# connected}}"
 msgid "{count, plural, one {# message with {peer}} other {# messages with {peer}}}"
 msgstr "{count, plural, one {# message with {peer}} other {# messages with {peer}}}"
 
+#: apps/mobile/components/model-providers.tsx
+msgid "{count, plural, one {# model} other {# models}}"
+msgstr "{count, plural, one {# model} other {# models}}"
+
 #: apps/web/src/components/markdown-copy.tsx
 msgid "{count, plural, one {# row} other {# rows}}"
 msgstr "{count, plural, one {# row} other {# rows}}"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "{count, plural, one {# sheet} other {# sheets}}"
+msgstr "{count, plural, one {# sheet} other {# sheets}}"
 
 #: apps/mobile/components/thread/thread-list-controls.tsx
 msgid "{count} agents working"
@@ -667,6 +684,10 @@ msgstr "{shown} spent today"
 msgid "{size} B"
 msgstr "{size} B"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
+msgstr "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "{summary} Backup models failed or were unavailable for this request."
@@ -883,10 +904,19 @@ msgstr "A bit of everything"
 msgid "A command's output"
 msgstr "A command's output"
 
+#: apps/mobile/app/(settings)/labs.tsx
+#: apps/web/src/pages/LabsSettingsPanel.tsx
+msgid "A kanban board of tickets your bots can work on"
+msgstr "A kanban board of tickets your bots can work on"
+
 #: apps/mobile/components/approval-settings-rows.tsx
 #: apps/web/src/components/ApprovalRulesSettings.tsx
 msgid "A model approves routine actions and asks you about the rest."
 msgstr "A model approves routine actions and asks you about the rest."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "A sheet cannot exceed 256 KB."
+msgstr "A sheet cannot exceed 256 KB."
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 msgid "A sign-in page opened — enter this code there:"
@@ -1261,6 +1291,10 @@ msgstr "Agent from another app"
 #: apps/mobile/app/(settings)/general.tsx
 msgid "Agent messages"
 msgstr "Agent messages"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "agent/new-sheet.md"
+msgstr "agent/new-sheet.md"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
@@ -2186,6 +2220,7 @@ msgstr "Can't read images"
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
 #: apps/web/src/pages/PaymentWalletSettingsPanel.tsx
@@ -2429,6 +2464,10 @@ msgstr "Choose a plan"
 msgid "Choose a provider"
 msgstr "Choose a provider"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Choose a sheet to read it."
+msgstr "Choose a sheet to read it."
+
 #: apps/web/src/pages/shell/agent-import.tsx
 msgid "Choose backup"
 msgstr "Choose backup"
@@ -2539,6 +2578,7 @@ msgstr "Clearing…"
 #: apps/mobile/components/sheet-close-button.tsx
 #: apps/web/src/components/ErrorBoundary.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/MessagingSettingsPanel.tsx
 #: apps/web/src/pages/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/PeerMessagesOverlay.tsx
@@ -2757,6 +2797,10 @@ msgstr "Computer is asleep. Open it to wake."
 msgid "Computer is asleep. Take control to wake it."
 msgstr "Computer is asleep. Take control to wake it."
 
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Computer is busy"
+msgstr "Computer is busy"
+
 #: apps/mobile/lib/computer.ts
 #: apps/web/src/pages/shell/computer-overlay.tsx
 #: apps/web/src/pages/shell/computer-view.tsx
@@ -2766,6 +2810,10 @@ msgstr "Computer is stopped"
 #: apps/mobile/components/computer-keyboard-bar.tsx
 msgid "Computer keyboard"
 msgstr "Computer keyboard"
+
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "computer must be running"
+msgstr "computer must be running"
 
 #: apps/mobile/app/(settings)/models.tsx
 #: apps/web/src/pages/ModelSettingsOverlay.tsx
@@ -2965,6 +3013,11 @@ msgstr "Connecting…"
 msgid "Connection"
 msgstr "Connection"
 
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Connection not found"
+msgstr "Connection not found"
+
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
 msgid "Connection pending"
@@ -3045,6 +3098,11 @@ msgstr "Continue with {name}"
 #: apps/web/src/components/SocialSignInButtons.tsx
 msgid "Continue with email"
 msgstr "Continue with email"
+
+#: apps/mobile/components/social-sign-in-buttons.tsx
+#: apps/web/src/components/SocialSignInButtons.tsx
+msgid "Continue with passkey"
+msgstr "Continue with passkey"
 
 #: apps/mobile/components/computer-keyboard-bar.tsx
 msgid "Control"
@@ -3589,6 +3647,14 @@ msgstr "Could not load memory"
 msgid "Could not load model settings"
 msgstr "Could not load model settings"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Could not load models. Try again."
+msgstr "Could not load models. Try again."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Could not load or save the sheet. Try again."
+msgstr "Could not load or save the sheet. Try again."
+
 #: apps/mobile/app/pages.tsx
 msgid "Could not load pages."
 msgstr "Could not load pages."
@@ -3902,6 +3968,11 @@ msgstr "Could not save group"
 msgid "Could not save model"
 msgstr "Could not save model"
 
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
+msgid "Could not save model settings"
+msgstr "Could not save model settings"
+
 #: apps/mobile/app/routine.tsx
 #: apps/web/src/pages/shell/use-routine-editor.ts
 msgid "Could not save routine"
@@ -4087,6 +4158,10 @@ msgstr "Could not switch spaces"
 msgid "Could not take control"
 msgstr "Could not take control"
 
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Could not take control of the computer"
+msgstr "Could not take control of the computer"
+
 #: apps/web/src/pages/McpServersOverlay.tsx
 msgid "Could not test MCP server"
 msgstr "Could not test MCP server"
@@ -4200,6 +4275,10 @@ msgstr "Couldn't start the computer"
 msgid "Couldn't update bot style"
 msgstr "Couldn't update bot style"
 
+#: apps/web/src/pages/LabsSettingsPanel.tsx
+msgid "Couldn't update Labs"
+msgstr "Couldn't update Labs"
+
 #: apps/web/src/pages/MessagingSettingsPanel.tsx
 msgid "Couldn't update messaging settings"
 msgstr "Couldn't update messaging settings"
@@ -4299,6 +4378,10 @@ msgstr "Creating…"
 msgid "Credential"
 msgstr "Credential"
 
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Credential not found"
+msgstr "Credential not found"
+
 #: apps/web/src/pages/plugins/source-form.tsx
 msgid "Credentials are encrypted and never sent to the model."
 msgstr "Credentials are encrypted and never sent to the model."
@@ -4351,6 +4434,7 @@ msgid "Current plan"
 msgstr "Current plan"
 
 #: apps/mobile/app/(settings)/integrations.tsx
+#: apps/web/src/pages/PluginsOverlay.tsx
 msgid "Custom connector"
 msgstr "Custom connector"
 
@@ -4947,6 +5031,7 @@ msgstr "Ears and nose are assigned when you create the agent; you can change the
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/McpServersOverlay.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "Edit"
 msgstr "Edit"
 
@@ -5046,6 +5131,10 @@ msgstr "Enter a server URL"
 #: apps/web/src/lib/user-error.ts
 msgid "Enter a valid email"
 msgstr "Enter a valid email"
+
+#: apps/mobile/components/thread/ask-block.tsx
+msgid "Enter a value"
+msgstr "Enter a value"
 
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Enter a whole number from 1 to {MAX_MODEL_CONTEXT_WINDOW} for the context limit."
@@ -5339,6 +5428,10 @@ msgstr "Files your bots create, like reports, docs and images, collect here."
 msgid "Filter bots"
 msgstr "Filter bots"
 
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Filter by agent"
+msgstr "Filter by agent"
+
 #: apps/web/src/pages/Artifacts.tsx
 msgid "Filter by bot"
 msgstr "Filter by bot"
@@ -5421,6 +5514,10 @@ msgstr "Finishing MCP connection…"
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Focus message"
 msgstr "Focus message"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Folder and sheet filename"
+msgstr "Folder and sheet filename"
 
 #: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "For you, in this chat with {agentName}"
@@ -6035,6 +6132,10 @@ msgstr "Interval unit"
 msgid "Invalid code"
 msgstr "Invalid code"
 
+#: packages/i18n/src/koala-auth-error.ts
+msgid "Invalid sign-in link. Try again."
+msgstr "Invalid sign-in link. Try again."
+
 #: apps/mobile/app/space-members.tsx
 #: apps/web/src/components/SpaceMembersSettings.tsx
 msgid "Invite"
@@ -6166,6 +6267,13 @@ msgid "Label"
 msgstr "Label"
 
 #: apps/mobile/app/(settings)/_layout.tsx
+#: apps/mobile/app/(settings)/account.tsx
+#: apps/mobile/app/(settings)/labs.tsx
+#: apps/web/src/pages/settings-nav.ts
+msgid "Labs"
+msgstr "Labs"
+
+#: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/mobile/app/(settings)/language.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
@@ -6194,6 +6302,10 @@ msgstr "Last check {0}: changed"
 #: apps/web/src/pages/routine-editor/trigger-cards.tsx
 msgid "Last check {0}: no changes"
 msgstr "Last check {0}: no changes"
+
+#: apps/web/src/components/SocialSignInButtons.tsx
+msgid "Last used"
+msgstr "Last used"
 
 #: apps/web/src/components/DesktopUpdates.tsx
 msgid "Later"
@@ -6266,6 +6378,10 @@ msgstr "Link copied"
 #: apps/web/src/pages/MessagingSettingsPanel.tsx
 msgid "Link DMs"
 msgstr "Link DMs"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Linked sheets"
+msgstr "Linked sheets"
 
 #: apps/web/src/pages/Artifacts.tsx
 msgid "List view"
@@ -6347,6 +6463,10 @@ msgstr "Loading tools…"
 #: apps/web/src/pages/VoiceSettingsOverlay.tsx
 msgid "Loading voice providers…"
 msgstr "Loading voice providers…"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Loading..."
+msgstr "Loading..."
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/mobile/app/(settings)/bot-templates.tsx
@@ -6471,10 +6591,20 @@ msgstr "Manage billing"
 msgid "Manage MCP servers"
 msgstr "Manage MCP servers"
 
+#: apps/mobile/components/model-role-settings.tsx
+#: apps/web/src/pages/ModelRoleSettings.tsx
+msgid "Manage model"
+msgstr "Manage model"
+
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bot-settings-sections.tsx
 msgid "Manage other bots"
 msgstr "Manage other bots"
+
+#: apps/mobile/components/model-role-settings.tsx
+#: apps/web/src/pages/ModelRoleSettings.tsx
+msgid "Manage provider"
+msgstr "Manage provider"
 
 #: apps/web/src/pages/plugins/domain-search.tsx
 msgid "Manual"
@@ -6483,6 +6613,14 @@ msgstr "Manual"
 #: apps/web/src/pages/plugins/domain-search.tsx
 msgid "Manual setup required"
 msgstr "Manual setup required"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Map"
+msgstr "Map"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Map of memory sheets"
+msgstr "Map of memory sheets"
 
 #: apps/mobile/lib/inbox-swipe.ts
 #: apps/web/src/pages/BotContextMenu.tsx
@@ -6530,6 +6668,12 @@ msgstr "Maximum images per request"
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Maximum output tokens"
 msgstr "Maximum output tokens"
+
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Maximum output tokens must be below the context limit."
+msgstr "Maximum output tokens must be below the context limit."
 
 #: apps/web/src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "MCP endpoint"
@@ -6583,9 +6727,9 @@ msgstr "Members ({count})"
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 #: apps/mobile/components/bot-context-cards.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
-#: apps/web/src/pages/MemorySettingsOverlay.tsx
-#: apps/web/src/pages/settings-nav.ts
+#: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/shell/agent-import-plan.tsx
+#: apps/web/src/pages/shell/shell-sidebar.tsx
 msgid "Memory"
 msgstr "Memory"
 
@@ -6597,9 +6741,25 @@ msgstr "Memory {position}"
 msgid "Memory for {title}"
 msgstr "Memory for {title}"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory is limited to 2,000 sheets and 256 KB per sheet."
+msgstr "Memory is limited to 2,000 sheets and 256 KB per sheet."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory is still empty"
+msgstr "Memory is still empty"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory not found."
+msgstr "Memory not found."
+
 #: apps/web/src/pages/shell/bot-settings-sections.tsx
 msgid "Memory scope"
 msgstr "Memory scope"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory view"
+msgstr "Memory view"
 
 #: apps/web/src/pages/shell/composer-parts.tsx
 msgid "Mentions"
@@ -6756,6 +6916,10 @@ msgstr "Model and effort"
 #: apps/web/src/pages/shell/bot-settings-sections.tsx
 msgid "Model connections"
 msgstr "Model connections"
+
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Model credentials changed; retry."
+msgstr "Model credentials changed; retry."
 
 #: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "Model fixed"
@@ -7092,6 +7256,10 @@ msgstr "New routine"
 msgid "New section"
 msgstr "New section"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "New sheet"
+msgstr "New sheet"
+
 #: apps/mobile/app/(settings)/skill.tsx
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
@@ -7178,6 +7346,14 @@ msgstr "No bots"
 #: apps/web/src/pages/shell/bot-picker.tsx
 msgid "No bots match"
 msgstr "No bots match"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "no effort"
+msgstr "no effort"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "No linked sheets"
+msgstr "No linked sheets"
 
 #: apps/mobile/components/thread/message-bubble.tsx
 #: apps/web/src/components/AskCard.tsx
@@ -7302,6 +7478,11 @@ msgstr "No runs match these filters."
 #: apps/web/src/pages/ActivityList.tsx
 msgid "No runs yet"
 msgstr "No runs yet"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "No sheets found"
+msgstr "No sheets found"
 
 #: apps/mobile/app/page-share.tsx
 msgid "No sign-in needed"
@@ -7446,6 +7627,11 @@ msgstr "Not used by Rakazo"
 #: apps/web/src/pages/plugins/parts.tsx
 msgid "Not working"
 msgstr "Not working"
+
+#: apps/web/src/pages/MemorySettingsOverlay.tsx
+#: apps/web/src/pages/settings-nav.ts
+msgid "Notes and rules"
+msgstr "Notes and rules"
 
 #: apps/mobile/app/(settings)/memory.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
@@ -7655,6 +7841,11 @@ msgstr "Open in full window"
 msgid "Open link"
 msgstr "Open link"
 
+#: apps/web/src/pages/MemorySettingsOverlay.tsx
+msgid "Open memory sheets"
+msgstr "Open memory sheets"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/shell/chat-header.tsx
 msgid "Open navigation"
 msgstr "Open navigation"
@@ -7665,6 +7856,10 @@ msgstr "Open navigation"
 msgid "Open Rakazo"
 msgstr "Open Rakazo"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Open sheet"
+msgstr "Open sheet"
+
 #: apps/mobile/lib/composer-dictation.ts
 #: apps/mobile/lib/thread-voice.ts
 msgid "Open Voice"
@@ -7674,6 +7869,10 @@ msgstr "Open Voice"
 #: apps/web/src/pages/ScratchpadSection.tsx
 msgid "Open work"
 msgstr "Open work"
+
+#: packages/i18n/src/koala-auth-error.ts
+msgid "Open your browser to sign in"
+msgstr "Open your browser to sign in"
 
 #: apps/web/src/pages/onboarding/use-onboarding-model.ts
 msgid "OpenAI API"
@@ -8243,6 +8442,10 @@ msgstr "React"
 msgid "Reactions"
 msgstr "Reactions"
 
+#: apps/web/src/pages/memory-providers/registry.ts
+msgid "Read and write"
+msgstr "Read and write"
+
 #: apps/mobile/components/ask-receipt.tsx
 #: apps/web/src/components/AskCard.tsx
 msgid "Read from the page, not checked"
@@ -8285,6 +8488,7 @@ msgstr "Recall from banks"
 msgid "Recall from this peer; save to Rakazo’s own peers."
 msgstr "Recall from this peer; save to Rakazo’s own peers."
 
+#: apps/web/src/pages/memory-providers/registry.ts
 #: apps/web/src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Recall only"
 msgstr "Recall only"
@@ -8734,6 +8938,11 @@ msgstr "Reset computer?"
 msgid "Reset password"
 msgstr "Reset password"
 
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
+msgid "Reset to defaults"
+msgstr "Reset to defaults"
+
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/Auth.tsx
 msgid "Reset your password"
@@ -8999,6 +9208,10 @@ msgstr "Runs"
 msgid "Runs when this bot receives a verified message from this provider."
 msgstr "Runs when this bot receives a verified message from this provider."
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Said by"
+msgstr "Said by"
+
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/pages/plugins/use-catalog-browse.ts
 msgid "Sales & CRM"
@@ -9055,6 +9268,7 @@ msgstr "Saturday"
 #: apps/web/src/pages/GroupPanel.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
 #: apps/web/src/pages/McpServerForm.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 #: apps/web/src/pages/model-settings/providers-section.tsx
@@ -9232,6 +9446,10 @@ msgstr "Search bots, actions, and settings"
 msgid "Search by domain"
 msgstr "Search by domain"
 
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Search in the map"
+msgstr "Search in the map"
+
 #: apps/web/src/components/integrations/IntegrationSetup.tsx
 msgid "Search integrations.sh"
 msgstr "Search integrations.sh"
@@ -9251,6 +9469,10 @@ msgstr "Search models"
 #: apps/web/src/pages/shell/shell-sidebar.tsx
 msgid "Search runs"
 msgstr "Search runs"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Search sheets"
+msgstr "Search sheets"
 
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
@@ -9313,9 +9535,17 @@ msgstr "Select a bot"
 msgid "Select text"
 msgstr "Select text"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Selected sheet"
+msgstr "Selected sheet"
+
 #: apps/web/src/pages/memory-providers/ConnectionModeFields.tsx
 msgid "Self-hosted"
 msgstr "Self-hosted"
+
+#: apps/web/src/pages/memory-providers/registry.ts
+msgid "Self-hosted ({url})"
+msgstr "Self-hosted ({url})"
 
 #: apps/mobile/components/thread-composer.tsx
 #: apps/web/src/pages/shell/composer-parts.tsx
@@ -9520,6 +9750,14 @@ msgstr "Shared"
 msgid "Shared memory"
 msgstr "Shared memory"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Sheet text"
+msgstr "Sheet text"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Sheets"
+msgstr "Sheets"
+
 #: packages/i18n/src/koala-appearance.ts
 msgctxt "Koala nose"
 msgid "Shield"
@@ -9538,6 +9776,7 @@ msgstr "Show {label}"
 #: apps/mobile/components/bot-member-picker.tsx
 #: apps/web/src/components/SpendingLimitSettings.tsx
 #: apps/web/src/pages/GroupPanel.tsx
+#: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Show all"
 msgstr "Show all"
 
@@ -9824,6 +10063,10 @@ msgstr "Some plugins could not be loaded."
 msgid "Some settings are not imported"
 msgstr "Some settings are not imported"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Someone else is saving this sheet. Try again."
+msgstr "Someone else is saving this sheet. Try again."
+
 #: apps/mobile/app/computer.tsx
 msgid "Something went wrong while it was starting. Try again in a moment."
 msgstr "Something went wrong while it was starting. Try again in a moment."
@@ -9900,6 +10143,17 @@ msgstr "Space created"
 #: apps/web/src/pages/shell/bot-panel.tsx
 msgid "Space default"
 msgstr "Space default"
+
+#: apps/mobile/app/(settings)/memory-note.tsx
+#: apps/mobile/app/(settings)/memory.tsx
+#: apps/web/src/pages/KnowledgeSection.tsx
+msgid "Space rules"
+msgstr "Space rules"
+
+#: apps/mobile/app/(settings)/memory-note.tsx
+#: apps/web/src/pages/KnowledgeSection.tsx
+msgid "Space rules exceed 8 KB. Agents receive only the beginning; the rest is left out."
+msgstr "Space rules exceed 8 KB. Agents receive only the beginning; the rest is left out."
 
 #: apps/web/src/pages/SettingsOverlay.tsx
 msgid "Spaces"
@@ -10332,6 +10586,14 @@ msgstr "The bot couldn't reply because its provider's usage limit was reached."
 msgid "The bot couldn't reply because its provider's weekly limit was reached."
 msgstr "The bot couldn't reply because its provider's weekly limit was reached."
 
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "The bot is no longer waiting"
+msgstr "The bot is no longer waiting"
+
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "The bot is waiting for someone else"
+msgstr "The bot is waiting for someone else"
+
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/web/src/components/SecretAskCard.tsx
 msgid "The bot's browser stays signed in for everyone in this space"
@@ -10437,6 +10699,10 @@ msgstr "The server had a problem. Try again in a moment."
 msgid "The shared link stops working"
 msgstr "The shared link stops working"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "The sheet changed. Your edits are still here. Copy them, then reopen the sheet before saving."
+msgstr "The sheet changed. Your edits are still here. Copy them, then reopen the sheet before saving."
+
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/ModelCredits.tsx
 msgid "The unused difference is credited to your next invoice."
@@ -10457,6 +10723,12 @@ msgstr "These files are too large to import."
 #: apps/web/src/lib/agent-import-errors.ts
 msgid "These files or choices no longer match. Choose the files again."
 msgstr "These files or choices no longer match. Choose the files again."
+
+#: apps/mobile/app/(settings)/memory-note.tsx
+#: apps/mobile/app/(settings)/memory.tsx
+#: apps/web/src/pages/KnowledgeSection.tsx
+msgid "These rules apply to every agent in this space. Only people can edit them."
+msgstr "These rules apply to every agent in this space. Only people can edit them."
 
 #: apps/mobile/components/vault-item-sheet.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
@@ -10716,6 +10988,11 @@ msgstr "This provider cannot be tested without saving."
 msgid "This provider is not connected yet."
 msgstr "This provider is not connected yet."
 
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-error.ts
+msgid "This provider or connection type is not allowed. Connect an allowed provider in Settings."
+msgstr "This provider or connection type is not allowed. Connect an allowed provider in Settings."
+
 #: apps/mobile/lib/bot-lifecycle.ts
 msgid "This removes every message and stops current work. The bot, computer, memory, and routines are kept."
 msgstr "This removes every message and stops current work. The bot, computer, memory, and routines are kept."
@@ -10851,6 +11128,10 @@ msgstr "Tomorrow"
 msgid "Too many attempts. Try again in a few minutes."
 msgstr "Too many attempts. Try again in a few minutes."
 
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Too many models on this connection have their own settings"
+msgstr "Too many models on this connection have their own settings"
+
 #: apps/mobile/lib/thread-feedback.ts
 msgid "Too many unsent messages"
 msgstr "Too many unsent messages"
@@ -10961,6 +11242,7 @@ msgstr "Trusted sites"
 #: apps/web/src/components/pages/PageNotice.tsx
 #: apps/web/src/components/pages/PagesList.tsx
 #: apps/web/src/pages/ActivityList.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/onboarding/first-bot.tsx
 #: apps/web/src/pages/SharedPage.tsx
 #: apps/web/src/pages/SpaceSearch.tsx
@@ -11051,6 +11333,11 @@ msgstr "Unavailable right now: using the default"
 msgid "Undo"
 msgstr "Undo"
 
+#: apps/web/src/pages/memory/MemoryMap.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Unfiled"
+msgstr "Unfiled"
+
 #: apps/mobile/components/integration-detail.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
 msgid "Uninstall"
@@ -11059,6 +11346,10 @@ msgstr "Uninstall"
 #: apps/mobile/components/routine-schedule-editor.tsx
 msgid "Unit"
 msgstr "Unit"
+
+#: packages/i18n/src/koala-rpc-error.ts
+msgid "Unknown model for that connection"
+msgstr "Unknown model for that connection"
 
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/MessagingSettingsPanel.tsx
@@ -11260,6 +11551,10 @@ msgstr "Use 80 characters or fewer"
 msgid "Use a custom server"
 msgstr "Use a custom server"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Use a folder and a .md filename, without hidden names or parent paths."
+msgstr "Use a folder and a .md filename, without hidden names or parent paths."
+
 #: apps/mobile/components/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
@@ -11270,6 +11565,10 @@ msgstr "Use a found model"
 #: apps/web/src/lib/user-error.ts
 msgid "Use an account with the same email address"
 msgstr "Use an account with the same email address"
+
+#: apps/web/src/pages/model-settings/providers-section.tsx
+msgid "Use an API key"
+msgstr "Use an API key"
 
 #: apps/mobile/lib/endpoint.ts
 msgid "Use an http or https URL"
@@ -11447,6 +11746,10 @@ msgstr "Versions"
 msgid "View all"
 msgstr "View all"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "View in map"
+msgstr "View in map"
+
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 msgid "View source"
@@ -11614,6 +11917,10 @@ msgstr "What to watch"
 msgid "What your bots remember between chats."
 msgstr "What your bots remember between chats."
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "When"
+msgstr "When"
+
 #: apps/web/src/pages/routine-editor/trigger-cards.tsx
 #: apps/web/src/pages/RoutineList.tsx
 msgid "When a webhook fires"
@@ -11760,9 +12067,17 @@ msgstr "Works with your ChatGPT or Claude plan."
 msgid "Workspace"
 msgstr "Workspace"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Write the first sheet"
+msgstr "Write the first sheet"
+
 #: apps/mobile/app/routine.tsx
 msgid "Write what this routine should do."
 msgstr "Write what this routine should do."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Written by"
+msgstr "Written by"
 
 #: apps/web/src/lib/billing.ts
 msgid "year"
@@ -11800,6 +12115,10 @@ msgstr "Yesterday"
 msgid "You"
 msgstr "You"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "You can also write the first sheet."
+msgstr "You can also write the first sheet."
+
 #: apps/web/src/pages/McpOAuthCallback.tsx
 msgid "You can close this tab if it does not redirect automatically."
 msgstr "You can close this tab if it does not redirect automatically."
@@ -11812,6 +12131,10 @@ msgstr "You can close this window."
 #: apps/mobile/lib/ai-consent.ts
 msgid "You can turn this off in Account → AI data sharing."
 msgstr "You can turn this off in Account → AI data sharing."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "You cannot access this memory."
+msgstr "You cannot access this memory."
 
 #: apps/web/src/components/call/VoiceChatCard.tsx
 msgid "You declined"
@@ -11830,6 +12153,10 @@ msgstr "You're all set"
 #: apps/mobile/app/(settings)/profile.tsx
 msgid "Your account"
 msgstr "Your account"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Your agents will collect what they learn here."
+msgstr "Your agents will collect what they learn here."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -11972,175 +12299,6 @@ msgstr "Your voice provider key was rejected."
 msgid "ZIP or postal code"
 msgstr "ZIP or postal code"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/run-error.ts
-msgid "This provider or connection type is not allowed. Connect an allowed provider in Settings."
-msgstr "This provider or connection type is not allowed. Connect an allowed provider in Settings."
-
-#: apps/mobile/app/(settings)/memory-note.tsx
-#: apps/mobile/app/(settings)/memory.tsx
-#: apps/web/src/pages/KnowledgeSection.tsx
-msgid "Space rules"
-msgstr "Space rules"
-
-#: apps/mobile/app/(settings)/memory-note.tsx
-#: apps/mobile/app/(settings)/memory.tsx
-#: apps/web/src/pages/KnowledgeSection.tsx
-msgid "These rules apply to every agent in this space. Only people can edit them."
-msgstr "These rules apply to every agent in this space. Only people can edit them."
-
-#: apps/mobile/app/(settings)/memory-note.tsx
-#: apps/web/src/pages/KnowledgeSection.tsx
-msgid "Space rules exceed 8 KB. Agents receive only the beginning; the rest is left out."
-msgstr "Space rules exceed 8 KB. Agents receive only the beginning; the rest is left out."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "{count, plural, one {# sheet} other {# sheets}}"
-msgstr "{count, plural, one {# sheet} other {# sheets}}"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "A sheet cannot exceed 256 KB."
-msgstr "A sheet cannot exceed 256 KB."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Choose a sheet to read it."
-msgstr "Choose a sheet to read it."
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "Could not load models. Try again."
-msgstr "Could not load models. Try again."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Could not load or save the sheet. Try again."
-msgstr "Could not load or save the sheet. Try again."
-
-#: apps/web/src/pages/memory/MemoryMap.tsx
-msgid "Filter by agent"
-msgstr "Filter by agent"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Folder and sheet filename"
-msgstr "Folder and sheet filename"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Linked sheets"
-msgstr "Linked sheets"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Loading..."
-msgstr "Loading..."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Map"
-msgstr "Map"
-
-#: apps/web/src/pages/memory/MemoryMap.tsx
-msgid "Map of memory sheets"
-msgstr "Map of memory sheets"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Memory is limited to 2,000 sheets and 256 KB per sheet."
-msgstr "Memory is limited to 2,000 sheets and 256 KB per sheet."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Memory is still empty"
-msgstr "Memory is still empty"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Memory not found."
-msgstr "Memory not found."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Memory view"
-msgstr "Memory view"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "New sheet"
-msgstr "New sheet"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "no effort"
-msgstr "no effort"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "No linked sheets"
-msgstr "No linked sheets"
-
-#: apps/web/src/pages/memory/MemoryMap.tsx
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "No sheets found"
-msgstr "No sheets found"
-
-#: apps/web/src/pages/MemorySettingsOverlay.tsx
-#: apps/web/src/pages/settings-nav.ts
-msgid "Notes and rules"
-msgstr "Notes and rules"
-
-#: apps/web/src/pages/MemorySettingsOverlay.tsx
-msgid "Open memory sheets"
-msgstr "Open memory sheets"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Open sheet"
-msgstr "Open sheet"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Said by"
-msgstr "Said by"
-
-#: apps/web/src/pages/memory/MemoryMap.tsx
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Search sheets"
-msgstr "Search sheets"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Selected sheet"
-msgstr "Selected sheet"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Sheet text"
-msgstr "Sheet text"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Sheets"
-msgstr "Sheets"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "The sheet changed. Your edits are still here. Copy them, then reopen the sheet before saving."
-msgstr "The sheet changed. Your edits are still here. Copy them, then reopen the sheet before saving."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Use a folder and a .md filename, without hidden names or parent paths."
-msgstr "Use a folder and a .md filename, without hidden names or parent paths."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "View in map"
-msgstr "View in map"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "When"
-msgstr "When"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Write the first sheet"
-msgstr "Write the first sheet"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Written by"
-msgstr "Written by"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "You can also write the first sheet."
-msgstr "You can also write the first sheet."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "You cannot access this memory."
-msgstr "You cannot access this memory."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Your agents will collect what they learn here."
-msgstr "Your agents will collect what they learn here."
-
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Zoom in"
 msgstr "Zoom in"
@@ -12148,23 +12306,3 @@ msgstr "Zoom in"
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Zoom out"
 msgstr "Zoom out"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Unfiled"
-msgstr "Unfiled"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "agent/new-sheet.md"
-msgstr "agent/new-sheet.md"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Someone else is saving this sheet. Try again."
-msgstr "Someone else is saving this sheet. Try again."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
-msgstr "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
-
-#: apps/web/src/pages/memory/MemoryMap.tsx
-msgid "Search in the map"
-msgstr "Search in the map"

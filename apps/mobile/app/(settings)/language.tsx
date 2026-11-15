@@ -1,12 +1,14 @@
 import { useLingui } from "@lingui/react/macro";
-import { APP_LOCALE_LABELS, reportUiLocale } from "@rakazo/core";
+import { APP_LOCALE_LABELS } from "@rakazo/core";
 import { useState } from "react";
 import { ScrollView, StyleSheet, Text } from "react-native";
 import { Checkmark } from "../../components/row-accessories";
 import { SettingsGroup, SettingsRow } from "../../components/settings-group";
-import { currentApiBase, rpc, selectedSpaceId } from "../../lib/api";
+import { currentApiBase, selectedSpaceId } from "../../lib/api";
 import { mobileTokens } from "../../lib/appearance";
-import { getActiveUiLocale, setUiLocale, useUiLocale } from "../../lib/i18n";
+import { setUiLocale, useUiLocale } from "../../lib/i18n";
+import { reportCurrentUiLocale } from "../../lib/koala-locale-report";
+import { localeScope } from "../../lib/koala-locale-scope";
 import { resumeLiveNotifications } from "../../lib/live-notifications";
 import { native, useThemedStyles } from "../../lib/native";
 import { loadSessionToken } from "../../lib/session";
@@ -26,12 +28,12 @@ export default function Language() {
     if (code === locale || saving) return;
     setSaving(true);
     setError(null);
+    const generation = localeScope.generation();
     void setUiLocale(code)
       .then(async () => {
+        if (generation !== localeScope.generation()) return;
         // Emails follow the app's language too; a failure leaves the next app start to save it.
-        void reportUiLocale(getActiveUiLocale, (locale) =>
-          rpc("preferences/update", { locale }),
-        ).catch(() => undefined);
+        void reportCurrentUiLocale(generation).catch(() => undefined);
         // Native notification copy follows the locale, but a failure there must
         // not read as a failed language change: the choice is already applied.
         await resumeLiveNotifications(

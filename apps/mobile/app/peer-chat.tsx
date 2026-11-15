@@ -1,3 +1,4 @@
+import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { ChatMarkdown } from "@rakazo/chat-ui/native";
 import type { PeerConversation } from "@rakazo/core";
@@ -183,7 +184,12 @@ export default function PeerChat() {
                       </NewestPageCards.Provider>
                     );
                   if (block.kind === "chart")
-                    return <Text key={index} style={styles.muted}>{`[chart: ${block.name}]`}</Text>;
+                    return (
+                      <Text
+                        key={index}
+                        style={styles.muted}
+                      >{t`[chart: ${ph({ name: block.name })}]`}</Text>
+                    );
                   if (block.kind !== "file" && block.kind !== "image") return null;
                   if (isInlineImageBlock(block))
                     return (

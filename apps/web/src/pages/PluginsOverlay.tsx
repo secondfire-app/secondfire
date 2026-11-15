@@ -266,7 +266,7 @@ export function PluginsOverlay({
         kind: sourceKind,
         name:
           sourceName.trim() ||
-          (sourcePreset?.name ?? (sourceKind === "graphql" ? "GraphQL" : "Custom connector")),
+          (sourcePreset?.name ?? (sourceKind === "graphql" ? "GraphQL" : t`Custom connector`)),
         source: sourceUrl.trim(),
         credential: credential.trim() || undefined,
         config: sourcePreset

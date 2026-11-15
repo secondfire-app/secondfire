@@ -91,10 +91,11 @@ describe("mobile i18n", () => {
     const { getItemAsync, setItemAsync } = await import("expo-secure-store");
     vi.mocked(getItemAsync).mockResolvedValue("zh-CN");
     const { applyMobileUiDirection } = await import("./ui-direction");
-    const { bootstrapI18n, getActiveUiLocale, setUiLocale } = await import("./i18n");
+    const { adoptAccountUiLocale, getActiveUiLocale, setUiLocale } = await import("./i18n");
     const t = await translator();
 
-    await expect(bootstrapI18n()).resolves.toBe("zh-CN");
+    await adoptAccountUiLocale(null, "test-user", "https://example.test");
+    expect(getActiveUiLocale()).toBe("zh-CN");
     expect(getActiveUiLocale()).toBe("zh-CN");
     expect(t("Language")).toBe("语言");
     expect(applyMobileUiDirection).toHaveBeenCalledWith("zh-CN");
@@ -102,31 +103,39 @@ describe("mobile i18n", () => {
     await setUiLocale("en");
     expect(getActiveUiLocale()).toBe("en");
     expect(t("Language")).toBe("Language");
-    expect(setItemAsync).toHaveBeenCalledWith("rakazo.uiLocale", "en");
+    expect(setItemAsync).toHaveBeenCalledWith(
+      (await import("./koala-locale-scope")).localeScope.key()!,
+      "en",
+    );
     expect(applyMobileUiDirection).toHaveBeenCalledWith("en");
   });
 
   it("restores Polish from a regional stored locale and persists a new choice", async () => {
     const { getItemAsync, setItemAsync } = await import("expo-secure-store");
     const { applyMobileUiDirection } = await import("./ui-direction");
-    const { bootstrapI18n, getActiveUiLocale, setUiLocale } = await import("./i18n");
+    const { adoptAccountUiLocale, getActiveUiLocale, setUiLocale } = await import("./i18n");
     vi.mocked(getItemAsync).mockResolvedValue("pl-PL");
-    await expect(bootstrapI18n()).resolves.toBe("pl");
+    await adoptAccountUiLocale(null, "test-user", "https://example.test");
+    expect(getActiveUiLocale()).toBe("pl");
     expect(getActiveUiLocale()).toBe("pl");
     expect(applyMobileUiDirection).toHaveBeenLastCalledWith("pl");
     await setUiLocale("en");
     await setUiLocale("pl");
-    expect(setItemAsync).toHaveBeenLastCalledWith("rakazo.uiLocale", "pl");
+    expect(setItemAsync).toHaveBeenLastCalledWith(
+      (await import("./koala-locale-scope")).localeScope.key()!,
+      "pl",
+    );
     expect(getActiveUiLocale()).toBe("pl");
   });
 
   it("normalizes a regional Russian stored locale before activation", async () => {
     const { getItemAsync } = await import("expo-secure-store");
     vi.mocked(getItemAsync).mockResolvedValue("ru-RU");
-    const { bootstrapI18n, dateLocaleForUi, getActiveUiLocale } = await import("./i18n");
+    const { adoptAccountUiLocale, dateLocaleForUi, getActiveUiLocale } = await import("./i18n");
     const t = await translator();
 
-    await expect(bootstrapI18n()).resolves.toBe("ru");
+    await adoptAccountUiLocale(null, "test-user", "https://example.test");
+    expect(getActiveUiLocale()).toBe("ru");
     expect(getActiveUiLocale()).toBe("ru");
     expect(t("Language")).toBe("Язык");
     expect(dateLocaleForUi()).toBe("ru");
@@ -135,10 +144,11 @@ describe("mobile i18n", () => {
   it("normalizes a regional German stored locale before activation", async () => {
     const { getItemAsync } = await import("expo-secure-store");
     vi.mocked(getItemAsync).mockResolvedValue("de-CH");
-    const { bootstrapI18n, dateLocaleForUi, getActiveUiLocale } = await import("./i18n");
+    const { adoptAccountUiLocale, dateLocaleForUi, getActiveUiLocale } = await import("./i18n");
     const t = await translator();
 
-    await expect(bootstrapI18n()).resolves.toBe("de");
+    await adoptAccountUiLocale(null, "test-user", "https://example.test");
+    expect(getActiveUiLocale()).toBe("de");
     expect(getActiveUiLocale()).toBe("de");
     expect(t("Language")).toBe("Sprache");
     expect(dateLocaleForUi()).toBe("de");
@@ -149,6 +159,7 @@ describe("mobile i18n", () => {
     const { applyMobileUiDirection } = await import("./ui-direction");
     const { getActiveUiLocale, resetI18nForTests, setUiLocale } = await import("./i18n");
     resetI18nForTests("en");
+    await (await import("./i18n")).adoptAccountUiLocale("en", "test-user", "https://example.test");
 
     const gates = new Map<string, { release: () => void; wait: Promise<void> }>();
     for (const locale of ["en", "zh-CN", "ru", "de"] as const) {
@@ -170,7 +181,10 @@ describe("mobile i18n", () => {
     await Promise.all([first, second]);
 
     expect(getActiveUiLocale()).toBe("zh-CN");
-    expect(setItemAsync).toHaveBeenLastCalledWith("rakazo.uiLocale", "zh-CN");
+    expect(setItemAsync).toHaveBeenLastCalledWith(
+      (await import("./koala-locale-scope")).localeScope.key()!,
+      "zh-CN",
+    );
     expect(applyMobileUiDirection).toHaveBeenLastCalledWith("zh-CN");
   });
 });
@@ -245,13 +259,20 @@ describe("plural rules without Intl.PluralRules", () => {
 it("restores Traditional Chinese after saving the language choice", async () => {
   const { getItemAsync, setItemAsync } = await import("expo-secure-store");
   const { applyMobileUiDirection } = await import("./ui-direction");
-  const { bootstrapI18n, dateLocaleForUi, resetI18nForTests, setUiLocale } = await import("./i18n");
+  const { adoptAccountUiLocale, dateLocaleForUi, resetI18nForTests, setUiLocale } = await import(
+    "./i18n"
+  );
   const t = await translator();
+  await adoptAccountUiLocale("en", "test-user", "https://example.test");
   await setUiLocale("zh-TW");
-  expect(setItemAsync).toHaveBeenLastCalledWith("rakazo.uiLocale", "zh-TW");
+  expect(setItemAsync).toHaveBeenLastCalledWith(
+    (await import("./koala-locale-scope")).localeScope.key()!,
+    "zh-TW",
+  );
   resetI18nForTests();
   vi.mocked(getItemAsync).mockResolvedValue("zh-TW");
-  await expect(bootstrapI18n()).resolves.toBe("zh-TW");
+  await adoptAccountUiLocale(null, "test-user", "https://example.test");
+  expect(dateLocaleForUi()).toBe("zh-TW");
   expect(dateLocaleForUi()).toBe("zh-TW");
   expect(applyMobileUiDirection).toHaveBeenLastCalledWith("zh-TW");
   expect(t("Language")).toBe("語言");

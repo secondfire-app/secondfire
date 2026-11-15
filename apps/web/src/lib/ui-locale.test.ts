@@ -1,12 +1,10 @@
 import { APP_LOCALE_LABELS } from "@rakazo/core";
-import { afterEach, describe, expect, it } from "vitest";
-import {
-  normalizeUiLocale,
-  persistUiLocale,
-  resolveUiLocale,
-  UI_LOCALE_STORAGE_KEY,
-  UI_LOCALES,
-} from "./ui-locale";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { localeScope } from "./koala-locale-scope";
+import { normalizeUiLocale, persistUiLocale, resolveUiLocale, UI_LOCALES } from "./ui-locale";
+
+beforeEach(() => localeScope.setUser("test-user"));
+afterEach(() => localeScope.setUser(null));
 
 describe("normalizeUiLocale", () => {
   it.each(["pl", "pl-PL", "pl_PL", " PL-pl "])("maps %s to Polish", (tag) => {
@@ -179,7 +177,7 @@ describe("resolveUiLocale", () => {
 
   it("reads localStorage via the storage helper", () => {
     const storage = {
-      getItem: (key: string) => (key === UI_LOCALE_STORAGE_KEY ? "de" : null),
+      getItem: (key: string) => (key === localeScope.key()! ? "de" : null),
     };
     expect(resolveUiLocale({ storage, envDefault: null, navigatorLanguage: null })).toBe("de");
   });
@@ -212,7 +210,7 @@ describe("persistUiLocale", () => {
         store.set(key, value);
       },
     });
-    expect(store.get(UI_LOCALE_STORAGE_KEY)).toBe("ko");
+    expect(store.get(localeScope.key()!)).toBe("ko");
   });
 });
 

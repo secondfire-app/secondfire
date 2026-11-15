@@ -335,7 +335,7 @@ function SpaceShell({ memory }: { memory: boolean }) {
       });
     return rpc.computer.dismissDiskWarning({ botId }).catch(() => undefined);
   };
-  useReportedUiLocale(rpc, bootstrapMe?.locale);
+  useReportedUiLocale(rpc, bootstrapMe?.locale, session.data?.user.id);
   const cycleBots = useMemo(
     () =>
       groupBotsForSidebar(

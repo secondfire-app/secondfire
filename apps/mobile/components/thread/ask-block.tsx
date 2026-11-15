@@ -233,7 +233,7 @@ export function AskBlock({
             title={title}
             onClose={closeSheet}
             onSave={async ({ value }) => {
-              if (value === undefined) throw new Error("No value");
+              if (value === undefined) throw new Error(t`Enter a value`);
               await onAnswer(value);
               setSaved(true);
             }}

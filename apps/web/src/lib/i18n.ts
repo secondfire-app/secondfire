@@ -3,10 +3,12 @@ import { registerTestLocaleReset } from "@rakazo/core/test-locale";
 import { applyUiDirection } from "./apply-ui-direction";
 import { withBrandName } from "./brand";
 import { desktopBridge } from "./desktop";
+import { localeScope } from "./koala-locale-scope";
 import { importChunk } from "./preload-recovery";
 import { writeStoredString } from "./stored-preference";
 import type { UiLocale } from "./ui-locale";
 import {
+  normalizeUiLocale,
   persistUiLocale,
   resolveUiLocale,
   storedUiLocale,
@@ -41,10 +43,13 @@ const defaultCatalogLoaders: Record<UiLocale, CatalogLoader> = {
 let catalogLoaders: Record<UiLocale, CatalogLoader> = defaultCatalogLoaders;
 let activeLocale: UiLocale | null = null;
 let explicitLocale: UiLocale | null = null;
+let adoptedChoice: UiLocale | null = null;
 let activationGeneration = 0;
 
 /** Test-only: replace catalog loaders (restore with `null`). */
 export function setCatalogLoadersForTests(loaders: Record<UiLocale, CatalogLoader> | null): void {
+  localeScope.setUser(null);
+  adoptedChoice = null;
   catalogLoaders = loaders ?? defaultCatalogLoaders;
   activeLocale = null;
   explicitLocale = null;
@@ -53,13 +58,13 @@ export function setCatalogLoadersForTests(loaders: Record<UiLocale, CatalogLoade
 
 /** Only a picker/storage choice is sent as a preference; account adoption is read-only. */
 export function getExplicitUiLocale(): UiLocale | null {
-  return explicitLocale ?? storedUiLocale();
+  const stored = storedUiLocale();
+  return explicitLocale ?? (stored === adoptedChoice ? null : stored);
 }
 
 /** A departing account must not leave its choice for the next person. */
 export function clearUiLocaleChoice(): void {
-  explicitLocale = null;
-  activationGeneration += 1;
+  void setUiLocaleUser(null);
   writeStoredString(UI_LOCALE_STORAGE_KEY, null);
 }
 
@@ -116,12 +121,14 @@ export async function activateUiLocale(locale: UiLocale): Promise<UiLocale> {
 }
 
 /** Resolve preferred locale and load only that catalog. */
-export async function bootstrapI18n(preferred: UiLocale = resolveUiLocale()): Promise<UiLocale> {
+export async function bootstrapI18n(preferred: UiLocale = "it"): Promise<UiLocale> {
   return activateUiLocale(preferred);
 }
 
 export async function setUiLocale(locale: UiLocale): Promise<UiLocale> {
+  if (!localeScope.key()) return activateUiLocale("it");
   // Read successful writes from storage so another tab can replace the choice.
+  adoptedChoice = null;
   explicitLocale = persistUiLocale(locale) ? null : locale;
   const activation = activateUiLocale(locale);
   const generation = activationGeneration;
@@ -134,8 +141,26 @@ export async function setUiLocale(locale: UiLocale): Promise<UiLocale> {
   return activated;
 }
 
+/** Bind local preferences to a verified identity, never to the device's previous account. */
+export async function setUiLocaleUser(userId: string | null): Promise<void> {
+  if (!localeScope.setUser(userId)) return;
+  explicitLocale = null;
+  adoptedChoice = null;
+  await activateUiLocale(userId ? (storedUiLocale() ?? "it") : "it");
+}
+
+/** The server is authoritative on account adoption; only later picker choices are reported. */
+export async function adoptAccountUiLocale(saved: string | null): Promise<void> {
+  if (!saved) return;
+  adoptedChoice = storedUiLocale();
+  explicitLocale = null;
+  await activateUiLocale(normalizeUiLocale(saved));
+}
+
 /** Test-only: reset application locale state without browser or desktop side effects. */
 export function resetI18nForTests(locale: UiLocale = "en"): void {
+  localeScope.setUser(null);
+  adoptedChoice = null;
   activeLocale = locale;
   explicitLocale = null;
   // Invalidate pending activations so an earlier file cannot restore its locale later.

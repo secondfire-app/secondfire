@@ -1,3 +1,4 @@
+import { ph, t } from "@lingui/core/macro";
 import type { SpaceMemoryConfig } from "@rakazo/contracts";
 import type { ComponentType, ReactNode } from "react";
 import { HindsightSettingsForm } from "./HindsightSettingsForm";
@@ -31,7 +32,7 @@ export const MEMORY_PROVIDER_SETTINGS: readonly MemoryProviderSettingsRegistrati
     connectedLabel: (config) =>
       config.settings.mode === "cloud"
         ? "Supermemory Cloud"
-        : `Self-hosted (${config.settings.baseUrl})`,
+        : t`Self-hosted (${ph({ url: String(config.settings.baseUrl) })})`,
   },
   {
     id: "serenity",
@@ -40,7 +41,7 @@ export const MEMORY_PROVIDER_SETTINGS: readonly MemoryProviderSettingsRegistrati
     connectedLabel: (config) => {
       const label = config.settings.brainLabel?.trim();
       const endpoint = config.settings.endpoint ?? "Serenity";
-      const mode = config.settings.allowWrites === "true" ? "read/write" : "recall only";
+      const mode = config.settings.allowWrites === "true" ? t`Read and write` : t`Recall only`;
       return `${label || endpoint}, ${mode}`;
     },
   },
@@ -51,7 +52,9 @@ export const MEMORY_PROVIDER_SETTINGS: readonly MemoryProviderSettingsRegistrati
     connectedLabel: (config) => {
       const { mode, baseUrl, workspaceId } = config.settings;
       if (mode === "local")
-        return [`Self-hosted (${baseUrl})`, workspaceId].filter(Boolean).join(", ");
+        return [t`Self-hosted (${ph({ url: String(baseUrl) })})`, workspaceId]
+          .filter(Boolean)
+          .join(", ");
       return workspaceId ? `Honcho Cloud (${workspaceId})` : "Honcho Cloud";
     },
   },
@@ -61,7 +64,9 @@ export const MEMORY_PROVIDER_SETTINGS: readonly MemoryProviderSettingsRegistrati
     SettingsForm: HindsightSettingsForm,
     connectedLabel: (config) => {
       const { mode, baseUrl } = config.settings;
-      return mode === "local" ? `Self-hosted (${baseUrl})` : "Hindsight Cloud";
+      return mode === "local"
+        ? t`Self-hosted (${ph({ url: String(baseUrl) })})`
+        : "Hindsight Cloud";
     },
   },
 ];
