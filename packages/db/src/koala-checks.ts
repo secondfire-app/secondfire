@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "./client.js";
 import { Prisma as Sql } from "./client.js";
-import { runAsSystemInTransaction } from "./row-security.js";
+import { runAsSystem, runAsSystemInTransaction } from "./row-security.js";
 
 /** Koala fork: storage for checks and their results. Every call runs in the caller's tenant. */
 type Db = Pick<PrismaClient, "$queryRaw" | "$executeRaw" | "$transaction">;
@@ -72,6 +72,9 @@ export type KoalaCheckSeriesRow = {
 };
 
 const HOUR_MS = 60 * 60 * 1_000;
+/** Usage rows of a try carry `operationId` = this prefix + the result id. */
+export const KOALA_CHECK_USAGE_PREFIX = "koala-check:";
+const USAGE_PREFIX = KOALA_CHECK_USAGE_PREFIX;
 
 const CHECK_COLUMNS = Sql.sql`c.id, c."spaceId", c."botId", c.situation, c."expectedRule",
   c."createdByUserId", c."createdByName", c."sourceMessageId", c.active, c.revision,
@@ -92,10 +95,13 @@ export async function listKoalaChecks(
   db: Db,
   scope: KoalaCheckScope,
   botId: string,
+  limit: number,
 ): Promise<KoalaCheckRow[]> {
+  // Only active checks reach the screen, and an agent never has more than `limit` of them.
   return db.$queryRaw<KoalaCheckRow[]>`SELECT ${CHECK_COLUMNS} FROM koala_checks c
-    WHERE c."spaceId" = ${scope.spaceId} AND c."botId" = ${botId}
-    ORDER BY c."createdAt" DESC, c.id DESC`;
+    WHERE c."spaceId" = ${scope.spaceId} AND c."botId" = ${botId} AND c.active
+    ORDER BY c."createdAt" DESC, c.id DESC
+    LIMIT ${limit}`;
 }
 
 export async function findKoalaCheck(
@@ -226,12 +232,23 @@ export async function removeKoalaCheck(
   return count > 0;
 }
 
-/** Tries a person started in the last hour, in every space: the limit is per person. */
+/**
+ * Tries a person started in the last hour, in every space they belong to: the limit is per
+ * person. A try that reached the model leaves usage rows under `koala-check:<result id>`, and
+ * those stay when the check is deleted, so deleting and recreating checks never resets the count.
+ */
 async function recentTries(tx: Tx, userId: string, now: Date) {
   const since = new Date(now.getTime() - HOUR_MS);
   return runAsSystemInTransaction(tx, "count a person's check tries across spaces", async () => {
-    const [row] = await tx.$queryRaw<Array<{ n: number }>>`SELECT count(*)::int AS n
-      FROM koala_check_results WHERE "launchedByUserId" = ${userId} AND "createdAt" > ${since}`;
+    const [row] = await tx.$queryRaw<Array<{ n: number }>>`SELECT count(*)::int AS n FROM (
+        SELECT r.id FROM koala_check_results r
+        WHERE r."launchedByUserId" = ${userId} AND r."createdAt" > ${since}
+        UNION
+        SELECT substr(u."operationId", ${USAGE_PREFIX.length + 1}) FROM usage_records u
+        WHERE u."spaceId" IN (SELECT m."spaceId" FROM space_members m WHERE m."userId" = ${userId})
+          AND u."userId" = ${userId} AND u."createdAt" > ${since}
+          AND u."operationId" LIKE ${`${USAGE_PREFIX}%`}
+      ) tries`;
     return row?.n ?? 0;
   });
 }
@@ -432,13 +449,33 @@ export async function settleStaleKoalaCheckTries(
   input: { now: Date; staleMs: number; reason: string },
 ): Promise<void> {
   const before = new Date(input.now.getTime() - input.staleMs);
-  await db.$executeRaw`UPDATE koala_check_results SET status = 'done', verdict = 'error',
-      reason = ${input.reason}, "finishedAt" = ${input.now}
-    WHERE "spaceId" = ${scope.spaceId} AND "botId" = ${botId} AND status = 'running'
-      AND "startedAt" < ${before}`;
+  // Waiting tries go first, while the abandoned running one still shows when it started: a
+  // series with no recent progress is cleared in the same call that ends its running try.
   await db.$executeRaw`DELETE FROM koala_check_results q
     WHERE q."spaceId" = ${scope.spaceId} AND q."botId" = ${botId} AND q.status = 'queued'
       AND NOT EXISTS (SELECT 1 FROM koala_check_results s
         WHERE s."seriesId" = q."seriesId" AND s."spaceId" = ${scope.spaceId}
-          AND (s.status = 'running' OR s."createdAt" >= ${before} OR s."finishedAt" >= ${before}))`;
+          AND ((s.status = 'running' AND s."startedAt" >= ${before})
+            OR s."createdAt" >= ${before} OR s."finishedAt" >= ${before}))`;
+  await db.$executeRaw`UPDATE koala_check_results SET status = 'done', verdict = 'error',
+      reason = ${input.reason}, "finishedAt" = ${input.now}
+    WHERE "spaceId" = ${scope.spaceId} AND "botId" = ${botId} AND status = 'running'
+      AND "startedAt" < ${before}`;
+}
+
+/**
+ * At service start no try of this deployment can still be running: tries live in the API
+ * process. Ends every running try as an error and drops every waiting one, in every space.
+ */
+export async function recoverInterruptedKoalaCheckTries(
+  db: Db,
+  input: { now: Date; reason: string },
+): Promise<{ ended: number; dropped: number }> {
+  return runAsSystem("end check tries a stopped process left behind", async () => {
+    const dropped = await db.$executeRaw`DELETE FROM koala_check_results WHERE status = 'queued'`;
+    const ended = await db.$executeRaw`UPDATE koala_check_results SET status = 'done',
+        verdict = 'error', reason = ${input.reason}, "finishedAt" = ${input.now}
+      WHERE status = 'running'`;
+    return { ended, dropped };
+  });
 }

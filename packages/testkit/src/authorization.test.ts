@@ -249,7 +249,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["chatModels/acknowledge", { target: { botId: "missing" }, noticeId: "missing" }],
       ["koalaChecks/list", { botId: "missing" }],
       ["koalaChecks/create", { botId: "missing", situation: "x", expectedRule: "y" }],
-      ["koalaChecks/update", { checkId: "missing", active: false }],
+      ["koalaChecks/update", { checkId: "missing", expectedRule: "y" }],
       ["koalaChecks/remove", { checkId: "missing" }],
       ["koalaChecks/run", { checkId: "missing" }],
       ["koalaChecks/runAll", { botId: "missing" }],

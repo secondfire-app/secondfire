@@ -18,11 +18,13 @@ import {
   createKoalaCheck,
   findKoalaCheck,
   finishKoalaCheckTry,
+  KOALA_CHECK_USAGE_PREFIX,
   koalaCheckOutcomes,
   koalaCheckSeries,
   listKoalaChecks,
   openKoalaCheckRun,
   recordUsage,
+  recoverInterruptedKoalaCheckTries,
   removeKoalaCheck,
   runAsTenant,
   settleStaleKoalaCheckTries,
@@ -61,7 +63,7 @@ export const KOALA_CHECK_MESSAGES = {
     needed === undefined
       ? `Hai già fatto ${KOALA_CHECK_RUNS_PER_HOUR} prove nell'ultima ora. Riprova più tardi.`
       : `In quest'ora puoi fare ancora ${remaining} prove su ${KOALA_CHECK_RUNS_PER_HOUR}: ne servono ${needed}. Riprova più tardi o prova i controlli uno alla volta.`,
-  interrupted: "La prova si è interrotta prima della fine. Riprova.",
+  interrupted: "Prova interrotta, riprova.",
 } as const;
 
 /** Past this a try is taken as abandoned by a stopped process: the trial limit plus margin. */
@@ -80,6 +82,8 @@ export type KoalaChecksDeps = {
   /** The model and effort the person would get with this agent in chat; throws when unusable. */
   resolveModel: KoalaCheckModelResolver;
   trialTimeoutMs?: number;
+  /** Ends tries an earlier process left running; only the deployment's one service sets it. */
+  recoverOnStart?: boolean;
   now?: () => Date;
 };
 
@@ -123,7 +127,6 @@ function checkView(
     botId: row.botId,
     situation: row.situation,
     expectedRule: row.expectedRule,
-    active: row.active,
     sourceMessageId: row.sourceMessageId,
     createdBy: { userId: row.createdByUserId, name: row.createdByName },
     createdAt: row.createdAt.toISOString(),
@@ -159,7 +162,8 @@ export function koalaRuleFact(rule: string, name: string, at: Date, timezone: st
   } catch {
     date = new Intl.DateTimeFormat("it-IT", { timeZone: "UTC" }).format(at);
   }
-  return `Regola: ${rule.replace(/\s+/g, " ").trim()} (detto da ${name}, ${date})`;
+  const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
+  return `Regola: ${oneLine(rule)} (detto da ${oneLine(name) || "Persona"}, ${date})`;
 }
 
 export function createKoalaChecks(deps: KoalaChecksDeps) {
@@ -167,6 +171,17 @@ export function createKoalaChecks(deps: KoalaChecksDeps) {
   const timeoutMs = deps.trialTimeoutMs ?? KOALA_CHECK_TRIAL_TIMEOUT_MS;
   const pending = new Set<Promise<void>>();
   const db = deps.prisma;
+  // Tries live in this process, so none from an earlier process can still be running. Every call
+  // waits for this, so the first list after a restart already shows everything at rest.
+  const ready = deps.recoverOnStart
+    ? recoverInterruptedKoalaCheckTries(db, {
+        now: now(),
+        reason: KOALA_CHECK_MESSAGES.interrupted,
+      }).then(
+        () => undefined,
+        (error) => getLogger().error("koala check recovery failed", error),
+      )
+    : Promise.resolve();
 
   async function person(actor: Actor): Promise<Person> {
     const user = await db.user.findUnique({
@@ -276,7 +291,7 @@ export function createKoalaChecks(deps: KoalaChecksDeps) {
           await recordUsage(db, event, {
             ...scope,
             botId: bot.id,
-            operationId: `koala-check:${result.id}`,
+            operationId: `${KOALA_CHECK_USAGE_PREFIX}${result.id}`,
             operationKind: "setup",
           });
         },
@@ -339,9 +354,10 @@ export function createKoalaChecks(deps: KoalaChecksDeps) {
   }
 
   async function listView(actor: Actor, botId: string): Promise<KoalaCheckList> {
+    await ready;
     await agent(actor, botId);
     await settle(actor, botId);
-    const rows = await listKoalaChecks(db, actor, botId);
+    const rows = await listKoalaChecks(db, actor, botId, KOALA_CHECK_MAX_ACTIVE_PER_AGENT);
     return {
       checks: orderKoalaChecks(await views(actor, rows)),
       series: await series(actor, botId),
@@ -361,6 +377,7 @@ export function createKoalaChecks(deps: KoalaChecksDeps) {
       actor: Actor,
       input: { botId: string; situation: string; expectedRule: string; sourceMessageId?: string },
     ) {
+      await ready;
       const bot = await agent(actor, input.botId);
       if (input.sourceMessageId) {
         const message = await db.message.findFirst({
@@ -409,8 +426,9 @@ export function createKoalaChecks(deps: KoalaChecksDeps) {
 
     async update(
       actor: Actor,
-      input: { checkId: string; situation?: string; expectedRule?: string; active?: boolean },
+      input: { checkId: string; situation?: string; expectedRule?: string },
     ) {
+      await ready;
       const { checkId, ...patch } = input;
       const row = await updateKoalaCheck(
         db,
@@ -425,12 +443,14 @@ export function createKoalaChecks(deps: KoalaChecksDeps) {
     },
 
     async remove(actor: Actor, checkId: string) {
+      await ready;
       if (!(await removeKoalaCheck(db, actor, checkId)))
         throw new KoalaCheckError("NOT_FOUND", KOALA_CHECK_MESSAGES.notFound);
       return { ok: true as const };
     },
 
     async run(actor: Actor, checkId: string) {
+      await ready;
       const check = await ownedCheck(actor, checkId);
       await agent(actor, check.botId);
       await settle(actor, check.botId);
@@ -455,6 +475,7 @@ export function createKoalaChecks(deps: KoalaChecksDeps) {
     },
 
     async runAll(actor: Actor, botId: string) {
+      await ready;
       await agent(actor, botId);
       await settle(actor, botId);
       const current = await series(actor, botId);
@@ -463,7 +484,7 @@ export function createKoalaChecks(deps: KoalaChecksDeps) {
       await model(actor, botId);
       // Tried from the top of the list the person sees.
       const ordered = (await listView(actor, botId)).checks
-        .filter((check) => check.active && check.state === "idle")
+        .filter((check) => check.state === "idle")
         .map((check) => check.id);
       const started = await startKoalaCheckSeries(db, actor, {
         botId,
@@ -485,11 +506,13 @@ export function createKoalaChecks(deps: KoalaChecksDeps) {
     },
 
     async stopAll(actor: Actor, botId: string) {
+      await ready;
       await agent(actor, botId);
       return { dropped: await stopKoalaCheckSeries(db, actor, botId) };
     },
 
     async result(actor: Actor, checkId: string) {
+      await ready;
       const check = await ownedCheck(actor, checkId);
       await settle(actor, check.botId);
       const results = await koalaCheckOutcomes(db, actor, [check.id], true);

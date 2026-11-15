@@ -295,7 +295,6 @@ type Person = { cookie: string; actor: Actor };
     expect(ruleSaved).toBe(true);
     expect(check).toMatchObject({
       botId,
-      active: true,
       state: "idle",
       latest: null,
       lastVerdict: null,
@@ -354,7 +353,7 @@ type Person = { cookie: string; actor: Actor };
     for (const [route, input] of [
       ["koalaChecks/list", { botId }],
       ["koalaChecks/create", { botId, situation: "x", expectedRule: "y" }],
-      ["koalaChecks/update", { checkId: check.id, active: false }],
+      ["koalaChecks/update", { checkId: check.id, expectedRule: "Mai." }],
       ["koalaChecks/remove", { checkId: check.id }],
       ["koalaChecks/run", { checkId: check.id }],
       ["koalaChecks/runAll", { botId }],
@@ -608,5 +607,107 @@ type Person = { cookie: string; actor: Actor };
       verdict: "error",
       reason: "Tempo scaduto: la prova ha superato i 90 secondi.",
     });
+  });
+  it("keeps counting tries after their check is deleted and recreated", async () => {
+    const person = await signup("Paolo");
+    await join(person);
+    const first = (await create(person, "Prova da eliminare. RISPETTA")).check;
+    await rpc(person, "koalaChecks/run", { checkId: first.id });
+    await finished(person, first.id);
+    const db = asSystem(handles.prisma);
+    const other = (await create(person, "Prova che resta. RISPETTA")).check;
+    for (let index = 0; index < KOALA_CHECK_RUNS_PER_HOUR - 1; index += 1)
+      await db.$executeRaw`INSERT INTO koala_check_results (id, "checkId", "spaceId", "botId", "checkRevision", "launchedByUserId", status, verdict)
+        VALUES (${randomUUID()}, ${other.id}, ${owner.actor.spaceId}, ${botId}, 0, ${person.actor.userId}, 'done', 'passed')`;
+    await rpc(person, "koalaChecks/remove", { checkId: first.id });
+    const again = (await create(person, "Prova da eliminare. RISPETTA")).check;
+    const refused = await call(
+      person.cookie,
+      "koalaChecks/run",
+      { checkId: again.id },
+      owner.actor.spaceId,
+    );
+    expect(refused.status).toBe(429);
+  });
+
+  it("ends tries a stopped process left behind before the first list answers", async () => {
+    const agent = await rpc<{ id: string }>(owner, "bots/create", {
+      name: "Riavvio",
+      title: "",
+      description: "",
+      instructions: "",
+      notifyOnFinish: true,
+    });
+    await handles.awaitIdle?.();
+    const ids: string[] = [];
+    for (const name of ["uno", "due", "tre"])
+      ids.push((await create(owner, `Serie ${name}. RISPETTA`, "Chiedi a me.", agent.id)).check.id);
+    const db = asSystem(handles.prisma);
+    const seriesId = randomUUID();
+    for (const [position, checkId] of ids.entries())
+      await db.$executeRaw`INSERT INTO koala_check_results (id, "checkId", "spaceId", "botId", "checkRevision", "launchedByUserId", "launchedByName", "seriesId", position, status, "startedAt")
+        VALUES (${randomUUID()}, ${checkId}, ${owner.actor.spaceId}, ${agent.id}, 1, ${owner.actor.userId}, 'Marta', ${seriesId}, ${position}, ${position === 0 ? "running" : "queued"}, ${position === 0 ? new Date() : null})`;
+    const before = await rpc<KoalaCheckList>(owner, "koalaChecks/list", { botId: agent.id });
+    expect(before.series?.total).toBe(3);
+    const restarted = createKoalaChecks({
+      prisma: handles.prisma,
+      memory: { read: async () => ({ documents: [] }) } as unknown as MemoryStore,
+      runtime: fake.runtime,
+      resolveModel: async () => ({ provider: "scripted", id: "scripted", thinkingLevel: null }),
+      recoverOnStart: true,
+    });
+    const after = await runAsTenant(owner.actor, () => restarted.list(owner.actor, agent.id));
+    expect(after.series).toBeNull();
+    expect(after.checks.every((item) => item.state === "idle")).toBe(true);
+    const ended = after.checks.find((item) => item.id === ids[0]);
+    expect(ended?.latest).toMatchObject({ verdict: "error", reason: "Prova interrotta, riprova." });
+    expect(after.checks.filter((item) => item.latest)).toHaveLength(1);
+  });
+
+  it("tries with the model the person saved for this agent's chat, through the real resolver", async () => {
+    const person = await signup("Giulia");
+    await join(person);
+    await rpc(person, "models/connect", {
+      provider: "anthropic",
+      apiKey: "placeholder-invented-key",
+    });
+    const view = await rpc<{
+      connections: Array<{
+        id: string;
+        models: Array<{
+          provider: string;
+          modelId: string;
+          credentialId?: string;
+          thinkingLevels: string[];
+        }>;
+      }>;
+    }>(person, "chatModels/get", { target: { botId } });
+    const connection = view.connections.find((item) => item.models.length);
+    expect(connection).toBeDefined();
+    const model = connection!.models[0]!;
+    const thinkingLevel = model.thinkingLevels[0] ?? null;
+    await rpc(person, "chatModels/set", {
+      target: { botId },
+      choice: {
+        provider: model.provider,
+        modelId: model.modelId,
+        credentialId: connection!.id,
+        thinkingLevel,
+      },
+    });
+    const { check } = await create(person, "Scelta del modello in chat. RISPETTA");
+    const started = await rpc<{ result: KoalaCheckFullOutcome }>(person, "koalaChecks/run", {
+      checkId: check.id,
+    });
+    expect(started.result).toMatchObject({
+      modelProvider: model.provider,
+      modelId: model.modelId,
+      thinkingLevel,
+    });
+    const done = await finished(person, check.id);
+    expect(done.latest).toMatchObject({ verdict: "passed", modelId: model.modelId });
+    const call = fake.calls.find((request) => request.prompt.includes("Scelta del modello"));
+    expect(call?.model).toMatchObject({ provider: model.provider, id: model.modelId });
+    expect(call?.model.connectionId).toBe(connection!.id);
   });
 });

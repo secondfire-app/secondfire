@@ -51,7 +51,6 @@ export const KoalaCheckSchema = z.object({
   botId: Id,
   situation: z.string(),
   expectedRule: z.string(),
-  active: z.boolean(),
   sourceMessageId: Id.nullable(),
   createdBy: KoalaCheckPersonSchema,
   createdAt: IsoDate,
@@ -96,15 +95,10 @@ export const KoalaCheckUpdateInputSchema = z
     checkId: Id,
     situation: Situation.optional(),
     expectedRule: Rule.optional(),
-    active: z.boolean().optional(),
   })
-  .refine(
-    (input) =>
-      input.situation !== undefined ||
-      input.expectedRule !== undefined ||
-      input.active !== undefined,
-    { message: "Nothing to change" },
-  );
+  .refine((input) => input.situation !== undefined || input.expectedRule !== undefined, {
+    message: "Nothing to change",
+  });
 
 const BotInput = z.object({ botId: Id });
 const CheckInput = z.object({ checkId: Id });

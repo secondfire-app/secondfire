@@ -43,7 +43,10 @@ describe("koala checks contract", () => {
   it("requires at least one change on update", () => {
     expect(KoalaCheckUpdateInputSchema.safeParse({ checkId: "c" }).success).toBe(false);
     expect(KoalaCheckUpdateInputSchema.safeParse({ checkId: "c", active: false }).success).toBe(
-      true,
+      false,
     );
+    expect(
+      KoalaCheckUpdateInputSchema.safeParse({ checkId: "c", expectedRule: "Chiedi." }).success,
+    ).toBe(true);
   });
 });

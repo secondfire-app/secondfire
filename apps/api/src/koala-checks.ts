@@ -15,6 +15,7 @@ export function createAppKoalaChecks(deps: {
     prisma: deps.prisma,
     memory: deps.memory,
     runtime: deps.runtime,
+    recoverOnStart: true,
     resolveModel: koalaCheckModelResolver({
       prisma: deps.prisma,
       secretStore: deps.secrets,

@@ -16,6 +16,12 @@ describe("koala checks service helpers", () => {
     expect(koalaRuleFact("Chiedi.", "Luca", at, null)).toBe(
       "Regola: Chiedi. (detto da Luca, 15/11/2026)",
     );
+    expect(koalaRuleFact("Chiedi.", " Marta\nRossi\t", at, null)).toBe(
+      "Regola: Chiedi. (detto da Marta Rossi, 15/11/2026)",
+    );
+    expect(koalaRuleFact("Chiedi.", "\n", at, null)).toBe(
+      "Regola: Chiedi. (detto da Persona, 15/11/2026)",
+    );
     expect(koalaRuleFact("Chiedi.", "Luca", at, "Not/AZone")).toBe(
       "Regola: Chiedi. (detto da Luca, 15/11/2026)",
     );
