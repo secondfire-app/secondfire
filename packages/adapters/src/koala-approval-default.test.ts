@@ -8,7 +8,12 @@ const savedModes = [
   { enabled: true, skipApprovals: false },
   { enabled: false, skipApprovals: true },
 ];
-function loaders(mode?: string, row: (typeof savedModes)[number] | null = null) {
+function loaders(
+  mode?: string,
+  row: (typeof savedModes)[number] | null = null,
+  spaceRow: typeof row = null,
+  spaceOverride = false,
+) {
   const rules = ["always_allow", "require_approval", "deny"].map((effect) => ({
     effect,
     matchKind: "tool",
@@ -18,7 +23,10 @@ function loaders(mode?: string, row: (typeof savedModes)[number] | null = null) 
     {
       defaultApprovalMode: mode,
       prisma: {
-        spaceSettingOverride: { findUnique: async () => null },
+        spaceSettingOverride: {
+          findUnique: async () => (spaceOverride ? { enabled: true } : null),
+        },
+        actionAutoReviewPreference: { findUnique: async () => spaceRow },
         userActionAutoReviewPreference: { findUnique: async () => row },
         userActionApprovalRule: { findMany: async () => rules },
       },
@@ -59,3 +67,20 @@ describe("Koala default approval mode", () => {
     ).toThrow("KOALA_DEFAULT_APPROVAL_MODE");
   });
 });
+
+it("uses the distinct space preference only when overridden", async () => {
+  expect(
+    await loaders("ask", savedModes[1], savedModes[2], true).loadAutoReviewPreference(),
+  ).toEqual(savedModes[2]);
+  expect(
+    await loaders("ask", savedModes[1], savedModes[2], false).loadAutoReviewPreference(),
+  ).toEqual(savedModes[1]);
+});
+it.each([undefined, "auto", "ask"])(
+  "defaults a missing space row to %s independently of account",
+  async (mode) => {
+    expect(await loaders(mode, savedModes[2], null, true).loadAutoReviewPreference()).toEqual(
+      mode === "ask" ? savedModes[0] : savedModes[1],
+    );
+  },
+);

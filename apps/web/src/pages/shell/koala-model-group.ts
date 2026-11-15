@@ -11,15 +11,18 @@ const names: Record<string, string> = {
   openrouter: "OpenRouter",
 };
 
-/** Accounts need a label only when another connection uses the same provider. */
+/** Accounts need a label only when another connection uses the same displayed subscription name. */
 export function koalaModelGroup(
   connection: ChatModelView["connections"][number],
   connections: ChatModelView["connections"],
 ) {
-  const provider = connection.models[0]?.provider ?? "";
-  const name = names[provider] ?? provider;
+  const displayName = (item: typeof connection) => {
+    const provider = item.models[0]?.provider ?? "";
+    return Object.hasOwn(names, provider) ? names[provider]! : item.label;
+  };
+  const name = displayName(connection);
   const label =
-    connections.filter((item) => item.models[0]?.provider === provider).length > 1
+    connections.filter((item) => displayName(item) === name).length > 1
       ? connection.label
       : undefined;
   return { name, label, accessibleName: label ? `${name} (${label})` : name };

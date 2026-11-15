@@ -3,7 +3,10 @@ import { useLingui } from "@lingui/react/macro";
 import type { LoginFieldInput } from "@rakazo/contracts";
 import { normalizeOneTimeCode, vaultKind } from "@rakazo/contracts";
 import { isQuestionAskBlock, isSecretAskBlock } from "@rakazo/core";
-import { koalaApprovalSummaryText } from "@rakazo/i18n/koala-approval-summary";
+import {
+  koalaApprovalSummaryText,
+  koalaApprovalSummaryTitle,
+} from "@rakazo/i18n/koala-approval-summary";
 import { secretAnswerErrorText } from "@rakazo/i18n/vault";
 import { fontWeight, typeScale } from "@rakazo/ui-tokens";
 import { useRef, useState } from "react";
@@ -263,7 +266,7 @@ export function AskBlock({
           ...typeScale.cardTitle,
         }}
       >
-        {plainAskTitle(ask.text)}
+        {koalaApprovalSummaryTitle(ask.approvalSummary) ?? plainAskTitle(ask.text)}
       </Text>
       {secretInput && destination ? (
         <Text style={{ color: tokens.mutedForeground, ...typeScale.secondary }}>{destination}</Text>
@@ -278,7 +281,7 @@ export function AskBlock({
           {t`Replaces the login saved for ${ph({ site: ask.replaces.origin })}`}
         </Text>
       ) : null}
-      {ask.approvalSummary ? (
+      {koalaApprovalSummaryText(ask.approvalSummary) ? (
         <Text style={{ color: tokens.foreground, ...typeScale.secondary }}>
           {koalaApprovalSummaryText(ask.approvalSummary)}
         </Text>

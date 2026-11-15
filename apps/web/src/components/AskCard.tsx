@@ -11,7 +11,10 @@ import {
   resolveAskChoice,
   selectedAskActionLabel,
 } from "@rakazo/core";
-import { koalaApprovalSummaryText } from "@rakazo/i18n/koala-approval-summary";
+import {
+  koalaApprovalSummaryText,
+  koalaApprovalSummaryTitle,
+} from "@rakazo/i18n/koala-approval-summary";
 import { Button, cn, Textarea } from "@rakazo/ui-web";
 import { Check } from "lucide-react";
 import { useState } from "react";
@@ -261,10 +264,12 @@ function PromptAskCard({
         {block.instructionUpdate ? (
           <Trans>Update instructions?</Trans>
         ) : (
-          <ChatMarkdown>{block.text}</ChatMarkdown>
+          (koalaApprovalSummaryTitle(block.approvalSummary) ?? (
+            <ChatMarkdown>{block.text}</ChatMarkdown>
+          ))
         )}
       </div>
-      {block.approvalSummary ? (
+      {koalaApprovalSummaryText(block.approvalSummary) ? (
         <p
           data-testid="koala-approval-summary"
           className="mt-3 whitespace-pre-wrap break-words text-body-lg leading-[1.5] text-foreground"

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** Deterministic, already redacted facts; each client supplies its own translated wording. */
-export const KoalaApprovalSummarySchema = z.discriminatedUnion("kind", [
+const legacySummary = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("email"),
     target: z.string(),
@@ -17,5 +17,26 @@ export const KoalaApprovalSummarySchema = z.discriminatedUnion("kind", [
     server: z.string(),
     arguments: z.array(z.string()).max(3),
   }),
+]);
+// Keep old messages readable, but clients do not display unversioned inferred summaries.
+export const KoalaApprovalSummarySchema = z.union([
+  z.discriminatedUnion("kind", [
+    z.object({
+      version: z.literal(2),
+      kind: z.literal("email"),
+      target: z.string(),
+      cc: z.string().optional(),
+      subject: z.string(),
+      preview: z.string(),
+    }),
+    z.object({ version: z.literal(2), kind: z.literal("delete"), target: z.string() }),
+    z.object({
+      version: z.literal(2),
+      kind: z.literal("tool"),
+      target: z.string(),
+      server: z.string(),
+    }),
+  ]),
+  legacySummary,
 ]);
 export type KoalaApprovalSummary = z.infer<typeof KoalaApprovalSummarySchema>;

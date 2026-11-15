@@ -12329,32 +12329,44 @@ msgid "Unavailable"
 msgstr "Unavailable"
 
 #: packages/i18n/src/koala-approval-summary.ts
+msgid "Cc: {recipients}"
+msgstr "Cc: {recipients}"
+
+#: packages/i18n/src/koala-approval-summary.ts
 msgid "Delete {target}"
 msgstr "Delete {target}"
 
 #: packages/i18n/src/koala-approval-summary.ts
-msgid "Send an email"
-msgstr "Send an email"
+msgid "Review before deleting"
+msgstr "Review before deleting"
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "Review before sending"
+msgstr "Review before sending"
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "Review before using the tool"
+msgstr "Review before using the tool"
 
 #: packages/i18n/src/koala-approval-summary.ts
 msgid "Send an email to {recipients}"
 msgstr "Send an email to {recipients}"
 
 #: packages/i18n/src/koala-approval-summary.ts
-msgid "Send data to {site}"
-msgstr "Send data to {site}"
-
-#: packages/i18n/src/koala-approval-summary.ts
-msgid "Send data to service {service}"
-msgstr "Send data to service {service}"
-
-#: packages/i18n/src/koala-approval-summary.ts
 msgid "Subject: {subject}"
 msgstr "Subject: {subject}"
 
 #: packages/i18n/src/koala-approval-summary.ts
+msgid "Text: {text}"
+msgstr "Text: {text}"
+
+#: packages/i18n/src/koala-approval-summary.ts
 msgid "This cannot be undone"
 msgstr "This cannot be undone"
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "To: {recipients}"
+msgstr "To: {recipients}"
 
 #: packages/i18n/src/koala-approval-summary.ts
 msgid "Use {tool} on {server}"

@@ -2,127 +2,154 @@ import { MessageBlock } from "@rakazo/contracts";
 import { describe, expect, it } from "vitest";
 import { buildApprovalAskBlock } from "./approval-ask.js";
 
+const email = {
+  to: ["alice@example.test", "bob@example.test"],
+  cc: ["carlo@example.test", "dora@example.test"],
+  subject: "Incontro",
+  text: "Ci vediamo domani.",
+};
 function card(tool: string, args: Record<string, unknown>, secrets: string[] = []) {
   return buildApprovalAskBlock("effect", tool, args, secrets);
 }
 function summary(tool: string, args: Record<string, unknown>, secrets: string[] = []) {
   return Reflect.get(card(tool, args, secrets), "approvalSummary");
 }
-describe("Koala human approval summaries", () => {
-  it.each(["send_email", "gmail_send_email", "GMAIL_SEND_EMAIL", "mcp__outlook__send_mail"])(
-    "describes email %s with all recipients",
-    (tool) => {
-      expect(
-        summary(tool, {
-          to: ["alice@example.test", "bob@example.test"],
-          cc: "carlo@example.test",
-          bcc: ["dora@example.test"],
-          subject: "Incontro",
-          body: "Ci vediamo domani.",
-        }),
-      ).toEqual({
-        kind: "email",
-        target: "alice@example.test, bob@example.test, carlo@example.test, dora@example.test",
-        subject: "Incontro",
-        preview: "Ci vediamo domani.",
-      });
-    },
-  );
-  it("supports connector recipient objects and message bodies", () => {
-    expect(
-      summary("mcp__outlook__sendMail", {
-        message: {
-          toRecipients: [{ emailAddress: { address: "alice@example.test" } }],
-          subject: "Incontro",
-          body: { content: "Domani" },
-        },
-      }),
-    ).toMatchObject({
+describe("Koala conservative approval summaries", () => {
+  it("summarizes only the known internal email schema, retaining every To and Cc recipient", () => {
+    expect(summary("send_email", email)).toEqual({
+      version: 2,
       kind: "email",
-      target: "alice@example.test",
-      subject: "Incontro",
-      preview: "Domani",
+      target: email.to.join(", "),
+      cc: email.cc.join(", "),
+      subject: email.subject,
+      preview: email.text,
     });
   });
-  it("bounds the preview without changing the raw detail", () => {
-    const args = { to: "alice@example.test", body: "a".repeat(5000) };
-    const block = card("send_email", args);
-    const value = summary("send_email", args);
-    expect(value.preview).toBe(`${"a".repeat(240)}…`);
-    expect(block).toHaveProperty(
+  it("normalizes addresses as the internal sender does and accepts a single recipient", () => {
+    expect(
+      summary("send_email", { to: "Alice@EXAMPLE.test", subject: "  Riunione  ", text: " Ciao " }),
+    ).toMatchObject({ target: "Alice@example.test", subject: "Riunione", preview: "Ciao" });
+  });
+  it.each(["bcc", "attachments", "inReplyTo", "unexpected"])(
+    "omits emails with unshown %s",
+    (key) => {
+      expect(summary("send_email", { ...email, [key]: "extra" })).toBeUndefined();
+    },
+  );
+  it.each(["to", "subject", "text"])("requires explicit %s", (key) => {
+    const args: Record<string, unknown> = { ...email };
+    delete args[key];
+    expect(summary("send_email", args)).toBeUndefined();
+  });
+  it.each([
+    { ...email, to: [] },
+    { ...email, to: "invalid" },
+    { ...email, subject: "" },
+    { ...email, text: "" },
+    { ...email, to: Array(11).fill("a@example.test"), cc: [] },
+  ])("omits invalid email %j", (args) => {
+    expect(summary("send_email", args)).toBeUndefined();
+  });
+  it("bounds only the body preview and leaves the raw detail unchanged", () => {
+    const args = { to: "alice@example.test", subject: "Incontro", text: "a".repeat(5000) };
+    expect(summary("send_email", args).preview).toBe(`${"a".repeat(240)}…`);
+    expect(card("send_email", args)).toHaveProperty(
       "detail",
-      `${`to: alice@example.test\nbody: ${args.body}`.slice(0, 4000)}…`,
+      `${`to: ${args.to}\nsubject: ${args.subject}\ntext: ${args.text}`.slice(0, 4000)}…`,
     );
   });
-  it("redacts before truncating and preserves already redacted values", () => {
+  it("never truncates recipients, including long valid addresses", () => {
+    const to = Array.from({ length: 10 }, (_, i) => `${"a".repeat(55)}${i}@example.test`);
+    expect(summary("send_email", { ...email, to, cc: [] }).target).toBe(to.join(", "));
+  });
+  it("redacts before truncating and preserves masked values", () => {
     const value = summary(
       "send_email",
-      { to: "[redacted]", subject: "fake-secret", body: `${"x".repeat(235)}fake-secret` },
-      ["fake-secret"],
+      { ...email, subject: "[redacted]", text: `${"x".repeat(235)}fake-secret` },
+      ["fake-secret", "alice@example.test"],
     );
-    expect(value.target).toBe("[redacted]");
+    expect(value.target).toBe("[redacted], bob@example.test");
     expect(value.subject).toBe("[redacted]");
     expect(JSON.stringify(value)).not.toContain("fake-");
+    expect(summary("send_email", { ...email, text: "[redacted]" }).preview).toBe("[redacted]");
   });
-  it.each(["delete_email", "gmail_delete_email", "mcp__drive__remove_file"])(
-    "identifies deletion %s",
-    (tool) => {
-      expect(summary(tool, { ids: ["mail-1", "mail-2"] })).toEqual({
-        kind: "delete",
-        target: "mail-1, mail-2",
-      });
+  it("redacts before address normalization or trimming can change a secret", () => {
+    const value = summary(
+      "send_email",
+      {
+        to: "Alice@EXAMPLE.test",
+        cc: "Bob@EXAMPLE.test",
+        subject: " fake-subject ",
+        text: " fake-body ",
+      },
+      ["Alice@EXAMPLE.test", "Bob@EXAMPLE.test", " fake-subject ", " fake-body "],
+    );
+    expect(value).toMatchObject({
+      target: "[redacted]",
+      cc: "[redacted]",
+      subject: "[redacted]",
+      preview: "[redacted]",
+    });
+    expect(summary("delete_email", { ids: [" fake-id "] }, [" fake-id "])).toMatchObject({
+      target: "[redacted]",
+    });
+    expect(summary("mcp__fake-server__fake-tool", {}, ["fake-server", "fake-tool"])).toMatchObject({
+      server: "[redacted]",
+      target: "[redacted]",
+    });
+  });
+  it("replaces newlines, controls, direction and zero-width characters with spaces", () => {
+    const injected = "a\n\r\t\u0000\u202e\u2066\u2069\u200b\u034f\ufe0f\u2028b";
+    const clean = `a${" ".repeat(11)}b`;
+    expect(summary("send_email", { ...email, subject: injected, text: injected })).toMatchObject({
+      subject: clean,
+      preview: clean,
+    });
+    expect(summary("delete_email", { ids: [injected] })).toMatchObject({ target: clean });
+    expect(summary(`mcp__${injected}__${injected}`, {})).toMatchObject({
+      server: clean,
+      target: clean,
+    });
+  });
+  it("describes every internal deletion id", () => {
+    expect(summary("delete_email", { ids: ["mail-1", "mail-2"] })).toEqual({
+      version: 2,
+      kind: "delete",
+      target: "mail-1, mail-2",
+    });
+  });
+  it.each([{ ids: [] }, { ids: ["mail-1"], unexpected: true }, { id: "mail-1" }])(
+    "omits invalid or extended deletions %j",
+    (args) => {
+      expect(summary("delete_email", args)).toBeUndefined();
     },
   );
-  it.each(["web_fetch", "service_call", "paid_request"])(
-    "names the destination for %s without URL credentials",
+  it.each(["send_email", "sendMail", "delete_email", "remove_label", "update_page", "list_pages"])(
+    "uses only the explicit MCP identity for %s",
     (tool) => {
-      expect(
-        summary(
-          tool,
-          {
-            url: "https://user:fake-secret@api.example.test/path?token=fake-secret",
-            method: "POST",
-          },
-          ["fake-secret"],
-        ),
-      ).toEqual({ kind: "request", target: "api.example.test" });
+      expect(summary(`mcp__gmail__${tool}`, { ...email, id: "x", access_token: "secret" })).toEqual(
+        { version: 2, kind: "tool", target: tool, server: "gmail" },
+      );
     },
   );
-  it.each([undefined, "GET", "get"])("does not summarize a read-only web_fetch %s", (method) => {
-    expect(summary("web_fetch", { url: "https://example.test", method })).toBeUndefined();
-  });
-  it("shows MCP server, tool and three shortest non-secret arguments", () => {
+  it.each([
+    "gmail_send_email",
+    "GMAIL_SEND_EMAIL",
+    "slack_send_message",
+    "gmail_delete_email",
+    "delete_item",
+    "unknown_tool",
+    "mcp____send_email",
+    "mcp__gmail__",
+    "web_fetch",
+    "service_call",
+    "paid_request",
+  ])("leaves %s unchanged", (tool) => {
     expect(
-      summary("mcp__documents__update_page", {
-        body: "long".repeat(100),
-        title: "Memo",
-        id: "p1",
-        published: true,
-        access_token: "hidden",
-        masked: "[redacted]",
-      }),
-    ).toEqual({
-      kind: "tool",
-      target: "update_page",
-      server: "documents",
-      arguments: ["id: p1", "title: Memo", "published: true"],
-    });
+      summary(tool, { ...email, service: "mail", url: "https://example.test", method: "POST" }),
+    ).toBeUndefined();
   });
-  it("describes a connector write", () => {
-    expect(summary("slack_send_message", { channel: "general", text: "Ciao" })).toEqual({
-      kind: "tool",
-      target: "send_message",
-      server: "slack",
-      arguments: ["text: Ciao", "channel: general"],
-    });
-  });
-  it.each(["unknown_tool", "mcp__docs__list_pages", "update_bot", "purchase"])(
-    "leaves %s unchanged",
-    (tool) => {
-      expect(summary(tool, { name: "Example" })).toBeUndefined();
-    },
-  );
-  it("does not change specialized instruction or purchase cards", () => {
+  it("keeps the specialized instruction and purchase cards", () => {
     expect(
       card("update_bot", { previousInstructions: "old", instructions: "new" }),
     ).not.toHaveProperty("approvalSummary");
@@ -132,35 +159,17 @@ describe("Koala human approval summaries", () => {
       }),
     ).not.toHaveProperty("approvalSummary");
   });
-  it("preserves the summary through message validation", () => {
-    expect(MessageBlock.parse(card("send_email", { to: "alice@example.test" }))).toHaveProperty(
-      "approvalSummary.kind",
-      "email",
+  it("preserves the version and all fields through message validation", () => {
+    expect(MessageBlock.parse(card("send_email", email))).toHaveProperty(
+      "approvalSummary",
+      summary("send_email", email),
     );
   });
+  it("still parses persisted legacy cards", () => {
+    const block = {
+      ...card("unknown_tool", {}),
+      approvalSummary: { kind: "email", target: "old inferred address" },
+    };
+    expect(() => MessageBlock.parse(block)).not.toThrow();
+  });
 });
-
-it("names the actual service id when service_call has no site", () => {
-  expect(
-    summary("service_call", {
-      service: "people.email",
-      query: { full_name: "Anna Esempio" },
-      max_cost_usd: 0.05,
-    }),
-  ).toEqual({ kind: "service", target: "people.email" });
-});
-it("prefers the real service id over an unused URL argument", () => {
-  expect(
-    summary("service_call", {
-      service: "maps.places",
-      url: "https://not-the-destination.test",
-      body: { q: "caffè" },
-    }),
-  ).toEqual({ kind: "service", target: "maps.places" });
-});
-it.each(["update_page", "delete_item"])(
-  "keeps connector %s unchanged when its server is unknown",
-  (tool) => {
-    expect(summary(tool, { id: "fixture-id" })).toBeUndefined();
-  },
-);

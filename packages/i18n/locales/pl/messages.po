@@ -12329,32 +12329,44 @@ msgid "Unavailable"
 msgstr "Niedostępna"
 
 #: packages/i18n/src/koala-approval-summary.ts
+msgid "Cc: {recipients}"
+msgstr "DW: {recipients}"
+
+#: packages/i18n/src/koala-approval-summary.ts
 msgid "Delete {target}"
 msgstr "Usuń {target}"
 
 #: packages/i18n/src/koala-approval-summary.ts
-msgid "Send an email"
-msgstr "Wyślij e-mail"
+msgid "Review before deleting"
+msgstr "Sprawdź przed usunięciem"
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "Review before sending"
+msgstr "Sprawdź przed wysłaniem"
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "Review before using the tool"
+msgstr "Sprawdź przed użyciem narzędzia"
 
 #: packages/i18n/src/koala-approval-summary.ts
 msgid "Send an email to {recipients}"
 msgstr "Wyślij e-mail do {recipients}"
 
 #: packages/i18n/src/koala-approval-summary.ts
-msgid "Send data to {site}"
-msgstr "Wyślij dane do {site}"
-
-#: packages/i18n/src/koala-approval-summary.ts
-msgid "Send data to service {service}"
-msgstr "Wyślij dane do usługi {service}"
-
-#: packages/i18n/src/koala-approval-summary.ts
 msgid "Subject: {subject}"
 msgstr "Temat: {subject}"
 
 #: packages/i18n/src/koala-approval-summary.ts
+msgid "Text: {text}"
+msgstr "Treść: {text}"
+
+#: packages/i18n/src/koala-approval-summary.ts
 msgid "This cannot be undone"
 msgstr "Tej czynności nie można cofnąć"
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "To: {recipients}"
+msgstr "Do: {recipients}"
 
 #: packages/i18n/src/koala-approval-summary.ts
 msgid "Use {tool} on {server}"

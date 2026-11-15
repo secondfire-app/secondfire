@@ -20,6 +20,7 @@ const block =
         "send_email",
         {
           to: ["anna@example.test", "luca@example.test"],
+          cc: ["sara@example.test"],
           subject: "Riunione di domani",
           text: "Ciao Anna e Luca, confermo la riunione di domani alle 10. Parleremo del progetto e dei prossimi passi. A domani!",
         },

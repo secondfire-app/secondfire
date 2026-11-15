@@ -318,3 +318,41 @@ it("disambiguates two connections of the same provider in muted parentheses", as
   ]);
   expect(groups[0]?.querySelector("p span")?.className).toContain("text-muted-foreground");
 });
+
+it.each(["unknown-provider", "constructor", "toString"])(
+  "uses the connection label for unknown provider %s",
+  async (provider) => {
+    const state = view();
+    state.connections[0]!.label = "Abbonamento personale";
+    state.connections[0]!.models = state.connections[0]!.models.map((model) => ({
+      ...model,
+      provider,
+    }));
+    await render(state);
+    await click(container.querySelector("button"));
+    const group = document.querySelector('[role="group"]');
+    expect(group?.getAttribute("aria-label")).toBe("Abbonamento personale");
+    expect(group?.querySelector("p")?.textContent).toBe("Abbonamento personale");
+    expect(group?.textContent).not.toContain(provider);
+  },
+);
+it("disambiguates providers with the same displayed subscription name", async () => {
+  const state = view();
+  const first = state.connections[0]!;
+  first.label = "Personale";
+  first.models = first.models.map((model) => ({ ...model, provider: "google" }));
+  state.connections.push({
+    ...first,
+    id: "work",
+    label: "Lavoro",
+    models: first.models.map((model) => ({ ...model, provider: "google-gemini-cli" })),
+  });
+  await render(state);
+  await click(container.querySelector("button"));
+  const groups = [...document.querySelectorAll('[role="group"]')];
+  expect(groups.map((group) => group.querySelector("p")?.textContent)).toEqual([
+    "Gemini (Personale)",
+    "Gemini (Lavoro)",
+  ]);
+  expect(groups[1]?.querySelector("p span")?.className).toContain("text-muted-foreground");
+});

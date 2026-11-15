@@ -18,33 +18,37 @@ const actor: Actor = {
 function setup(
   mode?: "ask" | "auto",
   initial: { enabled: boolean; skipApprovals: boolean } | null = null,
+  spaceInitial: typeof initial = null,
+  spaceOverride = false,
 ) {
-  let row = initial;
-  const table = {
-    findUnique: async () => row,
-    upsert: async ({
-      create,
-      update,
-    }: {
-      create: typeof initial;
-      update: Partial<NonNullable<typeof initial>>;
-    }) => {
-      row = row
-        ? {
-            ...row,
-            ...Object.fromEntries(
-              Object.entries(update).filter(([, value]) => value !== undefined),
-            ),
-          }
-        : create;
-      return row;
-    },
+  const table = (initial: { enabled: boolean; skipApprovals: boolean } | null) => {
+    let row = initial;
+    return {
+      findUnique: async () => row,
+      upsert: async ({
+        create,
+        update,
+      }: {
+        create: typeof initial;
+        update: Partial<NonNullable<typeof initial>>;
+      }) => {
+        row = row
+          ? {
+              ...row,
+              ...Object.fromEntries(
+                Object.entries(update).filter(([, value]) => value !== undefined),
+              ),
+            }
+          : create;
+        return row;
+      },
+    };
   };
   const prisma = {
     userModelCredential: { findFirst: async () => null },
-    spaceSettingOverride: { findUnique: async () => null },
-    userActionAutoReviewPreference: table,
-    actionAutoReviewPreference: table,
+    spaceSettingOverride: { findUnique: async () => (spaceOverride ? { enabled: true } : null) },
+    userActionAutoReviewPreference: table(initial),
+    actionAutoReviewPreference: table(spaceInitial),
     userModelRoleChoice: { findMany: async () => [] },
     spaceModelRoleChoice: { findMany: async () => [] },
     $queryRaw: async () => [{ locked: 1 }],
@@ -85,7 +89,34 @@ describe("Koala approval default in settings", () => {
   });
   it.each(["account", "space"] as const)("honors saved Auto in %s", async (scope) => {
     await expect(
-      setup("ask", { enabled: true, skipApprovals: false }).get({ scope }),
+      setup(
+        "ask",
+        scope === "account" ? { enabled: true, skipApprovals: false } : null,
+        scope === "space" ? { enabled: true, skipApprovals: false } : null,
+      ).get({ scope }),
     ).resolves.toHaveProperty("mode", "auto");
   });
 });
+
+it("keeps account and space writes independent", async () => {
+  const api = setup(
+    "ask",
+    { enabled: true, skipApprovals: false },
+    { enabled: false, skipApprovals: true },
+  );
+  await expect(api.get({ scope: "account" })).resolves.toHaveProperty("mode", "auto");
+  await expect(api.get({ scope: "space" })).resolves.toHaveProperty("mode", "never");
+  await api.set({ scope: "space", mode: "ask" });
+  await expect(api.get({ scope: "account" })).resolves.toHaveProperty("mode", "auto");
+  await expect(api.get({ scope: "space" })).resolves.toHaveProperty("mode", "ask");
+  await api.set({ scope: "account", mode: "never" });
+  await expect(api.get({ scope: "space" })).resolves.toHaveProperty("mode", "ask");
+});
+it.each([undefined, "auto", "ask"] as const)(
+  "uses %s only for a missing space override row",
+  async (mode) => {
+    await expect(
+      setup(mode, { enabled: false, skipApprovals: true }, null, true).get({}),
+    ).resolves.toHaveProperty("mode", mode ?? "auto");
+  },
+);

@@ -12329,32 +12329,44 @@ msgid "Unavailable"
 msgstr "不可用"
 
 #: packages/i18n/src/koala-approval-summary.ts
+msgid "Cc: {recipients}"
+msgstr "抄送：{recipients}"
+
+#: packages/i18n/src/koala-approval-summary.ts
 msgid "Delete {target}"
 msgstr "删除 {target}"
 
 #: packages/i18n/src/koala-approval-summary.ts
-msgid "Send an email"
-msgstr "发送电子邮件"
+msgid "Review before deleting"
+msgstr "删除前检查"
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "Review before sending"
+msgstr "发送前检查"
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "Review before using the tool"
+msgstr "使用工具前检查"
 
 #: packages/i18n/src/koala-approval-summary.ts
 msgid "Send an email to {recipients}"
 msgstr "向 {recipients} 发送电子邮件"
 
 #: packages/i18n/src/koala-approval-summary.ts
-msgid "Send data to {site}"
-msgstr "向 {site} 发送数据"
-
-#: packages/i18n/src/koala-approval-summary.ts
-msgid "Send data to service {service}"
-msgstr "向服务 {service} 发送数据"
-
-#: packages/i18n/src/koala-approval-summary.ts
 msgid "Subject: {subject}"
 msgstr "主题：{subject}"
 
 #: packages/i18n/src/koala-approval-summary.ts
+msgid "Text: {text}"
+msgstr "正文：{text}"
+
+#: packages/i18n/src/koala-approval-summary.ts
 msgid "This cannot be undone"
 msgstr "此操作无法撤销"
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "To: {recipients}"
+msgstr "收件人：{recipients}"
 
 #: packages/i18n/src/koala-approval-summary.ts
 msgid "Use {tool} on {server}"
