@@ -86,4 +86,8 @@ Ramo `matteoeusebi/koala-manager-fork` pubblicato a `fdc9487f9`: regole comuni d
 
 Sui rami aperti l'owner ha scritto: «Uno è mio: koala-fornitori-ammessi [...] Questo secondo me va eliminato. Anche gli otto tentativi secondo me . Perché il fork base va tenuto? Spiegami bene se sia possono eliminare inoltre dobbiamo costantemente tenere d'occhio gli aggiornamenti ufficiali di rakazo e aggiornare le parti nel nostro fork». Quindi: il ramo con la consegna respinta si elimina; sugli otto tentativi vuole prima la spiegazione; gli aggiornamenti ufficiali di Rakazo vanno seguiti in modo continuo e riportati nel fork.
 
+## 2026-11-15 — Tre abbonamenti nel ramo del prodotto
+
+La chat Codex dell'owner ha unito la PR 5 nel ramo `matteoeusebi/koala-manager-fork` (commit `80e06b9a1`), con il sì dell'owner del 14/11. La copia dell'owner è stata portata alla stessa versione da chi guida, di notte, dopo una copia di sicurezza.
+
 Sulle tre skill trovate dall'owner («Continuous Learning v2», «coordinating-work», «self-improving»): nessuna installata; le idee utili sono passate a Director e sono entrate nella skill `director` lo stesso giorno.
