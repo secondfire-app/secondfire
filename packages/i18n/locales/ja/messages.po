@@ -53,7 +53,9 @@ msgstr "{0, plural, other {#個のスキル}}"
 msgid "{0, plural, one {# space} other {# spaces}}"
 msgstr "{0, plural, other {#個のスペース}}"
 
+#. placeholder {0}: health.toolCount
 #. placeholder {0}: server.health.toolCount
+#: apps/web/src/components/SpaceMemoryServerRow.tsx
 #: apps/web/src/pages/McpServersOverlay.tsx
 msgid "{0, plural, one {# tool} other {# tools}}"
 msgstr "{0, plural, other {#個のツール}}"
@@ -12168,3 +12170,21 @@ msgstr "{skipped, plural, other {# 件のノートを読み込めませんでし
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Search in the map"
 msgstr "マップ内を検索"
+
+#: apps/web/src/components/SpaceMemoryServerRow.tsx
+msgid "Available"
+msgstr "利用可能"
+
+#: apps/mobile/app/(settings)/integrations.tsx
+#: apps/web/src/components/SpaceMemoryServerRow.tsx
+msgid "Space memory"
+msgstr "スペースのメモリ"
+
+#. placeholder {0}: server.health.toolCount
+#: apps/mobile/app/(settings)/integrations.tsx
+msgid "Tools: {0}"
+msgstr "ツール: {0}"
+
+#: apps/web/src/components/SpaceMemoryServerRow.tsx
+msgid "Unavailable"
+msgstr "利用不可"

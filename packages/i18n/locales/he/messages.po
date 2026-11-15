@@ -53,7 +53,9 @@ msgstr "{0, plural, one {מיומנות אחת} two {# מיומנויות} other
 msgid "{0, plural, one {# space} other {# spaces}}"
 msgstr "{0, plural, one {מרחב אחד} two {# מרחבים} other {# מרחבים}}"
 
+#. placeholder {0}: health.toolCount
 #. placeholder {0}: server.health.toolCount
+#: apps/web/src/components/SpaceMemoryServerRow.tsx
 #: apps/web/src/pages/McpServersOverlay.tsx
 msgid "{0, plural, one {# tool} other {# tools}}"
 msgstr "{0, plural, one {כלי אחד} two {# כלים} other {# כלים}}"
@@ -12168,3 +12170,21 @@ msgstr "{skipped, plural, one {לא ניתן לקרוא דף אחד.} two {לא 
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Search in the map"
 msgstr "חיפוש במפה"
+
+#: apps/web/src/components/SpaceMemoryServerRow.tsx
+msgid "Available"
+msgstr "זמין"
+
+#: apps/mobile/app/(settings)/integrations.tsx
+#: apps/web/src/components/SpaceMemoryServerRow.tsx
+msgid "Space memory"
+msgstr "זיכרון המרחב"
+
+#. placeholder {0}: server.health.toolCount
+#: apps/mobile/app/(settings)/integrations.tsx
+msgid "Tools: {0}"
+msgstr "כלים: {0}"
+
+#: apps/web/src/components/SpaceMemoryServerRow.tsx
+msgid "Unavailable"
+msgstr "לא זמין"

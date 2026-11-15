@@ -18,6 +18,7 @@ import {
   resolveDeploymentModel,
   resolveSandboxProvider,
   secretStoreOptionsFromEnv,
+  spaceMemoryFromEnv,
   telegramBotsFromEnv,
 } from "@rakazo/adapters";
 import type { OidcConfig, SocialAuthConfig } from "@rakazo/auth";
@@ -103,6 +104,7 @@ export interface AppEnv {
   maxAttachmentsPerMessage: number;
   /** Bot replies longer than this are read aloud as a summary; unset reads every reply in full. */
   voiceSummaryMinChars: number | undefined;
+  spaceMemory?: ReturnType<typeof spaceMemoryFromEnv>;
   /** Optional operator-owned transcription server for composer dictation. */
   defaultTranscription?: ReturnType<typeof defaultTranscriptionFromEnv>;
   sandboxSupervisorUrl: string;
@@ -234,6 +236,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
       throw new Error("KOALA_MEMORY_DIR must name an existing directory, without a symbolic link");
     }
   }
+  const spaceMemory = spaceMemoryFromEnv(source);
   const defaultTranscription = defaultTranscriptionFromEnv(source);
   const installationDisabledBuiltinTools = parseInstallationDisabledBuiltinTools(
     source.KOALA_DISABLED_BUILTIN_TOOLS,
@@ -331,6 +334,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     dataDir: source.DATA_DIR ?? "./data",
     piSessionRecording: source.PI_SESSION_RECORDING === "true",
     ...(installationDisabledBuiltinTools.length ? { installationDisabledBuiltinTools } : {}),
+    ...(spaceMemory ? { spaceMemory } : {}),
     ...(defaultTranscription ? { defaultTranscription } : {}),
     deploymentLabs: deploymentLabsFromEnv(source),
     userDevicesEnabled: source.USER_DEVICES_ENABLED !== "false",

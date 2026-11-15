@@ -45,6 +45,8 @@ import {
   pipedreamConfigFromEnv,
 } from "./pipedream-connector.js";
 import { reconcilePurchases } from "./purchase-poll.js";
+import { spaceMemoryFromEnv } from "./space-memory-config.js";
+import { SpaceMemoryConnector } from "./space-memory-connector.js";
 import { createStrategicInitiativeReconciler } from "./strategic-initiative.js";
 import { T3CodeConnections } from "./t3code-connections.js";
 import { TeamChat } from "./team-chat.js";
@@ -70,6 +72,7 @@ export interface RunRuntimeEnv extends PipedreamEnvironmentValues {
   mcpStdioAllowedCommands: string[];
   mcpStdio: ReturnType<typeof mcpStdioOptionsFromEnv>;
   mcpAllowPrivateEndpoint: boolean;
+  spaceMemory?: ReturnType<typeof spaceMemoryFromEnv>;
   defaultTranscription?: ReturnType<typeof defaultTranscriptionFromEnv>;
   installationDisabledBuiltinTools?: string[];
   deploymentLabs: LabFeature[];
@@ -83,6 +86,7 @@ export interface RunRuntimeEnv extends PipedreamEnvironmentValues {
 
 /** The worker's reading of the run runtime settings, values and defaults as the worker has them. */
 export function runRuntimeEnvFromProcess(source: NodeJS.ProcessEnv): RunRuntimeEnv {
+  const spaceMemory = spaceMemoryFromEnv(source);
   const defaultTranscription = defaultTranscriptionFromEnv(source);
   const installationDisabledBuiltinTools = parseInstallationDisabledBuiltinTools(
     source.KOALA_DISABLED_BUILTIN_TOOLS,
@@ -113,6 +117,7 @@ export function runRuntimeEnvFromProcess(source: NodeJS.ProcessEnv): RunRuntimeE
     pipedreamProjectId: source.PIPEDREAM_PROJECT_ID,
     pipedreamEnvironment: source.PIPEDREAM_ENVIRONMENT,
     ...(installationDisabledBuiltinTools.length ? { installationDisabledBuiltinTools } : {}),
+    ...(spaceMemory ? { spaceMemory } : {}),
     ...(defaultTranscription ? { defaultTranscription } : {}),
     deploymentLabs: deploymentLabsFromEnv(source),
     ...phoneCallSettings(source),
@@ -170,12 +175,19 @@ export function createConnectorRuntime(
         : undefined),
     pipedream,
   });
+  const spaceMemory = env.spaceMemory
+    ? new SpaceMemoryConnector(env.spaceMemory, prisma, {
+        network,
+        discoveryTimeoutMs: env.mcpStdio.discoveryTimeoutMs,
+      })
+    : undefined;
   const stack = createConnectorStack(composio, [
     installed,
     ...integrationSettings
       .providers()
       .filter((provider) => !composio || provider.describe().id !== "composio"),
     mcp,
+    ...(spaceMemory ? [spaceMemory] : []),
     ...(overrides.connectors ?? []),
   ]);
   integrationSettings.warmDirectories();
@@ -183,7 +195,16 @@ export function createConnectorRuntime(
     ...network,
     allowPrivateEndpoint: env.mcpAllowPrivateEndpoint,
   });
-  return { mcpOAuth, mcp, pipedream, installed, integrationSettings, stack, userCloudAgents };
+  return {
+    mcpOAuth,
+    mcp,
+    spaceMemory,
+    pipedream,
+    installed,
+    integrationSettings,
+    stack,
+    userCloudAgents,
+  };
 }
 
 export type ConnectorRuntime = ReturnType<typeof createConnectorRuntime>;

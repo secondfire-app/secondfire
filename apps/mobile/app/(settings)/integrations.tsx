@@ -579,7 +579,7 @@ export default function Integrations() {
       <View key={server.id} testID="registered-mcp-server" style={styles.row}>
         <ConnectorIcon name={server.name} size={LOGO_SIZE} />
         <Text numberOfLines={1} style={[styles.title, styles.grow]}>
-          {server.name}
+          {server.managedBy === "installation" ? t`Space memory` : server.name}
         </Text>
         <View style={styles.connectionStatus}>
           {symbol ? (
@@ -592,6 +592,9 @@ export default function Integrations() {
             </View>
           ) : null}
           <Text style={[styles.secondary, { color }]}>{serverStatus(state)}</Text>
+          {server.managedBy === "installation" && server.health.toolCount !== null ? (
+            <Text style={styles.secondary}>{t`Tools: ${server.health.toolCount}`}</Text>
+          ) : null}
         </View>
         {server.enabled &&
         state !== "connected" &&

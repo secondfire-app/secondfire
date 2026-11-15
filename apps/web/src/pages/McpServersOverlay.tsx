@@ -31,6 +31,7 @@ import {
   useOwnSpaces,
 } from "../components/integrations/space-availability";
 import { McpServerHealthLine } from "../components/McpServerHealthLine";
+import { SpaceMemoryServerRow } from "../components/SpaceMemoryServerRow";
 import { connectMcpOauth, MCP_OAUTH_CHANNEL } from "../lib/mcp-connect";
 import { useSpaceQueries } from "../lib/query";
 import { rpc } from "../lib/rpc";
@@ -160,6 +161,7 @@ export function McpServersOverlay({
   }
 
   function startEditing(server: McpServer, showOAuthClient = needsOAuthClient(server)) {
+    if (server.managedBy === "installation") return;
     resetForm();
     setError(null);
     setEditing(server);
@@ -339,6 +341,8 @@ export function McpServersOverlay({
     saving || adding || editing !== null || (serversQuery.isSuccess && servers.length === 0);
 
   function renderServer(server: McpServer) {
+    if (server.managedBy === "installation")
+      return <SpaceMemoryServerRow key={server.id} health={server.health} />;
     const oauth =
       (server.transport !== "stdio" || server.oauthClientId) && !needsOAuthClient(server);
     // A working server does not need signing in up front, so the action waits in its menu.

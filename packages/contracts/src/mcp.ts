@@ -273,6 +273,8 @@ export const McpServerHealthSchema = z.object({
 export type McpServerHealth = z.infer<typeof McpServerHealthSchema>;
 
 export const McpServerSchema = z.object({
+  /** Operator-managed row: clients render it without personal-server controls. */
+  managedBy: z.literal("installation").optional(),
   id: Id,
   spaceId: Id,
   installId: Id.nullable().optional(),

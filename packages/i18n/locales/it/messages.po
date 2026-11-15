@@ -53,7 +53,9 @@ msgstr "{0, plural, one {# competenza} many {# competenze} other {# competenze}}
 msgid "{0, plural, one {# space} other {# spaces}}"
 msgstr "{0, plural, one {# spazio} many {# spazi} other {# spazi}}"
 
+#. placeholder {0}: health.toolCount
 #. placeholder {0}: server.health.toolCount
+#: apps/web/src/components/SpaceMemoryServerRow.tsx
 #: apps/web/src/pages/McpServersOverlay.tsx
 msgid "{0, plural, one {# tool} other {# tools}}"
 msgstr "{0, plural, one {# strumento} many {# strumenti} other {# strumenti}}"
@@ -12168,3 +12170,21 @@ msgstr "{skipped, plural, one {Non è stato possibile leggere # foglio.} many {N
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Search in the map"
 msgstr "Cerca nella mappa"
+
+#: apps/web/src/components/SpaceMemoryServerRow.tsx
+msgid "Available"
+msgstr "Disponibile"
+
+#: apps/mobile/app/(settings)/integrations.tsx
+#: apps/web/src/components/SpaceMemoryServerRow.tsx
+msgid "Space memory"
+msgstr "Memoria dello spazio"
+
+#. placeholder {0}: server.health.toolCount
+#: apps/mobile/app/(settings)/integrations.tsx
+msgid "Tools: {0}"
+msgstr "Strumenti: {0}"
+
+#: apps/web/src/components/SpaceMemoryServerRow.tsx
+msgid "Unavailable"
+msgstr "Non disponibile"

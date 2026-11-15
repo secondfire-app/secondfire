@@ -781,6 +781,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     integrationSettings,
     mcpOAuth,
     mcp,
+    spaceMemory: connectors.spaceMemory,
     composio: stack.composio,
     connectors: stack.connector,
     remoteConnectors,
@@ -1190,6 +1191,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       await secrets.close();
       await realtime.close();
       await mcp.close();
+      await connectors.spaceMemory?.close();
       await installed.close();
       await prisma.$disconnect().catch(() => undefined);
       await created.pool?.end().catch(() => undefined);

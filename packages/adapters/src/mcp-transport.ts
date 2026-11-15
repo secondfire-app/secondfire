@@ -27,6 +27,8 @@ import { createSafeRemoteFetch, listMcpTools } from "./remote-mcp.js";
 export type McpRemoteTransport = "streamable-http" | "sse";
 
 export interface McpUrlPolicy {
+  /** Optional exact URL allowlist for an installation-owned endpoint. */
+  allowedUrls?: readonly string[];
   maxUrlLength?: number;
   /** Permit plain HTTP only on the configured loopback resource's exact origin.
    * Requests only honour it together with `allowPrivateEndpoint`: loopback is private. */
@@ -143,6 +145,8 @@ const requestSignalOwners = new WeakMap<AbortSignal, Request>();
 
 function validateUrl(raw: string | URL, policy: McpUrlPolicy = {}): URL {
   const url = new URL(raw.toString());
+  if (policy.allowedUrls && !policy.allowedUrls.includes(url.href))
+    throw new Error("MCP URL is not the configured installation endpoint");
   const max = policy.maxUrlLength ?? DEFAULT_MAX_URL_LENGTH;
   if (url.toString().length > max) throw new Error(`MCP URL exceeds ${max} characters`);
   if (url.username || url.password || url.hash)
@@ -247,9 +251,10 @@ export function secureFetch(
             ? input.signal
             : undefined,
     } satisfies RequestInit;
-    const response = localHttp
-      ? await (network.fetch ?? globalThis.fetch)(url, requestInit)
-      : await safeRemoteFetch(url, requestInit);
+    const response =
+      localHttp && !urlPolicy.allowedUrls
+        ? await (network.fetch ?? globalThis.fetch)(url, requestInit)
+        : await safeRemoteFetch(url, requestInit);
     if (response.status >= 300 && response.status < 400) {
       cancelResponseBody(response);
       throw new Error("MCP redirects are not permitted; configure the final HTTPS URL explicitly");
