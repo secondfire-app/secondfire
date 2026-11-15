@@ -61,18 +61,21 @@ current provider choices and connection behavior.
 
 Use a comma-separated list of `provider:connection-type` entries. Provider IDs come from the
 server model catalog; the existing catalog connection types are `oauth` (subscription sign-in)
-and `api-key`. For **ChatGPT and Grok subscriptions only**:
+and `api-key`. For **ChatGPT, Claude and Grok subscriptions only**:
 
 ```dotenv
-KOALA_MODEL_PROVIDERS=openai-codex:oauth,xai:oauth
+KOALA_MODEL_PROVIDERS=openai-codex:oauth,anthropic:oauth,xai:oauth
 ```
 
 `openai-codex` is ChatGPT Plus/Pro; `xai` is SuperGrok / X Premium. To allow xAI API keys as
 well, add `xai:api-key`. Whitespace around entries and duplicate entries are accepted.
 Provider IDs and connection types are case-sensitive. Unknown providers, unsupported connection
 methods, malformed entries and empty entries between commas stop startup and name the invalid entry.
-Claude subscription sign-in remains retired: `anthropic:oauth` is invalid, while
-`anthropic:api-key` can allow ordinary Anthropic API keys. Claude subscription tokens remain refused.
+`anthropic:oauth` enables the restored Claude subscription sign-in flow in this fork.
+Anthropic does not support Claude subscription OAuth in third-party applications; real-account
+authorization and inference remain unverified. See [Anthropic's legal and compliance documentation](https://code.claude.com/docs/en/legal-and-compliance).
+`anthropic:api-key` can separately allow ordinary Anthropic API keys. Pasting subscription tokens
+into API-key or custom-header fields remains refused.
 
 The server filters the shared catalog used by onboarding and **Settings → Models → Add provider**
 on web, desktop and mobile, including live models and role-specific choices. Direct API requests

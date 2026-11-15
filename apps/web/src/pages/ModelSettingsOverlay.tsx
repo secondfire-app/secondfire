@@ -98,7 +98,11 @@ export function ModelSettingsOverlay({
       ...groups.map((group) => ({
         id: group.id,
         // New connections use the provider's offered auth, never a saved connection's old kind.
-        name: providerDisplayName(group.id, group.entries[0]?.providerName ?? group.id),
+        name: providerDisplayName(
+          group.id,
+          group.entries[0]?.providerName ?? group.id,
+          group.entries[0]?.auth,
+        ),
       })),
       ...(groups.some((group) => group.id === OPENAI_COMPATIBLE_PROVIDER_ID)
         ? endpointPresets.map((preset) => ({

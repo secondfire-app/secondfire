@@ -18,6 +18,7 @@ export function providerDisplayName(provider: string, name: string, auth?: strin
   if (provider === "anthropic" && (auth === "sign-in" || auth === "oauth")) {
     return t`Claude subscription`;
   }
+  if (provider === "xai" && (auth === "sign-in" || auth === "oauth")) return "Grok";
   return name;
 }
 

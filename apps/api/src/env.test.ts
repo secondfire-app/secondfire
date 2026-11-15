@@ -504,7 +504,6 @@ describe("KOALA_MODEL_PROVIDERS startup validation", () => {
     "unknown:oauth",
     "xai:sign-in",
     "xai:both",
-    "anthropic:oauth",
     "xai",
     "xai:oauth:extra",
     "xai:oauth,",
@@ -519,12 +518,16 @@ describe("KOALA_MODEL_PROVIDERS startup validation", () => {
     );
   });
 
-  it.each([undefined, "", "  ", " openai-codex:oauth , xai:oauth,xai:oauth ", "anthropic:api-key"])(
-    "accepts the valid personal policy %j at startup",
-    (value) => {
-      expect(() => loadEnv({ ...base, KOALA_MODEL_PROVIDERS: value })).not.toThrow();
-    },
-  );
+  it.each([
+    undefined,
+    "",
+    "  ",
+    " openai-codex:oauth , xai:oauth,xai:oauth ",
+    "anthropic:api-key",
+    "openai-codex:oauth,anthropic:oauth,xai:oauth",
+  ])("accepts the valid personal policy %j at startup", (value) => {
+    expect(() => loadEnv({ ...base, KOALA_MODEL_PROVIDERS: value })).not.toThrow();
+  });
 });
 
 describe("installation-disabled built-in tools", () => {

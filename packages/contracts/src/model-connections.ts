@@ -344,7 +344,7 @@ export const ModelCatalogEntrySchema = z.object({
 });
 export type ModelCatalogEntry = z.infer<typeof ModelCatalogEntrySchema>;
 
-/** Legacy Claude subscription credentials must never reach the provider or token endpoint. */
+/** Subscription tokens must not be accepted through API-key or custom-header inputs. */
 export const UNAVAILABLE_SUBSCRIPTION_MESSAGE =
   "Questo collegamento non è più disponibile: usa una chiave API";
 /** Pi recognizes this marker even when it is passed as an API key or Bearer header. */
@@ -357,11 +357,11 @@ export function assertNoClaudeSubscriptionToken(...values: (string | undefined)[
 }
 
 export function isUnavailableSubscription(
-  provider: string,
-  authKind: string | undefined,
+  _provider: string,
+  _authKind: string | undefined,
   apiKey?: string,
 ): boolean {
-  return (provider === "anthropic" && authKind === "oauth") || isClaudeSubscriptionToken(apiKey);
+  return isClaudeSubscriptionToken(apiKey);
 }
 
 /** Operator policy rejection for a personal model connection, also persisted as a run error. */

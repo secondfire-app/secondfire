@@ -1739,7 +1739,7 @@ it("shows what a disconnect left, not a read sent before it", async () => {
   }
 });
 
-it("blocks a legacy Claude subscription even with an old catalog and allows removal", async () => {
+it("allows reconnecting a retired Claude subscription and preserves removal", async () => {
   vi.mocked(rpc.me).mockResolvedValue(account("anthropic", "claude-fixture"));
   models.list.mockResolvedValue([
     {
@@ -1767,11 +1767,11 @@ it("blocks a legacy Claude subscription even with an old catalog and allows remo
   const view = await renderSettings();
   try {
     await manage();
-    expect(view.container.textContent).toContain(
+    expect(view.container.textContent).not.toContain(
       "Questo collegamento non è più disponibile: usa una chiave API",
     );
-    expect(view.container.textContent).not.toContain("Sign in with Claude");
-    expect(keyField(view.container)).toBeTruthy();
+    expect(buttons(view.container, "Sign in again")[0]?.disabled).toBe(false);
+    expect(view.container.querySelector("#model-api-key")).toBeNull();
     expect(models.beginOAuth).not.toHaveBeenCalled();
     await click(buttons(view.container, "Disconnect")[0]);
     const confirm = buttons(view.container, "Disconnect");
@@ -1785,40 +1785,46 @@ it("blocks a legacy Claude subscription even with an old catalog and allows remo
   }
 });
 
-it("does not offer a retired subscription when adding another Anthropic connection", async () => {
-  const hints = await import("../lib/localized-provider-hint");
-  const actual = await vi.importActual<typeof hints>("../lib/localized-provider-hint");
-  const display = vi
-    .spyOn(hints, "providerDisplayName")
-    .mockImplementation(actual.providerDisplayName);
-  models.list.mockResolvedValue([
-    {
-      provider: "anthropic",
-      providerName: "Anthropic",
-      id: "claude-fixture",
-      label: "Claude",
-      billing: "API key",
-      auth: "api-key",
-    },
-  ]);
-  models.credentials.mockResolvedValue([
-    {
-      id: "legacy-claude",
-      label: "Old subscription",
-      provider: "anthropic",
-      modelId: "claude-fixture",
-      authKind: "oauth",
-      reconnectRequired: true,
-      hasKey: false,
-    },
-  ]);
-  const view = await renderSettings();
-  try {
-    await click(buttons(providersSection() as HTMLElement, "Add provider")[0]);
-    expect(pickerOptions()).not.toContain("Claude subscription");
-    expect(pickerOptions()).toContain("Anthropic");
-  } finally {
-    await view.unmount();
-    display.mockRestore();
-  }
-});
+it.each([
+  { auth: "api-key", authKind: "oauth", expected: "Anthropic", hidden: "Claude subscription" },
+  { auth: "oauth", authKind: "api_key", expected: "Claude subscription", hidden: "Anthropic" },
+] as const)(
+  "names a new connection using the allowed $auth method",
+  async ({ auth, authKind, expected, hidden }) => {
+    const hints = await import("../lib/localized-provider-hint");
+    const actual = await vi.importActual<typeof hints>("../lib/localized-provider-hint");
+    const display = vi
+      .spyOn(hints, "providerDisplayName")
+      .mockImplementation(actual.providerDisplayName);
+    models.list.mockResolvedValue([
+      {
+        provider: "anthropic",
+        providerName: "Anthropic",
+        id: "claude-fixture",
+        label: "Claude",
+        billing: "API key",
+        auth,
+      },
+    ]);
+    models.credentials.mockResolvedValue([
+      {
+        id: "legacy-claude",
+        label: "Old subscription",
+        provider: "anthropic",
+        modelId: "claude-fixture",
+        authKind,
+        reconnectRequired: true,
+        hasKey: false,
+      },
+    ]);
+    const view = await renderSettings();
+    try {
+      await click(buttons(providersSection() as HTMLElement, "Add provider")[0]);
+      expect(pickerOptions()).not.toContain(hidden);
+      expect(pickerOptions()).toContain(expected);
+    } finally {
+      await view.unmount();
+      display.mockRestore();
+    }
+  },
+);

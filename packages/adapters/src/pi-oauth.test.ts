@@ -3,7 +3,7 @@ import type { ModelCredentialFailedState, ModelCredentialRetireReason } from "@r
 import { isModelCredentialRejected } from "@rakazo/adapter-kit";
 import { containsSecret, redactSecrets } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   kickModelCredentialRefresh,
   refreshExpiredModelCredential,
@@ -27,7 +27,6 @@ import {
   RetiredModelCredentialError,
   resolveModelApiKey,
   resolveModelAuth,
-  SUBSCRIPTION_SIGN_IN_PROVIDERS,
   terminalOAuthRefreshErrorMarker,
   tryRetireModelCredential,
   XAI_OAUTH_PROVIDER,
@@ -1478,15 +1477,15 @@ describe("PiOAuthLogins", () => {
   it.each(["openrouter", "openai"])("rejects subscription sign-in for %s", async (provider) => {
     const logins = new PiOAuthLogins();
     await expect(logins.begin({ userId: "u", spaceId: "w", provider })).rejects.toThrow(
-      /ChatGPT Plus\/Pro, GitHub Copilot, and SuperGrok/,
+      /ChatGPT Plus\/Pro, Claude Pro\/Max, GitHub Copilot, and SuperGrok/,
     );
   });
 
-  it("runs a provider auth-url flow via submitted code", async () => {
+  it("runs the anthropic auth-url flow via submitted code", async () => {
     const logins = new PiOAuthLogins(async (_provider, _type, interaction) => {
       interaction.notify({
         type: "auth_url",
-        url: "https://example.test/oauth/authorize?code=true",
+        url: "https://claude.ai/oauth/authorize?code=true",
         instructions: "open",
       });
       const pasted = await interaction.prompt({
@@ -1494,15 +1493,15 @@ describe("PiOAuthLogins", () => {
         message: "paste",
       });
       expect(pasted).toBe("pasted-code#state");
-      return oauthCred({ access: "provider-access" });
+      return oauthCred({ access: "claude-access" });
     });
     const started = await logins.begin({
       userId: "u",
       spaceId: "w",
-      provider: "xai",
+      provider: "anthropic",
     });
     expect(started.mode).toBe("auth-url");
-    expect(started.verificationUri).toContain("example.test/oauth/authorize");
+    expect(started.verificationUri).toContain("claude.ai/oauth/authorize");
     expect("userCode" in started).toBe(false);
 
     await expect(
@@ -1522,7 +1521,7 @@ describe("PiOAuthLogins", () => {
     await flushMicrotasks();
     const done = await logins.complete(started.loginId, { userId: "u", spaceId: "w" });
     expect(done.status).toBe("connected");
-    if (done.status === "connected") expect(done.credential.access).toBe("provider-access");
+    if (done.status === "connected") expect(done.credential.access).toBe("claude-access");
   });
 
   it("passes the client's code-page choice to the provider login", async () => {
@@ -1531,15 +1530,15 @@ describe("PiOAuthLogins", () => {
       seen.push(options?.codePage);
       interaction.notify({
         type: "auth_url",
-        url: "https://example.test/oauth/authorize?code=true",
+        url: "https://claude.ai/oauth/authorize?code=true",
         instructions: "open",
       });
       await interaction.prompt({ type: "manual_code", message: "paste" });
       return oauthCred();
     });
-    const desktop = await logins.begin({ userId: "u", spaceId: "w", provider: "xai" });
+    const desktop = await logins.begin({ userId: "u", spaceId: "w", provider: "anthropic" });
     await logins.cancel(desktop.loginId, { userId: "u", spaceId: "w" });
-    await logins.begin({ userId: "u", spaceId: "w", provider: "xai", codePage: true });
+    await logins.begin({ userId: "u", spaceId: "w", provider: "anthropic", codePage: true });
     expect(seen).toEqual([undefined, true]);
   });
 
@@ -1574,7 +1573,7 @@ describe("PiOAuthLogins", () => {
     const logins = new PiOAuthLogins(async (_provider, _type, interaction) => {
       interaction.notify({
         type: "auth_url",
-        url: "https://example.test/oauth/authorize?code=true",
+        url: "https://claude.ai/oauth/authorize?code=true",
         instructions: "open",
       });
       try {
@@ -1587,7 +1586,7 @@ describe("PiOAuthLogins", () => {
     const started = await logins.begin({
       userId: "u",
       spaceId: "w",
-      provider: "xai",
+      provider: "anthropic",
     });
 
     await logins.cancel(started.loginId, { userId: "u", spaceId: "w" });
@@ -1602,7 +1601,7 @@ describe("PiOAuthLogins", () => {
     const logins = new PiOAuthLogins(async (_provider, _type, interaction) => {
       interaction.notify({
         type: "auth_url",
-        url: "https://example.test/oauth/authorize?code=true",
+        url: "https://claude.ai/oauth/authorize?code=true",
       });
       try {
         await interaction.prompt({
@@ -1618,7 +1617,7 @@ describe("PiOAuthLogins", () => {
     const started = await logins.begin({
       userId: "u",
       spaceId: "w",
-      provider: "xai",
+      provider: "anthropic",
     });
 
     promptAbort.abort(new Error("Callback completed elsewhere"));
@@ -1634,9 +1633,9 @@ describe("PiOAuthLogins", () => {
       return oauthCred();
     });
 
-    await expect(logins.begin({ userId: "u", spaceId: "w", provider: "xai" })).rejects.toThrow(
-      /must use HTTPS/,
-    );
+    await expect(
+      logins.begin({ userId: "u", spaceId: "w", provider: "anthropic" }),
+    ).rejects.toThrow(/must use HTTPS/);
   });
 
   it("does not start a login for an already-aborted request", async () => {
@@ -2376,14 +2375,6 @@ it("redacts long custom header secrets without corrupting short routing values",
 });
 
 describe("PiOAuthLogins hand-off between API processes", () => {
-  // A mocked enabled provider exercises the generic transport after Claude sign-in removal.
-  const original = SUBSCRIPTION_SIGN_IN_PROVIDERS.xai!;
-  beforeEach(() => {
-    SUBSCRIPTION_SIGN_IN_PROVIDERS.xai = { ...original, mode: "auth-url" };
-  });
-  afterEach(() => {
-    SUBSCRIPTION_SIGN_IN_PROVIDERS.xai = original;
-  });
   type Row = {
     id: string;
     spaceId: string;
@@ -2451,7 +2442,7 @@ describe("PiOAuthLogins hand-off between API processes", () => {
     const logins = new PiOAuthLogins(async (_provider, _type, interaction, options) => {
       interaction.notify({
         type: "auth_url",
-        url: "https://example.test/oauth/authorize?code=true",
+        url: "https://claude.ai/oauth/authorize?code=true",
         instructions: "open",
       });
       const code = await interaction.prompt({ type: "manual_code", message: "paste" });
@@ -2468,13 +2459,13 @@ describe("PiOAuthLogins hand-off between API processes", () => {
     const before = apiProcess(store);
     const started = await before.logins.begin({
       ...member,
-      provider: "xai",
+      provider: "anthropic",
       modelId: "claude-model",
       label: "Claude",
       codePage: true,
     });
     const row = rows.get(started.loginId);
-    expect(row).toMatchObject({ ...member, provider: "xai" });
+    expect(row).toMatchObject({ ...member, provider: "anthropic" });
     expect(secrets.put).toHaveBeenCalledWith(expect.any(String), expect.anything(), {
       recordId: started.loginId,
       ephemeral: true,
@@ -2494,7 +2485,7 @@ describe("PiOAuthLogins hand-off between API processes", () => {
     const done = await after.logins.complete(started.loginId, member);
     expect(done).toMatchObject({
       status: "connected",
-      provider: "xai",
+      provider: "anthropic",
       modelId: "claude-model",
       label: "Claude",
       credential: { access: "exchanged-the-code" },
@@ -2507,7 +2498,7 @@ describe("PiOAuthLogins hand-off between API processes", () => {
 
   it("only hands a sign-in to the member who started it", async () => {
     const { rows, store } = handoffStore();
-    const started = await apiProcess(store).logins.begin({ ...member, provider: "xai" });
+    const started = await apiProcess(store).logins.begin({ ...member, provider: "anthropic" });
     const other = apiProcess(store);
     await expect(
       other.logins.submit(started.loginId, { userId: "other", spaceId: "w" }, "the-code"),
@@ -2521,7 +2512,7 @@ describe("PiOAuthLogins hand-off between API processes", () => {
 
   it("queries the hand-off by owner columns when the caller passes its whole actor", async () => {
     const { store } = handoffStore();
-    const started = await apiProcess(store).logins.begin({ ...member, provider: "xai" });
+    const started = await apiProcess(store).logins.begin({ ...member, provider: "anthropic" });
     const actor = { ...member, email: "member@example.test", isDeploymentOwner: false };
     await expect(
       apiProcess(store).logins.submit(started.loginId, actor, "the-code"),
@@ -2534,7 +2525,7 @@ describe("PiOAuthLogins hand-off between API processes", () => {
 
   it("does not resume an expired sign-in", async () => {
     const { rows, store } = handoffStore();
-    const started = await apiProcess(store).logins.begin({ ...member, provider: "xai" });
+    const started = await apiProcess(store).logins.begin({ ...member, provider: "anthropic" });
     const row = rows.get(started.loginId);
     if (row) row.createdAt = new Date(Date.now() - 16 * 60_000);
     const after = apiProcess(store);
@@ -2547,23 +2538,23 @@ describe("PiOAuthLogins hand-off between API processes", () => {
   it("drops the hand-off once the code is in, or the sign-in is cancelled or disconnected", async () => {
     const { rows, store } = handoffStore();
     const local = apiProcess(store);
-    const submitted = await local.logins.begin({ ...member, provider: "xai" });
+    const submitted = await local.logins.begin({ ...member, provider: "anthropic" });
     await local.logins.submit(submitted.loginId, member, "the-code");
     expect(rows.has(submitted.loginId)).toBe(false);
 
-    const cancelled = await local.logins.begin({ ...member, provider: "xai" });
+    const cancelled = await local.logins.begin({ ...member, provider: "anthropic" });
     await local.logins.cancel(cancelled.loginId, member);
     await flushMicrotasks();
     expect(rows.has(cancelled.loginId)).toBe(false);
 
-    const elsewhere = await apiProcess(store).logins.begin({ ...member, provider: "xai" });
-    await local.logins.cancelProvider({ userId: "u", provider: "xai" });
+    const elsewhere = await apiProcess(store).logins.begin({ ...member, provider: "anthropic" });
+    await local.logins.cancelProvider({ userId: "u", provider: "anthropic" });
     expect(rows.has(elsewhere.loginId)).toBe(false);
   });
 
   it("cancels a sign-in another process started", async () => {
     const { rows, store } = handoffStore();
-    const started = await apiProcess(store).logins.begin({ ...member, provider: "xai" });
+    const started = await apiProcess(store).logins.begin({ ...member, provider: "anthropic" });
     const after = apiProcess(store);
     await after.logins.cancel(started.loginId, member);
     expect(rows.has(started.loginId)).toBe(false);
@@ -2574,9 +2565,9 @@ describe("PiOAuthLogins hand-off between API processes", () => {
 
   it("does not let an older sign-in's code replace a newer one", async () => {
     const { rows, store } = handoffStore();
-    const older = await apiProcess(store).logins.begin({ ...member, provider: "xai" });
+    const older = await apiProcess(store).logins.begin({ ...member, provider: "anthropic" });
     const after = apiProcess(store);
-    const newer = await after.logins.begin({ ...member, provider: "xai" });
+    const newer = await after.logins.begin({ ...member, provider: "anthropic" });
     expect(rows.has(older.loginId)).toBe(false);
     await expect(after.logins.submit(older.loginId, member, "old-code")).rejects.toThrow(
       /not found/,
@@ -2590,12 +2581,12 @@ describe("PiOAuthLogins hand-off between API processes", () => {
     const { rows, store } = handoffStore();
     const renewing = await apiProcess(store).logins.begin({
       ...member,
-      provider: "xai",
+      provider: "anthropic",
       credentialId: "connection-a",
     });
     const adding = await apiProcess(store).logins.begin({
       ...member,
-      provider: "xai",
+      provider: "anthropic",
       credentialId: null,
     });
     expect(rows.has(renewing.loginId)).toBe(true);

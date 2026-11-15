@@ -186,3 +186,67 @@ it("offers Anthropic API but no retired Claude subscription in onboarding", asyn
     act(() => root.unmount());
   }
 });
+
+it("offers exactly Claude, ChatGPT and Grok subscriptions when the server allows only those", async () => {
+  vi.mocked(rpc.models.list).mockResolvedValueOnce([
+    {
+      provider: "anthropic",
+      providerName: "Anthropic",
+      id: "claude-fixture",
+      label: "Claude",
+      billing: "",
+      auth: "oauth",
+      signIn: "auth-url",
+      oauthLabel: "Accedi con Claude",
+    },
+    {
+      provider: "openai-codex",
+      providerName: "OpenAI Codex",
+      id: "gpt-fixture",
+      label: "GPT",
+      billing: "",
+      auth: "oauth",
+      signIn: "device-code",
+    },
+    {
+      provider: "xai",
+      providerName: "xAI",
+      id: "grok-fixture",
+      label: "Grok",
+      billing: "",
+      auth: "oauth",
+      signIn: "device-code",
+    },
+  ]);
+  const root = createRoot(document.body.appendChild(document.createElement("div")));
+  try {
+    await act(async () =>
+      root.render(
+        <MemoryRouter initialEntries={["/onboarding/model"]}>
+          <Routes>
+            <Route path="/onboarding/:step?" element={<OnboardingPage />} />
+          </Routes>
+        </MemoryRouter>,
+      ),
+    );
+    await act(async () =>
+      account.load({ needsModel: true, needsSignupSurvey: false, billingEnabled: false }),
+    );
+    await act(async () => document.querySelector<HTMLElement>('[aria-label="Provider"]')!.click());
+    const options = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+    expect(options.map((option) => option.textContent)).toEqual([
+      "ChatGPT subscription",
+      "Claude subscription",
+      "Grok",
+    ]);
+    await act(async () => options[1]!.click());
+    expect(document.querySelector('input[id$="-api-key"]')).toBeNull();
+    const signIn = [...document.querySelectorAll("button")].find(
+      (button) => button.textContent === "Accedi con Claude",
+    );
+    expect(signIn).toBeDefined();
+    expect(signIn?.disabled).toBe(false);
+  } finally {
+    act(() => root.unmount());
+  }
+});
