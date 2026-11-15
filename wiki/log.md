@@ -92,4 +92,6 @@ La chat Codex dell'owner ha unito la PR 5 nel ramo `matteoeusebi/koala-manager-f
 
 Alle due domande (1: eliminare i quattro rami vecchi solo locali; 2: portare dentro tutti gli aggiornamenti ufficiali di Rakazo una volta a settimana) l'owner ha risposto: «1. Si 2. Voglio aggiornamenti giornalieri». Quindi: i quattro rami si eliminano (restano nell'archivio); gli aggiornamenti di Rakazo si portano nel fork ogni giorno.
 
+Subito dopo l'owner ha aggiunto: «Voglio anche che mi indichi tutte le nuove funzionalità installate volta per volta». Quindi a ogni aggiornamento da Rakazo gli si consegna l'elenco delle funzioni nuove, in parole semplici. Procedura: [Aggiornamenti dal Rakazo ufficiale](./aggiornamenti-rakazo.md).
+
 Sulle tre skill trovate dall'owner («Continuous Learning v2», «coordinating-work», «self-improving»): nessuna installata; le idee utili sono passate a Director e sono entrate nella skill `director` lo stesso giorno.

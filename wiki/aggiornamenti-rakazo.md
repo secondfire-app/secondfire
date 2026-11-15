@@ -1,0 +1,34 @@
+---
+title: Aggiornamenti dal Rakazo ufficiale
+description: Procedura per portare ogni giorno nel fork gli aggiornamenti ufficiali di Rakazo e dire all'owner le funzioni nuove; registro degli aggiornamenti fatti.
+tags:
+  - procedura
+  - rakazo
+---
+# Aggiornamenti dal Rakazo ufficiale
+
+Decisione dell'owner del 15/11/2026, con le sue parole nel [diario](./log.md): gli aggiornamenti ufficiali di Rakazo entrano nel nostro prodotto ogni giorno, e ogni volta gli si dicono le funzioni nuove arrivate. Dove siamo: [Stato](./STATO.md).
+
+## Punti fissi
+
+- Archivio ufficiale: remoto `rakazo-ufficiale`, `https://github.com/elie222/rakazo.git`, ramo `main`.
+- Punto di partenza: ramo `koala-fork-base` (`5c57f459c`). Non si cancella.
+- Prodotto: ramo `matteoeusebi/koala-manager-fork`. Copia accesa dell'owner: ramo `matteoeusebi/koala-copia-owner`, che deve restare identico al fork.
+- Si unisce con `git merge`, mai rebase né cherry-pick: così l'unione del giorno dopo contiene solo le novità del giorno.
+
+## Giro di un aggiornamento
+
+1. **Misura.** `git fetch --no-tags rakazo-ufficiale main`; quanti commit nuovi (`git rev-list --count matteoeusebi/koala-manager-fork..rakazo-ufficiale/main`); prova di unione senza toccare nulla (`git merge-tree --write-tree --name-only matteoeusebi/koala-manager-fork rakazo-ufficiale/main`). Zero commit nuovi: fine, si scrive una riga nel registro.
+2. **Unione.** Un costruttore in uno spazio nuovo dal fork unisce la testa ufficiale del momento, fissata con il suo identificativo. Nei conflitti vince Koala dove la modifica è voluta (marchio, italiano, servizi dell'autore tolti, abbonamenti, variabili `KOALA_*`, regole comuni), l'originale nel resto. Ciò che l'originale aggiunge e parla con l'esterno resta spento in partenza. Le voci nuove si traducono in italiano. Se non sa chi deve vincere, chiede.
+3. **Due rapporti nel ramo**, in `docs/koala/aggiornamenti-rakazo/<data>-rapporto.md` (tecnico: conflitti e decisioni, dipendenze con script di installazione, migrazioni, prove) e `<data>-novita.md` (per l'owner: funzioni nuove in italiano semplice, accese o spente, e correzioni importanti).
+4. **Verifica di chi guida.** `check`, `lint`, serie Vitest completa in ordine normale e mescolato, aggiornatore, controlli dell'installatore; una rilettura indipendente e in sola lettura, che guarda soprattutto: modifiche volute di Koala ancora intatte, nulla dell'autore riacceso, dipendenze e migrazioni nuove, prove tolte o indebolite. Una prova fallita si ripete da sola prima di dare la colpa al lavoro.
+5. **Pubblicazione.** Solo se la verifica passa: il fork avanza e si pubblica. Se non passa, il fork resta com'è e si dice all'owner che l'aggiornamento del giorno è saltato e perché.
+6. **Copia dell'owner.** Contiene dati veri. Si aggiorna solo quando nessuno la usa (nessuna esecuzione attiva e nessun messaggio di una persona nell'ultima ora), dopo una copia di sicurezza di banca dati, memoria degli agenti e file dei segreti in `~/.koala-manager/backup/`. Poi unione della testa del fork nel ramo della copia, `pnpm check`, riavvio, controllo che web, servizio, indirizzo pubblico, memoria e accesso rispondano e che agenti e documenti dello spazio ci siano ancora. Se dopo il riavvio qualcosa non risponde: si torna al commit di prima e si ripristina la banca dati dalla copia di sicurezza solo se una migrazione l'ha cambiata.
+7. **All'owner.** Il contenuto del file delle novità, in parole semplici: che cosa è arrivato, che cosa è acceso, che cosa è stato lasciato spento, e se c'è qualcosa da decidere.
+8. **Registro.** Una riga qui sotto. Spazio di lavoro chiuso.
+
+## Registro
+
+| Data | Testa ufficiale | Commit | Conflitti | Esito |
+| --- | --- | --- | --- | --- |
+| 15/11/2026 | `dabfddefc` | 265 | 68 alla prova | In corso: primo aggiornamento, costruttore al lavoro |
