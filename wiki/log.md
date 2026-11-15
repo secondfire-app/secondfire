@@ -147,3 +147,5 @@ Il 15/11, dopo aver provato il pulsante del modello, l'owner ha scritto: «Se un
 Subito dopo: «Inoltre se scrivo a koala manager di addestrare legale lui non passa per legale ma salva nella sua cartella». Corretto subito nelle regole comuni dello spazio (revisione 5).
 
 Alle 18:19 del 15/11 l'owner ha mandato due schermate dal suo iPhone: «Da mobile in questo caso iPhone la web app è buggata». Si vede la casella di scrittura che esce dallo schermo a destra: testo segnaposto su due righe, pulsante del modello con lucchetto e nome tagliato, microfono, invio, e il pulsante di arresto tagliato fuori dal bordo. Causa probabile, da confermare: pulsante del modello e microfono sempre visibile, aggiunte del fork, non provati su telefono vero.
+
+Poco dopo l'owner ha chiesto una funzione nuova: «Sarebbe bello poter evidenziare/ chiamare l'attenzione oltre che degli altri agenti con @"agente" anche gli utenti con @"utente"». Messa in coda.
