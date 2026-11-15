@@ -1274,6 +1274,14 @@ msgstr "Avançado..."
 msgid "Agent"
 msgstr "Agente"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Agent default: {defaultName}"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Agent default: {defaultName} with {defaultEffort} effort"
+msgstr ""
+
 #: apps/web/src/components/AccountDataSettings.tsx
 msgid "Agent from another app"
 msgstr "Agente de outro app"
@@ -5030,10 +5038,6 @@ msgstr "Editar Perfil"
 msgid "Edit routine"
 msgstr "Editar rotina"
 
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "Effort fixed by the agent"
-msgstr "Esforço fixado pelo agente"
-
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/app/sign-in.tsx
 #: apps/mobile/components/vault-item-editor.tsx
@@ -6856,10 +6860,6 @@ msgstr "Conexões de modelos"
 #: packages/i18n/src/koala-rpc-error.ts
 msgid "Model credentials changed; retry."
 msgstr ""
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "Model fixed"
-msgstr "Modelo fixado"
 
 #: apps/mobile/components/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -10488,14 +10488,6 @@ msgstr "O computador em que seus bots trabalham."
 #: apps/web/src/lib/model-connection-preflight.ts
 msgid "The connection timed out."
 msgstr "O tempo da conexão se esgotou."
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "The creator of {agentName} chose {modelName} for everyone. You can only change the effort."
-msgstr "Quem criou {agentName} escolheu {modelName} para todos. Você só pode mudar o esforço."
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "The creator of {agentName} chose {modelName} for everyone. You cannot change it in this chat."
-msgstr "Quem criou {agentName} escolheu {modelName} para todos. Não é possível mudar nesta conversa."
 
 #: packages/i18n/src/bot-removal.ts
 msgid "The group {names} will be deleted too, including its messages, files, and pages."

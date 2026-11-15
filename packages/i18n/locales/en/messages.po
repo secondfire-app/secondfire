@@ -1274,6 +1274,14 @@ msgstr "Advanced..."
 msgid "Agent"
 msgstr "Agent"
 
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Agent default: {defaultName}"
+msgstr "Agent default: {defaultName}"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Agent default: {defaultName} with {defaultEffort} effort"
+msgstr "Agent default: {defaultName} with {defaultEffort} effort"
+
 #: apps/web/src/components/AccountDataSettings.tsx
 msgid "Agent from another app"
 msgstr "Agent from another app"
@@ -5030,10 +5038,6 @@ msgstr "Edit Profile"
 msgid "Edit routine"
 msgstr "Edit routine"
 
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "Effort fixed by the agent"
-msgstr "Effort fixed by the agent"
-
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/app/sign-in.tsx
 #: apps/mobile/components/vault-item-editor.tsx
@@ -6856,10 +6860,6 @@ msgstr "Model connections"
 #: packages/i18n/src/koala-rpc-error.ts
 msgid "Model credentials changed; retry."
 msgstr "Model credentials changed; retry."
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "Model fixed"
-msgstr "Model fixed"
 
 #: apps/mobile/components/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
@@ -10477,14 +10477,6 @@ msgstr "The computer your bots work on."
 #: apps/web/src/lib/model-connection-preflight.ts
 msgid "The connection timed out."
 msgstr "The connection timed out."
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "The creator of {agentName} chose {modelName} for everyone. You can only change the effort."
-msgstr "The creator of {agentName} chose {modelName} for everyone. You can only change the effort."
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "The creator of {agentName} chose {modelName} for everyone. You cannot change it in this chat."
-msgstr "The creator of {agentName} chose {modelName} for everyone. You cannot change it in this chat."
 
 #: packages/i18n/src/bot-removal.ts
 msgid "The group {names} will be deleted too, including its messages, files, and pages."

@@ -17,16 +17,13 @@ export const ChatModelViewSchema = z.object({
   choice: ModelRoleChoiceSchema.nullable(),
   effective: ChatModelOptionSchema.nullable(),
   defaultModel: ChatModelOptionSchema.nullable(),
-  pinned: z
-    .object({ agentName: z.string(), modelName: z.string(), effortFixed: z.boolean() })
-    .nullable(),
+  defaultFromAgent: z.boolean(),
   connections: z.array(
     z.object({ id: Id, label: z.string(), models: z.array(ChatModelOptionSchema) }),
   ),
   unavailableModel: z.string().nullable(),
   noticeId: z.string().nullable(),
   unavailableChoice: ChatModelOptionSchema.nullable().optional(),
-  effortFixed: z.boolean().optional(),
 });
 export type ChatModelView = z.infer<typeof ChatModelViewSchema>;
 export const ChatModelRequestSchema = z.object({

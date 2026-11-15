@@ -28,7 +28,7 @@ const initial: ChatModelView = {
   choice: sonnet,
   effective: sonnet,
   defaultModel: sonnet,
-  pinned: null,
+  defaultFromAgent: false,
   noticeId: null,
   unavailableModel: null,
   connections: [
@@ -45,13 +45,11 @@ const initial: ChatModelView = {
     { id: "grok", label: "Grok", models: [model("grok", "Grok 4", "grok")] },
   ],
 };
-if (scenario === "pinned" || scenario === "effort") {
-  initial.pinned = {
-    agentName: "Legale",
-    modelName: opus.name,
-    effortFixed: scenario === "pinned",
-  };
+if (scenario === "agent-default") {
+  initial.defaultFromAgent = true;
+  initial.choice = null;
   initial.effective = opus;
+  initial.defaultModel = opus;
 }
 if (scenario === "empty") {
   initial.connections = [];
@@ -79,7 +77,6 @@ if (scenario === "unavailable") {
   initial.effective = initial.defaultModel;
 }
 if (scenario === "effort-only") {
-  initial.effortFixed = true;
   initial.effective = { ...sonnet, thinkingLevel: "low" };
   initial.defaultModel = initial.effective;
 }
