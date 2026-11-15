@@ -10,6 +10,11 @@ import { GroupSeats } from "../components/group-seats";
 
 type Props = Record<string, unknown> & { children?: ReactNode; style?: unknown };
 
+vi.mock("react-native-reanimated", () => ({
+  default: { createAnimatedComponent: (component: unknown) => component },
+}));
+vi.mock("./avatar-life", () => ({}));
+vi.mock("./logo-avatar-clock", () => ({}));
 vi.mock("react-native", () => ({
   View: ({ children, style }: Props) =>
     createElement("div", { "data-style": JSON.stringify(style) }, children),

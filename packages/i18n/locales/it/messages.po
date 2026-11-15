@@ -11141,9 +11141,12 @@ msgid "Upgrade now"
 msgstr "Passa ora al piano superiore"
 
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
-#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Upload"
 msgstr "Carica"
+
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
+msgid "Upload a photo"
+msgstr "Carica una foto"
 
 #: apps/web/src/lib/ticket-priority.ts
 msgid "Urgent"
