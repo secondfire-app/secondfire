@@ -68,6 +68,7 @@ export function SettingsOverlay({
   messagingEnabled = false,
   paymentWalletProvider = null,
   memoryConfig,
+  memorySheetsEnabled = false,
   onMemoryConfigChange,
   onClose,
   onVoiceStatusMaybeChanged,
@@ -107,6 +108,7 @@ export function SettingsOverlay({
   /** The wallet this deployment lets bots spend from; none hides Wallet. */
   paymentWalletProvider?: { id: string; name: string } | null;
   memoryConfig: SpaceMemoryConfig | null | undefined;
+  memorySheetsEnabled?: boolean;
   onMemoryConfigChange: (config: SpaceMemoryConfig | null) => void;
   onClose: () => void;
   onVoiceStatusMaybeChanged?: () => void | Promise<void>;
@@ -482,6 +484,7 @@ export function SettingsOverlay({
                   ) : null}
                   {section === "memory" ? (
                     <MemorySettingsOverlay
+                      sheetsEnabled={memorySheetsEnabled}
                       embedded
                       onClose={requestClose}
                       config={memoryConfig}

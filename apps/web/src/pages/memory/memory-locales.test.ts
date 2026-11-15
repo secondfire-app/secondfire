@@ -36,3 +36,19 @@ it("provides every memory message in all supported catalogs, including Italian p
   );
   expect(count?.translation).toBe("{count, plural, one {# foglio} many {# fogli} other {# fogli}}");
 });
+
+it("gives memory its own folder label and translates the path example", async () => {
+  const file = fileURLToPath(
+    new URL("../../../../../packages/i18n/locales/it/messages.po", import.meta.url),
+  );
+  const catalog = await formatter().parse(readFileSync(file, "utf8"), {
+    locale: "it",
+    sourceLocale: "en",
+    filename: file,
+  });
+  const entries = Object.values(catalog);
+  expect(entries.find((entry) => entry.message === "Unfiled")?.translation).toBe("Senza cartella");
+  expect(entries.find((entry) => entry.message === "agent/new-sheet.md")?.translation).toBe(
+    "legale/nuovo-foglio.md",
+  );
+});

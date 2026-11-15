@@ -43,13 +43,21 @@ export class MemoryFiles {
 
   private async root() {
     const root = resolve(this.directory);
-    const stat = await lstat(root);
-    if (!stat.isDirectory() || stat.isSymbolicLink()) badPath();
-    return realpath(root);
+    try {
+      const stat = await lstat(root);
+      if (!stat.isDirectory())
+        throw new ORPCError("NOT_FOUND", { message: "Memoria non trovata." });
+      if (stat.isSymbolicLink()) badPath();
+      return await realpath(root);
+    } catch (error) {
+      if (isMissing(error) || (error as NodeJS.ErrnoException).code === "ENOTDIR")
+        throw new ORPCError("NOT_FOUND", { message: "Memoria non trovata." });
+      throw error;
+    }
   }
 
   /** Reject all symlinks, including internal ones: traversal never follows an alias. */
-  private async location(path: string, createParents = false) {
+  private async location(path: string, created?: string[]) {
     if (!validMemoryPath(path)) badPath();
     const root = await this.root();
     let current = root;
@@ -62,10 +70,10 @@ export class MemoryFiles {
         stat = await lstat(current);
       } catch (error) {
         if (!isMissing(error)) throw error;
-        if (leaf) return { root, target: current };
-        if (!createParents) throw error;
+        if (leaf || !created) return { root, target: join(root, path) };
         try {
-          await mkdir(current, { mode: 0o700 });
+          await mkdir(current);
+          created.push(current);
         } catch (createError) {
           if ((createError as NodeJS.ErrnoException).code !== "EEXIST") throw createError;
         }
@@ -136,7 +144,8 @@ export class MemoryFiles {
     const paths: string[] = [];
     let directories = 0;
     const walk = async (folder: string, depth: number) => {
-      if (++directories > MEMORY_SHEET_MAX_COUNT || depth > 32) tooLarge();
+      if (depth >= 8) return;
+      if (++directories > MEMORY_SHEET_MAX_COUNT) tooLarge();
       const absolute = join(root, folder);
       if ((await lstat(absolute)).isSymbolicLink()) badPath();
       const entries = await opendir(absolute);
@@ -144,7 +153,7 @@ export class MemoryFiles {
         if (entry.name.startsWith(".") || entry.isSymbolicLink()) continue;
         const path = folder ? `${folder}/${entry.name}` : entry.name;
         if (entry.isDirectory()) await walk(path, depth + 1);
-        else if (entry.isFile() && validMemoryPath(path)) {
+        else if (entry.isFile() && entry.name.endsWith(".md")) {
           paths.push(path);
           if (paths.length > MEMORY_SHEET_MAX_COUNT) tooLarge();
         }
@@ -158,39 +167,68 @@ export class MemoryFiles {
     const paths = await this.paths();
     const existing = new Set(paths);
     const sheets = [];
+    let skipped = 0;
     const needle = query.trim().toLowerCase();
     // Sequential bounded reads avoid retaining 2,000 full document buffers at once.
     for (const path of paths) {
-      let document: MemorySheetDocument;
-      try {
-        document = await this.read(path, existing);
-      } catch (error) {
-        if (error instanceof ORPCError && error.code === "NOT_FOUND") continue;
-        throw error;
+      let document: MemorySheetDocument | undefined;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          document = await this.read(path, existing);
+          break;
+        } catch (error) {
+          if (
+            !(error instanceof ORPCError) ||
+            !["NOT_FOUND", "BAD_REQUEST", "PAYLOAD_TOO_LARGE", "CONFLICT"].includes(error.code)
+          )
+            throw error;
+          if (error.code === "CONFLICT" && attempt === 0) continue;
+          skipped++;
+          break;
+        }
       }
+      if (!document) continue;
       const { content, body: _body, ...sheet } = document;
       if (
         needle &&
         !`${sheet.title}\n${sheet.description}\n${content}`.toLowerCase().includes(needle)
       )
         continue;
-      sheets.push({ ...sheet, links: sheet.links.filter((link) => existing.has(link)) });
+      sheets.push(sheet);
     }
-    return sheets;
+    return { sheets, skipped };
   }
 
   async write(input: { path: string; content: string; expectedRevision: string | null }) {
     if (!validMemoryPath(input.path)) badPath();
     if (Buffer.byteLength(input.content, "utf8") > MEMORY_SHEET_MAX_BYTES) tooLarge();
-    const { root, target } = await this.location(input.path, true);
-    // The lock also serializes separate API processes. A leftover lock fails closed.
+    const { root, target } = await this.location(input.path);
+    // The lock also serializes separate API processes; old empty locks are abandoned.
     const lock = join(root, `.koala-memory-${digest(input.path)}.lock`);
     try {
       await mkdir(lock, { mode: 0o700 });
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "EEXIST") conflict();
-      throw error;
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      const busy = () =>
+        new ORPCError("MEMORY_BUSY", {
+          status: 423,
+          message: "Qualcun altro sta salvando questo foglio. Riprova.",
+        });
+      try {
+        if (Date.now() - (await lstat(lock)).mtimeMs <= 60_000) throw busy();
+        await rmdir(lock);
+      } catch (staleError) {
+        if (!isMissing(staleError)) throw staleError;
+      }
+      try {
+        await mkdir(lock, { mode: 0o700 });
+      } catch (retryError) {
+        if ((retryError as NodeJS.ErrnoException).code === "EEXIST") throw busy();
+        throw retryError;
+      }
     }
+    const created: string[] = [];
+    let published = false;
     const temporary = join(dirname(target), `.koala-memory-${randomUUID()}.tmp`);
     try {
       const checkRevision = async () => {
@@ -205,14 +243,18 @@ export class MemoryFiles {
       await checkRevision();
       if (input.expectedRevision === null && (await this.paths()).length >= MEMORY_SHEET_MAX_COUNT)
         tooLarge();
+      // Validate revision and collection limits before creating any parent folders.
+      await this.location(input.path, created);
+      const mode = input.expectedRevision === null ? null : (await lstat(target)).mode & 0o7777;
       const parent = await lstat(dirname(target));
       const handle = await open(
         temporary,
         constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW,
-        0o600,
+        0o666,
       );
       try {
         await handle.writeFile(input.content, "utf8");
+        if (mode !== null) await handle.chmod(mode);
         await handle.sync();
       } finally {
         await handle.close();
@@ -236,12 +278,26 @@ export class MemoryFiles {
         }
         await unlink(temporary);
       } else await rename(temporary, target);
+      published = true;
       return await this.read(input.path);
     } finally {
-      await unlink(temporary).catch((error) => {
-        if (!isMissing(error)) throw error;
-      });
-      await rmdir(lock);
+      try {
+        try {
+          await unlink(temporary).catch((error) => {
+            if (!isMissing(error)) throw error;
+          });
+        } finally {
+          if (!published)
+            for (const directory of created.reverse()) {
+              await rmdir(directory).catch((error) => {
+                if (!isMissing(error) && (error as NodeJS.ErrnoException).code !== "ENOTEMPTY")
+                  throw error;
+              });
+            }
+        }
+      } finally {
+        await rmdir(lock);
+      }
     }
   }
 }

@@ -18,6 +18,7 @@ import {
   resolveBotAvatarSet,
   resolveLabs,
 } from "@rakazo/contracts";
+import { GUEST_ROLE } from "@rakazo/db";
 import { isAdmin } from "../admins.js";
 import { effectiveSandboxProvider } from "../computer-provider-config.js";
 import type { RouterDeps } from "../router.js";
@@ -31,7 +32,7 @@ function hostCredentials(active: boolean, provider: string) {
 }
 
 export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
-  const [user, setup, admin] = await Promise.all([
+  const [user, setup, admin, memoryMember] = await Promise.all([
     deps.prisma.user.findUniqueOrThrow({
       where: { id: actor.userId },
       select: {
@@ -46,13 +47,21 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     }),
     modelSetup(deps, actor),
     isAdmin(deps, actor.userId),
+    deps.env.memorySheets?.spaceId === actor.spaceId
+      ? deps.prisma.spaceMember.findUnique({
+          where: { spaceId_userId: { spaceId: actor.spaceId, userId: actor.userId } },
+          select: { role: true, member: { select: { role: true } } },
+        })
+      : Promise.resolve(null),
   ]);
   // Where the deployment runs computers once an admin's choice in Settings applies.
   const sandboxProvider = effectiveSandboxProvider(setup.settings, deps.env.sandboxProvider);
   const deploymentLabs = deps.env.deploymentLabs ?? [];
   const labs = resolveLabs(user.labs, deploymentLabs);
   return {
-    ...(deps.env.memorySheets?.spaceId === actor.spaceId ? { memorySheetsEnabled: true } : {}),
+    ...(memoryMember && memoryMember.role !== GUEST_ROLE && memoryMember.member.role !== GUEST_ROLE
+      ? { memorySheetsEnabled: true }
+      : {}),
     ...(deps.env.installationDisabledBuiltinTools?.length
       ? { installationDisabledBuiltinTools: deps.env.installationDisabledBuiltinTools }
       : {}),

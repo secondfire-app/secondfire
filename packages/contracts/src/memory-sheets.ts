@@ -21,12 +21,18 @@ export const MemorySheetDocumentSchema = MemorySheetSchema.extend({
   body: z.string(),
 });
 export type MemorySheetDocument = z.infer<typeof MemorySheetDocumentSchema>;
-const path = z.string().min(1).max(1024);
+const path = z
+  .string()
+  .min(1)
+  .max(1024)
+  .refine((value) => value.split("/").length <= 8);
 export const memorySheetsContract = {
   status: oc.output(z.object({ enabled: z.literal(true) })),
   list: oc
     .input(z.object({ query: z.string().max(256).optional() }))
-    .output(z.array(MemorySheetSchema)),
+    .output(
+      z.object({ sheets: z.array(MemorySheetSchema), skipped: z.number().int().nonnegative() }),
+    ),
   read: oc.input(z.object({ path })).output(MemorySheetDocumentSchema),
   write: oc
     .input(

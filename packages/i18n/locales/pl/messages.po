@@ -11926,3 +11926,19 @@ msgstr "Powiększ"
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Zoom out"
 msgstr "Pomniejsz"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Unfiled"
+msgstr "Bez folderu"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "agent/new-sheet.md"
+msgstr "agent/nowa-notatka.md"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Someone else is saving this sheet. Try again."
+msgstr "Ktoś inny zapisuje tę notatkę. Spróbuj ponownie."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
+msgstr "{skipped, plural, one {Nie można odczytać # notatki.} few {Nie można odczytać # notatek.} many {Nie można odczytać # notatek.} other {Nie można odczytać # notatek.}}"

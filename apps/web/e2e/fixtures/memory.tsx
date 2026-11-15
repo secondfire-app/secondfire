@@ -27,12 +27,14 @@ const documents: MemorySheetDocument[] = paths.map((path, i) => {
 });
 const rpc = {
   memorySheets: {
-    list: async ({ query = "" }: { query?: string }) =>
-      documents.filter((sheet) =>
+    list: async ({ query = "" }: { query?: string }) => ({
+      sheets: documents.filter((sheet) =>
         `${sheet.title} ${sheet.description} ${sheet.content}`
           .toLowerCase()
           .includes(query.toLowerCase()),
       ),
+      skipped: 0,
+    }),
     read: async ({ path }: { path: string }) => documents.find((sheet) => sheet.path === path)!,
     write: async (input: { path: string; content: string; expectedRevision: string | null }) => {
       const index = documents.findIndex((sheet) => sheet.path === input.path);

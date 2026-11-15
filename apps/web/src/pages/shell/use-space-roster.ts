@@ -48,6 +48,8 @@ export function useSpaceRoster({
   redirectKeepingOverlay: Navigation["redirectKeepingOverlay"];
   preserveRoute?: boolean;
 }) {
+  const preserveRouteRef = useRef(preserveRoute);
+  preserveRouteRef.current = preserveRoute;
   const [groups, setGroups] = useState<Group[]>(seed?.groups ?? []);
   const groupsRef = useRef(groups);
   groupsRef.current = groups;
@@ -115,7 +117,7 @@ export function useSpaceRoster({
       setSpaces((previous) => replaceEqualDeep(previous, navigation.spaces));
       setInitialBotsLoaded(true);
       botsRefreshApplied.current = request;
-      if (preserveRoute) return;
+      if (preserveRouteRef.current) return;
       if (
         includeArchived &&
         list.length === 0 &&
@@ -288,6 +290,8 @@ export function useSpaceBootstrap({
     routeGroupId,
     refreshBots,
   } = roster;
+  const preserveRouteRef = useRef(preserveRoute);
+  preserveRouteRef.current = preserveRoute;
   const { snapshotRef, commitSnapshot, setRoutines, setRoutinesBotId, bootstrappedThread } = thread;
   // Until the route names the chat reopened from cache, that chat stands in for it.
   const routeChat = botId || groupId ? undefined : startChat;
@@ -391,7 +395,12 @@ export function useSpaceBootstrap({
           openSpaceChat.current(linked.spaceId, linked.path);
           return;
         }
-        if (!applyBotLists || preserveRoute) return;
+        if (
+          !applyBotLists ||
+          preserveRouteRef.current ||
+          (botId === "memory" && bootstrap.me.memorySheetsEnabled)
+        )
+          return;
         // A shell that reopened from cache is already on a chat; it moves only if that chat is gone.
         if (
           seed &&

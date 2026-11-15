@@ -66,6 +66,7 @@ export function MemorySettingsOverlay({
   onConfigChange,
   embedded = false,
   onBusyChange,
+  sheetsEnabled = false,
 }: {
   onClose: () => void;
   config: SpaceMemoryConfig | null | undefined;
@@ -73,24 +74,10 @@ export function MemorySettingsOverlay({
   /** Render panel body only for the shared Settings shell. */
   embedded?: boolean;
   onBusyChange?: (busy: boolean) => void;
+  sheetsEnabled?: boolean;
 }) {
   const rpc = useSpaceRpc();
   const navigate = useNavigate();
-  const [sheetsEnabled, setSheetsEnabled] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    void rpc.memorySheets
-      .status()
-      .then(() => {
-        if (!cancelled) setSheetsEnabled(true);
-      })
-      .catch(() => {
-        if (!cancelled) setSheetsEnabled(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [rpc]);
   const { t } = useLingui();
   const providerSelectId = useId();
   const defaultRegistration = defaultMemoryProviderSettings();

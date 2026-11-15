@@ -1,6 +1,7 @@
 # Pagina Memoria: consegna del 15 novembre 2026
 
 Ramo: `matteoeusebi/koala-pagina-memoria-20261115`, base `f8ff341ee`.
+Prima consegna: `48da73689`; le dodici correzioni della rilettura sono registrate in un commit successivo, senza riscrivere la storia.
 Contratto letto: `consegna/nota.txt`, revisione 3, e relativi disegni nella cartella di Leonardo.
 La cartella dei disegni è stata usata solo in lettura.
 
@@ -36,7 +37,7 @@ KOALA_MEMORY_DIR=/srv/koala-memory
 KOALA_MEMORY_SPACE_ID=identificatore-dello-spazio
 ```
 
-La cartella deve esistere, essere assoluta e consentire al processo API di leggere e scrivere. Il codice valida la configurazione all'avvio. Se manca una variabile, la funzione resta spenta, il bootstrap non aggiunge l'indicatore e tutte le chiamate Memoria valide restituiscono 404. La persona deve avere una sessione valida, usare quello spazio ed esserne membro; contesti senza sessione, compresi quelli degli agenti, non accedono.
+La cartella deve esistere, essere assoluta e consentire al processo API di leggere e scrivere. All’avvio il codice verifica anche che la cartella esista e sia una directory; se è impostata una sola variabile scrive un avviso nei registri. Se manca una variabile, la funzione resta spenta, il bootstrap non aggiunge l'indicatore e tutte le chiamate Memoria valide restituiscono 404. La persona deve avere una sessione valida, usare quello spazio ed esserne membro senza ruolo ospite, né nello spazio né nell’organizzazione; contesti senza sessione, compresi quelli degli agenti, non accedono. L’indicatore del bootstrap applica la stessa esclusione degli ospiti. Le impostazioni usano questo indicatore senza interrogare `memorySheets.status()`. A funzione spenta `/app/memory` ricade nella stessa rotta generica `/app/:botId` presente prima di questo lavoro.
 
 Esempio inventato di `legale/cliente.md`:
 
@@ -53,19 +54,42 @@ Breve descrizione del foglio.
 Vedi le [lezioni](lezioni.md) e le [fatture](../amministrazione/fatture.md).
 ```
 
-Titolo dal primo `#`, descrizione dal primo paragrafo, provenienza dalle righe iniziali. In mancanza del titolo si usa il nome del file. La cartella dell'agente è il primo segmento del percorso; il nome si confronta senza distinguere maiuscole e minuscole. Il colore usa la stessa risoluzione delle figure del prodotto, inclusi i valori storici; senza corrispondenza è grigio. Un foglio alla radice compare in Generale. I collegamenti della mappa sono soltanto quelli verso file esistenti; immagini, blocchi di codice, HTML e URL esterni non diventano archi.
+Titolo dal primo `#`, descrizione dal primo paragrafo, provenienza dalle righe iniziali. In mancanza del titolo si usa il nome del file. La cartella dell'agente è il primo segmento del percorso; il nome si confronta senza distinguere maiuscole e minuscole. Il colore usa la stessa risoluzione delle figure del prodotto, inclusi i valori storici; senza corrispondenza è grigio. Un foglio alla radice compare in Senza cartella. I collegamenti della mappa sono soltanto quelli verso file esistenti; immagini, blocchi di codice, HTML e URL esterni non diventano archi.
 
 Alla creazione il server antepone il nome della persona autenticata e la data UTC. Nell'editor la persona può modificare l'intero markdown, compresa la provenienza dei fogli esistenti.
 
 ## Sicurezza e concorrenza
 
-Solo `.md`, massimo 262.144 byte per foglio e 2.000 fogli. Percorsi assoluti, `..`, segmenti nascosti, separatori Windows, caratteri di controllo e destinazioni non regolari sono rifiutati. Tutti i collegamenti simbolici sono rifiutati, anche quelli interni; l'elenco li salta. La scansione limita anche cartelle e profondità, e legge i fogli in sequenza.
+Solo `.md`, massimo 262.144 byte per foglio e 2.000 fogli. Percorsi assoluti, `..`, segmenti nascosti, separatori Windows, caratteri di controllo e destinazioni non regolari sono rifiutati. Tutti i collegamenti simbolici sono rifiutati, anche quelli interni; l'elenco li salta. Il percorso accetta al massimo otto segmenti, nome del file compreso. La scansione salta le cartelle oltre questo limite, mantiene il limite sul numero di cartelle e legge i fogli in sequenza. Le cartelle nuove vengono create dopo i controlli e rimosse, se ancora vuote, quando la scrittura non viene pubblicata.
 
-Lettura con `O_NOFOLLOW`, limite verificato sui byte effettivi e controllo dei metadati prima e dopo. La revisione incorpora contenuto, inode e tempi del file. Le sostituzioni usano file temporaneo, `fsync` e rinomina. La prima creazione pubblica atomicamente il temporaneo tramite hard link e poi lo rimuove: questo evita di sovrascrivere un file creato nel frattempo. I temporanei sono nella stessa cartella della destinazione.
+Lettura con `O_NOFOLLOW`, limite verificato sui byte effettivi e controllo dei metadati prima e dopo. La revisione incorpora contenuto, inode e tempi del file. Le sostituzioni usano file temporaneo, `fsync` e rinomina. La prima creazione pubblica atomicamente il temporaneo tramite hard link e poi lo rimuove: questo evita di sovrascrivere un file creato nel frattempo. I temporanei sono nella stessa cartella della destinazione. Il temporaneo prende i permessi del file sostituito prima della rinomina; nuovi fogli e nuove cartelle usano rispettivamente 0666 e 0777, mascherati dalla umask. Una radice mancante o non valida a runtime restituisce `NOT_FOUND` con «Memoria non trovata».
 
-Un lock per percorso serializza anche istanze API distinte. Un lock rimasto dopo un arresto improvviso causa un conflitto e richiede verifica operativa prima della rimozione. Il confronto della revisione viene ripetuto prima della pubblicazione. È un controllo ottimistico: uno scrittore esterno che ignora il lock può ancora modificare il file nella stretta finestra fra l'ultimo confronto e la rinomina. Non è una transazione condivisa con gli agenti e non sono stati cambiati i loro strumenti.
+Un lock per percorso serializza anche istanze API distinte. Il lock viene rilasciato in un `finally` dedicato anche se fallisce la pulizia del temporaneo. Un lock più vecchio di 60 secondi si considera abbandonato e viene rimosso; uno più recente restituisce `MEMORY_BUSY`, HTTP 423, con un invito a riprovare distinto dal conflitto di contenuto. Il confronto della revisione viene ripetuto prima della pubblicazione. È un controllo ottimistico: uno scrittore esterno che ignora il lock può ancora modificare il file nella stretta finestra fra l'ultimo confronto e la rinomina. Non è una transazione condivisa con gli agenti e non sono stati cambiati i loro strumenti.
 
-## Verifiche
+L’elenco restituisce ora `{ sheets, skipped }`. Un file troppo grande, non valido, scomparso o ancora in modifica non impedisce di leggere gli altri; un conflitto di lettura viene ritentato una sola volta. La pagina mostra il numero dei fogli saltati con una riga discreta, anche durante la ricerca.
+
+## Giro di correzioni
+
+- Ridotta la differenza di `Shell.tsx` rispetto a `f8ff341ee` a **36 righe aggiunte e 12 tolte**, identiche nei conteggi con e senza `-w`; ripristinata l’indentazione del JSX preesistente.
+- La chiave della shell dipende soltanto dallo spazio. Entrando in Memoria vengono conservati i parametri dell’ultima chat e nascosti colonna, casella e pannello laterale della chat; la riga dell’agente resta inattiva. I callback del roster leggono il valore corrente di `preserveRoute` senza richiedere un rimontaggio.
+- Aggiunte voci proprie per «Senza cartella», segnaposto tradotto, file saltati e salvataggio occupato in tutti i 16 cataloghi.
+- Spostata l’esportazione del renderer dopo gli import. Rimosse dal nuovo stato del repository le sette immagini, conservate nella cartella di artefatti indicata sotto; il commit precedente resta intatto.
+- Le prove di percorsi non validi richiedono `BAD_REQUEST` e verificano che non compaiano file fuori dalla radice temporanea. Le altre prove nuove coprono tentativo aggiuntivo di lettura, lock scaduti e attivi, pulizia fallita, otto segmenti, cartelle profonde, radice indisponibile, ospiti, bootstrap, umask, avviso in pagina, bozza occupata e navigazione senza rimontare la shell.
+
+### Verifiche del giro di correzioni
+
+Un solo comando pesante alla volta; controlli limitati ai sei pacchetti toccati, `--concurrency=1` e `--maxWorkers=1`. Nessuna suite completa del repository o del testkit.
+
+- Prima del codice: prove API **19 fallite / 24 riuscite** e prove web **13 fallite / 23 riuscite**, come atteso; i cinque controlli strutturali erano rossi.
+- Dopo le correzioni: **43 prove API riuscite** e **36 prove web mirate riuscite**. Il primo controllo tipi ha rilevato un’assegnazione a una proprietà Prisma di sola lettura nella fixture; la fixture è stata corretta prima del rilancio.
+- `corepack pnpm exec turbo check --filter=@rakazo/api --filter=@rakazo/web --filter=@rakazo/core --filter=@rakazo/contracts --filter=@rakazo/chat-ui --filter=@rakazo/i18n --concurrency=1 --only`: **6 attività riuscite su 6**, ultimo rilancio 8,683 s (cinque risultati da cache, web ricontrollato dopo l’ultimo aggiornamento delle fixture).
+- `corepack pnpm exec biome check` sui 26 file TypeScript, TSX e CSS modificati: **uscita 0, nessun rilievo**.
+- `corepack pnpm exec vitest run apps/api/src apps/web/src packages/core/src packages/contracts/src packages/i18n/src packages/chat-ui/src --maxWorkers=1`: **8.530 prove riuscite, 412 saltate; 550 file riusciti e 56 saltati**, nessun fallimento, 293,34 s.
+- `PLAYWRIGHT_BASE_URL=http://127.0.0.1:5188 WEB_PORT=5188 API_PORT=3118 corepack pnpm --filter @rakazo/web exec playwright test e2e/memory.spec.ts --config=/tmp/koala-memory-review-playwright.config.ts`: **3 prove riuscite**, Chrome, un worker, 12,0 s. Playwright ha avviato e spento Vite isolato sulla porta 5188; nessuna API avviata e nessun processo di prova rimasto.
+- Copie dei log `koala-memory-review-*.log`, del controllo strutturale Python e della configurazione Playwright sono conservate nella stessa cartella degli artefatti. Le sette immagini trasferite sono state confrontate byte per byte con `48da73689`: identiche.
+- Controllo strutturale e `git diff --check`: riusciti; chiave stabile, dimensione del diff, posizione dell’export e trasferimento degli artefatti verificati.
+
+## Verifiche della prima consegna `48da73689`
 
 Node `24.22.3`, pnpm `12.18.0`. Le prove richieste su configurazione, permessi, percorsi, estrazione, colori e conflitti sono state scritte e avviate prima dell'implementazione; la prima esecuzione era rossa per i moduli ancora assenti. Tutti i file usati dalle prove del server stanno in cartelle temporanee create dalle prove e contengono dati inventati.
 
@@ -83,7 +107,7 @@ Nel primo giro esteso delle prove web falliva `apps/web/src/type-scale.test.ts` 
 
 ## Resa a schermo e limiti della verifica
 
-Sette catture in [`evidence-memory/`](evidence-memory/): Fogli, Mappa, Mappa con 300 fogli, filtro per agente, stato vuoto, elenco stretto e foglio stretto. Catture ottenute dal componente reale e controllate visivamente, con fixture browser di 0, 42 e 300 fogli. L'E2E verifica modifica, creazione, selezione conservata fra viste, posizioni ferme durante il filtro, zoom, ricerca e assenza di overflow a 390 px.
+Le sette catture della prima consegna sono ora fuori dal repository, in [`artifacts/koala-manager/memoria-20261115/`](/Users/matteolavoro/orca/artifacts/koala-manager/memoria-20261115/): Fogli, Mappa, Mappa con 300 fogli, filtro per agente, stato vuoto, elenco stretto e foglio stretto. Catture ottenute dal componente reale e controllate visivamente, con fixture browser di 0, 42 e 300 fogli. L'E2E verifica modifica, creazione, selezione conservata fra viste, posizioni ferme durante il filtro, zoom, ricerca e assenza di overflow a 390 px.
 
 La fixture simula RPC e colonna laterale: **non è una sessione completa contro API e database**, né una prova visiva della sidebar reale o dei permessi attraverso HTTP. Autorizzazione e filesystem sono provati separatamente nei test delle route e del servizio. Non sono stati provati Safari, Firefox, il dispositivo fisico, filesystem di rete o prestazioni sotto carico concorrente. Non è stata misurata una frequenza dei fotogrammi: verificati i 300 punti, la loro stabilità e le interazioni in Chrome.
 

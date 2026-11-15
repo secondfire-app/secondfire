@@ -1,6 +1,7 @@
 import { ORPCError } from "@orpc/server";
 import type { Actor, MemorySheet } from "@rakazo/contracts";
 import { memoryFolderColor } from "@rakazo/core";
+import { GUEST_ROLE } from "@rakazo/db";
 import { MemoryFiles } from "../memory-files.js";
 import type { RouterContext } from "./context.js";
 import { asTenant } from "./context.js";
@@ -16,9 +17,10 @@ export function memorySheetsRoutes({ deps, os }: RouterContext) {
     return asTenant(actor, async () => {
       const member = await deps.prisma.spaceMember.findUnique({
         where: { spaceId_userId: { spaceId: config.spaceId, userId: actor.userId } },
-        select: { userId: true },
+        select: { role: true, member: { select: { role: true } } },
       });
-      if (!member) throw new ORPCError("FORBIDDEN");
+      if (!member || member.role === GUEST_ROLE || member.member.role === GUEST_ROLE)
+        throw new ORPCError("FORBIDDEN");
       return next({ context: { ...context, actor, store: new MemoryFiles(config.directory) } });
     });
   });
@@ -35,14 +37,17 @@ export function memorySheetsRoutes({ deps, os }: RouterContext) {
     memorySheets: {
       status: memory.memorySheets.status.handler(() => ({ enabled: true as const })),
       list: memory.memorySheets.list.handler(async ({ context, input }) => {
-        const [sheets, colors] = await Promise.all([
+        const [result, colors] = await Promise.all([
           context.store.list(input.query),
           agents(context.actor),
         ]);
-        return sheets.map((sheet) => ({
-          ...sheet,
-          color: memoryFolderColor(sheet.folder, colors),
-        }));
+        return {
+          ...result,
+          sheets: result.sheets.map((sheet) => ({
+            ...sheet,
+            color: memoryFolderColor(sheet.folder, colors),
+          })),
+        };
       }),
       read: memory.memorySheets.read.handler(async ({ context, input }) =>
         color(await context.store.read(input.path), context.actor),

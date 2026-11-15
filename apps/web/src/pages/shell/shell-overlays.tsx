@@ -231,6 +231,7 @@ export function SettingsOverlays({
             setOverlay(null);
             openAgentImport();
           }}
+          memorySheetsEnabled={bootstrapMe?.memorySheetsEnabled === true}
           memoryConfig={memoryConfig}
           onMemoryConfigChange={(config) => {
             void writeSaved(queryClient, queries.memory.providerConfig.queryKey(), () => config);

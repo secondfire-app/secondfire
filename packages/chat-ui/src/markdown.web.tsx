@@ -14,8 +14,6 @@ import {
 import type { Components } from "react-markdown";
 import ReactMarkdown from "react-markdown";
 
-export { DocumentMarkdown } from "./document-markdown.web";
-
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
@@ -878,6 +876,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
   );
 });
 
+export { DocumentMarkdown } from "./document-markdown.web";
 export type { ChatMarkdownProps, LinkFavicons } from "./markdown";
 export {
   LinkFaviconsContext,

@@ -344,7 +344,7 @@ export function MemoryMap({
             }}
           >
             <span className="memory-dot" style={{ background: group.sheets[0]!.color }} />
-            {group.name || t`General`}
+            {group.name || t`Unfiled`}
             <small>{group.sheets.length}</small>
           </button>
         ))}

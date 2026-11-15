@@ -38,15 +38,23 @@ const cleanups: (() => void)[] = [];
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0)) await act(cleanup);
 });
-async function render(empty = false, failSave = false) {
+async function render(
+  empty = false,
+  failSave: false | string = false,
+  skipped = 0,
+  atRoot = false,
+) {
   const write = vi.fn(async () => {
-    if (failSave) throw { code: "CONFLICT" };
+    if (failSave) throw { code: failSave };
     return sheet;
   });
   const rpc = {
     memorySheets: {
-      list: vi.fn(async () => (empty ? [] : [sheet])),
-      read: vi.fn(async () => sheet),
+      list: vi.fn(async () => ({
+        sheets: empty ? [] : [{ ...sheet, folder: atRoot ? "" : sheet.folder }],
+        skipped,
+      })),
+      read: vi.fn(async () => ({ ...sheet, folder: atRoot ? "" : sheet.folder })),
       write,
     },
   } as unknown as RpcClient;
@@ -76,7 +84,7 @@ it("renders no executable HTML or script links from a sheet", async () => {
   expect(container.textContent).toContain("Primo");
 });
 it("preserves the editable draft and reports a save conflict without overwriting", async () => {
-  const { container, write } = await render(false, true);
+  const { container, write } = await render(false, "CONFLICT");
   await click(container, "Edit");
   const area = container.querySelector("textarea")!;
   expect(area.value).toBe(sheet.content);
@@ -95,4 +103,29 @@ it("opens the first-sheet editor inline from the empty state", async () => {
   expect(container.querySelector("textarea")).not.toBeNull();
   expect(container.querySelector('[role="dialog"]')).toBeNull();
   expect(container.querySelector('input[name="memory-path"]')).not.toBeNull();
+});
+
+it("shows a discreet count for skipped sheets while keeping healthy sheets readable", async () => {
+  const { container } = await render(false, false, 2);
+  expect(container.querySelector('[role="status"]')?.textContent).toContain(
+    "2 sheets could not be read",
+  );
+  expect(container.querySelector(".memory-reader")?.textContent).toContain("Primo");
+});
+it("keeps the draft and distinguishes another writer from a content conflict", async () => {
+  const { container } = await render(false, "MEMORY_BUSY");
+  await click(container, "Edit");
+  await click(container, "Save");
+  expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+    "Someone else is saving",
+  );
+  expect(container.querySelector("textarea")?.value).toBe(sheet.content);
+});
+it("names root sheets Unfiled and translates the path placeholder", async () => {
+  const { container } = await render(false, false, 0, true);
+  expect(container.querySelector(".memory-folder")?.textContent).toContain("Unfiled");
+  await click(container, "New sheet");
+  expect(container.querySelector<HTMLInputElement>('input[name="memory-path"]')?.placeholder).toBe(
+    "agent/new-sheet.md",
+  );
 });

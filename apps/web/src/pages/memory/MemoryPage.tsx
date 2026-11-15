@@ -24,6 +24,7 @@ export function MemoryPage({
   const { t, i18n } = useLingui();
   const mobile = useIsMobile();
   const [sheets, setSheets] = useState<MemorySheet[]>([]);
+  const [skipped, setSkipped] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
@@ -49,6 +50,7 @@ export function MemoryPage({
   const explain = useCallback(
     (error: unknown) => {
       const code = (error as { code?: string })?.code;
+      if (code === "MEMORY_BUSY") return t`Someone else is saving this sheet. Try again.`;
       if (code === "CONFLICT")
         return t`The sheet changed. Your edits are still here. Copy them, then reopen the sheet before saving.`;
       if (code === "NOT_FOUND") return t`Memory not found.`;
@@ -66,8 +68,9 @@ export function MemoryPage({
     setLoadError(null);
     void rpc.memorySheets
       .list({})
-      .then((next) => {
+      .then(({ sheets: next, skipped }) => {
         if (cancelled) return;
+        setSkipped(skipped);
         setSheets(next);
         if (!initializedFolders.current) {
           initializedFolders.current = true;
@@ -116,7 +119,10 @@ export function MemoryPage({
       void rpc.memorySheets
         .list({ query })
         .then((next) => {
-          if (!cancelled) setResults(next);
+          if (!cancelled) {
+            setResults(next.sheets);
+            setSkipped(next.skipped);
+          }
         })
         .catch((error) => {
           if (!cancelled) setSearchError(explain(error));
@@ -271,6 +277,15 @@ export function MemoryPage({
           </span>
         )}
       </header>
+      {skipped ? (
+        <p className="memory-skipped" role="status">
+          <Plural
+            value={skipped}
+            one="# sheet could not be read."
+            other="# sheets could not be read."
+          />
+        </p>
+      ) : null}
       {loading ? (
         <div className="memory-empty" role="status">
           <Trans>Loading...</Trans>
@@ -353,7 +368,7 @@ export function MemoryPage({
                       <ChevronDown size={14} />
                     )}
                     <Dot color={group.sheets[0]!.color} />
-                    <span>{group.folder || t`General`}</span>
+                    <span>{group.folder || t`Unfiled`}</span>
                     <small>{group.sheets.length}</small>
                   </button>
                   {!closed.has(group.folder) || query
@@ -399,7 +414,7 @@ export function MemoryPage({
                     <input
                       name="memory-path"
                       value={draft.path}
-                      placeholder="legale/nuovo-foglio.md"
+                      placeholder={t`agent/new-sheet.md`}
                       maxLength={1024}
                       onChange={(event) => setDraft({ ...draft, path: event.target.value })}
                     />
@@ -445,7 +460,7 @@ export function MemoryPage({
                     <>
                       <div className="memory-breadcrumb">
                         <Dot color={selectedDocument.color} />
-                        {selectedDocument.folder || t`General`}
+                        {selectedDocument.folder || t`Unfiled`}
                       </div>
                       <div className="memory-title-row">
                         <h2>{selectedDocument.title}</h2>
@@ -483,7 +498,7 @@ export function MemoryPage({
                           <small>
                             <Trans>Written by</Trans>
                           </small>
-                          {selectedDocument.folder || t`General`}
+                          {selectedDocument.folder || t`Unfiled`}
                         </div>
                       </div>
                       <div className={`memory-text ${showingMap ? "preview" : ""}`}>
@@ -614,7 +629,7 @@ function RelatedSheets({
             <Dot color={sheet.color} />
             <span>
               <b>{sheet.title}</b>
-              <small>{sheet.folder || t`General`}</small>
+              <small>{sheet.folder || t`Unfiled`}</small>
             </span>
           </button>
         ))

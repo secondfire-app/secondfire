@@ -229,3 +229,18 @@ describe("primed space isolation", () => {
     expect(listener).toHaveBeenCalledOnce();
   });
 });
+
+it.each([true, false, undefined])(
+  "uses only the bootstrap flag to enable memory: %s",
+  async (enabled) => {
+    vi.stubGlobal("window", { location: { pathname: "/sign-in" } });
+    vi.mocked(rpc.bootstrap)
+      .mockReset()
+      .mockResolvedValue({ me: { memorySheetsEnabled: enabled } } as Awaited<
+        ReturnType<typeof rpc.bootstrap>
+      >);
+    const { takeInitialBootstrap, getMemorySheetsEnabled } = await import("./bootstrap");
+    await takeInitialBootstrap();
+    expect(getMemorySheetsEnabled()).toBe(enabled === true);
+  },
+);

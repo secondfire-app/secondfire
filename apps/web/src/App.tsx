@@ -19,7 +19,7 @@ import { MarkdownLinkPrompt } from "./components/markdown-link-prompt";
 import { PageLoading } from "./components/PageLoading";
 import { SubscriptionGate } from "./components/SubscriptionGate";
 import { authClient } from "./lib/auth";
-import { getLabs, subscribeLabs } from "./lib/bootstrap";
+import { getLabs, getMemorySheetsEnabled, subscribeLabs } from "./lib/bootstrap";
 import { syncCallIdentity } from "./lib/call-session";
 import { desktopBridge } from "./lib/desktop";
 import { syncWebLogoAvatarIdentity } from "./lib/logo-avatar-activity";
@@ -112,6 +112,11 @@ export function App() {
 
 function SessionApp() {
   const [searchParams] = useSearchParams();
+  const memorySheetsEnabled = useSyncExternalStore(
+    subscribeLabs,
+    getMemorySheetsEnabled,
+    () => false,
+  );
   const next = signInNext(searchParams.get("next"));
   const boardEnabled = useSyncExternalStore(
     subscribeLabs,
@@ -288,7 +293,9 @@ function SessionApp() {
                 }
               >
                 <Route path="/app" element={<ShellPage />} />
-                <Route path="/app/memory" element={<ShellPage memory />} />
+                {memorySheetsEnabled ? (
+                  <Route path="/app/memory" element={<ShellPage memory />} />
+                ) : null}
                 <Route path="/app/g/:groupId" element={<ShellPage />} />
                 <Route path="/app/:botId" element={<ShellPage />} />
                 <Route element={<CallLayout />}>

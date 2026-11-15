@@ -11,6 +11,7 @@ export function validMemoryPath(path: string): boolean {
   return (
     path.length > 0 &&
     path.length <= 1024 &&
+    path.split("/").length <= 8 &&
     !/[\\:]/.test(path) &&
     ![...path].some(
       (character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127,
