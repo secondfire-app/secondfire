@@ -117,7 +117,7 @@ describe("Koala appearance editor", () => {
     const photo = "data:image/png;base64,aGVsbG8=";
     await render(photo);
     await click("Customize bot avatar");
-    await click("Upload");
+    await click("Upload a photo");
     await click("Reset");
     expect(changed).not.toHaveBeenCalled();
     await click("Save");
@@ -188,7 +188,7 @@ describe("Koala appearance editor", () => {
     try {
       await render("#2A92FE");
       await click("Customize bot avatar");
-      await click("Upload");
+      await click("Upload a photo");
       const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
       Object.defineProperty(input, "files", {
         value: [new File(["image"], "photo.png", { type: "image/png" })],

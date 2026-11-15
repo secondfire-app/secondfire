@@ -189,3 +189,24 @@ it("validates the root at startup and warns about incomplete configuration", asy
   expect(warn).toHaveBeenCalledTimes(2);
   expect(warn.mock.calls.flat().join(" ")).toContain("KOALA_MEMORY");
 });
+
+it("returns the matching agent name and capitalizes unmatched folders on write, read and list", async () => {
+  const { api, bots } = client();
+  bots.mockResolvedValue([{ name: "Amministrazione", color: "#00C972" }]);
+  for (const [path, agentName] of [
+    ["amministrazione/lezioni.md", "Amministrazione"],
+    ["archivio/note.md", "Archivio"],
+    ["radice.md", ""],
+  ]) {
+    const created = await api.write({
+      path: path!,
+      content: "# Inventato",
+      expectedRevision: null,
+    });
+    expect(created).toMatchObject({ agentName });
+    expect(await api.read({ path: path! })).toMatchObject({ agentName });
+    expect((await api.list({})).sheets.find((sheet) => sheet.path === path)).toMatchObject({
+      agentName,
+    });
+  }
+});

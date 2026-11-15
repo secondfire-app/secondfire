@@ -6,6 +6,7 @@ export const MEMORY_SHEET_MAX_COUNT = 2_000;
 export const MemorySheetSchema = z.object({
   path: z.string(),
   folder: z.string(),
+  agentName: z.string(),
   title: z.string(),
   description: z.string(),
   saidBy: z.string().nullable(),

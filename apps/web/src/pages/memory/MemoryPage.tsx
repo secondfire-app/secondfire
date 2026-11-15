@@ -5,7 +5,7 @@ import { MEMORY_SHEET_MAX_BYTES } from "@rakazo/contracts";
 import { resolveMemoryLink } from "@rakazo/core";
 import { LogoAvatar } from "@rakazo/ui-web";
 import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
-import { ArrowLeft, ChevronDown, ChevronRight, Menu, Pencil, Plus, X } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronRight, Menu, Pencil, Plus, Search, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RpcClient } from "../../lib/rpc";
 import { MemoryMap } from "./MemoryMap";
@@ -333,14 +333,17 @@ export function MemoryPage({
             />
           ) : (
             <aside className="memory-tree" aria-label={t`Sheets`}>
-              <input
-                className="memory-search"
-                placeholder={t`Search sheets`}
-                aria-label={t`Search sheets`}
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                maxLength={256}
-              />
+              <div className="memory-search-field">
+                <Search size={16} aria-hidden="true" />
+                <input
+                  className="memory-search"
+                  placeholder={t`Search sheets`}
+                  aria-label={t`Search sheets`}
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  maxLength={256}
+                />
+              </div>
               {searchError ? <p role="alert">{searchError}</p> : null}
               {query && !listed.length ? (
                 <p className="memory-muted">
@@ -368,7 +371,7 @@ export function MemoryPage({
                       <ChevronDown size={14} />
                     )}
                     <Dot color={group.sheets[0]!.color} />
-                    <span>{group.folder || t`Unfiled`}</span>
+                    <span>{group.sheets[0]!.agentName || t`Unfiled`}</span>
                     <small>{group.sheets.length}</small>
                   </button>
                   {!closed.has(group.folder) || query
@@ -460,7 +463,7 @@ export function MemoryPage({
                     <>
                       <div className="memory-breadcrumb">
                         <Dot color={selectedDocument.color} />
-                        {selectedDocument.folder || t`Unfiled`}
+                        {selectedDocument.agentName || t`Unfiled`}
                       </div>
                       <div className="memory-title-row">
                         <h2>{selectedDocument.title}</h2>
@@ -498,7 +501,7 @@ export function MemoryPage({
                           <small>
                             <Trans>Written by</Trans>
                           </small>
-                          {selectedDocument.folder || t`Unfiled`}
+                          {selectedDocument.agentName || t`Unfiled`}
                         </div>
                       </div>
                       <div className={`memory-text ${showingMap ? "preview" : ""}`}>
@@ -629,7 +632,7 @@ function RelatedSheets({
             <Dot color={sheet.color} />
             <span>
               <b>{sheet.title}</b>
-              <small>{sheet.folder || t`Unfiled`}</small>
+              <small>{sheet.agentName || t`Unfiled`}</small>
             </span>
           </button>
         ))

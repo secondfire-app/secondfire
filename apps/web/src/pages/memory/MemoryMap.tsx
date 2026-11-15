@@ -1,8 +1,15 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { MemorySheet } from "@rakazo/contracts";
-import { Maximize, Minus, Plus } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { layoutMemoryGraph, memoryNeighbors, placeMemoryLabels } from "./memory-graph";
+import { Maximize, Minus, Plus, Search } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { MemoryLabelSize } from "./memory-graph";
+import {
+  fitMemoryGraph,
+  isMemoryLesson,
+  layoutMemoryGraph,
+  memoryNeighbors,
+  placeMemoryLabels,
+} from "./memory-graph";
 
 export function MemoryMap({
   sheets,
@@ -35,6 +42,42 @@ export function MemoryMap({
     moved: boolean;
   } | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
+  const [labelSizes, setLabelSizes] = useState(
+    () => new Map<string, { regular: MemoryLabelSize; selected: MemoryLabelSize }>(),
+  );
+  useLayoutEffect(() => {
+    const element = container.current;
+    if (!element) return;
+    let active = true;
+    const measure = () => {
+      if (!active) return;
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.style.cssText = "position:absolute;visibility:hidden;pointer-events:none";
+      const text = document.createElementNS(svg.namespaceURI, "text") as SVGTextElement;
+      const style = getComputedStyle(element);
+      text.style.fontFamily = style.fontFamily;
+      svg.append(text);
+      element.append(svg);
+      const sizes = new Map<string, { regular: MemoryLabelSize; selected: MemoryLabelSize }>();
+      for (const sheet of sheets) {
+        text.textContent = sheet.title;
+        const read = (selected: boolean) => {
+          text.style.fontSize = selected ? "13px" : "12px";
+          text.style.fontWeight = selected ? "600" : style.fontWeight;
+          const box = text.getBBox();
+          return { width: box.width, height: box.height, ascent: -box.y };
+        };
+        sizes.set(sheet.path, { regular: read(false), selected: read(true) });
+      }
+      svg.remove();
+      setLabelSizes(sizes);
+    };
+    measure();
+    void document.fonts.ready.then(measure);
+    return () => {
+      active = false;
+    };
+  }, [sheets]);
   useEffect(() => {
     const element = container.current;
     if (!element) return;
@@ -44,24 +87,7 @@ export function MemoryMap({
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  const fit = useMemo(() => {
-    const xs = graph.nodes.map((node) => node.x),
-      ys = graph.nodes.map((node) => node.y);
-    const minX = Math.min(...xs),
-      maxX = Math.max(...xs),
-      minY = Math.min(...ys),
-      maxY = Math.max(...ys);
-    const scale = Math.min(
-      (size.width - 110) / Math.max(150, maxX - minX),
-      (size.height - 180) / Math.max(150, maxY - minY),
-      2,
-    );
-    return {
-      scale: Math.max(0.05, scale),
-      x: size.width / 2 - ((minX + maxX) / 2) * scale,
-      y: size.height / 2 - ((minY + maxY) / 2) * scale,
-    };
-  }, [graph, size]);
+  const fit = useMemo(() => fitMemoryGraph(graph, size), [graph, size]);
   const viewport = view ?? fit;
   const latestView = useRef(viewport);
   latestView.current = viewport;
@@ -107,7 +133,7 @@ export function MemoryMap({
   );
   const top = new Set(
     graph.nodes
-      .filter((node) => node.sheet.folder === folder && !/lezioni|lessons/i.test(node.sheet.path))
+      .filter((node) => node.sheet.folder === folder && !isMemoryLesson(node.sheet.path))
       .sort((a, b) => b.degree - a.degree)
       .slice(0, 4)
       .map((node) => node.sheet.path),
@@ -121,7 +147,7 @@ export function MemoryMap({
   }));
   const candidates = points.flatMap((node) => {
     const chosen = node.sheet.path === selected;
-    const lesson = /lezioni|lessons/i.test(node.sheet.path);
+    const lesson = isMemoryLesson(node.sheet.path);
     const visible =
       folder !== null
         ? node.sheet.folder === folder && (lesson || top.has(node.sheet.path))
@@ -135,9 +161,19 @@ export function MemoryMap({
     return [
       {
         id: node.sheet.path,
+        required:
+          chosen ||
+          lesson ||
+          hovered === node.sheet.path ||
+          (folder !== null && top.has(node.sheet.path)),
         x: node.x,
-        y: node.y + node.radius + 17,
-        width: Math.min(240, node.sheet.title.length * 6.7),
+        y: node.y,
+        radius: node.radius + (chosen ? 4.8 : 0),
+        ...(labelSizes.get(node.sheet.path)?.[chosen ? "selected" : "regular"] ?? {
+          width: node.sheet.title.length * 6.7,
+          height: 15,
+          ascent: 12,
+        }),
         priority: chosen
           ? 100
           : hovered === node.sheet.path
@@ -150,7 +186,18 @@ export function MemoryMap({
       },
     ];
   });
-  const labels = new Set(placeMemoryLabels(candidates));
+  const labels = new Map(
+    placeMemoryLabels(
+      candidates,
+      points.map((node) => ({
+        x: node.x,
+        y: node.y,
+        radius: node.radius + (node.sheet.path === selected ? 4.8 : 0),
+        highlighted: node.sheet.path === selected || neighbors.has(node.sheet.path),
+      })),
+      size,
+    ).map((label) => [label.id, label]),
+  );
   function choose(path: string) {
     if (folder !== null && sheets.find((sheet) => sheet.path === path)?.folder !== folder)
       setFolder(null);
@@ -222,6 +269,7 @@ export function MemoryMap({
                     : "var(--memory-graph-line)"
               }
               strokeWidth={highlighted ? 1.4 : small ? 0.7 : 1}
+              data-dimmed={folder !== null && !sameFolder}
               opacity={folder !== null && !sameFolder ? 0.3 : 1}
             />
           );
@@ -232,9 +280,9 @@ export function MemoryMap({
             folder !== null
               ? node.sheet.folder === folder
                 ? 1
-                : 0.15
+                : "var(--memory-other-agent-opacity)"
               : selected && !chosen && !neighbors.has(node.sheet.path)
-                ? 0.38
+                ? "var(--memory-unrelated-opacity)"
                 : 1;
           return (
             // biome-ignore lint/a11y/useSemanticElements: SVG has no native button; this node handles Enter and Space.
@@ -276,12 +324,10 @@ export function MemoryMap({
               ) : null}
               {labels.has(node.sheet.path) ? (
                 <text
-                  x={node.x}
-                  y={node.y + node.radius + 17}
+                  x={labels.get(node.sheet.path)!.x}
+                  y={labels.get(node.sheet.path)!.y}
                   className={chosen ? "selected" : ""}
                   textAnchor="middle"
-                  textLength={Math.min(240, node.sheet.title.length * 6.7)}
-                  lengthAdjust="spacingAndGlyphs"
                 >
                   {node.sheet.title}
                 </text>
@@ -291,14 +337,17 @@ export function MemoryMap({
         })}
       </svg>
       <div className="memory-map-search">
-        <input
-          className="memory-search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={t`Search sheets`}
-          aria-label={t`Search sheets`}
-          maxLength={256}
-        />
+        <div className="memory-search-field">
+          <Search size={16} aria-hidden="true" />
+          <input
+            className="memory-search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t`Search in the map`}
+            aria-label={t`Search in the map`}
+            maxLength={256}
+          />
+        </div>
         {query.trim() ? (
           <div className="memory-search-results">
             {searchError ? (
@@ -344,7 +393,7 @@ export function MemoryMap({
             }}
           >
             <span className="memory-dot" style={{ background: group.sheets[0]!.color }} />
-            {group.name || t`Unfiled`}
+            {group.sheets[0]!.agentName || t`Unfiled`}
             <small>{group.sheets.length}</small>
           </button>
         ))}

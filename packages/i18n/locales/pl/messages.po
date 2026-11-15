@@ -11204,9 +11204,12 @@ msgid "Upgrade now"
 msgstr "Przejdź na wyższy plan teraz"
 
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
-#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Upload"
 msgstr "Prześlij"
+
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
+msgid "Upload a photo"
+msgstr "Prześlij zdjęcie"
 
 #: apps/web/src/lib/ticket-priority.ts
 msgid "Urgent"
@@ -12153,3 +12156,7 @@ msgstr "Ktoś inny zapisuje tę notatkę. Spróbuj ponownie."
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
 msgstr "{skipped, plural, one {Nie można odczytać # notatki.} few {Nie można odczytać # notatek.} many {Nie można odczytać # notatek.} other {Nie można odczytać # notatek.}}"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Search in the map"
+msgstr "Szukaj na mapie"

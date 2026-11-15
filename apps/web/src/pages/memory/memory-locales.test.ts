@@ -47,6 +47,9 @@ it("gives memory its own folder label and translates the path example", async ()
     filename: file,
   });
   const entries = Object.values(catalog);
+  expect(entries.find((entry) => entry.message === "Search in the map")?.translation).toBe(
+    "Cerca nella mappa",
+  );
   expect(entries.find((entry) => entry.message === "Unfiled")?.translation).toBe("Senza cartella");
   expect(entries.find((entry) => entry.message === "agent/new-sheet.md")?.translation).toBe(
     "legale/nuovo-foglio.md",

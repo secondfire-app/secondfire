@@ -11205,9 +11205,12 @@ msgid "Upgrade now"
 msgstr "立即升級"
 
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
-#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Upload"
 msgstr "上傳"
+
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
+msgid "Upload a photo"
+msgstr "上傳照片"
 
 #: apps/web/src/lib/ticket-priority.ts
 msgid "Urgent"
@@ -12154,3 +12157,7 @@ msgstr "其他人正在儲存此筆記，請重試。"
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
 msgstr "{skipped, plural, other {# 篇筆記無法讀取。}}"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Search in the map"
+msgstr "在圖譜中搜尋"

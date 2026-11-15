@@ -11226,9 +11226,12 @@ msgid "Upgrade now"
 msgstr "अभी अपग्रेड करें"
 
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
-#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Upload"
 msgstr "अपलोड"
+
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
+msgid "Upload a photo"
+msgstr ""
 
 #: apps/web/src/lib/ticket-priority.ts
 msgid "Urgent"
@@ -12153,3 +12156,7 @@ msgstr "कोई और यह पन्ना सहेज रहा है।
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
 msgstr "{skipped, plural, one {# पन्ना पढ़ा नहीं जा सका।} other {# पन्ने पढ़े नहीं जा सके।}}"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Search in the map"
+msgstr "मानचित्र में खोजें"

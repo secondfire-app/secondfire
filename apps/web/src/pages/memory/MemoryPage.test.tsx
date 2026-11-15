@@ -23,6 +23,7 @@ vi.mock("./MemoryMap", () => ({ MemoryMap: () => null }));
 const sheet = {
   path: "legale/primo.md",
   folder: "legale",
+  agentName: "Legale",
   title: "Primo",
   description: "Descrizione",
   saidBy: "Marta",
@@ -51,10 +52,22 @@ async function render(
   const rpc = {
     memorySheets: {
       list: vi.fn(async () => ({
-        sheets: empty ? [] : [{ ...sheet, folder: atRoot ? "" : sheet.folder }],
+        sheets: empty
+          ? []
+          : [
+              {
+                ...sheet,
+                folder: atRoot ? "" : sheet.folder,
+                agentName: atRoot ? "" : sheet.agentName,
+              },
+            ],
         skipped,
       })),
-      read: vi.fn(async () => ({ ...sheet, folder: atRoot ? "" : sheet.folder })),
+      read: vi.fn(async () => ({
+        ...sheet,
+        folder: atRoot ? "" : sheet.folder,
+        agentName: atRoot ? "" : sheet.agentName,
+      })),
       write,
     },
   } as unknown as RpcClient;

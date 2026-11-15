@@ -11226,9 +11226,12 @@ msgid "Upgrade now"
 msgstr "Fazer upgrade agora"
 
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
-#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Upload"
 msgstr "Enviar"
+
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
+msgid "Upload a photo"
+msgstr ""
 
 #: apps/web/src/lib/ticket-priority.ts
 msgid "Urgent"
@@ -12153,3 +12156,7 @@ msgstr "Outra pessoa está salvando esta folha. Tente novamente."
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
 msgstr "{skipped, plural, one {Não foi possível ler # folha.} many {Não foi possível ler # folhas.} other {Não foi possível ler # folhas.}}"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Search in the map"
+msgstr "Pesquisar no mapa"

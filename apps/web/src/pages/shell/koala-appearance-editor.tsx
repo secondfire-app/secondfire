@@ -41,6 +41,9 @@ export interface AvatarStudioPopoverProps {
   disabled?: boolean;
 }
 
+// off-scale: the approved compact photo action specifies a 12.5 px label.
+const uploadButtonClass = "mt-3 rounded-sm text-[12.5px] text-foreground";
+
 export function KoalaAppearanceEditor({
   value,
   identity,
@@ -212,12 +215,12 @@ export function KoalaAppearanceEditor({
                 </Button>
               ) : null}
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
-                className="mt-3 text-muted-foreground"
+                className={uploadButtonClass}
                 onClick={() => setActiveTab(activeTab === "bot" ? "upload" : "bot")}
               >
-                {activeTab === "bot" ? <Trans>Upload</Trans> : <Trans>Koala</Trans>}
+                {activeTab === "bot" ? <Trans>Upload a photo</Trans> : <Trans>Koala</Trans>}
               </Button>
             </div>
             <Tabs
