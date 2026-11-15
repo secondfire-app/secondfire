@@ -94,4 +94,8 @@ Alle due domande (1: eliminare i quattro rami vecchi solo locali; 2: portare den
 
 Subito dopo l'owner ha aggiunto: «Voglio anche che mi indichi tutte le nuove funzionalità installate volta per volta». Quindi a ogni aggiornamento da Rakazo gli si consegna l'elenco delle funzioni nuove, in parole semplici. Procedura: [Aggiornamenti dal Rakazo ufficiale](./aggiornamenti-rakazo.md).
 
+## 2026-11-15 — Memoria sfogliabile, tipo Obsidian
+
+L'owner ha chiesto a un suo agente come funziona la memoria aziendale e ha visto che né lui né Jack possono sfogliarla. Alla proposta di una pagina «Memoria» dentro Koala ha risposto: «Vorrei aggiungere questa funzionalità sfogliabile e/o graficamente rappresentata come come obsidian tipo non so se mi sono spiegato». Quindi: una pagina dentro Koala, protetta dall'accesso, dove sfogliare e leggere i fogli degli agenti e vederli anche come mappa di punti collegati.
+
 Sulle tre skill trovate dall'owner («Continuous Learning v2», «coordinating-work», «self-improving»): nessuna installata; le idee utili sono passate a Director e sono entrate nella skill `director` lo stesso giorno.
