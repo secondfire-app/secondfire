@@ -213,4 +213,18 @@ export const IT_MESSAGES: Record<string, string> = {
   "Waiting for Docker…": "In attesa di Docker…",
   "Docker is installed but not running. Start the Docker service to continue.":
     "Docker è installato ma non è in funzione. Avvia il servizio Docker per continuare.",
+
+  "Downloading Rakazo failed. Check the internet connection, then retry.":
+    "Impossibile scaricare Rakazo. Controlla la connessione a internet e riprova.",
+  "Could not move your data from Docker. Check the output below, then retry.":
+    "Impossibile spostare i tuoi dati da Docker. Controlla i dettagli qui sotto e riprova.",
+  "The computer runtime already running is too old. Update or quit it, then retry.":
+    "L’ambiente dei computer già in esecuzione è troppo vecchio. Aggiornalo o chiudilo, poi riprova.",
+  "Your Rakazo data is in a different computer runtime. Quit the one running, then retry.":
+    "I tuoi dati Rakazo si trovano in un altro ambiente dei computer. Chiudi quello in esecuzione e riprova.",
+  "Run Rakazo without Docker?": "Eseguire Rakazo senza Docker?",
+  "Your bots and data move over. Docker is stopped, not removed.":
+    "I tuoi bot e i tuoi dati vengono trasferiti. Docker viene fermato, senza rimuoverlo.",
+  Move: "Trasferisci",
+  "Keep Docker": "Mantieni Docker",
 };

@@ -2846,10 +2846,6 @@ msgstr "Continua con {name}"
 msgid "Control"
 msgstr "Controllo"
 
-#: apps/mobile/lib/ai-consent.ts
-msgid "Conversation summaries, memories, searches and bot and Space IDs are sent to store and recall context."
-msgstr "Riepiloghi delle conversazioni, memorie, ricerche e ID di agenti e spazi vengono inviati per salvare e richiamare il contesto."
-
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/web/src/pages/MessagingSettingsPanel.tsx
 msgid "Conversations"
@@ -3831,11 +3827,6 @@ msgstr "Impossibile avviare l'accesso"
 msgid "Could not start teaching"
 msgstr "Impossibile avviare l'insegnamento"
 
-#: apps/mobile/components/computer-maintenance-actions.tsx
-#: apps/web/src/components/ComputerMaintenanceActions.tsx
-msgid "Could not stop computer"
-msgstr "Impossibile fermare il computer"
-
 #: apps/mobile/components/AskActions.tsx
 msgid "Could not submit answer"
 msgstr "Impossibile inviare la risposta"
@@ -4054,10 +4045,6 @@ msgstr "Crea sezione"
 #: apps/web/src/pages/shell/dialogs.tsx
 msgid "Create space"
 msgstr "Crea spazio"
-
-#: apps/web/src/pages/Auth.tsx
-msgid "Create your Rakazo"
-msgstr "Crea il tuo Rakazo"
 
 #: apps/mobile/components/thread/message-bubble.tsx
 #: apps/web/src/components/AskCard.tsx
@@ -4713,10 +4700,6 @@ msgstr "Modifica"
 msgid "Edit avatar"
 msgstr "Modifica avatar"
 
-#: apps/web/src/components/AskCard.tsx
-msgid "Edit first"
-msgstr "Modifica prima"
-
 #: apps/mobile/app/(settings)/profile.tsx
 #: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/components/name-dialog-compose.tsx
@@ -4939,14 +4922,6 @@ msgstr "Ogni messaggio"
 msgid "Every Monday"
 msgstr "Ogni lunedì"
 
-#: apps/mobile/components/routine-schedule-editor.tsx
-msgid "Every month"
-msgstr "Ogni mese"
-
-#: apps/mobile/components/routine-schedule-editor.tsx
-msgid "Every week"
-msgstr "Ogni settimana"
-
 #: apps/web/src/components/SharedSpaceRules.tsx
 msgid "Everyone here sees its chats, bots and memory"
 msgstr "Tutti qui vedono chat, agenti e memoria"
@@ -5070,14 +5045,6 @@ msgstr "Non riuscito."
 #: apps/web/src/components/teach/SkillDraftCard.tsx
 msgid "Failure handling"
 msgstr "Gestione degli errori"
-
-#: apps/web/src/pages/routine-editor/trigger-cards.tsx
-msgid "Fields that mark a change"
-msgstr "Campi che indicano una modifica"
-
-#: apps/web/src/pages/routine-editor/trigger-cards.tsx
-msgid "Fields to compare, e.g. id, modifiedTime (optional)"
-msgstr "Campi da confrontare, es. id, modifiedTime (facoltativi)"
 
 #: apps/mobile/components/thread/message-bubble.tsx
 #: apps/mobile/lib/search-sheet.ts
@@ -5929,10 +5896,6 @@ msgstr "Rimasti"
 msgid "Let bots use this computer"
 msgstr "Consenti agli agenti di usare questo computer"
 
-#: apps/web/src/pages/MemorySettingsOverlay.tsx
-msgid "Lets bots save and recall facts by meaning, alongside MEMORY.md."
-msgstr "Permette agli agenti di salvare e richiamare informazioni per significato, insieme a MEMORY.md."
-
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/shell/use-palette-actions.ts
@@ -5957,11 +5920,6 @@ msgstr "Link copiato"
 #: apps/web/src/pages/MessagingSettingsPanel.tsx
 msgid "Link DMs"
 msgstr "Collega messaggi diretti"
-
-#: apps/mobile/app/(settings)/profile.tsx
-#: apps/web/src/components/AccountAccess.tsx
-msgid "Link SSO"
-msgstr "Collega SSO"
 
 #: apps/web/src/pages/Artifacts.tsx
 msgid "List view"
@@ -6535,11 +6493,6 @@ msgstr "Altro"
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 msgid "More apps"
 msgstr "Altre app"
-
-#: apps/mobile/components/computer-maintenance-actions.tsx
-#: apps/web/src/components/ComputerMaintenanceActions.tsx
-msgid "More computer actions"
-msgstr "Altre azioni del computer"
 
 #: apps/mobile/lib/bot-template-copy.ts
 #: apps/web/src/components/bot-templates/bot-template-copy.ts
@@ -7712,10 +7665,6 @@ msgstr "Estensioni inviate"
 msgid "Plugins"
 msgstr "Estensioni"
 
-#: apps/web/src/pages/routine-editor/trigger-cards.tsx
-msgid "Post \"No changes\" in chat"
-msgstr "Scrivi \"Nessuna modifica\" in chat"
-
 #: apps/mobile/lib/bot-template-copy.ts
 #: apps/web/src/components/bot-templates/bot-template-copy.ts
 msgid "PR reviewer"
@@ -8002,11 +7951,6 @@ msgstr "Il ripristino non è disponibile finché l'operazione precedente non si 
 msgid "Recovery restores the last saved workspace. Unsaved work may be lost."
 msgstr "Il ripristino recupera l'ultimo spazio di lavoro salvato. Il lavoro non salvato potrebbe andare perso."
 
-#: apps/mobile/components/computer-maintenance-actions.tsx
-#: apps/web/src/components/ComputerMaintenanceActions.tsx
-msgid "Recreate a computer that is not working."
-msgstr "Ricrea un computer che non funziona."
-
 #: apps/mobile/components/computer-update-progress.tsx
 #: apps/web/src/components/ComputerUpdateProgress.tsx
 msgid "Recreating the computer"
@@ -8064,14 +8008,6 @@ msgstr "Rifiutato"
 #: apps/web/src/pages/PluginSubmissionsPanel.tsx
 msgid "Rejecting…"
 msgstr "Rifiuto…"
-
-#: apps/mobile/app/computer.tsx
-msgid "Release"
-msgstr "Rilascia"
-
-#: apps/web/src/pages/shell/computer-release-actions.tsx
-msgid "Release control"
-msgstr "Lascia il controllo"
 
 #: apps/web/src/components/InstructionSettings.tsx
 #: apps/web/src/lib/client-update.ts
@@ -8415,11 +8351,6 @@ msgstr "Ripristina {name}"
 
 #: apps/mobile/components/computer-maintenance-actions.tsx
 #: apps/web/src/components/ComputerMaintenanceActions.tsx
-msgid "Restore the last saved workspace."
-msgstr "Ripristina l'ultimo spazio di lavoro salvato."
-
-#: apps/mobile/components/computer-maintenance-actions.tsx
-#: apps/web/src/components/ComputerMaintenanceActions.tsx
 msgid "Restore the last saved workspace. Unsaved work on the computer is lost."
 msgstr "Ripristina l'ultimo spazio di lavoro salvato. Il lavoro non salvato sul computer viene perso."
 
@@ -8687,11 +8618,6 @@ msgstr "Salva la mia versione"
 msgid "Save section name"
 msgstr "Salva nome della sezione"
 
-#: apps/mobile/components/computer-maintenance-actions.tsx
-#: apps/web/src/components/ComputerMaintenanceActions.tsx
-msgid "Save the workspace and install current software."
-msgstr "Salva lo spazio di lavoro e installa il software aggiornato."
-
 #: apps/mobile/components/secret-ask-sheet.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "Save to Vault"
@@ -8939,10 +8865,6 @@ msgstr "Invia come file"
 #: apps/web/src/components/AccountAccess.tsx
 msgid "Send deletion code"
 msgstr "Invia codice di eliminazione"
-
-#: apps/web/src/components/AskCard.tsx
-msgid "Send it"
-msgstr "Invia"
 
 #: apps/web/src/components/composer/HoldToTalk.tsx
 msgid "Send recording"
@@ -9222,11 +9144,6 @@ msgstr "Accedi su <0>{0}</0>, poi incolla qui il codice."
 #: apps/web/src/pages/Auth.tsx
 msgid "Sign in to Rakazo"
 msgstr "Accedi a Rakazo"
-
-#: apps/mobile/lib/user-error.ts
-#: apps/web/src/lib/user-error.ts
-msgid "Sign in to your existing account to link SSO"
-msgstr "Accedi al tuo account esistente per collegare SSO"
 
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/components/PasskeySignIn.tsx
@@ -9598,11 +9515,6 @@ msgstr "Passaggi"
 msgid "Stop"
 msgstr "Ferma"
 
-#: apps/mobile/components/computer-maintenance-actions.tsx
-#: apps/web/src/components/ComputerMaintenanceActions.tsx
-msgid "Stop computer"
-msgstr "Ferma computer"
-
 #: apps/mobile/components/thread-composer.tsx
 msgid "Stop dictating"
 msgstr "Ferma dettatura"
@@ -9624,10 +9536,6 @@ msgstr "Fermato"
 #: apps/web/src/lib/browser-notifications.ts
 msgid "Stopped."
 msgstr "Fermato."
-
-#: apps/web/src/components/ComputerMaintenanceActions.tsx
-msgid "Stopping…"
-msgstr "Arresto…"
 
 #: apps/web/src/pages/McpServerForm.tsx
 msgid "Stored encrypted"
@@ -10890,10 +10798,6 @@ msgstr "Vedi tutti"
 msgid "View source"
 msgstr "Vedi sorgente"
 
-#: apps/web/src/components/SidebarFooter.tsx
-msgid "View usage"
-msgstr "Vedi utilizzo"
-
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
@@ -11226,12 +11130,6 @@ msgstr "Hai rifiutato"
 msgid "You get a free month when they start their trial with a new card."
 msgstr "Ricevi un mese gratis quando iniziano la prova con una nuova carta."
 
-#: apps/mobile/app/computer.tsx
-#: apps/mobile/lib/computer.ts
-#: apps/web/src/pages/shell/computer-overlay.tsx
-msgid "You have control"
-msgstr "Hai il controllo"
-
 #: apps/mobile/app/paywall.tsx
 msgid "You're all set"
 msgstr "È tutto pronto"
@@ -11396,3 +11294,432 @@ msgstr "Queste regole valgono per ogni agente dello spazio. Solo le persone poss
 #: apps/mobile/app/(settings)/memory-note.tsx
 msgid "Space rules exceed 8 KB. Agents receive only the beginning; the rest is left out."
 msgstr "Le regole comuni superano 8 KB. Gli agenti ricevono solo la parte iniziale; il resto viene escluso."
+
+
+#. placeholder {0}: base.name
+#: apps/web/src/components/ModelCredits.tsx:
+msgid "{memoryGb} GB of RAM and {usage}× the computer time of {0}. Time counts only while your bot uses its computer."
+msgstr "{memoryGb} GB di RAM e {usage} volte il tempo al computer di {0}. Il tempo viene contato solo mentre il bot usa il computer."
+
+#: apps/web/src/components/ModelCredits.tsx:
+msgid "A {times}× more powerful computer for your bot"
+msgstr "Un computer {times} volte più potente per il tuo bot"
+
+#: apps/mobile/components/vault-item-editor.tsx:
+#: apps/web/src/components/vault/VaultItemEditor.tsx:
+msgid "Add an authenticator key"
+msgstr "Aggiungi una chiave di autenticazione"
+
+#: apps/mobile/components/vault-item-editor.tsx:
+#: apps/web/src/components/vault/VaultItemEditor.tsx:
+msgid "Add other sites"
+msgstr "Aggiungi altri siti"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts:
+msgid "Added"
+msgstr "Aggiunto"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts:
+msgid "Allow"
+msgstr "Consenti"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts:
+msgid "Already saved"
+msgstr "Già salvato"
+
+#: apps/mobile/components/vault-item-editor.tsx:
+#: apps/mobile/components/vault-item-sheet.tsx:
+#: apps/web/src/components/vault/VaultItemDetail.tsx:
+#: apps/web/src/components/vault/VaultItemEditor.tsx:
+msgid "Also on"
+msgstr "Anche su"
+
+#: apps/web/src/pages/MemorySettingsOverlay.tsx:
+msgid "An external memory service for storing and recalling context across chats."
+msgstr "Un servizio di memoria esterno per salvare e richiamare informazioni tra le chat."
+
+#: apps/web/src/pages/routine-editor/trigger-cards.tsx:
+msgid "An HTTPS endpoint"
+msgstr "Un indirizzo HTTPS"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts:
+msgid "And {more} more"
+msgstr "E altri {more}"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts:
+msgid "Ask first"
+msgstr "Chiedi prima"
+
+#: apps/web/src/pages/shell/composer.tsx:
+msgid "Attach as file"
+msgstr "Allega come file"
+
+#: apps/mobile/app/(settings)/vault.tsx:
+#: apps/mobile/components/vault-item-editor.tsx:
+#: apps/mobile/components/vault-item-sheet.tsx:
+#: apps/web/src/components/vault/VaultItemDetail.tsx:
+#: apps/web/src/components/vault/VaultItemEditor.tsx:
+msgid "Authenticator key"
+msgstr "Chiave di autenticazione"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts:
+msgid "Block"
+msgstr "Blocca"
+
+#: apps/mobile/components/vault-item-editor.tsx:
+#: apps/mobile/components/vault-item-sheet.tsx:
+#: apps/web/src/components/vault/VaultItemAccess.tsx:
+#: apps/web/src/components/vault/VaultItemDetail.tsx:
+msgid "Bots"
+msgstr "Agenti"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts:
+msgid "Bots can use each imported login until you change its Bots setting."
+msgstr "Gli agenti possono usare ogni accesso importato finché non cambi la sua impostazione Agenti."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts:
+msgid "Chosen bots"
+msgstr "Agenti scelti"
+
+#: apps/mobile/components/vault-item-editor.tsx:
+msgid "Chosen bots"
+msgstr "Agenti scelti"
+
+#: apps/web/src/pages/shell/agent-import-plan.tsx:
+msgid "Connect it again"
+msgstr "Collegalo di nuovo"
+
+#: apps/mobile/components/social-sign-in-buttons.tsx:
+#: apps/web/src/components/SocialSignInButtons.tsx:
+msgid "Continue with email"
+msgstr "Continua con l’email"
+
+#: apps/mobile/lib/ai-consent.ts:
+msgid "Conversations, names, memories, searches and bot and Space IDs are sent to store and recall context."
+msgstr "Conversazioni, nomi, ricordi, ricerche e identificativi di agenti e spazi vengono inviati per salvare e richiamare informazioni."
+
+#: apps/mobile/app/(settings)/vault.tsx:
+#: apps/web/src/components/VaultSettings.tsx:
+msgid "Could not import"
+msgstr "Importazione non riuscita"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts:
+msgid "Could not load bots. Reload to try again."
+msgstr "Impossibile caricare gli agenti. Ricarica per riprovare."
+
+#: apps/mobile/app/sign-in.tsx:
+#: apps/web/src/pages/Auth.tsx:
+msgid "Create your account"
+msgstr "Crea il tuo account"
+
+#: apps/mobile/app/(settings)/vault.tsx:
+#: apps/web/src/components/vault/VaultImport.tsx:
+msgid "Delete the exported file now. It holds your passwords unencrypted."
+msgstr "Elimina ora il file esportato. Contiene le tue password non cifrate."
+
+#: apps/web/src/lib/routine-draft.ts:
+msgid "Enter an HTTPS URL"
+msgstr "Inserisci un indirizzo HTTPS"
+
+#: apps/mobile/components/vault-item-editor.tsx:
+#: apps/web/src/components/vault/VaultItemEditor.tsx:
+msgid "Enter each site as an HTTPS address a login can be saved for."
+msgstr "Inserisci ogni sito come indirizzo HTTPS per cui è possibile salvare un accesso."
+
+#. placeholder {0}: first.name
+#: apps/web/src/components/ModelCredits.tsx:
+msgid "Everything in {0}"
+msgstr "Tutto ciò che include {0}"
+
+#: apps/web/src/pages/routine-editor/trigger-cards.tsx:
+msgid "Fields to compare (optional)"
+msgstr "Campi da confrontare (facoltativi)"
+
+#: apps/web/src/pages/shell/agent-import.tsx:
+msgid "Grok Bot"
+msgstr "Bot Grok"
+
+#: apps/mobile/app/computer.tsx:
+#: apps/web/src/pages/shell/computer-release-actions.tsx:
+msgid "Hand back control"
+msgstr "Restituisci il controllo"
+
+#: apps/web/src/pages/routine-editor/trigger-cards.tsx:
+msgid "HTTPS URL"
+msgstr "Indirizzo HTTPS"
+
+#: apps/mobile/app/(settings)/vault.tsx:
+#: apps/web/src/components/vault/VaultImport.tsx:
+#: apps/web/src/components/VaultSettings.tsx:
+msgid "Import CSV"
+msgstr "Importa CSV"
+
+#: apps/web/src/pages/shell/composer.tsx:
+msgid "Keep inline"
+msgstr "Mantieni nel messaggio"
+
+#: apps/web/src/pages/shell/composer.tsx:
+msgid "Large paste"
+msgstr "Testo incollato molto lungo"
+
+#: apps/web/src/pages/shell/composer.tsx:
+msgid "Large text pasted inline"
+msgstr "Testo lungo incollato nel messaggio"
+
+#: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx:
+msgid "Learn from conversations"
+msgstr "Impara dalle conversazioni"
+
+#. placeholder {0}: provider.name
+#. placeholder {0}: security.sso.name === "SSO" ? t`SSO` : security.sso.name
+#: apps/mobile/app/(settings)/profile.tsx:
+msgid "Link {0}"
+msgstr "Collega {0}"
+
+#: apps/web/src/components/AccountAccess.tsx:
+msgid "Link {providerName}"
+msgstr "Collega {providerName}"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts:
+msgid "No bots"
+msgstr "Nessun agente"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts:
+msgid "No password"
+msgstr "Nessuna password"
+
+#: apps/web/src/components/ModelCredits.tsx:
+msgid "No plan or key? Use credits"
+msgstr "Non hai un abbonamento o una chiave? Usa i crediti"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts:
+msgid "No website and password columns found."
+msgstr "Colonne del sito e della password non trovate."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts:
+msgid "Not on an HTTPS site"
+msgstr "Il sito non usa HTTPS"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts:
+msgid "Not saved"
+msgstr "Non salvato"
+
+#: apps/mobile/components/social-sign-in-buttons.tsx:
+msgid "or"
+msgstr "oppure"
+
+#: apps/mobile/app/sign-in.tsx:
+msgid "Persistent AI teammates that do real work"
+msgstr "Assistenti IA sempre disponibili che svolgono attività concrete"
+
+#: apps/web/src/pages/routine-editor/trigger-cards.tsx:
+msgid "Post a chat message when a check finds no changes. The routine won't run."
+msgstr "Invia un messaggio in chat quando un controllo non rileva cambiamenti. La routine non verrà eseguita."
+
+#: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx:
+msgid "Recall automatically"
+msgstr "Richiama automaticamente"
+
+#: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx:
+msgid "Recall depth"
+msgstr "Profondità del richiamo"
+
+#: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx:
+msgid "Recall from banks"
+msgstr "Richiama dagli archivi"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts:
+msgid "Repeated in the file"
+msgstr "Ripetuto nel file"
+
+#: apps/web/src/pages/routine-editor/trigger-cards.tsx:
+msgid "Report unchanged checks"
+msgstr "Segnala i controlli senza cambiamenti"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts:
+msgid "Row {line}"
+msgstr "Riga {line}"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts:
+msgid "Saved, but this server can't ask you first."
+msgstr "Salvato, ma questo server non può ancora chiederti il permesso prima."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts:
+msgid "Saved, but this server can't block bots yet."
+msgstr "Salvato, ma questo server non può ancora bloccare gli agenti."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts:
+msgid "Saved, but this server can't keep authenticator keys yet."
+msgstr "Salvato, ma questo server non può ancora conservare chiavi di autenticazione."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts:
+msgid "Saved, but this server can't limit an item to chosen bots."
+msgstr "Salvato, ma questo server non può limitare un elemento agli agenti scelti."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts:
+msgid "Saved, but this server fills logins only on their own site."
+msgstr "Salvato, ma questo server compila gli accessi solo sul loro sito."
+
+#: apps/mobile/app/sign-in.tsx:
+msgid "Sign in to continue to Rakazo"
+msgstr "Accedi per continuare su Rakazo"
+
+#: apps/mobile/lib/user-error.ts:
+#: apps/web/src/lib/user-error.ts:
+msgid "Sign in to your account, then link this provider in settings"
+msgstr "Accedi al tuo account, poi collega questo fornitore nelle impostazioni"
+
+#: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx:
+msgid "Skip unrelated memories"
+msgstr "Escludi i ricordi non pertinenti"
+
+#: apps/mobile/app/(settings)/vault.tsx:
+#: apps/web/src/components/VaultSettings.tsx:
+msgid "Some logins may have been saved. Importing the file again skips them."
+msgstr "Alcuni accessi potrebbero essere stati salvati. Se importi di nuovo il file, verranno ignorati."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-error.ts:
+msgid "Something went wrong. Try again."
+msgstr "Qualcosa è andato storto. Riprova."
+
+#: apps/web/src/components/ModelCredits.tsx:
+msgid "Start {name} trial"
+msgstr "Inizia la prova di {name}"
+
+#: apps/web/src/components/ModelCredits.tsx:
+msgid "Subscribe to {name}"
+msgstr "Abbonati a {name}"
+
+#: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx:
+msgid "Summaries"
+msgstr "Riepiloghi"
+
+#: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx:
+msgid "Summaries and facts"
+msgstr "Riepiloghi e fatti"
+
+#: apps/web/src/lib/agent-import-errors.ts:
+msgid "That isn't a Grok Bot export. Paste the Bot's whole reply."
+msgstr "Questa non è un’esportazione di un bot Grok. Incolla l’intera risposta del bot."
+
+#: apps/web/src/lib/agent-import-errors.ts:
+msgid "The reply looks cut off. Ask the Bot for the rest, then paste both."
+msgstr "La risposta sembra incompleta. Chiedi al bot la parte restante, poi incolla entrambe."
+
+#: apps/mobile/components/vault-item-editor.tsx:
+#: apps/web/src/components/vault/VaultItemEditor.tsx:
+msgid "This authenticator key can't be read."
+msgstr "Questa chiave di autenticazione non è leggibile."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts:
+msgid "This bot can't use this item. Change it in the Vault, or dismiss the request."
+msgstr "Questo agente non può usare questo elemento. Modifica l’impostazione nella cassaforte oppure rifiuta la richiesta."
+
+#: apps/web/src/lib/agent-import-errors.ts:
+msgid "This export is newer than Rakazo can read. Update Rakazo and try again."
+msgstr "Questa esportazione è più recente di quanto Rakazo possa leggere. Aggiorna Rakazo e riprova."
+
+#: apps/web/src/lib/agent-import-errors.ts:
+msgid "This export is too large to import."
+msgstr "Questa esportazione è troppo grande da importare."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts:
+msgid "This file can't be read as CSV."
+msgstr "Questo file non è leggibile come CSV."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts:
+msgid "This file is too large to import."
+msgstr "Questo file è troppo grande da importare."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts:
+msgid "This item is blocked for bots. Allow it in the Vault, or dismiss the request."
+msgstr "Questo elemento è bloccato per gli agenti. Consentilo nella cassaforte oppure rifiuta la richiesta."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts:
+msgid "This limits only this Space's bots. Your other Spaces choose for their own."
+msgstr "Questo limite vale solo per gli agenti di questo spazio. Gli altri spazi scelgono in modo indipendente."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts:
+msgid "This Space keeps its own vault, so its bots can't use account items."
+msgstr "Questo spazio ha una propria cassaforte: i suoi agenti non possono usare gli elementi dell’account."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts:
+msgid "To add"
+msgstr "Da aggiungere"
+
+#: apps/mobile/components/vault-item-editor.tsx:
+#: apps/web/src/components/vault/VaultItemEditor.tsx:
+msgid "Up to {limit} sites."
+msgstr "Fino a {limit} siti."
+
+#: apps/mobile/app/(settings)/vault.tsx:
+#: apps/mobile/lib/api.ts:
+#: apps/web/src/components/VaultSettings.tsx:
+msgid "Update your server to import logins."
+msgstr "Aggiorna il server per importare gli accessi."
+
+#: apps/mobile/lib/user-error.ts:
+#: apps/web/src/lib/user-error.ts:
+msgid "Use an account with the same email address"
+msgstr "Usa un account con lo stesso indirizzo email"
+
+#: apps/mobile/components/vault-item-sheet.tsx:
+#: apps/web/src/components/vault/VaultItemActivity.tsx:
+msgid "Used {when} by {bot}"
+msgstr "Usato {when} da {bot}"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts:
+msgid "Vault full"
+msgstr "Cassaforte piena"
+
+#: apps/mobile/app/sign-in.tsx:
+#: apps/web/src/pages/Auth.tsx:
+msgid "Welcome back"
+msgstr "Bentornato"
+
+#: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx:
+msgid "What to recall"
+msgstr "Cosa richiamare"
+
+#: apps/web/src/pages/shell/agent-import.tsx:
+msgid "Which Bot?"
+msgstr "Quale bot?"
+
+#: apps/web/src/components/ModelCredits.tsx:
+msgid "Works with your ChatGPT or Claude plan, or an API key."
+msgstr "Funziona con il tuo abbonamento ChatGPT o Claude oppure con una chiave API."
+
+#: apps/mobile/app/(settings)/billing.tsx:
+#: apps/web/src/components/ModelCredits.tsx:
+msgid "Your card was not charged"
+msgstr "La tua carta non è stata addebitata"

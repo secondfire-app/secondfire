@@ -16,8 +16,7 @@ export function welcomeEmail(
     say("Welcome to Rakazo"),
     <>
       <Text>{greeting(say, user.name)}</Text>
-      <Text>{say("Thanks for signing up for Rakazo.")}</Text>
-      <Text>{say("Have any questions? Reply to this email.")}</Text>
+      <Text>{say("Welcome to Rakazo")}</Text>
       <Text>{BRAND_FULL_NAME}</Text>
     </>,
     unsubscribeUrl,

@@ -1,7 +1,7 @@
 {
   "name": "@rakazo/desktop",
   "productName": "Koala Manager",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "author": {
     "name": "Rakazo"
   },
@@ -91,6 +91,10 @@
         {
           "from": "assets/it.lproj",
           "to": "it.lproj"
+        },
+        {
+          "from": "build/server-bundle.json",
+          "to": "server-bundle.json"
         }
       ],
       "target": [

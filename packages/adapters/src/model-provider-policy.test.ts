@@ -31,14 +31,21 @@ describe("model provider policy", () => {
     expect(catalog.every((model) => model.auth === "oauth" && Boolean(model.signIn))).toBe(true);
     const logins = new PiOAuthLogins();
     const actor = { userId: "fixture-user", spaceId: "fixture-space" };
-    const login = await logins.begin({ ...actor, provider: "anthropic", codePage: true });
+    const login = await logins.begin({
+      ...actor,
+      provider: "anthropic",
+      codePage: true,
+      persist: async () => ({}),
+    });
     try {
       expect(login.mode).toBe("auth-url");
       expect(new URL(login.verificationUri).origin).toBe("https://claude.ai");
     } finally {
       await logins.cancel(login.loginId, actor);
     }
-    await expect(logins.begin({ ...actor, provider: "github-copilot" })).rejects.toThrow(message);
+    await expect(
+      logins.begin({ ...actor, provider: "github-copilot", persist: async () => ({}) }),
+    ).rejects.toThrow(message);
     for (const provider of ["openai-codex", "anthropic", "xai"]) {
       expect(() => buildModelConnectPlaintext({ provider, apiKey: "invented-key" })).toThrow(
         message,
@@ -80,7 +87,12 @@ describe("model provider policy", () => {
         throw new Error("unexpected login");
       });
       await expect(
-        new PiOAuthLogins(login).begin({ userId: "u", spaceId: "s", provider }),
+        new PiOAuthLogins(login).begin({
+          userId: "u",
+          spaceId: "s",
+          provider,
+          persist: async () => ({}),
+        }),
       ).rejects.toThrow(message);
       expect(login).not.toHaveBeenCalled();
     },
