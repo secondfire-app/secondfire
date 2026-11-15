@@ -154,6 +154,7 @@ import { healthRoutes } from "./health.js";
 import { homeRetentionSweep } from "./home-retention.js";
 import { startHourlySweep } from "./hourly-sweep.js";
 import { trackInFlightRequests } from "./in-flight-requests.js";
+import { createAppKoalaChecks } from "./koala-checks.js";
 import { mountLocalComputerHost } from "./local-settings.js";
 import { marketingEmailRoutes, sendWelcomeEmail } from "./marketing-email.js";
 import { moveMcpArgsIntoSecrets } from "./mcp-args-migration.js";
@@ -746,6 +747,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   );
 
   const router = createRouter({
+    koalaChecks: createAppKoalaChecks({ prisma, secrets, runtime, memory, executor }),
     speechSummary:
       env.voiceSummaryMinChars === undefined
         ? undefined
