@@ -85,7 +85,7 @@ export function mcpRoutes(ctx: RouterContext) {
               })
             : [];
           const ciphertextById = new Map(secrets.map((secret) => [secret.id, secret.ciphertext]));
-          return Promise.all(
+          const servers = await Promise.all(
             rows.map(async (row) =>
               mcpServerDto(
                 row,
@@ -96,6 +96,8 @@ export function mcpRoutes(ctx: RouterContext) {
               ),
             ),
           );
+          const memory = await deps.spaceMemory?.server(context.actor.spaceId);
+          return memory ? [...servers, memory] : servers;
         }),
         create: authed.mcp.servers.create.handler(async ({ context, input }) => {
           refuseSubscriptionToken(input);

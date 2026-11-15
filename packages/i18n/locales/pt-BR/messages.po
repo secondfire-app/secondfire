@@ -62,7 +62,9 @@ msgstr "{0, plural, one {# habilidade} other {# habilidades}}"
 msgid "{0, plural, one {# space} other {# spaces}}"
 msgstr "{0, plural, one {# espaço} other {# espaços}}"
 
+#. placeholder {0}: health.toolCount
 #. placeholder {0}: server.health.toolCount
+#: apps/web/src/components/SpaceMemoryServerRow.tsx
 #: apps/web/src/pages/McpServersOverlay.tsx
 msgid "{0, plural, one {# tool} other {# tools}}"
 msgstr "{0, plural, one {# ferramenta} other {# ferramentas}}"
@@ -248,10 +250,6 @@ msgstr ""
 #: apps/web/src/components/markdown-copy.tsx
 msgid "{count, plural, one {# row} other {# rows}}"
 msgstr "{count, plural, one {# linha} other {# linhas}}"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "{count, plural, one {# sheet} other {# sheets}}"
-msgstr "{count, plural, one {# folha} many {# folhas} other {# folhas}}"
 
 #: apps/mobile/components/thread/thread-list-controls.tsx
 msgid "{count} agents working"
@@ -684,10 +682,6 @@ msgstr "{shown} gastos hoje"
 msgid "{size} B"
 msgstr "{size} B"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
-msgstr "{skipped, plural, one {Não foi possível ler # folha.} many {Não foi possível ler # folhas.} other {Não foi possível ler # folhas.}}"
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "{summary} Backup models failed or were unavailable for this request."
@@ -913,10 +907,6 @@ msgstr ""
 #: apps/web/src/components/ApprovalRulesSettings.tsx
 msgid "A model approves routine actions and asks you about the rest."
 msgstr "Um modelo aprova as ações rotineiras e pergunta a você sobre o resto."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "A sheet cannot exceed 256 KB."
-msgstr "Uma folha não pode exceder 256 KB."
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 msgid "A sign-in page opened — enter this code there:"
@@ -1291,10 +1281,6 @@ msgstr "Agente de outro app"
 #: apps/mobile/app/(settings)/general.tsx
 msgid "Agent messages"
 msgstr "Mensagens de agentes"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "agent/new-sheet.md"
-msgstr "agente/nova-folha.md"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
@@ -2463,10 +2449,6 @@ msgstr "Escolha um plano"
 #: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Choose a provider"
 msgstr "Escolha um provedor"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Choose a sheet to read it."
-msgstr "Escolha uma folha para ler."
 
 #: apps/web/src/pages/shell/agent-import.tsx
 msgid "Choose backup"
@@ -3646,14 +3628,6 @@ msgstr "Não foi possível carregar a memória"
 #: apps/web/src/pages/model-settings/use-model-settings.ts
 msgid "Could not load model settings"
 msgstr "Não foi possível carregar as configurações do modelo"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "Could not load models. Try again."
-msgstr "Não foi possível carregar os modelos. Tente novamente."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Could not load or save the sheet. Try again."
-msgstr "Não foi possível carregar ou salvar a folha. Tente novamente."
 
 #: apps/mobile/app/pages.tsx
 msgid "Could not load pages."
@@ -5427,10 +5401,6 @@ msgstr "Os arquivos que seus bots criam, como relatórios, documentos e imagens,
 msgid "Filter bots"
 msgstr "Filtrar bots"
 
-#: apps/web/src/pages/memory/MemoryMap.tsx
-msgid "Filter by agent"
-msgstr "Filtrar por agente"
-
 #: apps/web/src/pages/Artifacts.tsx
 msgid "Filter by bot"
 msgstr "Filtrar por bot"
@@ -5513,10 +5483,6 @@ msgstr "Finalizando conexão MCP…"
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Focus message"
 msgstr "Ir para a mensagem"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Folder and sheet filename"
-msgstr "Pasta e nome do arquivo da folha"
 
 #: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "For you, in this chat with {agentName}"
@@ -6378,10 +6344,6 @@ msgstr "Link copiado"
 msgid "Link DMs"
 msgstr "Vincular mensagens diretas"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Linked sheets"
-msgstr "Folhas vinculadas"
-
 #: apps/web/src/pages/Artifacts.tsx
 msgid "List view"
 msgstr "Visualização em lista"
@@ -6462,10 +6424,6 @@ msgstr "Carregando ferramentas…"
 #: apps/web/src/pages/VoiceSettingsOverlay.tsx
 msgid "Loading voice providers…"
 msgstr "Carregando provedores de voz..."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Loading..."
-msgstr "Carregando..."
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/mobile/app/(settings)/bot-templates.tsx
@@ -6613,14 +6571,6 @@ msgstr "Manual"
 msgid "Manual setup required"
 msgstr "Configuração manual necessária"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Map"
-msgstr "Mapa"
-
-#: apps/web/src/pages/memory/MemoryMap.tsx
-msgid "Map of memory sheets"
-msgstr "Mapa das folhas de memória"
-
 #: apps/mobile/lib/inbox-swipe.ts
 #: apps/web/src/pages/BotContextMenu.tsx
 msgid "Mark as Read"
@@ -6740,25 +6690,9 @@ msgstr "Memória {position}"
 msgid "Memory for {title}"
 msgstr "Memória para {title}"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Memory is limited to 2,000 sheets and 256 KB per sheet."
-msgstr "A memória comporta até 2.000 folhas de 256 KB cada."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Memory is still empty"
-msgstr "A memória ainda está vazia"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Memory not found."
-msgstr "Memória não encontrada."
-
 #: apps/web/src/pages/shell/bot-settings-sections.tsx
 msgid "Memory scope"
 msgstr "Escopo de memória"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Memory view"
-msgstr "Visualização da memória"
 
 #: apps/web/src/pages/shell/composer-parts.tsx
 msgid "Mentions"
@@ -7255,10 +7189,6 @@ msgstr "Nova rotina"
 msgid "New section"
 msgstr "Nova seção"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "New sheet"
-msgstr "Nova folha"
-
 #: apps/mobile/app/(settings)/skill.tsx
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
@@ -7345,14 +7275,6 @@ msgstr "Nenhum bot"
 #: apps/web/src/pages/shell/bot-picker.tsx
 msgid "No bots match"
 msgstr "Nenhum bot corresponde"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "no effort"
-msgstr "sem esforço"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "No linked sheets"
-msgstr "Nenhuma folha vinculada"
 
 #: apps/mobile/components/thread/message-bubble.tsx
 #: apps/web/src/components/AskCard.tsx
@@ -7477,11 +7399,6 @@ msgstr "Nenhuma execução corresponde a estes filtros."
 #: apps/web/src/pages/ActivityList.tsx
 msgid "No runs yet"
 msgstr "Nenhuma execução ainda"
-
-#: apps/web/src/pages/memory/MemoryMap.tsx
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "No sheets found"
-msgstr "Nenhuma folha encontrada"
 
 #: apps/mobile/app/page-share.tsx
 msgid "No sign-in needed"
@@ -7626,11 +7543,6 @@ msgstr "Não usado pelo Rakazo"
 #: apps/web/src/pages/plugins/parts.tsx
 msgid "Not working"
 msgstr "Não está funcionando"
-
-#: apps/web/src/pages/MemorySettingsOverlay.tsx
-#: apps/web/src/pages/settings-nav.ts
-msgid "Notes and rules"
-msgstr "Notas e regras"
 
 #: apps/mobile/app/(settings)/memory.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
@@ -7840,10 +7752,6 @@ msgstr "Abrir em janela cheia"
 msgid "Open link"
 msgstr "Abrir link"
 
-#: apps/web/src/pages/MemorySettingsOverlay.tsx
-msgid "Open memory sheets"
-msgstr "Abrir folhas de memória"
-
 #: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/shell/chat-header.tsx
 msgid "Open navigation"
@@ -7854,10 +7762,6 @@ msgstr "Abrir a navegação"
 #: apps/web/src/pages/SharedPage.tsx
 msgid "Open Rakazo"
 msgstr "Abrir o Rakazo"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Open sheet"
-msgstr "Abrir a folha"
 
 #: apps/mobile/lib/composer-dictation.ts
 #: apps/mobile/lib/thread-voice.ts
@@ -9207,10 +9111,6 @@ msgstr "Execuções"
 msgid "Runs when this bot receives a verified message from this provider."
 msgstr "Executa quando este bot recebe uma mensagem verificada deste provedor."
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Said by"
-msgstr "Dito por"
-
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/pages/plugins/use-catalog-browse.ts
 msgid "Sales & CRM"
@@ -9445,10 +9345,6 @@ msgstr "Pesquisar bots, ações e configurações"
 msgid "Search by domain"
 msgstr "Pesquisar por domínio"
 
-#: apps/web/src/pages/memory/MemoryMap.tsx
-msgid "Search in the map"
-msgstr "Pesquisar no mapa"
-
 #: apps/web/src/components/integrations/IntegrationSetup.tsx
 msgid "Search integrations.sh"
 msgstr "Pesquisar no integrations.sh"
@@ -9468,10 +9364,6 @@ msgstr "Pesquisar modelos"
 #: apps/web/src/pages/shell/shell-sidebar.tsx
 msgid "Search runs"
 msgstr "Buscar execuções"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Search sheets"
-msgstr "Pesquisar nas folhas"
 
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
@@ -9533,10 +9425,6 @@ msgstr "Selecione um bot"
 #: apps/mobile/components/thread/message-row.tsx
 msgid "Select text"
 msgstr "Selecionar texto"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Selected sheet"
-msgstr "Folha selecionada"
 
 #: apps/web/src/pages/memory-providers/ConnectionModeFields.tsx
 msgid "Self-hosted"
@@ -9748,14 +9636,6 @@ msgstr "Compartilhado"
 #: apps/web/src/pages/KnowledgeSection.tsx
 msgid "Shared memory"
 msgstr "Memória compartilhada"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Sheet text"
-msgstr "Texto da folha"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Sheets"
-msgstr "Folhas"
 
 #: packages/i18n/src/koala-appearance.ts
 msgctxt "Koala nose"
@@ -10061,10 +9941,6 @@ msgstr "Não foi possível carregar alguns plugins."
 #: apps/web/src/pages/shell/agent-import-plan.tsx
 msgid "Some settings are not imported"
 msgstr "Algumas configurações não são importadas"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Someone else is saving this sheet. Try again."
-msgstr "Outra pessoa está salvando esta folha. Tente novamente."
 
 #: apps/mobile/app/computer.tsx
 msgid "Something went wrong while it was starting. Try again in a moment."
@@ -10698,10 +10574,6 @@ msgstr "O servidor teve um problema. Tente novamente em instantes."
 msgid "The shared link stops working"
 msgstr "O link compartilhado deixará de funcionar"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "The sheet changed. Your edits are still here. Copy them, then reopen the sheet before saving."
-msgstr "A folha mudou. Suas alterações continuam aqui. Copie-as e reabra a folha antes de salvar."
-
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/ModelCredits.tsx
 msgid "The unused difference is credited to your next invoice."
@@ -11332,11 +11204,6 @@ msgstr "Indisponível agora: usando o padrão"
 msgid "Undo"
 msgstr "Desfazer"
 
-#: apps/web/src/pages/memory/MemoryMap.tsx
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Unfiled"
-msgstr "Sem pasta"
-
 #: apps/mobile/components/integration-detail.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
 msgid "Uninstall"
@@ -11550,10 +11417,6 @@ msgstr "Use até 80 caracteres"
 msgid "Use a custom server"
 msgstr "Usar um servidor personalizado"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Use a folder and a .md filename, without hidden names or parent paths."
-msgstr "Use uma pasta e um nome de arquivo .md, sem nomes ocultos ou caminhos para pastas superiores."
-
 #: apps/mobile/components/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
@@ -11745,10 +11608,6 @@ msgstr "Versões"
 msgid "View all"
 msgstr "Ver tudo"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "View in map"
-msgstr "Ver no mapa"
-
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 msgid "View source"
@@ -11916,10 +11775,6 @@ msgstr "O que monitorar"
 msgid "What your bots remember between chats."
 msgstr "O que seus bots lembram entre as conversas."
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "When"
-msgstr "Quando"
-
 #: apps/web/src/pages/routine-editor/trigger-cards.tsx
 #: apps/web/src/pages/RoutineList.tsx
 msgid "When a webhook fires"
@@ -12066,17 +11921,9 @@ msgstr "Funciona com seu plano do ChatGPT ou do Claude."
 msgid "Workspace"
 msgstr "Workspace"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Write the first sheet"
-msgstr "Escrever a primeira folha"
-
 #: apps/mobile/app/routine.tsx
 msgid "Write what this routine should do."
 msgstr "Escreva o que esta rotina deve fazer."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Written by"
-msgstr "Escrito por"
 
 #: apps/web/src/lib/billing.ts
 msgid "year"
@@ -12114,10 +11961,6 @@ msgstr "Ontem"
 msgid "You"
 msgstr "Você"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "You can also write the first sheet."
-msgstr "Você também pode escrever a primeira folha."
-
 #: apps/web/src/pages/McpOAuthCallback.tsx
 msgid "You can close this tab if it does not redirect automatically."
 msgstr "Você pode fechar esta guia se ela não for redirecionada automaticamente."
@@ -12130,10 +11973,6 @@ msgstr "Você pode fechar esta janela."
 #: apps/mobile/lib/ai-consent.ts
 msgid "You can turn this off in Account → AI data sharing."
 msgstr "Você pode desativar isso em Conta → Compartilhamento de dados com IA."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "You cannot access this memory."
-msgstr "Você não pode acessar esta memória."
 
 #: apps/web/src/components/call/VoiceChatCard.tsx
 msgid "You declined"
@@ -12152,10 +11991,6 @@ msgstr "Tudo pronto"
 #: apps/mobile/app/(settings)/profile.tsx
 msgid "Your account"
 msgstr "Sua conta"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Your agents will collect what they learn here."
-msgstr "Seus agentes reunirão aqui o que aprendem."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -12298,6 +12133,152 @@ msgstr "Seu provedor de voz recusou a chave."
 msgid "ZIP or postal code"
 msgstr "CEP ou código postal"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "{count, plural, one {# sheet} other {# sheets}}"
+msgstr "{count, plural, one {# folha} many {# folhas} other {# folhas}}"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "A sheet cannot exceed 256 KB."
+msgstr "Uma folha não pode exceder 256 KB."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Choose a sheet to read it."
+msgstr "Escolha uma folha para ler."
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Could not load models. Try again."
+msgstr "Não foi possível carregar os modelos. Tente novamente."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Could not load or save the sheet. Try again."
+msgstr "Não foi possível carregar ou salvar a folha. Tente novamente."
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Filter by agent"
+msgstr "Filtrar por agente"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Folder and sheet filename"
+msgstr "Pasta e nome do arquivo da folha"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Linked sheets"
+msgstr "Folhas vinculadas"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Loading..."
+msgstr "Carregando..."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Map"
+msgstr "Mapa"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Map of memory sheets"
+msgstr "Mapa das folhas de memória"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory is limited to 2,000 sheets and 256 KB per sheet."
+msgstr "A memória comporta até 2.000 folhas de 256 KB cada."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory is still empty"
+msgstr "A memória ainda está vazia"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory not found."
+msgstr "Memória não encontrada."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory view"
+msgstr "Visualização da memória"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "New sheet"
+msgstr "Nova folha"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "no effort"
+msgstr "sem esforço"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "No linked sheets"
+msgstr "Nenhuma folha vinculada"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "No sheets found"
+msgstr "Nenhuma folha encontrada"
+
+#: apps/web/src/pages/MemorySettingsOverlay.tsx
+#: apps/web/src/pages/settings-nav.ts
+msgid "Notes and rules"
+msgstr "Notas e regras"
+
+#: apps/web/src/pages/MemorySettingsOverlay.tsx
+msgid "Open memory sheets"
+msgstr "Abrir folhas de memória"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Open sheet"
+msgstr "Abrir a folha"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Said by"
+msgstr "Dito por"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Search sheets"
+msgstr "Pesquisar nas folhas"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Selected sheet"
+msgstr "Folha selecionada"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Sheet text"
+msgstr "Texto da folha"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Sheets"
+msgstr "Folhas"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "The sheet changed. Your edits are still here. Copy them, then reopen the sheet before saving."
+msgstr "A folha mudou. Suas alterações continuam aqui. Copie-as e reabra a folha antes de salvar."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Use a folder and a .md filename, without hidden names or parent paths."
+msgstr "Use uma pasta e um nome de arquivo .md, sem nomes ocultos ou caminhos para pastas superiores."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "View in map"
+msgstr "Ver no mapa"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "When"
+msgstr "Quando"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Write the first sheet"
+msgstr "Escrever a primeira folha"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Written by"
+msgstr "Escrito por"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "You can also write the first sheet."
+msgstr "Você também pode escrever a primeira folha."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "You cannot access this memory."
+msgstr "Você não pode acessar esta memória."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Your agents will collect what they learn here."
+msgstr "Seus agentes reunirão aqui o que aprendem."
+
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Zoom in"
 msgstr "Aproximar"
@@ -12305,3 +12286,44 @@ msgstr "Aproximar"
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Zoom out"
 msgstr "Afastar"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Unfiled"
+msgstr "Sem pasta"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "agent/new-sheet.md"
+msgstr "agente/nova-folha.md"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Someone else is saving this sheet. Try again."
+msgstr "Outra pessoa está salvando esta folha. Tente novamente."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
+msgstr "{skipped, plural, one {Não foi possível ler # folha.} many {Não foi possível ler # folhas.} other {Não foi possível ler # folhas.}}"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Search in the map"
+msgstr "Pesquisar no mapa"
+
+#: apps/mobile/app/(settings)/integrations.tsx
+#: apps/web/src/components/SpaceMemoryServerRow.tsx
+msgid "Available"
+msgstr "Disponível"
+
+#: apps/mobile/app/(settings)/integrations.tsx
+#: apps/web/src/components/SpaceMemoryServerRow.tsx
+msgid "Space memory"
+msgstr "Memória do espaço"
+
+#. placeholder {0}: server.health.toolCount
+#: apps/mobile/app/(settings)/integrations.tsx
+msgid "Tools: {0}"
+msgstr "Ferramentas: {0}"
+
+#: apps/mobile/app/(settings)/integrations.tsx
+#: apps/web/src/components/SpaceMemoryServerRow.tsx
+msgid "Unavailable"
+msgstr "Indisponível"

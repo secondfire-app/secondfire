@@ -142,7 +142,9 @@ export function PluginsOverlay({
 
   const pluginServers = (install: CapabilityInstall | undefined) =>
     install ? mcpServers.filter((server) => server.installId === install.id) : [];
-  const standaloneServers = mcpServers.filter((server) => !server.installId);
+  const standaloneServers = mcpServers.filter(
+    (server) => !server.installId && server.managedBy !== "installation",
+  );
   const connectedItems = catalog.filter((item) => itemConnected(item));
   // Skills live in their own dialog, so only installs with a connector count as apps here.
   const connectorInstalls = pluginInstalls.filter((install) =>

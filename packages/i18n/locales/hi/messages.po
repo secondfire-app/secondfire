@@ -62,7 +62,9 @@ msgstr "{0, plural, one {# स्किल} other {# स्किल}}"
 msgid "{0, plural, one {# space} other {# spaces}}"
 msgstr "{0, plural, one {# स्पेस} other {# स्पेस}}"
 
+#. placeholder {0}: health.toolCount
 #. placeholder {0}: server.health.toolCount
+#: apps/web/src/components/SpaceMemoryServerRow.tsx
 #: apps/web/src/pages/McpServersOverlay.tsx
 msgid "{0, plural, one {# tool} other {# tools}}"
 msgstr "{0, plural, one {# टूल} other {# टूल}}"
@@ -248,10 +250,6 @@ msgstr ""
 #: apps/web/src/components/markdown-copy.tsx
 msgid "{count, plural, one {# row} other {# rows}}"
 msgstr "{count, plural, one {# पंक्ति} other {# पंक्तियाँ}}"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "{count, plural, one {# sheet} other {# sheets}}"
-msgstr "{count, plural, one {# पन्ना} other {# पन्ने}}"
 
 #: apps/mobile/components/thread/thread-list-controls.tsx
 msgid "{count} agents working"
@@ -684,10 +682,6 @@ msgstr "आज {shown} खर्च हुए"
 msgid "{size} B"
 msgstr "{size} B"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
-msgstr "{skipped, plural, one {# पन्ना पढ़ा नहीं जा सका।} other {# पन्ने पढ़े नहीं जा सके।}}"
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "{summary} Backup models failed or were unavailable for this request."
@@ -913,10 +907,6 @@ msgstr ""
 #: apps/web/src/components/ApprovalRulesSettings.tsx
 msgid "A model approves routine actions and asks you about the rest."
 msgstr "एक मॉडल सामान्य कार्यों को अनुमोदित करता है और बाकी के बारे में आपसे पूछता है।"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "A sheet cannot exceed 256 KB."
-msgstr "एक पन्ना 256 KB से बड़ा नहीं हो सकता।"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 msgid "A sign-in page opened — enter this code there:"
@@ -1291,10 +1281,6 @@ msgstr "दूसरे ऐप का एजेंट"
 #: apps/mobile/app/(settings)/general.tsx
 msgid "Agent messages"
 msgstr "एजेंट संदेश"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "agent/new-sheet.md"
-msgstr "agent/new-sheet.md"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
@@ -2463,10 +2449,6 @@ msgstr "प्लान चुनें"
 #: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Choose a provider"
 msgstr "एक प्रोवाइडर चुनें"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Choose a sheet to read it."
-msgstr "पढ़ने के लिए एक पन्ना चुनें।"
 
 #: apps/web/src/pages/shell/agent-import.tsx
 msgid "Choose backup"
@@ -3646,14 +3628,6 @@ msgstr "मेमोरी लोड नहीं हो सकी"
 #: apps/web/src/pages/model-settings/use-model-settings.ts
 msgid "Could not load model settings"
 msgstr "मॉडल सेटिंग्स लोड नहीं हो सकीं"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "Could not load models. Try again."
-msgstr "मॉडल लोड नहीं हो सके। फिर से कोशिश करें।"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Could not load or save the sheet. Try again."
-msgstr "पन्ना लोड या सेव नहीं हो सका। फिर कोशिश करें।"
 
 #: apps/mobile/app/pages.tsx
 msgid "Could not load pages."
@@ -5427,10 +5401,6 @@ msgstr "आपके बॉट्स द्वारा बनाई गई फ�
 msgid "Filter bots"
 msgstr "बॉट फ़िल्टर करें"
 
-#: apps/web/src/pages/memory/MemoryMap.tsx
-msgid "Filter by agent"
-msgstr "एजेंट के अनुसार फ़िल्टर करें"
-
 #: apps/web/src/pages/Artifacts.tsx
 msgid "Filter by bot"
 msgstr "बॉट के अनुसार फ़िल्टर करें"
@@ -5513,10 +5483,6 @@ msgstr "MCP कनेक्शन पूरा हो रहा है…"
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Focus message"
 msgstr "संदेश पर जाएं"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Folder and sheet filename"
-msgstr "फ़ोल्डर और पन्ने की फ़ाइल का नाम"
 
 #: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "For you, in this chat with {agentName}"
@@ -6378,10 +6344,6 @@ msgstr "लिंक कॉपी हो गया"
 msgid "Link DMs"
 msgstr "निजी संदेश लिंक करें"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Linked sheets"
-msgstr "जुड़े हुए पन्ने"
-
 #: apps/web/src/pages/Artifacts.tsx
 msgid "List view"
 msgstr "सूची व्यू"
@@ -6462,10 +6424,6 @@ msgstr "टूल लोड हो रहे हैं…"
 #: apps/web/src/pages/VoiceSettingsOverlay.tsx
 msgid "Loading voice providers…"
 msgstr "आवाज़ प्रोवाइडर्स लोड हो रहे हैं…"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Loading..."
-msgstr "लोड हो रहा है..."
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/mobile/app/(settings)/bot-templates.tsx
@@ -6613,14 +6571,6 @@ msgstr "मैन्युअल"
 msgid "Manual setup required"
 msgstr "मैन्युअल सेटअप आवश्यक"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Map"
-msgstr "नक्शा"
-
-#: apps/web/src/pages/memory/MemoryMap.tsx
-msgid "Map of memory sheets"
-msgstr "स्मृति के पन्नों का नक्शा"
-
 #: apps/mobile/lib/inbox-swipe.ts
 #: apps/web/src/pages/BotContextMenu.tsx
 msgid "Mark as Read"
@@ -6740,25 +6690,9 @@ msgstr "मेमोरी {position}"
 msgid "Memory for {title}"
 msgstr "{title} के लिए मेमोरी"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Memory is limited to 2,000 sheets and 256 KB per sheet."
-msgstr "स्मृति में अधिकतम 2,000 पन्ने हो सकते हैं, हर पन्ना 256 KB तक।"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Memory is still empty"
-msgstr "स्मृति अभी खाली है"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Memory not found."
-msgstr "स्मृति नहीं मिली।"
-
 #: apps/web/src/pages/shell/bot-settings-sections.tsx
 msgid "Memory scope"
 msgstr "मेमोरी स्कोप"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Memory view"
-msgstr "स्मृति का दृश्य"
 
 #: apps/web/src/pages/shell/composer-parts.tsx
 msgid "Mentions"
@@ -7255,10 +7189,6 @@ msgstr "नया रूटीन"
 msgid "New section"
 msgstr "नया अनुभाग"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "New sheet"
-msgstr "नया पन्ना"
-
 #: apps/mobile/app/(settings)/skill.tsx
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
@@ -7345,14 +7275,6 @@ msgstr "कोई बॉट नहीं"
 #: apps/web/src/pages/shell/bot-picker.tsx
 msgid "No bots match"
 msgstr "कोई बॉट मेल नहीं खाता"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "no effort"
-msgstr "तर्क स्तर नहीं"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "No linked sheets"
-msgstr "कोई जुड़ा हुआ पन्ना नहीं"
 
 #: apps/mobile/components/thread/message-bubble.tsx
 #: apps/web/src/components/AskCard.tsx
@@ -7477,11 +7399,6 @@ msgstr "इन फ़िल्टर से कोई रन मेल नही
 #: apps/web/src/pages/ActivityList.tsx
 msgid "No runs yet"
 msgstr "अभी तक कोई रन नहीं"
-
-#: apps/web/src/pages/memory/MemoryMap.tsx
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "No sheets found"
-msgstr "कोई पन्ना नहीं मिला"
 
 #: apps/mobile/app/page-share.tsx
 msgid "No sign-in needed"
@@ -7626,11 +7543,6 @@ msgstr "Rakazo इसका उपयोग नहीं करता"
 #: apps/web/src/pages/plugins/parts.tsx
 msgid "Not working"
 msgstr "काम नहीं कर रहा"
-
-#: apps/web/src/pages/MemorySettingsOverlay.tsx
-#: apps/web/src/pages/settings-nav.ts
-msgid "Notes and rules"
-msgstr "नोट्स और नियम"
 
 #: apps/mobile/app/(settings)/memory.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
@@ -7840,10 +7752,6 @@ msgstr "पूरी विंडो में खोलें"
 msgid "Open link"
 msgstr "लिंक खोलें"
 
-#: apps/web/src/pages/MemorySettingsOverlay.tsx
-msgid "Open memory sheets"
-msgstr "स्मृति के पन्ने खोलें"
-
 #: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/shell/chat-header.tsx
 msgid "Open navigation"
@@ -7854,10 +7762,6 @@ msgstr "नेविगेशन खोलें"
 #: apps/web/src/pages/SharedPage.tsx
 msgid "Open Rakazo"
 msgstr "Rakazo खोलें"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Open sheet"
-msgstr "पन्ना खोलें"
 
 #: apps/mobile/lib/composer-dictation.ts
 #: apps/mobile/lib/thread-voice.ts
@@ -9207,10 +9111,6 @@ msgstr "रन"
 msgid "Runs when this bot receives a verified message from this provider."
 msgstr "जब इस बॉट को इस प्रोवाइडर से सत्यापित संदेश मिलता है, तब चलता है।"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Said by"
-msgstr "किसने कहा"
-
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/pages/plugins/use-catalog-browse.ts
 msgid "Sales & CRM"
@@ -9445,10 +9345,6 @@ msgstr "बॉट, कार्रवाइयाँ और सेटिंग�
 msgid "Search by domain"
 msgstr "डोमेन से खोजें"
 
-#: apps/web/src/pages/memory/MemoryMap.tsx
-msgid "Search in the map"
-msgstr "मानचित्र में खोजें"
-
 #: apps/web/src/components/integrations/IntegrationSetup.tsx
 msgid "Search integrations.sh"
 msgstr "integrations.sh खोजें"
@@ -9468,10 +9364,6 @@ msgstr "मॉडल खोजें"
 #: apps/web/src/pages/shell/shell-sidebar.tsx
 msgid "Search runs"
 msgstr "रन खोजें"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Search sheets"
-msgstr "पन्नों में खोजें"
 
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
@@ -9533,10 +9425,6 @@ msgstr "एक बॉट चुनें"
 #: apps/mobile/components/thread/message-row.tsx
 msgid "Select text"
 msgstr "टेक्स्ट चुनें"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Selected sheet"
-msgstr "चुना हुआ पन्ना"
 
 #: apps/web/src/pages/memory-providers/ConnectionModeFields.tsx
 msgid "Self-hosted"
@@ -9748,14 +9636,6 @@ msgstr "साझा"
 #: apps/web/src/pages/KnowledgeSection.tsx
 msgid "Shared memory"
 msgstr "साझा मेमोरी"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Sheet text"
-msgstr "पन्ने का पाठ"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Sheets"
-msgstr "पन्ने"
 
 #: packages/i18n/src/koala-appearance.ts
 msgctxt "Koala nose"
@@ -10061,10 +9941,6 @@ msgstr "कुछ प्लगइन लोड नहीं हो सके।"
 #: apps/web/src/pages/shell/agent-import-plan.tsx
 msgid "Some settings are not imported"
 msgstr "कुछ सेटिंग्स इंपोर्ट नहीं होतीं"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Someone else is saving this sheet. Try again."
-msgstr "कोई और यह पन्ना सहेज रहा है। फिर कोशिश करें।"
 
 #: apps/mobile/app/computer.tsx
 msgid "Something went wrong while it was starting. Try again in a moment."
@@ -10698,10 +10574,6 @@ msgstr "सर्वर में कोई समस्या आई। थो�
 msgid "The shared link stops working"
 msgstr "शेयर किया गया लिंक काम करना बंद कर देगा"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "The sheet changed. Your edits are still here. Copy them, then reopen the sheet before saving."
-msgstr "पन्ना बदल गया है। आपके बदलाव अभी यहाँ हैं। उन्हें कॉपी करें और सेव करने से पहले पन्ना दोबारा खोलें।"
-
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/ModelCredits.tsx
 msgid "The unused difference is credited to your next invoice."
@@ -11332,11 +11204,6 @@ msgstr "अभी उपलब्ध नहीं: डिफ़ॉल्ट क�
 msgid "Undo"
 msgstr "पूर्ववत करें"
 
-#: apps/web/src/pages/memory/MemoryMap.tsx
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Unfiled"
-msgstr "बिना फ़ोल्डर"
-
 #: apps/mobile/components/integration-detail.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
 msgid "Uninstall"
@@ -11550,10 +11417,6 @@ msgstr "80 या उससे कम अक्षर उपयोग करे�
 msgid "Use a custom server"
 msgstr "कस्टम सर्वर उपयोग करें"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Use a folder and a .md filename, without hidden names or parent paths."
-msgstr "फ़ोल्डर और .md फ़ाइल नाम का उपयोग करें। छिपे हुए नाम या ऊपरी फ़ोल्डर के पथ न दें।"
-
 #: apps/mobile/components/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
@@ -11745,10 +11608,6 @@ msgstr "संस्करण"
 msgid "View all"
 msgstr "सभी देखें"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "View in map"
-msgstr "नक्शे में देखें"
-
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 msgid "View source"
@@ -11916,10 +11775,6 @@ msgstr "किसकी निगरानी करें"
 msgid "What your bots remember between chats."
 msgstr "आपके बॉट चैट के बीच क्या याद रखते हैं।"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "When"
-msgstr "कब"
-
 #: apps/web/src/pages/routine-editor/trigger-cards.tsx
 #: apps/web/src/pages/RoutineList.tsx
 msgid "When a webhook fires"
@@ -12066,17 +11921,9 @@ msgstr "आपके ChatGPT या Claude प्लान के साथ क�
 msgid "Workspace"
 msgstr "वर्कस्पेस"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Write the first sheet"
-msgstr "पहला पन्ना लिखें"
-
 #: apps/mobile/app/routine.tsx
 msgid "Write what this routine should do."
 msgstr "लिखें कि इस रूटीन को क्या करना चाहिए।"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Written by"
-msgstr "किसने लिखा"
 
 #: apps/web/src/lib/billing.ts
 msgid "year"
@@ -12114,10 +11961,6 @@ msgstr "कल"
 msgid "You"
 msgstr "आप"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "You can also write the first sheet."
-msgstr "आप पहला पन्ना भी लिख सकते हैं।"
-
 #: apps/web/src/pages/McpOAuthCallback.tsx
 msgid "You can close this tab if it does not redirect automatically."
 msgstr "अगर यह अपने आप रीडायरेक्ट न हो तो आप यह टैब बंद कर सकते हैं।"
@@ -12130,10 +11973,6 @@ msgstr "आप यह विंडो बंद कर सकते हैं।
 #: apps/mobile/lib/ai-consent.ts
 msgid "You can turn this off in Account → AI data sharing."
 msgstr "आप इसे खाता → AI डेटा शेयरिंग में बंद कर सकते हैं।"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "You cannot access this memory."
-msgstr "आप इस स्मृति तक पहुँच नहीं सकते।"
 
 #: apps/web/src/components/call/VoiceChatCard.tsx
 msgid "You declined"
@@ -12152,10 +11991,6 @@ msgstr "सब तैयार है"
 #: apps/mobile/app/(settings)/profile.tsx
 msgid "Your account"
 msgstr "आपका खाता"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Your agents will collect what they learn here."
-msgstr "आपके एजेंट यहाँ अपनी सीखी हुई बातें इकट्ठा करेंगे।"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -12298,6 +12133,152 @@ msgstr "आपके आवाज़ प्रोवाइडर ने कु�
 msgid "ZIP or postal code"
 msgstr "ZIP या पिन कोड"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "{count, plural, one {# sheet} other {# sheets}}"
+msgstr "{count, plural, one {# पन्ना} other {# पन्ने}}"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "A sheet cannot exceed 256 KB."
+msgstr "एक पन्ना 256 KB से बड़ा नहीं हो सकता।"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Choose a sheet to read it."
+msgstr "पढ़ने के लिए एक पन्ना चुनें।"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Could not load models. Try again."
+msgstr "मॉडल लोड नहीं हो सके। फिर से कोशिश करें।"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Could not load or save the sheet. Try again."
+msgstr "पन्ना लोड या सेव नहीं हो सका। फिर कोशिश करें।"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Filter by agent"
+msgstr "एजेंट के अनुसार फ़िल्टर करें"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Folder and sheet filename"
+msgstr "फ़ोल्डर और पन्ने की फ़ाइल का नाम"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Linked sheets"
+msgstr "जुड़े हुए पन्ने"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Loading..."
+msgstr "लोड हो रहा है..."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Map"
+msgstr "नक्शा"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Map of memory sheets"
+msgstr "स्मृति के पन्नों का नक्शा"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory is limited to 2,000 sheets and 256 KB per sheet."
+msgstr "स्मृति में अधिकतम 2,000 पन्ने हो सकते हैं, हर पन्ना 256 KB तक।"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory is still empty"
+msgstr "स्मृति अभी खाली है"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory not found."
+msgstr "स्मृति नहीं मिली।"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory view"
+msgstr "स्मृति का दृश्य"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "New sheet"
+msgstr "नया पन्ना"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "no effort"
+msgstr "तर्क स्तर नहीं"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "No linked sheets"
+msgstr "कोई जुड़ा हुआ पन्ना नहीं"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "No sheets found"
+msgstr "कोई पन्ना नहीं मिला"
+
+#: apps/web/src/pages/MemorySettingsOverlay.tsx
+#: apps/web/src/pages/settings-nav.ts
+msgid "Notes and rules"
+msgstr "नोट्स और नियम"
+
+#: apps/web/src/pages/MemorySettingsOverlay.tsx
+msgid "Open memory sheets"
+msgstr "स्मृति के पन्ने खोलें"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Open sheet"
+msgstr "पन्ना खोलें"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Said by"
+msgstr "किसने कहा"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Search sheets"
+msgstr "पन्नों में खोजें"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Selected sheet"
+msgstr "चुना हुआ पन्ना"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Sheet text"
+msgstr "पन्ने का पाठ"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Sheets"
+msgstr "पन्ने"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "The sheet changed. Your edits are still here. Copy them, then reopen the sheet before saving."
+msgstr "पन्ना बदल गया है। आपके बदलाव अभी यहाँ हैं। उन्हें कॉपी करें और सेव करने से पहले पन्ना दोबारा खोलें।"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Use a folder and a .md filename, without hidden names or parent paths."
+msgstr "फ़ोल्डर और .md फ़ाइल नाम का उपयोग करें। छिपे हुए नाम या ऊपरी फ़ोल्डर के पथ न दें।"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "View in map"
+msgstr "नक्शे में देखें"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "When"
+msgstr "कब"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Write the first sheet"
+msgstr "पहला पन्ना लिखें"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Written by"
+msgstr "किसने लिखा"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "You can also write the first sheet."
+msgstr "आप पहला पन्ना भी लिख सकते हैं।"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "You cannot access this memory."
+msgstr "आप इस स्मृति तक पहुँच नहीं सकते।"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Your agents will collect what they learn here."
+msgstr "आपके एजेंट यहाँ अपनी सीखी हुई बातें इकट्ठा करेंगे।"
+
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Zoom in"
 msgstr "पास लाएँ"
@@ -12305,3 +12286,44 @@ msgstr "पास लाएँ"
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Zoom out"
 msgstr "दूर करें"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Unfiled"
+msgstr "बिना फ़ोल्डर"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "agent/new-sheet.md"
+msgstr "agent/new-sheet.md"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Someone else is saving this sheet. Try again."
+msgstr "कोई और यह पन्ना सहेज रहा है। फिर कोशिश करें।"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
+msgstr "{skipped, plural, one {# पन्ना पढ़ा नहीं जा सका।} other {# पन्ने पढ़े नहीं जा सके।}}"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Search in the map"
+msgstr "मानचित्र में खोजें"
+
+#: apps/mobile/app/(settings)/integrations.tsx
+#: apps/web/src/components/SpaceMemoryServerRow.tsx
+msgid "Available"
+msgstr "उपलब्ध"
+
+#: apps/mobile/app/(settings)/integrations.tsx
+#: apps/web/src/components/SpaceMemoryServerRow.tsx
+msgid "Space memory"
+msgstr "स्पेस की मेमोरी"
+
+#. placeholder {0}: server.health.toolCount
+#: apps/mobile/app/(settings)/integrations.tsx
+msgid "Tools: {0}"
+msgstr "टूल: {0}"
+
+#: apps/mobile/app/(settings)/integrations.tsx
+#: apps/web/src/components/SpaceMemoryServerRow.tsx
+msgid "Unavailable"
+msgstr "उपलब्ध नहीं"

@@ -62,7 +62,9 @@ msgstr "{0, plural, one {# beceri} other {# beceri}}"
 msgid "{0, plural, one {# space} other {# spaces}}"
 msgstr "{0, plural, one {# alan} other {# alan}}"
 
+#. placeholder {0}: health.toolCount
 #. placeholder {0}: server.health.toolCount
+#: apps/web/src/components/SpaceMemoryServerRow.tsx
 #: apps/web/src/pages/McpServersOverlay.tsx
 msgid "{0, plural, one {# tool} other {# tools}}"
 msgstr "{0, plural, one {# araç} other {# araç}}"
@@ -248,10 +250,6 @@ msgstr ""
 #: apps/web/src/components/markdown-copy.tsx
 msgid "{count, plural, one {# row} other {# rows}}"
 msgstr "{count, plural, one {# satır} other {# satır}}"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "{count, plural, one {# sheet} other {# sheets}}"
-msgstr "{count, plural, one {# sayfa} other {# sayfa}}"
 
 #: apps/mobile/components/thread/thread-list-controls.tsx
 msgid "{count} agents working"
@@ -684,10 +682,6 @@ msgstr "Bugün {shown} harcandı"
 msgid "{size} B"
 msgstr "{size} B"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
-msgstr "{skipped, plural, other {# sayfa okunamadı.}}"
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "{summary} Backup models failed or were unavailable for this request."
@@ -913,10 +907,6 @@ msgstr ""
 #: apps/web/src/components/ApprovalRulesSettings.tsx
 msgid "A model approves routine actions and asks you about the rest."
 msgstr "Bir model rutin işlemleri onaylar, geri kalanını sana sorar."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "A sheet cannot exceed 256 KB."
-msgstr "Bir sayfa 256 KB boyutunu aşamaz."
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 msgid "A sign-in page opened — enter this code there:"
@@ -1291,10 +1281,6 @@ msgstr "Başka bir uygulamadan agent"
 #: apps/mobile/app/(settings)/general.tsx
 msgid "Agent messages"
 msgstr "Agent mesajları"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "agent/new-sheet.md"
-msgstr "agent/yeni-sayfa.md"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
@@ -2463,10 +2449,6 @@ msgstr "Bir plan seç"
 #: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Choose a provider"
 msgstr "Sağlayıcı seç"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Choose a sheet to read it."
-msgstr "Okumak için bir sayfa seçin."
 
 #: apps/web/src/pages/shell/agent-import.tsx
 msgid "Choose backup"
@@ -3646,14 +3628,6 @@ msgstr "Hafıza yüklenemedi"
 #: apps/web/src/pages/model-settings/use-model-settings.ts
 msgid "Could not load model settings"
 msgstr "Model ayarları yüklenemedi"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "Could not load models. Try again."
-msgstr "Modeller yüklenemedi. Yeniden deneyin."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Could not load or save the sheet. Try again."
-msgstr "Sayfa yüklenemedi veya kaydedilemedi. Tekrar deneyin."
 
 #: apps/mobile/app/pages.tsx
 msgid "Could not load pages."
@@ -5427,10 +5401,6 @@ msgstr "Botlarınızın oluşturduğu raporlar, belgeler ve görseller gibi dosy
 msgid "Filter bots"
 msgstr "Botları filtrele"
 
-#: apps/web/src/pages/memory/MemoryMap.tsx
-msgid "Filter by agent"
-msgstr "Ajana göre filtrele"
-
 #: apps/web/src/pages/Artifacts.tsx
 msgid "Filter by bot"
 msgstr "Bota göre filtrele"
@@ -5513,10 +5483,6 @@ msgstr "MCP bağlantısı tamamlanıyor…"
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Focus message"
 msgstr "Mesaja git"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Folder and sheet filename"
-msgstr "Klasör ve sayfa dosyasının adı"
 
 #: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "For you, in this chat with {agentName}"
@@ -6378,10 +6344,6 @@ msgstr "Bağlantı kopyalandı"
 msgid "Link DMs"
 msgstr "Özel mesajları bağla"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Linked sheets"
-msgstr "Bağlantılı sayfalar"
-
 #: apps/web/src/pages/Artifacts.tsx
 msgid "List view"
 msgstr "Liste görünümü"
@@ -6462,10 +6424,6 @@ msgstr "Araçlar yükleniyor…"
 #: apps/web/src/pages/VoiceSettingsOverlay.tsx
 msgid "Loading voice providers…"
 msgstr "Ses sağlayıcıları yükleniyor…"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Loading..."
-msgstr "Yükleniyor..."
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/mobile/app/(settings)/bot-templates.tsx
@@ -6613,14 +6571,6 @@ msgstr "Manuel"
 msgid "Manual setup required"
 msgstr "Manuel kurulum gerekli"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Map"
-msgstr "Harita"
-
-#: apps/web/src/pages/memory/MemoryMap.tsx
-msgid "Map of memory sheets"
-msgstr "Bellek sayfalarının haritası"
-
 #: apps/mobile/lib/inbox-swipe.ts
 #: apps/web/src/pages/BotContextMenu.tsx
 msgid "Mark as Read"
@@ -6740,25 +6690,9 @@ msgstr "Hafıza {position}"
 msgid "Memory for {title}"
 msgstr "{title} için hafıza"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Memory is limited to 2,000 sheets and 256 KB per sheet."
-msgstr "Bellek en fazla 2.000 sayfa ve sayfa başına 256 KB ile sınırlıdır."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Memory is still empty"
-msgstr "Bellek henüz boş"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Memory not found."
-msgstr "Bellek bulunamadı."
-
 #: apps/web/src/pages/shell/bot-settings-sections.tsx
 msgid "Memory scope"
 msgstr "Hafıza kapsamı"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Memory view"
-msgstr "Bellek görünümü"
 
 #: apps/web/src/pages/shell/composer-parts.tsx
 msgid "Mentions"
@@ -7255,10 +7189,6 @@ msgstr "Yeni rutin"
 msgid "New section"
 msgstr "Yeni bölüm"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "New sheet"
-msgstr "Yeni sayfa"
-
 #: apps/mobile/app/(settings)/skill.tsx
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
@@ -7345,14 +7275,6 @@ msgstr "Bot yok"
 #: apps/web/src/pages/shell/bot-picker.tsx
 msgid "No bots match"
 msgstr "Eşleşen bot yok"
-
-#: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "no effort"
-msgstr "düşünme düzeyi yok"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "No linked sheets"
-msgstr "Bağlantılı sayfa yok"
 
 #: apps/mobile/components/thread/message-bubble.tsx
 #: apps/web/src/components/AskCard.tsx
@@ -7477,11 +7399,6 @@ msgstr "Bu filtrelerle eşleşen çalıştırma yok."
 #: apps/web/src/pages/ActivityList.tsx
 msgid "No runs yet"
 msgstr "Henüz çalıştırma yok"
-
-#: apps/web/src/pages/memory/MemoryMap.tsx
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "No sheets found"
-msgstr "Sayfa bulunamadı"
 
 #: apps/mobile/app/page-share.tsx
 msgid "No sign-in needed"
@@ -7626,11 +7543,6 @@ msgstr "Rakazo tarafından kullanılmıyor"
 #: apps/web/src/pages/plugins/parts.tsx
 msgid "Not working"
 msgstr "Çalışmıyor"
-
-#: apps/web/src/pages/MemorySettingsOverlay.tsx
-#: apps/web/src/pages/settings-nav.ts
-msgid "Notes and rules"
-msgstr "Notlar ve kurallar"
 
 #: apps/mobile/app/(settings)/memory.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
@@ -7840,10 +7752,6 @@ msgstr "Tam pencerede aç"
 msgid "Open link"
 msgstr "Bağlantıyı aç"
 
-#: apps/web/src/pages/MemorySettingsOverlay.tsx
-msgid "Open memory sheets"
-msgstr "Bellek sayfalarını aç"
-
 #: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/shell/chat-header.tsx
 msgid "Open navigation"
@@ -7854,10 +7762,6 @@ msgstr "Gezinmeyi aç"
 #: apps/web/src/pages/SharedPage.tsx
 msgid "Open Rakazo"
 msgstr "Rakazo'yu aç"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Open sheet"
-msgstr "Sayfayı aç"
 
 #: apps/mobile/lib/composer-dictation.ts
 #: apps/mobile/lib/thread-voice.ts
@@ -9207,10 +9111,6 @@ msgstr "Çalıştırmalar"
 msgid "Runs when this bot receives a verified message from this provider."
 msgstr "Bu bot bu sağlayıcıdan doğrulanmış bir mesaj aldığında çalışır."
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Said by"
-msgstr "Söyleyen"
-
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/pages/plugins/use-catalog-browse.ts
 msgid "Sales & CRM"
@@ -9445,10 +9345,6 @@ msgstr "Botlarda, işlemlerde ve ayarlarda ara"
 msgid "Search by domain"
 msgstr "Etki alanına göre ara"
 
-#: apps/web/src/pages/memory/MemoryMap.tsx
-msgid "Search in the map"
-msgstr "Haritada ara"
-
 #: apps/web/src/components/integrations/IntegrationSetup.tsx
 msgid "Search integrations.sh"
 msgstr "integrations.sh üzerinde ara"
@@ -9468,10 +9364,6 @@ msgstr "Model ara"
 #: apps/web/src/pages/shell/shell-sidebar.tsx
 msgid "Search runs"
 msgstr "Çalıştırmaları ara"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Search sheets"
-msgstr "Sayfalarda ara"
 
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
@@ -9533,10 +9425,6 @@ msgstr "Bir bot seç"
 #: apps/mobile/components/thread/message-row.tsx
 msgid "Select text"
 msgstr "Metni seç"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Selected sheet"
-msgstr "Seçilen sayfa"
 
 #: apps/web/src/pages/memory-providers/ConnectionModeFields.tsx
 msgid "Self-hosted"
@@ -9748,14 +9636,6 @@ msgstr "Ortak"
 #: apps/web/src/pages/KnowledgeSection.tsx
 msgid "Shared memory"
 msgstr "Ortak hafıza"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Sheet text"
-msgstr "Sayfa metni"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Sheets"
-msgstr "Sayfalar"
 
 #: packages/i18n/src/koala-appearance.ts
 msgctxt "Koala nose"
@@ -10061,10 +9941,6 @@ msgstr "Bazı eklentiler yüklenemedi."
 #: apps/web/src/pages/shell/agent-import-plan.tsx
 msgid "Some settings are not imported"
 msgstr "Bazı ayarlar içe aktarılmaz"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Someone else is saving this sheet. Try again."
-msgstr "Bu sayfayı başka biri kaydediyor. Tekrar deneyin."
 
 #: apps/mobile/app/computer.tsx
 msgid "Something went wrong while it was starting. Try again in a moment."
@@ -10698,10 +10574,6 @@ msgstr "Sunucuda bir sorun oluştu. Birazdan tekrar dene."
 msgid "The shared link stops working"
 msgstr "Paylaşılan bağlantı çalışmayı durdurur"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "The sheet changed. Your edits are still here. Copy them, then reopen the sheet before saving."
-msgstr "Sayfa değişti. Düzenlemeleriniz hâlâ burada. Kopyalayıp kaydetmeden önce sayfayı yeniden açın."
-
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/ModelCredits.tsx
 msgid "The unused difference is credited to your next invoice."
@@ -11332,11 +11204,6 @@ msgstr "Şu anda kullanılamıyor: varsayılan kullanılıyor"
 msgid "Undo"
 msgstr "Geri al"
 
-#: apps/web/src/pages/memory/MemoryMap.tsx
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Unfiled"
-msgstr "Klasörsüz"
-
 #: apps/mobile/components/integration-detail.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
 msgid "Uninstall"
@@ -11550,10 +11417,6 @@ msgstr "En fazla 80 karakter kullan"
 msgid "Use a custom server"
 msgstr "Özel sunucu kullan"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Use a folder and a .md filename, without hidden names or parent paths."
-msgstr "Gizli adlar veya üst klasör yolları olmadan bir klasör ve .md dosya adı kullanın."
-
 #: apps/mobile/components/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
@@ -11745,10 +11608,6 @@ msgstr "Sürümler"
 msgid "View all"
 msgstr "Tümünü gör"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "View in map"
-msgstr "Haritada göster"
-
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 msgid "View source"
@@ -11916,10 +11775,6 @@ msgstr "İzlenecek öğe"
 msgid "What your bots remember between chats."
 msgstr "Botlarının sohbetler arasında hatırladıkları."
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "When"
-msgstr "Ne zaman"
-
 #: apps/web/src/pages/routine-editor/trigger-cards.tsx
 #: apps/web/src/pages/RoutineList.tsx
 msgid "When a webhook fires"
@@ -12066,17 +11921,9 @@ msgstr "ChatGPT veya Claude aboneliğinle çalışır."
 msgid "Workspace"
 msgstr "Çalışma alanı"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Write the first sheet"
-msgstr "İlk sayfayı yaz"
-
 #: apps/mobile/app/routine.tsx
 msgid "Write what this routine should do."
 msgstr "Bu rutinin ne yapması gerektiğini yaz."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Written by"
-msgstr "Yazan"
 
 #: apps/web/src/lib/billing.ts
 msgid "year"
@@ -12114,10 +11961,6 @@ msgstr "Dün"
 msgid "You"
 msgstr "Sen"
 
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "You can also write the first sheet."
-msgstr "İlk sayfayı kendiniz de yazabilirsiniz."
-
 #: apps/web/src/pages/McpOAuthCallback.tsx
 msgid "You can close this tab if it does not redirect automatically."
 msgstr "Otomatik yönlendirilmezsen bu sekmeyi kapatabilirsin."
@@ -12130,10 +11973,6 @@ msgstr "Bu pencereyi kapatabilirsin."
 #: apps/mobile/lib/ai-consent.ts
 msgid "You can turn this off in Account → AI data sharing."
 msgstr "Bunu Hesap → Yapay zekâ veri paylaşımı bölümünden kapatabilirsin."
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "You cannot access this memory."
-msgstr "Bu belleğe erişemiyorsunuz."
 
 #: apps/web/src/components/call/VoiceChatCard.tsx
 msgid "You declined"
@@ -12152,10 +11991,6 @@ msgstr "Her şey hazır"
 #: apps/mobile/app/(settings)/profile.tsx
 msgid "Your account"
 msgstr "Hesabın"
-
-#: apps/web/src/pages/memory/MemoryPage.tsx
-msgid "Your agents will collect what they learn here."
-msgstr "Ajanlarınız öğrendiklerini burada toplayacak."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -12298,6 +12133,152 @@ msgstr "Ses sağlayıcınız anahtarı reddetti."
 msgid "ZIP or postal code"
 msgstr "Posta kodu"
 
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "{count, plural, one {# sheet} other {# sheets}}"
+msgstr "{count, plural, one {# sayfa} other {# sayfa}}"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "A sheet cannot exceed 256 KB."
+msgstr "Bir sayfa 256 KB boyutunu aşamaz."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Choose a sheet to read it."
+msgstr "Okumak için bir sayfa seçin."
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "Could not load models. Try again."
+msgstr "Modeller yüklenemedi. Yeniden deneyin."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Could not load or save the sheet. Try again."
+msgstr "Sayfa yüklenemedi veya kaydedilemedi. Tekrar deneyin."
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Filter by agent"
+msgstr "Ajana göre filtrele"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Folder and sheet filename"
+msgstr "Klasör ve sayfa dosyasının adı"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Linked sheets"
+msgstr "Bağlantılı sayfalar"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Loading..."
+msgstr "Yükleniyor..."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Map"
+msgstr "Harita"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Map of memory sheets"
+msgstr "Bellek sayfalarının haritası"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory is limited to 2,000 sheets and 256 KB per sheet."
+msgstr "Bellek en fazla 2.000 sayfa ve sayfa başına 256 KB ile sınırlıdır."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory is still empty"
+msgstr "Bellek henüz boş"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory not found."
+msgstr "Bellek bulunamadı."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory view"
+msgstr "Bellek görünümü"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "New sheet"
+msgstr "Yeni sayfa"
+
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "no effort"
+msgstr "düşünme düzeyi yok"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "No linked sheets"
+msgstr "Bağlantılı sayfa yok"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "No sheets found"
+msgstr "Sayfa bulunamadı"
+
+#: apps/web/src/pages/MemorySettingsOverlay.tsx
+#: apps/web/src/pages/settings-nav.ts
+msgid "Notes and rules"
+msgstr "Notlar ve kurallar"
+
+#: apps/web/src/pages/MemorySettingsOverlay.tsx
+msgid "Open memory sheets"
+msgstr "Bellek sayfalarını aç"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Open sheet"
+msgstr "Sayfayı aç"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Said by"
+msgstr "Söyleyen"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Search sheets"
+msgstr "Sayfalarda ara"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Selected sheet"
+msgstr "Seçilen sayfa"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Sheet text"
+msgstr "Sayfa metni"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Sheets"
+msgstr "Sayfalar"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "The sheet changed. Your edits are still here. Copy them, then reopen the sheet before saving."
+msgstr "Sayfa değişti. Düzenlemeleriniz hâlâ burada. Kopyalayıp kaydetmeden önce sayfayı yeniden açın."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Use a folder and a .md filename, without hidden names or parent paths."
+msgstr "Gizli adlar veya üst klasör yolları olmadan bir klasör ve .md dosya adı kullanın."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "View in map"
+msgstr "Haritada göster"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "When"
+msgstr "Ne zaman"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Write the first sheet"
+msgstr "İlk sayfayı yaz"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Written by"
+msgstr "Yazan"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "You can also write the first sheet."
+msgstr "İlk sayfayı kendiniz de yazabilirsiniz."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "You cannot access this memory."
+msgstr "Bu belleğe erişemiyorsunuz."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Your agents will collect what they learn here."
+msgstr "Ajanlarınız öğrendiklerini burada toplayacak."
+
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Zoom in"
 msgstr "Yakınlaştır"
@@ -12305,3 +12286,44 @@ msgstr "Yakınlaştır"
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Zoom out"
 msgstr "Uzaklaştır"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Unfiled"
+msgstr "Klasörsüz"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "agent/new-sheet.md"
+msgstr "agent/yeni-sayfa.md"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Someone else is saving this sheet. Try again."
+msgstr "Bu sayfayı başka biri kaydediyor. Tekrar deneyin."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
+msgstr "{skipped, plural, other {# sayfa okunamadı.}}"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Search in the map"
+msgstr "Haritada ara"
+
+#: apps/mobile/app/(settings)/integrations.tsx
+#: apps/web/src/components/SpaceMemoryServerRow.tsx
+msgid "Available"
+msgstr "Kullanılabilir"
+
+#: apps/mobile/app/(settings)/integrations.tsx
+#: apps/web/src/components/SpaceMemoryServerRow.tsx
+msgid "Space memory"
+msgstr "Alan belleği"
+
+#. placeholder {0}: server.health.toolCount
+#: apps/mobile/app/(settings)/integrations.tsx
+msgid "Tools: {0}"
+msgstr "Araçlar: {0}"
+
+#: apps/mobile/app/(settings)/integrations.tsx
+#: apps/web/src/components/SpaceMemoryServerRow.tsx
+msgid "Unavailable"
+msgstr "Kullanılamıyor"

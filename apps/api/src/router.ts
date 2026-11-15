@@ -114,6 +114,7 @@ export interface RouterDeps {
   mcpOAuth?: McpOAuthBroker;
   /** Probes MCP server health; without it servers are never probed from here. */
   mcp?: Pick<McpConnector, "probe">;
+  spaceMemory?: Pick<import("@rakazo/adapters").SpaceMemoryConnector, "server">;
   connectors: ConnectorRegistry;
   remoteConnectors?: RemoteConnectorDependencies;
   pluginRepoFetcher?: PluginRepoFetcher;

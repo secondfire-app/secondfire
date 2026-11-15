@@ -31,7 +31,8 @@ vi.mock("../components/integrations/space-availability", () => ({
   useOwnSpaces: () => [],
 }));
 vi.mock("@lingui/react/macro", () => ({
-  Plural: () => null,
+  Plural: ({ value, one, other }: { value: number; one: string; other: string }) =>
+    (value === 1 ? one : other).replace("#", String(value)),
   Trans: ({ children }: { children: ReactNode }) => children,
   useLingui: () => ({
     t: (parts: TemplateStringsArray, ...values: unknown[]) =>
@@ -291,4 +292,31 @@ it("opens both Unicode fallback screenshot targets through browse and manage", a
   expect(
     host.querySelector('[data-testid="connection-detail"] .place-items-center')?.textContent,
   ).toBe("𠮷");
+});
+
+it("does not count installation memory as an app connected by the person", async () => {
+  api.mcp.servers.list.mockResolvedValue([
+    {
+      id: "koala-space-memory",
+      managedBy: "installation",
+      name: "memoria-koala",
+      enabled: true,
+      health: { status: "ok" },
+    },
+    { id: "personal", name: "Personal", enabled: true, health: { status: "ok" } },
+  ]);
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={client}>
+        <PluginsOverlay onClose={() => {}} />
+      </QueryClientProvider>,
+    ),
+  );
+  await vi.waitFor(() => expect(searchBox().disabled).toBe(false));
+  expect(host.textContent).toContain("1 connected");
+  expect(host.textContent).not.toContain("2 connected");
+  const marks = [...host.querySelectorAll("span[aria-hidden] .place-items-center")].map(
+    (mark) => mark.textContent,
+  );
+  expect(marks).toEqual([]);
 });

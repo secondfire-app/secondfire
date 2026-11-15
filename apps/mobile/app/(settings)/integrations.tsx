@@ -243,7 +243,10 @@ export default function Integrations() {
   const pluginMatches = filterPlugins(plugins, query, category || null, categoryLabel);
   const filtering = Boolean(query.trim() || category);
   const installedSources = new Set(pluginInstalls.map((install) => install.source));
-  const standaloneServers = mcpServers.filter((server) => !server.installId);
+  const spaceMemoryServers = mcpServers.filter((server) => server.managedBy === "installation");
+  const standaloneServers = mcpServers.filter(
+    (server) => !server.installId && server.managedBy !== "installation",
+  );
   const savedServerMatches =
     query.trim() && !category
       ? standaloneServers.filter((server) =>
@@ -579,7 +582,7 @@ export default function Integrations() {
       <View key={server.id} testID="registered-mcp-server" style={styles.row}>
         <ConnectorIcon name={server.name} size={LOGO_SIZE} />
         <Text numberOfLines={1} style={[styles.title, styles.grow]}>
-          {server.name}
+          {server.managedBy === "installation" ? t`Space memory` : server.name}
         </Text>
         <View style={styles.connectionStatus}>
           {symbol ? (
@@ -591,7 +594,16 @@ export default function Integrations() {
               <NativeSymbol {...symbol} size={14} color={color} />
             </View>
           ) : null}
-          <Text style={[styles.secondary, { color }]}>{serverStatus(state)}</Text>
+          <Text style={[styles.secondary, { color }]}>
+            {server.managedBy === "installation"
+              ? server.health.status === "ok"
+                ? t`Available`
+                : t`Unavailable`
+              : serverStatus(state)}
+          </Text>
+          {server.managedBy === "installation" && server.health.toolCount !== null ? (
+            <Text style={styles.secondary}>{t`Tools: ${server.health.toolCount}`}</Text>
+          ) : null}
         </View>
         {server.enabled &&
         state !== "connected" &&
@@ -613,6 +625,7 @@ export default function Integrations() {
     const apps = connectorPlugins.length + standaloneServers.length + sources.length;
     return (
       <>
+        {spaceMemoryServers.map(renderSavedServer)}
         {apps || mcpError ? (
           <View testID="connected-apps" style={styles.catalogStack}>
             <Text style={styles.section}>{t`Apps`}</Text>

@@ -299,6 +299,7 @@ async function main() {
         await secrets.close();
         await realtime.close();
         await connectors.mcp.close();
+        await connectors.spaceMemory?.close();
         await connectors.installed.close();
         await prisma.$disconnect().catch(() => undefined);
         await pool.end().catch(() => undefined);
