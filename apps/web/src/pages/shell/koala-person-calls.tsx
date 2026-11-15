@@ -1,0 +1,186 @@
+import { useLingui } from "@lingui/react/macro";
+import type { PersonCall, PersonCallChat, ThreadSnapshot } from "@rakazo/contracts";
+import type { ComposerMention } from "@rakazo/core";
+import type { UseQueryResult } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ComponentProps, ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo } from "react";
+import type { RpcClient } from "../../lib/rpc";
+import { rpcForSpace } from "../../lib/rpc";
+import { personCallIndexKey } from "./koala-person-call-cache";
+import { PersonCallIndicator, PersonCallText } from "./koala-person-call-view";
+import type { SidebarRoster } from "./sidebar-roster";
+
+export function useComposerPeople(rpc: RpcClient, spaceId?: string | null, userId?: string) {
+  const { t } = useLingui();
+  const client = useQueryClient();
+  const queryKey = ["koala-composer-people", userId, spaceId];
+  const queryFn = () => rpc.spaces.members.list({ spaceId: spaceId! });
+  const members = useQuery({
+    queryKey,
+    enabled: false,
+    queryFn,
+    staleTime: 300_000,
+  }).data?.members;
+  const people = useMemo(
+    () =>
+      (members ?? []).map((person) => ({
+        ...person,
+        name: person.name.trim() || t({ id: "koala.person", message: "Persona" }),
+      })),
+    [members, t],
+  );
+  const loadPeople = useCallback(async () => {
+    if (!userId || !spaceId) return;
+    await client
+      .fetchQuery({
+        queryKey: ["koala-composer-people", userId, spaceId],
+        queryFn: () => rpc.spaces.members.list({ spaceId }),
+        staleTime: 300_000,
+      })
+      .catch(() => undefined);
+  }, [client, rpc, spaceId, userId]);
+  return { people, loadPeople };
+}
+
+export function PersonMentionAvatar({ mention, size }: { mention: ComposerMention; size: number }) {
+  return mention.image ? (
+    <img
+      src={mention.image}
+      alt=""
+      className="shrink-0 rounded-full object-cover"
+      style={{ width: size, height: size }}
+    />
+  ) : (
+    <span
+      aria-hidden
+      className="inline-grid shrink-0 place-items-center rounded-full bg-accent text-foreground"
+      style={{ width: size, height: size, fontSize: Math.max(9, size - 5) }}
+    >
+      {mention.name.slice(0, 1).toUpperCase()}
+    </span>
+  );
+}
+
+export const PersonCallsContext = createContext<{ calls: PersonCall[]; unread: Set<string> }>({
+  calls: [],
+  unread: new Set(),
+});
+const chatKey = (spaceId: string, kind: string, id: string) => `${spaceId}:${kind}:${id}`;
+
+type PersonCallsValue = { calls: PersonCall[]; unread: Set<string> };
+
+const combineCalls = (rows: UseQueryResult<PersonCall[]>[]) =>
+  rows.flatMap((row) => row.data ?? []);
+
+/** One index per space; only chats with saved calls load decorations. Refreshes come only from the roster stream, never shell renders or timers. */
+export function usePersonCallsData({
+  userId,
+  spaceId,
+  snapshot,
+  roster,
+}: {
+  userId?: string;
+  spaceId: string | null;
+  snapshot: ThreadSnapshot | null;
+  roster: ComponentProps<typeof SidebarRoster>["sidebarGroups"];
+}): PersonCallsValue {
+  const spacesKey = JSON.stringify(
+    [
+      ...new Set([...roster.map((section) => section.spaceId), ...(spaceId ? [spaceId] : [])]),
+    ].sort(),
+  );
+  const spaces = useMemo(() => JSON.parse(spacesKey) as string[], [spacesKey]);
+  const combineIndex = useCallback(
+    (rows: UseQueryResult<PersonCallChat[]>[]) =>
+      rows.flatMap((row, index) =>
+        (row.data ?? []).map((chat) => ({ ...chat, spaceId: spaces[index]! })),
+      ),
+    [spaces],
+  );
+  const index = useQueries({
+    queries: spaces.map((id) => ({
+      queryKey: personCallIndexKey(userId, id),
+      enabled: Boolean(userId),
+      queryFn: () => rpcForSpace(id).personCalls.unread({}),
+      staleTime: Infinity,
+    })),
+    combine: combineIndex,
+  });
+  const current = index.find(
+    (chat) => chat.spaceId === spaceId && chat.threadId === snapshot?.threadId,
+  );
+  const ids = current
+    ? snapshot!.messages.filter((message) => message.role === "user").map((message) => message.id)
+    : [];
+  const chunks: string[][] = [];
+  for (let offset = 0; offset < ids.length; offset += 200)
+    chunks.push(ids.slice(offset, offset + 200));
+  const calls = useQueries({
+    queries: chunks.map((messageIds) => ({
+      queryKey: [
+        "koala-person-calls",
+        userId,
+        spaceId,
+        current!.threadId,
+        current!.revision,
+        messageIds,
+      ],
+      enabled: Boolean(userId),
+      staleTime: Infinity,
+      queryFn: () =>
+        rpcForSpace(spaceId!).personCalls.list({ threadId: current!.threadId, messageIds }),
+    })),
+    combine: combineCalls,
+  });
+  const unreadChats = new Set(
+    roster.flatMap((section) =>
+      section.bots
+        .filter((item) => item.chat.unread)
+        .map((item) => chatKey(section.spaceId, item.kind, item.chat.id)),
+    ),
+  );
+  const unreadKey = JSON.stringify(
+    index
+      .filter((chat) => chat.unread)
+      .map((chat) =>
+        chatKey(chat.spaceId, chat.groupId ? "group" : "bot", (chat.groupId ?? chat.botId)!),
+      )
+      .filter((key) => unreadChats.has(key))
+      .sort(),
+  );
+  const unread = useMemo(() => new Set<string>(JSON.parse(unreadKey)), [unreadKey]);
+  return useMemo(() => ({ calls, unread }), [calls, unread]);
+}
+
+export function PersonCallsProvider({
+  value,
+  children,
+}: {
+  value: PersonCallsValue;
+  children: ReactNode;
+}) {
+  return <PersonCallsContext.Provider value={value}>{children}</PersonCallsContext.Provider>;
+}
+
+export function SavedPersonCallText({
+  messageId,
+  ...props
+}: Omit<ComponentProps<typeof PersonCallText>, "calls"> & { messageId: string }) {
+  const { calls } = useContext(PersonCallsContext);
+  return <PersonCallText {...props} calls={calls.filter((call) => call.messageId === messageId)} />;
+}
+
+export function SavedPersonCallIndicator({
+  spaceId,
+  kind,
+  id,
+  ...props
+}: Omit<ComponentProps<typeof PersonCallIndicator>, "hasCall"> & {
+  spaceId: string;
+  kind: string;
+  id: string;
+}) {
+  const { unread } = useContext(PersonCallsContext);
+  return <PersonCallIndicator {...props} hasCall={unread.has(chatKey(spaceId, kind, id))} />;
+}

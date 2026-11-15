@@ -84,7 +84,9 @@ import type { CreateBotDialogInput } from "./shell/create-bot-dialog";
 import type { ImportSetupTarget } from "./shell/import-setup-card";
 import { KeyboardShortcutsDialog } from "./shell/keyboard-shortcuts-dialog";
 import { KoalaChatViewport } from "./shell/koala-chat-viewport";
+import { usePersonComposerMentions as useComposerMentions } from "./shell/koala-composer-mentions";
 import { ComposerModelPicker } from "./shell/koala-composer-model";
+import { PersonCallsProvider, usePersonCallsData } from "./shell/koala-person-calls";
 import { ShellDialogs, useShellDialogs } from "./shell/shell-dialogs";
 import { AppOverlays, SettingsOverlays } from "./shell/shell-overlays";
 import { cycleBotId, isApplePlatform, useShellShortcuts } from "./shell/shell-shortcuts";
@@ -100,7 +102,6 @@ import { useBrowserNotifications } from "./shell/use-browser-notifications";
 import { useChatRead } from "./shell/use-chat-read";
 import { useChatSnooze } from "./shell/use-chat-snooze";
 import { useComposerActions } from "./shell/use-composer-actions";
-import { useComposerMentions } from "./shell/use-composer-mentions";
 import { useComputerControls, useComputerState } from "./shell/use-computer";
 import { useMessageJump } from "./shell/use-message-jump";
 import { useMobileSidebar } from "./shell/use-mobile-sidebar";
@@ -641,6 +642,12 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     : snapshot?.botId === active?.id
       ? snapshot
       : null;
+  const personCalls = usePersonCallsData({
+    userId,
+    spaceId: shellSpaceId,
+    snapshot: activeSnapshot,
+    roster: sidebarGroups,
+  });
   const currentRuns = activeThreadRuns(activeSnapshot);
   const answerableAskIds = useMemo(() => answerableAskMessageIds(activeSnapshot), [activeSnapshot]);
   const dismissableAskIds = useMemo(
@@ -688,8 +695,10 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
       }),
     [archivedBots, bots, transcriptMembers],
   );
-  const { composerMentionTargets, footerLogos, setFooterLogos } = useComposerMentions({
+  const composerMentions = useComposerMentions({
     rpc,
+    userId,
+    spaceId: shellSpaceId,
     queries,
     bots,
     groups,
@@ -698,6 +707,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     integrationsOpen: overlay?.kind === "integrations",
     initialBotsLoaded,
   });
+  const { composerMentionTargets, footerLogos, setFooterLogos } = composerMentions;
   const shellReady =
     initialBotsLoaded &&
     (inGroup
@@ -1273,6 +1283,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
               replyTargetName={replyTargetName}
               onClearReply={composer.clearReply}
               mentionTargets={composerMentionTargets}
+              onMentionOpen={composerMentions.onMentionOpen}
               agentSkills={agentSkills}
               onSlashOpen={refreshAgentSkills}
               onSlashAction={(action) => {
@@ -1499,7 +1510,9 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
   return (
     <SpaceRpcProvider spaceId={shellSpaceId}>
       {initialBotsLoaded || initialLoadFailed ? (
-        <PagesProvider value={pages}>{shell}</PagesProvider>
+        <PersonCallsProvider value={personCalls}>
+          <PagesProvider value={pages}>{shell}</PagesProvider>
+        </PersonCallsProvider>
       ) : (
         <PageLoading />
       )}

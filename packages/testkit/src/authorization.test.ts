@@ -242,6 +242,8 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["updater/check", {}],
       ["updater/apply", {}],
       ["models/list"],
+      ["personCalls/list", { threadId: "missing", messageIds: ["missing"] }],
+      ["personCalls/unread"],
       ["chatModels/get", { target: { botId: "missing" } }],
       ["chatModels/set", { target: { botId: "missing" }, choice: null }],
       ["chatModels/acknowledge", { target: { botId: "missing" }, noticeId: "missing" }],

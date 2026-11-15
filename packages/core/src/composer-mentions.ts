@@ -7,8 +7,17 @@ import type {
 import type { CronLabels } from "./cron.js";
 import { ENGLISH_CRON_LABELS, formatCron } from "./cron.js";
 import { displayName } from "./display-name.js";
+import type { ThreadMentionPayload } from "./koala-person-mentions.js";
+import { preparePersonMentions } from "./koala-person-mentions.js";
 
-export const COMPOSER_MENTION_KINDS = ["bot", "group", "routine", "connector", "everyone"] as const;
+export const COMPOSER_MENTION_KINDS = [
+  "bot",
+  "user",
+  "group",
+  "routine",
+  "connector",
+  "everyone",
+] as const;
 
 export type ComposerMentionKind = (typeof COMPOSER_MENTION_KINDS)[number];
 
@@ -21,6 +30,7 @@ export type ComposerMention = {
   name: string;
   /** Exact prompt occurrences for client-side action-token cleanup. */
   ranges?: ComposerMentionRange[];
+  image?: string | null;
   subtitle?: string;
   color?: string;
   koalaAppearance?: KoalaAppearance;
@@ -326,11 +336,18 @@ export function partitionComposerMentions(mentions: readonly ComposerMention[]) 
 /** Payload entries for `threads/send` mentions (legacy bare bot ids still accepted). */
 export function toThreadMentionPayload(
   mentions: readonly ComposerMention[],
-): Array<string | { kind: "bot" | "group" | "routine" | "connector"; id: string }> {
-  const payload: Array<string | { kind: "bot" | "group" | "routine" | "connector"; id: string }> =
-    [];
+): ThreadMentionPayload[] {
+  const payload: ThreadMentionPayload[] = [];
   for (const mention of mentions) {
     if (mention.kind === "everyone") continue;
+    if (mention.kind === "user") {
+      payload.push({
+        kind: "user",
+        id: mention.id,
+        ...(mention.ranges ? { ranges: mention.ranges } : {}),
+      });
+      continue;
+    }
     if (mention.kind === "bot") {
       payload.push({ kind: "bot", id: mention.id });
       continue;
@@ -499,7 +516,10 @@ export function resolveComposerSendPlan(input: {
 } {
   const parts = partitionComposerMentions(input.mentions);
   const mentionedGroup = parts.groups[0];
-  let trimmed = stripMentionKinds(input.text, input.mentions, ["group", "routine", "connector"]);
+  const prepared = preparePersonMentions(input.text, input.mentions, (text) =>
+    stripMentionKinds(text, input.mentions, ["group", "routine", "connector"]),
+  );
+  let trimmed = prepared.text;
   trimmed = appendConnectorIntent(trimmed, needsAuthConnectorNames(input.mentions));
   if (!trimmed && parts.connectors.length) {
     trimmed = parts.connectors.map((mention) => `@${mention.name}`).join(" ");
@@ -514,7 +534,7 @@ export function resolveComposerSendPlan(input: {
     rerouteGroupId: mentionedGroup?.id ?? null,
     rerouteGroupName: mentionedGroup?.name ?? null,
     mentionPayload: toThreadMentionPayload(
-      input.mentions.filter((mention) => mention.kind !== "group" && mention.kind !== "routine"),
+      prepared.mentions.filter((mention) => mention.kind !== "group" && mention.kind !== "routine"),
     ),
     shouldSend,
     shouldOpenGroup,

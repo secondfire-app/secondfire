@@ -33,6 +33,7 @@ import {
 } from "../../lib/roster-status";
 import type { ChatMenuState } from "./chat-context-menu";
 import { ChatMenu } from "./chat-context-menu";
+import { SavedPersonCallIndicator } from "./koala-person-calls";
 import type { RosterDropAction, RosterDropTarget } from "./roster-drop";
 import type { sidebarGroupsForSpaces } from "./space-sidebar";
 import { useRedrawAtMidnight } from "./use-redraw-at-midnight";
@@ -430,6 +431,14 @@ export function SidebarRoster({
                             {compactStatusLabel}
                           </span>
                         ) : null}
+                        <SavedPersonCallIndicator
+                          spaceId={group.spaceId}
+                          kind={item.kind}
+                          id={item.chat.id}
+                          unread={Boolean(item.chat.unread)}
+                          badge
+                          className="absolute -start-1 -top-1"
+                        />
                         {item.chat.unread ? (
                           <>
                             <span
@@ -484,6 +493,12 @@ export function SidebarRoster({
                                 {formatRosterTime(item.chat.updatedAt)}
                               </span>
                             ) : null}
+                            <SavedPersonCallIndicator
+                              spaceId={group.spaceId}
+                              kind={item.kind}
+                              id={item.chat.id}
+                              unread={Boolean(item.chat.unread)}
+                            />
                             {item.chat.unread ? (
                               <span
                                 aria-hidden="true"

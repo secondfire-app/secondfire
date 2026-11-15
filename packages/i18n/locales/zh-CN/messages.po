@@ -12495,6 +12495,19 @@ msgstr "从昨天 {time} 起"
 msgid "There are more: find them in Activity"
 msgstr "还有更多：请在活动中查看"
 
+#. js-lingui-explicit-id
+#: apps/web/src/pages/shell/koala-person-calls.tsx
+msgid "koala.person"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-person-call-view.tsx
+msgid "Persone"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-person-call-view.tsx
+msgid "Ti hanno chiamato"
+msgstr ""
+
 #. placeholder {0}: preview.data.name
 #: apps/web/src/pages/consultant/ConsultantInvite.tsx
 msgid "{0} invites you to read and comment on shared documents."

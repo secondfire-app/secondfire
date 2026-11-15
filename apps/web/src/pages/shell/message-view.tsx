@@ -1,6 +1,6 @@
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { ChatMarkdown, LinkifiedText, withBlockMentions } from "@rakazo/chat-ui/web";
+import { ChatMarkdown, withBlockMentions } from "@rakazo/chat-ui/web";
 import type {
   BotAvatarSet,
   ComputerReleaseReason,
@@ -46,6 +46,7 @@ import { ReplyLine } from "./chat-context";
 import { FALLBACK_BOT_COLOR, previewMessageText } from "./chat-shared";
 import type { ImportSetupTarget } from "./import-setup-card";
 import { ImportSetupCard } from "./import-setup-card";
+import { SavedPersonCallText } from "./koala-person-calls";
 import {
   AppConnectCard,
   ArtifactImage,
@@ -597,7 +598,12 @@ export const MessageView = memo(function MessageView({
                   )}
                   dir="auto"
                 >
-                  <LinkifiedText onOpenPage={openPage}>{block.text}</LinkifiedText>
+                  <SavedPersonCallText
+                    messageId={message.id}
+                    meId={meId}
+                    onOpenPage={openPage}
+                    text={block.text}
+                  />
                 </div>
                 {i === hoverAnchorIndex ? hoverActions : null}
               </div>

@@ -177,6 +177,11 @@ import {
   ChatModelSaveSchema,
   ChatModelViewSchema,
 } from "./koala-chat-model.js";
+import {
+  PersonCallOnlyReceiptSchema,
+  PersonMentionSchema,
+  personCallsContract,
+} from "./koala-person-calls.js";
 import { LabFeatureSchema } from "./labs.js";
 import {
   BotMcpServerSchema,
@@ -248,6 +253,7 @@ const threadTarget = z
   });
 
 const structuredMentionTarget = z.discriminatedUnion("kind", [
+  PersonMentionSchema,
   z.object({ kind: z.literal("bot"), id: Id }),
   z.object({ kind: z.literal("group"), id: Id }),
   z.object({ kind: z.literal("routine"), id: Id }),
@@ -289,12 +295,14 @@ export const threadSendInput = threadSendFields.superRefine((input, ctx) => {
   }
 });
 
-const threadSendOutput = z.object({
-  taskId: Id,
-  runId: Id,
-  seq: z.number().int(),
-  runIds: z.array(Id).optional(),
-});
+const threadSendOutput = z
+  .object({
+    taskId: Id,
+    runId: Id,
+    seq: z.number().int(),
+    runIds: z.array(Id).optional(),
+  })
+  .or(PersonCallOnlyReceiptSchema);
 
 /** Without text or attachments, only the routines run and no message is saved. */
 const threadSendWithRoutinesInput = threadSendFields.safeExtend({
@@ -321,6 +329,7 @@ export const OrganizationListSchema = z.object({
 export type OrganizationList = z.infer<typeof OrganizationListSchema>;
 
 export const appContract = {
+  personCalls: personCallsContract,
   memorySheets: memorySheetsContract,
   awaySummary: awaySummaryContract,
   consultant: consultantContract,

@@ -14,6 +14,7 @@ import {
   readKoalaAppearance,
   resolveBotAvatarSet,
 } from "@rakazo/contracts";
+import type { ThreadMentionPayload } from "@rakazo/core";
 import {
   ACTIVE_RUN_STATUSES,
   BACKGROUND_HELPER_TRIGGER,
@@ -22,10 +23,8 @@ import {
   isQuestionAskBlock,
   MODEL_REQUIRED_SEND_ERROR,
   memberMessageAlerts,
-  mentionedGroupBotIds,
   messageBypassesTakeoverWait,
   QUEUE_HOLDING_RUN_STATUSES,
-  resolveGroupTargetBotIds,
   runReadsThreadHistory,
 } from "@rakazo/core";
 import { deriveMessageQuote, messageReplyPreview } from "@rakazo/core/message-quote";
@@ -45,7 +44,6 @@ import {
   retireWaitingQuestionInTransaction,
   SpaceDeletionInProgressError,
   spaceTakesWork,
-  THREAD_LOCK_TRANSACTION_OPTIONS,
   touchGroupUpdatedAt,
   withTransactionRetry,
 } from "@rakazo/db";
@@ -56,6 +54,13 @@ import {
   resolveGroupSendAttachments,
   resolveSendAttachments,
 } from "./artifacts.js";
+import {
+  commitPersonCallOnly,
+  commitWithPersonCalls,
+  personAwareGroupTargets,
+  personCallNeedsModel,
+  personCallReceipt,
+} from "./koala-person-call-send.js";
 import type { ImageAdmissionRun } from "./thread-image-admission.js";
 import { assertThreadImageInput } from "./thread-image-admission.js";
 import { cancelThreadRuns, finishThreadStop, isStopMessage } from "./thread-stop.js";
@@ -107,7 +112,7 @@ function steersMessageFrom(
   return steersUserMessage(run) && run.userId === actor.userId;
 }
 
-type MentionTargetInput = string | { kind: "bot" | "group" | "routine" | "connector"; id: string };
+type MentionTargetInput = ThreadMentionPayload;
 
 function splitMentionTargets(mentions: MentionTargetInput[] | undefined) {
   const botMentionIds = new Set<string>();
@@ -214,18 +219,25 @@ async function replayExistingSend(
   const linkedRun =
     message.sourceRuns[0] ??
     (message.runId ? await deps.prisma.run.findUnique({ where: { id: message.runId } }) : null);
-  if (!linkedRun && orderedReceiptRuns.length === 0) return null;
+  const personReceipt =
+    !linkedRun && orderedReceiptRuns.length === 0
+      ? personCallReceipt(message, receiptEvent?.payload)
+      : null;
+  if (!linkedRun && orderedReceiptRuns.length === 0 && !personReceipt) return null;
   const runs = orderedReceiptRuns.length
     ? orderedReceiptRuns
     : message.sourceRuns.length
       ? message.sourceRuns
-      : [linkedRun!];
-  const pendingSteering = releaseTakeover
-    ? await deps.prisma.steeringMessage.findFirst({
-        where: { messageId: message.id, claimedAt: null },
-        select: { runId: true },
-      })
-    : null;
+      : linkedRun
+        ? [linkedRun]
+        : [];
+  const pendingSteering =
+    releaseTakeover && !personReceipt
+      ? await deps.prisma.steeringMessage.findFirst({
+          where: { messageId: message.id, claimedAt: null },
+          select: { runId: true },
+        })
+      : null;
   if (releaseTakeover && pendingSteering?.runId) await releaseTakeover(pendingSteering.runId);
   await enqueueRunsNeedingContinue(deps.jobs, runs);
   const latestEvent = await deps.prisma.event.findFirst({
@@ -239,7 +251,7 @@ async function replayExistingSend(
       getLogger().error("thread send realtime notification", error);
     });
   }
-  return sendResult(message, runs);
+  return personReceipt ?? sendResult(message, runs);
 }
 
 function sendEventRunIds(payload: Prisma.JsonValue | undefined): string[] {
@@ -331,19 +343,15 @@ export async function lockAndLoadGroupMembers(
  */
 function groupSendTargets(
   members: Array<{ botId: string; name: string }>,
-  input: { text?: string; mentions?: MentionTargetInput[] },
+  input: { text?: string; mentions?: MentionTargetInput[]; routineIds?: string[] },
   replied: string | undefined,
 ) {
-  const targeting = {
-    text: input.text ?? "",
-    members: members.map((member) => ({ id: member.botId, name: member.name })),
-    explicitMentions: splitMentionTargets(input.mentions).botMentionIds,
-  };
-  const named = mentionedGroupBotIds(targeting).length > 0;
-  if (!named && replied && members.some((member) => member.botId === replied)) {
-    return { botIds: [replied], namesNobody: false };
-  }
-  return { botIds: resolveGroupTargetBotIds(targeting), namesNobody: !named };
+  return personAwareGroupTargets(
+    members,
+    input,
+    replied,
+    splitMentionTargets(input.mentions).botMentionIds,
+  );
 }
 
 export function latestWaitingRun<T extends { id: string; status: string; updatedAt: Date }>(
@@ -378,7 +386,7 @@ export function sendTargetBotIds(
   target:
     | { kind: "bot"; botId: string }
     | { kind: "group"; members: Array<{ botId: string; name: string }> },
-  input: { text?: string; mentions?: MentionTargetInput[] },
+  input: { text?: string; mentions?: MentionTargetInput[]; routineIds?: string[] },
   replied?: string,
 ): string[] {
   if (target.kind === "bot") return [target.botId];
@@ -512,6 +520,7 @@ export async function sendThreadMessage(
     analytics?: ProductAnalytics;
     sandbox: SandboxProvider;
     notifications?: NotificationProvider;
+    personCallModels?: Readonly<Record<string, boolean>>;
   },
   actor: Actor,
   target: ThreadTarget,
@@ -520,6 +529,7 @@ export async function sendThreadMessage(
     artifactIds?: string[];
     imageHandling?: "confirm" | "file";
     mentions?: MentionTargetInput[];
+    routineIds?: string[];
     replyToMessageId?: string;
     replyQuote?: string;
     fromPage?: true;
@@ -547,7 +557,7 @@ export async function sendThreadMessage(
   }
 
   const commit = () =>
-    deps.prisma.$transaction(async (tx) => {
+    commitWithPersonCalls(deps.prisma, actor, input, async (tx, routedInput) => {
       // A Space being deleted takes no new turns; its lock comes before the group and thread rows.
       if (!(await spaceTakesWork(tx, actor.spaceId))) throw new SpaceDeletionInProgressError();
       const author = await loadMessageAuthor(tx, actor.userId);
@@ -698,7 +708,10 @@ export async function sendThreadMessage(
         });
         // A bare "stop" from the owner while work is active is the Stop button, not a reply.
         const stopping = activeRuns.length > 0 && !routineRuns.length && isStopMessage(input);
-        if (input.noModel && !stopping) {
+        if (
+          !stopping &&
+          (input.noModel || personCallNeedsModel(deps.personCallModels, [target.botId]))
+        ) {
           throw new ORPCError("BAD_REQUEST", { message: MODEL_REQUIRED_SEND_ERROR });
         }
         const answered: typeof activeRuns = [];
@@ -864,7 +877,11 @@ export async function sendThreadMessage(
       const members = await lockAndLoadGroupMembers(tx, actor, target);
       const memberBotIds = members.map((member) => member.botId);
       const mentionTargets = splitMentionTargets(input.mentions);
-      let { botIds: targetBotIds, namesNobody } = groupSendTargets(members, input, repliedBotId);
+      let {
+        botIds: targetBotIds,
+        namesNobody,
+        personCallOnly,
+      } = groupSendTargets(members, routedInput, repliedBotId);
       const { blocks: attachmentBlocks, artifacts } = await resolveGroupSendAttachments(
         { prisma: tx, maxAttachmentsPerMessage: deps.maxAttachmentsPerMessage },
         actor,
@@ -930,6 +947,8 @@ export async function sendThreadMessage(
         replyQuote,
         clientNonce: input.clientNonce,
       });
+      if (personCallOnly)
+        return commitPersonCallOnly(tx, actor, target, message, { author, replyPreview });
       // A bare "stop" while any member, or a helper it started, works is the Stop button,
       // as in a bot's own chat.
       const working =
@@ -977,7 +996,7 @@ export async function sendThreadMessage(
         )(tx);
         return { message, runs: [working], routineRuns, eventSeq: event.seq, stop };
       }
-      if (input.noModel) {
+      if (input.noModel || personCallNeedsModel(deps.personCallModels, targetBotIds)) {
         throw new ORPCError("BAD_REQUEST", { message: MODEL_REQUIRED_SEND_ERROR });
       }
       const activeByBotId = new Map<string, (typeof activeRuns)[number]>();
@@ -1122,7 +1141,7 @@ export async function sendThreadMessage(
         },
       });
       return { message, runs, routineRuns, eventSeq: event.seq };
-    }, THREAD_LOCK_TRANSACTION_OPTIONS);
+    });
 
   const committed = await withTransactionRetry(commit).catch(async (error) => {
     const winner = await replayExistingSend(
@@ -1160,6 +1179,7 @@ export async function sendThreadMessage(
       spaceId: actor.spaceId,
       threadId: target.threadId,
       authorUserId: actor.userId,
+      calledUserIds: committed.calledUserIds,
       text: input.text?.trim() ?? "",
     }).catch((error) => getLogger().error("member message notification", error));
   }
@@ -1169,5 +1189,7 @@ export async function sendThreadMessage(
     }
   }
   await enqueueRunsNeedingContinue(deps.jobs, [...committed.routineRuns, ...committed.runs]);
-  return sendResult(committed.message, committed.runs);
+  return (
+    personCallReceipt(committed.message, committed) ?? sendResult(committed.message, committed.runs)
+  );
 }

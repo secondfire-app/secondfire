@@ -56,6 +56,7 @@ export * from "./keyed-listeners.js";
 export * from "./koala-forms.js";
 export * from "./koala-logo.js";
 export * from "./koala-motion.js";
+export * from "./koala-person-mentions.js";
 export * from "./list-search.js";
 export * from "./logo-avatar-activity.js";
 export * from "./logo-avatar-activity-store.js";

@@ -16,6 +16,7 @@ import {
   inferAttachmentMimeType,
   isImageInputConfirmation,
   newClientId,
+  personMentionsWithPrefix,
   resolveComposerSendPlan,
 } from "@rakazo/core";
 import type { RefObject } from "react";
@@ -460,7 +461,9 @@ export function useComposerActions({
           clientNonce,
           imageHandling: imageHandling ?? "confirm",
           text: trimmed || undefined,
-          mentions: plan.mentionPayload.length ? plan.mentionPayload : undefined,
+          mentions: plan.mentionPayload.length
+            ? personMentionsWithPrefix(plan.mentionPayload, plan.trimmed, trimmed)
+            : undefined,
           artifactIds: artifactIds.length ? artifactIds : undefined,
           replyToMessageId: reroutedToGroup ? undefined : (replyToMessageId ?? replyAtSend?.id),
           replyQuote:
