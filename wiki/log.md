@@ -98,4 +98,6 @@ Subito dopo l'owner ha aggiunto: «Voglio anche che mi indichi tutte le nuove fu
 
 L'owner ha chiesto a un suo agente come funziona la memoria aziendale e ha visto che né lui né Jack possono sfogliarla. Alla proposta di una pagina «Memoria» dentro Koala ha risposto: «Vorrei aggiungere questa funzionalità sfogliabile e/o graficamente rappresentata come come obsidian tipo non so se mi sono spiegato». Quindi: una pagina dentro Koala, protetta dall'accesso, dove sfogliare e leggere i fogli degli agenti e vederli anche come mappa di punti collegati.
 
+Nello stesso scambio l'owner ha chiesto: «Dato che ci sei voglio che sostituisci le icone degli agenti dove possiamo modificare forma e colore con i koala che Leonardo ha già fatto e adottarli di animazioni come già previsto». Quindi: le figure degli agenti (quelle di cui si sceglie forma e colore) diventano i koala di Leonardo, animati.
+
 Sulle tre skill trovate dall'owner («Continuous Learning v2», «coordinating-work», «self-improving»): nessuna installata; le idee utili sono passate a Director e sono entrate nella skill `director` lo stesso giorno.
