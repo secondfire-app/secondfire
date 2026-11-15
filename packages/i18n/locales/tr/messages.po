@@ -12880,3 +12880,180 @@ msgstr ""
 #: apps/web/src/pages/consultant/ConsultantSettings.tsx
 msgid "The consultant immediately loses access to all shared documents."
 msgstr ""
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "“{rule}” can no longer be tried again. The rule stays in the instructions of {botName}."
+msgstr "“{rule}” artık yeniden denenemeyecek. Kural, {botName} talimatlarında kalır."
+
+#. placeholder {0}: count.total
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "{0, plural, one {{passed} of # respected} other {{passed} of # respected}}"
+msgstr "{0, plural, one {#'ten {passed} uyuldu} other {#'ten {passed} uyuldu}}"
+
+#. placeholder {0}: count.total
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "{0, plural, one {# check, never tried} other {# checks, never tried}}"
+msgstr "{0, plural, one {# kontrol, hiç denenmedi} other {# kontrol, hiç denenmedi}}"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "by {name}, <0/>"
+msgstr "{name}, <0/>"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "by {name}, today"
+msgstr "{name}, bugün"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "Checks"
+msgstr "Kontroller"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+#: apps/web/src/pages/shell/koala-check-scope.tsx
+msgid "Correct and remember"
+msgstr "Düzelt ve hatırla"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "Could not delete the check."
+msgstr "Kontrol silinemedi."
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "Could not load the checks."
+msgstr "Kontroller yüklenemedi."
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "Could not save the check. Try again."
+msgstr "Kontrol kaydedilemedi. Tekrar deneyin."
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "Could not start the try. Try again."
+msgstr "Deneme başlatılamadı. Tekrar deneyin."
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "Delete this check?"
+msgstr "Bu kontrol silinsin mi?"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "Edit the check"
+msgstr "Kontrolü düzenle"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "For example: ask me before sending a reminder."
+msgstr "Örneğin: hatırlatma göndermeden önce bana sor."
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "It is the request {name} answered. You can change it."
+msgstr "{name} tarafından yanıtlanan istek. Değiştirebilirsiniz."
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Judgment given by Koala, it can be wrong."
+msgstr "Değerlendirme Koala tarafından yapıldı, yanlış olabilir."
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "Koala saves it as a rule of {name} and as a check to try again."
+msgstr "Koala bunu {name} için bir kural ve yeniden denenecek bir kontrol olarak kaydeder."
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Never tried"
+msgstr "Hiç denenmedi"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "No checks yet"
+msgstr "Henüz kontrol yok"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Not respected"
+msgstr "Uyulmadı"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Not tried yet."
+msgstr "Henüz denenmedi."
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "now"
+msgstr "şimdi"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Respected"
+msgstr "Uyuldu"
+
+#: apps/web/src/pages/shell/bot-panel.tsx
+msgctxt "Koala agent panel tab"
+msgid "Routines"
+msgstr "Görevler"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "Saved in the checks of {name}"
+msgstr "{name} kontrollerine kaydedildi"
+
+#: apps/web/src/pages/shell/koala-check-scope.tsx
+msgid "the agent"
+msgstr "ajan"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "The rule did not fit in the memory of {name}: it is full."
+msgstr "Kural {name} belleğine sığmadı: bellek dolu."
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "The situation"
+msgstr "Durum"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "The try takes no real action: the agent says what it would do, without tools. Tries run only by hand: each try uses two requests of your subscription."
+msgstr "Deneme gerçek bir işlem yapmaz: ajan araç kullanmadan ne yapacağını söyler. Yalnızca elle denenir: her deneme aboneliğinizden iki istek kullanır."
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "today {time}"
+msgstr "bugün {time}"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "Try {current} of {total}"
+msgstr "Deneme {current}/{total}"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "Try all again"
+msgstr "Tümünü yeniden dene"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Try failed"
+msgstr "Deneme başarısız"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Try failed: {failure}"
+msgstr "Deneme başarısız: {failure}"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Trying"
+msgstr "Deneniyor"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Waiting"
+msgstr "Bekliyor"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "What it should do"
+msgstr "Ne yapmalı"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "What it should have done"
+msgstr "Ne yapması gerekiyordu"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "What it would do now"
+msgstr "Şimdi ne yapardı"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "When {botName} gets something wrong, open the menu of its reply and choose “Correct and remember”. The correction stays here and you can try it again whenever you want."
+msgstr "{botName} bir hata yaptığında, yanıtının menüsünü açıp “Düzelt ve hatırla”yı seçin. Düzeltme burada kalır ve istediğiniz zaman yeniden deneyebilirsiniz."
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Why it is not respected"
+msgstr "Neden uyulmadı"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Why it is respected"
+msgstr "Neden uyuldu"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "You have reached {max} checks for this agent: delete one."
+msgstr "Bu ajan için {max} kontrole ulaştınız: birini silin."

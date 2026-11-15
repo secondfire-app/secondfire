@@ -84,6 +84,7 @@ import type { CreateBotDialogInput } from "./shell/create-bot-dialog";
 import type { ImportSetupTarget } from "./shell/import-setup-card";
 import { KeyboardShortcutsDialog } from "./shell/keyboard-shortcuts-dialog";
 import { KoalaChatViewport } from "./shell/koala-chat-viewport";
+import { isBotPanelTab, KoalaCheckProvider, useKoalaCheckScope } from "./shell/koala-check-scope";
 import { usePersonComposerMentions as useComposerMentions } from "./shell/koala-composer-mentions";
 import { ComposerModelPicker } from "./shell/koala-composer-model";
 import { PersonCallsProvider, usePersonCallsData } from "./shell/koala-person-calls";
@@ -224,8 +225,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
   const rightPanel = useRightPanel({ searchParams, setSearchParams });
   const { panel, setPanel, modelFocusRequest, setModelFocusRequest } = rightPanel;
   const lastBotTab = useRef<Panel>("routines");
-  if (panel === "routines" || panel === "computer" || panel === "pages" || panel === "settings")
-    lastBotTab.current = panel;
+  if (isBotPanelTab(panel)) lastBotTab.current = panel;
   const [peerConversation, setPeerConversation] = usePreloadRecoveryState<{
     peerBotId: string;
     peerBotName: string;
@@ -301,6 +301,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     : panel === "computer" ||
       panel === "routines" ||
       panel === "pages" ||
+      panel === "checks" ||
       panel === "settings" ||
       panel === "routine";
   // Until the route names the chat reopened from cache, that chat stands in for it.
@@ -666,6 +667,18 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     [active?.id, groupId, inGroup],
   );
   const transcriptMembers = activeSnapshot?.members ?? activeGroup?.members;
+  const koalaChecks = useKoalaCheckScope({
+    messages: activeSnapshot?.messages,
+    rightPanel,
+    inGroup,
+    navigate,
+    userId,
+    spaceId: bootstrapMe?.spaceId,
+    activeBotId: active?.id,
+    botName: (id) =>
+      bots.find((bot) => bot.id === id)?.name ??
+      transcriptMembers?.find((member) => member.botId === id)?.name,
+  });
   const resolveTranscriptBot = useCallback(
     (botId: string) => {
       const bot = bots.find((candidate) => candidate.id === botId);
@@ -1511,7 +1524,9 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     <SpaceRpcProvider spaceId={shellSpaceId}>
       {initialBotsLoaded || initialLoadFailed ? (
         <PersonCallsProvider value={personCalls}>
-          <PagesProvider value={pages}>{shell}</PagesProvider>
+          <PagesProvider value={pages}>
+            <KoalaCheckProvider value={koalaChecks}>{shell}</KoalaCheckProvider>
+          </PagesProvider>
         </PersonCallsProvider>
       ) : (
         <PageLoading />
