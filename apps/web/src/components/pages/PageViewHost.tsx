@@ -7,6 +7,7 @@ import type { PageSession } from "../../lib/pages";
 import { PAGE_PARAM, useMedia, usePageDocument, usePageSession } from "../../lib/pages";
 import { useSpaceQueries } from "../../lib/query";
 import { errorCode } from "../../lib/user-error";
+import { useConsultantPage } from "../../pages/consultant/ConsultantCompany";
 import { PageNotice } from "./PageNotice";
 import { PageView } from "./PageView";
 import { SharePopover } from "./SharePopover";
@@ -102,6 +103,7 @@ function OpenPage({
     [session],
   );
   const data = page.data;
+  const consultant = useConsultantPage(shownId, pageId !== null && Boolean(data));
   const open = pageId !== null && (data !== undefined || failed || page.isPending);
   const dockPage = pageId !== null && data ? { id: data.id, title: data.title } : null;
   useEffect(() => {
@@ -147,6 +149,8 @@ function OpenPage({
       }
       composer={<div ref={setDockNode} />}
       onReply={session.offerReply}
+      aside={consultant.aside}
+      shareAction={consultant.share}
       share={
         data ? (
           <SharePopover

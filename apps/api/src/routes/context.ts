@@ -50,6 +50,7 @@ import { createGroupRepos, createRepos, recordSecurityEvent, runAsTenant } from 
 import { createAgentImportServices } from "../agent-import-services.js";
 import { createAgentSkillsService } from "../agent-skills.js";
 import { createBotRemoval } from "../bot-removal.js";
+import { guardConsultantRpc } from "../consultant-access.js";
 import { createMcpServers } from "../mcp-servers.js";
 import { createModelConnector, prepareAllowedThinkingLevels } from "../model-credentials.js";
 import { rosterChangeFor } from "../roster-procedures.js";
@@ -86,7 +87,7 @@ export async function asTenant<T extends { output: unknown }>(
 }
 
 export function createRouterContext(deps: RouterDeps) {
-  const os = implement(appContract).$context<{
+  const base = implement(appContract).$context<{
     actor: Actor | null;
     /** The signed-in session, so a push token ends with the session that registered it. */
     sessionId?: string;
@@ -94,6 +95,10 @@ export function createRouterContext(deps: RouterDeps) {
     /** Re-runs the request's auth so a long-lived stream notices sign-out and revocation. */
     stillAuthorized?: () => Promise<boolean>;
   }>();
+  const os = base.use(async ({ context, path, next }) => {
+    await guardConsultantRpc(deps.prisma, context.actor?.userId, path);
+    return next();
+  });
   const repos = createRepos(deps.prisma, {
     phoneCallsEnabled: deps.env?.phoneCallsEnabled,
     phoneCallRingSeconds: deps.env?.phoneCallRingSeconds,
@@ -451,7 +456,7 @@ export function createRouterContext(deps: RouterDeps) {
   });
   const agentSkills = createAgentSkillsService(deps.prisma);
 
-  const signedIn = os.middleware(async ({ context, next }) => {
+  const signedIn = base.middleware(async ({ context, next }) => {
     const actor = context.actor;
     if (!actor) throw new ORPCError("UNAUTHORIZED");
     return asTenant(actor, () => next({ context: { ...context, actor } }));

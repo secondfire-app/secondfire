@@ -67,6 +67,7 @@ import { toolActivityPreference } from "../lib/tool-activity-preference";
 import { useDesktopBadge } from "../lib/use-desktop-badge";
 import { errorText } from "../lib/user-error";
 import * as Away from "./away-summary/ShellAwaySummary";
+import { ConsultantCompany, useConsultantRoute } from "./consultant/ConsultantCompany";
 import { HostComputerPrompt } from "./HostComputerPrompt";
 import { MemoryPage } from "./memory/MemoryPage";
 import { RoutineList } from "./RoutineList";
@@ -130,7 +131,8 @@ export function ShellPage({ memory = false, awaySummary = false }: Away.ShellRou
 }
 
 function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRoute>) {
-  const memory = memoryRoute || awaySummary;
+  const consultantRoute = useConsultantRoute();
+  const memory = memoryRoute || awaySummary || consultantRoute;
   const { t } = useLingui();
   const routeParams = useParams();
   const lastChatParams = useRef(routeParams);
@@ -992,7 +994,12 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
       <ShellSidebar
         memoryEnabled={bootstrapMe?.memorySheetsEnabled === true}
         memoryActive={memoryRoute}
-        awaySummaryCard={<Away.ShellAwaySummary card {...{ navigate, setMobileSidebarOpen }} />}
+        awaySummaryCard={
+          <>
+            <Away.ShellAwaySummary card {...{ navigate, setMobileSidebarOpen }} />
+            <ConsultantCompany card {...{ navigate, setMobileSidebarOpen }} />
+          </>
+        }
         isMobile={isMobileSidebar}
         mobileOpen={mobileSidebarOpen}
         setMobileOpen={setMobileSidebarOpen}
@@ -1101,6 +1108,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
           <MemoryPage rpc={rpc} onOpenNavigation={() => setMobileSidebarOpen(true)} />
         ) : null}
         <Away.ShellAwaySummary {...{ navigate, botId, groupId, setMobileSidebarOpen }} />
+        <ConsultantCompany {...{ navigate, setMobileSidebarOpen }} />
         {/* The header floats so the transcript scrolls under its buttons. */}
         <div
           ref={chatColumnRef}

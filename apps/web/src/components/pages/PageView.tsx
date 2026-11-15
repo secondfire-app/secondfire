@@ -30,6 +30,8 @@ export function PageView({
   onRename,
   renameError = null,
   share,
+  shareAction,
+  aside,
   composer,
   onReply,
   returnFocus,
@@ -44,6 +46,8 @@ export function PageView({
   onRename?: (title: string) => void;
   renameError?: string | null;
   share: ReactNode;
+  shareAction?: ReactNode;
+  aside?: ReactNode;
   composer?: ReactNode;
   /** Takes a page's reply text into the docked composer. */
   onReply?: (text: unknown) => void;
@@ -178,10 +182,12 @@ export function PageView({
                 labelClassName="sr-only"
               />
             ) : null}
+            {shareAction}
             {share}
           </div>
           {/* After the controls, so Tab reaches Close, Download PDF and Share before the page's stops. */}
           <section
+            data-consultant-page-body={aside ? "true" : undefined}
             aria-label={title || undefined}
             className={`absolute inset-x-0 bottom-0 print:static ${compact ? "top-[50px]" : macChrome ? "top-[70px]" : "top-[34px]"}`}
           >
@@ -216,6 +222,7 @@ export function PageView({
                 ) : null}
               </>
             )}
+            {aside}
           </section>
         </div>
         {composer ? (

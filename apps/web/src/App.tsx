@@ -26,7 +26,7 @@ import { syncWebLogoAvatarIdentity } from "./lib/logo-avatar-activity";
 import { identifyMonitoringUser } from "./lib/monitoring";
 import { markAfterPaint, markOnce } from "./lib/performance";
 import { lazyComponent } from "./lib/preload-recovery";
-import { QueryUserProvider, setQueryUser } from "./lib/query";
+import { setQueryUser } from "./lib/query";
 import { remoteImagesPreference } from "./lib/remote-images-preference";
 import { rememberSignedIn } from "./lib/returning-user";
 import { rpc } from "./lib/rpc";
@@ -45,6 +45,8 @@ import {
 } from "./lib/sign-in-next";
 import { syncLogOutFailure } from "./lib/sign-out";
 import { completeSsoCallback, SSO_CALLBACK_PATH } from "./lib/sso-flow";
+import { ConsultantInvitePage } from "./pages/consultant/ConsultantInvite";
+import { ConsultantAccountBoundary } from "./pages/consultant/ConsultantShell";
 import { IntegrationCallbackPage } from "./pages/IntegrationCallback";
 import { IntegrationSetupPage } from "./pages/IntegrationSetup";
 import { McpOAuthCallbackPage } from "./pages/McpOAuthCallback";
@@ -97,7 +99,9 @@ export function App() {
     <RemoteImagesContext.Provider value={loadRemoteImages}>
       <LinkFaviconsContext.Provider value={linkFavicons}>
         <ErrorBoundary fallback={<AppFailed />}>
-          {window.location.pathname === SSO_CALLBACK_PATH ? (
+          {window.location.pathname.startsWith("/consultant/invite/") ? (
+            <ConsultantInvitePage />
+          ) : window.location.pathname === SSO_CALLBACK_PATH ? (
             <SsoCallbackPage />
           ) : window.location.pathname === "/integrations/callback" ? (
             <IntegrationCallbackPage />
@@ -179,7 +183,7 @@ function SessionApp() {
 
   const user = session.data?.user;
   return (
-    <QueryUserProvider value={user?.id ?? null}>
+    <ConsultantAccountBoundary user={user}>
       <MarkdownLinkPrompt>
         <div className="h-full" data-rakazo-app-state="ready">
           <Suspense fallback={<PageLoading />}>
@@ -296,6 +300,7 @@ function SessionApp() {
                 {memorySheetsEnabled ? (
                   <Route path="/app/memory" element={<ShellPage memory />} />
                 ) : null}
+                <Route path="/app/consultant" element={<ShellPage />} />
                 <Route path="/app/away" element={<ShellPage awaySummary />} />
                 <Route path="/app/g/:groupId" element={<ShellPage />} />
                 <Route path="/app/:botId" element={<ShellPage />} />
@@ -312,7 +317,7 @@ function SessionApp() {
           </Suspense>
         </div>
       </MarkdownLinkPrompt>
-    </QueryUserProvider>
+    </ConsultantAccountBoundary>
   );
 }
 

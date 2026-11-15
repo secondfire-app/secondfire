@@ -265,3 +265,7 @@ it("keeps the old route when memory is disabled and preserves the shell across m
     vi.unstubAllGlobals();
   }
 });
+
+vi.mock("./pages/consultant/ConsultantShell", () => ({
+  ConsultantAccountBoundary: ({ children }: { children: import("react").ReactNode }) => children,
+}));

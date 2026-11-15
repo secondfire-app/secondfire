@@ -124,9 +124,13 @@ it("retains the existing shell guards through one route alias", async () => {
     "utf8",
   );
   expect(shell).toContain("memory: memoryRoute");
-  expect(shell).toContain("const memory = memoryRoute || awaySummary;");
+  expect(shell).toContain("const memory = memoryRoute || awaySummary || consultantRoute;");
   expect(shell).not.toContain("secondaryPage");
   expect(shell.match(/<Away\.ShellAwaySummary\b/g)).toHaveLength(2);
   expect(shell).not.toContain("useAwaySummary(");
   expect(shell).not.toContain("<AwaySummaryPage");
 });
+
+vi.mock("./pages/consultant/ConsultantShell", () => ({
+  ConsultantAccountBoundary: ({ children }: { children: import("react").ReactNode }) => children,
+}));
