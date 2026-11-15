@@ -260,8 +260,13 @@ export function createConsultantService(prisma: PrismaClient) {
     if (!parsed.success)
       throw new ConsultantError("BAD_REQUEST", "Il commento deve contenere da 1 a 4.000 caratteri");
     // There is deliberately no events, jobs or agent dependency in this service.
+    const createdAt = new Date();
     await tx.consultantComment.create({
-      data: { shareId: share.id, authorUserId: userId, text: parsed.data },
+      data: { shareId: share.id, authorUserId: userId, text: parsed.data, createdAt },
+    });
+    await markRead(tx, share, userId, {
+      through: createdAt.toISOString(),
+      version: share.page.currentVersion,
     });
     return ok;
   };

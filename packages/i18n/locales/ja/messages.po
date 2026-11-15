@@ -12858,3 +12858,15 @@ msgstr ""
 #: apps/web/src/pages/consultant/ConsultantSettings.tsx
 msgid "Unverified email"
 msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Koala does not send email: send the link to the consultant yourself. The address is not verified."
+msgstr ""
+
+#: apps/web/src/components/pages/SharePopover.tsx
+msgid "Public link"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "The consultant immediately loses access to all shared documents."
+msgstr ""

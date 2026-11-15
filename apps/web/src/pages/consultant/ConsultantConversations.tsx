@@ -15,6 +15,7 @@ export function useConversationSelection(people: Recipient[], initialId?: string
   const first = people.find((person) => person.unread) ?? people[0];
   const [chosen, choose] = useState(
     () =>
+      people.find((person) => person.unread)?.consultantId ??
       people.find((person) => person.consultantId === initialId)?.consultantId ??
       first?.consultantId,
   );

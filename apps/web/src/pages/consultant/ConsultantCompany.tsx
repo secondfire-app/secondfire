@@ -2,7 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { ConsultantPageRecipient } from "@rakazo/contracts";
 import { Button, Popover, PopoverContent, PopoverTrigger, toast, useSidebar } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Briefcase, Check } from "lucide-react";
+import { Briefcase, Check, Share2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { NavigateFunction } from "react-router-dom";
@@ -12,10 +12,10 @@ import { useSpaceQueries } from "../../lib/query";
 import { useSpaceRpc } from "../../lib/space-rpc";
 import { ConsultantConversationChoice, useConversationSelection } from "./ConsultantConversations";
 import {
-  ConsultantEmailLabel,
   ConsultantInvitationLinks,
   ConsultantInviteAction,
   ConsultantInviteDialog,
+  ConsultantUnverifiedBadge,
 } from "./ConsultantSettings";
 import { CommentsPanel, DocumentList, EmptyDocuments, Initial } from "./ConsultantViews";
 import { consultantDocumentRefresh, consultantRefresh } from "./consultant-refresh";
@@ -54,7 +54,7 @@ function ConsultantCard({ active, onOpen }: { active: boolean; onOpen: () => voi
   });
   if (!summary.data?.consultants || summary.isError) return null;
   const mini = state === "collapsed" && !isMobile;
-  const label = summary.data.consultants > 1 ? t`Consultants` : t`Consultant`;
+  const label = t`Consultants`;
   return (
     <button
       data-testid="sidebar-consultant"
@@ -87,7 +87,7 @@ function CompanyDocuments() {
     <section className="min-h-0 flex-1 overflow-auto bg-background">
       <div className="consultant-main">
         <h1>
-          <Trans>Consultant</Trans>
+          <Trans>Consultants</Trans>
         </h1>
         <p className="consultant-count">
           <Trans>Documents you have shared</Trans>
@@ -167,16 +167,21 @@ function ConsultantShareControl({ pageId }: { pageId: string }) {
     <>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
+          aria-label={label}
           render={
             <Button
               variant="outline"
               size="sm"
-              className="h-8 rounded-[9px] consultant-action-text"
+              className="h-8 rounded-[9px] consultant-action-text consultant-share-trigger"
             />
           }
         >
-          {shared.length ? <Check size={14} /> : null}
-          {label}
+          {shared.length ? (
+            <Check size={14} />
+          ) : (
+            <Share2 size={14} className="consultant-share-mobile-icon" />
+          )}
+          <span className="consultant-share-label">{label}</span>
         </PopoverTrigger>
         <PopoverContent
           ref={popup}
@@ -203,13 +208,18 @@ function ConsultantShareControl({ pageId }: { pageId: string }) {
               <div className="consultant-person-row" key={person.consultantId}>
                 <Initial name={person.name} />
                 <div>
-                  {person.name}
+                  <div className="consultant-person-name">
+                    <span className="consultant-person-label" title={person.name}>
+                      {person.name}
+                    </span>
+                    {person.email ? <ConsultantUnverifiedBadge /> : null}
+                  </div>
+                  <small>{[person.firm, person.profession].filter(Boolean).join(", ")}</small>
                   {person.email ? (
-                    <small>
-                      <ConsultantEmailLabel email={person.email} />
+                    <small className="consultant-email" title={person.email}>
+                      {person.email}
                     </small>
                   ) : null}
-                  <small>{[person.firm, person.profession].filter(Boolean).join(", ")}</small>
                 </div>
                 <Button
                   variant={person.shared ? "outline" : "default"}
@@ -337,6 +347,7 @@ function OwnerComments({
         Promise.all([
           client.invalidateQueries({ queryKey: queries.consultantShares.summary.key() }),
           client.invalidateQueries({ queryKey: queries.consultantShares.forPage.key() }),
+          client.invalidateQueries({ queryKey: queries.consultantShares.list.key() }),
         ]),
       )
       .catch(() => undefined);
@@ -350,7 +361,7 @@ function OwnerComments({
       error={comments.isError ? t`This conversation is unavailable.` : undefined}
       onSend={async (text) => {
         await rpc.consultantShares.comment({ ...input, text });
-        await comments.refetch();
+        await client.invalidateQueries({ queryKey: queries.consultantShares.key() });
       }}
       onRemove={async (commentId) => {
         await rpc.consultantShares.removeComment({ ...input, commentId });

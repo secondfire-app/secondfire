@@ -104,9 +104,12 @@ export function ConsultantInviteDialog({
                 onChange={(event) => setEmail(event.target.value)}
               />
             </label>
-            <small className="text-muted-foreground">
-              <Trans>Unverified email</Trans>
-            </small>
+            <p className="consultant-invite-note">
+              <Trans>
+                Koala does not send email: send the link to the consultant yourself. The address is
+                not verified.
+              </Trans>
+            </p>
           </>
         ) : null}
         {error ? (
@@ -176,15 +179,16 @@ export function ConsultantMembers({ canManage }: { canManage: boolean }) {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2 consultant-member-name">
                 {person.name}
-                <Badge variant="outline" className="rounded-full bg-accent consultant-member-badge">
+                <Badge variant="outline" className="consultant-member-badge">
                   <Trans>External consultant</Trans>
                 </Badge>
+                <ConsultantUnverifiedBadge />
               </div>
               {person.firm ? (
                 <p className="text-caption text-muted-foreground">{person.firm}</p>
               ) : null}
-              <p className="text-caption text-muted-foreground">
-                <ConsultantEmailLabel email={person.email} />
+              <p className="consultant-email" title={person.email}>
+                {person.email}
               </p>
             </div>
             <span className="consultant-action-text text-muted-foreground">
@@ -206,7 +210,7 @@ export function ConsultantMembers({ canManage }: { canManage: boolean }) {
                     setRemoving(person);
                   }}
                 >
-                  <Trans>Remove from space</Trans>
+                  <Trans>Remove</Trans>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -215,7 +219,8 @@ export function ConsultantMembers({ canManage }: { canManage: boolean }) {
       )}
       {removing ? (
         <ConfirmDialog
-          title={t`Remove ${removing.name}?`}
+          title={t`Remove`}
+          description={t`The consultant immediately loses access to all shared documents.`}
           confirmLabel={t`Remove`}
           busy={busy}
           error={error}
@@ -282,13 +287,14 @@ export function ConsultantInvitationLinks({
       {consultant ? (
         <label>
           <Trans>Consultant invitation link</Trans>
-          <small className="text-muted-foreground">
+          <span className="consultant-invitation-email">
             {consultantEmail ? (
-              <ConsultantEmailLabel email={consultantEmail} />
-            ) : (
-              <Trans>Unverified email</Trans>
-            )}
-          </small>
+              <span className="consultant-email" title={consultantEmail}>
+                {consultantEmail}
+              </span>
+            ) : null}
+            <ConsultantUnverifiedBadge />
+          </span>
           <input
             readOnly
             aria-label={t`Consultant invitation link`}
@@ -322,10 +328,10 @@ export function ConsultantCancelInvites() {
   );
 }
 
-export function ConsultantEmailLabel({ email }: { email: string }) {
+export function ConsultantUnverifiedBadge() {
   return (
-    <>
-      {email} · <Trans>Unverified email</Trans>
-    </>
+    <Badge variant="outline" className="consultant-member-badge">
+      <Trans>Unverified email</Trans>
+    </Badge>
   );
 }
