@@ -199,7 +199,9 @@ export function KoalaAppearanceEditor({
                 {[
                   labels.ears[draftAppearance.ears],
                   labels.noses[draftAppearance.nose].toLocaleLowerCase(),
-                  colorDef ? labels.colors[colorDef.id]?.toLocaleLowerCase() : undefined,
+                  !draftPhoto && colorDef
+                    ? labels.colors[colorDef.id]?.toLocaleLowerCase()
+                    : undefined,
                 ]
                   .filter(Boolean)
                   .join(", ")}
@@ -226,6 +228,7 @@ export function KoalaAppearanceEditor({
               <TabsContent value="bot" className="m-0" data-testid="avatar-studio-bot-tab">
                 <BotLookPicker
                   value={draftColor}
+                  photoSelected={Boolean(draftPhoto)}
                   identity={identity}
                   koalaAppearance={draftAppearance}
                   onChange={setDraftColor}

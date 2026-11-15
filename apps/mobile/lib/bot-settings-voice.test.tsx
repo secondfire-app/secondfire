@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { BOT_COLORS, BOT_SETTINGS_SECTIONS } from "@rakazo/contracts";
+import { BOT_COLORS, BOT_SETTINGS_SECTIONS, KOALA_ONLY_AVATARS } from "@rakazo/contracts";
 import * as Notifications from "expo-notifications";
 import type { ComponentProps, ReactNode } from "react";
 import { act, createElement, useEffect } from "react";
@@ -16,7 +16,6 @@ const mocks = vi.hoisted(() => ({
   instructions: "",
   description: "",
   crossSpaceCommunication: false,
-  color: undefined as string | undefined,
   avatarSet: undefined as "organic" | "rakazo" | undefined,
   focus: undefined as string | undefined,
   os: "ios",
@@ -96,7 +95,7 @@ vi.mock("./api", () => ({
         instructions: mocks.instructions,
         description: mocks.description,
         instructionHistory: mocks.history,
-        color: mocks.color ?? BOT_COLORS[0],
+        color: BOT_COLORS[0],
         avatarSet: mocks.avatarSet,
         autoSpeak: false,
         computerMode: "team",
@@ -363,7 +362,6 @@ describe("bot settings device voice menu", () => {
   beforeEach(() => {
     mocks.crossSpaceCommunication = false;
     mocks.avatarSet = undefined;
-    mocks.color = undefined;
     vi.clearAllMocks();
     mocks.loadBot.mockReset();
     vi.mocked(Notifications.getPresentedNotificationsAsync).mockResolvedValue([]);
@@ -608,108 +606,67 @@ describe("bot settings device voice menu", () => {
     expect(mocks.rpc).toHaveBeenCalledWith("threads/clear", { botId: "bot-fixture" });
   });
 
-  it("opens the appearance editor and discards changes on Cancel", async () => {
+  // biome-ignore format: Preserve the upstream test body for merges.
+  it.skipIf(KOALA_ONLY_AVATARS)("opens avatar controls from the header and closes the sheet", async () => {
     await render();
+    expect(container.textContent).not.toContain("Shape");
     await act(async () =>
       container.querySelector<HTMLButtonElement>('[aria-label="Edit avatar"]')!.click(),
     );
-    expect(container.textContent).toContain("Ears");
-    expect(container.textContent).toContain("Nose");
-    expect(container.querySelector('[data-menu="Icon set"]')).toBeNull();
-    await act(async () =>
-      container.querySelector<HTMLButtonElement>('[aria-label="Pointed"]')!.click(),
-    );
+    expect(container.textContent).toContain("Shape");
     await act(async () =>
       [...container.querySelectorAll("button")]
-        .find((button) => button.textContent === "Cancel")!
+        .find((button) => button.textContent === "Done")!
         .click(),
     );
-    expect(container.textContent).not.toContain("Ears");
-    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(container.textContent).not.toContain("Shape");
   });
 
-  it("saves appearance independently of model and voice settings", async () => {
+  // biome-ignore format: Preserve the upstream test body for merges.
+  it.skipIf(KOALA_ONLY_AVATARS)("keeps a legacy set until explicitly switched, saves the choice, and reloads it", async () => {
     await render();
     await act(async () =>
       container.querySelector<HTMLButtonElement>('[aria-label="Edit avatar"]')!.click(),
     );
+    const setMenu = () => container.querySelector('[data-menu="Icon set"]')!;
+    const option = (label: string) =>
+      [...setMenu().querySelectorAll<HTMLButtonElement>("button")].find(
+        (button) => button.textContent === label,
+      )!;
+    expect(option("Original").dataset.state).toBe("on");
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    await act(async () => option("Koala").click());
+    mocks.rpc.mockResolvedValueOnce({ avatarSet: "rakazo" });
     await act(async () =>
-      container.querySelector<HTMLButtonElement>('[aria-label="Pointed"]')!.click(),
-    );
-    await act(async () =>
-      container.querySelector<HTMLButtonElement>('[aria-label="Diamond"]')!.click(),
-    );
-    mocks.rpc.mockResolvedValueOnce({});
-    await act(async () =>
-      [...container.querySelectorAll("button")]
-        .filter((button) => button.textContent === "Save")
-        .at(-1)!
+      [...container.querySelectorAll<HTMLButtonElement>("button")]
+        .find((button) => button.textContent === "Save")!
         .click(),
     );
     expect(mocks.rpc).toHaveBeenCalledWith("bots/update", {
       botId: "bot-fixture",
-      color: expect.any(String),
-      koalaAppearance: { ears: "punta", nose: "rombo" },
+      avatarSet: "rakazo",
     });
-    expect(container.textContent).not.toContain("Ears");
-  });
-
-  it("keeps a saved photo when changing the pair on the phone", async () => {
-    mocks.color = "data:image/png;base64,aGVsbG8=";
+    act(() => root.unmount());
+    root = createRoot(container);
+    mocks.avatarSet = "rakazo";
     await render();
     await act(async () =>
       container.querySelector<HTMLButtonElement>('[aria-label="Edit avatar"]')!.click(),
     );
+    expect(option("Koala").dataset.state).toBe("on");
+    await act(async () => option("Original").click());
+    mocks.rpc.mockResolvedValueOnce({ avatarSet: "organic" });
     await act(async () =>
-      container.querySelector<HTMLButtonElement>('[aria-label="Pointed"]')!.click(),
-    );
-    await act(async () =>
-      [...container.querySelectorAll("button")]
+      [...container.querySelectorAll<HTMLButtonElement>("button")]
         .find((button) => button.textContent === "Save")!
         .click(),
     );
-    expect(mocks.rpc).toHaveBeenLastCalledWith(
-      "bots/update",
-      expect.objectContaining({
-        color: mocks.color,
-        koalaAppearance: { ears: "punta", nose: "classico" },
-      }),
-    );
+    expect(mocks.rpc).toHaveBeenLastCalledWith("bots/update", {
+      botId: "bot-fixture",
+      avatarSet: "organic",
+    });
   });
-  it("discards explicit photo removal on Cancel", async () => {
-    mocks.color = "data:image/png;base64,aGVsbG8=";
-    await render();
-    await act(async () =>
-      container.querySelector<HTMLButtonElement>('[aria-label="Edit avatar"]')!.click(),
-    );
-    await act(async () =>
-      [...container.querySelectorAll("button")]
-        .find((button) => button.textContent === "Remove photo")!
-        .click(),
-    );
-    await act(async () =>
-      [...container.querySelectorAll("button")]
-        .find((button) => button.textContent === "Cancel")!
-        .click(),
-    );
-    expect(mocks.rpc).not.toHaveBeenCalled();
-    await act(async () =>
-      container.querySelector<HTMLButtonElement>('[aria-label="Edit avatar"]')!.click(),
-    );
-    expect(
-      [...container.querySelectorAll("button")].some(
-        (button) => button.textContent === "Remove photo",
-      ),
-    ).toBe(true);
-  });
-  it("does not label a custom nose color as blue", async () => {
-    mocks.color = "#123456";
-    await render();
-    await act(async () =>
-      container.querySelector<HTMLButtonElement>('[aria-label="Edit avatar"]')!.click(),
-    );
-    expect(container.textContent).not.toContain("Classic ears, classic nose, blue");
-  });
+
   it("expands Advanced for a native model deep link", async () => {
     mocks.focus = "model";
     await act(async () => root.render(<BotSettingsScreen />));

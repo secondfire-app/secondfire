@@ -1,38 +1,12 @@
 // @vitest-environment jsdom
 
-import { avatarFrame, avatarPokeFrame, avatarSchedulePose } from "@rakazo/core";
+import { KOALA_ONLY_AVATARS } from "@rakazo/contracts";
 import type { ReactNode } from "react";
 import { act, createElement, useState } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
-import { useAnimatedStyle } from "react-native-reanimated";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useLife, usePoke } from "./avatar-life";
-
-function LegacyMotionHarness() {
-  const life = useLife("working", "running", 38, "running");
-  const poke = usePoke(life, true);
-  useAnimatedStyle(() => {
-    const frame = avatarFrame(
-      avatarSchedulePose(life.schedule.value, life.seconds.value),
-      life.awake.value,
-    );
-    const extra = life.poke.value
-      ? avatarPokeFrame(life.poke.value, life.pokeProgress.value)
-      : { rotate: 0, translateY: 0 };
-    return {
-      transform: [
-        { rotate: `${frame.rotate + extra.rotate}deg` },
-        { translateY: frame.translateY + extra.translateY },
-      ],
-    };
-  });
-  return (
-    <button type="button" onClick={poke}>
-      Tap
-    </button>
-  );
-}
+import { ActivityMark } from "../components/activity-mark";
 
 /** Every animated style built, newest last, so a test can sample it later. */
 const styles = vi.hoisted(() => [] as Array<() => Record<string, unknown>>);
@@ -129,6 +103,8 @@ vi.mock("./native", () => ({
   useMobileTokens: () => ({ mutedForeground: "#888", background: "#FFF", workingDot: "#3FA266" }),
 }));
 
+const bot = { id: "bot-1", color: "#2A92FE::shape_2", status: "running" };
+
 /** The body transform, as rotate and translateY, of the avatar whose styles are `range`. */
 function body([from, to]: readonly [number, number]) {
   for (const style of styles.slice(from, to).reverse()) {
@@ -141,7 +117,7 @@ function body([from, to]: readonly [number, number]) {
   throw new Error("no body style");
 }
 
-describe("the retained legacy animation hook clock", () => {
+describe("the activity mark's clock", () => {
   const roots: Root[] = [];
   beforeEach(() => {
     vi.useFakeTimers();
@@ -160,7 +136,7 @@ describe("the retained legacy animation hook clock", () => {
     const root = createRoot(container);
     roots.push(root);
     const from = styles.length;
-    act(() => root.render(<LegacyMotionHarness />));
+    act(() => root.render(<ActivityMark bots={[bot]} atBottom />));
     return { container, styles: [from, styles.length] as const };
   };
 
@@ -183,7 +159,7 @@ describe("the retained legacy animation hook clock", () => {
     },
   );
 
-  it.each([
+  it.skipIf(KOALA_ONLY_AVATARS).each([
     ["sees running animations move", true],
     ["only sees what it last wrote", false],
   ])("keeps playing clips across timeline rebuilds when the JS thread %s", (_, jsSeesFrames) => {

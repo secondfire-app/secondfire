@@ -1,5 +1,5 @@
 -- Koala fork: additive appearance storage. Preserve colors, photos and legacy metadata.
-ALTER TABLE bots ADD COLUMN "koalaAppearance" JSONB;
+ALTER TABLE bots ADD COLUMN IF NOT EXISTS "koalaAppearance" JSONB;
 
 -- Persist the initial rank once: filtering, pinning, renaming and deletion cannot change it.
 -- The id resolves equal creation timestamps identically for every viewer.

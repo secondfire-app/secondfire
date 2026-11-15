@@ -40,6 +40,15 @@ describePostgres("Koala appearance migration", () => {
       await client.query(
         `UPDATE bots SET "koalaAppearance" = '{"ears":"basse","nose":"scudo"}' WHERE id = 'b'`,
       );
+      await client.query(
+        await readFile(
+          new URL(
+            "../prisma/migrations/29990101000000_koala_appearance/migration.sql",
+            import.meta.url,
+          ),
+          "utf8",
+        ),
+      );
       await client.query(`DELETE FROM bots WHERE id = 'a'`);
       expect(
         (await client.query(`SELECT "koalaAppearance" FROM bots WHERE id = 'b'`)).rows[0]

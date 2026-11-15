@@ -19,9 +19,11 @@ export function KoalaAppearancePicker({
   koalaAppearance = koalaAppearanceForIndex(0),
   onAppearanceChange,
   onChange,
+  photoSelected = false,
   disabled = false,
 }: {
   value: string;
+  photoSelected?: boolean;
   identity?: string;
   avatarSet?: BotAvatarSet;
   organicIdentities?: readonly string[];
@@ -102,7 +104,8 @@ export function KoalaAppearancePicker({
         <Label>{t`Color`}</Label>
         <View accessibilityRole="radiogroup" style={grid}>
           {BOT_COLOR_LIST.map((option) => {
-            const selected = !photo && color.toLowerCase() === option.hex.toLowerCase();
+            const selected =
+              !photoSelected && !photo && color.toLowerCase() === option.hex.toLowerCase();
             return (
               <Pressable
                 key={option.id}

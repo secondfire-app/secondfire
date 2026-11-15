@@ -1221,7 +1221,6 @@ msgstr "Address line 2"
 msgid "Adds"
 msgstr "Adds"
 
-#: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/components/compatible-endpoint-form.tsx
 #: apps/mobile/components/routine-schedule-editor.tsx
@@ -1229,7 +1228,6 @@ msgstr "Adds"
 #: apps/web/src/pages/McpServerForm.tsx
 #: apps/web/src/pages/memory-providers/MemoryProviderAdvanced.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
 #: apps/web/src/pages/routine-editor/model-settings.tsx
 #: apps/web/src/pages/shell/bot-panel.tsx
@@ -1559,7 +1557,9 @@ msgid "API URL"
 msgstr "API URL"
 
 #: apps/mobile/app/(settings)/general.tsx
+#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Appearance"
 msgstr "Appearance"
 
@@ -1800,7 +1800,7 @@ msgstr "Avatar Studio"
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
-#: apps/web/src/components/vault/VaultPageHeader.tsx
+#: apps/web/src/components/SettingsPageHeader.tsx
 #: apps/web/src/pages/AdminAccessPage.tsx
 #: apps/web/src/pages/AdminPluginsPage.tsx
 #: apps/web/src/pages/Artifacts.tsx
@@ -1891,10 +1891,17 @@ msgstr "Block"
 msgid "Blocked"
 msgstr "Blocked"
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "Blue"
+msgstr "Blue"
+
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
+#: apps/mobile/app/(settings)/labs.tsx
 #: apps/web/src/components/SidebarFooter.tsx
 #: apps/web/src/pages/Board.tsx
+#: apps/web/src/pages/LabsSettingsPanel.tsx
 msgid "Board"
 msgstr "Board"
 
@@ -2021,6 +2028,11 @@ msgstr "Bots with their own model"
 #: apps/web/src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Brain label"
 msgstr "Brain label"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "Brown"
+msgstr "Brown"
 
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
@@ -2168,6 +2180,7 @@ msgstr "Can't read images"
 #: apps/web/src/pages/PluginSubmissionsPanel.tsx
 #: apps/web/src/pages/shell/create-bot-dialog.tsx
 #: apps/web/src/pages/shell/dialogs.tsx
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Cancel"
 msgstr "Cancel"
 
@@ -2408,8 +2421,13 @@ msgstr "Choose a provider"
 msgid "Choose backup"
 msgstr "Choose backup"
 
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
+msgid "Choose ears, nose and color for your agent."
+msgstr "Choose ears, nose and color for your agent."
+
 #: apps/web/src/pages/shell/agent-import.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Choose file"
 msgstr "Choose file"
 
@@ -2444,6 +2462,16 @@ msgstr "Claim"
 #: apps/mobile/components/bot-email.tsx
 msgid "Claim {address}"
 msgstr "Claim {address}"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Classic ears"
+msgstr "Classic ears"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
+msgid "Classic nose"
+msgstr "Classic nose"
 
 #: apps/web/src/lib/localized-provider-hint.ts
 msgid "Claude subscription"
@@ -2617,7 +2645,9 @@ msgid "Collapse {name}"
 msgstr "Collapse {name}"
 
 #: apps/mobile/components/bot-look-picker.tsx
+#: apps/mobile/components/koala-appearance-picker.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
 msgid "Color"
 msgstr "Color"
 
@@ -2949,9 +2979,8 @@ msgstr "Contacts"
 msgid "Contains code to run"
 msgstr "Contains code to run"
 
-#: apps/mobile/components/compatible-endpoint-form.tsx
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Context limit"
 msgstr "Context limit"
 
@@ -3530,9 +3559,11 @@ msgstr "Could not load memory"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/mobile/app/(settings)/model-picker.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/mobile/app/(settings)/models.tsx
 #: apps/mobile/app/bot-model.tsx
 #: apps/mobile/app/bot-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 #: apps/web/src/pages/model-settings/use-model-settings.ts
 msgid "Could not load model settings"
 msgstr "Could not load model settings"
@@ -3813,14 +3844,17 @@ msgid "Could not run routine"
 msgstr "Could not run routine"
 
 #: apps/mobile/app/(settings)/general.tsx
+#: apps/mobile/app/(settings)/labs.tsx
 #: apps/mobile/app/(settings)/memory-note.tsx
 #: apps/mobile/app/(settings)/team-conversation.tsx
+#: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/components/vault-item-editor.tsx
 #: apps/web/src/pages/ExternalConversationSettings.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
 #: apps/web/src/pages/McpServersOverlay.tsx
 #: apps/web/src/pages/shell/bot-panel.tsx
 #: apps/web/src/pages/shell/dialogs.tsx
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 #: apps/web/src/pages/shell/use-chat-snooze.ts
 #: apps/web/src/pages/shell/use-space-roster.ts
 msgid "Could not save"
@@ -4327,8 +4361,14 @@ msgid "Customize {setting}"
 msgstr "Customize {setting}"
 
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Customize bot avatar"
 msgstr "Customize bot avatar"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "Cyan"
+msgstr "Cyan"
 
 #: apps/mobile/app/(settings)/spending-limit.tsx
 #: apps/web/src/components/SpendingLimitSettings.tsx
@@ -4382,13 +4422,10 @@ msgstr "Decline"
 
 #: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/components/bot-look-picker.tsx
-#: apps/mobile/components/compatible-endpoint-form.tsx
 #: apps/mobile/components/model-role-settings.tsx
 #: apps/web/src/components/ComputerProviderSettings.tsx
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
 #: apps/web/src/pages/ModelRoleSettings.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
 msgid "Default"
 msgstr "Default"
@@ -4635,6 +4672,11 @@ msgstr "Device voice"
 msgid "Diagram"
 msgstr "Diagram"
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
+msgid "Diamond"
+msgstr "Diamond"
+
 #: apps/mobile/components/thread-composer.tsx
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Dictate"
@@ -4780,10 +4822,6 @@ msgstr "Docker"
 msgid "Docker limits access to your computer for added security. Using {hostLabel} lets bots work with your local files and tools."
 msgstr "Docker limits access to your computer for added security. Using {hostLabel} lets bots work with your local files and tools."
 
-#: apps/web/src/components/SidebarFooter.tsx
-msgid "Docs"
-msgstr "Docs"
-
 #: apps/web/src/pages/KnowledgeSection.tsx
 msgid "Document changed. Reopen to edit the latest version."
 msgstr "Document changed. Reopen to edit the latest version."
@@ -4794,7 +4832,6 @@ msgid "Don’t have an account?"
 msgstr "Don’t have an account?"
 
 #: apps/mobile/app/(settings)/vault.tsx
-#: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/components/ComputerCard.tsx
 #: apps/mobile/components/ImportSetupCard.tsx
 #: apps/mobile/components/select-text-sheet.tsx
@@ -4853,6 +4890,7 @@ msgid "Draft skill"
 msgstr "Draft skill"
 
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Drag, drop, or paste an image"
 msgstr "Drag, drop, or paste an image"
 
@@ -4863,6 +4901,16 @@ msgstr "Duplicate"
 #: apps/web/src/pages/McpServerForm.tsx
 msgid "Each name can be used once."
 msgstr "Each name can be used once."
+
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Ears"
+msgstr "Ears"
+
+#: apps/mobile/app/new-bot.tsx
+#: apps/web/src/pages/shell/create-bot-dialog.tsx
+msgid "Ears and nose are assigned when you create the agent; you can change them in Appearance."
+msgstr "Ears and nose are assigned when you create the agent; you can change them in Appearance."
 
 #: apps/mobile/app/(settings)/vault.tsx
 #: apps/mobile/app/bot-profile.tsx
@@ -4955,10 +5003,6 @@ msgstr "Ends"
 msgid "Ends {day}"
 msgstr "Ends {day}"
 
-#: apps/web/src/components/GitHubStarPrompt.tsx
-msgid "Enjoying Rakazo?"
-msgstr "Enjoying Rakazo?"
-
 #: apps/mobile/lib/user-error.ts
 #: apps/web/src/lib/user-error.ts
 msgid "Enter a password"
@@ -4973,27 +5017,24 @@ msgstr "Enter a server URL"
 msgid "Enter a valid email"
 msgstr "Enter a valid email"
 
-#: apps/web/src/pages/model-settings/use-model-settings.ts
-#: apps/web/src/pages/onboarding/use-onboarding-model.ts
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Enter a whole number from 1 to {MAX_MODEL_CONTEXT_WINDOW} for the context limit."
 msgstr "Enter a whole number from 1 to {MAX_MODEL_CONTEXT_WINDOW} for the context limit."
 
-#: apps/web/src/pages/model-settings/use-model-settings.ts
-#: apps/web/src/pages/onboarding/use-onboarding-model.ts
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Enter a whole number from 1 to {MAX_MODEL_MAX_TOKENS} for maximum output tokens."
 msgstr "Enter a whole number from 1 to {MAX_MODEL_MAX_TOKENS} for maximum output tokens."
 
-#: apps/mobile/app/(settings)/model-connection.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
 msgid "Enter a whole number from 1 to {max} for maximum output tokens."
 msgstr "Enter a whole number from 1 to {max} for maximum output tokens."
 
-#: apps/mobile/app/(settings)/model-connection.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
 msgid "Enter a whole number from 1 to {max} for the context limit."
 msgstr "Enter a whole number from 1 to {max} for the context limit."
 
-#: apps/mobile/app/(settings)/model-connection.tsx
-#: apps/web/src/pages/model-settings/use-model-settings.ts
-#: apps/web/src/pages/onboarding/use-onboarding-model.ts
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Enter a whole number from 1 to 1000 for the image limit."
 msgstr "Enter a whole number from 1 to 1000 for the image limit."
 
@@ -5200,8 +5241,6 @@ msgid "External conversation"
 msgstr "External conversation"
 
 #: apps/mobile/lib/thinking-level.ts
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Extra high"
 msgstr "Extra high"
 
@@ -5466,10 +5505,6 @@ msgstr "Get an email address"
 msgid "Get notified when this Bot finishes or needs input"
 msgstr "Get notified when this Bot finishes or needs input"
 
-#: apps/web/src/components/SidebarFooter.tsx
-msgid "Get the mobile app"
-msgstr "Get the mobile app"
-
 #: apps/mobile/components/computer-update-progress.tsx
 #: apps/web/src/components/ComputerUpdateProgress.tsx
 msgid "Getting ready"
@@ -5506,6 +5541,16 @@ msgstr "Granting…"
 #: apps/mobile/components/add-custom-integration.tsx
 msgid "GraphQL endpoint"
 msgstr "GraphQL endpoint"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "Gray"
+msgstr "Gray"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "Green"
+msgstr "Green"
 
 #: apps/web/src/pages/shell/agent-import.tsx
 msgid "Grok Bot"
@@ -5622,6 +5667,11 @@ msgstr "Hello {name}, {bot} here."
 msgid "Hello, {bot} here."
 msgstr "Hello, {bot} here."
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
+msgid "Hexagon"
+msgstr "Hexagon"
+
 #: apps/mobile/app/bot-settings.tsx
 msgid "Hi, I'm {name}."
 msgstr "Hi, I'm {name}."
@@ -5673,8 +5723,6 @@ msgstr "Hide transcript"
 #: apps/mobile/lib/thinking-level.ts
 #: apps/web/src/lib/ticket-priority.ts
 #: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
 msgid "High"
 msgstr "High"
 
@@ -5765,7 +5813,6 @@ msgstr "https://example.com/openapi.json"
 msgid "I’m done"
 msgstr "I’m done"
 
-#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
 msgid "Icon set"
 msgstr "Icon set"
@@ -5794,6 +5841,7 @@ msgid "Image input is not configured for this model."
 msgstr "Image input is not configured for this model."
 
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Image upload area"
 msgstr "Image upload area"
 
@@ -6064,6 +6112,10 @@ msgstr "Keys"
 msgid "Kind"
 msgstr "Kind"
 
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
+msgid "Koala"
+msgstr "Koala"
+
 #: apps/mobile/components/login-fields-editor.tsx
 #: apps/mobile/components/vault-item-editor.tsx
 #: apps/web/src/components/vault/LoginFieldsInput.tsx
@@ -6077,6 +6129,11 @@ msgstr "Label"
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 msgid "Language"
 msgstr "Language"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Large ears"
+msgstr "Large ears"
 
 #: apps/web/src/pages/shell/composer.tsx
 msgid "Large paste"
@@ -6299,6 +6356,11 @@ msgstr "Logins"
 msgid "Logins and keys your bots can use."
 msgstr "Logins and keys your bots can use."
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
+msgid "Long"
+msgstr "Long"
+
 #: apps/mobile/app/artifacts.tsx
 #: apps/mobile/components/failed-send-bubble.tsx
 msgid "Long press to delete"
@@ -6319,8 +6381,6 @@ msgstr "Looks like it contains a key"
 #: apps/mobile/lib/thinking-level.ts
 #: apps/web/src/lib/ticket-priority.ts
 #: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Low"
 msgstr "Low"
 
@@ -6328,6 +6388,11 @@ msgstr "Low"
 #: apps/web/src/lib/model-catalog.ts
 msgid "Low"
 msgstr "Low"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Low ears"
+msgstr "Low ears"
 
 #: apps/mobile/app/artifacts.tsx
 #: apps/web/src/pages/Artifacts.tsx
@@ -6345,15 +6410,9 @@ msgid "Manage"
 msgstr "Manage"
 
 #. placeholder {0}: option.name
-#. placeholder {0}: providerName(choice)
-#: apps/web/src/pages/ModelRoleSettings.tsx
 #: apps/web/src/pages/SettingsOverlay.tsx
 msgid "Manage {0}"
 msgstr "Manage {0}"
-
-#: apps/mobile/components/model-role-settings.tsx
-msgid "Manage {provider}"
-msgstr "Manage {provider}"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/ModelCredits.tsx
@@ -6404,8 +6463,6 @@ msgid "Marketing"
 msgstr "Marketing"
 
 #: apps/mobile/lib/thinking-level.ts
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Max"
 msgstr "Max"
 
@@ -6418,17 +6475,13 @@ msgstr "Max"
 msgid "Maximize"
 msgstr "Maximize"
 
-#: apps/mobile/components/compatible-endpoint-form.tsx
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Maximum images per request"
 msgstr "Maximum images per request"
 
-#: apps/mobile/app/(settings)/model-connection.tsx
-#: apps/mobile/components/compatible-endpoint-form.tsx
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/ModelSettingsOverlay.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Maximum output tokens"
 msgstr "Maximum output tokens"
 
@@ -6449,8 +6502,6 @@ msgstr "MCP servers"
 
 #: apps/mobile/lib/thinking-level.ts
 #: apps/web/src/pages/memory-providers/HindsightSettingsForm.tsx
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Medium"
 msgstr "Medium"
 
@@ -6593,8 +6644,6 @@ msgid "Microphone failed"
 msgstr "Microphone failed"
 
 #: apps/mobile/lib/thinking-level.ts
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
 msgid "Minimal"
 msgstr "Minimal"
 
@@ -6675,6 +6724,8 @@ msgstr "Model provider"
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/(settings)/space.tsx
+#: apps/mobile/components/connection-model-list.tsx
+#: apps/web/src/pages/model-settings/provider-page.tsx
 #: apps/web/src/pages/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/settings-nav.ts
 #: apps/web/src/pages/SpaceSettingOverrides.tsx
@@ -7098,8 +7149,10 @@ msgstr "No matching artifacts on this page."
 msgid "No matching bots"
 msgstr "No matching bots"
 
+#: apps/mobile/components/connection-model-list.tsx
 #: apps/mobile/components/model-picker-list.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
+#: apps/web/src/pages/model-settings/provider-page.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
 #: apps/web/src/pages/shell/chat-model-picker.tsx
 msgid "No matching models"
@@ -7237,6 +7290,11 @@ msgstr "None"
 msgid "Normal"
 msgstr "Normal"
 
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Nose"
+msgstr "Nose"
+
 #: apps/web/src/pages/shell/agent-import-plan.tsx
 msgid "Not a valid skill"
 msgstr "Not a valid skill"
@@ -7277,7 +7335,6 @@ msgstr "Not in the plugin catalog"
 #: apps/mobile/lib/composer-dictation.ts
 #: apps/mobile/lib/passkey.ts
 #: apps/mobile/lib/thread-voice.ts
-#: apps/web/src/components/GitHubStarPrompt.tsx
 #: apps/web/src/pages/shell/message-cards.tsx
 msgid "Not now"
 msgstr "Not now"
@@ -7604,6 +7661,11 @@ msgstr "Or connect an API key"
 msgid "Or paste an API key"
 msgstr "Or paste an API key"
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "Orange"
+msgstr "Orange"
+
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/web/src/components/ComputerProviderSettings.tsx
@@ -7616,7 +7678,6 @@ msgid "Organization API key"
 msgstr "Organization API key"
 
 #: apps/mobile/app/(settings)/general.tsx
-#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
 msgid "Original"
@@ -7900,6 +7961,11 @@ msgstr "Pick a tool to check"
 msgid "Pin"
 msgstr "Pin"
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "Pink"
+msgstr "Pink"
+
 #: apps/mobile/app/pages.tsx
 #: apps/mobile/lib/inbox-spaces.ts
 #: apps/web/src/components/pages/PagesList.tsx
@@ -7950,6 +8016,11 @@ msgstr "Plugin submissions"
 #: apps/web/src/components/integrations/skills-dialog.tsx
 msgid "Plugins"
 msgstr "Plugins"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Pointed"
+msgstr "Pointed"
 
 #: apps/web/src/pages/routine-editor/trigger-cards.tsx
 msgid "Post a chat message when a check finds no changes. The routine won't run."
@@ -8086,7 +8157,6 @@ msgstr "Quote"
 
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 #: apps/mobile/app/(settings)/general.tsx
-#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
 msgid "Rakazo"
@@ -8127,12 +8197,6 @@ msgstr "Ready"
 #: apps/web/src/pages/PluginSubmissionsPanel.tsx
 msgid "Reason"
 msgstr "Reason"
-
-#: apps/mobile/components/compatible-endpoint-form.tsx
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
-msgid "Reasoning effort"
-msgstr "Reasoning effort"
 
 #: apps/web/src/pages/memory-providers/SerenitySettingsForm.tsx
 msgid "Recall and write"
@@ -8260,6 +8324,11 @@ msgstr "Recreating the computer"
 #: apps/web/src/pages/plugins/use-catalog-browse.ts
 msgid "Recruiting & HR"
 msgstr "Recruiting & HR"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "Red"
+msgstr "Red"
 
 #: apps/web/src/pages/McpServerForm.tsx
 msgid "Redirect URI"
@@ -8576,6 +8645,7 @@ msgstr "Research & writing"
 #: apps/web/src/components/ComputerMaintenanceActions.tsx
 #: apps/web/src/pages/ExternalConversationSettings.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Reset"
 msgstr "Reset"
 
@@ -8887,6 +8957,7 @@ msgstr "Saturday"
 
 #: apps/mobile/app/(settings)/memory-note.tsx
 #: apps/mobile/app/(settings)/model-connection.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/mobile/app/(settings)/profile.tsx
 #: apps/mobile/app/(settings)/skill.tsx
 #: apps/mobile/app/(settings)/spending-limit.tsx
@@ -8918,11 +8989,13 @@ msgstr "Saturday"
 #: apps/web/src/pages/KnowledgeSection.tsx
 #: apps/web/src/pages/McpServerForm.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 #: apps/web/src/pages/model-settings/providers-section.tsx
 #: apps/web/src/pages/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/RoutineEditor.tsx
 #: apps/web/src/pages/shell/bot-panel.tsx
 #: apps/web/src/pages/shell/dialogs.tsx
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Save"
 msgstr "Save"
 
@@ -8981,7 +9054,9 @@ msgid "Saved, but this server fills logins only on their own site."
 msgstr "Saved, but this server fills logins only on their own site."
 
 #: apps/mobile/app/(settings)/model-connection.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/mobile/lib/use-subscription-sign-in.ts
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 #: apps/web/src/pages/model-settings/use-model-settings.ts
 msgid "Saved."
 msgstr "Saved."
@@ -8996,6 +9071,7 @@ msgid "Saving..."
 msgstr "Saving..."
 
 #: apps/mobile/app/(settings)/model-connection.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/app/group-settings.tsx
 #: apps/web/src/components/SecretAskCard.tsx
@@ -9004,6 +9080,7 @@ msgstr "Saving..."
 #: apps/web/src/pages/GroupPanel.tsx
 #: apps/web/src/pages/McpServerForm.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 #: apps/web/src/pages/model-settings/providers-section.tsx
 #: apps/web/src/pages/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/RoutineEditor.tsx
@@ -9047,6 +9124,7 @@ msgstr "Screen not connected"
 #: apps/web/src/components/VaultSettings.tsx
 #: apps/web/src/pages/Artifacts.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
+#: apps/web/src/pages/model-settings/provider-page.tsx
 #: apps/web/src/pages/model-settings/providers-section.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
 #: apps/web/src/pages/plugins/domain-search.tsx
@@ -9097,6 +9175,7 @@ msgstr "Search MCP servers for “{query}”"
 
 #: apps/web/src/components/FoundModelPicker.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
+#: apps/web/src/pages/model-settings/provider-page.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
 #: apps/web/src/pages/shell/chat-model-picker.tsx
 msgid "Search models"
@@ -9309,7 +9388,6 @@ msgid "Setup complete"
 msgstr "Setup complete"
 
 #: apps/mobile/components/compatible-endpoint-form.tsx
-#: apps/web/src/components/ComputersUnavailableHint.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 msgid "Setup help"
 msgstr "Setup help"
@@ -9374,6 +9452,11 @@ msgstr "Shared"
 #: apps/web/src/pages/KnowledgeSection.tsx
 msgid "Shared memory"
 msgstr "Shared memory"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
+msgid "Shield"
+msgstr "Shield"
 
 #: apps/mobile/components/vault-item-sheet.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
@@ -9485,7 +9568,6 @@ msgid "Sign in to continue to Rakazo"
 msgstr "Sign in to continue to Rakazo"
 
 #: apps/mobile/app/sign-in.tsx
-#: apps/web/src/pages/Auth.tsx
 msgid "Sign in to Rakazo"
 msgstr "Sign in to Rakazo"
 
@@ -9638,6 +9720,16 @@ msgstr "Slack not enabled"
 msgid "Slide up to lock"
 msgstr "Slide up to lock"
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Small ears"
+msgstr "Small ears"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
+msgid "Small nose"
+msgstr "Small nose"
+
 #: apps/mobile/components/bot-organize-modal.tsx
 #: apps/mobile/components/inbox-swipe-row.ios.tsx
 #: apps/web/src/pages/BotContextMenu.tsx
@@ -9742,6 +9834,17 @@ msgstr "Space created"
 msgid "Space default"
 msgstr "Space default"
 
+#: apps/mobile/app/(settings)/memory-note.tsx
+#: apps/mobile/app/(settings)/memory.tsx
+#: apps/web/src/pages/KnowledgeSection.tsx
+msgid "Space rules"
+msgstr "Space rules"
+
+#: apps/mobile/app/(settings)/memory-note.tsx
+#: apps/web/src/pages/KnowledgeSection.tsx
+msgid "Space rules exceed 8 KB. Agents receive only the beginning; the rest is left out."
+msgstr "Space rules exceed 8 KB. Agents receive only the beginning; the rest is left out."
+
 #: apps/web/src/pages/SettingsOverlay.tsx
 msgid "Spaces"
 msgstr "Spaces"
@@ -9783,10 +9886,6 @@ msgstr "SSO"
 #: apps/web/src/lib/user-error.ts
 msgid "SSO is temporarily unavailable. Try again."
 msgstr "SSO is temporarily unavailable. Try again."
-
-#: apps/web/src/components/GitHubStarPrompt.tsx
-msgid "Star on GitHub"
-msgstr "Star on GitHub"
 
 #: apps/web/src/pages/shell/computer-overlay.tsx
 msgid "Start"
@@ -9974,15 +10073,13 @@ msgstr "Summaries and facts"
 msgid "Sunday"
 msgstr "Sunday"
 
-#: apps/mobile/components/compatible-endpoint-form.tsx
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Supports images"
 msgstr "Supports images"
 
-#: apps/mobile/components/compatible-endpoint-form.tsx
-#: apps/web/src/pages/model-settings/compatible-model-fields.tsx
-#: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/mobile/app/(settings)/model-settings.tsx
+#: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Supports thinking"
 msgstr "Supports thinking"
 
@@ -10292,6 +10389,12 @@ msgstr "These files are too large to import."
 msgid "These files or choices no longer match. Choose the files again."
 msgstr "These files or choices no longer match. Choose the files again."
 
+#: apps/mobile/app/(settings)/memory-note.tsx
+#: apps/mobile/app/(settings)/memory.tsx
+#: apps/web/src/pages/KnowledgeSection.tsx
+msgid "These rules apply to every agent in this space. Only people can edit them."
+msgstr "These rules apply to every agent in this space. Only people can edit them."
+
 #: apps/mobile/components/vault-item-sheet.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/components/VaultSettings.tsx
@@ -10546,6 +10649,11 @@ msgstr "This provider cannot be tested without saving."
 msgid "This provider is not connected yet."
 msgstr "This provider is not connected yet."
 
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-error.ts
+msgid "This provider or connection type is not allowed. Connect an allowed provider in Settings."
+msgstr "This provider or connection type is not allowed. Connect an allowed provider in Settings."
+
 #: apps/mobile/lib/bot-lifecycle.ts
 msgid "This removes every message and stops current work. The bot, computer, memory, and routines are kept."
 msgstr "This removes every message and stops current work. The bot, computer, memory, and routines are kept."
@@ -10757,6 +10865,11 @@ msgstr "Trial ends {day}"
 #: apps/web/src/components/ModelCredits.tsx
 msgid "Trials get fewer hours to prevent abuse."
 msgstr "Trials get fewer hours to prevent abuse."
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
+msgid "Triangle"
+msgstr "Triangle"
 
 #: apps/web/src/components/ErrorNotice.tsx
 msgid "Troubleshoot"
@@ -11028,6 +11141,7 @@ msgid "Upgrade now"
 msgstr "Upgrade now"
 
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
 msgid "Upload"
 msgstr "Upload"
 
@@ -11107,6 +11221,10 @@ msgstr "Use defaults for {label}"
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 msgid "Use in this bot"
 msgstr "Use in this bot"
+
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
+msgid "Use Koala"
+msgstr "Use Koala"
 
 #: apps/mobile/app/(settings)/memory-note.tsx
 msgid "Use latest"
@@ -11259,6 +11377,11 @@ msgstr "View all"
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 msgid "View source"
 msgstr "View source"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "Violet"
+msgstr "Violet"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
@@ -11473,6 +11596,11 @@ msgstr "Which Bot?"
 msgid "Which LLMs your bots use."
 msgstr "Which LLMs your bots use."
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "White"
+msgstr "White"
+
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "Who can open this page"
 msgstr "Who can open this page"
@@ -11485,6 +11613,11 @@ msgstr "Who can start it"
 #: apps/mobile/app/page-share.tsx
 msgid "Who can view"
 msgstr "Who can view"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala nose"
+msgid "Wide"
+msgstr "Wide"
 
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 msgid "Withdraw"
@@ -11568,6 +11701,11 @@ msgstr "Yearly"
 #: apps/mobile/app/paywall.tsx
 msgid "Yearly −{percent}%"
 msgstr "Yearly −{percent}%"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala color"
+msgid "Yellow"
+msgstr "Yellow"
 
 #: apps/mobile/components/time-separator.tsx
 #: apps/web/src/pages/shell/chat-context.tsx
@@ -11759,171 +11897,3 @@ msgstr "Your voice provider key was rejected."
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "ZIP or postal code"
 msgstr "ZIP or postal code"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/run-error.ts
-msgid "This provider or connection type is not allowed. Connect an allowed provider in Settings."
-msgstr "This provider or connection type is not allowed. Connect an allowed provider in Settings."
-
-#: apps/web/src/pages/KnowledgeSection.tsx
-#: apps/mobile/app/(settings)/memory-note.tsx
-msgid "Space rules"
-msgstr "Space rules"
-
-#: apps/web/src/pages/KnowledgeSection.tsx
-#: apps/mobile/app/(settings)/memory-note.tsx
-msgid "These rules apply to every agent in this space. Only people can edit them."
-msgstr "These rules apply to every agent in this space. Only people can edit them."
-
-#: apps/web/src/pages/KnowledgeSection.tsx
-#: apps/mobile/app/(settings)/memory-note.tsx
-msgid "Space rules exceed 8 KB. Agents receive only the beginning; the rest is left out."
-msgstr "Space rules exceed 8 KB. Agents receive only the beginning; the rest is left out."
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala ears"
-msgid "Classic ears"
-msgstr "Classic ears"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala ears"
-msgid "Pointed"
-msgstr "Pointed"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala ears"
-msgid "Small ears"
-msgstr "Small ears"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala ears"
-msgid "Large ears"
-msgstr "Large ears"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala ears"
-msgid "Low ears"
-msgstr "Low ears"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala nose"
-msgid "Classic nose"
-msgstr "Classic nose"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala nose"
-msgid "Diamond"
-msgstr "Diamond"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala nose"
-msgid "Wide"
-msgstr "Wide"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala nose"
-msgid "Long"
-msgstr "Long"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala nose"
-msgid "Triangle"
-msgstr "Triangle"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala nose"
-msgid "Hexagon"
-msgstr "Hexagon"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala nose"
-msgid "Shield"
-msgstr "Shield"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala nose"
-msgid "Small nose"
-msgstr "Small nose"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala color"
-msgid "White"
-msgstr "White"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala color"
-msgid "Violet"
-msgstr "Violet"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala color"
-msgid "Green"
-msgstr "Green"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala color"
-msgid "Orange"
-msgstr "Orange"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala color"
-msgid "Cyan"
-msgstr "Cyan"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala color"
-msgid "Blue"
-msgstr "Blue"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala color"
-msgid "Yellow"
-msgstr "Yellow"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala color"
-msgid "Brown"
-msgstr "Brown"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala color"
-msgid "Red"
-msgstr "Red"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala color"
-msgid "Pink"
-msgstr "Pink"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala color"
-msgid "Gray"
-msgstr "Gray"
-
-#: apps/mobile/components/bot-look-picker.tsx
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
-msgid "Ears"
-msgstr "Ears"
-
-#: apps/mobile/components/bot-look-picker.tsx
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
-msgid "Nose"
-msgstr "Nose"
-
-#: apps/web/src/pages/shell/avatar-studio-popover.tsx
-msgid "Choose ears, nose and color for your agent."
-msgstr "Choose ears, nose and color for your agent."
-
-#: apps/web/src/pages/shell/avatar-studio-popover.tsx
-msgid "Koala"
-msgstr "Koala"
-
-
-#: apps/web/src/pages/shell/koala-appearance-editor.tsx
-msgid "Use Koala"
-msgstr "Use Koala"
-
-#: apps/web/src/pages/shell/create-bot-dialog.tsx
-#: apps/mobile/app/new-bot.tsx
-msgid "Ears and nose are assigned when you create the agent; you can change them in Appearance."
-msgstr "Ears and nose are assigned when you create the agent; you can change them in Appearance."

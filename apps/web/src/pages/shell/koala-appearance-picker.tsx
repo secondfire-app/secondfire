@@ -18,8 +18,10 @@ export function BotLookPicker({
   koalaAppearance = koalaAppearanceForIndex(0),
   onAppearanceChange,
   onChange,
+  photoSelected = false,
 }: {
   value: string;
+  photoSelected?: boolean;
   identity?: string;
   koalaAppearance?: KoalaAppearance;
   onAppearanceChange?: (appearance: KoalaAppearance) => void;
@@ -91,7 +93,9 @@ export function BotLookPicker({
               key={option.id}
               type="button"
               aria-label={labels.colors[option.id] ?? t`Color`}
-              aria-pressed={!photo && color.toLowerCase() === option.hex.toLowerCase()}
+              aria-pressed={
+                !photoSelected && !photo && color.toLowerCase() === option.hex.toLowerCase()
+              }
               onClick={() => onChange(option.hex)}
               className="size-[26px] rounded-full border border-black/15 outline-offset-[2.5px] aria-pressed:outline-[1.5px] aria-pressed:outline-foreground focus-visible:ring-2 focus-visible:ring-ring"
               style={{ backgroundColor: option.hex }}

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { KoalaAppearance } from "@rakazo/contracts";
 import type { ReactNode } from "react";
 import { act, createElement } from "react";
 import type { Root } from "react-dom/client";
@@ -39,10 +40,17 @@ vi.mock("../components/chat-title-avatar", () => ({
     createElement("i", { "data-color": bot?.color ?? "slot", "data-status": status }),
 }));
 vi.mock("../components/group-seats", () => ({
-  GroupSeats: ({ members, size }: { members: { botId: string }[]; size: number }) =>
+  GroupSeats: ({
+    members,
+    size,
+  }: {
+    members: { botId: string; koalaAppearance?: KoalaAppearance }[];
+    size: number;
+  }) =>
     createElement("s", {
       "data-members": members.map((member) => member.botId).join(","),
       "data-size": size,
+      "data-appearances": JSON.stringify(members.map((member) => member.koalaAppearance)),
     }),
 }));
 vi.mock("../components/chat-title-label", () => ({
@@ -189,10 +197,25 @@ it("keeps each screen's title its own, even for two screens of the same chat", (
 
 it("seats a group's members from the inbox on the first frame, then from the open chat", () => {
   setSearchInbox(
-    inbox([], [{ id: "group-1", name: "Team", members: [member("b2"), member("b1")] }]),
+    inbox(
+      [],
+      [
+        {
+          id: "group-1",
+          name: "Team",
+          members: [
+            { ...member("b2"), koalaAppearance: { ears: "punta", nose: "rombo" } },
+            member("b1"),
+          ],
+        },
+      ],
+    ),
   );
   render({ groupId: "group-1", name: "Team" });
   expect(seats()?.getAttribute("data-members")).toBe("b2,b1");
+  expect(seats()?.getAttribute("data-appearances")).toBe(
+    JSON.stringify([{ ears: "punta", nose: "rombo" }, null]),
+  );
   expect(seats()?.getAttribute("data-size")).toBe("28");
   // Seats sit before the name, in place of a one-to-one chat's avatar.
   expect(seats()?.nextElementSibling).toBe(name());
@@ -203,11 +226,18 @@ it("seats a group's members from the inbox on the first frame, then from the ope
       status: undefined,
       composing: false,
       name: "Team",
-      members: [member("b3"), member("b2"), member("b1")],
+      members: [
+        { ...member("b3"), koalaAppearance: { ears: "basse", nose: "scudo" } },
+        member("b2"),
+        member("b1"),
+      ],
       opens: { pathname: "/group-settings", params: { groupId: "group-1" } },
     });
   });
   expect(seats()?.getAttribute("data-members")).toBe("b3,b2,b1");
+  expect(seats()?.getAttribute("data-appearances")).toBe(
+    JSON.stringify([{ ears: "basse", nose: "scudo" }, null, null]),
+  );
   act(() => clear());
 });
 

@@ -918,11 +918,13 @@ export default function BotSettingsScreen() {
                 {[
                   appearanceLabels.ears[draftAppearance.ears],
                   appearanceLabels.noses[draftAppearance.nose].toLocaleLowerCase(),
-                  appearanceLabels.colors[
-                    BOT_COLOR_LIST.find(
-                      (option) => option.hex.toLowerCase() === draftColor.toLowerCase(),
-                    )?.id ?? ""
-                  ]?.toLocaleLowerCase(),
+                  !draftPhoto
+                    ? appearanceLabels.colors[
+                        BOT_COLOR_LIST.find(
+                          (option) => option.hex.toLowerCase() === draftColor.toLowerCase(),
+                        )?.id ?? ""
+                      ]?.toLocaleLowerCase()
+                    : undefined,
                 ]
                   .filter(Boolean)
                   .join(", ")}
@@ -942,6 +944,7 @@ export default function BotSettingsScreen() {
             {bot ? (
               <BotLookPicker
                 value={draftColor}
+                photoSelected={Boolean(draftPhoto)}
                 identity={bot.id}
                 koalaAppearance={draftAppearance}
                 onAppearanceChange={setDraftAppearance}

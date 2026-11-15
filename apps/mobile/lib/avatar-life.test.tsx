@@ -2,6 +2,7 @@
 
 import {
   AVATAR_CLIP_POOLS,
+  AVATAR_POKE_SECONDS,
   AVATAR_POKES,
   avatarClip,
   avatarClipPose,
@@ -431,10 +432,11 @@ describe("activity mark", () => {
   it("stays tappable for its reaction (the poke curves are tested in core)", () => {
     render(<ActivityMark bots={bots.slice(0, 1)} atBottom />);
     const tap = () => act(() => container.querySelector("button")?.click());
-    // Pokes land on the avatar's shared value; the button stays tappable throughout.
-    tap();
-    tap();
-    tap();
+    for (const poke of AVATAR_POKES) {
+      const before = motion.timings.length;
+      tap();
+      expect(motion.timings.slice(before)).toEqual([[1, AVATAR_POKE_SECONDS[poke] * 1000]]);
+    }
     expect(container.querySelector("button")).not.toBeNull();
   });
 
