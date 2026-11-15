@@ -82,4 +82,8 @@ Sul rimedio per gli agenti futuri (documento «Regole comuni» dello spazio che 
 
 Ramo `matteoeusebi/koala-manager-fork` pubblicato a `fdc9487f9`: regole comuni dello spazio e strumenti interni spegnibili per tutta l'installazione. Applicato anche alla copia dell'owner e provato con un agente nuovo creato da zero. Durante la prova è emerso che l'owner e il socio usano già la copia con dati veri. Dettagli nella [scheda](./compiti/2026-11-14-prova-due-utenti.md).
 
+## 2026-11-15 — Rami da pulire e aggiornamenti di Rakazo
+
+Sui rami aperti l'owner ha scritto: «Uno è mio: koala-fornitori-ammessi [...] Questo secondo me va eliminato. Anche gli otto tentativi secondo me . Perché il fork base va tenuto? Spiegami bene se sia possono eliminare inoltre dobbiamo costantemente tenere d'occhio gli aggiornamenti ufficiali di rakazo e aggiornare le parti nel nostro fork». Quindi: il ramo con la consegna respinta si elimina; sugli otto tentativi vuole prima la spiegazione; gli aggiornamenti ufficiali di Rakazo vanno seguiti in modo continuo e riportati nel fork.
+
 Sulle tre skill trovate dall'owner («Continuous Learning v2», «coordinating-work», «self-improving»): nessuna installata; le idee utili sono passate a Director e sono entrate nella skill `director` lo stesso giorno.
