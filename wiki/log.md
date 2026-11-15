@@ -102,4 +102,6 @@ Nello stesso scambio l'owner ha chiesto: «Dato che ci sei voglio che sostituisc
 
 Sui disegni di Leonardo per la pagina «Memoria» e sulla forma dei koala l'owner ha risposto: «1. Direi di si aspetto anche un tuo parere 2. Possiamo fare anche una valutazione di varianti forma e colore poi decidiamo cosa dici?». Quindi: disegni approvati, con il parere di chi guida; per i koala Leonardo prepara una tavola di varianti di forma e colore e poi si decide.
 
+Al parere di chi guida sui disegni (approvarli; far collegare i fogli agli agenti e far scrivere sempre «detto da» e «quando»; aggiungere nella mappa il filtro per agente dalla legenda) e alla tavola di varianti dei koala l'owner ha risposto: «1. Sono d'accordo con te 2 idem procedi pure».
+
 Sulle tre skill trovate dall'owner («Continuous Learning v2», «coordinating-work», «self-improving»): nessuna installata; le idee utili sono passate a Director e sono entrate nella skill `director` lo stesso giorno.
