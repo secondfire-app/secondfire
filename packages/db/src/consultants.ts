@@ -402,7 +402,29 @@ export function createConsultantService(prisma: PrismaClient) {
     forPage: (actor: Actor, pageId: string) =>
       locked(actor.spaceId, "page creator chooses recipients", async (tx) => {
         await ownPage(tx, actor, pageId);
-        return personRows(tx, actor.spaceId, pageId);
+        const people = await personRows(tx, actor.spaceId, pageId);
+        const shares = await tx.consultantShare.findMany({
+          where: { pageId, spaceId: actor.spaceId, ...active, assignment: active },
+          select: {
+            id: true,
+            consultantId: true,
+            reads: { where: { userId: actor.userId }, select: { readAt: true } },
+          },
+        });
+        const unread = new Set<string>();
+        for (const share of shares) {
+          const read = share.reads[0];
+          const question = await tx.consultantComment.findFirst({
+            where: {
+              shareId: share.id,
+              authorUserId: share.consultantId,
+              ...(read ? { createdAt: { gt: read.readAt } } : {}),
+            },
+            select: { id: true },
+          });
+          if (question) unread.add(share.consultantId);
+        }
+        return people.map((person) => ({ ...person, unread: unread.has(person.consultantId) }));
       }),
     setShare: (actor: Actor, input: { pageId: string; consultantId: string; shared: boolean }) =>
       locked(actor.spaceId, "page creator changes a share", async (tx) => {

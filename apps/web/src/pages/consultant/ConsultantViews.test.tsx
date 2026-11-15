@@ -14,6 +14,23 @@ vi.mock("@rakazo/ui-web", () => ({
   LogoAvatar: () => <span data-logo />,
 }));
 afterEach(() => document.body.replaceChildren());
+it("places the consultant choice below the heading and names the selected reply recipient", async () => {
+  const root = createRoot(document.body.appendChild(document.createElement("div")));
+  await act(async () =>
+    root.render(
+      <CommentsPanel
+        company
+        replyTo="Paolo Conti"
+        choice={<fieldset data-choice />}
+        onSend={async () => undefined}
+        onRemove={async () => undefined}
+      />,
+    ),
+  );
+  expect(document.querySelector("h2")?.nextElementSibling?.hasAttribute("data-choice")).toBe(true);
+  expect(document.querySelector("textarea")?.placeholder).toBe("Reply to Paolo Conti");
+  await act(async () => root.unmount());
+});
 it("shows comments as plain text and cannot invoke an agent", async () => {
   const root = createRoot(document.body.appendChild(document.createElement("div")));
   const send = vi.fn(async () => undefined);

@@ -12814,3 +12814,7 @@ msgstr "你尚未邀请顾问。"
 #: apps/web/src/pages/consultant/ConsultantViews.tsx
 msgid "Your comment was not sent. Try again."
 msgstr "评论未发送。请重试。"
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Reply to {replyTo}"
+msgstr "回复 {replyTo}"

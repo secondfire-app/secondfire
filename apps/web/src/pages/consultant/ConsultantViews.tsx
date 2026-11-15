@@ -2,6 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { ConsultantComments, ConsultantDocument } from "@rakazo/contracts";
 import { BotAvatar, LogoAvatar } from "@rakazo/ui-web";
 import { ArrowUp, MoreHorizontal } from "lucide-react";
+import type { ReactNode } from "react";
 import { Fragment, useState } from "react";
 import "./consultant.css";
 
@@ -123,18 +124,27 @@ export function CommentsPanel({
   onRemove,
   company = false,
   error,
+  choice,
+  replyTo,
 }: {
   data?: ConsultantComments;
   onSend: (text: string) => Promise<unknown>;
   onRemove: (id: string) => Promise<unknown>;
   company?: boolean;
   error?: string;
+  choice?: ReactNode;
+  replyTo?: string;
 }) {
   const { t } = useLingui();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
   const firstUnread = data?.comments.findIndex((comment) => comment.unread);
+  const prompt = company
+    ? replyTo
+      ? t`Reply to ${replyTo}`
+      : t`Reply to the consultant`
+    : t`Write a question or comment`;
   async function send() {
     if (!text.trim() || busy || error || !data) return;
     setBusy(true);
@@ -153,6 +163,7 @@ export function CommentsPanel({
       <h2>
         <Trans>Questions and comments</Trans> <span>{data?.comments.length ?? ""}</span>
       </h2>
+      {choice}
       <div className="consultant-comments-scroll">
         {error ? (
           <p role="alert">{error}</p>
@@ -206,8 +217,8 @@ export function CommentsPanel({
         {failure ? <p role="alert">{failure}</p> : null}
         <div className="consultant-composer">
           <textarea
-            aria-label={company ? t`Reply to the consultant` : t`Write a question or comment`}
-            placeholder={company ? t`Reply to the consultant` : t`Write a question or comment`}
+            aria-label={prompt}
+            placeholder={prompt}
             rows={1}
             maxLength={4000}
             value={text}

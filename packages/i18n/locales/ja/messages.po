@@ -12814,3 +12814,7 @@ msgstr ""
 #: apps/web/src/pages/consultant/ConsultantViews.tsx
 msgid "Your comment was not sent. Try again."
 msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Reply to {replyTo}"
+msgstr ""

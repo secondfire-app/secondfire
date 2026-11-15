@@ -478,6 +478,63 @@ suite("Koala consultant isolation through real HTTP and PostgreSQL", () => {
       await db.user.deleteMany({ where: { id: { in: ids } } });
     }
   });
+  it("reports unread questions per recipient without clearing other conversations", async () => {
+    const page = await db.page.create({
+      data: { spaceId, userId: ownerId, title: "Recipient markers" },
+    });
+    try {
+      for (const id of [consultantId, otherId]) {
+        await rpc(owner, "consultantShares/set", {
+          pageId: page.id,
+          consultantId: id,
+          shared: true,
+        });
+        const share = await db.consultantShare.findUniqueOrThrow({
+          where: { pageId_consultantId: { pageId: page.id, consultantId: id } },
+        });
+        await db.consultantComment.create({
+          data: { shareId: share.id, authorUserId: id, text: "A separate question" },
+        });
+      }
+      const recipients = () => rpc(owner, "consultantShares/forPage", { pageId: page.id });
+      expect(
+        (await recipients())
+          .filter((p) => [consultantId, otherId].includes(p.consultantId))
+          .map((p) => p.unread),
+      ).toEqual([true, true]);
+      const comments = await rpc(owner, "consultantShares/comments", {
+        pageId: page.id,
+        consultantId,
+      });
+      await rpc(owner, "consultantShares/markRead", {
+        pageId: page.id,
+        consultantId,
+        through: comments.through,
+        version: comments.version,
+      });
+      const rows = await recipients();
+      expect(rows.find((p) => p.consultantId === consultantId)?.unread).toBe(false);
+      expect(rows.find((p) => p.consultantId === otherId)?.unread).toBe(true);
+      const share = await db.consultantShare.findUniqueOrThrow({
+        where: { pageId_consultantId: { pageId: page.id, consultantId } },
+      });
+      await db.consultantComment.create({
+        data: { shareId: share.id, authorUserId: ownerId, text: "Company reply" },
+      });
+      expect((await recipients()).find((p) => p.consultantId === consultantId)?.unread).toBe(false);
+      await rpc(owner, "consultantShares/set", {
+        pageId: page.id,
+        consultantId: otherId,
+        shared: false,
+      });
+      expect((await recipients()).find((p) => p.consultantId === otherId)).toMatchObject({
+        shared: false,
+        unread: false,
+      });
+    } finally {
+      await db.page.delete({ where: { id: page.id } });
+    }
+  });
   it("limits invitation acceptance attempts", async () => {
     let limited = false;
     for (let i = 0; i < 12; i++) {

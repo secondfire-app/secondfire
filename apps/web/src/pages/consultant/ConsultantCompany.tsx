@@ -1,13 +1,16 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import type { ConsultantPageRecipient } from "@rakazo/contracts";
 import { Button, Popover, PopoverContent, PopoverTrigger, useSidebar } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Briefcase, Check } from "lucide-react";
+import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import type { NavigateFunction } from "react-router-dom";
 import { useMatch, useSearchParams } from "react-router-dom";
 import { PAGE_PARAM } from "../../lib/pages";
 import { useSpaceQueries } from "../../lib/query";
 import { useSpaceRpc } from "../../lib/space-rpc";
+import { ConsultantConversationChoice, useConversationSelection } from "./ConsultantConversations";
 import { ConsultantInviteDialog } from "./ConsultantSettings";
 import { CommentsPanel, DocumentList, EmptyDocuments, Initial } from "./ConsultantViews";
 
@@ -250,35 +253,36 @@ function OwnerConversation({
   people,
 }: {
   pageId: string;
-  people: { consultantId: string; name: string }[];
+  people: ConsultantPageRecipient[];
 }) {
-  const { t } = useLingui();
   const [search] = useSearchParams();
-  const [chosen, setChosen] = useState(search.get("consultant") ?? "");
-  const consultantId =
-    people.find((person) => person.consultantId === chosen)?.consultantId ??
-    people[0]!.consultantId;
+  const [selected, choose] = useConversationSelection(people, search.get("consultant"));
+  if (!selected) return null;
   return (
     <div className="consultant-owner-conversation">
-      {people.length > 1 ? (
-        <select
-          className="consultant-conversation-picker"
-          aria-label={t`Consultant conversation`}
-          value={consultantId}
-          onChange={(event) => setChosen(event.target.value)}
-        >
-          {people.map((person) => (
-            <option key={person.consultantId} value={person.consultantId}>
-              {person.name}
-            </option>
-          ))}
-        </select>
-      ) : null}
-      <OwnerComments key={consultantId} pageId={pageId} consultantId={consultantId} />
+      <OwnerComments
+        key={selected.consultantId}
+        pageId={pageId}
+        consultantId={selected.consultantId}
+        replyTo={people.length > 1 ? selected.name : undefined}
+        choice={
+          <ConsultantConversationChoice people={people} selected={selected} onSelect={choose} />
+        }
+      />
     </div>
   );
 }
-function OwnerComments({ pageId, consultantId }: { pageId: string; consultantId: string }) {
+function OwnerComments({
+  pageId,
+  consultantId,
+  choice,
+  replyTo,
+}: {
+  pageId: string;
+  consultantId: string;
+  choice: ReactNode;
+  replyTo?: string;
+}) {
   const { t } = useLingui();
   const queries = useSpaceQueries();
   const rpc = useSpaceRpc();
@@ -293,12 +297,19 @@ function OwnerComments({ pageId, consultantId }: { pageId: string; consultantId:
     if (!comments.data || comments.isError) return;
     void rpc.consultantShares
       .markRead({ ...input, through: comments.data.through, version: comments.data.version })
-      .then(() => client.invalidateQueries({ queryKey: queries.consultantShares.summary.key() }))
+      .then(() =>
+        Promise.all([
+          client.invalidateQueries({ queryKey: queries.consultantShares.summary.key() }),
+          client.invalidateQueries({ queryKey: queries.consultantShares.forPage.key() }),
+        ]),
+      )
       .catch(() => undefined);
   }, [comments.data?.through, comments.isError]);
   return (
     <CommentsPanel
       company
+      choice={choice}
+      replyTo={replyTo}
       data={comments.isError ? undefined : comments.data}
       error={comments.isError ? t`This conversation is unavailable.` : undefined}
       onSend={async (text) => {

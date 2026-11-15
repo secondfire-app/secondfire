@@ -512,12 +512,59 @@
   flex: 1;
 }
 .consultant-conversation-picker {
-  background: var(--background);
-  border-left: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-  padding: 10px 16px;
-  width: 380px;
+  display: flex;
+  flex-shrink: 0;
+  margin: 0 20px 18px;
+  padding: 3px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--muted);
+  min-width: 0;
+}
+.consultant-conversation-picker button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
   font-size: 13px;
+  font-weight: 500;
+}
+.consultant-conversation-picker button[aria-pressed="true"] {
+  background: var(--background);
+  box-shadow: 0 1px 2px #0000001a;
+}
+.consultant-recipient-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.consultant-recipient-unread {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--foreground);
+}
+.consultant-conversation-dropdown {
+  margin: 0 20px 18px;
+}
+.consultant-conversation-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  background: var(--muted);
+  border-radius: 10px;
+  font-size: 13px;
+}
+.consultant-conversation-trigger > svg {
+  margin-left: auto;
 }
 .consultant-invite-options {
   display: grid;
@@ -608,10 +655,6 @@
     overflow: auto;
     display: flex;
     flex-direction: column;
-  }
-  .consultant-conversation-picker {
-    width: 100%;
-    border-left: 0;
   }
   .consultant-owner-conversation {
     height: auto;

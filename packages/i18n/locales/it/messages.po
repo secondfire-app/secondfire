@@ -12814,3 +12814,7 @@ msgstr "Non hai ancora invitato un consulente."
 #: apps/web/src/pages/consultant/ConsultantViews.tsx
 msgid "Your comment was not sent. Try again."
 msgstr "Il commento non è stato inviato. Riprova."
+
+#: apps/web/src/pages/consultant/ConsultantViews.tsx
+msgid "Reply to {replyTo}"
+msgstr "Rispondi a {replyTo}"

@@ -51,6 +51,8 @@ export const ConsultantPersonSchema = z.strictObject({
   documents: z.number().int().nonnegative(),
 });
 export type ConsultantPerson = z.infer<typeof ConsultantPersonSchema>;
+export const ConsultantPageRecipientSchema = ConsultantPersonSchema.extend({ unread: z.boolean() });
+export type ConsultantPageRecipient = z.infer<typeof ConsultantPageRecipientSchema>;
 const done = z.object({ ok: z.literal(true) });
 const tokenInput = z.object({ token: ConsultantToken });
 export const consultantContract = {
@@ -83,7 +85,7 @@ export const consultantSharesContract = {
   summary: oc.output(
     z.object({ consultants: z.number().int().nonnegative(), unread: z.boolean() }),
   ),
-  forPage: oc.input(z.object({ pageId: Id })).output(z.array(ConsultantPersonSchema)),
+  forPage: oc.input(z.object({ pageId: Id })).output(z.array(ConsultantPageRecipientSchema)),
   set: oc.input(ConsultantConversationRef.extend({ shared: z.boolean() })).output(done),
   list: oc.output(
     z.array(ConsultantDocumentSchema.extend({ consultantId: Id, consultantName: z.string() })),
