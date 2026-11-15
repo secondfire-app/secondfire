@@ -39,7 +39,7 @@ Dal 15/11/2026 il giro parte da solo: automazione Orca `koala-aggiornamento-raka
 
 ## Che cosa di Koala non si perde in un'unione
 
-Marchio e italiano; servizi dell'autore spenti; abbonamenti come nel fork; `KOALA_MODEL_PROVIDERS`; `KOALA_DISABLED_BUILTIN_TOOLS`; regole comuni dello spazio (`RULES.md`); koala unica figura e schermata «Aspetto» (`koalaAppearance`, file `koala-*`); pagina «Memoria» (`KOALA_MEMORY_DIR`, `KOALA_MEMORY_SPACE_ID`, `memory-sheets`, `pages/memory`); dettatura dell'installazione (`KOALA_DEFAULT_TRANSCRIPTION_URL`, `default-transcription`); pulsante modello ed effort (`koala-chat-model`, `koala-composer-model`); migrazioni con prefisso `2999…`. Quando Koala guadagna una funzione nuova si aggiunge qui e nell'incarico giornaliero.
+Marchio e italiano; servizi dell'autore spenti; abbonamenti come nel fork; `KOALA_MODEL_PROVIDERS`; `KOALA_DISABLED_BUILTIN_TOOLS`; regole comuni dello spazio (`RULES.md`); koala unica figura e schermata «Aspetto» (`koalaAppearance`, file `koala-*`); pagina «Memoria» (`KOALA_MEMORY_DIR`, `KOALA_MEMORY_SPACE_ID`, `memory-sheets`, `pages/memory`); dettatura dell'installazione (`KOALA_DEFAULT_TRANSCRIPTION_URL`, `default-transcription`); pulsante modello ed effort (`koala-chat-model`, `koala-composer-model`); memoria condivisa da tutto lo spazio (`KOALA_SPACE_MEMORY_MCP_URL`, `KOALA_SPACE_MEMORY_MCP_SLUG`, `space-memory-*`); errori tradotti del fork (`koala-auth-error`, `koala-rpc-error`); preparazione comune delle prove `scripts/koala-test-setup.ts`; migrazioni con prefisso `2999…`. Quando Koala guadagna una funzione nuova si aggiunge qui e nell'incarico giornaliero.
 
 ## Prove attese rosse su questo Mac
 
