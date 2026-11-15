@@ -1,5 +1,9 @@
 import { displayName } from "@rakazo/core";
-export type VoiceCallStatus = { ready: boolean; transcribe: boolean };
+export type VoiceCallStatus = {
+  ready: boolean;
+  transcribe: boolean;
+  dictationTranscribe?: boolean;
+};
 
 export type VoiceCallPlan =
   | { kind: "device"; transcribe: false }
@@ -18,7 +22,10 @@ export type VoiceCallPlanDeps = {
  * A device voice preference is fail-closed like speakText: a read failure must
  * not turn a local-only reply into hosted voice traffic.
  */
-export async function resolveVoiceCallPlan(deps: VoiceCallPlanDeps): Promise<VoiceCallPlan> {
+export async function resolveVoiceCallPlan(
+  deps: VoiceCallPlanDeps,
+  purpose: "call" | "dictation" = "call",
+): Promise<VoiceCallPlan> {
   let deviceVoiceEnabled = false;
   try {
     deviceVoiceEnabled = await deps.loadDeviceVoiceEnabled();
@@ -32,6 +39,9 @@ export async function resolveVoiceCallPlan(deps: VoiceCallPlanDeps): Promise<Voi
   }
 
   const status = await deps.loadVoiceStatus();
+  if (purpose === "dictation" && status.dictationTranscribe) {
+    return { kind: "provider", transcribe: true };
+  }
   if (!status.ready) {
     return deviceVoiceEnabled ? { kind: "dictation" } : { kind: "settings" };
   }

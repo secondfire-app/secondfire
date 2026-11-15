@@ -1201,7 +1201,11 @@ function SpaceShell() {
               onSend={composer.sendMessage}
               onStop={stopRun}
               phoneCallsEnabled={bootstrapMe?.phoneCallsEnabled === true}
-              dictationTranscribe={voiceStatus ? Boolean(voiceStatus.transcribe) : undefined}
+              dictationTranscribe={
+                voiceStatus
+                  ? Boolean(voiceStatus.dictationTranscribe ?? voiceStatus.transcribe)
+                  : undefined
+              }
               artifactTarget={transcriptArtifactTarget}
               replyTarget={composer.replyTarget}
               replyQuote={composer.replyQuote}

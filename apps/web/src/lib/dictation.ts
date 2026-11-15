@@ -628,6 +628,7 @@ export class Dictation {
             audioBase64,
             mimeType: blob.type,
             language: transcriptionLanguage(),
+            purpose: this.mode === "endpoint" ? "call" : "dictation",
           }),
           signal: abort.signal,
         }),

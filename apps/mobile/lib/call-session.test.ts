@@ -717,6 +717,7 @@ describe("mobile call session", () => {
       expect(fetchImpl.mock.calls[0]?.[0]).toBe(`${server}/api/voice/transcribe`);
       const init = fetchImpl.mock.calls[0]?.[1];
       expect(init?.redirect).toBe("error");
+      expect(JSON.parse(String(init?.body)).purpose).toBe("call");
       expect(new Headers(init?.headers).get("x-proxy-token")).toBe("gate");
     } finally {
       vi.unstubAllGlobals();

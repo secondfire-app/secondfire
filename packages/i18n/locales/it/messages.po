@@ -11723,3 +11723,8 @@ msgstr "Funziona con il tuo abbonamento ChatGPT o Claude oppure con una chiave A
 #: apps/web/src/components/ModelCredits.tsx:
 msgid "Your card was not charged"
 msgstr "La tua carta non è stata addebitata"
+
+#: apps/mobile/lib/user-error.ts
+#: apps/web/src/lib/user-error.ts
+msgid "Transcription is temporarily unavailable. Try again shortly."
+msgstr "La trascrizione non è disponibile al momento. Riprova tra poco."

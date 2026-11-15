@@ -58,6 +58,48 @@ export interface OpenAiCompatibleVoiceSecret {
   sttModel: string;
 }
 
+/** Operator-owned dictation only; never used as a saved personal voice connection. */
+export interface DefaultTranscription {
+  baseUrl: string;
+  model: string;
+}
+
+export function defaultTranscriptionFromEnv(
+  source: NodeJS.ProcessEnv,
+): DefaultTranscription | undefined {
+  const baseUrl = source.KOALA_DEFAULT_TRANSCRIPTION_URL?.trim();
+  const model = source.KOALA_DEFAULT_TRANSCRIPTION_MODEL?.trim();
+  if (!baseUrl) {
+    if (model) {
+      throw new Error(
+        "KOALA_DEFAULT_TRANSCRIPTION_MODEL richiede KOALA_DEFAULT_TRANSCRIPTION_URL.",
+      );
+    }
+    return undefined;
+  }
+  let normalized: string;
+  try {
+    const url = new URL(baseUrl);
+    if (url.search || url.hash) throw new Error();
+    assertAllowedOpenAiCompatibleUrl(baseUrl, { allowPrivate: true });
+    normalized = normalizeOpenAiCompatibleBaseUrl(baseUrl);
+  } catch {
+    throw new Error(
+      "KOALA_DEFAULT_TRANSCRIPTION_URL deve essere un indirizzo HTTP(S) valido, senza credenziali, parametri o frammenti; metadata e link-local non sono ammessi.",
+    );
+  }
+  try {
+    return {
+      baseUrl: normalized,
+      model: modelIdOrDefault(model, DEFAULT_COMPATIBLE_STT_MODEL, "Transcription"),
+    };
+  } catch {
+    throw new Error(
+      "KOALA_DEFAULT_TRANSCRIPTION_MODEL deve avere al massimo 200 caratteri: lettere, numeri, _, ., :, /, @, + o -.",
+    );
+  }
+}
+
 function modelIdOrDefault(value: string | undefined, fallback: string, label: string): string {
   const trimmed = value?.trim() ?? "";
   if (!trimmed) return fallback;

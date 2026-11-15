@@ -11755,3 +11755,8 @@ msgstr "Seu provedor de voz recusou a chave."
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "ZIP or postal code"
 msgstr "CEP ou código postal"
+
+#: apps/mobile/lib/user-error.ts
+#: apps/web/src/lib/user-error.ts
+msgid "Transcription is temporarily unavailable. Try again shortly."
+msgstr "A transcrição está temporariamente indisponível. Tente novamente em instantes."

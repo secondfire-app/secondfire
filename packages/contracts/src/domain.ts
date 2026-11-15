@@ -1386,6 +1386,8 @@ export const VoiceStatusSchema = z.object({
   configured: z.boolean(),
   ready: z.boolean(),
   transcribe: z.boolean(),
+  /** Composer-only capability; calls keep using transcribe and ready. Absent on older servers. */
+  dictationTranscribe: z.boolean().optional(),
   provider: z.string().nullable(),
   voiceId: z.string(),
 });

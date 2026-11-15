@@ -93,3 +93,17 @@ it.each([
     ),
   ).toBe(expected);
 });
+
+it.each([
+  ["it", "La trascrizione non è disponibile al momento. Riprova tra poco."],
+  ["en", "Transcription is temporarily unavailable. Try again shortly."],
+])("hides installation transcription details in %s", (locale, expected) => {
+  i18n.load(locale, locale === "it" ? (italianMessages as Messages) : {});
+  i18n.activate(locale);
+  expect(
+    errorText({
+      code: "DEFAULT_TRANSCRIPTION_UNAVAILABLE",
+      message: "http://127.0.0.1:9999/private",
+    }),
+  ).toBe(expected);
+});

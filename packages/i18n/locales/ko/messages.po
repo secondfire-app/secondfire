@@ -11755,3 +11755,8 @@ msgstr "음성 서비스에서 키를 거부했습니다."
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "ZIP or postal code"
 msgstr "우편번호"
+
+#: apps/mobile/lib/user-error.ts
+#: apps/web/src/lib/user-error.ts
+msgid "Transcription is temporarily unavailable. Try again shortly."
+msgstr "현재 음성을 텍스트로 변환할 수 없습니다. 잠시 후 다시 시도하세요."

@@ -636,6 +636,10 @@ describe("Dictation recorder fallback", () => {
       "/api/voice/transcribe",
       expect.objectContaining({ method: "POST" }),
     );
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/voice/transcribe",
+      expect.objectContaining({ body: expect.stringContaining('"purpose":"call"') }),
+    );
     await vi.advanceTimersByTimeAsync(1_200);
     expect(onFinal).toHaveBeenCalledOnce();
     expect(fetchMock).toHaveBeenCalledOnce();

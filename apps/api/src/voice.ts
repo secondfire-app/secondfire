@@ -1,6 +1,7 @@
 import { ORPCError } from "@orpc/server";
 import type { AdapterContext, SecretStore } from "@rakazo/adapter-kit";
 import { VoiceAccountError } from "@rakazo/adapter-kit";
+import type { DefaultTranscription } from "@rakazo/adapters";
 import {
   createVoiceProvider,
   isModelConnectionVoiceSecret,
@@ -54,7 +55,7 @@ export interface VoiceDeps {
   prisma: PrismaClient;
   secrets: SecretStore;
   /** The instance flag (`MCP_ALLOW_PRIVATE_ENDPOINT`). */
-  env?: { mcpAllowPrivateEndpoint?: boolean };
+  env?: { mcpAllowPrivateEndpoint?: boolean; defaultTranscription?: DefaultTranscription };
   /** Set only when `VOICE_SUMMARY_MIN_CHARS` turns spoken summaries on. */
   speechSummary?: { summarize: SpeechSummarizer; minChars: number };
 }
@@ -106,12 +107,16 @@ export function catalogEntry(provider: string) {
   return voiceCatalogEntry(provider);
 }
 
-export function toVoiceStatus(cred: { provider: string; voiceId: string } | null): VoiceStatus {
+export function toVoiceStatus(
+  cred: { provider: string; voiceId: string } | null,
+  defaultTranscription?: DefaultTranscription,
+): VoiceStatus {
   const entry = cred ? catalogEntry(cred.provider) : undefined;
   return {
     configured: Boolean(cred),
     ready: Boolean(cred?.voiceId),
     transcribe: Boolean(entry?.transcribe && cred),
+    ...(defaultTranscription ? { dictationTranscribe: true } : {}),
     provider: cred?.provider ?? null,
     voiceId: cred?.voiceId ?? "",
   };
@@ -670,12 +675,49 @@ export async function synthesizeVoice(
 export async function transcribeVoice(
   deps: VoiceDeps,
   actor: Actor,
-  input: { audio: Uint8Array; mimeType: string; language?: string; signal?: AbortSignal },
+  input: {
+    audio: Uint8Array;
+    mimeType: string;
+    language?: string;
+    signal?: AbortSignal;
+    purpose?: "call";
+  },
 ) {
   const loaded = await loadDefaultVoiceCredential(deps, actor, undefined, input.signal);
+  const provider = loaded ? await voiceProviderFor(deps, loaded.cred.provider) : undefined;
+  const fallback = input.purpose !== "call" ? deps.env?.defaultTranscription : undefined;
+  if (!provider?.transcribe && fallback) {
+    if (input.audio.byteLength === 0 || input.audio.byteLength > MAX_TRANSCRIBE_BYTES) {
+      throw new ORPCError("BAD_REQUEST", { message: "That recording is empty or too large." });
+    }
+    try {
+      // Only this operator-owned URL gets the private-endpoint exemption. Personal
+      // credentials still go through voiceProviderFor and the installation's usual policy.
+      const installed = createVoiceProvider(OPENAI_COMPATIBLE_VOICE_PROVIDER_ID, {
+        allowPrivateEndpoint: true,
+      });
+      return await installed.transcribe!(
+        {
+          ...input,
+          mimeType: input.mimeType || "audio/webm",
+          apiKey: serializeOpenAiCompatibleVoiceSecret(
+            { baseUrl: fallback.baseUrl, sttModel: fallback.model },
+            undefined,
+            { allowPrivate: true },
+          ),
+        },
+        voiceContext(actor, input.signal),
+      );
+    } catch (error) {
+      getLogger().warn("default transcription failed", {
+        reason: error instanceof Error ? error.name : "unknown",
+        detail: error instanceof Error ? error.message : "unknown",
+      });
+      throw new DefaultTranscriptionUnavailable();
+    }
+  }
   if (!loaded) throw new NoVoiceConfigured("key");
-  const provider = await voiceProviderFor(deps, loaded.cred.provider);
-  if (!provider.transcribe) {
+  if (!provider?.transcribe) {
     throw new ORPCError("BAD_REQUEST", {
       message: "This voice provider does not transcribe audio. Use on-device dictation instead.",
     });
@@ -775,6 +817,7 @@ export function mountVoiceHttpRoutes(
           audio,
           mimeType: String((body as { mimeType?: unknown }).mimeType ?? "audio/webm"),
           language,
+          purpose: body.purpose === "call" ? "call" : undefined,
           signal: c.req.raw.signal,
         }),
       );
@@ -815,6 +858,10 @@ export function voiceAccountErrorStatus(code: VoiceAccountErrorCode | undefined)
 }
 
 function voiceHttpError(c: Context, error: unknown) {
+  if (error instanceof DefaultTranscriptionUnavailable) {
+    markExpectedFailure();
+    return c.json({ error: error.message, code: "DEFAULT_TRANSCRIPTION_UNAVAILABLE" }, 503);
+  }
   if (error instanceof IsolationError) {
     return c.json({ error: "Resource not found" }, 404);
   }
@@ -842,6 +889,12 @@ function voiceHttpError(c: Context, error: unknown) {
   });
   if (isVoiceProviderFailure(error)) markExpectedFailure();
   return c.json({ error: message }, 502);
+}
+
+class DefaultTranscriptionUnavailable extends Error {
+  constructor() {
+    super("La trascrizione non è disponibile al momento. Riprova tra poco.");
+  }
 }
 
 /** Voice adapters raise plain errors for provider refusals and setup problems; anything else is a bug. */

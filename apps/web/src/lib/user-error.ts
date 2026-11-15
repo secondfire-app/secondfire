@@ -45,6 +45,8 @@ export function errorText(error: unknown, fallback = t`Something went wrong. Try
 /** Text for an RPC error or `/api/voice` body whose code says the voice account needs attention. */
 export function voiceAccountErrorText(error: unknown): string | undefined {
   const code = errorCode(error);
+  if (code === "DEFAULT_TRANSCRIPTION_UNAVAILABLE")
+    return t`Transcription is temporarily unavailable. Try again shortly.`;
   if (!isVoiceAccountErrorCode(code)) return undefined;
   return code === "VOICE_OUT_OF_CREDIT"
     ? t`Your voice provider is out of credit.`

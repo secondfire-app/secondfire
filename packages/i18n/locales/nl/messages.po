@@ -11755,3 +11755,8 @@ msgstr "Je spraakaanbieder heeft de sleutel geweigerd."
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "ZIP or postal code"
 msgstr "Postcode"
+
+#: apps/mobile/lib/user-error.ts
+#: apps/web/src/lib/user-error.ts
+msgid "Transcription is temporarily unavailable. Try again shortly."
+msgstr "Transcriptie is tijdelijk niet beschikbaar. Probeer het zo nog eens."

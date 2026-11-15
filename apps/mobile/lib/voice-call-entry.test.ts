@@ -15,6 +15,23 @@ function deps(options: { deviceVoice: boolean; dictation: boolean; status: Voice
 }
 
 describe("mobile voice call entry", () => {
+  it("enables installation dictation without making calls ready", async () => {
+    const fakes = deps({
+      deviceVoice: false,
+      dictation: false,
+      status: {
+        ready: false,
+        transcribe: false,
+        dictationTranscribe: true,
+      },
+    });
+    await expect(resolveVoiceCallPlan(fakes, "dictation")).resolves.toEqual({
+      kind: "provider",
+      transcribe: true,
+    });
+    await expect(resolveVoiceCallPlan(fakes)).resolves.toEqual({ kind: "settings" });
+  });
+
   it("starts a device-only call without asking the API for provider readiness", async () => {
     const fakes = deps({
       deviceVoice: true,
