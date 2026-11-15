@@ -112,4 +112,6 @@ Viste le tavole di Leonardo e il consiglio (strada 5: forma delle orecchie più 
 
 A quadro fatto (aggiornamento da Rakazo in corso, pagina «Memoria» e koala con forme diverse da costruire) l'owner ha scritto: «Ok procedo con tutto come da richiesta aspetto il lavoro finito». Quindi: avanti su tutto senza altre domande, e avviso a lavoro finito.
 
+Altre due richieste dell'owner il 15/11, con richiesta di parere: «Vorrei aggiungere un pulsante nella chat per selezionare il modello e l'effetto da usare. Cosa ne dici? Anche la possibilità di inviare un audio» («effetto» inteso come sforzo del modello). Verificato nella documentazione del prodotto: modello e sforzo si scelgono oggi solo nelle impostazioni (per persona e per agente), non nella chat; il microfono nella chat esiste già (si tiene premuto, si parla, parte il testo trascritto) ma serve un fornitore di voce configurato, che nella copia non c'è.
+
 Sulle tre skill trovate dall'owner («Continuous Learning v2», «coordinating-work», «self-improving»): nessuna installata; le idee utili sono passate a Director e sono entrate nella skill `director` lo stesso giorno.
