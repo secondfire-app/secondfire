@@ -12073,3 +12073,7 @@ msgstr "다른 사람이 이 노트를 저장하고 있습니다. 다시 시도�
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
 msgstr "{skipped, plural, other {노트 #개를 읽을 수 없습니다.}}"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Search in the map"
+msgstr "지도에서 검색"

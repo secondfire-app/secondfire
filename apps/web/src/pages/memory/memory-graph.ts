@@ -93,22 +93,71 @@ export function layoutMemoryGraph(sheets: readonly MemorySheet[]) {
   return { nodes, edges };
 }
 
+export function fitMemoryGraph(
+  graph: ReturnType<typeof layoutMemoryGraph>,
+  size: { width: number; height: number },
+) {
+  const xs = graph.nodes.map((node) => node.x),
+    ys = graph.nodes.map((node) => node.y);
+  const minX = Math.min(0, ...xs),
+    maxX = Math.max(0, ...xs);
+  const minY = Math.min(0, ...ys),
+    maxY = Math.max(0, ...ys);
+  const longestEdge = Math.max(
+    1,
+    ...graph.edges.map(([a, b]) =>
+      Math.hypot(graph.nodes[a]!.x - graph.nodes[b]!.x, graph.nodes[a]!.y - graph.nodes[b]!.y),
+    ),
+  );
+  const scale = Math.max(
+    0.05,
+    Math.min(
+      (size.width - 110) / Math.max(150, maxX - minX),
+      (size.height - 180) / Math.max(150, maxY - minY),
+      1,
+      graph.nodes.length <= 60 ? 200 / longestEdge : 1,
+    ),
+  );
+  return {
+    scale,
+    x: size.width / 2 - ((minX + maxX) / 2) * scale,
+    y: size.height / 2 - ((minY + maxY) / 2) * scale,
+  };
+}
+
+export function isMemoryLesson(path: string) {
+  return path.split("/").at(-1)?.toLowerCase() === "lezioni.md";
+}
+
 export function placeMemoryLabels(
-  candidates: { id: string; x: number; y: number; width: number; priority: number }[],
+  candidates: {
+    id: string;
+    x: number;
+    y: number;
+    width: number;
+    priority: number;
+    required?: boolean;
+  }[],
 ) {
   const placed: typeof candidates = [];
-  for (const candidate of [...candidates].sort(
-    (a, b) => b.priority - a.priority || a.id.localeCompare(b.id),
+  for (const original of [...candidates].sort(
+    (a, b) =>
+      Number(Boolean(b.required)) - Number(Boolean(a.required)) ||
+      b.priority - a.priority ||
+      a.id.localeCompare(b.id),
   )) {
-    if (
+    const candidate = { ...original };
+    const overlaps = () =>
       placed.some(
         (other) =>
           Math.abs(candidate.x - other.x) < (candidate.width + other.width) / 2 + 8 &&
           Math.abs(candidate.y - other.y) < 22,
-      )
-    )
-      continue;
+      );
+    if (candidate.required) {
+      // Keep lessons and the selected sheet readable by moving a colliding label, not hiding it.
+      while (overlaps()) candidate.y += 22;
+    } else if (overlaps()) continue;
     placed.push(candidate);
   }
-  return placed.map((candidate) => candidate.id);
+  return placed;
 }

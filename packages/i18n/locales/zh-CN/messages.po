@@ -12073,3 +12073,7 @@ msgstr "其他人正在保存此笔记，请重试。"
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
 msgstr "{skipped, plural, other {# 篇笔记无法读取。}}"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Search in the map"
+msgstr "在图谱中搜索"

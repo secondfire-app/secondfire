@@ -12073,3 +12073,7 @@ msgstr "他のユーザーがこのノートを保存しています。もう一
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
 msgstr "{skipped, plural, other {# 件のノートを読み込めませんでした。}}"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Search in the map"
+msgstr "マップ内を検索"

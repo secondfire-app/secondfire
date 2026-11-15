@@ -30,8 +30,17 @@ export function memorySheetsRoutes({ deps, os }: RouterContext) {
       select: { name: true, color: true },
       orderBy: { id: "asc" },
     });
-  async function color<T extends MemorySheet>(sheet: T, actor: Actor): Promise<T> {
-    return { ...sheet, color: memoryFolderColor(sheet.folder, await agents(actor)) };
+  function withAgent<T extends MemorySheet>(
+    sheet: T,
+    roster: { name: string; color: string }[],
+  ): T {
+    return {
+      ...sheet,
+      color: memoryFolderColor(sheet.folder, roster),
+      agentName:
+        roster.find((agent) => agent.name.toLowerCase() === sheet.folder.toLowerCase())?.name ??
+        sheet.agentName,
+    };
   }
   return {
     memorySheets: {
@@ -43,14 +52,11 @@ export function memorySheetsRoutes({ deps, os }: RouterContext) {
         ]);
         return {
           ...result,
-          sheets: result.sheets.map((sheet) => ({
-            ...sheet,
-            color: memoryFolderColor(sheet.folder, colors),
-          })),
+          sheets: result.sheets.map((sheet) => withAgent(sheet, colors)),
         };
       }),
       read: memory.memorySheets.read.handler(async ({ context, input }) =>
-        color(await context.store.read(input.path), context.actor),
+        withAgent(await context.store.read(input.path), await agents(context.actor)),
       ),
       write: memory.memorySheets.write.handler(async ({ context, input }) => {
         let content = input.content;
@@ -65,7 +71,10 @@ export function memorySheetsRoutes({ deps, os }: RouterContext) {
             .trim();
           content = `Detto da: ${name}\nQuando: ${new Date().toISOString().slice(0, 10)}\n\n${content}`;
         }
-        return color(await context.store.write({ ...input, content }), context.actor);
+        return withAgent(
+          await context.store.write({ ...input, content }),
+          await agents(context.actor),
+        );
       }),
     },
   };

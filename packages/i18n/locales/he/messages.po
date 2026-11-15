@@ -12073,3 +12073,7 @@ msgstr "מישהו אחר שומר את הדף הזה. נסו שוב."
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
 msgstr "{skipped, plural, one {לא ניתן לקרוא דף אחד.} two {לא ניתן לקרוא שני דפים.} other {לא ניתן לקרוא # דפים.}}"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Search in the map"
+msgstr "חיפוש במפה"

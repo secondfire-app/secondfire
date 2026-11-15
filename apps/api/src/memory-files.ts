@@ -124,6 +124,7 @@ export class MemoryFiles {
           knownPaths ?? (parsed.links.length ? new Set(await this.paths()) : new Set<string>());
         return {
           ...parsed,
+          agentName: parsed.folder.charAt(0).toUpperCase() + parsed.folder.slice(1),
           links: parsed.links.filter((link) => existing.has(link)),
           content,
           revision,

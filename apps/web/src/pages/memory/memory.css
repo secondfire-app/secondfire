@@ -1,21 +1,29 @@
-/* Local colors follow the approved Memoria drawing, including in a dark shell. */
+/* Memoria uses the drawing's Inter face locally; SVG labels inherit it from the page. */
+@font-face {
+  font-family: "Koala Memory Inter";
+  src: url("./fonts/inter-latin-wght.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
 .koala-memory-nav[aria-current="page"] {
-  background: #e4e4e4;
-  color: #1c1c1c;
+  background: var(--sidebar-accent);
+  color: var(--foreground);
 }
 .memory-page {
-  --memory-border: #e3e3e3;
-  --memory-ink: #1c1c1c;
-  --memory-graph-line: #d6d6d6;
-  --memory-filter-line: #bdbdbd;
-  --memory-muted: #8a8a8a;
+  --memory-border: var(--border);
+  --memory-ink: var(--foreground);
+  --memory-graph-line: var(--border);
+  --memory-filter-line: var(--input);
+  --memory-muted: var(--faint-foreground);
   display: flex;
   flex-direction: column;
   flex: 1;
   min-width: 0;
   min-height: 0;
-  color: #1c1c1c;
-  background: #fff;
+  color: var(--foreground);
+  background: var(--background);
+  font-family: "Koala Memory Inter", var(--font-sans);
   font-size: 14px;
   line-height: 1.4;
 }
@@ -30,7 +38,7 @@
 .memory-page input:focus-visible,
 .memory-page textarea:focus-visible,
 .memory-graph g:focus-visible {
-  outline: 2px solid #1c1c1c;
+  outline: 2px solid var(--foreground);
   outline-offset: 2px;
 }
 .memory-header {
@@ -58,7 +66,7 @@
   left: 50%;
   transform: translateX(-50%);
   display: flex;
-  background: #f2f2f2;
+  background: var(--muted);
   border-radius: 10px;
   padding: 3px;
 }
@@ -70,7 +78,7 @@
   font-size: 13.5px;
 }
 .memory-tabs button[aria-pressed="true"]:not(:disabled) {
-  background: white;
+  background: var(--background);
   box-shadow: 0 1px 2px #0000001a;
 }
 .memory-body {
@@ -85,13 +93,24 @@
   padding: 16px 12px;
   overflow-y: auto;
 }
+.memory-search-field {
+  position: relative;
+}
+.memory-search-field > svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--memory-muted);
+  pointer-events: none;
+}
 .memory-search {
   height: 36px;
   border: 1px solid var(--memory-border);
   border-radius: 10px;
-  padding: 0 11px;
+  padding: 0 11px 0 35px;
   font-size: 13.5px;
-  background: white;
+  background: var(--background);
   width: 100%;
 }
 .memory-search::placeholder {
@@ -135,7 +154,7 @@
   height: 32px;
   padding: 0 10px 0 30px;
   border-radius: 8px;
-  color: #444;
+  color: var(--muted-foreground);
   font-size: 13.5px;
   white-space: nowrap;
   overflow: hidden;
@@ -144,14 +163,14 @@
   text-align: left;
 }
 .memory-tree-sheet[aria-current="page"] {
-  background: #e8e8e8;
-  color: #1c1c1c;
+  background: var(--accent);
+  color: var(--foreground);
   font-weight: 500;
 }
 .memory-tree-sheet:hover,
 .memory-neighbor:hover,
 .memory-new:hover {
-  background: #f2f2f2;
+  background: var(--muted);
 }
 .memory-new {
   margin-top: 18px;
@@ -176,7 +195,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #5c5c5c;
+  color: var(--muted-foreground);
   font-size: 13px;
   margin-bottom: 12px;
 }
@@ -201,7 +220,7 @@
   padding: 6px 13px;
   border-radius: 10px;
   border: 1px solid var(--memory-border);
-  background: #fff;
+  background: var(--background);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -212,14 +231,14 @@
   white-space: nowrap;
 }
 .memory-button.primary {
-  background: #1c1c1c;
-  border-color: #1c1c1c;
-  color: #fff;
+  background: var(--foreground);
+  border-color: var(--foreground);
+  color: var(--primary-foreground);
 }
 .memory-description {
   margin-top: 10px;
   font-size: 15px;
-  color: #5c5c5c;
+  color: var(--muted-foreground);
   line-height: 1.5;
 }
 .memory-origin {
@@ -241,7 +260,7 @@
   margin-top: 24px;
   font-size: 15px;
   line-height: 1.65;
-  color: #2a2a2a;
+  color: var(--foreground);
 }
 .memory-text h1,
 .memory-text h2,
@@ -249,7 +268,7 @@
   font-size: 16px;
   font-weight: 600;
   margin: 22px 0 6px;
-  color: #1c1c1c;
+  color: var(--foreground);
 }
 .memory-text > :first-child {
   margin-top: 0;
@@ -267,15 +286,15 @@
 }
 .memory-text pre {
   white-space: pre-wrap;
-  background: #f2f2f2;
+  background: var(--muted);
   padding: 12px;
   border-radius: 8px;
 }
 .memory-text a,
 .memory-inline-link {
-  color: #1c1c1c;
+  color: var(--foreground);
   text-decoration: underline;
-  text-decoration-color: #b9b9b9;
+  text-decoration-color: var(--input);
   text-underline-offset: 3px;
   font-weight: 500;
   text-align: inherit;
@@ -295,7 +314,7 @@
   display: flex;
   font-size: 12.5px;
   font-weight: 600;
-  color: #5c5c5c;
+  color: var(--muted-foreground);
   padding: 0 8px;
   margin-bottom: 8px;
 }
@@ -335,7 +354,7 @@
   display: block;
   width: 100%;
   height: 150px;
-  background: #fcfcfc;
+  background: var(--primary-foreground);
 }
 .memory-mini button {
   display: flex;
@@ -359,7 +378,7 @@
   min-width: 0;
   min-height: 0;
   position: relative;
-  background: #fcfcfc;
+  background: var(--primary-foreground);
   overflow: hidden;
 }
 .memory-graph {
@@ -369,18 +388,19 @@
   user-select: none;
 }
 .memory-graph text {
-  font-family: Inter, sans-serif;
+  font-family: inherit;
   font-size: 12px;
-  fill: #4a4a4a;
+  fill: color-mix(in srgb, var(--foreground) 80%, var(--primary-foreground));
   paint-order: stroke;
-  stroke: #fcfcfc;
+  stroke: var(--primary-foreground);
   stroke-width: 4px;
   stroke-linejoin: round;
   pointer-events: none;
 }
 .memory-graph text.selected {
+  font-size: 13px;
   font-weight: 600;
-  fill: #111;
+  fill: var(--foreground);
 }
 .memory-graph g[role="button"] {
   cursor: pointer;
@@ -394,7 +414,7 @@
 .memory-search-results {
   max-height: 320px;
   overflow-y: auto;
-  background: white;
+  background: var(--background);
   border: 1px solid var(--memory-border);
   border-radius: 10px;
   margin-top: 4px;
@@ -408,13 +428,13 @@
   border-radius: 8px;
 }
 .memory-search-results button:hover {
-  background: #e8e8e8;
+  background: var(--accent);
 }
 .memory-legend {
   position: absolute;
   left: 20px;
   bottom: 20px;
-  background: white;
+  background: var(--background);
   border: 1px solid var(--memory-border);
   border-radius: 12px;
   padding: 8px 6px;
@@ -439,7 +459,7 @@
   font-size: 12.5px;
 }
 .memory-legend button[aria-pressed="true"] {
-  background: #e8e8e8;
+  background: var(--accent);
   font-weight: 500;
 }
 .memory-legend .dimmed {
@@ -452,7 +472,7 @@
   position: absolute;
   right: 20px;
   bottom: 20px;
-  background: white;
+  background: var(--background);
   border: 1px solid var(--memory-border);
   border-radius: 10px;
   display: flex;
@@ -464,7 +484,7 @@
   height: 36px;
   display: grid;
   place-items: center;
-  color: #444;
+  color: var(--muted-foreground);
 }
 .memory-zoom button + button {
   border-top: 1px solid var(--memory-border);
@@ -473,7 +493,7 @@
   width: 372px;
   flex: none;
   border-left: 1px solid var(--memory-border);
-  background: white;
+  background: var(--background);
   padding: 20px 20px 0;
   display: flex;
   flex-direction: column;
@@ -487,7 +507,7 @@
 .memory-close {
   float: right;
   padding: 3px;
-  color: #555;
+  color: var(--muted-foreground);
 }
 :where(.memory-detail) .memory-title-row h2 {
   font-size: 22px;
@@ -557,7 +577,7 @@
   letter-spacing: -0.01em;
 }
 .memory-empty p {
-  color: #5c5c5c;
+  color: var(--muted-foreground);
   font-size: 15px;
   line-height: 1.55;
 }
@@ -582,7 +602,7 @@
   display: block;
   margin: 24px 0 16px;
   font-size: 13px;
-  color: #5c5c5c;
+  color: var(--muted-foreground);
 }
 .memory-path input {
   display: block;
@@ -591,7 +611,7 @@
   border-radius: 10px;
   margin-top: 8px;
   padding: 10px;
-  color: #1c1c1c;
+  color: var(--foreground);
 }
 .memory-editor {
   width: 100%;
@@ -606,7 +626,7 @@
 }
 .memory-page [role="alert"] {
   margin-top: 12px;
-  border-left: 2px solid #1c1c1c;
+  border-left: 2px solid var(--foreground);
   padding-left: 10px;
 }
 .memory-navigation,
@@ -663,7 +683,7 @@
     border: 0;
     font-size: 14px;
     background: transparent;
-    color: #1c1c1c;
+    color: var(--foreground);
   }
   .memory-mobile-actions svg {
     display: none;

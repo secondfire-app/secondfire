@@ -12073,3 +12073,7 @@ msgstr "Iemand anders slaat dit blad op. Probeer het opnieuw."
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "{skipped, plural, one {# sheet could not be read.} other {# sheets could not be read.}}"
 msgstr "{skipped, plural, one {# blad kon niet worden gelezen.} other {# bladen konden niet worden gelezen.}}"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Search in the map"
+msgstr "Zoeken in de kaart"
