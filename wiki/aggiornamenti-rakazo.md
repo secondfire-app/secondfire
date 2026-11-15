@@ -27,6 +27,24 @@ Decisione dell'owner del 15/11/2026, con le sue parole nel [diario](./log.md): g
 7. **All'owner.** Il contenuto del file delle novità, in parole semplici: che cosa è arrivato, che cosa è acceso, che cosa è stato lasciato spento, e se c'è qualcosa da decidere.
 8. **Registro.** Una riga qui sotto. Spazio di lavoro chiuso.
 
+## Automazione giornaliera
+
+Dal 15/11/2026 il giro parte da solo: automazione Orca `koala-aggiornamento-rakazo` (`c4a484f8-6630-4425-9b66-66a10c4140f0`), ogni giorno alle 03:30 ora di Roma, costruttore Codex `gpt-6-astra`, spazio nuovo a ogni giro dal fork.
+
+- Precontrollo `/Users/matteolavoro/orca/artifacts/koala-manager/aggiornamenti-rakazo/precontrollo.sh`: se l'originale non ha commit nuovi il giro si salta.
+- Incarico: `.../aggiornamenti-rakazo/incarico-giornaliero.md` (passi 1, 2 e 3 di questa pagina, più la serie completa con `.../aggiornamenti-rakazo/verifica.sh`).
+- Il costruttore non pubblica nulla. Lascia `.../aggiornamenti-rakazo/<data>-esito.md` («PRONTO PER LA VERIFICA», «NESSUNA NOVITÀ» o «FERMO») e prova ad avvisare la chat che guida.
+- **Chi guida, a ogni apertura di chat, guarda quella cartella**: per ogni esito «PRONTO» non ancora nel registro fa i passi 4–8 (rilettura indipendente, pubblicazione, copia dell'owner, novità all'owner, registro, chiusura dello spazio).
+- Per fermarla: `orca automations edit --id c4a484f8-6630-4425-9b66-66a10c4140f0 --disabled`. Per provarla subito: `orca automations run --id ...` (salta il precontrollo).
+
+## Che cosa di Koala non si perde in un'unione
+
+Marchio e italiano; servizi dell'autore spenti; abbonamenti come nel fork; `KOALA_MODEL_PROVIDERS`; `KOALA_DISABLED_BUILTIN_TOOLS`; regole comuni dello spazio (`RULES.md`); koala unica figura e schermata «Aspetto» (`koalaAppearance`, file `koala-*`); pagina «Memoria» (`KOALA_MEMORY_DIR`, `KOALA_MEMORY_SPACE_ID`, `memory-sheets`, `pages/memory`); dettatura dell'installazione (`KOALA_DEFAULT_TRANSCRIPTION_URL`, `default-transcription`); pulsante modello ed effort (`koala-chat-model`, `koala-composer-model`); migrazioni con prefisso `2999…`. Quando Koala guadagna una funzione nuova si aggiunge qui e nell'incarico giornaliero.
+
+## Prove attese rosse su questo Mac
+
+`packages/testkit/src/backup-scripts.test.ts`, `packages/testkit/src/compose-installer-smoke.test.ts` (script per server Linux: bash 3.2, `flock` e `dpkg` assenti) e `apt-security` nell'aggiornatore. Instabili sotto carico, da ripetere da sole: `packages/adapters/src/computer-idle.test.ts`, `packages/adapters/src/linux-desktop.focus.test.ts`.
+
 ## Registro
 
 | Data | Testa ufficiale | Commit | Conflitti | Esito |
