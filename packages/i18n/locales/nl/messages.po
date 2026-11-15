@@ -11755,3 +11755,150 @@ msgstr "Je spraakaanbieder heeft de sleutel geweigerd."
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "ZIP or postal code"
 msgstr "Postcode"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "{count, plural, one {# sheet} other {# sheets}}"
+msgstr "{count, plural, one {# blad} other {# bladen}}"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "A sheet cannot exceed 256 KB."
+msgstr "Een blad mag niet groter zijn dan 256 KB."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Choose a sheet to read it."
+msgstr "Kies een blad om te lezen."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Could not load or save the sheet. Try again."
+msgstr "Het blad kon niet worden geladen of opgeslagen. Probeer het opnieuw."
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Filter by agent"
+msgstr "Filteren op agent"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Folder and sheet filename"
+msgstr "Map en bestandsnaam van het blad"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Linked sheets"
+msgstr "Gekoppelde bladen"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Loading..."
+msgstr "Laden..."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Map"
+msgstr "Kaart"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Map of memory sheets"
+msgstr "Kaart van geheugenbladen"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory is limited to 2,000 sheets and 256 KB per sheet."
+msgstr "Het geheugen is beperkt tot 2.000 bladen van elk 256 KB."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory is still empty"
+msgstr "Het geheugen is nog leeg"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory not found."
+msgstr "Geheugen niet gevonden."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Memory view"
+msgstr "Geheugenweergave"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "New sheet"
+msgstr "Nieuw blad"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "No linked sheets"
+msgstr "Geen gekoppelde bladen"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "No sheets found"
+msgstr "Geen bladen gevonden"
+
+#: apps/web/src/pages/MemorySettingsOverlay.tsx
+#: apps/web/src/pages/settings-nav.ts
+msgid "Notes and rules"
+msgstr "Notities en regels"
+
+#: apps/web/src/pages/MemorySettingsOverlay.tsx
+msgid "Open memory sheets"
+msgstr "Geheugenbladen openen"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Open sheet"
+msgstr "Blad openen"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Said by"
+msgstr "Gezegd door"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Search sheets"
+msgstr "Bladen doorzoeken"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Selected sheet"
+msgstr "Geselecteerd blad"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Sheet text"
+msgstr "Bladtekst"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Sheets"
+msgstr "Bladen"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "The sheet changed. Your edits are still here. Copy them, then reopen the sheet before saving."
+msgstr "Het blad is gewijzigd. Je wijzigingen staan hier nog. Kopieer ze en open het blad opnieuw voordat je opslaat."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Use a folder and a .md filename, without hidden names or parent paths."
+msgstr "Gebruik een map en een .md-bestandsnaam, zonder verborgen namen of bovenliggende paden."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "View in map"
+msgstr "Op de kaart bekijken"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "When"
+msgstr "Wanneer"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Write the first sheet"
+msgstr "Het eerste blad schrijven"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Written by"
+msgstr "Geschreven door"
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "You can also write the first sheet."
+msgstr "Je kunt ook het eerste blad schrijven."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "You cannot access this memory."
+msgstr "Je hebt geen toegang tot dit geheugen."
+
+#: apps/web/src/pages/memory/MemoryPage.tsx
+msgid "Your agents will collect what they learn here."
+msgstr "Je agenten verzamelen hier wat ze leren."
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Zoom in"
+msgstr "Inzoomen"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Zoom out"
+msgstr "Uitzoomen"

@@ -38,6 +38,7 @@ export function useSpaceRoster({
   groupId,
   navigate,
   redirectKeepingOverlay,
+  preserveRoute = false,
 }: {
   rpc: ReturnType<typeof createSpaceRpc>;
   seed: AppBootstrap | undefined;
@@ -45,6 +46,7 @@ export function useSpaceRoster({
   groupId: string | undefined;
   navigate: Navigation["navigate"];
   redirectKeepingOverlay: Navigation["redirectKeepingOverlay"];
+  preserveRoute?: boolean;
 }) {
   const [groups, setGroups] = useState<Group[]>(seed?.groups ?? []);
   const groupsRef = useRef(groups);
@@ -113,6 +115,7 @@ export function useSpaceRoster({
       setSpaces((previous) => replaceEqualDeep(previous, navigation.spaces));
       setInitialBotsLoaded(true);
       botsRefreshApplied.current = request;
+      if (preserveRoute) return;
       if (
         includeArchived &&
         list.length === 0 &&
@@ -229,6 +232,7 @@ export type SpaceRoster = ReturnType<typeof useSpaceRoster>;
  * revisit paints at once. Returns what the server's roster signals drive.
  */
 export function useSpaceBootstrap({
+  preserveRoute = false,
   rpc,
   roster,
   thread,
@@ -245,6 +249,7 @@ export function useSpaceBootstrap({
   openSpaceChat,
 }: {
   rpc: ReturnType<typeof createSpaceRpc>;
+  preserveRoute?: boolean;
   roster: SpaceRoster;
   thread: ThreadState;
   commitComputer: (next: ComputerStatus | null) => void;
@@ -386,7 +391,7 @@ export function useSpaceBootstrap({
           openSpaceChat.current(linked.spaceId, linked.path);
           return;
         }
-        if (!applyBotLists) return;
+        if (!applyBotLists || preserveRoute) return;
         // A shell that reopened from cache is already on a chat; it moves only if that chat is gone.
         if (
           seed &&

@@ -67,6 +67,7 @@ import { toolActivityPreference } from "../lib/tool-activity-preference";
 import { useDesktopBadge } from "../lib/use-desktop-badge";
 import { errorText } from "../lib/user-error";
 import { HostComputerPrompt } from "./HostComputerPrompt";
+import { MemoryPage } from "./memory/MemoryPage";
 import { RoutineList } from "./RoutineList";
 import { ArchivedChats } from "./shell/archived-chats";
 import type { ChatMenuState, ChatMenuTarget } from "./shell/chat-context-menu";
@@ -119,13 +120,13 @@ import type { SettingsSection } from "./shell-overlay";
 const NO_AGENT_SKILLS: AgentSkillCatalogEntry[] = [];
 const NO_PROVIDERS: string[] = [];
 
-export function ShellPage() {
+export function ShellPage({ memory = false }: { memory?: boolean }) {
   // A new key per space switch, so nothing from the previous space survives it.
   const spaceEpoch = useSpaceEpoch();
-  return <SpaceShell key={spaceEpoch} />;
+  return <SpaceShell key={`${spaceEpoch}:${memory}`} memory={memory} />;
 }
 
-function SpaceShell() {
+function SpaceShell({ memory }: { memory: boolean }) {
   const { t } = useLingui();
   const { botId, groupId } = useParams();
   const [shellSpaceId] = useState(selectedSpaceId);
@@ -141,7 +142,10 @@ function SpaceShell() {
     if (primed) return { seed: primed, startChat: undefined };
     const cached = queryClient.getQueryData(spaceSeedKey(userId ?? null, shellSpaceId));
     const lastChat = queryClient.getQueryData(lastChatKey(userId ?? null, shellSpaceId));
-    return { seed: cached, startChat: botId || groupId ? undefined : lastChatOf(cached, lastChat) };
+    return {
+      seed: cached,
+      startChat: botId || groupId || memory ? undefined : lastChatOf(cached, lastChat),
+    };
   });
   const {
     navigate,
@@ -156,7 +160,15 @@ function SpaceShell() {
     setOverlay,
   } = useShellNavigation();
   const queries = spaceQueries(userId ?? null, shellSpaceId);
-  const roster = useSpaceRoster({ rpc, seed, botId, groupId, navigate, redirectKeepingOverlay });
+  const roster = useSpaceRoster({
+    rpc,
+    seed,
+    botId,
+    groupId,
+    navigate,
+    redirectKeepingOverlay,
+    preserveRoute: memory,
+  });
   const {
     groups,
     setGroups,
@@ -283,7 +295,7 @@ function SpaceShell() {
   // Until the route names the chat reopened from cache, that chat stands in for it.
   const routeChat = botId || groupId ? undefined : startChat;
   const active =
-    inGroup || routeChat?.groupId
+    memory || inGroup || routeChat?.groupId
       ? undefined
       : (bots.find((b) => b.id === (botId ?? routeChat?.botId)) ??
         // With no chat named, open one that's in the list, not a snoozed one.
@@ -431,6 +443,7 @@ function SpaceShell() {
   }
   const openSpaceChatRef = useRef<(spaceId: string, path: string) => void>(() => {});
   const rosterSignals = useSpaceBootstrap({
+    preserveRoute: memory,
     rpc,
     roster,
     thread,
@@ -959,6 +972,8 @@ function SpaceShell() {
         <HostComputerPrompt initialMe={bootstrapMe ?? undefined} onMeUpdated={setBootstrapMe} />
       ) : null}
       <ShellSidebar
+        memoryEnabled={bootstrapMe?.memorySheetsEnabled === true}
+        memoryActive={memory}
         isMobile={isMobileSidebar}
         mobileOpen={mobileSidebarOpen}
         setMobileOpen={setMobileSidebarOpen}
@@ -1062,170 +1077,178 @@ function SpaceShell() {
           />
         ) : null}
         <CallReturnBar />
-        {/* The header floats so the transcript scrolls under its buttons. */}
-        <div ref={chatColumnRef} className="relative flex min-h-0 flex-1 flex-col">
-          {/* Only the pills take input; the gaps pass clicks and scrolling to the transcript. */}
-          <div aria-hidden="true" className="app-drag absolute inset-x-0 top-0 z-10 h-3" />
-          {findOpen ? (
-            <div className="absolute end-3 top-14 z-20">
-              <ChatFindBar
-                scope={chatColumnRef}
-                inputRef={findInputRef}
-                onClose={() => {
-                  setFindOpen(false);
-                  focusComposer();
+        {memory ? (
+          <MemoryPage rpc={rpc} onOpenNavigation={() => setMobileSidebarOpen(true)} />
+        ) : (
+          <>
+            {/* The header floats so the transcript scrolls under its buttons. */}
+            <div ref={chatColumnRef} className="relative flex min-h-0 flex-1 flex-col">
+              {/* Only the pills take input; the gaps pass clicks and scrolling to the transcript. */}
+              <div aria-hidden="true" className="app-drag absolute inset-x-0 top-0 z-10 h-3" />
+              {findOpen ? (
+                <div className="absolute end-3 top-14 z-20">
+                  <ChatFindBar
+                    scope={chatColumnRef}
+                    inputRef={findInputRef}
+                    onClose={() => {
+                      setFindOpen(false);
+                      focusComposer();
+                    }}
+                  />
+                </div>
+              ) : null}
+              <ChatHeader
+                inGroup={inGroup}
+                active={active}
+                activeGroup={activeGroup}
+                activeSnapshot={activeSnapshot}
+                phoneCallsEnabled={Boolean(bootstrapMe?.phoneCallsEnabled)}
+                voiceReady={Boolean(voiceStatus?.ready)}
+                inCall={Boolean(active) && call?.botId === active?.id}
+                panelOpen={chatPanelOpen}
+                onOpenNavigation={() => setMobileSidebarOpen(true)}
+                onTogglePanel={toggleChatPanel}
+                onCall={(bot) => {
+                  if (call?.botId === bot.id) {
+                    setCallMinimized(false);
+                    return;
+                  }
+                  callBot(bot);
                 }}
               />
+              {!active && !activeGroup && initialBotsLoaded ? (
+                <div className="grid flex-1 place-items-center">
+                  <Button onClick={() => dialogs.setCreateBotOpen(true)}>
+                    <Plus size={16} aria-hidden="true" />
+                    <Trans>New bot</Trans>
+                  </Button>
+                </div>
+              ) : (
+                <Transcript
+                  key={activeSnapshot?.threadId}
+                  meId={userId}
+                  scrollRef={thread.messageScroll}
+                  scrollRequest={scrollRequest}
+                  onScrollRequestHandled={clearScrollRequest}
+                  followRequest={composer.sentCount}
+                  artifactTarget={transcriptArtifactTarget}
+                  markedUnreadMessageId={read.markedUnreadMessageId}
+                  transcript={transcript}
+                  showToolActivity={showToolActivity}
+                  olderCursor={activeSnapshot?.olderCursor ?? null}
+                  unreadAfterSeq={read.unreadAfterSeq}
+                  loadingOlder={loadingOlder}
+                  answerableAskIds={answerableAskIds}
+                  dismissableAskIds={dismissableAskIds}
+                  running={transcriptRunning}
+                  workingBots={workingBots}
+                  workingRoutine={workingRoutineName(workingRuns)}
+                  userBubble={userBubble}
+                  onCallBack={
+                    bootstrapMe?.phoneCallsEnabled && !inGroup && active
+                      ? () => callBot(active)
+                      : undefined
+                  }
+                  onLoadOlder={loadOlder}
+                  onOpenBot={openBot}
+                  onAnswer={composer.answerMessage}
+                  onReply={replyToMessage}
+                  onMarkUnread={markMessageUnread}
+                  onQuote={quoteMessage}
+                  onReact={composer.reactToMessage}
+                  onJumpToMessage={jumpToReplyMessage}
+                  onOpenPeerMessages={openPeerMessages}
+                  memberName={resolveTranscriptMemberName}
+                  peerBot={resolveTranscriptBot}
+                  onRefresh={refreshActiveThread}
+                  onBotChanged={refreshBots}
+                  onAddRoutine={addSkillRoutine}
+                  voiceReady={Boolean(voiceStatus?.ready)}
+                  speakingMessageId={speakingMessageId}
+                  callHoldsSpeaker={callHoldsSpeaker}
+                  onSpeak={speakMessage}
+                  onOpenComputer={computerControls.onOpenComputer}
+                  onReleaseComputer={computerControls.onReleaseComputer}
+                  onOpenImportSetup={openImportSetup}
+                  rpc={rpc}
+                />
+              )}
             </div>
-          ) : null}
-          <ChatHeader
-            inGroup={inGroup}
-            active={active}
-            activeGroup={activeGroup}
-            activeSnapshot={activeSnapshot}
-            phoneCallsEnabled={Boolean(bootstrapMe?.phoneCallsEnabled)}
-            voiceReady={Boolean(voiceStatus?.ready)}
-            inCall={Boolean(active) && call?.botId === active?.id}
-            panelOpen={chatPanelOpen}
-            onOpenNavigation={() => setMobileSidebarOpen(true)}
-            onTogglePanel={toggleChatPanel}
-            onCall={(bot) => {
-              if (call?.botId === bot.id) {
-                setCallMinimized(false);
-                return;
-              }
-              callBot(bot);
-            }}
-          />
-          {!active && !activeGroup && initialBotsLoaded ? (
-            <div className="grid flex-1 place-items-center">
-              <Button onClick={() => dialogs.setCreateBotOpen(true)}>
-                <Plus size={16} aria-hidden="true" />
-                <Trans>New bot</Trans>
-              </Button>
-            </div>
-          ) : (
-            <Transcript
-              key={activeSnapshot?.threadId}
-              meId={userId}
-              scrollRef={thread.messageScroll}
-              scrollRequest={scrollRequest}
-              onScrollRequestHandled={clearScrollRequest}
-              followRequest={composer.sentCount}
-              artifactTarget={transcriptArtifactTarget}
-              markedUnreadMessageId={read.markedUnreadMessageId}
-              transcript={transcript}
-              showToolActivity={showToolActivity}
-              olderCursor={activeSnapshot?.olderCursor ?? null}
-              unreadAfterSeq={read.unreadAfterSeq}
-              loadingOlder={loadingOlder}
-              answerableAskIds={answerableAskIds}
-              dismissableAskIds={dismissableAskIds}
-              running={transcriptRunning}
-              workingBots={workingBots}
-              workingRoutine={workingRoutineName(workingRuns)}
-              userBubble={userBubble}
-              onCallBack={
-                bootstrapMe?.phoneCallsEnabled && !inGroup && active
-                  ? () => callBot(active)
-                  : undefined
-              }
-              onLoadOlder={loadOlder}
-              onOpenBot={openBot}
-              onAnswer={composer.answerMessage}
-              onReply={replyToMessage}
-              onMarkUnread={markMessageUnread}
-              onQuote={quoteMessage}
-              onReact={composer.reactToMessage}
-              onJumpToMessage={jumpToReplyMessage}
-              onOpenPeerMessages={openPeerMessages}
-              memberName={resolveTranscriptMemberName}
-              peerBot={resolveTranscriptBot}
-              onRefresh={refreshActiveThread}
-              onBotChanged={refreshBots}
-              onAddRoutine={addSkillRoutine}
-              voiceReady={Boolean(voiceStatus?.ready)}
-              speakingMessageId={speakingMessageId}
-              callHoldsSpeaker={callHoldsSpeaker}
-              onSpeak={speakMessage}
-              onOpenComputer={computerControls.onOpenComputer}
-              onReleaseComputer={computerControls.onReleaseComputer}
-              onOpenImportSetup={openImportSetup}
-              rpc={rpc}
-            />
-          )}
-        </div>
-        {active || activeGroup ? (
-          // Let messages continue behind the composer's rounded top corners.
-          <div className="pointer-events-none relative z-30 -mt-7">
-            {recordingSkill ? (
-              <div className="pointer-events-auto bg-background px-6 pb-2 text-center text-body-sm text-destructive">
-                <Trans>Teaching in progress. Stop teaching before sending a new message.</Trans>
+            {active || activeGroup ? (
+              // Let messages continue behind the composer's rounded top corners.
+              <div className="pointer-events-none relative z-30 -mt-7">
+                {recordingSkill ? (
+                  <div className="pointer-events-auto bg-background px-6 pb-2 text-center text-body-sm text-destructive">
+                    <Trans>Teaching in progress. Stop teaching before sending a new message.</Trans>
+                  </div>
+                ) : null}
+                <Composer
+                  key={inGroup ? `group:${groupId}` : `bot:${active?.id}`}
+                  draftKey={inGroup ? `group:${groupId}` : `bot:${active?.id}`}
+                  enterToSend={enterToSend}
+                  sendColors={userBubble}
+                  activeName={
+                    inGroup ? (activeGroup?.name ?? activeSnapshot?.groupName) : active?.name
+                  }
+                  running={composerRunning}
+                  disabled={Boolean(recordingSkill)}
+                  pendingAttachments={composer.activePendingAttachments}
+                  attachmentNotice={composer.attachmentNotice}
+                  sendError={sendError}
+                  imageConfirmation={composer.imageConfirmation}
+                  onDraftEdited={composer.clearImageConfirmation}
+                  onOpenModels={() => {
+                    // A group's failed run belongs to one member; change that bot's model.
+                    const failedBotId =
+                      inGroup && composer.displayedRunError ? activeSnapshot?.run?.botId : null;
+                    if (active && !inGroup) {
+                      setPanel("settings");
+                      setModelFocusRequest(Date.now());
+                    } else if (failedBotId) {
+                      openChatSettings("bot", failedBotId);
+                      setModelFocusRequest(Date.now());
+                    } else openSettings("models");
+                  }}
+                  onOpenConnections={() => openSettings("models")}
+                  onOpenBilling={() => openSettings("billing")}
+                  runError={composer.displayedRunError}
+                  runErrorId={composer.displayedRunErrorId}
+                  onRunErrorPresented={composer.handleRunErrorPresented}
+                  onDismissError={composer.dismissComposerError}
+                  sending={sending}
+                  fileInputRef={composer.fileInputRef}
+                  onAttachmentPick={composer.onAttachmentPick}
+                  onRemoveAttachment={composer.removeAttachment}
+                  onSend={composer.sendMessage}
+                  onStop={stopRun}
+                  phoneCallsEnabled={bootstrapMe?.phoneCallsEnabled === true}
+                  dictationTranscribe={voiceStatus ? Boolean(voiceStatus.transcribe) : undefined}
+                  artifactTarget={transcriptArtifactTarget}
+                  replyTarget={composer.replyTarget}
+                  replyQuote={composer.replyQuote}
+                  replyTargetName={replyTargetName}
+                  onClearReply={composer.clearReply}
+                  mentionTargets={composerMentionTargets}
+                  agentSkills={agentSkills}
+                  onSlashOpen={refreshAgentSkills}
+                  onSlashAction={(action) => {
+                    if (action === "chat-settings") {
+                      setPanel(inGroup ? "group-settings" : "settings");
+                      return;
+                    }
+                    if (action === "settings-general") {
+                      openSettings("general");
+                      return;
+                    }
+                    if (action === "settings-usage") {
+                      openSettings("usage");
+                    }
+                  }}
+                />
               </div>
             ) : null}
-            <Composer
-              key={inGroup ? `group:${groupId}` : `bot:${active?.id}`}
-              draftKey={inGroup ? `group:${groupId}` : `bot:${active?.id}`}
-              enterToSend={enterToSend}
-              sendColors={userBubble}
-              activeName={inGroup ? (activeGroup?.name ?? activeSnapshot?.groupName) : active?.name}
-              running={composerRunning}
-              disabled={Boolean(recordingSkill)}
-              pendingAttachments={composer.activePendingAttachments}
-              attachmentNotice={composer.attachmentNotice}
-              sendError={sendError}
-              imageConfirmation={composer.imageConfirmation}
-              onDraftEdited={composer.clearImageConfirmation}
-              onOpenModels={() => {
-                // A group's failed run belongs to one member; change that bot's model.
-                const failedBotId =
-                  inGroup && composer.displayedRunError ? activeSnapshot?.run?.botId : null;
-                if (active && !inGroup) {
-                  setPanel("settings");
-                  setModelFocusRequest(Date.now());
-                } else if (failedBotId) {
-                  openChatSettings("bot", failedBotId);
-                  setModelFocusRequest(Date.now());
-                } else openSettings("models");
-              }}
-              onOpenConnections={() => openSettings("models")}
-              onOpenBilling={() => openSettings("billing")}
-              runError={composer.displayedRunError}
-              runErrorId={composer.displayedRunErrorId}
-              onRunErrorPresented={composer.handleRunErrorPresented}
-              onDismissError={composer.dismissComposerError}
-              sending={sending}
-              fileInputRef={composer.fileInputRef}
-              onAttachmentPick={composer.onAttachmentPick}
-              onRemoveAttachment={composer.removeAttachment}
-              onSend={composer.sendMessage}
-              onStop={stopRun}
-              phoneCallsEnabled={bootstrapMe?.phoneCallsEnabled === true}
-              dictationTranscribe={voiceStatus ? Boolean(voiceStatus.transcribe) : undefined}
-              artifactTarget={transcriptArtifactTarget}
-              replyTarget={composer.replyTarget}
-              replyQuote={composer.replyQuote}
-              replyTargetName={replyTargetName}
-              onClearReply={composer.clearReply}
-              mentionTargets={composerMentionTargets}
-              agentSkills={agentSkills}
-              onSlashOpen={refreshAgentSkills}
-              onSlashAction={(action) => {
-                if (action === "chat-settings") {
-                  setPanel(inGroup ? "group-settings" : "settings");
-                  return;
-                }
-                if (action === "settings-general") {
-                  openSettings("general");
-                  return;
-                }
-                if (action === "settings-usage") {
-                  openSettings("usage");
-                }
-              }}
-            />
-          </div>
-        ) : null}
+          </>
+        )}
       </main>
 
       <PageViewHost />

@@ -378,6 +378,10 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["computerProvider/account/get"],
       ["computerProvider/account/update", { provider: "default" }],
       ["memory/list", {}],
+      ["memorySheets/status"],
+      ["memorySheets/list", {}],
+      ["memorySheets/read", { path: "invented.md" }],
+      ["memorySheets/write", { path: "invented.md", content: "invented", expectedRevision: null }],
       ["memory/budget", { botId: "missing-bot" }],
       ["memory/update", { documentId: "missing-memory", content: "Nope" }],
       ["memory/exportMarkdown", {}],
@@ -593,7 +597,8 @@ describeWithDatabase("API authorization and resource isolation", () => {
     );
 
     for (const { procedure, response } of results) {
-      expect(response.status, procedure).toBe(401);
+      // The optional filesystem feature is deliberately absent in this harness.
+      expect(response.status, procedure).toBe(procedure.startsWith("memorySheets/") ? 404 : 401);
     }
   });
 

@@ -288,6 +288,7 @@ function SessionApp() {
                 }
               >
                 <Route path="/app" element={<ShellPage />} />
+                <Route path="/app/memory" element={<ShellPage memory />} />
                 <Route path="/app/g/:groupId" element={<ShellPage />} />
                 <Route path="/app/:botId" element={<ShellPage />} />
                 <Route element={<CallLayout />}>

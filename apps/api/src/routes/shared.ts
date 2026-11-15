@@ -52,6 +52,7 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
   const deploymentLabs = deps.env.deploymentLabs ?? [];
   const labs = resolveLabs(user.labs, deploymentLabs);
   return {
+    ...(deps.env.memorySheets?.spaceId === actor.spaceId ? { memorySheetsEnabled: true } : {}),
     ...(deps.env.installationDisabledBuiltinTools?.length
       ? { installationDisabledBuiltinTools: deps.env.installationDisabledBuiltinTools }
       : {}),
