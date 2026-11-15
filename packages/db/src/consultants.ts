@@ -338,11 +338,18 @@ export function createConsultantService(prisma: PrismaClient) {
     return ok;
   };
   const personRows = async (tx: Prisma.TransactionClient, spaceId: string, pageId?: string) => {
+    const members = await tx.spaceMember.findMany({
+      where: { spaceId },
+      select: { userId: true },
+    });
     const rows = await tx.consultantAssignment.findMany({
       where: { spaceId, ...active },
       include: {
         consultant: { include: { user: { select: { name: true, email: true } } } },
-        shares: { where: active, select: { pageId: true } },
+        shares: {
+          where: { ...active, page: { userId: { in: members.map((member) => member.userId) } } },
+          select: { pageId: true },
+        },
       },
       orderBy: { createdAt: "asc" },
     });
@@ -733,7 +740,7 @@ export function createConsultantService(prisma: PrismaClient) {
             if (existing?.consultantAccount)
               throw new ConsultantError(
                 "CONFLICT",
-                "Hai già un conto consulente: entra e accetta l'invito",
+                "Hai già un account consulente: entra e accetta l'invito",
               );
             if (existing) throw completeAccount();
             const userId = randomUUID();

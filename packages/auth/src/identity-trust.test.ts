@@ -1,7 +1,12 @@
 import { createHash, createHmac, generateKeyPairSync, randomBytes, sign } from "node:crypto";
 import type { TransactionalEmail } from "@rakazo/adapter-kit";
 import type * as Db from "@rakazo/db";
-import { bootstrapUserSpace, recordSecurityEvent, SpaceDeletionInProgressError } from "@rakazo/db";
+import {
+  bootstrapUserSpace,
+  recordSecurityEvent,
+  SpaceDeletionInProgressError,
+  withConsultantRequest,
+} from "@rakazo/db";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthEnv } from "./index.js";
 import { CLIENT_IP_HEADER, createAuth } from "./index.js";
@@ -1438,5 +1443,16 @@ describe("ending sessions", () => {
     const [previous, next] = afterReplaceSession.mock.calls[0]!;
     expect(previous.id).toBe(ids[1]);
     expect(sessionIds(f.data.session!)).toEqual([next.id]);
+  });
+});
+
+it("does not cache ordinary auth adapter sessions inside a fork request", async () => {
+  const f = fixture({ delivery: false });
+  const { token } = await f.legacyAccount();
+  f.data.user![0]!.emailVerified = true;
+  await withConsultantRequest(async () => {
+    expect(await f.sessionFor(token)).not.toBeNull();
+    f.data.session!.splice(0);
+    expect(await f.sessionFor(token)).toBeNull();
   });
 });

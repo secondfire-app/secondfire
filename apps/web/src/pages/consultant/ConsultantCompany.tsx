@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ConsultantPageRecipient } from "@rakazo/contracts";
-import { Button, Popover, PopoverContent, PopoverTrigger, useSidebar } from "@rakazo/ui-web";
+import { Button, Popover, PopoverContent, PopoverTrigger, toast, useSidebar } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Briefcase, Check } from "lucide-react";
 import type { ReactNode } from "react";
@@ -11,7 +11,11 @@ import { PAGE_PARAM } from "../../lib/pages";
 import { useSpaceQueries } from "../../lib/query";
 import { useSpaceRpc } from "../../lib/space-rpc";
 import { ConsultantConversationChoice, useConversationSelection } from "./ConsultantConversations";
-import { ConsultantInviteAction, ConsultantInviteDialog } from "./ConsultantSettings";
+import {
+  ConsultantEmailLabel,
+  ConsultantInviteAction,
+  ConsultantInviteDialog,
+} from "./ConsultantSettings";
 import { CommentsPanel, DocumentList, EmptyDocuments, Initial } from "./ConsultantViews";
 import { consultantDocumentRefresh, consultantRefresh } from "./consultant-refresh";
 
@@ -149,6 +153,19 @@ function ConsultantShareControl({ pageId }: { pageId: string }) {
   const [pending, setPending] = useState<string | null>(null);
   const [invite, setInvite] = useState(false);
   const [inviteUrl, setInviteUrl] = useState("");
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open || pending === null) return;
+    // A disabled mutation button can lose focus to the body. Escape still belongs to this popup.
+    const close = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      setOpen(false);
+    };
+    window.addEventListener("keydown", close, true);
+    return () => window.removeEventListener("keydown", close, true);
+  }, [open, pending]);
   const shared = recipients.data?.filter((person) => person.shared) ?? [];
   const label =
     shared.length === 1
@@ -158,7 +175,7 @@ function ConsultantShareControl({ pageId }: { pageId: string }) {
         : t`Share with consultant`;
   return (
     <>
-      <Popover>
+      <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
           render={
             <Button
@@ -185,7 +202,9 @@ function ConsultantShareControl({ pageId }: { pageId: string }) {
                 <Initial name={person.name} />
                 <div>
                   {person.name}
-                  <small>{person.email}</small>
+                  <small>
+                    <ConsultantEmailLabel email={person.email} />
+                  </small>
                   <small>{[person.firm, person.profession].filter(Boolean).join(", ")}</small>
                 </div>
                 <Button
@@ -202,8 +221,12 @@ function ConsultantShareControl({ pageId }: { pageId: string }) {
                         await client.invalidateQueries({
                           queryKey: queries.consultantShares.key(),
                         });
+                        toast.success(t`Sharing updated`);
                       })
-                      .catch(() => setError(t`Could not change sharing.`))
+                      .catch(() => {
+                        setError(t`Could not change sharing.`);
+                        toast.error(t`Could not change sharing.`);
+                      })
                       .finally(() => setPending(null));
                   }}
                 >

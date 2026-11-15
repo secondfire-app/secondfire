@@ -19,7 +19,7 @@ export * from "./client.js";
 export * from "./computer-runs.js";
 export * from "./computer-update-changes.js";
 export * from "./computers.js";
-export { consultantRequestSession, withConsultantRequest } from "./consultant-request.js";
+export { withConsultantRequest } from "./consultant-request.js";
 export * from "./consultants.js";
 export * from "./content-crypto.js";
 export * from "./content-encryption.js";

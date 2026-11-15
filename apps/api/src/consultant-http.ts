@@ -29,17 +29,26 @@ export function createConsultantBoundary(
   env: { webOrigin: string; passwordAuth?: boolean; breachedPasswordCheck?: boolean },
   clientIp: (c: Context) => string | undefined,
 ) {
-  const sessions = new AsyncLocalStorage<WeakMap<Request, Promise<Session>>>();
-  const fresh = <T>(work: () => T) =>
-    withConsultantRequest(() => sessions.run(new WeakMap(), work));
+  const sessions = new AsyncLocalStorage<{ cache?: WeakMap<Request, Promise<Session>> }>();
+  const fresh = <T>(work: () => Promise<T>) =>
+    withConsultantRequest(() => {
+      const scope = { cache: new WeakMap<Request, Promise<Session>>() } as {
+        cache?: WeakMap<Request, Promise<Session>>;
+      };
+      return sessions.run(scope, async () => {
+        try {
+          return await work();
+        } finally {
+          // Detached work inherits this store, but must never inherit a completed request's cache.
+          scope.cache = undefined;
+        }
+      });
+    });
   const session = (request: Request): Promise<Session> => {
-    const cookie = request.headers.get("cookie") ?? "";
-    if (
-      !/(?:^|;\s*)(?:__Secure-)?better-auth\.session_token=/.test(cookie) &&
-      !/^Bearer\s+\S+/i.test(request.headers.get("authorization") ?? "")
-    )
+    // Better Auth alone parses credentials, including whitespace and secure cookie names.
+    if (!request.headers.has("cookie") && !request.headers.has("authorization"))
       return Promise.resolve(null);
-    const cache = sessions.getStore();
+    const cache = sessions.getStore()?.cache;
     let result = cache?.get(request);
     if (!result) {
       result = auth.api.getSession({ headers: request.headers });
@@ -72,6 +81,10 @@ export function createConsultantBoundary(
   );
   return {
     session,
+    deviceSession: async (request: Request) => {
+      const found = await session(request);
+      return found && !(await isConsultantAccount(prisma, found.user.id)) ? found : null;
+    },
     register: () =>
       mountConsultantRegistration(app, {
         prisma,
@@ -168,7 +181,7 @@ export function mountConsultantRegistration(
           }),
         );
         return existing?.consultantAccount
-          ? c.json({ error: "Hai già un conto consulente: entra e accetta l'invito" }, 409)
+          ? c.json({ error: "Hai già un account consulente: entra e accetta l'invito" }, 409)
           : c.json({ error: "Questo indirizzo ha già un account Koala completo" }, 403);
       }
       throw error;

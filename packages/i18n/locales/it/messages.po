@@ -12851,3 +12851,11 @@ msgstr "Togli {0}?"
 #: apps/web/src/pages/consultant/ConsultantSecurity.tsx
 msgid "Sign out other sessions"
 msgstr "Esci dalle altre sessioni"
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Sharing updated"
+msgstr "Condivisione aggiornata"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Unverified email"
+msgstr "Email non verificata"

@@ -1,12 +1,17 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
-const request = new AsyncLocalStorage<{
-  accounts: Map<string, Promise<boolean>>;
-  sessions: Map<string, Promise<unknown>>;
-}>();
-/** Classification lives only for this request, never across sessions or stream rechecks. */
-export function withConsultantRequest<T>(work: () => T): T {
-  return request.run({ accounts: new Map(), sessions: new Map() }, work);
+type RequestScope = { accounts?: Map<string, Promise<boolean>> };
+const request = new AsyncLocalStorage<RequestScope>();
+/** Classification expires when the request ends, including for detached continuations. */
+export function withConsultantRequest<T>(work: () => Promise<T>): Promise<T> {
+  const scope: RequestScope = { accounts: new Map() };
+  return request.run(scope, async () => {
+    try {
+      return await work();
+    } finally {
+      scope.accounts = undefined;
+    }
+  });
 }
 export function consultantRequestAccount(userId: string, read: () => Promise<boolean>) {
   const accounts = request.getStore()?.accounts;
@@ -17,15 +22,4 @@ export function consultantRequestAccount(userId: string, read: () => Promise<boo
     accounts.set(userId, result);
   }
   return result;
-}
-/** Reuse the authoritative adapter read, including auth routes that resolve their own session. */
-export function consultantRequestSession<T>(token: string, read: () => Promise<T>): Promise<T> {
-  const sessions = request.getStore()?.sessions;
-  if (!sessions) return read();
-  let result = sessions.get(token);
-  if (!result) {
-    result = read();
-    sessions.set(token, result);
-  }
-  return result as Promise<T>;
 }

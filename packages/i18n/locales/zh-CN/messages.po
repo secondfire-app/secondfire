@@ -12851,3 +12851,11 @@ msgstr "移除 {0}？"
 #: apps/web/src/pages/consultant/ConsultantSecurity.tsx
 msgid "Sign out other sessions"
 msgstr "退出其他会话"
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Sharing updated"
+msgstr "共享已更新"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Unverified email"
+msgstr "电子邮箱未经验证"

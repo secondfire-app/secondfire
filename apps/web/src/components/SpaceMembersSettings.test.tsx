@@ -8,6 +8,7 @@ import { SpaceMembersSettings } from "./SpaceMembersSettings";
 
 const { rpc, toast } = vi.hoisted(() => ({
   rpc: {
+    consultantAdmin: { invite: vi.fn() },
     spaces: {
       members: { list: vi.fn(), remove: vi.fn(), leave: vi.fn() },
       invites: { create: vi.fn(), cancel: vi.fn() },
@@ -190,13 +191,50 @@ vi.mock("../pages/consultant/ConsultantSettings", async (original) => ({
   ConsultantInviteDialog: ({
     open,
     onCollaborator,
+    onConsultant,
+    onClose,
   }: {
     open: boolean;
-    onCollaborator: () => Promise<void>;
+    onCollaborator: () => Promise<unknown>;
+    onConsultant: (email: string) => Promise<unknown>;
+    onClose: () => void;
   }) =>
     open ? (
-      <button type="button" onClick={() => void onCollaborator()}>
-        Crea il link di invito
-      </button>
+      <>
+        <button type="button" onClick={() => void onCollaborator().then(onClose)}>
+          Crea il link di invito
+        </button>
+        <button
+          type="button"
+          onClick={() => void onConsultant("giulia@example.test").then(onClose)}
+        >
+          Invita consulente
+        </button>
+      </>
     ) : null,
 }));
+
+it("keeps the fork invitation links separate and clears them when the space changes", async () => {
+  Object.defineProperty(navigator, "clipboard", {
+    value: { writeText: vi.fn(async () => undefined) },
+    configurable: true,
+  });
+  await renderWith({ spaceName: "Home", members: [owner], canManage: true });
+  rpc.spaces.invites.create.mockResolvedValue({ url: "https://example.test/collaborator" });
+  rpc.consultantAdmin.invite.mockResolvedValue({ url: "https://example.test/consultant" });
+  await act(async () => buttonNamed("Invite")?.click());
+  await act(async () => buttonNamed("Crea il link di invito")?.click());
+  await act(async () => buttonNamed("Invite")?.click());
+  await act(async () => buttonNamed("Invita consulente")?.click());
+  expect([...host.querySelectorAll("input")].map((input) => input.value)).toEqual([
+    "https://example.test/collaborator",
+    "https://example.test/consultant",
+  ]);
+  expect(rpc.consultantAdmin.invite).toHaveBeenCalledWith({ email: "giulia@example.test" });
+  await act(async () =>
+    root.render(
+      <SpaceMembersSettings space={{ id: "another", name: "Another" }} onLeft={vi.fn()} />,
+    ),
+  );
+  expect(host.querySelectorAll("input")).toHaveLength(0);
+});

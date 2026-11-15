@@ -178,7 +178,9 @@ export function ConsultantMembers({ canManage }: { canManage: boolean }) {
               {person.firm ? (
                 <p className="text-caption text-muted-foreground">{person.firm}</p>
               ) : null}
-              <p className="text-caption text-muted-foreground">{person.email}</p>
+              <p className="text-caption text-muted-foreground">
+                <ConsultantEmailLabel email={person.email} />
+              </p>
             </div>
             <span className="consultant-action-text text-muted-foreground">
               {person.documents === 1
@@ -303,5 +305,13 @@ export function ConsultantCancelInvites() {
       </button>
       {message ? <p role="status">{message}</p> : null}
     </div>
+  );
+}
+
+export function ConsultantEmailLabel({ email }: { email: string }) {
+  return (
+    <>
+      {email} · <Trans>Unverified email</Trans>
+    </>
   );
 }

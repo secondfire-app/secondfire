@@ -12851,3 +12851,11 @@ msgstr "Usunąć {0}?"
 #: apps/web/src/pages/consultant/ConsultantSecurity.tsx
 msgid "Sign out other sessions"
 msgstr "Wyloguj inne sesje"
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Sharing updated"
+msgstr "Udostępnianie zaktualizowane"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Unverified email"
+msgstr "Niezweryfikowany adres e-mail"

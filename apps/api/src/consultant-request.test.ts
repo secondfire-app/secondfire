@@ -36,11 +36,11 @@ function fixture() {
     await read();
     return c.json({ ok: true });
   });
-  return { app, getSession, findUnique };
+  return { app, boundary, getSession, findUnique };
 }
-it("does not look up sessions or consultant accounts without a session cookie or bearer", async () => {
+it("does not look up sessions or consultant accounts without cookie and authorization headers", async () => {
   const f = fixture();
-  await f.app.request("/ordinary", { headers: { cookie: "unrelated=1" } });
+  await f.app.request("/ordinary");
   expect(f.getSession).not.toHaveBeenCalled();
   expect(f.findUnique).not.toHaveBeenCalled();
 });
@@ -72,4 +72,53 @@ it("looks up consultant identity only once through multiple RPC guards", async (
   });
   expect(f.getSession).toHaveBeenCalledTimes(1);
   expect(f.findUnique).toHaveBeenCalledTimes(1);
+});
+
+const authHeaders: Record<string, string>[] = [
+  { cookie: "" },
+  { cookie: "unrelated=1" },
+  { authorization: "" },
+];
+it.each(authHeaders)("delegates every present auth header to Better Auth: %j", async (headers) => {
+  const f = fixture();
+  await f.app.request("/ordinary", { headers });
+  expect(f.getSession).toHaveBeenCalledOnce();
+});
+it("expires both request caches before detached work resumes", async () => {
+  const f = fixture();
+  let release!: () => void;
+  let work!: Promise<void>;
+  const wait = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  f.app.get("/detached", async (c) => {
+    await f.boundary.session(c.req.raw);
+    work = (async () => {
+      await wait;
+      const session = await f.boundary.session(c.req.raw);
+      await guardConsultantRpc(
+        { consultantAccount: { findUnique: f.findUnique } } as never,
+        session?.user.id,
+        ["me"],
+      );
+    })();
+    return c.json({ ok: true });
+  });
+  await f.app.request("/detached", { headers: { cookie: "better-auth.session_token=invented" } });
+  expect(f.getSession).toHaveBeenCalledOnce();
+  release();
+  await work;
+  expect(f.getSession).toHaveBeenCalledTimes(2);
+  expect(f.findUnique).toHaveBeenCalledTimes(2);
+});
+it("rejects a consultant at device authentication even without the general boundary", async () => {
+  const f = fixture();
+  f.findUnique.mockResolvedValue({ userId: "ordinary" } as never);
+  expect(
+    await f.boundary.deviceSession(
+      new Request("http://localhost/api/devices", {
+        headers: { cookie: "better-auth.session_token =invented" },
+      }),
+    ),
+  ).toBeNull();
 });

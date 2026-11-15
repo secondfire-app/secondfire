@@ -12852,3 +12852,11 @@ msgstr "移除 {0}？"
 #: apps/web/src/pages/consultant/ConsultantSecurity.tsx
 msgid "Sign out other sessions"
 msgstr "登出其他工作階段"
+
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+msgid "Sharing updated"
+msgstr "共用已更新"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Unverified email"
+msgstr "電子郵件未經驗證"

@@ -114,6 +114,40 @@ suite("consultant security review through real registration and HTTP", () => {
     await handles?.stop();
     rmSync(dir, { recursive: true, force: true });
   });
+  const blockedHttp = [
+    ["POST", "/api/auth/delete-user"],
+    ["POST", "/api/auth/update-user"],
+    ["GET", "/api/auth/list-sessions"],
+    ["GET", "/api/auth/organization/list"],
+    ["GET", "/api/monitoring/config"],
+  ] as const;
+  const cookieVariants = [
+    ["space before equals", (cookie: string) => cookie.replace("=", " =")],
+    ["tab before equals", (cookie: string) => cookie.replace("=", "\t=")],
+    ["leading whitespace", (cookie: string) => `  ${cookie}`],
+    ["multiple cookies", (cookie: string) => `unrelated=1; ${cookie.replace("=", " =")}; other=2`],
+  ] as const;
+  it.each(cookieVariants)(
+    "denies forbidden HTTP routes with a real consultant session: %s",
+    async (_name, format) => {
+      const cookie = format(consultant.cookie);
+      const session = await handles.app.request("/api/auth/get-session", { headers: { cookie } });
+      expect((await session.json()).user.id).toBe(consultant.id);
+      for (const [method, route] of blockedHttp)
+        expect(
+          (
+            await handles.app.request(route, {
+              method,
+              headers: { cookie, origin, "content-type": "application/json" },
+              ...(method === "POST"
+                ? { body: JSON.stringify({ password: "invalid", name: "Forbidden" }) }
+                : {}),
+            })
+          ).status,
+          route,
+        ).toBe(403);
+    },
+  );
   it("creates a consultant through registration without a personal space and records registration and sign-in", async () => {
     expect(await db.spaceMember.count({ where: { userId: consultant.id } })).toBe(0);
     expect(await db.consultantAccount.count({ where: { userId: consultant.id } })).toBe(1);
@@ -171,7 +205,7 @@ suite("consultant security review through real registration and HTTP", () => {
       (await raw(consultant.cookie, "consultant/acceptInvite", { token: link.token })).status,
     ).toBe(403);
   });
-  it("shows the verified account email only to the owner and document sharer", async () => {
+  it("shows the unverified account email only to the owner and document sharer", async () => {
     for (const rows of [
       await rpc(owner, "consultantAdmin/list"),
       await rpc(owner, "consultantShares/forPage", { pageId }),
@@ -206,7 +240,7 @@ suite("consultant security review through real registration and HTTP", () => {
     const response = await register(consultant.email, link.token);
     expect(response.status).toBe(409);
     expect(await response.text()).toContain(
-      "Hai già un conto consulente: entra e accetta l'invito",
+      "Hai già un account consulente: entra e accetta l'invito",
     );
     await rpc(consultant.cookie, "consultant/acceptInvite", { token: link.token });
   });
@@ -242,6 +276,38 @@ suite("consultant security review through real registration and HTTP", () => {
     expect(
       (await raw(consultant.cookie, "consultant/comments", { spaceId, pageId: page.id })).status,
     ).toBe(404);
+  });
+  it("excludes departed creators from both consultant document counts until they rejoin", async () => {
+    const page = await db.page.create({
+      data: { userId: peerId, spaceId, title: "Counted only while member" },
+    });
+    await share(peer, page.id);
+    const counts = async () =>
+      Promise.all([
+        rpc(owner, "consultantAdmin/list"),
+        rpc(owner, "consultantShares/forPage", { pageId }),
+      ]).then((lists) =>
+        lists.map((rows) => rows.find((row) => row.consultantId === consultant.id)!.documents),
+      );
+    const before = await counts();
+    await rpc(peer, "spaces/members/leave", { spaceId });
+    try {
+      expect(await counts()).toEqual(before.map((value) => value - 1));
+    } finally {
+      const link = await rpc(owner, "spaces/invites/create", { spaceId });
+      expect(
+        (
+          await post(
+            "/rpc/spaces/invites/accept",
+            { json: { token: new URL(link.url).pathname.split("/").at(-1) } },
+            peer,
+            "",
+          )
+        ).status,
+      ).toBe(200);
+    }
+    expect(await counts()).toEqual(before);
+    await share(peer, page.id, consultant.id, false);
   });
   it("hides documents and comments when their creator leaves through the real API", async () => {
     const page = await db.page.create({
@@ -350,5 +416,46 @@ suite("consultant security review through real registration and HTTP", () => {
         where: { userId: ownerId, type: "consultant.assignment.removed", spaceId },
       }),
     ).toBeGreaterThan(0);
+  });
+  it("denies forbidden HTTP routes with real __Secure- cookies and whitespace variants", async () => {
+    const { createApp } = await import("@rakazo/api/app");
+    const secure = await createApp({
+      databaseUrl: process.env.DATABASE_URL!,
+      encryptionKey: "invented-review-encryption",
+      dataDir: path.join(dir, "secure"),
+      sandboxProvider: "fake",
+      agentRuntime: "scripted",
+      wakeupDriver: "memory",
+      authUrl: "https://secure.example.test",
+      webOrigin: origin,
+    });
+    try {
+      const login = await secure.app.request("/api/auth/sign-in/email", {
+        method: "POST",
+        headers: { origin, "content-type": "application/json" },
+        body: JSON.stringify({ email: consultant.email, password }),
+      });
+      expect(login.status).toBe(200);
+      const cookie = sessionCookieHeader(login);
+      expect(cookie).toContain("__Secure-better-auth.session_token=");
+      for (const [, format] of cookieVariants) {
+        const headers = { cookie: format(cookie), origin, "content-type": "application/json" };
+        const session = await secure.app.request("/api/auth/get-session", { headers });
+        expect((await session.json()).user.id).toBe(consultant.id);
+        for (const [method, route] of blockedHttp)
+          expect(
+            (
+              await secure.app.request(route, {
+                method,
+                headers,
+                ...(method === "POST" ? { body: "{}" } : {}),
+              })
+            ).status,
+            route,
+          ).toBe(403);
+      }
+    } finally {
+      await secure.stop();
+    }
   });
 });

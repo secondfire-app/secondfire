@@ -114,6 +114,7 @@ it("shows the consultant email and asks before removing the assignment", async (
     ),
   );
   expect(document.body.textContent).toContain("giulia@example.test");
+  expect(document.body.textContent).toContain("Unverified email");
   await act(async () =>
     [...document.querySelectorAll("button")]
       .find((b) => b.textContent === "Remove from space")
