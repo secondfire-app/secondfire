@@ -144,4 +144,6 @@ L'owner ha chiesto un messaggio semplice per Jack sui tre punti non capiti (5, 6
 
 Il 15/11, dopo aver provato il pulsante del modello, l'owner ha scritto: «Se una chat viene usato un modello il modello deve poter essere cambiato». Fatto verificato nella copia: il suo agente «Koala Manager» ha un modello e un effort impostati nelle impostazioni dell'agente, e il pulsante lo mostrava bloccato («Modello fissato»), per una regola decisa da chi guida e non chiesta da lui. Correzione avviata: il modello dell'agente diventa il punto di partenza, non un blocco.
 
-Subito dopo: «Inoltre se scrivo a koala manager di addestrare legale lui non passa per legale ma salva nella sua cartella».
+Subito dopo: «Inoltre se scrivo a koala manager di addestrare legale lui non passa per legale ma salva nella sua cartella». Corretto subito nelle regole comuni dello spazio (revisione 5).
+
+Alle 18:19 del 15/11 l'owner ha mandato due schermate dal suo iPhone: «Da mobile in questo caso iPhone la web app è buggata». Si vede la casella di scrittura che esce dallo schermo a destra: testo segnaposto su due righe, pulsante del modello con lucchetto e nome tagliato, microfono, invio, e il pulsante di arresto tagliato fuori dal bordo. Causa probabile, da confermare: pulsante del modello e microfono sempre visibile, aggiunte del fork, non provati su telefono vero.
