@@ -52,6 +52,7 @@ import { TRANSCRIPT_CONTENT_PADDING } from "../../lib/transcript-layout";
 import { transcriptIsNearEnd, transcriptMovedDown } from "../../lib/transcript-scroll";
 import { TimeSeparator, UnreadDivider } from "./chat-context";
 import type { ImportSetupTarget } from "./import-setup-card";
+import { useKoalaTranscriptViewport } from "./koala-chat-viewport";
 import { MessageView } from "./message-view";
 import { QuoteSelectionButton } from "./quote-selection-button";
 
@@ -378,6 +379,8 @@ export const Transcript = memo(function Transcript({
     element.scrollTo({ top: element.scrollHeight, behavior: "auto" });
   }, [scrollRef]);
 
+  const resizingWhileFollowing = useKoalaTranscriptViewport(scrollRef, following, snapToEnd);
+
   const jumpToLatest = useCallback(() => {
     const element = scrollRef.current;
     if (!element) return;
@@ -489,7 +492,7 @@ export const Transcript = memo(function Transcript({
   );
 
   return (
-    <div className="relative flex min-h-0 flex-1">
+    <div data-koala-transcript className="relative flex min-h-0 flex-1">
       <div
         ref={scrollRef}
         data-testid="transcript"
@@ -512,6 +515,7 @@ export const Transcript = memo(function Transcript({
           }
         }}
         onScroll={(event) => {
+          if (resizingWhileFollowing()) return;
           const scrolledDown = transcriptMovedDown(
             lastScrollTop.current,
             event.currentTarget.scrollTop,
@@ -713,6 +717,7 @@ export const Transcript = memo(function Transcript({
         />
       ) : null}
       <Button
+        data-koala-jump-latest
         ref={jumpButtonRef}
         variant="floating"
         size="icon-lg"

@@ -1,19 +1,21 @@
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import type {
+  Bot,
   ChatModelOption,
   ChatModelView,
   ModelRoleChoice,
   ThreadMessage,
 } from "@rakazo/contracts";
 import { foldPeerReplies } from "@rakazo/core";
-import { LogoAvatar } from "@rakazo/ui-web";
 import { useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { dictation } from "../../src/lib/dictation";
 import { activateUiLocale } from "../../src/lib/i18n";
 import { rpc } from "../../src/lib/rpc";
+import { ChatHeader } from "../../src/pages/shell/chat-header";
 import { Composer } from "../../src/pages/shell/composer";
+import { KoalaChatViewport } from "../../src/pages/shell/koala-chat-viewport";
 import { ComposerModelPickerView } from "../../src/pages/shell/koala-composer-model";
 import { Transcript } from "../../src/pages/shell/transcript";
 import "../../src/styles.css";
@@ -153,12 +155,21 @@ function Fixture() {
     });
   };
   return (
-    <main className="relative flex h-dvh flex-col bg-background text-foreground">
-      <div className="mx-auto mt-4 flex items-center gap-2 rounded-full border border-border bg-muted px-3 py-2">
-        <LogoAvatar avatarValue="#3b82f6" size={24} motion={false} />
-        <span className="max-w-64 truncate font-medium">{activeName}</span>
-      </div>
+    <KoalaChatViewport className="relative flex h-full flex-col bg-background text-foreground">
       <div className="relative flex min-h-0 flex-1 flex-col">
+        <ChatHeader
+          inGroup={false}
+          active={{ id: "invented-agent", name: activeName, color: "#3b82f6" } as Bot}
+          activeGroup={undefined}
+          activeSnapshot={null}
+          phoneCallsEnabled={false}
+          voiceReady={false}
+          inCall={false}
+          panelOpen={false}
+          onOpenNavigation={noop}
+          onTogglePanel={noop}
+          onCall={noop}
+        />
         <Transcript
           rpc={rpc}
           scrollRef={scrollRef}
@@ -196,7 +207,7 @@ function Fixture() {
           onReleaseComputer={resolved}
         />
       </div>
-      <div className="pointer-events-none relative z-30 -mt-7">
+      <div data-koala-chat-composer className="pointer-events-none relative z-30 -mt-7">
         <Composer
           draftKey="invented-chat-model"
           activeName={activeName}
@@ -237,7 +248,7 @@ function Fixture() {
           }
         />
       </div>
-    </main>
+    </KoalaChatViewport>
   );
 }
 createRoot(document.getElementById("root")!).render(
