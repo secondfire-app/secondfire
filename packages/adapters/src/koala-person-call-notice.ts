@@ -1,4 +1,5 @@
 import type { NotificationMessage } from "@rakazo/adapter-kit";
+import { displayName } from "@rakazo/core";
 
 /** The same completion channel keeps every existing mute, snooze and device preference. */
 export function personCallTitle(name: string, chat: string) {
@@ -38,4 +39,23 @@ export function withPersonCallNotices<
       ),
     );
   };
+}
+
+/** Keep the upstream notification call site and its existing preferences compact. */
+export function memberCallDelivery<
+  D,
+  Notice extends { recipients: string[]; message: NotificationMessage },
+>(
+  deliver: (deps: D, notice: Notice) => Promise<void>,
+  input: { calledUserIds?: string[] },
+  thread: { groupId: string | null; bot: { notifyOnFinish: boolean } | null },
+  authorName: string,
+  chatName: string,
+) {
+  return withPersonCallNotices(
+    deliver,
+    input.calledUserIds ?? [],
+    personCallTitle(authorName, displayName(chatName, "Chat")),
+    Boolean(thread.groupId || thread.bot?.notifyOnFinish),
+  );
 }

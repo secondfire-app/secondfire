@@ -7,8 +7,8 @@ export function personCallsRoutes({ authed, deps }: RouterContext) {
       list: authed.personCalls.list.handler(({ context, input }) =>
         listPersonCalls(deps.prisma, context.actor, input.threadId, input.messageIds),
       ),
-      unread: authed.personCalls.unread.handler(({ context, input }) =>
-        unreadPersonCalls(deps.prisma, context.actor, input?.target),
+      unread: authed.personCalls.unread.handler(({ context }) =>
+        unreadPersonCalls(deps.prisma, context.actor),
       ),
     },
   };

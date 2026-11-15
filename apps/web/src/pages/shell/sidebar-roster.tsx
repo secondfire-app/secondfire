@@ -415,7 +415,7 @@ export function SidebarRoster({
                     }`}
                   >
                     {mini ? (
-                      <span className="relative shrink-0">
+                      <span className="relative shrink-0 has-[[data-person-call-unread]]:translate-x-2">
                         {avatar}
                         {rowError ? (
                           <span
@@ -436,7 +436,8 @@ export function SidebarRoster({
                           kind={item.kind}
                           id={item.chat.id}
                           unread={Boolean(item.chat.unread)}
-                          className="absolute -start-2 -top-1"
+                          badge
+                          className="absolute end-full me-0.5 top-0"
                         />
                         {item.chat.unread ? (
                           <>

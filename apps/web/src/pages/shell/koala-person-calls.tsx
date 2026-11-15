@@ -1,11 +1,13 @@
 import { useLingui } from "@lingui/react/macro";
-import type { PersonCall, ThreadSnapshot } from "@rakazo/contracts";
+import type { PersonCall, PersonCallChat, ThreadSnapshot } from "@rakazo/contracts";
 import type { ComposerMention } from "@rakazo/core";
-import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { UseQueryResult } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
-import { createContext, useContext, useEffect, useMemo, useRef } from "react";
+import { createContext, useCallback, useContext, useMemo } from "react";
 import type { RpcClient } from "../../lib/rpc";
 import { rpcForSpace } from "../../lib/rpc";
+import { personCallIndexKey } from "./koala-person-call-cache";
 import { PersonCallIndicator, PersonCallText } from "./koala-person-call-view";
 import type { SidebarRoster } from "./sidebar-roster";
 
@@ -54,7 +56,10 @@ const chatKey = (spaceId: string, kind: string, id: string) => `${spaceId}:${kin
 
 type PersonCallsValue = { calls: PersonCall[]; unread: Set<string> };
 
-/** Realtime roster timestamps change only the corresponding chat's unread query. No polling. */
+const combineCalls = (rows: UseQueryResult<PersonCall[]>[]) =>
+  rows.flatMap((row) => row.data ?? []);
+
+/** One index per space; only chats with saved calls load decorations. No timers or activity refetches. */
 export function usePersonCallsData({
   userId,
   spaceId,
@@ -66,66 +71,72 @@ export function usePersonCallsData({
   snapshot: ThreadSnapshot | null;
   roster: ComponentProps<typeof SidebarRoster>["sidebarGroups"];
 }): PersonCallsValue {
-  const queryClient = useQueryClient();
-  const ids =
-    snapshot?.messages.filter((message) => message.role === "user").map((message) => message.id) ??
-    [];
-  const chunks: string[][] = [];
-  for (let index = 0; index < ids.length; index += 200) chunks.push(ids.slice(index, index + 200));
-  const rows = useQueries({
-    queries: chunks.map((messageIds) => ({
-      queryKey: ["koala-person-calls", userId, spaceId, snapshot?.threadId, messageIds],
-      enabled: Boolean(userId && spaceId && snapshot),
-      queryFn: () =>
-        rpcForSpace(spaceId!).personCalls.list({ threadId: snapshot!.threadId, messageIds }),
-    })),
-  });
-  const chats = roster.flatMap((section) =>
-    section.bots
-      .filter((item) => item.chat.unread)
-      .map((item) => ({
-        spaceId: section.spaceId,
-        kind: item.kind,
-        id: item.chat.id,
-        updatedAt: item.chat.updatedAt,
-      })),
+  const spacesKey = JSON.stringify(
+    [
+      ...new Set([...roster.map((section) => section.spaceId), ...(spaceId ? [spaceId] : [])]),
+    ].sort(),
   );
-  const unread = useQueries({
-    queries: chats.map((chat) => ({
+  const spaces = useMemo(() => JSON.parse(spacesKey) as string[], [spacesKey]);
+  const combineIndex = useCallback(
+    (rows: UseQueryResult<PersonCallChat[]>[]) =>
+      rows.flatMap((row, index) =>
+        (row.data ?? []).map((chat) => ({ ...chat, spaceId: spaces[index]! })),
+      ),
+    [spaces],
+  );
+  const index = useQueries({
+    queries: spaces.map((id) => ({
+      queryKey: personCallIndexKey(userId, id),
+      enabled: Boolean(userId),
+      queryFn: () => rpcForSpace(id).personCalls.unread({}),
+      staleTime: Infinity,
+    })),
+    combine: combineIndex,
+  });
+  const current = index.find(
+    (chat) => chat.spaceId === spaceId && chat.threadId === snapshot?.threadId,
+  );
+  const ids = current
+    ? snapshot!.messages.filter((message) => message.role === "user").map((message) => message.id)
+    : [];
+  const chunks: string[][] = [];
+  for (let offset = 0; offset < ids.length; offset += 200)
+    chunks.push(ids.slice(offset, offset + 200));
+  const calls = useQueries({
+    queries: chunks.map((messageIds) => ({
       queryKey: [
-        "koala-person-call-unread",
+        "koala-person-calls",
         userId,
-        chat.spaceId,
-        chat.kind,
-        chat.id,
-        chat.updatedAt,
+        spaceId,
+        current!.threadId,
+        current!.revision,
+        messageIds,
       ],
       enabled: Boolean(userId),
+      staleTime: Infinity,
       queryFn: () =>
-        rpcForSpace(chat.spaceId).personCalls.unread({ target: { kind: chat.kind, id: chat.id } }),
+        rpcForSpace(spaceId!).personCalls.list({ threadId: current!.threadId, messageIds }),
     })),
+    combine: combineCalls,
   });
-  const previous = useRef<typeof chats>([]);
-  useEffect(() => {
-    const current = new Set(chats.map((chat) => chatKey(chat.spaceId, chat.kind, chat.id)));
-    for (const chat of previous.current) {
-      if (!current.has(chatKey(chat.spaceId, chat.kind, chat.id)))
-        queryClient.removeQueries({
-          queryKey: ["koala-person-call-unread", userId, chat.spaceId, chat.kind, chat.id],
-        });
-    }
-    previous.current = chats;
-  }, [chats, queryClient, userId]);
-  return {
-    calls: rows.flatMap((row) => row.data ?? []),
-    unread: new Set(
-      unread.flatMap((row, index) =>
-        row.data?.length
-          ? [chatKey(chats[index]!.spaceId, chats[index]!.kind, chats[index]!.id)]
-          : [],
-      ),
+  const unreadChats = new Set(
+    roster.flatMap((section) =>
+      section.bots
+        .filter((item) => item.chat.unread)
+        .map((item) => chatKey(section.spaceId, item.kind, item.chat.id)),
     ),
-  };
+  );
+  const unreadKey = JSON.stringify(
+    index
+      .filter((chat) => chat.unread)
+      .map((chat) =>
+        chatKey(chat.spaceId, chat.groupId ? "group" : "bot", (chat.groupId ?? chat.botId)!),
+      )
+      .filter((key) => unreadChats.has(key))
+      .sort(),
+  );
+  const unread = useMemo(() => new Set<string>(JSON.parse(unreadKey)), [unreadKey]);
+  return useMemo(() => ({ calls, unread }), [calls, unread]);
 }
 
 export function PersonCallsProvider({

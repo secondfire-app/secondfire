@@ -2,20 +2,26 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentProps } from "react";
-import { act } from "react";
+import { act, memo, useContext } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { usePersonComposerMentions } from "./koala-composer-mentions";
-import { PersonCallsProvider, SavedPersonCallText, usePersonCallsData } from "./koala-person-calls";
+import { applyPersonCallRosterFrame } from "./koala-person-call-cache";
+import {
+  PersonCallsContext,
+  PersonCallsProvider,
+  SavedPersonCallText,
+  usePersonCallsData,
+} from "./koala-person-calls";
 import { SidebarRoster } from "./sidebar-roster";
 
 const service = vi.hoisted(() => ({
   list: vi.fn(async () => [
     { messageId: "message", userId: "called", ranges: [{ start: 0, end: 4 }] },
   ]),
-  unread: vi.fn(async (input: { target: { id: string } }) =>
-    input.target.id === "group" ? [{ threadId: "thread", groupId: "group", botId: null }] : [],
-  ),
+  unread: vi.fn(async () => [
+    { threadId: "thread", groupId: "group", botId: null, revision: "1:1", unread: true },
+  ]),
 }));
 vi.mock("../../lib/rpc", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/rpc")>()),
@@ -97,7 +103,7 @@ function RealRoster({ groups, mini }: { groups: ReturnType<typeof roster>; mini:
     />
   );
 }
-it("wires saved calls through the provider and both real sidebar forms, refreshing only the changed chat", async () => {
+it("wires saved calls through the provider and both real sidebar forms, ignoring unrelated chat activity", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
@@ -145,10 +151,45 @@ it("wires saved calls through the provider and both real sidebar forms, refreshi
   expect(container.querySelectorAll("[data-person-call-unread]")).toHaveLength(1);
   const calls = service.unread.mock.calls.length;
   await render(true, "2");
-  expect(service.unread.mock.calls.slice(calls).map(([input]) => input.target.id)).toEqual([
-    "other",
-  ]);
+  expect(service.unread).toHaveBeenCalledTimes(calls);
   expect(service.list).toHaveBeenCalledTimes(1);
+  await act(async () =>
+    applyPersonCallRosterFrame(client, "called", {
+      personCalls: [
+        {
+          spaceId: "space",
+          chats: [
+            { threadId: "thread", groupId: "group", botId: null, revision: "1:1", unread: true },
+            {
+              threadId: "other-thread",
+              groupId: "other",
+              botId: null,
+              revision: "1:2",
+              unread: false,
+            },
+          ],
+        },
+      ],
+    }),
+  );
+  await render(true, "3");
+  expect(service.list).toHaveBeenCalledTimes(1);
+  await act(async () =>
+    applyPersonCallRosterFrame(client, "called", {
+      personCalls: [
+        {
+          spaceId: "space",
+          chats: [
+            { threadId: "thread", groupId: "group", botId: null, revision: "2:4", unread: true },
+          ],
+        },
+      ],
+    }),
+  );
+  await render(true, "4");
+  expect(service.list).toHaveBeenCalledTimes(2);
+  expect(service.unread).toHaveBeenCalledTimes(calls);
+
   await render(true, "2", true);
   expect(container.querySelectorAll("[data-person-call-unread]")).toHaveLength(1);
   await render(false, "2", true);
@@ -241,4 +282,59 @@ it("keeps ten results in the real composer picker, including when people are ava
   expect(latest!.mentionOptions).toHaveLength(10);
   await act(async () => latest!.setMentionQuery("ada"));
   expect(latest!.mentionOptions.map((option) => option.id)).toEqual(["ada"]);
+});
+
+it("loads one summary per space and adds no calls or context renders for ten ordinary messages", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  service.unread.mockResolvedValue([] as never);
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  });
+  const rendered = vi.fn();
+  const Bubble = memo(function Bubble() {
+    const value = useContext(PersonCallsContext);
+    rendered(value);
+    return <SavedPersonCallText text="Ciao" messageId="ordinary" />;
+  });
+  function Probe({ version }: { version: number }) {
+    const value = usePersonCallsData({
+      userId: "called",
+      spaceId: "space",
+      roster: roster(true, String(version)) as never,
+      snapshot: {
+        ...snapshot,
+        threadId: "plain",
+        messages: Array.from({ length: version }, (_, n) => ({
+          id: `ordinary-${n}`,
+          role: "user",
+        })),
+      } as never,
+    });
+    return (
+      <PersonCallsProvider value={value}>
+        <Bubble />
+      </PersonCallsProvider>
+    );
+  }
+  const root = createRoot(document.createElement("div"));
+  roots.push(root);
+  const render = async (version: number) => {
+    await act(async () =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <Probe version={version} />
+        </QueryClientProvider>,
+      ),
+    );
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+  };
+  await render(0);
+  expect(service.unread).toHaveBeenCalledTimes(1);
+  const baseline = rendered.mock.calls.length;
+  for (let n = 1; n <= 10; n++) await render(n);
+  expect(service.unread).toHaveBeenCalledTimes(1);
+  expect(service.list).not.toHaveBeenCalled();
+  expect(rendered).toHaveBeenCalledTimes(baseline);
 });

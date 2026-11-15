@@ -52,10 +52,12 @@ export function PersonCallText({
 export function PersonCallIndicator({
   unread,
   hasCall,
+  badge = false,
   className = "",
 }: {
   unread: boolean;
   hasCall: boolean;
+  badge?: boolean;
   className?: string;
 }) {
   return unread && hasCall ? (
@@ -64,7 +66,7 @@ export function PersonCallIndicator({
       role="img"
       aria-label={t`Ti hanno chiamato`}
       title={t`Ti hanno chiamato`}
-      className={`text-label font-semibold text-primary ${className}`}
+      className={`text-label font-semibold ${badge ? "grid size-3.5 place-items-center rounded-full bg-primary text-primary-foreground ring-2 ring-sidebar" : "text-primary"} ${className}`}
     >
       @
     </span>

@@ -132,7 +132,7 @@ export function onlyPersonMentions(
   );
 }
 
-/** Insert people after agents; show email only where a display name is ambiguous. */
+/** Append people after all existing entries; show email only where a display name is ambiguous. */
 export function withPersonMentionOptions(
   targets: ComposerMention[],
   people: readonly MentionPickerPerson[],
@@ -146,9 +146,5 @@ export function withPersonMentionOptions(
   for (const option of options)
     if (names.filter((name) => name === option.name.toLocaleLowerCase()).length > 1)
       option.subtitle = emails.get(option.id);
-  const afterBots = targets.findIndex(
-    (target) => target.kind !== "bot" && target.kind !== "everyone",
-  );
-  const index = afterBots < 0 ? targets.length : afterBots;
-  return [...targets.slice(0, index), ...options, ...targets.slice(index)];
+  return [...targets, ...options];
 }

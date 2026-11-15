@@ -22,7 +22,6 @@ import {
   lockSpaceGroup,
   THREAD_LOCK_TRANSACTION_OPTIONS,
   touchGroupUpdatedAt,
-  validatePersonCallInput,
   withTransactionRetry,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -116,13 +115,16 @@ export function threadsRoutes(ctx: RouterContext) {
     input: Parameters<typeof sendThreadMessage>[3] & { botId?: string; groupId?: string },
     startRoutines?: Parameters<typeof sendThreadMessage>[5],
   ) => {
-    input = (await validatePersonCallInput(deps.prisma, actor, input)).input;
+    const hasPeople = input.mentions?.some(
+      (mention) => typeof mention !== "string" && mention.kind === "user",
+    );
     const setup = await modelSetup(deps, actor);
     const target = await resolveThreadTarget(deps.prisma, actor, input);
     // A bot with its own runnable model needs no main model, and stopping work needs none.
     const replied =
       target.kind === "group" ? await replyParentBotId(deps.prisma, target, input) : undefined;
     const noModel =
+      !hasPeople &&
       setup.needsModel &&
       !(await botsRunOwnModels(deps, actor, sendTargetBotIds(target, input, replied)));
     if (noModel && !isStopMessage(input)) {
@@ -140,6 +142,9 @@ export function threadsRoutes(ctx: RouterContext) {
     return sendThreadMessage(
       {
         ...deps,
+        personCallModelCheck: hasPeople
+          ? async (botIds) => setup.needsModel && !(await botsRunOwnModels(deps, actor, botIds))
+          : undefined,
         maxAttachmentsPerMessage: deps.env.maxAttachmentsPerMessage,
         imageAdmission: confirmingImages
           ? {

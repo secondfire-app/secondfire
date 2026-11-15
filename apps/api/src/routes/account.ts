@@ -46,6 +46,7 @@ import { createAccessGrant, listAccessGrants, revokeAccessGrant } from "../acces
 import { requireAdmin } from "../admins.js";
 import { aiConsentStatus, allowAiConsent } from "../ai-consent.js";
 import type { BillingService } from "../billing.js";
+import { personCallRosterFrames } from "../koala-person-call-roster.js";
 import { firstModelConnectAnalytics } from "../model-connect-analytics.js";
 import type { RouterDeps } from "../router.js";
 import {
@@ -364,6 +365,7 @@ export function accountRoutes(ctx: RouterContext) {
         const { followChatAlerts, followRosterChanges, followComputerUpdateChanges } = deps.events;
         if (!followChatAlerts) throw new ORPCError("NOT_FOUND");
         const { spaceId, userId } = context.actor;
+        const personCallRoster = personCallRosterFrames(deps.prisma, userId);
         const rosterChanges = async function* (
           signal: AbortSignal,
         ): AsyncGenerator<typeof ROSTER_CHANGED> {
@@ -401,7 +403,7 @@ export function accountRoutes(ctx: RouterContext) {
         );
         for await (const next of frames) {
           if (next === HEARTBEAT) yield { type: "heartbeat" as const };
-          else if (next === ROSTER_CHANGED) yield { type: "roster" as const };
+          else if (next === ROSTER_CHANGED) yield await personCallRoster();
           else if (next === COMPUTER_UPDATES_CHANGED) yield { type: "computerUpdates" as const };
           else if (next.spaceId === spaceId) yield { type: "alert" as const, alert: next };
         }

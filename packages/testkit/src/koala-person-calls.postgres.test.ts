@@ -5,7 +5,7 @@ import path from "node:path";
 import { ComposioConnector, FakeComposioClient } from "@rakazo/adapters";
 import type { createApp } from "@rakazo/api/app";
 import type { Actor, PersonCall } from "@rakazo/contracts";
-import { createThreadMessageInTransaction, runAsTenant } from "@rakazo/db";
+import { createThreadMessageInTransaction, personCallChatIndex, runAsTenant } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { sessionCookieHeader } from "./index.js";
 import { asSystem } from "./system-db.js";
@@ -169,11 +169,15 @@ const origin = "http://127.0.0.1:56645";
         messageIds: [message.id],
       }),
     ).toEqual([]);
+    expect(await rpc(outsider.cookie, "personCalls/unread")).toEqual([]);
+    expect(await personCallChatIndex(handles.prisma, outsider.actor.userId)).toEqual([]);
     expect(await rpc(peer.cookie, "personCalls/unread", {}, owner.actor.spaceId)).toEqual([
-      expect.objectContaining({ groupId }),
+      expect.objectContaining({ groupId, unread: true }),
     ]);
     await rpc(peer.cookie, "threads/markRead", { groupId }, owner.actor.spaceId);
-    expect(await rpc(peer.cookie, "personCalls/unread", {}, owner.actor.spaceId)).toEqual([]);
+    expect(await rpc(peer.cookie, "personCalls/unread", {}, owner.actor.spaceId)).toEqual([
+      expect.objectContaining({ groupId, unread: false }),
+    ]);
     expect(
       await runAsTenant(
         { spaceId: outsider.actor.spaceId, userId: outsider.actor.userId },
@@ -269,7 +273,71 @@ const origin = "http://127.0.0.1:56645";
       );
     },
   );
-  it("accepts only people in a group with no configured model", async () => {
+  it("sends no personal notice when every range for that recipient overlaps a saved call", async () => {
+    const db = asSystem(handles.prisma);
+    const space = await db.space.findUniqueOrThrow({ where: { id: owner.actor.spaceId } });
+    await db.member.create({
+      data: {
+        id: randomUUID(),
+        organizationId: space.organizationId,
+        userId: outsider.actor.userId,
+        role: "member",
+        createdAt: new Date(),
+      },
+    });
+    const member = await db.spaceMember.upsert({
+      where: { spaceId_userId: { spaceId: space.id, userId: outsider.actor.userId } },
+      update: {},
+      create: {
+        id: randomUUID(),
+        organizationId: space.organizationId,
+        spaceId: space.id,
+        userId: outsider.actor.userId,
+        role: "member",
+        createdAt: new Date(),
+      },
+    });
+    try {
+      const nonce = randomUUID();
+      await rpc(owner.cookie, "threads/send", {
+        groupId,
+        text: "@Ada intervalli scartati",
+        clientNonce: nonce,
+        mentions: [peer, outsider].map((person) => ({
+          kind: "user",
+          id: person.actor.userId,
+          ranges: [{ start: 0, end: 4 }],
+        })),
+      });
+      const message = await db.message.findFirstOrThrow({ where: { clientNonce: nonce } });
+      expect(
+        await rpc(owner.cookie, "personCalls/list", {
+          threadId: message.threadId,
+          messageIds: [message.id],
+        }),
+      ).toEqual([
+        { messageId: message.id, userId: peer.actor.userId, ranges: [{ start: 0, end: 4 }] },
+      ]);
+      const sent = () =>
+        (
+          notices.mock.calls as unknown as Array<
+            [{ title: string; body: string }, { userId: string }]
+          >
+        ).filter(([notice]) => notice.body.includes("intervalli scartati"));
+      await vi.waitFor(() => expect(sent()).toHaveLength(2));
+      expect(
+        sent().map(([notice, context]) => ({ userId: context.userId, title: notice.title })),
+      ).toEqual(
+        expect.arrayContaining([
+          { userId: peer.actor.userId, title: "Anna ti ha chiamato in Progetto" },
+          { userId: outsider.actor.userId, title: "Progetto" },
+        ]),
+      );
+    } finally {
+      await db.spaceMember.delete({ where: { id: member.id } });
+    }
+  });
+  it("accepts person-only sends without a model, but rejects a recipient who leaves before the transaction", async () => {
     const { createApp } = await import("@rakazo/api/app");
     const original = handles;
     const noModel = await createApp({
@@ -295,6 +363,38 @@ const origin = "http://127.0.0.1:56645";
         mentions: [{ kind: "user", id: peer.actor.userId, ranges: [{ start: 0, end: 4 }] }],
       });
       expect(receipt).toMatchObject({ personCallOnly: true, runIds: [] });
+      // Departure between route admission and the message transaction must not start model-less agents.
+      const db = asSystem(handles.prisma);
+      const membership = await db.spaceMember.findUniqueOrThrow({
+        where: { spaceId_userId: { spaceId: owner.actor.spaceId, userId: peer.actor.userId } },
+      });
+      const findGroup = handles.prisma.chatGroup.findFirst.bind(handles.prisma.chatGroup);
+      let removed = false;
+      const spy = vi.spyOn(handles.prisma.chatGroup, "findFirst").mockImplementationOnce((async (
+        args: unknown,
+      ) => {
+        const result = await findGroup(args as never);
+        await db.spaceMember.delete({ where: { id: membership.id } });
+        removed = true;
+        return result;
+      }) as typeof handles.prisma.chatGroup.findFirst);
+      const nonce = randomUUID();
+      try {
+        await expect(
+          rpc(owner.cookie, "threads/send", {
+            groupId,
+            text: "@Ada guarda",
+            clientNonce: nonce,
+            mentions: [{ kind: "user", id: peer.actor.userId, ranges: [{ start: 0, end: 4 }] }],
+          }),
+        ).rejects.toThrow("Connect a model");
+        expect(removed).toBe(true);
+        expect(await db.message.count({ where: { clientNonce: nonce } })).toBe(0);
+      } finally {
+        spy.mockRestore();
+        if (removed) await db.spaceMember.create({ data: membership });
+      }
+
       await expect(
         rpc(owner.cookie, "threads/send", { groupId, text: "Ciao", clientNonce: randomUUID() }),
       ).rejects.toThrow();

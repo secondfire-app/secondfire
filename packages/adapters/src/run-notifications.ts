@@ -13,7 +13,7 @@ import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import { countUnreadInboxChats, membersSnoozing } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import type { ExecutorDeps } from "./executor-deps.js";
-import { personCallTitle, withPersonCallNotices } from "./koala-person-call-notice.js";
+import { memberCallDelivery } from "./koala-person-call-notice.js";
 import { notificationIdentity } from "./notification-identity.js";
 import { messageBlocksText } from "./run-replies.prompt.js";
 
@@ -162,12 +162,7 @@ export async function notifyMemberMessage(
   if (!thread || !botId) return;
   const chatName = thread.group?.name ?? thread.bot?.name ?? "";
   const authorName = displayName(author?.name ?? "", "Someone");
-  const deliver = withPersonCallNotices(
-    deliverChatNotice,
-    input.calledUserIds ?? [],
-    personCallTitle(authorName, displayName(chatName, "Chat")),
-    Boolean(thread.groupId || thread.bot?.notifyOnFinish),
-  );
+  const deliver = memberCallDelivery(deliverChatNotice, input, thread, authorName, chatName);
   await deliver(deps, {
     spaceId: input.spaceId,
     recipients,

@@ -98,7 +98,7 @@ export function MentionPicker({
           >
             <MentionOptionIcon mention={mention} />
             <span className="min-w-0">
-              <span dir="auto" className="block truncate text-body text-foreground">
+              <span dir="auto" className="block text-body text-foreground">
                 @{mention.name}
               </span>
               {mention.subtitle ? (

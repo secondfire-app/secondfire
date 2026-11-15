@@ -1,4 +1,4 @@
-import type { Actor, PersonCall } from "@rakazo/contracts";
+import type { Actor, PersonCall, PersonCallChat } from "@rakazo/contracts";
 import type { PersonMention } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "./client.js";
 import { Prisma as Sql } from "./client.js";
@@ -45,7 +45,7 @@ export async function validPersonMentions(
   });
 }
 
-/** Revalidate both before model admission and inside the message transaction. */
+/** Validate membership and occurrence identity inside the message transaction. */
 export async function validatePersonCallInput<
   T extends { text?: string; mentions?: PersonCallMentionInput[] },
 >(
@@ -78,7 +78,7 @@ export async function savePersonCalls(
   text: string,
   mentions: readonly PersonMention[],
 ) {
-  if (!mentions.length) return;
+  if (!mentions.length) return [];
   const offset = text.length - text.trimStart().length;
   const body = text.trim();
   const byUser = new Map<string, PersonCall["ranges"]>();
@@ -102,14 +102,15 @@ export async function savePersonCalls(
       ranges.push(valid);
       occupied.push(valid);
     }
-    byUser.set(mention.id, ranges);
+    if (ranges.length) byUser.set(mention.id, ranges);
   }
+  const saved: string[] = [];
   await runAsSystemInTransaction(
     tx,
     "save person calls for verified members of the message space",
     async () => {
-      for (const [userId, ranges] of byUser)
-        await tx.$executeRaw`
+      for (const [userId, ranges] of byUser) {
+        const count = await tx.$executeRaw`
       INSERT INTO koala_person_calls ("threadId", "spaceId", "userId", "messageId", ranges)
       SELECT t.id, t."spaceId", sm."userId", m.id, ${JSON.stringify(ranges)}::jsonb
       FROM messages m JOIN threads t ON t.id = m."threadId"
@@ -117,8 +118,11 @@ export async function savePersonCalls(
       WHERE m.id = ${message.id} AND t.id = ${message.threadId} AND t."spaceId" = ${actor.spaceId}
         AND sm."userId" <> ${actor.userId}
       ON CONFLICT ("messageId", "userId") DO NOTHING`;
+        if (count) saved.push(userId);
+      }
     },
   );
+  return saved;
 }
 
 /** Public message decoration within an already authorized chat; personal inbox rows stay private. */
@@ -147,17 +151,26 @@ export async function listPersonCalls(
   );
 }
 
-export async function unreadPersonCalls(
-  prisma: PrismaClient,
-  actor: Actor,
-  target?: { kind: "bot" | "group"; id: string },
-) {
-  return prisma.$queryRaw<
-    Array<{ threadId: string; botId: string | null; groupId: string | null }>
-  >`
-    SELECT DISTINCT c."threadId", t."botId", t."groupId" FROM koala_person_calls c
-    JOIN threads t ON t.id = c."threadId" AND t."spaceId" = c."spaceId"
-    JOIN thread_reads r ON r."threadId" = c."threadId" AND r."userId" = c."userId" AND r."spaceId" = c."spaceId"
-    WHERE c."spaceId" = ${actor.spaceId} AND c."userId" = ${actor.userId} AND c."readAt" IS NULL AND r.unread
-      ${target ? (target.kind === "group" ? Sql.sql`AND t."groupId" = ${target.id}` : Sql.sql`AND t."botId" = ${target.id}`) : Sql.empty}`;
+/** One space index: all decorated chats, with only the current member's unread state. */
+export async function unreadPersonCalls(prisma: PrismaClient, actor: Actor) {
+  const rows = await personCallChatIndex(prisma, actor.userId, actor.spaceId);
+  return rows.map(({ spaceId: _spaceId, ...chat }) => chat);
+}
+
+/** Roster signals already cover all visible spaces; never expose another member's inbox. */
+export async function personCallChatIndex(prisma: PrismaClient, userId: string, spaceId?: string) {
+  return runAsSystem("summarize person calls only in this user's current spaces", () =>
+    prisma.$queryRaw<Array<PersonCallChat & { spaceId: string }>>(Sql.sql`
+      SELECT c."spaceId", c."threadId", t."botId", t."groupId",
+        count(*)::text || ':' || max(m.seq)::text AS revision,
+        coalesce(bool_or(c."userId" = ${userId} AND c."readAt" IS NULL AND r.unread), false) AS unread
+      FROM koala_person_calls c
+      JOIN threads t ON t.id = c."threadId" AND t."spaceId" = c."spaceId"
+      JOIN messages m ON m.id = c."messageId" AND m."threadId" = c."threadId"
+      LEFT JOIN thread_reads r ON r."threadId" = c."threadId" AND r."spaceId" = c."spaceId" AND r."userId" = ${userId}
+      WHERE EXISTS (SELECT 1 FROM space_members sm WHERE sm."spaceId" = c."spaceId" AND sm."userId" = ${userId})
+        ${spaceId ? Sql.sql`AND c."spaceId" = ${spaceId}` : Sql.empty}
+      GROUP BY c."spaceId", c."threadId", t."botId", t."groupId"
+      ORDER BY c."spaceId", c."threadId"`),
+  );
 }

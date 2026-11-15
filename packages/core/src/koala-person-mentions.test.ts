@@ -146,3 +146,23 @@ it("projects a run-free group event without assigning a member or creating activ
   expect(activity.getActivity("a", "idle")).toBe("idle");
   expect(activity.getActivity("b", "idle")).toBe("idle");
 });
+
+it("appends people after every existing mention without displacing the original first ten", () => {
+  const original = buildComposerMentionOptions({
+    query: "",
+    bots: [{ id: "bot", name: "Bot" }],
+    groups: [{ id: "group", name: "Team" }],
+    routines: [{ id: "routine", name: "Daily", botId: "bot", crons: [] }],
+    connectors: Array.from({ length: 8 }, (_, n) => ({
+      id: `c${n}`,
+      name: `App ${n}`,
+      authStatus: "connected" as const,
+    })),
+  });
+  const withPeople = withPersonMentionOptions(original, [
+    { userId: "ada", name: "Ada", image: null },
+  ]);
+  expect(withPeople.slice(0, original.length)).toEqual(original);
+  expect(withPeople.at(-1)).toMatchObject({ kind: "user", id: "ada" });
+  expect(withPeople.slice(0, 10)).toEqual(original.slice(0, 10));
+});

@@ -1,7 +1,24 @@
 import type { Actor, MessageAuthor, ReplyPreview } from "@rakazo/contracts";
-import { callIdFromClientNonce } from "@rakazo/core";
-import type { createThreadMessageInTransaction, Prisma } from "@rakazo/db";
-import { appendEventInTransaction, touchGroupUpdatedAt } from "@rakazo/db";
+import {
+  callIdFromClientNonce,
+  mentionedGroupBotIds,
+  onlyPersonMentions,
+  resolveGroupTargetBotIds,
+  withoutPersonMentionText,
+} from "@rakazo/core";
+import type {
+  createThreadMessageInTransaction,
+  PersonCallMentionInput,
+  Prisma,
+  PrismaClient,
+} from "@rakazo/db";
+import {
+  appendEventInTransaction,
+  savePersonCalls,
+  THREAD_LOCK_TRANSACTION_OPTIONS,
+  touchGroupUpdatedAt,
+  validatePersonCallInput,
+} from "@rakazo/db";
 
 export function personCallReceipt(message: { seq: number }, marker: unknown) {
   if (
@@ -60,4 +77,51 @@ export async function commitPersonCallOnly(
     eventSeq: event.seq,
     personCallOnly: true as const,
   };
+}
+
+/** Membership, routing, message and saved occurrences share one transaction. */
+export function commitWithPersonCalls<
+  T extends { text?: string; mentions?: PersonCallMentionInput[] },
+  R extends { message: { id: string; threadId: string } },
+>(
+  prisma: PrismaClient,
+  actor: Actor,
+  input: T,
+  work: (tx: Prisma.TransactionClient, input: T) => Promise<R>,
+) {
+  return prisma.$transaction(async (tx) => {
+    const { input: verified, people } = await validatePersonCallInput(tx, actor, input);
+    const result = await work(tx, verified);
+    const calledUserIds = await savePersonCalls(
+      tx,
+      actor,
+      result.message,
+      input.text ?? "",
+      people,
+    );
+    return { ...result, calledUserIds };
+  }, THREAD_LOCK_TRANSACTION_OPTIONS);
+}
+
+export function personAwareGroupTargets(
+  members: Array<{ botId: string; name: string }>,
+  input: {
+    text?: string;
+    mentions?: import("@rakazo/core").ThreadMentionPayload[];
+    routineIds?: string[];
+  },
+  replied: string | undefined,
+  explicitMentions: string[],
+) {
+  const targeting = {
+    text: withoutPersonMentionText(input.text ?? "", input.mentions),
+    members: members.map((member) => ({ id: member.botId, name: member.name })),
+    explicitMentions,
+  };
+  const named = mentionedGroupBotIds(targeting).length > 0;
+  const personCallOnly = onlyPersonMentions(input, named, replied);
+  if (personCallOnly) return { botIds: [], namesNobody: false, personCallOnly };
+  if (!named && replied && members.some((member) => member.botId === replied))
+    return { botIds: [replied], namesNobody: false, personCallOnly };
+  return { botIds: resolveGroupTargetBotIds(targeting), namesNobody: !named, personCallOnly };
 }

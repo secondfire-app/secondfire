@@ -1,6 +1,6 @@
 import { validatePersonCallInput } from "@rakazo/db";
-import { describe, expect, it } from "vitest";
-import { sendTargetBotIds } from "./thread-target.js";
+import { describe, expect, it, vi } from "vitest";
+import { sendTargetBotIds, sendThreadMessage } from "./thread-target.js";
 
 const group = {
   kind: "group" as const,
@@ -71,4 +71,28 @@ it("preserves everyone routing alongside a person", () => {
 it("leaves an input without people untouched", async () => {
   const input = { text: "hello" };
   expect((await validatePersonCallInput({} as never, {} as never, input)).input).toBe(input);
+});
+
+it("replays a person-only receipt and notifies realtime subscribers", async () => {
+  const notify = vi.fn(async () => undefined);
+  const event = vi
+    .fn()
+    .mockResolvedValueOnce({ payload: { personCallOnly: true, runIds: [] } })
+    .mockResolvedValueOnce({ seq: 42 });
+  const result = await sendThreadMessage(
+    {
+      prisma: {
+        message: {
+          findUnique: async () => ({ id: "message", seq: 3, runId: null, sourceRuns: [] }),
+        },
+        event: { findFirst: event },
+      },
+      events: { notify },
+    } as never,
+    {} as never,
+    { threadId: "chat" } as never,
+    { clientNonce: "nonce" },
+  );
+  expect(result).toMatchObject({ personCallOnly: true, seq: 3, runIds: [] });
+  expect(notify).toHaveBeenCalledWith("chat", 42);
 });

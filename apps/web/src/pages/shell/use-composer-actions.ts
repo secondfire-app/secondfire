@@ -475,15 +475,14 @@ export function useComposerActions({
           ? (await rpc.threads.sendWithRoutines({ ...payload, routineIds: plan.routineIds })).send
           : await rpc.threads.send(payload);
         accepted = true;
-        if (sent?.runId && sent.taskId && botTarget && activeBotId.current === botTarget) {
-          const { runId, taskId } = sent;
+        if (sent && botTarget && activeBotId.current === botTarget) {
           updateSnapshot((current) =>
             applyThreadSendReceipt(
               current,
               {
                 botId: botTarget,
-                runId,
-                taskId,
+                runId: sent.runId,
+                taskId: sent.taskId,
               },
               terminalRunReceipts.current,
             ),

@@ -174,6 +174,7 @@ import {
 } from "./koala-chat-model.js";
 import {
   PersonCallOnlyReceiptSchema,
+  PersonCallRosterSchema,
   PersonMentionSchema,
   personCallsContract,
 } from "./koala-person-calls.js";
@@ -290,13 +291,14 @@ export const threadSendInput = threadSendFields.superRefine((input, ctx) => {
   }
 });
 
-const threadRunSendOutput = z.object({
-  taskId: Id,
-  runId: Id,
-  seq: z.number().int(),
-  runIds: z.array(Id).optional(),
-});
-const threadSendOutput = threadRunSendOutput.or(PersonCallOnlyReceiptSchema);
+const threadSendOutput = z
+  .object({
+    taskId: Id,
+    runId: Id,
+    seq: z.number().int(),
+    runIds: z.array(Id).optional(),
+  })
+  .or(PersonCallOnlyReceiptSchema);
 
 /** Without text or attachments, only the routines run and no message is saved. */
 const threadSendWithRoutinesInput = threadSendFields.safeExtend({
@@ -1517,6 +1519,7 @@ export const appContract = {
       eventIterator(
         z.object({
           type: z.enum(["alert", "roster", "computerUpdates", "heartbeat"]),
+          personCalls: PersonCallRosterSchema.optional(),
           alert: ChatAlertSchema.optional(),
         }),
       ),
