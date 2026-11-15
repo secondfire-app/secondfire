@@ -1,10 +1,4 @@
-import { RUN_TRIGGERS } from "@rakazo/contracts";
-import {
-  BACKGROUND_HELPER_TRIGGER,
-  BACKGROUND_RUN_TRIGGERS,
-  HELPER_RESULT_TRIGGER,
-  isOwnerStartedRun,
-} from "@rakazo/core";
+import { AWAY_SUMMARY_TRIGGERS } from "@rakazo/contracts";
 import type { PrismaClient } from "./client.js";
 import { Prisma } from "./client.js";
 
@@ -16,15 +10,8 @@ export type AwaySummaryCandidate = {
   status: string;
   eventAt: Date;
   messageId: string | null;
+  hasMore: boolean;
 };
-const HIDDEN_TRIGGERS = [
-  ...BACKGROUND_RUN_TRIGGERS,
-  BACKGROUND_HELPER_TRIGGER,
-  HELPER_RESULT_TRIGGER,
-];
-// Reuse the approval boundary: follow_up depends on its source message, checked below.
-const OWNER_TRIGGERS = RUN_TRIGGERS.filter((trigger) => isOwnerStartedRun(trigger, false));
-
 export async function readAwaySummaryCursor(
   prisma: SqlClient,
   actor: PersonSpace,
@@ -42,11 +29,13 @@ export async function readAwaySummaryCursor(
 export async function acknowledgeAwaySummary(
   prisma: SqlClient,
   actor: PersonSpace,
-  now: Date,
+  asOf: Date,
+  now = new Date(),
 ): Promise<void> {
+  const acknowledgedAt = new Date(Math.min(asOf.getTime(), now.getTime()));
   await prisma.$queryRaw(Prisma.sql`
     INSERT INTO koala_away_summary_reads ("userId", "spaceId", "acknowledgedAt")
-    VALUES (${actor.userId}, ${actor.spaceId}, ${now})
+    VALUES (${actor.userId}, ${actor.spaceId}, ${acknowledgedAt})
     ON CONFLICT ("userId", "spaceId") DO UPDATE
     SET "acknowledgedAt" = GREATEST(koala_away_summary_reads."acknowledgedAt", EXCLUDED."acknowledgedAt")`);
 }
@@ -59,30 +48,52 @@ export async function readAwaySummaryCandidates(
   now: Date,
 ): Promise<AwaySummaryCandidate[]> {
   const eventAt = Prisma.sql`(CASE WHEN r.status IN ('waiting_input','waiting_takeover') THEN r."updatedAt" ELSE r."completedAt" END)`;
-  return prisma.$queryRaw<AwaySummaryCandidate[]>(Prisma.sql`
-    SELECT r.id, r.status, ${eventAt} AS "eventAt", reply.id AS "messageId"
-    FROM runs r
+  const joins = Prisma.sql`
     JOIN bots b ON b.id = r."botId"
-    LEFT JOIN messages source ON source.id = r."sourceMessageId"
+    JOIN threads thread ON thread.id = r."threadId"
+    LEFT JOIN chat_groups g ON g.id = thread."groupId"
+    LEFT JOIN messages source ON source.id = r."sourceMessageId"`;
+  const eligible = Prisma.sql`
+    r."spaceId" = ${actor.spaceId} AND r."userId" = ${actor.userId}
+    AND b."archivedAt" IS NULL AND g."archivedAt" IS NULL
+    AND r.trigger IN (${Prisma.join(AWAY_SUMMARY_TRIGGERS)})
+    AND (r.trigger <> 'follow_up' OR source.role = 'bot')
+    AND ${eventAt} <= ${now}
+    AND NOT EXISTS (
+      SELECT 1 FROM messages authored JOIN threads t ON t.id = authored."threadId"
+      WHERE authored.role = 'user' AND authored."authorUserId" = ${actor.userId}
+        AND t."spaceId" = ${actor.spaceId}
+        AND authored."createdAt" >= ${eventAt} - INTERVAL '15 minutes'
+        AND authored."createdAt" <= ${eventAt}
+    )`;
+  // The extra ID detects overflow without loading a 201st run's content.
+  // Pending work is independent of the cursor, including before the first acknowledgement.
+  return prisma.$queryRaw<AwaySummaryCandidate[]>(Prisma.sql`
+    WITH waiting AS MATERIALIZED (
+      SELECT r.id, r.status, r."threadId", ${eventAt} AS "eventAt"
+      FROM runs r ${joins}
+      WHERE r.status IN ('waiting_input','waiting_takeover') AND ${eligible}
+      ORDER BY ${eventAt} DESC, r.id DESC LIMIT 201
+    ), recent AS MATERIALIZED (
+      SELECT r.id, r.status, r."threadId", ${eventAt} AS "eventAt"
+      FROM runs r ${joins}
+      WHERE r.status IN ('completed','failed') AND ${eventAt} > ${cursor.since} AND ${eligible}
+      ORDER BY ${eventAt} DESC, r.id DESC
+      LIMIT GREATEST(0, 201 - (SELECT COUNT(*) FROM waiting))
+    ), bounded AS MATERIALIZED (
+      SELECT * FROM waiting UNION ALL SELECT * FROM recent
+    )
+    SELECT r.id, r.status, r."eventAt", reply.id AS "messageId",
+      (SELECT COUNT(*) > 200 FROM bounded) AS "hasMore"
+    FROM (
+      SELECT * FROM bounded
+      ORDER BY (status IN ('waiting_input','waiting_takeover')) DESC, "eventAt" DESC, id DESC
+      LIMIT 200
+    ) r
     LEFT JOIN LATERAL (
       SELECT m.id FROM messages m
       WHERE m."runId" = r.id AND m."threadId" = r."threadId" AND m.role = 'bot'
       ORDER BY m.seq DESC LIMIT 1
     ) reply ON true
-    WHERE r."spaceId" = ${actor.spaceId} AND r."userId" = ${actor.userId}
-      AND b."archivedAt" IS NULL
-      AND r.status IN ('completed','failed','waiting_input','waiting_takeover')
-      AND r.trigger NOT IN (${Prisma.join([...HIDDEN_TRIGGERS, ...OWNER_TRIGGERS])})
-      AND NOT (r.trigger = 'follow_up' AND COALESCE(source.role = 'user', false))
-      AND ${eventAt} <= ${now}
-      AND (${eventAt} > ${cursor.since} OR (${cursor.acknowledged} AND r.status IN ('waiting_input','waiting_takeover')))
-      AND NOT EXISTS (
-        SELECT 1 FROM messages authored JOIN threads t ON t.id = authored."threadId"
-        WHERE authored.role = 'user' AND authored."authorUserId" = ${actor.userId}
-          AND t."spaceId" = ${actor.spaceId}
-          AND authored."createdAt" >= ${eventAt} - INTERVAL '15 minutes'
-          AND authored."createdAt" <= ${eventAt}
-      )
-    ORDER BY (r.status IN ('waiting_input','waiting_takeover')) DESC, ${eventAt} DESC, r.id DESC
-    LIMIT 200`);
+    ORDER BY (r.status IN ('waiting_input','waiting_takeover')) DESC, r."eventAt" DESC, r.id DESC`);
 }

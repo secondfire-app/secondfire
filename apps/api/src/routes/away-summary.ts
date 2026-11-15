@@ -23,9 +23,9 @@ export function awaySummaryRoutes({ deps, os }: RouterContext) {
       get: person.awaySummary.get.handler(({ context }) =>
         getAwaySummary(deps.prisma, context.actor),
       ),
-      acknowledge: person.awaySummary.acknowledge.handler(async ({ context }) => {
+      acknowledge: person.awaySummary.acknowledge.handler(async ({ context, input }) => {
         const now = new Date();
-        await acknowledgeAwaySummary(deps.prisma, context.actor, now);
+        await acknowledgeAwaySummary(deps.prisma, context.actor, new Date(input.asOf), now);
         return getAwaySummary(deps.prisma, context.actor, now);
       }),
     },

@@ -12463,3 +12463,35 @@ msgstr "While you were away"
 #: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
 msgid "yesterday {time}"
 msgstr "yesterday {time}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Incoming message"
+msgstr "Incoming message"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Replied with an attachment"
+msgstr "Replied with an attachment"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgctxt "one o’clock"
+msgid "since {date} at {time}"
+msgstr "since {date} at {time}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgctxt "one o’clock"
+msgid "since {weekday} at {time}"
+msgstr "since {weekday} at {time}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgctxt "one o’clock"
+msgid "since today at {time}"
+msgstr "since today at {time}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgctxt "one o’clock"
+msgid "since yesterday at {time}"
+msgstr "since yesterday at {time}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "There are more: find them in Activity"
+msgstr "There are more: find them in Activity"

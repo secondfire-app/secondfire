@@ -12463,3 +12463,35 @@ msgstr "你离开期间"
 #: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
 msgid "yesterday {time}"
 msgstr "昨天 {time}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Incoming message"
+msgstr "传入消息"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Replied with an attachment"
+msgstr "已回复附件"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgctxt "one o’clock"
+msgid "since {date} at {time}"
+msgstr "从{date} {time} 起"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgctxt "one o’clock"
+msgid "since {weekday} at {time}"
+msgstr "从{weekday} {time} 起"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgctxt "one o’clock"
+msgid "since today at {time}"
+msgstr "从今天 {time} 起"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgctxt "one o’clock"
+msgid "since yesterday at {time}"
+msgstr "从昨天 {time} 起"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "There are more: find them in Activity"
+msgstr "还有更多：请在活动中查看"

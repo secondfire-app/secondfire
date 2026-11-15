@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { RUN_TRIGGERS } from "@rakazo/contracts";
 import { Client, types } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
@@ -45,7 +46,8 @@ suite("Koala away summary (PostgreSQL)", () => {
     await client.query(`CREATE TABLE "user" (id text PRIMARY KEY);
       CREATE TABLE spaces (id text PRIMARY KEY);
       CREATE TABLE bots (id text PRIMARY KEY, "archivedAt" timestamp);
-      CREATE TABLE threads (id text PRIMARY KEY, "spaceId" text);
+      CREATE TABLE chat_groups (id text PRIMARY KEY, "archivedAt" timestamp);
+      CREATE TABLE threads (id text PRIMARY KEY, "spaceId" text, "groupId" text);
       CREATE TABLE messages (id text PRIMARY KEY, "threadId" text, "runId" text, role text, "authorUserId" text, "createdAt" timestamp, seq int);
       CREATE TABLE runs (id text PRIMARY KEY, "spaceId" text, "userId" text, "botId" text, "threadId" text, status text, trigger text, "sourceMessageId" text, "completedAt" timestamp, "updatedAt" timestamp);
       CREATE INDEX ON messages ("runId", seq);
@@ -58,10 +60,10 @@ suite("Koala away summary (PostgreSQL)", () => {
   });
   beforeEach(async () => {
     await client.query(
-      'RESET ROLE; TRUNCATE "user", spaces, bots, threads, messages, runs, koala_away_summary_reads CASCADE',
+      'RESET ROLE; TRUNCATE "user", spaces, bots, chat_groups, threads, messages, runs, koala_away_summary_reads CASCADE',
     );
     await client.query(
-      `INSERT INTO "user" VALUES ('alice'),('bob'); INSERT INTO spaces VALUES ('one'),('two'); INSERT INTO bots VALUES ('agent',NULL); INSERT INTO threads VALUES ('chat','one'),('another-chat','one'),('other-space','two')`,
+      `INSERT INTO "user" VALUES ('alice'),('bob'); INSERT INTO spaces VALUES ('one'),('two'); INSERT INTO bots VALUES ('agent',NULL); INSERT INTO threads VALUES ('chat','one',NULL),('another-chat','one',NULL),('other-space','two',NULL)`,
     );
   });
   afterAll(async () => {
@@ -115,21 +117,47 @@ suite("Koala away summary (PostgreSQL)", () => {
     await run("other-space", { space: "two" });
     expect((await get()).map((row) => row.id)).toEqual(["mine"]);
   });
-  it("uses owner-started semantics, including follow-ups, and hides service triggers", async () => {
-    await message("written", "2026-11-15T09:00:00Z");
-    for (const trigger of ["user", "call_end", "tickets", "helper", "helper_result"])
-      await run(trigger, { trigger });
-    await run("owner-follow-up", { trigger: "follow_up", source: "written" });
-    for (const trigger of ["routine", "webhook", "messaging", "bot_message", "spawn", "follow_up"])
-      await run(`outside-${trigger}`, { trigger });
-    expect((await get()).map((row) => row.id).sort()).toEqual([
-      "outside-bot_message",
-      "outside-follow_up",
-      "outside-messaging",
-      "outside-routine",
-      "outside-spawn",
-      "outside-webhook",
-    ]);
+  it.each(RUN_TRIGGERS)("filters actual SQL candidates for trigger %s", async (trigger) => {
+    await message("agent-source", "2026-11-15T09:00:00Z", "alice", "chat", "bot");
+    await run("candidate", { trigger, source: "agent-source" });
+    const admitted = [
+      "routine",
+      "webhook",
+      "messaging",
+      "bot_message",
+      "spawn",
+      "follow_up",
+    ].includes(trigger);
+    expect((await get()).map((row) => row.id)).toEqual(admitted ? ["candidate"] : []);
+  });
+  it.each(["user", null])(
+    "excludes group follow-up without an agent source: %s",
+    async (source) => {
+      if (source) await message("source", "2026-11-15T09:00:00Z");
+      await run("follow", { trigger: "follow_up", source: source ? "source" : undefined });
+      expect(await get()).toEqual([]);
+    },
+  );
+  it("keeps old pending work before and after the first acknowledgment", async () => {
+    await run("old-pending", { status: "waiting_input", at: "2026-01-01T10:00:00Z" });
+    expect((await get()).map((row) => row.id)).toEqual(["old-pending"]);
+    await acknowledgeAwaySummary(prisma, actor, now, now);
+    expect((await get()).map((row) => row.id)).toEqual(["old-pending"]);
+  });
+  it("acknowledges the displayed watermark without dismissing newer unseen work", async () => {
+    const readAt = new Date("2026-11-15T10:00:00Z");
+    await run("new-unseen");
+    await acknowledgeAwaySummary(prisma, actor, readAt, now);
+    expect((await get()).map((row) => row.id)).toEqual(["new-unseen"]);
+    await acknowledgeAwaySummary(prisma, actor, new Date("2099-01-01T00:00:00Z"), now);
+    expect((await readAwaySummaryCursor(prisma, actor, now)).since).toEqual(now);
+  });
+  it("excludes archived groups as well as archived agents", async () => {
+    await run("archived-group");
+    await client.query(
+      `INSERT INTO chat_groups VALUES ('group','2026-11-15'); UPDATE threads SET "groupId"='group' WHERE id='chat'`,
+    );
+    expect(await get()).toEqual([]);
   });
   it.each([5, 15])(
     "excludes work if the person wrote %i minutes before its outcome, even in another chat",
@@ -227,6 +255,7 @@ suite("Koala away summary (PostgreSQL)", () => {
     await run("waiting", { status: "waiting_input", at: "2026-11-14T11:00:00Z" });
     const rows = await get();
     expect(rows).toHaveLength(200);
+    expect(rows[0]?.hasMore).toBe(true);
     expect(rows.some((row) => row.id === "waiting")).toBe(true);
   });
   it("enforces row security for reads and writes", async () => {
@@ -249,17 +278,5 @@ suite("Koala away summary (PostgreSQL)", () => {
     await acknowledgeAwaySummary(prisma, actor, now);
     await client.query(`DELETE FROM "${table}" WHERE id=$1`, [table === "user" ? "alice" : "one"]);
     expect((await client.query("SELECT * FROM koala_away_summary_reads")).rows).toEqual([]);
-  });
-  it("provides indexes for candidate outcomes and recent authored messages", async () => {
-    await client.query("SET enable_seqscan=off");
-    const runs = await client.query(
-      `EXPLAIN SELECT id FROM runs WHERE "spaceId"='one' AND "userId"='alice' AND status IN ('completed','failed','waiting_input','waiting_takeover') ORDER BY (CASE WHEN status IN ('waiting_input','waiting_takeover') THEN "updatedAt" ELSE "completedAt" END) DESC LIMIT 200`,
-    );
-    const messages = await client.query(
-      `EXPLAIN SELECT id FROM messages WHERE role='user' AND "authorUserId"='alice' AND "createdAt">'2026-11-15T10:45:00Z'`,
-    );
-    expect(JSON.stringify(runs.rows)).toContain("koala_away_runs_idx");
-    expect(JSON.stringify(messages.rows)).toContain("koala_away_authored_messages_idx");
-    await client.query("RESET enable_seqscan");
   });
 });

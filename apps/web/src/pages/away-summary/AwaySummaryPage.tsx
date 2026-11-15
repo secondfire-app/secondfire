@@ -1,7 +1,7 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { AwaySummary, AwaySummaryRow } from "@rakazo/contracts";
 import { BotAvatar } from "@rakazo/ui-web";
-import { ArrowDown, ArrowLeft, History } from "lucide-react";
+import { ArrowLeft, ChevronDown, History } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import "./away-summary.css";
 
@@ -105,14 +105,23 @@ export function AwaySummaryPage({
   const time = clock(since);
   const weekday = since.toLocaleDateString(locale, { weekday: "long" });
   const date = since.toLocaleDateString(locale, { day: "numeric", month: "long" });
+  const singularHour = since.getHours() === 1;
   const period =
     days === 0
-      ? t`since today at ${time}`
+      ? singularHour
+        ? t({ message: `since today at ${time}`, context: "one o’clock" })
+        : t`since today at ${time}`
       : days === 1
-        ? t`since yesterday at ${time}`
+        ? singularHour
+          ? t({ message: `since yesterday at ${time}`, context: "one o’clock" })
+          : t`since yesterday at ${time}`
         : days <= 6
-          ? t`since ${weekday} at ${time}`
-          : t`since ${date} at ${time}`;
+          ? singularHour
+            ? t({ message: `since ${weekday} at ${time}`, context: "one o’clock" })
+            : t`since ${weekday} at ${time}`
+          : singularHour
+            ? t({ message: `since ${date} at ${time}`, context: "one o’clock" })
+            : t`since ${date} at ${time}`;
   const when = (value: string) => {
     const date = new Date(value);
     const days = dayDistance(date, now);
@@ -124,12 +133,15 @@ export function AwaySummaryPage({
   };
   const taskText = (row: AwaySummaryRow) => {
     const task = row.task;
-    const from = task.kind === "request" ? "" : task.from || t`another agent`;
+    const from =
+      task.kind === "request" ? "" : task.from || (task.kind === "handoff" ? t`another agent` : "");
     const text =
       task.kind === "request"
         ? task.text
         : task.kind === "message"
-          ? t`Message from ${from}`
+          ? from
+            ? t`Message from ${from}`
+            : t`Incoming message`
           : task.text
             ? t`Passed from ${from}: ${task.text}`
             : t`Passed from ${from}`;
@@ -244,7 +256,9 @@ export function AwaySummaryPage({
                         <span className="away-name">{row.botName}</span>
                         <span className="away-task">{taskText(row)}</span>
                       </span>
-                      <span className="away-preview">{row.preview}</span>
+                      <span className="away-preview">
+                        {row.preview || t`Replied with an attachment`}
+                      </span>
                     </span>
                     <time className="away-time" dateTime={row.occurredAt}>
                       {when(row.occurredAt)}
@@ -259,12 +273,22 @@ export function AwaySummaryPage({
                     onClick={() => setExpanded(!expanded)}
                   >
                     {expanded ? <Trans>Show fewer</Trans> : <Trans>Show {remaining} more</Trans>}
-                    <ArrowDown size={14} className={expanded ? "away-arrow-up" : ""} />
+                    <ChevronDown size={14} className={expanded ? "away-arrow-up" : ""} />
                   </button>
+                ) : null}
+                {group.key === "done" && summary?.hasMore ? (
+                  <p className="away-overflow">
+                    <Trans>There are more: find them in Activity</Trans>
+                  </p>
                 ) : null}
               </section>
             );
           })}
+          {summary?.hasMore && !rows.some((row) => row.group === "done") ? (
+            <p className="away-overflow">
+              <Trans>There are more: find them in Activity</Trans>
+            </p>
+          ) : null}
         </div>
       </div>
       {canAcknowledge ? (

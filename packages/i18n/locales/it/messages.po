@@ -12463,3 +12463,35 @@ msgstr "Mentre non c’eri"
 #: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
 msgid "yesterday {time}"
 msgstr "ieri {time}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Incoming message"
+msgstr "Messaggio in arrivo"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "Replied with an attachment"
+msgstr "Ha risposto con un allegato"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgctxt "one o’clock"
+msgid "since {date} at {time}"
+msgstr "dal {date} all’{time}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgctxt "one o’clock"
+msgid "since {weekday} at {time}"
+msgstr "da {weekday} all’{time}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgctxt "one o’clock"
+msgid "since today at {time}"
+msgstr "da oggi all’{time}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgctxt "one o’clock"
+msgid "since yesterday at {time}"
+msgstr "da ieri all’{time}"
+
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+msgid "There are more: find them in Activity"
+msgstr "Ce ne sono altri: li trovi in Attività"

@@ -20,9 +20,4 @@ DO $$ BEGIN
       USING ((SELECT app_rls_bypass()));
   END IF;
 END $$;
-CREATE INDEX IF NOT EXISTS "koala_away_runs_idx" ON runs
-  ("spaceId", "userId", (CASE WHEN status IN ('waiting_input', 'waiting_takeover') THEN "updatedAt" ELSE "completedAt" END) DESC, id)
-  WHERE status IN ('completed', 'failed', 'waiting_input', 'waiting_takeover');
-CREATE INDEX IF NOT EXISTS "koala_away_authored_messages_idx" ON messages
-  ("authorUserId", "createdAt", "threadId") WHERE role = 'user';
 COMMIT;

@@ -4,6 +4,8 @@ import {
   createDb,
   createThreadMessage,
   LocalKeyProvider,
+  Prisma,
+  readAwaySummaryCandidates,
   runAsSystem,
   runAsTenant,
 } from "@rakazo/db";
@@ -120,6 +122,53 @@ suite("away summary with stored encrypted messages", () => {
         group: "waiting",
         preview: "Posso mandarlo? [redacted]",
       });
+    });
+  });
+  it("uses the real bounded query and outcome index on the migrated schema", async () => {
+    await db.pool.query(
+      `INSERT INTO runs (id, "spaceId", "userId", "botId", "threadId", "taskId", status, trigger, "completedAt", "updatedAt")
+      SELECT $1||'-old-'||n, "spaceId", "userId", "botId", "threadId", "taskId", 'completed', 'routine', '2025-01-01', '2025-01-01'
+      FROM runs CROSS JOIN generate_series(1,20000) n WHERE id=$2`,
+      [prefix, `${prefix}-done`],
+    );
+    await db.pool.query(
+      "ANALYZE runs; ANALYZE messages; ANALYZE threads; ANALYZE bots; ANALYZE chat_groups",
+    );
+    await runAsTenant(actor, async () => {
+      let sql: Prisma.Sql | undefined;
+      await readAwaySummaryCandidates(
+        {
+          $queryRaw: (query: Prisma.Sql) => {
+            sql = query;
+            return db.prisma.$queryRaw(query);
+          },
+        } as typeof db.prisma,
+        actor,
+        { since: new Date("2026-11-14T12:00:00Z"), acknowledged: true },
+        now,
+      );
+      expect(sql?.text).toContain("UNION ALL");
+      const explained = await db.prisma.$queryRaw<
+        Array<{ "QUERY PLAN": Array<{ Plan: Record<string, unknown> }> }>
+      >(Prisma.sql`EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) ${sql!}`);
+      const nodes: Record<string, unknown>[] = [];
+      const visit = (node: Record<string, unknown>) => {
+        nodes.push(node);
+        for (const child of (node.Plans ?? []) as Record<string, unknown>[]) visit(child);
+      };
+      visit(explained[0]!["QUERY PLAN"][0]!.Plan);
+      const outcome = nodes.find(
+        (node) =>
+          node["Index Name"] === "koala_away_runs_idx" &&
+          String(node["Index Cond"]).includes("completedAt"),
+      );
+      expect(outcome).toBeDefined();
+      expect(String(outcome?.["Index Cond"])).toContain("2026-11-14");
+      for (const node of nodes.filter((node) => node["Relation Name"] === "runs")) {
+        expect(
+          Number(node["Actual Rows"]) + Number(node["Rows Removed by Filter"] ?? 0),
+        ).toBeLessThan(1000);
+      }
     });
   });
 });

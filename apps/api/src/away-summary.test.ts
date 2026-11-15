@@ -5,6 +5,7 @@ import { buildAwaySummaryRow, getAwaySummary } from "./away-summary.js";
 
 const candidate = {
   id: "run",
+  hasMore: false,
   status: "completed",
   eventAt: new Date("2026-11-15T11:00:00Z"),
   messageId: "reply",
@@ -88,6 +89,7 @@ it("shows structured handoffs, external senders and group context without routin
         trigger: "bot_message",
         routine: null,
         sourceMessage: {
+          botId: null,
           role: "bot",
           blocks: [
             {
@@ -146,6 +148,8 @@ it("batches content reads and scopes the hydrated runs again to the person and s
     new Date("2026-11-15T12:00:00Z"),
   );
   expect(result.rows).toHaveLength(1);
+  expect(result.asOf).toBe("2026-11-15T12:00:00.000Z");
+  expect(result.hasMore).toBe(false);
   expect(findMany).toHaveBeenCalledTimes(1);
   expect(findMany.mock.calls[0]?.[0]).toMatchObject({
     where: { userId: "alice", spaceId: "one", id: { in: ["run"] } },
@@ -162,6 +166,7 @@ it("labels an inbound channel message by sender, without exposing its delivery e
         routine: null,
         task: { prompt: "private delivery envelope" },
         sourceMessage: {
+          botId: null,
           role: "user",
           blocks: [
             { kind: "delivery" },
@@ -200,4 +205,53 @@ it("drops a candidate whose outcome changed while its content was loading", asyn
       )
     ).rows,
   ).toEqual([]);
+});
+
+it.each(["webhook", "messaging"])(
+  "never displays a raw %s delivery payload as the task",
+  (trigger) => {
+    expect(
+      buildAwaySummaryRow(
+        run({
+          trigger,
+          routine: null,
+          task: { prompt: "Inbound email: private raw body" },
+          sourceMessage: {
+            role: "user",
+            botId: null,
+            blocks: [
+              { kind: "delivery" },
+              { kind: "text", text: "internal raw delivery envelope" },
+            ],
+          },
+        }),
+        candidate,
+        reply,
+      )?.task,
+    ).toEqual({ kind: "message", from: "" });
+  },
+);
+it("labels group handoffs using their sending agent and request", () => {
+  expect(
+    buildAwaySummaryRow(
+      run({
+        trigger: "follow_up",
+        sourceMessage: {
+          role: "bot",
+          botId: "sales",
+          blocks: [
+            {
+              kind: "handoff",
+              fromBotId: "sales",
+              toBotId: "agent",
+              text: "Controlla il contratto",
+            },
+          ],
+        },
+      }),
+      candidate,
+      reply,
+      "Vendite",
+    )?.task,
+  ).toEqual({ kind: "handoff", from: "Vendite", text: "Controlla il contratto" });
 });

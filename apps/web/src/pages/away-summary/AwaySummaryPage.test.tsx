@@ -32,12 +32,17 @@ const row = (id: number, group: AwaySummaryRow["group"] = "done"): AwaySummaryRo
   groupName: null,
   messageId: `m${id}`,
 });
-const summary = (rows: AwaySummaryRow[]): AwaySummary => ({ since: "2026-11-14T17:40:00Z", rows });
+const summary = (rows: AwaySummaryRow[]): AwaySummary => ({
+  since: "2026-11-14T17:40:00Z",
+  asOf: "2026-11-15T10:00:00Z",
+  hasMore: false,
+  rows,
+});
 const cleanups: (() => void)[] = [];
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0)) await act(cleanup);
 });
-async function render(rows: AwaySummaryRow[], ack = async () => {}) {
+async function render(rows: AwaySummaryRow[], ack = async () => {}, hasMore = false) {
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
@@ -47,7 +52,12 @@ async function render(rows: AwaySummaryRow[], ack = async () => {}) {
     root.render(
       <>
         <AwaySummaryCard summary={summary(rows)} active={false} mini={false} onOpen={() => {}} />
-        <AwaySummaryPage summary={summary(rows)} onAcknowledge={ack} onOpen={open} onBack={back} />
+        <AwaySummaryPage
+          summary={{ ...summary(rows), hasMore }}
+          onAcknowledge={ack}
+          onOpen={open}
+          onBack={back}
+        />
       </>,
     ),
   );
@@ -135,4 +145,26 @@ it("accepts Escape immediately after opening, before a row receives focus", asyn
     ),
   );
   expect(back).toHaveBeenCalledTimes(1);
+});
+
+it("shows a safe incoming label and a translated attachment fallback", async () => {
+  const { container } = await render([
+    { ...row(1), task: { kind: "message", from: "" }, preview: "" },
+  ]);
+  expect(container.querySelector(".away-task")?.textContent).toBe("Incoming message");
+  expect(container.querySelector(".away-preview")?.textContent).toBe("Replied with an attachment");
+});
+it("shows overflow guidance after Done, only when the server reports more work", async () => {
+  const { container } = await render([row(1)], undefined, true);
+  expect(container.querySelector(".away-group:last-child")?.textContent).toContain(
+    "There are more: find them in Activity",
+  );
+});
+
+it("keeps empty groups hidden when overflow consists only of pending work", async () => {
+  const { container } = await render([row(1, "waiting")], undefined, true);
+  expect([...container.querySelectorAll("h2")].map((heading) => heading.textContent)).toEqual([
+    "Waiting for you1",
+  ]);
+  expect(container.textContent).toContain("There are more: find them in Activity");
 });

@@ -63,3 +63,18 @@ for (const [name, query, width, height] of [
     }
     if (evidence) await page.screenshot({ path: join(evidence, `${name}.png`) });
   });
+
+test("uses the approved heading, chevron and Italian singular hour", async ({ page }) => {
+  await page.goto(`${fixture}?scenario=many&hour=1`);
+  await expect(page.locator(".away-header h1")).toHaveCSS("font-size", "21px");
+  await expect(page.locator(".away-header h1")).toHaveCSS("font-weight", "600");
+  await expect(page.locator(".away-more .lucide-chevron-down")).toHaveAttribute("width", "14");
+  await expect(page.locator(".away-more svg")).toHaveCSS(
+    "color",
+    await page
+      .locator(".away-task")
+      .first()
+      .evaluate((element) => getComputedStyle(element).color),
+  );
+  await expect(page.locator(".away-period-desktop")).toHaveText("da ieri all’1:05");
+});

@@ -2,6 +2,23 @@ import { oc } from "@orpc/contract";
 import * as z from "zod";
 import { Id, IsoDate } from "./ids.js";
 import { KoalaAppearanceSchema } from "./koala-appearance.js";
+import type { RunTrigger } from "./runs.js";
+
+/** Koala fork: only work delivered without an operator starting it in the UI. */
+export const AWAY_SUMMARY_TRIGGERS = [
+  "routine",
+  "webhook",
+  "messaging",
+  "bot_message",
+  "spawn",
+  "follow_up",
+] as const satisfies readonly RunTrigger[];
+export function isAwaySummaryTrigger(trigger: string, sourceRole?: string | null): boolean {
+  return (
+    AWAY_SUMMARY_TRIGGERS.some((allowed) => allowed === trigger) &&
+    (trigger !== "follow_up" || sourceRole === "bot")
+  );
+}
 
 export const AwaySummaryTaskSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("request"), text: z.string() }),
@@ -26,10 +43,12 @@ export const AwaySummaryRowSchema = z.object({
 export type AwaySummaryRow = z.infer<typeof AwaySummaryRowSchema>;
 export const AwaySummarySchema = z.object({
   since: IsoDate,
+  asOf: IsoDate,
+  hasMore: z.boolean(),
   rows: z.array(AwaySummaryRowSchema).max(200),
 });
 export type AwaySummary = z.infer<typeof AwaySummarySchema>;
 export const awaySummaryContract = {
   get: oc.output(AwaySummarySchema),
-  acknowledge: oc.output(AwaySummarySchema),
+  acknowledge: oc.input(z.object({ asOf: IsoDate })).output(AwaySummarySchema),
 };

@@ -86,7 +86,7 @@
   padding: 18px 32px;
   border-bottom: 1px solid var(--border);
 }
-.away-header h1 {
+.away-page .away-header h1 {
   font-size: 21px;
   font-weight: 600;
   line-height: 28px;
@@ -256,7 +256,7 @@
     height: 56px;
     padding: 0 48px;
   }
-  .away-header h1 {
+  .away-page .away-header h1 {
     font-size: 16px;
     line-height: 22px;
   }
@@ -334,4 +334,13 @@
   .away-footer > span {
     display: none;
   }
+}
+
+.away-more svg {
+  color: var(--muted-foreground);
+}
+.away-overflow {
+  margin: 10px 12px 0;
+  font-size: 13px;
+  color: var(--muted-foreground);
 }

@@ -1,5 +1,5 @@
 import type { AwaySummary, AwaySummaryRow } from "@rakazo/contracts";
-import { MessageBlock, readKoalaAppearance } from "@rakazo/contracts";
+import { isAwaySummaryTrigger, MessageBlock, readKoalaAppearance } from "@rakazo/contracts";
 import {
   botMessageContext,
   displayName,
@@ -23,7 +23,7 @@ const awayRunSelect = {
   bot: { select: { name: true, color: true, koalaAppearance: true } },
   task: { select: { prompt: true } },
   routine: { select: { name: true } },
-  sourceMessage: { select: { role: true, blocks: true } },
+  sourceMessage: { select: { role: true, botId: true, blocks: true } },
   thread: { select: { groupId: true, group: { select: { name: true } } } },
   externalMessage: { select: { senderName: true } },
 } satisfies Prisma.RunSelect;
@@ -38,7 +38,9 @@ export function buildAwaySummaryRow(
   run: AwayRun,
   candidate: AwaySummaryCandidate,
   message?: { id: string; blocks: unknown },
+  sourceBotName = "",
 ): AwaySummaryRow | null {
+  if (!isAwaySummaryTrigger(run.trigger, run.sourceMessage?.role)) return null;
   if (isOwnerStartedRun(run.trigger, run.sourceMessage?.role === "user")) return null;
   const group =
     run.status === "waiting_input" || run.status === "waiting_takeover"
@@ -75,7 +77,21 @@ export function buildAwaySummaryRow(
   const channel = source.success
     ? source.data.find((block) => block.kind === "channel_message")
     : undefined;
-  if (run.trigger === "bot_message") {
+  if (run.trigger === "follow_up") {
+    const handoff = source.success
+      ? source.data.find((block) => block.kind === "handoff")
+      : undefined;
+    const text =
+      handoff?.kind === "handoff"
+        ? handoff.text
+        : source.success
+          ? source.data
+              .filter((block) => block.kind === "text")
+              .map((block) => block.text)
+              .join(" ")
+          : "";
+    task = { kind: "handoff", from: line(sourceBotName), text: line(text) };
+  } else if (run.trigger === "bot_message") {
     const handoff = source.success ? botMessageContext(source.data) : undefined;
     task = {
       kind: "handoff",
@@ -84,8 +100,8 @@ export function buildAwaySummaryRow(
     };
   } else if (channel?.kind === "channel_message") {
     task = { kind: "message", from: line(displayName(channel.fromLabel, channel.fromAddress)) };
-  } else if (run.trigger === "messaging" && run.externalMessage) {
-    task = { kind: "message", from: line(displayName(run.externalMessage.senderName, "")) };
+  } else if (run.trigger === "messaging" || run.trigger === "webhook") {
+    task = { kind: "message", from: line(displayName(run.externalMessage?.senderName, "")) };
   }
   return {
     runId: run.id,
@@ -111,7 +127,12 @@ export async function getAwaySummary(
 ): Promise<AwaySummary> {
   const cursor = await readAwaySummaryCursor(prisma, actor, now);
   const candidates = await readAwaySummaryCandidates(prisma, actor, cursor, now);
-  if (!candidates.length) return { since: cursor.since.toISOString(), rows: [] };
+  const snapshot = {
+    since: cursor.since.toISOString(),
+    asOf: now.toISOString(),
+    hasMore: candidates.some((row) => row.hasMore),
+  };
+  if (!candidates.length) return { ...snapshot, rows: [] };
   // ORM reads retain the existing content decryption and redactions. Never read checkpoint/tool history.
   const [runs, messages] = await Promise.all([
     prisma.run.findMany({
@@ -132,10 +153,25 @@ export async function getAwaySummary(
       take: 200,
     }),
   ]);
+  const sourceIds = [
+    ...new Set(
+      runs.flatMap((run) =>
+        run.trigger === "follow_up" && run.sourceMessage?.botId ? [run.sourceMessage.botId] : [],
+      ),
+    ),
+  ];
+  const sourceBots = sourceIds.length
+    ? await prisma.bot.findMany({
+        where: { spaceId: actor.spaceId, id: { in: sourceIds } },
+        select: { id: true, name: true },
+        take: 200,
+      })
+    : [];
+  const sourceNames = new Map(sourceBots.map((bot) => [bot.id, displayName(bot.name, "")]));
   const byRun = new Map(runs.map((run) => [run.id, run]));
   const byMessage = new Map(messages.map((message) => [message.id, message]));
   return {
-    since: cursor.since.toISOString(),
+    ...snapshot,
     rows: candidates.flatMap((candidate) => {
       const run = byRun.get(candidate.id);
       // A resumed/finished run will be reconsidered with its new outcome on the next read.
@@ -144,6 +180,7 @@ export async function getAwaySummary(
         run,
         candidate,
         candidate.messageId ? byMessage.get(candidate.messageId) : undefined,
+        sourceNames.get(run.sourceMessage?.botId ?? ""),
       );
       return row ? [row] : [];
     }),

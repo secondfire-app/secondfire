@@ -122,7 +122,12 @@ function Fixture() {
   const [rows, setRows] = useState(initial);
   const [open, setOpen] = useState(params.get("rest") !== "1");
   const [target, setTarget] = useState("");
-  const summary = { since: "2026-11-14T17:40:00Z", rows };
+  const summary = {
+    since: params.get("hour") === "1" ? "2026-11-14T00:05:00Z" : "2026-11-14T17:40:00Z",
+    asOf: "2026-11-15T09:00:00Z",
+    hasMore: false,
+    rows,
+  };
   return (
     <div className="away-fixture" data-open={open || undefined}>
       <aside className="away-fixture-sidebar">
