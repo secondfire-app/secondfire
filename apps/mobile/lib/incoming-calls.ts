@@ -99,7 +99,7 @@ function emit() {
     );
 }
 function update(
-  bot: Pick<SpaceBot, "id" | "spaceId" | "name" | "color" | "avatarSet">,
+  bot: Pick<SpaceBot, "id" | "spaceId" | "name" | "color" | "avatarSet" | "koalaAppearance">,
   call: Ringing | null,
 ) {
   const previous = calls.find((entry) => entry.id === bot.id);
@@ -209,7 +209,11 @@ function loadRoster(): Promise<void> {
 async function callerFor(
   botId: string,
   callId: string,
-): Promise<Pick<SpaceBot, "id" | "spaceId" | "name" | "color" | "avatarSet"> | null | undefined> {
+): Promise<
+  | Pick<SpaceBot, "id" | "spaceId" | "name" | "color" | "avatarSet" | "koalaAppearance">
+  | null
+  | undefined
+> {
   const generation = currentSessionGeneration();
   const startedFeed = feed;
   const stale = () => feed !== startedFeed || !running || generation !== currentSessionGeneration();
@@ -301,6 +305,7 @@ export async function respondToMobileCall(call: IncomingBotCall, action: "answer
         botName: call.name,
         botColor: call.color,
         botAvatarSet: call.avatarSet,
+        koalaAppearance: call.koalaAppearance,
         transcribe: voice.transcribe,
         greeting: result.opening,
         answered: { callId: target.callId },

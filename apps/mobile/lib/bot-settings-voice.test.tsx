@@ -606,63 +606,50 @@ describe("bot settings device voice menu", () => {
     expect(mocks.rpc).toHaveBeenCalledWith("threads/clear", { botId: "bot-fixture" });
   });
 
-  it("opens avatar controls from the header and closes the sheet", async () => {
+  it("opens the appearance editor and discards changes on Cancel", async () => {
     await render();
-    expect(container.textContent).not.toContain("Shape");
     await act(async () =>
       container.querySelector<HTMLButtonElement>('[aria-label="Edit avatar"]')!.click(),
     );
-    expect(container.textContent).toContain("Shape");
+    expect(container.textContent).toContain("Ears");
+    expect(container.textContent).toContain("Nose");
+    expect(container.querySelector('[data-menu="Icon set"]')).toBeNull();
+    await act(async () =>
+      container.querySelector<HTMLButtonElement>('[aria-label="Pointed"]')!.click(),
+    );
     await act(async () =>
       [...container.querySelectorAll("button")]
-        .find((button) => button.textContent === "Done")!
+        .find((button) => button.textContent === "Cancel")!
         .click(),
     );
-    expect(container.textContent).not.toContain("Shape");
+    expect(container.textContent).not.toContain("Ears");
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
-  it("keeps a legacy set until explicitly switched, saves the choice, and reloads it", async () => {
+  it("saves appearance independently of model and voice settings", async () => {
     await render();
     await act(async () =>
       container.querySelector<HTMLButtonElement>('[aria-label="Edit avatar"]')!.click(),
     );
-    const setMenu = () => container.querySelector('[data-menu="Icon set"]')!;
-    const option = (label: string) =>
-      [...setMenu().querySelectorAll<HTMLButtonElement>("button")].find(
-        (button) => button.textContent === label,
-      )!;
-    expect(option("Original").dataset.state).toBe("on");
-    expect(mocks.rpc).not.toHaveBeenCalled();
-    await act(async () => option("Koala").click());
-    mocks.rpc.mockResolvedValueOnce({ avatarSet: "rakazo" });
     await act(async () =>
-      [...container.querySelectorAll<HTMLButtonElement>("button")]
-        .find((button) => button.textContent === "Save")!
+      container.querySelector<HTMLButtonElement>('[aria-label="Pointed"]')!.click(),
+    );
+    await act(async () =>
+      container.querySelector<HTMLButtonElement>('[aria-label="Diamond"]')!.click(),
+    );
+    mocks.rpc.mockResolvedValueOnce({});
+    await act(async () =>
+      [...container.querySelectorAll("button")]
+        .filter((button) => button.textContent === "Save")
+        .at(-1)!
         .click(),
     );
     expect(mocks.rpc).toHaveBeenCalledWith("bots/update", {
       botId: "bot-fixture",
-      avatarSet: "rakazo",
+      color: expect.any(String),
+      koalaAppearance: { ears: "punta", nose: "rombo" },
     });
-    act(() => root.unmount());
-    root = createRoot(container);
-    mocks.avatarSet = "rakazo";
-    await render();
-    await act(async () =>
-      container.querySelector<HTMLButtonElement>('[aria-label="Edit avatar"]')!.click(),
-    );
-    expect(option("Koala").dataset.state).toBe("on");
-    await act(async () => option("Original").click());
-    mocks.rpc.mockResolvedValueOnce({ avatarSet: "organic" });
-    await act(async () =>
-      [...container.querySelectorAll<HTMLButtonElement>("button")]
-        .find((button) => button.textContent === "Save")!
-        .click(),
-    );
-    expect(mocks.rpc).toHaveBeenLastCalledWith("bots/update", {
-      botId: "bot-fixture",
-      avatarSet: "organic",
-    });
+    expect(container.textContent).not.toContain("Ears");
   });
 
   it("expands Advanced for a native model deep link", async () => {

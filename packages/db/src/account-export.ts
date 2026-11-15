@@ -1,4 +1,5 @@
 import type { AccountExportManifest, AccountExportRecord } from "@rakazo/contracts";
+import { readKoalaAppearance } from "@rakazo/contracts";
 import type { Prisma, PrismaClient } from "./client.js";
 import { runAsTenant } from "./row-security.js";
 
@@ -149,6 +150,7 @@ async function* spaceRecords(
       instructions: bot.instructions,
       color: bot.color,
       avatarSet: bot.avatarSet,
+      koalaAppearance: readKoalaAppearance(bot.koalaAppearance),
       notifyOnFinish: bot.notifyOnFinish,
       pinned: bot.pinned,
       position: bot.position,

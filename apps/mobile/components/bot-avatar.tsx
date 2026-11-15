@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import type { BotAvatarSet } from "@rakazo/contracts";
+import type { BotAvatarSet, KoalaAppearance } from "@rakazo/contracts";
 import type { AvatarEyes, AvatarMotionMode, LogoAvatarActivity } from "@rakazo/core";
 import {
   AVATAR_LID_CLOSE,
@@ -120,6 +120,7 @@ export interface BotAvatarProps {
   status?: string;
   identity?: string;
   avatarSet?: BotAvatarSet;
+  koalaAppearance?: KoalaAppearance;
   activity?: LogoAvatarActivity;
   muted?: boolean;
   motion?: AvatarMotionMode;
@@ -127,7 +128,7 @@ export interface BotAvatarProps {
   pokeable?: boolean;
 }
 
-/** Missing set metadata deliberately preserves every existing avatar. */
+/** Every generated portrait is Koala; uploaded photos keep their existing renderer. */
 export const BotAvatar = memo(function BotAvatar(props: BotAvatarProps) {
   if (usesLogoAvatar(props)) {
     return <RakazoBotAvatar {...props} />;
@@ -137,6 +138,7 @@ export const BotAvatar = memo(function BotAvatar(props: BotAvatarProps) {
 
 function RakazoBotAvatar({
   color,
+  koalaAppearance,
   identity,
   size = 54,
   status,
@@ -163,6 +165,7 @@ function RakazoBotAvatar({
     <View style={{ width: size, height: size }}>
       <LogoAvatar
         color={color}
+        koalaAppearance={koalaAppearance}
         identity={identity}
         size={size}
         activity={resolved}

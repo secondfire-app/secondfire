@@ -11779,3 +11779,117 @@ msgstr "These rules apply to every agent in this space. Only people can edit the
 #: apps/mobile/app/(settings)/memory-note.tsx
 msgid "Space rules exceed 8 KB. Agents receive only the beginning; the rest is left out."
 msgstr "Space rules exceed 8 KB. Agents receive only the beginning; the rest is left out."
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Classic ears"
+msgstr "经典"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Pointed"
+msgstr "尖耳"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Small ears"
+msgstr "小耳"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Large ears"
+msgstr "大耳"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Low ears"
+msgstr "低耳"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Classic nose"
+msgstr "经典"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Diamond"
+msgstr "菱形"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Wide"
+msgstr "宽鼻"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Long"
+msgstr "长鼻"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Triangle"
+msgstr "三角形"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Hexagon"
+msgstr "六边形"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Shield"
+msgstr "盾形"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Small nose"
+msgstr "小鼻"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "White"
+msgstr "白色"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Violet"
+msgstr "紫色"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Green"
+msgstr "绿色"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Orange"
+msgstr "橙色"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Cyan"
+msgstr "青色"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Blue"
+msgstr "蓝色"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Yellow"
+msgstr "黄色"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Brown"
+msgstr "棕色"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Red"
+msgstr "红色"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Pink"
+msgstr "粉色"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Gray"
+msgstr "灰色"
+
+#: apps/mobile/components/bot-look-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Ears"
+msgstr "耳朵"
+
+#: apps/mobile/components/bot-look-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Nose"
+msgstr "鼻子"
+
+#: apps/web/src/pages/shell/avatar-studio-popover.tsx
+msgid "Choose ears, nose and color for your agent."
+msgstr "选择智能体的耳朵、鼻子和颜色。"
+
+#: apps/web/src/pages/shell/avatar-studio-popover.tsx
+msgid "Koala"
+msgstr "Koala"

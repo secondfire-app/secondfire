@@ -1,113 +1,130 @@
-import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { BotAvatarSet } from "@rakazo/contracts";
-import { BOT_COLORS } from "@rakazo/contracts";
+import type { BotAvatarSet, KoalaAppearance } from "@rakazo/contracts";
 import {
-  botLookState,
-  botLookWithColor,
-  botLookWithShape,
-  SHIPPED_BOT_AVATAR_SHAPE_KEYS,
-} from "@rakazo/core";
-import type { ReactNode } from "react";
+  BOT_COLOR_LIST,
+  KOALA_EARS,
+  KOALA_NOSES,
+  koalaAppearanceForIndex,
+} from "@rakazo/contracts";
+import { botLookState } from "@rakazo/core";
+import { koalaAppearanceLabels } from "@rakazo/i18n/koala-appearance";
 import { Pressable, Text, View } from "react-native";
 import { useMobileTokens } from "../lib/native";
 import { BotAvatar } from "./bot-avatar";
 
-/**
- * The shape grid and color row for a bot's look, as on web. With `organicIdentities`, the grid
- * offers the organic body each identity draws (for a bot that has no id yet); without them,
- * "Default" restores the bot's own organic body.
- */
+/** Native counterpart of the web appearance editor; new agents only choose a color. */
 export function BotLookPicker({
   value,
   identity,
-  organicIdentities,
-  avatarSet,
-  disabled = false,
+  koalaAppearance = koalaAppearanceForIndex(0),
+  onAppearanceChange,
   onChange,
+  disabled = false,
 }: {
   value: string;
   identity?: string;
+  avatarSet?: BotAvatarSet;
   organicIdentities?: readonly string[];
-  avatarSet: BotAvatarSet;
-  /** While the look is being saved, so what is shown stays what is saved. */
-  disabled?: boolean;
+  koalaAppearance?: KoalaAppearance;
+  onAppearanceChange?: (appearance: KoalaAppearance) => void;
   onChange: (value: string, identity?: string) => void;
+  disabled?: boolean;
 }) {
   const { t } = useLingui();
   const tokens = useMobileTokens();
-  const { photo, shapeIndex: shape, color, defaultLook } = botLookState(value);
-  const labeled = !organicIdentities;
-
+  const { photo, color } = botLookState(value);
+  const labels = koalaAppearanceLabels();
+  const choice = (appearance: KoalaAppearance, label: string, selected: boolean) => (
+    <Pressable
+      key={label}
+      accessibilityRole="radio"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: selected, disabled }}
+      disabled={disabled}
+      onPress={() => onAppearanceChange?.(appearance)}
+      style={{ width: 58, alignItems: "center", gap: 6 }}
+    >
+      <View
+        style={{
+          width: 58,
+          height: 58,
+          alignItems: "center",
+          justifyContent: "center",
+          borderRadius: 14,
+          borderWidth: selected ? 1.5 : 1,
+          borderColor: selected ? tokens.foreground : tokens.border,
+        }}
+      >
+        <BotAvatar color={color} identity={identity} koalaAppearance={appearance} size={38} />
+      </View>
+      <Text
+        style={{
+          fontSize: 11.5,
+          color: selected ? tokens.foreground : tokens.mutedForeground,
+          fontWeight: selected ? "500" : "400",
+        }}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
   return (
-    <View style={{ gap: 20 }}>
-      {avatarSet === "organic" ? (
-        <View>
-          {labeled ? <Label>{t`Shape`}</Label> : null}
-          <View accessibilityRole="radiogroup" style={grid}>
-            {organicIdentities ? (
-              organicIdentities.map((organic, index) => (
-                <Choice
-                  disabled={disabled}
-                  key={organic}
-                  label={t`Shape ${ph({ number: index + 1 })}`}
-                  selected={defaultLook && identity === organic}
-                  onPress={() => onChange(color, organic)}
-                >
-                  <BotAvatar color={color} identity={organic} size={40} />
-                </Choice>
-              ))
-            ) : (
-              <Choice
-                disabled={disabled}
-                label={t`Default`}
-                selected={defaultLook}
-                onPress={() => onChange(color)}
-              >
-                <BotAvatar color={color} identity={identity} size={40} />
-              </Choice>
-            )}
-            {SHIPPED_BOT_AVATAR_SHAPE_KEYS.map((key, index) => (
-              <Choice
-                disabled={disabled}
-                key={key}
-                label={t`Shape ${ph({ number: index + 1 + (organicIdentities?.length ?? 0) })}`}
-                selected={shape === index}
-                onPress={() => onChange(botLookWithShape(color, index))}
-              >
-                <BotAvatar color={botLookWithShape(color, index)} identity={identity} size={40} />
-              </Choice>
-            ))}
+    <View style={{ gap: 24 }}>
+      {onAppearanceChange ? (
+        <>
+          <View>
+            <Label>{t`Ears`}</Label>
+            <View accessibilityRole="radiogroup" style={grid}>
+              {KOALA_EARS.map((ears) =>
+                choice(
+                  { ...koalaAppearance, ears },
+                  labels.ears[ears],
+                  ears === koalaAppearance.ears,
+                ),
+              )}
+            </View>
           </View>
-        </View>
+          <View>
+            <Label>{t`Nose`}</Label>
+            <View accessibilityRole="radiogroup" style={grid}>
+              {KOALA_NOSES.map((nose) =>
+                choice(
+                  { ...koalaAppearance, nose },
+                  labels.noses[nose],
+                  nose === koalaAppearance.nose,
+                ),
+              )}
+            </View>
+          </View>
+        </>
       ) : null}
       <View>
-        {labeled ? <Label>{t`Color`}</Label> : null}
+        <Label>{t`Color`}</Label>
         <View accessibilityRole="radiogroup" style={grid}>
-          {BOT_COLORS.map((option, index) => {
-            const selected = !photo && color.toLowerCase() === option.toLowerCase();
+          {BOT_COLOR_LIST.map((option) => {
+            const selected = !photo && color.toLowerCase() === option.hex.toLowerCase();
             return (
               <Pressable
-                key={option}
+                key={option.id}
                 accessibilityRole="radio"
-                accessibilityLabel={t`Color ${ph({ number: index + 1 })}`}
+                accessibilityLabel={labels.colors[option.id]}
                 accessibilityState={{ checked: selected, disabled }}
                 disabled={disabled}
-                onPress={() => onChange(botLookWithColor(value, option))}
+                onPress={() => onChange(option.hex)}
                 style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 20,
-                  padding: 3,
-                  borderWidth: 2,
+                  width: 34,
+                  height: 34,
+                  padding: 2.5,
+                  borderRadius: 17,
+                  borderWidth: 1.5,
                   borderColor: selected ? tokens.foreground : "transparent",
                 }}
               >
                 <View
                   style={{
                     flex: 1,
-                    borderRadius: 20,
-                    backgroundColor: option,
+                    borderRadius: 13,
+                    backgroundColor: option.hex,
                     borderWidth: 1,
                     borderColor: tokens.border,
                   }}
@@ -120,50 +137,12 @@ export function BotLookPicker({
     </View>
   );
 }
-
-const grid = {
-  flexDirection: "row",
-  flexWrap: "wrap",
-  justifyContent: "center",
-  gap: 10,
-} as const;
-
+const grid = { flexDirection: "row", flexWrap: "wrap", gap: 8 } as const;
 function Label({ children }: { children: string }) {
   const tokens = useMobileTokens();
   return (
-    <Text style={{ color: tokens.mutedForeground, fontSize: 14, marginBottom: 8 }}>{children}</Text>
-  );
-}
-
-function Choice({
-  disabled,
-  label,
-  selected,
-  onPress,
-  children,
-}: {
-  disabled: boolean;
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-  children: ReactNode;
-}) {
-  const tokens = useMobileTokens();
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityLabel={label}
-      accessibilityState={{ checked: selected, disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={{
-        padding: 4,
-        borderRadius: 14,
-        borderWidth: 2,
-        borderColor: selected ? tokens.foreground : "transparent",
-      }}
-    >
+    <Text style={{ color: tokens.foreground, fontSize: 16, fontWeight: "600", marginBottom: 12 }}>
       {children}
-    </Pressable>
+    </Text>
   );
 }

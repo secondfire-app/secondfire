@@ -1,10 +1,19 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { Bot, BotAvatarSet, ComputerMode, ReplyMode, ThinkingLevel } from "@rakazo/contracts";
+import type {
+  Bot,
+  BotAvatarSet,
+  ComputerMode,
+  KoalaAppearance,
+  ReplyMode,
+  ThinkingLevel,
+} from "@rakazo/contracts";
 import {
+  BOT_COLOR_LIST,
   BOT_DESCRIPTION_MAX_LENGTH,
   BOT_INSTRUCTIONS_MAX_LENGTH,
   BOT_NAME_MAX_LENGTH,
+  koalaAppearanceForIndex,
   resolveBotAvatarSet,
 } from "@rakazo/contracts";
 import {
@@ -17,6 +26,7 @@ import {
   parseModelOptionKey,
   resolveSelectableModelId,
 } from "@rakazo/core";
+import { koalaAppearanceLabels } from "@rakazo/i18n/koala-appearance";
 import { typeScale } from "@rakazo/ui-tokens";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import type { Voice } from "expo-speech";
@@ -81,6 +91,36 @@ export default function BotSettingsScreen() {
   const [computerMode, setComputerMode] = useState<ComputerMode>("team");
   const [avatarSet, setAvatarSet] = useState<BotAvatarSet>("organic");
   const [avatarOpen, setAvatarOpen] = useState(false);
+  const [draftColor, setDraftColor] = useState(color);
+  const [draftAppearance, setDraftAppearance] = useState<KoalaAppearance>(
+    koalaAppearanceForIndex(0),
+  );
+  const [appearanceError, setAppearanceError] = useState<string | null>(null);
+  const appearanceLabels = koalaAppearanceLabels();
+  function openAppearance() {
+    setDraftColor(color);
+    setDraftAppearance(bot?.koalaAppearance ?? koalaAppearanceForIndex(0));
+    setAppearanceError(null);
+    setAvatarOpen(true);
+  }
+  async function saveAppearance() {
+    if (!botId || pendingRef.current) return;
+    pendingRef.current = true;
+    setPending(true);
+    try {
+      await rpc("bots/update", { botId, color: draftColor, koalaAppearance: draftAppearance });
+      setColor(draftColor);
+      setBot((current) =>
+        current ? { ...current, color: draftColor, koalaAppearance: draftAppearance } : current,
+      );
+      setAvatarOpen(false);
+    } catch (err) {
+      setAppearanceError(errorText(err, t`Could not save`));
+    } finally {
+      pendingRef.current = false;
+      setPending(false);
+    }
+  }
   const [advancedOpen, setAdvancedOpen] = useState(focus === "model" || pickedModel !== undefined);
   const [modelKey, setModelKey] = useState("");
   const [thinkingLevel, setThinkingLevel] = useState("");
@@ -541,12 +581,13 @@ export default function BotSettingsScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t`Edit avatar`}
-              onPress={() => setAvatarOpen(true)}
+              onPress={openAppearance}
               style={{ padding: 4 }}
             >
               <BotAvatar
                 color={color}
                 avatarSet={avatarSet}
+                koalaAppearance={bot.koalaAppearance}
                 identity={bot.id}
                 size={64}
                 status={bot.status}
@@ -857,11 +898,35 @@ export default function BotSettingsScreen() {
             contentContainerStyle={{ padding: 24, gap: 16 }}
             style={{ backgroundColor: tokens.background }}
           >
-            <NativeActionButton label={t`Done`} onPress={() => setAvatarOpen(false)} />
+            <Text
+              style={{ color: tokens.foreground, fontSize: 24, fontWeight: "600" }}
+            >{t`Appearance`}</Text>
+            <View style={{ alignItems: "center", gap: 8 }}>
+              <BotAvatar
+                color={draftColor}
+                identity={botId}
+                koalaAppearance={draftAppearance}
+                size={112}
+              />
+              <Text style={{ color: tokens.foreground, fontSize: 16, fontWeight: "600" }}>
+                {name}
+              </Text>
+              <Text style={{ color: tokens.mutedForeground }}>
+                {appearanceLabels.ears[draftAppearance.ears]},{" "}
+                {appearanceLabels.noses[draftAppearance.nose].toLocaleLowerCase()}
+                {", "}
+                {appearanceLabels.colors[
+                  BOT_COLOR_LIST.find(
+                    (option) =>
+                      option.hex.toLowerCase() === botLookState(draftColor).color.toLowerCase(),
+                  )?.id ?? "blue"
+                ]?.toLocaleLowerCase()}
+              </Text>
+            </View>
             {bot && botLookState(color).photo ? (
               <Pressable
                 accessibilityRole="button"
-                onPress={() => setColor(botLookState(bot.color).color)}
+                onPress={() => setDraftColor(botLookState(bot.color).color)}
                 style={{ marginTop: 12 }}
               >
                 <Text style={{ color: tokens.mutedForeground, fontSize: 15 }}>
@@ -869,27 +934,35 @@ export default function BotSettingsScreen() {
                 </Text>
               </Pressable>
             ) : null}
-            <MenuPicker
-              label={t`Icon set`}
-              choices={[
-                { key: "organic", label: t`Original` },
-                { key: "rakazo", label: t`Rakazo` },
-              ]}
-              value={avatarSet}
-              onChange={(next) => {
-                setAvatarSet(resolveBotAvatarSet(next));
-                setColor((current) => botLookState(current).color);
-              }}
-              plain
-            />
             {bot ? (
               <BotLookPicker
-                value={color}
+                value={draftColor}
                 identity={bot.id}
-                avatarSet={avatarSet}
-                onChange={(next) => setColor(next)}
+                koalaAppearance={draftAppearance}
+                onAppearanceChange={(next) => {
+                  setDraftAppearance(next);
+                  if (botLookState(draftColor).photo) setDraftColor(botLookState(draftColor).color);
+                }}
+                onChange={setDraftColor}
               />
             ) : null}
+            {appearanceError ? (
+              <Text accessibilityRole="alert" style={{ color: tokens.destructive }}>
+                {appearanceError}
+              </Text>
+            ) : null}
+            <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 12 }}>
+              <NativeActionButton
+                label={t`Cancel`}
+                disabled={pending}
+                onPress={() => setAvatarOpen(false)}
+              />
+              <NativeActionButton
+                label={t`Save`}
+                disabled={pending}
+                onPress={() => void saveAppearance()}
+              />
+            </View>
           </ScrollView>
         </Modal>
       ) : null}

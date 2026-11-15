@@ -1,14 +1,6 @@
 // @vitest-environment jsdom
 
-import {
-  avatarIdentitySeed,
-  LOGO_BODY_PATH,
-  logoAvatarFrame,
-  logoAvatarTraits,
-  organicAvatarPath,
-  seededLogoAvatarColor,
-  shippedBotAvatarShapePath,
-} from "@rakazo/core";
+import { koalaLogoNoseColor, seededLogoAvatarColor } from "@rakazo/core";
 import type { ColorTokens } from "@rakazo/ui-tokens";
 import { tokensForAppearance } from "@rakazo/ui-tokens";
 import type { ReactNode } from "react";
@@ -109,10 +101,18 @@ vi.mock("react-native-svg", () => {
       d?: string;
       fill?: string;
       stopColor?: string;
+      points?: string;
+      testID?: string;
     }) =>
       createElement(
         tag,
-        { "data-d": props.d, "data-fill": props.fill, "data-stop-color": props.stopColor },
+        {
+          "data-d": props.d,
+          "data-fill": props.fill,
+          "data-stop-color": props.stopColor,
+          "data-points": props.points,
+          "data-part": props.testID,
+        },
         children,
       );
   return {
@@ -120,6 +120,7 @@ vi.mock("react-native-svg", () => {
     Ellipse: element("ellipse"),
     G: element("g"),
     Path: element("path"),
+    Polygon: element("polygon"),
     Rect: element("rect"),
     Defs: element("defs"),
     ClipPath: element("clipPath"),
@@ -145,44 +146,7 @@ vi.mock("./native", () => ({
     },
 }));
 
-describe("BotAvatar", () => {
-  it("renders the thinking pose only while the production mobile store has a genuine marker", () => {
-    mobileLogoAvatarActivity.hydrate("native-test", {
-      threadId: "native-thread",
-      cursor: 0,
-      botId: "bot-1",
-      run: { id: "native-run", botId: "bot-1", status: "running", trigger: "user" },
-    });
-    render("#10B981", "rakazo");
-    const latestEye = () =>
-      nativeProps
-        .map((sample) => sample())
-        .filter((props) => typeof props.cx === "number")
-        .slice(-2)[0]!;
-    const send = (seq: number, thinking: boolean) =>
-      act(() =>
-        mobileLogoAvatarActivity.apply("native-test", {
-          threadId: "native-thread",
-          seq,
-          botId: "bot-1",
-          runId: "native-run",
-          type: "thread.meta",
-          payload: { activity: { thinking } },
-        }),
-      );
-    send(1, true);
-    const frame = logoAvatarFrame("thinking", logoAvatarTraits("bot-1", "#10B981"), 0, true);
-    expect(latestEye()).toMatchObject({ cx: 40.5 + frame.eyeX, cy: 49 + frame.eyeY });
-    send(2, false);
-    expect(latestEye()).toMatchObject({ cx: 40.5, cy: 49 });
-  });
-
-  it("uses the same shared seed colour as SSR for a bot without a saved colour", () => {
-    const node = render("", "rakazo");
-    expect(
-      node.querySelector(`stop[data-stop-color="${seededLogoAvatarColor("bot-1").toLowerCase()}"]`),
-    ).not.toBeNull();
-  });
+describe("Koala BotAvatar", () => {
   let root: Root | undefined;
   let container: HTMLDivElement | undefined;
 
@@ -227,149 +191,66 @@ describe("BotAvatar", () => {
     return container;
   }
 
-  const bodies = (view: HTMLElement) =>
-    Array.from(view.querySelectorAll("path"), (path) => path.dataset.d);
-
-  it("preserves the shared native tap reactions on the Rakazo set", () => {
+  it.each([undefined, "organic", "rakazo"] as const)(
+    "renders every non-photo set %s as the six-part Koala",
+    (avatarSet) => {
+      const node = render("#2A92FE::shape_3", avatarSet);
+      expect(node.querySelectorAll("g[data-part]")).toHaveLength(6);
+      expect(node.querySelectorAll("polygon")).toHaveLength(25);
+      expect(node.querySelectorAll("path, linearGradient, radialGradient, img")).toHaveLength(0);
+    },
+  );
+  it("uses saved ears and nose, with color only in the nose", () => {
+    const node = render("#94A3B8", "organic", {
+      koalaAppearance: { ears: "punta", nose: "rombo" },
+    });
+    expect(node.querySelector('[data-part="orecchio-sinistro"]')?.innerHTML).toContain("6.5,2.5");
+    expect(node.querySelector('[data-part="naso"] polygon')?.getAttribute("data-fill")).toBe(
+      "#64748B",
+    );
+    expect(
+      node.querySelector('[data-part="occhio-sinistro"] polygon')?.getAttribute("data-fill"),
+    ).toBe("#0B0B0B");
+    expect(node.querySelector('[data-part="testa"] polygon')?.getAttribute("data-fill")).toBe(
+      "#FFFFFF",
+    );
+  });
+  it("uses the shared seed color when the bot has no saved color", () => {
+    const node = render("", "organic");
+    expect(node.querySelector('[data-part="naso"] polygon')?.getAttribute("data-fill")).toBe(
+      koalaLogoNoseColor("bot-1", seededLogoAvatarColor("bot-1")),
+    );
+  });
+  it("keeps an uploaded photo and its muted badge", () => {
+    const node = render("data:image/png;base64,abc", "organic", { muted: true });
+    expect(node.querySelector("img")?.getAttribute("src")).toBe("data:image/png;base64,abc");
+    expect(node.querySelector("svg")).toBeNull();
+    expect(node.querySelector('[aria-label="Notifications silenced"]')).not.toBeNull();
+  });
+  it.each([
+    "idle",
+    "reading",
+    "thinking",
+    "writing",
+    "computer",
+    "working",
+    "waiting",
+    "error",
+  ] as const)("sends finite six-value SVG matrices for %s", (activity) => {
     nativeMotion.reduced = false;
-    const view = render("#3EC5A8", "rakazo", { pokeable: true, motion: "running" });
-    const button = view.querySelector("button");
-    expect(button).not.toBeNull();
-    expect(button!.dataset.accessible).toBe("false");
-    act(() => button!.click());
-    expect(nativeMotion.timings.filter((ms) => ms < 1000)).toEqual([800]);
-    expect(nativeMotion.styles.at(-1)!().transform).not.toEqual([
-      { translateY: 0 },
-      { rotate: "0deg" },
-      { scaleY: 1 },
-    ]);
-    act(() => button!.click());
-    expect(nativeMotion.timings.filter((ms) => ms < 1000)).toEqual([800, 700]);
-    expect(nativeMotion.timings.filter((ms) => ms >= 1000)).toEqual([24_000]);
-  });
-
-  it("settles an active tap when reduced motion becomes enabled", () => {
-    nativeMotion.reduced = false;
-    const view = render("#3EC5A8", "rakazo", { pokeable: true, motion: "running" });
-    act(() => view.querySelector("button")!.click());
-    nativeMotion.reduced = true;
-    act(() =>
-      root?.render(
-        <BotAvatar
-          color="#3EC5A8"
-          avatarSet="rakazo"
-          identity="bot-1"
-          size={42}
-          status="running"
-          pokeable
-          motion="running"
-        />,
-      ),
-    );
-    expect(nativeMotion.styles.at(-1)!().transform).toEqual([
-      { translateY: 0 },
-      { rotate: "0deg" },
-      { scaleY: 1 },
-    ]);
-  });
-
-  it.each(["reduced", "offscreen", "static"])("keeps tap motion still when %s", (condition) => {
-    nativeMotion.reduced = condition === "reduced";
-    const view = render(
-      "#3EC5A8",
-      "rakazo",
-      { pokeable: true, motion: condition === "static" ? "static" : "running" },
-      condition !== "offscreen",
-    );
-    const button = view.querySelector("button");
-    expect(button).not.toBeNull();
-    act(() => button!.click());
-    expect(nativeMotion.timings.filter((ms) => ms > 0 && ms < 1000)).toEqual([]);
-  });
-
-  it("draws a plain-colour bot with the organic body for its identity", () => {
-    const view = render("#3EC5A8");
-    expect(bodies(view)).toEqual([organicAvatarPath(avatarIdentitySeed("bot-1"))]);
-    // A pale body keeps dark eyes on a light page, the same as a group title's still faces.
-    expect(Array.from(view.querySelectorAll("rect"), (eye) => eye.dataset.fill)).toEqual([
-      "#141414",
-      "#141414",
-    ]);
-    expect(view.querySelector("img")).toBeNull();
-    expect(view.querySelector("ellipse")).toBeNull();
-  });
-
-  it("keeps a picture", () => {
-    const view = render("data:image/png;base64,abc");
-    expect(view.querySelector("img")?.getAttribute("src")).toBe("data:image/png;base64,abc");
-    expect(bodies(view)).toEqual([]);
-  });
-
-  it("keeps a shape picked in Avatar Studio", () => {
-    const view = render("#8B5CF6::shape_3");
-    expect(bodies(view)).toEqual([shippedBotAvatarShapePath(3)]);
-    // Studio shapes wear the same bar eyes as organic bodies.
-    expect(view.querySelectorAll("rect")).toHaveLength(2);
-    expect(view.querySelector("ellipse")).toBeNull();
-  });
-  it("draws the explicitly selected Rakazo set as paths and gradients without a raster image", () => {
-    const view = render("#3EC5A8", "rakazo");
-    expect(bodies(view)).toContain(LOGO_BODY_PATH);
-    expect(bodies(view)).not.toContain(organicAvatarPath(avatarIdentitySeed("bot-1")));
-    expect(view.querySelector("img, image")).toBeNull();
-    expect(view.querySelectorAll("ellipse")).toHaveLength(2);
-    expect(view.querySelector("radialGradient")).not.toBeNull();
-  });
-
-  it("keeps a custom picture when the stored set is Rakazo", () => {
-    const view = render("data:image/png;base64,abc", "rakazo");
-    expect(view.querySelector("img")?.getAttribute("src")).toBe("data:image/png;base64,abc");
-    expect(bodies(view)).toEqual([]);
-  });
-
-  it("keeps an explicitly selected original shape when the stored set is Rakazo", () => {
-    const view = render("#8B5CF6::shape_3", "rakazo");
-    expect(bodies(view)).toEqual([shippedBotAvatarShapePath(3)]);
-  });
-  it("updates native SVG hosts with finite six-value matrices and numeric eye props", () => {
-    render("#3EC5A8", "rakazo");
-    const updates = nativeProps.map((sample) => sample());
-    const matrices = updates.flatMap((update) =>
-      Array.isArray(update.matrix) ? [update.matrix] : [],
-    );
-    expect(matrices).toHaveLength(5);
-    for (const matrix of matrices) {
+    render("#2A92FE", "organic", { activity, motion: "running" });
+    const values = nativeProps.map((sample) => sample().matrix).filter(Array.isArray);
+    expect(values).toHaveLength(6);
+    for (const matrix of values) {
       expect(matrix).toHaveLength(6);
       expect(matrix.every(Number.isFinite)).toBe(true);
     }
-    expect(updates.filter((update) => "cx" in update)).toHaveLength(2);
-    expect(updates.every((update) => !("transform" in update))).toBe(true);
   });
-
-  it("keeps eyes legible on a saved dark body in the light theme", () => {
-    const view = render("#101014", "rakazo");
+  it.each(["light", "dark"] as const)("keeps the muted badge in the %s theme", (theme) => {
+    mobileTokens.current = tokensForAppearance(theme);
+    const node = render("#2A92FE", "organic", { muted: true });
     expect(
-      Array.from(view.querySelectorAll("ellipse"), (eye) => eye.getAttribute("data-fill")),
-    ).toEqual(["#FFF", "#FFF"]);
-  });
-
-  it.each([
-    ["light", "data:image/png;base64,abc"],
-    ["dark", "data:image/png;base64,abc"],
-    ["light", "#3EC5A8"],
-    ["dark", "#3EC5A8"],
-  ] as const)("draws the muted badge with the %s theme tokens for %s", (appearance, color) => {
-    const tokens = tokensForAppearance(appearance);
-    mobileTokens.current = tokens;
-    const badge = render(color, undefined, { muted: true }).querySelector<HTMLElement>(
-      '[aria-label="Notifications silenced"]',
-    );
-    // An opaque backing keeps the picture from showing through the translucent fill.
-    expect(badge?.dataset).toMatchObject({
-      border: tokens.background,
-      background: tokens.background,
-    });
-    expect(badge?.querySelector<HTMLElement>("div")?.dataset.background).toBe(tokens.secondary);
-    expect(badge?.querySelector("i")?.dataset.color).toBe(tokens.foreground);
+      node.querySelector('[aria-label="Notifications silenced"]')?.getAttribute("data-background"),
+    ).toBe(mobileTokens.current.background);
   });
 });

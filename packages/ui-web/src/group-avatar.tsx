@@ -1,4 +1,4 @@
-import type { BotAvatarSet } from "@rakazo/contracts";
+import type { BotAvatarSet, KoalaAppearance } from "@rakazo/contracts";
 import type { CSSProperties } from "react";
 import { memo } from "react";
 import { BotAvatar } from "./bot-avatar.js";
@@ -8,6 +8,7 @@ export interface GroupAvatarMember {
   botId?: string;
   name?: string;
   color: string;
+  koalaAppearance?: KoalaAppearance;
   avatarSet?: BotAvatarSet;
   status?: string;
 }
@@ -57,6 +58,7 @@ export const GroupAvatar = memo(function GroupAvatar({
       <BotAvatar
         color={firstMember.color}
         avatarSet={firstMember.avatarSet}
+        koalaAppearance={firstMember.koalaAppearance}
         identity={firstMember.botId ?? firstMember.name}
         size={size}
         status={firstMember.status}
@@ -97,6 +99,7 @@ export const GroupAvatar = memo(function GroupAvatar({
           <BotAvatar
             color={member.color}
             avatarSet={member.avatarSet}
+            koalaAppearance={member.koalaAppearance}
             identity={member.botId ?? member.name}
             size={miniSize}
             status={member.status}

@@ -11779,3 +11779,117 @@ msgstr "These rules apply to every agent in this space. Only people can edit the
 #: apps/mobile/app/(settings)/memory-note.tsx
 msgid "Space rules exceed 8 KB. Agents receive only the beginning; the rest is left out."
 msgstr "Space rules exceed 8 KB. Agents receive only the beginning; the rest is left out."
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Classic ears"
+msgstr "Classic ears"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Pointed"
+msgstr "Pointed"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Small ears"
+msgstr "Small ears"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Large ears"
+msgstr "Large ears"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Low ears"
+msgstr "Low ears"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Classic nose"
+msgstr "Classic nose"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Diamond"
+msgstr "Diamond"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Wide"
+msgstr "Wide"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Long"
+msgstr "Long"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Triangle"
+msgstr "Triangle"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Hexagon"
+msgstr "Hexagon"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Shield"
+msgstr "Shield"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Small nose"
+msgstr "Small nose"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "White"
+msgstr "White"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Violet"
+msgstr "Violet"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Green"
+msgstr "Green"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Orange"
+msgstr "Orange"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Cyan"
+msgstr "Cyan"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Blue"
+msgstr "Blue"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Yellow"
+msgstr "Yellow"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Brown"
+msgstr "Brown"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Red"
+msgstr "Red"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Pink"
+msgstr "Pink"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Gray"
+msgstr "Gray"
+
+#: apps/mobile/components/bot-look-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Ears"
+msgstr "Ears"
+
+#: apps/mobile/components/bot-look-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Nose"
+msgstr "Nose"
+
+#: apps/web/src/pages/shell/avatar-studio-popover.tsx
+msgid "Choose ears, nose and color for your agent."
+msgstr "Choose ears, nose and color for your agent."
+
+#: apps/web/src/pages/shell/avatar-studio-popover.tsx
+msgid "Koala"
+msgstr "Koala"

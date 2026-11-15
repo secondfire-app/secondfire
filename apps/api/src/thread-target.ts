@@ -11,6 +11,7 @@ import type { Actor, GroupMember, MessageBlock, ReplyPreview } from "@rakazo/con
 import {
   GROUP_MEMBER_MIN,
   MessageBlock as MessageBlockSchema,
+  readKoalaAppearance,
   resolveBotAvatarSet,
 } from "@rakazo/contracts";
 import {
@@ -304,7 +305,11 @@ export async function lockAndLoadGroupMembers(
     include: {
       members: {
         where: { bot: { archivedAt: null } },
-        include: { bot: { select: { id: true, name: true, color: true, avatarSet: true } } },
+        include: {
+          bot: {
+            select: { id: true, name: true, color: true, avatarSet: true, koalaAppearance: true },
+          },
+        },
         orderBy: [{ createdAt: "asc" }, { botId: "asc" }],
       },
     },
@@ -315,6 +320,7 @@ export async function lockAndLoadGroupMembers(
     name: member.bot.name,
     color: member.bot.color,
     avatarSet: resolveBotAvatarSet(member.bot.avatarSet),
+    koalaAppearance: readKoalaAppearance(member.bot.koalaAppearance),
   }));
 }
 
@@ -405,6 +411,7 @@ export async function resolveThreadTarget(
       name: member.bot.name,
       color: member.bot.color,
       avatarSet: resolveBotAvatarSet(member.bot.avatarSet),
+      koalaAppearance: readKoalaAppearance(member.bot.koalaAppearance),
       status: primaryActiveRun(member.bot.runs)?.status ?? "idle",
     }));
     return {

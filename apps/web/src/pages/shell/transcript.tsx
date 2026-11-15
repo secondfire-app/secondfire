@@ -3,6 +3,7 @@ import { useLingui } from "@lingui/react/macro";
 import type {
   BotAvatarSet,
   ComputerReleaseReason,
+  KoalaAppearance,
   LoginFieldInput,
   MessageReaction,
   ThreadMessage,
@@ -143,9 +144,15 @@ export const Transcript = memo(function Transcript({
   onJumpToMessage: (messageId: string) => void;
   onOpenPeerMessages: (peer: { peerBotId: string; peerBotName: string }) => void;
   memberName?: (botId: string | undefined) => string | undefined;
-  peerBot: (
-    botId: string,
-  ) => { name?: string; color: string; status?: string; avatarSet?: BotAvatarSet } | undefined;
+  peerBot: (botId: string) =>
+    | {
+        name?: string;
+        color: string;
+        status?: string;
+        koalaAppearance?: KoalaAppearance;
+        avatarSet?: BotAvatarSet;
+      }
+    | undefined;
   onRefresh: () => Promise<void>;
   onBotChanged: () => Promise<void>;
   onAddRoutine: (name: string, prompt: string) => void;

@@ -4,6 +4,7 @@ import { ChatMarkdown, LinkifiedText, withBlockMentions } from "@rakazo/chat-ui/
 import type {
   BotAvatarSet,
   ComputerReleaseReason,
+  KoalaAppearance,
   LoginFieldInput,
   MessageBlock,
   MessageReaction,
@@ -116,9 +117,15 @@ export const MessageView = memo(function MessageView({
   peerExchange?: PeerExchange;
   speakerName?: string;
   memberName?: (botId: string | undefined) => string | undefined;
-  peerBot: (
-    botId: string,
-  ) => { name?: string; color: string; status?: string; avatarSet?: BotAvatarSet } | undefined;
+  peerBot: (botId: string) =>
+    | {
+        name?: string;
+        color: string;
+        status?: string;
+        koalaAppearance?: KoalaAppearance;
+        avatarSet?: BotAvatarSet;
+      }
+    | undefined;
   replyParent?: ThreadMessage;
   onJumpToMessage?: (messageId: string) => void;
   onRefresh: () => Promise<void>;
@@ -185,6 +192,7 @@ export const MessageView = memo(function MessageView({
         <BotMention
           block={block}
           avatarSet={peerBot(id)?.avatarSet}
+          koalaAppearance={peerBot(id)?.koalaAppearance}
           color={peerBot(id)?.color}
           onOpenBot={onOpenBot}
         />
@@ -212,6 +220,7 @@ export const MessageView = memo(function MessageView({
           <BotAvatar
             color={speakerBot?.color ?? FALLBACK_BOT_COLOR}
             avatarSet={speakerBot?.avatarSet}
+            koalaAppearance={speakerBot?.koalaAppearance}
             identity={message.botId}
             size={22}
           />
@@ -398,6 +407,7 @@ export const MessageView = memo(function MessageView({
                 peerName={peer}
                 color={peerBot(peerBotId)?.color ?? FALLBACK_BOT_COLOR}
                 avatarSet={peerBot(peerBotId)?.avatarSet}
+                koalaAppearance={peerBot(peerBotId)?.koalaAppearance}
                 identity={peerBotId}
                 label={label}
                 onClick={() => onOpenPeerMessages({ peerBotId, peerBotName: peer })}
@@ -464,6 +474,7 @@ export const MessageView = memo(function MessageView({
                   block={block}
                   color={peerBot(block.botId)?.color}
                   avatarSet={peerBot(block.botId)?.avatarSet}
+                  koalaAppearance={peerBot(block.botId)?.koalaAppearance}
                   onOpenBot={onOpenBot}
                 />
                 {block.status === "created" ? null : (
@@ -694,10 +705,12 @@ function BotMention({
   block,
   color,
   avatarSet,
+  koalaAppearance,
   onOpenBot,
 }: {
   block: ChildBotBlock;
   color: string | undefined;
+  koalaAppearance?: KoalaAppearance;
   avatarSet?: BotAvatarSet;
   onOpenBot: (botId: string) => void;
 }) {
@@ -727,7 +740,13 @@ function BotMention({
       className="-mx-1 inline-flex items-baseline gap-1.5 rounded-md px-1 transition-colors hover:bg-accent"
     >
       <span className="self-center">
-        <BotAvatar avatarSet={avatarSet} color={color} identity={block.botId} size={18} />
+        <BotAvatar
+          avatarSet={avatarSet}
+          koalaAppearance={koalaAppearance}
+          color={color}
+          identity={block.botId}
+          size={18}
+        />
       </span>
       {name}
     </button>

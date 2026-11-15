@@ -34,20 +34,16 @@ export function newBotLook(): NewBotLook {
 }
 
 /** The identity the creation preview draws for the account's avatar set. */
-export function newBotPreviewIdentity(avatarSet: BotAvatarSet, look: NewBotLook): string {
-  return avatarSet === "rakazo" ? look.id : look.identity;
+export function newBotPreviewIdentity(_avatarSet: BotAvatarSet, look: NewBotLook): string {
+  return look.id;
 }
 
-/** What `bots/create` needs so the new bot looks like its preview. */
+/** Creation reserves its identity and color; the server assigns the Koala pair. */
 export function newBotLookInput(
-  avatarSet: BotAvatarSet,
+  _avatarSet: BotAvatarSet,
   look: NewBotLook,
 ): { color: string; id?: string; avatarFamily?: number } {
-  // The logo has no studio shapes, so a shape picked before the set was known is dropped.
-  if (avatarSet === "rakazo") return { color: botLookState(look.color).color, id: look.id };
-  // A studio shape replaces the organic body, so the family would mean nothing.
-  if (botLookState(look.color).shapeIndex !== null) return { color: look.color };
-  return { color: look.color, avatarFamily: organicAvatarFamily(look.identity) };
+  return { color: botLookState(look.color).color, id: look.id };
 }
 
 /** What a look picker shows as chosen for a stored avatar value. */

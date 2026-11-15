@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
 import type { BotAvatarSet } from "@rakazo/contracts";
-import { ORGANIC_AVATAR_LOOKS } from "@rakazo/core";
 import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
@@ -86,14 +85,13 @@ describe("CreateBotDialog", () => {
     const onCreate = vi.fn(async (_input: CreateBotDialogInput) => undefined);
     await render(onCreate);
     expect(document.querySelector('[role="tablist"]')).toBeNull();
-    const family = Number(
-      document.querySelector(".rakazo-organic-avatar")?.getAttribute("data-shape-family"),
-    );
+    expect(document.querySelector(".koala-segno")).not.toBeNull();
     await typeName("Scout");
     await click(button("Create"));
-    expect(onCreate.mock.lastCall?.[0]).toMatchObject({ name: "Scout", avatarFamily: family });
+    expect(onCreate.mock.lastCall?.[0]).toMatchObject({ name: "Scout" });
     expect(onCreate.mock.lastCall?.[0]).not.toHaveProperty("avatarSet");
-    expect(onCreate.mock.lastCall?.[0]).not.toHaveProperty("id");
+    expect(onCreate.mock.lastCall?.[0]).not.toHaveProperty("avatarFamily");
+    expect(onCreate.mock.lastCall?.[0].id).toMatch(/^c[a-z0-9]{24}$/);
   });
 
   it("sends the Rakazo preview id without an organic family", async () => {
@@ -114,7 +112,7 @@ describe("CreateBotDialog", () => {
       .fn(async (_input: CreateBotDialogInput) => undefined)
       .mockRejectedValueOnce(new Error("Try again"));
     await render(onCreate, "rakazo");
-    await click(button("Color #00C972"));
+    await click(button("Green"));
     await typeName("Scout");
     await click(button("Create"));
     expect(onCreate.mock.lastCall?.[0]).toMatchObject({ color: "#00C972" });
@@ -122,34 +120,16 @@ describe("CreateBotDialog", () => {
     expect(onCreate.mock.lastCall?.[0]).toMatchObject({ color: "#00C972" });
   });
 
-  it("sends the organic family the preview draws", async () => {
+  it("offers colors and assigns the pair on the server without asking for a shape", async () => {
     const onCreate = vi.fn(async (_input: CreateBotDialogInput) => undefined);
     await render(onCreate);
-    await click(button("Shape 2"));
-    await click(button("Color #00C972"));
-    const preview = document.querySelector(".rakazo-organic-avatar");
-    const family = Number(preview?.getAttribute("data-shape-family"));
+    await click(button("Orange"));
+    expect(document.querySelector('[aria-label="Shape 2"]')).toBeNull();
     await typeName("Scout");
     await click(button("Create"));
-    expect(onCreate).toHaveBeenCalledWith({
-      name: "Scout",
-      color: "#00C972",
-      avatarFamily: family,
-    });
-    expect(family).toBe(ORGANIC_AVATAR_LOOKS[1]);
-  });
-
-  it("sends a studio shape without an organic family", async () => {
-    const onCreate = vi.fn(async (_input: CreateBotDialogInput) => undefined);
-    await render(onCreate);
-    await click(button("Color #FF781C"));
-    await click(button("wedge"));
-    await typeName("Scout");
-    await click(button("Create"));
-    expect(onCreate).toHaveBeenCalledWith({
-      name: "Scout",
-      color: "#FF781C::shape_1",
-    });
+    expect(onCreate.mock.lastCall?.[0]).toMatchObject({ name: "Scout", color: "#FF781C" });
+    expect(onCreate.mock.lastCall?.[0]).not.toHaveProperty("koalaAppearance");
+    expect(onCreate.mock.lastCall?.[0]).not.toHaveProperty("avatarFamily");
   });
 
   it("shows the error and stays open when creating fails", async () => {

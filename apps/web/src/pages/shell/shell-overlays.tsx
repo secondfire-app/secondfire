@@ -1,6 +1,7 @@
 import type {
   Bot,
   BotAvatarSet,
+  KoalaAppearance,
   LabFeature,
   Me,
   Space,
@@ -152,7 +153,9 @@ export function SettingsOverlays({
   peerConversation: { peerBotId: string; peerBotName: string } | null;
   setPeerConversation: (peer: null) => void;
   active: Bot | undefined;
-  peerBot: (botId: string) => { color: string; avatarSet?: BotAvatarSet } | undefined;
+  peerBot: (
+    botId: string,
+  ) => { color: string; koalaAppearance?: KoalaAppearance; avatarSet?: BotAvatarSet } | undefined;
 }) {
   // Read when Usage opens; a reopened Usage shows the last summary while it refreshes.
   const usageQuery = useQuery({ ...queries.usage.summary.queryOptions(), enabled: false });
@@ -255,10 +258,12 @@ export function SettingsOverlays({
           botName={active.name}
           botColor={active.color}
           botAvatarSet={active.avatarSet}
+          koalaAppearance={active.koalaAppearance}
           peerBotId={peerConversation.peerBotId}
           peerBotName={peerConversation.peerBotName}
           peerBotColor={peerBot(peerConversation.peerBotId)?.color ?? FALLBACK_BOT_COLOR}
           peerBotAvatarSet={peerBot(peerConversation.peerBotId)?.avatarSet}
+          peerAppearance={peerBot(peerConversation.peerBotId)?.koalaAppearance}
           onClose={() => setPeerConversation(null)}
         />
       ) : null}

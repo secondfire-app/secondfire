@@ -902,6 +902,7 @@ class AccountImporter implements ArchiveSink {
       fleetManagement: record.fleetManagement,
       color: record.color,
       avatarSet: resolveBotAvatarSet(record.avatarSet),
+      koalaAppearance: record.koalaAppearance,
       // Bot ids pick the avatar shape; keep the look the bot had.
       avatarFamily: organicAvatarFamily(record.id),
       modelProvider: record.modelProvider,

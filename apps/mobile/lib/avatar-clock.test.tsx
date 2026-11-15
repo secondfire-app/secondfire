@@ -1,11 +1,38 @@
 // @vitest-environment jsdom
 
+import { avatarFrame, avatarPokeFrame, avatarSchedulePose } from "@rakazo/core";
 import type { ReactNode } from "react";
 import { act, createElement, useState } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
+import { useAnimatedStyle } from "react-native-reanimated";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ActivityMark } from "../components/activity-mark";
+import { useLife, usePoke } from "./avatar-life";
+
+function LegacyMotionHarness() {
+  const life = useLife("working", "running", 38, "running");
+  const poke = usePoke(life, true);
+  useAnimatedStyle(() => {
+    const frame = avatarFrame(
+      avatarSchedulePose(life.schedule.value, life.seconds.value),
+      life.awake.value,
+    );
+    const extra = life.poke.value
+      ? avatarPokeFrame(life.poke.value, life.pokeProgress.value)
+      : { rotate: 0, translateY: 0 };
+    return {
+      transform: [
+        { rotate: `${frame.rotate + extra.rotate}deg` },
+        { translateY: frame.translateY + extra.translateY },
+      ],
+    };
+  });
+  return (
+    <button type="button" onClick={poke}>
+      Tap
+    </button>
+  );
+}
 
 /** Every animated style built, newest last, so a test can sample it later. */
 const styles = vi.hoisted(() => [] as Array<() => Record<string, unknown>>);
@@ -70,6 +97,7 @@ vi.mock("react-native-reanimated", () => {
     },
     useReducedMotion: () => false,
     useSharedValue: (value: unknown) => useState(() => new Shared(value))[0],
+    withRepeat: (value: unknown) => value,
     withSpring: (value: unknown) => value,
     withTiming: (to: number, config?: { duration?: number }) => ({
       timing: true,
@@ -80,7 +108,14 @@ vi.mock("react-native-reanimated", () => {
 });
 vi.mock("react-native-svg", () => {
   const element = ({ children }: { children?: ReactNode }) => createElement("div", null, children);
-  return { default: element, Ellipse: element, G: element, Path: element, Rect: element };
+  return {
+    default: element,
+    Ellipse: element,
+    G: element,
+    Path: element,
+    Polygon: element,
+    Rect: element,
+  };
 });
 vi.mock("react-native", () => ({
   View: ({ children }: { children?: ReactNode }) => createElement("div", null, children),
@@ -94,8 +129,6 @@ vi.mock("./native", () => ({
   useMobileTokens: () => ({ mutedForeground: "#888", background: "#FFF", workingDot: "#3FA266" }),
 }));
 
-const bot = { id: "bot-1", color: "#2A92FE::shape_2", status: "running" };
-
 /** The body transform, as rotate and translateY, of the avatar whose styles are `range`. */
 function body([from, to]: readonly [number, number]) {
   for (const style of styles.slice(from, to).reverse()) {
@@ -108,7 +141,7 @@ function body([from, to]: readonly [number, number]) {
   throw new Error("no body style");
 }
 
-describe("the activity mark's clock", () => {
+describe("the retained legacy animation hook clock", () => {
   const roots: Root[] = [];
   beforeEach(() => {
     vi.useFakeTimers();
@@ -127,7 +160,7 @@ describe("the activity mark's clock", () => {
     const root = createRoot(container);
     roots.push(root);
     const from = styles.length;
-    act(() => root.render(<ActivityMark bots={[bot]} atBottom />));
+    act(() => root.render(<LegacyMotionHarness />));
     return { container, styles: [from, styles.length] as const };
   };
 

@@ -47,6 +47,7 @@ export function SnoozedChats({
             {kind === "bot" ? (
               <BotAvatar
                 avatarSet={chat.avatarSet}
+                koalaAppearance={chat.koalaAppearance}
                 color={chat.color}
                 identity={chat.id}
                 size={28}

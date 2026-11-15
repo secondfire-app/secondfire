@@ -119,6 +119,10 @@ function MessageBubbleWithMentions({
         props.bots.find((bot) => bot.id === id)?.color ??
         props.members?.find((member) => member.botId === id)?.color
       }
+      appearanceOf={(id) =>
+        props.bots.find((bot) => bot.id === id)?.koalaAppearance ??
+        props.members?.find((member) => member.botId === id)?.koalaAppearance
+      }
       avatarSetOf={(id) =>
         props.bots.find((bot) => bot.id === id)?.avatarSet ??
         props.members?.find((member) => member.botId === id)?.avatarSet
@@ -351,6 +355,7 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
         peerBotName={peerExchange?.peerBotName ?? peer ?? t`Bot`}
         color={peerColor}
         avatarSet={peerBot?.avatarSet ?? peerMember?.avatarSet}
+        koalaAppearance={peerBot?.koalaAppearance ?? peerMember?.koalaAppearance}
         count={peerExchange?.count ?? 1}
         direction={sent ? "sent" : "received"}
         actionProps={actionProps}

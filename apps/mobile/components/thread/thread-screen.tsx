@@ -235,6 +235,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
           name: bot.name,
           color: bot.color,
           avatarSet: bot.avatarSet,
+          koalaAppearance: bot.koalaAppearance,
         })),
         groups: mentionGroups.map((group) => ({ id: group.id, name: group.name })),
         routines: mentionRoutines.map((routine) => ({
@@ -515,6 +516,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
             name: titleBot.name,
             color: titleBot.color,
             avatarSet: titleBot.avatarSet,
+            koalaAppearance: titleBot.koalaAppearance,
             status: currentBotStatus,
           },
         ]
@@ -524,6 +526,7 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
             name: bot.name,
             color: bot.color,
             avatarSet: bot.avatarSet,
+            koalaAppearance: bot.koalaAppearance,
             status: bot.status,
           }))
         : [];

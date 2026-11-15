@@ -80,6 +80,7 @@ export function BotMemberPicker({
               <BotAvatar
                 color={bot.color}
                 avatarSet={bot.avatarSet}
+                koalaAppearance={bot.koalaAppearance}
                 identity={bot.id}
                 size={34}
                 status={bot.status}

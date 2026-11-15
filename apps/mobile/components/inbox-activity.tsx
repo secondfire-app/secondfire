@@ -177,6 +177,7 @@ export function ActivitySection({
                     identity={bot.id}
                     color={bot.color}
                     avatarSet={bot.avatarSet}
+                    koalaAppearance={bot.koalaAppearance}
                     motion="lazy"
                   />
                 }
@@ -252,6 +253,7 @@ function ActivityRow({
           identity={run.botId}
           color={bot?.color ?? FALLBACK_COLOR}
           avatarSet={bot?.avatarSet}
+          koalaAppearance={bot?.koalaAppearance}
           status={run.status}
           motion="lazy"
         />

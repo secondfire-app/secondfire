@@ -66,9 +66,9 @@ describe("logo-derived avatar prototype", () => {
     expect(html).not.toContain("bot-avatar-body.png");
   });
 
-  it("leaves a manually selected shape intact", () => {
+  it("renders a legacy selected shape as the Koala", () => {
     const html = renderToString(<BotAvatar color="#8B5CF6::shape_3" avatarSet="rakazo" />);
-    expect(html).toContain("bot-character-eyes");
+    expect(html).toContain('data-parte="naso"');
     expect(html).not.toContain("bot-avatar-body.png");
   });
 
@@ -93,7 +93,7 @@ describe("logo-derived avatar prototype", () => {
         "#999999",
         "#94a3b8",
       ].includes(hex.toLowerCase());
-      const nose = neutral ? "#0B0B0B" : hex;
+      const nose = hex.toLowerCase() === "#94a3b8" ? "#64748B" : neutral ? "#0B0B0B" : hex;
       expect(html).toContain('rx="12" fill="#0B0B0B"');
       expect(html).toContain('fill="#FFFFFF"');
       expect(html).toMatch(new RegExp(`data-parte="naso"><polygon[^>]+fill="${nose}"`));

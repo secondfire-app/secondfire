@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { markdownCodeBlocks } from "@rakazo/chat-ui/native";
 import type {
   BotAvatarSet,
+  KoalaAppearance,
   LoginFieldInput,
   MessageBlock,
   MessageReaction,
@@ -104,6 +105,7 @@ type MessageRowProps = {
   activityBotId?: string;
   activityColor?: string;
   activityAvatarSet?: BotAvatarSet;
+  activityAppearance?: KoalaAppearance;
   activityStatus?: MobileBot["status"];
   userBubble?: UserBubble;
   inGroup: boolean;
@@ -142,6 +144,7 @@ export const MessageRow = memo(function MessageRow({
   activityBotId,
   activityColor,
   activityAvatarSet,
+  activityAppearance,
   activityStatus,
   userBubble,
   inGroup,
@@ -406,6 +409,7 @@ export const MessageRow = memo(function MessageRow({
             <BotAvatar
               color={activityColor ?? tokens.mutedForeground}
               avatarSet={activityAvatarSet}
+              koalaAppearance={activityAppearance}
               identity={activityBotId}
               size={inGroup ? 20 : 28}
               status={activityStatus}

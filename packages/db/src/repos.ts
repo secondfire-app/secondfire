@@ -3,6 +3,7 @@ import type {
   Bot,
   BotAvatarSet,
   BotSection,
+  KoalaAppearance,
   MessageBlock,
   SpaceBot,
 } from "@rakazo/contracts";
@@ -12,6 +13,8 @@ import {
   disabledBuiltinToolSet,
   InstructionVersionSchema,
   initialBotMemory,
+  koalaAppearanceForIndex,
+  readKoalaAppearance,
   resolveBotAvatarSet,
 } from "@rakazo/contracts";
 import { displayName, phoneCallSettings, ringingCall } from "@rakazo/core";
@@ -77,6 +80,7 @@ function mapBot(
     instructionHistory?: unknown;
     color: string;
     avatarSet?: string;
+    koalaAppearance?: unknown;
     notifyOnFinish: boolean;
     pinned: boolean;
     sectionId: string | null;
@@ -121,6 +125,7 @@ function mapBot(
     instructionHistory: InstructionVersionSchema.array().parse(bot.instructionHistory ?? []),
     color: bot.color,
     avatarSet: resolveBotAvatarSet(bot.avatarSet),
+    koalaAppearance: readKoalaAppearance(bot.koalaAppearance),
     notifyOnFinish: bot.notifyOnFinish,
     pinned: bot.pinned,
     sectionId: bot.sectionId,
@@ -190,6 +195,7 @@ export function createRepos(
         name: true,
         color: true,
         avatarSet: true,
+        koalaAppearance: true,
         notifyOnFinish: true,
         pinned: true,
         sectionId: true,
@@ -211,6 +217,7 @@ export function createRepos(
         title: "",
         color: bot.color,
         avatarSet: resolveBotAvatarSet(bot.avatarSet),
+        koalaAppearance: readKoalaAppearance(bot.koalaAppearance),
         notifyOnFinish: bot.notifyOnFinish,
         pinned: bot.pinned,
         sectionId: bot.sectionId,
@@ -433,6 +440,7 @@ export function createRepos(
         replyMode?: string;
         color?: string;
         avatarSet?: BotAvatarSet;
+        koalaAppearance?: KoalaAppearance;
         /** Copy a pin as is (duplicates); otherwise a set other than the default pins the bot. */
         avatarSetPinned?: boolean;
         avatarFamily?: number;
@@ -493,15 +501,16 @@ export function createRepos(
           const positions = await tx.bot.aggregate({
             where: { spaceId: actor.spaceId },
             _max: { position: true },
+            _count: true,
           });
-          // A bot follows its owner's default set unless created with another, which pins it.
+          // Koala is the only new portrait; keep the legacy owner pin metadata compatible.
           // Held until this bot commits, so a concurrent default change restyles it afterwards.
           const [owner] = await tx.$queryRaw<{ botAvatarSet: string }[]>`
             SELECT "botAvatarSet" FROM "user" WHERE id = ${actor.userId} FOR SHARE`;
           const defaultSet = owner
             ? resolveBotAvatarSet(owner.botAvatarSet)
             : DEFAULT_NEW_BOT_AVATAR_SET;
-          const avatarSet = input.avatarSet ?? defaultSet;
+          const avatarSet = DEFAULT_NEW_BOT_AVATAR_SET;
           // Only Original balances existing looks; seeded logo colours need no roster read.
           const avatar = chooseBotAvatar(
             avatarSet === "organic"
@@ -533,6 +542,7 @@ export function createRepos(
               replyMode: input.replyMode,
               color: avatar.color,
               avatarSet,
+              koalaAppearance: input.koalaAppearance ?? koalaAppearanceForIndex(positions._count),
               avatarSetPinned: input.avatarSetPinned ?? avatarSet !== defaultSet,
               position: (positions._max.position ?? -1) + 1,
               parentBotId: input.parentBotId ?? null,

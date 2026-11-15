@@ -312,6 +312,7 @@ export function SidebarRoster({
                   item.kind === "bot" ? (
                     <BotAvatar
                       avatarSet={item.chat.avatarSet}
+                      koalaAppearance={item.chat.koalaAppearance}
                       color={item.chat.color}
                       identity={item.chat.id}
                       size={mini ? 40 : compact ? 28 : 38}

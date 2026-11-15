@@ -313,6 +313,7 @@ export default function ArtifactsScreen() {
                     <BotAvatar
                       color={bot.color}
                       avatarSet={bot.avatarSet}
+                      koalaAppearance={bot.koalaAppearance}
                       identity={bot.id}
                       size={16}
                     />
@@ -467,7 +468,13 @@ function ArtifactRow({
         <View style={styles.rowFooter}>
           {bot ? (
             <>
-              <BotAvatar color={bot.color} avatarSet={bot.avatarSet} identity={bot.id} size={14} />
+              <BotAvatar
+                color={bot.color}
+                avatarSet={bot.avatarSet}
+                koalaAppearance={bot.koalaAppearance}
+                identity={bot.id}
+                size={14}
+              />
               <Text style={styles.rowBotName} numberOfLines={1}>
                 {bot.name}
               </Text>

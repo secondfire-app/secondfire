@@ -83,6 +83,7 @@ export function ArchivedChats({
           bot.name,
           <BotAvatar
             avatarSet={bot.avatarSet}
+            koalaAppearance={bot.koalaAppearance}
             color={bot.color}
             identity={bot.id}
             size={28}

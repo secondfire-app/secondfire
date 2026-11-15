@@ -11755,3 +11755,117 @@ msgstr "ספק הקול שלך דחה את המפתח."
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "ZIP or postal code"
 msgstr "מיקוד"
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Classic ears"
+msgstr ""
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Pointed"
+msgstr ""
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Small ears"
+msgstr ""
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Large ears"
+msgstr ""
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Low ears"
+msgstr ""
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Classic nose"
+msgstr ""
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Diamond"
+msgstr ""
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Wide"
+msgstr ""
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Long"
+msgstr ""
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Triangle"
+msgstr ""
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Hexagon"
+msgstr ""
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Shield"
+msgstr ""
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Small nose"
+msgstr ""
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "White"
+msgstr ""
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Violet"
+msgstr ""
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Green"
+msgstr ""
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Orange"
+msgstr ""
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Cyan"
+msgstr ""
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Blue"
+msgstr ""
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Yellow"
+msgstr ""
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Brown"
+msgstr ""
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Red"
+msgstr ""
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Pink"
+msgstr ""
+
+#: packages/i18n/src/koala-appearance.ts
+msgid "Gray"
+msgstr ""
+
+#: apps/mobile/components/bot-look-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Ears"
+msgstr ""
+
+#: apps/mobile/components/bot-look-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Nose"
+msgstr ""
+
+#: apps/web/src/pages/shell/avatar-studio-popover.tsx
+msgid "Choose ears, nose and color for your agent."
+msgstr ""
+
+#: apps/web/src/pages/shell/avatar-studio-popover.tsx
+msgid "Koala"
+msgstr ""

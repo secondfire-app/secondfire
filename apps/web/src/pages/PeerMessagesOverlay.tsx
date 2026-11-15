@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ChatMarkdown } from "@rakazo/chat-ui/web";
-import type { BotAvatarSet } from "@rakazo/contracts";
+import type { BotAvatarSet, KoalaAppearance } from "@rakazo/contracts";
 import {
   loadPeerHistory,
   newestPageCards,
@@ -38,20 +38,24 @@ export function PeerMessagesOverlay({
   botName,
   botColor,
   botAvatarSet,
+  koalaAppearance,
   peerBotId,
   peerBotName: initialPeerBotName,
   peerBotColor,
   peerBotAvatarSet,
+  peerAppearance,
   onClose,
 }: {
   botId: string;
   botName: string;
   botColor: string;
   botAvatarSet?: BotAvatarSet;
+  koalaAppearance?: KoalaAppearance;
   peerBotId: string;
   peerBotName: string;
   peerBotColor: string;
   peerBotAvatarSet?: BotAvatarSet;
+  peerAppearance?: KoalaAppearance;
   onClose: () => void;
 }) {
   const { t } = useLingui();
@@ -117,7 +121,13 @@ export function PeerMessagesOverlay({
             className="flex min-w-0 max-w-full items-center justify-self-center gap-2 rounded-full bg-muted px-4 py-2 text-body-sm font-medium"
             dir="auto"
           >
-            <BotAvatar avatarSet={botAvatarSet} color={botColor} identity={botId} size={20} />
+            <BotAvatar
+              avatarSet={botAvatarSet}
+              koalaAppearance={koalaAppearance}
+              color={botColor}
+              identity={botId}
+              size={20}
+            />
             <span className="truncate" style={{ color: botColor }}>
               {botName}
             </span>
@@ -126,6 +136,7 @@ export function PeerMessagesOverlay({
             </span>
             <BotAvatar
               avatarSet={peerBotAvatarSet}
+              koalaAppearance={peerAppearance}
               color={peerBotColor}
               identity={peerBotId}
               size={20}

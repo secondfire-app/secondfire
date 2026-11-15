@@ -150,6 +150,7 @@ export const KOALA_LOGO_BACKGROUND = "#0B0B0B";
 /** Only the nose carries the validated bot color; neutral bots keep the uncolored mark. */
 export function koalaLogoNoseColor(identity: string, color?: string): string {
   const resolved = resolvePersonaColorDef(identity, color);
+  if (resolved.id === "gray") return "#64748B";
   const hex = resolved.hex.slice(1);
   const expanded = hex.length === 3 ? [...hex].map((digit) => digit + digit).join("") : hex;
   const channels = [0, 2, 4].map((offset) =>
@@ -157,10 +158,6 @@ export function koalaLogoNoseColor(identity: string, color?: string): string {
   );
   const max = Math.max(...channels);
   const min = Math.min(...channels);
-  const neutral =
-    resolved.id === "white" ||
-    resolved.id === "gray" ||
-    max === min ||
-    (max <= 20 && max - min <= 4);
+  const neutral = resolved.id === "white" || max === min || (max <= 20 && max - min <= 4);
   return neutral ? KOALA_LOGO_BACKGROUND : resolved.hex;
 }
