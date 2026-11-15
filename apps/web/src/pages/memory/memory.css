@@ -154,7 +154,7 @@
   height: 32px;
   padding: 0 10px 0 30px;
   border-radius: 8px;
-  color: var(--muted-foreground);
+  color: color-mix(in srgb, var(--foreground) 87%, var(--background));
   font-size: 13.5px;
   white-space: nowrap;
   overflow: hidden;

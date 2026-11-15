@@ -13,17 +13,18 @@ const count = Number(params.get("count") ?? 42);
 document.documentElement.dataset.theme = params.get("theme") === "dark" ? "dark" : "light";
 const folders = ["Legale", "Amministrazione", "Koala Manager"];
 const colors = ["#2A92FE", "#00C972", "#FF781C"];
+const agentIndex = (index: number) => (index + (count === 7 ? 1 : 0)) % 3;
 const paths = Array.from(
   { length: count },
-  (_, i) => `${folders[i % 3]!.toLowerCase()}/${i < 3 ? "lezioni" : `foglio-${i}`}.md`,
+  (_, i) => `${folders[agentIndex(i)]!.toLowerCase()}/${i < 3 ? "lezioni" : `foglio-${i}`}.md`,
 );
 const documents: MemorySheetDocument[] = paths.map((path, i) => {
-  const content = `Detto da: Marta Bianchi\nQuando: 2026-11-15\n\n# ${i < 3 ? `Lezioni di ${folders[i]}` : `Accordo inventato ${i}`}\n\nIndicazioni inventate per leggere e confrontare i fogli della memoria.\n\n## Accordi in corso\n\nQuesto foglio rimanda a [un altro accordo](<../${paths[(i + 3) % count]}>) e alle [lezioni](<../${paths[i % 3]}>). ${i % 13 === 0 ? `[Un altro agente](<../${paths[(i + 1) % count]}>)` : ""}\n\n## Da ricordare\n\n- Verificare il testo prima di condividerlo.\n- Chiedere conferma per le scadenze.\n\n## Che cosa abbiamo imparato\n\nUna telefonata chiarisce le aspettative prima di scrivere.`;
+  const content = `Detto da: Marta Bianchi\nQuando: 2026-11-15\n\n# ${i < 3 ? `Lezioni di ${folders[agentIndex(i)]}` : count === 7 && i === 3 ? "Cliente Officine Verdi" : count === 7 && i === 6 ? "Fatture aperte" : `Accordo inventato ${i}`}\n\nIndicazioni inventate per leggere e confrontare i fogli della memoria.\n\n## Accordi in corso\n\nQuesto foglio rimanda a [un altro accordo](<../${paths[(i + 3) % count]}>) e alle [lezioni](<../${paths[i % 3]}>). ${i % 13 === 0 ? `[Un altro agente](<../${paths[(i + 1) % count]}>)` : ""}\n\n## Da ricordare\n\n- Verificare il testo prima di condividerlo.\n- Chiedere conferma per le scadenze.\n\n## Che cosa abbiamo imparato\n\nUna telefonata chiarisce le aspettative prima di scrivere.`;
   return {
     ...parseMemorySheet(path, content),
-    agentName: folders[i % 3]!,
+    agentName: folders[agentIndex(i)]!,
     content,
-    color: colors[i % 3]!,
+    color: colors[agentIndex(i)]!,
     updatedAt: "2026-11-15T10:00:00Z",
     revision: "1",
   };

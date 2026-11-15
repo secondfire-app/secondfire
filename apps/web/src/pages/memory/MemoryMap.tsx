@@ -1,7 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { MemorySheet } from "@rakazo/contracts";
 import { Maximize, Minus, Plus, Search } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { MemoryLabelSize } from "./memory-graph";
 import {
   fitMemoryGraph,
   isMemoryLesson,
@@ -41,6 +42,42 @@ export function MemoryMap({
     moved: boolean;
   } | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
+  const [labelSizes, setLabelSizes] = useState(
+    () => new Map<string, { regular: MemoryLabelSize; selected: MemoryLabelSize }>(),
+  );
+  useLayoutEffect(() => {
+    const element = container.current;
+    if (!element) return;
+    let active = true;
+    const measure = () => {
+      if (!active) return;
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.style.cssText = "position:absolute;visibility:hidden;pointer-events:none";
+      const text = document.createElementNS(svg.namespaceURI, "text") as SVGTextElement;
+      const style = getComputedStyle(element);
+      text.style.fontFamily = style.fontFamily;
+      svg.append(text);
+      element.append(svg);
+      const sizes = new Map<string, { regular: MemoryLabelSize; selected: MemoryLabelSize }>();
+      for (const sheet of sheets) {
+        text.textContent = sheet.title;
+        const read = (selected: boolean) => {
+          text.style.fontSize = selected ? "13px" : "12px";
+          text.style.fontWeight = selected ? "600" : style.fontWeight;
+          const box = text.getBBox();
+          return { width: box.width, height: box.height, ascent: -box.y };
+        };
+        sizes.set(sheet.path, { regular: read(false), selected: read(true) });
+      }
+      svg.remove();
+      setLabelSizes(sizes);
+    };
+    measure();
+    void document.fonts.ready.then(measure);
+    return () => {
+      active = false;
+    };
+  }, [sheets]);
   useEffect(() => {
     const element = container.current;
     if (!element) return;
@@ -124,10 +161,19 @@ export function MemoryMap({
     return [
       {
         id: node.sheet.path,
-        required: chosen || lesson || hovered === node.sheet.path,
+        required:
+          chosen ||
+          lesson ||
+          hovered === node.sheet.path ||
+          (folder !== null && top.has(node.sheet.path)),
         x: node.x,
-        y: node.y + node.radius + 17,
-        width: Math.min(240, node.sheet.title.length * 6.7),
+        y: node.y,
+        radius: node.radius + (chosen ? 4.8 : 0),
+        ...(labelSizes.get(node.sheet.path)?.[chosen ? "selected" : "regular"] ?? {
+          width: node.sheet.title.length * 6.7,
+          height: 15,
+          ascent: 12,
+        }),
         priority: chosen
           ? 100
           : hovered === node.sheet.path
@@ -140,7 +186,17 @@ export function MemoryMap({
       },
     ];
   });
-  const labels = new Map(placeMemoryLabels(candidates).map((label) => [label.id, label]));
+  const labels = new Map(
+    placeMemoryLabels(
+      candidates,
+      points.map((node) => ({
+        x: node.x,
+        y: node.y,
+        radius: node.radius + (node.sheet.path === selected ? 4.8 : 0),
+      })),
+      size,
+    ).map((label) => [label.id, label]),
+  );
   function choose(path: string) {
     if (folder !== null && sheets.find((sheet) => sheet.path === path)?.folder !== folder)
       setFolder(null);

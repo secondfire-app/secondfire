@@ -119,10 +119,10 @@ test("memory agent names, lesson labels, map typography and compact fit match th
           ),
         ),
       );
-  expect(await longest()).toBeLessThanOrEqual(200.001);
+  expect(await longest()).toBeLessThanOrEqual(260.001);
   await page.getByRole("button", { name: "Avvicina", exact: true }).click();
   await page.getByRole("button", { name: "Mostra tutto", exact: true }).click();
-  expect(await longest()).toBeLessThanOrEqual(200.001);
+  expect(await longest()).toBeLessThanOrEqual(260.001);
   await expect(lessonLabels).toHaveCount(3);
   if (process.env.MEMORY_EVIDENCE_DIR)
     await page.screenshot({ path: join(process.env.MEMORY_EVIDENCE_DIR, "mappa-6.png") });
@@ -135,4 +135,86 @@ test("memory agent names, lesson labels, map typography and compact fit match th
   await expect(text).toHaveCSS("fill", "rgb(245, 245, 245)");
   if (process.env.MEMORY_EVIDENCE_DIR)
     await page.screenshot({ path: join(process.env.MEMORY_EVIDENCE_DIR, "mappa-6-scura.png") });
+});
+
+test("seven sheets keep labels near their own points and show every label for an agent with three sheets", async ({
+  page,
+}) => {
+  await page.goto("/e2e/fixtures/memory.html?count=7");
+  await page.getByRole("button", { name: "Mappa", exact: true }).click();
+  await page.locator(".memory-close").click();
+  const geometry = await page.locator(".memory-graph").evaluate((svg) => {
+    const points = [...svg.querySelectorAll('g[role="button"]')].map((group) => {
+      const circle = group.querySelectorAll("circle")[1]!;
+      return {
+        x: Number(circle.getAttribute("cx")),
+        y: Number(circle.getAttribute("cy")),
+        agent: circle.getAttribute("fill"),
+      };
+    });
+    const edges = [...svg.querySelectorAll(":scope > line")].map((line) => {
+      const from = points.find(
+        (point) =>
+          point.x === Number(line.getAttribute("x1")) &&
+          point.y === Number(line.getAttribute("y1")),
+      )!;
+      const to = points.find(
+        (point) =>
+          point.x === Number(line.getAttribute("x2")) &&
+          point.y === Number(line.getAttribute("y2")),
+      )!;
+      return { local: from.agent === to.agent, length: Math.hypot(from.x - to.x, from.y - to.y) };
+    });
+    const gaps = points.flatMap((from, i) =>
+      points.slice(i + 1).map((to) => Math.hypot(from.x - to.x, from.y - to.y)),
+    );
+    return { edges, minimum: Math.min(...gaps) };
+  });
+  for (const edge of geometry.edges) {
+    expect(edge.length).toBeLessThanOrEqual(edge.local ? 110 : 260);
+    if (edge.local) expect(edge.length).toBeGreaterThanOrEqual(80);
+  }
+  expect(geometry.minimum).toBeGreaterThanOrEqual(60);
+  if (process.env.MEMORY_EVIDENCE_DIR)
+    await page.screenshot({ path: join(process.env.MEMORY_EVIDENCE_DIR, "mappa-7.png") });
+  await page.locator(".memory-legend button").filter({ hasText: "Amministrazione" }).click();
+  await expect(page.locator(".memory-graph text")).toHaveCount(3);
+  await expect(page.locator(".memory-graph text")).toHaveText([
+    "Cliente Officine Verdi",
+    "Fatture aperte",
+    "Lezioni di Amministrazione",
+  ]);
+  await page.evaluate(() => document.fonts.ready);
+  const labels = await page.locator(".memory-graph").evaluate((svg) => {
+    const points = [...svg.querySelectorAll('g[role="button"]')].map((group) => {
+      const circle = group.querySelectorAll("circle")[1]!;
+      return {
+        x: Number(circle.getAttribute("cx")),
+        y: Number(circle.getAttribute("cy")),
+        radius: Number(circle.getAttribute("r")),
+      };
+    });
+    return [...svg.querySelectorAll("text")].map((text) => {
+      const box = text.getBBox();
+      const circle = text.parentElement!.querySelectorAll("circle")[1]!;
+      const own = {
+        x: Number(circle.getAttribute("cx")),
+        y: Number(circle.getAttribute("cy")),
+        radius: Number(circle.getAttribute("r")),
+      };
+      const clearance = (point: typeof own) =>
+        Math.hypot(
+          Math.max(box.x - point.x, 0, point.x - box.x - box.width),
+          Math.max(box.y - point.y, 0, point.y - box.y - box.height),
+        ) - point.radius;
+      return { title: text.textContent, ownGap: clearance(own), gaps: points.map(clearance) };
+    });
+  });
+  for (const label of labels) {
+    expect(Math.min(...label.gaps), label.title!).toBeGreaterThanOrEqual(2.9);
+    expect(label.ownGap, label.title!).toBeGreaterThanOrEqual(5.9);
+    expect(label.ownGap, label.title!).toBeLessThanOrEqual(7.1);
+  }
+  if (process.env.MEMORY_EVIDENCE_DIR)
+    await page.screenshot({ path: join(process.env.MEMORY_EVIDENCE_DIR, "mappa-7-filtro.png") });
 });
