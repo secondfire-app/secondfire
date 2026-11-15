@@ -5,7 +5,6 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./koala-person-call": "./src/koala-person-call.ts",
     "./bot-removal": "./src/bot-removal.ts",
     "./run-error": "./src/run-error.ts",
     "./vault": "./src/vault.ts",

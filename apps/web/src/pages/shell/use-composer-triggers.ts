@@ -10,7 +10,6 @@ import {
   clampMentionHighlightIndex,
   composerMentionQuery,
   mentionChipKey,
-  personAwareMentionOptions,
   SLASH_ACTIONS,
 } from "@rakazo/core";
 import type { RefObject } from "react";
@@ -121,7 +120,9 @@ export function useComposerTriggers({
   const mentionOptions = useMemo(() => {
     if (mentionQuery === null || !mentionTargets?.length) return [];
     const query = mentionQuery.trim().toLowerCase();
-    return personAwareMentionOptions(mentionTargets, query);
+    return mentionTargets
+      .filter((target) => !query || target.name.toLowerCase().startsWith(query))
+      .slice(0, 10);
   }, [mentionQuery, mentionTargets]);
 
   useEffect(() => {

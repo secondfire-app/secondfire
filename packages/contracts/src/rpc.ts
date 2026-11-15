@@ -172,7 +172,11 @@ import {
   ChatModelSaveSchema,
   ChatModelViewSchema,
 } from "./koala-chat-model.js";
-import { PersonMentionSchema, personCallsContract } from "./koala-person-calls.js";
+import {
+  PersonCallOnlyReceiptSchema,
+  PersonMentionSchema,
+  personCallsContract,
+} from "./koala-person-calls.js";
 import { LabFeatureSchema } from "./labs.js";
 import {
   BotMcpServerSchema,
@@ -286,12 +290,13 @@ export const threadSendInput = threadSendFields.superRefine((input, ctx) => {
   }
 });
 
-const threadSendOutput = z.object({
-  taskId: Id.nullable(),
-  runId: Id.nullable(),
+const threadRunSendOutput = z.object({
+  taskId: Id,
+  runId: Id,
   seq: z.number().int(),
   runIds: z.array(Id).optional(),
 });
+const threadSendOutput = threadRunSendOutput.or(PersonCallOnlyReceiptSchema);
 
 /** Without text or attachments, only the routines run and no message is saved. */
 const threadSendWithRoutinesInput = threadSendFields.safeExtend({

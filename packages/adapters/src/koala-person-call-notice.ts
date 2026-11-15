@@ -1,6 +1,10 @@
 import type { NotificationMessage } from "@rakazo/adapter-kit";
 
 /** The same completion channel keeps every existing mute, snooze and device preference. */
+export function personCallTitle(name: string, chat: string) {
+  return `${name} ti ha chiamato in ${chat}`;
+}
+
 export function personCallNotices(
   recipients: readonly string[],
   calledUserIds: readonly string[],
@@ -17,10 +21,21 @@ export function personCallNotices(
 export function withPersonCallNotices<
   D,
   Notice extends { recipients: string[]; message: NotificationMessage },
->(deliver: (deps: D, notice: Notice) => Promise<void>, calledUserIds: string[], title: string) {
+>(
+  deliver: (deps: D, notice: Notice) => Promise<void>,
+  calledUserIds: string[],
+  title: string,
+  ordinaryEnabled = true,
+) {
   return async (deps: D, input: Notice) => {
-    for (const notice of personCallNotices(input.recipients, calledUserIds, input.message, title)) {
-      await deliver(deps, { ...input, ...notice });
-    }
+    const recipients = ordinaryEnabled
+      ? input.recipients
+      : input.recipients.filter((id) => calledUserIds.includes(id));
+    // Start both deliveries before observing either failure; an ordinary notice cannot suppress a call.
+    await Promise.all(
+      personCallNotices(recipients, calledUserIds, input.message, title).map((notice) =>
+        Promise.resolve().then(() => deliver(deps, { ...input, ...notice })),
+      ),
+    );
   };
 }

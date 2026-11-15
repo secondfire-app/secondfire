@@ -14,7 +14,7 @@ import {
   readKoalaAppearance,
   resolveBotAvatarSet,
 } from "@rakazo/contracts";
-import type { PersonMention } from "@rakazo/core";
+import type { ThreadMentionPayload } from "@rakazo/core";
 import {
   ACTIVE_RUN_STATUSES,
   BACKGROUND_HELPER_TRIGGER,
@@ -25,6 +25,7 @@ import {
   memberMessageAlerts,
   mentionedGroupBotIds,
   messageBypassesTakeoverWait,
+  onlyPersonMentions,
   QUEUE_HOLDING_RUN_STATUSES,
   resolveGroupTargetBotIds,
   runReadsThreadHistory,
@@ -60,6 +61,7 @@ import {
   resolveGroupSendAttachments,
   resolveSendAttachments,
 } from "./artifacts.js";
+import { commitPersonCallOnly, personCallReceipt } from "./koala-person-call-send.js";
 import type { ImageAdmissionRun } from "./thread-image-admission.js";
 import { assertThreadImageInput } from "./thread-image-admission.js";
 import { cancelThreadRuns, finishThreadStop, isStopMessage } from "./thread-stop.js";
@@ -111,10 +113,7 @@ function steersMessageFrom(
   return steersUserMessage(run) && run.userId === actor.userId;
 }
 
-type MentionTargetInput =
-  | PersonMention
-  | string
-  | { kind: "bot" | "group" | "routine" | "connector"; id: string };
+type MentionTargetInput = ThreadMentionPayload;
 
 function splitMentionTargets(mentions: MentionTargetInput[] | undefined) {
   const botMentionIds = new Set<string>();
@@ -221,17 +220,8 @@ async function replayExistingSend(
   const linkedRun =
     message.sourceRuns[0] ??
     (message.runId ? await deps.prisma.run.findUnique({ where: { id: message.runId } }) : null);
-  if (!linkedRun && orderedReceiptRuns.length === 0) {
-    const payload = receiptEvent?.payload;
-    if (
-      payload &&
-      typeof payload === "object" &&
-      !Array.isArray(payload) &&
-      payload.personCallOnly === true
-    )
-      return sendResult(message, []);
-    return null;
-  }
+  if (!linkedRun && orderedReceiptRuns.length === 0)
+    return personCallReceipt(message, receiptEvent?.payload);
   const runs = orderedReceiptRuns.length
     ? orderedReceiptRuns
     : message.sourceRuns.length
@@ -267,7 +257,7 @@ function sendEventRunIds(payload: Prisma.JsonValue | undefined): string[] {
 
 function sendResult(message: { seq: number }, runs: Array<{ id: string; taskId: string }>) {
   const first = runs[0];
-  if (!first) return { taskId: null, runId: null, seq: message.seq, runIds: [] as string[] };
+  if (!first) throw new IsolationError("Send did not create a run");
   return {
     taskId: first.taskId,
     runId: first.id,
@@ -348,7 +338,7 @@ export async function lockAndLoadGroupMembers(
  */
 function groupSendTargets(
   members: Array<{ botId: string; name: string }>,
-  input: { text?: string; mentions?: MentionTargetInput[] },
+  input: { text?: string; mentions?: MentionTargetInput[]; routineIds?: string[] },
   replied: string | undefined,
 ) {
   const targeting = {
@@ -357,11 +347,7 @@ function groupSendTargets(
     explicitMentions: splitMentionTargets(input.mentions).botMentionIds,
   };
   const named = mentionedGroupBotIds(targeting).length > 0;
-  if (
-    !named &&
-    input.mentions?.some((mention) => typeof mention !== "string" && mention.kind === "user")
-  )
-    return { botIds: [], namesNobody: false };
+  if (onlyPersonMentions(input, named, replied)) return { botIds: [], namesNobody: false };
   if (!named && replied && members.some((member) => member.botId === replied)) {
     return { botIds: [replied], namesNobody: false };
   }
@@ -400,7 +386,7 @@ export function sendTargetBotIds(
   target:
     | { kind: "bot"; botId: string }
     | { kind: "group"; members: Array<{ botId: string; name: string }> },
-  input: { text?: string; mentions?: MentionTargetInput[] },
+  input: { text?: string; mentions?: MentionTargetInput[]; routineIds?: string[] },
   replied?: string,
 ): string[] {
   if (target.kind === "bot") return [target.botId];
@@ -542,6 +528,7 @@ export async function sendThreadMessage(
     artifactIds?: string[];
     imageHandling?: "confirm" | "file";
     mentions?: MentionTargetInput[];
+    routineIds?: string[];
     replyToMessageId?: string;
     replyQuote?: string;
     fromPage?: true;
@@ -961,6 +948,8 @@ export async function sendThreadMessage(
         clientNonce: input.clientNonce,
       });
       await savePersonCalls(tx, actor, message, input.text ?? "", people);
+      if (!targetBotIds.length && onlyPersonMentions(routedInput, false, repliedBotId))
+        return commitPersonCallOnly(tx, actor, target, message, { author, replyPreview });
       // A bare "stop" while any member, or a helper it started, works is the Stop button,
       // as in a bot's own chat.
       const working =
@@ -1008,7 +997,7 @@ export async function sendThreadMessage(
         )(tx);
         return { message, runs: [working], routineRuns, eventSeq: event.seq, stop };
       }
-      if (input.noModel && targetBotIds.length) {
+      if (input.noModel) {
         throw new ORPCError("BAD_REQUEST", { message: MODEL_REQUIRED_SEND_ERROR });
       }
       const activeByBotId = new Map<string, (typeof activeRuns)[number]>();
@@ -1115,7 +1104,7 @@ export async function sendThreadMessage(
       // The message belongs to a run of the sender's, never to one another member started.
       const ownRun = runs.find((run) => run.userId === actor.userId);
       // The event names the bot of the run it carries, so clients pair them correctly.
-      const eventBotId = ownRun?.botId ?? firstRun?.botId ?? targetBotIds[0] ?? memberBotIds[0];
+      const eventBotId = ownRun?.botId ?? firstRun?.botId ?? targetBotIds[0];
       if (!eventBotId) throw new IsolationError("Group send did not resolve a target");
       if (firstRun) {
         if (ownRun) {
@@ -1147,7 +1136,6 @@ export async function sendThreadMessage(
           author,
           callId,
           runIds: runs.map((run) => run.id),
-          personCallOnly: targetBotIds.length === 0 && people.length > 0,
           replyToMessageId,
           replyQuote,
           replyPreview,
@@ -1202,5 +1190,7 @@ export async function sendThreadMessage(
     }
   }
   await enqueueRunsNeedingContinue(deps.jobs, [...committed.routineRuns, ...committed.runs]);
-  return sendResult(committed.message, committed.runs);
+  return (
+    personCallReceipt(committed.message, committed) ?? sendResult(committed.message, committed.runs)
+  );
 }

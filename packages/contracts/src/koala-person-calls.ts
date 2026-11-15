@@ -21,7 +21,20 @@ export const personCallsContract = {
   list: oc
     .input(z.object({ threadId: Id, messageIds: z.array(Id).min(1).max(200) }))
     .output(z.array(PersonCallSchema)),
-  unread: oc.output(
-    z.array(z.object({ threadId: Id, botId: Id.nullable(), groupId: Id.nullable() })),
-  ),
+  unread: oc
+    .input(
+      z
+        .object({ target: z.object({ kind: z.enum(["bot", "group"]), id: Id }).optional() })
+        .optional(),
+    )
+    .output(z.array(z.object({ threadId: Id, botId: Id.nullable(), groupId: Id.nullable() }))),
 };
+
+/** Empty identifiers are explicit absence only in this discriminated, run-free group receipt. */
+export const PersonCallOnlyReceiptSchema = z.object({
+  personCallOnly: z.literal(true),
+  taskId: z.literal(""),
+  runId: z.literal(""),
+  seq: z.number().int(),
+  runIds: z.tuple([]),
+});

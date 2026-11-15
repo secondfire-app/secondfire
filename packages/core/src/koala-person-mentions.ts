@@ -4,7 +4,12 @@ import type {
   toThreadMentionPayload,
 } from "./composer-mentions.js";
 
-export type MentionPickerPerson = { userId: string; name: string; image: string | null };
+export type MentionPickerPerson = {
+  userId: string;
+  name: string;
+  image: string | null;
+  email?: string;
+};
 export type PersonMention = { kind: "user"; id: string; ranges?: ComposerMentionRange[] };
 
 export function personMentionOptions(
@@ -74,7 +79,6 @@ export function withoutPersonMentionText(
   const people = mentions.filter(
     (mention): mention is PersonMention => typeof mention !== "string" && mention.kind === "user",
   );
-  if (people.some((person) => !person.ranges?.length)) return people.length ? "" : text;
   let result = text;
   for (const range of people
     .flatMap((person) => person.ranges ?? [])
@@ -86,17 +90,6 @@ export function withoutPersonMentionText(
         result.slice(range.end);
   }
   return result;
-}
-
-/** A scrollable list keeps people reachable beyond the upstream ten-agent cutoff. */
-export function personAwareMentionOptions(
-  targets: readonly ComposerMention[],
-  query: string,
-): ComposerMention[] {
-  const filtered = targets.filter(
-    (target) => !query || target.name.toLowerCase().startsWith(query),
-  );
-  return filtered.some((target) => target.kind === "user") ? filtered : filtered.slice(0, 10);
 }
 
 /** The page composer may add a link before the original draft, without changing its contents. */
@@ -117,4 +110,45 @@ export function personMentionsWithPrefix(
         }
       : mention,
   );
+}
+
+export type ThreadMentionPayload =
+  | string
+  | PersonMention
+  | { kind: "bot" | "group" | "routine" | "connector"; id: string };
+
+/** Only a message addressed exclusively to people may skip group agent dispatch. */
+export function onlyPersonMentions(
+  input: { mentions?: readonly ThreadMentionPayload[]; routineIds?: readonly string[] },
+  named: boolean,
+  replied?: string,
+) {
+  return (
+    !named &&
+    !replied &&
+    !input.routineIds?.length &&
+    Boolean(input.mentions?.length) &&
+    input.mentions!.every((mention) => typeof mention !== "string" && mention.kind === "user")
+  );
+}
+
+/** Insert people after agents; show email only where a display name is ambiguous. */
+export function withPersonMentionOptions(
+  targets: ComposerMention[],
+  people: readonly MentionPickerPerson[],
+  currentUserId?: string,
+) {
+  const options = personMentionOptions(people, currentUserId);
+  const names = [...targets.filter((target) => target.kind === "bot"), ...options].map((option) =>
+    option.name.toLocaleLowerCase(),
+  );
+  const emails = new Map(people.map((person) => [person.userId, person.email]));
+  for (const option of options)
+    if (names.filter((name) => name === option.name.toLocaleLowerCase()).length > 1)
+      option.subtitle = emails.get(option.id);
+  const afterBots = targets.findIndex(
+    (target) => target.kind !== "bot" && target.kind !== "everyone",
+  );
+  const index = afterBots < 0 ? targets.length : afterBots;
+  return [...targets.slice(0, index), ...options, ...targets.slice(index)];
 }

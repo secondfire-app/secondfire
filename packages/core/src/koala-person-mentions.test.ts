@@ -5,21 +5,24 @@ import {
   resolveComposerSendPlan,
   toThreadMentionPayload,
 } from "./composer-mentions.js";
+import { withPersonMentionOptions } from "./koala-person-mentions.js";
 
 describe("Koala person mentions", () => {
   it("offers space members after bots, excluding the sender", () => {
-    const options = buildComposerMentionOptions({
-      query: "",
-      bots: [{ id: "bot", name: "Ada" }],
-      groups: [],
-      routines: [],
-      connectors: [],
-      currentUserId: "self",
-      people: [
+    const options = withPersonMentionOptions(
+      buildComposerMentionOptions({
+        query: "",
+        bots: [{ id: "bot", name: "Ada" }],
+        groups: [],
+        routines: [],
+        connectors: [],
+      }),
+      [
         { userId: "self", name: "Me", image: null },
         { userId: "ada", name: "Ada", image: "/ada.png" },
       ],
-    });
+      "self",
+    );
     expect(options.map(({ kind, id }) => ({ kind, id }))).toEqual([
       { kind: "bot", id: "bot" },
       { kind: "user", id: "ada" },
@@ -62,19 +65,6 @@ describe("Koala person mentions", () => {
   });
 });
 
-it("keeps people reachable when more than ten agents match", async () => {
-  const { personAwareMentionOptions } = await import("./koala-person-mentions.js");
-  const targets = [
-    ...Array.from({ length: 12 }, (_, index) => ({
-      kind: "bot" as const,
-      id: `bot-${index}`,
-      name: `Agent ${index}`,
-    })),
-    { kind: "user" as const, id: "ada", name: "Ada" },
-  ];
-  expect(personAwareMentionOptions(targets, "").some((option) => option.id === "ada")).toBe(true);
-});
-
 it("keeps identities when the open page prefixes the sent message", async () => {
   const { personMentionsWithPrefix } = await import("./koala-person-mentions.js");
   const { pageReply } = await import("./page-links.js");
@@ -86,4 +76,73 @@ it("keeps identities when the open page prefixes the sent message", async () => 
       sent.text,
     ),
   ).toEqual([{ kind: "user", id: "person", ranges: [{ start: 15, end: 19 }] }]);
+});
+
+it("shows an email only for people sharing their name with another person or agent", () => {
+  const options = withPersonMentionOptions(
+    [{ kind: "bot", id: "bot", name: "Ada" }],
+    [
+      { userId: "one", name: "Ada", image: null, email: "ada@koala.test" },
+      { userId: "two", name: "Bea", image: null, email: "bea1@koala.test" },
+      { userId: "three", name: "Bea", image: null, email: "bea2@koala.test" },
+      { userId: "four", name: "Carla", image: null, email: "carla@koala.test" },
+    ],
+  );
+  expect(options.slice(1).map((option) => option.subtitle)).toEqual([
+    "ada@koala.test",
+    "bea1@koala.test",
+    "bea2@koala.test",
+    undefined,
+  ]);
+});
+
+it("projects a run-free group event without assigning a member or creating activity", async () => {
+  const { reduceThreadSnapshot } = await import("./thread-snapshot-events.js");
+  const { createLogoAvatarActivityStore } = await import("./logo-avatar-activity-store.js");
+  const event = {
+    id: "event",
+    threadId: "thread",
+    botId: "thread",
+    seq: 1,
+    type: "thread.message.created" as const,
+    createdAt: "2026-11-15T12:00:00.000Z",
+    payload: {
+      messageId: "message",
+      role: "user",
+      author: { id: "author", name: "Anna" },
+      blocks: [{ kind: "text", text: "@Ada" }],
+      personCallOnly: true,
+      runIds: [],
+    },
+  };
+  const members = [
+    { botId: "a", name: "Ada", status: "idle" },
+    { botId: "b", name: "Bea", status: "idle" },
+  ];
+  const next = reduceThreadSnapshot(
+    {
+      threadId: "thread",
+      botId: "thread",
+      messages: [],
+      members,
+      run: null,
+      activeRuns: [],
+      cursor: 0,
+      olderCursor: null,
+    },
+    event,
+  );
+  if (!next) throw new Error("Person event removed the thread snapshot");
+  expect(next.members).toEqual(members);
+  expect(next.run).toBeNull();
+  expect(next.activeRuns).toEqual([]);
+  expect(next.messages[0]).toMatchObject({
+    role: "user",
+    botId: "thread",
+    author: { name: "Anna" },
+  });
+  const activity = createLogoAvatarActivityStore();
+  activity.apply("test", event);
+  expect(activity.getActivity("a", "idle")).toBe("idle");
+  expect(activity.getActivity("b", "idle")).toBe("idle");
 });

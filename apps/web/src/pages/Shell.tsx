@@ -83,8 +83,9 @@ import type { CreateBotDialogInput } from "./shell/create-bot-dialog";
 import type { ImportSetupTarget } from "./shell/import-setup-card";
 import { KeyboardShortcutsDialog } from "./shell/keyboard-shortcuts-dialog";
 import { KoalaChatViewport } from "./shell/koala-chat-viewport";
+import { usePersonComposerMentions as useComposerMentions } from "./shell/koala-composer-mentions";
 import { ComposerModelPicker } from "./shell/koala-composer-model";
-import { PersonCallsProvider } from "./shell/koala-person-calls";
+import { PersonCallsProvider, usePersonCallsData } from "./shell/koala-person-calls";
 import { ShellDialogs, useShellDialogs } from "./shell/shell-dialogs";
 import { AppOverlays, SettingsOverlays } from "./shell/shell-overlays";
 import { cycleBotId, isApplePlatform, useShellShortcuts } from "./shell/shell-shortcuts";
@@ -100,7 +101,6 @@ import { useBrowserNotifications } from "./shell/use-browser-notifications";
 import { useChatRead } from "./shell/use-chat-read";
 import { useChatSnooze } from "./shell/use-chat-snooze";
 import { useComposerActions } from "./shell/use-composer-actions";
-import { useComposerMentions } from "./shell/use-composer-mentions";
 import { useComputerControls, useComputerState } from "./shell/use-computer";
 import { useMessageJump } from "./shell/use-message-jump";
 import { useMobileSidebar } from "./shell/use-mobile-sidebar";
@@ -640,6 +640,12 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     : snapshot?.botId === active?.id
       ? snapshot
       : null;
+  const personCalls = usePersonCallsData({
+    userId,
+    spaceId: shellSpaceId,
+    snapshot: activeSnapshot,
+    roster: sidebarGroups,
+  });
   const currentRuns = activeThreadRuns(activeSnapshot);
   const answerableAskIds = useMemo(() => answerableAskMessageIds(activeSnapshot), [activeSnapshot]);
   const dismissableAskIds = useMemo(
@@ -1494,17 +1500,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
   return (
     <SpaceRpcProvider spaceId={shellSpaceId}>
       {initialBotsLoaded || initialLoadFailed ? (
-        <PersonCallsProvider
-          userId={userId}
-          spaceId={shellSpaceId}
-          snapshot={activeSnapshot}
-          spaces={sidebarGroups.map((group) => group.spaceId)}
-          revision={JSON.stringify(
-            sidebarGroups.map((group) =>
-              group.bots.map((item) => [item.chat.id, item.chat.unread, item.chat.updatedAt]),
-            ),
-          )}
-        >
+        <PersonCallsProvider value={personCalls}>
           <PagesProvider value={pages}>{shell}</PagesProvider>
         </PersonCallsProvider>
       ) : (

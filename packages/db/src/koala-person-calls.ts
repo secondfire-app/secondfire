@@ -13,6 +13,7 @@ export async function validPersonMentions(
   db: Pick<PrismaClient, "spaceMember">,
   actor: Actor,
   mentions: readonly PersonCallMentionInput[] = [],
+  text = "",
 ): Promise<PersonMention[]> {
   const people = mentions.filter(
     (mention): mention is PersonMention =>
@@ -21,19 +22,40 @@ export async function validPersonMentions(
   if (!people.length) return [];
   const members = await db.spaceMember.findMany({
     where: { spaceId: actor.spaceId, userId: { in: people.map((person) => person.id) } },
-    select: { userId: true },
+    select: { userId: true, member: { select: { user: { select: { name: true } } } } },
   });
-  const ids = new Set(members.map((member) => member.userId));
-  return people.filter((person) => ids.has(person.id));
+  const names = new Map(
+    members.map((member) => [member.userId, member.member.user.name.trim() || "Persona"]),
+  );
+  return people.filter((person) => {
+    const name = names.get(person.id);
+    return (
+      name &&
+      person.ranges?.length &&
+      person.ranges.every(
+        ({ start, end }) =>
+          Number.isInteger(start) &&
+          Number.isInteger(end) &&
+          start >= 0 &&
+          end <= text.length &&
+          end > start &&
+          text.slice(start, end) === `@${name}`,
+      )
+    );
+  });
 }
 
 /** Revalidate both before model admission and inside the message transaction. */
-export async function validatePersonCallInput<T extends { mentions?: PersonCallMentionInput[] }>(
+export async function validatePersonCallInput<
+  T extends { text?: string; mentions?: PersonCallMentionInput[] },
+>(
   db: Pick<PrismaClient, "spaceMember">,
   actor: Actor,
   input: T,
 ): Promise<{ input: T; people: PersonMention[] }> {
-  const people = await validPersonMentions(db, actor, input.mentions);
+  if (!input.mentions?.some((mention) => typeof mention !== "string" && mention.kind === "user"))
+    return { input, people: [] };
+  const people = await validPersonMentions(db, actor, input.mentions, input.text);
   return {
     people,
     input: {
@@ -125,12 +147,17 @@ export async function listPersonCalls(
   );
 }
 
-export async function unreadPersonCalls(prisma: PrismaClient, actor: Actor) {
+export async function unreadPersonCalls(
+  prisma: PrismaClient,
+  actor: Actor,
+  target?: { kind: "bot" | "group"; id: string },
+) {
   return prisma.$queryRaw<
     Array<{ threadId: string; botId: string | null; groupId: string | null }>
   >`
     SELECT DISTINCT c."threadId", t."botId", t."groupId" FROM koala_person_calls c
     JOIN threads t ON t.id = c."threadId" AND t."spaceId" = c."spaceId"
     JOIN thread_reads r ON r."threadId" = c."threadId" AND r."userId" = c."userId" AND r."spaceId" = c."spaceId"
-    WHERE c."spaceId" = ${actor.spaceId} AND c."userId" = ${actor.userId} AND c."readAt" IS NULL AND r.unread`;
+    WHERE c."spaceId" = ${actor.spaceId} AND c."userId" = ${actor.userId} AND c."readAt" IS NULL AND r.unread
+      ${target ? (target.kind === "group" ? Sql.sql`AND t."groupId" = ${target.id}` : Sql.sql`AND t."botId" = ${target.id}`) : Sql.empty}`;
 }

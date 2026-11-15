@@ -1,13 +1,13 @@
 import { useLingui } from "@lingui/react/macro";
 import type { PersonCall, ThreadSnapshot } from "@rakazo/contracts";
 import type { ComposerMention } from "@rakazo/core";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
-import { createContext, useContext, useEffect, useMemo } from "react";
-import { queryClient } from "../../lib/query";
+import { createContext, useContext, useEffect, useMemo, useRef } from "react";
 import type { RpcClient } from "../../lib/rpc";
 import { rpcForSpace } from "../../lib/rpc";
 import { PersonCallIndicator, PersonCallText } from "./koala-person-call-view";
+import type { SidebarRoster } from "./sidebar-roster";
 
 export function useComposerPeople(rpc: RpcClient, spaceId?: string | null, userId?: string) {
   const { t } = useLingui();
@@ -52,22 +52,21 @@ export const PersonCallsContext = createContext<{ calls: PersonCall[]; unread: S
 });
 const chatKey = (spaceId: string, kind: string, id: string) => `${spaceId}:${kind}:${id}`;
 
-/** One batch per visible message page and per space; cache keys include the signed-in identity. */
-export function PersonCallsProvider({
+type PersonCallsValue = { calls: PersonCall[]; unread: Set<string> };
+
+/** Realtime roster timestamps change only the corresponding chat's unread query. No polling. */
+export function usePersonCallsData({
   userId,
   spaceId,
   snapshot,
-  spaces,
-  revision,
-  children,
+  roster,
 }: {
   userId?: string;
   spaceId: string | null;
   snapshot: ThreadSnapshot | null;
-  spaces: string[];
-  revision: string;
-  children: ReactNode;
-}) {
+  roster: ComponentProps<typeof SidebarRoster>["sidebarGroups"];
+}): PersonCallsValue {
+  const queryClient = useQueryClient();
   const ids =
     snapshot?.messages.filter((message) => message.role === "user").map((message) => message.id) ??
     [];
@@ -81,28 +80,61 @@ export function PersonCallsProvider({
         rpcForSpace(spaceId!).personCalls.list({ threadId: snapshot!.threadId, messageIds }),
     })),
   });
-  const spaceIds = [...new Set(spaces)].sort();
+  const chats = roster.flatMap((section) =>
+    section.bots
+      .filter((item) => item.chat.unread)
+      .map((item) => ({
+        spaceId: section.spaceId,
+        kind: item.kind,
+        id: item.chat.id,
+        updatedAt: item.chat.updatedAt,
+      })),
+  );
   const unread = useQueries({
-    queries: spaceIds.map((id) => ({
-      queryKey: ["koala-person-calls", userId, id, "unread"],
+    queries: chats.map((chat) => ({
+      queryKey: [
+        "koala-person-call-unread",
+        userId,
+        chat.spaceId,
+        chat.kind,
+        chat.id,
+        chat.updatedAt,
+      ],
       enabled: Boolean(userId),
-      queryFn: () => rpcForSpace(id).personCalls.unread(),
-      refetchInterval: 30_000,
+      queryFn: () =>
+        rpcForSpace(chat.spaceId).personCalls.unread({ target: { kind: chat.kind, id: chat.id } }),
     })),
   });
+  const previous = useRef<typeof chats>([]);
   useEffect(() => {
-    void queryClient.invalidateQueries({ queryKey: ["koala-person-calls", userId] });
-  }, [userId, revision]);
-  const value = {
+    const current = new Set(chats.map((chat) => chatKey(chat.spaceId, chat.kind, chat.id)));
+    for (const chat of previous.current) {
+      if (!current.has(chatKey(chat.spaceId, chat.kind, chat.id)))
+        queryClient.removeQueries({
+          queryKey: ["koala-person-call-unread", userId, chat.spaceId, chat.kind, chat.id],
+        });
+    }
+    previous.current = chats;
+  }, [chats, queryClient, userId]);
+  return {
     calls: rows.flatMap((row) => row.data ?? []),
     unread: new Set(
       unread.flatMap((row, index) =>
-        (row.data ?? []).map((call) =>
-          chatKey(spaceIds[index]!, call.groupId ? "group" : "bot", (call.groupId ?? call.botId)!),
-        ),
+        row.data?.length
+          ? [chatKey(chats[index]!.spaceId, chats[index]!.kind, chats[index]!.id)]
+          : [],
       ),
     ),
   };
+}
+
+export function PersonCallsProvider({
+  value,
+  children,
+}: {
+  value: PersonCallsValue;
+  children: ReactNode;
+}) {
   return <PersonCallsContext.Provider value={value}>{children}</PersonCallsContext.Provider>;
 }
 

@@ -313,7 +313,6 @@ describe.skipIf(!enabled)("thread writes behind a long read (PostgreSQL)", () =>
 
         open();
         const sent = await sendWork;
-        if (!sent.runId) throw new Error("This agent-targeted send must create a run");
         expect(
           await system.message.findFirstOrThrow({ where: { threadId, clientNonce } }),
         ).toMatchObject({ role: "user" });

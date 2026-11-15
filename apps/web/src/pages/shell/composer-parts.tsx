@@ -75,7 +75,7 @@ export function MentionPicker({
       role="listbox"
       aria-label={t`Mentions`}
       data-testid="mention-picker"
-      className="mb-2 max-h-64 overflow-y-auto rounded-[14px] border border-border bg-muted animate-in fade-in-0 slide-in-from-bottom-1 duration-150 motion-reduce:animate-none"
+      className="mb-2 overflow-hidden rounded-[14px] border border-border bg-muted animate-in fade-in-0 slide-in-from-bottom-1 duration-150 motion-reduce:animate-none"
     >
       {options.flatMap((mention, index) => {
         const optionId = `${listboxId}-option-${index}`;
@@ -131,7 +131,7 @@ export function SlashPicker({
   return (
     <div
       data-testid="slash-picker"
-      className="mb-2 max-h-64 overflow-y-auto rounded-[14px] border border-border bg-muted"
+      className="mb-2 overflow-hidden rounded-[14px] border border-border bg-muted"
     >
       {skills.map((skill) => (
         <button

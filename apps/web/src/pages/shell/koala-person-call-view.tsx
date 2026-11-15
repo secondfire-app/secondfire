@@ -33,7 +33,7 @@ export function PersonCallText({
         key={`call-${range.start}`}
         data-person-call={range.userId}
         data-call-self={range.userId === meId ? "true" : undefined}
-        className={`rounded-full ring-1 box-decoration-clone ${range.userId === meId ? "bg-primary/20 text-foreground ring-primary/50 font-semibold" : "bg-accent ring-accent text-foreground"}`}
+        className={`rounded-md px-0.5 py-0.5 ring-1 box-decoration-clone ${range.userId === meId ? "bg-primary/20 text-foreground ring-primary/50 font-semibold" : "bg-primary/10 ring-primary/35 text-foreground"}`}
       >
         {text.slice(range.start, range.end)}
       </span>,

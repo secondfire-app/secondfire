@@ -7,8 +7,8 @@ import type {
 import type { CronLabels } from "./cron.js";
 import { ENGLISH_CRON_LABELS, formatCron } from "./cron.js";
 import { displayName } from "./display-name.js";
-import type { MentionPickerPerson, PersonMention } from "./koala-person-mentions.js";
-import { personMentionOptions, preparePersonMentions } from "./koala-person-mentions.js";
+import type { ThreadMentionPayload } from "./koala-person-mentions.js";
+import { preparePersonMentions } from "./koala-person-mentions.js";
 
 export const COMPOSER_MENTION_KINDS = [
   "bot",
@@ -336,10 +336,8 @@ export function partitionComposerMentions(mentions: readonly ComposerMention[]) 
 /** Payload entries for `threads/send` mentions (legacy bare bot ids still accepted). */
 export function toThreadMentionPayload(
   mentions: readonly ComposerMention[],
-): Array<string | PersonMention | { kind: "bot" | "group" | "routine" | "connector"; id: string }> {
-  const payload: Array<
-    string | PersonMention | { kind: "bot" | "group" | "routine" | "connector"; id: string }
-  > = [];
+): ThreadMentionPayload[] {
+  const payload: ThreadMentionPayload[] = [];
   for (const mention of mentions) {
     if (mention.kind === "everyone") continue;
     if (mention.kind === "user") {
@@ -409,8 +407,6 @@ export function buildComposerMentionOptions(input: {
   groups: readonly MentionPickerGroup[];
   routines: readonly MentionPickerRoutine[];
   connectors: readonly MentionPickerConnector[];
-  people?: readonly MentionPickerPerson[];
-  currentUserId?: string;
   currentGroupId?: string | null;
   includeEveryone?: boolean;
   /** Localized schedule words for routine subtitles; English when omitted. */
@@ -446,12 +442,6 @@ export function buildComposerMentionOptions(input: {
       koalaAppearance: bot.koalaAppearance,
     });
   }
-
-  options.push(
-    ...personMentionOptions(input.people ?? [], input.currentUserId).filter((person) =>
-      matches(person.name),
-    ),
-  );
 
   for (const group of input.groups) {
     if (input.currentGroupId && group.id === input.currentGroupId) continue;

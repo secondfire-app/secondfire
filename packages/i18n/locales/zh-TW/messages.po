@@ -12508,8 +12508,3 @@ msgstr ""
 #: apps/web/src/pages/shell/koala-person-call-view.tsx
 msgid "Ti hanno chiamato"
 msgstr ""
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/koala-person-call.ts
-msgid "{name} ti ha chiamato in {chat}"
-msgstr ""
