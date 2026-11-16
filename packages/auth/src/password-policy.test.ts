@@ -30,13 +30,6 @@ function fixture({ breachedPasswordCheck = false } = {}) {
   };
   const prisma = {
     authData: data,
-    deploymentSettings: {
-      findUnique: vi.fn(async () => ({
-        signupsEnabled: true,
-        signupAllowlist: "",
-        signupPolicyInitialized: true,
-      })),
-    },
     spaceMember: { findFirst: vi.fn(async () => ({ spaceId: "space-1" })) },
   };
   const log = vi.fn();
