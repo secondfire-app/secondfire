@@ -178,7 +178,7 @@ export function createKoalaAccessService(prisma: PrismaClient) {
         LEFT JOIN koala_access_grants t ON t."botId"=b.id AND t."teamId"=${teamId}
         LEFT JOIN koala_access_grants e ON e."botId"=b.id AND e.recipient='everyone'
         WHERE b."spaceId"=${scope.spaceId} AND COALESCE(t.level,e.level) IN ('limited','full')
-          AND b."archivedAt" IS NULL AND koala_effective_bot_access(b.id,${scope.userId})->>'level'<>'hidden' ORDER BY lower(b.name),b.id`;
+          AND b."archivedAt" IS NULL AND b.id IN (SELECT bot_id FROM koala_effective_bot_access_rows(${scope.userId},NULL,false) WHERE access->>'level'<>'hidden') ORDER BY lower(b.name),b.id`;
       return { team: row, agents };
     },
     teamSave: (scope: KoalaAccessScope, input: { teamId?: string; name: string }) =>
@@ -228,7 +228,7 @@ export function createKoalaAccessService(prisma: PrismaClient) {
         await canChangeMembers(tx, scope, input.teamId, input.userId);
         const candidates = await tx.$queryRaw<
           Array<{ id: string; name: string }>
-        >`SELECT id,name FROM bots WHERE "spaceId"=${scope.spaceId} AND "archivedAt" IS NULL AND koala_effective_bot_access(id,${scope.userId})->>'level'<>'hidden'`;
+        >`SELECT id,name FROM bots WHERE "spaceId"=${scope.spaceId} AND "archivedAt" IS NULL AND id IN (SELECT bot_id FROM koala_effective_bot_access_rows(${scope.userId},NULL,false) WHERE access->>'level'<>'hidden')`;
         const visibleToPerson = () =>
           runAsSystemInTransaction(
             tx,
@@ -236,7 +236,7 @@ export function createKoalaAccessService(prisma: PrismaClient) {
             () =>
               tx.$queryRaw<
                 Array<{ id: string }>
-              >`SELECT id FROM bots WHERE id=ANY(${candidates.map((bot) => bot.id)}::text[]) AND koala_effective_bot_access(id,${input.userId})->>'level'<>'hidden'`,
+              >`SELECT id FROM bots WHERE id=ANY(${candidates.map((bot) => bot.id)}::text[]) AND id IN (SELECT bot_id FROM koala_effective_bot_access_rows(${input.userId},NULL,false) WHERE access->>'level'<>'hidden')`,
           );
         await tx.$executeRawUnsafe("SAVEPOINT koala_access_preview");
         try {

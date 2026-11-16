@@ -628,7 +628,8 @@ suite("Koala hidden-agent database barrier", () => {
         ),
       );
     }
-    expect(messages.rows[0]["QUERY PLAN"][0]["Execution Time"]).toBeLessThan(10_000);
+    expect(messages.rows[0]["QUERY PLAN"][0]["Execution Time"]).toBeLessThan(50);
+    expect(bots.rows[0]["QUERY PLAN"][0]["Execution Time"]).toBeLessThan(10);
     expect(messages.rows[0]["QUERY PLAN"][0].Plan["Actual Rows"]).toBe(5000);
     expect(bots.rows[0]["QUERY PLAN"][0].Plan["Actual Rows"]).toBe(200);
     expect(grants.rows[0]["QUERY PLAN"][0].Plan["Node Type"]).not.toBe("Seq Scan");

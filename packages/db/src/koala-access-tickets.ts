@@ -6,7 +6,7 @@ async function visibleIds(db: Pick<PrismaClient, "$queryRaw">, scope: Scope) {
   if (!scope.userId) return [];
   const rows = await db.$queryRaw<Array<{ id: string }>>`
     SELECT id FROM bots WHERE "spaceId"=${scope.spaceId}
-      AND koala_effective_bot_access(id,${scope.userId})->>'level'<>'hidden'`;
+      AND id IN (SELECT bot_id FROM koala_effective_bot_access_rows(${scope.userId},NULL,false) WHERE access->>'level'<>'hidden')`;
   return rows.map((row) => row.id);
 }
 

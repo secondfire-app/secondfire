@@ -82,7 +82,7 @@ export async function koalaBotContentCounts(db: Db, spaceIds: string[], userId: 
   const rows = await db.$queryRaw<Array<{ spaceId: string; count: number }>>`
     SELECT "spaceId", count(*)::int AS count FROM bots
     WHERE "spaceId"=ANY(${spaceIds}::text[])
-      AND koala_effective_bot_access(id,${userId})->>'level'<>'hidden'
+      AND id IN (SELECT bot_id FROM koala_effective_bot_access_rows(${userId},NULL,false) WHERE access->>'level'<>'hidden')
     GROUP BY "spaceId"`;
   return rows.map((row) => ({ spaceId: row.spaceId, _count: { _all: row.count } }));
 }

@@ -13,8 +13,9 @@ export async function koalaBotAccessMap(
 ) {
   if (!ids.length) return new Map<string, KoalaEffectiveAccess>();
   const rows = await db.$queryRaw<Array<{ id: string; access: unknown }>>`
-    SELECT id, koala_effective_bot_access(id,${scope.userId}) AS access FROM bots WHERE id = ANY(${[...ids]}::text[])
-      AND (${scope.spaceId ?? null}::text IS NULL OR "spaceId"=${scope.spaceId ?? null})`;
+    SELECT b.id, a.access FROM koala_effective_bot_access_rows(${scope.userId},${[...ids]}::text[]) a
+      JOIN bots b ON b.id=a.bot_id
+      WHERE (${scope.spaceId ?? null}::text IS NULL OR b."spaceId"=${scope.spaceId ?? null})`;
   return new Map(rows.map((row) => [row.id, KoalaEffectiveAccessSchema.parse(row.access)]));
 }
 

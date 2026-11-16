@@ -14,7 +14,7 @@ export function withKoalaFullAccessFixture<T extends object>(client: T): T {
     const text = Array.isArray(sql) ? sql.join("?") : "";
     if (
       text.includes("koala_effective_bot_access(b.id") ||
-      text.includes("AS access FROM bots WHERE id = ANY")
+      text.includes("SELECT b.id, a.access FROM koala_effective_bot_access_rows")
     ) {
       const access = {
         ...KOALA_HIDDEN_ACCESS,
