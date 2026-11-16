@@ -435,7 +435,12 @@ export function useSpaceBootstrap({
           openSpaceChat.current(linked.spaceId, linked.path);
           return;
         }
-        if (!applyBotLists || preserveRouteRef.current) return;
+        if (
+          !applyBotLists ||
+          preserveRouteRef.current ||
+          (botId === "memory" && bootstrap.me.memorySheetsEnabled)
+        )
+          return;
         // The shell moves only if the chat its route names is gone.
         if (routeChatListed(route, bootstrap.bots, groupList)) return;
         if (

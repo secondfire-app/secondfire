@@ -7,6 +7,7 @@ import {
   rightPanelStorageKey,
   writeRightPanelState,
 } from "../../lib/right-panel-state";
+import { isBotPanelTab } from "./koala-check-scope";
 
 /** The panel beside the chat. Each chat remembers its own; see `useRightPanelRestore`. */
 export function useRightPanel({
@@ -18,6 +19,9 @@ export function useRightPanel({
 }) {
   const [modelFocusRequest, setModelFocusRequest] = useState(0);
   const [panel, setPanelState] = useState<Panel>(null);
+  // Koala: closing the panel keeps the last agent tab available for reopening.
+  const lastBotTab = useRef<Panel>("routines");
+  if (isBotPanelTab(panel)) lastBotTab.current = panel;
   const [restoredPanelKey, setRestoredPanelKey] = useState<string | null>(null);
   const panelStorageKeyRef = useRef<string | null>(null);
   const observedPanelKey = useRef<string | null>(null);
@@ -53,6 +57,7 @@ export function useRightPanel({
 
   return {
     panel,
+    lastBotTab: lastBotTab.current,
     setPanel,
     setPanelState,
     openPanelInChat,
