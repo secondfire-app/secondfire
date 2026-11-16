@@ -13,6 +13,7 @@ import { Library, Search, SlidersHorizontal } from "lucide-react";
 import type { ReactNode, UIEvent } from "react";
 import { useState } from "react";
 import { InviteDialog } from "../../components/InviteDialog";
+import { KoalaActivityTitle, KoalaCompanyMenuItem } from "../../components/koala-access-create";
 import { PasskeyOffer } from "../../components/PasskeyOffer";
 import { useUsageHint } from "../../components/PlanUsage";
 import { SidebarFooter } from "../../components/SidebarFooter";
@@ -282,6 +283,7 @@ export function ShellSidebar({
           onScroll={resetFadeWhenUnscrollable}
           className="rk-scroll scroll-fade-y scroll-fade-12 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2.5 pb-2.5"
         >
+          {activityMode && !mini && !showSpaceSearch ? <KoalaActivityTitle /> : null}
           {showSpaceSearch && !mini ? (
             <SpaceSearchResults
               hits={searchHits}
@@ -455,6 +457,14 @@ function ShellSidebarFooter({
           setMenuOpen(false);
           openSettings("general");
         }}
+        extra={
+          <KoalaCompanyMenuItem
+            onOpen={() => {
+              setMenuOpen(false);
+              openSettings("space");
+            }}
+          />
+        }
         usage={usage}
         onUsage={() => {
           setMenuOpen(false);

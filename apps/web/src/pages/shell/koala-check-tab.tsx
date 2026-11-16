@@ -4,8 +4,10 @@ import type { KoalaCheck } from "@rakazo/contracts";
 import { Button, Spinner, toast } from "@rakazo/ui-web";
 import { useQueryClient } from "@tanstack/react-query";
 import { ListChecks, RotateCw } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { isValidElement, useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { computersAreUnavailable } from "../../lib/computer-sandbox";
 import { errorText } from "../../lib/user-error";
 import {
   koalaChecksBusy,
@@ -20,9 +22,36 @@ import { displayOrder, koalaCheckCount } from "./koala-check-format";
 import type { KoalaCheckStartError } from "./koala-check-row";
 import { KoalaCheckRow } from "./koala-check-row";
 
-/** Koala fork: five tab names fit the agent panel down to a 360px screen. */
-export const KOALA_PANEL_TABS_CLASS =
-  "w-full [&>[data-slot=tabs-trigger]]:px-1 [&>[data-slot=tabs-trigger]]:text-body-sm max-[380px]:[&>[data-slot=tabs-trigger]]:text-label";
+/**
+ * Koala fork: whether computers are switched off on the server. The panel already receives the
+ * computer block with the server's provider on it, so no new value travels through the shell.
+ * With computers off the Computer tab has nothing to offer; the notice and "Check again" stay in
+ * the Computer section of «Advanced».
+ */
+export function koalaComputersOff(computer: ReactNode): boolean {
+  return (
+    isValidElement<{ sandboxProvider?: string | null }>(computer) &&
+    computersAreUnavailable(computer.props.sandboxProvider)
+  );
+}
+
+/**
+ * Koala fork: five tab names fit the agent panel down to a 360px screen. On a phone with a touch
+ * screen the strip is 44px tall, so each tab is a full finger target.
+ */
+const KOALA_PANEL_TABS_CLASS =
+  "w-full max-md:pointer-coarse:h-11 [&>[data-slot=tabs-trigger]]:px-1 [&>[data-slot=tabs-trigger]]:text-body-sm max-[380px]:[&>[data-slot=tabs-trigger]]:text-label";
+
+/**
+ * Koala fork: the class of the panel's tab strip. With computers off on the server it also takes
+ * the Computer tab, the first one, off the strip; the original's own lines for that tab stay as
+ * they are, which keeps the nightly merge from the original free of conflicts there.
+ */
+export function koalaPanelTabsClass(computer: ReactNode): string {
+  return koalaComputersOff(computer)
+    ? `${KOALA_PANEL_TABS_CLASS} [&>[data-slot=tabs-trigger]:first-child]:hidden`
+    : KOALA_PANEL_TABS_CLASS;
+}
 
 /**
  * Koala fork: the "Checks" tab label, with a dot while a check is not respected. It lives in the

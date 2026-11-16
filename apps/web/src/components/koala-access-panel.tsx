@@ -6,7 +6,7 @@ import type { ComponentProps, ComponentType, ReactNode } from "react";
 import { createContext, Suspense, useContext, useState } from "react";
 import { lazyComponent } from "../lib/preload-recovery";
 import { RoutineList } from "../pages/RoutineList";
-import { KoalaChecksTab } from "../pages/shell/koala-check-tab";
+import { KoalaChecksTab, koalaComputersOff } from "../pages/shell/koala-check-tab";
 import { KoalaAccessAgentView } from "./koala-access-agent";
 import { koalaBoundaryFacts } from "./koala-access-boundaries";
 import {
@@ -49,6 +49,7 @@ function AccessEntryPill({ className, onClick }: { className: string; onClick: (
     <button
       type="button"
       className={`inline-flex h-[26px] items-center gap-1.5 rounded-full border border-border px-2.5 text-body-sm font-medium hover:bg-muted ${className}`}
+      data-koala-touch
       onClick={onClick}
     >
       <Users size={13} />
@@ -131,15 +132,19 @@ export function koalaAccessBotSettings<P extends PanelProps>(Original: Component
         </div>
       );
     const shared = company.data.me.shared;
+    // With computers off on the server the Computer tab is not offered: a panel that was last
+    // left on it reopens on the profile instead.
+    const view =
+      props.view === "computer" && koalaComputersOff(props.computer) ? "settings" : props.view;
     return (
       <AccessPanelContext.Provider value={shared ? () => setSharing(true) : null}>
         {/* The other tabs have no name to sit under: the same pill stays one tap away above them. */}
-        {shared && (props.view ?? "settings") !== "settings" ? (
+        {shared && (view ?? "settings") !== "settings" ? (
           <div data-testid="koala-access-entry-bar" className="mb-3 flex justify-center">
             <AccessEntryPill className="" onClick={() => setSharing(true)} />
           </div>
         ) : null}
-        <Original {...props} />
+        <Original {...props} view={view} />
       </AccessPanelContext.Provider>
     );
   };

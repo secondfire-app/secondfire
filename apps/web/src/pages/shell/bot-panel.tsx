@@ -22,6 +22,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
   Input,
   Tabs,
@@ -53,7 +54,7 @@ import {
   ToolsGroup,
   VoiceRow,
 } from "./bot-settings-sections";
-import { KOALA_PANEL_TABS_CLASS, KoalaChecksTab, KoalaChecksTabLabel } from "./koala-check-tab";
+import { KoalaChecksTab, KoalaChecksTabLabel, koalaPanelTabsClass } from "./koala-check-tab";
 
 const ScratchpadSection = lazyComponent(() =>
   import("../ScratchpadSection").then((module) => module.ScratchpadSection),
@@ -567,7 +568,7 @@ function BotManagementSettings({
   return (
     <div data-testid="bot-settings">
       <Tabs value={view} onValueChange={(next) => onViewChange?.(next as BotPanelView)}>
-        <TabsList className={KOALA_PANEL_TABS_CLASS}>
+        <TabsList className={koalaPanelTabsClass(computer)}>
           <TabsTrigger value="computer">
             <Trans>Computer</Trans>
           </TabsTrigger>
@@ -644,6 +645,7 @@ function BotManagementSettings({
                   >
                     <Trans>Export</Trans>
                   </DropdownMenuItem>
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem variant="destructive" onClick={onClear}>
                     <Trans>Clear conversation</Trans>
                   </DropdownMenuItem>
