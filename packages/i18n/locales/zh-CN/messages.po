@@ -12881,6 +12881,46 @@ msgstr "公开链接"
 msgid "The consultant immediately loses access to all shared documents."
 msgstr "顾问将立即失去对所有共享文档的访问权限。"
 
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "by hand"
+msgstr "手动"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "for {name}"
+msgstr "为{name}"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "from a scheduled activity"
+msgstr "来自定时任务"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "scheduled activity «{name}»"
+msgstr "定时任务「{name}」"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "scheduled activity"
+msgstr "定时任务"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "from a message received from outside"
+msgstr "来自外部收到的消息"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "message received from outside"
+msgstr "外部收到的消息"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "passed from another agent"
+msgstr "由其他智能体转交"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "other origin"
+msgstr "其他来源"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Unknown person"
+msgstr "未知人员"
+
 #: apps/web/src/pages/shell/koala-check-tab.tsx
 msgid "“{rule}” can no longer be tried again. The rule stays in the instructions of {botName}."
 msgstr "将无法再次尝试“{rule}”。该规则仍保留在 {botName} 的指令中。"
@@ -13005,6 +13045,38 @@ msgstr "尝试不会执行真实操作：智能体只说明它会怎么做，不
 #: apps/web/src/pages/shell/koala-check-row.tsx
 msgid "today {time}"
 msgstr "今天 {time}"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Last change"
+msgstr "最后修改"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Open message"
+msgstr "打开消息"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Could not open message. Try again."
+msgstr "无法打开消息。请重试。"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "History"
+msgstr "历史"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Could not load history."
+msgstr "无法加载历史。"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "No history before November 16."
+msgstr "11月16日之前没有历史记录。"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Show all changes"
+msgstr "显示所有更改"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Show less"
+msgstr "收起"
 
 #: apps/web/src/pages/shell/koala-check-tab.tsx
 msgid "Try {current} of {total}"

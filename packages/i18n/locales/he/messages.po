@@ -12881,6 +12881,46 @@ msgstr ""
 msgid "The consultant immediately loses access to all shared documents."
 msgstr ""
 
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "by hand"
+msgstr "ידנית"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "for {name}"
+msgstr "עבור {name}"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "from a scheduled activity"
+msgstr "ממשימה מתוזמנת"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "scheduled activity «{name}»"
+msgstr "משימה מתוזמנת «{name}»"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "scheduled activity"
+msgstr "משימה מתוזמנת"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "from a message received from outside"
+msgstr "מהודעה שהגיעה מבחוץ"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "message received from outside"
+msgstr "הודעה שהגיעה מבחוץ"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "passed from another agent"
+msgstr "הועבר מסוכן אחר"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "other origin"
+msgstr "מקור אחר"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Unknown person"
+msgstr "אדם לא ידוע"
+
 #: apps/web/src/pages/shell/koala-check-tab.tsx
 msgid "“{rule}” can no longer be tried again. The rule stays in the instructions of {botName}."
 msgstr "„{rule}” לא יהיה ניתן לבדוק שוב. הכלל נשאר בהוראות של {botName}."
@@ -13005,6 +13045,38 @@ msgstr "הבדיקה לא מבצעת פעולות אמיתיות: הסוכן א�
 #: apps/web/src/pages/shell/koala-check-row.tsx
 msgid "today {time}"
 msgstr "היום {time}"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Last change"
+msgstr "שינוי אחרון"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Open message"
+msgstr "פתיחת ההודעה"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Could not open message. Try again."
+msgstr "לא ניתן לפתוח את ההודעה. יש לנסות שוב."
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "History"
+msgstr "היסטוריה"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Could not load history."
+msgstr "לא ניתן לטעון את ההיסטוריה."
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "No history before November 16."
+msgstr "אין היסטוריה מלפני 16 בנובמבר."
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Show all changes"
+msgstr "הצגת כל השינויים"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Show less"
+msgstr "הצגת פחות"
 
 #: apps/web/src/pages/shell/koala-check-tab.tsx
 msgid "Try {current} of {total}"

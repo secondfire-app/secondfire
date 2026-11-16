@@ -178,6 +178,7 @@ import {
   ChatModelViewSchema,
 } from "./koala-chat-model.js";
 import { koalaChecksContract } from "./koala-checks.js";
+import { memoryReceiptsContract } from "./koala-memory-receipts.js";
 import {
   PersonCallOnlyReceiptSchema,
   PersonMentionSchema,
@@ -333,6 +334,7 @@ export const appContract = {
   personCalls: personCallsContract,
   koalaChecks: koalaChecksContract,
   memorySheets: memorySheetsContract,
+  memoryReceipts: memoryReceiptsContract,
   awaySummary: awaySummaryContract,
   consultant: consultantContract,
   consultantAdmin: consultantAdminContract,

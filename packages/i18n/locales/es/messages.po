@@ -12881,6 +12881,46 @@ msgstr ""
 msgid "The consultant immediately loses access to all shared documents."
 msgstr ""
 
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "by hand"
+msgstr "a mano"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "for {name}"
+msgstr "para {name}"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "from a scheduled activity"
+msgstr "de una actividad programada"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "scheduled activity «{name}»"
+msgstr "actividad programada «{name}»"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "scheduled activity"
+msgstr "actividad programada"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "from a message received from outside"
+msgstr "de un mensaje recibido del exterior"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "message received from outside"
+msgstr "mensaje recibido del exterior"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "passed from another agent"
+msgstr "transferido por otro agente"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "other origin"
+msgstr "otro origen"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Unknown person"
+msgstr "Persona desconocida"
+
 #: apps/web/src/pages/shell/koala-check-tab.tsx
 msgid "“{rule}” can no longer be tried again. The rule stays in the instructions of {botName}."
 msgstr "«{rule}» ya no se podrá volver a probar. La regla se mantiene en las instrucciones de {botName}."
@@ -13005,6 +13045,38 @@ msgstr "La prueba no hace acciones reales: el agente dice qué haría, sin herra
 #: apps/web/src/pages/shell/koala-check-row.tsx
 msgid "today {time}"
 msgstr "hoy {time}"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Last change"
+msgstr "Última modificación"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Open message"
+msgstr "Abrir el mensaje"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Could not open message. Try again."
+msgstr "No se pudo abrir el mensaje. Inténtalo de nuevo."
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "History"
+msgstr "Historial"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Could not load history."
+msgstr "No se pudo cargar el historial."
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "No history before November 16."
+msgstr "Sin historial anterior al 16 de noviembre."
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Show all changes"
+msgstr "Mostrar todos los cambios"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Show less"
+msgstr "Mostrar menos"
 
 #: apps/web/src/pages/shell/koala-check-tab.tsx
 msgid "Try {current} of {total}"

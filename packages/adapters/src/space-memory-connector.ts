@@ -9,7 +9,7 @@ import type {
 } from "@rakazo/adapter-kit";
 import type { McpServer, McpServerHealth } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { availableInSpace } from "@rakazo/db";
+import { availableInSpace, recordMemoryReceipts } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { redactConnectorPayload, sanitizeConnectorError } from "./connector-safety.js";
 import {
@@ -298,6 +298,8 @@ export class SpaceMemoryConnector implements ConnectorProvider {
       const result = await entry.session.callTool(route.toolName, call.args, {
         signal: context.signal,
       });
+      if (!result.isError)
+        void recordMemoryReceipts(this.prisma, context, route.toolName, call.args);
       yield { type: "result", data: redactConnectorPayload(result, [this.config.url]) };
     } catch (error) {
       const keepsSession = calling && keepsMcpSession(used?.session, error, context.signal);

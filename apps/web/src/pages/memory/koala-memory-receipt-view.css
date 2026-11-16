@@ -1,0 +1,180 @@
+.memory-origin:has(.koala-memory-receipt-latest) {
+  row-gap: 12px;
+}
+.koala-memory-receipt-latest {
+  display: flex;
+  flex-basis: 100%;
+  align-items: baseline;
+  gap: 8px;
+  text-align: start;
+  font-size: 13.5px;
+}
+.koala-memory-receipt-label {
+  font-size: 12px;
+  color: var(--memory-muted);
+}
+.koala-memory-receipt-latest time {
+  font-size: 13px;
+  color: var(--memory-muted);
+  white-space: nowrap;
+}
+.koala-memory-receipt-history {
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  container-type: inline-size;
+}
+.koala-memory-receipt-history h3 {
+  display: flex;
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.koala-memory-receipt-history h3 span {
+  margin-inline-start: auto;
+  font-weight: 400;
+  color: var(--memory-muted);
+}
+.koala-memory-receipt-history ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.koala-memory-receipt-row {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  gap: 10px;
+  font-size: 13.5px;
+}
+.koala-memory-receipt-avatar {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+.koala-memory-receipt-person {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--muted);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 500;
+}
+.koala-memory-receipt-name {
+  font-weight: 500;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.koala-memory-receipt-attribution {
+  flex-shrink: 999;
+  color: var(--muted-foreground);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.koala-memory-receipt-message {
+  flex: none;
+  font-size: 12.5px;
+}
+.koala-memory-receipt-message a,
+.koala-memory-receipt-message button {
+  color: var(--foreground);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--input);
+  text-underline-offset: 3px;
+}
+.koala-memory-receipt-message [role="alert"] {
+  display: block;
+}
+.koala-memory-receipt-row time {
+  margin-inline-start: auto;
+  flex: none;
+  min-width: 70px;
+  text-align: end;
+  white-space: nowrap;
+  font-size: 12.5px;
+  color: var(--memory-muted);
+}
+.koala-memory-receipt-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  margin-inline-start: 34px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.koala-memory-receipt-toggle svg {
+  color: var(--memory-muted);
+}
+.koala-memory-receipt-empty {
+  font-size: 13.5px;
+  color: var(--memory-muted);
+}
+.memory-text del {
+  color: var(--memory-muted);
+  text-decoration-thickness: 1px;
+}
+.memory-text .koala-memory-receipt-replaced::marker {
+  color: var(--memory-muted);
+}
+.memory-text .koala-memory-receipt-note {
+  display: block;
+  margin: 1px 0 0;
+  color: var(--memory-muted);
+  font-size: 12.5px;
+  text-decoration: none;
+}
+.memory-text p:has(+ .koala-memory-receipt-note) {
+  margin-bottom: 0;
+}
+@container (max-width: 400px) {
+  .koala-memory-receipt-row {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    gap: 2px 10px;
+    padding-block: 10px;
+    align-items: start;
+  }
+  .koala-memory-receipt-avatar {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+  }
+  .koala-memory-receipt-name {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 14.5px;
+    overflow-wrap: anywhere;
+  }
+  .koala-memory-receipt-attribution {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    white-space: normal;
+    overflow: visible;
+  }
+  .koala-memory-receipt-message {
+    grid-column: 2 / -1;
+    grid-row: 3;
+    font-size: 13.5px;
+    margin-top: 3px;
+  }
+  .koala-memory-receipt-row time {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
+@media (max-width: 767px) {
+  .koala-memory-receipt-latest {
+    display: grid;
+    gap: 4px;
+  }
+  .koala-memory-receipt-history h3 {
+    font-size: 13px;
+  }
+}

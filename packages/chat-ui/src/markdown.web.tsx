@@ -877,6 +877,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
 });
 
 export { DocumentMarkdown } from "./document-markdown.web";
+export { KoalaMemoryReceiptMarkdown } from "./koala-memory-receipt-markdown.web";
 export type { ChatMarkdownProps, LinkFavicons } from "./markdown";
 export {
   LinkFaviconsContext,

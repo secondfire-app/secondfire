@@ -69,6 +69,7 @@ import { errorText } from "../lib/user-error";
 import * as Away from "./away-summary/ShellAwaySummary";
 import { ConsultantCompany, useConsultantRoute } from "./consultant/ConsultantCompany";
 import { HostComputerPrompt } from "./HostComputerPrompt";
+import { memoryReceiptPageProps } from "./memory/koala-memory-receipt-data";
 import { MemoryPage } from "./memory/MemoryPage";
 import { RoutineList } from "./RoutineList";
 import { ArchivedChats } from "./shell/archived-chats";
@@ -198,6 +199,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     setBootstrapMe,
     refreshBots,
   } = roster;
+  const memoryProps = memoryReceiptPageProps(rpc, roster, navigate);
   const snoozeNow = useSnoozeClock([
     ...bots,
     ...groups,
@@ -1127,7 +1129,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
         ) : null}
         <CallReturnBar />
         {memoryRoute ? (
-          <MemoryPage rpc={rpc} onOpenNavigation={() => setMobileSidebarOpen(true)} />
+          <MemoryPage {...memoryProps} onOpenNavigation={() => setMobileSidebarOpen(true)} />
         ) : null}
         <Away.ShellAwaySummary {...{ navigate, botId, groupId, setMobileSidebarOpen }} />
         <ConsultantCompany {...{ navigate, setMobileSidebarOpen }} />
