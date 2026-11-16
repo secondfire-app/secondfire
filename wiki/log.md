@@ -165,3 +165,5 @@ Sui difetti da telefono l'owner ha precisato: «la barra in basso Da mobile deve
 Subito dopo, sulla riga con il modello vero nelle istruzioni, l'owner ha scritto: «Prima di farlo è importante che lui lo sappia? Lo stavo mettendo alla prova». Chi guida non la costruisce finché l'owner non decide; ha proposto invece la regola «se non lo sai, dillo».
 
 Sulla regola l'owner ha deciso: «Questa è una regola generale non specificherei solo per il modello vale per tutto». Regola generale aggiunta alle regole comuni, senza la parte sul modello.
+
+16/11/2026, mattina. Dopo il resoconto del primo aggiornamento automatico da Rakazo (con la domanda su «un reparto è uno spazio a sé») l'owner ha scritto: «Spiegati meglio». Il resoconto era troppo fitto e la domanda sui reparti non era spiegata: rispiegato in parole semplici, con un esempio.
