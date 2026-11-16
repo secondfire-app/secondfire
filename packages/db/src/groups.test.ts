@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "./client.js";
-import { createGroupRepos } from "./groups.js";
+import { createGroupRepos as createOriginalGroupRepos } from "./groups.js";
+import { withKoalaFullAccessFixture } from "./koala-access.test-support.js";
+
+const createGroupRepos = (db: PrismaClient) =>
+  createOriginalGroupRepos(withKoalaFullAccessFixture(db));
+
 import { IsolationError } from "./scope.js";
 
 describe("listSpaceGroupsForSpaces", () => {

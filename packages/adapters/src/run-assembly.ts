@@ -1,3 +1,4 @@
+import { requireKoalaBotAccess } from "@rakazo/db";
 import {
   loadComputerInstructions,
   loadModelFallbacks,
@@ -16,6 +17,7 @@ import { takeoverCheckpointOf } from "./takeover-resume.js";
 
 /** Undefined when setup ended the run or handed it back, so there is no turn to run. */
 export async function assembleRunTurn(services: RunExecutorServices, hold: RunHold) {
+  await requireKoalaBotAccess(hold.deps.prisma, hold.run, hold.run.botId);
   const saved = await loadSavedTurn(services, hold);
   const records = await loadRunRecords(services, hold, { saved });
   const connected = await connectRun(services, hold, { records });

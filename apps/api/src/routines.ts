@@ -11,7 +11,7 @@ import {
   routineScheduleDelayed,
 } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
-import { IsolationError } from "@rakazo/db";
+import { IsolationError, koalaAccessForBot } from "@rakazo/db";
 import type { RouterDeps } from "./router.js";
 import type { RouterContext } from "./routes/context.js";
 
@@ -132,6 +132,7 @@ export function mapRoutine(row: {
 
 /** Any member may change a routine; editing it hands it to them (see routines.update). */
 export async function listRoutinesDto(deps: RouterDeps, actor: Actor, botId: string) {
+  if (!(await koalaAccessForBot(deps.prisma, actor, botId)).boundaries.activity) return [];
   const rows = await deps.prisma.routine.findMany({
     where: { botId, spaceId: actor.spaceId },
   });

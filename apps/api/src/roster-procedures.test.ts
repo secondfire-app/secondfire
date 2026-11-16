@@ -1,6 +1,7 @@
 import { createRouterClient } from "@orpc/server";
 import type { Actor } from "@rakazo/contracts";
 import { appContract } from "@rakazo/contracts";
+import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { describe, expect, it, vi } from "vitest";
 import { ROSTER_PROCEDURES, rosterChangeFor } from "./roster-procedures.js";
 import type { RouterDeps } from "./router.js";
@@ -70,7 +71,10 @@ describe("roster change signals", () => {
     };
     const prisma = { $transaction: (run: (client: typeof tx) => unknown) => run(tx) };
     return createRouterClient(
-      createRouter({ prisma, events: { publishRosterChange } } as unknown as RouterDeps),
+      createRouter({
+        prisma: withKoalaFullAccessFixture(prisma),
+        events: { publishRosterChange },
+      } as unknown as RouterDeps),
       { context: { actor } },
     );
   }

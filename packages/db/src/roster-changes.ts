@@ -4,6 +4,7 @@ import { getLogger } from "@rakazo/logging";
 import type { PrismaClient } from "./client.js";
 import { retryWhileDatabaseUnavailable } from "./database-outage.js";
 import { ChangeLatch, threadTopic } from "./event-stream.js";
+import { koalaVisibleThreads } from "./koala-access-visibility.js";
 import { runAsSystem } from "./row-security.js";
 
 /** Who may see a roster change: every member of these Spaces, and these people. */
@@ -56,7 +57,10 @@ export function loadRosterScope(prisma: PrismaClient, userId: string): Promise<R
       where: { spaceId: { in: spaceIds }, helperBotId: null },
       select: { id: true },
     });
-    return { spaceIds, threadIds: threads.map((thread) => thread.id) };
+    return {
+      spaceIds,
+      threadIds: (await koalaVisibleThreads(prisma, userId, threads)).map((thread) => thread.id),
+    };
   });
 }
 

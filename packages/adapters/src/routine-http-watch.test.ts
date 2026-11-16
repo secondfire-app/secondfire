@@ -1,14 +1,14 @@
 import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { provisionComputer } from "./computer-lifecycle.js";
-import { egressRefused } from "./network-address.js";
-import type { RoutineWatchDeps, RoutineWatchTarget } from "./routine-watch.js";
 import {
   checkRoutineWatch,
   describeRoutineWatch,
   RoutineWatchError,
   RoutineWatchRetry,
-} from "./routine-watch.js";
+} from "./koala-access-watch.test-support.js";
+import { egressRefused } from "./network-address.js";
+import type { RoutineWatchDeps, RoutineWatchTarget } from "./routine-watch.js";
 
 vi.mock("./computer-lifecycle.js", async (original) => ({
   ...(await original()),

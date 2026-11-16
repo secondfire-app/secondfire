@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createRunExecutor } from "./executor.js";
+import { createRunExecutor } from "./koala-access-executor.test-support.js";
 import { listPiCatalog } from "./pi-models.js";
 
 describe("funding selects credentials without deleting saved connections", () => {

@@ -1,7 +1,7 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycleModule from "./computer-lifecycle.js";
-import { createRunExecutor } from "./executor.js";
+import { createRunExecutor } from "./koala-access-executor.test-support.js";
 import { serializeModelSecret } from "./model-secret.js";
 import { OAUTH_RECONNECT_REQUIRED_ERROR } from "./pi-oauth.js";
 import { promptVersion } from "./prompt-version.js";

@@ -1004,6 +1004,8 @@ msgstr "Attivo: {name}"
 #: apps/mobile/components/inbox-header.tsx
 #: apps/mobile/components/vault-item-sheet.tsx
 #: apps/mobile/lib/use-home-header.ts
+#: apps/web/src/components/koala-access-boundaries.tsx
+#: apps/web/src/components/koala-access-panel.tsx
 #: apps/web/src/components/vault/VaultItemActivity.tsx
 #: apps/web/src/pages/shell/sidebar-header.tsx
 msgid "Activity"
@@ -1013,6 +1015,7 @@ msgstr "Attività"
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
+#: apps/web/src/components/koala-access-teams.tsx
 #: apps/web/src/components/SecretAskCard.tsx
 #: apps/web/src/pages/McpServerForm.tsx
 #: apps/web/src/pages/plugins/domain-search.tsx
@@ -1555,6 +1558,7 @@ msgstr "Aspetto: {label}"
 
 #: apps/mobile/components/AskActions.tsx
 #: apps/web/src/components/AskCard.tsx
+#: apps/web/src/components/koala-access-boundaries.tsx
 msgid "Apply"
 msgstr "Applica"
 
@@ -1770,6 +1774,7 @@ msgstr "Laboratorio avatar"
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
+#: apps/web/src/components/koala-access-agent.tsx
 #: apps/web/src/components/SettingsPageHeader.tsx
 #: apps/web/src/pages/AdminAccessPage.tsx
 #: apps/web/src/pages/AdminPluginsPage.tsx
@@ -1783,6 +1788,7 @@ msgstr "Laboratorio avatar"
 #: apps/web/src/pages/RoutineEditor.tsx
 #: apps/web/src/pages/SettingsOverlay.tsx
 #: apps/web/src/pages/shell/agent-import.tsx
+#: apps/web/src/pages/shell/bot-panel.tsx
 msgid "Back"
 msgstr "Indietro"
 
@@ -2071,6 +2077,7 @@ msgstr "Non legge le immagini"
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 #: apps/mobile/app/(settings)/archived-bots.tsx
 #: apps/mobile/app/(settings)/billing.tsx
+#: apps/mobile/app/(settings)/computers.tsx
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/mobile/app/(settings)/memory-note.tsx
 #: apps/mobile/app/(settings)/model-connection.tsx
@@ -2119,6 +2126,8 @@ msgstr "Non legge le immagini"
 #: apps/web/src/components/AskCard.tsx
 #: apps/web/src/components/ConfirmDialog.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
+#: apps/web/src/components/koala-access-boundaries.tsx
+#: apps/web/src/components/koala-access-ui.tsx
 #: apps/web/src/components/markdown-link-prompt.tsx
 #: apps/web/src/components/ModelCredits.tsx
 #: apps/web/src/components/PasskeySettings.tsx
@@ -2126,8 +2135,10 @@ msgstr "Non legge le immagini"
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
 #: apps/web/src/pages/memory/MemoryPage.tsx
+#: apps/web/src/pages/MemorySettingsOverlay.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
 #: apps/web/src/pages/PaymentWalletSettingsPanel.tsx
@@ -2135,6 +2146,7 @@ msgstr "Non legge le immagini"
 #: apps/web/src/pages/shell/create-bot-dialog.tsx
 #: apps/web/src/pages/shell/dialogs.tsx
 #: apps/web/src/pages/shell/koala-appearance-editor.tsx
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
 msgid "Cancel"
 msgstr "Annulla"
 
@@ -2471,7 +2483,10 @@ msgstr "Svuotamento…"
 #: apps/mobile/components/sheet-close-button.ios.tsx
 #: apps/mobile/components/sheet-close-button.tsx
 #: apps/web/src/components/ErrorBoundary.tsx
+#: apps/web/src/components/koala-access-ui.tsx
+#: apps/web/src/pages/consultant/ConsultantProfile.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
+#: apps/web/src/pages/memory/MemoryBottomSheet.tsx
 #: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/MessagingSettingsPanel.tsx
 #: apps/web/src/pages/ModelSettingsOverlay.tsx
@@ -2534,7 +2549,9 @@ msgstr "Chiudi navigazione"
 msgid "Close page"
 msgstr "Chiudi pagina"
 
+#: apps/web/src/components/koala-access-panel.tsx
 #: apps/web/src/pages/GroupPanel.tsx
+#: apps/web/src/pages/shell/bot-panel.tsx
 #: apps/web/src/pages/shell/side-panel.tsx
 msgid "Close panel"
 msgstr "Chiudi pannello"
@@ -2653,13 +2670,12 @@ msgstr "Completato"
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/bot-profile.tsx
-#: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/components/computer-mode-picker.tsx
 #: apps/mobile/components/ComputerCard.tsx
 #: apps/web/src/components/ComputerCard.tsx
+#: apps/web/src/components/koala-access-panel.tsx
 #: apps/web/src/pages/settings-nav.ts
 #: apps/web/src/pages/shell/bot-panel.tsx
-#: apps/web/src/pages/shell/bot-settings-sections.tsx
 msgid "Computer"
 msgstr "Computer"
 
@@ -2997,6 +3013,7 @@ msgstr "Conversazioni"
 #: apps/mobile/components/code-copy-button.tsx
 #: apps/web/src/components/BotEmailAddressField.tsx
 #: apps/web/src/components/InviteDialog.tsx
+#: apps/web/src/components/koala-access-email.tsx
 #: apps/web/src/components/markdown-copy.tsx
 #: apps/web/src/components/pages/PublicPageShell.tsx
 #: apps/web/src/components/pages/SharePopover.tsx
@@ -3015,6 +3032,7 @@ msgstr "Copiato"
 #: apps/mobile/components/run-error-sheet.tsx
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/mobile/components/vault-item-sheet.tsx
+#: apps/web/src/components/koala-access-email.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
@@ -4465,6 +4483,7 @@ msgstr "Elimina {0}"
 #. placeholder {0}: bot.name
 #. placeholder {0}: deleting.name
 #. placeholder {0}: item.name
+#: apps/web/src/components/koala-access-teams.tsx
 #: apps/web/src/pages/McpServersOverlay.tsx
 #: apps/web/src/pages/OrganizationSettingsPanel.tsx
 #: apps/web/src/pages/shell/dialogs.tsx
@@ -5174,7 +5193,8 @@ msgstr "Scadenza"
 
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/components/AccountDataSettings.tsx
-#: apps/web/src/pages/shell/bot-settings-sections.tsx
+#: apps/web/src/components/koala-access-panel.tsx
+#: apps/web/src/pages/shell/bot-panel.tsx
 msgid "Export"
 msgstr "Esporta"
 
@@ -5639,6 +5659,7 @@ msgid "Hi, this is how I'll sound."
 msgstr "Ciao, questa sarà la mia voce."
 
 #: apps/mobile/components/login-fields-editor.tsx
+#: apps/web/src/components/koala-access-agent.tsx
 #: apps/web/src/components/vault/LoginFieldsInput.tsx
 msgid "Hidden"
 msgstr "Nascosto"
@@ -5885,6 +5906,8 @@ msgstr "Cronologia delle istruzioni"
 #: apps/web/src/components/AskCard.tsx
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 #: apps/web/src/components/InstructionSettings.tsx
+#: apps/web/src/components/koala-access-boundaries.tsx
+#: apps/web/src/components/koala-access-panel.tsx
 #: apps/web/src/pages/shell/agent-import-plan.tsx
 msgid "Instructions"
 msgstr "Istruzioni"
@@ -5941,6 +5964,7 @@ msgid "Invalid sign-in link. Try again."
 msgstr "Link di accesso non valido. Riprova."
 
 #: apps/mobile/app/space-members.tsx
+#: apps/web/src/components/koala-access-company.tsx
 #: apps/web/src/components/SpaceMembersSettings.tsx
 msgid "Invite"
 msgstr "Invita"
@@ -6240,6 +6264,7 @@ msgstr "Caricamento fornitori vocali…"
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/mobile/app/(settings)/bot-templates.tsx
+#: apps/mobile/app/(settings)/computers.tsx
 #: apps/mobile/app/(settings)/memory-note.tsx
 #: apps/mobile/app/(settings)/memory.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
@@ -6252,17 +6277,20 @@ msgstr "Caricamento fornitori vocali…"
 #: apps/web/src/components/bot-templates/bot-templates-dialog.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
+#: apps/web/src/components/koala-access-panel.tsx
 #: apps/web/src/components/PageLoading.tsx
 #: apps/web/src/components/SpaceMembersSettings.tsx
 #: apps/web/src/pages/AdminAccessPage.tsx
 #: apps/web/src/pages/Artifacts.tsx
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
+#: apps/web/src/pages/consultant/ConsultantCompany.tsx
+#: apps/web/src/pages/consultant/ConsultantInvite.tsx
 #: apps/web/src/pages/IntegrationSetup.tsx
 #: apps/web/src/pages/Invite.tsx
 #: apps/web/src/pages/PeerMessagesOverlay.tsx
 #: apps/web/src/pages/PluginSubmissionsPanel.tsx
 #: apps/web/src/pages/RoutineRunHistory.tsx
 #: apps/web/src/pages/shell/transcript.tsx
-#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
 msgid "Loading…"
 msgstr "Caricamento…"
 
@@ -6464,6 +6492,7 @@ msgid "Medium"
 msgstr "Medio"
 
 #: apps/mobile/lib/identity-display.ts
+#: apps/web/src/components/koala-access-company.tsx
 #: apps/web/src/lib/identity-display.ts
 msgid "Member"
 msgstr "Membro"
@@ -6489,6 +6518,8 @@ msgstr "Membri ({count})"
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 #: apps/mobile/components/bot-context-cards.tsx
+#: apps/web/src/components/koala-access-boundaries.tsx
+#: apps/web/src/components/koala-access-panel.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
 #: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/shell/agent-import-plan.tsx
@@ -7020,6 +7051,7 @@ msgid "New variable"
 msgstr "Nuova variabile"
 
 #: apps/mobile/app/new-group.tsx
+#: apps/web/src/components/koala-access-agent.tsx
 msgid "Next"
 msgstr "Avanti"
 
@@ -7470,6 +7502,8 @@ msgid "Open"
 msgstr "Apri"
 
 #. placeholder {0}: headerName(group)
+#. placeholder {0}: row.name
+#: apps/web/src/components/koala-access-teams.tsx
 #: apps/web/src/pages/shell/sidebar-roster.tsx
 msgid "Open {0}"
 msgstr "Apri {0}"
@@ -7653,6 +7687,7 @@ msgstr "Risultato"
 #: apps/mobile/app/page-share.tsx
 #: apps/mobile/app/space-members.tsx
 #: apps/mobile/lib/identity-display.ts
+#: apps/web/src/components/koala-access-company.tsx
 #: apps/web/src/components/pages/SharePopover.tsx
 #: apps/web/src/components/SpaceMembersSettings.tsx
 #: apps/web/src/lib/identity-display.ts
@@ -7706,6 +7741,8 @@ msgstr "Titolo della pagina"
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/app/group-settings.tsx
+#: apps/web/src/components/koala-access-panel.tsx
+#: apps/web/src/components/pages/PagesList.tsx
 #: apps/web/src/pages/GroupPanel.tsx
 #: apps/web/src/pages/shell/bot-panel.tsx
 #: apps/web/src/pages/shell/command-palette.tsx
@@ -8004,6 +8041,7 @@ msgid "Priority"
 msgstr "Priorità"
 
 #: apps/mobile/app/paywall.tsx
+#: apps/web/src/components/koala-access-company.tsx
 msgid "Privacy"
 msgstr "Riservatezza"
 
@@ -8031,6 +8069,9 @@ msgstr "Produttività"
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/components/chat-header-title.tsx
+#: apps/web/src/components/koala-access-company.tsx
+#: apps/web/src/pages/consultant/ConsultantProfile.tsx
+#: apps/web/src/pages/consultant/ConsultantShell.tsx
 msgid "Profile"
 msgstr "Profilo"
 
@@ -8347,7 +8388,9 @@ msgstr "Rimuovi"
 
 #. placeholder {0}: attachment.file.name
 #. placeholder {0}: device.name
+#. placeholder {0}: person.name
 #: apps/web/src/components/ComputerDeviceSettings.tsx
+#: apps/web/src/components/koala-access-teams.tsx
 #: apps/web/src/pages/shell/composer-parts.tsx
 msgid "Remove {0}"
 msgstr "Rimuovi {0}"
@@ -8901,7 +8944,10 @@ msgstr "Sabato"
 #: apps/mobile/lib/account-name-editor.ts
 #: apps/mobile/lib/use-inbox-chat-actions.ts
 #: apps/web/src/components/ComputerProviderSettings.tsx
+#: apps/web/src/components/koala-access-company.tsx
+#: apps/web/src/components/koala-access-ui.tsx
 #: apps/web/src/components/PasskeySettings.tsx
+#: apps/web/src/components/ProviderSettingsForm.tsx
 #: apps/web/src/components/SecretAskCard.tsx
 #: apps/web/src/components/SpendingLimitSettings.tsx
 #: apps/web/src/components/teach/SkillDraftCard.tsx
@@ -8918,9 +8964,9 @@ msgstr "Sabato"
 #: apps/web/src/pages/model-settings/providers-section.tsx
 #: apps/web/src/pages/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/RoutineEditor.tsx
-#: apps/web/src/pages/shell/bot-panel.tsx
 #: apps/web/src/pages/shell/dialogs.tsx
 #: apps/web/src/pages/shell/koala-appearance-editor.tsx
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
 msgid "Save"
 msgstr "Salva"
 
@@ -10030,6 +10076,7 @@ msgid "Teaching in progress. Stop teaching before sending a new message."
 msgstr "Insegnamento in corso. Fermalo prima di inviare un nuovo messaggio."
 
 #: apps/mobile/components/computer-mode-picker.tsx
+#: apps/web/src/components/koala-access-agent.tsx
 #: apps/web/src/pages/shell/bot-settings-sections.tsx
 msgid "Team"
 msgstr "Gruppo"
@@ -12580,6 +12627,8 @@ msgstr "Collaboratore"
 msgid "Comment options"
 msgstr "Opzioni commento"
 
+#: apps/web/src/components/koala-access-agent.tsx
+#: apps/web/src/components/koala-access-company.tsx
 #: apps/web/src/pages/consultant/ConsultantShell.tsx
 msgid "Company"
 msgstr "Azienda"
@@ -13231,3 +13280,658 @@ msgstr "Chiave API per la trascrizione"
 #: apps/web/src/pages/VoiceSettingsOverlay.tsx
 msgid "Transcription server URL"
 msgstr "Indirizzo del server di trascrizione"
+
+#. placeholder {0}: row.memberIds.length
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "{0, plural, one {# person} other {# people}}"
+msgstr "{0, plural, one {# persona} many {# persone} other {# persone}}"
+
+#. placeholder {0}: draft.botName
+#: apps/web/src/components/koala-access-email.tsx
+msgid "{0} does not send email for you."
+msgstr "{0} non invia email per te."
+
+#. placeholder {0}: team.name
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "{0} does not use any agents yet."
+msgstr "{0} non usa ancora agenti."
+
+#. placeholder {0}: person.name
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "{0} stays in the company and in their other teams."
+msgstr "{0} resta in azienda e negli altri team."
+
+#: apps/web/src/components/koala-access-company.tsx
+msgid "{owner} can read everyone's private chats."
+msgstr "{owner} può leggere le chat private di tutti."
+
+#: apps/web/src/components/koala-access-company.tsx
+msgid "{readers}, and anyone who becomes a company administrator later."
+msgstr "{readers}, e chi diventa amministratore dopo."
+
+#: apps/web/src/components/koala-access-create.tsx
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "a company administrator"
+msgstr "un amministratore"
+
+#: apps/web/src/components/koala-access-agent.tsx
+msgid "A person in two teams has everything both team accesses allow."
+msgstr "Chi sta in due team ha tutto quello che i due accessi permettono."
+
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "A team gives the same agents to several people. A person can belong to more than one team."
+msgstr "Un team dà gli stessi agenti a più persone. Una persona può stare in più team."
+
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "Access"
+msgstr "Accesso"
+
+#. placeholder {0}: recipient.name
+#: apps/web/src/components/koala-access-agent.tsx
+msgid "Access for {0}"
+msgstr "Accesso di {0}"
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "activity"
+msgstr "attività"
+
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "Add people"
+msgstr "Aggiungi persone"
+
+#: apps/web/src/components/koala-access-agent.tsx
+msgid "Add team or person"
+msgstr "Aggiungi team o persona"
+
+#: apps/web/src/components/koala-access-company.tsx
+msgid "Adds and removes people from the teams they lead."
+msgstr "Aggiunge e toglie persone dai team che guida."
+
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "Adds and removes people from this team."
+msgstr "Aggiunge e toglie persone da questo team."
+
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "Agent panel"
+msgstr "Scheda dell’agente"
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "Also act"
+msgstr "Anche agire"
+
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "Answers and prepares drafts"
+msgstr "Risponde e prepara bozze"
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "Answers and prepares drafts, without changing anything."
+msgstr "Risponde e prepara bozze, non tocca niente."
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "Boundaries for {recipientName}"
+msgstr "Confini per {recipientName}"
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "Boundary name"
+msgstr "Nome dei confini"
+
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "Change"
+msgstr "Cambia"
+
+#. placeholder {0}: preset.name
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "Change “{0}” everywhere?"
+msgstr "Cambiare «{0}» ovunque?"
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "Change everywhere"
+msgstr "Cambia ovunque"
+
+#. placeholder {0}: person.name
+#: apps/web/src/components/koala-access-company.tsx
+msgid "Change role for {0}"
+msgstr "Cambia ruolo di {0}"
+
+#. placeholder {0}: notice.changedByName
+#: apps/web/src/components/koala-access-notices.tsx
+msgid "Changed by {0} on {date}"
+msgstr "Cambiata da {0} il {date}"
+
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "Checking agent access…"
+msgstr "Controllo degli accessi agli agenti…"
+
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "Choose the team leader"
+msgstr "Scegli il responsabile"
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "Coming soon"
+msgstr "In arrivo"
+
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "Company access"
+msgstr "Accesso dell’azienda"
+
+#: apps/web/src/components/koala-access-company.tsx
+msgid "Company administrator"
+msgstr "Amministratore"
+
+#: apps/web/src/components/koala-access-create.tsx
+msgid "Company administrators create agents. If you need one, ask {contact}."
+msgstr "Gli agenti li creano gli amministratori. Se te ne serve uno, chiedi a {contact}."
+
+#: apps/web/src/components/koala-access-company.tsx
+msgid "Company settings"
+msgstr "Impostazioni azienda"
+
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "Could not check which agents this person would lose. Close and try again."
+msgstr "Non è stato possibile controllare quali agenti perderebbe questa persona. Chiudi e riprova."
+
+#: apps/web/src/components/koala-access-email.tsx
+msgid "Could not copy. Select the draft text and copy it."
+msgstr "Copia non riuscita. Seleziona il testo della bozza e copialo."
+
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "Could not export this agent."
+msgstr "Non è stato possibile esportare questo agente."
+
+#: apps/web/src/components/koala-access-company.tsx
+msgid "Could not load company access. Reopen settings to try again."
+msgstr "Non è stato possibile caricare gli accessi aziendali. Riapri le impostazioni per riprovare."
+
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "Could not load this team's agents."
+msgstr "Non è stato possibile caricare gli agenti del team."
+
+#: apps/web/src/components/koala-access-company.tsx
+msgid "Create a team first."
+msgstr "Prima crea un team."
+
+#: apps/web/src/components/koala-access-company.tsx
+msgid "Creates agents and teams, and decides who can use what."
+msgstr "Crea agenti e team, decide chi usa che cosa."
+
+#. placeholder {0}: latest.changedByName
+#. placeholder {1}: date(latest.createdAt)
+#: apps/web/src/components/koala-access-company.tsx
+msgid "Decided by {0} on {1}. You will receive a notice if this changes."
+msgstr "Deciso da {0} il {1}. Riceverai un avviso se cambia."
+
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "Delete team"
+msgstr "Elimina team"
+
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "Does not make purchases: ask a company administrator"
+msgstr "Non fa acquisti: chiedi a un amministratore"
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "Does not modify files"
+msgstr "Non modifica file"
+
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "Does not modify files: prepares the changes for you to apply"
+msgstr "Non modifica file: prepara le modifiche che applicherai tu"
+
+#. placeholder {0}: bot.name
+#: apps/web/src/components/koala-access-agent.tsx
+msgid "Does not see {0}"
+msgstr "Non vede {0}"
+
+#. placeholder {0}: bot.name
+#: apps/web/src/components/koala-access-agent.tsx
+msgid "Does not see {0}, even in the list."
+msgstr "Non vede {0}, nemmeno nell’elenco."
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "Does not send email"
+msgstr "Non manda email"
+
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "Does not send email: send the draft yourself"
+msgstr "Non manda email: la bozza la invii tu"
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "Does not show instructions, memory or activity."
+msgstr "Non mostra istruzioni, memoria né attività."
+
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "Does not use the computer: gives you the steps to follow"
+msgstr "Non usa il computer: ti spiega i passaggi da seguire"
+
+#: apps/web/src/components/koala-access-email.tsx
+msgid "Draft, not sent"
+msgstr "Bozza, non inviata"
+
+#. placeholder {0}: preset.name
+#: apps/web/src/components/koala-access-agent.tsx
+msgid "Edit {0}"
+msgstr "Modifica {0}"
+
+#: apps/web/src/components/koala-access-agent.tsx
+msgid "Edit own boundaries"
+msgstr "Modifica i confini suoi"
+
+#: apps/web/src/components/koala-access-company.tsx
+msgid "Everyone can see this rule. If you allow more readers, the change will apply only to messages written after it. If you allow fewer readers, it takes effect immediately. Every person receives a notice."
+msgstr "Tutti vedono questa regola. Se allarghi la scelta, vale solo per i messaggi scritti da quel momento. Se la restringi, vale subito. Ogni persona riceve un avviso."
+
+#: apps/web/src/components/koala-access-agent.tsx
+msgid "Everyone in the company"
+msgstr "Tutta l’azienda"
+
+#: apps/web/src/components/koala-access-agent.tsx
+msgid "Everything open"
+msgstr "Tutto aperto"
+
+#. placeholder {0}: bot.name
+#: apps/web/src/components/koala-access-agent.tsx
+msgid "Everything open: {0} can act, and the person sees instructions, memory and activity."
+msgstr "Tutto aperto: {0} agisce e la persona vede istruzioni, memoria e attività."
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "Folders, memory and connected apps: for now {agentName} uses everything it has."
+msgstr "Cartelle, memoria e app collegate: per ora {agentName} usa tutto quello che ha."
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "For example: Drafts without sending"
+msgstr "Per esempio: Bozze senza invio"
+
+#: apps/web/src/components/koala-access-agent.tsx
+msgid "For now, only the owner and company administrators see it. Add the whole company, a team or a person so others can use it."
+msgstr "Per ora lo vedono solo titolare e amministratori. Aggiungi tutta l’azienda, un team o una persona per farlo usare ad altri."
+
+#: apps/web/src/components/koala-access-agent.tsx
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "Full"
+msgstr "Completo"
+
+#: apps/web/src/components/koala-access-notices.tsx
+msgid "Got it"
+msgstr "Ho capito"
+
+#: apps/web/src/components/koala-access-notices.tsx
+msgid "If this adds readers, earlier messages keep the previous rule. This rule will apply when private chats become available."
+msgstr "Se la scelta si allarga, i messaggi precedenti mantengono la regola di prima. Questa regola varrà quando arriveranno le chat private."
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "instructions"
+msgstr "istruzioni"
+
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "Its agent access will be removed. People stay in the company and in their other teams."
+msgstr "Gli accessi agli agenti dati al team saranno tolti. Le persone restano in azienda e negli altri team."
+
+#. placeholder {0}: leader.name
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "Leader {0}"
+msgstr "Responsabile {0}"
+
+#. placeholder {0}: team.name
+#: apps/web/src/components/koala-access-company.tsx
+msgid "Leads {0}"
+msgstr "Guida {0}"
+
+#: apps/web/src/components/koala-access-agent.tsx
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "Limited"
+msgstr "Limitato"
+
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "Limited access"
+msgstr "Accesso limitato"
+
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "Loading access…"
+msgstr "Caricamento degli accessi…"
+
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "Loading agents…"
+msgstr "Caricamento degli agenti…"
+
+#: apps/web/src/components/koala-access-company.tsx
+msgid "Loading company settings…"
+msgstr "Caricamento delle impostazioni aziendali…"
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "memory"
+msgstr "memoria"
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "Modifies files"
+msgstr "Modifica file"
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "Modify files"
+msgstr "Modificare file"
+
+#: apps/web/src/components/koala-access-create.tsx
+msgid "New agent"
+msgstr "Nuovo agente"
+
+#: apps/web/src/components/koala-access-agent.tsx
+msgid "New boundaries"
+msgstr "Nuovi confini"
+
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "New team"
+msgstr "Nuovo team"
+
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "No activity: ask a company administrator if you need it"
+msgstr "Non vedi le attività: se ti servono, chiedi a un amministratore"
+
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "No instructions yet."
+msgstr "Nessuna istruzione per ora."
+
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "No instructions: ask a company administrator if you need them"
+msgstr "Non vedi le istruzioni: se ti servono, chiedi a un amministratore"
+
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "No memory: ask a company administrator if you need it"
+msgstr "Non vedi la memoria: se ti serve, chiedi a un amministratore"
+
+#: apps/web/src/components/koala-access-company.tsx
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "No team"
+msgstr "Nessun team"
+
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "No team leader"
+msgstr "Nessun responsabile"
+
+#: apps/web/src/components/koala-access-agent.tsx
+msgid "No teams or people match."
+msgstr "Nessun team o persona trovato."
+
+#: apps/web/src/components/koala-access-company.tsx
+msgid "Nobody"
+msgstr "Nessuno"
+
+#: apps/web/src/components/koala-access-agent.tsx
+msgid "Only people with personal or team access will see this agent."
+msgstr "Vedranno questo agente solo le persone con un accesso proprio o del team."
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "Only respond"
+msgstr "Solo rispondere"
+
+#: apps/web/src/components/koala-access-company.tsx
+msgid "Only the owner"
+msgstr "Solo il titolare"
+
+#: apps/web/src/components/koala-access-company.tsx
+#: apps/web/src/components/koala-access-notices.tsx
+msgid "Only the person who opened a private chat can read it."
+msgstr "Una chat privata la legge solo chi l’ha aperta."
+
+#: apps/web/src/components/koala-access-company.tsx
+msgid "Only you can read your private chats."
+msgstr "Le tue chat private le leggi solo tu."
+
+#: apps/web/src/components/koala-access-email.tsx
+msgid "Open in mail"
+msgstr "Apri nella posta"
+
+#: apps/web/src/components/koala-access-agent.tsx
+msgid "Own boundaries"
+msgstr "Confini suoi"
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "Own boundaries: these apply only to this entry."
+msgstr "Confini suoi: valgono solo per questa riga."
+
+#: apps/web/src/components/koala-access-company.tsx
+msgid "Owner and company administrators"
+msgstr "Titolare e amministratori"
+
+#: apps/web/src/components/koala-access-agent.tsx
+msgid "Owners and company administrators always see it."
+msgstr "Titolare e amministratori lo vedono sempre."
+
+#: apps/web/src/components/koala-access-agent.tsx
+#: apps/web/src/components/koala-access-company.tsx
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "People"
+msgstr "Persone"
+
+#: apps/web/src/components/koala-access-agent.tsx
+msgid "Person"
+msgstr "Persona"
+
+#: apps/web/src/components/koala-access-agent.tsx
+msgid "Personal access still takes priority; otherwise company access applies again."
+msgstr "L’accesso della persona continua a vincere; altrimenti torna a valere quello dell’azienda."
+
+#: apps/web/src/components/koala-access-notices.tsx
+msgid "Private chats can also be read by {readers}."
+msgstr "Le chat private può leggerle anche {readers}."
+
+#: apps/web/src/components/koala-access-teams.tsx
+msgctxt "Koala team membership"
+msgid "Remove"
+msgstr "Togli"
+
+#. placeholder {0}: person.name
+#. placeholder {1}: team.name
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "Remove {0} from {1}?"
+msgstr "Togliere {0} da {1}?"
+
+#. placeholder {0}: recipient.name
+#: apps/web/src/components/koala-access-agent.tsx
+msgid "Remove {0} from the list"
+msgstr "Togli {0} dall’elenco"
+
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "Remove from team"
+msgstr "Togli dal team"
+
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "Rename team"
+msgstr "Rinomina team"
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "Replies and drafts only"
+msgstr "Solo risposte e bozze"
+
+#. placeholder {0}: person.name
+#: apps/web/src/components/koala-access-company.tsx
+msgid "Role of {0}"
+msgstr "Ruolo di {0}"
+
+#: apps/web/src/components/koala-access-company.tsx
+msgid "Rule history"
+msgstr "Storia della regola"
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "Save these boundaries with a name"
+msgstr "Salva questi confini con un nome"
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "Save with another name"
+msgstr "Salva con un altro nome"
+
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "Search people"
+msgstr "Cerca persone"
+
+#: apps/web/src/components/koala-access-agent.tsx
+msgid "Search teams and people"
+msgstr "Cerca team e persone"
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "Send email"
+msgstr "Mandare email"
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "Sends email"
+msgstr "Manda email"
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "Shows {views}."
+msgstr "Mostra {views}."
+
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "Team access"
+msgstr "Accesso del team"
+
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "Team actions"
+msgstr "Azioni del team"
+
+#: apps/web/src/components/koala-access-company.tsx
+msgid "Team leader"
+msgstr "Responsabile di team"
+
+#: apps/web/src/components/koala-access-company.tsx
+#: apps/web/src/components/koala-access-teams.tsx
+msgctxt "Koala company role pill"
+msgid "Team leader"
+msgstr "Responsabile"
+
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "Team name"
+msgstr "Nome del team"
+
+#: apps/web/src/components/koala-access-agent.tsx
+#: apps/web/src/components/koala-access-company.tsx
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "Teams"
+msgstr "Team"
+
+#: apps/web/src/components/koala-access-agent.tsx
+msgid "The closest access to the person applies: personal access, then team access, then company access."
+msgstr "Vale l’accesso più vicino alla persona: il suo, poi quello del team, poi quello dell’azienda."
+
+#. placeholder {0}: bot.name
+#: apps/web/src/components/koala-access-agent.tsx
+msgid "The closest access to the person applies: personal access, then team access. Anyone outside this list does not see {0}."
+msgstr "Vale l’accesso più vicino alla persona: il suo, poi quello del team. Chi non è in questo elenco non vede {0}."
+
+#: apps/web/src/components/koala-access-company.tsx
+#: apps/web/src/components/koala-access-notices.tsx
+msgid "the owner"
+msgstr "il titolare"
+
+#: apps/web/src/components/koala-access-notices.tsx
+msgid "The private chat rule changed"
+msgstr "È cambiata la regola delle chat private"
+
+#: apps/web/src/components/koala-access-agent.tsx
+msgid "Their team access, or company access, applies again."
+msgstr "Torna a valere l’accesso del team o dell’azienda."
+
+#. placeholder {0}: preset.uses
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "These boundaries are used in {0} access entries. Changing them here changes every entry that uses them."
+msgstr "Questi confini sono usati in {0} accessi. Cambiarli qui cambia tutti gli accessi che li usano."
+
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "These boundaries were set by {names}. Ask them if you need to do more."
+msgstr "Questi confini li ha scelti {names}. Se ti serve fare di più, chiedi a chi li ha scelti."
+
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "They will keep access to their agents through their other teams or personal access."
+msgstr "Continuerà a usare i suoi agenti grazie agli altri team o agli accessi propri."
+
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "They will no longer see these agents or their chats: {names}."
+msgstr "Non vedrà più questi agenti e le loro chat: {names}."
+
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "This agent is unavailable. Close the panel and reopen it to try again."
+msgstr "Questo agente non è disponibile. Chiudi la scheda e riaprila per riprovare."
+
+#: apps/web/src/components/koala-access-company.tsx
+msgid "This is the company rule for private chats, coming soon. Only the owner can change it."
+msgstr "Questa è la regola dell’azienda per le chat private, in arrivo. La cambia solo il titolare."
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "Through the computer it can also send email and modify files."
+msgstr "Dal computer può anche mandare email e modificare file."
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "Use the computer"
+msgstr "Usare il computer"
+
+#: apps/web/src/components/koala-access-company.tsx
+msgid "Uses the agents they have access to."
+msgstr "Usa gli agenti che gli sono stati dati."
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "Uses the computer"
+msgstr "Usa il computer"
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "What {agentName} can do"
+msgstr "Che cosa può fare {agentName}"
+
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "What {botName} does for you"
+msgstr "Che cosa fa {botName} per te"
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "What {recipientName} can see"
+msgstr "Che cosa vede {recipientName}"
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "What it can use"
+msgstr "Che cosa può usare"
+
+#: apps/web/src/components/koala-access-email.tsx
+msgid "What it does for me"
+msgstr "Che cosa fa per me"
+
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "What you can see"
+msgstr "Che cosa vedi"
+
+#: apps/web/src/components/koala-access-agent.tsx
+msgid "Which access takes priority?"
+msgstr "Quale accesso vince?"
+
+#: apps/web/src/components/koala-access-company.tsx
+msgid "Which teams do they lead?"
+msgstr "Quali team guida"
+
+#: apps/web/src/components/koala-access-company.tsx
+msgid "Who can read private chats?"
+msgstr "Chi può leggere le chat private?"
+
+#: apps/web/src/components/koala-access-agent.tsx
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "Who can use it"
+msgstr "Chi può usarlo"
+
+#: apps/web/src/components/koala-access-agent.tsx
+msgid "With the boundaries you choose below."
+msgstr "Con i confini che scegli qui sotto."
+
+#: apps/web/src/components/koala-access-company.tsx
+msgid "you"
+msgstr "tu"
+
+#: apps/web/src/components/koala-access-company.tsx
+msgid "You and the owner, {owner}, can read your private chats."
+msgstr "Le tue chat private le leggi tu e può leggerle il titolare, {owner}."
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "You can reuse them for other agents, teams and people."
+msgstr "Puoi riusarli per altri agenti, team e persone."
+
+#: apps/web/src/components/koala-access-company.tsx
+msgid "You will receive a notice if this changes."
+msgstr "Riceverai un avviso se cambia."
+
+#: apps/web/src/components/koala-access-company.tsx
+msgid "You, the owner and company administrators ({readers}) can read your private chats."
+msgstr "Le tue chat private le leggi tu e possono leggerle titolare e amministratori ({readers})."

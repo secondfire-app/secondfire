@@ -10,6 +10,8 @@ import { cancelRunsInTransaction } from "./cancel-runs.js";
 import type { Prisma, PrismaClient } from "./client.js";
 import { expireComputerExecutionLeases, restoreBotUnderComputerQuota } from "./computers.js";
 import { transientRunEventsWhere } from "./events.js";
+import { requireKoalaCompanyManager } from "./koala-access.js";
+import { koalaVisibleBots, koalaVisibleGroups } from "./koala-access-visibility.js";
 import { deletePageShareSecrets } from "./page-shares.js";
 import { withNewestThreadMessages } from "./preview-messages.js";
 import { IsolationError } from "./scope.js";
@@ -135,7 +137,8 @@ async function assertSpaceBots(
     },
     select: { id: true, name: true, color: true, avatarSet: true, koalaAppearance: true },
   });
-  if (bots.length !== unique.length) throw new IsolationError();
+  if ((await koalaVisibleBots(prisma, actor, bots)).length !== unique.length)
+    throw new IsolationError();
   const botsById = new Map(bots.map((bot) => [bot.id, bot]));
   return unique.map((botId) => {
     const bot = botsById.get(botId);
@@ -346,7 +349,7 @@ export function createGroupRepos(prisma: PrismaClient) {
       }),
       1,
     );
-    return groups
+    return (await koalaVisibleGroups(prisma, { userId }, groups))
       .filter((group) => hasMinimumActiveMembers(group.members))
       .map((group) => mapSpaceGroup(group));
   }
@@ -371,7 +374,7 @@ export function createGroupRepos(prisma: PrismaClient) {
       }),
       1,
     );
-    return groups
+    return (await koalaVisibleGroups(prisma, actor, groups))
       .filter(
         (group) =>
           group.archivedAt !== null ||
@@ -395,7 +398,7 @@ export function createGroupRepos(prisma: PrismaClient) {
         }),
         1,
       );
-      return groups
+      return (await koalaVisibleGroups(prisma, actor, groups))
         .filter((group) => hasMinimumActiveMembers(group.members))
         .map((group) => mapGroup(group as GroupRecord));
     },
@@ -411,7 +414,12 @@ export function createGroupRepos(prisma: PrismaClient) {
         },
         include: groupInclude(actor.userId),
       });
-      if (!group || !hasMinimumActiveMembers(group.members)) throw new IsolationError();
+      if (
+        !group ||
+        !hasMinimumActiveMembers(group.members) ||
+        !(await koalaVisibleGroups(prisma, actor, [group])).length
+      )
+        throw new IsolationError();
       return (await attachNewestGroupMessage(prisma, group)) as GroupRecord;
     },
 
@@ -424,7 +432,12 @@ export function createGroupRepos(prisma: PrismaClient) {
         },
         include: groupTargetInclude,
       });
-      if (!group || !hasMinimumActiveMembers(group.members)) throw new IsolationError();
+      if (
+        !group ||
+        !hasMinimumActiveMembers(group.members) ||
+        !(await koalaVisibleGroups(prisma, actor, [group])).length
+      )
+        throw new IsolationError();
       return { ...group, members: presentMembers(group.members) };
     },
 
@@ -642,6 +655,7 @@ export function createGroupRepos(prisma: PrismaClient) {
             },
             orderBy: groupMemberOrder,
           });
+          if (archived.length) await requireKoalaCompanyManager(prisma, actor);
           for (const { bot } of archived) {
             // The limit is the computer's owner's: a shared Team Computer is the space owner's.
             if (bot.computer) {

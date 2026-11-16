@@ -10,7 +10,7 @@ import {
   truncatePlainText,
 } from "@rakazo/core";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { countUnreadInboxChats, membersSnoozing } from "@rakazo/db";
+import { countUnreadInboxChats, koalaVisibleThreadRecipients, membersSnoozing } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import type { ExecutorDeps } from "./executor-deps.js";
 import { memberCallDelivery } from "./koala-person-call-notice.js";
@@ -212,7 +212,9 @@ async function deliverChatNotice(
           return new Set<string>();
         })
       : new Set<string>();
-  const recipients = input.recipients.filter((userId) => !snoozing.has(userId));
+  const recipients = (
+    await koalaVisibleThreadRecipients(deps.prisma, message.threadId, input.recipients)
+  ).filter((userId) => !snoozing.has(userId));
   for (const userId of recipients) {
     publishChatAlert(deps.events, { spaceId, userId }, message, groupId);
   }

@@ -15,7 +15,7 @@ suite("Koala away summary (PostgreSQL)", () => {
   const schema = `koala_away_${process.pid}`;
   const role = `${schema}_reader`;
   const client = new Client({
-    connectionString: process.env.DATABASE_URL,
+    connectionString: process.env.DATABASE_MIGRATION_URL ?? process.env.DATABASE_URL,
     types: {
       getTypeParser: (oid, format) =>
         oid === 1114 ? (value: string) => new Date(`${value}Z`) : types.getTypeParser(oid, format),
@@ -55,7 +55,7 @@ suite("Koala away summary (PostgreSQL)", () => {
     await client.query(migration());
     await client.query(migration());
     await client.query(
-      `CREATE ROLE "${role}" NOLOGIN; GRANT USAGE ON SCHEMA "${schema}" TO "${role}"; GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA "${schema}" TO "${role}"`,
+      `CREATE ROLE "${role}" NOLOGIN NOSUPERUSER NOBYPASSRLS; GRANT USAGE ON SCHEMA "${schema}" TO "${role}"; GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA "${schema}" TO "${role}"`,
     );
   });
   beforeEach(async () => {

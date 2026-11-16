@@ -1,5 +1,6 @@
 import type * as db from "@rakazo/db";
 import { appendEventInTransaction } from "@rakazo/db";
+import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { describe, expect, it, vi } from "vitest";
 import { chooseFocus, dismissFocus, markAppConnected, promptFocus } from "./onboarding.js";
 
@@ -35,6 +36,7 @@ function fixture(catalog: unknown[]) {
       managed: vi.fn(() => ({ catalog: async () => catalog })),
     },
   } as unknown as Parameters<typeof chooseFocus>[0];
+  deps.prisma = withKoalaFullAccessFixture(deps.prisma);
   const actor = {
     userId: "user",
     spaceId: "space",

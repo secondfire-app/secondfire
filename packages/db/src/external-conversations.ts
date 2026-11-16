@@ -2,6 +2,7 @@ import type { Actor, ExternalConversation, ExternalConversationPolicy } from "@r
 import { AutomatedSenderPoliciesSchema } from "@rakazo/contracts";
 import type { PrismaClient } from "./client.js";
 import { Prisma } from "./client.js";
+import { koalaVisibleBotReferences } from "./koala-access-visibility.js";
 import { withNewestThreadMessages } from "./preview-messages.js";
 import { IsolationError } from "./scope.js";
 import { previewFromBlocks } from "./thread-listing.js";
@@ -38,7 +39,11 @@ export function createExternalConversationRepos(prisma: PrismaClient) {
         },
         orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
       });
-      const previewed = await withNewestThreadMessages(prisma, rows, 1);
+      const previewed = await withNewestThreadMessages(
+        prisma,
+        await koalaVisibleBotReferences(prisma, userId, rows),
+        1,
+      );
       const conversationIds = previewed.map((row) => row.id);
       const senderRows =
         conversationIds.length === 0

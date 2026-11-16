@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@rakazo/db";
 import { afterEach, expect, it, vi } from "vitest";
-import { createRunExecutor } from "./executor.js";
+import { createRunExecutor } from "./koala-access-executor.test-support.js";
 import type * as ChatModelModule from "./koala-chat-model.js";
 import type * as SelectionModule from "./model-selection.js";
 

@@ -6,7 +6,7 @@ const url = process.env.VERIFY_DATABASE === "1" ? process.env.DATABASE_URL : und
 (url ? describe : describe.skip)("Koala person calls (PostgreSQL)", () => {
   const schema = `koala_calls_${process.pid}`;
   const role = `${schema}_reader`;
-  const db = new Client({ connectionString: url });
+  const db = new Client({ connectionString: process.env.DATABASE_MIGRATION_URL ?? url });
   const migration = () =>
     readFileSync(
       new URL(

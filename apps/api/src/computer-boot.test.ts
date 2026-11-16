@@ -6,6 +6,7 @@ import { ComputerBusyError, ComputerRecoveryRequiredError } from "@rakazo/adapte
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { Prisma } from "@rakazo/db";
+import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "./router.js";
 import { createRouter } from "./router.js";
@@ -38,7 +39,7 @@ const actor = {
 
 function routerDeps(prisma: PrismaClient) {
   return {
-    prisma,
+    prisma: withKoalaFullAccessFixture(prisma),
     jobs: { enqueue: vi.fn() },
     env: {
       defaultProvider: "fake",

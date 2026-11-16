@@ -24,6 +24,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { BotIntroHarness } from "./discard-bot-intro.js";
 import { discardBotIntroFromCreate } from "./discard-bot-intro.js";
 import { sessionCookieHeader } from "./index.js";
+import { KOALA_ACCESS_PROTECTED_CALLS } from "./koala-access-authorization.test-support.js";
 import { asSystem } from "./system-db.js";
 
 type App = { request: (input: string, init?: RequestInit) => Response | Promise<Response> };
@@ -94,7 +95,14 @@ describeWithDatabase("API authorization and resource isolation", () => {
       },
     });
     const ownBot = await rpc<Bot>(app, owner, "bots/create", botInput("Own"), space.id);
-    const peerBot = await rpc<Bot>(app, peer, "bots/create", botInput("Peer"), space.id);
+    const peerBot = await rpc<Bot>(app, owner, "bots/create", botInput("Peer"), space.id);
+    await rpc(
+      app,
+      owner,
+      "koalaAccess/grantSet",
+      { botId: peerBot.id, recipient: "everyone", level: "full" },
+      space.id,
+    );
     const own = await rpc<{ id: string }>(
       app,
       owner,
@@ -192,7 +200,17 @@ describeWithDatabase("API authorization and resource isolation", () => {
       },
     });
     const own = await rpc<Bot>(app, owner, "bots/create", botInput("Own"), space.id);
-    const other = await rpc<Bot>(app, peer, "bots/create", botInput("Peer"), space.id);
+    const other = await rpc<Bot>(app, owner, "bots/create", botInput("Peer"), space.id);
+    // The owner explicitly shares the active agents used by both members in this fixture.
+    for (const bot of [own, other]) {
+      await rpc(
+        app,
+        owner,
+        "koalaAccess/grantSet",
+        { botId: bot.id, recipient: "everyone", level: "full" },
+        space.id,
+      );
+    }
     const archived = await rpc<Bot>(app, owner, "bots/create", botInput("Archived"), space.id);
     const second = await rpc<Space>(app, owner, "spaces/create", { name: "Second" });
     const cross = await rpc<Bot>(app, owner, "bots/create", botInput("Cross"), second.id);
@@ -235,6 +253,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
 
   it("rejects unauthenticated calls to every protected RPC family", async () => {
     const calls = exhaustiveProtectedCalls([
+      ...KOALA_ACCESS_PROTECTED_CALLS,
       ["me"],
       ["deployment/get"],
       ["deployment/update", { signupsEnabled: true }],
@@ -882,10 +901,19 @@ describeWithDatabase("API authorization and resource isolation", () => {
       resourceIdCalls.map(([procedure, input]) => expectDenied(app, intruder, procedure, input)),
     );
 
-    expect(await rpc<unknown[]>(app, intruder, "memory/list", { botId: ownerBot.id })).toEqual([]);
-    expect(await rpc<string>(app, intruder, "memory/exportMarkdown", { botId: ownerBot.id })).toBe(
-      "",
+    expect(await rpc<unknown[]>(app, owner, "memory/list", { botId: ownerBot.id })).toContainEqual(
+      expect.objectContaining({ id: ownerMemory.id, content: "owner-only-memory" }),
     );
+    expect(
+      await rpc<string>(app, owner, "memory/exportMarkdown", { botId: ownerBot.id }),
+    ).toContain("owner-only-memory");
+    for (const procedure of ["memory/list", "memory/exportMarkdown"]) {
+      const denied = await raw(app, intruder, procedure, { botId: ownerBot.id });
+      const missing = await raw(app, intruder, procedure, { botId: "missing-bot" });
+      expect(denied.status, procedure).toBe(404);
+      expect(missing.status, procedure).toBe(404);
+      expect(await denied.json(), procedure).toEqual(await missing.json());
+    }
     expect(await rpc<Array<{ id: string }>>(app, intruder, "capabilities/list")).not.toContainEqual(
       expect.objectContaining({ id: ownerCapability.id }),
     );
@@ -1752,6 +1780,13 @@ describeWithDatabase("API authorization and resource isolation", () => {
     const cookie = await signup(app, `space-shared-${stamp}@rakazo.test`, "Space Owner");
     const shared = await rpc<Space>(app, cookie, "spaces/create", { name: "Shared" });
     const ownerBot = await rpc<Bot>(app, cookie, "bots/create", botInput("Shared bot"), shared.id);
+    await rpc(
+      app,
+      cookie,
+      "koalaAccess/grantSet",
+      { botId: ownerBot.id, recipient: "everyone", level: "full" },
+      shared.id,
+    );
     const sharedRow = await handles.prisma.space.findUniqueOrThrow({
       where: { id: shared.id },
       select: { organizationId: true },

@@ -51,8 +51,9 @@ describe("createThreadMessageInTransaction", () => {
       blocks: [{ kind: "text", text: "Saturday works" }],
       authorUserId: "user-a",
     });
-    const [, ...values] = unreadFanOut(tx) ?? [];
-    expect(values).toEqual(["thread-1", -1, "space-1", "user-a"]);
+    const [sql, ...values] = unreadFanOut(tx) ?? [];
+    expect((sql as TemplateStringsArray).join("?")).toContain("koala_can_see_thread");
+    expect(values).toEqual(["thread-1", -1, "space-1", "user-a", "thread-1"]);
 
     const anonymous = transaction();
     await createThreadMessageInTransaction(anonymous as unknown as Prisma.TransactionClient, {

@@ -6,6 +6,7 @@ import {
 } from "@rakazo/adapters";
 import { ATTACHMENT_MAX_COUNT } from "@rakazo/contracts";
 import { SendClaimLostError, SpaceDeletionInProgressError } from "@rakazo/db";
+import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { describe, expect, it, vi } from "vitest";
 import type { MessagingInboundDeps } from "./messaging-inbound.js";
 import {
@@ -332,6 +333,7 @@ function createDeps(
       }),
     ),
   };
+  withKoalaFullAccessFixture(prisma);
   return {
     prisma,
     events: { sendUserMessage, notify },

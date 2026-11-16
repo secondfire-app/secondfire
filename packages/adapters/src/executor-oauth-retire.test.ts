@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@rakazo/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createRunExecutor } from "./executor.js";
+import { createRunExecutor } from "./koala-access-executor.test-support.js";
 import { serializeModelSecret } from "./model-secret.js";
 import { modelCredentialAuthKindsForSpace } from "./model-selection.js";
 import { OAUTH_RECONNECT_REQUIRED_ERROR } from "./pi-oauth.js";

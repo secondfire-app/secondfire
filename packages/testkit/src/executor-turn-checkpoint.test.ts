@@ -1,6 +1,7 @@
 import type { AgentRunModel } from "@rakazo/adapter-kit";
 import { APPROVED_ACTION_NOT_RUN_ERROR, isConversationalRun } from "@rakazo/core";
 import { deferred } from "@rakazo/core/test-async";
+import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycle from "../../adapters/src/computer-lifecycle.js";
 import { createRunExecutor } from "../../adapters/src/executor.js";
@@ -283,7 +284,7 @@ function fixture(
     new TextEncoder().encode("unique-executor-evidence"),
   );
   const executor = createRunExecutor({
-    prisma,
+    prisma: withKoalaFullAccessFixture(prisma),
     artifacts: { get: async () => new Uint8Array([137, 80, 78, 71]) },
     runtime: new PiAgentRuntime(),
     mcpAllowPrivateEndpoint: true,

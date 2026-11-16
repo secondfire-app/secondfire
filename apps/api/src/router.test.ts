@@ -54,6 +54,7 @@ import {
   Prisma,
   runProviderTransaction,
 } from "@rakazo/db";
+import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mainRole, withModelRoles } from "../../../packages/adapters/src/testing/model-roles.js";
@@ -70,6 +71,7 @@ import {
 import { handleRpcError } from "./rpc-errors.js";
 
 const withRoleDeps = (deps: RouterDeps) => {
+  deps.prisma = withKoalaFullAccessFixture(deps.prisma);
   withModelRoles(deps.prisma);
   return deps;
 };
@@ -11485,6 +11487,8 @@ describe("boards.tickets.list", () => {
     type Where = { OR?: Array<{ title?: TextMatch; description?: TextMatch }> };
     const findMany = vi.fn(async (_args: { where: Where }) => []);
     const prisma = {
+      // This text-search fixture has no agents; only unassigned human tickets are visible.
+      $queryRaw: vi.fn(async () => []),
       board: {
         findUnique: vi.fn(async () => ({
           id: "board-1",

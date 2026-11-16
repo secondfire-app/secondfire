@@ -11,6 +11,7 @@ import {
 } from "@rakazo/adapters";
 import type * as Db from "@rakazo/db";
 import type { PrismaClient } from "@rakazo/db";
+import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "./router.js";
 import { createRouter } from "./router.js";
@@ -119,7 +120,7 @@ describe("Stop during a computer reconnect", () => {
         $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
       } as unknown as PrismaClient;
       const deps = {
-        prisma,
+        prisma: withKoalaFullAccessFixture(prisma),
         sandbox,
         home: new LocalAgentHomeStore(dataDir),
         dataDir,

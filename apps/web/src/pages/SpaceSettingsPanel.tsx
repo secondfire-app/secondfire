@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Input } from "@rakazo/ui-web";
 import { useEffect, useId, useState } from "react";
+import { koalaAccessCompanySettings } from "../components/koala-access-company";
 import { SettingsGroup, SettingsRow } from "../components/SettingsRows";
 import { SpaceMembersSettings } from "../components/SpaceMembersSettings";
 import { SpaceSettingOverrides } from "./SpaceSettingOverrides";
@@ -11,7 +12,8 @@ import { DeleteSpaceDialog } from "./shell/dialogs";
  * One space's page: its name, its members, the account settings it customizes, and deletion for
  * its owner.
  */
-export function SpaceSettingsPanel({
+export const SpaceSettingsPanel = koalaAccessCompanySettings(SpaceSettingsProfile);
+function SpaceSettingsProfile({
   space,
   onRename,
   onDelete,

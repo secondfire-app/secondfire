@@ -1,0 +1,65 @@
+import { KOALA_HIDDEN_ACCESS } from "@rakazo/contracts";
+
+const configured = new WeakMap<object, object>();
+
+/** Explicit owner/full-access precondition for existing non-permission unit fixtures.
+ * Security behavior is exercised against PostgreSQL, never through this fixture.
+ * Only the new permission reads are answered here; existing SQL mocks keep their behavior.
+ */
+export function withKoalaFullAccessFixture<T extends object>(client: T): T {
+  const existing = configured.get(client);
+  if (existing) return existing as T;
+  const raw = Reflect.get(client, "$queryRaw");
+  const query = (sql: TemplateStringsArray, ...values: unknown[]) => {
+    const text = Array.isArray(sql) ? sql.join("?") : "";
+    if (
+      text.includes("koala_effective_bot_access(b.id") ||
+      text.includes("SELECT b.id, a.access FROM koala_effective_bot_access_rows")
+    ) {
+      const access = {
+        ...KOALA_HIDDEN_ACCESS,
+        level: "full",
+        reason: "owner",
+        boundaries: {
+          mode: "act",
+          email: true,
+          files: true,
+          computer: true,
+          instructions: true,
+          memory: true,
+          activity: true,
+        },
+      };
+      const ids = values.find(Array.isArray) as string[] | undefined;
+      return Promise.resolve(ids ? ids.map((id) => ({ id, access })) : [{ access }]);
+    }
+    if (/SELECT id FROM (bots|chat_groups|threads) WHERE id\s*=\s*ANY/.test(text)) {
+      return Promise.resolve((values[0] as string[]).map((id) => ({ id })));
+    }
+    if (text.includes('SELECT DISTINCT "userId" FROM unnest')) {
+      return Promise.resolve((values[0] as string[]).map((userId) => ({ userId })));
+    }
+    if (text.includes("SELECT koala_company_role")) return Promise.resolve([{ role: "owner" }]);
+    if (text.includes("koala_can_see_memory_folder") && text.includes("AS allowed"))
+      return Promise.resolve([{ allowed: true, denied: [] }]);
+    if (text.includes("SELECT DISTINCT folder") && text.includes("koala_can_see_memory_folder"))
+      return Promise.resolve([]);
+    if (text.includes("AS visible") && text.includes("koala_can_see_thread"))
+      return Promise.resolve([{ visible: true }]);
+    if (typeof raw !== "function")
+      throw new Error("Unit fixture has no handler for this SQL query");
+    return Reflect.apply(raw, client, [sql, ...values]);
+  };
+  Reflect.set(client, "$queryRaw", Object.assign(query, raw));
+  // A few original fixtures synthesize every property through a Proxy getter and ignore sets.
+  const result =
+    Reflect.get(client, "$queryRaw") === query
+      ? client
+      : new Proxy(client, {
+          get(target, key, receiver) {
+            return key === "$queryRaw" ? query : Reflect.get(target, key, receiver);
+          },
+        });
+  configured.set(client, result);
+  return result;
+}

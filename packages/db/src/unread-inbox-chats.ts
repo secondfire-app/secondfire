@@ -26,7 +26,7 @@ export function countUnreadInboxChats(
       SELECT count(*)::int AS count FROM threads t
       JOIN member_spaces m ON m."spaceId" = t."spaceId"
       JOIN thread_reads r ON r."threadId" = t.id AND r."userId" = ${userId}
-      WHERE r.unread
+      WHERE r.unread AND koala_can_see_thread(t.id, ${userId})
         -- A snoozed chat leaves the inbox until it wakes, so it doesn't count either.
         AND (r."snoozedUntil" IS NULL OR r."snoozedUntil" <= now())
         AND t."externalConversationId" IS NULL

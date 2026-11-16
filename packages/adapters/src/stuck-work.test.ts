@@ -1,6 +1,7 @@
 import type { JobPublisher, NotificationProvider } from "@rakazo/adapter-kit";
 import { STUCK_WORK_NOTICE, stuckWorkStatusMessage } from "@rakazo/core";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ExpoPushProvider } from "./expo-push.js";
 import { createJobReconciler } from "./job-reconciler.js";
@@ -702,7 +703,9 @@ function noticePrisma(run: ReturnType<typeof candidate>, stamps: NoticeStamp[]) 
     $queryRaw: vi.fn(async () => []),
     $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma)),
   };
-  return prisma as unknown as PrismaClient & { $transaction: ReturnType<typeof vi.fn> };
+  return withKoalaFullAccessFixture(prisma) as unknown as PrismaClient & {
+    $transaction: ReturnType<typeof vi.fn>;
+  };
 }
 
 function expireClient(run: ReturnType<typeof candidate>, options?: { cancelled?: number }) {
@@ -757,7 +760,7 @@ function expireClient(run: ReturnType<typeof candidate>, options?: { cancelled?:
     $executeRaw: vi.fn(async () => 0),
     $queryRaw: vi.fn(async () => []),
   };
-  return Object.assign(client, {
+  return Object.assign(withKoalaFullAccessFixture(client), {
     $transaction: vi.fn(async (fn: (tx: typeof client) => Promise<unknown>, _options?: unknown) =>
       fn(client),
     ),

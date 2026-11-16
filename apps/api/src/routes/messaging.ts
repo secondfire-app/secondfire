@@ -4,11 +4,11 @@ import type { PrismaClient } from "@rakazo/db";
 import {
   crossSpaceCommunicationAllowed,
   formatMessagingLinkCode,
-  issueMessagingLinkCode,
   isUniqueViolation,
+  koalaVisibleBotReferences,
   runAsSystem,
-  spaceIsShared,
 } from "@rakazo/db";
+import { koalaIssueMessagingLinkCode } from "../koala-access-messaging.js";
 import type { RouterContext } from "./context.js";
 
 export function messagingRoutes(ctx: RouterContext) {
@@ -57,7 +57,9 @@ export function messagingRoutes(ctx: RouterContext) {
           addresses: deps.messaging?.addresses ?? {},
           openSignup: deps.messaging?.openSignup ?? false,
           identities: await Promise.all(
-            identities.map((identity) => messagingIdentityDto(deps.prisma, identity)),
+            (await koalaVisibleBotReferences(deps.prisma, context.actor.userId, identities)).map(
+              (identity) => messagingIdentityDto(deps.prisma, identity),
+            ),
           ),
         };
       }),
@@ -75,7 +77,15 @@ export function messagingRoutes(ctx: RouterContext) {
               select: { id: true, spaceId: true },
             }),
           );
-          if (!bot) throw new ORPCError("NOT_FOUND");
+          if (
+            !bot ||
+            !(
+              await koalaVisibleBotReferences(deps.prisma, context.actor.userId, [
+                { botId: bot.id },
+              ])
+            ).length
+          )
+            throw new ORPCError("NOT_FOUND");
           // One chat identity per bot: delivery mirrors a bot's replies to
           // exactly one conversation.
           // The bot may live in another space, so look across them.
@@ -90,12 +100,11 @@ export function messagingRoutes(ctx: RouterContext) {
               message: "That bot is already linked to a chat app; unlink it first.",
             });
           }
-          const issued = await issueMessagingLinkCode(deps.prisma, {
+          const { issued, shared } = await koalaIssueMessagingLinkCode(deps.prisma, {
             userId: context.actor.userId,
             spaceId: bot.spaceId,
             botId: bot.id,
           });
-          const shared = await spaceIsShared(deps.prisma, bot.spaceId);
           return {
             code: formatMessagingLinkCode(issued.code),
             expiresAt: issued.expiresAt.toISOString(),
@@ -365,12 +374,16 @@ async function messagingIdentitiesFor(
   prisma: PrismaClient,
   userId: string,
 ): Promise<MessagingIdentityRecord[]> {
-  return acrossChatIdentities(() =>
-    prisma.messagingIdentity.findMany({
-      where: { userId },
-      orderBy: { createdAt: "asc" },
-      select: { id: true, botId: true },
-    }),
+  return acrossChatIdentities(async () =>
+    koalaVisibleBotReferences(
+      prisma,
+      userId,
+      await prisma.messagingIdentity.findMany({
+        where: { userId },
+        orderBy: { createdAt: "asc" },
+        select: { id: true, botId: true },
+      }),
+    ),
   );
 }
 

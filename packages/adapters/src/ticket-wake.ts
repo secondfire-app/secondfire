@@ -7,14 +7,18 @@ import {
   TicketStatusSchema,
 } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
+import { requireKoalaBotAccess } from "@rakazo/db";
 import { wakeRun } from "./wake-run.js";
 import { ticketWakePrompt } from "./wakes.prompt.js";
 
 /** Assignment wakes only its current owner, without posting a chat message. */
 export async function wakeTicketAssignee(
   deps: { prisma: PrismaClient; jobs: JobPublisher; deploymentLabs?: readonly LabFeature[] },
-  input: { spaceId: string; ticketId: string; botId: string },
+  input: { spaceId: string; ticketId: string; botId: string; userId?: string },
 ): Promise<void> {
+  const userId = input.userId;
+  if (!userId) return;
+  await requireKoalaBotAccess(deps.prisma, { spaceId: input.spaceId, userId }, input.botId);
   const run = await deps.prisma.$transaction(async (tx) => {
     const ticket = await tx.ticket.findFirst({
       where: { id: input.ticketId, spaceId: input.spaceId, assigneeBotId: input.botId },
@@ -28,14 +32,14 @@ export async function wakeTicketAssignee(
       select: { id: true, userId: true, thread: { select: { id: true } } },
     });
     if (!bot?.thread) return null;
-    const owner = await tx.user.findUnique({ where: { id: bot.userId }, select: { labs: true } });
+    const owner = await tx.user.findUnique({ where: { id: userId }, select: { labs: true } });
     if (!hasLab(resolveLabs(owner?.labs, deps.deploymentLabs), "board")) return null;
     const task = await tx.task.create({
       data: {
         spaceId: input.spaceId,
         botId: bot.id,
         threadId: bot.thread.id,
-        userId: bot.userId,
+        userId,
         prompt: ticketWakePrompt(`${ticket.board.ticketPrefix}-${ticket.number}`),
         status: "queued",
       },
@@ -45,7 +49,7 @@ export async function wakeTicketAssignee(
         spaceId: input.spaceId,
         botId: bot.id,
         threadId: bot.thread.id,
-        userId: bot.userId,
+        userId,
         taskId: task.id,
         trigger: "tickets",
         status: "queued",

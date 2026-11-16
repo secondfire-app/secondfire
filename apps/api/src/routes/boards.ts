@@ -7,6 +7,7 @@ import {
   ensureBoard,
   findTicket,
   IsolationError,
+  koalaTicketWhere,
   listBoards,
   listTicketComments,
   toBoardDto,
@@ -113,6 +114,7 @@ export function boardsRoutes(ctx: RouterContext) {
         const where: Prisma.TicketWhereInput = {
           spaceId: context.actor.spaceId,
           boardId: board.id,
+          ...(await koalaTicketWhere(deps.prisma, context.actor)),
           ...(input.status ? { status: input.status } : {}),
           ...(input.assigneeBotId ? { assigneeBotId: input.assigneeBotId } : {}),
           ...(q
@@ -132,7 +134,10 @@ export function boardsRoutes(ctx: RouterContext) {
       }),
       get: boardEnabled.tickets.get.handler(async ({ context, input }) => {
         const board = await ensureBoard(deps.prisma, context.actor.spaceId);
-        const row = await findTicket(deps.prisma, context.actor.spaceId, board, input);
+        const row = await findTicket(deps.prisma, context.actor.spaceId, board, {
+          ...input,
+          userId: context.actor.userId,
+        });
         if (!row) {
           if (input.ref && !parseTicketRef(input.ref, board.ticketPrefix)) {
             throw new ORPCError("BAD_REQUEST", { message: "Invalid ticket reference." });
@@ -186,10 +191,20 @@ export function boardsRoutes(ctx: RouterContext) {
       comments: boardEnabled.tickets.comments.handler(async ({ context, input }) => {
         const board = await ensureBoard(deps.prisma, context.actor.spaceId);
         const ticket = await deps.prisma.ticket.findFirst({
-          where: { id: input.ticketId, spaceId: context.actor.spaceId, boardId: board.id },
+          where: {
+            id: input.ticketId,
+            spaceId: context.actor.spaceId,
+            boardId: board.id,
+            ...(await koalaTicketWhere(deps.prisma, context.actor)),
+          },
         });
         if (!ticket) throw new IsolationError();
-        const rows = await listTicketComments(deps.prisma, context.actor.spaceId, ticket.id);
+        const rows = await listTicketComments(
+          deps.prisma,
+          context.actor.spaceId,
+          ticket.id,
+          context.actor.userId,
+        );
         return rows.map(toTicketCommentDto);
       }),
     },

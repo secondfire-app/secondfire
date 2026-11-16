@@ -1,6 +1,7 @@
 import { RPCHandler } from "@orpc/server/fetch";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
+import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "./router.js";
 import { createRouter } from "./router.js";
@@ -56,6 +57,7 @@ function harness() {
     },
     dataDir: "/tmp/rakazo-routine-mentions-test",
   } as unknown as RouterDeps;
+  deps.prisma = withKoalaFullAccessFixture(deps.prisma);
   const handler = new RPCHandler(createRouter(deps));
   async function request(botIds: string[], requestActor: Actor | null = actor) {
     const { response } = await handler.handle(

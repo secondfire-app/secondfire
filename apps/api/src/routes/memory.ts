@@ -9,7 +9,12 @@ import {
   readAgentMemory,
 } from "@rakazo/adapters";
 import { isDeletableMemoryDocument } from "@rakazo/contracts";
-import { ensureSpaceRulesDocument, findSpaceMemoryConfig, IsolationError } from "@rakazo/db";
+import {
+  ensureSpaceRulesDocument,
+  findSpaceMemoryConfig,
+  IsolationError,
+  koalaFilterBotFacet,
+} from "@rakazo/db";
 import {
   disconnectMemoryProvider,
   persistMemoryProviderConfig,
@@ -27,13 +32,14 @@ export function memoryRoutes(ctx: RouterContext) {
         if (!input.botId && input.scope !== "bot") {
           await ensureSpaceRulesDocument(deps.prisma, context.actor);
         }
-        const docs = await deps.prisma.memoryDocument.findMany({
+        let docs = await deps.prisma.memoryDocument.findMany({
           where: {
             spaceId: context.actor.spaceId,
             ...(input.botId ? { botId: input.botId } : {}),
             ...(input.scope ? { scope: input.scope } : {}),
           },
         });
+        docs = await koalaFilterBotFacet(deps.prisma, context.actor, docs, "memory");
         return docs.map((doc) => ({
           id: doc.id,
           scope: doc.scope as "bot" | "user",
@@ -129,12 +135,13 @@ export function memoryRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       exportMarkdown: authed.memory.exportMarkdown.handler(async ({ context, input }) => {
-        const docs = await deps.prisma.memoryDocument.findMany({
+        let docs = await deps.prisma.memoryDocument.findMany({
           where: {
             spaceId: context.actor.spaceId,
             ...(input.botId ? { botId: input.botId } : {}),
           },
         });
+        docs = await koalaFilterBotFacet(deps.prisma, context.actor, docs, "memory");
         return docs.map((d) => `# ${d.path}\n\n${d.content}`).join("\n\n");
       }),
       providerConfig: authed.memory.providerConfig.handler(async ({ context }) => {

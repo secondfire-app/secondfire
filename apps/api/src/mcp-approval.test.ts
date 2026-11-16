@@ -1,4 +1,5 @@
 import type * as db from "@rakazo/db";
+import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { describe, expect, it, vi } from "vitest";
 import {
   dismissMcpServerApprovals,
@@ -50,6 +51,7 @@ function fixture(blocks: unknown[]) {
     },
     events: { notify: vi.fn() },
   } as unknown as Parameters<typeof resolveMcpApprovalCards>[0];
+  deps.prisma = withKoalaFullAccessFixture(deps.prisma);
   const actor = {
     userId: "user",
     spaceId: "space",

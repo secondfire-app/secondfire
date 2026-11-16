@@ -1,7 +1,12 @@
 import type { Actor } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "./client.js";
-import { createRepos } from "./repos.js";
+import { withKoalaFullAccessFixture } from "./koala-access.test-support.js";
+import { createRepos as upstreamCreateRepos } from "./repos.js";
+
+const createRepos: typeof upstreamCreateRepos = (prisma, ...options) =>
+  upstreamCreateRepos(withKoalaFullAccessFixture(prisma), ...options);
+
 import { IsolationError } from "./scope.js";
 
 const actor: Actor = {

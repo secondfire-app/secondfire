@@ -36,6 +36,7 @@ import {
   notifyCommittedEvent,
   notifyRealtime,
 } from "./event-stream.js";
+import { followKoalaAccessRosterChanges as followRosterChanges } from "./koala-access-roster.js";
 import { readMessageBlocks } from "./message-blocks.js";
 import type { RunLease } from "./messages.js";
 import {
@@ -48,7 +49,7 @@ import {
 } from "./messages.js";
 import { isRecordNotFound } from "./prisma-errors.js";
 import type { RosterChange } from "./roster-changes.js";
-import { followRosterChanges, loadRosterScope, publishRosterChange } from "./roster-changes.js";
+import { loadRosterScope, publishRosterChange } from "./roster-changes.js";
 import { createRowId } from "./row-id.js";
 import { deleteRunSecretsInTransaction } from "./run-secrets.js";
 import { isRunResponse, readRunTimingFields } from "./run-timing.js";

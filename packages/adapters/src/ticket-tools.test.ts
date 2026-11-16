@@ -3,6 +3,7 @@ import {
   TICKET_DESCRIPTION_MAX_LENGTH,
   TICKET_TITLE_MAX_LENGTH,
 } from "@rakazo/contracts";
+import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { describe, expect, it, vi } from "vitest";
 import {
   commentTicket,
@@ -12,6 +13,12 @@ import {
   updateTicket,
 } from "./ticket-tools.js";
 
+const visibleTicketWhere = {
+  AND: [
+    { OR: [{ assigneeBotId: null }, { assigneeBotId: { in: ["bot-1", "bot-2"] } }] },
+    { OR: [{ createdByBotId: null }, { createdByBotId: { in: ["bot-1", "bot-2"] } }] },
+  ],
+};
 const NOW = new Date("2026-01-01T00:00:00.000Z");
 
 function board(overrides: Record<string, unknown> = {}) {
@@ -30,6 +37,7 @@ function board(overrides: Record<string, unknown> = {}) {
 function boardSpace() {
   const row = board();
   return {
+    $queryRaw: vi.fn(async () => [{ id: "bot-1" }, { id: "bot-2" }]),
     board: {
       findUnique: vi.fn(async () => row),
       createMany: vi.fn(async () => ({ count: 1 })),
@@ -70,11 +78,12 @@ describe("ticket tools", () => {
 
     const result = await listBoardTickets({ prisma } as never, {
       spaceId: "ws",
+      userId: "user-1",
       status: "doing",
     });
 
     expect(findMany).toHaveBeenCalledWith({
-      where: { spaceId: "ws", boardId: "board-1", status: "doing" },
+      where: { ...visibleTicketWhere, spaceId: "ws", boardId: "board-1", status: "doing" },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: 51,
     });
@@ -87,11 +96,17 @@ describe("ticket tools", () => {
 
     const result = await listBoardTickets({ prisma } as never, {
       spaceId: "ws",
+      userId: "user-1",
     });
 
     expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { spaceId: "ws", boardId: "board-1", status: { not: "closed" } },
+        where: {
+          ...visibleTicketWhere,
+          spaceId: "ws",
+          boardId: "board-1",
+          status: { not: "closed" },
+        },
         take: 51,
       }),
     );
@@ -107,6 +122,7 @@ describe("ticket tools", () => {
 
     const result = await listBoardTickets({ prisma, ticketBoardEnabled: true } as never, {
       spaceId: "ws",
+      userId: "user-1",
     });
 
     const listed = (result as { tickets: { description: string }[] }).tickets[0]!;
@@ -126,6 +142,7 @@ describe("ticket tools", () => {
 
     const first = await listBoardTickets({ prisma } as never, {
       spaceId: "ws",
+      userId: "user-1",
     });
     expect(first).toEqual({
       tickets: expect.any(Array),
@@ -137,10 +154,12 @@ describe("ticket tools", () => {
 
     await listBoardTickets({ prisma } as never, {
       spaceId: "ws",
+      userId: "user-1",
       cursor: page.nextCursor,
     });
     expect(findMany.mock.calls[1]?.[0]).toEqual({
       where: {
+        ...visibleTicketWhere,
         spaceId: "ws",
         boardId: "board-1",
         status: { not: "closed" },
@@ -155,6 +174,7 @@ describe("ticket tools", () => {
 
     const invalid = await listBoardTickets({ prisma } as never, {
       spaceId: "ws",
+      userId: "user-1",
       cursor: "not-a-cursor",
     });
     expect(invalid).toEqual({ error: "cursor is invalid." });
@@ -197,7 +217,7 @@ function mutationDeps() {
     $transaction: vi.fn(async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx)),
   };
   return {
-    deps: { prisma, onTicketChange: changes } as never,
+    deps: { prisma: withKoalaFullAccessFixture(prisma), onTicketChange: changes } as never,
     prisma,
     tx,
     changes,
@@ -378,7 +398,7 @@ describe("ticket mutations", () => {
       where: { number: 1, spaceId: "ws", boardId: "board-1" },
     });
   });
-  it("only assigns the acting user's own bots", async () => {
+  it("refuses unknown assignees in the acting person's space", async () => {
     const s = mutationDeps();
     s.prisma.bot.findFirst.mockResolvedValue(null as never);
     await expect(
@@ -400,7 +420,7 @@ describe("ticket mutations", () => {
     ).resolves.toEqual({ error: "Unknown bot." });
     for (const [query] of s.prisma.bot.findFirst.mock.calls as unknown as [unknown][]) {
       expect(query).toEqual({
-        where: { id: "other-members-bot", spaceId: "ws", userId: "user-1", archivedAt: null },
+        where: { id: "other-members-bot", spaceId: "ws", archivedAt: null },
         select: { id: true },
       });
     }

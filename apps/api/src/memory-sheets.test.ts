@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRouterClient } from "@orpc/server";
 import { GUEST_ROLE } from "@rakazo/db";
+import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { getLogger } from "@rakazo/logging";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { loadEnv } from "./env.js";
@@ -48,7 +49,7 @@ function client(
           member: { role: options.organizationRole ?? "member" },
         },
   );
-  const bots = vi.fn(async () => [{ name: "LEGALE", color: "#2A92FE" }]);
+  const bots = vi.fn(async () => [{ id: "legal", name: "LEGALE", color: "#2A92FE" }]);
   const deps = {
     env:
       options.configured === false ? {} : { memorySheets: { directory: root, spaceId: "space" } },
@@ -63,6 +64,7 @@ function client(
       memoryReceipt: { createMany: async () => ({ count: 1 }) },
     },
   } as unknown as RouterDeps;
+  withKoalaFullAccessFixture(deps.prisma);
   return {
     deps,
     member,
@@ -196,7 +198,7 @@ it("validates the root at startup and warns about incomplete configuration", asy
 
 it("returns the matching agent name and capitalizes unmatched folders on write, read and list", async () => {
   const { api, bots } = client();
-  bots.mockResolvedValue([{ name: "Amministrazione", color: "#00C972" }]);
+  bots.mockResolvedValue([{ id: "admin-agent", name: "Amministrazione", color: "#00C972" }]);
   for (const [path, agentName] of [
     ["amministrazione/lezioni.md", "Amministrazione"],
     ["archivio/note.md", "Archivio"],

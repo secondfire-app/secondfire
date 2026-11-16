@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@rakazo/db";
 import { RunHistoryWriteError } from "@rakazo/db";
+import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   currentBotMessageHop,
@@ -100,6 +101,8 @@ function deps(
       return fn(tx);
     }),
   } as unknown as PrismaClient;
+  withKoalaFullAccessFixture(prisma);
+  withKoalaFullAccessFixture(tx);
   return {
     deps: { prisma, events: { notify }, jobs: { enqueue } } as unknown as Pick<
       ExecutorDeps,

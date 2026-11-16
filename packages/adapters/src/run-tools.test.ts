@@ -1,4 +1,5 @@
 import { BACKGROUND_HELPER_TRIGGER } from "@rakazo/core";
+import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createApprovedEffectReplayQueue, terminatingToolResult } from "./approval-effect.js";
 import { CATALOG_EXECUTE } from "./lazy-tool-catalog.js";
@@ -36,7 +37,7 @@ import { applyTool, isToolError } from "./run-tools.js";
 function dispatchContext(tainted: boolean) {
   return {
     deps: {
-      prisma: {
+      prisma: withKoalaFullAccessFixture({
         bot: { findUnique: async () => null },
         user: {
           findUniqueOrThrow: async () => ({
@@ -44,7 +45,7 @@ function dispatchContext(tainted: boolean) {
             marketingEmailOptOutAt: null,
           }),
         },
-      },
+      }),
     },
     run: { userId: "user-1" },
     bot: { id: "bot-1" },

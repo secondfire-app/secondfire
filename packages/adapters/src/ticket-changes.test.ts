@@ -1,9 +1,11 @@
 import type { PrismaClient } from "@rakazo/db";
+import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { describe, expect, it, vi } from "vitest";
 import type { TicketChange } from "./ticket-changes.js";
 import { createTicketChangeNotifier } from "./ticket-changes.js";
 
 const change: TicketChange = {
+  userId: "user-1",
   spaceId: "space-1",
   boardId: "board-1",
   ticketId: "ticket-1",
@@ -33,7 +35,7 @@ function setup(ownerLabs: string[], status = "todo") {
   };
   const transaction = vi.fn(async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx));
   const changes = createTicketChangeNotifier({
-    prisma: { $transaction: transaction } as unknown as PrismaClient,
+    prisma: withKoalaFullAccessFixture({ $transaction: transaction }) as unknown as PrismaClient,
     jobs: { enqueue } as never,
     boardEvents: { notify } as never,
   });

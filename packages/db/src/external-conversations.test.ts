@@ -1,6 +1,7 @@
 import type { Actor } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { createExternalConversationRepos } from "./external-conversations.js";
+import { withKoalaFullAccessFixture } from "./koala-access.test-support.js";
 import { IsolationError } from "./scope.js";
 
 const actor: Actor = {
@@ -57,10 +58,12 @@ describe("createExternalConversationRepos", () => {
         },
       ];
     });
-    const repos = createExternalConversationRepos({
-      externalConversation: { findMany },
-      $queryRaw: queryRaw,
-    } as never);
+    const repos = createExternalConversationRepos(
+      withKoalaFullAccessFixture({
+        externalConversation: { findMany },
+        $queryRaw: queryRaw,
+      }) as never,
+    );
 
     await expect(repos.listForSpaces(["space-1"], "user-1")).resolves.toEqual([
       expect.objectContaining({

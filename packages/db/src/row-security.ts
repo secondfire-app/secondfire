@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHmac } from "node:crypto";
+import { KOALA_ACCESS_ROW_SECURITY_MODELS } from "@rakazo/contracts";
 import { getLogger } from "@rakazo/logging";
 import type { Pool, PoolClient } from "pg";
 import type { PrismaClient } from "./generated/prisma/client.js";
@@ -102,6 +103,7 @@ function within<T>(context: DbContext, fn: () => T | PromiseLike<T>): Promise<T>
 }
 
 export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
+  ...KOALA_ACCESS_ROW_SECURITY_MODELS,
   "BillingAuditEvent",
   "PushToken",
   "CallPushDevice",

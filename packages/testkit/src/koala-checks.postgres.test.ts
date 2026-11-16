@@ -278,6 +278,9 @@ type Person = { cookie: string; actor: Actor };
       notifyOnFinish: true,
     });
     fullBotId = full.id;
+    for (const id of [botId, fullBotId])
+      await asSystem(handles.prisma)
+        .$executeRaw`INSERT INTO koala_access_grants (id,"spaceId","botId",recipient,level) VALUES (${`${id}-fixture`},${owner.actor.spaceId},${id},'everyone','full')`;
     await handles.awaitIdle?.();
   }, 90_000);
   afterAll(async () => {
@@ -518,6 +521,8 @@ type Person = { cookie: string; actor: Actor };
       instructions: "",
       notifyOnFinish: true,
     });
+    await asSystem(handles.prisma)
+      .$executeRaw`INSERT INTO koala_access_grants (id,"spaceId","botId",recipient,level) VALUES (${`${agent.id}-fixture`},${owner.actor.spaceId},${agent.id},'everyone','full')`;
     await handles.awaitIdle?.();
     const ids: string[] = [];
     for (let index = 0; index < 30; index += 1)
@@ -548,13 +553,14 @@ type Person = { cookie: string; actor: Actor };
       { botId: agent.id },
     );
     expect(again).toMatchObject({ started: false, series: { id: series.series.id } });
-    const midway = await vi.waitFor(async () => {
+    await vi.waitFor(async () => {
       const list = await rpc<KoalaCheckList>(owner, "koalaChecks/list", { botId: agent.id });
       expect(list.series?.done).toBeGreaterThanOrEqual(2);
-      return list;
+      // A completed check and claiming the next check are separate transactions.
+      // Wait for the running snapshot that this stop-during-a-series scenario needs.
+      expect(list.checks.filter((item) => item.state === "running")).toHaveLength(1);
+      expect(list.checks.some((item) => item.state === "queued")).toBe(true);
     });
-    expect(midway.checks.filter((item) => item.state === "running")).toHaveLength(1);
-    expect(midway.checks.some((item) => item.state === "queued")).toBe(true);
     const { dropped } = await rpc<{ dropped: number }>(peer, "koalaChecks/stopAll", {
       botId: agent.id,
     });

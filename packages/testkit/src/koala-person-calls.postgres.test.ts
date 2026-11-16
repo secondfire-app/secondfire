@@ -108,6 +108,7 @@ const origin = "http://127.0.0.1:56645";
         notifyOnFinish: true,
       });
       agentIds.push(bot.id);
+      await db.$executeRaw`INSERT INTO koala_access_grants (id,"spaceId","botId",recipient,level) VALUES (${`${bot.id}-fixture`},${space.id},${bot.id},'everyone','full')`;
     }
     const group = await rpc<{ id: string }>(owner.cookie, "groups/create", {
       name: "Progetto",
@@ -353,6 +354,7 @@ const origin = "http://127.0.0.1:56645";
       wakeupDriver: "memory",
       signupsEnabled: "true",
       deploymentModelConfigured: false,
+      mcpAllowPrivateEndpoint: true,
     });
     try {
       handles = noModel;
