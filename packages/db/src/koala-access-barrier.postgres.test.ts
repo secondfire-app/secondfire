@@ -555,6 +555,23 @@ suite("Koala hidden-agent database barrier", () => {
       }
     }
   });
+  it("rejects agent edits when the company role is null even on an owner connection", async () => {
+    await owner.query("BEGIN");
+    try {
+      await owner.query(
+        "SELECT set_config('app.space_id',$1,true),set_config('app.user_id',$2,true),set_config('app.rls_bypass','off',true)",
+        [id("space"), id("absent-person")],
+      );
+      expect(
+        (await owner.query("SELECT koala_company_role($1) AS role", [id("space")])).rows[0].role,
+      ).toBeNull();
+      await expect(
+        owner.query("UPDATE bots SET name='Unauthorized invented edit' WHERE id=$1", [id("legal")]),
+      ).rejects.toMatchObject({ code: "42501" });
+    } finally {
+      await owner.query("ROLLBACK");
+    }
+  });
   it("records real plans for 5,000 messages and 200 agents with 50 teams", async () => {
     await owner.query("DELETE FROM messages WHERE id=$1", [id("forged")]);
     await owner.query(
