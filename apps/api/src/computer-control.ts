@@ -27,6 +27,7 @@ import type { PrismaClient } from "@rakazo/db";
 import { createRepos, IsolationError, recordComputerRunEnd, spaceIsShared } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { resolveComputerWork, toComputerStatus } from "./computer-status.js";
+import { koalaComputerRpcGuard } from "./koala-access-computer.js";
 import type { RouterDeps } from "./router.js";
 import { computerContext } from "./routes/shared.js";
 
@@ -363,6 +364,7 @@ export async function takeComputerControl(
   actor: Actor,
   botId: string,
 ): Promise<{ leaseId: string; expiresAt: string }> {
+  await koalaComputerRpcGuard(deps.prisma, actor, "takeover", botId);
   const repos = createRepos(deps.prisma);
   let bot = await repos.getBot(actor, botId);
   if (!bot.computer?.providerRef || bot.computer.state !== "running") {

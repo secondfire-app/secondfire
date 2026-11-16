@@ -177,6 +177,60 @@ suite("Koala company access through HTTP and restricted PostgreSQL", () => {
       shared: false,
     });
   });
+  it.each(["R", "C", "E"] as const)(
+    "enforces computer boundaries before any provider access for %s",
+    async (person) => {
+      for (const [route, input] of [
+        ["takeover", {}],
+        ["input", { kind: "key", payload: {} }],
+        ["files", { path: "/" }],
+        ["readFile", { path: "/invented.txt" }],
+        ["downloadFile", { path: "/invented.txt" }],
+        ["uploadFile", { path: "/invented.txt", contentBase64: "" }],
+        ["terminalUrl", {}],
+        ["commands", {}],
+        ["reset", {}],
+        ["recover", {}],
+        ["update", {}],
+        ["boot", {}],
+        ["stop", {}],
+      ] as Array<[string, Record<string, unknown>]>)
+        expect((await raw(person, `computer/${route}`, { botId, ...input })).status, route).toBe(
+          person === "E" ? 404 : 403,
+        );
+      for (const route of ["screenUrl", "preview"])
+        expect((await raw(person, `computer/${route}`, { botId })).status, route).toBe(
+          person === "R" ? 200 : person === "E" ? 404 : 403,
+        );
+    },
+  );
+  it("keeps an old control lease read-only after computer access is removed", async () => {
+    const { koalaComputerScreenControl } = await import(
+      "../../../apps/api/src/koala-access-computer.js"
+    );
+    for (const person of ["R", "B"] as const) {
+      const actor = {
+        spaceId,
+        userId: accounts[person].userId,
+        email: "invented@example.test",
+        isDeploymentOwner: false,
+      };
+      expect(
+        await runAsTenant(actor, () =>
+          koalaComputerScreenControl(handles.prisma, actor, botId, true),
+        ),
+      ).toBe(person === "B");
+    }
+    const actor = {
+      spaceId,
+      userId: accounts.C.userId,
+      email: "invented@example.test",
+      isDeploymentOwner: false,
+    };
+    await expect(
+      runAsTenant(actor, () => koalaComputerScreenControl(handles.prisma, actor, botId, true)),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
   it.each(people)(
     "applies the access matrix to agent, chat, facets and aggregates for %s",
     async (person) => {

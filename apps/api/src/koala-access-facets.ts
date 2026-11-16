@@ -1,6 +1,7 @@
 import type { Actor } from "@rakazo/contracts";
 import type { KoalaAccessFacet, PrismaClient } from "@rakazo/db";
 import { IsolationError, requireKoalaBotAccess } from "@rakazo/db";
+import { koalaComputerRpcGuard } from "./koala-access-computer.js";
 
 /** Resolve indirect identifiers before the original handler reads or mutates their contents. */
 export async function koalaAccessFacetGuard(
@@ -12,6 +13,8 @@ export async function koalaAccessFacetGuard(
   if (!input || typeof input !== "object" || Array.isArray(input)) return;
   const value = input as Record<string, unknown>;
   const route = path.join("/");
+  if (path[0] === "computer" && typeof value.botId === "string")
+    await koalaComputerRpcGuard(db, actor, path[1]!, value.botId);
   const facet: KoalaAccessFacet | undefined =
     route === "export/bot"
       ? "full"

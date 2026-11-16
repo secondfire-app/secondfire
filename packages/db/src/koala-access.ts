@@ -27,7 +27,7 @@ export async function requireKoalaBotAccess(
   db: Db,
   scope: KoalaAccessScope,
   botId: string,
-  facet?: "instructions" | "memory" | "activity" | "full",
+  facet?: "instructions" | "memory" | "activity" | "computer" | "full",
 ): Promise<KoalaEffectiveAccess> {
   const access = await koalaAccessForBot(db, scope, botId);
   if (access.level === "hidden") throw new IsolationError();
