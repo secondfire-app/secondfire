@@ -15,7 +15,7 @@ export function KoalaAccessCreationCommand({ children }: { children: ReactNode }
   return (
     <div
       data-testid="koala-access-create-explanation"
-      className="my-1 border-t border-border px-2 py-3 text-body-sm text-muted-foreground"
+      className="px-2 py-3 text-body-sm text-muted-foreground"
     >
       <p className="mb-1 font-medium">
         <Trans>New agent</Trans>

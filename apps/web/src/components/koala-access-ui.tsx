@@ -1,8 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Button, Dialog, DialogContent, DialogTitle } from "@rakazo/ui-web";
-import { Building2, ChevronDown, Users, X } from "lucide-react";
+import { Button, Checkbox, Dialog, DialogContent, DialogTitle, Input } from "@rakazo/ui-web";
+import { Building2, ChevronDown, Search, Users, X } from "lucide-react";
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { errorText } from "../lib/user-error";
 
 export const KOALA_ACCESS_CARD =
@@ -10,6 +10,35 @@ export const KOALA_ACCESS_CARD =
 export const KOALA_ACCESS_ROW = "flex min-h-13 items-center gap-3 px-4 py-3";
 export const KOALA_ACCESS_NOTE =
   "rounded-xl bg-muted p-4 text-body-sm leading-relaxed text-muted-foreground";
+/** One bordered command style for the short actions beside a row or a heading. */
+export const KOALA_ACCESS_ROW_ACTION = "h-8 shrink-0 rounded-full px-3 text-body-sm";
+
+export function KoalaAccessSearch({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="relative">
+      <Search
+        size={15}
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+      />
+      <Input
+        className="pl-9"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        aria-label={label}
+        placeholder={label}
+      />
+    </div>
+  );
+}
 
 export function KoalaAccessAvatar({
   name,
@@ -112,15 +141,16 @@ export function KoalaAccessCheck({
   children: ReactNode;
   description?: ReactNode;
 }) {
+  const id = useId();
   return (
-    <label className="flex cursor-pointer items-start gap-3 py-2 text-body">
-      <input
-        type="checkbox"
-        className="mt-0.5 size-4 shrink-0 rounded accent-foreground"
+    <label htmlFor={id} className="flex cursor-pointer items-start gap-3 py-2 text-body">
+      <Checkbox
+        id={id}
+        className="mt-0.5"
         checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
+        onCheckedChange={(value) => onChange(value)}
       />
-      <span>
+      <span className="min-w-0">
         {children}
         {description ? (
           <span className="mt-1 block text-body-sm leading-relaxed text-muted-foreground">
@@ -183,6 +213,8 @@ export function KoalaAccessDialog({
     >
       <DialogContent
         showCloseButton={false}
+        // Opened from the settings window it is a nested dialog: the veil must still cover that page.
+        overlayForceRender
         className={`top-auto bottom-0 left-0 flex max-h-[92dvh] w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-b-none rounded-t-2xl bg-popover p-0 sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-h-[calc(100dvh-4rem)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl ${fullOnPhone ? "h-dvh max-h-dvh rounded-none sm:h-auto sm:max-w-[520px]" : "sm:max-w-[480px]"}`}
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-5 py-4">
