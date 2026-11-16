@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 
+import type { Messages } from "@lingui/core";
 import { i18n } from "@lingui/core";
 import { ORPCError } from "@orpc/client";
 import type { Bot, BotAvatarSet } from "@rakazo/contracts";
 import { flush } from "@rakazo/core/test-async";
+import { messages as italianMessages } from "@rakazo/i18n/locales/it/messages.po";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
 import { act } from "react";
@@ -37,10 +39,15 @@ vi.mock("../../lib/rpc", () => {
     selectedSpaceId: () => null,
   };
 });
-vi.mock("@lingui/react/macro", () => {
+vi.mock("@lingui/react/macro", async () => {
+  const { t: translate } = await import("@lingui/core/macro");
   const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
     parts.reduce((text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`, "");
-  return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
+  return {
+    useLingui: () => ({ t }),
+    Trans: ({ children, context }: { children: ReactNode; context?: string }) =>
+      typeof children === "string" ? translate({ message: children, context }) : children,
+  };
 });
 vi.mock("@rakazo/ui-web", async () => {
   const { createContext, useContext } = await import("react");
@@ -270,6 +277,8 @@ async function selectThinking(value: string) {
 }
 
 beforeEach(() => {
+  i18n.load("en", {});
+  i18n.activate("en");
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   onSave.mockReset().mockResolvedValue(undefined);
   onExport.mockReset().mockResolvedValue(undefined);
@@ -286,6 +295,7 @@ afterEach(async () => {
   queryClient.clear();
   container.remove();
   vi.unstubAllGlobals();
+  i18n.activate("en");
 });
 
 it.each(["computer", "checks"] as const)(
@@ -316,6 +326,30 @@ it.each(["computer", "checks"] as const)(
     expect(onClose).toHaveBeenCalledTimes(1);
   },
 );
+
+it("uses the Italian agent-tab label for both the routines tab and its heading", async () => {
+  i18n.load("it", italianMessages as Messages);
+  i18n.activate("it");
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={queryClient}>
+        <BotSettings
+          bot={bot()}
+          view="routines"
+          onSave={onSave}
+          onExport={onExport}
+          onClear={() => undefined}
+        />
+      </QueryClientProvider>,
+    );
+  });
+  await act(flush);
+  expect(container.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe(
+    "Attività",
+  );
+  const heading = container.querySelector('[role="tabpanel"] .font-medium');
+  expect(heading?.textContent).toBe("Attività");
+});
 
 it("shows the profile and folds the settings away", async () => {
   await render("Billing");

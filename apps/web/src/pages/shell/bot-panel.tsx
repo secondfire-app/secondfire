@@ -601,7 +601,11 @@ export function BotSettings({
                 <ChevronLeft className="rtl:rotate-180" />
               </Button>
               <div className="text-body-lg font-medium text-foreground">
-                {view === "routines" ? <Trans>Routines</Trans> : <Trans>Pages</Trans>}
+                {view === "routines" ? (
+                  <Trans context="Koala agent panel tab">Routines</Trans>
+                ) : (
+                  <Trans>Pages</Trans>
+                )}
               </div>
               {headerButtons}
             </div>
