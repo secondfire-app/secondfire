@@ -12880,3 +12880,23 @@ msgstr ""
 #: apps/web/src/pages/consultant/ConsultantSettings.tsx
 msgid "The consultant immediately loses access to all shared documents."
 msgstr ""
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Clear search"
+msgstr "ניקוי החיפוש"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "No sheets with this name."
+msgstr "אין דפים בשם הזה."
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Connections will appear here with your next sheet."
+msgstr "הקשרים יופיעו כאן עם הדף הבא."
+
+#: apps/web/src/pages/memory/MemoryBottomSheet.tsx
+msgid "{count, plural, one {# linked sheet} other {# linked sheets}}"
+msgstr "{count, plural, one {# דף מקושר} two {# דפים מקושרים} other {# דפים מקושרים}}"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "No sheets"
+msgstr "אין דפים"

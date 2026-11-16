@@ -1108,6 +1108,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
         {/* Inside main so the composer and its menus stay above it. */}
         {!mobileSidebarOpen ? (
           <div
+            data-sidebar-swipe-edge=""
             data-testid="mobile-sidebar-swipe-edge"
             aria-hidden="true"
             className="absolute bottom-20 start-0 top-16 z-20 w-8 touch-none md:hidden"

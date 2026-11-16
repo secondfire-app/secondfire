@@ -12880,3 +12880,23 @@ msgstr "Link pubblico"
 #: apps/web/src/pages/consultant/ConsultantSettings.tsx
 msgid "The consultant immediately loses access to all shared documents."
 msgstr "Il consulente perde subito l’accesso a tutti i documenti condivisi."
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Clear search"
+msgstr "Cancella ricerca"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "No sheets with this name."
+msgstr "Nessun foglio con questo nome."
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Connections will appear here with your next sheet."
+msgstr "Con il prossimo foglio vedrai qui i collegamenti."
+
+#: apps/web/src/pages/memory/MemoryBottomSheet.tsx
+msgid "{count, plural, one {# linked sheet} other {# linked sheets}}"
+msgstr "{count, plural, one {# foglio collegato} many {# fogli collegati} other {# fogli collegati}}"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "No sheets"
+msgstr "Nessun foglio"

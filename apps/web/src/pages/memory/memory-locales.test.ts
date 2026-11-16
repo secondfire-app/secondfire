@@ -55,3 +55,28 @@ it("gives memory its own folder label and translates the path example", async ()
     "legale/nuovo-foglio.md",
   );
 });
+
+it("translates neural map search and first-link guidance in every catalog", async () => {
+  for (const locale of UI_LOCALES) {
+    const filename = fileURLToPath(
+      new URL(`../../../../../packages/i18n/locales/${locale}/messages.po`, import.meta.url),
+    );
+    const catalog = await formatter().parse(readFileSync(filename, "utf8"), {
+      locale,
+      sourceLocale: "en",
+      filename,
+    });
+    for (const message of [
+      "Clear search",
+      "No sheets",
+      "No sheets with this name.",
+      "Connections will appear here with your next sheet.",
+    ]) {
+      const translated = Object.values(catalog).find(
+        (entry) => entry.message === message,
+      )?.translation;
+      expect(translated, `${locale}: ${message}`).toBeTruthy();
+      if (locale !== "en") expect(translated).not.toBe(message);
+    }
+  }
+});

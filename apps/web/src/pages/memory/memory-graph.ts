@@ -7,7 +7,7 @@ export function memoryNeighbors(sheets: readonly MemorySheet[], path: string) {
   );
 }
 
-export function layoutMemoryGraph(sheets: readonly MemorySheet[]) {
+export function layoutMemoryGraph(sheets: readonly MemorySheet[], mobile = false) {
   const ordered = [...sheets].sort((a, b) => a.path.localeCompare(b.path));
   const folders = [...new Set(ordered.map((sheet) => sheet.folder))].sort();
   const indices = new Map(ordered.map((sheet, index) => [sheet.path, index]));
@@ -32,7 +32,7 @@ export function layoutMemoryGraph(sheets: readonly MemorySheet[]) {
     ...folders.map((folder) => ordered.filter((sheet) => sheet.folder === folder).length),
   );
   const spacing = Math.sqrt(largestGroup) * 36 + 100;
-  const columns = Math.ceil(Math.sqrt(folders.length));
+  const columns = mobile ? (folders.length <= 3 ? 1 : 2) : Math.ceil(Math.sqrt(folders.length));
   const counts = new Map<string, number>();
   const nodes = ordered.map((sheet, index) => {
     const group = folders.indexOf(sheet.folder);
@@ -40,7 +40,9 @@ export function layoutMemoryGraph(sheets: readonly MemorySheet[]) {
     counts.set(sheet.folder, local + 1);
     const angle = local * 2.399963229728653;
     const radius = Math.sqrt(local) * 21;
-    const cx = (group % columns) * spacing + (Math.floor(group / columns) % 2 ? spacing * 0.15 : 0);
+    const cx =
+      (group % columns) * spacing +
+      (Math.floor(group / columns) % 2 ? spacing * (mobile ? 0.35 : 0.15) : 0);
     const cy = Math.floor(group / columns) * spacing * 0.85;
     return {
       sheet,
@@ -124,9 +126,11 @@ export function layoutMemoryGraph(sheets: readonly MemorySheet[]) {
 export function fitMemoryGraph(
   graph: ReturnType<typeof layoutMemoryGraph>,
   size: { width: number; height: number },
+  mobile = false,
+  bottom = 124,
 ) {
-  const xs = graph.nodes.map((node) => node.x),
-    ys = graph.nodes.map((node) => node.y);
+  const xs = graph.nodes.flatMap((node) => [node.x, node.cx]),
+    ys = graph.nodes.flatMap((node) => [node.y, node.cy]);
   const minX = Math.min(0, ...xs),
     maxX = Math.max(0, ...xs);
   const minY = Math.min(0, ...ys),
@@ -134,15 +138,15 @@ export function fitMemoryGraph(
   const scale = Math.max(
     0.05,
     Math.min(
-      (size.width - 110) / Math.max(150, maxX - minX),
-      (size.height - 180) / Math.max(150, maxY - minY),
+      (size.width - (mobile ? 60 : 180)) / Math.max(150, maxX - minX),
+      (size.height - (mobile ? 116 + bottom : 192)) / Math.max(150, maxY - minY),
       graph.nodes.length <= 60 ? 1.5 : 1,
     ),
   );
   return {
     scale,
     x: size.width / 2 - ((minX + maxX) / 2) * scale,
-    y: size.height / 2 - ((minY + maxY) / 2) * scale,
+    y: (size.height + (mobile ? 116 - bottom : 0)) / 2 - ((minY + maxY) / 2) * scale,
   };
 }
 
@@ -151,7 +155,7 @@ export function isMemoryLesson(path: string) {
 }
 
 export type MemoryLabelSize = { width: number; height: number; ascent: number };
-type MemoryLabelCandidate = MemoryLabelSize & {
+export type MemoryLabelCandidate = MemoryLabelSize & {
   id: string;
   x: number;
   y: number;
@@ -159,11 +163,13 @@ type MemoryLabelCandidate = MemoryLabelSize & {
   priority: number;
   required?: boolean;
 };
+export type MemoryLabelRect = { left: number; top: number; width: number; height: number };
 
 export function placeMemoryLabels(
   candidates: MemoryLabelCandidate[],
   points: readonly { x: number; y: number; radius: number; highlighted?: boolean }[],
   size: { width: number; height: number },
+  occupied: readonly MemoryLabelRect[] = [],
 ) {
   const dense = points.length > 60;
   const placed: (MemoryLabelCandidate & { left: number; top: number; position: string })[] = [];
@@ -202,7 +208,7 @@ export function placeMemoryLabels(
         })
       )
         return false;
-      return !placed.some(
+      return ![...occupied, ...placed].some(
         (other) =>
           left < other.left + other.width + 4 &&
           left + width + 4 > other.left &&

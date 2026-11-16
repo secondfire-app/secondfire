@@ -29,7 +29,9 @@ export function useMobileSidebar() {
 
   const swipeHandlers = {
     onTouchStartCapture: (event: TouchEvent) => {
-      if (mobileSidebarOpen || event.touches.length !== 1 || isDesktop()) {
+      const ownsTouch =
+        event.target instanceof Element && event.target.closest("[data-sidebar-swipe=ignore]");
+      if (mobileSidebarOpen || ownsTouch || event.touches.length !== 1 || isDesktop()) {
         swipeRef.current = null;
         return;
       }
