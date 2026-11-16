@@ -47,14 +47,17 @@ function Harness({
   active,
   group,
   memory = false,
+  chatThreadId,
 }: {
   active?: Bot;
   group?: Group;
   memory?: boolean;
+  chatThreadId?: string;
 }) {
   const [bots, setBots] = useState([botA, botB]);
   const [groups, setGroups] = useState([groupG]);
   const read = useChatRead({
+    chatThreadId,
     enabled: !memory,
     rpc,
     active,
@@ -73,7 +76,12 @@ async function flush() {
   });
 }
 
-async function open(chat: { active?: Bot; group?: Group; memory?: boolean }) {
+async function open(chat: {
+  active?: Bot;
+  group?: Group;
+  memory?: boolean;
+  chatThreadId?: string;
+}) {
   act(() => root.render(<Harness {...chat} />));
   await flush();
 }
@@ -155,6 +163,21 @@ describe("useChatRead automatic reads", () => {
 });
 
 describe("useChatRead Mark as Unread", () => {
+  it("keeps unread holds and pending reads separate across two chats with the same agent", async () => {
+    await open({ active: botA, chatThreadId: "first" });
+    const unread = latest.read.markBotUnread("bot-a", "first-message");
+    await open({ active: botA, chatThreadId: "second" });
+    expect(sent()).toEqual([
+      ["markRead", "bot-a"],
+      ["markRead", "bot-a"],
+    ]);
+    await settle(0);
+    await settle(2);
+    await act(() => unread);
+    expect(latest.read.markedUnreadMessageId).toBeUndefined();
+    await settle(1);
+  });
+
   it("leaves a group marked unread alone until it is opened again, like a bot", async () => {
     await open({ group: groupG });
     await settle(0);

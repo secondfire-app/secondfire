@@ -13,6 +13,7 @@ export const SearchHitSchema = z
     title: z.string(),
     snippet: z.string(),
     messageId: Id.optional(),
+    threadId: Id.optional(),
     seq: z.number().int().nonnegative().optional(),
     artifactId: Id.optional(),
     routineId: Id.optional(),

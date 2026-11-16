@@ -72,6 +72,7 @@ function applyThreadEvent(
 
 /** Loads the open chat, keeps it live, and pages in its older history. */
 export function useThreadSync({
+  chatThreadId,
   rpc,
   queries,
   thread,
@@ -91,6 +92,7 @@ export function useThreadSync({
   markGroupReadOnReply,
   meId,
 }: {
+  chatThreadId?: string;
   rpc: ReturnType<typeof createSpaceRpc>;
   queries: SpaceQueries;
   thread: ThreadState;
@@ -393,7 +395,10 @@ export function useThreadSync({
     const cachedThread = pendingJump
       ? undefined
       : (queryClient.getQueryData(threadKey) ??
-        (seed?.thread?.botId === active.id ? seed.thread : undefined));
+        (seed?.thread?.botId === active.id &&
+        (!chatThreadId || seed.thread.threadId === chatThreadId)
+          ? seed.thread
+          : undefined));
     if (
       cachedThread &&
       snapshotRef.current?.botId !== active.id &&
@@ -412,7 +417,7 @@ export function useThreadSync({
         const primed = bootstrappedThread.current;
         bootstrappedThread.current = null;
         // Pending search jumps load the around-page separately; avoid replacing it with latest.
-        return primed?.botId === active.id
+        return primed?.botId === active.id && (!chatThreadId || primed.threadId === chatThreadId)
           ? primed
           : pendingJump
             ? rpc.threads.get({ botId: active.id }, { signal: threadSnapshotSignal(abort.signal) })
@@ -496,7 +501,7 @@ export function useThreadSync({
       const left = snapshotRef.current;
       if (left?.botId === active.id && !left.groupId) queryClient.setQueryData(threadKey, left);
     };
-  }, [active?.id, markBotReadIfVisible, notifyBrowserForEvent, meId]);
+  }, [active?.id, chatThreadId, markBotReadIfVisible, notifyBrowserForEvent, meId]);
 
   useEffect(() => {
     if (!groupId || !activeGroup) return;

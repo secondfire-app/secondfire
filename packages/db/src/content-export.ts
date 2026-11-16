@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from "./client.js";
 import { historyMessageText } from "./history-text.js";
+import { koalaLoadChatSummaries } from "./koala-chats-summaries.js";
 
 export interface ContentExportFilter {
   spaceId?: string;
@@ -90,7 +91,7 @@ export async function* exportContent(
         historyCompactionSummary: true,
       },
     });
-    for (const thread of threads) {
+    for (const thread of await koalaLoadChatSummaries(prisma, threads)) {
       // In another bot's or a group's thread, only the bot's own messages, and not
       // the thread's summary, which covers everyone's.
       const foreign = Boolean(botId) && thread.botId !== botId;

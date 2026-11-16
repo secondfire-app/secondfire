@@ -724,3 +724,13 @@ describe("createRepos.createBot computer", () => {
     await expect(create("shared")).rejects.toThrow("COMPUTER_DEFAULT_MODE");
   });
 });
+
+// Roster presentation fixtures contain migrated primary chats only. Selection and
+// private-history filtering are exercised with the real service on PostgreSQL.
+vi.mock("./koala-chats-roster.js", async () => {
+  const { koalaVisibleBots } = await import("./koala-access-visibility.js");
+  return {
+    koalaChatRoster: (db: PrismaClient, userId: string, rows: Array<{ id: string }>) =>
+      koalaVisibleBots(db, { userId }, rows),
+  };
+});

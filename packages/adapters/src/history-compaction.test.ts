@@ -316,6 +316,7 @@ function compactionHarness(
         previousCursor: number | null,
         previousGeneration: number,
       ) => {
+        if (_strings.join("").includes("koala_chats_summaries")) return [{ ...thread }];
         if (
           thread.id !== threadId ||
           thread.historyCompactedUpToSeq !== previousCursor ||

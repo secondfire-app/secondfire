@@ -33,10 +33,12 @@ import {
   appendEventInTransaction,
   clearEndedRunState,
   createGroupRepos,
+  createKoalaChatsService,
   createRepos,
   createThreadMessageInTransaction,
   eligibleWaitingTextAnswer,
   IsolationError,
+  koalaRequireWritableThread,
   loadMessageAuthor,
   lockSpaceGroup,
   retireWaitingQuestionInTransaction,
@@ -68,7 +70,11 @@ export type ThreadTarget =
       kind: "bot";
       botId: string;
       threadId: string;
-      bot: Awaited<ReturnType<ReturnType<typeof createRepos>["getBot"]>>;
+      bot: Pick<
+        Awaited<ReturnType<ReturnType<typeof createRepos>["getBot"]>>,
+        "id" | "spaceId" | "name" | "computer"
+      >;
+      readOnly?: boolean;
     }
   | {
       kind: "group";
@@ -388,24 +394,25 @@ export function sendTargetBotIds(
 export async function resolveThreadTarget(
   prisma: PrismaClient,
   actor: Actor,
-  input: { botId?: string; groupId?: string },
+  input: { botId?: string; groupId?: string; threadId?: string },
   options: { includeArchived?: boolean } = {},
 ): Promise<ThreadTarget> {
   const repos = createRepos(prisma);
   const groupRepos = createGroupRepos(prisma);
   if (input.botId) {
-    const bot = await repos.getBot(actor, input.botId, options);
-    if (!bot.thread) throw new IsolationError();
-    return {
-      kind: "bot",
-      botId: bot.id,
-      threadId: bot.thread.id,
-      bot,
-    };
+    const chats = createKoalaChatsService(prisma);
+    const threadId = input.threadId ?? (await chats.legacyTarget(actor, input.botId));
+    const chat = await chats.open(actor, threadId);
+    if (chat.botId !== input.botId) throw new IsolationError();
+    const bot = chat.readOnly
+      ? { id: chat.botId, spaceId: actor.spaceId, name: "", computer: null }
+      : await repos.getBot(actor, input.botId, options);
+    return { kind: "bot", botId: bot.id, threadId, bot, readOnly: chat.readOnly };
   }
   if (input.groupId) {
     const group = await groupRepos.getGroupTarget(actor, input.groupId);
-    if (!group.thread) throw new IsolationError();
+    if (!group.thread || (input.threadId && input.threadId !== group.thread.id))
+      throw new IsolationError();
     const members = group.members.map((member) => ({
       botId: member.bot.id,
       name: member.bot.name,
@@ -532,6 +539,7 @@ export async function sendThreadMessage(
   /** Runs saved with the message, after the thread lock and before the message is routed. */
   startRoutines?: (tx: Prisma.TransactionClient) => Promise<Array<{ id: string; status: string }>>,
 ) {
+  await koalaRequireWritableThread(deps.prisma, actor, target.threadId);
   const existing = await replayExistingSend(
     deps,
     target.threadId,
@@ -549,6 +557,7 @@ export async function sendThreadMessage(
 
   const commit = () =>
     commitWithPersonCalls(deps.prisma, actor, input, async (tx, routedInput) => {
+      await koalaRequireWritableThread(tx, actor, target.threadId);
       // A Space being deleted takes no new turns; its lock comes before the group and thread rows.
       if (!(await spaceTakesWork(tx, actor.spaceId))) throw new SpaceDeletionInProgressError();
       const author = await loadMessageAuthor(tx, actor.userId);
@@ -1172,6 +1181,7 @@ export async function sendThreadMessage(
       spaceId: actor.spaceId,
       threadId: target.threadId,
       authorUserId: actor.userId,
+      messageId: committed.message.id,
       calledUserIds: committed.calledUserIds,
       text: input.text?.trim() ?? "",
     }).catch((error) => getLogger().error("member message notification", error));

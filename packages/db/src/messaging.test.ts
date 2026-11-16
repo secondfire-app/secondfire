@@ -116,8 +116,8 @@ describe("provisionMessagingIdentity create race", () => {
       spaceMember: { findFirst: vi.fn(async () => ({ spaceId: "ws-1" })) },
       bot: { findFirst: vi.fn(async () => ({ id: "bot-loser" })) },
       thread: {
-        findFirst: vi.fn(async ({ where }: { where: { botId: string } }) =>
-          where.botId === "bot-winner" ? { id: "thread-winner" } : { id: "thread-loser" },
+        findFirst: vi.fn(async ({ where }: { where: { primaryBotId: string } }) =>
+          where.primaryBotId === "bot-winner" ? { id: "thread-winner" } : { id: "thread-loser" },
         ),
       },
     };
@@ -207,8 +207,8 @@ describe("messaging identity isolation", () => {
         })),
       },
       thread: {
-        findFirst: vi.fn(async ({ where }: { where: { botId: string } }) => ({
-          id: `thread-${where.botId}`,
+        findFirst: vi.fn(async ({ where }: { where: { primaryBotId: string } }) => ({
+          id: `thread-${where.primaryBotId}`,
         })),
       },
     };

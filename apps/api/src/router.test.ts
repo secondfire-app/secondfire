@@ -12214,3 +12214,27 @@ describe("connection tool listing", () => {
     }
   });
 });
+
+// Existing router fixtures model one migrated, readable primary conversation.
+// Multi-chat selection and authorization use the real service in PostgreSQL tests.
+vi.mock("./thread-target.js", async (original) => {
+  const module = await original<typeof import("./thread-target.js")>();
+  const { createRepos, IsolationError } = await import("@rakazo/db");
+  return {
+    ...module,
+    resolveThreadTarget: async (...args: Parameters<typeof module.resolveThreadTarget>) => {
+      const [prisma, actor, input, options] = args;
+      if (!input.botId) return module.resolveThreadTarget(...args);
+      const bot = await createRepos(prisma).getBot(actor, input.botId, options);
+      if (!bot.thread) throw new IsolationError();
+      return { kind: "bot" as const, botId: bot.id, threadId: bot.thread.id, bot };
+    },
+  };
+});
+
+// This unit fixture has no provenance store; PostgreSQL tests cover its durable writes.
+vi.mock("../../../packages/db/src/koala-chats-provenance.js", () => ({
+  koalaRecordChatMessage: vi.fn(async () => undefined),
+  koalaRecordChatFeatures: vi.fn(async () => undefined),
+  koalaBindChatArtifact: vi.fn(async () => undefined),
+}));

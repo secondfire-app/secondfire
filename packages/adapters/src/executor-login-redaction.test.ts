@@ -480,3 +480,10 @@ function withEmptyModels<T extends object>(prisma: T): T {
     get: (target, key) => (key in target ? target[key as keyof T] : empty),
   });
 }
+
+// This legacy unit fixture has no chat metadata store; real persistence is covered by koala-chats.postgres.test.ts.
+vi.mock("../../db/src/koala-chats-provenance.js", () => ({
+  koalaRecordChatMessage: vi.fn(async () => undefined),
+  koalaRecordChatFeatures: vi.fn(async () => undefined),
+  koalaBindChatArtifact: vi.fn(async () => undefined),
+}));

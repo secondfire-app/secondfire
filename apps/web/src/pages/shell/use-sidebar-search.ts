@@ -73,6 +73,7 @@ export function useSidebarSearch({
     setSearchHits([]);
     const params = new URLSearchParams();
     if (hit.messageId) params.set("m", hit.messageId);
+    if (hit.threadId && !hit.groupId) params.set("chat", hit.threadId);
     if (hit.routineId) params.set("routine", hit.routineId);
     navigate({
       pathname: hit.groupId ? `/app/g/${hit.groupId}` : `/app/${hit.botId}`,

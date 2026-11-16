@@ -146,6 +146,7 @@ async function runTurn({
   });
   const prisma = withModelRoles(
     {
+      $queryRaw: vi.fn(async () => []),
       $transaction: vi.fn(async (work: (client: typeof tx) => Promise<unknown>) => work(tx)),
       chatModelPreference: { findFirst: vi.fn(async () => preference) },
       user: { findUnique: vi.fn(async () => null) },

@@ -13963,3 +13963,274 @@ msgstr "You will receive a notice if this changes."
 #: apps/web/src/components/koala-access-company.tsx
 msgid "You, the owner and company administrators ({readers}) can read your private chats."
 msgstr "You, the owner and company administrators ({readers}) can read your private chats."
+
+#. placeholder {0}: row.responses
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "{0} answers"
+msgstr "{0} answers"
+
+#. placeholder {0}: row.people
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "{0} people"
+msgstr "{0} people"
+
+#. placeholder {0}: notice.ownerName
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "{0} shared a chat with {noticeAgent} with you"
+msgstr "{0} shared a chat with {noticeAgent} with you"
+
+#. placeholder {0}: row.actorName
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "{0} shared this chat"
+msgstr "{0} shared this chat"
+
+#. placeholder {0}: remove.name
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "{0} will no longer see it. Their messages remain in the chat."
+msgstr "{0} will no longer see it. Their messages remain in the chat."
+
+#. placeholder {0}: row.readerName
+#. placeholder {1}: row.readerRole==="owner"?t`owner`:t`administrator`
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "{0}, {1}, opened this chat"
+msgstr "{0}, {1}, opened this chat"
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "Actions performed"
+msgstr "Actions performed"
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "Add teams or people"
+msgstr "Add teams or people"
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "administrator"
+msgstr "administrator"
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "Agent activity"
+msgstr "Agent activity"
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "An email sent"
+msgstr "An email sent"
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "Back to chats"
+msgstr "Back to chats"
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "Chat title"
+msgstr "Chat title"
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "Drafts without sending"
+msgstr "Drafts without sending"
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "Files changed"
+msgstr "Files changed"
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "Here, {agentName} worked with your access. {names} will read these answers, even if {agentName} would not give them those answers."
+msgstr "Here, {agentName} worked with your access. {names} will read these answers, even if {agentName} would not give them those answers."
+
+#: apps/web/src/components/koala-access-notices.tsx
+msgid "If this adds readers, they can read only messages written after the change. Removing readers takes effect immediately."
+msgstr "If this adds readers, they can read only messages written after the change. Removing readers takes effect immediately."
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "It is private: you open it and you read it."
+msgstr "It is private: you open it and you read it."
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "Leave this chat"
+msgstr "Leave this chat"
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "Leave this chat?"
+msgstr "Leave this chat?"
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "Left this chat"
+msgstr "Left this chat"
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "New chat"
+msgstr "New chat"
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "No agents yet"
+msgstr "No agents yet"
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "Only you read this chat."
+msgstr "Only you read this chat."
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "Only you read this private chat. You can share it with teams and people."
+msgstr "Only you read this private chat. You can share it with teams and people."
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "Opened it"
+msgstr "Opened it"
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "owner"
+msgstr "owner"
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgctxt "chat"
+msgid "Private"
+msgstr "Private"
+
+#. placeholder {0}: remove.name
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "Remove this chat from {0}?"
+msgstr "Remove this chat from {0}?"
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "Rename {title}"
+msgstr "Rename {title}"
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "Rename chat"
+msgstr "Rename chat"
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "Search teams or people"
+msgstr "Search teams or people"
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "Share anyway"
+msgstr "Share anyway"
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "Share this chat"
+msgstr "Share this chat"
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgctxt "chat"
+msgid "Shared"
+msgstr "Shared"
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "Shared with me"
+msgstr "Shared with me"
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "Sharing or your access has changed. Ask the person who opened it if you still need it."
+msgstr "Sharing or your access has changed. Ask the person who opened it if you still need it."
+
+#. placeholder {0}: row.name
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "the {0} team"
+msgstr "the {0} team"
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "The administrators of {companyName} give you access to agents. Ask {managers}."
+msgstr "The administrators of {companyName} give you access to agents. Ask {managers}."
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "The agent's activity"
+msgstr "The agent's activity"
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "The agent's computer"
+msgstr "The agent's computer"
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "The agent's instructions"
+msgstr "The agent's instructions"
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "The agent's memory"
+msgstr "The agent's memory"
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "The owner and administrators can also read it."
+msgstr "The owner and administrators can also read it."
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "The owner can also read it."
+msgstr "The owner can also read it."
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "They cannot see {agentName}"
+msgstr "They cannot see {agentName}"
+
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "They will no longer use these agents: {names}. Chats they opened remain theirs to read, without writing."
+msgstr "They will no longer use these agents: {names}. Chats they opened remain theirs to read, without writing."
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "This chat contains answers made with things others do not have"
+msgstr "This chat contains answers made with things others do not have"
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "This chat is private. The company owner can also read it. Each opening leaves a trace."
+msgstr "This chat is private. The company owner can also read it. Each opening leaves a trace."
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "This chat is private. The owner and administrators can also read it. Each opening leaves a trace."
+msgstr "This chat is private. The owner and administrators can also read it. Each opening leaves a trace."
+
+#: apps/web/src/components/koala-access-company.tsx
+msgid "This is the company rule for private chats. Only the owner can change it."
+msgstr "This is the company rule for private chats. Only the owner can change it."
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "Who can read it"
+msgstr "Who can read it"
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "Who can read this chat"
+msgstr "Who can read this chat"
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "You and {names} can read the whole chat, including earlier messages. Everyone writes to {agentName} with their own access."
+msgstr "You and {names} can read the whole chat, including earlier messages. Everyone writes to {agentName} with their own access."
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "You can all read the whole chat. Everyone writes to {agentName} with their own access. Only {owner} can change its sharing."
+msgstr "You can all read the whole chat. Everyone writes to {agentName} with their own access. Only {owner} can change its sharing."
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "You can no longer see this chat"
+msgstr "You can no longer see this chat"
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "You can read this private chat under your company's rule. You cannot write here."
+msgstr "You can read this private chat under your company's rule. You cannot write here."
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "You can then share it with teams and people."
+msgstr "You can then share it with teams and people."
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "You no longer use {name}. This chat remains yours to read. Ask {managers} if you need access again."
+msgstr "You no longer use {name}. This chat remains yours to read. Ask {managers} if you need access again."
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "You opened it"
+msgstr "You opened it"
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "You will no longer see it. Your messages remain, and {owner} will see that you left."
+msgstr "You will no longer see it. Your messages remain, and {owner} will see that you left."
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "You write to {name} with your own access: {label}."
+msgstr "You write to {name} with your own access: {label}."
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "Review earlier answers before sharing"
+msgstr "Review earlier answers before sharing"
+
+#: apps/web/src/pages/shell/koala-chats-sharing.tsx
+msgid "This chat also contains earlier answers whose use of the agent's tools and context was not recorded."
+msgstr "This chat also contains earlier answers whose use of the agent's tools and context was not recorded."

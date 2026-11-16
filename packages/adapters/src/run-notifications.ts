@@ -122,6 +122,7 @@ export async function notifyMemberMessage(
   deps: Pick<ExecutorDeps, "prisma" | "events" | "notifications">,
   input: { spaceId: string; threadId: string; authorUserId: string; text: string } & {
     calledUserIds?: string[];
+    messageId?: string;
   },
 ) {
   if (!deps.notifications && !deps.events.publishChatAlert) return;
@@ -165,6 +166,7 @@ export async function notifyMemberMessage(
   const deliver = memberCallDelivery(deliverChatNotice, input, thread, authorName, chatName);
   await deliver(deps, {
     spaceId: input.spaceId,
+    sourceMessageId: input.messageId,
     recipients,
     message: {
       // Reads like a reply: new in the chat, nothing to act on.
@@ -198,6 +200,7 @@ async function deliverChatNotice(
     groupId: string | null;
     bot?: { id: string; name: string; color: string; avatarSet: string; koalaAppearance?: unknown };
     retryOnFailure?: boolean;
+    sourceMessageId?: string;
   },
 ) {
   const { spaceId, message, groupId, bot } = input;
@@ -213,7 +216,10 @@ async function deliverChatNotice(
         })
       : new Set<string>();
   const recipients = (
-    await koalaVisibleThreadRecipients(deps.prisma, message.threadId, input.recipients)
+    await koalaVisibleThreadRecipients(deps.prisma, message.threadId, input.recipients, {
+      runId: message.runId,
+      messageId: input.sourceMessageId,
+    })
   ).filter((userId) => !snoozing.has(userId));
   for (const userId of recipients) {
     publishChatAlert(deps.events, { spaceId, userId }, message, groupId);

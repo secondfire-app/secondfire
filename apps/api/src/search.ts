@@ -15,6 +15,7 @@ import {
   koalaFilterBotFacet,
   LISTED_ARTIFACT,
   Prisma,
+  runAsTenant,
   storedMessageBlocks,
   UNINDEXED_MESSAGE,
 } from "@rakazo/db";
@@ -70,18 +71,20 @@ async function findArtifactMessages(
   actor: Actor,
   artifacts: Array<{ id: string; targetId: string }>,
   target: "bot" | "group",
-): Promise<Map<string, { id: string; seq: number }>> {
+): Promise<Map<string, { id: string; seq: number; threadId: string }>> {
   if (artifacts.length === 0) return new Map();
   const targetColumn = target === "bot" ? Prisma.sql`t."botId"` : Prisma.sql`t."groupId"`;
   const candidates = Prisma.join(
     artifacts.map(({ id, targetId }) => Prisma.sql`(${id}, ${targetId})`),
   );
-  const rows = await prisma.$queryRaw<Array<{ artifactId: string; id: string; seq: number }>>(
+  const rows = await prisma.$queryRaw<
+    Array<{ artifactId: string; id: string; seq: number; threadId: string }>
+  >(
     Prisma.sql`
-      SELECT candidate."artifactId", message.id, message.seq
+      SELECT candidate."artifactId", message.id, message.seq, message."threadId"
       FROM (VALUES ${candidates}) AS candidate("artifactId", "targetId")
       CROSS JOIN LATERAL (
-        SELECT m.id, m.seq
+        SELECT m.id, m.seq, m."threadId"
         FROM messages m
         INNER JOIN threads t ON t.id = m."threadId"
         WHERE t."spaceId" = ${actor.spaceId}
@@ -92,10 +95,12 @@ async function findArtifactMessages(
       ) message
     `,
   );
-  return new Map(rows.map(({ artifactId, id, seq }) => [artifactId, { id, seq }]));
+  return new Map(
+    rows.map(({ artifactId, id, seq, threadId }) => [artifactId, { id, seq, threadId }]),
+  );
 }
 
-export async function querySpaceSearch(
+async function querySpaceSearchForActor(
   prisma: PrismaClient,
   actor: Actor,
   q: string,
@@ -231,6 +236,7 @@ export async function querySpaceSearch(
         artifactId: artifact.id,
         messageId: message.id,
         seq: message.seq,
+        threadId: message.threadId,
       },
       contentBudget,
     );
@@ -272,6 +278,7 @@ export async function querySpaceSearch(
         artifactId: artifact.id,
         messageId: message.id,
         seq: message.seq,
+        threadId: message.threadId,
       },
       contentBudget,
     );
@@ -327,9 +334,8 @@ export async function querySpaceSearch(
       SELECT m.id, m."threadId", m.seq, m.blocks, b.id AS "botId", b.name AS "botName"
       FROM messages m
       INNER JOIN threads t ON t.id = m."threadId"
-      INNER JOIN bots b ON b.id = t."botId"
+      INNER JOIN koala_chats_search_agents() b ON b.id = t."botId"
       WHERE t."spaceId" = ${actor.spaceId}
-        AND b."archivedAt" IS NULL
         AND ${match.sql}
         AND ${NOT_DELIVERY}
       ORDER BY m."createdAt" DESC, m.id DESC
@@ -341,6 +347,7 @@ export async function querySpaceSearch(
         botId: row.botId,
         botName: row.botName,
         messageId: row.id,
+        threadId: row.threadId,
         seq: row.seq,
         query,
         push: (hit) => pushInto(contentHits, hit, contentBudget),
@@ -380,6 +387,7 @@ export async function querySpaceSearch(
         groupId: row.groupId,
         groupName: row.groupName,
         messageId: row.id,
+        threadId: row.threadId,
         seq: row.seq,
         query,
         push: (hit) => pushInto(contentHits, hit, contentBudget),
@@ -399,6 +407,7 @@ function pushMessageHits(
     groupId?: string;
     groupName?: string;
     messageId: string;
+    threadId: string;
     seq: number;
     query: string;
     push: (hit: SearchHit) => void;
@@ -420,6 +429,7 @@ function pushMessageHits(
         title,
         snippet: snippetAroundMatch(text, ctx.query),
         messageId: ctx.messageId,
+        threadId: ctx.threadId,
         seq: ctx.seq,
       });
       messageHit = true;
@@ -432,6 +442,7 @@ function pushMessageHits(
           title: url,
           snippet: snippetAroundMatch(text, ctx.query),
           messageId: ctx.messageId,
+          threadId: ctx.threadId,
           seq: ctx.seq,
           url,
         });
@@ -445,7 +456,17 @@ function pushMessageHits(
       title,
       snippet: ctx.query,
       messageId: ctx.messageId,
+      threadId: ctx.threadId,
       seq: ctx.seq,
     });
   }
+}
+
+export function querySpaceSearch(
+  prisma: PrismaClient,
+  actor: Actor,
+  q: string,
+  signal?: AbortSignal,
+): Promise<SearchHit[]> {
+  return runAsTenant(actor, () => querySpaceSearchForActor(prisma, actor, q, signal));
 }

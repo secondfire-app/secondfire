@@ -2,7 +2,7 @@ import type { AgentRunRequest, AgentRuntime, JobPublisher } from "@rakazo/adapte
 import { historyCompactJob } from "@rakazo/adapter-kit";
 import { blocksToAgentHistoryText, botMessageContext } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { recordUsage, runAsTenant, storedMessageBlocks } from "@rakazo/db";
+import { koalaLoadChatSummaries, recordUsage, runAsTenant, storedMessageBlocks } from "@rakazo/db";
 import { getLogger, unwrapJobPayload } from "@rakazo/logging";
 import { resolveDeploymentModel } from "./deployment-model.js";
 import {
@@ -215,7 +215,17 @@ export async function compactHistory(
   threadId: string,
   requesterId?: string,
 ): Promise<void> {
-  const thread = await deps.prisma.thread.findUniqueOrThrow({ where: { id: threadId } });
+  const stored = await deps.prisma.thread.findUniqueOrThrow({ where: { id: threadId } });
+  const [thread] = await koalaLoadChatSummaries(
+    deps.prisma,
+    [stored],
+    {
+      spaceId: stored.spaceId,
+      userId: requesterId ?? stored.userId,
+    },
+    { requireFullHistory: true },
+  );
+  if (!thread) return;
   if (!thread.botId) return;
   // The member whose turn asked for the summary pays for it, as for the turn. One who has since
   // left pays nothing: the next member's turn asks again.

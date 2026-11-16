@@ -22,6 +22,7 @@ export { historyMessageText, historyReadText };
 
 /** Only the executor supplies scope; tool arguments cannot widen it. Threads are the space's. */
 export interface HistoryScope {
+  userId?: string;
   spaceId: string;
   threadId: string;
   botId: string;
@@ -153,7 +154,8 @@ function visible(scope: HistoryScope, myChats = false, targetThreadId?: string):
   )`;
   if (myChats)
     return Prisma.sql`
-    t."spaceId" = ${scope.spaceId}
+    t."spaceId" = ${scope.spaceId} AND NOT koala_chats_is_private(t.id)
+    ${scope.userId ? Prisma.sql`AND koala_chats_can_read_message(m.id,${scope.userId})` : Prisma.empty}
     AND ${notWaiting}
     ${targetThreadId ? Prisma.sql`AND t.id = ${targetThreadId}` : Prisma.empty}
     AND ((t."groupId" IS NULL AND EXISTS (
@@ -166,6 +168,7 @@ function visible(scope: HistoryScope, myChats = false, targetThreadId?: string):
   const channel = scope.channelId;
   return Prisma.sql`
     t.id = ${scope.threadId} AND t."spaceId" = ${scope.spaceId}
+    ${scope.userId ? Prisma.sql`AND koala_chats_can_read_message(m.id,${scope.userId})` : Prisma.sql`AND NOT koala_chats_is_private(t.id)`}
     AND ${notWaiting}
     AND (t."botId" = ${scope.botId} OR (t."botId" IS NULL AND EXISTS (
       SELECT 1 FROM chat_groups g JOIN chat_group_members member ON member."groupId" = g.id

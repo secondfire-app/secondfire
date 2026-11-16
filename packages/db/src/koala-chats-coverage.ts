@@ -1,0 +1,20 @@
+import type { PrismaClient } from "./client.js";
+
+/** Every future chat reference needs an explicit restrictive policy before API or worker starts. */
+export async function koalaAssertChatCoverage(db: Pick<PrismaClient, "$queryRaw">) {
+  const missing = await db.$queryRaw<Array<{ name: string }>>`
+    SELECT c.relname AS name FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='public' AND c.relkind IN ('r','p') AND (
+      c.relname IN ('threads','artifacts') OR EXISTS (
+        SELECT 1 FROM pg_attribute a WHERE a.attrelid=c.oid AND NOT a.attisdropped
+          AND (a.attname IN ('threadId','sourceThreadId') OR (c.relname<>'bot_email_messages'
+            AND a.attname IN ('messageId','sourceMessageId','threadMessageId','runId')))))
+      AND (NOT c.relrowsecurity OR NOT EXISTS (
+        SELECT 1 FROM pg_policy p WHERE p.polrelid=c.oid AND NOT p.polpermissive AND p.polcmd='*'
+          AND p.polname IN ('koala_chats_visibility','koala_chats_parent_visibility')))
+    ORDER BY c.relname`;
+  if (missing.length)
+    throw new Error(
+      `Koala chat barrier missing for: ${missing.map((row) => row.name).join(", ")}. Add restrictive chat policies before starting.`,
+    );
+}

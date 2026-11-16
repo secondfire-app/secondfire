@@ -57,7 +57,7 @@ it("shows every recorded policy change with its author, date and named readers, 
     expect(host.textContent).toContain("Marta");
     expect(host.textContent).toContain("Elena");
     expect(host.textContent).toContain("2026");
-    expect(host.textContent).toContain("earlier messages keep the previous rule");
+    expect(host.textContent).toContain("only messages written after the change");
     await act(async () => host.querySelector("button")!.click());
     expect(dismiss).toHaveBeenCalledExactlyOnceWith("notice");
   } finally {

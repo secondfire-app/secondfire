@@ -400,3 +400,10 @@ describe("daily check-in dispatch restriction", () => {
     ).toEqual({ code: "daily_check_in_tool_not_allowed" });
   });
 });
+
+// This legacy unit fixture has no chat metadata store; real persistence is covered by koala-chats.postgres.test.ts.
+vi.mock("../../db/src/koala-chats-provenance.js", () => ({
+  koalaRecordChatMessage: vi.fn(async () => undefined),
+  koalaRecordChatFeatures: vi.fn(async () => undefined),
+  koalaBindChatArtifact: vi.fn(async () => undefined),
+}));

@@ -1,0 +1,39 @@
+import { ORPCError } from "@orpc/server";
+import { createKoalaChatsService } from "@rakazo/db";
+import { windowCounter } from "../window-counter.js";
+import type { RouterContext } from "./context.js";
+
+export function koalaChatsRoutes({ authed, deps }: RouterContext) {
+  const service = createKoalaChatsService(deps.prisma);
+  const reads = windowCounter(60_000),
+    writes = windowCounter(60_000);
+  const readMethods = new Set(["list", "open", "sharing", "traces"]);
+  const api = authed.use(async ({ context, path, next }) => {
+    const read = readMethods.has(path.at(-1) ?? "");
+    if ((read ? reads : writes)(context.actor.userId) > (read ? 300 : 60))
+      throw new ORPCError("TOO_MANY_REQUESTS", {
+        message: "Too many changes. Try again in a minute.",
+      });
+    return next();
+  }).koalaChats;
+  return {
+    koalaChats: {
+      list: api.list.handler(({ context, input }) => service.list(context.actor, input)),
+      create: api.create.handler(({ context, input }) => service.create(context.actor, input)),
+      rename: api.rename.handler(({ context, input }) => service.rename(context.actor, input)),
+      open: api.open.handler(({ context, input }) => service.open(context.actor, input.threadId)),
+      sharing: api.sharing.handler(({ context, input }) =>
+        service.sharing(context.actor, input.threadId),
+      ),
+      setSharing: api.setSharing.handler(({ context, input }) =>
+        service.setSharing(context.actor, input),
+      ),
+      leave: api.leave.handler(({ context, input }) =>
+        service.leave(context.actor, input.threadId),
+      ),
+      traces: api.traces.handler(({ context, input }) =>
+        service.traces(context.actor, input.threadId),
+      ),
+    },
+  };
+}

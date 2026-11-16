@@ -105,6 +105,9 @@ export const AccountExportRecordSchema = z.discriminatedUnion("type", [
     groupId: Id.nullable(),
     /** Absent from archives written before helpers had threads. */
     helperBotId: Id.nullable().optional(),
+    /** Safe import destination, not source routing: private histories return as personal chats.
+     * Absent from archives written before personal chats. */
+    isPrimary: z.boolean().optional(),
     historyCompactedUpToSeq: z.number().int().nullable(),
     historyCompactionSummary: z.string().nullable(),
     createdAt: IsoDate,

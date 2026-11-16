@@ -1,0 +1,169 @@
+import type { Bot, KoalaChatSummary } from "@rakazo/contracts";
+import { BOT_COLORS } from "@rakazo/contracts";
+import { useQuery } from "@tanstack/react-query";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import type { SpaceQueries } from "../../lib/query";
+import { queryClient } from "../../lib/query";
+import type { RpcClient } from "../../lib/rpc";
+import { koalaChatQueryKeyMatches } from "./koala-chats-rpc";
+
+export function useKoalaChats(input: {
+  rpc: RpcClient;
+  queries: SpaceQueries;
+  enabled: boolean;
+  botId?: string;
+  threadId?: string;
+  onSelect: (botId: string, threadId: string) => void;
+  onExit: () => void;
+  onRevoked: () => void;
+}) {
+  const { rpc, queries } = input;
+  const list = useQuery(
+    queries.koalaChats.list.queryOptions({ input: {}, enabled: input.enabled, staleTime: 0 }),
+  );
+  const sharing = useQuery(
+    queries.koalaChats.sharing.queryOptions({
+      input: { threadId: input.threadId ?? "" },
+      enabled: input.enabled && Boolean(input.threadId),
+      staleTime: 0,
+      retry: false,
+    }),
+  );
+  const traces = useQuery(
+    queries.koalaChats.traces.queryOptions({
+      input: { threadId: input.threadId ?? "" },
+      enabled: input.enabled && Boolean(input.threadId),
+      staleTime: 0,
+      retry: false,
+    }),
+  );
+  const [revoked, setRevoked] = useState<string | null>(null);
+  const [sheet, setSheet] = useState(false);
+  const [notification, setNotification] = useState<KoalaChatSummary | null>(null);
+  const known = useRef<Set<string> | null>(null);
+  const refresh = () => queryClient.invalidateQueries({ queryKey: queries.koalaChats.key() });
+  useEffect(() => {
+    const changed = () => {
+      void refresh();
+    };
+    window.addEventListener("koala-access:changed", changed);
+    return () => window.removeEventListener("koala-access:changed", changed);
+  }, [queries]);
+  useEffect(() => {
+    if (!list.data) return;
+    const fresh = list.data.chats.find(
+      (chat) =>
+        !chat.owned &&
+        !chat.oversight &&
+        chat.unread &&
+        known.current &&
+        !known.current.has(chat.threadId),
+    );
+    if (fresh) setNotification(fresh);
+    known.current = new Set(list.data.chats.map((chat) => chat.threadId));
+  }, [list.data]);
+  useEffect(() => {
+    setSheet(false);
+  }, [input.threadId]);
+  const chat =
+    sharing.data?.chat ?? list.data?.chats.find((chat) => chat.threadId === input.threadId);
+  const removed = Boolean(
+    input.threadId &&
+      (revoked === input.threadId ||
+        (sharing.isError && "code" in sharing.error && sharing.error.code === "NOT_FOUND")),
+  );
+  useEffect(() => {
+    const denied = (event: Event) => {
+      const threadId = (event as CustomEvent<{ threadId: string }>).detail.threadId;
+      queryClient.removeQueries({
+        predicate: (query) => koalaChatQueryKeyMatches(query.queryKey, threadId),
+      });
+      if (threadId === input.threadId) setRevoked(threadId);
+    };
+    const proposal = (event: Event) => {
+      if (
+        (event as CustomEvent<{ threadId: string }>).detail.threadId === input.threadId &&
+        chat?.owned
+      )
+        setSheet(true);
+    };
+    window.addEventListener("koala-chats:revoked", denied);
+    window.addEventListener("koala-chats:share-proposal", proposal);
+    return () => {
+      window.removeEventListener("koala-chats:revoked", denied);
+      window.removeEventListener("koala-chats:share-proposal", proposal);
+    };
+  }, [input.threadId, chat?.owned]);
+  useEffect(() => {
+    if (removed) {
+      input.onRevoked();
+      setSheet(false);
+    }
+  }, [removed]);
+
+  return {
+    ...input,
+    list,
+    sharing,
+    traces,
+    chat,
+    removed,
+    sheet,
+    setSheet,
+    notification,
+    setNotification,
+    refresh,
+    create: async (botId: string) => {
+      const chat = await rpc.koalaChats.create({ botId, clientNonce: crypto.randomUUID() });
+      await refresh();
+      input.onSelect(botId, chat.threadId);
+    },
+    select: (chat: KoalaChatSummary) => input.onSelect(chat.botId, chat.threadId),
+  };
+}
+export type KoalaChatsState = ReturnType<typeof useKoalaChats>;
+export const KoalaChatsContext = createContext<KoalaChatsState | null>(null);
+export const useKoalaChatsContext = () => useContext(KoalaChatsContext);
+
+/** A lost agent contributes only its name and the owner's retained chat to the old shell shape. */
+export function koalaRetainedChatBot(
+  agent: { id: string; name: string },
+  chat: KoalaChatSummary,
+  spaceId: string,
+): Bot {
+  return {
+    id: agent.id,
+    spaceId,
+    name: agent.name,
+    title: "",
+    description: "",
+    instructions: "",
+    color: BOT_COLORS[0]!,
+    notifyOnFinish: false,
+    pinned: false,
+    sectionId: null,
+    archivedAt: null,
+    unread: chat.unread,
+    parentBotId: null,
+    memoryScope: null,
+    threadId: chat.threadId,
+    preview: "",
+    status: "idle",
+    runErrorId: null,
+    computerMode: "team",
+    updatedAt: chat.updatedAt,
+    createdAt: chat.updatedAt,
+    voiceId: null,
+    autoSpeak: false,
+    modelProvider: null,
+    modelId: null,
+    thinkingLevel: null,
+    teamChatAmbientEnabled: false,
+    teamChatRules: "",
+    fleetManagement: false,
+    replyMode: "chat",
+    disabledBuiltinTools: [],
+    webhookConfigured: false,
+    spawnKey: null,
+  };
+}

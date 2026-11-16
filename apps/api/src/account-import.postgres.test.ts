@@ -12,7 +12,13 @@ import { LocalAgentHomeStore } from "@rakazo/adapters";
 import type { AccountExportRecord, Actor } from "@rakazo/contracts";
 import { PAGE_SOURCE_MAX_BYTES } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { asSystem, createDb, createOrganizationForUser } from "@rakazo/db";
+import {
+  asSystem,
+  createDb,
+  createOrganizationForUser,
+  koalaLoadChatSummaries,
+  runAsSystem,
+} from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AccountImportError, importAccount } from "./account-import.js";
 import {
@@ -352,6 +358,9 @@ describePostgres("account import (PostgreSQL)", () => {
           artifacts: [
             ["src-art-1", "v1"],
             ["src-art-2", "v2"],
+            ...(records.some((record) => record.id === "private-artifact")
+              ? [["private-artifact", "private bytes"] as [string, string]]
+              : []),
           ],
           homes: [
             ["src-bot-child", "notes/today.md", "hello"],
@@ -514,6 +523,100 @@ describePostgres("account import (PostgreSQL)", () => {
     },
   );
 
+  it.each(["explicit", "legacy"] as const)(
+    "imports multiple %s chats without sharing the personal histories",
+    async (format) => {
+      const records = sourceRecords();
+      const index = records.findIndex(
+        (record) => record.type === "thread" && record.id === "src-thread-bot",
+      );
+      const original = records[index] as Extract<AccountExportRecord, { type: "thread" }>;
+      const privateRecords = [1, 2].flatMap((number): AccountExportRecord[] => [
+        {
+          ...original,
+          id: `private-${number}`,
+          ...(format === "explicit" ? { isPrimary: false } : {}),
+          historyCompactionSummary: `Private summary ${number}`,
+        },
+        {
+          type: "message",
+          id: `private-message-${number}`,
+          threadId: `private-${number}`,
+          seq: 0,
+          role: "user",
+          botId: null,
+          replyToMessageId: null,
+          replyQuote: null,
+          blocks: [{ kind: "text", text: `Private message ${number}` }],
+          createdAt: at,
+        },
+      ]);
+      if (format === "explicit") {
+        records[index] = { ...original, isPrimary: true };
+        records.splice(index, 0, ...privateRecords);
+      } else records.splice(index + 1, 0, ...privateRecords);
+      const sourceArtifact = records.find(
+        (record) => record.type === "artifact" && record.id === "src-art-1",
+      ) as Extract<AccountExportRecord, { type: "artifact" }>;
+      records.push({ ...sourceArtifact, id: "private-artifact", name: "Private attachment" });
+      const privateMessage = records.find((record) => record.id === "private-message-1") as Extract<
+        AccountExportRecord,
+        { type: "message" }
+      >;
+      privateMessage.blocks = [
+        { kind: "text", text: "Private message 1" },
+        { kind: "artifact", artifactId: "private-artifact" },
+      ];
+      const result = await runImport(archive(records));
+      const bot = await system.bot.findFirstOrThrow({
+        where: { spaceId: result.spaces[0]!.id, name: "Scout" },
+      });
+      const threads = await system.thread.findMany({ where: { botId: bot.id } });
+      expect(threads.filter((thread) => thread.isPrimary)).toHaveLength(1);
+      const personal = threads.filter((thread) => !thread.isPrimary);
+      expect(personal).toHaveLength(2);
+      const protectedRows = await runAsSystem(
+        "inspect imported private ownership",
+        () => prisma.$queryRaw<Array<{ ownerUserId: string; shares: number }>>`
+      SELECT c."ownerUserId",(SELECT count(*)::int FROM koala_chats_shares s WHERE s."threadId"=c."threadId") AS shares
+      FROM koala_chats c WHERE c."threadId"=ANY(${personal.map((thread) => thread.id)}::text[])`,
+      );
+      expect(protectedRows).toEqual([
+        { ownerUserId: userId, shares: 0 },
+        { ownerUserId: userId, shares: 0 },
+      ]);
+      const summaries = await runAsSystem("inspect imported summaries", () =>
+        koalaLoadChatSummaries(prisma, personal),
+      );
+      expect(summaries.map((thread) => thread.historyCompactionSummary).sort()).toEqual([
+        "Private summary 1",
+        "Private summary 2",
+      ]);
+      const messages = await system.message.findMany({
+        where: { threadId: { in: personal.map((thread) => thread.id) } },
+        select: { blocks: true },
+      });
+      expect(messages).toHaveLength(2);
+      const importedArtifact = await system.artifact.findFirstOrThrow({
+        where: { spaceId: bot.spaceId, name: "Private attachment" },
+      });
+      const bindings = await runAsSystem(
+        "inspect imported artifact privacy",
+        () => prisma.$queryRaw<Array<{ threadId: string }>>`
+        SELECT "threadId" FROM koala_chats_artifacts WHERE "artifactId"=${importedArtifact.id}`,
+      );
+      expect(bindings).toHaveLength(1);
+      expect(personal.map((thread) => thread.id)).toContain(bindings[0]!.threadId);
+      expect(messages.map((message) => JSON.stringify(message.blocks)).sort()).toEqual([
+        JSON.stringify([
+          { kind: "text", text: "Private message 1" },
+          { kind: "artifact", artifactId: importedArtifact.id },
+        ]),
+        JSON.stringify([{ kind: "text", text: "Private message 2" }]),
+      ]);
+    },
+  );
+
   it("recreates the export under new ids in a new space the importer owns", async () => {
     const result = await runImport(archive());
     expect(result.spaces).toHaveLength(1);
@@ -547,7 +650,10 @@ describePostgres("account import (PostgreSQL)", () => {
     expect(child.sectionId).toBe(section.id);
     expect(child.computer).not.toBeNull();
 
-    const thread = child.thread!;
+    const [thread] = await runAsSystem("inspect the imported protected summary", () =>
+      koalaLoadChatSummaries(prisma, [child.thread!]),
+    );
+    if (!thread) throw new Error("Imported thread missing");
     expect(thread).toMatchObject({
       nextMessageSeq: 2,
       historyCompactionSummary: "summary of the secret plan",

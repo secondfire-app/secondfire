@@ -25,6 +25,7 @@ import {
   HIDDEN_ARTIFACT_MIME_TYPES,
   IsolationError,
   isRecordNotFound,
+  koalaBindChatArtifact,
   Prisma,
   withResolvedArtifactVersion,
 } from "@rakazo/db";
@@ -39,6 +40,7 @@ export async function createOwnedArtifact(
   input: {
     botId: string;
     groupId?: string;
+    threadId?: string;
     name: string;
     description?: string;
     mimeType: string;
@@ -55,7 +57,12 @@ export async function createOwnedArtifact(
       : input.mimeType;
   validateAttachmentMimeType(mimeType);
   const bytes = decodeAttachmentBase64(input.contentBase64, deps.maxUploadSizeBytes);
-  return storeOwnedArtifact(deps, actor, { ...input, mimeType, bytes });
+  return storeOwnedArtifact(deps, actor, {
+    ...input,
+    mimeType,
+    bytes,
+    standalone: Boolean(input.threadId),
+  });
 }
 
 /** A stored inbound attachment plus its downloaded content when it was fresh. */
@@ -130,6 +137,7 @@ async function storeOwnedArtifact(
   input: {
     botId: string;
     groupId?: string;
+    threadId?: string;
     name: string;
     description?: string;
     mimeType: string;
@@ -172,6 +180,7 @@ async function storeOwnedArtifact(
           clientNonce: input.clientNonce,
         },
       });
+      if (input.threadId) await koalaBindChatArtifact(tx, input.threadId, created.id);
       return { row: created, replay: false };
     },
   ).catch(async (error) => {

@@ -1029,6 +1029,7 @@ model Bot {
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
   thread            Thread?           @relation("BotThread")
+  chats             Thread[]          @relation("BotChats")
   helperThreads     Thread[]          @relation("BotHelperThreads")
   computerId        String?
   computer          Computer?         @relation(fields: [computerId], references: [id], onDelete: SetNull)
@@ -1151,8 +1152,12 @@ model Thread {
   id                          String     @id @default(cuid())
   spaceId                     String
   space                       Space      @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  botId                       String?    @unique
-  bot                         Bot?       @relation("BotThread", fields: [botId], references: [id], onDelete: Cascade)
+  botId                       String?
+  bot                         Bot?       @relation("BotChats", fields: [botId], references: [id], onDelete: Cascade)
+  /// Koala: keep Bot.thread for unattended work while personal chats share botId.
+  isPrimary                   Boolean    @default(true)
+  primaryBotId                String?    @unique
+  primaryBot                  Bot?       @relation("BotThread", fields: [primaryBotId], references: [id], onDelete: Cascade)
   /// Set only on a background helper's own thread: the bot that started the helper owns it.
   helperBotId                 String?
   helperBot                   Bot?       @relation("BotHelperThreads", fields: [helperBotId], references: [id], onDelete: Cascade)
@@ -1179,6 +1184,7 @@ model Thread {
   @@index([spaceId])
   @@index([spaceId, userId])
   @@index([helperBotId])
+  @@index([botId])
   @@map("threads")
 }
 

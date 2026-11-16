@@ -517,7 +517,10 @@ function TeamRemoveDialog({
         ) : agents === null ? (
           <Trans>Checking agent access…</Trans>
         ) : agents.length ? (
-          <Trans>They will no longer see these agents or their chats: {names}.</Trans>
+          <Trans>
+            They will no longer use these agents: {names}. Chats they opened remain theirs to read,
+            without writing.
+          </Trans>
         ) : (
           <Trans>
             They will keep access to their agents through their other teams or personal access.

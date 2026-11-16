@@ -2,6 +2,7 @@ import type { AccountExportManifest, AccountExportRecord } from "@rakazo/contrac
 import { readKoalaAppearance } from "@rakazo/contracts";
 import type { Prisma, PrismaClient } from "./client.js";
 import { koalaBotsWithFacet } from "./koala-access-facets.js";
+import { koalaArchiveChatThreads } from "./koala-chats-summaries.js";
 import { runAsTenant } from "./row-security.js";
 
 const PAGE = 200;
@@ -251,12 +252,13 @@ async function* spaceRecords(
         botId: true,
         groupId: true,
         helperBotId: true,
+        isPrimary: true,
         historyCompactedUpToSeq: true,
         historyCompactionSummary: true,
         createdAt: true,
       },
     });
-    for (const thread of threads) {
+    for (const thread of await koalaArchiveChatThreads(prisma, threads)) {
       threadIds.add(thread.id);
       yield { type: "thread", ...thread, createdAt: iso(thread.createdAt) };
       for (let seq = -1; ; ) {

@@ -343,7 +343,9 @@ function createPrisma(world: World, jobs: ReturnType<typeof createJobs>) {
     },
     thread: {
       findFirst: vi.fn(async ({ where }: { where: Where }) =>
-        copy(world.threads.find((thread) => matches(thread, where))),
+        copy(
+          world.threads.find((thread) => matches({ ...thread, primaryBotId: thread.botId }, where)),
+        ),
       ),
       update: vi.fn(async ({ where, data }: { where: { id: string }; data: Where }) => {
         const thread = world.threads.find((candidate) => candidate.id === where.id)!;
@@ -2857,3 +2859,10 @@ describe("files", () => {
     expect(t.artifacts.get).not.toHaveBeenCalled();
   });
 });
+
+// This unit fixture has no provenance store; PostgreSQL tests cover its durable writes.
+vi.mock("../../db/src/koala-chats-provenance.js", () => ({
+  koalaRecordChatMessage: vi.fn(async () => undefined),
+  koalaRecordChatFeatures: vi.fn(async () => undefined),
+  koalaBindChatArtifact: vi.fn(async () => undefined),
+}));

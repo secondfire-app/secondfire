@@ -1,0 +1,116 @@
+import { oc } from "@orpc/contract";
+import * as z from "zod";
+import { Id, IsoDate } from "./ids.js";
+import { KoalaEffectiveAccessSchema, KoalaPrivateChatPolicySchema } from "./koala-access.js";
+
+export const KoalaChatRecipientSchema = z.strictObject({
+  kind: z.enum(["team", "user", "everyone"]),
+  id: Id,
+});
+export type KoalaChatRecipient = z.infer<typeof KoalaChatRecipientSchema>;
+export const KoalaChatFeatureSchema = z.enum([
+  "actions",
+  "email",
+  "files",
+  "computer",
+  "instructions",
+  "memory",
+  "activity",
+]);
+export type KoalaChatFeature = z.infer<typeof KoalaChatFeatureSchema>;
+export const KoalaChatSummarySchema = z.object({
+  threadId: Id,
+  botId: Id,
+  ownerUserId: Id,
+  ownerName: z.string(),
+  title: z.string(),
+  kind: z.enum(["personal", "primary"]),
+  isLegacy: z.boolean(),
+  owned: z.boolean(),
+  shared: z.boolean(),
+  oversight: z.boolean(),
+  readOnly: z.boolean(),
+  unread: z.boolean(),
+  version: z.number().int().nonnegative(),
+  updatedAt: IsoDate,
+});
+export type KoalaChatSummary = z.infer<typeof KoalaChatSummarySchema>;
+export const KoalaChatCandidateSchema = KoalaChatRecipientSchema.extend({
+  name: z.string(),
+  people: z.number().int().nonnegative(),
+  eligible: z.boolean(),
+  leftAt: IsoDate.nullable(),
+});
+export type KoalaChatCandidate = z.infer<typeof KoalaChatCandidateSchema>;
+const Privacy = z.object({ policy: KoalaPrivateChatPolicySchema, readers: z.array(z.string()) });
+export const KoalaChatSharingSchema = z.object({
+  chat: KoalaChatSummarySchema,
+  recipients: z.array(KoalaChatCandidateSchema),
+  candidates: z.array(KoalaChatCandidateSchema),
+  departed: z.array(KoalaChatCandidateSchema),
+  multiPerson: z.boolean(),
+  access: KoalaEffectiveAccessSchema,
+  privacy: Privacy,
+});
+export type KoalaChatSharing = z.infer<typeof KoalaChatSharingSchema>;
+export const KoalaChatShareInputSchema = z.strictObject({
+  threadId: Id,
+  version: z.number().int().nonnegative(),
+  recipients: z.array(KoalaChatRecipientSchema).max(300),
+  readdUserIds: z.array(Id).max(300).default([]),
+  preview: z.boolean().default(false),
+  warningToken: z.string().max(128).optional(),
+});
+export type KoalaChatShareInput = z.infer<typeof KoalaChatShareInputSchema>;
+export const KoalaChatShareResultSchema = z.object({
+  saved: z.boolean(),
+  version: z.number().int().nonnegative(),
+  warnings: z.array(
+    z.object({ feature: KoalaChatFeatureSchema, responses: z.number().int().positive() }),
+  ),
+  warningToken: z.string().nullable(),
+  provenance: z.enum(["recorded", "recorded_zero", "unrecorded"]),
+});
+export type KoalaChatShareResult = z.infer<typeof KoalaChatShareResultSchema>;
+const Thread = z.object({ threadId: Id });
+export const koalaChatsContract = {
+  list: oc.input(z.object({ botId: Id.optional() })).output(
+    z.object({
+      chats: z.array(KoalaChatSummarySchema),
+      agents: z.array(z.object({ id: Id, name: z.string(), canCreate: z.boolean() })),
+      multiPerson: z.boolean(),
+      company: z.object({ name: z.string(), managers: z.array(z.string()) }),
+      privacy: Privacy,
+    }),
+  ),
+  create: oc
+    .input(z.strictObject({ botId: Id, clientNonce: z.string().min(1).max(200) }))
+    .output(Thread),
+  rename: oc
+    .input(Thread.extend({ title: z.string().trim().min(1).max(160) }))
+    .output(z.object({ ok: z.literal(true) })),
+  open: oc.input(Thread).output(KoalaChatSummarySchema),
+  sharing: oc.input(Thread).output(KoalaChatSharingSchema),
+  setSharing: oc.input(KoalaChatShareInputSchema).output(KoalaChatShareResultSchema),
+  leave: oc.input(Thread).output(z.object({ ok: z.literal(true) })),
+  traces: oc.input(Thread).output(
+    z.object({
+      reads: z.array(
+        z.object({
+          readerUserId: Id,
+          readerName: z.string(),
+          readerRole: z.enum(["owner", "companyAdmin"]),
+          firstOpenedAt: IsoDate,
+        }),
+      ),
+      changes: z.array(
+        z.object({
+          id: Id,
+          actorName: z.string(),
+          kind: z.enum(["created", "renamed", "shared", "left"]),
+          createdAt: IsoDate,
+        }),
+      ),
+    }),
+  ),
+};

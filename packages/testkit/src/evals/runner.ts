@@ -356,7 +356,10 @@ export async function runTrial(
     if (scenario.history) {
       const thread = group
         ? { id: group.threadId }
-        : await prisma.thread.findUniqueOrThrow({ where: { botId }, select: { id: true } });
+        : await prisma.thread.findUniqueOrThrow({
+            where: { primaryBotId: botId },
+            select: { id: true },
+          });
       seededThreadId = thread.id;
       // Attachments go through the product's upload path so their bytes are stored as uploads are.
       const files = new Map<
@@ -1040,8 +1043,12 @@ export async function runTrial(
     const deliveries = await deliveredBySubject(prisma, botId, [
       ...(peer
         ? [
-            (await prisma.thread.findUnique({ where: { botId: peer.id }, select: { id: true } }))
-              ?.id,
+            (
+              await prisma.thread.findUnique({
+                where: { primaryBotId: peer.id },
+                select: { id: true },
+              })
+            )?.id,
           ]
         : []),
       group?.threadId,

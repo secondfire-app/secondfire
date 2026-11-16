@@ -3,7 +3,12 @@ import { planLimitsReader, readMemberPlanLimits, resolveBotWorkspacePath } from 
 import type { ExportManifest } from "@rakazo/contracts";
 import { attachmentMaxBytes, readKoalaAppearance, resolveBotAvatarSet } from "@rakazo/contracts";
 import { AttachmentValidationError, ClientError } from "@rakazo/core";
-import { IsolationError, LISTED_ARTIFACT, parseComputerMode } from "@rakazo/db";
+import {
+  IsolationError,
+  koalaRequireWritableThread,
+  LISTED_ARTIFACT,
+  parseComputerMode,
+} from "@rakazo/db";
 import {
   createOwnedArtifact,
   deleteArtifactFamily,
@@ -17,6 +22,7 @@ import { requireIdentityConfirmation } from "../identity-confirmation.js";
 import { listSpaceRuns } from "../runs.js";
 import { querySpaceSearch } from "../search.js";
 import { loadAllMessages } from "../thread-message-pages.js";
+import { resolveThreadTarget } from "../thread-target.js";
 import type { RouterContext } from "./context.js";
 
 const EXPORT_MESSAGE_PAGE_SIZE = 500;
@@ -56,6 +62,8 @@ export function contentRoutes(ctx: RouterContext) {
         return listArtifactVersions(deps, context.actor, input);
       }),
       create: authed.artifacts.create.handler(async ({ context, input }) => {
+        const target = await resolveThreadTarget(deps.prisma, context.actor, input);
+        await koalaRequireWritableThread(deps.prisma, context.actor, target.threadId);
         const botId = input.botId
           ? (await repos.getBot(context.actor, input.botId)).id
           : (await groupRepos.getGroupTarget(context.actor, input.groupId!)).members[0]?.bot.id;
@@ -64,7 +72,7 @@ export function contentRoutes(ctx: RouterContext) {
           return await createOwnedArtifact(
             { ...deps, maxUploadSizeBytes: attachmentMaxBytes(deps.env) },
             context.actor,
-            { ...input, botId },
+            { ...input, botId, threadId: target.threadId },
           );
         } catch (error) {
           if (error instanceof AttachmentValidationError) {
@@ -84,7 +92,9 @@ export function contentRoutes(ctx: RouterContext) {
             contextBotId,
           });
         }
-        await repos.getBot(context.actor, input.botId!);
+        if (input.threadId)
+          await resolveThreadTarget(deps.prisma, context.actor, input, { includeArchived: true });
+        else await repos.getBot(context.actor, input.botId!);
         try {
           return await getOwnedArtifact(deps, context.actor, {
             botId: input.botId!,

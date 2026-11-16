@@ -39,13 +39,19 @@ export function withKoalaFullAccessFixture<T extends object>(client: T): T {
     if (text.includes('SELECT DISTINCT "userId" FROM unnest')) {
       return Promise.resolve((values[0] as string[]).map((userId) => ({ userId })));
     }
+    if (text.includes("AS allowed FROM threads")) return Promise.resolve([{ allowed: true }]);
+    if (text.includes("AS personal,koala_can_write_thread"))
+      return Promise.resolve([{ personal: false, allowed: true }]);
     if (text.includes("SELECT koala_company_role")) return Promise.resolve([{ role: "owner" }]);
     if (text.includes("koala_can_see_memory_folder") && text.includes("AS allowed"))
       return Promise.resolve([{ allowed: true, denied: [] }]);
     if (text.includes("SELECT DISTINCT folder") && text.includes("koala_can_see_memory_folder"))
       return Promise.resolve([]);
-    if (text.includes("AS visible") && text.includes("koala_can_see_thread"))
-      return Promise.resolve([{ visible: true }]);
+    if (
+      text.includes("AS visible") &&
+      (text.includes("koala_can_see_thread") || text.includes("koala_can_read_thread"))
+    )
+      return Promise.resolve([{ visible: true, writable: true }]);
     if (typeof raw !== "function")
       throw new Error("Unit fixture has no handler for this SQL query");
     return Reflect.apply(raw, client, [sql, ...values]);

@@ -9,7 +9,10 @@ export function awaySummaryChatPath(row: AwaySummaryRow): string {
   const path = row.groupId
     ? `/app/g/${encodeURIComponent(row.groupId)}`
     : `/app/${encodeURIComponent(row.botId)}`;
-  return row.messageId ? `${path}?m=${encodeURIComponent(row.messageId)}` : path;
+  const params = new URLSearchParams();
+  if (row.messageId) params.set("m", row.messageId);
+  if (!row.groupId) params.set("chat", row.threadId);
+  return params.size ? `${path}?${params}` : path;
 }
 
 export function AwaySummaryCard({

@@ -794,4 +794,111 @@ suite("Koala company access through HTTP and restricted PostgreSQL", () => {
     expect(JSON.stringify(records)).not.toContain(secret);
     expect(records.some((row) => row.type === "bot" && row.id === agent)).toBe(false);
   });
+  it("keeps private chat RPCs and aggregates closed, then runs shared work with each sender's boundaries", async () => {
+    const { createThreadMessage } = await import("@rakazo/db");
+    const { koalaRunToolRefusal } = await import("../../adapters/src/koala-access-execution.js");
+    const agent = await makeBot("Private matrix agent");
+    await grant(`${tag}-chat-full`, "user", accounts.B.userId, "full", null, agent);
+    await grant(`${tag}-chat-draft`, "user", accounts.R.userId, "limited", respond, agent);
+    await rpc("T", "koalaAccess/privacySet", { policy: "nobody" });
+    const { threadId } = await rpc<{ threadId: string }>("B", "koalaChats/create", {
+      botId: agent,
+      clientNonce: `matrix-${tag}`,
+    });
+    const text = `private-matrix-${tag}`;
+    try {
+      const message = await createThreadMessage(db, {
+        threadId,
+        role: "user",
+        authorUserId: accounts.B.userId,
+        blocks: [{ kind: "text", text }],
+      });
+      for (const person of ["T", "A", "R", "C", "D", "E", "X"] as const) {
+        const company = person === "X" ? accounts.X.spaceId : spaceId;
+        for (const [route, input] of [
+          ["threads/head", { botId: agent }],
+          ["threads/get", { botId: agent }],
+          ["threads/messages", { botId: agent }],
+          ["koalaChats/open", {}],
+          ["koalaChats/sharing", {}],
+          ["koalaChats/traces", {}],
+        ] as const) {
+          const denied = await raw(person, route, { ...input, threadId }, company);
+          const missing = await raw(
+            person,
+            route,
+            { ...input, threadId: `missing-${tag}` },
+            company,
+          );
+          expect(denied.status, `${person}:${route}`).toBe(404);
+          expect(await denied.json(), `${person}:${route}`).toEqual(await missing.json());
+        }
+        for (const [route, input] of [
+          ["koalaChats/list", {}],
+          ["search/query", { q: text }],
+          ["awaySummary/get", {}],
+          ["runs/list", { filter: "recent" }],
+          ["personCalls/unread", {}],
+        ] as const)
+          expect(
+            JSON.stringify(await rpc(person, route, input, company)),
+            `${person}:${route}`,
+          ).not.toContain(text);
+        const source = await readAccountExport(handles.prisma, accounts[person].userId);
+        const records = [];
+        for (const company of source.spaces)
+          for await (const row of company.records()) records.push(row);
+        expect(JSON.stringify(records), `${person}:export`).not.toContain(text);
+      }
+      await rpc("B", "koalaChats/setSharing", {
+        threadId,
+        version: 0,
+        recipients: [{ kind: "user", id: accounts.R.userId }],
+      });
+      expect(
+        JSON.stringify(await rpc("R", "threads/messages", { botId: agent, threadId })),
+      ).toContain(text);
+      expect(JSON.stringify(await rpc("R", "search/query", { q: text }))).toContain(threadId);
+      for (const person of ["B", "R"] as const) {
+        const scope = {
+          spaceId,
+          userId: accounts[person].userId,
+          botId: agent,
+          threadId,
+          trigger: "user",
+        };
+        const denied = await runAsSystem("verify shared-chat sender action boundaries", () =>
+          koalaRunToolRefusal(handles.prisma, scope, "send_email", {}),
+        );
+        expect(denied === null, person).toBe(person === "B");
+        if (person === "R") expect(JSON.stringify(denied)).toContain("prepare a draft instead");
+      }
+      await rpc("R", "koalaChats/leave", { threadId });
+      expect((await raw("R", "threads/messages", { botId: agent, threadId })).status).toBe(404);
+      const view = await rpc<{ chat: { version: number } }>("B", "koalaChats/sharing", {
+        threadId,
+      });
+      await rpc("B", "koalaChats/setSharing", {
+        threadId,
+        version: view.chat.version,
+        recipients: [{ kind: "user", id: accounts.R.userId }],
+        readdUserIds: [accounts.R.userId],
+      });
+      expect(
+        JSON.stringify(await rpc("R", "threads/messages", { botId: agent, threadId })),
+      ).toContain(message.id);
+      await db.$executeRaw`UPDATE koala_access_grants SET level='hidden' WHERE id=${`${tag}-chat-full`}`;
+      expect(
+        JSON.stringify(await rpc("B", "threads/messages", { botId: agent, threadId })),
+      ).toContain(text);
+      expect(
+        (await raw("B", "threads/send", { botId: agent, threadId, text: "Forbidden new work" }))
+          .status,
+      ).toBe(403);
+      expect((await raw("B", "bots/get", { botId: agent })).status).toBe(404);
+    } finally {
+      await db.bot.delete({ where: { id: agent } });
+      await rpc("T", "koalaAccess/privacySet", { policy: "nobody" });
+    }
+  }, 120_000);
 });

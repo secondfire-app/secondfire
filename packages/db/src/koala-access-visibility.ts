@@ -53,7 +53,7 @@ export async function koalaVisibleThreads<T extends { id: string }>(
   if (!threads.length) return [];
   const rows = await db.$queryRaw<Array<{ id: string }>>`
     SELECT id FROM threads WHERE id=ANY(${threads.map((thread) => thread.id)}::text[])
-      AND koala_can_see_thread(id,${userId})`;
+      AND koala_can_read_thread(id,${userId})`;
   const visible = new Set(rows.map((row) => row.id));
   return threads.filter((thread) => visible.has(thread.id));
 }
@@ -99,7 +99,7 @@ export async function koalaRequireVisibleThread(
   threadId: string,
 ): Promise<void> {
   const [row] = await db.$queryRaw<Array<{ visible: boolean }>>`
-    SELECT koala_can_see_thread(id,${scope.userId}) AS visible
+    SELECT koala_can_read_thread(id,${scope.userId}) AS visible
     FROM threads WHERE id=${threadId} AND "spaceId"=${scope.spaceId}`;
   if (!row?.visible) throw new IsolationError();
 }
@@ -109,12 +109,19 @@ export async function koalaVisibleThreadRecipients(
   db: Db,
   threadId: string,
   userIds: readonly string[],
+  source: { runId?: string; messageId?: string } = {},
 ): Promise<string[]> {
   if (!userIds.length) return [];
   return runAsSystem("filter chat notification recipients by current agent access", async () => {
     const rows = await db.$queryRaw<Array<{ userId: string }>>`
       SELECT DISTINCT "userId" FROM unnest(${[...userIds]}::text[]) AS recipients("userId")
-      WHERE koala_can_see_thread(${threadId},"userId")`;
+      WHERE EXISTS (SELECT 1 FROM koala_chats_access_rows("userId") a WHERE a.thread_id=${threadId}
+        AND (a.full_history OR EXISTS (SELECT 1 FROM messages m JOIN threads t ON t.id=m."threadId"
+          WHERE m.id=${source.messageId ?? null} AND m."threadId"=${threadId}
+            AND m."createdAt">=koala_chats_privacy_since(t."spaceId",recipients."userId"))
+          OR EXISTS (SELECT 1 FROM runs r WHERE r.id=${source.runId ?? null} AND r."threadId"=${threadId}
+            AND r."createdAt">=koala_chats_privacy_since(r."spaceId",recipients."userId")
+            AND (r."sourceMessageId" IS NULL OR koala_chats_can_read_message(r."sourceMessageId",recipients."userId")))))`;
     return rows.map((row) => row.userId);
   });
 }

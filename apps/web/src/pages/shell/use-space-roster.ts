@@ -375,7 +375,7 @@ export function useSpaceBootstrap({
     let cancelled = false;
     const appliedAtStart = botsRefreshApplied.current;
     void takeInitialBootstrap(botId ?? startChat?.botId, groupId)
-      .then((bootstrap) => {
+      .then(async (bootstrap) => {
         // Kept for the space it belongs to, so switching back to it can paint at once.
         saveSeed(bootstrap);
         if (cancelled) return;
@@ -450,6 +450,9 @@ export function useSpaceBootstrap({
           bootstrap.archivedGroups.length === 0 &&
           !bootstrap.spaces.some((space) => space.hasContent)
         ) {
+          // An empty visible roster is normal for a company member without agent access.
+          const access = await rpc.koalaAccess.me();
+          if (cancelled || !access.canManageAgents) return;
           navigate("/onboarding", { replace: true });
           return;
         }

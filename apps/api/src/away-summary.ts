@@ -14,6 +14,7 @@ import {
   readAwaySummaryCandidates,
   readAwaySummaryCursor,
   runAsSystem,
+  runAsTenant,
 } from "@rakazo/db";
 
 const awayRunSelect = {
@@ -126,7 +127,7 @@ export function buildAwaySummaryRow(
   };
 }
 
-export async function getAwaySummary(
+async function getAwaySummaryForActor(
   prisma: PrismaClient,
   actor: { userId: string; spaceId: string },
   now = new Date(),
@@ -219,4 +220,12 @@ export async function getAwaySummary(
       return row ? [row] : [];
     }),
   };
+}
+
+export function getAwaySummary(
+  prisma: PrismaClient,
+  actor: { userId: string; spaceId: string },
+  now = new Date(),
+): Promise<AwaySummary> {
+  return runAsTenant(actor, () => getAwaySummaryForActor(prisma, actor, now));
 }

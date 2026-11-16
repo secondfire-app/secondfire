@@ -86,6 +86,15 @@ import type { CreateBotDialogInput } from "./shell/create-bot-dialog";
 import type { ImportSetupTarget } from "./shell/import-setup-card";
 import { KeyboardShortcutsDialog } from "./shell/keyboard-shortcuts-dialog";
 import { KoalaChatViewport } from "./shell/koala-chat-viewport";
+import { KoalaChatsContext, koalaRetainedChatBot, useKoalaChats } from "./shell/koala-chats-data";
+import { koalaScopeChatQueries, koalaScopeChatRpc } from "./shell/koala-chats-rpc";
+import {
+  KoalaChatHeading,
+  KoalaChatRemoved,
+  KoalaChatsDialogs,
+  KoalaChatsEmptyAgents,
+  KoalaChatWritingNotice,
+} from "./shell/koala-chats-ui";
 import { KoalaCheckProvider, useKoalaCheckScope } from "./shell/koala-check-scope";
 import { usePersonComposerMentions as useComposerMentions } from "./shell/koala-composer-mentions";
 import { ComposerModelPicker } from "./shell/koala-composer-model";
@@ -143,7 +152,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
   if (!memory) lastChatParams.current = routeParams;
   const { botId, groupId } = memory ? lastChatParams.current : routeParams;
   const [shellSpaceId] = useState(selectedSpaceId);
-  const [rpc] = useState(() => createSpaceRpc(shellSpaceId));
+  const [baseRpc] = useState(() => createSpaceRpc(shellSpaceId));
   const session = authClient.useSession();
   const userId = session.data?.user.id;
   // Held from the first render, so Cmd/Ctrl+N works before the sidebar has data.
@@ -172,13 +181,28 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     overlay,
     setOverlay,
   } = useShellNavigation();
-  const queries = spaceQueries(userId ?? null, shellSpaceId);
+  const chatThreadId = searchParams.get("chat") ?? undefined;
+  const rpc = useMemo(
+    () => koalaScopeChatRpc(baseRpc, botId, chatThreadId),
+    [baseRpc, botId, chatThreadId],
+  );
+  const queries = useMemo(
+    () =>
+      koalaScopeChatQueries(
+        spaceQueries(userId ?? null, shellSpaceId),
+        rpc,
+        userId ?? null,
+        shellSpaceId,
+        chatThreadId,
+      ),
+    [rpc, userId, shellSpaceId, chatThreadId],
+  );
   const roster = useSpaceRoster({
     rpc,
     seed,
     navigate,
     redirectKeepingOverlay,
-    preserveRoute: memory,
+    preserveRoute: memory || Boolean(chatThreadId),
   });
   const {
     groups,
@@ -289,6 +313,37 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
   openSettingsRef.current = openSettings;
   useEffect(() => desktopBridge()?.settings?.onOpen(() => openSettingsRef.current("general")), []);
 
+  const koalaChats = useKoalaChats({
+    rpc: baseRpc,
+    queries,
+    enabled: Boolean(userId) && !consultantRoute,
+    botId: botId ?? snapshot?.botId ?? undefined,
+    threadId: groupId
+      ? undefined
+      : (chatThreadId ?? (snapshot && snapshot.botId === botId ? snapshot.threadId : undefined)),
+    onSelect: (id, chat) => {
+      setMobileSidebarOpen(false);
+      navigate(`/app/${id}?chat=${encodeURIComponent(chat)}`);
+    },
+    onRevoked: () => {
+      thread.commitSnapshot(null);
+      thread.resetHistory();
+    },
+    onExit: () => {
+      thread.commitSnapshot(null);
+      navigate("/app");
+    },
+  });
+  const retainedAgent = koalaChats.list.data?.agents.find(
+    (agent) => agent.id === botId && !agent.canCreate,
+  );
+  const retainedChat = koalaChats.list.data?.chats.find(
+    (chat) => chat.botId === retainedAgent?.id && chat.owned,
+  );
+  const retainedBot =
+    retainedAgent && retainedChat && shellSpaceId
+      ? koalaRetainedChatBot(retainedAgent, retainedChat, shellSpaceId)
+      : undefined;
   const inGroup = Boolean(groupId);
   const chatPanelOpen = inGroup
     ? panel === "group-settings"
@@ -304,6 +359,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     inGroup || routeChat?.groupId
       ? undefined
       : (bots.find((b) => b.id === (botId ?? routeChat?.botId)) ??
+        retainedBot ??
         // With no chat named, open one that's in the list, not a snoozed one.
         bots.find((b) => !chatSnoozed(b, snoozeNow)) ??
         bots[0]);
@@ -326,6 +382,14 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
   const computerState = useComputerState({ rpc, panel, activeId: active?.id, activeBotId });
   const { computer, computerOpen, setComputerOpen, booting, commitComputer } = computerState;
   const [cleaningUpDisk, setCleaningUpDisk] = useState(false);
+  useEffect(() => {
+    if (!retainedBot && !koalaChats.removed) return;
+    setPanel(null);
+    setComputerOpen(false);
+    commitComputer(null);
+    thread.setRoutines([]);
+    thread.setTaughtSkills([]);
+  }, [retainedBot?.id, koalaChats.removed]);
   const dismissDiskWarning = (botId: string) => {
     const current = computerState.computerRef.current;
     if (current?.botId === botId) commitComputer({ ...current, diskFullPercent: undefined });
@@ -450,7 +514,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
   }
   const openSpaceChatRef = useRef<(spaceId: string, path: string) => void>(() => {});
   const rosterSignals = useSpaceBootstrap({
-    preserveRoute: memory,
+    preserveRoute: memory || Boolean(chatThreadId),
     rpc,
     roster,
     thread,
@@ -489,6 +553,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     activeBotId,
   });
   const read = useChatRead({
+    chatThreadId,
     enabled: !memory,
     rpc,
     active,
@@ -518,6 +583,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     loadingOlder,
     terminalRunReceipts,
   } = useThreadSync({
+    chatThreadId,
     rpc,
     queries,
     thread,
@@ -637,7 +703,10 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     ? snapshot?.groupId === groupId
       ? snapshot
       : null
-    : snapshot?.botId === active?.id
+    : !koalaChats.removed &&
+        snapshot &&
+        snapshot.botId === active?.id &&
+        (!chatThreadId || snapshot.threadId === chatThreadId)
       ? snapshot
       : null;
   const personCalls = usePersonCallsData({
@@ -660,8 +729,9 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     [activeSnapshot?.messages],
   );
   const transcriptArtifactTarget = useMemo<ArtifactTarget>(
-    () => (inGroup ? { groupId: groupId ?? "" } : { botId: active?.id ?? "" }),
-    [active?.id, groupId, inGroup],
+    () =>
+      inGroup ? { groupId: groupId ?? "" } : { botId: active?.id ?? "", threadId: chatThreadId },
+    [active?.id, groupId, inGroup, chatThreadId],
   );
   const transcriptMembers = activeSnapshot?.members ?? activeGroup?.members;
   const koalaChecks = useKoalaCheckScope({
@@ -774,6 +844,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
   });
   const { computerBot, openComputer } = computerControls;
   const composer = useComposerActions({
+    chatThreadId,
     rpc,
     pageSession: pages.session,
     activeId: active?.id,
@@ -1157,12 +1228,16 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
             active={active}
             activeGroup={activeGroup}
             activeSnapshot={activeSnapshot}
-            phoneCallsEnabled={Boolean(bootstrapMe?.phoneCallsEnabled)}
+            phoneCallsEnabled={
+              Boolean(bootstrapMe?.phoneCallsEnabled) &&
+              !koalaChats.chat?.readOnly &&
+              !koalaChats.removed
+            }
             voiceReady={Boolean(voiceStatus?.ready)}
             inCall={Boolean(active) && call?.botId === active?.id}
             panelOpen={chatPanelOpen}
             onOpenNavigation={() => setMobileSidebarOpen(true)}
-            onTogglePanel={toggleChatPanel}
+            onTogglePanel={retainedBot ? () => {} : toggleChatPanel}
             onCall={(bot) => {
               if (call?.botId === bot.id) {
                 setCallMinimized(false);
@@ -1171,8 +1246,12 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
               callBot(bot);
             }}
           />
-          {!active && !activeGroup && initialBotsLoaded ? (
+          {!inGroup ? <KoalaChatHeading /> : null}
+          {koalaChats.removed ? (
+            <KoalaChatRemoved />
+          ) : !active && !activeGroup && initialBotsLoaded ? (
             <div className="grid flex-1 place-items-center">
+              <KoalaChatsEmptyAgents companyName={koalaChats.list.data?.company.name ?? ""} />
               <KoalaAccessCreationCommand>
                 <Button onClick={() => dialogs.setCreateBotOpen(true)}>
                   <Plus size={16} aria-hidden="true" />
@@ -1202,7 +1281,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
               workingRoutine={workingRoutineName(workingRuns)}
               userBubble={userBubble}
               onCallBack={
-                bootstrapMe?.phoneCallsEnabled && !inGroup && active
+                bootstrapMe?.phoneCallsEnabled && !koalaChats.chat?.readOnly && !inGroup && active
                   ? () => callBot(active)
                   : undefined
               }
@@ -1242,80 +1321,85 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
                 <Trans>Teaching in progress. Stop teaching before sending a new message.</Trans>
               </div>
             ) : null}
-            <Composer
-              modelPicker={
-                <ComposerModelPicker
-                  target={transcriptArtifactTarget}
-                  activeName={inGroup ? activeGroup?.name : active?.name}
-                  onOpenSettings={() => openSettings("models")}
-                />
-              }
-              key={inGroup ? `group:${groupId}` : `bot:${active?.id}`}
-              draftKey={inGroup ? `group:${groupId}` : `bot:${active?.id}`}
-              enterToSend={enterToSend}
-              sendColors={userBubble}
-              activeName={inGroup ? (activeGroup?.name ?? activeSnapshot?.groupName) : active?.name}
-              running={composerRunning}
-              disabled={Boolean(recordingSkill)}
-              pendingAttachments={composer.activePendingAttachments}
-              attachmentNotice={composer.attachmentNotice}
-              sendError={sendError}
-              imageConfirmation={composer.imageConfirmation}
-              onDraftEdited={composer.clearImageConfirmation}
-              onOpenModels={() => {
-                // A group's failed run belongs to one member; change that bot's model.
-                const failedBotId =
-                  inGroup && composer.displayedRunError ? activeSnapshot?.run?.botId : null;
-                if (active && !inGroup) {
-                  setPanel("settings");
-                  setModelFocusRequest(Date.now());
-                } else if (failedBotId) {
-                  openChatSettings("bot", failedBotId);
-                  setModelFocusRequest(Date.now());
-                } else openSettings("models");
-              }}
-              onOpenConnections={() => openSettings("models")}
-              onOpenBilling={() => openSettings("billing")}
-              runError={composer.displayedRunError}
-              runErrorId={composer.displayedRunErrorId}
-              onRunErrorPresented={composer.handleRunErrorPresented}
-              onDismissError={composer.dismissComposerError}
-              sending={sending}
-              fileInputRef={composer.fileInputRef}
-              onAttachmentPick={composer.onAttachmentPick}
-              onRemoveAttachment={composer.removeAttachment}
-              onSend={composer.sendMessage}
-              onStop={stopRun}
-              phoneCallsEnabled={bootstrapMe?.phoneCallsEnabled === true}
-              dictationTranscribe={
-                voiceStatus
-                  ? Boolean(voiceStatus.dictationTranscribe ?? voiceStatus.transcribe)
-                  : undefined
-              }
-              dictationServerOnly={voiceStatus?.dictationTranscribe === true}
-              artifactTarget={transcriptArtifactTarget}
-              replyTarget={composer.replyTarget}
-              replyQuote={composer.replyQuote}
-              replyTargetName={replyTargetName}
-              onClearReply={composer.clearReply}
-              mentionTargets={composerMentionTargets}
-              onMentionOpen={composerMentions.onMentionOpen}
-              agentSkills={agentSkills}
-              onSlashOpen={refreshAgentSkills}
-              onSlashAction={(action) => {
-                if (action === "chat-settings") {
-                  setPanel(inGroup ? "group-settings" : "settings");
-                  return;
+            {!inGroup ? <KoalaChatWritingNotice /> : null}
+            {!koalaChats.removed && !koalaChats.chat?.readOnly ? (
+              <Composer
+                modelPicker={
+                  <ComposerModelPicker
+                    target={transcriptArtifactTarget}
+                    activeName={inGroup ? activeGroup?.name : active?.name}
+                    onOpenSettings={() => openSettings("models")}
+                  />
                 }
-                if (action === "settings-general") {
-                  openSettings("general");
-                  return;
+                key={inGroup ? `group:${groupId}` : `chat:${chatThreadId ?? active?.id}`}
+                draftKey={inGroup ? `group:${groupId}` : `chat:${chatThreadId ?? active?.id}`}
+                enterToSend={enterToSend}
+                sendColors={userBubble}
+                activeName={
+                  inGroup ? (activeGroup?.name ?? activeSnapshot?.groupName) : active?.name
                 }
-                if (action === "settings-usage") {
-                  openSettings("usage");
+                running={composerRunning}
+                disabled={Boolean(recordingSkill)}
+                pendingAttachments={composer.activePendingAttachments}
+                attachmentNotice={composer.attachmentNotice}
+                sendError={sendError}
+                imageConfirmation={composer.imageConfirmation}
+                onDraftEdited={composer.clearImageConfirmation}
+                onOpenModels={() => {
+                  // A group's failed run belongs to one member; change that bot's model.
+                  const failedBotId =
+                    inGroup && composer.displayedRunError ? activeSnapshot?.run?.botId : null;
+                  if (active && !inGroup) {
+                    setPanel("settings");
+                    setModelFocusRequest(Date.now());
+                  } else if (failedBotId) {
+                    openChatSettings("bot", failedBotId);
+                    setModelFocusRequest(Date.now());
+                  } else openSettings("models");
+                }}
+                onOpenConnections={() => openSettings("models")}
+                onOpenBilling={() => openSettings("billing")}
+                runError={composer.displayedRunError}
+                runErrorId={composer.displayedRunErrorId}
+                onRunErrorPresented={composer.handleRunErrorPresented}
+                onDismissError={composer.dismissComposerError}
+                sending={sending}
+                fileInputRef={composer.fileInputRef}
+                onAttachmentPick={composer.onAttachmentPick}
+                onRemoveAttachment={composer.removeAttachment}
+                onSend={composer.sendMessage}
+                onStop={stopRun}
+                phoneCallsEnabled={bootstrapMe?.phoneCallsEnabled === true}
+                dictationTranscribe={
+                  voiceStatus
+                    ? Boolean(voiceStatus.dictationTranscribe ?? voiceStatus.transcribe)
+                    : undefined
                 }
-              }}
-            />
+                dictationServerOnly={voiceStatus?.dictationTranscribe === true}
+                artifactTarget={transcriptArtifactTarget}
+                replyTarget={composer.replyTarget}
+                replyQuote={composer.replyQuote}
+                replyTargetName={replyTargetName}
+                onClearReply={composer.clearReply}
+                mentionTargets={composerMentionTargets}
+                onMentionOpen={composerMentions.onMentionOpen}
+                agentSkills={agentSkills}
+                onSlashOpen={refreshAgentSkills}
+                onSlashAction={(action) => {
+                  if (action === "chat-settings") {
+                    setPanel(inGroup ? "group-settings" : "settings");
+                    return;
+                  }
+                  if (action === "settings-general") {
+                    openSettings("general");
+                    return;
+                  }
+                  if (action === "settings-usage") {
+                    openSettings("usage");
+                  }
+                }}
+              />
+            ) : null}
           </div>
         ) : null}
       </KoalaChatViewport>
@@ -1543,16 +1627,19 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
   // Empty chrome until the first bot list lands would flash "Select a bot" before the chat.
   return (
     <SpaceRpcProvider spaceId={shellSpaceId}>
-      {initialBotsLoaded ? <KoalaAccessNotices /> : null}
-      {initialBotsLoaded || initialLoadFailed ? (
-        <PersonCallsProvider value={personCalls}>
-          <PagesProvider value={pages}>
-            <KoalaCheckProvider value={koalaChecks}>{shell}</KoalaCheckProvider>
-          </PagesProvider>
-        </PersonCallsProvider>
-      ) : (
-        <PageLoading />
-      )}
+      <KoalaChatsContext.Provider value={koalaChats}>
+        <KoalaChatsDialogs />
+        {initialBotsLoaded ? <KoalaAccessNotices /> : null}
+        {initialBotsLoaded || initialLoadFailed ? (
+          <PersonCallsProvider value={personCalls}>
+            <PagesProvider value={pages}>
+              <KoalaCheckProvider value={koalaChecks}>{shell}</KoalaCheckProvider>
+            </PagesProvider>
+          </PersonCallsProvider>
+        ) : (
+          <PageLoading />
+        )}
+      </KoalaChatsContext.Provider>
     </SpaceRpcProvider>
   );
 }

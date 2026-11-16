@@ -45,6 +45,7 @@ type ThreadRefresh = RefObject<(id: string) => Promise<ThreadSnapshot>>;
  * answers, reactions, and the errors they leave.
  */
 export function useComposerActions({
+  chatThreadId,
   rpc,
   pageSession,
   activeId,
@@ -66,6 +67,7 @@ export function useComposerActions({
   clearReadBoundary,
   flushPendingBrowserNotifications,
 }: {
+  chatThreadId?: string;
   rpc: ReturnType<typeof createSpaceRpc>;
   /** The chat's open page, whose card a message sent from it replies to. */
   pageSession: PageSession;
@@ -89,6 +91,8 @@ export function useComposerActions({
   flushPendingBrowserNotifications: () => void;
 }) {
   const { t } = useLingui();
+  const chatThreadRef = useRef(chatThreadId);
+  chatThreadRef.current = chatThreadId;
   const [pendingAttachments, setPendingAttachments] = useState<PendingAttachment[]>([]);
   usePendingAttachmentPreviewCleanup(pendingAttachments);
   const [replyTarget, setReplyTarget] = useState<ThreadMessage | null>(null);
@@ -124,8 +128,8 @@ export function useComposerActions({
   const focusPromptBotIdRef = useRef<string | null>(null);
 
   const activePendingAttachments = useMemo(
-    () => attachmentsForThread(pendingAttachments, inGroup ? groupId : activeId),
-    [activeId, groupId, inGroup, pendingAttachments],
+    () => attachmentsForThread(pendingAttachments, inGroup ? groupId : (chatThreadId ?? activeId)),
+    [activeId, chatThreadId, groupId, inGroup, pendingAttachments],
   );
   // Keep the armed reply even when its parent leaves the loaded page: the
   // server resolves a paged-out target and degrades a deleted one to a plain
@@ -209,7 +213,7 @@ export function useComposerActions({
     clearReply();
     setAttachmentNotice(null);
     setSendError(null);
-  }, [activeId, clearReply, groupId, inGroup]);
+  }, [activeId, chatThreadId, clearReply, groupId, inGroup]);
 
   const answerMessage = useCallback(
     async (
@@ -241,7 +245,7 @@ export function useComposerActions({
         }
       } catch {}
     },
-    [],
+    [rpc],
   );
   const reactToMessage = useCallback(
     async (message: ThreadMessage, reaction: MessageReaction) => {
@@ -273,11 +277,11 @@ export function useComposerActions({
         setSendError(errorText(error, t`Could not update reaction`));
       }
     },
-    [t],
+    [t, rpc],
   );
   const onAttachmentPick = useCallback(
     (files: FileList | readonly File[] | null) => {
-      const threadKey = activeGroupId.current ?? activeBotId.current;
+      const threadKey = activeGroupId.current ?? chatThreadRef.current ?? activeBotId.current;
       if (!threadKey || !files?.length) return false;
       const ATTACHMENT_MAX_COUNT = attachmentMaxCount(bootstrapMe);
       const existing = attachmentsForThread(pendingAttachments, threadKey);
@@ -346,7 +350,7 @@ export function useComposerActions({
       // a re-pick of the same message still carries the armed one; a reply picked
       // after this point is for the next message.
       const { target: replyAtSend, quote: replyQuoteAtSend } = armedReply.current;
-      const originThreadKey = initialGroupTarget ?? initialBotTarget;
+      const originThreadKey = initialGroupTarget ?? chatThreadRef.current ?? initialBotTarget;
       const attachments = attachmentsForThread(pendingAttachments, originThreadKey);
       const plan = resolveComposerSendPlan({
         text: draft,
@@ -475,7 +479,12 @@ export function useComposerActions({
           ? (await rpc.threads.sendWithRoutines({ ...payload, routineIds: plan.routineIds })).send
           : await rpc.threads.send(payload);
         accepted = true;
-        if (sent && botTarget && activeBotId.current === botTarget) {
+        if (
+          sent &&
+          botTarget &&
+          activeBotId.current === botTarget &&
+          (chatThreadRef.current ?? botTarget) === originThreadKey
+        ) {
           updateSnapshot((current) =>
             applyThreadSendReceipt(
               current,
@@ -505,7 +514,8 @@ export function useComposerActions({
         if (groupTarget && activeGroupId.current === groupTarget) setAttachmentNotice(null);
         if (botTarget && activeBotId.current === botTarget) setAttachmentNotice(null);
         if (groupTarget) void refreshGroupThreadRef.current(groupTarget).catch(() => undefined);
-        else if (botTarget) void refreshThreadRef.current(botTarget).catch(() => undefined);
+        else if (botTarget && (chatThreadRef.current ?? botTarget) === originThreadKey)
+          void refreshThreadRef.current(botTarget).catch(() => undefined);
         return true;
       } catch (error) {
         const isConfirmation = isImageInputConfirmation(error);
@@ -535,6 +545,8 @@ export function useComposerActions({
     },
     [
       activeSnapshot?.messages,
+      rpc,
+      chatThreadId,
       pageSession,
       clearSentReply,
       flushPendingBrowserNotifications,

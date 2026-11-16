@@ -1,5 +1,9 @@
 import { botMessageAllowsSilence, userTurnMessageForRun } from "@rakazo/core";
-import { isPartialReplyClientNonce, storedMessageBlocks } from "@rakazo/db";
+import {
+  isPartialReplyClientNonce,
+  koalaRecordChatFeatures,
+  storedMessageBlocks,
+} from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { PARTIAL_REPLY_NOTE } from "./automated-messages.prompt.js";
 import { historyWindowSize, selectCompactedHistory } from "./history-compaction.js";
@@ -246,6 +250,11 @@ export async function loadTurnContext(
       }),
     );
   }
+  await koalaRecordChatFeatures(deps.prisma, run, [
+    ...(runMemory.text || recalledMemory ? ["memory" as const] : []),
+    ...(bot.instructions?.trim() ? ["instructions" as const] : []),
+    ...(scratchpadContext || ticketContext ? ["activity" as const] : []),
+  ]);
   return {
     history,
     historyMessages,

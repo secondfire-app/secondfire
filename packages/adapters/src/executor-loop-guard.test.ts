@@ -175,6 +175,8 @@ async function runLoop(
   };
   let answeredMessageIds = ["steer-1"];
   const prisma = {
+    $contentEncryption: () => undefined,
+    $queryRaw: vi.fn(async () => []),
     externalEffect,
     steeringMessage: {
       findMany: vi.fn(async () => answeredMessageIds.map((messageId) => ({ messageId }))),

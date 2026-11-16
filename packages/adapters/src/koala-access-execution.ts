@@ -15,6 +15,7 @@ export type KoalaRunScope = KoalaAccessScope & {
   botId: string;
   trigger?: string;
   sourceMessageId?: string | null;
+  threadId?: string;
 };
 
 /** Run.userId is the original requester, including a routine's creator and local handoffs. */
@@ -96,6 +97,22 @@ export async function koalaRunToolRefusal(
 ) {
   const access = await koalaRunAccess(db, run);
   if (access.level === "hidden") return refusal("koala_agent_unavailable", "Resource not found");
+  if (run.threadId) {
+    const [chat] = await db.$queryRaw<Array<{ personal: boolean; allowed: boolean }>>`
+      SELECT koala_chats_is_private(id) AS personal,koala_can_write_thread(id,${run.userId}) AS allowed
+      FROM threads WHERE id=${run.threadId} AND "spaceId"=${run.spaceId}`;
+    if (!chat?.allowed) return refusal("koala_chat_unavailable", "Resource not found");
+    if (
+      chat.personal &&
+      (["message_bot", "handoff_to_bot", "message_agent"].includes(name) ||
+        (name === "run_subagent" && args.background === true))
+    )
+      return refusal(
+        "koala_chat_private_context",
+        "Continue this work in this chat. Chat contents cannot be forwarded to another agent's conversation.",
+      );
+  }
+
   if (catalogControl(tool)) {
     if (!resolved || tool?.route?.toolName !== CATALOG_EXECUTE || access.level === "full")
       return null;
