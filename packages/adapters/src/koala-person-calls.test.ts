@@ -1,8 +1,10 @@
+import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { expect, it, vi } from "vitest";
 import { notifyMemberMessage } from "./run-notifications.js";
 
 vi.mock("./notification-identity.js", () => ({ notificationIdentity: async () => undefined }));
-vi.mock("@rakazo/db", () => ({
+vi.mock("@rakazo/db", async (original) => ({
+  ...(await original<typeof import("@rakazo/db")>()),
   countUnreadInboxChats: async () => 1,
   membersSnoozing: async () => new Set(["snoozed"]),
 }));
@@ -11,7 +13,7 @@ it("replaces the called person's notice, keeps normal notices, and respects snoo
   const publishChatAlert = vi.fn();
   await notifyMemberMessage(
     {
-      prisma: {
+      prisma: withKoalaFullAccessFixture({
         spaceMember: {
           findMany: async () =>
             ["author", "called", "other", "snoozed"].map((userId) => ({ userId })),
@@ -24,7 +26,7 @@ it("replaces the called person's notice, keeps normal notices, and respects snoo
           }),
         },
         user: { findUnique: async () => ({ name: "Anna" }) },
-      },
+      }),
       events: { publishChatAlert },
       notifications: { send },
     } as never,
@@ -55,7 +57,7 @@ it("delivers a call independently when ordinary notification preparation fails",
   await expect(
     notifyMemberMessage(
       {
-        prisma: {
+        prisma: withKoalaFullAccessFixture({
           spaceMember: {
             findMany: async () => ["author", "other", "called"].map((userId) => ({ userId })),
           },
@@ -67,7 +69,7 @@ it("delivers a call independently when ordinary notification preparation fails",
             }),
           },
           user: { findUnique: async () => ({ name: "Anna" }) },
-        },
+        }),
         events: { publishChatAlert },
         notifications: { send },
       } as never,
@@ -93,7 +95,7 @@ it("delivers calls in a direct chat even when agent finish notifications are dis
   const publishChatAlert = vi.fn();
   await notifyMemberMessage(
     {
-      prisma: {
+      prisma: withKoalaFullAccessFixture({
         spaceMember: {
           findMany: async () => ["author", "called", "other"].map((userId) => ({ userId })),
         },
@@ -105,7 +107,7 @@ it("delivers calls in a direct chat even when agent finish notifications are dis
           }),
         },
         user: { findUnique: async () => ({ name: "Anna" }) },
-      },
+      }),
       events: { publishChatAlert },
       notifications: { send },
     } as never,

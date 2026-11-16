@@ -41,7 +41,7 @@ export function KoalaAccessEntry() {
   return (
     <button
       type="button"
-      className="mt-2.5 inline-flex h-[26px] items-center gap-1.5 rounded-full border border-border px-2.5 text-[12.5px] font-medium hover:bg-muted"
+      className="mt-2.5 inline-flex h-[26px] items-center gap-1.5 rounded-full border border-border px-2.5 text-body-sm font-medium hover:bg-muted"
       onClick={open}
     >
       <Users size={13} />

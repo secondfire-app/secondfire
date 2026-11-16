@@ -46,7 +46,7 @@ export function KoalaAccessPill({
   label?: string;
 }) {
   const className =
-    "inline-flex h-[26px] shrink-0 items-center gap-1 rounded-full border border-border px-2.5 text-[12.5px] font-medium";
+    "inline-flex h-[26px] shrink-0 items-center gap-1 rounded-full border border-border px-2.5 text-body-sm font-medium";
   return onClick ? (
     <button
       type="button"

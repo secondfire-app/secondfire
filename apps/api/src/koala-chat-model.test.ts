@@ -7,6 +7,7 @@ import {
 } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
+import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { afterEach, expect, it, vi } from "vitest";
 import type { RouterDeps } from "./router.js";
 import { createRouter } from "./router.js";
@@ -117,7 +118,7 @@ function setup(
     deploymentSettings: { findUnique: vi.fn(async () => null), findFirst: vi.fn(async () => null) },
   } as unknown as PrismaClient;
   const deps = {
-    prisma,
+    prisma: withKoalaFullAccessFixture(prisma),
     providerCatalog,
     secrets: { load: vi.fn(async (text: string) => text) },
     env: {

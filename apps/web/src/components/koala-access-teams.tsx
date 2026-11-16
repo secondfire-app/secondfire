@@ -218,7 +218,7 @@ function KoalaAccessTeamDetail({
           </DropdownMenu>
         ) : null}
       </div>
-      <h2 className="text-[21px] font-semibold">{team.name}</h2>
+      <h2 className="text-heading2 font-semibold">{team.name}</h2>
       <div>
         <h3 className="mb-3 text-body font-medium">
           <Trans context="Koala company role pill">Team leader</Trans>

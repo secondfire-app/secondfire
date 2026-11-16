@@ -1,6 +1,7 @@
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
+import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycleModule from "./computer-lifecycle.js";
 import { isLoopGuardStopText, MAX_CONSECUTIVE_OVER_LIMIT_ACTION_CALLS } from "./tool-loop.js";
@@ -322,7 +323,7 @@ async function runLoop(
     pauseRunForTakeover: vi.fn(async () => false),
   };
   const executor = createRunExecutor({
-    prisma: proxied,
+    prisma: withKoalaFullAccessFixture(proxied),
     deploymentModelKey: "fake-deployment-key",
     runtime: new PiAgentRuntime(),
     sandbox,

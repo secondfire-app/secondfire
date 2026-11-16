@@ -1,3 +1,4 @@
+import { ORPCError } from "@orpc/server";
 import type { Actor } from "@rakazo/contracts";
 import type { KoalaAccessFacet, PrismaClient } from "@rakazo/db";
 import { IsolationError, requireKoalaBotAccess } from "@rakazo/db";
@@ -48,7 +49,7 @@ export async function koalaAccessFacetGuard(
       where: { id: value.routineId, spaceId: actor.spaceId },
       select: { botId: true },
     });
-    if (!row) throw new IsolationError();
+    if (!row) throw new ORPCError("NOT_FOUND", { message: new IsolationError().message });
     botId = row.botId;
   }
   if (!botId && typeof value.checkId === "string") {

@@ -13312,7 +13312,7 @@ msgstr "Wpisz prośbę, na którą {name} źle odpowiedział."
 #. placeholder {0}: row.memberIds.length
 #: apps/web/src/components/koala-access-teams.tsx
 msgid "{0, plural, one {# person} other {# people}}"
-msgstr "{0, plural, one {# person} other {# people}}"
+msgstr "{0, plural, one {# osoba} few {# osoby} many {# osób} other {# osoby}}"
 
 #. placeholder {0}: draft.botName
 #: apps/web/src/components/koala-access-email.tsx
