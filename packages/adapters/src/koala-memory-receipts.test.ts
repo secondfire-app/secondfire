@@ -336,6 +336,7 @@ it("creates no memory provider or provenance queries when space memory is absent
     prisma,
     secrets: {} as never,
     events: {} as never,
+    jobs: { cancel: vi.fn(), enqueue: vi.fn(), enqueueIn: vi.fn() },
   });
   try {
     expect(runtime.spaceMemory).toBeUndefined();

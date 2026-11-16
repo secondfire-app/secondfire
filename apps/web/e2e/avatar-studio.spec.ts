@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { captureScreenshot, completeOnboarding, openBotPanelTab, signup } from "./helpers";
+import { captureScreenshot, completeOnboarding, openBotPanel, signup } from "./helpers";
 
 test("bot settings edit and persist the Koala appearance", async ({ page }, testInfo) => {
   const stamp = Date.now();
@@ -30,7 +30,7 @@ test("bot settings edit and persist the Koala appearance", async ({ page }, test
   await captureScreenshot(page, testInfo, "koala-appearance-draft");
   await studio.getByRole("button", { name: "Save", exact: true }).click();
   await page.reload();
-  await openBotPanelTab(page, "Computer");
+  await openBotPanel(page);
   await page.getByTestId("bot-settings").getByTestId("avatar-studio-trigger").click();
   await expect(ears).toHaveAttribute("aria-pressed", "true");
   await expect(nose).toHaveAttribute("aria-pressed", "true");

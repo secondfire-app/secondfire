@@ -23,7 +23,6 @@ import {
   otherAuthor,
   workingRoutineName,
 } from "@rakazo/core";
-import { writeSaved } from "@rakazo/core/query";
 import type { GroupAvatarMember } from "@rakazo/ui-web";
 import { Button } from "@rakazo/ui-web";
 import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
@@ -58,8 +57,8 @@ import { PagesProvider, usePagesForChat } from "../lib/pages";
 import { markAfterPaint, markOnce } from "../lib/performance";
 import { usePreloadRecoveryState } from "../lib/preload-recovery";
 import { lastChatKey, lastChatOf, queryClient, spaceQueries, spaceSeedKey } from "../lib/query";
-import type { Panel } from "../lib/right-panel-state";
 import { rightPanelStorageKey } from "../lib/right-panel-state";
+import { routineNeedsOneShotArm } from "../lib/routine-draft";
 import { createSpaceRpc, selectedSpaceId } from "../lib/rpc";
 import { SpaceRpcProvider } from "../lib/space-rpc";
 import { markShellReady, useSpaceEpoch } from "../lib/space-switch";
@@ -71,7 +70,6 @@ import { ConsultantCompany, useConsultantRoute } from "./consultant/ConsultantCo
 import { HostComputerPrompt } from "./HostComputerPrompt";
 import { memoryReceiptPageProps } from "./memory/koala-memory-receipt-data";
 import { MemoryPage } from "./memory/MemoryPage";
-import { RoutineList } from "./RoutineList";
 import { ArchivedChats } from "./shell/archived-chats";
 import type { ChatMenuState, ChatMenuTarget } from "./shell/chat-context-menu";
 import { ChatContextMenu } from "./shell/chat-context-menu";
@@ -85,7 +83,7 @@ import type { CreateBotDialogInput } from "./shell/create-bot-dialog";
 import type { ImportSetupTarget } from "./shell/import-setup-card";
 import { KeyboardShortcutsDialog } from "./shell/keyboard-shortcuts-dialog";
 import { KoalaChatViewport } from "./shell/koala-chat-viewport";
-import { isBotPanelTab, KoalaCheckProvider, useKoalaCheckScope } from "./shell/koala-check-scope";
+import { KoalaCheckProvider, useKoalaCheckScope } from "./shell/koala-check-scope";
 import { usePersonComposerMentions as useComposerMentions } from "./shell/koala-composer-mentions";
 import { ComposerModelPicker } from "./shell/koala-composer-model";
 import { PersonCallsProvider, usePersonCallsData } from "./shell/koala-person-calls";
@@ -175,8 +173,6 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
   const roster = useSpaceRoster({
     rpc,
     seed,
-    botId,
-    groupId,
     navigate,
     redirectKeepingOverlay,
     preserveRoute: memory,
@@ -226,19 +222,12 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
   const enterToSend = composerEnterToSendPreference.use();
   const rightPanel = useRightPanel({ searchParams, setSearchParams });
   const { panel, setPanel, modelFocusRequest, setModelFocusRequest } = rightPanel;
-  const lastBotTab = useRef<Panel>("routines");
-  if (isBotPanelTab(panel)) lastBotTab.current = panel;
   const [peerConversation, setPeerConversation] = usePreloadRecoveryState<{
     peerBotId: string;
     peerBotName: string;
   } | null>("peerConversation", null);
   const agentSkillsQuery = useQuery(queries.agentSkills.list.queryOptions());
   const agentSkills = agentSkillsQuery.data ?? NO_AGENT_SKILLS;
-  const setAgentSkills = useCallback(
-    (skills: AgentSkillCatalogEntry[]) =>
-      void writeSaved(queryClient, queries.agentSkills.list.queryKey(), () => skills),
-    [queries],
-  );
   const refreshAgentSkills = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: queries.agentSkills.list.queryKey() });
   }, [queries]);
@@ -450,7 +439,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     if (chatPanelOpen) setPanel(null);
     else if (inGroup) setPanel("group-settings");
     else if (active) {
-      setPanel(lastBotTab.current);
+      setPanel("settings");
       // Refresh run/computer so Take control isn't stuck on a stale busyBotName.
       void refreshThread(active.id).catch(() => undefined);
     } else return false;
@@ -570,6 +559,8 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     inGroup || !active || thread.routinesBotId === active.id
       ? undefined
       : queryClient.getQueryData(queries.routines.list.queryKey({ input: { botId: active.id } }));
+  // The on/off choice still to send for each routine whose switch was just pressed.
+  const routineToggles = useRef(new Map<string, boolean>());
   const activeRoutines =
     inGroup || !active
       ? []
@@ -633,6 +624,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     navigationRevision,
     overlayRevision,
     closeMobileSidebar: () => setMobileSidebarOpen(false),
+    beginSpaceSwitch: roster.beginSpaceSwitch,
   });
   useLayoutEffect(() => {
     openSpaceChatRef.current = openSpaceChat;
@@ -1339,10 +1331,8 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
         setGroups={setGroups}
         navigate={navigate}
         refreshBots={refreshBots}
-        refreshThread={refreshThread}
         refreshGroupThread={refreshGroupThread}
         discardChatAttachments={composer.discardThreadAttachments}
-        computer={computer}
         computerOpen={!memory && computerOpen}
         computerPanel={
           active ? (
@@ -1350,10 +1340,6 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
               bot={active}
               computer={computer}
               computerOpen={computerOpen}
-              embeddedScreenUrl={computerControls.embeddedScreenUrl}
-              screenFrameKey={computerState.screenFrameKey}
-              heldScreen={computerState.heldScreen}
-              screenFrameRef={computerState.setScreenFrame}
               computerScreenError={computerControls.computerScreenError}
               computerBooting={computerControls.computerBooting}
               booting={booting}
@@ -1393,27 +1379,51 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
             />
           ) : null
         }
-        routinesPanel={
-          <RoutineList
-            routines={activeRoutines}
-            loaded={routinesLoaded}
-            runningRoutineId={
-              snapshot?.run && isActive(snapshot.run.status)
-                ? (snapshot.run.routineId ?? undefined)
-                : undefined
+        routineList={{
+          routines: activeRoutines,
+          loaded: routinesLoaded,
+          runningRoutineId:
+            snapshot?.run && isActive(snapshot.run.status)
+              ? (snapshot.run.routineId ?? undefined)
+              : undefined,
+          onCreate: () => startRoutine(),
+          onEdit: startRoutine,
+          onStop: () => void stopRun(),
+          onToggle: (routine, on) => {
+            // A one-shot that never ran needs a run time, which only its editor can take.
+            if (on && routineNeedsOneShotArm(routine, routine.crons)) {
+              startRoutine(routine);
+              return;
             }
-            onCreate={() => startRoutine()}
-            onEdit={startRoutine}
-            onStop={() => void stopRun()}
-          />
-        }
+            thread.setRoutines((current) =>
+              current.map((item) => (item.id === routine.id ? { ...item, active: on } : item)),
+            );
+            // One update per routine at a time, so quick presses cannot race; the last one wins.
+            const queued = routineToggles.current.get(routine.id);
+            routineToggles.current.set(routine.id, on);
+            if (queued !== undefined) return;
+            void (async () => {
+              let sent: boolean | undefined;
+              try {
+                while (routineToggles.current.get(routine.id) !== sent) {
+                  sent = routineToggles.current.get(routine.id);
+                  await rpc.routines.update({ routineId: routine.id, active: sent });
+                }
+              } catch (error) {
+                composer.setSendError(errorText(error));
+              } finally {
+                routineToggles.current.delete(routine.id);
+                // Another bot opened since must not have its own refresh superseded.
+                if (activeBotId.current === routine.botId)
+                  void refreshThread(routine.botId).catch(() => undefined);
+              }
+            })();
+          },
+        }}
         routineEditorProps={routineEditorProps}
         openBot={openBot}
         openCreatedBot={openCreatedBot}
         modelFocusRequest={modelFocusRequest}
-        openSettings={openSettings}
-        memoryProviderConfigured={memoryProviderConfig != null}
-        setAgentSkills={setAgentSkills}
         onClearBot={(bot) => dialogs.setClearTarget({ kind: "bot", chat: bot })}
       />
 

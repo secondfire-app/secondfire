@@ -16,11 +16,7 @@ describePostgres("persisted Koala creation", () => {
   beforeEach(async () => {
     db = createDb(process.env.DATABASE_URL!);
     owner = await runAsSystem("Koala invented fixture", () =>
-      provisionMessagingIdentity(
-        db.prisma,
-        { provider: "sendblue", address },
-        { signupsEnabled: undefined, signupAllowlist: undefined },
-      ),
+      provisionMessagingIdentity(db.prisma, { provider: "sendblue", address }),
     );
   });
   afterEach(async () => {

@@ -1045,6 +1045,7 @@ export async function transcribeClip(
   requestContext: ApiRequestContext,
   purpose: "call" | "dictation" = "call",
 ): Promise<string> {
+  await ensureVoiceConsent(requestContext);
   const { apiBase, headers } = requestContext;
   const res = await fetchServer(
     `${apiBase}/api/voice/transcribe`,

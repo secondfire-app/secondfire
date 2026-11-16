@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 
 import type { Bot } from "@rakazo/contracts";
+import type { Deferred } from "@rakazo/core/test-async";
+import { deferred, flush } from "@rakazo/core/test-async";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
 import { act } from "react";
@@ -15,6 +17,7 @@ vi.mock("../../lib/rpc", () => {
       credentials: vi.fn(async () => []),
       list: vi.fn(async () => []),
     },
+    koalaChecks: { summary: vi.fn(async () => ({ total: 0, failed: false })) },
     me: vi.fn(async () => ({})),
     // This server receives no email, so the panel offers no address.
     bots: { emailAddress: vi.fn(async () => null) },
@@ -31,7 +34,8 @@ vi.mock("@lingui/react/macro", () => {
     parts.reduce((text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`, "");
   return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
 });
-vi.mock("@rakazo/ui-web", () => ({
+vi.mock("@rakazo/ui-web", async () => ({
+  ...(await vi.importActual<typeof import("@rakazo/ui-web")>("@rakazo/ui-web")),
   SectionHeading: ({ variant, ...props }: ComponentProps<"h3"> & { variant?: string }) => (
     <h3 data-variant={variant} {...props} />
   ),
@@ -60,33 +64,24 @@ vi.mock("@rakazo/ui-web", () => ({
       {...props}
     />
   ),
-  Toggle: ({
-    pressed: _pressed,
-    onPressedChange: _onPressedChange,
+  DropdownMenu: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  DropdownMenuTrigger: ({ children }: { children: ReactNode }) => (
+    <button type="button">{children}</button>
+  ),
+  DropdownMenuContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  DropdownMenuItem: ({
+    variant: _variant,
     ...props
-  }: ComponentProps<"button"> & {
-    pressed?: boolean;
-    onPressedChange?: (pressed: boolean) => void;
-    variant?: string;
-  }) => <button type="button" {...props} />,
-  Tabs: ({
-    value: _value,
-    onValueChange: _onValueChange,
-    ...props
-  }: ComponentProps<"div"> & { value?: string; onValueChange?: (value: string) => void }) => (
-    <div {...props} />
-  ),
-  TabsList: (props: ComponentProps<"div">) => <div role="tablist" {...props} />,
-  TabsTrigger: ({ value: _value, ...props }: ComponentProps<"button"> & { value: string }) => (
-    <button type="button" role="tab" {...props} />
-  ),
-  TabsContent: ({ value: _value, ...props }: ComponentProps<"div"> & { value: string }) => (
-    <div {...props} />
-  ),
+  }: ComponentProps<"button"> & { variant?: string }) => <button type="button" {...props} />,
+  Popover: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  PopoverTrigger: (props: ComponentProps<"button">) => <button type="button" {...props} />,
+  PopoverContent: () => null,
+  ListSearchInput: () => null,
 }));
 vi.mock("../ScratchpadSection", () => ({ ScratchpadSection: () => null }));
 vi.mock("../KnowledgeSection", () => ({ KnowledgeSection: () => null }));
 vi.mock("./avatar-studio-popover", () => ({ AvatarStudioPopover: () => null }));
+vi.mock("../../components/pages/PagesList", () => ({ PagesList: () => null }));
 
 import { rpc } from "../../lib/rpc";
 import { BotSettings } from "./bot-panel";
@@ -110,6 +105,7 @@ const bot = {
   preview: "",
   status: "idle",
   computerMode: "dedicated",
+  fleetManagement: true,
   updatedAt: "2026-09-01T00:00:00.000Z",
   createdAt: "2026-09-01T00:00:00.000Z",
   voiceId: null,
@@ -127,12 +123,6 @@ const bot = {
 let container: HTMLDivElement;
 let root: Root;
 let queryClient: QueryClient;
-
-async function flush() {
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  });
-}
 
 beforeEach(() => {
   vi.mocked(rpc.me).mockResolvedValue({} as never);
@@ -168,7 +158,7 @@ async function submitToolName(input: HTMLSelectElement, value: string) {
     Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")?.set?.call(input, value);
     input.dispatchEvent(new Event("change", { bubbles: true }));
   });
-  await flush();
+  await act(flush);
 }
 
 async function renderSettings(onSave: (patch: SavePatch) => Promise<void>, currentBot = bot) {
@@ -178,7 +168,6 @@ async function renderSettings(onSave: (patch: SavePatch) => Promise<void>, curre
         <BotSettings
           focusModel={1}
           bot={currentBot}
-          memoryProviderConfigured={false}
           onSave={onSave}
           onExport={async () => undefined}
           onClear={() => undefined}
@@ -186,28 +175,49 @@ async function renderSettings(onSave: (patch: SavePatch) => Promise<void>, curre
       </QueryClientProvider>,
     );
   });
-  await flush();
+  await act(flush);
 }
 
-describe("BotSettings help", () => {
-  it("shows the management subtitle without changing the management switch", async () => {
-    const onSave = vi.fn<(patch: SavePatch) => Promise<void>>(async () => undefined);
-    await renderSettings(onSave, { ...bot, fleetManagement: false });
-    const label = [...container.querySelectorAll("label")].find(
-      (entry) => entry.textContent === "Manage other bots",
+describe("BotSettings rarely changed settings", () => {
+  const rows = ["-auto-speak", "-daily-check-ins", "-cross-space", "-fleet-management"];
+
+  it("hides them while the bot keeps the defaults", async () => {
+    await renderSettings(
+      vi.fn(async () => undefined),
+      { ...bot, disabledBuiltinTools: [] },
     );
-    const toggle = document.getElementById(label?.htmlFor ?? "");
+    for (const row of rows) expect(container.querySelector(`[id$="${row}"]`)).toBeNull();
+    expect(container.querySelector('[data-testid="bot-settings-tools"]')).toBeNull();
+  });
+
+  it("shows each one the bot has changed, and keeps it after it is put back", async () => {
+    const onSave = vi.fn<(patch: SavePatch) => Promise<void>>(async () => undefined);
+    await renderSettings(onSave, {
+      ...bot,
+      autoSpeak: true,
+      dailyCheckIns: false,
+      crossSpaceCommunication: false,
+      fleetManagement: false,
+    });
     const speechToggle = container.querySelector<HTMLButtonElement>('[id$="-auto-speak"]');
     const speechRow = speechToggle?.closest("label");
     expect(speechRow?.htmlFor).toBe(speechToggle?.id);
-    expect(speechRow?.firstElementChild?.textContent).toBe("Read replies aloud");
-    expect(speechRow?.lastElementChild).toBe(speechToggle);
-    expect(toggle?.getAttribute("aria-checked")).toBe("false");
-    expect(container.querySelector('[aria-label="About Manage other bots"]')).toBeNull();
-    expect(toggle?.getAttribute("aria-checked")).toBe("false");
-    expect(onSave).not.toHaveBeenCalled();
-    await act(async () => toggle?.click());
-    expect(onSave).toHaveBeenCalledWith({ fleetManagement: true });
+    expect(speechRow?.textContent).toBe("Read replies aloud");
+    expect(container.querySelector('label[for$="-daily-check-ins"]')?.textContent?.trim()).toBe(
+      "Daily check-ins on unfinished work",
+    );
+    for (const [row, patch] of [
+      ["-fleet-management", { fleetManagement: true }],
+      ["-cross-space", { crossSpaceCommunication: true }],
+      ["-daily-check-ins", { dailyCheckIns: true }],
+    ] as const) {
+      const toggle = container.querySelector<HTMLButtonElement>(`[id$="${row}"]`)!;
+      expect(toggle.getAttribute("aria-checked")).toBe("false");
+      await act(async () => toggle.click());
+      await flush();
+      expect(onSave).toHaveBeenLastCalledWith(patch);
+      expect(container.querySelector(`[id$="${row}"]`)?.getAttribute("aria-checked")).toBe("true");
+    }
   });
 });
 
@@ -223,7 +233,7 @@ describe("BotSettings disabled tools", () => {
     await act(async () => {
       save.click();
     });
-    await flush();
+    await act(flush);
 
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(onSave.mock.calls[0]?.[0]).not.toHaveProperty("disabledBuiltinTools");
@@ -238,7 +248,7 @@ describe("BotSettings disabled tools", () => {
     await act(async () => {
       toggle.click();
     });
-    await flush();
+    await act(flush);
 
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ disabledBuiltinTools: [] }));
   });
@@ -260,13 +270,12 @@ describe("BotSettings disabled tools", () => {
   it.each([false, true])(
     "rebases a refresh during an in-flight save (reject: %s)",
     async (reject) => {
-      let release: (() => void) | undefined;
+      let release: Deferred | undefined;
       const onSave = vi
         .fn<(patch: SavePatch) => Promise<void>>()
         .mockImplementationOnce(async () => {
-          await new Promise<void>((resolve) => {
-            release = resolve;
-          });
+          release = deferred();
+          await release.promise;
           if (reject) throw new Error("Network failed");
         })
         .mockResolvedValue(undefined);
@@ -275,9 +284,9 @@ describe("BotSettings disabled tools", () => {
       await submitToolName(input, "web_search");
       await renderSettings(onSave, { ...bot, disabledBuiltinTools: ["web_fetch"] });
       await act(async () => {
-        release?.();
+        release?.resolve();
       });
-      await flush();
+      await act(flush);
       expect(container.querySelector('[id$="-disabled-remember"]')).toBeNull();
       expect(container.querySelector('[id$="-disabled-web_fetch"]')).not.toBeNull();
       if (reject) {
@@ -290,13 +299,12 @@ describe("BotSettings disabled tools", () => {
   );
 
   it("rebases queued edits and a removal on a refresh during a save", async () => {
-    let release: (() => void) | undefined;
+    let release: Deferred | undefined;
     const onSave = vi
       .fn<(patch: SavePatch) => Promise<void>>()
       .mockImplementationOnce(async () => {
-        await new Promise<void>((resolve) => {
-          release = resolve;
-        });
+        release = deferred();
+        await release.promise;
       })
       .mockResolvedValue(undefined);
     await renderSettings(onSave);
@@ -307,9 +315,9 @@ describe("BotSettings disabled tools", () => {
     await submitToolName(input, "web_search");
     await renderSettings(onSave, { ...bot, disabledBuiltinTools: ["remember", "web_fetch"] });
     await act(async () => {
-      release?.();
+      release?.resolve();
     });
-    await flush();
+    await act(flush);
     expect(onSave.mock.calls.map(([patch]) => patch.disabledBuiltinTools)).toEqual([
       [],
       ["web_fetch"],
@@ -371,7 +379,7 @@ describe("BotSettings disabled tools", () => {
     await act(async () => {
       toggle.click();
     });
-    await flush();
+    await act(flush);
 
     expect(container.textContent).toContain("Network failed");
     expect(container.querySelector('[id$="-disabled-remember"]')).not.toBeNull();
@@ -403,8 +411,8 @@ describe("BotSettings disabled tools", () => {
     await act(async () => {
       releaseFirst?.();
     });
-    await flush();
-    await flush();
+    await act(flush);
+    await act(flush);
 
     expect(onSave).toHaveBeenCalledTimes(2);
     expect(onSave.mock.calls[1]?.[0]).toEqual(
@@ -418,13 +426,12 @@ describe("BotSettings disabled tools", () => {
   });
 
   it("returns to the last saved list when a later disable also fails", async () => {
-    let releaseFirst: (() => void) | undefined;
+    let releaseFirst: Deferred | undefined;
     const onSave = vi.fn<(patch: SavePatch) => Promise<void>>(async (patch) => {
       const tools = patch.disabledBuiltinTools ?? [];
       if (tools.includes("web_search") && !tools.includes("web_fetch")) {
-        await new Promise<void>((resolve) => {
-          releaseFirst = resolve;
-        });
+        releaseFirst = deferred();
+        await releaseFirst.promise;
       }
       throw new Error("Network failed");
     });
@@ -435,10 +442,10 @@ describe("BotSettings disabled tools", () => {
     await submitToolName(input, "web_search");
     await submitToolName(input, "web_fetch");
     await act(async () => {
-      releaseFirst?.();
+      releaseFirst?.resolve();
     });
-    await flush();
-    await flush();
+    await act(flush);
+    await act(flush);
 
     expect(container.textContent).toContain("Network failed");
     expect(container.querySelector('[id$="-disabled-remember"]')).not.toBeNull();
@@ -477,40 +484,50 @@ it("omits projected identity values on unrelated saves but commits explicit inli
   expect(onSave.mock.calls[1]?.[0]).toMatchObject({ name: "SupportBot2026" });
 });
 
-it("uses section headings without repeating notification or model row labels", async () => {
+it("names notification and model controls once in the folded settings", async () => {
   await renderSettings(vi.fn(async () => undefined));
-  const heading = [...container.querySelectorAll("h3")].find(
-    (node) => node.textContent === "Notifications",
-  );
-  expect(heading).toBeDefined();
-  expect(heading?.dataset.variant).toBe("label");
-  const notification = container.querySelector('label[id$="-notify-finish-label"]');
-  expect(notification?.textContent?.trim()).toBe("When it finishes or needs input");
-  const model = container.querySelector('label[for$="-model"]');
-  expect(model?.className).toBe("sr-only");
+  const notifications = [...container.querySelectorAll('label[for$="-notify-finish"]')];
+  expect(notifications).toHaveLength(1);
+  expect(notifications[0]?.textContent?.trim()).toBe("Notifications");
+  const models = [...container.querySelectorAll('button[id$="-model"]')];
+  expect(models).toHaveLength(1);
+  expect(models[0]?.textContent).toContain("Model");
+  expect(container.querySelector('label[for$="-model"]')).toBeNull();
 });
 
-it("treats cross-space communication as on unless turned off", async () => {
+it("keeps cross-space communication on by default and preserves an opt-out", async () => {
   const onSave = vi.fn<(patch: SavePatch) => Promise<void>>(async () => undefined);
   await renderSettings(onSave);
-  const toggle = container.querySelector<HTMLButtonElement>('[id$="-cross-space"]');
-  expect(toggle?.getAttribute("aria-checked")).toBe("true");
-  await act(async () => toggle?.click());
-  await flush();
-  expect(onSave).toHaveBeenCalledWith({ crossSpaceCommunication: false });
+  expect(container.querySelector('[id$="-cross-space"]')).toBeNull();
+  await renderSettings(onSave, { ...bot, crossSpaceCommunication: false });
+  const toggle = container.querySelector<HTMLButtonElement>('[id$="-cross-space"]')!;
+  expect(toggle.getAttribute("aria-checked")).toBe("false");
+  await act(async () => toggle.click());
+  await act(flush);
+  expect(onSave).toHaveBeenLastCalledWith({ crossSpaceCommunication: true });
+  expect(toggle.getAttribute("aria-checked")).toBe("true");
+  await act(async () => toggle.click());
+  await act(flush);
+  expect(onSave).toHaveBeenLastCalledWith({ crossSpaceCommunication: false });
 });
 
-it("defaults daily check-ins on and saves the opt-out", async () => {
+it("keeps daily check-ins on by default and preserves an opt-out", async () => {
   const onSave = vi.fn<(patch: SavePatch) => Promise<void>>(async () => undefined);
   await renderSettings(onSave);
-  const toggle = container.querySelector<HTMLButtonElement>('[id$="-daily-check-ins"]');
-  expect(toggle?.getAttribute("aria-checked")).toBe("true");
+  expect(container.querySelector('[id$="-daily-check-ins"]')).toBeNull();
+  await renderSettings(onSave, { ...bot, dailyCheckIns: false });
+  const toggle = container.querySelector<HTMLButtonElement>('[id$="-daily-check-ins"]')!;
+  expect(toggle.getAttribute("aria-checked")).toBe("false");
   expect(container.querySelector('label[for$="-daily-check-ins"]')?.textContent?.trim()).toBe(
     "Daily check-ins on unfinished work",
   );
-  await act(async () => toggle?.click());
-  await flush();
-  expect(onSave).toHaveBeenCalledWith({ dailyCheckIns: false });
+  await act(async () => toggle.click());
+  await act(flush);
+  expect(onSave).toHaveBeenLastCalledWith({ dailyCheckIns: true });
+  expect(toggle.getAttribute("aria-checked")).toBe("true");
+  await act(async () => toggle.click());
+  await act(flush);
+  expect(onSave).toHaveBeenLastCalledWith({ dailyCheckIns: false });
 });
 
 it("shows installation-disabled tools as locked without saving them on the bot", async () => {

@@ -1,6 +1,6 @@
 import type { Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { captureScreenshot, completeOnboarding, openBotPanelTab, signup } from "./helpers";
+import { captureScreenshot, completeOnboarding, openBotPanel, signup } from "./helpers";
 
 async function patchJson(route: Route, patch: (body: { json?: Record<string, unknown> }) => void) {
   const response = await route.fetch();
@@ -59,7 +59,7 @@ test("unavailable computers offer local recovery without upstream setup links", 
   );
   await page.reload();
 
-  await openBotPanelTab(page, "Computer");
+  await openBotPanel(page);
   const preview = page.getByTestId("computer-preview");
   const hint = preview.getByTestId("computers-unavailable-hint");
   await expect(hint.getByText("Computers are off on this server.", { exact: true })).toBeVisible();

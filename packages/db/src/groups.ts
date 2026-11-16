@@ -216,7 +216,6 @@ const groupTargetInclude = {
           color: true,
           avatarSet: true,
           koalaAppearance: true,
-          runs: activeRunSelection,
         },
       },
     },
