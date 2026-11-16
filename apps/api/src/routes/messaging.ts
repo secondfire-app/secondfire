@@ -4,12 +4,11 @@ import type { PrismaClient } from "@rakazo/db";
 import {
   crossSpaceCommunicationAllowed,
   formatMessagingLinkCode,
-  issueMessagingLinkCode,
   isUniqueViolation,
   koalaVisibleBotReferences,
   runAsSystem,
-  spaceIsShared,
 } from "@rakazo/db";
+import { koalaIssueMessagingLinkCode } from "../koala-access-messaging.js";
 import type { RouterContext } from "./context.js";
 
 export function messagingRoutes(ctx: RouterContext) {
@@ -101,12 +100,11 @@ export function messagingRoutes(ctx: RouterContext) {
               message: "That bot is already linked to a chat app; unlink it first.",
             });
           }
-          const issued = await issueMessagingLinkCode(deps.prisma, {
+          const { issued, shared } = await koalaIssueMessagingLinkCode(deps.prisma, {
             userId: context.actor.userId,
             spaceId: bot.spaceId,
             botId: bot.id,
           });
-          const shared = await spaceIsShared(deps.prisma, bot.spaceId);
           return {
             code: formatMessagingLinkCode(issued.code),
             expiresAt: issued.expiresAt.toISOString(),

@@ -397,6 +397,47 @@ suite("Koala company access through HTTP and restricted PostgreSQL", () => {
       await db.bot.deleteMany({ where: { id: { in: agents } } });
     }
   });
+  it.each(["A", "B"] as const)(
+    "links an owned agent across spaces using its company role (%s)",
+    async (person) => {
+      const targetSpace = person === "A" ? spaceId : accounts.B.spaceId;
+      const activeSpace = person === "A" ? accounts.A.spaceId : spaceId;
+      const agent = await rpc<{ id: string }>(
+        person,
+        "bots/create",
+        { name: "Invented link target" },
+        targetSpace,
+      );
+      try {
+        const response = await raw(
+          person,
+          "messaging/link/start",
+          { botId: agent.id },
+          activeSpace,
+        );
+        expect(response.status, await response.clone().text()).toBe(200);
+        expect((await response.json()).json.shared).toBe(person === "A" ? true : undefined);
+        expect(
+          await db.messagingLinkCode.findFirst({ where: { userId: accounts[person].userId } }),
+        ).toMatchObject({ botId: agent.id, spaceId: targetSpace });
+      } finally {
+        await db.bot.delete({ where: { id: agent.id } });
+      }
+    },
+  );
+  it("does not inherit company management from the currently open space when linking", async () => {
+    const agent = await makeBot("Invented member link target");
+    await db.bot.update({ where: { id: agent }, data: { userId: accounts.B.userId } });
+    await grant(`${agent}-full`, "user", accounts.B.userId, "full", null, agent);
+    try {
+      expect(
+        (await raw("B", "messaging/link/start", { botId: agent }, accounts.B.spaceId)).status,
+      ).toBe(403);
+      expect(await db.messagingLinkCode.findFirst({ where: { botId: agent } })).toBeNull();
+    } finally {
+      await db.bot.delete({ where: { id: agent } });
+    }
+  });
   it("allows company administrators to create an agent that starts hidden", async () => {
     await runAsTenant({ spaceId, userId: accounts.A.userId }, () =>
       createRepos(handles.prisma).createBot(

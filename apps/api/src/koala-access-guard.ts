@@ -30,7 +30,6 @@ export const KOALA_COMPANY_MANAGEMENT_RPC = new Set([
   "skills/remove",
   "messaging/connections/respond",
   "messaging/connections/revoke",
-  "messaging/link/start",
   "messaging/identities/setBot",
   "messaging/installations/start",
   "messaging/installations/complete",
