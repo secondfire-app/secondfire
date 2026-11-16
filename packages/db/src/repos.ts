@@ -28,6 +28,8 @@ import {
   resolveDefaultComputerMode,
   teamComputerUserId,
 } from "./computers.js";
+import { requireKoalaBotAccess } from "./koala-access.js";
+import { koalaVisibleBots } from "./koala-access-visibility.js";
 import { createThreadMessageInTransaction } from "./messages.js";
 import { withNewestThreadMessages } from "./preview-messages.js";
 import { isUniqueViolation } from "./prisma-errors.js";
@@ -212,7 +214,7 @@ export function createRepos(
       orderBy: [{ pinned: "desc" }, { position: "asc" }, { createdAt: "asc" }],
     });
     const bots = await withNewestThreadMessages(prisma, await withLatestBotRuns(prisma, rows), 1);
-    return bots.map((bot) => {
+    return (await koalaVisibleBots(prisma, { userId }, bots)).map((bot) => {
       if (!bot.thread) throw new IsolationError("Bot is missing its thread");
       const activeRun = primaryActiveRun(bot.runs);
       return {
@@ -400,7 +402,7 @@ export function createRepos(
           : [];
       const callsByThread = new Map(callMessages.map((message) => [message.threadId, message]));
       const { previews, newestAt } = await botThreadPreviews(prisma, threadIds);
-      return bots.map((bot) => {
+      return (await koalaVisibleBots(prisma, actor, bots)).map((bot) => {
         const threadId = bot.thread?.id;
         const activeRun = primaryActiveRun(bot.runs);
         const mapped = mapBot(
@@ -420,6 +422,7 @@ export function createRepos(
     listSpaceBotsForSpaces,
 
     async getBot(actor: Actor, botId: string, options: { includeArchived?: boolean } = {}) {
+      await requireKoalaBotAccess(prisma, actor, botId);
       const bot = await prisma.bot.findFirst({
         where: {
           id: botId,
@@ -429,7 +432,9 @@ export function createRepos(
         include: { thread: true, computer: true },
       });
       if (!bot) throw new IsolationError();
-      return bot;
+      const [visible] = await koalaVisibleBots(prisma, actor, [bot]);
+      if (!visible) throw new IsolationError();
+      return visible;
     },
 
     async createBot(

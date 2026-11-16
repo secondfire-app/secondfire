@@ -187,6 +187,28 @@ suite("Koala consultant isolation through real HTTP and PostgreSQL", () => {
     });
     expect(JSON.stringify(result)).not.toMatch(/secret source|other-version|versions|userId|email/);
   });
+  it("keeps explicitly shared documents readable without exposing their hidden agent author", async () => {
+    const bot = await db.bot.create({
+      data: { spaceId, userId: ownerId, name: "Hidden legal agent", color: "violet" },
+    });
+    try {
+      await db.page.update({ where: { id: pageId }, data: { botId: bot.id } });
+      const documents = await rpc(consultant, "consultant/documents", { spaceId });
+      expect(documents.find((page) => page.pageId === pageId)?.author).toEqual({
+        name: "Owner",
+        color: null,
+        koalaAppearance: null,
+      });
+      expect(JSON.stringify(documents)).not.toContain("Hidden legal agent");
+      expect(JSON.stringify(documents)).not.toContain(bot.id);
+      expect(await rpc(consultant, "consultant/document", { spaceId, pageId })).toMatchObject({
+        code: "compiled-one",
+      });
+    } finally {
+      await db.page.update({ where: { id: pageId }, data: { botId: null } });
+      await db.bot.delete({ where: { id: bot.id } });
+    }
+  });
   it("does not read after share revocation, including comments", async () => {
     await rpc(owner, "consultantShares/set", { pageId, consultantId, shared: false });
     try {

@@ -1,7 +1,7 @@
 import type { Actor } from "@rakazo/contracts";
 import { GROUP_MEMBER_MIN } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
+import { koalaVisibleBots, koalaVisibleGroups, runAsSystem } from "@rakazo/db";
 
 /** The other Space holding one of the caller's own bots, among the Spaces they belong to in any organization. */
 export function otherSpaceOfBot(
@@ -18,9 +18,11 @@ export function otherSpaceOfBot(
         spaceId: { not: actor.spaceId },
         space: { deletingAt: null, memberships: { some: { userId: actor.userId } } },
       },
-      select: { spaceId: true },
+      select: { id: true, spaceId: true },
     });
-    return bot?.spaceId;
+    return bot
+      ? (await koalaVisibleBots(prisma, { userId: actor.userId }, [bot]))[0]?.spaceId
+      : undefined;
   });
 }
 
@@ -42,11 +44,14 @@ export function otherSpaceOfGroup(
         space: { deletingAt: null, memberships: { some: { userId: actor.userId } } },
       },
       select: {
+        id: true,
         spaceId: true,
         members: { where: { bot: { archivedAt: null } }, select: { botId: true } },
       },
     });
     // With fewer active bots the group's own Space lists it as archived, not as a chat.
-    return group && group.members.length >= GROUP_MEMBER_MIN ? group.spaceId : undefined;
+    return group && group.members.length >= GROUP_MEMBER_MIN
+      ? (await koalaVisibleGroups(prisma, { userId: actor.userId }, [group]))[0]?.spaceId
+      : undefined;
   });
 }

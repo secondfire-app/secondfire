@@ -1,0 +1,50 @@
+import { KOALA_HIDDEN_ACCESS } from "@rakazo/contracts";
+
+const configured = new WeakSet<object>();
+
+/** Explicit owner/full-access precondition for existing non-permission unit fixtures.
+ * Security behavior is exercised against PostgreSQL, never through this fixture.
+ * Only the new permission reads are answered here; existing SQL mocks keep their behavior.
+ */
+export function withKoalaFullAccessFixture<T extends object>(client: T): T {
+  if (configured.has(client)) return client;
+  configured.add(client);
+  const raw = Reflect.get(client, "$queryRaw");
+  const query = (sql: TemplateStringsArray, ...values: unknown[]) => {
+    const text = Array.isArray(sql) ? sql.join("?") : "";
+    if (text.includes("koala_effective_bot_access(b.id")) {
+      return Promise.resolve([
+        {
+          access: {
+            ...KOALA_HIDDEN_ACCESS,
+            level: "full",
+            reason: "owner",
+            boundaries: {
+              mode: "act",
+              email: true,
+              files: true,
+              computer: true,
+              instructions: true,
+              memory: true,
+              activity: true,
+            },
+          },
+        },
+      ]);
+    }
+    if (/SELECT id FROM (bots|chat_groups|threads) WHERE id\s*=\s*ANY/.test(text)) {
+      return Promise.resolve((values[0] as string[]).map((id) => ({ id })));
+    }
+    if (text.includes('SELECT DISTINCT "userId" FROM unnest')) {
+      return Promise.resolve((values[0] as string[]).map((userId) => ({ userId })));
+    }
+    if (text.includes("SELECT koala_company_role")) return Promise.resolve([{ role: "owner" }]);
+    if (text.includes("AS visible") && text.includes("koala_can_see_thread"))
+      return Promise.resolve([{ visible: true }]);
+    if (typeof raw !== "function")
+      throw new Error("Unit fixture has no handler for this SQL query");
+    return Reflect.apply(raw, client, [sql, ...values]);
+  };
+  Reflect.set(client, "$queryRaw", Object.assign(query, raw));
+  return client;
+}

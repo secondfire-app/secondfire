@@ -44,6 +44,7 @@ export * from "./groups.js";
 export * from "./history-retrieval.js";
 export * from "./json-column.js";
 export * from "./koala-access.js";
+export * from "./koala-access-visibility.js";
 export * from "./koala-checks.js";
 export * from "./koala-memory-receipts.js";
 export * from "./koala-person-calls.js";

@@ -6,6 +6,7 @@ import {
   formatMessagingLinkCode,
   issueMessagingLinkCode,
   isUniqueViolation,
+  koalaVisibleBotReferences,
   runAsSystem,
   spaceIsShared,
 } from "@rakazo/db";
@@ -57,7 +58,9 @@ export function messagingRoutes(ctx: RouterContext) {
           addresses: deps.messaging?.addresses ?? {},
           openSignup: deps.messaging?.openSignup ?? false,
           identities: await Promise.all(
-            identities.map((identity) => messagingIdentityDto(deps.prisma, identity)),
+            (await koalaVisibleBotReferences(deps.prisma, context.actor.userId, identities)).map(
+              (identity) => messagingIdentityDto(deps.prisma, identity),
+            ),
           ),
         };
       }),
@@ -75,7 +78,15 @@ export function messagingRoutes(ctx: RouterContext) {
               select: { id: true, spaceId: true },
             }),
           );
-          if (!bot) throw new ORPCError("NOT_FOUND");
+          if (
+            !bot ||
+            !(
+              await koalaVisibleBotReferences(deps.prisma, context.actor.userId, [
+                { botId: bot.id },
+              ])
+            ).length
+          )
+            throw new ORPCError("NOT_FOUND");
           // One chat identity per bot: delivery mirrors a bot's replies to
           // exactly one conversation.
           // The bot may live in another space, so look across them.
@@ -365,12 +376,16 @@ async function messagingIdentitiesFor(
   prisma: PrismaClient,
   userId: string,
 ): Promise<MessagingIdentityRecord[]> {
-  return acrossChatIdentities(() =>
-    prisma.messagingIdentity.findMany({
-      where: { userId },
-      orderBy: { createdAt: "asc" },
-      select: { id: true, botId: true },
-    }),
+  return acrossChatIdentities(async () =>
+    koalaVisibleBotReferences(
+      prisma,
+      userId,
+      await prisma.messagingIdentity.findMany({
+        where: { userId },
+        orderBy: { createdAt: "asc" },
+        select: { id: true, botId: true },
+      }),
+    ),
   );
 }
 

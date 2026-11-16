@@ -13,6 +13,7 @@ import {
   createThreadMessageInTransaction,
   crossSpaceCommunicationAllowed,
   isUniqueViolation,
+  requireKoalaBotAccess,
   runAsSystem,
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
@@ -294,6 +295,7 @@ async function deliverToConnectedAgent(
   sender: { id: string; name: string },
   input: { address?: string; message: string; deliveryKey?: string },
 ): Promise<Result> {
+  await requireKoalaBotAccess(deps.prisma, run, sender.id);
   const message = clampBotMessage(String(input.message ?? ""));
   if (!message) return { ok: false, error: "message is required" };
   const address = input.address?.trim();
@@ -348,6 +350,7 @@ async function deliverToConnectedAgent(
   let committed!: Awaited<ReturnType<typeof deliverTx>>;
   const deliverTx = () =>
     deps.prisma.$transaction(async (tx) => {
+      await requireKoalaBotAccess(tx, run, sender.id);
       if (deliveryKey) {
         const already = await tx.message.findUnique({
           where: { threadId_clientNonce: { threadId: targetThreadId, clientNonce: deliveryKey } },

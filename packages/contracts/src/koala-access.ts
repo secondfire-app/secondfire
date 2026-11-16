@@ -61,6 +61,19 @@ export const KOALA_HIDDEN_ACCESS: KoalaEffectiveAccess = {
 };
 
 export const KOALA_ACCESS_ROW_SECURITY_MODELS = [
+  "ChatGroup",
+  "ChatGroupMember",
+  "CloudAgent",
+  "BotEmailAddress",
+  "AgentHome",
+  "BrowserProfile",
+  "ComputerUpdate",
+  "ComputerExecutionLease",
+  "MessagingChannel",
+  "MessagingChannelMember",
+  "MessagingLinkCode",
+  "Attempt",
+  "AgentConnection",
   "koala_company_admins",
   "koala_access_teams",
   "koala_access_team_members",

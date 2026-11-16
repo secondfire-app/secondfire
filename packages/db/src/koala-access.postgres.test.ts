@@ -329,7 +329,7 @@ suite("Koala effective access (PostgreSQL runtime role)", () => {
   it("replays the additive migrations without granting access to agents created afterwards", async () => {
     const root = new URL("../prisma/migrations/", import.meta.url);
     for (const name of readdirSync(root)
-      .filter((name) => name.startsWith("29990108"))
+      .filter((name) => name.startsWith("2999") && name.includes("koala_access_"))
       .sort()) {
       await owner.query(readFileSync(new URL(`${name}/migration.sql`, root), "utf8"));
     }
