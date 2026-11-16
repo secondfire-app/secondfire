@@ -10,8 +10,15 @@ import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../../lib/rpc", () => {
+vi.mock("../../lib/rpc", async () => {
+  const { koalaOwnerCompany, koalaOwnerAgent } = await import(
+    "../../components/koala-access-test-support"
+  );
   const rpc = {
+    koalaAccess: {
+      company: vi.fn(async () => koalaOwnerCompany),
+      agent: vi.fn(async () => koalaOwnerAgent),
+    },
     voice: { voices: vi.fn(async () => []) },
     models: {
       credentials: vi.fn(async () => []),
@@ -175,6 +182,7 @@ async function renderSettings(onSave: (patch: SavePatch) => Promise<void>, curre
       </QueryClientProvider>,
     );
   });
+  await act(flush);
   await act(flush);
 }
 

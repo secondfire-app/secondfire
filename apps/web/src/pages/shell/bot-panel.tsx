@@ -36,6 +36,7 @@ import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { BotEmailAddressField } from "../../components/BotEmailAddressField";
 import { ErrorBoundary, SectionLoadFailed } from "../../components/ErrorBoundary";
 import { InstructionSettings } from "../../components/InstructionSettings";
+import { KoalaAccessEntry, koalaAccessBotSettings } from "../../components/koala-access-panel";
 import { PagesList } from "../../components/pages/PagesList";
 import { botProfilePatch } from "../../lib/bot-profile-patch";
 import { lazyComponent } from "../../lib/preload-recovery";
@@ -80,7 +81,8 @@ export type BotPanelView = "settings" | "routines" | "pages" | "checks" | "compu
  * A bot's panel: its profile, then its computer, routines and pages, then its settings, with the
  * rarely changed ones folded away.
  */
-export function BotSettings({
+export const BotSettings = koalaAccessBotSettings(BotManagementSettings);
+function BotManagementSettings({
   bot,
   view = "settings",
   onViewChange,
@@ -686,6 +688,7 @@ export function BotSettings({
                   void enqueueSave({ name: value });
                 }}
               />
+              <KoalaAccessEntry />
               {email && (email.address || claimingEmail) ? (
                 <div data-testid="bot-email" className="mt-2 w-full max-w-sm text-left">
                   <BotEmailAddressField

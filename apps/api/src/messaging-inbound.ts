@@ -25,6 +25,7 @@ import {
   accountDeactivated,
   createThreadMessage,
   crossSpaceCommunicationAllowed,
+  koalaCompanyMayManage,
   normalizeMessagingLinkCode,
   redeemMessagingLinkCode,
   SendClaimLostError,
@@ -673,6 +674,7 @@ async function applyOwnerCommand(
     return true;
   }
 
+  if (!(await koalaCompanyMayManage(deps.prisma, identity))) return false;
   const connectedKey = `command:connected:${target.connection.id}`;
   const requesterIdentity = approved
     ? await deps.prisma.messagingIdentity.findUnique({

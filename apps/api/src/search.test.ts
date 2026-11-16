@@ -3,7 +3,7 @@ import { GROUP_MEMBER_MIN } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { Prisma } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
-import { querySpaceSearch } from "./search.js";
+import { querySpaceSearch } from "./koala-access-search.test-support.js";
 
 const actor: Actor = {
   spaceId: "space-test",

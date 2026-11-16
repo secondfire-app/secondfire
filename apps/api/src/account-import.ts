@@ -27,13 +27,14 @@ import {
   resolveBotAvatarSet,
 } from "@rakazo/contracts";
 import { BRAND_NAME } from "@rakazo/contracts/brand";
-import { organicAvatarFamily, STOPPED_HELPER_RESULT } from "@rakazo/core";
+import { ClientError, organicAvatarFamily, STOPPED_HELPER_RESULT } from "@rakazo/core";
 import {
   createRepos,
   createSpaceForMember,
   InvalidSpaceNameError,
   Prisma,
   parseComputerMode,
+  requireKoalaCompanyManager,
   runAsSystem,
   runAsTenant,
   SpaceLimitError,
@@ -1140,6 +1141,7 @@ export async function importAccount(
   actor: Actor,
   body: AsyncIterable<Uint8Array>,
 ): Promise<AccountImportResult> {
+  await runAsTenant(actor, () => requireKoalaCompanyManager(deps.prisma, actor));
   const importer = new AccountImporter(deps, actor);
   try {
     await readArchive(
@@ -1202,6 +1204,8 @@ export function mountAccountImportRoute(
         ),
       );
     } catch (error) {
+      if (error instanceof ClientError && error.kind === "FORBIDDEN")
+        return c.json({ error: error.message }, 403);
       if (error instanceof AccountImportError)
         return c.json({ error: error.message }, error.status);
       getLogger().error("account import failed", error);

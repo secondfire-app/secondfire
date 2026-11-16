@@ -4,6 +4,7 @@ import { isOwnerStartedRun, resolveMemoryLink } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
 import type { PrismaClient } from "./client.js";
 import { Prisma } from "./client.js";
+import { runAsSystem } from "./row-security.js";
 
 /** The remote service omits hints on several read tools; only these tools write sheets. */
 export const MEMORY_RECEIPT_WRITE_TOOLS: ReadonlySet<string> = new Set([
@@ -212,9 +213,9 @@ export async function recordMemoryReceipts(
         : !context.botId,
       routineName: run?.trigger === "routine" ? (run.routine?.name ?? null) : null,
     };
-    await prisma.memoryReceipt.createMany({
-      data: paths.map((path) => ({ ...snapshot, path })),
-    });
+    await runAsSystem("record a completed memory write regardless of requester read access", () =>
+      prisma.memoryReceipt.createMany({ data: paths.map((path) => ({ ...snapshot, path })) }),
+    );
   } catch (error) {
     getLogger().error("memory receipt persistence failed after successful write", error, {
       spaceId: context.spaceId,

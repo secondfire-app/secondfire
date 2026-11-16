@@ -12,6 +12,7 @@ import {
 import { Info, Lock, Plus, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { IconTooltip } from "../../components/IconTooltip";
+import { KoalaAccessCreationCommand } from "../../components/koala-access-create";
 
 export function BotCreatePicker({
   bots,
@@ -62,17 +63,19 @@ export function BotCreatePicker({
           </CommandEmpty>
           <CommandGroup className="shrink-0">
             {showCreate ? (
-              <CommandItem
-                value="create-new-bot"
-                data-testid="create-new-bot"
-                onSelect={() => onCreateBot()}
-                className="gap-2"
-              >
-                <span className="flex size-[22px] shrink-0 items-center justify-center">
-                  <Plus size={16} strokeWidth={1.8} aria-hidden="true" />
-                </span>
-                <Trans>New bot</Trans>
-              </CommandItem>
+              <KoalaAccessCreationCommand>
+                <CommandItem
+                  value="create-new-bot"
+                  data-testid="create-new-bot"
+                  onSelect={() => onCreateBot()}
+                  className="gap-2"
+                >
+                  <span className="flex size-[22px] shrink-0 items-center justify-center">
+                    <Plus size={16} strokeWidth={1.8} aria-hidden="true" />
+                  </span>
+                  <Trans>New bot</Trans>
+                </CommandItem>
+              </KoalaAccessCreationCommand>
             ) : null}
             <CommandItem
               value="create-group"

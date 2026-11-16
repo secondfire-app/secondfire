@@ -7,7 +7,7 @@ import {
   redactSecrets,
   renderBotDirectory,
 } from "@rakazo/core";
-import { mayBeChannelMessage } from "@rakazo/db";
+import { koalaVisibleBots, mayBeChannelMessage } from "@rakazo/db";
 import { partitionTools } from "./builtin-tool-bridge.js";
 import { formatCurrentTimeInstruction } from "./current-time.prompt.js";
 import type { FleetRun } from "./fleet-tools.js";
@@ -424,7 +424,9 @@ export async function buildTurnPrompt(
     !thread.groupId ? loadBotGroupDirectory(deps.prisma, run) : undefined,
   ]);
   const botDirectory =
-    [renderBotDirectory(teammates), groupDirectory].filter(Boolean).join("\n\n") || undefined;
+    [renderBotDirectory(await koalaVisibleBots(deps.prisma, run, teammates)), groupDirectory]
+      .filter(Boolean)
+      .join("\n\n") || undefined;
   return {
     pluginLine,
     taughtSkillsLine,

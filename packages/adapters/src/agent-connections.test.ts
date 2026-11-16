@@ -1,5 +1,6 @@
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import { RunHistoryWriteError } from "@rakazo/db";
+import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { describe, expect, it, vi } from "vitest";
 import type { AgentConnectionDeps } from "./agent-connections.js";
 import {
@@ -193,6 +194,8 @@ function createDeps(
       query.join("").includes("FROM bots") ? policyRows() : txMock.$queryRaw(query),
     ),
   };
+  withKoalaFullAccessFixture(prisma);
+  withKoalaFullAccessFixture(txMock);
   // connectAgent claim+invite runs on the transaction client.
   Object.assign(txMock, {
     agentConnection: prisma.agentConnection,

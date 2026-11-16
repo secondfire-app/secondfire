@@ -13,7 +13,7 @@ import {
   CLOUDFLARE_WORKERS_AI_PROVIDER_ID,
   cloudflareModelConfigMessage,
 } from "./cloudflare-ai-gateway.js";
-import { createRunExecutor as createExecutor } from "./executor.js";
+import { createRunExecutor as createExecutor } from "./koala-access-executor.test-support.js";
 import { serializeModelSecret } from "./model-secret.js";
 import { UnavailableModelForAuthError, validateConnectedModelChoice } from "./model-selection.js";
 import {

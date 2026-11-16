@@ -13,6 +13,8 @@ import {
   homeOrganizationId,
   IsolationError,
   isOwnerRole,
+  koalaBotContentCounts,
+  koalaGroupContentSpaces,
   leaveSpace,
   listSpaceMembers,
   previewSpaceInvite,
@@ -358,16 +360,8 @@ async function memberSpaceNavigation(
     // Active-only navigation lists miss archived content in other spaces; count any
     // bot/group in the actor's spaces (including another member's) so a shared
     // non-empty space cannot look empty for onboarding redirects.
-    deps.prisma.bot.groupBy({
-      by: ["spaceId"],
-      where: { spaceId: { in: spaceIds } },
-      _count: { _all: true },
-    }),
-    deps.prisma.chatGroup.findMany({
-      where: { spaceId: { in: spaceIds } },
-      select: { spaceId: true },
-      distinct: ["spaceId"],
-    }),
+    koalaBotContentCounts(deps.prisma, spaceIds, actor.userId),
+    koalaGroupContentSpaces(deps.prisma, spaceIds, actor.userId),
   ]);
   const botCounts = new Map(contentBots.map((row) => [row.spaceId, row._count._all]));
   const spacesWithContent = new Set([

@@ -2,6 +2,7 @@ import type { InferRouterInitialContext } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
+import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "./router.js";
 import { createRouter } from "./router.js";
@@ -282,7 +283,7 @@ function messagingDeps(
     send: vi.fn(async () => undefined),
   };
   const deps = {
-    prisma,
+    prisma: withKoalaFullAccessFixture(prisma),
     jobs: { enqueue },
     messagingDelivery,
     env: {

@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@rakazo/db";
+import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { expect, it, vi } from "vitest";
 import { loadUserIncomingCalls } from "./call-request.js";
 import type { ExecutorDeps } from "./executor-deps.js";
@@ -56,6 +57,7 @@ it.each(["run", "member"])(
       events: {},
       notifications: { send },
     } as unknown as ExecutorDeps;
+    deps.prisma = withKoalaFullAccessFixture(deps.prisma);
     if (source === "run")
       await notifyRun(
         deps,

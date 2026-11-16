@@ -20,6 +20,7 @@ import { AskCard } from "../../components/AskCard";
 import { CollaborationMarker } from "../../components/ai/CollaborationMarker";
 import { CloudAgentCard } from "../../components/CloudAgentCard";
 import { ComputerCard } from "../../components/ComputerCard";
+import { isKoalaEmailDraft, KoalaEmailDraftCard } from "../../components/koala-access-email";
 import { McpAppCard } from "../../components/McpAppCard";
 import { PageBlockCard } from "../../components/pages/PageBlockCard";
 import { SubagentCard } from "../../components/SubagentCard";
@@ -157,7 +158,9 @@ export const MessageView = memo(function MessageView({
     message.role === "bot" &&
     message.blocks.length > 0 &&
     message.blocks.every(
-      (block) => block.kind === "text" || block.kind === "progress" || block.kind === "steps",
+      (block) =>
+        !isKoalaEmailDraft(block) &&
+        (block.kind === "text" || block.kind === "progress" || block.kind === "steps"),
     );
   const isLive = message.id.startsWith("progress:");
   const quoteMessageId = message.id.includes(":") ? undefined : message.id;
@@ -357,6 +360,10 @@ export const MessageView = memo(function MessageView({
         )}
       >
         {blocks.map((block, i) => {
+          if (isKoalaEmailDraft(block) && message.botId)
+            return (
+              <KoalaEmailDraftCard key={i} draft={block.koalaEmailDraft} botId={message.botId} />
+            );
           if (block.kind === "steps" && shouldRenderToolCard(block, showToolActivity)) {
             return (
               <StandaloneToolActivity

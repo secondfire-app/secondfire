@@ -4,7 +4,7 @@ import type { Deferred } from "@rakazo/core/test-async";
 import { deferred } from "@rakazo/core/test-async";
 import { describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycleModule from "./computer-lifecycle.js";
-import { createRunExecutor } from "./executor.js";
+import { createRunExecutor } from "./koala-access-executor.test-support.js";
 
 const lifecycleMocks = vi.hoisted(() => ({
   renewComputerExecutionLease: vi.fn(async () => true),

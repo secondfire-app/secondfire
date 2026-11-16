@@ -9,6 +9,8 @@ import {
 import { isOwnerRole } from "./billing.js";
 import type { Prisma, PrismaClient } from "./client.js";
 import { consultantRequestAccount } from "./consultant-request.js";
+import { koalaAccessForBot } from "./koala-access.js";
+import { koalaConsultantAttribution, koalaVisiblePageShares } from "./koala-access-consultants.js";
 import { runAsSystem } from "./row-security.js";
 import { recordSecurityEvent } from "./security-events.js";
 import { requireSpaceOwner } from "./space-members.js";
@@ -45,6 +47,7 @@ export function isConsultantAccount(
 
 const pageSelect = {
   id: true,
+  botId: true,
   title: true,
   spaceId: true,
   userId: true,
@@ -106,6 +109,8 @@ export function createConsultantService(prisma: PrismaClient) {
       select: pageSelect,
     });
     if (!page) throw missing();
+    if (page.botId && (await koalaAccessForBot(tx, actor, page.botId)).level === "hidden")
+      throw missing();
     return page;
   };
   const owner = async (tx: Prisma.TransactionClient, actor: Actor) => {
@@ -195,6 +200,7 @@ export function createConsultantService(prisma: PrismaClient) {
     };
   };
   const summaries = async (tx: Prisma.TransactionClient, shares: Share[], userId: string) => {
+    shares = koalaConsultantAttribution(shares, await isConsultantAccount(tx, userId));
     const stats = await commentStats(tx, shares, userId);
     return shares.map((share) => {
       const page = share.page,
@@ -380,7 +386,7 @@ export function createConsultantService(prisma: PrismaClient) {
   };
   const ownDocuments = async (tx: Prisma.TransactionClient, actor: Actor) => {
     await companyPerson(tx, actor);
-    const rows = await tx.consultantShare.findMany({
+    let rows = await tx.consultantShare.findMany({
       where: {
         spaceId: actor.spaceId,
         ...active,
@@ -389,6 +395,7 @@ export function createConsultantService(prisma: PrismaClient) {
       },
       include: shareInclude,
     });
+    rows = await koalaVisiblePageShares(tx, actor.userId, rows);
     const documents = await summaries(tx, rows, actor.userId);
     return sortDocuments(
       rows.map((share, index) => ({

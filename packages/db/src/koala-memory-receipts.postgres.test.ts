@@ -72,6 +72,20 @@ const enabled =
       });
       for (const id of [tag, `${tag}-other`])
         await p.space.create({ data: { id, organizationId: tag, name: "Invented" } });
+      await p.member.create({
+        data: { id: tag, organizationId: tag, userId: tag, role: "owner", createdAt: new Date() },
+      });
+      await p.spaceMember.upsert({
+        where: { spaceId_userId: tenant(tag) },
+        create: {
+          id: tag,
+          organizationId: tag,
+          ...tenant(tag),
+          role: "owner",
+          createdAt: new Date(),
+        },
+        update: { role: "owner" },
+      });
       await p.bot.create({
         data: { id: tag, spaceId: tag, userId: tag, name: "Invented Agent", color: "#000000" },
       });
@@ -79,6 +93,59 @@ const enabled =
         data: [row(`${tag}-one`), row(`${tag}-two`, `${tag}-other`)],
       });
     });
+  });
+  it("persists successful writes for a limited requester who cannot view memory", async () => {
+    const userId = `${tag}-limited`;
+    const path = "notes/limited-request.md";
+    await system(async () => {
+      await app.prisma.user.create({
+        data: { id: userId, name: "Invented Limited", email: `${userId}@example.test` },
+      });
+      await app.prisma.member.create({
+        data: { id: userId, organizationId: tag, userId, role: "member", createdAt: new Date() },
+      });
+      await app.prisma.spaceMember.upsert({
+        where: { spaceId_userId: { spaceId: tag, userId } },
+        create: {
+          id: userId,
+          organizationId: tag,
+          spaceId: tag,
+          userId,
+          role: "member",
+          createdAt: new Date(),
+        },
+        update: { role: "member" },
+      });
+      const limits = {
+        mode: "act",
+        email: false,
+        files: true,
+        computer: false,
+        instructions: false,
+        memory: false,
+        activity: false,
+      };
+      await app.prisma
+        .$executeRaw`INSERT INTO koala_access_grants (id,"spaceId","botId",recipient,"userId",level,"ownBoundaries") VALUES (${userId},${tag},${tag},'user',${userId},'limited',${JSON.stringify(limits)}::jsonb)`;
+    });
+    try {
+      await runAsTenant({ spaceId: tag, userId }, () =>
+        recordMemoryReceipts(app.prisma, { spaceId: tag, userId, botId: tag }, "write", {
+          document: path,
+        }),
+      );
+      expect(
+        await system(() => app.prisma.memoryReceipt.findMany({ where: { spaceId: tag, path } })),
+      ).toEqual([expect.objectContaining({ userId, botId: tag, toolName: "write", path })]);
+      expect(
+        await runAsTenant({ spaceId: tag, userId }, () =>
+          app.prisma.memoryReceipt.findMany({ where: { spaceId: tag, path } }),
+        ),
+      ).toEqual([]);
+    } finally {
+      await system(() => app.prisma.memoryReceipt.deleteMany({ where: { spaceId: tag, path } }));
+      await system(() => app.prisma.user.deleteMany({ where: { id: userId } }));
+    }
   });
   afterAll(async () => {
     if (app) {
@@ -287,7 +354,12 @@ const enabled =
       await app.prisma.bot.delete({ where: { id: tag } });
       await app.prisma.user.delete({ where: { id: tag } });
     });
-    const receipt = await runAsTenant(tenant(tag), () =>
+    expect(
+      await runAsTenant(tenant(tag), () =>
+        app.prisma.memoryReceipt.findUnique({ where: { id: `${tag}-one` } }),
+      ),
+    ).toBeNull();
+    const receipt = await system(() =>
       app.prisma.memoryReceipt.findUnique({ where: { id: `${tag}-one` } }),
     );
     expect(receipt).toMatchObject({

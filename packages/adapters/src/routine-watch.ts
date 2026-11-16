@@ -37,6 +37,7 @@ import { scheduleComputerSleep } from "./computer-idle.js";
 import { ComputerBusyError, provisionComputer } from "./computer-lifecycle.js";
 import { resolveBotWorkspaceCwd, teamBotWorkspaceDirectory } from "./computer-support.js";
 import { connectedContext, selectRunConnections } from "./connection-context.js";
+import { koalaWatchRefusal, koalaWatchTool } from "./koala-access-execution.js";
 import { nativeShellCommandArgv } from "./native-shell.js";
 import { isEgressRefused } from "./network-address.js";
 import { loadPurchaseRedactions } from "./purchase-service.js";
@@ -134,6 +135,8 @@ export async function checkRoutineWatch(
 ): Promise<RoutineWatchOutcome> {
   const watch = parseRoutineWatch(routine.watch);
   if (!watch) throw new RoutineWatchError("The change trigger's settings are not valid.");
+  const boundaryRefusal = await koalaWatchRefusal(deps.prisma, routine, watch.kind);
+  if (boundaryRefusal) throw new RoutineWatchError(boundaryRefusal);
   const previous = parseRoutineWatchState(routine.watchState);
   const reading =
     watch.kind === "http"
@@ -740,6 +743,8 @@ async function readTool(
     })) as ActionApprovalRule[],
   });
   if (refusal) throw new RoutineWatchError(refusal);
+  const boundaryRefusal = await koalaWatchTool(deps.prisma, routine, resolved);
+  if (boundaryRefusal) throw new RoutineWatchError(boundaryRefusal.error);
   let data: unknown;
   let failure: string | null = null;
   try {

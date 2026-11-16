@@ -12,6 +12,7 @@ import type {
   TicketComment as TicketCommentRow,
   Ticket as TicketRow,
 } from "./client.js";
+import { koalaTicketCommentWhere, koalaTicketWhere } from "./koala-access-tickets.js";
 
 /** skipDuplicates tolerates concurrent first opens without aborting their transactions. */
 export async function ensureBoard(prisma: PrismaClient, spaceId: string): Promise<BoardRow> {
@@ -53,17 +54,27 @@ export async function findTicket(
   prisma: PrismaClient,
   spaceId: string,
   board: { id: string; ticketPrefix: string },
-  input: { id?: string; ref?: string },
+  input: { id?: string; ref?: string; userId?: string },
 ): Promise<TicketRow | null> {
   if (input.id) {
     return prisma.ticket.findFirst({
-      where: { id: input.id, spaceId, boardId: board.id },
+      where: {
+        id: input.id,
+        spaceId,
+        boardId: board.id,
+        ...(input.userId ? await koalaTicketWhere(prisma, { spaceId, userId: input.userId }) : {}),
+      },
     });
   }
   const parsed = input.ref ? parseTicketRef(input.ref, board.ticketPrefix) : null;
   if (!parsed) return null;
   return prisma.ticket.findFirst({
-    where: { number: parsed.number, spaceId, boardId: board.id },
+    where: {
+      number: parsed.number,
+      spaceId,
+      boardId: board.id,
+      ...(input.userId ? await koalaTicketWhere(prisma, { spaceId, userId: input.userId }) : {}),
+    },
   });
 }
 
@@ -111,12 +122,17 @@ export function toTicketDto(row: TicketRow, ticketPrefix: string): Ticket {
 }
 
 export async function listTicketComments(
-  prisma: Pick<PrismaClient, "ticketComment">,
+  prisma: Pick<PrismaClient, "ticketComment" | "$queryRaw">,
   spaceId: string,
   ticketId: string,
+  userId?: string,
 ) {
   return prisma.ticketComment.findMany({
-    where: { ticketId, spaceId },
+    where: {
+      ticketId,
+      spaceId,
+      ...(userId ? await koalaTicketCommentWhere(prisma, { spaceId, userId }) : {}),
+    },
     include: { authorBot: { select: { name: true } }, authorUser: { select: { name: true } } },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });

@@ -7,7 +7,7 @@ import type {
 } from "@rakazo/adapter-kit";
 import type { Actor, MessagingInstallationSummary } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { IsolationError, runAsSystem } from "@rakazo/db";
+import { IsolationError, koalaVisibleBotReferences, runAsSystem } from "@rakazo/db";
 import { credentialDigest } from "./credential-digest.js";
 import { installationSenderAddress } from "./installed-messaging-surface.js";
 import type { SecretCleanup, SecretCleanupDeps } from "./secret-cleanup.js";
@@ -199,7 +199,9 @@ export class MessagingInstallations implements MessagingInstallationStore {
         orderBy: { createdAt: "asc" },
       }),
     );
-    return rows.map(({ bot, ...row }) => ({ ...row, botName: bot.name }));
+    return (await koalaVisibleBotReferences(this.prisma, actor.userId, rows)).map(
+      ({ bot, ...row }) => ({ ...row, botName: bot.name }),
+    );
   }
 
   /** A teammate's workspace in this space accepts the user's DM link; their own rows link directly. */
@@ -212,9 +214,9 @@ export class MessagingInstallations implements MessagingInstallationStore {
           userId: { not: actor.userId },
           space: { memberships: { some: { userId: actor.userId } } },
         },
-        select: { id: true },
+        select: { id: true, botId: true },
       });
-      for (const { id } of candidates) {
+      for (const { id } of await koalaVisibleBotReferences(this.prisma, actor.userId, candidates)) {
         if (await this.activeRow({ id })) return true;
       }
       return false;

@@ -7,6 +7,7 @@ vi.mock("./notification-identity.js", () => ({ notificationIdentity: async () =>
 // Each person's own unread count: Ada has 2 unread chats, Bea 5.
 const snoozing = vi.hoisted(() => new Set<string>());
 vi.mock("@rakazo/db", () => ({
+  koalaVisibleThreadRecipients: async (_: unknown, _thread: string, userIds: string[]) => userIds,
   countUnreadInboxChats: async (_: unknown, { userId }: { userId: string }) =>
     userId === "user-1" ? 2 : 5,
   membersSnoozing: async (_: unknown, _threadId: string, userIds: string[]) =>

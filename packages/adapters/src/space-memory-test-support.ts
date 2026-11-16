@@ -143,6 +143,7 @@ function matchesServer(row: PersonalMemoryServer, where: ServerFilter): boolean 
 }
 export function memoryPrisma(rows: PersonalMemoryServer[] = []) {
   return {
+    $queryRaw: async () => [{ allowed: true, denied: [] }],
     mcpServer: {
       findMany: async ({ where }: { where: ServerFilter }) =>
         rows.filter((row) => matchesServer(row, where)),

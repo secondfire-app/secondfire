@@ -3,6 +3,7 @@ import type { ProductEvent } from "@rakazo/contracts";
 import { getLogger } from "@rakazo/logging";
 import type { PrismaClient } from "./client.js";
 import { JsonObject, readJsonColumn } from "./json-column.js";
+import { koalaWatchThreadAccess } from "./koala-access-stream.js";
 import { readRunTimingFields } from "./run-timing.js";
 
 const EVENT_BATCH_SIZE = 200;
@@ -57,6 +58,7 @@ export async function* followThreadEvents(
 ): AsyncGenerator<ProductEvent> {
   let seq = cursor;
   const latch = new ChangeLatch();
+  const access = await koalaWatchThreadAccess(prisma, threadId, realtime, () => latch.notify());
   const unsubscribe = realtime
     ? await realtime
         .subscribe(threadTopic(threadId), () => latch.notify())
@@ -67,9 +69,11 @@ export async function* followThreadEvents(
       const observedGeneration = latch.generation;
       let batchSize = 0;
       do {
+        await access.assertVisible();
         const events = await eventsAfter(prisma, threadId, seq, EVENT_BATCH_SIZE);
         batchSize = events.length;
         for (const event of events) {
+          await access.assertVisible();
           seq = event.seq;
           yield mapProductEvent(event);
         }
@@ -78,6 +82,7 @@ export async function* followThreadEvents(
       await latch.waitForChange(observedGeneration, catchUpMs, signal);
     }
   } finally {
+    await access.close();
     await unsubscribe();
   }
 }

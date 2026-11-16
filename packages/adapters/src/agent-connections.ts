@@ -13,6 +13,8 @@ import {
   createThreadMessageInTransaction,
   crossSpaceCommunicationAllowed,
   isUniqueViolation,
+  requireKoalaBotAccess,
+  requireKoalaCompanyManager,
   runAsSystem,
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
@@ -62,6 +64,7 @@ async function requestConnection(
   sender: { id: string; name: string },
   input: { address?: string },
 ): Promise<Result> {
+  await requireKoalaCompanyManager(deps.prisma, _run);
   const address = input.address?.trim();
   if (!address) return { ok: false, error: "address is required" };
   const requesterIdentity = await deps.prisma.messagingIdentity.findUnique({
@@ -247,6 +250,7 @@ async function respondToConnection(
   sender: { id: string; name: string },
   input: { accept: boolean; connectionId: string; connectionVersion: number },
 ): Promise<Result> {
+  await requireKoalaCompanyManager(deps.prisma, _run);
   const pending = await deps.prisma.agentConnection.findFirst({
     where: {
       targetBotId: sender.id,
@@ -294,6 +298,7 @@ async function deliverToConnectedAgent(
   sender: { id: string; name: string },
   input: { address?: string; message: string; deliveryKey?: string },
 ): Promise<Result> {
+  await requireKoalaBotAccess(deps.prisma, run, sender.id);
   const message = clampBotMessage(String(input.message ?? ""));
   if (!message) return { ok: false, error: "message is required" };
   const address = input.address?.trim();
@@ -348,6 +353,7 @@ async function deliverToConnectedAgent(
   let committed!: Awaited<ReturnType<typeof deliverTx>>;
   const deliverTx = () =>
     deps.prisma.$transaction(async (tx) => {
+      await requireKoalaBotAccess(tx, run, sender.id);
       if (deliveryKey) {
         const already = await tx.message.findUnique({
           where: { threadId_clientNonce: { threadId: targetThreadId, clientNonce: deliveryKey } },

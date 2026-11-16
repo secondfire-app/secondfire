@@ -14,6 +14,7 @@ import {
   appendEventInTransaction,
   createThreadMessageInTransaction,
   IsolationError,
+  koalaVisibleGroups,
   lockSpaceGroup,
   THREAD_LOCK_TRANSACTION_OPTIONS,
   touchGroupUpdatedAt,
@@ -66,7 +67,8 @@ export async function handoffToGroupBot(
         },
       },
     });
-    if (!group?.thread) return { error: "group is no longer available" } as const;
+    if (!group?.thread || !(await koalaVisibleGroups(tx, run, [group])).length)
+      return { error: "group is no longer available" } as const;
     const targetThreadId = group.thread.id;
     // Match message_bot's lock order and serialize source cancellation/clearing with delivery.
     for (const threadId of [...new Set([run.threadId, targetThreadId])].sort()) {
@@ -278,7 +280,7 @@ export async function loadGroupContext(
 /** Only the current bot's active groups in its space are discoverable. */
 export async function loadBotGroupDirectory(
   prisma: PrismaClient,
-  actor: { botId: string; spaceId: string },
+  actor: { botId: string; spaceId: string; userId: string },
 ): Promise<string | undefined> {
   const groups = await prisma.chatGroup.findMany({
     where: {
@@ -300,7 +302,7 @@ export async function loadBotGroupDirectory(
     take: 40,
   });
   return renderBotGroupDirectory(
-    groups.map((group) => ({
+    (await koalaVisibleGroups(prisma, actor, groups)).map((group) => ({
       id: group.id,
       name: group.name,
       members: group.members.map((member) => member.bot),

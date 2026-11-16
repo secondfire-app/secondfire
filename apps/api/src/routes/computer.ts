@@ -69,6 +69,7 @@ import {
   withViewOnly,
 } from "../computer-control.js";
 import { scrollPoint } from "../computer-input.js";
+import { koalaComputerScreenControl } from "../koala-access-computer.js";
 import type { RouterContext } from "./context.js";
 import { computerContext } from "./shared.js";
 
@@ -671,7 +672,12 @@ export function computerRoutes(ctx: RouterContext) {
         }
         const computer = bot.computer;
         // Everyone in the Space can watch; only the person holding control can drive it.
-        const holder = holdsComputerControl(computer, bot.id, context.actor);
+        const holder = await koalaComputerScreenControl(
+          deps.prisma,
+          context.actor,
+          bot.id,
+          holdsComputerControl(computer, bot.id, context.actor),
+        );
         const session = await deps.sandbox
           .connectScreen(
             toComputerRef(computer),
@@ -741,7 +747,15 @@ export function computerRoutes(ctx: RouterContext) {
       }),
       heartbeat: authed.computer.heartbeat.handler(async ({ context, input }) => {
         const bot = await repos.getBot(context.actor, input.botId);
-        if (bot.computer && holdsComputerControl(bot.computer, bot.id, context.actor)) {
+        if (
+          bot.computer &&
+          (await koalaComputerScreenControl(
+            deps.prisma,
+            context.actor,
+            bot.id,
+            holdsComputerControl(bot.computer, bot.id, context.actor),
+          ))
+        ) {
           await renewComputerControl(
             deps,
             bot.computer.id,

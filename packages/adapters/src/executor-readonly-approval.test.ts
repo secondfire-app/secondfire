@@ -16,11 +16,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DENIED_ACTION_ERROR, isApprovalPausedResult } from "./approval-effect.js";
 import { MAX_SHARED_MEMORY_CHARS } from "./builtin.tool-definition.js";
 import type * as ComputerLifecycleModule from "./computer-lifecycle.js";
-import { createRunExecutor } from "./executor.js";
 import { fakeSpendingPrisma } from "./fake-spending.js";
 import { FakeWebProvider } from "./fake-web.js";
 import type * as FleetToolsModule from "./fleet-tools.js";
 import type { HostComputerRequest } from "./host-computer-protocol.js";
+import { createRunExecutor } from "./koala-access-executor.test-support.js";
 import {
   CATALOG_EXECUTE,
   catalogEntries,
@@ -210,7 +210,7 @@ function fixture({
     userId: "user-1",
     status: "queued",
     trigger,
-    sourceMessageId: sourceRole ? "source-1" : null,
+    sourceMessageId: sourceRole || trigger === "bot_message" ? "source-1" : null,
     leaseFence: 0,
   };
   const createdAt = new Map<string, Date>();
@@ -351,6 +351,7 @@ function fixture({
       }),
     },
     bot: {
+      count: vi.fn(async () => 1),
       findUniqueOrThrow: vi.fn(async () => ({
         ...instructionState,
         id: run.botId,
@@ -408,7 +409,23 @@ function fixture({
         async (_query?: { where?: { OR?: unknown } }): Promise<{ id: string } | null> => null,
       ),
       findUnique: vi.fn(async () =>
-        sourceRole ? { role: sourceRole, blocks: [{ kind: "text", text: prompt }] } : null,
+        trigger === "bot_message"
+          ? {
+              id: "source-1",
+              role: sourceRole ?? "user",
+              blocks: [
+                {
+                  kind: "bot_message_received",
+                  fromBotId: "local-peer",
+                  fromBotName: "Invented peer",
+                  text: prompt,
+                  hop: 1,
+                },
+              ],
+            }
+          : sourceRole
+            ? { role: sourceRole, blocks: [{ kind: "text", text: prompt }] }
+            : null,
       ),
       findMany: vi.fn(async () => []),
       create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({

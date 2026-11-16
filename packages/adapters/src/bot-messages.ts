@@ -14,6 +14,8 @@ import {
   appendEventInTransaction,
   createThreadMessageInTransaction,
   isUniqueViolation,
+  koalaVisibleBots,
+  requireKoalaBotAccess,
   spaceTakesWork,
   storedMessageBlocks,
   THREAD_LOCK_TRANSACTION_OPTIONS,
@@ -102,7 +104,7 @@ export async function messageBot(
     where: { spaceId: run.spaceId, archivedAt: null },
     select: { id: true, name: true, thread: { select: { id: true } } },
   });
-  const target = resolveBotAddress(candidates, {
+  const target = resolveBotAddress(await koalaVisibleBots(deps.prisma, run, candidates), {
     botId: input.bot_id,
     name: input.confirm_name,
   });
@@ -199,6 +201,7 @@ export async function messageBot(
         if (!senderStillRunning)
           return { ok: false as const, error: "source run is no longer active" };
 
+        await requireKoalaBotAccess(tx, run, target.id);
         // Re-read the target inside the transaction: it can be archived between
         // resolving it above and committing here.
         const stillAddressable = await tx.bot.findFirst({

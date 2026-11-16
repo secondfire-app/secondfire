@@ -3,6 +3,7 @@ import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
 import type { Actor, BotSecretMetadata } from "@rakazo/contracts";
 import { encodeLoginSecret, newVaultImportRows, parseVaultCsv } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
+import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "./router.js";
 import { createRouter } from "./router.js";
@@ -138,7 +139,7 @@ function botSecretDeps(seed: Row[] = []) {
   const auth = { hasRecentIdentityConfirmation: vi.fn(async () => false) };
   const deps = {
     auth,
-    prisma: prisma as unknown as PrismaClient,
+    prisma: withKoalaFullAccessFixture(prisma) as unknown as PrismaClient,
     secrets,
     env: {
       defaultProvider: "fake",

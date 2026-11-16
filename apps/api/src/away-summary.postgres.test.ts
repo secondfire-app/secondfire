@@ -33,6 +33,20 @@ suite("away summary with stored encrypted messages", () => {
       await db.prisma.space.create({
         data: { id: prefix, organizationId: prefix, name: "Inventato" },
       });
+      await db.prisma.member.create({
+        data: {
+          id: prefix,
+          organizationId: prefix,
+          userId: actor.userId,
+          role: "owner",
+          createdAt: now,
+        },
+      });
+      await db.prisma.spaceMember.upsert({
+        where: { spaceId_userId: actor },
+        create: { id: prefix, organizationId: prefix, ...actor, role: "owner", createdAt: now },
+        update: { role: "owner" },
+      });
       await db.prisma.bot.create({
         data: {
           id: prefix,

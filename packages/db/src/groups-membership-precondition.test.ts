@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "./client.js";
 import { createGroupRepos } from "./groups.js";
+import { withKoalaFullAccessFixture } from "./koala-access.test-support.js";
 
 const actor = {
   spaceId: "space-1",
@@ -49,7 +50,12 @@ function fixture(activeIds: string[]) {
     bot: { findMany: vi.fn().mockResolvedValue(owned) },
     $transaction: async (run: (client: typeof tx) => unknown) => run(tx),
   };
-  return { repos: createGroupRepos(prisma as unknown as PrismaClient), write, remove, create };
+  return {
+    repos: createGroupRepos(withKoalaFullAccessFixture(prisma) as unknown as PrismaClient),
+    write,
+    remove,
+    create,
+  };
 }
 
 describe("membership replacement precondition", () => {

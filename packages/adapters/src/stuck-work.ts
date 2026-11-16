@@ -14,6 +14,7 @@ import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   appendEventInTransaction,
   expireStuckRun,
+  koalaVisibleThreadRecipients,
   THREAD_LOCK_TRANSACTION_OPTIONS,
   withTransactionRetry,
 } from "@rakazo/db";
@@ -226,6 +227,7 @@ async function remindStuckRun(
   // A skipped push (notices off, no provider, or no push token yet) stays unmarked
   // so a later sweep can still remind during this same wait.
   if (!deps.notifications || !noticesEnabled(run)) return;
+  if (!(await koalaVisibleThreadRecipients(deps.prisma, run.threadId, [run.userId])).length) return;
   if (!(await pushCanDeliver(deps.notifications, run.userId))) return;
   const claimId = await withTransactionRetry(() =>
     deps.prisma.$transaction(
@@ -367,6 +369,7 @@ async function expireOne(
   await deps.events?.publishSpaceChange?.(run.spaceId, "runs");
   if (expired.continuationRunId) await wakeRun(deps.jobs, expired.continuationRunId);
   if (!noticesEnabled(run)) return;
+  if (!(await koalaVisibleThreadRecipients(deps.prisma, run.threadId, [run.userId])).length) return;
   const stopped = stuckWorkStoppedNotification(run.status, run.bot.name);
   const message = {
     kind: stopped.kind,

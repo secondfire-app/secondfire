@@ -109,6 +109,8 @@ describePostgres("account export (PostgreSQL)", () => {
         });
       await bot(`mine-${suffix}`, ownedSpace, exporter);
       await bot(`mine-shared-${suffix}`, sharedSpace, exporter);
+      await prisma.$executeRaw`INSERT INTO koala_access_grants (id,"spaceId","botId",recipient,level)
+        VALUES (${`export-access-${suffix}`},${sharedSpace},${`mine-shared-${suffix}`},'everyone','full')`;
       await bot(`theirs-${suffix}`, sharedSpace, other);
       const thread = await prisma.thread.create({
         data: {

@@ -8,6 +8,11 @@ import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+// These original tests cover the profile; access views have their own role matrix.
+vi.mock("../components/koala-access-company", () => ({
+  koalaAccessCompanySettings: (Profile: unknown) => Profile,
+}));
+
 vi.mock("@lingui/react/macro", () => {
   const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
     parts.reduce((text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`, "");

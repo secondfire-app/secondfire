@@ -1,6 +1,7 @@
 import { createHash, createHmac, pbkdf2Sync, randomBytes } from "node:crypto";
 import { Client, escapeIdentifier, escapeLiteral } from "pg";
 import type { PrismaClient } from "./generated/prisma/client.js";
+import { koalaAssertAccessCoverage } from "./koala-access-coverage.js";
 import { rlsBypassKey, runAsSystem } from "./row-security.js";
 
 /**
@@ -269,6 +270,7 @@ export interface RowSecurityStatus {
 
 /** Whether the connected login is actually subject to the row-level security policies. */
 export async function describeRowSecurity(prisma: PrismaClient): Promise<RowSecurityStatus> {
+  await koalaAssertAccessCoverage(prisma);
   const [row] = await prisma.$queryRawUnsafe<
     Array<{
       role: string;

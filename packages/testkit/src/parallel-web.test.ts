@@ -1,5 +1,6 @@
 import type { AgentRunRequest, AgentRuntime } from "@rakazo/adapter-kit";
 import { createRunExecutor, createWebProvider, PiAgentRuntime } from "@rakazo/adapters";
+import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycle from "../../adapters/src/computer-lifecycle.js";
 import { parallelMcpFixture } from "../../adapters/src/parallel-web.test-support.js";
@@ -104,7 +105,7 @@ function executorFixture(
   vi.stubEnv("WEB_PROVIDER", "parallel");
   vi.stubEnv("OPENROUTER_API_KEY", "fixture-openrouter-key");
   const executor = createRunExecutor({
-    prisma,
+    prisma: withKoalaFullAccessFixture(prisma),
     runtime,
     web: createWebProvider(undefined, peer.network),
     sandbox: { describe: () => ({ capabilities: { graphical: false } }) },
