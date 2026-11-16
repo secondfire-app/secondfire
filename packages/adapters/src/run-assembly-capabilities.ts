@@ -22,6 +22,7 @@ import { checkpointRunComputerWorkspace } from "./computer-workspace.js";
 import { resolveDeploymentModel } from "./deployment-model.js";
 import type { ExecutorDeps } from "./executor-deps.js";
 import { loadGroupContext } from "./group-handoff.js";
+import { koalaCompanyDisabledTools } from "./koala-access-tools.js";
 import { selectConfiguredModel } from "./model-roles.js";
 import {
   findConnectedModelCredential,
@@ -500,6 +501,7 @@ export async function resolveRunCapabilities(
   const graphicalToolsAllowed = graphical && acceptsImages && !heldForTakeover;
   const pageBrowserAllowed = graphical && browser.describe().capabilities.page && !heldForTakeover;
   const disabledBuiltinTools = disabledBuiltinToolSet([
+    ...(await koalaCompanyDisabledTools(deps.prisma, run)),
     ...(bot.disabledBuiltinTools ?? []),
     ...(deps.installationDisabledBuiltinTools ?? []),
   ]);

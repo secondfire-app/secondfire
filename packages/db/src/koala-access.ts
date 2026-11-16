@@ -44,11 +44,15 @@ export async function koalaCompanyRole(db: Db, scope: KoalaAccessScope) {
 }
 
 export async function requireKoalaCompanyManager(db: Db, scope: KoalaAccessScope): Promise<void> {
-  const role = await koalaCompanyRole(db, scope);
-  if (role !== "owner" && role !== "companyAdmin") {
+  if (!(await koalaCompanyMayManage(db, scope))) {
     throw new ClientError(
       "FORBIDDEN",
       "Only the owner and company administrators can manage agents",
     );
   }
+}
+
+export async function koalaCompanyMayManage(db: Db, scope: KoalaAccessScope): Promise<boolean> {
+  const role = await koalaCompanyRole(db, scope);
+  return role === "owner" || role === "companyAdmin";
 }

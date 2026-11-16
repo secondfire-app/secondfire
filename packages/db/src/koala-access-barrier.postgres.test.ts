@@ -459,15 +459,13 @@ suite("Koala hidden-agent database barrier", () => {
     try {
       await app.query("BEGIN");
       await app.query(
-        `INSERT INTO bots (id,"spaceId","userId",name,color,"updatedAt") VALUES ($1,$2,$3,'Nuovo','blue',now())`,
+        `INSERT INTO bots (id,"spaceId","userId",name,color,"updatedAt") VALUES ($1,$2,$3,'Nuovo','blue',now()) RETURNING id`,
         [id("created"), id("space"), id("T")],
       );
-      await app.query(`INSERT INTO threads (id,"spaceId","userId","botId") VALUES ($1,$2,$3,$4)`, [
-        id("created-thread"),
-        id("space"),
-        id("T"),
-        id("created"),
-      ]);
+      await app.query(
+        `INSERT INTO threads (id,"spaceId","userId","botId") VALUES ($1,$2,$3,$4) RETURNING id`,
+        [id("created-thread"), id("space"), id("T"), id("created")],
+      );
       await app.query("COMMIT");
       await asE();
       expect((await app.query("SELECT id FROM bots WHERE id=$1", [id("created")])).rowCount).toBe(
@@ -482,7 +480,7 @@ suite("Koala hidden-agent database barrier", () => {
   it("allows a member to create a group containing only visible agents", async () => {
     try {
       await app.query(
-        `INSERT INTO chat_groups (id,"spaceId","userId",name,"updatedAt") VALUES ($1,$2,$3,'Nuovo gruppo',now())`,
+        `INSERT INTO chat_groups (id,"spaceId","userId",name,"updatedAt") VALUES ($1,$2,$3,'Nuovo gruppo',now()) RETURNING id`,
         [id("created-group"), id("space"), id("E")],
       );
       await app.query(`INSERT INTO chat_group_members (id,"groupId","botId") VALUES ($1,$2,$3)`, [
@@ -511,7 +509,7 @@ suite("Koala hidden-agent database barrier", () => {
   });
   it("allows every restrictive barrier bypass only through the signed key helper", async () => {
     const policies = await owner.query(
-      `SELECT permissive,qual,with_check FROM pg_policies WHERE schemaname='public' AND policyname IN ('koala_access_visibility','koala_access_notices_own')`,
+      `SELECT permissive,qual,with_check FROM pg_policies WHERE schemaname='public' AND policyname IN ('koala_access_visibility','koala_access_notices_own','koala_access_manager_update','koala_access_manager_delete')`,
     );
     expect(policies.rows.length).toBeGreaterThan(40);
     for (const policy of policies.rows) {

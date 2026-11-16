@@ -880,7 +880,7 @@ describePostgres("row-level security (PostgreSQL)", () => {
       Array<{ policyname: string; qual: string; with_check: string | null }>
     >`
       SELECT policyname, qual, with_check FROM pg_policies WHERE schemaname = 'public'
-        AND policyname NOT IN ('koala_access_visibility','koala_access_notices_own') -- Restrictive Koala barriers have their own SQL assertion.
+        AND policyname NOT IN ('koala_access_visibility','koala_access_notices_own','koala_access_manager_update','koala_access_manager_delete') -- Restrictive Koala barriers have their own SQL assertion.
         AND (policyname LIKE '%\\_system' OR qual LIKE '%rls\\_%' OR with_check LIKE '%rls\\_%')`;
     expect(policies.length).toBeGreaterThan(50);
     expect(

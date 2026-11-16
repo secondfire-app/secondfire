@@ -172,6 +172,7 @@ import {
   IntegrationProviderConfigSchema,
   IntegrationSetupStateSchema,
 } from "./integration-settings.js";
+import { koalaAccessContract } from "./koala-access-rpc.js";
 import {
   ChatModelNoticeSchema,
   ChatModelRequestSchema,
@@ -338,6 +339,7 @@ export type OrganizationList = z.infer<typeof OrganizationListSchema>;
 
 export const appContract = {
   personCalls: personCallsContract,
+  koalaAccess: koalaAccessContract,
   koalaChecks: koalaChecksContract,
   memorySheets: memorySheetsContract,
   memoryReceipts: memoryReceiptsContract,

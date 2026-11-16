@@ -14,6 +14,7 @@ import {
   crossSpaceCommunicationAllowed,
   isUniqueViolation,
   requireKoalaBotAccess,
+  requireKoalaCompanyManager,
   runAsSystem,
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
@@ -63,6 +64,7 @@ async function requestConnection(
   sender: { id: string; name: string },
   input: { address?: string },
 ): Promise<Result> {
+  await requireKoalaCompanyManager(deps.prisma, _run);
   const address = input.address?.trim();
   if (!address) return { ok: false, error: "address is required" };
   const requesterIdentity = await deps.prisma.messagingIdentity.findUnique({
@@ -248,6 +250,7 @@ async function respondToConnection(
   sender: { id: string; name: string },
   input: { accept: boolean; connectionId: string; connectionVersion: number },
 ): Promise<Result> {
+  await requireKoalaCompanyManager(deps.prisma, _run);
   const pending = await deps.prisma.agentConnection.findFirst({
     where: {
       targetBotId: sender.id,

@@ -51,6 +51,7 @@ import { createAgentImportServices } from "../agent-import-services.js";
 import { createAgentSkillsService } from "../agent-skills.js";
 import { createBotRemoval } from "../bot-removal.js";
 import { guardConsultantRpc } from "../consultant-access.js";
+import { koalaAccessRpcGuard } from "../koala-access-guard.js";
 import { createMcpServers } from "../mcp-servers.js";
 import { createModelConnector, prepareAllowedThinkingLevels } from "../model-credentials.js";
 import { rosterChangeFor } from "../roster-procedures.js";
@@ -464,6 +465,7 @@ export function createRouterContext(deps: RouterDeps) {
   });
 
   const authed = os.use(signedIn).use(async ({ context, next, path }, input) => {
+    await koalaAccessRpcGuard(deps.prisma, context.actor, path);
     const result = await next();
     const event = procedureSecurityEvent(path, input, context.actor);
     if (event) await recordSecurityEvent(event);

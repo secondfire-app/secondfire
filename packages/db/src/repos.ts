@@ -28,7 +28,7 @@ import {
   resolveDefaultComputerMode,
   teamComputerUserId,
 } from "./computers.js";
-import { requireKoalaBotAccess } from "./koala-access.js";
+import { requireKoalaBotAccess, requireKoalaCompanyManager } from "./koala-access.js";
 import { koalaVisibleBots } from "./koala-access-visibility.js";
 import { createThreadMessageInTransaction } from "./messages.js";
 import { withNewestThreadMessages } from "./preview-messages.js";
@@ -471,6 +471,7 @@ export function createRepos(
         isolationLevel?: Prisma.TransactionIsolationLevel;
       },
     ): Promise<Bot> {
+      await requireKoalaCompanyManager(prisma, actor);
       // A reserved preview identity is also an idempotency key if the response is lost.
       const spawnKey = input.spawnKey ?? input.id;
       let modelProvider = input.modelProvider ?? null;

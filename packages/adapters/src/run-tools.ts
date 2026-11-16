@@ -1,6 +1,7 @@
 import type { AgentToolExecutionObserver } from "@rakazo/adapter-kit";
 import { BACKGROUND_HELPER_TRIGGER, toolResultTaintsRun } from "@rakazo/core";
 import { isTerminatingReplyResult } from "./approval-effect.js";
+import { koalaCompanyToolRefusal } from "./koala-access-tools.js";
 import { IMAGE_RETURNING_COMPUTER_TOOLS } from "./model-vision.js";
 import { MODEL_CANNOT_SEE_MESSAGE } from "./model-vision.prompt.js";
 import type { RunContext } from "./run-context.js";
@@ -118,6 +119,8 @@ async function dispatchTool(
     }
     return refused;
   };
+  const companyRefusal = await koalaCompanyToolRefusal(ctx.deps.prisma, ctx.run, name);
+  if (companyRefusal) return refuse(companyRefusal);
   if (!strategicInitiativeToolAllowed(name, ctx.run)) {
     return refuse(
       refusal(

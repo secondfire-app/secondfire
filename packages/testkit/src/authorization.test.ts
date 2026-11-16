@@ -24,6 +24,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { BotIntroHarness } from "./discard-bot-intro.js";
 import { discardBotIntroFromCreate } from "./discard-bot-intro.js";
 import { sessionCookieHeader } from "./index.js";
+import { KOALA_ACCESS_PROTECTED_CALLS } from "./koala-access-authorization.test-support.js";
 import { asSystem } from "./system-db.js";
 
 type App = { request: (input: string, init?: RequestInit) => Response | Promise<Response> };
@@ -235,6 +236,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
 
   it("rejects unauthenticated calls to every protected RPC family", async () => {
     const calls = exhaustiveProtectedCalls([
+      ...KOALA_ACCESS_PROTECTED_CALLS,
       ["me"],
       ["deployment/get"],
       ["deployment/update", { signupsEnabled: true }],
