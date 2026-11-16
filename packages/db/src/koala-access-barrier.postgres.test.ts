@@ -572,23 +572,65 @@ suite("Koala hidden-agent database barrier", () => {
       SELECT $1||'-bulk-team-'||n,$2,'Team '||n FROM generate_series(1,50) n`,
       [prefix, id("space")],
     );
-    await owner.query("ANALYZE messages; ANALYZE bots; ANALYZE koala_access_teams");
-    const messages = await app.query(
-      'EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON) SELECT * FROM messages WHERE "threadId"=$1 ORDER BY seq',
-      [id("thread")],
+    await owner.query(
+      `INSERT INTO koala_access_team_members ("spaceId","teamId","userId")
+       SELECT "spaceId",id,$2 FROM koala_access_teams WHERE "spaceId"=$1`,
+      [id("space"), id("E")],
     );
-    const bots = await app.query(
-      'EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON) SELECT id FROM bots WHERE "spaceId"=$1',
-      [id("space")],
+    await owner.query(
+      `INSERT INTO koala_access_grants (id,"spaceId","botId",recipient,"teamId",level,"ownBoundaries")
+       SELECT b.id||'-grant-'||n,b."spaceId",b.id,'team',$2||'-bulk-team-'||n,
+         CASE WHEN n%3=0 THEN 'hidden' WHEN n%3=1 THEN 'limited' ELSE 'full' END,
+         CASE WHEN n%3=1 THEN '{"mode":"respond","email":false,"files":false,"computer":false,"instructions":false,"memory":false,"activity":true}'::jsonb ELSE NULL END
+       FROM bots b CROSS JOIN generate_series(1,50) n WHERE b."spaceId"=$1`,
+      [id("space"), prefix],
+    );
+    await owner.query(
+      "ANALYZE messages; ANALYZE bots; ANALYZE koala_access_teams; ANALYZE koala_access_team_members; ANALYZE koala_access_grants",
+    );
+    const messagesSql =
+      'EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON) SELECT * FROM messages WHERE "threadId"=$1 ORDER BY seq';
+    const botsSql = 'EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON) SELECT id FROM bots WHERE "spaceId"=$1';
+    const appRole = String((await app.query("SELECT current_user AS role")).rows[0].role);
+    let before: { messages: unknown[]; bots: unknown[] } | undefined;
+    await owner.query("BEGIN");
+    try {
+      // Rollback restores these fork-only policies; upstream policies stay active throughout.
+      for (const table of ["messages", "threads", "bots"])
+        await owner.query(`DROP POLICY koala_access_visibility ON ${table}`);
+      await owner.query(
+        "SELECT set_config('app.space_id',$1,true),set_config('app.user_id',$2,true)",
+        [id("space"), id("E")],
+      );
+      await owner.query(`SET LOCAL ROLE "${appRole.replaceAll('"', '""')}"`);
+      before = {
+        messages: (await owner.query(messagesSql, [id("thread")])).rows,
+        bots: (await owner.query(botsSql, [id("space")])).rows,
+      };
+    } finally {
+      await owner.query("ROLLBACK");
+    }
+    const messages = await app.query(messagesSql, [id("thread")]);
+    const bots = await app.query(botsSql, [id("space")]);
+    const grants = await owner.query(
+      'EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON) SELECT * FROM koala_access_grants WHERE "spaceId"=$1 AND "botId"=$2',
+      [id("space"), id("legal")],
     );
     const directory = process.env.KOALA_ACCESS_REPORT_DIR;
     if (directory) {
       mkdirSync(directory, { recursive: true });
       writeFileSync(
         join(directory, `plans-${process.env.KOALA_ACCESS_PLAN_PHASE ?? "current"}.json`),
-        JSON.stringify({ messages: messages.rows, bots: bots.rows }, null, 2),
+        JSON.stringify(
+          { before, messages: messages.rows, bots: bots.rows, grantLookup: grants.rows },
+          null,
+          2,
+        ),
       );
     }
     expect(messages.rows[0]["QUERY PLAN"][0]["Execution Time"]).toBeLessThan(10_000);
+    expect(messages.rows[0]["QUERY PLAN"][0].Plan["Actual Rows"]).toBe(5000);
+    expect(bots.rows[0]["QUERY PLAN"][0].Plan["Actual Rows"]).toBe(200);
+    expect(grants.rows[0]["QUERY PLAN"][0].Plan["Node Type"]).not.toBe("Seq Scan");
   });
 });
