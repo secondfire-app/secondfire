@@ -27,11 +27,12 @@ import {
 import type { Actor, ModelCredential, ThinkingLevel } from "@rakazo/contracts";
 import {
   backupChoiceKey,
+  ConnectionSetupError,
   canonicalPiProviderId,
   OPENAI_COMPATIBLE_PROVIDER_ID,
   usableModelId,
 } from "@rakazo/contracts";
-import { clampCatalogThinkingLevel } from "@rakazo/core";
+import { ClientError, clampCatalogThinkingLevel } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
   appliedModelRole,
@@ -55,6 +56,7 @@ import { markExpectedFailure } from "@rakazo/logging/hono";
 import { mayUsePrivateEndpoint } from "../mcp-servers.js";
 import { firstModelConnectAnalytics } from "../model-connect-analytics.js";
 import {
+  modelConnectionErrorMessage,
   modelConnectionTarget,
   persistModelCredential,
   prepareAllowedThinkingLevels,
@@ -71,6 +73,26 @@ function assertAllowedConnection(provider: string, type: "oauth" | "api-key") {
   } catch (error) {
     throw new ORPCError("BAD_REQUEST", { message: (error as Error).message });
   }
+}
+
+/** A secret store outage is answered as one the member waits out; any other failure is unchanged. */
+function secretStoreOutage(error: unknown): unknown {
+  return error instanceof SecretStoreUnavailableError
+    ? new ClientError("SERVICE_UNAVAILABLE", "Service Unavailable", undefined, { cause: error })
+    : error;
+}
+
+/** What a probe found wrong with the server or its details is the member's to fix. */
+function probeRefusal(
+  error: unknown,
+  attempted: { apiKey?: string; headers?: Record<string, string> },
+): unknown {
+  return error instanceof ConnectionSetupError
+    ? new ClientError(
+        "BAD_REQUEST",
+        modelConnectionErrorMessage(error, "Could not list models", attempted),
+      )
+    : error;
 }
 
 export function modelsRoutes(ctx: RouterContext) {
@@ -203,8 +225,7 @@ export function modelsRoutes(ctx: RouterContext) {
             try {
               return dto(await deps.secrets.load(ciphertext, row.secretId));
             } catch (error) {
-              if (error instanceof SecretStoreUnavailableError)
-                throw new ORPCError("SERVICE_UNAVAILABLE", { cause: error });
+              if (error instanceof SecretStoreUnavailableError) throw secretStoreOutage(error);
               return dto();
             }
           }),
@@ -341,9 +362,7 @@ export function modelsRoutes(ctx: RouterContext) {
             );
             return { models };
           } catch (error) {
-            throw new ORPCError("BAD_REQUEST", {
-              message: error instanceof Error ? error.message : "Could not list models",
-            });
+            throw probeRefusal(error, { apiKey, headers });
           }
         },
       ),
@@ -357,9 +376,7 @@ export function modelsRoutes(ctx: RouterContext) {
           );
           return { models };
         } catch (error) {
-          throw new ORPCError("BAD_REQUEST", {
-            message: error instanceof Error ? error.message : "Could not list models",
-          });
+          throw probeRefusal(error, input);
         }
       }),
       beginOAuth: authed.models.beginOAuth.handler(async ({ context, input }) => {
@@ -397,7 +414,9 @@ export function modelsRoutes(ctx: RouterContext) {
                 reason: error instanceof Error ? error.message : String(error),
               });
               markExpectedFailure();
-              throw new ORPCError("SERVICE_UNAVAILABLE", { cause: error });
+              throw new ClientError("SERVICE_UNAVAILABLE", "Service Unavailable", undefined, {
+                cause: error,
+              });
             }
             throw error;
           });
@@ -627,17 +646,13 @@ export function modelsRoutes(ctx: RouterContext) {
             { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
           );
         }).catch((error: unknown) => {
-          if (error instanceof SecretStoreUnavailableError)
-            throw new ORPCError("SERVICE_UNAVAILABLE", { cause: error });
-          throw error;
+          throw secretStoreOutage(error);
         });
         return { ok: true as const };
       }),
       saveModelSettings: authed.models.saveModelSettings.handler(async ({ context, input }) => {
         await saveConnectionModelSettings(deps, context.actor, input).catch((error: unknown) => {
-          if (error instanceof SecretStoreUnavailableError)
-            throw new ORPCError("SERVICE_UNAVAILABLE", { cause: error });
-          throw error;
+          throw secretStoreOutage(error);
         });
         return { ok: true as const };
       }),

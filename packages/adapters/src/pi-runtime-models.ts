@@ -15,6 +15,7 @@ import {
   usableModelId,
 } from "@rakazo/contracts";
 import { assertAnthropicEnvironment, DEFAULT_OPENROUTER_MODEL_ID } from "./deployment-model.js";
+import { withVertexRouting } from "./google-vertex-routing.js";
 import { PiRuntimeCredentialStore, toOAuthCredential } from "./pi-credentials.js";
 import { liveModelSibling, withLiveImageInput, withModelCapabilities } from "./pi-live-model.js";
 import { registerLocalProvider } from "./pi-local-provider.js";
@@ -135,6 +136,7 @@ export function resolveRuntimeModel(modelConfig: AgentRunRequest["model"]): {
         // another provider would ship our key to a vendor it was not issued for.
         (modelConfig.apiKey ??
         (provider === "openrouter" ? process.env.OPENROUTER_API_KEY : undefined));
+  if (model) model = withVertexRouting(model, modelConfig);
   return { provider, modelId, models, model, apiKey, credentials };
 }
 
