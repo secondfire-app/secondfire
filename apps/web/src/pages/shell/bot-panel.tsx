@@ -583,6 +583,10 @@ export function BotSettings({
           </TabsTrigger>
         </TabsList>
         <TabsContent value={view} keepMounted>
+          {/* Koala: on a narrow screen the panel covers the chat, so every tab needs its own close. */}
+          {view === "checks" || view === "computer" ? (
+            <div className="mb-2 flex justify-end">{headerButtons}</div>
+          ) : null}
           {view === "checks" ? <KoalaChecksTab botId={bot.id} botName={name} /> : null}
           {view === "computer" ? computer : null}
           {view === "routines" || view === "pages" ? (
