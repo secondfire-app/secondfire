@@ -1,5 +1,5 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { DocumentMarkdown } from "@rakazo/chat-ui/web";
+import { KoalaMemoryReceiptMarkdown as DocumentMarkdown } from "@rakazo/chat-ui/web";
 import type { MemorySheet, MemorySheetDocument } from "@rakazo/contracts";
 import { MEMORY_SHEET_MAX_BYTES } from "@rakazo/contracts";
 import { resolveMemoryLink } from "@rakazo/core";
@@ -11,15 +11,20 @@ import type { RpcClient } from "../../lib/rpc";
 import { MemoryMap } from "./MemoryMap";
 import { memoryNeighbors } from "./memory-graph";
 import "./memory.css";
+import { useMemoryReceipts } from "./koala-memory-receipt-data";
+import type { MemoryReceiptContext } from "./koala-memory-receipt-view";
+import { MemoryReceiptHistory, MemoryReceiptLatest } from "./koala-memory-receipt-view";
 
 type Draft = { path: string; content: string; expectedRevision: string | null };
 
 export function MemoryPage({
   rpc,
   onOpenNavigation,
+  receiptContext,
 }: {
   rpc: RpcClient;
   onOpenNavigation: () => void;
+  receiptContext?: MemoryReceiptContext;
 }) {
   const { t, i18n } = useLingui();
   const mobile = useIsMobile();
@@ -146,6 +151,7 @@ export function MemoryPage({
     [sheets, selected],
   );
   const showingMap = view === "map" && !mobile;
+  const history = useMemoryReceipts(rpc, showingMap ? null : selected, reload);
   function select(path: string | null) {
     if (draft) return;
     setSelected(path);
@@ -503,6 +509,7 @@ export function MemoryPage({
                           </small>
                           {selectedDocument.agentName || t`Unfiled`}
                         </div>
+                        {!showingMap ? <MemoryReceiptLatest receipts={history.receipts} /> : null}
                       </div>
                       <div className={`memory-text ${showingMap ? "preview" : ""}`}>
                         <DocumentMarkdown
@@ -532,6 +539,15 @@ export function MemoryPage({
                           {selectedDocument.body}
                         </DocumentMarkdown>
                       </div>
+                      {!showingMap && history.loaded ? (
+                        <MemoryReceiptHistory
+                          key={selectedDocument.path}
+                          receipts={history.receipts}
+                          error={history.error}
+                          retry={history.retry}
+                          context={receiptContext ? { ...receiptContext, rpc } : undefined}
+                        />
+                      ) : null}
                       {showingMap || mobile ? (
                         <RelatedSheets sheets={neighbors} onSelect={select} />
                       ) : null}

@@ -12881,6 +12881,46 @@ msgstr ""
 msgid "The consultant immediately loses access to all shared documents."
 msgstr ""
 
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "by hand"
+msgstr "手動"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "for {name}"
+msgstr "{name} のために"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "from a scheduled activity"
+msgstr "定期タスクから"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "scheduled activity «{name}»"
+msgstr "定期タスク「{name}」"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "scheduled activity"
+msgstr "定期タスク"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "from a message received from outside"
+msgstr "外部から届いたメッセージから"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "message received from outside"
+msgstr "外部から届いたメッセージ"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "passed from another agent"
+msgstr "別のエージェントから引き継ぎ"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "other origin"
+msgstr "その他の発生元"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Unknown person"
+msgstr "不明なユーザー"
+
 #: apps/web/src/pages/shell/koala-check-tab.tsx
 msgid "“{rule}” can no longer be tried again. The rule stays in the instructions of {botName}."
 msgstr "「{rule}」は再試行できなくなります。ルールは{botName}の指示に残ります。"
@@ -13005,6 +13045,38 @@ msgstr "試行では実際の操作は行いません。エージェントはツ
 #: apps/web/src/pages/shell/koala-check-row.tsx
 msgid "today {time}"
 msgstr "今日 {time}"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Last change"
+msgstr "最終変更"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Open message"
+msgstr "メッセージを開く"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Could not open message. Try again."
+msgstr "メッセージを開けませんでした。再試行してください。"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "History"
+msgstr "履歴"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Could not load history."
+msgstr "履歴を読み込めませんでした。"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "No history before November 16."
+msgstr "11月16日より前の履歴はありません。"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Show all changes"
+msgstr "すべての変更を表示"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Show less"
+msgstr "表示を減らす"
 
 #: apps/web/src/pages/shell/koala-check-tab.tsx
 msgid "Try {current} of {total}"

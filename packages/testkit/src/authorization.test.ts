@@ -395,6 +395,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["memory/list", {}],
       ["awaySummary/get"],
       ["awaySummary/acknowledge", { asOf: "2026-11-15T10:00:00Z" }],
+      ["memoryReceipts/list", { path: "invented.md" }],
       ["memorySheets/status"],
       ["memorySheets/list", {}],
       ["memorySheets/read", { path: "invented.md" }],
@@ -638,7 +639,9 @@ describeWithDatabase("API authorization and resource isolation", () => {
 
     for (const { procedure, response } of results) {
       // The optional filesystem feature is deliberately absent in this harness.
-      expect(response.status, procedure).toBe(procedure.startsWith("memorySheets/") ? 404 : 401);
+      expect(response.status, procedure).toBe(
+        /^(memorySheets|memoryReceipts)\//.test(procedure) ? 404 : 401,
+      );
     }
   });
 

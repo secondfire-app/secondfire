@@ -641,6 +641,7 @@ model Member {
 }
 
 model Space {
+  memoryReceipts MemoryReceipt[]
   consultantAssignments ConsultantAssignment[]
   consultantInvites ConsultantInvite[]
   awaySummaryReads AwaySummaryRead[]
@@ -2975,4 +2976,29 @@ model ConsultantRead {
   version Int
   @@id([shareId, userId])
   @@map("koala_consultant_reads")
+}
+
+/// Koala fork: immutable identity snapshots survive deletion of actors and source conversations.
+model MemoryReceipt {
+  id String @id @default(cuid())
+  spaceId String
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  path String
+  botId String?
+  botName String?
+  userId String?
+  userName String?
+  sourceAuthorUserId String?
+  sourceAuthorName String?
+  runId String?
+  sourceMessageId String?
+  sourceThreadId String?
+  toolName String
+  originType String?
+  startedByPerson Boolean @default(false)
+  routineName String?
+  createdAt DateTime @default(now())
+  // koala_memory_receipts_lookup_idx is raw SQL: Prisma cannot express lower(path).
+  @@index([spaceId, path, createdAt(sort: Desc), id(sort: Desc)], map: "koala_memory_receipts_sheet_idx")
+  @@map("koala_memory_receipts")
 }

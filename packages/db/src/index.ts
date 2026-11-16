@@ -43,6 +43,7 @@ export * from "./external-conversations.js";
 export * from "./groups.js";
 export * from "./history-retrieval.js";
 export * from "./koala-checks.js";
+export * from "./koala-memory-receipts.js";
 export * from "./koala-person-calls.js";
 export * from "./memory-config.js";
 export * from "./messages.js";
