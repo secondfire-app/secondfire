@@ -36,6 +36,15 @@ const url = process.env.VERIFY_DATABASE === "1" ? process.env.DATABASE_URL : und
     );
     await db.query(indexMigration);
     await db.query(indexMigration);
+    const userIndex = readFileSync(
+      new URL(
+        "../prisma/migrations/29990105020000_koala_person_calls_user_index/migration.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    await db.query(userIndex);
+    await db.query(userIndex);
     await db.query(
       `CREATE ROLE "${role}" NOLOGIN; GRANT USAGE ON SCHEMA "${schema}" TO "${role}"; GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA "${schema}" TO "${role}"`,
     );
@@ -66,6 +75,15 @@ const url = process.env.VERIFY_DATABASE === "1" ? process.env.DATABASE_URL : und
     );
     expect(indexes.rows).toHaveLength(1);
     expect(indexes.rows[0].indexdef).toContain('("spaceId", "threadId")');
+    expect(indexes.rows[0].indexdef).not.toContain("WHERE");
+  });
+  it("indexes all calls by user for cascading account deletion", async () => {
+    const indexes = await db.query(
+      "SELECT indexdef FROM pg_indexes WHERE schemaname = $1 AND indexname = 'koala_person_calls_user_idx'",
+      [schema],
+    );
+    expect(indexes.rows).toHaveLength(1);
+    expect(indexes.rows[0].indexdef).toContain('("userId")');
     expect(indexes.rows[0].indexdef).not.toContain("WHERE");
   });
   it("replays additively and deduplicates recipients of a message", async () => {

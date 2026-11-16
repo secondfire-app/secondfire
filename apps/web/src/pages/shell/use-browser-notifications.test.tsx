@@ -2,11 +2,14 @@
 import { i18n } from "@lingui/core";
 import type { Bot, ChatAlert } from "@rakazo/contracts";
 import { TAKEOVER_COMPUTER_PENDING_STATE } from "@rakazo/core";
+import { QueryObserver } from "@tanstack/react-query";
 import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { queryClient } from "../../lib/query";
 import type { RpcClient } from "../../lib/rpc";
+import { personCallIndexKey } from "./koala-person-call-cache";
 import { useBrowserNotifications } from "./use-browser-notifications";
 
 type Frame = { type: "alert" | "roster" | "heartbeat"; alert?: ChatAlert };
@@ -166,6 +169,36 @@ afterEach(() => {
 });
 
 describe("useBrowserNotifications chat alerts", () => {
+  it("refreshes person calls once per initial roster frame, including reconnection", async () => {
+    vi.useFakeTimers();
+    const query = vi.fn(async () => []);
+    const observer = new QueryObserver(queryClient, {
+      queryKey: personCallIndexKey("user-1", "space-1"),
+      queryFn: query,
+      staleTime: Infinity,
+    });
+    const stop = observer.subscribe(() => {});
+    try {
+      await observer.refetch();
+      await open({ botId: "bot-a" });
+      streams[0]!.push({ type: "roster" });
+      await flush();
+      query.mockClear();
+      streams[0]!.fail(new Error("network"));
+      await flush();
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+      expect(streams).toHaveLength(2);
+      streams[1]!.push({ type: "roster" });
+      await flush();
+      expect(query).toHaveBeenCalledTimes(1);
+      streams[1]!.push({ type: "roster" });
+      await flush();
+      expect(query).toHaveBeenCalledTimes(2);
+    } finally {
+      stop();
+      queryClient.clear();
+    }
+  });
   it("alerts for every kind in another chat while the app is focused", async () => {
     await open({ botId: "bot-a" });
     await send({});

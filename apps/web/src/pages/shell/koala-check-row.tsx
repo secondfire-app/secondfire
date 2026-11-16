@@ -78,7 +78,11 @@ export function KoalaCheckRow({
     <li
       data-testid="koala-check-row"
       data-status={status}
-      className={cn("rounded-xl", open && "bg-accent", status === "queued" && "opacity-55")}
+      className={cn(
+        "@container rounded-xl",
+        open && "bg-accent",
+        status === "queued" && "opacity-55",
+      )}
     >
       <div className={cn("flex items-start gap-1 rounded-xl p-2.5", !open && "hover:bg-accent")}>
         <button
@@ -95,10 +99,10 @@ export function KoalaCheckRow({
             <span className="block truncate text-body-sm text-muted-foreground max-sm:text-body">
               {check.situation}
             </span>
-            <span className="mt-0.5 flex items-baseline justify-between gap-3 text-label">
+            <span className="mt-0.5 flex items-baseline justify-between gap-3 text-label @max-[380px]:flex-col @max-[380px]:gap-0.5">
               <span
                 className={cn(
-                  "min-w-0 truncate",
+                  "min-w-0 truncate @max-[380px]:overflow-visible @max-[380px]:whitespace-normal @max-[380px]:break-words",
                   strong ? "text-foreground" : "text-muted-foreground",
                   status === "failed" && "font-medium",
                 )}
@@ -110,7 +114,7 @@ export function KoalaCheckRow({
                   </span>
                 ) : null}
               </span>
-              <span className="shrink-0 text-right text-foreground/50">
+              <span className="shrink-0 text-right text-foreground/50 @max-[380px]:text-left @max-[380px]:break-words">
                 <Author check={check} now={now} />
               </span>
             </span>

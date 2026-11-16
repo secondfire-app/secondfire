@@ -11,7 +11,7 @@ import { followStream } from "../../lib/follow-stream";
 import { notificationIcon, prepareNotificationIcons } from "../../lib/notification-icon";
 import { queryClient } from "../../lib/query";
 import type { RpcClient } from "../../lib/rpc";
-import { openPersonCallStream, refreshPersonCallsOnFrame } from "./koala-person-call-cache";
+import { refreshPersonCallsOnFrame } from "./koala-person-call-cache";
 
 type PendingBrowserNotification = {
   event: Pick<ProductEvent, "id" | "type" | "threadId" | "botId" | "payload">;
@@ -121,12 +121,7 @@ export function useBrowserNotifications(
       }
     };
     const stop = followStream(
-      (signal) =>
-        openPersonCallStream(
-          () => rpc.notifications.subscribe(undefined, { signal }),
-          queryClient,
-          meIdRef.current,
-        ),
+      (signal) => rpc.notifications.subscribe(undefined, { signal }),
       (frame) => {
         void refreshPersonCallsOnFrame(queryClient, meIdRef.current, frame);
         if (frame.type === "roster") rosterRef.current?.changed();

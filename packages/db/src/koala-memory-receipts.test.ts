@@ -39,7 +39,6 @@ it("handles document batches and string references without scanning other resour
 it.each([
   {},
   { document: "../outside.md" },
-  { document: "a.txt" },
   { document: `${"a".repeat(510)}.md` },
   { document: "a\\b.md" },
   { folder: { path: "folder" } },
@@ -62,6 +61,19 @@ it("normalizes Unicode NFC and deduplicates aliases", () => {
     }),
   ).toEqual(["legale/caffé.md"]);
 });
+it.each(["verbale 12.03", "verbale 12.03.md", "verbale 12.03.MD"])(
+  "uses the same dotted sheet identity when writing and reading %s",
+  (path) => {
+    expect(memoryReceiptPaths({ document: path })).toEqual(["verbale 12.03.md"]);
+    expect(normalizeMemoryReceiptPath(path)).toBe("verbale 12.03.md");
+  },
+);
+it("preserves mdx and appends md to every other suffix", () => {
+  expect(memoryReceiptPaths({ documents: [{ path: "a.mdx" }, { path: "a.txt" }] })).toEqual([
+    "a.mdx",
+    "a.txt.md",
+  ]);
+});
 it("accepts 512 characters and records at most 20 distinct paths", () => {
   const path = `${"a".repeat(509)}.md`;
   expect(memoryReceiptPaths({ document: path })).toEqual([path]);
@@ -82,6 +94,9 @@ it.each([
   ["call_end", true, "person"],
   ["follow_up", true, "person"],
   ["follow_up", false, "agent"],
+  ["skill", true, "person"],
+  ["skill", false, "other"],
+  ["reaction", true, "person"],
   ["routine", false, "routine"],
   ["webhook", false, "external"],
   ["messaging", false, "external"],

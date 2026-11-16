@@ -30,10 +30,10 @@ export const MEMORY_RECEIPT_ORIGINS = {
   routine: "routine",
   resume: "agent",
   follow_up: "agent",
-  reaction: "other",
+  reaction: "person",
   call_end: "person",
   spawn: "agent",
-  skill: "agent",
+  skill: "other",
   bot_message: "agent",
   webhook: "external",
   messaging: "external",
@@ -50,7 +50,7 @@ export function memoryReceiptOrigin(
   trigger: string | null,
   startedByPerson: boolean,
 ): MemoryReceiptOrigin {
-  if (trigger === "follow_up" && startedByPerson) return "person";
+  if ((trigger === "follow_up" || trigger === "skill") && startedByPerson) return "person";
   return Object.hasOwn(MEMORY_RECEIPT_ORIGINS, trigger ?? "")
     ? MEMORY_RECEIPT_ORIGINS[trigger as RunTrigger]
     : "other";
@@ -66,12 +66,15 @@ export function normalizeMemoryReceiptPath(path: string): string | null {
       .normalize("NFC")
       .replace(/\/+/g, "/")
       .replace(/^\//, "");
-    if (!canonical.split("/").at(-1)?.includes(".")) canonical += ".md";
+    if (!/\.mdx?$/.test(canonical)) canonical += ".md";
+    // The sheet link validator accepts .md only; validate the same basename for .mdx receipts.
+    const mdx = canonical.endsWith(".mdx");
     const normalized = resolveMemoryLink(
       "root.md",
-      canonical.split("/").map(encodeURIComponent).join("/"),
+      (mdx ? canonical.slice(0, -1) : canonical).split("/").map(encodeURIComponent).join("/"),
     );
-    return normalized && normalized.length <= MAX_PATH_LENGTH ? normalized : null;
+    const result = normalized && (mdx ? `${normalized}x` : normalized);
+    return result && result.length <= MAX_PATH_LENGTH ? result : null;
   } catch {
     return null;
   }
@@ -114,7 +117,7 @@ export async function listMemoryReceipts(prisma: PrismaClient, spaceId: string, 
       }
     >
   >(Prisma.sql`
-    SELECT id, "botName", "userName", "sourceAuthorName", "toolName", "startedByPerson",
+    SELECT id, "botId", "botName", "userName", "sourceAuthorName", "toolName", "startedByPerson",
       "originType", "routineName", "createdAt", "sourceThreadId", "sourceMessageId"
     FROM koala_memory_receipts
     WHERE "spaceId" = ${spaceId} AND lower(path) = lower(${path})
@@ -203,7 +206,9 @@ export async function recordMemoryReceipts(
       toolName,
       originType: run?.trigger ?? (context.botId ? null : "user"),
       startedByPerson: run
-        ? isOwnerStartedRun(run.trigger, run.sourceMessage?.role === "user")
+        ? run.trigger === "reaction" ||
+          (run.trigger === "skill" && run.sourceMessage?.role === "user") ||
+          isOwnerStartedRun(run.trigger, run.sourceMessage?.role === "user")
         : !context.botId,
       routineName: run?.trigger === "routine" ? (run.routine?.name ?? null) : null,
     };

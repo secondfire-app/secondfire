@@ -110,6 +110,8 @@ function Fixture() {
             listboxId="people"
             options={[
               { kind: "bot", id: "agent", name: "Assistente", subtitle: "Agente" },
+              { kind: "group", id: "project", name: "Progetto", subtitle: "Gruppo" },
+              { kind: "user", id: "giulia", name: "Giulia", subtitle: "Persona" },
               { kind: "user", id: "ada-one", name: "Ada Rossi", image: avatar },
               { kind: "user", id: "ada-two", name: "Ada Rossi", image: avatar },
               {

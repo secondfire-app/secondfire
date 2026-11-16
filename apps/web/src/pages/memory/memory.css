@@ -54,6 +54,7 @@
   opacity: 0.45;
 }
 .memory-page button:focus-visible,
+.memory-inline-link:focus-visible,
 .memory-page input:focus-visible,
 .memory-page textarea:focus-visible,
 .memory-graph g:focus-visible {

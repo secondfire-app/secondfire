@@ -529,13 +529,21 @@ export function MemoryPage({
                               : null;
                             if (path && sheets.some((sheet) => sheet.path === path))
                               return (
-                                <button
-                                  type="button"
+                                // biome-ignore lint/a11y/useSemanticElements: Native buttons are atomic inline boxes; this keyboard-accessible control must wrap within the sentence.
+                                <span
+                                  role="button"
+                                  tabIndex={0}
                                   className="memory-inline-link"
                                   onClick={() => select(path)}
+                                  onKeyDown={(event) => {
+                                    if (event.key === "Enter" || event.key === " ") {
+                                      event.preventDefault();
+                                      select(path);
+                                    }
+                                  }}
                                 >
                                   {children}
-                                </button>
+                                </span>
                               );
                             return href && /^https?:\/\//i.test(href) ? (
                               <a href={href} target="_blank" rel="noopener noreferrer">

@@ -146,6 +146,20 @@ it("records the distinct author in a group", async () => {
     sourceAuthorName: "Invented Sender",
   });
 });
+it.each([
+  ["skill", "user", true],
+  ["skill", "bot", false],
+  ["reaction", "user", true],
+] as const)(
+  "records the human initiator for %s from %s",
+  async (trigger, role, startedByPerson) => {
+    const f = fixture();
+    f.run.trigger = trigger;
+    f.run.sourceMessage.role = role;
+    await f.execute();
+    expect(f.saved[0]).toMatchObject({ startedByPerson });
+  },
+);
 it.each(["routine", "webhook", "messaging"])(
   "records %s as automated even with its real owner account",
   async (trigger) => {

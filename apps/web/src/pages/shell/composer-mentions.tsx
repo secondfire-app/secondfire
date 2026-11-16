@@ -1,7 +1,7 @@
 import { t } from "@lingui/core/macro";
 import type { ComposerMention, ComposerMentionBinding, SlashActionId } from "@rakazo/core";
 import { composerMentionSegments, mentionChipKey } from "@rakazo/core";
-import { BotAvatar, resolvePersonaColorDef } from "@rakazo/ui-web";
+import { BotAvatar, GroupAvatar, resolvePersonaColorDef } from "@rakazo/ui-web";
 import { Clock, Puzzle, X } from "lucide-react";
 import type { ComponentProps, ReactNode, Ref } from "react";
 import { Fragment } from "react";
@@ -28,14 +28,8 @@ export function MentionOptionIcon({ mention }: { mention: ComposerMention }) {
     return <Puzzle size={16} strokeWidth={1.7} className="shrink-0 text-muted-foreground" />;
   }
   if (mention.kind === "group") {
-    return (
-      <span
-        // off-scale: glyph must fit the small icon dot
-        className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-accent text-[9px] text-foreground/75"
-      >
-        G
-      </span>
-    );
+    // off-scale: glyph must fit the small icon dot
+    return <GroupAvatar members={[]} size={16} />;
   }
   if (mention.kind === "everyone") {
     return (
