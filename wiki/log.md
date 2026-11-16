@@ -167,3 +167,5 @@ Subito dopo, sulla riga con il modello vero nelle istruzioni, l'owner ha scritto
 Sulla regola l'owner ha deciso: «Questa è una regola generale non specificherei solo per il modello vale per tutto». Regola generale aggiunta alle regole comuni, senza la parte sul modello.
 
 16/11/2026, mattina. Dopo il resoconto del primo aggiornamento automatico da Rakazo (con la domanda su «un reparto è uno spazio a sé») l'owner ha scritto: «Spiegati meglio». Il resoconto era troppo fitto e la domanda sui reparti non era spiegata: rispiegato in parole semplici, con un esempio.
+
+Sulla proposta «un reparto è uno spazio a sé» l'owner ha deciso diversamente: «No una chat di base è singola ma posso condividerla se voglio con una o più persone secondo me è più corretto». Quindi: niente spazi per reparto; ogni chat nasce privata di chi la apre e chi la apre può condividerla con una o più persone.
