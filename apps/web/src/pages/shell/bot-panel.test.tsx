@@ -992,13 +992,21 @@ describe("the agent panel on a phone (refinement 4)", () => {
     await act(flush);
   }
   const tabs = () => [...container.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent);
+  // The strip's own class takes its first tab off the screen; the tab's lines stay the original's.
+  const firstTabHidden = () =>
+    container
+      .querySelector('[data-slot="tabs-list"]')!
+      .className.includes("[&>[data-slot=tabs-trigger]:first-child]:hidden");
 
   it("does not offer the Computer tab when computers are off on the server", async () => {
     await renderPanel({ computer: <Computer sandboxProvider="docker" /> });
-    expect(tabs()).toContain("Computer");
+    expect(tabs()[0]).toBe("Computer");
+    expect(firstTabHidden()).toBe(false);
     await renderPanel({ computer: <Computer sandboxProvider="none" /> });
-    expect(tabs()).not.toContain("Computer");
-    expect(tabs()).toEqual(["Routines", "Pages", "Checks", "Advanced"]);
+    // Computer is the first tab of the strip, the one the class hides.
+    expect(tabs()[0]).toBe("Computer");
+    expect(container.querySelector('[role="tab"]')?.getAttribute("data-slot")).toBe("tabs-trigger");
+    expect(firstTabHidden()).toBe(true);
     // The notice and its "Check again" are still reachable, in the Computer section of Advanced.
     expect(container.textContent).toContain("computer block");
   });

@@ -316,7 +316,7 @@ export function ConsultantCancelInvites() {
     <div className="space-y-2">
       <Button
         variant="outline"
-        className="rounded-full pointer-coarse:min-h-11 pointer-coarse:px-4"
+        className="rounded-full max-md:pointer-coarse:min-h-11 max-md:pointer-coarse:px-4"
         onClick={() => {
           setMessage("");
           setConfirming(true);

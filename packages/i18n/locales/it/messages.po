@@ -7228,7 +7228,7 @@ msgstr "Nessuna esecuzione corrisponde a questi filtri."
 #: apps/mobile/components/routine-run-history.tsx
 #: apps/web/src/pages/ActivityList.tsx
 msgid "No runs yet"
-msgstr "Nessuna novità"
+msgstr "Ancora nessuna esecuzione"
 
 #: apps/mobile/app/page-share.tsx
 msgid "No sign-in needed"
@@ -11748,11 +11748,11 @@ msgstr "Le regole comuni superano 8 KB. Gli agenti ricevono solo la parte inizia
 #. placeholder {0}: base.name
 #: apps/web/src/components/ModelCredits.tsx
 msgid "{memoryGb} GB of RAM and {usage}× the computer time of {0}. Time counts only while your bot uses its computer."
-msgstr "{memoryGb} GB di RAM e {usage} volte il tempo al computer di {0}. Il tempo viene contato solo mentre il bot usa il computer."
+msgstr "{memoryGb} GB di RAM e {usage} volte il tempo al computer di {0}. Il tempo viene contato solo mentre l’agente usa il computer."
 
 #: apps/web/src/components/ModelCredits.tsx
 msgid "A {times}× more powerful computer for your bot"
-msgstr "Un computer {times} volte più potente per il tuo bot"
+msgstr "Un computer {times} volte più potente per il tuo agente"
 
 #: apps/mobile/components/vault-item-editor.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
@@ -12076,11 +12076,11 @@ msgstr "Riepiloghi e fatti"
 
 #: apps/web/src/lib/agent-import-errors.ts
 msgid "That isn't a Grok Bot export. Paste the Bot's whole reply."
-msgstr "Questa non è un’esportazione di un bot Grok. Incolla l’intera risposta del bot."
+msgstr "Questa non è un’esportazione di Bot Grok. Incolla tutta la risposta ricevuta."
 
 #: apps/web/src/lib/agent-import-errors.ts
 msgid "The reply looks cut off. Ask the Bot for the rest, then paste both."
-msgstr "La risposta sembra incompleta. Chiedi al bot la parte restante, poi incolla entrambe."
+msgstr "La risposta sembra incompleta. Chiedi la parte che manca, poi incolla entrambe."
 
 #: apps/mobile/components/vault-item-editor.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
@@ -12171,7 +12171,7 @@ msgstr "Cosa richiamare"
 
 #: apps/web/src/pages/shell/agent-import.tsx
 msgid "Which Bot?"
-msgstr "Quale bot?"
+msgstr "Quale agente?"
 
 #: apps/web/src/components/ModelCredits.tsx
 msgid "Works with your ChatGPT or Claude plan, or an API key."
@@ -14454,7 +14454,7 @@ msgstr "Questo server non offre quella voce: è stata usata {served}."
 
 #: apps/web/src/pages/consultant/ConsultantSettings.tsx
 msgid "The invitation links already sent stop working. Consultants who have already joined keep their access."
-msgstr "I link di invito già mandati smettono di funzionare. I consulenti già entrati restano."
+msgstr "I link di invito già mandati smettono di funzionare. I consulenti già entrati mantengono l’accesso."
 
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
@@ -14525,3 +14525,12 @@ msgstr "Cercare sul web"
 msgctxt "Koala tool name"
 msgid "Write file"
 msgstr "Scrivere un file"
+
+#: apps/web/src/pages/shell/koala-person-call-view.tsx
+msgid "Agents and more"
+msgstr "Agenti e altro"
+
+#: apps/web/src/pages/ActivityList.tsx
+msgctxt "Koala activity bell"
+msgid "No runs yet"
+msgstr "Nessuna novità"

@@ -81,33 +81,51 @@ export function PersonCallIndicator({
 /** The people list of the `@` menu is loaded on demand; this is the first part of its cache key. */
 export const COMPOSER_PEOPLE_KEY = "koala-composer-people";
 
-function latestPeopleQuery() {
-  return queryClient
-    .getQueryCache()
-    .findAll({ queryKey: [COMPOSER_PEOPLE_KEY] })
-    .reduce<Query | undefined>(
-      (latest, query) =>
-        !latest ||
-        Math.max(query.state.dataUpdatedAt, query.state.errorUpdatedAt) >=
-          Math.max(latest.state.dataUpdatedAt, latest.state.errorUpdatedAt)
-          ? query
-          : latest,
-      undefined,
-    );
+type PeopleScope = { userId: string; spaceId: string } | null;
+let peopleScope: PeopleScope = null;
+const scopeListeners = new Set<() => void>();
+
+/**
+ * Says whose people the `@` menu is offering: the person signed in and the company on screen. The
+ * menu then reports a failed load of that company only, never one left over from another company.
+ */
+export function setComposerPeopleScope(userId?: string | null, spaceId?: string | null) {
+  const next = userId && spaceId ? { userId, spaceId } : null;
+  if (next?.userId === peopleScope?.userId && next?.spaceId === peopleScope?.spaceId) return;
+  peopleScope = next;
+  for (const notify of scopeListeners) notify();
 }
 
-/** True while the last attempt to load the people for the `@` menu has failed. */
+function scopedPeopleQuery(): Query | undefined {
+  return peopleScope
+    ? queryClient.getQueryCache().find({
+        queryKey: [COMPOSER_PEOPLE_KEY, peopleScope.userId, peopleScope.spaceId],
+        exact: true,
+      })
+    : undefined;
+}
+
+function subscribePeople(notify: () => void) {
+  scopeListeners.add(notify);
+  const unsubscribe = queryClient.getQueryCache().subscribe(notify);
+  return () => {
+    scopeListeners.delete(notify);
+    unsubscribe();
+  };
+}
+
+/** True while the last attempt to load the current company's people for the `@` menu has failed. */
 export function useComposerPeopleFailed() {
   return useSyncExternalStore(
-    (notify) => queryClient.getQueryCache().subscribe(notify),
-    () => latestPeopleQuery()?.state.status === "error",
+    subscribePeople,
+    () => scopedPeopleQuery()?.state.status === "error",
     () => false,
   );
 }
 
 function retryComposerPeople() {
   // The failure is already on screen; a second one keeps the same row.
-  void latestPeopleQuery()
+  void scopedPeopleQuery()
     ?.fetch()
     .catch(() => undefined);
 }
@@ -115,9 +133,49 @@ function retryComposerPeople() {
 const MENTION_HEADING =
   "px-4 pt-2.5 pb-1 text-label font-medium tracking-wide text-muted-foreground uppercase";
 
+/** The row that replaces the people when they could not be loaded; a tap loads them again. */
+function PeopleFailedRow() {
+  return (
+    <>
+      <div role="presentation" data-mention-heading className={MENTION_HEADING}>
+        {t`People`}
+      </div>
+      <button
+        type="button"
+        data-testid="mention-people-failed"
+        // The message field keeps the focus, as for the options of the list.
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={retryComposerPeople}
+        className="flex min-h-11 w-full items-center px-4 py-2.5 text-start text-body-sm text-muted-foreground hover:bg-accent"
+      >
+        {t`Could not load people. Try again.`}
+      </button>
+    </>
+  );
+}
+
 /**
- * The `@` list. With people in it, it scrolls inside a bounded surface and carries two small
- * headings, «People» and «Agents»; a list of the original kinds alone stays unchanged. When the
+ * A search with `@` that matches nothing while the people could not be loaded: the list has no
+ * option to show, so this stands in its place and says why the person looked for is missing. It is
+ * not a list: the keyboard has nothing to move through, and the field announces none.
+ */
+export function MentionPeopleFailed() {
+  const failed = useComposerPeopleFailed();
+  if (!failed) return null;
+  return (
+    <div
+      data-testid="mention-people-failed-panel"
+      className="mb-2 overflow-hidden rounded-[14px] border border-border bg-muted"
+    >
+      <PeopleFailedRow />
+    </div>
+  );
+}
+
+/**
+ * The `@` list. With people in it, it scrolls inside a bounded surface and carries small headings:
+ * «People», and over the rest «Agents» when they are all agents, «Agents and more» when groups,
+ * routines or apps are among them. A list of the original kinds alone stays unchanged. When the
  * people could not be loaded it says so, instead of silently showing agents only.
  */
 export function PersonMentionList({
@@ -146,6 +204,7 @@ export function PersonMentionList({
         {children}
       </div>
     );
+  const onlyAgents = options.every((option) => option.kind === "user" || option.kind === "bot");
   const rows = Children.toArray(children).map((child, index) => {
     const people = options[index]?.kind === "user";
     const starts = index === 0 || (options[index - 1]?.kind === "user") !== people;
@@ -153,7 +212,7 @@ export function PersonMentionList({
       <Fragment key={isValidElement(child) ? child.key : index}>
         {starts ? (
           <div role="presentation" data-mention-heading className={MENTION_HEADING}>
-            {people ? t`People` : t`Agents`}
+            {people ? t`People` : onlyAgents ? t`Agents` : t`Agents and more`}
           </div>
         ) : null}
         {child}
@@ -167,23 +226,7 @@ export function PersonMentionList({
         className="max-h-[min(60dvh,32rem)] overflow-y-auto overscroll-contain"
       >
         {rows}
-        {failed ? (
-          <>
-            <div role="presentation" data-mention-heading className={MENTION_HEADING}>
-              {t`People`}
-            </div>
-            <button
-              type="button"
-              data-testid="mention-people-failed"
-              // The message field keeps the focus, as for the options above.
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={retryComposerPeople}
-              className="flex min-h-11 w-full items-center px-4 py-2.5 text-start text-body-sm text-muted-foreground hover:bg-accent"
-            >
-              {t`Could not load people. Try again.`}
-            </button>
-          </>
-        ) : null}
+        {failed ? <PeopleFailedRow /> : null}
       </div>
     </div>
   );

@@ -18,7 +18,8 @@ vi.mock("@lingui/react/macro", () => {
   };
 });
 vi.mock("@rakazo/ui-web", () => ({ LogoAvatar: () => null }));
-vi.mock("@rakazo/ui-web/hooks/use-mobile", () => ({ useIsMobile: () => true }));
+const device = vi.hoisted(() => ({ mobile: true }));
+vi.mock("@rakazo/ui-web/hooks/use-mobile", () => ({ useIsMobile: () => device.mobile }));
 vi.mock("./MemoryMap", () => ({ MemoryMap: () => null }));
 
 const sheet = (name: string) => ({
@@ -39,9 +40,12 @@ const sheet = (name: string) => ({
 const rpc = {
   memorySheets: {
     list: vi.fn(async () => ({ sheets: [sheet("primo"), sheet("secondo")], skipped: 0 })),
-    read: vi.fn(async ({ path }: { path: string }) =>
-      sheet(path.replace("legale/", "").replace(".md", "")),
-    ),
+    read: vi.fn(async ({ path }: { path: string }) => {
+      const name = path.replace("legale/", "").replace(".md", "");
+      // A sheet that was deleted, or an old address: the service does not find it.
+      if (name !== "primo" && name !== "secondo") throw { code: "NOT_FOUND" };
+      return sheet(name);
+    }),
   },
 } as unknown as RpcClient;
 
@@ -51,17 +55,23 @@ afterEach(async () => {
   vi.unstubAllGlobals();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 });
-const seen: { address: string; back: () => void } = { address: "", back: () => {} };
+const seen: { address: string; back: () => void; go: (to: string) => void } = {
+  address: "",
+  back: () => {},
+  go: () => {},
+};
 function Probe() {
   const location = useLocation();
   const navigate = useNavigate();
   seen.address = location.pathname + location.search;
   seen.back = () => navigate(-1);
+  seen.go = (to) => navigate(to);
   return null;
 }
-async function open(entries: string[]) {
+async function open(entries: string[], width = 393) {
   // A phone: the list comes first, no sheet is opened by default.
-  vi.stubGlobal("innerWidth", 393);
+  vi.stubGlobal("innerWidth", width);
+  device.mobile = width < 768;
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
@@ -132,4 +142,44 @@ it("opens the sheet named in the address, and closes it without leaving Memory",
   await press(container, "Sheets");
   expect(seen.address).toBe("/app/memory");
   expect(openSheet(container)).toBe(false);
+});
+
+const READ_ERRORS = ["Memory not found.", "Could not load or save the sheet. Try again."];
+const noReadError = (container: HTMLElement) => {
+  for (const message of READ_ERRORS) expect(container.textContent).not.toContain(message);
+};
+
+it("on a wide screen opens the first sheet when Memory is entered again from the sidebar", async () => {
+  const container = await open(["/app/legal", "/app/memory?sheet=legale%2Fsecondo.md"], 1280);
+  expect(container.textContent).toContain("Testo di secondo");
+  // The sidebar's Memory row leads to the bare address, with the list already loaded.
+  await act(async () => seen.go("/app/memory"));
+  await act(async () => {});
+  expect(seen.address).toBe("/app/memory?sheet=legale%2Fprimo.md");
+  expect(container.textContent).toContain("Testo di primo");
+  // The address was replaced, not pushed: one Back is the sheet read before, the next leaves Memory.
+  await act(async () => seen.back());
+  expect(seen.address).toBe("/app/memory?sheet=legale%2Fsecondo.md");
+  await act(async () => seen.back());
+  expect(seen.address).toBe("/app/legal");
+});
+
+it("on a wide screen falls back to the first sheet when the address names one that is gone", async () => {
+  const container = await open(["/app/legal", "/app/memory?sheet=legale%2Fcancellato.md"], 1280);
+  await act(async () => {});
+  expect(seen.address).toBe("/app/memory?sheet=legale%2Fprimo.md");
+  expect(container.textContent).toContain("Testo di primo");
+  noReadError(container);
+  await act(async () => seen.back());
+  expect(seen.address).toBe("/app/legal");
+});
+
+it("on a phone returns to the list when the address names a sheet that is gone", async () => {
+  const container = await open(["/app/legal", "/app/memory?sheet=legale%2Fcancellato.md"]);
+  await act(async () => {});
+  expect(seen.address).toBe("/app/memory");
+  expect(openSheet(container)).toBe(false);
+  noReadError(container);
+  await act(async () => seen.back());
+  expect(seen.address).toBe("/app/legal");
 });

@@ -187,7 +187,7 @@ describe("cancelling the consultants' open invitations (point 9)", () => {
     const open = button("Cancel open consultant invitations");
     // A full-size control, no longer the 11px line of text.
     expect(open.className).not.toContain("text-caption");
-    expect(open.className).toContain("pointer-coarse:min-h-11");
+    expect(open.className).toContain("max-md:pointer-coarse:min-h-11");
     await act(async () => open.click());
     expect(state.cancelInvites).not.toHaveBeenCalled();
     expect(document.body.textContent).toContain("Cancel the open consultant invitations?");

@@ -145,6 +145,7 @@ export function SidebarFooter({
             side="top"
             sideOffset={8}
             align="start"
+            data-koala-touch-rows
             className="max-h-(--available-height) w-[295px] max-w-[calc(100vw-69px)] gap-0 overflow-y-auto p-1 *:shrink-0 data-closed:animate-none"
           >
             <div

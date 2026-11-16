@@ -156,7 +156,7 @@ export function useComposerTriggers({
   const mentionOptions = useMemo(() => {
     if (mentionQuery === null || !mentionTargets?.length) return [];
     const matched = filterComposerMentionTargets(mentionTargets, mentionQuery);
-    return personMentionPickerOptions(matched, "", mentionQuery.trim().length > 0);
+    return personMentionPickerOptions(matched, "", true);
   }, [mentionQuery, mentionTargets]);
 
   useEffect(() => {
@@ -229,6 +229,7 @@ export function useComposerTriggers({
     mentionOptions,
     activeMentionIndex,
     mentionPickerOpen,
+    mentionSearchActive: mentionOpen,
     activeMentionOptionId,
     slashSkillOptions,
     slashActionOptions,

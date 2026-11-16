@@ -279,14 +279,14 @@ export function KoalaAccessFooter({
       ) : null}
       <Button
         variant="outline"
-        className="rounded-full pointer-coarse:min-h-11 pointer-coarse:px-4"
+        className="rounded-full max-md:pointer-coarse:min-h-11 max-md:pointer-coarse:px-4"
         disabled={busy}
         onClick={onCancel}
       >
         <Trans>Cancel</Trans>
       </Button>
       <Button
-        className="rounded-full pointer-coarse:min-h-11 pointer-coarse:px-4"
+        className="rounded-full max-md:pointer-coarse:min-h-11 max-md:pointer-coarse:px-4"
         disabled={busy || disabled}
         onClick={onSave}
       >

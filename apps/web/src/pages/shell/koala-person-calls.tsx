@@ -4,11 +4,16 @@ import type { ComposerMention } from "@rakazo/core";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
-import { createContext, useCallback, useContext, useMemo } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo } from "react";
 import type { RpcClient } from "../../lib/rpc";
 import { rpcForSpace } from "../../lib/rpc";
 import { personCallIndexKey } from "./koala-person-call-cache";
-import { COMPOSER_PEOPLE_KEY, PersonCallIndicator, PersonCallText } from "./koala-person-call-view";
+import {
+  COMPOSER_PEOPLE_KEY,
+  PersonCallIndicator,
+  PersonCallText,
+  setComposerPeopleScope,
+} from "./koala-person-call-view";
 import type { SidebarRoster } from "./sidebar-roster";
 
 export function useComposerPeople(rpc: RpcClient, spaceId?: string | null, userId?: string) {
@@ -22,6 +27,8 @@ export function useComposerPeople(rpc: RpcClient, spaceId?: string | null, userI
     queryFn,
     staleTime: 300_000,
   });
+  // The `@` menu reports a failed load of these people only, not of another company's.
+  useEffect(() => setComposerPeopleScope(userId, spaceId), [userId, spaceId]);
   const members = membersQuery.isError ? undefined : membersQuery.data?.members;
   const people = useMemo(
     () =>

@@ -47,10 +47,10 @@ export function MemoryPage({
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+  /** The `reload` round whose list is on screen; null until the first list arrives. */
+  const [listedRound, setListedRound] = useState<number | null>(null);
   const [ownSelected, setOwnSelected] = useState<string | null>(null);
   const selected = onSheetPath ? (sheetPath ?? null) : ownSelected;
-  const selectedRef = useRef(selected);
-  selectedRef.current = selected;
   const onSheetPathRef = useRef(onSheetPath);
   onSheetPathRef.current = onSheetPath;
   const setSelected = useCallback((path: string | null, step: MemorySheetStep) => {
@@ -118,9 +118,7 @@ export function MemoryPage({
             ),
           );
         }
-        // useIsMobile settles after the first paint; even a cached response must start with the list on phones.
-        if (window.innerWidth >= 768 && !selectedRef.current && next[0])
-          setSelected(next[0].path, "replace");
+        setListedRound(reload);
       })
       .catch((error) => {
         if (!cancelled) setLoadError(explain(error));
@@ -131,12 +129,28 @@ export function MemoryPage({
     return () => {
       cancelled = true;
     };
-  }, [rpc, reload, explain, setSelected]);
+  }, [rpc, reload, explain]);
+  // The open sheet is not in the list on screen. Never true while that list is on its way.
+  const selectedGone =
+    listedRound === reload && selected !== null && !sheets.some((sheet) => sheet.path === selected);
+  useEffect(() => {
+    // Only a list that is up to date decides: a sheet just saved is not in the older one yet.
+    if (listedRound !== reload || draft) return;
+    // useIsMobile settles after the first paint, so the width is read directly: a phone starts
+    // with the list, a wide screen always has a sheet beside it.
+    const wide = window.innerWidth >= 768;
+    const first = sheets[0]?.path ?? null;
+    // Wide and no sheet chosen (Memory entered from the sidebar), or the address names a sheet
+    // that is gone (an old link, a deleted sheet): the first sheet on a wide screen, the list on
+    // a phone. The address is replaced, so Back does not return to the dead one.
+    if (selected ? selectedGone : wide && first) setSelected(wide ? first : null, "replace");
+  }, [listedRound, reload, draft, sheets, selected, selectedGone, setSelected]);
   useEffect(() => {
     let cancelled = false;
     setDocument(null);
     setReadError(null);
-    if (selected)
+    // A sheet known to be gone is not read: the effect above is already leaving it.
+    if (selected && !selectedGone)
       void rpc.memorySheets
         .read({ path: selected })
         .then((next) => {
@@ -148,7 +162,7 @@ export function MemoryPage({
     return () => {
       cancelled = true;
     };
-  }, [rpc, selected, reload, explain]);
+  }, [rpc, selected, selectedGone, reload, explain]);
   useEffect(() => {
     let cancelled = false;
     setSearchError(null);
@@ -185,7 +199,7 @@ export function MemoryPage({
     [sheets, selected],
   );
   const showingMap = view === "map";
-  const history = useMemoryReceipts(rpc, showingMap ? null : selected, reload);
+  const history = useMemoryReceipts(rpc, showingMap || selectedGone ? null : selected, reload);
   function select(path: string | null) {
     if (draft) return;
     // Opening a sheet from the list is a step Back can undo; moving between sheets is not.

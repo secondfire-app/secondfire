@@ -1,0 +1,114 @@
+/*
+ * Koala: rules for phones only. Every rule sits in a media block that ends at 767px, the width
+ * below which the app draws its phone layout; a tablet or a touch laptop is not changed.
+ *
+ * Finger-sized targets (touch screens): a small control keeps the size it is drawn at; an
+ * invisible ::before extends the area that answers a tap to at least 44×44 CSS px. Rows of a menu
+ * grow to 44px instead, because there the whole row is the target. These rules sit in the
+ * components layer, so a utility class on one control (absolute, min-h-…) still wins.
+ */
+@layer components {
+  @media (pointer: coarse) and (max-width: 767px) {
+    /* Icon buttons of the shared Button (sizes icon-xs, icon-sm, icon, icon-lg), also when a menu
+       or a dialog renders its trigger through one, and anything the fork marks with
+       data-koala-touch. */
+    :where(
+        :where(button, a):where(.size-6, .size-7, .size-8, .size-9),
+        [data-slot="dialog-close"],
+        [data-slot="sheet-close"],
+        [data-koala-touch]
+      ) {
+      position: relative;
+    }
+    :where(
+        :where(button, a):where(.size-6, .size-7, .size-8, .size-9),
+        [data-slot="dialog-close"],
+        [data-slot="sheet-close"],
+        [data-koala-touch]
+      )::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      transform: translate(-50%, -50%);
+    }
+
+    /* Two small controls in one row: the wider area of one must not cover the other, so there
+       each grows upward and downward only. Any later sibling counts, not just the next element:
+       an open menu puts its own invisible elements between a trigger and its neighbour. */
+    :where(
+        :where(button, a):where(.size-6, .size-7, .size-8, .size-9),
+        [data-slot="dialog-close"],
+        [data-slot="sheet-close"],
+        [data-koala-touch]
+      ):has(
+        ~ :where(
+            :where(button, a):where(.size-6, .size-7, .size-8, .size-9),
+            [data-slot="dialog-close"],
+            [data-slot="sheet-close"],
+            [data-koala-touch]
+          )
+      )::before,
+    :where(
+        :where(button, a):where(.size-6, .size-7, .size-8, .size-9),
+        [data-slot="dialog-close"],
+        [data-slot="sheet-close"],
+        [data-koala-touch]
+      )
+      ~ :where(
+        :where(button, a):where(.size-6, .size-7, .size-8, .size-9),
+        [data-slot="dialog-close"],
+        [data-slot="sheet-close"],
+        [data-koala-touch]
+      )::before {
+      width: 100%;
+    }
+
+    /* The agent panel's "…" and "X": set 16px apart, each has its full 44px. */
+    [data-testid="bot-settings"] :where(button.size-7) ~ :where(button.size-7) {
+      margin-inline-start: 12px;
+    }
+    [data-testid="bot-settings"] :where(button.size-7):has(~ button.size-7)::before,
+    [data-testid="bot-settings"] :where(button.size-7) ~ :where(button.size-7)::before {
+      width: 44px;
+    }
+
+    /* The agent panel's tabs: the strip is 44px tall there (KOALA_PANEL_TABS_CLASS) and a tab
+       answers over its whole height. The area stays inside the strip: one that reached outside
+       gave the strip a scroll bar. */
+    [data-testid="bot-settings"] [data-slot="tabs-list"] > [data-slot="tabs-trigger"]::before {
+      content: "";
+      position: absolute;
+      inset: -3.5px 0;
+    }
+
+    /* Rows of pop-up menus, and of the menus the fork marks with data-koala-touch-rows. */
+    :where(
+        [data-slot="dropdown-menu-item"],
+        [data-slot="dropdown-menu-checkbox-item"],
+        [data-slot="dropdown-menu-radio-item"],
+        [data-slot="dropdown-menu-sub-trigger"],
+        [data-slot="context-menu-item"],
+        [data-slot="context-menu-checkbox-item"],
+        [data-slot="context-menu-radio-item"],
+        [data-slot="context-menu-sub-trigger"],
+        [data-koala-touch-rows] > [data-slot="button"]
+      ) {
+      min-height: 44px;
+    }
+  }
+}
+
+/*
+ * A space's page in the settings window: one "back" in its header is enough on a phone, so the
+ * strip of the personal sections (highlighted on «General») is not drawn there. Outside the
+ * layer, because it has to win over the strip's own `flex` utility.
+ */
+@media (max-width: 767px) {
+  [data-testid="user-settings"][data-settings-section="space"]
+    div:has(> [data-testid="settings-nav"]) {
+    display: none;
+  }
+}

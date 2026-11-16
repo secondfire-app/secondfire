@@ -36,11 +36,22 @@ export function koalaComputersOff(computer: ReactNode): boolean {
 }
 
 /**
- * Koala fork: five tab names fit the agent panel down to a 360px screen. On a touch screen the
- * strip is 44px tall, so each tab is a full finger target.
+ * Koala fork: five tab names fit the agent panel down to a 360px screen. On a phone with a touch
+ * screen the strip is 44px tall, so each tab is a full finger target.
  */
-export const KOALA_PANEL_TABS_CLASS =
-  "w-full pointer-coarse:h-11 [&>[data-slot=tabs-trigger]]:px-1 [&>[data-slot=tabs-trigger]]:text-body-sm max-[380px]:[&>[data-slot=tabs-trigger]]:text-label";
+const KOALA_PANEL_TABS_CLASS =
+  "w-full max-md:pointer-coarse:h-11 [&>[data-slot=tabs-trigger]]:px-1 [&>[data-slot=tabs-trigger]]:text-body-sm max-[380px]:[&>[data-slot=tabs-trigger]]:text-label";
+
+/**
+ * Koala fork: the class of the panel's tab strip. With computers off on the server it also takes
+ * the Computer tab, the first one, off the strip; the original's own lines for that tab stay as
+ * they are, which keeps the nightly merge from the original free of conflicts there.
+ */
+export function koalaPanelTabsClass(computer: ReactNode): string {
+  return koalaComputersOff(computer)
+    ? `${KOALA_PANEL_TABS_CLASS} [&>[data-slot=tabs-trigger]:first-child]:hidden`
+    : KOALA_PANEL_TABS_CLASS;
+}
 
 /**
  * Koala fork: the "Checks" tab label, with a dot while a check is not respected. It lives in the

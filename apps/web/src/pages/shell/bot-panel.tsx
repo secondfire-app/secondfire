@@ -54,12 +54,7 @@ import {
   ToolsGroup,
   VoiceRow,
 } from "./bot-settings-sections";
-import {
-  KOALA_PANEL_TABS_CLASS,
-  KoalaChecksTab,
-  KoalaChecksTabLabel,
-  koalaComputersOff,
-} from "./koala-check-tab";
+import { KoalaChecksTab, KoalaChecksTabLabel, koalaPanelTabsClass } from "./koala-check-tab";
 
 const ScratchpadSection = lazyComponent(() =>
   import("../ScratchpadSection").then((module) => module.ScratchpadSection),
@@ -573,12 +568,10 @@ function BotManagementSettings({
   return (
     <div data-testid="bot-settings">
       <Tabs value={view} onValueChange={(next) => onViewChange?.(next as BotPanelView)}>
-        <TabsList className={KOALA_PANEL_TABS_CLASS}>
-          {koalaComputersOff(computer) ? null : (
-            <TabsTrigger value="computer">
-              <Trans>Computer</Trans>
-            </TabsTrigger>
-          )}
+        <TabsList className={koalaPanelTabsClass(computer)}>
+          <TabsTrigger value="computer">
+            <Trans>Computer</Trans>
+          </TabsTrigger>
           <TabsTrigger value="routines">
             <Trans context="Koala agent panel tab">Routines</Trans>
           </TabsTrigger>
@@ -624,7 +617,7 @@ function BotManagementSettings({
           {view === "pages" ? <PagesList botId={bot.id} /> : null}
           {/* Stays mounted so drafts and the open sections survive a visit to a whole list. */}
           <div hidden={view !== "settings"}>
-            <div className="mb-4 flex items-center justify-end gap-1 pointer-coarse:gap-4">
+            <div className="mb-4 flex items-center justify-end gap-1">
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={

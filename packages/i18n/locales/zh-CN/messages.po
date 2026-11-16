@@ -14553,3 +14553,12 @@ msgstr "Web search"
 msgctxt "Koala tool name"
 msgid "Write file"
 msgstr "Write file"
+
+#: apps/web/src/pages/shell/koala-person-call-view.tsx
+msgid "Agents and more"
+msgstr "Agents and more"
+
+#: apps/web/src/pages/ActivityList.tsx
+msgctxt "Koala activity bell"
+msgid "No runs yet"
+msgstr "还没有运行记录"

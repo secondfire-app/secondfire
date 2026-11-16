@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { queryClient } from "../../lib/query";
 import { MentionPicker } from "./composer-parts";
 import { personMentionSubtitles } from "./koala-composer-mentions";
-import { COMPOSER_PEOPLE_KEY } from "./koala-person-call-view";
+import { COMPOSER_PEOPLE_KEY, setComposerPeopleScope } from "./koala-person-call-view";
 import { PersonMentionAvatar } from "./koala-person-calls";
 
 const bot: ComposerMention = { kind: "bot", id: "legal", name: "Legale", subtitle: "Agent" };
@@ -26,6 +26,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
   queryClient.clear();
+  setComposerPeopleScope(undefined, undefined);
   vi.unstubAllGlobals();
 });
 const show = (options: ComposerMention[]) =>
@@ -55,10 +56,18 @@ const rows = () =>
   );
 
 it("titles the people and the agents, in the order the options arrive", async () => {
-  await show([elena, bot, group]);
-  expect(rows()).toEqual(["«People»", "@Elena", "«Agents»", "@Legale", "@Vendite"]);
+  await show([elena, bot]);
+  expect(rows()).toEqual(["«People»", "@Elena", "«Agents»", "@Legale"]);
   await show([bot, elena]);
   expect(rows()).toEqual(["«Agents»", "@Legale", "«People»", "@Elena"]);
+});
+
+it("does not call a group, a routine or an app an agent", async () => {
+  // The original keeps them in one list with the agents, in order of match.
+  await show([elena, bot, group]);
+  expect(rows()).toEqual(["«People»", "@Elena", "«Agents and more»", "@Legale", "@Vendite"]);
+  await show([elena, group]);
+  expect(rows()).toEqual(["«People»", "@Elena", "«Agents and more»", "@Vendite"]);
 });
 
 it("keeps a list without people as the original draws it, with no headings", async () => {
@@ -70,6 +79,7 @@ it("says that the people could not be loaded, and loads them again on a tap", as
   const load = vi.fn(async (): Promise<{ members: unknown[] }> => {
     throw new Error("offline");
   });
+  setComposerPeopleScope("me", "space");
   await queryClient
     .fetchQuery({ queryKey: [COMPOSER_PEOPLE_KEY, "me", "space"], queryFn: load, retry: false })
     .catch(() => undefined);
