@@ -707,7 +707,8 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
   const composerMentions = useComposerMentions({
     rpc,
     userId,
-    spaceId: shellSpaceId,
+    // Koala: a first session has no stored Space yet; the people list for "@" then uses the Space the server opened.
+    spaceId: shellSpaceId ?? currentSpaceId,
     queries,
     bots,
     groups,

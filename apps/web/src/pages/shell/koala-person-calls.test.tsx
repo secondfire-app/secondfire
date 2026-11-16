@@ -24,6 +24,25 @@ it("highlights saved occurrences, distinguishing people and an agent with identi
   );
   expect(node.textContent).toBe("@Ada @Ada @Ada");
 });
+it("keeps a called person in the bubble's own text colour so the name stays legible", () => {
+  const node = document.createElement("div");
+  node.innerHTML = renderToStaticMarkup(
+    <PersonCallText
+      calls={[
+        { userId: "first", ranges: [{ start: 0, end: 5 }] },
+        { userId: "second", ranges: [{ start: 6, end: 11 }] },
+      ]}
+      meId="first"
+      text="@Luca @Anna ciao"
+    />,
+  );
+  for (const call of node.querySelectorAll("[data-person-call]")) {
+    expect(call.className).toContain("text-inherit");
+    expect(call.className).not.toContain("text-foreground");
+    expect(call.className).not.toContain("bg-primary");
+  }
+});
+
 it("shows the call marker only while the chat and call are unread", () => {
   expect(renderToStaticMarkup(<PersonCallIndicator unread hasCall />)).toContain("@");
   expect(renderToStaticMarkup(<PersonCallIndicator unread={false} hasCall />)).toBe("");
