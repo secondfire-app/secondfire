@@ -10,32 +10,42 @@ import { errorText } from "../../lib/user-error";
 import {
   koalaChecksBusy,
   refreshKoalaChecks,
+  useKoalaCheckSummary,
   useKoalaChecks,
   useKoalaChecksClient,
 } from "./koala-check-data";
 import type { KoalaCheckDraft } from "./koala-check-dialog";
 import { KoalaCheckDialog } from "./koala-check-dialog";
 import { displayOrder, koalaCheckCount } from "./koala-check-format";
+import type { KoalaCheckStartError } from "./koala-check-row";
 import { KoalaCheckRow } from "./koala-check-row";
 
 /** Koala fork: five tab names fit the agent panel down to a 360px screen. */
 export const KOALA_PANEL_TABS_CLASS =
   "w-full [&>[data-slot=tabs-trigger]]:px-1 [&>[data-slot=tabs-trigger]]:text-body-sm max-[380px]:[&>[data-slot=tabs-trigger]]:text-label";
 
-/** Koala fork: the "Checks" tab label, with a dot while a check is not respected. */
+/**
+ * Koala fork: the "Checks" tab label, with a dot while a check is not respected. It lives in the
+ * agent panel, so the panel's opening makes one light read; the open tab's list then takes over.
+ */
 export function KoalaChecksTabLabel({ botId }: { botId: string }) {
-  // Reads only what an open tab or a save already cached: a closed tab never fetches.
-  const { data } = useKoalaChecks(botId, false);
-  const failed = data ? koalaCheckCount(data.checks).failed : false;
+  const { data: list } = useKoalaChecks(botId, false);
+  const summary = useKoalaCheckSummary(botId);
+  const failed = list ? koalaCheckCount(list.checks).failed : Boolean(summary.data?.failed);
   return (
     <span className="inline-flex items-center gap-1.5">
       <Trans>Checks</Trans>
       {failed ? (
-        <span
-          data-testid="koala-checks-failed-dot"
-          aria-hidden="true"
-          className="size-1.5 rounded-full bg-foreground"
-        />
+        <>
+          <span
+            data-testid="koala-checks-failed-dot"
+            aria-hidden="true"
+            className="size-1.5 rounded-full bg-foreground"
+          />
+          <span className="sr-only">
+            <Trans>one check not respected</Trans>
+          </span>
+        </>
       ) : null}
     </span>
   );
@@ -68,7 +78,7 @@ function Header({
     plural(count.total, { one: `${passed} of # respected`, other: `${passed} of # respected` })
   );
   return (
-    <div className="px-1">
+    <div>
       <div className="flex items-center justify-between gap-3">
         <h3 data-testid="koala-checks-summary" className="text-body-lg font-semibold">
           {summary}
@@ -131,7 +141,9 @@ export function KoalaChecksTab({ botId, botName }: { botId: string; botName: str
   const [openId, setOpenId] = useState<string | null>(null);
   const [editing, setEditing] = useState<KoalaCheckDraft | null>(null);
   const [deleting, setDeleting] = useState<KoalaCheck | null>(null);
-  const [startErrors, setStartErrors] = useState<ReadonlyMap<string, string>>(new Map());
+  const [startErrors, setStartErrors] = useState<ReadonlyMap<string, KoalaCheckStartError>>(
+    new Map(),
+  );
   const [pending, setPending] = useState(false);
   const frozen = useRef<string[] | null>(null);
   const [now, setNow] = useState(() => new Date());
@@ -139,6 +151,11 @@ export function KoalaChecksTab({ botId, botName }: { botId: string; botName: str
   const busy = koalaChecksBusy(data);
   // Times like "now" age with each reread; at rest they are read when the tab opens.
   useEffect(() => setNow(new Date()), [data]);
+  // "now" and "today 9:12" age while the tab stays open, with no call to the service.
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
   if (!data) {
     frozen.current = null;
   } else if (busy) {
@@ -171,7 +188,8 @@ export function KoalaChecksTab({ botId, botName }: { botId: string; botName: str
       await client.run({ checkId: check.id });
     } catch (cause) {
       const message = errorText(cause, t`Could not start the try. Try again.`);
-      setStartErrors((current) => new Map(current).set(check.id, message));
+      const at = new Date().toISOString();
+      setStartErrors((current) => new Map(current).set(check.id, { message, at }));
       toast.error(message);
     }
     await refresh();
@@ -196,10 +214,14 @@ export function KoalaChecksTab({ botId, botName }: { botId: string; botName: str
         checks={checks}
         series={data?.series ?? null}
         pending={pending}
-        onRunAll={() => void act(() => client.runAll({ botId }))}
+        onRunAll={() => {
+          // A new series replaces every try that could not start.
+          setStartErrors(new Map());
+          void act(() => client.runAll({ botId }));
+        }}
         onStop={() => void act(() => client.stopAll({ botId }))}
       />
-      <ul className="space-y-0.5">
+      <ul className="-mx-2.5 space-y-0.5">
         {checks.map((check) => (
           <KoalaCheckRow
             key={check.id}

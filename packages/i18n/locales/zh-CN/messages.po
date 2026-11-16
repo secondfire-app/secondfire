@@ -13019,10 +13019,6 @@ msgid "Try failed"
 msgstr "尝试未成功"
 
 #: apps/web/src/pages/shell/koala-check-row.tsx
-msgid "Try failed: {failure}"
-msgstr "尝试未成功：{failure}"
-
-#: apps/web/src/pages/shell/koala-check-row.tsx
 msgid "Trying"
 msgstr "尝试中"
 
@@ -13057,3 +13053,31 @@ msgstr "为什么已遵守"
 #: apps/web/src/pages/shell/koala-check-dialog.tsx
 msgid "You have reached {max} checks for this agent: delete one."
 msgstr "此智能体的检查已达 {max} 项：请删除一项。"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Last successful try: <0/>"
+msgstr "上次成功尝试：<0/>"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "one check not respected"
+msgstr "有一项检查未遵守"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Try failed, <0/>"
+msgstr "尝试未成功，<0/>"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "What it would have done"
+msgstr "当时会怎么做"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Why it was not respected"
+msgstr "当时为什么未遵守"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Why it was respected"
+msgstr "当时为什么已遵守"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "Write the request {name} answered badly."
+msgstr "写下 {name} 回答不好的请求。"

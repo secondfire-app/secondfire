@@ -9,9 +9,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
 import { errorText } from "../../lib/user-error";
 import {
-  koalaChecksKey,
+  isKoalaCheckLimit,
+  koalaCheckSummaryKey,
   refreshKoalaChecks,
-  useKoalaChecks,
+  useKoalaCheckSummary,
   useKoalaChecksClient,
 } from "./koala-check-data";
 
@@ -21,6 +22,7 @@ export type KoalaCheckDraft =
       mode: "create";
       botId: string;
       botName: string;
+      /** Empty when it is not certain which request the reply answered. */
       situation: string;
       sourceMessageId?: string;
     }
@@ -52,16 +54,17 @@ export function KoalaCheckDialog({
   const situationId = useId();
   const ruleId = useId();
   const ruleRef = useRef<HTMLTextAreaElement>(null);
+  const situationRef = useRef<HTMLTextAreaElement>(null);
+  // An empty situation is the first thing to write; a known one leaves the rule to write.
+  const firstField = draft.situation ? ruleRef : situationRef;
   const [situation, setSituation] = useState(draft.situation);
   const [rule, setRule] = useState(draft.mode === "edit" ? draft.expectedRule : "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [full, setFull] = useState(false);
-  // Only a new check counts against the cap; the list is read when the form opens.
-  const checks = useKoalaChecks(draft.botId, draft.mode === "create");
-  const atCap =
-    draft.mode === "create" &&
-    (full || (checks.data?.checks.length ?? 0) >= KOALA_CHECK_MAX_ACTIVE_PER_AGENT);
+  // Only a new check counts against the cap: one light read when the form opens.
+  const count = useKoalaCheckSummary(draft.botId).data?.total ?? 0;
+  const atCap = draft.mode === "create" && (full || count >= KOALA_CHECK_MAX_ACTIVE_PER_AGENT);
   const filled = Boolean(situation.trim() && rule.trim());
   const dirty =
     situation !== draft.situation || rule !== (draft.mode === "edit" ? draft.expectedRule : "");
@@ -99,10 +102,9 @@ export function KoalaCheckDialog({
       onClose();
     } catch (cause) {
       const message = errorText(cause, t`Could not save the check. Try again.`);
-      if (draft.mode === "create" && message.includes(String(KOALA_CHECK_MAX_ACTIVE_PER_AGENT)))
-        setFull(true);
+      if (draft.mode === "create" && isKoalaCheckLimit(cause)) setFull(true);
       else setError(message);
-      void queryClient.invalidateQueries({ queryKey: koalaChecksKey(draft.botId) });
+      void queryClient.invalidateQueries({ queryKey: koalaCheckSummaryKey(draft.botId) });
     } finally {
       setSaving(false);
     }
@@ -118,7 +120,7 @@ export function KoalaCheckDialog({
     >
       <DialogContent
         showCloseButton={false}
-        initialFocus={ruleRef}
+        initialFocus={firstField}
         data-testid="koala-check-dialog"
         overlayClassName="bg-black/30"
         className={cn(
@@ -147,14 +149,22 @@ export function KoalaCheckDialog({
         </label>
         <textarea
           id={situationId}
+          ref={situationRef}
           className={cn(fieldClass, "mt-2")}
           value={situation}
           maxLength={KOALA_CHECK_SITUATION_MAX_CHARS}
           onChange={(event) => setSituation(event.target.value)}
         />
-        {draft.mode === "create" && draft.situation ? (
-          <p className="mt-1.5 text-label text-foreground/50">
-            <Trans>It is the request {name} answered. You can change it.</Trans>
+        {draft.mode === "create" ? (
+          <p
+            data-testid="koala-check-situation-hint"
+            className="mt-1.5 text-label text-foreground/50"
+          >
+            {draft.situation ? (
+              <Trans>It is the request {name} answered. You can change it.</Trans>
+            ) : (
+              <Trans>Write the request {name} answered badly.</Trans>
+            )}
           </p>
         ) : null}
         <label htmlFor={ruleId} className="mt-5 text-body-sm font-medium text-foreground">

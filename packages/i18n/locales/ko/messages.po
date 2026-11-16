@@ -13019,10 +13019,6 @@ msgid "Try failed"
 msgstr "시도 실패"
 
 #: apps/web/src/pages/shell/koala-check-row.tsx
-msgid "Try failed: {failure}"
-msgstr "시도 실패: {failure}"
-
-#: apps/web/src/pages/shell/koala-check-row.tsx
 msgid "Trying"
 msgstr "시도 중"
 
@@ -13057,3 +13053,31 @@ msgstr "지켜진 이유"
 #: apps/web/src/pages/shell/koala-check-dialog.tsx
 msgid "You have reached {max} checks for this agent: delete one."
 msgstr "이 에이전트의 검사가 {max}개에 도달했습니다: 하나를 삭제하세요."
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Last successful try: <0/>"
+msgstr "마지막으로 성공한 시도: <0/>"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "one check not respected"
+msgstr "지켜지지 않은 검사가 있음"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Try failed, <0/>"
+msgstr "시도 실패, <0/>"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "What it would have done"
+msgstr "했을 일"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Why it was not respected"
+msgstr "지켜지지 않았던 이유"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Why it was respected"
+msgstr "지켜졌던 이유"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "Write the request {name} answered badly."
+msgstr "{name}이(가) 잘못 답한 요청을 적어 주세요."

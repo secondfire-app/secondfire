@@ -5,7 +5,7 @@ import { CONSULTANT_RPC_PATHS, consultantRpcAllowed } from "./consultant-access.
 describe("koala checks access", () => {
   it("keeps every koalaChecks call closed to consultant accounts", () => {
     const paths = Object.keys(koalaChecksContract).map((name) => ["koalaChecks", name]);
-    expect(paths).toHaveLength(8);
+    expect(paths).toHaveLength(10);
     for (const path of paths) expect(consultantRpcAllowed(path)).toBe(false);
     expect([...CONSULTANT_RPC_PATHS].some((path) => path.startsWith("koalaChecks/"))).toBe(false);
   });

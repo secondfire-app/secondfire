@@ -8,6 +8,7 @@ import type {
   KoalaCheckSeries,
 } from "@rakazo/contracts";
 import {
+  KOALA_CHECK_LIMIT_REASON,
   KOALA_CHECK_MAX_ACTIVE_PER_AGENT,
   KOALA_CHECK_RUNS_PER_HOUR,
   KOALA_CHECK_TRIAL_TIMEOUT_MS,
@@ -21,6 +22,7 @@ import {
   KOALA_CHECK_USAGE_PREFIX,
   koalaCheckOutcomes,
   koalaCheckSeries,
+  koalaCheckSummary,
   listKoalaChecks,
   openKoalaCheckRun,
   recordUsage,
@@ -33,6 +35,7 @@ import {
   updateKoalaCheck,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
+import { koalaCheckSituation } from "./koala-check-situation.js";
 import type { KoalaCheckBot } from "./koala-check-trial.js";
 import {
   KOALA_CHECK_REASONS,
@@ -47,6 +50,8 @@ export class KoalaCheckError extends Error {
   constructor(
     readonly code: "NOT_FOUND" | "BAD_REQUEST" | "PRECONDITION_FAILED" | "TOO_MANY_REQUESTS",
     message: string,
+    /** A reason the screen acts on, sent as the error's `data.reason`. */
+    readonly reason?: typeof KOALA_CHECK_LIMIT_REASON,
   ) {
     super(message);
   }
@@ -56,7 +61,8 @@ export const KOALA_CHECK_MESSAGES = {
   notFound: "Controllo non trovato.",
   agentNotFound: "Agente non trovato.",
   messageNotFound: "Il messaggio di origine non è in questo spazio.",
-  full: `Questo agente ha già ${KOALA_CHECK_MAX_ACTIVE_PER_AGENT} controlli attivi: spegnine o eliminane uno prima di aggiungerne altri.`,
+  full: `Questo agente ha già ${KOALA_CHECK_MAX_ACTIVE_PER_AGENT} controlli: eliminane uno prima di aggiungerne altri.`,
+  replyNotFound: "Risposta non trovata.",
   noModel:
     "Per provare i controlli serve un abbonamento a un modello collegato al tuo account. Collegalo nelle impostazioni dei modelli e riprova.",
   limit: (remaining: number, needed?: number) =>
@@ -176,6 +182,7 @@ export function createKoalaChecks(deps: KoalaChecksDeps) {
   const ready = deps.recoverOnStart
     ? recoverInterruptedKoalaCheckTries(db, {
         now: now(),
+        staleMs: STALE_AFTER_MS,
         reason: KOALA_CHECK_MESSAGES.interrupted,
       }).then(
         () => undefined,
@@ -373,6 +380,45 @@ export function createKoalaChecks(deps: KoalaChecksDeps) {
   return {
     list: listView,
 
+    async summary(actor: Actor, botId: string) {
+      await ready;
+      await agent(actor, botId);
+      return koalaCheckSummary(db, actor, botId);
+    },
+
+    /** The agent and, only when it is certain, the person's request a reply answered. */
+    async draft(actor: Actor, messageId: string) {
+      await ready;
+      const reply = await db.message.findFirst({
+        where: { id: messageId, thread: { spaceId: actor.spaceId } },
+        select: { role: true, botId: true, runId: true, replyToMessageId: true },
+      });
+      if (reply?.role !== "bot" || !reply.botId)
+        throw new KoalaCheckError("NOT_FOUND", KOALA_CHECK_MESSAGES.replyNotFound);
+      await agent(actor, reply.botId);
+      const message = { role: true, authorUserId: true, blocks: true } as const;
+      const quoted = reply.replyToMessageId
+        ? await db.message.findFirst({
+            where: { id: reply.replyToMessageId, thread: { spaceId: actor.spaceId } },
+            select: message,
+          })
+        : null;
+      const run =
+        !reply.replyToMessageId && reply.runId
+          ? await db.run.findFirst({
+              where: { id: reply.runId, spaceId: actor.spaceId },
+              select: { userId: true, sourceMessage: { select: message } },
+            })
+          : null;
+      return {
+        botId: reply.botId,
+        situation: koalaCheckSituation({
+          quoted: reply.replyToMessageId ? (quoted ?? null) : undefined,
+          run: run ? { userId: run.userId, source: run.sourceMessage } : null,
+        }),
+      };
+    },
+
     async create(
       actor: Actor,
       input: { botId: string; situation: string; expectedRule: string; sourceMessageId?: string },
@@ -400,7 +446,12 @@ export function createKoalaChecks(deps: KoalaChecksDeps) {
         },
         KOALA_CHECK_MAX_ACTIVE_PER_AGENT,
       );
-      if (row === "full") throw new KoalaCheckError("BAD_REQUEST", KOALA_CHECK_MESSAGES.full);
+      if (row === "full")
+        throw new KoalaCheckError(
+          "BAD_REQUEST",
+          KOALA_CHECK_MESSAGES.full,
+          KOALA_CHECK_LIMIT_REASON,
+        );
       let ruleSaved = false;
       try {
         ruleSaved = await rememberKoalaRule(
@@ -430,15 +481,8 @@ export function createKoalaChecks(deps: KoalaChecksDeps) {
     ) {
       await ready;
       const { checkId, ...patch } = input;
-      const row = await updateKoalaCheck(
-        db,
-        actor,
-        checkId,
-        patch,
-        KOALA_CHECK_MAX_ACTIVE_PER_AGENT,
-      );
+      const row = await updateKoalaCheck(db, actor, checkId, patch);
       if (!row) throw new KoalaCheckError("NOT_FOUND", KOALA_CHECK_MESSAGES.notFound);
-      if (row === "full") throw new KoalaCheckError("BAD_REQUEST", KOALA_CHECK_MESSAGES.full);
       return { check: await oneView(actor, row) };
     },
 

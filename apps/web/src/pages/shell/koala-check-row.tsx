@@ -9,6 +9,9 @@ import type { KoalaCheckRowStatus, WhenParts } from "./koala-check-format";
 import { rowStatus, shownOutcome, whenParts } from "./koala-check-format";
 import { KoalaCheckMark } from "./koala-check-marks";
 
+/** A try the screen could not start: what the service said and when. */
+export type KoalaCheckStartError = { message: string; at: string };
+
 /** Koala fork: one check in the Checks tab, and its details when open. */
 
 function When({ parts }: { parts: WhenParts }) {
@@ -59,7 +62,7 @@ export function KoalaCheckRow({
 }: {
   check: KoalaCheck;
   open: boolean;
-  startError?: string;
+  startError?: KoalaCheckStartError;
   now: Date;
   onToggle: () => void;
   onRun: () => void;
@@ -67,7 +70,7 @@ export function KoalaCheckRow({
   onDelete: () => void;
 }) {
   const { t } = useLingui();
-  const status = rowStatus(check, Boolean(startError));
+  const status = rowStatus(check, startError?.at);
   const outcome = shownOutcome(check);
   const busy = status === "running" || status === "queued";
   const strong = status === "failed" || status === "running";
@@ -77,7 +80,7 @@ export function KoalaCheckRow({
       data-status={status}
       className={cn("rounded-xl", open && "bg-accent", status === "queued" && "opacity-55")}
     >
-      <div className="flex items-start gap-1 rounded-xl p-2.5 hover:bg-accent">
+      <div className={cn("flex items-start gap-1 rounded-xl p-2.5", !open && "hover:bg-accent")}>
         <button
           type="button"
           aria-expanded={open}
@@ -95,19 +98,19 @@ export function KoalaCheckRow({
             <span className="mt-0.5 flex items-baseline justify-between gap-3 text-label">
               <span
                 className={cn(
-                  "shrink-0",
+                  "min-w-0 truncate",
                   strong ? "text-foreground" : "text-muted-foreground",
                   status === "failed" && "font-medium",
                 )}
               >
                 <StatusWord status={status} />
-                {outcome?.finishedAt && !busy && status !== "never" ? (
+                {outcome?.finishedAt && !busy && status !== "never" && status !== "try-failed" ? (
                   <span className="font-normal text-muted-foreground">
                     , <When parts={whenParts(outcome.finishedAt, now, i18n.locale || "it")} />
                   </span>
                 ) : null}
               </span>
-              <span className="min-w-0 truncate text-right text-foreground/50">
+              <span className="shrink-0 text-right text-foreground/50">
                 <Author check={check} now={now} />
               </span>
             </span>
@@ -192,34 +195,62 @@ function KoalaCheckDetails({
 }: {
   check: KoalaCheck;
   status: KoalaCheckRowStatus;
-  startError?: string;
+  startError?: KoalaCheckStartError;
   onRun: () => void;
   onEdit: () => void;
   onDelete: () => void;
 }) {
+  const now = new Date();
+  const locale = i18n.locale || "it";
   const result = useKoalaCheckResult(
     check.id,
     `${check.latest?.id ?? ""}:${check.lastVerdict?.id ?? ""}:${check.updatedAt}`,
   );
   const verdict = result.data?.lastVerdict ?? null;
+  const latest = result.data?.latest ?? check.latest;
   const failure =
-    startError ?? (status === "try-failed" ? (result.data?.latest?.reason ?? null) : null);
+    status !== "try-failed"
+      ? null
+      : startError && (!latest || latest.createdAt < startError.at)
+        ? { reason: startError.message, at: startError.at }
+        : latest?.verdict === "error"
+          ? { reason: latest.reason ?? "", at: latest.finishedAt ?? latest.createdAt }
+          : null;
+  const past = Boolean(failure);
   const busy = status === "running" || status === "queued";
   return (
     <div className="space-y-3 pr-3 pb-3 pl-10 max-sm:pr-2.5">
       <Labelled label={<Trans>The situation</Trans>}>{check.situation}</Labelled>
       <Labelled label={<Trans>What it should do</Trans>}>{check.expectedRule}</Labelled>
       {failure ? (
-        <p data-testid="koala-check-failure" className="text-body-sm text-muted-foreground">
-          <Trans>Try failed: {failure}</Trans>
-        </p>
+        <div data-testid="koala-check-failure" className="space-y-1">
+          <div className="text-body-sm font-medium text-foreground">
+            <Trans>
+              Try failed, <When parts={whenParts(failure.at, now, locale)} />
+            </Trans>
+          </div>
+          {failure.reason ? (
+            <div className="text-body-sm leading-[1.5] text-foreground">{failure.reason}</div>
+          ) : null}
+          {verdict?.finishedAt ? (
+            <div data-testid="koala-check-last-done" className="pt-1 text-label text-foreground/50">
+              <Trans>
+                Last successful try: <When parts={whenParts(verdict.finishedAt, now, locale)} />
+              </Trans>
+            </div>
+          ) : null}
+        </div>
       ) : null}
       {verdict ? (
         <>
           {verdict.response ? (
             <div className="space-y-1">
               <div className="text-label text-foreground/50">
-                <Trans>What it would do now</Trans>
+                {past ? (
+                  <Trans>What it would have done</Trans>
+                ) : (
+                  <Trans>What it would do now</Trans>
+                )}
               </div>
               <Answer text={verdict.response} />
             </div>
@@ -227,7 +258,13 @@ function KoalaCheckDetails({
           <div className="space-y-1">
             <div className="text-label text-foreground/50">
               {verdict.verdict === "failed" ? (
-                <Trans>Why it is not respected</Trans>
+                past ? (
+                  <Trans>Why it was not respected</Trans>
+                ) : (
+                  <Trans>Why it is not respected</Trans>
+                )
+              ) : past ? (
+                <Trans>Why it was respected</Trans>
               ) : (
                 <Trans>Why it is respected</Trans>
               )}
@@ -238,7 +275,7 @@ function KoalaCheckDetails({
             </div>
           </div>
         </>
-      ) : result.isPending ? null : (
+      ) : result.isPending || failure ? null : (
         <p className="text-body-sm text-muted-foreground">
           <Trans>Not tried yet.</Trans>
         </p>

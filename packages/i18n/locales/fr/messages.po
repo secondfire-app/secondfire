@@ -13019,10 +13019,6 @@ msgid "Try failed"
 msgstr "Échec de l’essai"
 
 #: apps/web/src/pages/shell/koala-check-row.tsx
-msgid "Try failed: {failure}"
-msgstr "Échec de l’essai : {failure}"
-
-#: apps/web/src/pages/shell/koala-check-row.tsx
 msgid "Trying"
 msgstr "Essai en cours"
 
@@ -13057,3 +13053,31 @@ msgstr "Pourquoi elle est respectée"
 #: apps/web/src/pages/shell/koala-check-dialog.tsx
 msgid "You have reached {max} checks for this agent: delete one."
 msgstr "Vous avez atteint {max} contrôles pour cet agent : supprimez-en un."
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Last successful try: <0/>"
+msgstr "Dernier essai réussi : <0/>"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "one check not respected"
+msgstr "un contrôle non respecté"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Try failed, <0/>"
+msgstr "Échec de l’essai, <0/>"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "What it would have done"
+msgstr "Ce qu’il aurait fait"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Why it was not respected"
+msgstr "Pourquoi elle n’était pas respectée"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Why it was respected"
+msgstr "Pourquoi elle était respectée"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "Write the request {name} answered badly."
+msgstr "Écrivez la demande à laquelle {name} a mal répondu."

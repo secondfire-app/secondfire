@@ -255,6 +255,8 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["koalaChecks/runAll", { botId: "missing" }],
       ["koalaChecks/stopAll", { botId: "missing" }],
       ["koalaChecks/result", { checkId: "missing" }],
+      ["koalaChecks/summary", { botId: "missing" }],
+      ["koalaChecks/draft", { messageId: "missing" }],
       ["models/credentials"],
       ["models/connect", { provider: "test", apiKey: "not-a-real-key" }],
       ["models/beginOAuth", { provider: "openai-codex" }],

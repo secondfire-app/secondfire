@@ -12,7 +12,18 @@ describe("koala checks contract", () => {
   it("is mounted under koalaChecks with every call the service offers", () => {
     expect(appContract.koalaChecks).toBe(koalaChecksContract);
     expect(Object.keys(koalaChecksContract).sort()).toEqual(
-      ["create", "list", "remove", "result", "run", "runAll", "stopAll", "update"].sort(),
+      [
+        "create",
+        "draft",
+        "list",
+        "remove",
+        "result",
+        "run",
+        "runAll",
+        "stopAll",
+        "summary",
+        "update",
+      ].sort(),
     );
   });
 

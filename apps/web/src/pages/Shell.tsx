@@ -668,7 +668,6 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
   );
   const transcriptMembers = activeSnapshot?.members ?? activeGroup?.members;
   const koalaChecks = useKoalaCheckScope({
-    messages: activeSnapshot?.messages,
     rightPanel,
     inGroup,
     navigate,

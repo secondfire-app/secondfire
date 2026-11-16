@@ -4,6 +4,7 @@ import type {
   KoalaCheckList,
   KoalaCheckSeries,
 } from "@rakazo/contracts";
+import { KOALA_CHECK_LIMIT_REASON } from "@rakazo/contracts";
 import type { QueryClient } from "@tanstack/react-query";
 import { useQuery } from "@tanstack/react-query";
 import { createContext, useContext } from "react";
@@ -12,6 +13,8 @@ import { useSpaceRpc } from "../../lib/space-rpc";
 /** Koala fork: the koalaChecks calls the screen uses, replaceable in tests. */
 export type KoalaChecksClient = {
   list(input: { botId: string }): Promise<KoalaCheckList>;
+  summary(input: { botId: string }): Promise<{ total: number; failed: boolean }>;
+  draft(input: { messageId: string }): Promise<{ botId: string; situation: string | null }>;
   create(input: {
     botId: string;
     situation: string;
@@ -53,6 +56,7 @@ export function useKoalaChecksPollMs(): number {
 }
 
 export const koalaChecksKey = (botId: string) => ["koala-checks", "list", botId] as const;
+export const koalaCheckSummaryKey = (botId: string) => ["koala-checks", "summary", botId] as const;
 export const koalaCheckResultKey = (checkId: string) =>
   ["koala-checks", "result", checkId] as const;
 
@@ -80,6 +84,21 @@ export function useKoalaChecks(botId: string, open: boolean) {
   });
 }
 
+/**
+ * How many checks the agent has and whether one is not respected: one light read while the agent
+ * panel or the form is open, never a reread on a timer.
+ */
+export function useKoalaCheckSummary(botId: string) {
+  const client = useKoalaChecksClient();
+  return useQuery({
+    queryKey: koalaCheckSummaryKey(botId),
+    queryFn: () => client.summary({ botId }),
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: false,
+  });
+}
+
 export function useKoalaCheckResult(checkId: string | null, revision: string) {
   const client = useKoalaChecksClient();
   return useQuery({
@@ -92,5 +111,17 @@ export function useKoalaCheckResult(checkId: string | null, revision: string) {
 }
 
 export function refreshKoalaChecks(queryClient: QueryClient, botId: string) {
-  return queryClient.invalidateQueries({ queryKey: koalaChecksKey(botId) });
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: koalaChecksKey(botId) }),
+    queryClient.invalidateQueries({ queryKey: koalaCheckSummaryKey(botId) }),
+  ]);
+}
+
+/** The error a new check gets when its agent already has the most checks. */
+export function isKoalaCheckLimit(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    (error as { data?: { reason?: unknown } }).data?.reason === KOALA_CHECK_LIMIT_REASON
+  );
 }

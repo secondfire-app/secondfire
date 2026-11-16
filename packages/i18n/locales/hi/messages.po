@@ -13019,10 +13019,6 @@ msgid "Try failed"
 msgstr "परीक्षण विफल रहा"
 
 #: apps/web/src/pages/shell/koala-check-row.tsx
-msgid "Try failed: {failure}"
-msgstr "परीक्षण विफल रहा: {failure}"
-
-#: apps/web/src/pages/shell/koala-check-row.tsx
 msgid "Trying"
 msgstr "आज़माया जा रहा है"
 
@@ -13057,3 +13053,31 @@ msgstr "पालन क्यों हुआ"
 #: apps/web/src/pages/shell/koala-check-dialog.tsx
 msgid "You have reached {max} checks for this agent: delete one."
 msgstr "इस एजेंट के लिए आप {max} जाँचों तक पहुँच गए हैं: एक हटाएँ।"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Last successful try: <0/>"
+msgstr "आख़िरी सफल परीक्षण: <0/>"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "one check not respected"
+msgstr "एक जाँच का पालन नहीं हुआ"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Try failed, <0/>"
+msgstr "परीक्षण विफल रहा, <0/>"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "What it would have done"
+msgstr "वह क्या करता"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Why it was not respected"
+msgstr "पालन क्यों नहीं हुआ था"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Why it was respected"
+msgstr "पालन क्यों हुआ था"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "Write the request {name} answered badly."
+msgstr "वह अनुरोध लिखें जिसका {name} ने गलत जवाब दिया।"

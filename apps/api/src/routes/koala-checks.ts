@@ -9,7 +9,10 @@ async function guarded<T>(work: () => Promise<T>): Promise<T> {
     return await work();
   } catch (error) {
     if (error instanceof KoalaCheckError)
-      throw new ORPCError(error.code, { message: error.message });
+      throw new ORPCError(error.code, {
+        message: error.message,
+        ...(error.reason ? { data: { reason: error.reason } } : {}),
+      });
     throw error;
   }
 }
@@ -41,6 +44,12 @@ export function koalaChecksRoutes({ authed, deps }: RouterContext) {
       ),
       stopAll: authed.koalaChecks.stopAll.handler(({ context, input }) =>
         guarded(() => service().stopAll(context.actor, input.botId)),
+      ),
+      summary: authed.koalaChecks.summary.handler(({ context, input }) =>
+        guarded(() => service().summary(context.actor, input.botId)),
+      ),
+      draft: authed.koalaChecks.draft.handler(({ context, input }) =>
+        guarded(() => service().draft(context.actor, input.messageId)),
       ),
       result: authed.koalaChecks.result.handler(({ context, input }) =>
         guarded(() => service().result(context.actor, input.checkId)),

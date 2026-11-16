@@ -10,6 +10,8 @@ export const KOALA_CHECK_REASON_MAX_CHARS = 500;
 export const KOALA_CHECK_MAX_ACTIVE_PER_AGENT = 30;
 export const KOALA_CHECK_RUNS_PER_HOUR = 60;
 export const KOALA_CHECK_TRIAL_TIMEOUT_MS = 90_000;
+/** `data.reason` of the BAD_REQUEST a new check gets when its agent already has the most. */
+export const KOALA_CHECK_LIMIT_REASON = "koala_check_limit";
 
 export const KoalaCheckVerdictSchema = z.enum(["passed", "failed", "error"]);
 export type KoalaCheckVerdict = z.infer<typeof KoalaCheckVerdictSchema>;
@@ -105,6 +107,17 @@ const CheckInput = z.object({ checkId: Id });
 
 export const koalaChecksContract = {
   list: oc.input(BotInput).output(KoalaCheckListSchema),
+  /** A light read for the agent panel: whether one of its checks is not respected. */
+  summary: oc
+    .input(BotInput)
+    .output(z.object({ total: z.number().int().min(0), failed: z.boolean() })),
+  /**
+   * What "Correct and remember" starts from for an agent's reply. `situation` is the person's
+   * request only when it is certain which one the reply answered, otherwise null.
+   */
+  draft: oc
+    .input(z.object({ messageId: Id }))
+    .output(z.object({ botId: Id, situation: z.string().nullable() })),
   create: oc
     .input(KoalaCheckCreateInputSchema)
     .output(z.object({ check: KoalaCheckSchema, ruleSaved: z.boolean() })),

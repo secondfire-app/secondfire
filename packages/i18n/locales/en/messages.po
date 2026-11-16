@@ -13019,10 +13019,6 @@ msgid "Try failed"
 msgstr "Try failed"
 
 #: apps/web/src/pages/shell/koala-check-row.tsx
-msgid "Try failed: {failure}"
-msgstr "Try failed: {failure}"
-
-#: apps/web/src/pages/shell/koala-check-row.tsx
 msgid "Trying"
 msgstr "Trying"
 
@@ -13057,3 +13053,31 @@ msgstr "Why it is respected"
 #: apps/web/src/pages/shell/koala-check-dialog.tsx
 msgid "You have reached {max} checks for this agent: delete one."
 msgstr "You have reached {max} checks for this agent: delete one."
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Last successful try: <0/>"
+msgstr "Last successful try: <0/>"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "one check not respected"
+msgstr "one check not respected"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Try failed, <0/>"
+msgstr "Try failed, <0/>"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "What it would have done"
+msgstr "What it would have done"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Why it was not respected"
+msgstr "Why it was not respected"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Why it was respected"
+msgstr "Why it was respected"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "Write the request {name} answered badly."
+msgstr "Write the request {name} answered badly."

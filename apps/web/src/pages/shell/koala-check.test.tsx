@@ -15,7 +15,6 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { KoalaChecksClient } from "./koala-check-data";
 import { KoalaChecksClientContext } from "./koala-check-data";
-import { situationForReply } from "./koala-check-format";
 import type { KoalaCheckScopeValue } from "./koala-check-scope";
 import { KoalaCheckMenuItem, KoalaCheckProvider, useKoalaCheckScope } from "./koala-check-scope";
 import { KoalaChecksTab, KoalaChecksTabLabel } from "./koala-check-tab";
@@ -74,6 +73,7 @@ const passed = (id: string) => {
   return check(id, { latest: result, lastVerdict: result });
 };
 
+const drafts: Record<string, string | null> = { m2: null, m4: "E le note spese?" };
 function fakeClient(lists: KoalaCheckList[]): KoalaChecksClient & {
   [K in keyof KoalaChecksClient]: ReturnType<typeof vi.fn>;
 } {
@@ -81,6 +81,17 @@ function fakeClient(lists: KoalaCheckList[]): KoalaChecksClient & {
   const next = () => lists[Math.min(index++, lists.length - 1)]!;
   return {
     list: vi.fn(async () => next()),
+    summary: vi.fn(async () => {
+      const checks = lists[0]!.checks;
+      return {
+        total: checks.length,
+        failed: checks.some((item) => item.lastVerdict?.verdict === "failed"),
+      };
+    }),
+    draft: vi.fn(async ({ messageId }) => ({
+      botId: messageId === "m4" ? "sales" : "admin",
+      situation: drafts[messageId] ?? null,
+    })),
     create: vi.fn(async (input) => ({ check: check("new", input), ruleSaved: true })),
     update: vi.fn(async (input) => ({ check: check(input.checkId) })),
     remove: vi.fn(async () => ({ ok: true as const })),
@@ -190,7 +201,6 @@ function Harness({
   onScope?: (scope: KoalaCheckScopeValue) => void;
 }) {
   const scope = useKoalaCheckScope({
-    messages,
     botName: (id) => ({ admin: "Amministrazione", sales: "Vendite" })[id],
     rightPanel: { setPanel: vi.fn(), openPanelInChat: vi.fn() },
     userId: "marta",
@@ -215,11 +225,32 @@ function Harness({
 }
 
 describe("Correct and remember", () => {
-  it("prefills the situation with the request the reply answered", () => {
-    expect(situationForReply(groupMessages, groupMessages[1]!)).toBe(
-      "Manda il sollecito a Gamma Srl, sono in ritardo di 45 giorni.",
+  const type = async (field: HTMLTextAreaElement, value: string) =>
+    act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(
+        field,
+        value,
+      );
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
+  it("leaves the situation empty, with the cursor in it, when the request is not certain", async () => {
+    const client = fakeClient([{ checks: [], series: null, maxActive: 30 }]);
+    let scope: KoalaCheckScopeValue | undefined;
+    await render(wrap(client, <Harness messages={groupMessages} onScope={(s) => (scope = s)} />));
+    await act(async () => scope!.correct(groupMessages[1]!));
+    await settle(5);
+    expect(client.draft).toHaveBeenCalledWith({ messageId: "m2" });
+    const [situation, rule] = [...document.querySelectorAll("textarea")];
+    expect(situation!.value).toBe("");
+    await vi.waitFor(() => expect(document.activeElement).toBe(situation));
+    expect(document.querySelector('[data-testid="koala-check-situation-hint"]')?.textContent).toBe(
+      "Write the request Amministrazione answered badly.",
     );
-    expect(situationForReply(groupMessages, groupMessages[3]!)).toBe("E le note spese?");
+    await type(rule!, "Chiedi a me.");
+    expect(button("Save")!.disabled).toBe(true);
+    await type(situation!, "Manda il sollecito a Gamma Srl.");
+    expect(button("Save")!.disabled).toBe(false);
   });
 
   it("is offered on agents' replies in a group, never on a person's message, and saves for that agent", async () => {
@@ -235,6 +266,7 @@ describe("Correct and remember", () => {
     expect(dialog.textContent).toContain("Koala saves it as a rule of Vendite");
     const [situation, rule] = [...dialog.querySelectorAll("textarea")];
     expect(situation!.value).toBe("E le note spese?");
+    expect(dialog.textContent).toContain("It is the request Vendite answered. You can change it.");
     expect(rule!.value).toBe("");
     await vi.waitFor(() => expect(document.activeElement).toBe(rule));
     expect(button("Save")!.disabled).toBe(true);
@@ -256,13 +288,30 @@ describe("Correct and remember", () => {
     expect(document.querySelector('[data-testid="koala-check-dialog"]')).toBeNull();
   });
 
-  it("keeps Save off with the line about the cap once the agent has 30 checks", async () => {
-    const full = Array.from({ length: 30 }, (_, index) => check(`c${index}`));
-    const client = fakeClient([{ checks: full, series: null, maxActive: 30 }]);
+  it("keeps Save off with the line about the cap once the agent has 30 checks, reading the count once", async () => {
+    const full = Array.from({ length: 30 }, (_, index) =>
+      check(`c${index}`, { state: index === 0 ? "running" : "queued" }),
+    );
+    const client = fakeClient([
+      {
+        checks: full,
+        maxActive: 30,
+        series: {
+          id: "s",
+          startedBy: { userId: "marta", name: "Marta" },
+          total: 30,
+          done: 0,
+          runningCheckId: "c0",
+        },
+      },
+    ]);
     let scope: KoalaCheckScopeValue | undefined;
     await render(wrap(client, <Harness messages={groupMessages} onScope={(s) => (scope = s)} />));
-    await act(async () => scope!.correct(groupMessages[1]!));
-    await settle(5);
+    await act(async () => scope!.correct(groupMessages[3]!));
+    await settle(80);
+    // A series is running, yet the form neither lists the checks nor rereads on a timer.
+    expect(client.list).not.toHaveBeenCalled();
+    expect(client.summary).toHaveBeenCalledTimes(1);
     const rule = document.querySelectorAll("textarea")[1]!;
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(
@@ -298,11 +347,10 @@ describe("Checks tab", () => {
     ],
   };
 
-  it("counts respected checks, marks shapes, and shows the dot only from what is cached", async () => {
+  it("counts respected checks and marks results by shape, the label never listing the checks", async () => {
     const client = fakeClient([eight]);
     await render(wrap(client, <KoalaChecksTabLabel botId="admin" />));
     expect(client.list).not.toHaveBeenCalled();
-    expect(document.querySelector('[data-testid="koala-checks-failed-dot"]')).toBeNull();
     await render(
       wrap(
         client,
@@ -327,6 +375,95 @@ describe("Checks tab", () => {
     expect(document.querySelector('[data-testid="koala-checks-failed-dot"]')).not.toBeNull();
     await settle(60);
     expect(client.list).toHaveBeenCalledTimes(1);
+  });
+
+  it("lights the dot from one light read when the agent panel opens, with a text for screen readers", async () => {
+    const client = fakeClient([eight]);
+    await render(wrap(client, <KoalaChecksTabLabel botId="admin" />));
+    await settle(40);
+    expect(client.list).not.toHaveBeenCalled();
+    expect(client.summary).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('[data-testid="koala-checks-failed-dot"]')).not.toBeNull();
+    expect(text()).toContain("one check not respected");
+  });
+
+  it("shows a try that could not run without its time when closed, and the earlier result in the past when open", async () => {
+    const error = {
+      ...outcome("e", "error", 2, "Per provare serve un abbonamento."),
+      status: "done" as const,
+    };
+    const earlier = outcome("e", "passed", 30);
+    const list: KoalaCheckList = {
+      series: null,
+      maxActive: 30,
+      checks: [
+        check("e", { latest: error, lastVerdict: earlier }),
+        check("n", { latest: { ...error, checkId: "n", id: "n-error" }, lastVerdict: null }),
+      ],
+    };
+    const client = fakeClient([list]);
+    client.result.mockImplementation(async ({ checkId }: { checkId: string }) => {
+      const found = list.checks.find((item) => item.id === checkId)!;
+      return {
+        check: found,
+        latest: found.latest ? { ...found.latest, response: null } : null,
+        lastVerdict: found.lastVerdict
+          ? { ...found.lastVerdict, response: "Chiederei a te." }
+          : null,
+      };
+    });
+    await render(wrap(client, <KoalaChecksTab botId="admin" botName="Amministrazione" />));
+    const rows = document.querySelectorAll('[data-testid="koala-check-row"]');
+    expect(rows[0]!.getAttribute("data-status")).toBe("try-failed");
+    expect(rows[0]!.textContent).toContain("Try failedby Marta,");
+    await click(rows[0]!.querySelector("button[aria-expanded]"));
+    await settle(5);
+    const failure = document.querySelector('[data-testid="koala-check-failure"]')!;
+    expect(failure.textContent).toContain("Try failed, today");
+    expect(failure.textContent).toContain("Per provare serve un abbonamento.");
+    expect(failure.textContent).toContain("Last successful try: today");
+    expect(text()).toContain("What it would have done");
+    expect(text()).toContain("Why it was respected");
+    await click(rows[1]!.querySelector("button[aria-expanded]"));
+    await settle(5);
+    expect(document.querySelector('[data-testid="koala-check-last-done"]')).toBeNull();
+    expect(text()).not.toContain("What it would have done");
+    expect(text()).not.toContain("Not tried yet.");
+  });
+
+  it("lets a later result or a new series replace a try that could not start", async () => {
+    const tried = outcome("never", "passed", 0);
+    const client = fakeClient([eight]);
+    client.run.mockRejectedValueOnce(new Error("Per provare i controlli serve un abbonamento."));
+    await render(wrap(client, <KoalaChecksTab botId="admin" botName="Amministrazione" />));
+    const status = () =>
+      document.querySelectorAll('[data-testid="koala-check-row"]')[1]?.getAttribute("data-status");
+    await click(document.querySelectorAll('[data-testid="koala-check-row-run"]')[1]);
+    expect(status()).toBe("try-failed");
+    await click(button("Try all again"));
+    expect(status()).toBe("never");
+    client.run.mockRejectedValueOnce(new Error("Per provare i controlli serve un abbonamento."));
+    await click(document.querySelectorAll('[data-testid="koala-check-row-run"]')[1]);
+    expect(status()).toBe("try-failed");
+    client.list.mockResolvedValue({
+      ...eight,
+      checks: eight.checks.map((item) =>
+        item.id === "never"
+          ? {
+              ...item,
+              latest: { ...tried, createdAt: new Date(Date.now() + 1000).toISOString() },
+              lastVerdict: { ...tried, createdAt: new Date(Date.now() + 1000).toISOString() },
+            }
+          : item,
+      ),
+    });
+    await act(async () => queryClient.invalidateQueries());
+    await settle(10);
+    expect(
+      [...document.querySelectorAll('[data-testid="koala-check-row"]')]
+        .find((row) => row.textContent?.includes("Regola never"))
+        ?.getAttribute("data-status"),
+    ).toBe("passed");
   });
 
   it("opens one check with the agent's answer, the reason and the judgment line", async () => {
@@ -406,6 +543,30 @@ describe("Checks tab", () => {
     ].filter((item) => item.textContent?.trim() === "Delete");
     await click(confirm.at(-1));
     expect(client.remove).toHaveBeenCalledWith({ checkId: "failed" });
+  });
+
+  it("ages times each minute while the tab is open, with no call to the service", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+    try {
+      const fresh = outcome("f", "passed", 0.5);
+      const client = fakeClient([
+        {
+          series: null,
+          maxActive: 30,
+          checks: [check("f", { latest: fresh, lastVerdict: fresh })],
+        },
+      ]);
+      await render(wrap(client, <KoalaChecksTab botId="admin" botName="Amministrazione" />));
+      const row = () => document.querySelector('[data-testid="koala-check-row"]')!.textContent;
+      expect(row()).toContain("Respected, now");
+      const calls = client.list.mock.calls.length;
+      await act(async () => vi.advanceTimersByTime(61_000));
+      expect(row()).not.toContain("Respected, now");
+      expect(row()).toContain("Respected, today");
+      expect(client.list.mock.calls.length).toBe(calls);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("explains how a check is born when there are none", async () => {

@@ -1,6 +1,4 @@
 import type { KoalaCheck, KoalaCheckOutcome, ThreadMessage } from "@rakazo/contracts";
-import { KOALA_CHECK_SITUATION_MAX_CHARS } from "@rakazo/contracts";
-import { copyableMessageText } from "@rakazo/core";
 
 /** Koala fork: pure helpers behind the Checks screens. */
 
@@ -17,21 +15,6 @@ export function isCorrectableReply(message: ThreadMessage): message is ThreadMes
   );
 }
 
-/** The person's request this reply answered: the nearest earlier message a person wrote. */
-export function situationForReply(
-  messages: readonly ThreadMessage[],
-  reply: Pick<ThreadMessage, "id" | "seq" | "replyToMessageId">,
-): string {
-  const quoted = reply.replyToMessageId
-    ? messages.find((message) => message.id === reply.replyToMessageId && message.role === "user")
-    : undefined;
-  const earlier = messages
-    .filter((message) => message.role === "user" && message.seq < reply.seq)
-    .sort((left, right) => right.seq - left.seq)[0];
-  const text = copyableMessageText(quoted ?? earlier ?? { blocks: [] });
-  return Array.from(text).slice(0, KOALA_CHECK_SITUATION_MAX_CHARS).join("");
-}
-
 export type KoalaCheckRowStatus =
   | "running"
   | "queued"
@@ -40,11 +23,18 @@ export type KoalaCheckRowStatus =
   | "passed"
   | "never";
 
-/** What the row shows: a try in progress first, then a try that could not run, then the verdict. */
-export function rowStatus(check: KoalaCheck, startFailed = false): KoalaCheckRowStatus {
+/**
+ * What the row shows: a try in progress first, then a try that could not run, then the verdict.
+ * `startFailedAt` is when the screen could not start a try; a later result replaces it.
+ */
+export function rowStatus(check: KoalaCheck, startFailedAt?: string): KoalaCheckRowStatus {
   if (check.state === "running") return "running";
   if (check.state === "queued") return "queued";
-  if (startFailed) return "try-failed";
+  const newest = [check.latest?.createdAt, check.lastVerdict?.createdAt]
+    .filter((at): at is string => Boolean(at))
+    .sort()
+    .at(-1);
+  if (startFailedAt && (!newest || newest < startFailedAt)) return "try-failed";
   const latest = check.latest;
   const verdict = check.lastVerdict;
   if (latest?.verdict === "error" && (!verdict || latest.createdAt >= verdict.createdAt))

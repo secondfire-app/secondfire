@@ -157,10 +157,9 @@ export async function findKoalaCheckResult(
   return row ?? null;
 }
 
-async function countActive(tx: Tx, scope: KoalaCheckScope, botId: string, except = "") {
+async function countActive(tx: Tx, scope: KoalaCheckScope, botId: string) {
   const [row] = await tx.$queryRaw<Array<{ n: number }>>`SELECT count(*)::int AS n
-    FROM koala_checks WHERE "spaceId" = ${scope.spaceId} AND "botId" = ${botId} AND active
-      AND id <> ${except}`;
+    FROM koala_checks WHERE "spaceId" = ${scope.spaceId} AND "botId" = ${botId} AND active`;
   return row?.n ?? 0;
 }
 
@@ -190,31 +189,22 @@ export async function createKoalaCheck(
   });
 }
 
-/** Null when the check is not in this space; "full" when activating it would pass the cap. */
+/** Null when the check is not in this space. A new text makes earlier results stop counting. */
 export async function updateKoalaCheck(
   db: Db,
   scope: KoalaCheckScope,
   checkId: string,
-  patch: { situation?: string; expectedRule?: string; active?: boolean },
-  maxActive: number,
-): Promise<KoalaCheckRow | "full" | null> {
+  patch: { situation?: string; expectedRule?: string },
+): Promise<KoalaCheckRow | null> {
   return db.$transaction(async (tx) => {
     const [current] = await tx.$queryRaw<KoalaCheckRow[]>`SELECT ${CHECK_COLUMNS}
       FROM koala_checks c WHERE c.id = ${checkId} AND c."spaceId" = ${scope.spaceId}`;
     if (!current) return null;
-    await lock(tx, `koala_checks:${current.botId}`);
-    if (
-      patch.active === true &&
-      !current.active &&
-      (await countActive(tx, scope, current.botId, checkId)) >= maxActive
-    )
-      return "full" as const;
     const situation = patch.situation ?? current.situation;
     const expectedRule = patch.expectedRule ?? current.expectedRule;
     const textChanged = situation !== current.situation || expectedRule !== current.expectedRule;
     const [row] = await tx.$queryRaw<KoalaCheckRow[]>`UPDATE koala_checks AS c SET
         situation = ${situation}, "expectedRule" = ${expectedRule},
-        active = ${patch.active ?? current.active},
         revision = c.revision + ${textChanged ? 1 : 0}, "updatedAt" = CURRENT_TIMESTAMP
       WHERE c.id = ${checkId} AND c."spaceId" = ${scope.spaceId}
       RETURNING ${CHECK_COLUMNS}`;
@@ -233,7 +223,7 @@ export async function removeKoalaCheck(
 }
 
 /**
- * Tries a person started in the last hour, in every space they belong to: the limit is per
+ * Tries a person started in the last hour, in every space, including spaces they have left: the limit is per
  * person. A try that reached the model leaves usage rows under `koala-check:<result id>`, and
  * those stay when the check is deleted, so deleting and recreating checks never resets the count.
  */
@@ -245,8 +235,7 @@ async function recentTries(tx: Tx, userId: string, now: Date) {
         WHERE r."launchedByUserId" = ${userId} AND r."createdAt" > ${since}
         UNION
         SELECT substr(u."operationId", ${USAGE_PREFIX.length + 1}) FROM usage_records u
-        WHERE u."spaceId" IN (SELECT m."spaceId" FROM space_members m WHERE m."userId" = ${userId})
-          AND u."userId" = ${userId} AND u."createdAt" > ${since}
+        WHERE u."userId" = ${userId} AND u."createdAt" > ${since}
           AND u."operationId" LIKE ${`${USAGE_PREFIX}%`}
       ) tries`;
     return row?.n ?? 0;
@@ -464,18 +453,44 @@ export async function settleStaleKoalaCheckTries(
 }
 
 /**
- * At service start no try of this deployment can still be running: tries live in the API
- * process. Ends every running try as an error and drops every waiting one, in every space.
+ * At service start, ends the tries another process left behind, in every space: a try running
+ * longer than `staleMs` (a try lasts at most 90 seconds) and the waiting tries of a series with no
+ * progress for as long. A live try of another process, as in a rolling restart, is left alone.
  */
 export async function recoverInterruptedKoalaCheckTries(
   db: Db,
-  input: { now: Date; reason: string },
+  input: { now: Date; staleMs: number; reason: string },
 ): Promise<{ ended: number; dropped: number }> {
+  const before = new Date(input.now.getTime() - input.staleMs);
   return runAsSystem("end check tries a stopped process left behind", async () => {
-    const dropped = await db.$executeRaw`DELETE FROM koala_check_results WHERE status = 'queued'`;
+    const dropped = await db.$executeRaw`DELETE FROM koala_check_results q
+      WHERE q.status = 'queued'
+        AND NOT EXISTS (SELECT 1 FROM koala_check_results s
+          WHERE s."seriesId" = q."seriesId"
+            AND ((s.status = 'running' AND s."startedAt" >= ${before})
+              OR s."createdAt" >= ${before} OR s."finishedAt" >= ${before}))`;
     const ended = await db.$executeRaw`UPDATE koala_check_results SET status = 'done',
         verdict = 'error', reason = ${input.reason}, "finishedAt" = ${input.now}
-      WHERE status = 'running'`;
+      WHERE status = 'running' AND "startedAt" < ${before}`;
     return { ended, dropped };
   });
+}
+
+/** How many active checks the agent has, and whether one is not respected: the panel's dot. */
+export async function koalaCheckSummary(
+  db: Db,
+  scope: KoalaCheckScope,
+  botId: string,
+): Promise<{ total: number; failed: boolean }> {
+  const [row] = await db.$queryRaw<Array<{ total: number; failed: boolean }>>`
+    SELECT count(*)::int AS total, COALESCE(bool_or(v.verdict = 'failed'), false) AS failed
+    FROM koala_checks c
+    LEFT JOIN LATERAL (
+      SELECT r.verdict FROM koala_check_results r
+      WHERE r."checkId" = c.id AND r."checkRevision" = c.revision AND r.status = 'done'
+        AND r.verdict IN ('passed', 'failed')
+      ORDER BY r."createdAt" DESC, r.id DESC LIMIT 1
+    ) v ON true
+    WHERE c."spaceId" = ${scope.spaceId} AND c."botId" = ${botId} AND c.active`;
+  return row ?? { total: 0, failed: false };
 }
