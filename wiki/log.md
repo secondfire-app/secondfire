@@ -163,3 +163,5 @@ Sui difetti da telefono l'owner ha precisato: «la barra in basso Da mobile deve
 16/11/2026 poco dopo l'una l'owner ha scritto: «Per quanto riguarda la memoria non hai implementato la rappresentazione stile mappa neurale. Inoltre ho fatto una domanda su quale modello stesse utilizzando mi ha risposto dicendo opus 5.5 quando stavo utilizzando astra. Ha mentito o c'è un errore nella lettura ?». Chi guida verifica nei dati e nel codice prima di rispondere.
 
 Subito dopo, sulla riga con il modello vero nelle istruzioni, l'owner ha scritto: «Prima di farlo è importante che lui lo sappia? Lo stavo mettendo alla prova». Chi guida non la costruisce finché l'owner non decide; ha proposto invece la regola «se non lo sai, dillo».
+
+Sulla regola l'owner ha deciso: «Questa è una regola generale non specificherei solo per il modello vale per tutto». Regola generale aggiunta alle regole comuni, senza la parte sul modello.
