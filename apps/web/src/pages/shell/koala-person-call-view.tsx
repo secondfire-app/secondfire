@@ -33,7 +33,8 @@ export function PersonCallText({
         key={`call-${range.start}`}
         data-person-call={range.userId}
         data-call-self={range.userId === meId ? "true" : undefined}
-        className={`rounded-md px-0.5 py-0.5 ring-1 box-decoration-clone ${range.userId === meId ? "bg-primary/20 text-foreground ring-primary/50 font-semibold" : "bg-primary/10 ring-primary/35 text-foreground"}`}
+        // Koala: the highlight inherits the bubble's own text colour, so a called person stays legible on the coloured "you" bubble as well as on a muted one.
+        className={`rounded-md px-0.5 py-0.5 ring-1 box-decoration-clone text-inherit ${range.userId === meId ? "bg-current/20 ring-current/50 font-semibold" : "bg-current/10 ring-current/35"}`}
       >
         {text.slice(range.start, range.end)}
       </span>,
