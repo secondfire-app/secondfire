@@ -143,7 +143,7 @@ describe("lingui catalogs", () => {
         "Disable a tool",
         "Edit name",
         "Enable {0}",
-        "Model connections",
+        "Models",
         "Permissions",
         "Skills",
       ]) {

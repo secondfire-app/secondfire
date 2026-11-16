@@ -72,7 +72,7 @@ import * as Away from "./away-summary/ShellAwaySummary";
 import { ConsultantCompany, useConsultantRoute } from "./consultant/ConsultantCompany";
 import { HostComputerPrompt } from "./HostComputerPrompt";
 import { memoryReceiptPageProps } from "./memory/koala-memory-receipt-data";
-import { MemoryPage } from "./memory/MemoryPage";
+import { MemoryRoutePage as MemoryPage } from "./memory/koala-memory-route";
 import { ArchivedChats } from "./shell/archived-chats";
 import type { ChatMenuState, ChatMenuTarget } from "./shell/chat-context-menu";
 import { ChatContextMenu } from "./shell/chat-context-menu";
@@ -772,7 +772,8 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
   const composerMentions = useComposerMentions({
     rpc,
     userId,
-    spaceId: shellSpaceId,
+    // Koala: a first session has no stored Space yet; the people list for "@" then uses the Space the server opened.
+    spaceId: shellSpaceId ?? currentSpaceId,
     queries,
     bots,
     groups,
@@ -1220,7 +1221,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
           ) : null}
           <ChatHeader
             inGroup={inGroup}
-            active={active}
+            active={koalaChats.removed ? undefined : active}
             activeGroup={activeGroup}
             activeSnapshot={activeSnapshot}
             phoneCallsEnabled={
@@ -1232,7 +1233,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
             inCall={Boolean(active) && call?.botId === active?.id}
             panelOpen={chatPanelOpen}
             onOpenNavigation={() => setMobileSidebarOpen(true)}
-            onTogglePanel={retainedBot ? () => {} : toggleChatPanel}
+            onTogglePanel={retainedBot || koalaChats.removed ? () => {} : toggleChatPanel}
             onCall={(bot) => {
               if (call?.botId === bot.id) {
                 setCallMinimized(false);
@@ -1305,7 +1306,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
             />
           )}
         </div>
-        {active || activeGroup ? (
+        {!koalaChats.removed && (active || activeGroup) ? (
           // Let messages continue behind the composer's rounded top corners.
           <div
             data-koala-chat-composer
@@ -1405,7 +1406,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
 
       <ShellSidePanel
         rpc={rpc}
-        panel={memory ? null : panel}
+        panel={memory || koalaChats.removed ? null : panel}
         setPanel={setPanel}
         active={active}
         activeGroup={activeGroup}
@@ -1417,7 +1418,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
         refreshBots={refreshBots}
         refreshGroupThread={refreshGroupThread}
         discardChatAttachments={composer.discardThreadAttachments}
-        computerOpen={!memory && computerOpen}
+        computerOpen={!memory && !koalaChats.removed && computerOpen}
         computerPanel={
           active ? (
             <ComputerPanel

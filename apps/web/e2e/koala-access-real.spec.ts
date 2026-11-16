@@ -12,6 +12,7 @@ const fixture = fixturePath
       bots: Record<string, string>;
       teams: Record<string, string>;
       presets: Record<string, string>;
+      draftThreadId: string;
       single: string;
       password: string;
     })
@@ -24,6 +25,8 @@ async function session(browser: Browser, person: string, width = 393, dark = fal
     viewport: { width, height: width === 393 ? 852 : 860 },
     locale: "it-IT",
     colorScheme: dark ? "dark" : "light",
+    // A phone has no hover: the chat frames and the draft card take their touch widths.
+    ...(width === 393 ? { hasTouch: true, isMobile: true } : {}),
     baseURL: fixture.origin,
   });
   const page = await context.newPage();
@@ -41,14 +44,17 @@ async function session(browser: Browser, person: string, width = 393, dark = fal
   );
   return { context, page };
 }
-async function openAgent(page: Page, botId = fixture.bots.Legale!) {
-  await page.goto(`/app/${botId}`);
+async function openAgent(page: Page, botId = fixture.bots.Legale!, threadId?: string) {
+  await page.goto(`/app/${botId}${threadId ? `?chat=${threadId}` : ""}`);
   await expect(page.getByTestId("bot-settings-trigger")).toBeVisible();
   await expect(async () => {
     if (!(await page.getByTestId("bot-settings").isVisible()))
       await page.getByTestId("bot-settings-trigger").click({ timeout: 1000 });
     await expect(page.getByTestId("bot-settings")).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 10000 });
+  // The panel reopens on the last tab used; the name and its pill live in «Avanzate».
+  const advanced = page.getByRole("tab", { name: "Avanzate", exact: true });
+  if (await advanced.count()) await advanced.click();
 }
 
 const designs = fixturePath
@@ -69,6 +75,15 @@ async function capture(page: Page, ids: number[], width: number, dark: boolean) 
     if (name.includes("largo") === (width === 1280) && name.includes("scuro") === dark)
       await page.screenshot({ animations: "disabled", path: `${artifacts}/vero-${name}` });
   }
+}
+/** A state the design has no numbered image for: section E of the review and the two short ways. */
+async function extra(page: Page, name: string, width: number, dark: boolean) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const variant = `${artifacts}/variants/${width}-${dark ? "dark" : "light"}`;
+  mkdirSync(variant, { recursive: true });
+  const file = `vero-extra-${name}-${width}.png`;
+  await page.screenshot({ animations: "disabled", path: `${variant}/${file}` });
+  if (!dark) await page.screenshot({ animations: "disabled", path: `${artifacts}/${file}` });
 }
 async function settings(page: Page, person = "T") {
   const space = person === "X" ? fixture.accounts.X!.spaceId : fixture.spaceId;
@@ -94,6 +109,30 @@ for (const width of [393, 1280])
         const panel = await settings(page);
         await expect(panel.getByTestId("koala-access-company")).toBeVisible();
         await capture(page, [5], width, dark);
+        // Section E, 20: the viewer's own row says «tu» and the owner has no role command.
+        const own = panel.getByText("Marta Bianchi", { exact: true });
+        await own.scrollIntoViewIfNeeded();
+        await expect(panel.getByText("tu", { exact: true })).toBeVisible();
+        await expect(
+          panel.getByRole("button", { name: "Cambia ruolo di Marta Bianchi" }),
+        ).toHaveCount(0);
+        await extra(page, "20-persone-tu-e-titolare", width, dark);
+        // The owner's short way: one tap opens the role window already on «Amministratore».
+        const promote = panel.getByRole("button", {
+          name: "Rendi amministratore Jack Miller",
+        });
+        if (width === 393) {
+          // The phone refinement keeps one role command in each row, without a second shield.
+          await expect(promote).toBeHidden();
+          await panel.getByRole("button", { name: "Cambia ruolo di Jack Miller" }).click();
+          await page.getByRole("radio", { name: /^Amministratore/ }).check();
+        } else {
+          await promote.click();
+        }
+        await expect(page.getByRole("radio", { name: /^Amministratore/ })).toBeChecked();
+        await expect(page.getByRole("button", { name: "Salva", exact: true })).toBeEnabled();
+        await extra(page, "rendi-amministratore", width, dark);
+        await page.getByRole("button", { name: "Annulla", exact: true }).click();
         await panel.getByRole("button", { name: "Cambia ruolo di Jack Miller" }).click();
         await page.getByRole("radio", { name: /Responsabile di team/ }).check();
         await capture(page, [6, 23], width, dark);
@@ -102,23 +141,43 @@ for (const width of [393, 1280])
         await expect(panel.getByRole("button", { name: "Apri Magazzino" })).toBeVisible();
         await capture(page, [1, 21], width, dark);
         await panel.getByRole("button", { name: "Apri Magazzino" }).click();
-        await expect(
-          panel.getByText("Accesso dell’azienda", { exact: true }).first(),
-        ).toBeVisible();
+        await expect(panel.getByText("Accesso del team", { exact: true }).first()).toBeVisible();
         await capture(page, [2, 22], width, dark);
         await panel.getByRole("button", { name: "Aggiungi persone", exact: true }).click();
         await capture(page, [3], width, dark);
+        // Section E, 21: a choice made lights the button.
+        await page.getByRole("checkbox", { name: /Jack Miller/ }).check();
+        await expect(page.getByRole("button", { name: "Aggiungi", exact: true })).toBeEnabled();
+        await extra(page, "21-team-aggiungi-scelta", width, dark);
         await page.getByRole("button", { name: "Annulla", exact: true }).click();
-        await panel.getByRole("button", { name: "Rimuovi Giulia Conti", exact: true }).click();
-        await expect(page.getByRole("button", { name: "Togli dal team" })).toBeVisible();
+        // Paolo Greco is only in Magazzino: he really loses the two agents given to it.
+        await panel.getByRole("button", { name: "Rimuovi Paolo Greco", exact: true }).click();
         await expect(page.getByRole("button", { name: "Togli dal team" })).toBeEnabled();
+        // The resolver returns a set of agents without a guaranteed display order.
+        await expect(page.getByTestId("koala-access-removal-effect")).toHaveText(
+          /^Paolo Greco non userà più gli agenti dati a Magazzino: (Acquisti e Assistenza|Assistenza e Acquisti)\.$/,
+        );
+        await expect(
+          page.getByText("Le chat che ha aperto con loro restano sue da leggere, senza scrivere.", {
+            exact: true,
+          }),
+        ).toBeVisible();
         await capture(page, [4], width, dark);
+        await page.getByRole("button", { name: "Annulla", exact: true }).click();
+        // Giulia Conti is also in Commerciale, which has the same agents: she loses none.
+        await panel.getByRole("button", { name: "Rimuovi Giulia Conti", exact: true }).click();
+        await expect(page.getByTestId("koala-access-removal-effect")).toHaveText(
+          "Giulia Conti non perde nessun agente.",
+        );
+        await extra(page, "04-team-togli-senza-perdite", width, dark);
         await page.getByRole("button", { name: "Annulla", exact: true }).click();
         await panel.getByRole("tab", { name: "Riservatezza", exact: true }).click();
         await expect(
           panel.getByText("Chi può leggere le chat private?", { exact: true }),
         ).toBeVisible();
         await capture(page, [7, 24], width, dark);
+        // Section E, 23: the Save command stays in view on a phone.
+        await expect(panel.getByRole("button", { name: "Salva", exact: true })).toBeInViewport();
       } finally {
         await context.close();
       }
@@ -129,6 +188,13 @@ for (const width of [393, 1280])
         await openAgent(page);
         await expect(page.getByRole("button", { name: "Chi può usarlo" })).toBeVisible();
         await capture(page, [10], width, dark);
+        // One tap away on the other tabs too, where there is no name to sit under.
+        await page.getByRole("tab", { name: "Pagine", exact: true }).click();
+        await expect(page.getByTestId("koala-access-entry-bar")).toBeVisible();
+        await extra(page, "pillola-altra-scheda", width, dark);
+        await page.getByTestId("koala-access-entry-bar").getByRole("button").click();
+        await expect(page.getByTestId("koala-access-agent")).toBeVisible();
+        await page.getByRole("button", { name: "Indietro", exact: true }).click();
         await page.getByRole("button", { name: "Chi può usarlo" }).click();
         await expect(page.getByRole("button", { name: "Accesso di Jack Miller" })).toBeVisible();
         await capture(page, [11, 25, 30, 32], width, dark);
@@ -137,10 +203,14 @@ for (const width of [393, 1280])
           page.getByRole("button", { name: "Modifica Bozze senza invio" }),
         ).toBeVisible();
         await capture(page, [12, 26], width, dark);
+        // The saved boundaries, untouched: the same facts the row of 12 and the card of 17 describe.
         await page.getByRole("button", { name: "Modifica Bozze senza invio" }).click();
-        await page.getByRole("radio", { name: "Anche agire", exact: true }).check();
-        await page.getByRole("checkbox", { name: "Modificare file", exact: true }).check();
+        await expect(page.getByRole("radio", { name: /^Anche agire/ })).toBeChecked();
+        await expect(
+          page.getByRole("checkbox", { name: "Modificare file", exact: true }),
+        ).toBeChecked();
         await capture(page, [13, 27, 31], width, dark);
+        await page.getByRole("checkbox", { name: "Memoria", exact: true }).check();
         await page.getByRole("button", { name: "Applica", exact: true }).click();
         await expect(
           page.getByRole("button", { name: "Cambia ovunque", exact: true }),
@@ -150,6 +220,11 @@ for (const width of [393, 1280])
         await page.getByRole("button", { name: "Aggiungi team o persona", exact: true }).click();
         await expect(page.getByRole("textbox", { name: "Cerca team e persone" })).toBeVisible();
         await capture(page, [15], width, dark);
+        // Section E, 21 and 22: several teams and people chosen together.
+        await page.getByRole("checkbox", { name: /^Officina/ }).check();
+        await page.getByRole("checkbox", { name: /Luca Ferrari/ }).check();
+        await expect(page.getByRole("button", { name: "Avanti", exact: true })).toBeEnabled();
+        await extra(page, "21-agente-aggiungi-scelta", width, dark);
         await accessList(page, fixture.bots["Nuovo agente"]!);
         await expect(page.getByText(/Per ora lo vedono solo titolare/)).toBeVisible();
         await capture(page, [60], width, dark);
@@ -160,7 +235,7 @@ for (const width of [393, 1280])
     test(`limited member screens ${variant}`, async ({ browser }) => {
       const { context, page } = await session(browser, "B", width, dark);
       try {
-        await page.goto(`/app/${fixture.bots.Legale}`);
+        await page.goto(`/app/${fixture.bots.Legale}?chat=${fixture.draftThreadId}`);
         await expect(page.getByTestId("koala-email-draft")).toBeVisible();
         await expect(page.getByText("Legale non invia email per te.")).toBeVisible();
         await capture(page, [16], width, dark);
@@ -241,7 +316,19 @@ for (const width of [393, 1280]) {
         level: "limited",
         ownBoundaries: boundaries,
       });
-      await openAgent(leader.page, bot.id);
+      // Revocation removes a received chat; a chat opened by the leader would remain read-only.
+      const shared = await service<{ threadId: string }>(admin.page, "koalaChats/create", {
+        botId: bot.id,
+        clientNonce: `access-live-${width}`,
+      });
+      await service(admin.page, "koalaChats/setSharing", {
+        threadId: shared.threadId,
+        version: 0,
+        recipients: [{ kind: "user", id: userId }],
+        readdUserIds: [],
+        preview: false,
+      });
+      await openAgent(leader.page, bot.id, shared.threadId);
       await expect(leader.page.getByText("Accesso limitato", { exact: true })).toBeVisible();
       await leader.page.getByRole("tab", { name: "Attività", exact: true }).click();
       const facetStarted = Date.now();
@@ -289,6 +376,8 @@ for (const width of [393, 1280]) {
           .getByTestId("bot-settings-trigger")
           .filter({ hasText: `Prova revoca ${width}` }),
       ).toHaveCount(0);
+      await expect(leader.page.locator("[data-koala-chat-composer]")).toHaveCount(0);
+      await expect(leader.page.getByTestId("bot-settings")).toHaveCount(0);
       const hidden = await leader.page.request.post("/rpc/bots/get", {
         headers: { "x-rakazo-space-id": fixture.spaceId },
         data: { json: { botId: bot.id } },
@@ -308,7 +397,7 @@ for (const width of [393, 1280]) {
         botId: bot.id,
         id: grants.grants.find((grant) => grant.userId === userId)!.id,
       });
-      await openAgent(leader.page, bot.id);
+      await openAgent(leader.page, bot.id, shared.threadId);
       await service(admin.page, "koalaAccess/teamLeader", { teamId: team.id, userId: null });
       await service(admin.page, "koalaAccess/teamMember", {
         teamId: team.id,
@@ -325,7 +414,7 @@ for (const width of [393, 1280]) {
         userId,
         present: true,
       });
-      await openAgent(leader.page, bot.id);
+      await openAgent(leader.page, bot.id, shared.threadId);
       await service(admin.page, "koalaAccess/teamRemove", { teamId: team.id });
       await expect(
         leader.page

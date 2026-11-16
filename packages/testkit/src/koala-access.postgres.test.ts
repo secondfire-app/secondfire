@@ -500,6 +500,50 @@ suite("Koala company access through HTTP and restricted PostgreSQL", () => {
         .status,
     ).toBe(403);
   });
+  it("previews exactly the agents a person stops seeing, from effective access before and after", async () => {
+    const team = `${tag}-preview-team`;
+    await db.$executeRaw`INSERT INTO koala_access_teams (id,"spaceId",name) VALUES (${team},${spaceId},'Preview')`;
+    for (const person of ["B", "E"] as const)
+      await db.$executeRaw`INSERT INTO koala_access_team_members ("spaceId","teamId","userId") VALUES (${spaceId},${team},${accounts[person].userId})`;
+    const onlyTeam = await makeBot("Only through the team");
+    const alsoPersonal = await makeBot("Also personal for B");
+    const alsoSales = await makeBot("Also through Sales");
+    const alsoCompany = await makeBot("Also through the company");
+    for (const [name, agent] of Object.entries({ onlyTeam, alsoPersonal, alsoSales, alsoCompany }))
+      await grant(`${tag}-preview-${name}`, "team", team, "full", null, agent);
+    await grant(`${tag}-preview-personal`, "user", accounts.B.userId, "full", null, alsoPersonal);
+    await grant(`${tag}-preview-sales`, "team", sales, "full", null, alsoSales);
+    await grant(`${tag}-preview-company`, "everyone", null, "full", null, alsoCompany);
+    const lost = async (person: "B" | "E") =>
+      (
+        await rpc<{ agents: Array<{ id: string }> }>("A", "koalaAccess/removalPreview", {
+          teamId: team,
+          userId: accounts[person].userId,
+        })
+      ).agents
+        .map((agent) => agent.id)
+        .sort();
+    // B is in Sales and has a personal access; E has only this team and the company access.
+    const expected = {
+      B: [onlyTeam].sort(),
+      E: [onlyTeam, alsoPersonal, alsoSales].sort(),
+    };
+    for (const person of ["B", "E"] as const) {
+      expect(await lost(person)).toEqual(expected[person]);
+      // The preview changes nothing: every agent is still there before the real removal.
+      for (const agent of [onlyTeam, alsoPersonal, alsoSales, alsoCompany])
+        expect((await raw(person, "bots/get", { botId: agent })).status, person).toBe(200);
+      await rpc("A", "koalaAccess/teamMember", {
+        teamId: team,
+        userId: accounts[person].userId,
+        present: false,
+      });
+      for (const agent of [onlyTeam, alsoPersonal, alsoSales, alsoCompany])
+        expect((await raw(person, "bots/get", { botId: agent })).status, `${person} ${agent}`).toBe(
+          expected[person].includes(agent) ? 404 : 200,
+        );
+    }
+  });
   it("lists team grants and company fallback with provenance, without personal overrides or hidden-agent leaks", async () => {
     const inherited = await makeBot("Inherited team agent");
     const excluded = await makeBot("Excluded team agent");

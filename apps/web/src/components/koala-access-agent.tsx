@@ -1,3 +1,4 @@
+import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type {
   KoalaAccessAgent,
@@ -5,7 +6,7 @@ import type {
   KoalaAccessGrant,
   KoalaAccessLevel,
 } from "@rakazo/contracts";
-import { Button, Input } from "@rakazo/ui-web";
+import { Button } from "@rakazo/ui-web";
 import { ChevronLeft, Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 import type { KoalaBoundarySelection } from "./koala-access-boundaries";
@@ -18,10 +19,12 @@ import type { KoalaAccessClient } from "./koala-access-data";
 import {
   KOALA_ACCESS_NOTE,
   KoalaAccessAvatar,
+  KoalaAccessCheck,
   KoalaAccessChoice,
   KoalaAccessDialog,
   KoalaAccessFooter,
   KoalaAccessPill,
+  KoalaAccessSearch,
   useKoalaAccessMutation,
 } from "./koala-access-ui";
 
@@ -51,9 +54,10 @@ function Level({ value }: { value: KoalaAccessLevel }) {
 export function KoalaAccessAgentView({ bot, company, agent, api, onChanged, onBack }: Props) {
   const { t } = useLingui();
   const [adding, setAdding] = useState(false);
-  const [editing, setEditing] = useState<{ recipient: Recipient; grant?: KoalaAccessGrant } | null>(
-    null,
-  );
+  const [editing, setEditing] = useState<{
+    recipients: Recipient[];
+    grant?: KoalaAccessGrant;
+  } | null>(null);
   const recipientFor = (grant: KoalaAccessGrant): Recipient =>
     grant.recipient === "everyone"
       ? { recipient: "everyone", name: t`Everyone in the company` }
@@ -88,10 +92,10 @@ export function KoalaAccessAgentView({ bot, company, agent, api, onChanged, onBa
       </div>
       {agent.grants.length === 0 ? (
         <p className={KOALA_ACCESS_NOTE}>
-          <Trans>
-            For now, only the owner and company administrators see it. Add the whole company, a team
-            or a person so others can use it.
-          </Trans>
+          <span className="text-foreground">
+            <Trans>For now, only the owner and company administrators see it.</Trans>
+          </span>{" "}
+          <Trans>Add the whole company, a team or a person so others can use it.</Trans>
         </p>
       ) : null}
       {(["everyone", "team", "user"] as const).map((kind) => {
@@ -140,7 +144,7 @@ export function KoalaAccessAgentView({ bot, company, agent, api, onChanged, onBa
                     </div>
                     <KoalaAccessPill
                       label={t`Access for ${recipient.name}`}
-                      onClick={() => setEditing({ recipient, grant })}
+                      onClick={() => setEditing({ recipients: [recipient], grant })}
                     >
                       <Level value={grant.level} />
                     </KoalaAccessPill>
@@ -153,7 +157,7 @@ export function KoalaAccessAgentView({ bot, company, agent, api, onChanged, onBa
       })}
       <button
         type="button"
-        className="flex min-h-11 w-full items-center gap-3 py-2 text-left text-body text-muted-foreground hover:text-foreground"
+        className="flex min-h-11 w-full items-center gap-3 py-2 text-left text-body font-medium text-foreground hover:opacity-80"
         onClick={() => setAdding(true)}
       >
         <span className="flex size-7 items-center justify-center rounded-full border border-dashed border-border">
@@ -161,9 +165,11 @@ export function KoalaAccessAgentView({ bot, company, agent, api, onChanged, onBa
         </span>
         <Trans>Add team or person</Trans>
       </button>
-      <p className="text-body-sm text-muted-foreground">
-        <Trans>Owners and company administrators always see it.</Trans>
-      </p>
+      {agent.grants.length ? (
+        <p className="text-body-sm text-muted-foreground">
+          <Trans>Owners and company administrators always see it.</Trans>
+        </p>
+      ) : null}
       {agent.grants.length ? (
         <div className={`${KOALA_ACCESS_NOTE} space-y-2`}>
           <h3 className="font-medium text-foreground">
@@ -193,9 +199,9 @@ export function KoalaAccessAgentView({ bot, company, agent, api, onChanged, onBa
         <KoalaAccessAddRecipient
           {...{ company, agent }}
           onClose={() => setAdding(false)}
-          onNext={(recipient) => {
+          onNext={(recipients) => {
             setAdding(false);
-            setEditing({ recipient });
+            setEditing({ recipients });
           }}
         />
       ) : null}
@@ -219,11 +225,11 @@ function KoalaAccessAddRecipient({
   company: KoalaAccessCompany;
   agent: KoalaAccessAgent;
   onClose: () => void;
-  onNext: (recipient: Recipient) => void;
+  onNext: (recipients: Recipient[]) => void;
 }) {
   const { t } = useLingui();
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<Recipient | null>(null);
+  const [selected, setSelected] = useState<Recipient[]>([]);
   const everyone: Recipient = { recipient: "everyone", name: t`Everyone in the company` };
   const candidates: Recipient[] = [
     ...(!agent.grants.some((grant) => grant.recipient === "everyone") ? [everyone] : []),
@@ -239,12 +245,22 @@ function KoalaAccessAddRecipient({
       )
       .map((person) => ({ recipient: "user" as const, userId: person.userId, name: person.name })),
   ].filter((candidate) => candidate.name.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
-  const id = (recipient: Recipient) =>
-    recipient.recipient === "everyone"
-      ? "everyone"
-      : recipient.recipient === "team"
-        ? recipient.teamId
-        : recipient.userId;
+  // Under the name: how many people a team has, or the teams a person is in.
+  const detail = (recipient: Recipient) => {
+    if (recipient.recipient === "everyone")
+      return plural(company.people.length, { one: "# person", other: "# people" });
+    if (recipient.recipient === "team") {
+      const count = company.teams.find((team) => team.id === recipient.teamId)?.memberIds.length;
+      return plural(count ?? 0, { one: "# person", other: "# people" });
+    }
+    const person = company.people.find((row) => row.userId === recipient.userId);
+    return (
+      company.teams
+        .filter((team) => person?.teamIds.includes(team.id))
+        .map((team) => team.name)
+        .join(", ") || t`No team`
+    );
+  };
   return (
     <KoalaAccessDialog
       title={t`Add team or person`}
@@ -253,25 +269,20 @@ function KoalaAccessAddRecipient({
         <KoalaAccessFooter
           onCancel={onClose}
           onSave={() => {
-            if (selected) onNext(selected);
+            if (selected.length) onNext(selected);
           }}
           busy={false}
-          disabled={!selected}
+          disabled={!selected.length}
           label={<Trans>Next</Trans>}
         />
       }
     >
-      <Input
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        aria-label={t`Search teams and people`}
-        placeholder={t`Search teams and people`}
-      />
+      <KoalaAccessSearch label={t`Search teams and people`} value={query} onChange={setQuery} />
       {(["everyone", "team", "user"] as const).map((kind) => {
         const rows = candidates.filter((candidate) => candidate.recipient === kind);
         return rows.length ? (
           <div key={kind}>
-            <h3 className="mb-2 text-body-sm font-medium text-muted-foreground">
+            <h3 className="mb-1 text-body-sm font-medium text-muted-foreground">
               {kind === "everyone" ? (
                 <Trans>Company</Trans>
               ) : kind === "team" ? (
@@ -281,17 +292,27 @@ function KoalaAccessAddRecipient({
               )}
             </h3>
             {rows.map((recipient) => (
-              <label key={id(recipient)} className="flex cursor-pointer items-center gap-3 py-3">
-                <KoalaAccessAvatar name={recipient.name} kind={kind} small />
-                <span className="flex-1 text-body">{recipient.name}</span>
-                <input
-                  className="size-4 accent-foreground"
-                  type="radio"
-                  name="access-recipient"
-                  checked={selected !== null && id(selected) === id(recipient)}
-                  onChange={() => setSelected(recipient)}
-                />
-              </label>
+              <KoalaAccessCheck
+                key={recipientId(recipient)}
+                checked={selected.some((row) => recipientId(row) === recipientId(recipient))}
+                onChange={(checked) =>
+                  setSelected((current) =>
+                    checked
+                      ? [...current, recipient]
+                      : current.filter((row) => recipientId(row) !== recipientId(recipient)),
+                  )
+                }
+              >
+                <span className="flex items-center gap-3">
+                  <KoalaAccessAvatar name={recipient.name} kind={kind} small />
+                  <span className="min-w-0">
+                    <span className="block font-medium">{recipient.name}</span>
+                    <span className="block text-body-sm text-muted-foreground">
+                      {detail(recipient)}
+                    </span>
+                  </span>
+                </span>
+              </KoalaAccessCheck>
             ))}
           </div>
         ) : null;
@@ -305,20 +326,33 @@ function KoalaAccessAddRecipient({
   );
 }
 
+function recipientId(recipient: Recipient) {
+  return recipient.recipient === "everyone"
+    ? "everyone"
+    : recipient.recipient === "team"
+      ? `team:${recipient.teamId}`
+      : `user:${recipient.userId}`;
+}
+
 function KoalaAccessGrantEditor({
   bot,
   company,
-  recipient,
+  recipients,
   grant,
   api,
   onChanged,
   onClose,
 }: Omit<Props, "agent" | "onBack"> & {
-  recipient: Recipient;
+  /** One row when changing an access; several when they were added together. */
+  recipients: Recipient[];
   grant?: KoalaAccessGrant;
   onClose: () => void;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
+  const recipient = recipients[0]!;
+  const names = new Intl.ListFormat(i18n?.locale || "en", { type: "conjunction" }).format(
+    recipients.map((row) => row.name),
+  );
   const [level, setLevel] = useState<KoalaAccessLevel | null>(grant?.level ?? null);
   const initialSelection = grant?.boundaryId
     ? { boundaryId: grant.boundaryId }
@@ -343,19 +377,22 @@ function KoalaAccessGrantEditor({
   const save = () =>
     void mutation.run(async () => {
       if (!level || (level === "limited" && !selection)) return;
-      const target =
-        recipient.recipient === "team"
-          ? { recipient: recipient.recipient, teamId: recipient.teamId }
-          : recipient.recipient === "user"
-            ? { recipient: recipient.recipient, userId: recipient.userId }
-            : { recipient: recipient.recipient };
-      await api.grantSet({
-        botId: bot.id,
-        ...target,
-        level,
-        ...(level === "limited" ? selection : {}),
-      });
-      await onChanged();
+      try {
+        for (const row of recipients)
+          await api.grantSet({
+            botId: bot.id,
+            ...(row.recipient === "team"
+              ? { recipient: row.recipient, teamId: row.teamId }
+              : row.recipient === "user"
+                ? { recipient: row.recipient, userId: row.userId }
+                : { recipient: row.recipient }),
+            level,
+            ...(level === "limited" ? selection : {}),
+          });
+      } finally {
+        // A failure part-way still shows the rows that were saved.
+        await onChanged();
+      }
       onClose();
     });
   if (editingBoundaries)
@@ -364,7 +401,7 @@ function KoalaAccessGrantEditor({
         initial={newBoundaries ? KOALA_DEFAULT_BOUNDARIES : selectedBoundaries}
         preset={newBoundaries ? undefined : selectedPreset}
         agentName={bot.name}
-        recipientName={recipient.name}
+        recipientName={names}
         {...{ api, onChanged }}
         onClose={() => setEditingBoundaries(false)}
         onApply={(value) => {
@@ -376,7 +413,7 @@ function KoalaAccessGrantEditor({
     );
   return (
     <KoalaAccessDialog
-      title={t`Access for ${recipient.name}`}
+      title={t`Access for ${names}`}
       onClose={onClose}
       {...mutation}
       footer={
@@ -385,6 +422,9 @@ function KoalaAccessGrantEditor({
           onSave={save}
           busy={mutation.busy}
           disabled={!dirty || !level || (level === "limited" && !selection)}
+          hint={
+            level === "limited" && !selection ? <Trans>Choose the boundaries first.</Trans> : null
+          }
         />
       }
     >

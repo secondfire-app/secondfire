@@ -4,17 +4,22 @@ import type { ComposerMention } from "@rakazo/core";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
-import { createContext, useCallback, useContext, useMemo } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo } from "react";
 import type { RpcClient } from "../../lib/rpc";
 import { rpcForSpace } from "../../lib/rpc";
 import { personCallIndexKey } from "./koala-person-call-cache";
-import { PersonCallIndicator, PersonCallText } from "./koala-person-call-view";
+import {
+  COMPOSER_PEOPLE_KEY,
+  PersonCallIndicator,
+  PersonCallText,
+  setComposerPeopleScope,
+} from "./koala-person-call-view";
 import type { SidebarRoster } from "./sidebar-roster";
 
 export function useComposerPeople(rpc: RpcClient, spaceId?: string | null, userId?: string) {
   const { t } = useLingui();
   const client = useQueryClient();
-  const queryKey = ["koala-composer-people", userId, spaceId];
+  const queryKey = [COMPOSER_PEOPLE_KEY, userId, spaceId];
   const queryFn = () => rpc.spaces.members.list({ spaceId: spaceId! });
   const membersQuery = useQuery({
     queryKey,
@@ -22,6 +27,8 @@ export function useComposerPeople(rpc: RpcClient, spaceId?: string | null, userI
     queryFn,
     staleTime: 300_000,
   });
+  // The `@` menu reports a failed load of these people only, not of another company's.
+  useEffect(() => setComposerPeopleScope(userId, spaceId), [userId, spaceId]);
   const members = membersQuery.isError ? undefined : membersQuery.data?.members;
   const people = useMemo(
     () =>
@@ -35,7 +42,7 @@ export function useComposerPeople(rpc: RpcClient, spaceId?: string | null, userI
     if (!userId || !spaceId) return;
     await client
       .fetchQuery({
-        queryKey: ["koala-composer-people", userId, spaceId],
+        queryKey: [COMPOSER_PEOPLE_KEY, userId, spaceId],
         queryFn: () => rpc.spaces.members.list({ spaceId }),
         staleTime: 300_000,
       })
@@ -57,8 +64,9 @@ export function PersonMentionAvatar({ mention, size }: { mention: ComposerMentio
   ) : (
     <span
       aria-hidden
-      className="inline-grid shrink-0 place-items-center rounded-full bg-accent text-foreground"
-      style={{ width: size, height: size, fontSize: Math.max(9, size - 5) }}
+      // leading-none: the inherited line height is taller than a small disc and pushed the letter off its centre.
+      className="inline-grid shrink-0 place-items-center overflow-hidden rounded-full bg-accent text-center font-medium leading-none text-foreground"
+      style={{ width: size, height: size, fontSize: size < 16 ? 8 : Math.max(9, size - 5) }}
     >
       {mention.name.slice(0, 1).toUpperCase()}
     </span>

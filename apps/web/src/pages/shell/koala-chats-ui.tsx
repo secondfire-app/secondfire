@@ -27,6 +27,7 @@ export function KoalaChatRow({
   return (
     <div
       data-koala-chat-row={chat.threadId}
+      data-koala-touch-rows
       className={`group/chat flex min-h-[42px] items-center gap-1 rounded-lg ps-[60px] pe-3 md:min-h-9 ${selected ? "bg-muted font-medium text-foreground" : "text-muted-foreground"}`}
     >
       <button
@@ -72,8 +73,9 @@ export function KoalaChatRow({
         <button
           type="button"
           aria-label={t`Rename ${title}`}
+          data-koala-touch
           onClick={onRename}
-          className="shrink-0 rounded p-1 text-muted-foreground opacity-70 hover:bg-accent focus-visible:opacity-100"
+          className="inline-flex shrink-0 items-center justify-center rounded p-1 text-muted-foreground opacity-70 hover:bg-accent focus-visible:opacity-100"
         >
           <MoreHorizontal size={14} />
         </button>
@@ -106,11 +108,11 @@ export function KoalaChatsRows({ botId }: { botId: string }) {
     />
   );
   return (
-    <div className="pb-2" data-koala-agent-chats={botId}>
+    <div className="pb-2" data-koala-agent-chats={botId} data-koala-touch-rows>
       {state.list.data?.agents.find((agent) => agent.id === botId)?.canCreate ? (
         <button
           type="button"
-          className="flex min-h-[42px] w-full items-center gap-2 ps-[60px] text-body-sm md:min-h-9"
+          className="flex h-[42px] w-full items-center gap-2 ps-[60px] text-body-sm md:h-9"
           disabled={mutation.busy}
           onClick={() => void mutation.run(() => state.create(botId))}
         >
@@ -135,6 +137,7 @@ export function KoalaChatsRows({ botId }: { botId: string }) {
       ) : null}
       {renaming ? (
         <KoalaAccessDialog
+          touchRows
           title={t`Rename chat`}
           onClose={() => setRenaming(null)}
           busy={mutation.busy}
@@ -284,7 +287,7 @@ export function KoalaChatTranscriptNotice({ empty = false }: { empty?: boolean }
 export function KoalaChatWritingNotice() {
   const state = useKoalaChatsContext();
   const { t, i18n } = useLingui();
-  if (!state?.chat) return null;
+  if (!state?.chat || state.removed) return null;
   const name = state.list.data?.agents.find((agent) => agent.id === state.chat?.botId)?.name ?? "";
   const managers = new Intl.ListFormat(i18n.locale || "en", {
     style: "long",

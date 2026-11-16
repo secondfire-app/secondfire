@@ -263,7 +263,7 @@ it("wires actual space members into the composer hook, excluding self and disamb
   ]);
 });
 
-it("keeps ten original results and appends people in the real composer picker", async () => {
+it("keeps ten original results and puts people first in the real composer picker", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const { useComposerTriggers } = await import("./use-composer-triggers");
   let latest: ReturnType<typeof useComposerTriggers>;
@@ -292,7 +292,11 @@ it("keeps ten original results and appends people in the real composer picker", 
   roots.push(root);
   await act(async () => root.render(<Probe />));
   expect(latest!.mentionOptions).toHaveLength(11);
-  expect(latest!.mentionOptions.at(-1)?.id).toBe("ada");
+  // People lead the list as soon as @ is typed; the ten original results follow untouched.
+  expect(latest!.mentionOptions[0]?.id).toBe("ada");
+  expect(latest!.mentionOptions.slice(1).map((option) => option.id)).toEqual(
+    targets.slice(0, 10).map((target) => target.id),
+  );
   await act(async () => latest!.setMentionQuery("ada"));
   expect(latest!.mentionOptions.map((option) => option.id)).toEqual(["ada"]);
 });

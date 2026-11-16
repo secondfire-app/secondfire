@@ -22,6 +22,7 @@ import {
   UserPlus,
   UserRound,
 } from "lucide-react";
+import type { ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Organization } from "../lib/organizations";
 import { useSidebarUpdate } from "./DesktopUpdates";
@@ -43,6 +44,8 @@ type Props = {
   onLink?: (link: NavLink) => void;
   onArtifacts: () => void;
   onSettings: () => void;
+  /** Koala: rows the fork adds right under Settings. */
+  extra?: ReactNode;
   /** How much of the member's allowance is used; the Usage row shows only with one. */
   usage?: string | null;
   onUsage?: () => void;
@@ -76,6 +79,7 @@ export function SidebarFooter({
   onLink,
   onArtifacts,
   onSettings,
+  extra,
   usage,
   onUsage,
   onInvite,
@@ -141,6 +145,7 @@ export function SidebarFooter({
             side="top"
             sideOffset={8}
             align="start"
+            data-koala-touch-rows
             className="max-h-(--available-height) w-[295px] max-w-[calc(100vw-69px)] gap-0 overflow-y-auto p-1 *:shrink-0 data-closed:animate-none"
           >
             <div
@@ -204,6 +209,7 @@ export function SidebarFooter({
               <Settings className="text-muted-foreground" strokeWidth={1.75} />
               <Trans>Settings</Trans>
             </Button>
+            {extra}
             <Button
               variant="ghost"
               className="h-9 w-full justify-start gap-2.5 font-normal"

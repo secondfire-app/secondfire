@@ -39,6 +39,7 @@ import {
 } from "react";
 import { ActiveBotGlyph } from "../../components/ai/CollaborationMarker";
 import { VoiceChatCard } from "../../components/call/VoiceChatCard";
+import { isKoalaEmailDraft } from "../../components/koala-access-email";
 import type { ArtifactTarget } from "../../lib/artifact-open";
 import { projectPageCards } from "../../lib/page-cards";
 import {
@@ -633,7 +634,9 @@ export const Transcript = memo(function Transcript({
                                 (block) =>
                                   block.kind === "app_connect" ||
                                   block.kind === "page" ||
-                                  block.kind === "computer",
+                                  block.kind === "computer" ||
+                                  // Koala: an email draft card takes the chat's width.
+                                  isKoalaEmailDraft(block),
                               ) || pageView.pages.has(message.id)
                                 ? "w-full"
                                 : "w-fit"

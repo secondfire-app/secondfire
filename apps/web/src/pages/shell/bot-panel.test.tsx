@@ -967,3 +967,93 @@ describe("BotSettings cached data", () => {
     expect(patch).not.toHaveProperty("name");
   });
 });
+
+describe("the agent panel on a phone (refinement 4)", () => {
+  // The shell hands the panel its computer block with the server's provider on it.
+  const Computer = (_props: { sandboxProvider?: string | null }) => <div>computer block</div>;
+  async function renderPanel(
+    props: Partial<ComponentProps<typeof BotSettings>>,
+    overrides: Partial<Bot> = {},
+  ) {
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <BotSettings
+            bot={bot("Billing", overrides)}
+            onSave={onSave}
+            onExport={onExport}
+            onClear={() => undefined}
+            {...props}
+          />
+        </QueryClientProvider>,
+      );
+    });
+    await act(flush);
+    await act(flush);
+  }
+  const tabs = () => [...container.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent);
+  // The strip's own class takes its first tab off the screen; the tab's lines stay the original's.
+  const firstTabHidden = () =>
+    container
+      .querySelector('[data-slot="tabs-list"]')!
+      .className.includes("[&>[data-slot=tabs-trigger]:first-child]:hidden");
+
+  it("does not offer the Computer tab when computers are off on the server", async () => {
+    await renderPanel({ computer: <Computer sandboxProvider="docker" /> });
+    expect(tabs()[0]).toBe("Computer");
+    expect(firstTabHidden()).toBe(false);
+    await renderPanel({ computer: <Computer sandboxProvider="none" /> });
+    // Computer is the first tab of the strip, the one the class hides.
+    expect(tabs()[0]).toBe("Computer");
+    expect(container.querySelector('[role="tab"]')?.getAttribute("data-slot")).toBe("tabs-trigger");
+    expect(firstTabHidden()).toBe(true);
+    // The notice and its "Check again" are still reachable, in the Computer section of Advanced.
+    expect(container.textContent).toContain("computer block");
+  });
+
+  it("reopens on the profile a panel that was left on the Computer tab", async () => {
+    await renderPanel({ view: "computer", computer: <Computer sandboxProvider="none" /> });
+    expect(container.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe(
+      "Advanced",
+    );
+    expect(
+      container.querySelector('[data-testid="bot-profile-header"]')?.closest("[hidden]"),
+    ).toBeNull();
+  });
+
+  it("sets «Clear conversation» apart from «Export» and leaves the clearing to the confirmation", async () => {
+    const onClear = vi.fn();
+    await renderPanel({ onClear });
+    const clear = [...container.querySelectorAll("button")].find(
+      (node) => node.textContent === "Clear conversation",
+    )!;
+    const exportItem = [...container.querySelectorAll("button")].find(
+      (node) => node.textContent === "Export",
+    )!;
+    const between = clear.previousElementSibling;
+    expect(between?.getAttribute("data-slot")).toBe("dropdown-menu-separator");
+    expect(between?.previousElementSibling).toBe(exportItem);
+    // The panel itself clears nothing: it asks the shell, which opens the confirmation.
+    await act(async () => clear.click());
+    expect(onClear).toHaveBeenCalledTimes(1);
+  });
+
+  it("names the tools in Italian", async () => {
+    vi.mocked(rpc.me).mockResolvedValue({
+      installationDisabledBuiltinTools: ["remember", "save_shared_memory"],
+    } as never);
+    i18n.load("it", italianMessages as Messages);
+    i18n.activate("it");
+    await renderPanel({});
+    await openSettings();
+    const tools = container.querySelector('[data-testid="bot-settings-tools"]')!;
+    expect(tools.textContent).toContain("Ricordare");
+    expect(tools.textContent).toContain("Salvare nella memoria condivisa");
+    expect(tools.textContent).not.toContain("Remember");
+    expect(tools.textContent).not.toContain("Save shared memory");
+    const offered = [...tools.querySelectorAll("option")].map((option) => option.textContent);
+    expect(offered).toContain("Cercare sul web");
+    expect(offered).not.toContain("Web search");
+    vi.mocked(rpc.me).mockResolvedValue(null as never);
+  });
+});

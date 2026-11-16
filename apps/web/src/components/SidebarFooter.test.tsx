@@ -303,3 +303,30 @@ it("lists two organizations with the active one checked", async () => {
   await act(async () => rows[1]!.click());
   expect(onSwitch).toHaveBeenCalledWith(work);
 });
+
+it("shows the fork's extra rows right under Settings", async () => {
+  await act(async () =>
+    root.render(
+      <DesktopUpdatesProvider>
+        <SidebarFooter
+          name="Demo User"
+          initials="DU"
+          open
+          onOpenChange={() => {}}
+          onIntegrations={() => {}}
+          onSkills={() => {}}
+          onArtifacts={() => {}}
+          onSettings={() => {}}
+          extra={<button type="button">Company</button>}
+          onLogOut={() => {}}
+          signingOut={false}
+          logOutError={null}
+        />
+      </DesktopUpdatesProvider>,
+    ),
+  );
+  const rows = [
+    ...document.querySelector('[data-slot="popover-content"]')!.querySelectorAll("button"),
+  ].map((row) => row.textContent);
+  expect(rows.slice(0, 3)).toEqual(["Settings", "Company", "Skills"]);
+});

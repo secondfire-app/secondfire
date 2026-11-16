@@ -32,6 +32,7 @@ async function session(browser: Browser, person: string, width: number, dark = f
   const context = await browser.newContext({
     viewport: { width, height: width === 393 ? 852 : 860 },
     locale: "it-IT",
+    hasTouch: true,
     colorScheme: dark ? "dark" : "light",
     baseURL: fixture.origin,
   });
@@ -86,6 +87,29 @@ async function sheet(page: Page, owner = true) {
     .getByRole("button", { name: owner ? "Condividi la chat" : "Chi legge la chat", exact: true })
     .click();
 }
+/** Measure actual targets, including the shared phone stylesheet's invisible tap area. */
+async function touchTargets(page: Page, selector: string, width: number) {
+  const sizes = await page.locator(selector).evaluateAll((elements) =>
+    elements
+      .filter((element) => element.getClientRects().length > 0)
+      .map((element) => {
+        const rect = element.getBoundingClientRect();
+        const before = getComputedStyle(element, "::before");
+        const extendsTarget = before.content !== "none" && before.content !== "normal";
+        return {
+          name: element.getAttribute("aria-label") || element.textContent,
+          width: Math.max(rect.width, extendsTarget ? Number.parseFloat(before.width) || 0 : 0),
+          height: Math.max(rect.height, extendsTarget ? Number.parseFloat(before.height) || 0 : 0),
+        };
+      }),
+  );
+  expect(sizes.length).toBeGreaterThan(0);
+  if (width === 393)
+    for (const size of sizes) {
+      expect(size.width, `${size.name}: width`).toBeGreaterThanOrEqual(44);
+      expect(size.height, `${size.name}: height`).toBeGreaterThanOrEqual(44);
+    }
+}
 async function resetSharing(page: Page, threadId = fixture.chat) {
   const view = await service<KoalaChatSharing>(page, "koalaChats/sharing", { threadId });
   await service(page, "koalaChats/setSharing", {
@@ -107,6 +131,36 @@ async function share(
     await service(page, "koalaChats/setSharing", { ...input, warningToken: result.warningToken });
 }
 for (const width of [393, 1280]) {
+  test(`merged company menu and people-first mentions ${width}`, async ({ browser }) => {
+    const m = await session(browser, "M", width);
+    try {
+      await m.page.route("**/rpc/spaces/members/list", (route) =>
+        route.fulfill({ status: 500, contentType: "application/json", body: "{}" }),
+      );
+      await open(m.page);
+      const composer = m.page.locator('textarea[name="chat-message"]');
+      await composer.fill("@");
+      const retry = m.page.getByTestId("mention-people-failed");
+      await expect(retry).toBeVisible({ timeout: 15000 });
+      await expect(retry).toContainText("Riprova");
+      await m.page.unroute("**/rpc/spaces/members/list");
+      await retry.click();
+      const list = m.page.locator("[data-person-mention-list]");
+      await expect(list.locator("[data-mention-heading]").first()).toHaveText("Persone");
+      await expect(list.getByRole("option").first()).toContainText("Persona");
+      await expect(list.locator("[data-mention-heading]").last()).toHaveText(/Agenti/);
+      await m.page.screenshot({ path: `${artifacts}/unione-mentions-${width}.png` });
+      await composer.fill("");
+      if (width === 393) await m.page.getByRole("button", { name: "Apri navigazione" }).click();
+      await m.page.getByTestId("user-menu-trigger").click();
+      await expect(m.page.getByTestId("koala-company-menu-item")).toBeVisible();
+      await m.page.getByTestId("koala-company-menu-item").click();
+      await expect(m.page.getByTestId("koala-access-company")).toBeVisible();
+      await m.page.screenshot({ path: `${artifacts}/unione-company-${width}.png` });
+    } finally {
+      await m.context.close();
+    }
+  });
   test(`agent activity has a fixed audience ${width}`, async ({ browser }) => {
     const m = await session(browser, "M", width),
       l = await session(browser, "L", width);
@@ -150,9 +204,13 @@ for (const width of [393, 1280]) {
         m.page.locator(`[data-koala-agent-chats="${fixture.bots.Legale}"]`),
       ).toBeVisible();
       await capture(m.page, [33], width);
+      await touchTargets(m.page, "[data-koala-agent-chats] button", width);
+      const rename = m.page.locator("[data-koala-chat-row] > [data-koala-touch]").first();
+      if (width === 1280) expect((await rename.boundingBox())!.width).toBeLessThan(44);
       await open(m.page);
       await sheet(m.page);
       await capture(m.page, [37], width);
+      await touchTargets(m.page, '[role="dialog"] button', width);
       await m.page.getByRole("button", { name: "Aggiungi team o persone", exact: true }).click();
       await expect(m.page.getByText("Non vedono Legale")).toBeVisible();
       await capture(m.page, [39, 51], width);
@@ -168,6 +226,7 @@ for (const width of [393, 1280]) {
         .check();
       await m.page.getByRole("button", { name: "Fatto", exact: true }).click();
       await capture(m.page, [38, 50], width);
+      await touchTargets(m.page, '[role="dialog"] button', width);
       await l.page.goto(`/app/${fixture.bots.Legale}`);
       await expect(l.page.locator("[data-koala-chat-title]")).toBeVisible();
       await m.page.getByRole("button", { name: "Salva", exact: true }).click();
@@ -201,12 +260,13 @@ for (const width of [393, 1280]) {
             response.url().endsWith("/rpc/threads/send") && response.request().method() === "POST",
         );
         await page.locator('textarea[name="chat-message"]').fill(text);
-        await page.keyboard.press("Enter");
+        await page.getByRole("button", { name: "Invia", exact: true }).click();
         expect((await sent).status()).toBe(200);
         await expect(page.getByText(text, { exact: true })).toBeVisible();
       }
       await sheet(l.page, false);
       await capture(l.page, [44], width);
+      await touchTargets(l.page, '[role="dialog"] button', width);
       await l.page.getByRole("button", { name: "Esci dalla chat", exact: true }).click();
       await capture(l.page, [64], width);
       await l.page.getByRole("button", { name: "Esci", exact: true }).click();

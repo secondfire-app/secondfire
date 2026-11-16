@@ -272,6 +272,33 @@ describe("chat list and sharing", () => {
     await act(async () => root.render(<KoalaChatRemoved />));
     expect(host.textContent).toContain("You can no longer see this chat");
   });
+  it("hides cached chat details and writing advice immediately after revocation", async () => {
+    context.state = {
+      chat: { ...chat, shared: true },
+      removed: true,
+      onExit: vi.fn(),
+      list: {
+        data: {
+          agents: [{ id: "legal", name: "Cached agent" }],
+          company: { managers: ["Owner"] },
+        },
+      },
+      sharing: { data: { access: { ...view.access, level: "limited" } } },
+    };
+    await act(async () =>
+      root.render(
+        <>
+          <KoalaChatHeading />
+          <KoalaChatWritingNotice />
+          <KoalaChatRemoved />
+        </>,
+      ),
+    );
+    expect(host.textContent).toContain("You can no longer see this chat");
+    expect(host.textContent).not.toContain("Cached agent");
+    expect(host.textContent).not.toContain(chat.title);
+    expect(host.textContent).not.toContain("You write to");
+  });
   it("explains empty chats, no agents and owner-only private-reading traces", async () => {
     const state = {
       chat,

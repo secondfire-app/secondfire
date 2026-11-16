@@ -19,16 +19,43 @@ export function usePersonComposerMentions(
       personMentionSubtitles(
         withPersonMentionOptions(original.composerMentionTargets, people, props.userId),
         t({ id: "koala.person", message: "Person" }),
+        {
+          bot: t`Agent`,
+          group: t`Group`,
+          everyone: t`Everyone in this group`,
+          connected: t`Connected`,
+          needsAuth: t`Needs sign-in`,
+        },
       ),
     [original.composerMentionTargets, people, props.userId, t],
   );
   return { ...original, composerMentionTargets, onMentionOpen: loadPeople };
 }
 
+/** The words under a name in the `@` list that the original builds in English, in the reader's language. */
+export type MentionKindLabels = {
+  bot: string;
+  group: string;
+  everyone: string;
+  connected: string;
+  needsAuth: string;
+};
+
+function kindSubtitle(option: ComposerMention, labels: MentionKindLabels): string | undefined {
+  if (option.kind === "bot") return labels.bot;
+  if (option.kind === "group") return labels.group;
+  if (option.kind === "everyone") return labels.everyone;
+  if (option.kind === "connector")
+    return option.authStatus === "connected" ? labels.connected : labels.needsAuth;
+  // A routine's schedule is already written in the reader's language.
+  return option.subtitle;
+}
+
 /** A role label distinguishes people from agents; email disambiguates only two people. */
 export function personMentionSubtitles(
   options: readonly ComposerMention[],
   personLabel: string,
+  labels?: MentionKindLabels,
 ): ComposerMention[] {
   const names = new Map<string, number>();
   for (const option of options)
@@ -45,6 +72,8 @@ export function personMentionSubtitles(
               ? option.subtitle || personLabel
               : personLabel,
         }
-      : option,
+      : labels
+        ? { ...option, subtitle: kindSubtitle(option, labels) }
+        : option,
   );
 }

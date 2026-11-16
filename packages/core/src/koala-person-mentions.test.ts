@@ -186,3 +186,23 @@ it("limits original matches to ten and appends up to five matching people", asyn
   expect(personMentionPickerOptions([...bots, ...people], "persona 6")).toEqual([people[6]]);
   expect(personMentionPickerOptions(bots, "")).toEqual(bots.slice(0, 10));
 });
+
+it("puts the matching people before the agents once something is typed after @", async () => {
+  const { personMentionPickerOptions } = await import("./koala-person-mentions.js");
+  const bots = Array.from({ length: 12 }, (_, n) => ({
+    kind: "bot" as const,
+    id: `bot-${n}`,
+    name: `Elena ${n}`,
+  }));
+  const people = Array.from({ length: 8 }, (_, n) => ({
+    kind: "user" as const,
+    id: `person-${n}`,
+    name: `Elena P${n}`,
+  }));
+  // Same budgets as before: only the order of the two sections changes.
+  expect(personMentionPickerOptions([...bots, ...people], "", true)).toEqual([
+    ...people.slice(0, 5),
+    ...bots.slice(0, 10),
+  ]);
+  expect(personMentionPickerOptions(bots, "", true)).toEqual(bots.slice(0, 10));
+});

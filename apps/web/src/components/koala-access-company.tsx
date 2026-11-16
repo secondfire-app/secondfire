@@ -6,7 +6,7 @@ import type {
   KoalaPrivateChatPolicy,
 } from "@rakazo/contracts";
 import { Button } from "@rakazo/ui-web";
-import { LockKeyhole, Plus } from "lucide-react";
+import { LockKeyhole, Plus, ShieldPlus } from "lucide-react";
 import type { ComponentType, ReactNode } from "react";
 import { useState } from "react";
 import { useQueryUserId } from "../lib/query";
@@ -17,6 +17,7 @@ import {
   KOALA_ACCESS_CARD,
   KOALA_ACCESS_NOTE,
   KOALA_ACCESS_ROW,
+  KOALA_ACCESS_ROW_ACTION,
   KoalaAccessAvatar,
   KoalaAccessCheck,
   KoalaAccessChoice,
@@ -79,7 +80,10 @@ export function KoalaAccessCompanyView({
   const [chosen, setChosen] = useState<"people" | "teams" | "privacy" | "profile">(
     manager ? "people" : "profile",
   );
-  const [editing, setEditing] = useState<KoalaAccessPerson | null>(null);
+  const [editing, setEditing] = useState<{
+    person: KoalaAccessPerson;
+    suggestAdmin?: boolean;
+  } | null>(null);
   const tab =
     (chosen === "people" && !manager) || (chosen === "teams" && !canSeeTeams) ? "profile" : chosen;
   if (!company.me.shared) return profile;
@@ -115,7 +119,7 @@ export function KoalaAccessCompanyView({
         <KoalaAccessPeople
           company={company}
           userId={userId}
-          onEdit={setEditing}
+          onEdit={(person, suggestAdmin) => setEditing({ person, suggestAdmin })}
           onInvite={() => setChosen("profile")}
         />
       ) : null}
@@ -129,10 +133,11 @@ export function KoalaAccessCompanyView({
       {tab === "profile" ? profile : null}
       {editing &&
       manager &&
-      (company.me.canAppointCompanyAdmins || editing.role !== "companyAdmin") ? (
+      (company.me.canAppointCompanyAdmins || editing.person.role !== "companyAdmin") ? (
         <KoalaAccessRoleDialog
           {...{ company, api, onChanged }}
-          person={editing}
+          person={editing.person}
+          suggestAdmin={editing.suggestAdmin}
           onClose={() => setEditing(null)}
         />
       ) : null}
@@ -148,7 +153,7 @@ function KoalaAccessPeople({
 }: {
   company: KoalaAccessCompany;
   userId: string | null;
-  onEdit: (person: KoalaAccessPerson) => void;
+  onEdit: (person: KoalaAccessPerson, suggestAdmin?: boolean) => void;
   onInvite: () => void;
 }) {
   const { t } = useLingui();
@@ -178,25 +183,51 @@ function KoalaAccessPeople({
             person.role !== "owner" &&
             (company.me.canAppointCompanyAdmins || person.role !== "companyAdmin");
           return (
-            <div key={person.userId} className={KOALA_ACCESS_ROW}>
-              <KoalaAccessAvatar name={person.name} />
-              <div className="min-w-0 flex-1">
-                <p className="text-body font-medium">
-                  {person.name}
+            // On a phone the role sits under the name, so the name has the whole row to itself.
+            <div
+              key={person.userId}
+              data-testid="koala-access-person"
+              className={`${KOALA_ACCESS_ROW} max-sm:grid max-sm:grid-cols-[auto_auto_minmax(0,1fr)] max-sm:gap-x-2.5 max-sm:gap-y-1.5 max-sm:px-3`}
+            >
+              <span className="max-sm:row-span-2 max-sm:self-start">
+                <KoalaAccessAvatar name={person.name} />
+              </span>
+              <div className="min-w-0 flex-1 max-sm:contents">
+                <p className="flex min-w-0 text-body font-medium max-sm:col-span-2 max-sm:col-start-2">
+                  <span className="truncate">{person.name}</span>
                   {person.userId === userId ? (
-                    <span className="ml-2 font-normal text-muted-foreground">
+                    <span className="ml-2 shrink-0 font-normal text-muted-foreground">
                       <Trans>you</Trans>
                     </span>
                   ) : null}
                 </p>
-                <p className="mt-1 text-body-sm text-muted-foreground">{teams || t`No team`}</p>
+                <p className="mt-1 truncate text-body-sm text-muted-foreground max-sm:col-start-3 max-sm:row-start-2 max-sm:mt-0 max-sm:self-center">
+                  {teams || t`No team`}
+                </p>
               </div>
-              <KoalaAccessPill
-                label={t`Change role for ${person.name}`}
-                onClick={editable ? () => onEdit(person) : undefined}
-              >
-                <RoleName role={person.role} />
-              </KoalaAccessPill>
+              {/* The owner's short way: the role window opens already on company administrator. On a
+                  phone it was a bare shield that opened the same window as the role beside it: there
+                  the role alone stays. */}
+              {company.me.canAppointCompanyAdmins && person.role === "member" ? (
+                <Button
+                  variant="outline"
+                  className={`${KOALA_ACCESS_ROW_ACTION} max-sm:hidden`}
+                  aria-label={t`Make ${person.name} a company administrator`}
+                  title={t`Make company administrator`}
+                  onClick={() => onEdit(person, true)}
+                >
+                  <ShieldPlus size={14} aria-hidden="true" />
+                  <Trans>Make company administrator</Trans>
+                </Button>
+              ) : null}
+              <span className="flex shrink-0 max-sm:col-start-2 max-sm:row-start-2">
+                <KoalaAccessPill
+                  label={t`Change role for ${person.name}`}
+                  onClick={editable ? () => onEdit(person) : undefined}
+                >
+                  <RoleName role={person.role} />
+                </KoalaAccessPill>
+              </span>
             </div>
           );
         })}
@@ -208,19 +239,26 @@ function KoalaAccessPeople({
 function KoalaAccessRoleDialog({
   company,
   person,
+  suggestAdmin = false,
   api,
   onChanged,
   onClose,
 }: {
   company: KoalaAccessCompany;
   person: KoalaAccessPerson;
+  /** Opens with company administrator already chosen, so one more tap on Save confirms it. */
+  suggestAdmin?: boolean;
   api: KoalaAccessClient;
   onChanged: () => Promise<unknown>;
   onClose: () => void;
 }) {
   const { t } = useLingui();
   const [role, setRole] = useState<"companyAdmin" | "teamLeader" | "member">(
-    person.role === "owner" ? "member" : person.role,
+    suggestAdmin && company.me.canAppointCompanyAdmins
+      ? "companyAdmin"
+      : person.role === "owner"
+        ? "member"
+        : person.role,
   );
   const [teamIds, setTeamIds] = useState(person.ledTeamIds);
   const mutation = useKoalaAccessMutation();
@@ -370,13 +408,7 @@ function KoalaAccessPrivacy({
               />
             ))}
           </fieldset>
-          <p className={KOALA_ACCESS_NOTE}>
-            <Trans>
-              Everyone can see this rule. If you allow more readers, the change will apply only to
-              messages written after it. If you allow fewer readers, it takes effect immediately.
-              Every person receives a notice.
-            </Trans>
-          </p>
+          {/* Before the note: on a phone the note would push the command below the fold. */}
           <div className="flex justify-end">
             <Button
               className="rounded-full"
@@ -391,10 +423,20 @@ function KoalaAccessPrivacy({
               <Trans>Save</Trans>
             </Button>
           </div>
+          <p className={KOALA_ACCESS_NOTE}>
+            <Trans>
+              Everyone can see this rule. If you allow more readers, the change will apply only to
+              messages written after it. If you allow fewer readers, it takes effect immediately.
+              Every person receives a notice.
+            </Trans>
+          </p>
         </>
       ) : (
         <>
-          <div className={`${KOALA_ACCESS_NOTE} flex items-start gap-3`}>
+          <div
+            data-testid="koala-access-privacy-answer"
+            className="flex items-start gap-3 rounded-xl border border-border p-4 text-body leading-relaxed text-foreground"
+          >
             <LockKeyhole size={18} className="mt-0.5 shrink-0" />
             <p>
               {policy === "nobody" ? (

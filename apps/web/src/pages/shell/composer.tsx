@@ -65,6 +65,7 @@ import {
   KoalaComposerField,
   KoalaComposerSpace,
 } from "./koala-composer-space";
+import { MentionPeopleFailed } from "./koala-person-call-view";
 import { isApplePlatform, isEditableTarget, primaryModifier } from "./shell-shortcuts";
 import { useComposerFileDrop } from "./use-composer-file-drop";
 import { useComposerLayout } from "./use-composer-layout";
@@ -228,6 +229,7 @@ const ComposerBody = memo(function Composer({
     mentionOptions,
     activeMentionIndex,
     mentionPickerOpen,
+    mentionSearchActive,
     slashSkillOptions,
     slashActionOptions,
     showSlashPicker,
@@ -727,6 +729,7 @@ const ComposerBody = memo(function Composer({
           onHighlight={(mention) => setMentionHighlightKey(mentionChipKey(mention))}
         />
       ) : null}
+      {mentionSearchActive && !mentionPickerOpen ? <MentionPeopleFailed /> : null}
       {showSlashPicker ? (
         <SlashPicker
           listboxId={slashListboxId}

@@ -19,13 +19,14 @@ import { useEffect, useId, useState } from "react";
 import type { KoalaAccessClient } from "./koala-access-data";
 import {
   KOALA_ACCESS_CARD,
-  KOALA_ACCESS_NOTE,
   KOALA_ACCESS_ROW,
+  KOALA_ACCESS_ROW_ACTION,
   KoalaAccessAvatar,
   KoalaAccessCheck,
   KoalaAccessDialog,
   KoalaAccessFooter,
   KoalaAccessPill,
+  KoalaAccessSearch,
   useKoalaAccessMutation,
 } from "./koala-access-ui";
 
@@ -234,8 +235,8 @@ function KoalaAccessTeamDetail({
             </div>
             {company.me.canManageTeams ? (
               <Button
-                variant="ghost"
-                className="px-1 text-body-sm"
+                variant="outline"
+                className={KOALA_ACCESS_ROW_ACTION}
                 onClick={() => setDialog("leader")}
               >
                 <Trans>Change</Trans>
@@ -251,8 +252,8 @@ function KoalaAccessTeamDetail({
             <span className="ml-1 text-muted-foreground">{members.length}</span>
           </h3>
           <Button
-            variant="ghost"
-            className="text-body-sm"
+            variant="outline"
+            className={KOALA_ACCESS_ROW_ACTION}
             aria-label={t`Add people`}
             onClick={() => setDialog("add")}
           >
@@ -274,8 +275,8 @@ function KoalaAccessTeamDetail({
               </div>
               {person.userId !== team.leaderUserId ? (
                 <Button
-                  variant="ghost"
-                  className="px-1 text-body-sm text-muted-foreground"
+                  variant="outline"
+                  className={KOALA_ACCESS_ROW_ACTION}
                   aria-label={t`Remove ${person.name}`}
                   onClick={() => setRemoving(person)}
                 >
@@ -287,6 +288,12 @@ function KoalaAccessTeamDetail({
         </div>
       </div>
       <div className="text-body-sm leading-relaxed text-muted-foreground">
+        {agents?.length ? (
+          <h3 className="mb-3 text-body font-medium text-foreground">
+            <Trans>Agents it uses</Trans>{" "}
+            <span className="ml-1 text-muted-foreground">{agents.length}</span>
+          </h3>
+        ) : null}
         {loadError ? (
           <Trans>Could not load this team's agents.</Trans>
         ) : agents === null ? (
@@ -354,7 +361,7 @@ function KoalaAccessTeamDetail({
       ) : null}
       {removing ? (
         <TeamRemoveDialog
-          {...{ api, team, onChanged }}
+          {...{ api, team, company, onChanged }}
           person={removing}
           onClose={() => setRemoving(null)}
         />
@@ -395,7 +402,7 @@ function TeamPeopleDialog({
     });
   return (
     <KoalaAccessDialog
-      title={mode === "leader" ? t`Choose the team leader` : t`Add people`}
+      title={mode === "leader" ? t`Choose the team leader` : t`Add to ${team.name}`}
       onClose={onClose}
       {...mutation}
       footer={
@@ -408,12 +415,7 @@ function TeamPeopleDialog({
         />
       }
     >
-      <Input
-        aria-label={t`Search people`}
-        placeholder={t`Search people`}
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-      />
+      <KoalaAccessSearch label={t`Search people`} value={query} onChange={setQuery} />
       <div className="divide-y divide-border">
         {mode === "leader" ? (
           <KoalaAccessCheck checked={!selected.length} onChange={() => setSelected([])}>
@@ -458,17 +460,19 @@ function TeamPeopleDialog({
 function TeamRemoveDialog({
   api,
   team,
+  company,
   person,
   onChanged,
   onClose,
 }: {
   api: KoalaAccessClient;
   team: KoalaAccessTeam;
+  company: KoalaAccessCompany;
   person: KoalaAccessPerson;
   onChanged: Props["onChanged"];
   onClose: () => void;
 }) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const [agents, setAgents] = useState<string[] | null>(null);
   const [failed, setFailed] = useState(false);
   const mutation = useKoalaAccessMutation();
@@ -486,7 +490,11 @@ function TeamRemoveDialog({
       active = false;
     };
   }, [api, team.id, person.userId]);
-  const names = agents?.join(", ") ?? "";
+  // The lost agents come from the person's effective access before and after the removal.
+  const names = new Intl.ListFormat(i18n?.locale || "en", { type: "conjunction" }).format(
+    agents ?? [],
+  );
+  const otherTeams = person.teamIds.some((id) => id !== team.id);
   return (
     <KoalaAccessDialog
       title={t`Remove ${person.name} from ${team.name}?`}
@@ -508,25 +516,41 @@ function TeamRemoveDialog({
         />
       }
     >
-      <p className="text-body leading-relaxed">
-        <Trans>{person.name} stays in the company and in their other teams.</Trans>
-      </p>
-      <div className={KOALA_ACCESS_NOTE}>
+      <p data-testid="koala-access-removal-effect" className="text-body leading-relaxed">
         {failed ? (
           <Trans>Could not check which agents this person would lose. Close and try again.</Trans>
         ) : agents === null ? (
           <Trans>Checking agent access…</Trans>
         ) : agents.length ? (
           <Trans>
-            They will no longer use these agents: {names}. Chats they opened remain theirs to read,
-            without writing.
+            {person.name} will no longer use the agents given to {team.name}: {names}.
           </Trans>
         ) : (
-          <Trans>
-            They will keep access to their agents through their other teams or personal access.
-          </Trans>
+          <Trans>{person.name} does not lose any agent.</Trans>
         )}
-      </div>
+      </p>
+      {agents?.length ? (
+        <p className="text-body-sm leading-relaxed text-muted-foreground">
+          <Trans>Chats they opened remain theirs to read, without writing.</Trans>
+        </p>
+      ) : null}
+      {agents ? (
+        <p className="text-body-sm leading-relaxed text-muted-foreground">
+          <Trans>Access given to {person.name} directly does not change.</Trans>{" "}
+          {otherTeams ? (
+            <Trans>{person.name} stays in the company and in their other teams.</Trans>
+          ) : (
+            <Trans>{person.name} stays in the company.</Trans>
+          )}
+          {/* A team leader is only told about the agents the leader can see. */}
+          {company.me.canManageTeams ? null : (
+            <>
+              {" "}
+              <Trans>This counts only the agents you can see.</Trans>
+            </>
+          )}
+        </p>
+      ) : null}
     </KoalaAccessDialog>
   );
 }

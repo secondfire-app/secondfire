@@ -94,6 +94,7 @@ export function KoalaChatSharingSheet({
   if (remove)
     return (
       <KoalaAccessDialog
+        touchRows
         title={t`Remove this chat from ${remove.name}?`}
         onClose={() => setRemove(null)}
         footer={
@@ -120,6 +121,7 @@ export function KoalaChatSharingSheet({
   if (leaving)
     return (
       <KoalaAccessDialog
+        touchRows
         title={t`Leave this chat?`}
         busy={mutation.busy}
         error={mutation.error}
@@ -154,6 +156,7 @@ export function KoalaChatSharingSheet({
   if (warning)
     return (
       <KoalaAccessDialog
+        touchRows
         title={
           warning.warnings.length
             ? t`This chat contains answers made with things others do not have`
@@ -163,7 +166,7 @@ export function KoalaChatSharingSheet({
         busy={mutation.busy}
         error={mutation.error}
         footer={
-          <div className="flex w-full flex-col gap-2 sm:flex-row-reverse">
+          <div data-koala-touch-rows className="flex w-full flex-col gap-2 sm:flex-row-reverse">
             <Button
               disabled={mutation.busy}
               onClick={() => void save(warning.warningToken ?? undefined)}
@@ -210,6 +213,7 @@ export function KoalaChatSharingSheet({
     );
     return (
       <KoalaAccessDialog
+        touchRows
         title={t`Add teams or people`}
         onClose={() => setAdding(false)}
         footer={
@@ -270,6 +274,7 @@ export function KoalaChatSharingSheet({
   }
   return (
     <KoalaAccessDialog
+      touchRows
       title={view.chat.owned ? t`Share this chat` : t`Who can read this chat`}
       onClose={onClose}
       busy={mutation.busy}
@@ -311,7 +316,7 @@ export function KoalaChatSharingSheet({
           </span>
         </div>
         {selected.map((row) => (
-          <div key={key(row)} className="flex items-center gap-3">
+          <div key={key(row)} data-koala-touch-rows className="flex items-center gap-3">
             <KoalaAccessAvatar name={row.name} kind={row.kind} />
             <div className="min-w-0 flex-1">
               <p className="truncate">
@@ -381,6 +386,7 @@ export function KoalaChatSharingSheet({
       {!view.chat.owned && !view.chat.oversight && view.chat.kind === "personal" ? (
         <button
           type="button"
+          data-koala-touch
           className="text-body underline underline-offset-4"
           onClick={() => setLeaving(true)}
         >

@@ -157,3 +157,13 @@ it("shows the map on phones and retains the empty-state editor", async () => {
     device.mobile = false;
   }
 });
+
+it("keeps a closed desktop map detail closed and selects a sheet when returning to Sheets", async () => {
+  const { container } = await render();
+  await click(container, "Map");
+  expect(container.querySelector(".memory-detail")).not.toBeNull();
+  await act(async () => container.querySelector<HTMLButtonElement>(".memory-close")!.click());
+  expect(container.querySelector(".memory-detail")).toBeNull();
+  await click(container, "Sheets");
+  expect(container.querySelector(".memory-reader")?.textContent).toContain("Primo");
+});

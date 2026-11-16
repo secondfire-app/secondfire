@@ -65,16 +65,19 @@ function DialogContent({
   children,
   showCloseButton = true,
   overlayClassName,
+  overlayForceRender,
   size,
   ...props
 }: DialogPrimitive.Popup.Props &
   VariantProps<typeof dialogContentVariants> & {
     showCloseButton?: boolean;
     overlayClassName?: string;
+    /** Koala: draws the backdrop also when this dialog opens from inside another dialog. */
+    overlayForceRender?: boolean;
   }) {
   return (
     <DialogPortal>
-      <DialogOverlay className={overlayClassName} />
+      <DialogOverlay className={overlayClassName} forceRender={overlayForceRender} />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(dialogContentVariants({ size }), className)}

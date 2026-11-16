@@ -2,8 +2,10 @@ import { I18nProvider } from "@lingui/react";
 import type { MemorySheetDocument } from "@rakazo/contracts";
 import { parseMemorySheet } from "@rakazo/core";
 import { createRoot } from "react-dom/client";
+import { BrowserRouter } from "react-router-dom";
 import { activateUiLocale, i18n } from "../../src/lib/i18n";
 import type { RpcClient } from "../../src/lib/rpc";
+import { MemoryRoutePage } from "../../src/pages/memory/koala-memory-route";
 import { MemoryPage } from "../../src/pages/memory/MemoryPage";
 import "../../src/styles.css";
 
@@ -86,7 +88,14 @@ void activateUiLocale("it").then(() =>
             Memoria
           </div>
         </aside>
-        <MemoryPage rpc={rpc} onOpenNavigation={() => {}} />
+        {/* ?routed=1: as in the app, the open sheet lives in the address (browser Back). */}
+        {params.has("routed") ? (
+          <BrowserRouter>
+            <MemoryRoutePage rpc={rpc} onOpenNavigation={() => {}} />
+          </BrowserRouter>
+        ) : (
+          <MemoryPage rpc={rpc} onOpenNavigation={() => {}} />
+        )}
       </div>
     </I18nProvider>,
   ),
