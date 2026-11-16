@@ -22,7 +22,11 @@ import { checkpointRunComputerWorkspace } from "./computer-workspace.js";
 import { resolveDeploymentModel } from "./deployment-model.js";
 import type { ExecutorDeps } from "./executor-deps.js";
 import { loadGroupContext } from "./group-handoff.js";
-import { koalaCompanyDisabledTools } from "./koala-access-tools.js";
+import {
+  koalaRunAccess,
+  koalaRunConnectorAllowed,
+  koalaRunDisabledTools,
+} from "./koala-access-execution.js";
 import { selectConfiguredModel } from "./model-roles.js";
 import {
   findConnectedModelCredential,
@@ -500,8 +504,9 @@ export async function resolveRunCapabilities(
     Boolean(computerModel || checkpointModelResolver);
   const graphicalToolsAllowed = graphical && acceptsImages && !heldForTakeover;
   const pageBrowserAllowed = graphical && browser.describe().capabilities.page && !heldForTakeover;
+  const koalaAccess = await koalaRunAccess(deps.prisma, run);
   const disabledBuiltinTools = disabledBuiltinToolSet([
-    ...(await koalaCompanyDisabledTools(deps.prisma, run)),
+    ...(await koalaRunDisabledTools(deps.prisma, run, koalaAccess)),
     ...(bot.disabledBuiltinTools ?? []),
     ...(deps.installationDisabledBuiltinTools ?? []),
   ]);
@@ -565,6 +570,7 @@ export async function resolveRunCapabilities(
   );
   return {
     groupContext,
+    koalaAccess,
     hasMessagingIdentity,
     paymentWalletEnabled,
     messagingContext,
@@ -686,7 +692,9 @@ export async function selectRunTools(
     clientNonce: run.clientNonce,
   });
   const exposedConnectorTools = discovered.filter(
-    (tool) => !builtinAgentTools.some((builtin) => builtin.name === tool.name),
+    (tool) =>
+      !builtinAgentTools.some((builtin) => builtin.name === tool.name) &&
+      koalaRunConnectorAllowed(parts.capabilities.koalaAccess, tool),
   );
   const strategicConnectorTools = filterStrategicInitiativeTools(exposedConnectorTools, {
     trigger: run.trigger,

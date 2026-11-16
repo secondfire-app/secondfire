@@ -5,6 +5,7 @@ import { getLogger } from "@rakazo/logging";
 import { backgroundHelpersAllowed } from "./background-helpers.js";
 import { builtinAgentTools } from "./builtin.tool-definition.js";
 import { personSpeaker } from "./history-speakers.js";
+import { koalaRunInstruction } from "./koala-access-execution.js";
 import { promptVersion } from "./prompt-version.js";
 import type { AssembledTurn } from "./run-assembly.js";
 import type { RunExecutorServices, RunHold } from "./run-attempt.js";
@@ -197,7 +198,9 @@ function modelTurnRequest(
       groupContext: groupReplyOptional
         ? [groupContext, GROUP_UNADDRESSED_REPLY_GUIDANCE].filter(Boolean).join("\n")
         : groupContext,
-      messagingContext,
+      messagingContext: [messagingContext, koalaRunInstruction(turn.capabilities.koalaAccess)]
+        .filter(Boolean)
+        .join("\n"),
       spaceRules: runMemory.spaceRules
         ? redactSecrets(runMemory.spaceRules, runSecrets)
         : undefined,

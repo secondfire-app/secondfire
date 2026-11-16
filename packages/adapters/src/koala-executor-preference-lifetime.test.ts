@@ -1,7 +1,7 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import { expect, it, vi } from "vitest";
 import type * as ComputerLifecycleModule from "./computer-lifecycle.js";
-import { createRunExecutor } from "./executor.js";
+import { createRunExecutor } from "./koala-access-executor.test-support.js";
 import { serializeModelSecret } from "./model-secret.js";
 import { withModelRoles } from "./testing/model-roles.js";
 

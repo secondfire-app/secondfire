@@ -1,14 +1,14 @@
 import { KOALA_HIDDEN_ACCESS } from "@rakazo/contracts";
 
-const configured = new WeakSet<object>();
+const configured = new WeakMap<object, object>();
 
 /** Explicit owner/full-access precondition for existing non-permission unit fixtures.
  * Security behavior is exercised against PostgreSQL, never through this fixture.
  * Only the new permission reads are answered here; existing SQL mocks keep their behavior.
  */
 export function withKoalaFullAccessFixture<T extends object>(client: T): T {
-  if (configured.has(client)) return client;
-  configured.add(client);
+  const existing = configured.get(client);
+  if (existing) return existing as T;
   const raw = Reflect.get(client, "$queryRaw");
   const query = (sql: TemplateStringsArray, ...values: unknown[]) => {
     const text = Array.isArray(sql) ? sql.join("?") : "";
@@ -46,5 +46,15 @@ export function withKoalaFullAccessFixture<T extends object>(client: T): T {
     return Reflect.apply(raw, client, [sql, ...values]);
   };
   Reflect.set(client, "$queryRaw", Object.assign(query, raw));
-  return client;
+  // A few original fixtures synthesize every property through a Proxy getter and ignore sets.
+  const result =
+    Reflect.get(client, "$queryRaw") === query
+      ? client
+      : new Proxy(client, {
+          get(target, key, receiver) {
+            return key === "$queryRaw" ? query : Reflect.get(target, key, receiver);
+          },
+        });
+  configured.set(client, result);
+  return result;
 }

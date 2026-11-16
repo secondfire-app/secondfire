@@ -1,0 +1,197 @@
+import type { ConnectorCall, ConnectorTool } from "@rakazo/adapter-kit";
+import type { KoalaEffectiveAccess } from "@rakazo/contracts";
+import { BUILTIN_TOOL_NAMES } from "@rakazo/contracts";
+import { batchActions } from "@rakazo/core";
+import type { KoalaAccessScope, PrismaClient } from "@rakazo/db";
+import { koalaAccessForBot, storedMessageBlocks } from "@rakazo/db";
+import { KOALA_BUILTIN_TOOL_CATEGORIES, koalaToolAllowed } from "./koala-access-tool-policy.js";
+import { koalaCompanyDisabledTools } from "./koala-access-tools.js";
+import { CATALOG_EXECUTE, CATALOG_LOAD, CATALOG_SEARCH } from "./lazy-tool-catalog.js";
+import type { RunContext } from "./run-context.js";
+import type { ToolRequest } from "./run-tool-request.js";
+import { refusal } from "./tool-refusal.js";
+
+export type KoalaRunScope = KoalaAccessScope & {
+  botId: string;
+  trigger?: string;
+  sourceMessageId?: string | null;
+};
+
+/** Run.userId is the original requester, including a routine's creator and local handoffs. */
+export async function koalaRunAccess(
+  db: PrismaClient,
+  run: KoalaRunScope,
+): Promise<KoalaEffectiveAccess> {
+  const access = await koalaAccessForBot(db, run, run.botId);
+  if (access.level === "hidden" || run.trigger !== "bot_message") return access;
+  const source = run.sourceMessageId
+    ? await db.message.findUnique({
+        where: { id: run.sourceMessageId },
+        select: { id: true, blocks: true },
+      })
+    : null;
+  const origins = source
+    ? storedMessageBlocks(source).flatMap((block) =>
+        block.kind === "bot_message_received" && typeof block.fromBotId === "string"
+          ? [block.fromBotId]
+          : [],
+      )
+    : [];
+  const local = origins.length
+    ? await db.bot.count({ where: { id: { in: origins }, spaceId: run.spaceId } })
+    : 0;
+  if (origins.length > 0 && local === new Set(origins).size) return access;
+  // Upstream remote delivery records the recipient identity owner as Run.userId. That is not
+  // a local person's authorization to act. Keep approved communication, but only answer/draft.
+  return {
+    ...access,
+    level: "limited",
+    boundaries: {
+      ...access.boundaries,
+      mode: "respond",
+      email: false,
+      files: false,
+      computer: false,
+    },
+  };
+}
+
+export async function koalaRunDisabledTools(
+  db: PrismaClient,
+  run: KoalaRunScope,
+  access?: KoalaEffectiveAccess,
+) {
+  const current = access ?? (await koalaRunAccess(db, run));
+  return [
+    ...new Set([
+      ...(await koalaCompanyDisabledTools(db, run)),
+      ...BUILTIN_TOOL_NAMES.filter((name) => !koalaToolAllowed(current, name)),
+    ]),
+  ];
+}
+
+function catalogControl(tool?: ConnectorTool) {
+  return (
+    tool?.route &&
+    !tool.route.resourceId &&
+    [CATALOG_SEARCH, CATALOG_LOAD, CATALOG_EXECUTE].includes(tool.route.toolName)
+  );
+}
+
+/** Catalog controls describe/resolve tools; the resolved action is checked again before use. */
+export function koalaRunConnectorAllowed(access: KoalaEffectiveAccess, tool: ConnectorTool) {
+  return (
+    access.level !== "hidden" && (catalogControl(tool) || koalaToolAllowed(access, tool.name, tool))
+  );
+}
+
+/** Re-read permissions at dispatch, also after catalog/approval-replay resolution. */
+export async function koalaRunToolRefusal(
+  db: PrismaClient,
+  run: KoalaRunScope,
+  name: string,
+  args: Record<string, unknown>,
+  tool?: ConnectorTool,
+  resolved = false,
+) {
+  const access = await koalaRunAccess(db, run);
+  if (access.level === "hidden") return refusal("koala_agent_unavailable", "Resource not found");
+  if (catalogControl(tool)) {
+    if (!resolved || tool?.route?.toolName !== CATALOG_EXECUTE || access.level === "full")
+      return null;
+    return refusal(
+      "koala_tool_unresolved",
+      "Your boundaries require identifying the connected action before it can run.",
+    );
+  }
+  const denied = () =>
+    refusal(
+      "koala_action_boundaries",
+      "Your boundaries do not allow this action. Explain the limit in one sentence and prepare a draft instead.",
+    );
+  if (access.level !== "full" && !tool && !Object.hasOwn(KOALA_BUILTIN_TOOL_CATEGORIES, name))
+    return denied();
+  if (!koalaToolAllowed(access, name, tool, args)) return denied();
+  if (tool?.batch && access.level !== "full") {
+    const batch = batchActions(tool.batch, args);
+    if (!batch.complete) return denied();
+    for (const item of args[tool.batch.items] as Record<string, unknown>[]) {
+      const action = String(item[tool.batch.action]);
+      // A wrapper's read-only claim cannot bless a mutation nested inside it.
+      const nested = {
+        ...tool,
+        name: action,
+        batch: undefined,
+        route: tool.route ? { ...tool.route, toolName: action } : undefined,
+      };
+      const nestedArgs = item[tool.batch.arguments];
+      if (
+        !koalaToolAllowed(
+          access,
+          action,
+          nested,
+          nestedArgs && typeof nestedArgs === "object" && !Array.isArray(nestedArgs)
+            ? (nestedArgs as Record<string, unknown>)
+            : {},
+        )
+      )
+        return denied();
+    }
+  }
+  return null;
+}
+
+export function koalaBeforeTool(ctx: RunContext, name: string, args: Record<string, unknown>) {
+  return koalaRunToolRefusal(
+    ctx.deps.prisma,
+    { ...ctx.run, botId: ctx.bot.id },
+    name,
+    args,
+    ctx.tools.connector.get(name),
+  );
+}
+
+export function koalaResolvedTool(ctx: RunContext, request: ToolRequest) {
+  return koalaRunToolRefusal(
+    ctx.deps.prisma,
+    { ...ctx.run, botId: ctx.bot.id },
+    request.name,
+    request.args,
+    request.resolvedTool ?? ctx.tools.connector.get(request.name),
+    true,
+  );
+}
+
+export function koalaWatchTool(
+  db: PrismaClient,
+  run: KoalaRunScope,
+  resolved: { tool: ConnectorTool; call: ConnectorCall },
+) {
+  return koalaRunToolRefusal(db, run, resolved.tool.name, resolved.call.args, resolved.tool, true);
+}
+
+export function koalaRunInstruction(access: KoalaEffectiveAccess): string {
+  if (access.level === "full") return "";
+  if (access.level === "hidden")
+    return "This agent is unavailable for this request. Do not continue.";
+  const limits = access.boundaries;
+  if (limits.mode === "respond")
+    return "For this request you may only read, answer, and prepare drafts (including a new private page owned by the requester). Do not change existing files or pages, mutate mail, operate a computer, spend money, or take other actions. If asked, explain the boundary in one sentence and prepare a draft instead. Do not route a forbidden action through another tool, app, or agent.";
+  const blocked = [
+    !limits.email &&
+      "mutating mail (including sending, deleting, claiming addresses, or changing labels)",
+    !limits.files && "changing files or existing pages",
+    !(limits.computer && limits.email && limits.files) && "operating a computer",
+    "spending money",
+  ].filter(Boolean);
+  return `For this request the administrator's boundaries prohibit: ${blocked.join("; ")}. Explain an applicable limit in one sentence and prepare a draft instead. Do not route a forbidden action through another tool, app, or agent. Existing approvals and role restrictions still apply.`;
+}
+
+/** A change trigger runs before the model and must not become a shell bypass. */
+export async function koalaWatchRefusal(db: PrismaClient, run: KoalaRunScope, kind: string) {
+  const access = await koalaRunAccess(db, run);
+  if (access.level === "hidden") return "The routine creator no longer has access to this agent.";
+  if (kind === "command" && !koalaToolAllowed(access, "shell"))
+    return "The routine creator's boundaries do not allow computer commands.";
+  return null;
+}

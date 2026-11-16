@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { createRunExecutor } from "./executor.js";
+import { createRunExecutor } from "./koala-access-executor.test-support.js";
 
 it("supplies the additive table to old executor fakes without replacing an explicit fixture", async () => {
   const prisma = {} as { chatModelPreference?: { findFirst: () => Promise<unknown> } };

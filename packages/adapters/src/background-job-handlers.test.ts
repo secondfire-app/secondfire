@@ -20,8 +20,8 @@ import {
   retainRunConversation,
   settleRetainedConversation,
 } from "./conversation-memory.js";
-import { createRunExecutor } from "./executor.js";
 import { compactHistory } from "./history-compaction.js";
+import { createRunExecutor } from "./koala-access-executor.test-support.js";
 import type { EncryptedSecretStore } from "./secrets.js";
 
 vi.mock("./conversation-memory.js", () => ({

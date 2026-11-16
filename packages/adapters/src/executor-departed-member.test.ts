@@ -1,6 +1,6 @@
 import type * as Db from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
-import { createRunExecutor } from "./executor.js";
+import { createRunExecutor } from "./koala-access-executor.test-support.js";
 
 const appendEventInTransaction = vi.hoisted(() => vi.fn(async () => ({ seq: 9 })));
 const createPendingSteeringRun = vi.hoisted(() => vi.fn(async () => "run-2"));

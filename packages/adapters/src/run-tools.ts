@@ -1,6 +1,7 @@
 import type { AgentToolExecutionObserver } from "@rakazo/adapter-kit";
 import { BACKGROUND_HELPER_TRIGGER, toolResultTaintsRun } from "@rakazo/core";
 import { isTerminatingReplyResult } from "./approval-effect.js";
+import { koalaBeforeTool, koalaResolvedTool } from "./koala-access-execution.js";
 import { koalaCompanyToolRefusal } from "./koala-access-tools.js";
 import { IMAGE_RETURNING_COMPUTER_TOOLS } from "./model-vision.js";
 import { MODEL_CANNOT_SEE_MESSAGE } from "./model-vision.prompt.js";
@@ -121,6 +122,8 @@ async function dispatchTool(
   };
   const companyRefusal = await koalaCompanyToolRefusal(ctx.deps.prisma, ctx.run, name);
   if (companyRefusal) return refuse(companyRefusal);
+  const boundaryRefusal = await koalaBeforeTool(ctx, name, args);
+  if (boundaryRefusal) return refuse(boundaryRefusal);
   if (!strategicInitiativeToolAllowed(name, ctx.run)) {
     return refuse(
       refusal(
@@ -169,6 +172,8 @@ async function dispatchTool(
   }
   const request = await resolveToolRequest(ctx, name, args, executionId);
   if ("error" in request) return refuse(request);
+  const resolvedRefusal = await koalaResolvedTool(ctx, request);
+  if (resolvedRefusal) return refuse(resolvedRefusal, request.name);
   // A catalog call resolves to a connector tool after the checks above; one named like a local
   // tool (message_agent, cloud_agent_*, ...) would otherwise run that local handler instead.
   if (request.catalogRemapped && toolHandler(request.name) !== connectorTool) {

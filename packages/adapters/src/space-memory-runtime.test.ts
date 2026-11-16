@@ -1,8 +1,8 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import { describe, expect, it, vi } from "vitest";
-import { createRunExecutor } from "./executor.js";
+import { createRunExecutor } from "./koala-access-executor.test-support.js";
+import { checkRoutineWatch } from "./koala-access-watch.test-support.js";
 import { McpSession } from "./mcp-transport.js";
-import { checkRoutineWatch } from "./routine-watch.js";
 import { createConnectorRuntime, runRuntimeEnvFromProcess } from "./run-runtime.js";
 import { MEMORY_CONFIG, memoryPrisma, memoryServer } from "./space-memory-test-support.js";
 
@@ -39,7 +39,7 @@ function fixture(
     userId: options.userId ?? "new-member",
     status: "queued",
     trigger: options.trigger ?? "user",
-    sourceMessageId: null,
+    sourceMessageId: options.trigger === "bot_message" ? "local-bot-source" : null,
     leaseFence: 0,
   };
   const effects: Array<Record<string, unknown>> = [];
@@ -64,6 +64,7 @@ function fixture(
     },
     bot: {
       ...empty(),
+      count: async () => 1,
       findUnique: async () => ({ fleetManagement: false }),
       findUniqueOrThrow: async () => ({
         id: run.botId,
@@ -98,6 +99,18 @@ function fixture(
     task: { findUniqueOrThrow: async () => ({ id: run.taskId, prompt: "Save invented memory" }) },
     message: {
       ...empty(),
+      findUnique: async () => ({
+        id: "local-bot-source",
+        blocks: [
+          {
+            kind: "bot_message_received",
+            fromBotId: "local-peer",
+            fromBotName: "Invented peer",
+            text: "Invented",
+            hop: 1,
+          },
+        ],
+      }),
       create: async ({ data }: { data: object }) => ({
         id: "message",
         createdAt: new Date(),
