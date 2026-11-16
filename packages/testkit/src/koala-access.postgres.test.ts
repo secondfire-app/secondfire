@@ -675,6 +675,8 @@ suite("Koala company access through HTTP and restricted PostgreSQL", () => {
     expect(JSON.stringify(await rpc("C", "search/query", { q: routine.name }))).not.toContain(
       routine.id,
     );
+    expect((await rpc("C", "bootstrap", { botId })).routines).toEqual([]);
+    expect(JSON.stringify((await rpc("R", "bootstrap", { botId })).routines)).toContain(routine.id);
     expect(JSON.stringify(await rpc("R", "routines/list", { botId }))).toContain(routine.id);
     expect(JSON.stringify(await rpc("R", "runs/list", { filter: "recent" }))).toContain(run.id);
     expect((await raw("R", "koalaChecks/list", { botId })).status).toBe(200);
