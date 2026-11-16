@@ -11,6 +11,8 @@
   color: var(--foreground);
 }
 .memory-page {
+  --memory-cloud-opacity: 0.11;
+  --memory-halo-opacity: 0.16;
   --memory-border: var(--border);
   --memory-ink: var(--foreground);
   --memory-graph-line: var(--border);
@@ -31,7 +33,9 @@
   line-height: 1.4;
 }
 [data-theme="dark"] .memory-page {
-  --memory-graph-line: var(--input);
+  --memory-cloud-opacity: 0.2;
+  --memory-halo-opacity: 0.26;
+  --memory-graph-line: color-mix(in srgb, var(--foreground) 22%, transparent);
   --memory-filter-line: color-mix(in srgb, var(--foreground) 40%, transparent);
   --memory-other-agent-opacity: 0.32;
   --memory-unrelated-opacity: 0.5;
@@ -763,4 +767,316 @@
   border-bottom: 1px solid var(--memory-border);
   color: var(--memory-muted);
   font-size: 12px;
+}
+
+/* Neural map: existing theme tokens supply every surface and contrast color. */
+.memory-world {
+  transform-origin: 0 0;
+}
+.memory-node {
+  transition: opacity 150ms ease;
+}
+/* Keep touch targets and selected rings at screen size while the world scales. */
+.memory-point,
+.memory-halo {
+  r: calc(var(--memory-radius) * var(--memory-radius-scale, 1));
+}
+.memory-hit,
+.memory-selection-ring,
+.memory-node[aria-pressed="true"] .memory-point {
+  r: calc(var(--memory-radius) * var(--memory-fixed-radius-scale, 1));
+}
+
+.memory-halo {
+  opacity: var(--memory-halo-opacity);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.memory-map[data-breathing="true"] .memory-halo {
+  animation: memory-breathe 4s ease-in-out infinite;
+}
+.memory-map[data-interacting="true"] .memory-halo {
+  animation-play-state: paused;
+}
+.memory-map[data-interacting="true"] .memory-label-layer {
+  visibility: hidden;
+}
+.memory-map[data-entering="true"][data-reduced-motion="false"] .memory-node-travel {
+  animation: memory-arrive 500ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+.memory-map[data-entering="true"][data-reduced-motion="false"] .memory-edges,
+.memory-map[data-entering="true"][data-reduced-motion="false"] .memory-label-layer {
+  animation: memory-appear 150ms 350ms both;
+}
+.memory-map[data-entering="true"][data-reduced-motion="true"] {
+  animation: memory-appear 150ms both;
+}
+.memory-agent-name text {
+  font-weight: 600;
+  fill: var(--foreground);
+}
+.memory-map-search .memory-search-field[data-active="true"] input {
+  border-color: var(--foreground);
+  padding-right: 104px;
+}
+.memory-search-count {
+  position: absolute;
+  right: 35px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--memory-muted);
+  font-size: 12px;
+  pointer-events: none;
+}
+.memory-search-clear {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 36px;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: var(--memory-muted);
+}
+.memory-map-no-results {
+  margin: 8px 0;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.memory-single-hint {
+  position: absolute;
+  bottom: 130px;
+  left: 20px;
+  right: 20px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--memory-muted);
+}
+.memory-legend[hidden],
+.memory-zoom[hidden] {
+  display: none;
+}
+@keyframes memory-arrive {
+  from {
+    transform: translate(var(--memory-from-x), var(--memory-from-y));
+  }
+  to {
+    transform: translate(0, 0);
+  }
+}
+@keyframes memory-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes memory-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+@keyframes memory-sheet-enter {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 767px) {
+  .memory-header {
+    height: 106px;
+    padding-bottom: 50px;
+  }
+  .memory-tabs {
+    display: flex;
+    position: absolute;
+    inset: 56px 12px auto;
+    transform: none;
+    height: 40px;
+  }
+  .memory-tabs button {
+    flex: 1;
+    height: 34px;
+    font-size: 14px;
+  }
+  .memory-page.has-sheet:not(.showing-map) .memory-tabs {
+    display: none;
+  }
+  .memory-page.has-sheet:not(.showing-map) .memory-header {
+    height: 56px;
+    padding-bottom: 0;
+  }
+  .memory-map {
+    display: block;
+    width: 100%;
+  }
+  .memory-body {
+    position: relative;
+    overflow: hidden;
+  }
+  .memory-map-search {
+    left: 12px;
+    top: 12px;
+    width: calc(100% - 24px);
+  }
+  .memory-map .memory-search {
+    height: 42px;
+    border-radius: 12px;
+  }
+  .memory-legend {
+    left: 12px;
+    right: 62px;
+    bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    width: auto;
+    max-height: 35%;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .memory-legend button {
+    width: auto;
+    height: 32px;
+    padding: 0 10px;
+    gap: 7px;
+    border: 1px solid var(--memory-border);
+    border-radius: 16px;
+    background: var(--background);
+    font-weight: 500;
+  }
+  .memory-legend small {
+    margin-left: 0;
+  }
+  .memory-zoom {
+    right: 12px;
+    bottom: 16px;
+    border-radius: 12px;
+  }
+  .memory-zoom button {
+    width: 40px;
+    height: 40px;
+  }
+  .memory-empty .memory-button {
+    height: 46px;
+    border-radius: 12px;
+  }
+  .memory-bottom-sheet {
+    position: absolute;
+    z-index: 2;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-height: 65%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 20px 20px;
+    border: 1px solid var(--memory-border);
+    border-bottom: 0;
+    border-radius: 20px 20px 0 0;
+    background: var(--background);
+    box-shadow: 0 -4px 24px color-mix(in srgb, var(--foreground) 5%, transparent);
+    animation: memory-sheet-enter 250ms ease-out;
+  }
+  .memory-sheet-drag {
+    height: 28px;
+    display: grid;
+    place-items: start center;
+    padding-top: 8px;
+    touch-action: none;
+  }
+  .memory-sheet-drag span {
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--input);
+  }
+  .memory-bottom-sheet .memory-close {
+    position: absolute;
+    right: 9px;
+    top: 18px;
+    float: none;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+  }
+  .memory-bottom-sheet .memory-breadcrumb {
+    margin: 0 34px 10px 0;
+    min-height: 20px;
+    font-size: 13px;
+  }
+  .memory-bottom-sheet h2 {
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+  .memory-bottom-sheet .memory-origin {
+    margin-top: 14px;
+    padding: 12px 0;
+    gap: 12px 24px;
+  }
+  .memory-bottom-sheet .memory-origin:empty {
+    display: none;
+  }
+  .memory-sheet-preview {
+    margin-top: 14px;
+    font-size: 14.5px;
+    line-height: 1.5;
+    color: var(--muted-foreground);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .memory-sheet-count {
+    color: var(--memory-muted);
+    font-size: 13px;
+    margin-top: 10px;
+  }
+  .memory-bottom-sheet > .memory-button {
+    width: 100%;
+    height: 46px;
+    margin-top: 16px;
+    border-radius: 12px;
+    font-size: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .memory-node,
+  .memory-bottom-sheet {
+    transition: none;
+    animation: none;
+  }
+  .memory-map .memory-halo,
+  .memory-map .memory-node-travel,
+  .memory-map .memory-edges,
+  .memory-map .memory-label-layer {
+    animation: none;
+  }
+}
+
+.memory-graph .memory-node:focus-visible {
+  outline: none;
+}
+.memory-node:focus-visible .memory-point {
+  stroke: var(--memory-ink);
+  stroke-width: 2px;
+}
+
+/* The shell's invisible drawer target must not cover the map's leading edge. */
+main:has(.memory-page.showing-map) [data-sidebar-swipe-edge] {
+  pointer-events: none;
 }

@@ -8,6 +8,7 @@ import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
 import { ArrowLeft, ChevronDown, ChevronRight, Menu, Pencil, Plus, Search, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RpcClient } from "../../lib/rpc";
+import { MemoryBottomSheet } from "./MemoryBottomSheet";
 import { MemoryMap } from "./MemoryMap";
 import { memoryNeighbors } from "./memory-graph";
 import "./memory.css";
@@ -119,7 +120,7 @@ export function MemoryPage({
     let cancelled = false;
     setSearchError(null);
     setResults([]);
-    if (!query.trim()) return;
+    if (!query.trim() || view === "map") return;
     const timer = setTimeout(() => {
       void rpc.memorySheets
         .list({ query })
@@ -137,7 +138,7 @@ export function MemoryPage({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [rpc, query, explain]);
+  }, [rpc, query, explain, view]);
   const listed = query.trim() ? results : sheets;
   const groups = useMemo(
     () =>
@@ -150,7 +151,7 @@ export function MemoryPage({
     () => (selected ? memoryNeighbors(sheets, selected) : []),
     [sheets, selected],
   );
-  const showingMap = view === "map" && !mobile;
+  const showingMap = view === "map";
   const history = useMemoryReceipts(rpc, showingMap ? null : selected, reload);
   function select(path: string | null) {
     if (draft) return;
@@ -230,11 +231,11 @@ export function MemoryPage({
   );
   return (
     <section
-      className={`memory-page ${selected || draft ? "has-sheet" : ""}`}
+      className={`memory-page ${selected || draft ? "has-sheet" : ""} ${showingMap ? "showing-map" : ""}`}
       aria-label={t`Memory`}
     >
       <header className="memory-header">
-        {mobile && (selected || draft) ? (
+        {mobile && !showingMap && (selected || draft) ? (
           <button
             type="button"
             className="memory-back"
@@ -275,7 +276,7 @@ export function MemoryPage({
             <Trans>Map</Trans>
           </button>
         </fieldset>
-        {mobile && (selected || draft) ? (
+        {mobile && !showingMap && (selected || draft) ? (
           <div className="memory-mobile-actions">{actions}</div>
         ) : (
           <span className="memory-count">
@@ -329,6 +330,7 @@ export function MemoryPage({
         <div className="memory-body">
           {showingMap ? (
             <MemoryMap
+              mobile={mobile}
               sheets={sheets}
               selected={selected}
               onSelect={select}
@@ -442,6 +444,14 @@ export function MemoryPage({
                 ) : null}
               </div>
             </article>
+          ) : selected && showingMap && mobile ? (
+            <MemoryBottomSheet
+              document={selectedDocument}
+              error={readError}
+              count={neighbors.length}
+              onClose={() => select(null)}
+              onOpen={() => setView("sheets")}
+            />
           ) : selected ? (
             <>
               <article

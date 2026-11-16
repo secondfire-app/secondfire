@@ -18,8 +18,9 @@ vi.mock("@lingui/react/macro", () => {
 });
 vi.mock("@rakazo/ui-web", () => ({ LogoAvatar: () => null }));
 
-vi.mock("@rakazo/ui-web/hooks/use-mobile", () => ({ useIsMobile: () => false }));
-vi.mock("./MemoryMap", () => ({ MemoryMap: () => null }));
+const device = vi.hoisted(() => ({ mobile: false }));
+vi.mock("@rakazo/ui-web/hooks/use-mobile", () => ({ useIsMobile: () => device.mobile }));
+vi.mock("./MemoryMap", () => ({ MemoryMap: () => <section aria-label="Map of memory sheets" /> }));
 const sheet = {
   path: "legale/primo.md",
   folder: "legale",
@@ -141,4 +142,18 @@ it("names root sheets Unfiled and translates the path placeholder", async () => 
   expect(container.querySelector<HTMLInputElement>('input[name="memory-path"]')?.placeholder).toBe(
     "agent/new-sheet.md",
   );
+});
+
+it("shows the map on phones and retains the empty-state editor", async () => {
+  device.mobile = true;
+  try {
+    const { container } = await render();
+    await click(container, "Map");
+    expect(container.querySelector('[aria-label="Map of memory sheets"]')).not.toBeNull();
+    const { container: empty } = await render(true);
+    await click(empty, "Write the first sheet");
+    expect(empty.querySelector("textarea")).not.toBeNull();
+  } finally {
+    device.mobile = false;
+  }
 });

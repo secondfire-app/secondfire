@@ -12882,6 +12882,26 @@ msgstr "公開連結"
 msgid "The consultant immediately loses access to all shared documents."
 msgstr "顧問將立即失去對所有共用文件的存取權限。"
 
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Clear search"
+msgstr "清除搜尋"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "No sheets with this name."
+msgstr "沒有此名稱的記錄。"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Connections will appear here with your next sheet."
+msgstr "新增下一條記錄後，這裡將顯示關聯。"
+
+#: apps/web/src/pages/memory/MemoryBottomSheet.tsx
+msgid "{count, plural, one {# linked sheet} other {# linked sheets}}"
+msgstr "{count, plural, other {# 條關聯記錄}}"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "No sheets"
+msgstr "沒有紀錄"
+
 #: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
 msgid "by hand"
 msgstr "手動"
