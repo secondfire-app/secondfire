@@ -12880,3 +12880,79 @@ msgstr ""
 #: apps/web/src/pages/consultant/ConsultantSettings.tsx
 msgid "The consultant immediately loses access to all shared documents."
 msgstr ""
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "by hand"
+msgstr "à mão"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "for {name}"
+msgstr "para {name}"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "from a scheduled activity"
+msgstr "de uma atividade agendada"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "scheduled activity «{name}»"
+msgstr "atividade agendada «{name}»"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "scheduled activity"
+msgstr "atividade agendada"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "from a message received from outside"
+msgstr "de uma mensagem recebida de fora"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "message received from outside"
+msgstr "mensagem recebida de fora"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "passed from another agent"
+msgstr "encaminhado por outro agente"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "other origin"
+msgstr "outra origem"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Unknown person"
+msgstr "Pessoa desconhecida"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "today {time}"
+msgstr "hoje {time}"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Last change"
+msgstr "Última alteração"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Open message"
+msgstr "Abrir mensagem"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Could not open message. Try again."
+msgstr "Não foi possível abrir a mensagem. Tente novamente."
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "History"
+msgstr "Histórico"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Could not load history."
+msgstr "Não foi possível carregar o histórico."
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "No history before November 16."
+msgstr "Sem histórico anterior a 16 de novembro."
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Show all changes"
+msgstr "Mostrar todas as alterações"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Show less"
+msgstr "Mostrar menos"

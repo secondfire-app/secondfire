@@ -12880,3 +12880,79 @@ msgstr ""
 #: apps/web/src/pages/consultant/ConsultantSettings.tsx
 msgid "The consultant immediately loses access to all shared documents."
 msgstr ""
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "by hand"
+msgstr "elle"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "for {name}"
+msgstr "{name} için"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "from a scheduled activity"
+msgstr "zamanlanmış bir görevden"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "scheduled activity «{name}»"
+msgstr "zamanlanmış görev «{name}»"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "scheduled activity"
+msgstr "zamanlanmış görev"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "from a message received from outside"
+msgstr "dışarıdan gelen bir mesajdan"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "message received from outside"
+msgstr "dışarıdan gelen mesaj"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "passed from another agent"
+msgstr "başka bir aracıdan aktarıldı"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "other origin"
+msgstr "diğer kaynak"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Unknown person"
+msgstr "Bilinmeyen kişi"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "today {time}"
+msgstr "bugün {time}"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Last change"
+msgstr "Son değişiklik"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Open message"
+msgstr "Mesajı aç"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Could not open message. Try again."
+msgstr "Mesaj açılamadı. Tekrar deneyin."
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "History"
+msgstr "Geçmiş"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Could not load history."
+msgstr "Geçmiş yüklenemedi."
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "No history before November 16."
+msgstr "16 Kasım öncesine ait geçmiş yok."
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Show all changes"
+msgstr "Tüm değişiklikleri göster"
+
+#: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
+msgid "Show less"
+msgstr "Daha az göster"
