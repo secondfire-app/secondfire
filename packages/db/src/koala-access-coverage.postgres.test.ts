@@ -3,11 +3,15 @@ import { Client, escapeIdentifier } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb } from "./client.js";
 import { describeRowSecurity } from "./database-access.js";
+import { createIsolatedKoalaDatabase } from "./koala-access-isolated-database.test-support.js";
 
-const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
+const enabled = process.env.VERIFY_DATABASE === "1" && Boolean(process.env.DATABASE_MIGRATION_URL);
+// Tables, policies and dense rows live in a database of this suite, dropped at the end.
+const isolated = enabled ? await createIsolatedKoalaDatabase() : null;
+const suite = enabled ? describe : describe.skip;
 suite("Koala startup coverage for future agent tables", () => {
-  const owner = new Client({ connectionString: process.env.DATABASE_MIGRATION_URL });
-  const runtime = createDb(process.env.DATABASE_URL!, { encryptContent: false });
+  const owner = new Client({ connectionString: isolated?.migrationUrl });
+  const runtime = createDb(isolated?.runtimeUrl as string, { encryptContent: false });
   const name = `koala_future_${randomUUID().replaceAll("-", "")}`;
   const table = escapeIdentifier(name);
   beforeAll(() => owner.connect());
@@ -16,6 +20,7 @@ suite("Koala startup coverage for future agent tables", () => {
     await owner.end();
     await runtime.prisma.$disconnect();
     await runtime.pool.end();
+    await isolated?.drop();
   });
   it("stops the startup check when a later migration adds an uncovered agent table", async () => {
     await owner.query(`CREATE TABLE ${table} (id TEXT PRIMARY KEY, "botId" TEXT NOT NULL)`);
