@@ -120,7 +120,7 @@ describePostgres("content encryption (PostgreSQL)", () => {
       await prisma.thread.create({ data: { id: threadId, spaceId, userId, botId } });
       // Cross-chat search deliberately excludes private histories; this encryption fixture is company-shared.
       await prisma.$executeRaw`INSERT INTO koala_chats_shares (id,"spaceId","threadId",recipient)
-        VALUES (${`enc-share-${suffix}`},${spaceId},${threadId},'everyone')`;
+        VALUES (${`enc-share-${suffix}`},${spaceId},${threadId},'everyone') ON CONFLICT DO NOTHING`;
     }),
   );
 

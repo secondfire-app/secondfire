@@ -1,0 +1,125 @@
+import { randomUUID } from "node:crypto";
+import type { Client } from "pg";
+import { escapeIdentifier } from "pg";
+
+const references = [
+  "threadId",
+  "sourceThreadId",
+  "messageId",
+  "sourceMessageId",
+  "threadMessageId",
+  "runId",
+];
+
+/** Real invented rows, including indirect parents: an empty table cannot prove isolation. */
+export async function seedKoalaChatReferenceRows(owner: Client, id: (name: string) => string) {
+  const seed = randomUUID();
+  const common: Record<string, unknown> = {
+    spaceId: id("space"),
+    organizationId: id("space"),
+    botId: id("legal"),
+    userId: id("M"),
+    threadId: id("private"),
+    sourceThreadId: id("private"),
+    messageId: id("old-message"),
+    sourceMessageId: id("old-message"),
+    threadMessageId: id("old-message"),
+    runId: id("run"),
+    computerId: id("reference-computer"),
+    externalConversationId: id("reference-external"),
+    documentId: id("reference-memory"),
+    artifactId: id("artifact"),
+    ownerUserId: id("M"),
+    actorUserId: id("M"),
+    readerUserId: id("T"),
+    readerRole: "owner",
+    feature: "email",
+    day: "2026-11-16",
+    expiresAt: new Date("2026-11-16T23:00:00Z"),
+  };
+  const overrides: Record<string, Record<string, unknown>> = {
+    computers: { id: common.computerId, kind: "fake" },
+    external_conversations: { id: common.externalConversationId, provider: "slack" },
+    memory_documents: { id: common.documentId, scope: "bot" },
+    koala_chats_shares: { recipient: "user", userId: id("C") },
+    koala_chats_exits: { userId: id("C") },
+    koala_chats_changes: { kind: "created" },
+    koala_person_calls: { userId: id("C") },
+  };
+  async function insert(table: string) {
+    const columns = await owner.query<{ name: string; type: string; required: boolean }>(
+      `
+      SELECT a.attname AS name,format_type(a.atttypid,a.atttypmod) AS type,
+        a.attnotnull AND d.oid IS NULL AS required FROM pg_attribute a
+      JOIN pg_class c ON c.oid=a.attrelid LEFT JOIN pg_attrdef d ON d.adrelid=c.oid AND d.adnum=a.attnum
+      WHERE c.oid=$1::regclass AND a.attnum>0 AND NOT a.attisdropped ORDER BY a.attnum`,
+      [table],
+    );
+    const values: Record<string, unknown> = {};
+    for (const column of columns.rows) {
+      if (!column.required && !references.includes(column.name)) continue;
+      values[column.name] =
+        overrides[table]?.[column.name] ??
+        common[column.name] ??
+        (column.type === "jsonb"
+          ? "{}"
+          : column.type.endsWith("[]")
+            ? []
+            : /^(integer|bigint|double)/.test(column.type)
+              ? 1
+              : column.type.startsWith("timestamp")
+                ? new Date()
+                : column.type === "boolean"
+                  ? false
+                  : id(`reference-${seed}-${table}-${column.name}`));
+    }
+    Object.assign(
+      values,
+      Object.fromEntries(
+        Object.entries(overrides[table] ?? {}).filter(([name]) =>
+          columns.rows.some((column) => column.name === name),
+        ),
+      ),
+    );
+    const names = Object.keys(values);
+    await owner.query(
+      `INSERT INTO ${escapeIdentifier(table)} (${names.map(escapeIdentifier).join(",")})
+      VALUES (${names.map((_, index) => `$${index + 1}`).join(",")}) ON CONFLICT DO NOTHING`,
+      Object.values(values),
+    );
+  }
+  for (const table of [
+    "computers",
+    "external_conversations",
+    "memory_documents",
+    "model_credit_accounts",
+  ])
+    await insert(table);
+  const tables = await owner.query<{ table_name: string; columns: string[] }>(
+    `
+    SELECT table_name,array_agg(column_name::text ORDER BY column_name) AS columns
+    FROM information_schema.columns WHERE table_schema='public' AND column_name=ANY($1::text[])
+      AND table_name<>'bot_email_messages' GROUP BY table_name ORDER BY table_name`,
+    [references],
+  );
+  const fixtures = [];
+  for (const row of tables.rows) {
+    const values = row.columns.map((column) => common[column]);
+    const predicate = row.columns
+      .map((column, index) => `${escapeIdentifier(column)}=$${index + 1}`)
+      .join(" OR ");
+    const query = `SELECT count(*)::int AS count FROM ${escapeIdentifier(row.table_name)} WHERE ${predicate}`;
+    if (!(await owner.query(query, values)).rows[0].count) await insert(row.table_name);
+    if (row.table_name === "routines") {
+      // Unattended routines cannot reference a personal chat: the database rewrites their target.
+      const result = await owner.query('SELECT "threadId" FROM routines WHERE "spaceId"=$1', [
+        id("space"),
+      ]);
+      if (result.rows.length !== 1 || result.rows[0].threadId !== id("primary"))
+        throw new Error("Routine did not move to agent activity");
+      continue;
+    }
+    fixtures.push({ table: row.table_name, query, values });
+  }
+  return fixtures;
+}

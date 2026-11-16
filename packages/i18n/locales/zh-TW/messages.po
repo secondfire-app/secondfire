@@ -14235,3 +14235,8 @@ msgstr "Review earlier answers before sharing"
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
 msgid "This chat also contains earlier answers whose use of the agent's tools and context was not recorded."
 msgstr "This chat also contains earlier answers whose use of the agent's tools and context was not recorded."
+
+#. Koala chat activity audience
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "People with full access, the owner and administrators can read agent activity. People with limited access can read it only when their access includes activity."
+msgstr "擁有完整存取權限的人員、擁有者和管理員可以閱讀代理活動。擁有受限存取權限的人員，只有在其權限包含活動時才能閱讀。"

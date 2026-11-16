@@ -114,6 +114,7 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "koala_chats_artifacts",
   "koala_chats_installation",
   "koala_chats_summaries",
+  "koala_chats_role_periods",
   "ExternalEffect",
   "ModelCreditEntry",
   "BillingAuditEvent",

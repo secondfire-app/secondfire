@@ -37,6 +37,7 @@ import {
   notifyRealtime,
 } from "./event-stream.js";
 import { followKoalaAccessRosterChanges as followRosterChanges } from "./koala-access-roster.js";
+import { koalaChatHelperThreads } from "./koala-chats-clear.js";
 import { readMessageBlocks } from "./message-blocks.js";
 import type { RunLease } from "./messages.js";
 import {
@@ -316,9 +317,8 @@ export async function clearThread(
     const runIds = (await cancelRunsInTransaction(tx, activeRuns, now)).map((run) => run.id);
     // Expire as tombstones so a still-open provider screen claim cannot reset fencing to 1.
     await expireComputerExecutionLeases(tx, { runId: { in: runIds } });
-    // Helpers start only from the bot's own chat, so every thread the bot's helpers wrote goes
-    // with it, including imported ones that have no runs.
-    const helperThreads = { spaceId: input.spaceId, helperBotId: input.botId };
+    // An agent has multiple chats; clear only helpers with an origin in this conversation.
+    const helperThreads = await koalaChatHelperThreads(tx, input);
     const cleared = input.groupId
       ? { threadId: input.threadId }
       : { OR: [{ threadId: input.threadId }, { thread: helperThreads }] };

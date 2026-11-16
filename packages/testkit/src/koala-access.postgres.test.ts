@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sessionCookieHeader } from "./index.js";
 
 const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
-const people = ["T", "A", "R", "B", "C", "D", "E", "X"] as const;
+const people = ["T", "A", "R", "B", "C", "D", "E", "X", "K"] as const;
 type Person = (typeof people)[number];
 const respond = {
   mode: "respond",
@@ -98,6 +98,9 @@ suite("Koala company access through HTTP and restricted PostgreSQL", () => {
     }
     spaceId = accounts.T.spaceId;
     const space = await db.space.findUniqueOrThrow({ where: { id: spaceId } });
+    await db.$executeRaw`INSERT INTO koala_consultant_accounts ("userId") VALUES (${accounts.K.userId})`;
+    await db.$executeRaw`INSERT INTO koala_consultant_assignments (id,"spaceId","consultantId","invitedByUserId")
+      VALUES (${`${tag}-consultant`},${spaceId},${accounts.K.userId},${accounts.T.userId})`;
     for (const person of ["A", "R", "B", "C", "D", "E"] as const) {
       const member = await db.member.create({
         data: {
@@ -231,7 +234,7 @@ suite("Koala company access through HTTP and restricted PostgreSQL", () => {
       runAsTenant(actor, () => koalaComputerScreenControl(handles.prisma, actor, botId, true)),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
-  it.each(people)(
+  it.each(people.filter((person) => person !== "K"))(
     "applies the access matrix to agent, chat, facets and aggregates for %s",
     async (person) => {
       const space = person === "X" ? accounts.X.spaceId : spaceId;
@@ -582,7 +585,7 @@ suite("Koala company access through HTTP and restricted PostgreSQL", () => {
           entry.changedByUserId === accounts.T.userId && Boolean(Date.parse(entry.createdAt)),
       ),
     ).toBe(true);
-    for (const person of people.filter((person) => person !== "X"))
+    for (const person of people.filter((person) => person !== "X" && person !== "K"))
       expect(await rpc<unknown[]>(person, "koalaAccess/notices")).toHaveLength(2);
   });
   it("reuses saved boundaries, requires an explicit global change, and can save a separate copy", async () => {
@@ -794,6 +797,189 @@ suite("Koala company access through HTTP and restricted PostgreSQL", () => {
     expect(JSON.stringify(records)).not.toContain(secret);
     expect(records.some((row) => row.type === "bot" && row.id === agent)).toBe(false);
   });
+  it.each(["owner", "owner_and_admins"] as const)(
+    "independent review: keeps %s oversight explicit, dated and read-only",
+    async (policy) => {
+      const { createThreadMessage } = await import("@rakazo/db");
+      const agent = await makeBot(`Oversight ${policy}`);
+      await grant(`${tag}-oversight-${policy}`, "user", accounts.B.userId, "full", null, agent);
+      await rpc("T", "koalaAccess/privacySet", { policy: "nobody" });
+      const { threadId } = await rpc<{ threadId: string }>("B", "koalaChats/create", {
+        botId: agent,
+        clientNonce: `oversight-${policy}`,
+      });
+      const before = `earlier-${policy}-${tag}`;
+      const after = `later-${policy}-${tag}`;
+      try {
+        await createThreadMessage(db, {
+          threadId,
+          role: "user",
+          authorUserId: accounts.B.userId,
+          blocks: [{ kind: "text", text: before }],
+        });
+        await rpc("T", "koalaAccess/privacySet", { policy });
+        // Keep invented timestamps ordered across the host and the disposable database clocks.
+        await db.$executeRaw`SELECT pg_sleep(0.02)`;
+        const message = await createThreadMessage(db, {
+          threadId,
+          role: "user",
+          authorUserId: accounts.B.userId,
+          blocks: [{ kind: "text", text: after }],
+        });
+        const boundary = await db.$queryRaw<
+          Array<{ created: Date; since: Date; allowed: boolean }>
+        >`
+          SELECT m."createdAt" AS created,koala_chats_privacy_since(${spaceId},${accounts.T.userId}) AS since,
+            koala_can_read_thread(${threadId},${accounts.T.userId}) AS allowed FROM messages m WHERE m.id=${message.id}`;
+        expect.soft(boundary[0]?.allowed, JSON.stringify(boundary)).toBe(true);
+        for (const status of ["running", "completed"]) {
+          const task = await db.task.create({
+            data: {
+              spaceId,
+              botId: agent,
+              threadId,
+              userId: accounts.B.userId,
+              prompt: after,
+              status,
+            },
+          });
+          await db.run.create({
+            data: {
+              spaceId,
+              botId: agent,
+              threadId,
+              userId: accounts.B.userId,
+              taskId: task.id,
+              status,
+              trigger: "user",
+              sourceMessageId: message.id,
+            },
+          });
+        }
+        for (const person of ["T", "A"] as const) {
+          for (const [route, input] of [
+            ["search/query", { q: after }],
+            ["awaySummary/get", {}],
+            ["runs/list", { filter: "recent" }],
+            ["runs/list", { filter: "active" }],
+            ["personCalls/unread", {}],
+            ["bots/list", {}],
+          ] as const) {
+            const response = await raw(person, route, input);
+            expect.soft(response.status, `${person}:${route}`).toBe(200);
+            expect
+              .soft(JSON.stringify(await response.json()), `${person}:${route}`)
+              .not.toContain(after);
+          }
+          const overview = await rpc<{ chats: Array<{ threadId: string; unread: boolean }> }>(
+            person,
+            "koalaChats/list",
+            {},
+          );
+          expect(overview.chats.find((chat) => chat.threadId === threadId)?.unread ?? false).toBe(
+            false,
+          );
+        }
+        expect(
+          (await rpc<{ reads: unknown[] }>("B", "koalaChats/traces", { threadId })).reads,
+        ).toEqual([]);
+        for (const person of ["T", "A", "K"] as const) {
+          const allowed = person === "T" || (person === "A" && policy === "owner_and_admins");
+          const response = await raw(person, "threads/messages", { botId: agent, threadId });
+          if (person === "K") {
+            const missing = await raw(person, "threads/messages", {
+              botId: agent,
+              threadId: `missing-${tag}`,
+            });
+            expect(response.status).toBe(missing.status);
+            expect(response.status).not.toBe(200);
+          } else expect(response.status, person).toBe(allowed ? 200 : 404);
+          const content = JSON.stringify(await response.json());
+          expect(content).not.toContain(before);
+          if (allowed) expect(content).toContain(after);
+          else expect(content).not.toContain(after);
+        }
+        const traces = await rpc<{ reads: Array<{ readerUserId: string }> }>(
+          "B",
+          "koalaChats/traces",
+          { threadId },
+        );
+        expect(traces.reads.map((read) => read.readerUserId).sort()).toEqual(
+          (policy === "owner"
+            ? [accounts.T.userId]
+            : [accounts.T.userId, accounts.A.userId]
+          ).sort(),
+        );
+        expect
+          .soft(
+            (
+              await raw("T", "threads/answer", {
+                botId: agent,
+                threadId,
+                messageId: message.id,
+                runId: `missing-${tag}`,
+                answer: "Forbidden",
+              })
+            ).status,
+          )
+          .toBe(403);
+        const artifact = await db.artifact.create({
+          data: {
+            spaceId,
+            botId: agent,
+            userId: accounts.B.userId,
+            name: "Invented.txt",
+            mimeType: "text/plain",
+            size: 1,
+            hash: "invented",
+            storageKey: `invented-${tag}-${policy}`,
+          },
+        });
+        await db.$executeRaw`INSERT INTO koala_chats_artifacts ("threadId","artifactId","messageId") VALUES (${threadId},${artifact.id},${message.id})`;
+        expect
+          .soft((await raw("T", "artifacts/remove", { artifactId: artifact.id })).status)
+          .toBe(403);
+        expect.soft(await db.artifact.findUnique({ where: { id: artifact.id } })).not.toBeNull();
+        await rpc("T", "koalaAccess/privacySet", { policy: "nobody" });
+        expect((await raw("T", "threads/messages", { botId: agent, threadId })).status).toBe(404);
+      } finally {
+        await db.bot.delete({ where: { id: agent } });
+        await rpc("T", "koalaAccess/privacySet", { policy: "nobody" });
+      }
+    },
+    120_000,
+  );
+
+  it("independent review: lets a shared recipient write but never clear the owner's chat", async () => {
+    const agent = await makeBot("Clear ownership");
+    await grant(`${tag}-clear-B`, "user", accounts.B.userId, "full", null, agent);
+    await grant(`${tag}-clear-R`, "user", accounts.R.userId, "limited", respond, agent);
+    const { threadId } = await rpc<{ threadId: string }>("B", "koalaChats/create", {
+      botId: agent,
+      clientNonce: "clear-ownership",
+    });
+    try {
+      await rpc("B", "koalaChats/setSharing", {
+        threadId,
+        version: 0,
+        recipients: [{ kind: "user", id: accounts.R.userId }],
+      });
+      expect((await raw("R", "threads/clear", { botId: agent, threadId })).status).toBe(403);
+      expect((await raw("B", "threads/clear", { botId: agent, threadId })).status).toBe(200);
+      const primary = await db.thread.findFirstOrThrow({
+        where: { botId: agent, isPrimary: true },
+      });
+      expect((await raw("B", "threads/clear", { botId: agent, threadId: primary.id })).status).toBe(
+        403,
+      );
+      expect((await raw("A", "threads/clear", { botId: agent, threadId: primary.id })).status).toBe(
+        200,
+      );
+    } finally {
+      await db.bot.delete({ where: { id: agent } });
+    }
+  });
+
   it("keeps private chat RPCs and aggregates closed, then runs shared work with each sender's boundaries", async () => {
     const { createThreadMessage } = await import("@rakazo/db");
     const { koalaRunToolRefusal } = await import("../../adapters/src/koala-access-execution.js");

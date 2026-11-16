@@ -39,8 +39,12 @@ export async function koalaAssertRunChat(
 ) {
   const [row] = await db.$queryRaw<Array<{ allowed: boolean }>>`
     SELECT koala_can_write_thread(t.id,${run.userId}) AND (t."isPrimary" OR EXISTS(
-      SELECT 1 FROM runs r JOIN messages m ON m.id=r."sourceMessageId"
-      WHERE r.id=${run.id} AND r."threadId"=t.id AND m."threadId"=t.id AND m."authorUserId"=${run.userId}
+      SELECT 1 FROM runs r JOIN tasks task ON task.id=r."taskId"
+      LEFT JOIN messages m ON m.id=r."sourceMessageId"
+      WHERE r.id=${run.id} AND r."threadId"=t.id AND r."userId"=${run.userId}
+        AND task."threadId"=t.id AND task."userId"=${run.userId}
+        AND (m."threadId"=t.id AND m."authorUserId"=${run.userId}
+          OR r.trigger IN ('media','purchase','cloud_agent','call_end','skill'))
     )) AS allowed FROM threads t WHERE t.id=${run.threadId} AND t."spaceId"=${run.spaceId}`;
   if (!row?.allowed) throw new IsolationError();
 }
@@ -52,9 +56,35 @@ export async function koalaRequireWritableThread(
   threadId: string,
 ) {
   const [row] = await db.$queryRaw<Array<{ visible: boolean; writable: boolean }>>`
-    SELECT koala_can_read_thread(id,${scope.userId}) AS visible,
-      koala_can_write_thread(id,${scope.userId}) AS writable
-    FROM threads WHERE id=${threadId} AND "spaceId"=${scope.spaceId}`;
+    SELECT koala_chats_thread_space(${threadId},${scope.userId})=${scope.spaceId} AS visible,
+      koala_can_write_thread(${threadId},${scope.userId}) AS writable`;
   if (!row?.visible) throw new IsolationError();
   if (!row.writable) throw new ClientError("FORBIDDEN", "This chat is read-only");
+}
+
+/** Writing messages does not authorize clearing another person's conversation. */
+export async function koalaRequireChatClear(
+  db: Pick<PrismaClient, "$queryRaw">,
+  scope: KoalaAccessScope,
+  threadId: string,
+) {
+  await koalaRequireWritableThread(db, scope, threadId);
+  const [chat] = await db.$queryRaw<Array<{ allowed: boolean }>>`
+    SELECT CASE WHEN kind='primary' THEN koala_company_role(${scope.spaceId},${scope.userId}) IN ('owner','companyAdmin')
+      ELSE "ownerUserId"=${scope.userId} END AS allowed FROM koala_chats
+    WHERE "threadId"=${threadId} AND "spaceId"=${scope.spaceId}`;
+  if (chat && !chat.allowed) throw new ClientError("FORBIDDEN", "You cannot clear this chat");
+}
+
+/** Check the whole version family before any stored blob is removed. */
+export async function koalaRequireWritableArtifactFamily(
+  db: Pick<PrismaClient, "$queryRaw">,
+  scope: KoalaAccessScope,
+  artifactId: string,
+) {
+  const [row] = await db.$queryRaw<Array<{ allowed: boolean }>>`
+    SELECT koala_chats_can_write_artifact_family(a.id) AS allowed FROM artifacts a
+    WHERE a.id=${artifactId} AND a."spaceId"=${scope.spaceId}`;
+  if (!row) throw new IsolationError();
+  if (!row.allowed) throw new ClientError("FORBIDDEN", "This chat is read-only");
 }

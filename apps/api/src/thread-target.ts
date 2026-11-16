@@ -27,14 +27,12 @@ import {
   runReadsThreadHistory,
 } from "@rakazo/core";
 import { deriveMessageQuote, messageReplyPreview } from "@rakazo/core/message-quote";
-import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
+import type { createRepos, Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   answerWaitingRunWithTextInTransaction,
   appendEventInTransaction,
   clearEndedRunState,
   createGroupRepos,
-  createKoalaChatsService,
-  createRepos,
   createThreadMessageInTransaction,
   eligibleWaitingTextAnswer,
   IsolationError,
@@ -54,6 +52,7 @@ import {
   resolveGroupSendAttachments,
   resolveSendAttachments,
 } from "./artifacts.js";
+import { koalaChatTarget } from "./koala-chats-target.js";
 import {
   commitPersonCallOnly,
   commitWithPersonCalls,
@@ -397,17 +396,9 @@ export async function resolveThreadTarget(
   input: { botId?: string; groupId?: string; threadId?: string },
   options: { includeArchived?: boolean } = {},
 ): Promise<ThreadTarget> {
-  const repos = createRepos(prisma);
   const groupRepos = createGroupRepos(prisma);
   if (input.botId) {
-    const chats = createKoalaChatsService(prisma);
-    const threadId = input.threadId ?? (await chats.legacyTarget(actor, input.botId));
-    const chat = await chats.open(actor, threadId);
-    if (chat.botId !== input.botId) throw new IsolationError();
-    const bot = chat.readOnly
-      ? { id: chat.botId, spaceId: actor.spaceId, name: "", computer: null }
-      : await repos.getBot(actor, input.botId, options);
-    return { kind: "bot", botId: bot.id, threadId, bot, readOnly: chat.readOnly };
+    return koalaChatTarget(prisma, actor, { ...input, botId: input.botId }, options);
   }
   if (input.groupId) {
     const group = await groupRepos.getGroupTarget(actor, input.groupId);

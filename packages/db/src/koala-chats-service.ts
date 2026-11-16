@@ -32,29 +32,36 @@ export function createKoalaChatsService(prisma: PrismaClient) {
   const transaction = <T>(scope: KoalaAccessScope, work: (tx: Tx) => Promise<T>) =>
     runAsSystem("Koala chat service with explicit membership, chat and sender authorization", () =>
       prisma.$transaction(async (tx) => {
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`koala-access:${scope.spaceId}`}))`;
         if (!(await koalaCompanyRole(tx, scope))) throw new IsolationError();
         return work(tx);
       }),
     );
-  const load = async (tx: Tx, scope: KoalaAccessScope, threadId: string): Promise<ChatRow> => {
-    const [row] = await tx.$queryRaw<ChatRow[]>`
+  const loadRows = (tx: Tx, scope: KoalaAccessScope, threadId?: string, botId?: string) =>
+    tx.$queryRaw<ChatRow[]>`
       SELECT c."threadId",c."botId",c."ownerUserId",c."ownerName",c.kind,c."isLegacy",c.version,c."updatedAt",
         CASE WHEN a.full_history THEN c.title ELSE '' END AS title,
-        c."ownerUserId"=${scope.userId} AND (c.kind='personal' OR c."isLegacy") AS owned,
+        c."ownerUserId"=${scope.userId} AND c.kind='personal' AS owned,
         EXISTS(SELECT 1 FROM koala_chats_shares s WHERE s."threadId"=c."threadId") AS shared,
-        NOT a.full_history AS oversight,NOT a.writable AS "readOnly",(COALESCE(r.unread,false) AND (a.full_history OR EXISTS (
-          SELECT 1 FROM messages m WHERE m."threadId"=c."threadId"
-            AND m."createdAt">=koala_chats_privacy_since(c."spaceId",${scope.userId})))) AS unread
+        NOT a.full_history AS oversight,NOT a.writable AS "readOnly",(COALESCE(r.unread,false) AND a.full_history) AS unread
       FROM koala_chats c JOIN koala_chats_access_rows(${scope.userId}) a ON a.thread_id=c."threadId"
       LEFT JOIN thread_reads r ON r."threadId"=c."threadId" AND r."userId"=${scope.userId}
-      WHERE c."threadId"=${threadId} AND c."spaceId"=${scope.spaceId}`;
+      WHERE c."spaceId"=${scope.spaceId}
+        AND (${threadId ?? null}::text IS NULL OR c."threadId"=${threadId ?? null})
+        AND (${botId ?? null}::text IS NULL OR c."botId"=${botId ?? null})
+        AND (${threadId ?? null}::text IS NOT NULL OR c.kind='personal' OR c."isLegacy"
+          OR EXISTS(SELECT 1 FROM messages m WHERE m."threadId"=c."threadId"))
+        AND (${threadId ?? null}::text IS NOT NULL OR a.full_history OR EXISTS (
+          SELECT 1 FROM messages m WHERE m."threadId"=c."threadId"
+            AND m."createdAt">=(SELECT koala_chats_privacy_since(${scope.spaceId},${scope.userId}))))
+      ORDER BY c."updatedAt" DESC,c."threadId" DESC`;
+  const load = async (tx: Tx, scope: KoalaAccessScope, threadId: string): Promise<ChatRow> => {
+    const [row] = await loadRows(tx, scope, threadId);
     if (!row) throw new IsolationError();
     return row;
   };
   const own = async (tx: Tx, scope: KoalaAccessScope, threadId: string) => {
     const chat = await load(tx, scope, threadId);
-    if (!chat.owned) throw forbidden();
+    if (!chat.owned || chat.readOnly) throw forbidden();
     return chat;
   };
   const notify = (tx: Tx, scope: KoalaAccessScope) => tx.$executeRaw`
@@ -99,6 +106,7 @@ export function createKoalaChatsService(prisma: PrismaClient) {
   };
   const create = async (tx: Tx, scope: KoalaAccessScope, botId: string, nonce: string) => {
     await requireKoalaBotAccess(tx, scope, botId);
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`koala-chats:create:${scope.spaceId}:${scope.userId}:${botId}`},0))`;
     const [existing] = await tx.$queryRaw<Array<{ threadId: string; botId: string }>>`
       SELECT "threadId","botId" FROM koala_chats WHERE "spaceId"=${scope.spaceId} AND "ownerUserId"=${scope.userId} AND "creationNonce"=${nonce}`;
     if (existing) {
@@ -241,22 +249,15 @@ export function createKoalaChatsService(prisma: PrismaClient) {
       })),
     list: (scope: KoalaAccessScope, input: { botId?: string } = {}) =>
       transaction(scope, async (tx) => {
-        const ids = await tx.$queryRaw<
-          Array<{ threadId: string }>
-        >`SELECT c."threadId" FROM koala_chats c
-        WHERE c."spaceId"=${scope.spaceId} AND (${input.botId ?? null}::text IS NULL OR c."botId"=${input.botId ?? null})
-          AND (c.kind='personal' OR c."isLegacy" OR EXISTS(SELECT 1 FROM messages m WHERE m."threadId"=c."threadId"))
-          AND koala_can_read_thread(c."threadId",${scope.userId}) ORDER BY c."updatedAt" DESC,c."threadId" DESC`;
-        const chats = [];
-        for (const row of ids) chats.push(summary(await load(tx, scope, row.threadId)));
+        const chats = (await loadRows(tx, scope, undefined, input.botId)).map(summary);
         const agents = await tx.$queryRaw<
           Array<{ id: string; name: string; canCreate: boolean }>
-        >`SELECT b.id,b.name,
-        koala_effective_bot_access(b.id,${scope.userId})->>'level'<>'hidden' AS "canCreate"
-        FROM bots b WHERE b."spaceId"=${scope.spaceId} AND b."archivedAt" IS NULL
+        >`WITH access AS MATERIALIZED (SELECT * FROM koala_effective_bot_access_rows(${scope.userId},NULL,false))
+        SELECT b.id,b.name,COALESCE(a.access->>'level'<>'hidden',false) AS "canCreate"
+        FROM bots b LEFT JOIN access a ON a.bot_id=b.id WHERE b."spaceId"=${scope.spaceId} AND b."archivedAt" IS NULL
           AND (${input.botId ?? null}::text IS NULL OR b.id=${input.botId ?? null})
-          AND (koala_effective_bot_access(b.id,${scope.userId})->>'level'<>'hidden' OR EXISTS(SELECT 1 FROM koala_chats c
-            WHERE c."botId"=b.id AND c."ownerUserId"=${scope.userId} AND (c.kind='personal' OR c."isLegacy"))) ORDER BY b.position,b.id`;
+          AND (a.access->>'level'<>'hidden' OR EXISTS(SELECT 1 FROM koala_chats c
+            WHERE c."botId"=b.id AND c."ownerUserId"=${scope.userId} AND c.kind='personal')) ORDER BY b.position,b.id`;
         if (input.botId && !agents.length && !chats.length) throw new IsolationError();
         return { chats, agents, ...(await company(tx, scope)) };
       }),
@@ -266,7 +267,7 @@ export function createKoalaChatsService(prisma: PrismaClient) {
         const title = input.title.trim();
         if (!title || title.length > 160)
           throw new ClientError("BAD_REQUEST", "Choose a chat title");
-        await tx.$executeRaw`UPDATE koala_chats SET title=${title},"titleRenamed"=true,"updatedAt"=clock_timestamp() WHERE "threadId"=${input.threadId}`;
+        await tx.$executeRaw`UPDATE koala_chats SET title=${title},"titleRenamed"=true,"updatedAt"=(clock_timestamp() AT TIME ZONE 'UTC') WHERE "threadId"=${input.threadId}`;
         await change(tx, scope, input.threadId, "renamed");
         return ok;
       }),
@@ -289,6 +290,7 @@ export function createKoalaChatsService(prisma: PrismaClient) {
       input: KoalaChatShareInput,
     ): Promise<KoalaChatShareResult> =>
       transaction(scope, async (tx) => {
+        await tx.$queryRaw`SELECT "threadId" FROM koala_chats WHERE "threadId"=${input.threadId} AND "spaceId"=${scope.spaceId} FOR UPDATE`;
         const chat = await own(tx, scope, input.threadId);
         const view = await sharing(tx, scope, input.threadId);
         const requested = [
@@ -382,8 +384,8 @@ export function createKoalaChatsService(prisma: PrismaClient) {
         VALUES (${randomUUID()},${scope.spaceId},${input.threadId},${target.kind},${target.kind === "team" ? target.id : null},${target.kind === "user" ? target.id : null})`;
         if (readded.length)
           await tx.$executeRaw`DELETE FROM koala_chats_exits WHERE "threadId"=${input.threadId} AND "userId"=ANY(${readded}::text[])`;
-        await tx.$executeRaw`UPDATE koala_chats_exits SET "acknowledgedAt"=clock_timestamp() WHERE "threadId"=${input.threadId}`;
-        await tx.$executeRaw`UPDATE koala_chats SET version=version+1,"updatedAt"=clock_timestamp() WHERE "threadId"=${input.threadId}`;
+        await tx.$executeRaw`UPDATE koala_chats_exits SET "acknowledgedAt"=(clock_timestamp() AT TIME ZONE 'UTC') WHERE "threadId"=${input.threadId}`;
+        await tx.$executeRaw`UPDATE koala_chats SET version=version+1,"updatedAt"=(clock_timestamp() AT TIME ZONE 'UTC') WHERE "threadId"=${input.threadId}`;
         for (const person of newReaders)
           await tx.$executeRaw`INSERT INTO thread_reads ("threadId","spaceId","userId",unread,"lastReadSeq")
         VALUES (${input.threadId},${scope.spaceId},${person.userId},true,-1) ON CONFLICT("threadId","userId") DO UPDATE SET unread=true`;
@@ -393,7 +395,7 @@ export function createKoalaChatsService(prisma: PrismaClient) {
     leave: (scope: KoalaAccessScope, threadId: string) =>
       transaction(scope, async (tx) => {
         const chat = await load(tx, scope, threadId);
-        if (chat.owned || chat.oversight || (chat.kind === "primary" && !chat.isLegacy))
+        if (chat.owned || chat.oversight || chat.kind === "primary")
           throw new ClientError("FORBIDDEN", "Only a recipient can leave this chat");
         await tx.$executeRaw`INSERT INTO koala_chats_exits ("spaceId","threadId","userId") VALUES (${scope.spaceId},${threadId},${scope.userId}) ON CONFLICT DO NOTHING`;
         await tx.$executeRaw`DELETE FROM thread_reads WHERE "threadId"=${threadId} AND "userId"=${scope.userId}`;

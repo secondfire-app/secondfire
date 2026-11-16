@@ -378,9 +378,7 @@ export function KoalaChatSharingSheet({
         )}{" "}
         {privacy}
       </p>
-      {!view.chat.owned &&
-      !view.chat.oversight &&
-      (view.chat.kind === "personal" || view.chat.isLegacy) ? (
+      {!view.chat.owned && !view.chat.oversight && view.chat.kind === "personal" ? (
         <button
           type="button"
           className="text-body underline underline-offset-4"

@@ -32,31 +32,10 @@ export async function koalaLoadChatSummaries<T extends { id: string }>(
     }));
 }
 
-/** Archive routing is a safe destination: private primary history must return as personal. */
+/** Activity remains the primary on export; personal histories retain their private destinations. */
 export async function koalaArchiveChatThreads<T extends { id: string; isPrimary: boolean }>(
   db: Pick<Prisma.TransactionClient, "$queryRaw">,
   threads: T[],
 ) {
-  if (!threads.length) return [];
-  const hydrated = await koalaLoadChatSummaries(db, threads);
-  const destinations = await db.$queryRaw<
-    Array<{ id: string; isPrimary: boolean; hasMessages: boolean }>
-  >`
-    SELECT t.id,t."isPrimary" AND NOT koala_chats_is_private(t.id) AS "isPrimary",
-      EXISTS(SELECT 1 FROM messages m WHERE m."threadId"=t.id) AS "hasMessages"
-    FROM threads t WHERE t.id=ANY(${threads.map((thread) => thread.id)}::text[])`;
-  const byId = new Map(destinations.map((row) => [row.id, row]));
-  return hydrated.flatMap((thread) => {
-    const destination = byId.get(thread.id);
-    if (!destination) return [];
-    // Repeated roundtrips must not accumulate empty automatic conversations as personal chats.
-    if (
-      thread.isPrimary &&
-      !destination.isPrimary &&
-      !destination.hasMessages &&
-      !thread.historyCompactionSummary
-    )
-      return [];
-    return [{ ...thread, isPrimary: destination.isPrimary }];
-  });
+  return koalaLoadChatSummaries(db, threads);
 }

@@ -23,8 +23,7 @@ export function KoalaChatRow({
   onRename: () => void;
 }) {
   const { t, i18n } = useLingui();
-  const title =
-    chat.title || (chat.kind === "primary" && !chat.isLegacy ? t`Agent activity` : t`New chat`);
+  const title = chat.kind === "primary" ? t`Agent activity` : chat.title || t`New chat`;
   return (
     <div
       data-koala-chat-row={chat.threadId}
@@ -36,7 +35,7 @@ export function KoalaChatRow({
         onClick={onSelect}
         aria-current={selected ? "page" : undefined}
       >
-        {!chat.owned && (chat.kind === "personal" || chat.isLegacy) ? (
+        {!chat.owned && chat.kind === "personal" ? (
           <span
             data-chat-owner
             role="img"
@@ -47,7 +46,7 @@ export function KoalaChatRow({
           </span>
         ) : null}
         <span className="truncate">{title}</span>
-        {chat.owned && chat.shared ? (
+        {chat.kind === "personal" && chat.owned && chat.shared ? (
           <Users data-chat-shared size={13} className="shrink-0" aria-label={t`Shared`} />
         ) : null}
         {chat.unread ? (
@@ -69,7 +68,7 @@ export function KoalaChatRow({
           </time>
         )}
       </button>
-      {chat.owned ? (
+      {chat.kind === "personal" && chat.owned && !chat.readOnly ? (
         <button
           type="button"
           aria-label={t`Rename ${title}`}
@@ -91,9 +90,9 @@ export function KoalaChatsRows({ botId }: { botId: string }) {
   const mutation = useKoalaAccessMutation();
   if (!state || state.botId !== botId) return null;
   const chats = state.list.data?.chats.filter((chat) => chat.botId === botId) ?? [];
-  const mine = chats.filter((chat) => chat.owned),
-    shared = chats.filter((chat) => !chat.owned && (chat.kind === "personal" || chat.isLegacy));
-  const activity = chats.filter((chat) => chat.kind === "primary" && !chat.isLegacy);
+  const mine = chats.filter((chat) => chat.kind === "personal" && chat.owned),
+    shared = chats.filter((chat) => !chat.owned && chat.kind === "personal");
+  const activity = chats.filter((chat) => chat.kind === "primary");
   const row = (chat: KoalaChatSummary) => (
     <KoalaChatRow
       key={chat.threadId}
@@ -208,10 +207,9 @@ export function KoalaChatHeading() {
       className="absolute inset-x-3 top-[62px] z-10 flex items-center justify-center gap-2 text-body-sm"
     >
       <span className="max-w-[55%] truncate font-medium">
-        {chat.title ||
-          (chat.kind === "primary" && !chat.isLegacy ? t`Agent activity` : t`New chat`)}
+        {chat.kind === "primary" ? t`Agent activity` : chat.title || t`New chat`}
       </span>
-      {state.list.data?.multiPerson && (chat.kind === "personal" || chat.isLegacy) ? (
+      {state.list.data?.multiPerson && chat.kind === "personal" ? (
         <KoalaAccessPill
           onClick={() => state.setSheet(true)}
           label={chat.owned ? t`Share this chat` : t`Who can read this chat`}
@@ -232,6 +230,15 @@ export function KoalaChatTranscriptNotice({ empty = false }: { empty?: boolean }
   const state = useKoalaChatsContext();
   if (!state?.chat || state.removed) return null;
   const privacy = state.list.data?.privacy;
+  if (state.chat.kind === "primary")
+    return (
+      <p className="mx-auto max-w-xl pb-3 text-center text-body-sm text-muted-foreground">
+        <Trans>
+          People with full access, the owner and administrators can read agent activity. People with
+          limited access can read it only when their access includes activity.
+        </Trans>
+      </p>
+    );
   if (empty && state.chat.owned && !state.chat.shared)
     return (
       <div

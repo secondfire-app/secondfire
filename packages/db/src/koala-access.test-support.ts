@@ -36,10 +36,18 @@ export function withKoalaFullAccessFixture<T extends object>(client: T): T {
     if (/SELECT id FROM (bots|chat_groups|threads) WHERE id\s*=\s*ANY/.test(text)) {
       return Promise.resolve((values[0] as string[]).map((id) => ({ id })));
     }
+    if (text.includes("SELECT thread_id AS id FROM koala_chats_access_rows")) {
+      return Promise.resolve((values.find(Array.isArray) as string[]).map((id) => ({ id })));
+    }
     if (text.includes('SELECT DISTINCT "userId" FROM unnest')) {
       return Promise.resolve((values[0] as string[]).map((userId) => ({ userId })));
     }
     if (text.includes("AS allowed FROM threads")) return Promise.resolve([{ allowed: true }]);
+    if (
+      text.includes("SELECT CASE WHEN kind='primary'") ||
+      text.includes("koala_chats_can_write_artifact_family")
+    )
+      return Promise.resolve([{ allowed: true }]);
     if (text.includes("AS personal,koala_can_write_thread"))
       return Promise.resolve([{ personal: false, allowed: true }]);
     if (text.includes("SELECT koala_company_role")) return Promise.resolve([{ role: "owner" }]);
@@ -49,7 +57,9 @@ export function withKoalaFullAccessFixture<T extends object>(client: T): T {
       return Promise.resolve([]);
     if (
       text.includes("AS visible") &&
-      (text.includes("koala_can_see_thread") || text.includes("koala_can_read_thread"))
+      (text.includes("koala_can_see_thread") ||
+        text.includes("koala_can_read_thread") ||
+        text.includes("koala_chats_thread_space"))
     )
       return Promise.resolve([{ visible: true, writable: true }]);
     if (typeof raw !== "function")

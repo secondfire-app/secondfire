@@ -5,6 +5,7 @@ import { attachmentMaxBytes, readKoalaAppearance, resolveBotAvatarSet } from "@r
 import { AttachmentValidationError, ClientError } from "@rakazo/core";
 import {
   IsolationError,
+  koalaRequireWritableArtifactFamily,
   koalaRequireWritableThread,
   LISTED_ARTIFACT,
   parseComputerMode,
@@ -109,6 +110,7 @@ export function contentRoutes(ctx: RouterContext) {
         return getSpaceArtifactById(deps, context.actor, input);
       }),
       remove: authed.artifacts.remove.handler(async ({ context, input }) => {
+        await koalaRequireWritableArtifactFamily(deps.prisma, context.actor, input.artifactId);
         return deleteArtifactFamily(deps, context.actor, { familyId: input.artifactId });
       }),
     },

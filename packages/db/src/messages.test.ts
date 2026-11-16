@@ -43,7 +43,7 @@ describe("createThreadMessageInTransaction", () => {
     expect(unreadFanOut(visible)).toBeDefined();
   });
 
-  it("marks a person's message unread for everyone else in the Space, not them", async () => {
+  it("marks a person's message unread for other full-history readers, not them", async () => {
     const tx = transaction();
     await createThreadMessageInTransaction(tx as unknown as Prisma.TransactionClient, {
       threadId: "thread-1",
@@ -52,8 +52,9 @@ describe("createThreadMessageInTransaction", () => {
       authorUserId: "user-a",
     });
     const [sql, ...values] = unreadFanOut(tx) ?? [];
-    expect((sql as TemplateStringsArray).join("?")).toContain("koala_chats_can_read_message");
-    expect(values).toEqual(["thread-1", -1, "space-1", "user-a", "thread-1", 0]);
+    expect((sql as TemplateStringsArray).join("?")).toContain("koala_chats_access_rows");
+    expect((sql as TemplateStringsArray).join("?")).toContain("a.full_history");
+    expect(values).toEqual(["thread-1", -1, "space-1", "user-a", "thread-1"]);
 
     const anonymous = transaction();
     await createThreadMessageInTransaction(anonymous as unknown as Prisma.TransactionClient, {

@@ -365,7 +365,7 @@ describePostgres("account export (PostgreSQL)", () => {
         (record): record is Extract<AccountExportRecord, { type: T }> => record.type === type,
       );
     expect(owns("thread")[0]!.historyCompactionSummary).toBe("Summary mentions PERIWINKLE");
-    expect(owns("thread")[0]!.isPrimary).toBe(false);
+    expect(owns("thread")[0]!.isPrimary).toBe(true);
     expect(owns("thread")[1]).toMatchObject({
       id: `zz-helper-${suffix}`,
       botId: null,
@@ -498,7 +498,7 @@ describePostgres("account export (PostgreSQL)", () => {
       });
     }
     await runAsSystem(
-      "model a migrated primary whose company share was removed",
+      "model migrated company activity",
       () => prisma.$executeRaw`
       UPDATE koala_chats SET "isLegacy"=true WHERE "botId"=${`mine-${suffix}`} AND kind='primary'`,
     );
@@ -612,7 +612,7 @@ describePostgres("account export (PostgreSQL)", () => {
       const personalThreads = records(again, imported.get("Mine")!).filter(
         (record) => record.type === "thread" && record.botId && record.isPrimary === false,
       );
-      expect(personalThreads).toHaveLength(3);
+      expect(personalThreads).toHaveLength(2);
       const ownership = await runAsSystem(
         "inspect reimported chat grants",
         () => prisma.$queryRaw<Array<{ ownerUserId: string; shares: number }>>`
@@ -622,8 +622,18 @@ describePostgres("account export (PostgreSQL)", () => {
       expect(ownership).toEqual([
         { ownerUserId: importer, shares: 0 },
         { ownerUserId: importer, shares: 0 },
-        { ownerUserId: importer, shares: 0 },
       ]);
+      const primaryThreads = records(again, imported.get("Mine")!).filter(
+        (record) => record.type === "thread" && record.botId && record.isPrimary === true,
+      );
+      expect(primaryThreads).toHaveLength(1);
+      expect(
+        await runAsSystem(
+          "inspect imported activity audience",
+          () => prisma.$queryRaw`
+          SELECT recipient FROM koala_chats_shares WHERE "threadId"=${primaryThreads[0]!.id}`,
+        ),
+      ).toEqual([{ recipient: "everyone" }]);
       // The page arrives private, with its viewer code compiled for this install.
       expect(
         await runAsSystem("test check", () =>

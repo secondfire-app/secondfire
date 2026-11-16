@@ -75,6 +75,7 @@ export async function listSpaceRuns(
       filter === "active"
         ? {
             spaceId: actor.spaceId,
+            thread: { spaceId: actor.spaceId },
             bot: { archivedAt: null },
             trigger: { notIn: [...ACTIVITY_HIDDEN_TRIGGERS] },
             status: { in: [...ACTIVE_RUN_STATUSES] },

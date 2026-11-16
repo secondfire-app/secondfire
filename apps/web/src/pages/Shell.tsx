@@ -79,14 +79,18 @@ import { ChatContextMenu } from "./shell/chat-context-menu";
 import { ChatFindBar } from "./shell/chat-find-bar";
 import { ChatHeader } from "./shell/chat-header";
 import { FALLBACK_BOT_COLOR } from "./shell/chat-shared";
-import { Composer } from "./shell/composer";
 import { ComputerOverlay } from "./shell/computer-overlay";
 import { ComputerPanel } from "./shell/computer-panel";
 import type { CreateBotDialogInput } from "./shell/create-bot-dialog";
 import type { ImportSetupTarget } from "./shell/import-setup-card";
 import { KeyboardShortcutsDialog } from "./shell/keyboard-shortcuts-dialog";
 import { KoalaChatViewport } from "./shell/koala-chat-viewport";
-import { KoalaChatsContext, koalaRetainedChatBot, useKoalaChats } from "./shell/koala-chats-data";
+import { KoalaChatComposer as Composer } from "./shell/koala-chats-composer";
+import {
+  KoalaChatsContext,
+  koalaRetainedSelectedBot,
+  useKoalaChats,
+} from "./shell/koala-chats-data";
 import { koalaScopeChatQueries, koalaScopeChatRpc } from "./shell/koala-chats-rpc";
 import {
   KoalaChatHeading,
@@ -334,16 +338,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
       navigate("/app");
     },
   });
-  const retainedAgent = koalaChats.list.data?.agents.find(
-    (agent) => agent.id === botId && !agent.canCreate,
-  );
-  const retainedChat = koalaChats.list.data?.chats.find(
-    (chat) => chat.botId === retainedAgent?.id && chat.owned,
-  );
-  const retainedBot =
-    retainedAgent && retainedChat && shellSpaceId
-      ? koalaRetainedChatBot(retainedAgent, retainedChat, shellSpaceId)
-      : undefined;
+  const retainedBot = koalaRetainedSelectedBot(koalaChats, shellSpaceId, botId);
   const inGroup = Boolean(groupId);
   const chatPanelOpen = inGroup
     ? panel === "group-settings"
@@ -1322,84 +1317,80 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
               </div>
             ) : null}
             {!inGroup ? <KoalaChatWritingNotice /> : null}
-            {!koalaChats.removed && !koalaChats.chat?.readOnly ? (
-              <Composer
-                modelPicker={
-                  <ComposerModelPicker
-                    target={transcriptArtifactTarget}
-                    activeName={inGroup ? activeGroup?.name : active?.name}
-                    onOpenSettings={() => openSettings("models")}
-                  />
+            <Composer
+              modelPicker={
+                <ComposerModelPicker
+                  target={transcriptArtifactTarget}
+                  activeName={inGroup ? activeGroup?.name : active?.name}
+                  onOpenSettings={() => openSettings("models")}
+                />
+              }
+              key={inGroup ? `group:${groupId}` : `chat:${chatThreadId ?? active?.id}`}
+              draftKey={inGroup ? `group:${groupId}` : `chat:${chatThreadId ?? active?.id}`}
+              enterToSend={enterToSend}
+              sendColors={userBubble}
+              activeName={inGroup ? (activeGroup?.name ?? activeSnapshot?.groupName) : active?.name}
+              running={composerRunning}
+              disabled={Boolean(recordingSkill)}
+              pendingAttachments={composer.activePendingAttachments}
+              attachmentNotice={composer.attachmentNotice}
+              sendError={sendError}
+              imageConfirmation={composer.imageConfirmation}
+              onDraftEdited={composer.clearImageConfirmation}
+              onOpenModels={() => {
+                // A group's failed run belongs to one member; change that bot's model.
+                const failedBotId =
+                  inGroup && composer.displayedRunError ? activeSnapshot?.run?.botId : null;
+                if (active && !inGroup) {
+                  setPanel("settings");
+                  setModelFocusRequest(Date.now());
+                } else if (failedBotId) {
+                  openChatSettings("bot", failedBotId);
+                  setModelFocusRequest(Date.now());
+                } else openSettings("models");
+              }}
+              onOpenConnections={() => openSettings("models")}
+              onOpenBilling={() => openSettings("billing")}
+              runError={composer.displayedRunError}
+              runErrorId={composer.displayedRunErrorId}
+              onRunErrorPresented={composer.handleRunErrorPresented}
+              onDismissError={composer.dismissComposerError}
+              sending={sending}
+              fileInputRef={composer.fileInputRef}
+              onAttachmentPick={composer.onAttachmentPick}
+              onRemoveAttachment={composer.removeAttachment}
+              onSend={composer.sendMessage}
+              onStop={stopRun}
+              phoneCallsEnabled={bootstrapMe?.phoneCallsEnabled === true}
+              dictationTranscribe={
+                voiceStatus
+                  ? Boolean(voiceStatus.dictationTranscribe ?? voiceStatus.transcribe)
+                  : undefined
+              }
+              dictationServerOnly={voiceStatus?.dictationTranscribe === true}
+              artifactTarget={transcriptArtifactTarget}
+              replyTarget={composer.replyTarget}
+              replyQuote={composer.replyQuote}
+              replyTargetName={replyTargetName}
+              onClearReply={composer.clearReply}
+              mentionTargets={composerMentionTargets}
+              onMentionOpen={composerMentions.onMentionOpen}
+              agentSkills={agentSkills}
+              onSlashOpen={refreshAgentSkills}
+              onSlashAction={(action) => {
+                if (action === "chat-settings") {
+                  setPanel(inGroup ? "group-settings" : "settings");
+                  return;
                 }
-                key={inGroup ? `group:${groupId}` : `chat:${chatThreadId ?? active?.id}`}
-                draftKey={inGroup ? `group:${groupId}` : `chat:${chatThreadId ?? active?.id}`}
-                enterToSend={enterToSend}
-                sendColors={userBubble}
-                activeName={
-                  inGroup ? (activeGroup?.name ?? activeSnapshot?.groupName) : active?.name
+                if (action === "settings-general") {
+                  openSettings("general");
+                  return;
                 }
-                running={composerRunning}
-                disabled={Boolean(recordingSkill)}
-                pendingAttachments={composer.activePendingAttachments}
-                attachmentNotice={composer.attachmentNotice}
-                sendError={sendError}
-                imageConfirmation={composer.imageConfirmation}
-                onDraftEdited={composer.clearImageConfirmation}
-                onOpenModels={() => {
-                  // A group's failed run belongs to one member; change that bot's model.
-                  const failedBotId =
-                    inGroup && composer.displayedRunError ? activeSnapshot?.run?.botId : null;
-                  if (active && !inGroup) {
-                    setPanel("settings");
-                    setModelFocusRequest(Date.now());
-                  } else if (failedBotId) {
-                    openChatSettings("bot", failedBotId);
-                    setModelFocusRequest(Date.now());
-                  } else openSettings("models");
-                }}
-                onOpenConnections={() => openSettings("models")}
-                onOpenBilling={() => openSettings("billing")}
-                runError={composer.displayedRunError}
-                runErrorId={composer.displayedRunErrorId}
-                onRunErrorPresented={composer.handleRunErrorPresented}
-                onDismissError={composer.dismissComposerError}
-                sending={sending}
-                fileInputRef={composer.fileInputRef}
-                onAttachmentPick={composer.onAttachmentPick}
-                onRemoveAttachment={composer.removeAttachment}
-                onSend={composer.sendMessage}
-                onStop={stopRun}
-                phoneCallsEnabled={bootstrapMe?.phoneCallsEnabled === true}
-                dictationTranscribe={
-                  voiceStatus
-                    ? Boolean(voiceStatus.dictationTranscribe ?? voiceStatus.transcribe)
-                    : undefined
+                if (action === "settings-usage") {
+                  openSettings("usage");
                 }
-                dictationServerOnly={voiceStatus?.dictationTranscribe === true}
-                artifactTarget={transcriptArtifactTarget}
-                replyTarget={composer.replyTarget}
-                replyQuote={composer.replyQuote}
-                replyTargetName={replyTargetName}
-                onClearReply={composer.clearReply}
-                mentionTargets={composerMentionTargets}
-                onMentionOpen={composerMentions.onMentionOpen}
-                agentSkills={agentSkills}
-                onSlashOpen={refreshAgentSkills}
-                onSlashAction={(action) => {
-                  if (action === "chat-settings") {
-                    setPanel(inGroup ? "group-settings" : "settings");
-                    return;
-                  }
-                  if (action === "settings-general") {
-                    openSettings("general");
-                    return;
-                  }
-                  if (action === "settings-usage") {
-                    openSettings("usage");
-                  }
-                }}
-              />
-            ) : null}
+              }}
+            />
           </div>
         ) : null}
       </KoalaChatViewport>

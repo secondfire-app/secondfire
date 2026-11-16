@@ -1,4 +1,5 @@
 import { mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import type { Browser, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { KoalaChatShareResult, KoalaChatSharing } from "@rakazo/contracts";
@@ -17,16 +18,16 @@ const fixture = fixturePath
       other: string;
       shared: string;
       single: string;
+      primary: string;
       bots: Record<string, string>;
       teams: { sales: string; hidden: string };
       boundaryId: string;
       accounts: Record<string, { email: string; userId: string; spaceId: string }>;
     })
   : null!;
-const artifacts = "/Users/matteolavoro/orca/artifacts/koala-manager/accessi-tappa2-20261116";
-const designs = fixturePath
-  ? readdirSync("/Users/matteolavoro/ArtCraft-Progetti/koala-manager/accessi-20261116/consegna")
-  : [];
+const artifacts =
+  process.env.KOALA_CHATS_SCREENSHOTS ?? join(dirname(fixturePath ?? "."), "screenshots");
+const designs = process.env.KOALA_CHATS_DESIGNS ? readdirSync(process.env.KOALA_CHATS_DESIGNS) : [];
 async function session(browser: Browser, person: string, width: number, dark = false) {
   const context = await browser.newContext({
     viewport: { width, height: width === 393 ? 852 : 860 },
@@ -67,9 +68,10 @@ async function capture(page: Page, ids: number[], width: number, dark = false) {
   const folder = `${artifacts}/variants/${width}-${dark ? "dark" : "light"}`;
   mkdirSync(folder, { recursive: true });
   for (const id of ids) {
-    const name = designs.find(
-      (file) => file.startsWith(`${String(id).padStart(2, "0")}-`) && file.endsWith(".png"),
-    )!;
+    const name =
+      designs.find(
+        (file) => file.startsWith(`${String(id).padStart(2, "0")}-`) && file.endsWith(".png"),
+      ) ?? `${String(id).padStart(2, "0")}-chat.png`;
     await page.screenshot({ animations: "disabled", path: `${folder}/vero-${name}` });
     if (name.includes("largo") === (width === 1280) && name.includes("scuro") === dark)
       await page.screenshot({ animations: "disabled", path: `${artifacts}/vero-${name}` });
@@ -105,6 +107,34 @@ async function share(
     await service(page, "koalaChats/setSharing", { ...input, warningToken: result.warningToken });
 }
 for (const width of [393, 1280]) {
+  test(`agent activity has a fixed audience ${width}`, async ({ browser }) => {
+    const m = await session(browser, "M", width),
+      l = await session(browser, "L", width);
+    try {
+      await open(m.page, fixture.primary);
+      await expect(m.page.locator("[data-koala-chat-title]")).toHaveText("Attività dell’agente");
+      await expect(
+        m.page.getByText("Controllo pianificato completato.", { exact: true }),
+      ).toBeVisible();
+      await expect(
+        m.page.getByRole("button", { name: "Condividi la chat", exact: true }),
+      ).toHaveCount(0);
+      await expect(
+        m.page.getByRole("button", { name: "Chi legge la chat", exact: true }),
+      ).toHaveCount(0);
+      const chats = await service<{ chats: Array<{ threadId: string }> }>(
+        l.page,
+        "koalaChats/list",
+        {
+          botId: fixture.bots.Legale,
+        },
+      );
+      expect(chats.chats.some((chat) => chat.threadId === fixture.primary)).toBe(false);
+    } finally {
+      await m.context.close();
+      await l.context.close();
+    }
+  });
   test(`private, shared, leave and immediate removal in two sessions ${width}`, async ({
     browser,
   }) => {

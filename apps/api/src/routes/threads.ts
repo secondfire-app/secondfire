@@ -19,6 +19,7 @@ import {
   createThreadMessageInTransaction,
   IsolationError,
   isUniqueViolation,
+  koalaRequireChatClear,
   koalaRequireWritableThread,
   loadMessageAuthor,
   lockSpaceGroup,
@@ -334,7 +335,7 @@ export function threadsRoutes(ctx: RouterContext) {
       }),
       clear: authed.threads.clear.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input);
-        await koalaRequireWritableThread(deps.prisma, context.actor, target.threadId);
+        await koalaRequireChatClear(deps.prisma, context.actor, target.threadId);
         const contextBotId = target.kind === "bot" ? target.botId : target.memberBotIds[0];
         if (!contextBotId) throw new IsolationError();
         const { cancelledRunIds, historyCompactionGeneration, removedStorageKeys } =
@@ -617,6 +618,7 @@ export function threadsRoutes(ctx: RouterContext) {
       }),
       answer: authed.threads.answer.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input);
+        await koalaRequireWritableThread(deps.prisma, context.actor, target.threadId);
         const answered = await deps.events
           .answerRunInput({
             spaceId: context.actor.spaceId,

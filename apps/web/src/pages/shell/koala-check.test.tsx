@@ -29,7 +29,8 @@ let root: Root;
 let container: HTMLDivElement;
 let queryClient: QueryClient;
 
-const now = new Date();
+// Keep relative-day assertions deterministic when the suite runs around midnight.
+const now = new Date("2026-11-16T12:00:00.000Z");
 const iso = (minutesAgo: number) => new Date(now.getTime() - minutesAgo * 60_000).toISOString();
 const outcome = (
   checkId: string,
@@ -142,6 +143,8 @@ const button = (label: string) =>
   );
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(now);
   i18n.load("en", {});
   i18n.activate("en");
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -167,6 +170,7 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   queryClient.clear();
+  vi.useRealTimers();
 });
 
 const reply = (id: string, seq: number, botId: string, text: string): ThreadMessage => ({

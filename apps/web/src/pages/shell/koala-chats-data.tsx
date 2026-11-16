@@ -125,6 +125,16 @@ export type KoalaChatsState = ReturnType<typeof useKoalaChats>;
 export const KoalaChatsContext = createContext<KoalaChatsState | null>(null);
 export const useKoalaChatsContext = () => useContext(KoalaChatsContext);
 
+export function koalaRetainedSelectedBot(
+  state: KoalaChatsState,
+  spaceId: string | null,
+  botId?: string,
+) {
+  const agent = state.list.data?.agents.find((agent) => agent.id === botId && !agent.canCreate);
+  const chat = state.list.data?.chats.find((chat) => chat.botId === agent?.id && chat.owned);
+  return agent && chat && spaceId ? koalaRetainedChatBot(agent, chat, spaceId) : undefined;
+}
+
 /** A lost agent contributes only its name and the owner's retained chat to the old shell shape. */
 export function koalaRetainedChatBot(
   agent: { id: string; name: string },

@@ -256,7 +256,7 @@ export function createRepos(
     });
   }
 
-  return {
+  const repos = {
     async listBotSections(actor: Actor): Promise<BotSection[]> {
       return listBotSectionsForSpaces([actor.spaceId]);
     },
@@ -381,65 +381,61 @@ export function createRepos(
     },
 
     async listBots(actor: Actor, options: { archived?: boolean } = {}): Promise<Bot[]> {
-      return runAsTenant(actor, async () => {
-        const bots = await withLatestBotRuns(
-          prisma,
-          await koalaChatRoster(
-            prisma,
-            actor.userId,
-            await prisma.bot.findMany({
+      const bots = await withLatestBotRuns(
+        prisma,
+        await prisma.bot
+          .findMany({
+            where: {
+              spaceId: actor.spaceId,
+              archivedAt: options.archived ? { not: null } : null,
+            },
+            include: {
+              thread: { include: { reads: readStateFor(actor.userId) } },
+              runs: activeRunSelection,
+              computer: { select: { scope: true } },
+            },
+            orderBy: [{ pinned: "desc" }, { position: "asc" }, { createdAt: "asc" }],
+          })
+          .then((rows) => koalaChatRoster(prisma, actor.userId, rows)),
+      );
+      const threadIds = bots.flatMap((bot) => (bot.thread ? [bot.thread.id] : []));
+      const callMessages =
+        capabilities.phoneCallsEnabled && threadIds.length
+          ? await prisma.message.findMany({
               where: {
-                spaceId: actor.spaceId,
-                archivedAt: options.archived ? { not: null } : null,
+                threadId: { in: threadIds },
+                createdAt: {
+                  gt: new Date(
+                    Date.now() -
+                      (capabilities.phoneCallRingSeconds ??
+                        phoneCallSettings().phoneCallRingSeconds) *
+                        1000,
+                  ),
+                },
+                role: "bot",
+                clientNonce: { startsWith: "call:", endsWith: ":request" },
               },
-              include: {
-                thread: { include: { reads: readStateFor(actor.userId) } },
-                runs: activeRunSelection,
-                computer: { select: { scope: true } },
-              },
-              orderBy: [{ pinned: "desc" }, { position: "asc" }, { createdAt: "asc" }],
-            }),
+              orderBy: { seq: "desc" },
+              distinct: ["threadId"],
+              select: { threadId: true, role: true, blocks: true },
+            })
+          : [];
+      const callsByThread = new Map(callMessages.map((message) => [message.threadId, message]));
+      const { previews, newestAt } = await botThreadPreviews(prisma, threadIds);
+      return (await koalaVisibleBots(prisma, actor, bots)).map((bot) => {
+        const threadId = bot.thread?.id;
+        const activeRun = primaryActiveRun(bot.runs);
+        const mapped = mapBot(
+          bot,
+          (threadId && previews.get(threadId)) || "",
+          activeRun?.status ?? "idle",
+          rosterRunErrorId(bot.thread?.runs[0], activeRun),
+          (threadId && newestAt.get(threadId)) || bot.updatedAt,
+          ringingCall(
+            threadId && callsByThread.has(threadId) ? [callsByThread.get(threadId)!] : [],
           ),
         );
-        const threadIds = bots.flatMap((bot) => (bot.thread ? [bot.thread.id] : []));
-        const callMessages =
-          capabilities.phoneCallsEnabled && threadIds.length
-            ? await prisma.message.findMany({
-                where: {
-                  threadId: { in: threadIds },
-                  createdAt: {
-                    gt: new Date(
-                      Date.now() -
-                        (capabilities.phoneCallRingSeconds ??
-                          phoneCallSettings().phoneCallRingSeconds) *
-                          1000,
-                    ),
-                  },
-                  role: "bot",
-                  clientNonce: { startsWith: "call:", endsWith: ":request" },
-                },
-                orderBy: { seq: "desc" },
-                distinct: ["threadId"],
-                select: { threadId: true, role: true, blocks: true },
-              })
-            : [];
-        const callsByThread = new Map(callMessages.map((message) => [message.threadId, message]));
-        const { previews, newestAt } = await botThreadPreviews(prisma, threadIds);
-        return (await koalaVisibleBots(prisma, actor, bots)).map((bot) => {
-          const threadId = bot.thread?.id;
-          const activeRun = primaryActiveRun(bot.runs);
-          const mapped = mapBot(
-            bot,
-            (threadId && previews.get(threadId)) || "",
-            activeRun?.status ?? "idle",
-            rosterRunErrorId(bot.thread?.runs[0], activeRun),
-            (threadId && newestAt.get(threadId)) || bot.updatedAt,
-            ringingCall(
-              threadId && callsByThread.has(threadId) ? [callsByThread.get(threadId)!] : [],
-            ),
-          );
-          return { ...mapped, threadStatus: threadRunStatus(bot.runs, mapped.threadId) };
-        });
+        return { ...mapped, threadStatus: threadRunStatus(bot.runs, mapped.threadId) };
       });
     },
 
@@ -744,5 +740,10 @@ export function createRepos(
       );
       return mapBot(updated);
     },
+  };
+  return {
+    ...repos,
+    listBots: (actor: Actor, options: { archived?: boolean } = {}) =>
+      runAsTenant(actor, () => repos.listBots(actor, options)),
   };
 }

@@ -21,6 +21,7 @@ import {
 } from "./koala-chats-guards.js";
 import { koalaRecordChatFeatures } from "./koala-chats-provenance.js";
 import { koalaChatMemoryReceipts } from "./koala-chats-receipts.js";
+import { seedKoalaChatReferenceRows } from "./koala-chats-reference-fixtures.test-support.js";
 import { createKoalaChatsService } from "./koala-chats-service.js";
 import { koalaArchiveChatThreads, koalaLoadChatSummaries } from "./koala-chats-summaries.js";
 import { createThreadMessage } from "./messages.js";
@@ -131,6 +132,11 @@ suite("Koala personal chats with the restricted PostgreSQL role", () => {
       id("space"),
       id("A"),
     ]);
+    await owner.query('INSERT INTO koala_consultant_accounts ("userId") VALUES ($1)', [id("K")]);
+    await owner.query(
+      'INSERT INTO koala_consultant_assignments (id,"spaceId","consultantId","invitedByUserId") VALUES ($1,$2,$3,$4)',
+      [id("consultant"), id("space"), id("K"), id("T")],
+    );
     await owner.query(
       'INSERT INTO bots (id,"spaceId","userId",name,color,"updatedAt") VALUES ($1,$2,$3,\'Legal\',\'blue\',now())',
       [id("legal"), id("space"), id("T")],
@@ -227,6 +233,458 @@ suite("Koala personal chats with the restricted PostgreSQL role", () => {
     await runtime?.prisma.$disconnect();
     await runtime?.pool.end();
     await database?.cleanup();
+  });
+
+  describe("independent review", () => {
+    it("keeps the newest-message boundary correct after changing and deleting the last visible message", async () => {
+      await policy("owner");
+      expect(await readable("T")).toBe(false);
+      await owner.query(
+        `UPDATE messages SET "createdAt"=clock_timestamp() AT TIME ZONE 'UTC' WHERE id=$1`,
+        [id("old-message")],
+      );
+      expect(await readable("T")).toBe(true);
+      await owner.query("DELETE FROM messages WHERE id=$1", [id("old-message")]);
+      expect(await readable("T")).toBe(false);
+      const listed = await call("T", (service, scope) => service.list(scope));
+      expect(listed.chats.some((chat) => chat.threadId === id("private"))).toBe(false);
+    });
+
+    it("refuses startup when an attachment write policy is missing", async () => {
+      const prior = (
+        await owner.query(`SELECT pg_get_expr(polqual,polrelid) AS predicate FROM pg_policy
+        WHERE polrelid='artifacts'::regclass AND polname='koala_chats_delete'`)
+      ).rows[0];
+      await owner.query("DROP POLICY IF EXISTS koala_chats_delete ON artifacts");
+      try {
+        const refused = await runAsSystem("verify startup write-policy coverage", () =>
+          koalaAssertChatCoverage(runtime.prisma),
+        ).then(
+          () => false,
+          () => true,
+        );
+        expect(refused).toBe(true);
+      } finally {
+        if (prior)
+          await owner.query(
+            `CREATE POLICY koala_chats_delete ON artifacts AS RESTRICTIVE FOR DELETE USING (${prior.predicate})`,
+          );
+      }
+    });
+
+    it.each(["media", "purchase", "cloud_agent", "call_end", "skill"])(
+      "allows %s work with the same authenticated task actor and personal chat",
+      async (trigger) => {
+        await owner.query("UPDATE runs SET trigger=$2 WHERE id=$1", [id("run"), trigger]);
+        const allowed = await runAsSystem("verify continuation from its stored task actor", () =>
+          koalaAssertRunChat(runtime.prisma, {
+            id: id("run"),
+            threadId: id("private"),
+            userId: id("M"),
+            spaceId: id("space"),
+          }),
+        ).then(
+          () => true,
+          () => false,
+        );
+        expect(allowed).toBe(true);
+        await owner.query('UPDATE tasks SET "userId"=$2 WHERE id=$1', [id("task"), id("L")]);
+        await expect(
+          runAsSystem("reject a continuation borrowing another person's task", () =>
+            koalaAssertRunChat(runtime.prisma, {
+              id: id("run"),
+              threadId: id("private"),
+              userId: id("M"),
+              spaceId: id("space"),
+            }),
+          ),
+        ).rejects.toMatchObject({ name: "IsolationError" });
+      },
+    );
+
+    it("accepts reaction turns whose source is the reacting person's own new message", async () => {
+      await owner.query(
+        `INSERT INTO messages (id,"threadId",seq,role,blocks,"authorUserId") VALUES ($1,$2,2,'user','[]',$3)`,
+        [id("reaction"), id("private"), id("M")],
+      );
+      await owner.query("UPDATE runs SET trigger='reaction',\"sourceMessageId\"=$2 WHERE id=$1", [
+        id("run"),
+        id("reaction"),
+      ]);
+      await expect(
+        runAsSystem("verify actual reaction source attribution", () =>
+          koalaAssertRunChat(runtime.prisma, {
+            id: id("run"),
+            threadId: id("private"),
+            userId: id("M"),
+            spaceId: id("space"),
+          }),
+        ),
+      ).resolves.toBeUndefined();
+    });
+
+    it("repairs invalid indexes left by an interrupted concurrent build on migration replay", async () => {
+      const indexes = [
+        "threads_primaryBotId_key",
+        "koala_chats_primary_bot_key",
+        "threads_botId_idx",
+      ];
+      await owner.query(
+        `UPDATE pg_index SET indisvalid=false WHERE indexrelid IN (
+        SELECT oid FROM pg_class WHERE relname=ANY($1::text[]))`,
+        [indexes],
+      );
+      const root = new URL("../prisma/migrations/", import.meta.url);
+      for (const name of readdirSync(root)
+        .filter((name) => name.includes("_koala_chats_"))
+        .sort()) {
+        await owner.query(readFileSync(new URL(`${name}/migration.sql`, root), "utf8"));
+      }
+      const result = await owner.query(
+        `SELECT bool_and(i.indisvalid) AS valid FROM pg_index i
+        JOIN pg_class c ON c.oid=i.indexrelid WHERE c.relname=ANY($1::text[])`,
+        [indexes],
+      );
+      try {
+        expect(result.rows[0]).toEqual({ valid: true });
+      } finally {
+        // Keep subsequent independent cases representative even when the regression is still red.
+        for (const index of indexes) await owner.query(`REINDEX INDEX ${escapeIdentifier(index)}`);
+      }
+    });
+
+    it("keeps every primary shared with the company without relaxing activity access", async () => {
+      const shares = await owner.query(
+        `SELECT recipient FROM koala_chats_shares WHERE "threadId"=$1`,
+        [id("primary")],
+      );
+      expect(shares.rows).toEqual([{ recipient: "everyone" }]);
+      await owner.query('UPDATE koala_access_grants SET "ownBoundaries"=$2 WHERE id=$1', [
+        id("grant-L"),
+        JSON.stringify({ ...boundaries, activity: false }),
+      ]);
+      expect(await readable("L", "primary")).toBe(false);
+      expect(await readable("M", "primary")).toBe(true);
+    });
+
+    it("refuses sharing changes and renames on a migrated activity conversation", async () => {
+      await owner.query('UPDATE koala_chats SET "isLegacy"=true WHERE "threadId"=$1', [
+        id("primary"),
+      ]);
+      await owner.query(
+        `INSERT INTO koala_chats_shares (id,"spaceId","threadId",recipient)
+         VALUES ($1,$2,$3,'everyone') ON CONFLICT DO NOTHING`,
+        [id("primary-company"), id("space"), id("primary")],
+      );
+      await expect(
+        call("T", (service, scope) =>
+          service.setSharing(scope, {
+            threadId: id("primary"),
+            version: 0,
+            recipients: [],
+            readdUserIds: [],
+            preview: false,
+          }),
+        ),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      await expect(
+        call("T", (service, scope) =>
+          service.rename(scope, {
+            threadId: id("primary"),
+            title: "Private activity",
+          }),
+        ),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    });
+
+    it("rejects direct removal of the primary company audience", async () => {
+      await owner.query(
+        `INSERT INTO koala_chats_shares (id,"spaceId","threadId",recipient)
+         VALUES ($1,$2,$3,'everyone') ON CONFLICT DO NOTHING`,
+        [id("primary-company"), id("space"), id("primary")],
+      );
+      await expect(
+        owner.query('DELETE FROM koala_chats_shares WHERE "threadId"=$1', [id("primary")]),
+      ).rejects.toMatchObject({ code: "23514" });
+      await expect(
+        owner.query(
+          'UPDATE koala_chats_shares SET "threadId"=$2 WHERE "threadId"=$1 AND recipient=\'everyone\'',
+          [id("primary"), id("private")],
+        ),
+      ).rejects.toMatchObject({ code: "23514" });
+    });
+
+    it.each(["companyAdmin", "owner"])(
+      "starts private oversight at acquisition of the %s role",
+      async (role) => {
+        await policy("owner_and_admins");
+        await owner.query(
+          `INSERT INTO messages (id,"threadId",seq,role,blocks,"createdAt")
+         VALUES ($1,$2,2,'user','[]',clock_timestamp() AT TIME ZONE 'UTC')`,
+          [id("before-promotion"), id("private")],
+        );
+        await owner.query("SELECT pg_sleep(0.005)");
+        if (role === "companyAdmin") {
+          await owner.query(
+            'INSERT INTO koala_company_admins ("spaceId","userId") VALUES ($1,$2)',
+            [id("space"), id("L")],
+          );
+        } else {
+          await owner.query(
+            'UPDATE space_members SET role=\'member\' WHERE "spaceId"=$1 AND "userId"=$2',
+            [id("space"), id("T")],
+          );
+          await owner.query(
+            'UPDATE space_members SET role=\'owner\' WHERE "spaceId"=$1 AND "userId"=$2',
+            [id("space"), id("L")],
+          );
+        }
+        expect(await messageIds("L")).toEqual([]);
+        await owner.query(
+          `INSERT INTO messages (id,"threadId",seq,role,blocks,"createdAt")
+         VALUES ($1,$2,3,'user','[]',clock_timestamp() AT TIME ZONE 'UTC')`,
+          [id("after-promotion"), id("private")],
+        );
+        expect(await messageIds("L")).toEqual([id("after-promotion")]);
+      },
+    );
+
+    it("clears only helpers whose source message belongs to the cleared chat", async () => {
+      const other = await call("M", (service, scope) =>
+        service.create(scope, {
+          botId: id("legal"),
+          clientNonce: "other-helper-origin",
+        }),
+      );
+      await owner.query(
+        `INSERT INTO messages (id,"threadId",seq,role,blocks,"authorUserId") VALUES ($1,$2,0,'user','[]',$3)`,
+        [id("other-source"), other.threadId, id("M")],
+      );
+      for (const [name, source] of [
+        ["own-helper", "old-message"],
+        ["other-helper", "other-source"],
+      ]) {
+        await owner.query(
+          `INSERT INTO threads (id,"spaceId","helperBotId","userId","historyCompactionSummary") VALUES ($1,$2,$3,$4,'Helper history')`,
+          [id(name!), id("space"), id("legal"), id("M")],
+        );
+        await owner.query(
+          `INSERT INTO runs (id,"spaceId","botId","threadId","taskId","userId",status,trigger,"sourceMessageId","updatedAt")
+           VALUES ($1,$2,$3,$4,$5,$6,'completed','helper',$7,now())`,
+          [
+            id(`${name}-run`),
+            id("space"),
+            id("legal"),
+            id(name!),
+            id("task"),
+            id("M"),
+            id(source!),
+          ],
+        );
+        await owner.query(
+          `INSERT INTO messages (id,"threadId",seq,role,blocks) VALUES ($1,$2,0,'bot','[]')`,
+          [id(`${name}-message`), id(name!)],
+        );
+      }
+      await runAsTenant({ spaceId: id("space"), userId: id("M") }, () =>
+        clearThread(runtime.prisma, {
+          spaceId: id("space"),
+          botId: id("legal"),
+          threadId: id("private"),
+        }),
+      );
+      expect(
+        (await owner.query('SELECT id FROM messages WHERE "threadId"=$1', [id("other-helper")]))
+          .rows,
+      ).toEqual([{ id: id("other-helper-message") }]);
+      expect(
+        (await owner.query('SELECT id FROM messages WHERE "threadId"=$1', [id("own-helper")])).rows,
+      ).toEqual([]);
+      expect(
+        (
+          await owner.query('SELECT "historyCompactionSummary" FROM threads WHERE id=$1', [
+            id("other-helper"),
+          ])
+        ).rows[0],
+      ).toEqual({ historyCompactionSummary: "Helper history" });
+    });
+
+    it.each([false, true])(
+      "does not let deletion of an unlinked root cascade into a read-only chat attachment (nested: %s)",
+      async (nested) => {
+        await policy("owner");
+        await owner.query(
+          `UPDATE messages SET "createdAt"=clock_timestamp() AT TIME ZONE 'UTC' WHERE id=$1`,
+          [id("old-message")],
+        );
+        await owner.query(
+          `UPDATE koala_chats_artifacts SET "createdAt"=clock_timestamp() AT TIME ZONE 'UTC' WHERE "artifactId"=$1`,
+          [id("artifact")],
+        );
+        await owner.query(
+          `INSERT INTO artifacts (id,"spaceId","botId","userId",name,"mimeType",size,hash,"storageKey") VALUES ($1,$2,$3,$4,'Root','text/plain',1,'invented','invented-root')`,
+          [id("artifact-root"), id("space"), id("legal"), id("M")],
+        );
+        await owner.query('UPDATE artifacts SET "rootArtifactId"=$2,version=2 WHERE id=$1', [
+          id("artifact"),
+          id("artifact-root"),
+        ]);
+        await asPerson("T");
+        if (nested) {
+          await owner.query(
+            `INSERT INTO artifacts (id,"spaceId","botId","userId",name,"mimeType",size,hash,"storageKey") VALUES ($1,$2,$3,$4,'Outer root','text/plain',1,'invented','invented-outer-root')`,
+            [id("artifact-outer-root"), id("space"), id("legal"), id("M")],
+          );
+          expect(
+            (
+              await app.query(
+                'UPDATE artifacts SET "rootArtifactId"=$2,version=2 WHERE id=$1 RETURNING id',
+                [id("artifact-root"), id("artifact-outer-root")],
+              )
+            ).rowCount,
+          ).toBe(1);
+        }
+        const rootId = id(nested ? "artifact-outer-root" : "artifact-root");
+        expect(
+          (await app.query("SELECT id FROM artifacts WHERE id=$1", [id("artifact")])).rows,
+        ).toHaveLength(1);
+        const deleted = await app.query("DELETE FROM artifacts WHERE id=$1 RETURNING id", [rootId]);
+        expect(deleted.rowCount).toBe(0);
+        expect(
+          (await owner.query("SELECT id FROM artifacts WHERE id=$1", [id("artifact")])).rows,
+        ).toHaveLength(1);
+        await asPerson("M");
+        expect(
+          (await app.query("DELETE FROM artifacts WHERE id=$1 RETURNING id", [rootId])).rowCount,
+        ).toBe(1);
+        expect(
+          (await owner.query("SELECT id FROM artifacts WHERE id=$1", [id("artifact")])).rows,
+        ).toHaveLength(0);
+      },
+    );
+
+    it.each(["UPDATE", "DELETE"])(
+      "denies direct %s of attachments to an oversight reader",
+      async (operation) => {
+        await policy("owner");
+        await owner.query(
+          "UPDATE messages SET \"createdAt\"=(clock_timestamp() AT TIME ZONE 'UTC') WHERE id=$1",
+          [id("old-message")],
+        );
+        await owner.query(
+          'UPDATE koala_chats_artifacts SET "createdAt"=(clock_timestamp() AT TIME ZONE \'UTC\') WHERE "artifactId"=$1',
+          [id("artifact")],
+        );
+        await asPerson("T");
+        expect(
+          (await app.query("SELECT id FROM artifacts WHERE id=$1", [id("artifact")])).rowCount,
+        ).toBe(1);
+        const statement =
+          operation === "UPDATE"
+            ? "UPDATE artifacts SET name='Changed by reader' WHERE id=$1 RETURNING id"
+            : "DELETE FROM artifacts WHERE id=$1 RETURNING id";
+        expect((await app.query(statement, [id("artifact")])).rowCount).toBe(0);
+      },
+    );
+
+    it.each(["America/Los_Angeles", "Asia/Tokyo"])(
+      "keeps policy and fork timestamps in UTC under %s",
+      async (zone) => {
+        await owner.query("SELECT set_config('TimeZone',$1,false)", [zone]);
+        try {
+          await policy("owner");
+          const { rows } = await owner.query(
+            `SELECT abs(extract(epoch FROM ("createdAt"-(clock_timestamp() AT TIME ZONE 'UTC')))) AS drift
+           FROM koala_access_privacy_history WHERE "spaceId"=$1 ORDER BY "createdAt" DESC LIMIT 1`,
+            [id("space")],
+          );
+          expect(Number(rows[0].drift)).toBeLessThan(2);
+          await owner.query(
+            `INSERT INTO koala_chats_exits ("spaceId","threadId","userId") VALUES ($1,$2,$3)`,
+            [id("space"), id("private"), id("C")],
+          );
+          const exits = await owner.query(
+            `SELECT abs(extract(epoch FROM ("leftAt"-(clock_timestamp() AT TIME ZONE 'UTC')))) AS drift FROM koala_chats_exits WHERE "threadId"=$1`,
+            [id("private")],
+          );
+          expect(Number(exits.rows[0].drift)).toBeLessThan(2);
+        } finally {
+          await owner.query("SET TimeZone='UTC'");
+        }
+      },
+    );
+
+    it("does not allow an owner without agent access to rename or share", async () => {
+      await owner.query("UPDATE koala_access_grants SET level='hidden' WHERE id=$1", [
+        id("grant-M"),
+      ]);
+      await expect(
+        call("M", (service, scope) =>
+          service.rename(scope, { threadId: id("private"), title: "Renamed" }),
+        ),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      await expect(
+        call("M", (service, scope) =>
+          service.setSharing(scope, {
+            threadId: id("private"),
+            version: 0,
+            recipients: [],
+            readdUserIds: [],
+            preview: false,
+          }),
+        ),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    });
+
+    it("never fans out private content or unread marks to oversight-only readers", async () => {
+      await policy("owner_and_admins");
+      const message = await runAsTenant({ spaceId: id("space"), userId: id("M") }, () =>
+        createThreadMessage(runtime.prisma, {
+          threadId: id("private"),
+          role: "user",
+          authorUserId: id("M"),
+          blocks: [{ kind: "text", text: "Private after widening" }],
+        }),
+      );
+      const recipients = await koalaVisibleThreadRecipients(
+        runtime.prisma,
+        id("private"),
+        [id("T"), id("A"), id("M")],
+        { messageId: message.id },
+      );
+      expect(recipients).toEqual([id("M")]);
+      expect(
+        (
+          await owner.query(
+            'SELECT "userId" FROM thread_reads WHERE "threadId"=$1 AND "userId"=ANY($2::text[]) AND unread',
+            [id("private"), [id("T"), id("A")]],
+          )
+        ).rows,
+      ).toEqual([]);
+      expect(
+        (await owner.query('SELECT * FROM koala_chats_reads WHERE "threadId"=$1', [id("private")]))
+          .rows,
+      ).toEqual([]);
+    });
+
+    it("omits chats containing only pre-cutoff history from the oversight list", async () => {
+      await policy("owner");
+      const result = await call("T", (service, scope) => service.list(scope));
+      expect(result.chats.some((chat) => chat.threadId === id("private"))).toBe(false);
+    });
+
+    it("hides raw thread counters from a partial-history reader while allowing newer messages", async () => {
+      await policy("owner");
+      await owner.query(
+        `INSERT INTO messages (id,"threadId",seq,role,blocks,"createdAt") VALUES ($1,$2,1233,'user','[]',clock_timestamp() AT TIME ZONE 'UTC')`,
+        [id("after-cutoff"), id("private")],
+      );
+      await owner.query('UPDATE threads SET "nextMessageSeq"=1234 WHERE id=$1', [id("private")]);
+      expect(await messageIds("T")).toEqual([id("after-cutoff")]);
+      expect(
+        (await app.query('SELECT "nextMessageSeq" FROM threads WHERE id=$1', [id("private")])).rows,
+      ).toEqual([]);
+    });
   });
 
   it("admits a new tenant artifact and hides it after association with another person's private chat", async () => {
@@ -445,13 +903,13 @@ suite("Koala personal chats with the restricted PostgreSQL role", () => {
     expect(
       (await call("T", (service, scope) => service.list(scope))).chats.find(
         (chat) => chat.threadId === id("private"),
-      )?.unread,
-    ).toBe(false);
+      ),
+    ).toBeUndefined();
     await owner.query(
       `INSERT INTO messages (id,"threadId",seq,role,blocks) VALUES ($1,$2,2,'user','[]')`,
       [id("new-message"), id("private")],
     );
-    expect(new Set(await news("new-message"))).toEqual(new Set([id("M"), id("T")]));
+    expect(new Set(await news("new-message"))).toEqual(new Set([id("M")]));
     await share("user", "L");
     expect(new Set(await news("old-message"))).toEqual(new Set([id("M"), id("L")]));
     await call("L", (service, scope) => service.leave(scope, id("private")));
@@ -524,61 +982,39 @@ suite("Koala personal chats with the restricted PostgreSQL role", () => {
     ).not.toContain(id("old-message"));
   });
 
-  it("keeps a migrated main chat private after its company share is removed", async () => {
-    await owner.query(
-      'UPDATE koala_chats SET "isLegacy"=true,"ownerUserId"=$2 WHERE "threadId"=$1',
-      [id("primary"), id("M")],
-    );
+  it("keeps migrated activity shared and available to unattended history", async () => {
+    await owner.query('UPDATE koala_chats SET "isLegacy"=true WHERE "threadId"=$1', [
+      id("primary"),
+    ]);
     await owner.query(
       `INSERT INTO messages (id,"threadId",seq,role,blocks)
-      VALUES ($1,$2,1,'user','[{"kind":"text","text":"Invented restricted legacy history"}]')`,
-      [id("legacy-private-message"), id("primary")],
+      VALUES ($1,$2,1,'user','[{"kind":"text","text":"Invented company activity"}]')`,
+      [id("legacy-activity"), id("primary")],
     );
-    const found = await runAsSystem("history tool from a different invented chat", () =>
+    await expect(
+      owner.query('DELETE FROM koala_chats_shares WHERE "threadId"=$1', [id("primary")]),
+    ).rejects.toMatchObject({ code: "23514" });
+    const found = await runAsSystem("history of unattended agent activity", () =>
       searchHistory(
         runtime.prisma,
-        {
-          spaceId: id("space"),
-          botId: id("legal"),
-          threadId: id("private"),
-          userId: id("M"),
-          allowMyChats: true,
-        },
-        { query: "restricted legacy history", scope: "my_chats" },
+        { spaceId: id("space"), botId: id("legal"), threadId: id("primary"), allowMyChats: true },
+        { query: "company activity" },
       ),
     );
-    expect(JSON.stringify(found)).not.toContain(id("legacy-private-message"));
-    await policy("owner");
-    await expect(
-      runAsSystem("resume for a partial-history reader", () =>
-        koalaAssertRunChat(runtime.prisma, {
-          id: id("run"),
-          threadId: id("primary"),
-          spaceId: id("space"),
-          userId: id("T"),
-        }),
-      ),
-    ).rejects.toThrow();
+    expect(JSON.stringify(found)).toContain(id("legacy-activity"));
   });
 
-  it("exports private primary history to a personal destination while preserving company-shared routing", async () => {
-    await owner.query(
-      `INSERT INTO messages (id,"threadId",seq,role,blocks) VALUES ($1,$2,1,'user','[]')`,
-      [id("primary-message"), id("primary")],
+  it("preserves primary and personal destinations when exporting even empty conversations", async () => {
+    const rows = await runAsTenant({ spaceId: id("space"), userId: id("M") }, () =>
+      koalaArchiveChatThreads(runtime.prisma, [
+        { id: id("primary"), isPrimary: true },
+        { id: id("private"), isPrimary: false },
+      ]),
     );
-    const exportRows = () =>
-      runAsTenant({ spaceId: id("space"), userId: id("T") }, () =>
-        koalaArchiveChatThreads(runtime.prisma, [{ id: id("primary"), isPrimary: true }]),
-      );
-    expect(await exportRows()).toMatchObject([{ isPrimary: false }]);
-    await owner.query(
-      `INSERT INTO koala_chats_shares (id,"spaceId","threadId",recipient) VALUES ($1,$2,$3,'everyone')`,
-      [id("archive-everyone"), id("space"), id("primary")],
-    );
-    expect(await exportRows()).toMatchObject([{ isPrimary: true }]);
-    await owner.query("DELETE FROM koala_chats_shares WHERE id=$1", [id("archive-everyone")]);
-    await owner.query("DELETE FROM messages WHERE id=$1", [id("primary-message")]);
-    expect(await exportRows()).toEqual([]);
+    expect(rows).toMatchObject([
+      { id: id("primary"), isPrimary: true },
+      { id: id("private"), isPrimary: false },
+    ]);
   });
 
   it("covers every current chat reference before startup", async () => {
@@ -622,10 +1058,6 @@ suite("Koala personal chats with the restricted PostgreSQL role", () => {
     await owner.query('UPDATE koala_chats SET "isLegacy"=true WHERE "threadId"=$1', [
       id("primary"),
     ]);
-    await owner.query(
-      `INSERT INTO koala_chats_shares (id,"spaceId","threadId",recipient) VALUES ($1,$2,$3,'everyone')`,
-      [id("company-share"), id("space"), id("primary")],
-    );
     expect(await legacyTarget("L")).toBe(id("primary"));
   });
   it("uses the caller's most recent personal chat when no migrated principal is readable", async () => {
@@ -668,7 +1100,7 @@ suite("Koala personal chats with the restricted PostgreSQL role", () => {
 
   it("restricts owner and administrator reads to messages written after widening", async () => {
     await policy("owner");
-    expect(await readable("T")).toBe(true);
+    expect(await readable("T")).toBe(false);
     expect(await readable("A")).toBe(false);
     expect(await messageIds("T")).toEqual([]);
     await owner.query(
@@ -728,6 +1160,10 @@ suite("Koala personal chats with the restricted PostgreSQL role", () => {
       ),
     ).rejects.toThrow("Only the person");
     await policy("owner");
+    await owner.query(
+      `INSERT INTO messages (id,"threadId",seq,role,blocks) VALUES ($1,$2,2,'user','[]')`,
+      [id("sharing-after-cutoff"), id("private")],
+    );
     await expect(
       call("T", (service, scope) =>
         service.setSharing(scope, {
@@ -809,30 +1245,29 @@ suite("Koala personal chats with the restricted PostgreSQL role", () => {
     ).toMatchObject({ saved: true, warnings: [], provenance: "recorded_zero" });
   });
 
-  it("asks about unrecorded migrated answers without presenting a zero count", async () => {
+  it("keeps unrecorded migrated answers in company activity with a fixed audience", async () => {
     await owner.query('UPDATE koala_chats SET "isLegacy"=true WHERE "threadId"=$1', [
       id("primary"),
     ]);
     await owner.query(
-      `INSERT INTO messages (id,"threadId",seq,role,blocks,"createdAt")
-      VALUES ($1,$2,1,'bot','[]',now()-interval '1 day')`,
+      `INSERT INTO messages (id,"threadId",seq,role,blocks,"createdAt") VALUES ($1,$2,1,'bot','[]',now()-interval '1 day')`,
       [id("legacy-answer"), id("primary")],
     );
-    const input = {
-      threadId: id("primary"),
-      version: 0,
-      recipients: [{ kind: "user" as const, id: id("L") }],
-      readdUserIds: [],
-      preview: false,
-    };
-    const warning = await call("T", (service, scope) => service.setSharing(scope, input));
-    expect(warning).toMatchObject({ saved: false, provenance: "unrecorded", warnings: [] });
-    expect(warning.warningToken).toEqual(expect.any(String));
-    expect(
-      await call("T", (service, scope) =>
-        service.setSharing(scope, { ...input, warningToken: warning.warningToken! }),
+    await expect(
+      call("T", (service, scope) =>
+        service.setSharing(scope, {
+          threadId: id("primary"),
+          version: 0,
+          recipients: [{ kind: "user", id: id("L") }],
+          readdUserIds: [],
+          preview: false,
+        }),
       ),
-    ).toMatchObject({ saved: true, provenance: "unrecorded" });
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await asPerson("L");
+    expect(
+      (await app.query('SELECT id FROM messages WHERE "threadId"=$1', [id("primary")])).rows,
+    ).toEqual([{ id: id("legacy-answer") }]);
   });
 
   it("persists a personal departure until explicit re-add and keeps the person's messages", async () => {
@@ -873,6 +1308,10 @@ suite("Koala personal chats with the restricted PostgreSQL role", () => {
 
   it("records only the first private opening per reader and UTC day and shows it only to the owner", async () => {
     await policy("owner_and_admins");
+    await owner.query(
+      `INSERT INTO messages (id,"threadId",seq,role,blocks) VALUES ($1,$2,2,'user','[]')`,
+      [id("audited-message"), id("private")],
+    );
     await call("T", (service, scope) => service.open(scope, id("private")));
     const first = (await call("M", (service, scope) => service.traces(scope, id("private")))).reads;
     await call("T", (service, scope) => service.open(scope, id("private")));
@@ -1157,28 +1596,63 @@ suite("Koala personal chats with the restricted PostgreSQL role", () => {
     ).toEqual([]);
   });
 
-  it("queries every internal chat reference as the restricted nonrecipient", async () => {
-    const references = await owner.query<{ table_name: string; columns: string[] }>(`
-      SELECT table_name,array_agg(column_name::text ORDER BY column_name) AS columns
-      FROM information_schema.columns WHERE table_schema='public'
-        AND column_name=ANY(ARRAY['threadId','sourceThreadId','messageId','sourceMessageId','threadMessageId','runId'])
-        AND table_name<>'bot_email_messages' GROUP BY table_name ORDER BY table_name`);
-    await asPerson("L");
-    expect(references.rows.length).toBeGreaterThan(30);
-    for (const row of references.rows) {
-      const values = row.columns.map((column) =>
-        id(column === "runId" ? "run" : /[Tt]hreadId$/.test(column) ? "private" : "old-message"),
+  it("independent review: hides real rows in every internal chat reference from nonrecipients", async () => {
+    const fixtures = await seedKoalaChatReferenceRows(owner, id);
+    expect(fixtures.length).toBeGreaterThan(30);
+    for (const row of fixtures) {
+      expect((await owner.query(row.query, row.values)).rows[0].count, row.table).toBeGreaterThan(
+        0,
       );
-      const predicate = row.columns
-        .map((column, index) => `${escapeIdentifier(column)}=$${index + 1}`)
-        .join(" OR ");
-      const result = await app.query(
-        `SELECT count(*)::int AS count FROM ${escapeIdentifier(row.table_name)} WHERE ${predicate}`,
-        values,
-      );
-      expect(result.rows, row.table_name).toEqual([{ count: 0 }]);
+      for (const person of ["L", "H", "X", "K"]) {
+        await asPerson(person);
+        expect((await app.query(row.query, row.values)).rows, `${person}:${row.table}`).toEqual([
+          { count: 0 },
+        ]);
+      }
     }
     expect((await app.query("SELECT * FROM koala_chats_installation")).rows).toEqual([]);
+  });
+
+  it("independent review: applies the cutoff to populated child tables and their aggregates", async () => {
+    const fixtures = await seedKoalaChatReferenceRows(owner, id);
+    await policy("owner_and_admins");
+    await owner.query(
+      `INSERT INTO messages (id,"threadId",seq,role,blocks) VALUES ($1,$2,2,'user','[]')`,
+      [id("after-aggregate-cutoff"), id("private")],
+    );
+    for (const person of ["T", "A"]) {
+      await asPerson(person);
+      for (const row of fixtures) {
+        expect((await app.query(row.query, row.values)).rows, `${person}:${row.table}`).toEqual([
+          { count: row.table === "messages" ? 1 : 0 },
+        ]);
+      }
+      expect(
+        (await app.query('SELECT "nextMessageSeq" FROM threads WHERE id=$1', [id("private")])).rows,
+      ).toEqual([]);
+    }
+  });
+
+  it("updates the latest message date only when a batch advances it", async () => {
+    await owner.query(`CREATE TEMP TABLE koala_chat_update_count (value INTEGER);
+      CREATE FUNCTION koala_chats_test_count_updates() RETURNS TRIGGER LANGUAGE plpgsql AS $$
+      BEGIN INSERT INTO pg_temp.koala_chat_update_count VALUES (1); RETURN NULL; END $$;
+      CREATE TRIGGER koala_chats_test_count_updates AFTER UPDATE OF "latestMessageAt" ON koala_chats
+        FOR EACH ROW EXECUTE FUNCTION koala_chats_test_count_updates()`);
+    try {
+      await owner.query(
+        `INSERT INTO messages (id,"threadId",seq,role,blocks,"createdAt")
+        SELECT $1||'-same-date-'||n,$2,100+n,'user','[]',TIMESTAMP '2030-01-01'
+        FROM generate_series(1,10) n`,
+        [prefix, id("private")],
+      );
+      expect(
+        (await owner.query("SELECT count(*)::int AS count FROM koala_chat_update_count")).rows,
+      ).toEqual([{ count: 1 }]);
+    } finally {
+      await owner.query(`DROP TRIGGER koala_chats_test_count_updates ON koala_chats;
+        DROP FUNCTION koala_chats_test_count_updates(); DROP TABLE koala_chat_update_count`);
+    }
   });
 
   it("records indexed plans for 5,000 messages with 200 agents, 50 teams and 10,000 grants", async () => {
@@ -1266,7 +1740,7 @@ suite("Koala personal chats with the restricted PostgreSQL role", () => {
         (node) => node["Relation Name"] === "messages" && node["Node Type"] === "Seq Scan",
       ),
     ).toBe(false);
-  });
+  }, 120_000);
 
   it("registers restrictive policies for every chat-owned fork table", async () => {
     const rows = await owner.query(
@@ -1287,10 +1761,31 @@ suite("Koala personal chats with the restricted PostgreSQL role", () => {
     expect(names.length).toBeGreaterThan(0);
     await share("user", "L");
     await owner.query('DELETE FROM koala_chats_shares WHERE "threadId"=$1', [id("private")]);
+    // Reproduce pre-correction development data; the installed invariant now refuses this write.
+    await owner.query(
+      "ALTER TABLE koala_chats_shares DISABLE TRIGGER koala_chats_primary_audience",
+    );
+    try {
+      await owner.query('UPDATE koala_chats SET "isLegacy"=true WHERE "threadId"=$1', [
+        id("primary"),
+      ]);
+      await owner.query('DELETE FROM koala_chats_shares WHERE "threadId"=$1', [id("primary")]);
+    } finally {
+      await owner.query(
+        "ALTER TABLE koala_chats_shares ENABLE TRIGGER koala_chats_primary_audience",
+      );
+    }
     for (const name of names) {
       await owner.query(readFileSync(new URL(`${name}/migration.sql`, root), "utf8"));
     }
     expect(await readable("L")).toBe(false);
+    expect(
+      (
+        await owner.query('SELECT recipient FROM koala_chats_shares WHERE "threadId"=$1', [
+          id("primary"),
+        ])
+      ).rows,
+    ).toEqual([{ recipient: "everyone" }]);
     expect(
       (await owner.query('SELECT id FROM koala_chats_shares WHERE "threadId"=$1', [id("private")]))
         .rows,

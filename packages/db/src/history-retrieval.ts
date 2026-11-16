@@ -17,6 +17,7 @@ import {
   historyReadText,
   historySearchText,
 } from "./history-text.js";
+import { koalaChatHistoryVisibility } from "./koala-chats-history.js";
 
 export { historyMessageText, historyReadText };
 
@@ -154,8 +155,7 @@ function visible(scope: HistoryScope, myChats = false, targetThreadId?: string):
   )`;
   if (myChats)
     return Prisma.sql`
-    t."spaceId" = ${scope.spaceId} AND NOT koala_chats_is_private(t.id)
-    ${scope.userId ? Prisma.sql`AND koala_chats_can_read_message(m.id,${scope.userId})` : Prisma.empty}
+    t."spaceId" = ${scope.spaceId} AND ${koalaChatHistoryVisibility(scope, true)}
     AND ${notWaiting}
     ${targetThreadId ? Prisma.sql`AND t.id = ${targetThreadId}` : Prisma.empty}
     AND ((t."groupId" IS NULL AND EXISTS (
@@ -168,7 +168,7 @@ function visible(scope: HistoryScope, myChats = false, targetThreadId?: string):
   const channel = scope.channelId;
   return Prisma.sql`
     t.id = ${scope.threadId} AND t."spaceId" = ${scope.spaceId}
-    ${scope.userId ? Prisma.sql`AND koala_chats_can_read_message(m.id,${scope.userId})` : Prisma.sql`AND NOT koala_chats_is_private(t.id)`}
+    AND ${koalaChatHistoryVisibility(scope, false)}
     AND ${notWaiting}
     AND (t."botId" = ${scope.botId} OR (t."botId" IS NULL AND EXISTS (
       SELECT 1 FROM chat_groups g JOIN chat_group_members member ON member."groupId" = g.id

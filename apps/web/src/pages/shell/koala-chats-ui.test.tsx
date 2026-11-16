@@ -88,6 +88,31 @@ async function click(text: string) {
 }
 
 describe("chat list and sharing", () => {
+  it("independent review: keeps migrated activity outside personal sharing and rename commands", async () => {
+    const primary = {
+      ...chat,
+      kind: "primary" as const,
+      isLegacy: true,
+      shared: true,
+      owned: false,
+    };
+    context.state = { chat: primary, list: { data: { multiPerson: true } }, setSheet: vi.fn() };
+    await act(async () =>
+      root.render(
+        <>
+          <KoalaChatRow chat={primary} selected={false} onSelect={() => {}} onRename={() => {}} />
+          <KoalaChatHeading />
+          <KoalaChatTranscriptNotice />
+        </>,
+      ),
+    );
+    expect(host.textContent).toContain("Agent activity");
+    expect(host.textContent).not.toContain("Invented contract");
+    expect(host.querySelector('[aria-label="Who can read this chat"]')).toBeNull();
+    expect(host.querySelector('[aria-label^="Rename"]')).toBeNull();
+    expect(host.textContent).toContain("People with full access");
+  });
+
   it("uses the four row signs without a lock on a private owned chat", async () => {
     const render = async (value: KoalaChatSummary) =>
       act(async () =>

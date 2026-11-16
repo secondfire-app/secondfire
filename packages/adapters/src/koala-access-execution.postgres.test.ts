@@ -300,6 +300,15 @@ suite("FARE for the requesting person on restricted PostgreSQL", () => {
       await db.$executeRaw`INSERT INTO koala_access_privacy_history
         (id,"spaceId",policy,"changedByUserId","changedByName")
         VALUES (${randomUUID()},${owner.spaceId},'owner',${people.T!.userId},'Invented owner')`;
+      // A chat containing only older context is invisible to oversight. Add a server-dated
+      // message after the rule change so this fixture actually exercises partial history.
+      const message = await createThreadMessage(db, {
+        threadId: chat.threadId,
+        role: "user",
+        authorUserId: owner.userId,
+        blocks: [{ kind: "text", text: "Invented newer context" }],
+      });
+      await db.$executeRaw`UPDATE messages SET "createdAt"=clock_timestamp() AT TIME ZONE 'UTC' WHERE id=${message.id}`;
       expect(
         (await createKoalaChatsService(runtime.prisma).open(scope("T"), chat.threadId)).oversight,
       ).toBe(true);
