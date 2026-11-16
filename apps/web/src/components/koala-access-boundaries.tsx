@@ -46,11 +46,24 @@ export function KoalaBoundarySummary({ boundaries }: { boundaries: KoalaAccessBo
   const facts = koalaBoundaryFacts(boundaries);
   const actions = facts.acts
     ? [
-        facts.email ? t`Sends email` : t`Does not send email`,
-        facts.files ? t`Modifies files` : t`Does not modify files`,
-        facts.computer ? t`Uses the computer` : t`Does not use the computer`,
+        { allowed: facts.email, text: facts.email ? t`Sends email` : t`Does not send email` },
+        {
+          allowed: facts.files,
+          text: facts.files ? t`Modifies files` : t`Does not modify files`,
+        },
+        {
+          allowed: facts.computer,
+          text: facts.computer ? t`Uses the computer` : t`Does not use the computer`,
+        },
       ]
-    : [t`Only answers and prepares drafts`];
+    : [{ allowed: true, text: t`Only answers and prepares drafts` }];
+  // One sentence: what it does first, then what it does not; lower case after the first part.
+  const sentence = [
+    ...actions.filter((row) => row.allowed),
+    ...actions.filter((row) => !row.allowed),
+  ]
+    .map(({ text }, i) => (i ? text.charAt(0).toLocaleLowerCase() + text.slice(1) : text))
+    .join(", ");
   const views = [
     facts.instructions ? t`instructions` : null,
     facts.memory ? t`memory` : null,
@@ -60,8 +73,7 @@ export function KoalaBoundarySummary({ boundaries }: { boundaries: KoalaAccessBo
     .join(", ");
   return (
     <>
-      {actions.join(", ")}.{" "}
-      {views ? t`Shows ${views}.` : t`Does not show instructions, memory or activity.`}
+      {sentence}. {views ? t`Shows ${views}.` : t`Does not show instructions, memory or activity.`}
     </>
   );
 }

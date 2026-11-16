@@ -183,7 +183,7 @@ function KoalaAccessPeople({
             person.role !== "owner" &&
             (company.me.canAppointCompanyAdmins || person.role !== "companyAdmin");
           return (
-            <div key={person.userId} className={KOALA_ACCESS_ROW}>
+            <div key={person.userId} className={`${KOALA_ACCESS_ROW} max-sm:gap-2 max-sm:px-3`}>
               <KoalaAccessAvatar name={person.name} />
               <div className="min-w-0 flex-1">
                 <p className="flex min-w-0 text-body font-medium">
@@ -402,15 +402,8 @@ function KoalaAccessPrivacy({
               />
             ))}
           </fieldset>
-          <p className={KOALA_ACCESS_NOTE}>
-            <Trans>
-              Everyone can see this rule. If you allow more readers, the change will apply only to
-              messages written after it. If you allow fewer readers, it takes effect immediately.
-              Every person receives a notice.
-            </Trans>
-          </p>
-          {/* Stays in view on a phone, where the note above would push it below the fold. */}
-          <div className="sticky bottom-0 -mx-1 flex justify-end bg-dialog px-1 py-3">
+          {/* Before the note: on a phone the note would push the command below the fold. */}
+          <div className="flex justify-end">
             <Button
               className="rounded-full"
               disabled={mutation.busy || policy === company.privacy.policy}
@@ -424,6 +417,13 @@ function KoalaAccessPrivacy({
               <Trans>Save</Trans>
             </Button>
           </div>
+          <p className={KOALA_ACCESS_NOTE}>
+            <Trans>
+              Everyone can see this rule. If you allow more readers, the change will apply only to
+              messages written after it. If you allow fewer readers, it takes effect immediately.
+              Every person receives a notice.
+            </Trans>
+          </p>
         </>
       ) : (
         <>

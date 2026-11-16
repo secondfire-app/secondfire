@@ -71,10 +71,10 @@ export function KoalaEmailDraftView({
         <p className="max-h-52 overflow-auto whitespace-pre-wrap break-words text-body leading-relaxed">
           {draft.body}
         </p>
-        <div className="flex flex-nowrap gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
-            className="shrink-0 rounded-full"
+            className="rounded-full"
             onClick={() => {
               setFailed(false);
               void Promise.resolve()
@@ -88,7 +88,7 @@ export function KoalaEmailDraftView({
           </Button>
           <a
             href={href}
-            className="inline-flex min-w-0 items-center gap-2 whitespace-nowrap rounded-full border border-border px-3 py-1.5 text-body-sm font-medium hover:bg-muted"
+            className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-border px-3 py-1.5 text-body-sm font-medium hover:bg-muted"
           >
             <Mail size={14} />
             <Trans>Open in mail</Trans>

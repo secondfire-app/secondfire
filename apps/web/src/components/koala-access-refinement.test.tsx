@@ -174,12 +174,23 @@ describe("saved boundaries are described from the real boundaries (12, 26, 17, 2
     };
     await show(<KoalaBoundarySummary boundaries={boundaries} />);
     const summary = host.textContent ?? "";
+    // What it does first, then what it does not, as one sentence.
+    const parts = [
+      { allowed: does.email, text: does.email ? "sends email" : "does not send email" },
+      { allowed: does.files, text: does.files ? "modifies files" : "does not modify files" },
+      {
+        allowed: does.computer,
+        text: does.computer ? "uses the computer" : "does not use the computer",
+      },
+    ];
+    const ordered = [
+      ...parts.filter((part) => part.allowed),
+      ...parts.filter((part) => !part.allowed),
+    ]
+      .map((part) => part.text)
+      .join(", ");
     const actions = acts
-      ? [
-          does.email ? "Sends email" : "Does not send email",
-          does.files ? "Modifies files" : "Does not modify files",
-          does.computer ? "Uses the computer" : "Does not use the computer",
-        ].join(", ")
+      ? ordered.charAt(0).toUpperCase() + ordered.slice(1)
       : "Only answers and prepares drafts";
     const shown = [
       boundaries.instructions ? "instructions" : null,
