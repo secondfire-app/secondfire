@@ -127,8 +127,8 @@ it.each(["below", "above", "right", "left"])(
     expect(result.position).toBe(position);
     if (position === "below") expect(result.top - own.y - own.radius).toBe(6);
     if (position === "above") expect(own.y - own.radius - result.top - result.height).toBe(6);
-    if (position === "right") expect(result.left - own.x - own.radius).toBe(7);
-    if (position === "left") expect(own.x - own.radius - result.left - result.width).toBe(7);
+    if (position === "right") expect(result.left - own.x - own.radius).toBe(6);
+    if (position === "left") expect(own.x - own.radius - result.left - result.width).toBe(6);
     for (const point of points) {
       const dx = Math.max(result.left - point.x, 0, point.x - result.left - result.width);
       const dy = Math.max(result.top - point.y, 0, point.y - result.top - result.height);
@@ -197,11 +197,11 @@ it("tries increasing distances up to 24px only for lessons on dense maps", () =>
   const points = denseObstacles([{ ...own, radius: 27 }]);
   const placed = placeMemoryLabels([lesson], points, { width: 500, height: 500 });
   expect(placed).toHaveLength(1);
-  expect(placed[0]!.position).toBe("right");
-  expect(placed[0]!.left - own.x - own.radius).toBe(20);
+  expect(placed[0]!.position).toBe("below");
+  expect(placed[0]!.top - own.y - own.radius).toBe(20);
   expect(placeMemoryLabels([label], points, { width: 500, height: 500 })).toEqual([]);
 });
-it("falls back below a dense-map lesson when all eight slots up to 24px contain points", () => {
+it("hides a dense-map lesson when all eight slots up to 24px contain points", () => {
   const lesson = { ...label, id: "legale/lezioni.md" };
   const points = Array.from({ length: 400 }, (_, i) => ({
     x: (i % 20) * 20,
@@ -209,11 +209,9 @@ it("falls back below a dense-map lesson when all eight slots up to 24px contain 
     radius: 10,
   }));
   const placed = placeMemoryLabels([lesson], points, { width: 400, height: 400 });
-  expect(placed).toHaveLength(1);
-  expect(placed[0]!.position).toBe("below");
-  expect(placed[0]!.top - own.y - own.radius).toBe(6);
+  expect(placed).toEqual([]);
 });
-it("keeps all three lesson names visible among 300 sheets", () => {
+it("shows lesson names among 300 sheets only when clear of every point", () => {
   const input = sheets(300);
   const replacements = new Map(
     input.slice(0, 3).map((sheet) => [sheet.path, `${sheet.folder}/lezioni.md`]),
@@ -235,11 +233,13 @@ it("keeps all three lesson names visible among 300 sheets", () => {
       ? [{ ...label, ...points[i]!, id: node.sheet.path, width: 180 }]
       : [],
   );
-  expect(
-    placeMemoryLabels(candidates, points, size)
-      .map((item) => item.id)
-      .sort(),
-  ).toEqual([...replacements.values()].sort());
+  for (const result of placeMemoryLabels(candidates, points, size)) {
+    for (const point of points) {
+      const dx = Math.max(result.left - point.x, 0, point.x - result.left - result.width);
+      const dy = Math.max(result.top - point.y, 0, point.y - result.top - result.height);
+      expect(Math.hypot(dx, dy)).toBeGreaterThanOrEqual(point.radius + 3);
+    }
+  }
 });
 
 const crowdedPoints = () =>
@@ -248,13 +248,13 @@ const crowdedPoints = () =>
     y: Math.floor(i / 20) * 20,
     radius: 5,
   }));
-it("keeps dense lesson fallbacks clear of the selected point and its neighbors", () => {
+it("lets a search name cover dimmed points while avoiding every lit point", () => {
   const highlighted = [
     { x: 200, y: 220, radius: 8, highlighted: true },
     { x: 200, y: 180, radius: 8, highlighted: true },
   ];
   const placed = placeMemoryLabels(
-    [{ ...label, id: "legale/lezioni.md" }],
+    [{ ...label, id: "legale/client.md", allowDimmedPoints: true }],
     [...crowdedPoints(), ...highlighted],
     { width: 400, height: 400 },
   );
@@ -267,9 +267,13 @@ it("keeps dense lesson fallbacks clear of the selected point and its neighbors",
     expect(Math.hypot(dx, dy)).toBeGreaterThanOrEqual(point.radius + 3);
   }
 });
-it("never overlaps another name when dense lessons fall back across dimmed points", () => {
+it("never overlaps another search name across dimmed points", () => {
   const placed = placeMemoryLabels(
-    ["amministrazione", "legale"].map((folder) => ({ ...label, id: `${folder}/lezioni.md` })),
+    ["amministrazione", "legale"].map((folder) => ({
+      ...label,
+      id: `${folder}/client.md`,
+      allowDimmedPoints: true,
+    })),
     crowdedPoints(),
     { width: 400, height: 400 },
   );
@@ -277,11 +281,65 @@ it("never overlaps another name when dense lessons fall back across dimmed point
   expect(placed.map((item) => item.position)).toEqual(["below", "above"]);
   expect(placed[1]!.top + placed[1]!.height + 4).toBeLessThanOrEqual(placed[0]!.top);
 });
-it("hides a dense lesson when every nearby fallback would cover a highlighted point", () => {
+it("hides a search name when all eight positions cover lit points", () => {
   const placed = placeMemoryLabels(
-    [{ ...label, id: "legale/lezioni.md" }],
+    [{ ...label, id: "legale/client.md", allowDimmedPoints: true }],
     crowdedPoints().map((point) => ({ ...point, highlighted: true })),
     { width: 400, height: 400 },
   );
   expect(placed).toEqual([]);
+});
+
+it.each([
+  "below",
+  "above",
+  "right",
+  "left",
+  "below-right",
+  "above-right",
+  "below-left",
+  "above-left",
+])("places found names in order, choosing %s before later free positions", (position) => {
+  const order = [
+    "below",
+    "above",
+    "right",
+    "left",
+    "below-right",
+    "above-right",
+    "below-left",
+    "above-left",
+  ];
+  const obstacles = [
+    ...blockers,
+    { x: 300, y: 222, radius: 5 },
+    { x: 300, y: 178, radius: 5 },
+    { x: 100, y: 222, radius: 5 },
+    { x: 100, y: 178, radius: 5 },
+  ];
+  const points = [
+    ...crowdedPoints(),
+    ...[own, ...obstacles.slice(0, order.indexOf(position))].map((point) => ({
+      ...point,
+      highlighted: true,
+    })),
+  ];
+  const placed = placeMemoryLabels([{ ...label, allowDimmedPoints: true }], points, {
+    width: 500,
+    height: 500,
+  });
+  expect(placed).toHaveLength(1);
+  expect(placed[0]!.position).toBe(position);
+});
+it("keeps eight pixels between names on the same line", () => {
+  const placed = placeMemoryLabels(
+    [
+      { ...label, width: 40 },
+      { ...label, id: "second", x: 246, width: 40 },
+    ],
+    [own, { ...own, x: 246 }],
+    { width: 500, height: 500 },
+  );
+  expect(placed).toHaveLength(2);
+  expect(placed[1]!.position).toBe("above");
 });

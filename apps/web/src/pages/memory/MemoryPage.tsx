@@ -330,8 +330,6 @@ export function MemoryPage({
               onSelect={select}
               query={query}
               setQuery={setQuery}
-              results={results}
-              searchError={searchError}
             />
           ) : (
             <aside className="memory-tree" aria-label={t`Sheets`}>

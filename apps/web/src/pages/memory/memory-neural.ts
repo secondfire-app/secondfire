@@ -156,8 +156,8 @@ export function placeMemoryAgents(
         if (
           [...occupied, ...placed].some(
             (rect) =>
-              x! < rect.left + rect.width + 4 &&
-              x! + width + 4 > rect.left &&
+              x! < rect.left + rect.width + 8 &&
+              x! + width + 8 > rect.left &&
               y! < rect.top + rect.height + 4 &&
               y! + height + 4 > rect.top,
           )

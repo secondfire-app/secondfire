@@ -199,7 +199,8 @@ export function useMemoryViewport({
         if (!a) return;
         const center = b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : a;
         const distance = b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
-        if (b || Math.hypot(center.x - start.center.x, center.y - start.center.y) > 3)
+        const threshold = event.pointerType === "touch" ? 10 : 3;
+        if (b || Math.hypot(center.x - start.center.x, center.y - start.center.y) > threshold)
           start.moved = true;
         if (!start.moved) return;
         const base = options.current.fit.scale;

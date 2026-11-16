@@ -9,6 +9,81 @@ test.describe("Neural memory", () => {
     isMobile: true,
     deviceScaleFactor: 2,
   });
+  for (const distance of [6, 14])
+    test(`touch drift of ${distance}px ${distance === 6 ? "selects the point" : "pans the map"}`, async ({
+      page,
+    }) => {
+      await openMemoryShell(page);
+      await page.getByRole("button", { name: "Mappa", exact: true }).click();
+      await page.waitForTimeout(600);
+      const node = page.locator('.memory-node[aria-label="Cliente Officine Rossi"] .memory-point');
+      const box = (await node.boundingBox())!;
+      const x = box.x + box.width / 2,
+        y = box.y + box.height / 2;
+      const before = await page.locator(".memory-world").getAttribute("transform");
+      const client = await page.context().newCDPSession(page);
+      await client.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [{ x, y, id: 1 }],
+      });
+      await client.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: x + distance, y, id: 1 }],
+      });
+      await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      if (distance === 6) {
+        await expect(page.locator(".memory-bottom-sheet h2")).toHaveText("Cliente Officine Rossi");
+      } else {
+        await expect(page.locator(".memory-bottom-sheet")).toHaveCount(0);
+        expect(await page.locator(".memory-world").getAttribute("transform")).not.toBe(before);
+      }
+      await client.detach();
+    });
+  test("mouse drift of 6px still pans instead of selecting", async ({ page }) => {
+    await openMemoryShell(page);
+    await page.getByRole("button", { name: "Mappa", exact: true }).click();
+    await page.waitForTimeout(600);
+    const box = (await page
+      .locator('.memory-node[aria-label="Cliente Officine Rossi"] .memory-point')
+      .boundingBox())!;
+    const before = await page.locator(".memory-world").getAttribute("transform");
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 6, box.y + box.height / 2);
+    await page.mouse.up();
+    await expect(page.locator(".memory-bottom-sheet")).toHaveCount(0);
+    expect(await page.locator(".memory-world").getAttribute("transform")).not.toBe(before);
+  });
+  for (const width of [360, 375, 393])
+    test(`all memory text fields measure 16px at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 852 });
+      await openMemoryShell(page);
+      await expect(page.getByRole("textbox", { name: "Cerca nei fogli" })).toHaveCSS(
+        "font-size",
+        "16px",
+      );
+      await page.getByRole("button", { name: "Mappa", exact: true }).click();
+      await expect(page.getByRole("textbox", { name: "Cerca nella mappa" })).toHaveCSS(
+        "font-size",
+        "16px",
+      );
+      await expect(page.locator(".memory-legend button").first()).toHaveCSS(
+        "touch-action",
+        "manipulation",
+      );
+      await expect(page.locator(".memory-zoom button")).toHaveCSS("touch-action", "manipulation");
+      await page.unrouteAll({ behavior: "wait" });
+      await openMemoryShell(page, 0);
+      await page.getByRole("button", { name: "Scrivi il primo foglio" }).click();
+      await expect(page.getByRole("textbox", { name: "Cartella e nome del foglio" })).toHaveCSS(
+        "font-size",
+        "16px",
+      );
+      await expect(page.getByRole("textbox", { name: "Testo del foglio" })).toHaveCSS(
+        "font-size",
+        "16px",
+      );
+    });
   test("phone map supports touch, pan, pinch, search and an accessible sheet", async ({ page }) => {
     const { requests } = await openMemoryShell(page);
     await page.getByRole("button", { name: "Mappa", exact: true }).click();
@@ -402,5 +477,97 @@ test.describe("Neural memory", () => {
       .locator(".memory-point")
       .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().bottom));
     expect(Math.max(...bottoms)).toBeLessThan(top);
+  });
+  test("reviewed search and lesson names avoid lit points in the real shell", async ({ page }) => {
+    const { join } = await import("node:path");
+    const { writeFile } = await import("node:fs/promises");
+    const evidence = [];
+    const scenes = [
+      ["03-telefono-ricerca", 393, 60, "light", true, false],
+      ["03-scuro-telefono-ricerca", 393, 60, "dark", true, false],
+      ["13-largo-trecento-fogli", 1440, 300, "light", false, false],
+      ["12-largo-nodo-scelto", 1440, 42, "light", false, true],
+    ] as const;
+    for (const [name, width, count, theme, searching, selected] of scenes) {
+      await page.unrouteAll({ behavior: "wait" });
+      await page.setViewportSize({ width, height: width > 700 ? 1050 : 852 });
+      await openMemoryShell(page, count, 3, theme);
+      await page.getByRole("button", { name: "Mappa", exact: true }).click();
+      if (width > 700) await page.locator(".memory-close").click();
+      await page.waitForTimeout(600);
+      if (searching) await page.getByRole("textbox", { name: "Cerca nella mappa" }).fill("cliente");
+      if (selected)
+        await page.locator('.memory-node[aria-label="Cliente Officine Rossi"]').press("Enter");
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(350);
+      const geometry = await page.locator(".memory-map").evaluate((map) => {
+        const rect = (element: Element) => {
+          const box = element.getBoundingClientRect();
+          return {
+            x: box.x,
+            y: box.y,
+            right: box.right,
+            bottom: box.bottom,
+            width: box.width,
+            height: box.height,
+            text: element.textContent,
+          };
+        };
+        return {
+          labels: [...map.querySelectorAll(".memory-label-layer > text")].map(rect),
+          agents: [...map.querySelectorAll(".memory-agent-name")].map(rect),
+          lit: [...map.querySelectorAll('.memory-node[data-lit="true"] .memory-point')].map(rect),
+          selected: map.querySelector(".memory-label-layer > text.selected")
+            ? rect(map.querySelector(".memory-label-layer > text.selected")!)
+            : null,
+          ring: map.querySelector(".memory-selection-ring")
+            ? rect(map.querySelector(".memory-selection-ring")!)
+            : null,
+        };
+      });
+      if (searching) {
+        await expect(page.locator(".memory-search-count")).toHaveText("13 fogli");
+        expect(geometry.lit).toHaveLength(13);
+        expect(geometry.labels).toHaveLength(13);
+      }
+      for (const label of geometry.labels) {
+        for (const point of geometry.lit) {
+          const cx = point.x + point.width / 2,
+            cy = point.y + point.height / 2;
+          const dx = Math.max(label.x - cx, 0, cx - label.right);
+          const dy = Math.max(label.y - cy, 0, cy - label.bottom);
+          expect(Math.hypot(dx, dy)).toBeGreaterThanOrEqual(point.width / 2 - 0.5);
+        }
+      }
+      const names = [...geometry.labels, ...geometry.agents];
+      names.forEach((label, i) => {
+        for (const other of names.slice(i + 1)) {
+          if (label.y < other.bottom && label.bottom > other.y)
+            expect(Math.max(other.x - label.right, label.x - other.right)).toBeGreaterThanOrEqual(
+              7.5,
+            );
+        }
+      });
+      if (geometry.selected && geometry.ring) {
+        const { selected: label, ring } = geometry;
+        const cx = ring.x + ring.width / 2,
+          cy = ring.y + ring.height / 2;
+        const dx = Math.max(label.x - cx, 0, cx - label.right);
+        const dy = Math.max(label.y - cy, 0, cy - label.bottom);
+        expect(Math.hypot(dx, dy) - ring.width / 2 - 0.8).toBeGreaterThanOrEqual(5.5);
+      }
+      evidence.push({
+        name,
+        labels: geometry.labels.map((label) => label.text),
+        lit: geometry.lit.length,
+      });
+      if (process.env.MEMORY_EVIDENCE_DIR)
+        await page.screenshot({ path: join(process.env.MEMORY_EVIDENCE_DIR, `vero2-${name}.png`) });
+    }
+    if (process.env.MEMORY_EVIDENCE_DIR)
+      await writeFile(
+        join(process.env.MEMORY_EVIDENCE_DIR, "review-label-evidence.json"),
+        JSON.stringify(evidence, null, 2),
+      );
   });
 });

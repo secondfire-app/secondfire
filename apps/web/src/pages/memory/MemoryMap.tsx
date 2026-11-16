@@ -44,8 +44,6 @@ export function MemoryMap({
   onSelect: (path: string | null) => void;
   query: string;
   setQuery: (query: string) => void;
-  results: MemorySheet[];
-  searchError: string | null;
   mobile?: boolean;
 }) {
   const { t } = useLingui();
@@ -243,7 +241,7 @@ export function MemoryMap({
     y: node.y * viewport.scale + viewport.y,
     radius:
       node.sheet.path === selected
-        ? Math.max(9, appearance.radius(node.degree)) + 5
+        ? Math.max(9, appearance.radius(node.degree)) + 5.8
         : appearance.radius(node.degree) * Math.min(1.25, Math.max(1, zoom)),
     highlighted: selected
       ? node.sheet.path === selected || neighbors.has(node.sheet.path)
@@ -284,6 +282,7 @@ export function MemoryMap({
           x: node.x,
           y: node.y,
           radius: node.radius,
+          allowDimmedPoints: !selected && Boolean(matches?.has(node.sheet.path)),
           ...(labelSizes.get(node.sheet.path)?.[chosen ? "selected" : "regular"] ?? {
             width: node.sheet.title.length * 6.7,
             height: 15,

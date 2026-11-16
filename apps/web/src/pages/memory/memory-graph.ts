@@ -162,6 +162,7 @@ export type MemoryLabelCandidate = MemoryLabelSize & {
   radius: number;
   priority: number;
   required?: boolean;
+  allowDimmedPoints?: boolean;
 };
 export type MemoryLabelRect = { left: number; top: number; width: number; height: number };
 
@@ -183,7 +184,7 @@ export function placeMemoryLabels(
     const { x, y, radius, width, height, ascent } = candidate;
     const lesson = dense && isMemoryLesson(candidate.id);
     const positions = (gap: number) => {
-      const sideGap = Math.min(24, gap + 1);
+      const sideGap = Math.min(24, gap);
       const diagonal = (radius + sideGap) / Math.SQRT2;
       return [
         { position: "below", left: x - width / 2, top: y + radius + gap },
@@ -210,21 +211,16 @@ export function placeMemoryLabels(
         return false;
       return ![...occupied, ...placed].some(
         (other) =>
-          left < other.left + other.width + 4 &&
-          left + width + 4 > other.left &&
+          left < other.left + other.width + 8 &&
+          left + width + 8 > other.left &&
           top < other.top + other.height + 4 &&
           top + height + 4 > other.top,
       );
     };
-    let slot = positions(6).find((position) => free(position));
+    let slot = positions(6).find((position) => free(position, candidate.allowDimmedPoints));
     if (lesson) {
       for (let gap = 7; !slot && gap <= 24; gap++)
         slot = positions(gap).find((position) => free(position));
-      // Dense maps keep lessons readable even when every nearby slot contains small points.
-      // Their halo may cover dimmed points, but never highlighted points or another label.
-      // If no such slot fits, the lesson waits for enough room after zooming too.
-      for (let gap = 6; !slot && gap <= 24; gap++)
-        slot = positions(gap).find((position) => free(position, true));
     }
     if (slot)
       placed.push({ ...candidate, ...slot, x: slot.left + width / 2, y: slot.top + ascent });
