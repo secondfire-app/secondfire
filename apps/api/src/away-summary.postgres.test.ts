@@ -200,12 +200,17 @@ suite("away summary with stored encrypted messages", () => {
     });
   });
   it("uses the real bounded query and outcome index on the migrated schema", async () => {
-    await db.pool.query(
-      `INSERT INTO runs (id, "spaceId", "userId", "botId", "threadId", "taskId", status, trigger, "completedAt", "updatedAt")
-      SELECT $1||'-old-'||n, "spaceId", "userId", "botId", "threadId", "taskId", 'completed', 'routine', '2025-01-01', '2025-01-01'
-      FROM runs CROSS JOIN generate_series(1,20000) n WHERE id=$2`,
-      [prefix, `${prefix}-done`],
+    const role = await db.pool.query(
+      "SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname=current_user",
     );
+    expect(role.rows).toEqual([{ rolsuper: false, rolbypassrls: false }]);
+    const inserted = await runAsSystem("seed indexed away summary history", () =>
+      db.prisma.$executeRaw(Prisma.sql`
+      INSERT INTO runs (id, "spaceId", "userId", "botId", "threadId", "taskId", status, trigger, "completedAt", "updatedAt")
+      SELECT ${prefix}||'-old-'||n, "spaceId", "userId", "botId", "threadId", "taskId", 'completed', 'routine', '2025-01-01', '2025-01-01'
+      FROM runs CROSS JOIN generate_series(1,20000) n WHERE id=${`${prefix}-done`}`),
+    );
+    expect(inserted).toBe(20_000);
     await db.pool.query(
       "ANALYZE runs; ANALYZE messages; ANALYZE threads; ANALYZE bots; ANALYZE chat_groups",
     );
@@ -232,16 +237,16 @@ suite("away summary with stored encrypted messages", () => {
         for (const child of (node.Plans ?? []) as Record<string, unknown>[]) visit(child);
       };
       visit(explained[0]!["QUERY PLAN"][0]!.Plan);
-      const outcome = nodes.find(
-        (node) =>
-          node["Index Name"] === "koala_away_runs_idx" &&
-          String(node["Index Cond"]).includes("completedAt"),
-      );
-      expect(outcome).toBeDefined();
-      expect(String(outcome?.["Index Cond"])).toContain("2026-11-14");
-      for (const node of nodes.filter((node) => node["Relation Name"] === "runs")) {
+      const scans = nodes.filter((node) => node["Relation Name"] === "runs");
+      expect(scans.length).toBeGreaterThan(0);
+      expect(nodes.some((node) => String(node["Index Name"]).startsWith("koala_away_"))).toBe(true);
+      for (const node of scans) {
+        expect(node["Node Type"]).toMatch(/^(?:Index(?: Only)? Scan|Bitmap Heap Scan)$/);
         expect(
-          Number(node["Actual Rows"]) + Number(node["Rows Removed by Filter"] ?? 0),
+          (Number(node["Actual Rows"]) +
+            Number(node["Rows Removed by Filter"] ?? 0) +
+            Number(node["Rows Removed by Index Recheck"] ?? 0)) *
+            Number(node["Actual Loops"]),
         ).toBeLessThan(1000);
       }
     });

@@ -11,6 +11,7 @@ it("creates only the small read table in the transactional migration", () => {
 it.each([
   ["29990103000001_koala_away_runs_idx_concurrent", "koala_away_runs_idx"],
   ["29990103000002_koala_away_messages_idx_concurrent", "koala_away_authored_messages_idx"],
+  ["29990103000003_koala_away_waiting_idx_concurrent", "koala_away_waiting_runs_idx"],
 ])("builds %s concurrently as a sole idempotent statement", (name, index) => {
   const sql = migration(name)
     .replace(/--[^\n]*/g, "")
