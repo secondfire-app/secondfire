@@ -50,6 +50,7 @@ describe("history compaction with real Pi", () => {
     const createMany = vi.fn(async (_args: unknown) => ({ count: 1 }));
     const create = vi.fn();
     const prisma = {
+      $queryRaw: vi.fn(async () => [thread]),
       thread: { findUniqueOrThrow: vi.fn(async () => thread), updateMany },
       spaceMember: {
         findUnique: vi.fn(async () => ({ userId: thread.userId })),
