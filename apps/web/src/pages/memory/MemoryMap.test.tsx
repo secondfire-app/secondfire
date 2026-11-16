@@ -66,8 +66,6 @@ async function render(selected: string | null, query = "") {
         onSelect={onSelect}
         query={query}
         setQuery={() => {}}
-        results={[]}
-        searchError={null}
         mobile
       />,
     ),
