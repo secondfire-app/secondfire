@@ -12,21 +12,11 @@ function refreshPersonCallIndexes(client: QueryClient, userId: string | undefine
   );
 }
 
+/** Every successful opening emits a roster frame, including reconnects, repairing missed changes. */
 export function refreshPersonCallsOnFrame(
   client: QueryClient,
   userId: string | undefined,
   frame: { type: string },
 ) {
   return frame.type === "roster" ? refreshPersonCallIndexes(client, userId) : Promise.resolve();
-}
-
-/** Every successful opening, including reconnects, repairs changes missed while disconnected. */
-export async function openPersonCallStream<T>(
-  open: () => Promise<T>,
-  client: QueryClient,
-  userId: string | undefined,
-) {
-  const stream = await open();
-  void refreshPersonCallIndexes(client, userId);
-  return stream;
 }
