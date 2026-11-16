@@ -38,6 +38,7 @@ export function memoryReceiptsRoutes({ deps, os }: RouterContext) {
         return {
           receipts: rows.map((row) => ({
             id: row.id,
+            botId: row.botId,
             botName: row.botName,
             userName: row.userName,
             sourceAuthorName: row.sourceAuthorName,

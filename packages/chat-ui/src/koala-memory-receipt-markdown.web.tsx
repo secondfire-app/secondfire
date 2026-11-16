@@ -9,7 +9,11 @@ type Node = {
   children?: Node[];
   data?: { hProperties?: { className: string } };
 };
-const decision = /^(?:Sostituito il |Confermato il )/;
+const decision =
+  /^(Sostituito|Confermato) il (?:[1-9]|[12]\d|3[01]) (?:gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)(?: \d{4})?\b/;
+const struck = (nodes: Node[] = []) =>
+  nodes.some((node) => node.type === "delete") &&
+  nodes.every((node) => node.type === "delete" || (node.type === "text" && !node.value?.trim()));
 const text = (node: Node): string => node.value ?? node.children?.map(text).join("") ?? "";
 const note = (children: Node[]): Node => ({
   type: "paragraph",
@@ -52,8 +56,15 @@ function decisionNotes() {
         let body: Node[] = [];
         for (const [index, line] of lines.entries()) {
           const previous = result.at(-1);
+          const match = decision.exec(line.map(text).join(""));
+          const previousLine = index
+            ? lines[index - 1]
+            : previous?.type === "list"
+              ? previous.children?.at(-1)?.children?.at(-1)?.children
+              : previous?.children;
           if (
-            decision.test(line.map(text).join("")) &&
+            match &&
+            (match[1] !== "Sostituito" || struck(previousLine)) &&
             (body.length || previous?.type === "paragraph" || previous?.type === "list")
           ) {
             if (body.length) {
@@ -99,7 +110,7 @@ export function KoalaMemoryReceiptMarkdown({
   return (
     <ReactMarkdown
       skipHtml
-      remarkPlugins={[remarkGfm, decisionNotes]}
+      remarkPlugins={[[remarkGfm, { singleTilde: false }], decisionNotes]}
       components={{
         img: ({ alt }) => <span>{alt}</span>,
         a: ({ href, children }) => renderLink(href, children),

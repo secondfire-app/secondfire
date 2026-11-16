@@ -45,6 +45,15 @@ const enabled =
     try {
       await client.query(migration());
       await client.query(migration());
+      const cleanup = readFileSync(
+        new URL(
+          "../prisma/migrations/29990107020000_koala_memory_receipt_drop_sheet_index/migration.sql",
+          import.meta.url,
+        ),
+        "utf8",
+      );
+      await client.query(cleanup);
+      await client.query(cleanup);
     } finally {
       client.release();
     }
@@ -103,6 +112,17 @@ const enabled =
     } finally {
       connection.release();
     }
+  });
+  it("keeps only the case-insensitive sheet lookup index", async () => {
+    const indexes = await admin.pool.query(
+      "SELECT indexname, indexdef FROM pg_indexes WHERE schemaname='public' AND tablename='koala_memory_receipts'",
+    );
+    expect(indexes.rows.some((row) => row.indexname === "koala_memory_receipts_sheet_idx")).toBe(
+      false,
+    );
+    expect(
+      indexes.rows.find((row) => row.indexname === "koala_memory_receipts_lookup_idx")?.indexdef,
+    ).toContain("lower(path)");
   });
   it("persists service-resolved provenance through the real Prisma client", async () => {
     await system(async () => {

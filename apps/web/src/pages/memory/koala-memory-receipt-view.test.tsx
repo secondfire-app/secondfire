@@ -39,6 +39,7 @@ async function render(node: import("react").ReactNode) {
 }
 const receipt = (changes: Partial<MemoryReceipt> = {}): MemoryReceipt => ({
   id: "receipt-1",
+  botId: "bot-1",
   botName: "Amministrazione",
   userName: "Marta Bianchi",
   sourceAuthorName: null,
@@ -78,6 +79,30 @@ it("renders three real receipt rows, manual attribution and only authorized mess
   expect(container.querySelectorAll("a")).toHaveLength(1);
   expect(container.querySelector("a")?.getAttribute("href")).toBe("/app/bot-1?m=message-1");
   expect(container.querySelectorAll(".koala-memory-receipt-person")).toHaveLength(1);
+});
+it("uses the saved agent identity even after a rename or with duplicate names", async () => {
+  const container = await render(
+    <MemoryReceiptHistory
+      receipts={[receipt()]}
+      context={{
+        ...context,
+        bots: [
+          {
+            ...context.bots[0]!,
+            id: "another-bot",
+            koalaAppearance: { ears: "classiche", nose: "classico" },
+          },
+          {
+            ...context.bots[0]!,
+            name: "Renamed",
+            koalaAppearance: { ears: "punta", nose: "rombo" },
+          },
+        ],
+      }}
+    />,
+  );
+  expect(container.querySelector("[data-ears]")?.getAttribute("data-ears")).toBe("punta");
+  expect(container.querySelector("[data-nose]")?.getAttribute("data-nose")).toBe("rombo");
 });
 it("shows five receipts, then all twenty, and can collapse them", async () => {
   const container = await render(
@@ -206,6 +231,36 @@ it("keeps a confirmed fact unstruck and preserves ordinary hard line breaks", as
     "Confermato il",
   );
   expect(container.querySelectorAll("br")).toHaveLength(1);
+});
+it.each([
+  "Fact.\nConfermato il contratto con il cliente.",
+  "~~Fact.~~\nSostituito il responsabile del progetto.",
+  "Fact.\nSostituito il 14 novembre da Marta.",
+  "~~Old fact.~~\nCurrent fact.\nSostituito il 14 novembre 2026 da Marta.",
+])("keeps ordinary decision-like prose unstyled: %s", async (body) => {
+  const container = await render(
+    <KoalaMemoryReceiptMarkdown renderLink={(_href, label) => label}>
+      {body}
+    </KoalaMemoryReceiptMarkdown>,
+  );
+  expect(container.querySelector(".koala-memory-receipt-note")).toBeNull();
+});
+it("styles dated replacements with a year after a struck paragraph", async () => {
+  const container = await render(
+    <KoalaMemoryReceiptMarkdown renderLink={(_href, label) => label}>
+      {"~~Old fact.~~\n\nSostituito il 14 novembre 2026 da Marta."}
+    </KoalaMemoryReceiptMarkdown>,
+  );
+  expect(container.querySelector(".koala-memory-receipt-note")).not.toBeNull();
+});
+it("preserves single tildes while striking double tildes", async () => {
+  const container = await render(
+    <KoalaMemoryReceiptMarkdown renderLink={(_href, label) => label}>
+      {"~ordinary~ and ~~replaced~~"}
+    </KoalaMemoryReceiptMarkdown>,
+  );
+  expect(container.querySelectorAll("del")).toHaveLength(1);
+  expect(container.textContent).toBe("~ordinary~ and replaced");
 });
 it("loads history once on open, refreshes after save, and never polls", async () => {
   const sheet = {

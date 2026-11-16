@@ -11,6 +11,7 @@ export type MemoryReceiptOrigin = z.infer<typeof MemoryReceiptOriginSchema>;
 
 export const MemoryReceiptSchema = z.object({
   id: z.string(),
+  botId: z.string().nullable(),
   botName: z.string().nullable(),
   userName: z.string().nullable(),
   sourceAuthorName: z.string().nullable(),

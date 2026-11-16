@@ -2999,6 +2999,5 @@ model MemoryReceipt {
   routineName String?
   createdAt DateTime @default(now())
   // koala_memory_receipts_lookup_idx is raw SQL: Prisma cannot express lower(path).
-  @@index([spaceId, path, createdAt(sort: Desc), id(sort: Desc)], map: "koala_memory_receipts_sheet_idx")
   @@map("koala_memory_receipts")
 }

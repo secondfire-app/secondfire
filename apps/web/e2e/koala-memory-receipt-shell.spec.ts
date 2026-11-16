@@ -68,6 +68,7 @@ const me = {
 };
 const receipt = (changes: Partial<MemoryReceipt> = {}): MemoryReceipt => ({
   id: "receipt-0",
+  botId: "agent-2",
   botName: "Amministrazione",
   userName: "Marta Bianchi",
   sourceAuthorName: null,
@@ -130,11 +131,13 @@ async function openShell(
     kind = "normal",
     dark = false,
     longName = false,
+    wrappingLink = false,
   }: {
     count?: number;
     kind?: "normal" | "replaced" | "confirmed";
     dark?: boolean;
     longName?: boolean;
+    wrappingLink?: boolean;
   } = {},
 ) {
   await page.clock.setFixedTime(new Date("2026-11-16T11:00:00Z"));
@@ -144,7 +147,12 @@ async function openShell(
     localStorage.setItem("rakazo:space-id", "receipt-space");
   });
   const documents = [
-    ["legale/cliente.md", content(kind)],
+    [
+      "legale/cliente.md",
+      wrappingLink
+        ? `${content(kind)}\n\n- Consulta la [Regola sui solleciti delle fatture concordata](../amministrazione/regola.md).`
+        : content(kind),
+    ],
     ["legale/contratto.md", "# Contratto di assistenza 2026\n\nAccordo inventato."],
     ["legale/lezioni.md", "# Lezioni di Legale\n\n[Cliente](cliente.md)"],
     ["amministrazione/fatture.md", "# Fatture Officine Rossi\n\n[Cliente](../legale/cliente.md)"],
@@ -380,3 +388,44 @@ test("long agent names wrap while the time remains visible", async ({ page }) =>
     expect(await row.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
   }
 });
+
+test("receipt message links share a right column before the time", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1050 });
+  await openShell(page, { count: 8 });
+  for (const width of [1440, 393, 360]) {
+    await page.setViewportSize({ width, height: 852 });
+    const links = await page.locator(".koala-memory-receipt-message").evaluateAll((nodes) =>
+      nodes.map((node) => ({
+        right: node.getBoundingClientRect().right,
+        time: node.nextElementSibling!.getBoundingClientRect().x,
+      })),
+    );
+    expect(
+      Math.max(...links.map((link) => link.right)) - Math.min(...links.map((link) => link.right)),
+    ).toBeLessThan(1);
+    for (const link of links) expect(link.time - link.right).toBeCloseTo(10, 0);
+  }
+});
+for (const width of [393, 360])
+  test(`sheet links wrap within the sentence at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 852 });
+    await openShell(page, { wrappingLink: true });
+    const link = page
+      .locator(".memory-inline-link")
+      .filter({ hasText: "Regola sui solleciti delle fatture concordata" });
+    const rectangles = await link.evaluate((node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return [...range.getClientRects()].map(({ y }) => y);
+    });
+    expect(new Set(rectangles).size).toBeGreaterThan(1);
+    const precedingY = await link.evaluate((node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node.previousSibling!);
+      return range.getClientRects()[0]!.y;
+    });
+    expect(rectangles[0]).toBe(precedingY);
+    await capture(page, `rifinitura-link-${width}`);
+    await page.locator(".koala-memory-receipt-history").scrollIntoViewIfNeeded();
+    await capture(page, `rifinitura-ricevute-${width}`);
+  });

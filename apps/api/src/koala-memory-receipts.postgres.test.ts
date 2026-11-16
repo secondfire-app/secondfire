@@ -130,6 +130,7 @@ const enabled = process.env.VERIFY_DATABASE === "1" && process.env.DATABASE_URL;
       const base = {
         spaceId: ids.space,
         path: "Legale/Lezioni.md",
+        botId: ids.bot,
         botName: "Invented Agent",
         userName: "Invented Person",
         toolName: "write",
@@ -240,6 +241,7 @@ const enabled = process.env.VERIFY_DATABASE === "1" && process.env.DATABASE_URL;
           sourceMessageId: null,
         });
       expect(result.receipts.find((row) => row.id === `${tag}-visible`)).toMatchObject({
+        botId: ids.bot,
         sourceThreadId: ids.chat,
         sourceMessageId: "visible-message",
       });
@@ -310,6 +312,16 @@ const enabled = process.env.VERIFY_DATABASE === "1" && process.env.DATABASE_URL;
     for (const path of ["legale/caffe\u0301.md", "/Legale/Caffé"]) {
       expect((await client.memoryReceipts.list({ path })).receipts).toHaveLength(1);
     }
+  });
+  it("finds a dotted title with and without the Markdown suffix after a real save", async () => {
+    const client = api();
+    await client.memorySheets.write({
+      path: "legale/verbale 12.03.md",
+      content: "# Invented",
+      expectedRevision: null,
+    });
+    for (const path of ["legale/verbale 12.03", "legale/verbale 12.03.md"])
+      expect((await client.memoryReceipts.list({ path })).receipts).toHaveLength(1);
   });
   it.each([
     ["a_b.md", "axb.md"],
