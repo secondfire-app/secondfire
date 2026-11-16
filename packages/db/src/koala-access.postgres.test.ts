@@ -336,6 +336,51 @@ suite("Koala effective access (PostgreSQL runtime role)", () => {
     expect((await access("E", "new")).level).toBe("hidden");
     expect((await access("B", "new")).level).toBe("hidden");
   });
+  it("backfills current and receipt-proven historical memory folders idempotently", async () => {
+    await owner.query('DELETE FROM koala_access_memory_folders WHERE "spaceId"=$1', [id("space")]);
+    await owner.query(
+      `INSERT INTO koala_memory_receipts (id,"spaceId",path,"botId","botName","toolName") VALUES
+      ($1,$2,'Storico/fact.md',$3,'Storico','write'),($4,$2,'Company/fact.md',$3,'Legale','write')`,
+      [id("old-name"), id("space"), id("legal"), id("shared-receipt")],
+    );
+    const migration = readFileSync(
+      new URL(
+        "../prisma/migrations/29990112030000_koala_access_memory_folder_backfill/migration.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    await owner.query(migration);
+    await owner.query(migration);
+    const rows = await owner.query(
+      'SELECT folder FROM koala_access_memory_folders WHERE "spaceId"=$1 AND "agentKey"=$2 ORDER BY folder',
+      [id("space"), id("legal")],
+    );
+    expect(rows.rows.map((row) => row.folder)).toEqual(["legale", "storico"]);
+    await access("R");
+    expect(
+      (
+        await app.query('SELECT folder FROM koala_access_memory_folders WHERE "spaceId"=$1', [
+          id("space"),
+        ])
+      ).rows,
+    ).toEqual([]);
+    await access("A");
+    expect(
+      (
+        await app.query(
+          'SELECT folder FROM koala_access_memory_folders WHERE "spaceId"=$1 AND "agentKey"=$2 ORDER BY folder',
+          [id("space"), id("legal")],
+        )
+      ).rows,
+    ).toEqual(rows.rows);
+    await expect(
+      owner.query(
+        'INSERT INTO koala_access_memory_folders ("spaceId",folder,"agentKey","botId") VALUES ($1,\'foreign\',$2,$2)',
+        [id("other"), id("legal")],
+      ),
+    ).rejects.toMatchObject({ code: "23503" });
+  });
   it("preserves old agents at installation and only runs the backfill once", async () => {
     // This suite owns a disposable database. Reset only the fork's installation marker,
     // then restore it by running the real migration, never by mocking its SQL.

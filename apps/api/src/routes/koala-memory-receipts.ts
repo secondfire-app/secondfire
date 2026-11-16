@@ -1,13 +1,12 @@
 import { ORPCError } from "@orpc/server";
 import {
   GUEST_ROLE,
-  koalaFilterBotFacet,
   listMemoryReceipts,
   memoryReceiptOrigin,
   normalizeMemoryReceiptPath,
   visibleMemoryReceiptThreads,
 } from "@rakazo/db";
-import { koalaRequireMemoryPath } from "../koala-access-memory.js";
+import { koalaRequireMemoryPath, koalaVisibleMemoryReceipts } from "../koala-access-memory.js";
 import type { RouterContext } from "./context.js";
 import { asTenant } from "./context.js";
 
@@ -34,11 +33,10 @@ export function memoryReceiptsRoutes({ deps, os }: RouterContext) {
         const path = normalizeMemoryReceiptPath(input.path);
         if (!path) throw new ORPCError("BAD_REQUEST");
         await koalaRequireMemoryPath(deps.prisma, context.actor, path);
-        const rows = await koalaFilterBotFacet(
+        const rows = await koalaVisibleMemoryReceipts(
           deps.prisma,
           context.actor,
           await listMemoryReceipts(deps.prisma, context.actor.spaceId, path),
-          "memory",
         );
         const visible = await visibleMemoryReceiptThreads(deps.prisma, context.actor.spaceId, [
           ...new Set(rows.flatMap((row) => (row.sourceThreadId ? [row.sourceThreadId] : []))),

@@ -1,29 +1,19 @@
 import { ORPCError } from "@orpc/server";
 import type { Actor, MemorySheet } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { koalaBotAccessMap, runAsSystem } from "@rakazo/db";
+import { runAsSystem } from "@rakazo/db";
 import type { MemoryFiles } from "./memory-files.js";
 
-/** Existing filesystem memory identifies an agent by its first folder, not by botId. */
+/** Historical associations survive renames and deletion; ambiguous folders require every grant. */
 async function deniedFolders(db: PrismaClient, actor: Actor): Promise<Set<string>> {
   return runAsSystem(
     "resolve memory folder permissions without revealing hidden agent names",
     async () => {
-      const bots = await db.bot.findMany({
-        where: { spaceId: actor.spaceId },
-        select: { id: true, name: true },
-      });
-      const access = await koalaBotAccessMap(
-        db,
-        actor,
-        bots.map((bot) => bot.id),
-      );
-      // Duplicate names are ambiguous: any denied agent keeps that folder closed.
-      return new Set(
-        bots
-          .filter((bot) => !access.get(bot.id)?.boundaries.memory)
-          .map((bot) => bot.name.normalize("NFC").toLowerCase()),
-      );
+      const rows = await db.$queryRaw<Array<{ folder: string }>>`
+        SELECT DISTINCT folder FROM koala_access_memory_folders
+        WHERE "spaceId"=${actor.spaceId}
+          AND NOT koala_can_see_memory_folder("spaceId",folder,${actor.userId})`;
+      return new Set(rows.map((row) => row.folder));
     },
   );
 }
@@ -51,6 +41,19 @@ function visibleLinks<T extends MemorySheet>(sheet: T, denied: Set<string>): T {
 
 export async function koalaRequireMemoryPath(db: PrismaClient, actor: Actor, path: string) {
   assertPath(path, await deniedFolders(db, actor));
+}
+
+export async function koalaVisibleMemoryReceipts<T extends { id: string }>(
+  db: PrismaClient,
+  actor: Actor,
+  rows: T[],
+): Promise<T[]> {
+  if (!rows.length) return [];
+  const allowed = await db.$queryRaw<Array<{ id: string }>>`
+    SELECT id FROM koala_memory_receipts WHERE "spaceId"=${actor.spaceId} AND id=ANY(${rows.map((row) => row.id)}::text[])
+      AND koala_can_see_memory_receipt("spaceId","botId",path,${actor.userId})`;
+  const ids = new Set(allowed.map((row) => row.id));
+  return rows.filter((row) => ids.has(row.id));
 }
 
 /** Checks before filesystem I/O and filters the exact metadata used by the memory map. */

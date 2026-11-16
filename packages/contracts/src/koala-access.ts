@@ -82,4 +82,5 @@ export const KOALA_ACCESS_ROW_SECURITY_MODELS = [
   "koala_access_privacy_history",
   "koala_access_notices",
   "koala_access_installation",
+  "koala_access_memory_folders",
 ] as const;
