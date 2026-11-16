@@ -2,6 +2,7 @@ import * as z from "zod";
 import { AgentImportSetupItemSchema } from "./agent-import-setup.js";
 import { botSecretDestinationSchema, LoginFieldLabels, OneTimeCodeTarget } from "./bot-secrets.js";
 import { Id, ThinkingLevelSchema } from "./ids.js";
+import { KoalaEmailDraftSchema } from "./koala-access-email.js";
 import { KoalaApprovalSummarySchema } from "./koala-approval-summary.js";
 import { McpTransportSchema } from "./mcp.js";
 import { McpAppCspSchema } from "./mcp-app.js";
@@ -123,7 +124,11 @@ export const AskReceipt = z.object({
 export type AskReceipt = z.infer<typeof AskReceipt>;
 
 export const MessageBlock = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("text"), text: z.string() }),
+  z.object({
+    kind: z.literal("text"),
+    text: z.string(),
+    koalaEmailDraft: KoalaEmailDraftSchema.optional(),
+  }),
   z.object({
     kind: z.literal("card"),
     lines: z.array(z.object({ k: z.string(), v: z.string() })),

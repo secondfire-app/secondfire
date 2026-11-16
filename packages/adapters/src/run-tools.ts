@@ -1,6 +1,7 @@
 import type { AgentToolExecutionObserver } from "@rakazo/adapter-kit";
 import { BACKGROUND_HELPER_TRIGGER, toolResultTaintsRun } from "@rakazo/core";
 import { isTerminatingReplyResult } from "./approval-effect.js";
+import { koalaEmailDraftTools } from "./koala-access-email.js";
 import { koalaBeforeTool, koalaResolvedTool } from "./koala-access-execution.js";
 import { koalaCompanyToolRefusal } from "./koala-access-tools.js";
 import { IMAGE_RETURNING_COMPUTER_TOOLS } from "./model-vision.js";
@@ -43,6 +44,7 @@ import { refusal } from "./tool-refusal.js";
 import { argumentGiven } from "./update-bot-patch.js";
 
 const TOOL_HANDLERS = new Map<string, ToolHandler>([
+  ...Object.entries(koalaEmailDraftTools),
   ...Object.entries(computerTools),
   ...Object.entries(fileTools),
   ...Object.entries(pageTools),

@@ -32,6 +32,7 @@ export const KOALA_BUILTIN_TOOL_CATEGORIES = {
   forget_secret: "other",
   render_plot: "draft",
   save_page: "draft",
+  koala_prepare_email: "draft",
   generate_image: "other",
   generate_video: "other",
   add_mcp_server: "other",

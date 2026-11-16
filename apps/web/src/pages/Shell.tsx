@@ -41,6 +41,9 @@ import { useParams } from "react-router-dom";
 import { ComputerUpdateProgress } from "../components/ComputerUpdateProgress";
 import { CallCard, CallReturnBar } from "../components/call/CallCard";
 import { IncomingCall } from "../components/call/IncomingCall";
+import { KoalaAccessCreationCommand } from "../components/koala-access-create";
+import { useKoalaAccessPanelLink } from "../components/koala-access-email";
+import { KoalaAccessNotices } from "../components/koala-access-notices";
 import { PageLoading } from "../components/PageLoading";
 import { PageViewHost } from "../components/pages/PageViewHost";
 import type { ArtifactTarget } from "../lib/artifact-open";
@@ -835,6 +838,10 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
   });
 
   const openBot = useCallback((id: string) => navigate(`/app/${id}`), [navigate]);
+  useKoalaAccessPanelLink((id) => {
+    openBot(id);
+    setPanel("settings");
+  });
   // An import's setup checklist re-checks on each thread refresh, so refresh once setup closes.
   const importSetupOpen = useRef(false);
   useEffect(() => {
@@ -1166,10 +1173,12 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
           />
           {!active && !activeGroup && initialBotsLoaded ? (
             <div className="grid flex-1 place-items-center">
-              <Button onClick={() => dialogs.setCreateBotOpen(true)}>
-                <Plus size={16} aria-hidden="true" />
-                <Trans>New bot</Trans>
-              </Button>
+              <KoalaAccessCreationCommand>
+                <Button onClick={() => dialogs.setCreateBotOpen(true)}>
+                  <Plus size={16} aria-hidden="true" />
+                  <Trans>New bot</Trans>
+                </Button>
+              </KoalaAccessCreationCommand>
             </div>
           ) : (
             <Transcript
@@ -1534,6 +1543,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
   // Empty chrome until the first bot list lands would flash "Select a bot" before the chat.
   return (
     <SpaceRpcProvider spaceId={shellSpaceId}>
+      {initialBotsLoaded ? <KoalaAccessNotices /> : null}
       {initialBotsLoaded || initialLoadFailed ? (
         <PersonCallsProvider value={personCalls}>
           <PagesProvider value={pages}>

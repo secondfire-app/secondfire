@@ -137,7 +137,7 @@ suite("Koala company access through HTTP and restricted PostgreSQL", () => {
       [warehouse, "D"],
     ] as const)
       await db.$executeRaw`INSERT INTO koala_access_team_members ("spaceId","teamId","userId","isLeader") VALUES (${spaceId},${team},${accounts[person].userId},${person === "R"})`;
-    botId = await makeBot("Legal");
+    botId = (await rpc<{ id: string }>("T", "bots/create", { name: "Legal" })).id;
     await grant(`${tag}-sales-grant`, "team", sales, "limited", respond);
     await grant(`${tag}-warehouse-grant`, "team", warehouse, "hidden");
     await grant(`${tag}-B-grant`, "user", accounts.B.userId, "full");
@@ -177,6 +177,61 @@ suite("Koala company access through HTTP and restricted PostgreSQL", () => {
       shared: false,
     });
   });
+  it.each(people)(
+    "applies the access matrix to agent, chat, facets and aggregates for %s",
+    async (person) => {
+      const space = person === "X" ? accounts.X.spaceId : spaceId;
+      const visible = person !== "E" && person !== "X";
+      const full = person === "T" || person === "A" || person === "B";
+      const activity = visible && person !== "C";
+      for (const route of ["bots/list", "spaces/list"]) {
+        const result = JSON.stringify(await rpc(person, route, {}, space));
+        expect(result.includes(botId), `${person}:${route}`).toBe(visible);
+      }
+      for (const [route, input, allowed] of [
+        ["bots/get", {}, visible],
+        ["koalaAccess/agent", {}, visible],
+        ["threads/head", {}, visible],
+        ["threads/get", {}, visible],
+        ["threads/messages", {}, visible],
+        ["memory/list", {}, full],
+        ["memory/budget", {}, full],
+        ["scratchpad/list", {}, full],
+        ["routines/list", {}, activity],
+        ["koalaChecks/list", {}, activity],
+        ["export/bot", {}, full],
+      ] as Array<[string, Record<string, unknown>, boolean]>) {
+        const response = await raw(person, route, { ...input, botId }, space);
+        expect(response.status, `${person}:${route}`).toBe(allowed ? 200 : visible ? 403 : 404);
+        if (!visible) {
+          const absent = await raw(person, route, { ...input, botId: `${tag}-absent` }, space);
+          expect(await response.json(), `${person}:${route}`).toEqual(await absent.json());
+        }
+      }
+      if (!visible) {
+        for (const [route, input] of [
+          ["threads/send", { text: "Denied invented message" }],
+          ["threads/subscribe", { cursor: -1 }],
+        ] as Array<[string, Record<string, unknown>]>) {
+          const response = await raw(person, route, { ...input, botId }, space);
+          const absent = await raw(person, route, { ...input, botId: `${tag}-absent` }, space);
+          expect(response.status, `${person}:${route}`).toBe(absent.status);
+          expect(await response.text(), `${person}:${route}`).toBe(await absent.text());
+        }
+        for (const [route, input] of [
+          ["search/query", { q: "Legal" }],
+          ["runs/list", { filter: "recent" }],
+          ["awaySummary/get", {}],
+          ["personCalls/unread", {}],
+          ["routines/listForMentions", { botIds: [botId] }],
+        ])
+          expect(
+            JSON.stringify(await rpc(person, route as string, input, space)),
+            `${person}:${route}`,
+          ).not.toContain(botId);
+      }
+    },
+  );
   it.each(["R", "B", "C"] as const)("refuses every agent-management RPC for %s", async (person) => {
     const target = await makeBot("Role check");
     await grant(`${tag}-role-${person}`, "user", accounts[person].userId, "full", null, target);
@@ -300,6 +355,47 @@ suite("Koala company access through HTTP and restricted PostgreSQL", () => {
       (await raw("R", "koalaAccess/teamLeader", { teamId: sales, userId: accounts.B.userId }))
         .status,
     ).toBe(403);
+  });
+  it("lists team grants and company fallback with provenance, without personal overrides or hidden-agent leaks", async () => {
+    const inherited = await makeBot("Inherited team agent");
+    const excluded = await makeBot("Excluded team agent");
+    const personal = await makeBot("Personal agent only");
+    const leaderHidden = await makeBot("Hidden from leader");
+    await grant(`${tag}-inherited`, "everyone", null, "full", null, inherited);
+    await grant(`${tag}-excluded-company`, "everyone", null, "full", null, excluded);
+    await grant(`${tag}-excluded-team`, "team", sales, "hidden", null, excluded);
+    await grant(`${tag}-personal-only`, "user", accounts.R.userId, "full", null, personal);
+    await grant(`${tag}-leader-hidden-team`, "team", sales, "limited", respond, leaderHidden);
+    await grant(
+      `${tag}-leader-hidden-user`,
+      "user",
+      accounts.R.userId,
+      "hidden",
+      null,
+      leaderHidden,
+    );
+    type TeamAgents = {
+      agents: Array<{ id: string; name: string; source: string; level: string }>;
+    };
+    for (const person of ["T", "A", "R", "B"] as const) {
+      const { agents } = await rpc<TeamAgents>(person, "koalaAccess/team", { teamId: sales });
+      expect(agents).toContainEqual({ id: botId, name: "Legal", source: "team", level: "limited" });
+      expect(agents).toContainEqual({
+        id: inherited,
+        name: "Inherited team agent",
+        source: "everyone",
+        level: "full",
+      });
+      expect(agents.some((agent) => agent.id === excluded || agent.id === personal)).toBe(false);
+      expect(agents.some((agent) => agent.id === leaderHidden)).toBe(person !== "R");
+    }
+    for (const route of ["bots/get", "koalaAccess/agent"]) {
+      const hidden = await raw("R", route, { botId: leaderHidden });
+      const missing = await raw("R", route, { botId: `${tag}-nonexistent` });
+      expect(hidden.status).toBe(404);
+      expect(hidden.status).toBe(missing.status);
+      expect(await hidden.json()).toEqual(await missing.json());
+    }
   });
   it("reserves administrator appointments to the owner", async () => {
     expect(

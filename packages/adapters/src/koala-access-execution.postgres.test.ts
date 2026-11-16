@@ -5,9 +5,11 @@ import {
   createThreadMessage,
   provisionMessagingIdentity,
   runAsSystem,
+  runAsTenant,
 } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createApprovedEffectReplayQueue } from "./approval-effect.js";
+import { koalaEmailDraftTools } from "./koala-access-email.js";
 import {
   koalaRunAccess,
   koalaRunDisabledTools,
@@ -115,6 +117,51 @@ suite("FARE for the requesting person on restricted PostgreSQL", () => {
       expect(execute).not.toHaveBeenCalled();
     },
   );
+  it("persists a respond-only email draft through the restricted role without sending it", async () => {
+    const { trigger, ...actor } = scope("R");
+    const task = await db.task.create({
+      data: { ...actor, prompt: "Invented draft", status: "running" },
+    });
+    const run = await db.run.create({
+      data: { ...actor, trigger, taskId: task.id, status: "running" },
+    });
+    expect(await koalaRunToolRefusal(db, run, "koala_prepare_email", {})).toBeNull();
+    const send = vi.fn();
+    const ctx = {
+      deps: { prisma: runtime.prisma, events: { notify: vi.fn(async () => {}) }, email: { send } },
+      run,
+      bot: { name: "Legale" },
+      secrets: [],
+    };
+    const call = {
+      args: { to: ["invented@example.test"], subject: "Invented agreement", body: "Draft only" },
+      effectKey: `draft-${stamp}`,
+      finish: async (result: unknown) => result,
+    };
+    await runAsTenant(actor, () =>
+      koalaEmailDraftTools.koala_prepare_email!(ctx as never, call as never),
+    );
+    await runAsTenant(actor, () =>
+      koalaEmailDraftTools.koala_prepare_email!(ctx as never, call as never),
+    );
+    const messages = await runAsTenant(actor, () =>
+      runtime.prisma.message.findMany({ where: { runId: run.id } }),
+    );
+    expect(messages).toHaveLength(1);
+    expect(messages[0]!.blocks).toEqual([
+      {
+        kind: "text",
+        text: "Invented agreement\n\nDraft only",
+        koalaEmailDraft: { ...call.args, botName: "Legale" },
+      },
+    ]);
+    expect(send).not.toHaveBeenCalled();
+    expect(
+      await runAsTenant({ ...actor, userId: people.Remote!.userId }, () =>
+        runtime.prisma.message.findMany({ where: { runId: run.id } }),
+      ),
+    ).toEqual([]);
+  });
   it("recalculates a scheduled creator's boundaries after they were restricted", async () => {
     const { trigger: _trigger, ...creator } = scope("C");
     const scheduled = new Date(Date.now() - 1_000);

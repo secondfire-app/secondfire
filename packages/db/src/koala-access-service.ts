@@ -6,6 +6,7 @@ import type {
   KoalaAccessMe,
   KoalaAccessPerson,
   KoalaAccessTeam,
+  KoalaAccessTeamAgent,
   KoalaPrivateChatPolicy,
 } from "@rakazo/contracts";
 import {
@@ -170,9 +171,13 @@ export function createKoalaAccessService(prisma: PrismaClient) {
       await me(scope);
       const row = (await teams(scope)).find((row) => row.id === teamId);
       if (!row) throw new IsolationError();
-      const agents = await prisma.$queryRaw<Array<{ id: string; name: string }>>`
-        SELECT b.id,b.name FROM bots b JOIN koala_access_grants g ON g."botId"=b.id
-        WHERE b."spaceId"=${scope.spaceId} AND g."teamId"=${teamId} AND g.level<>'hidden'
+      const agents = await prisma.$queryRaw<KoalaAccessTeamAgent[]>`
+        SELECT b.id,b.name,CASE WHEN t.id IS NOT NULL THEN 'team' ELSE 'everyone' END AS source,
+          COALESCE(t.level,e.level) AS level
+        FROM bots b
+        LEFT JOIN koala_access_grants t ON t."botId"=b.id AND t."teamId"=${teamId}
+        LEFT JOIN koala_access_grants e ON e."botId"=b.id AND e.recipient='everyone'
+        WHERE b."spaceId"=${scope.spaceId} AND COALESCE(t.level,e.level) IN ('limited','full')
           AND b."archivedAt" IS NULL AND koala_effective_bot_access(b.id,${scope.userId})->>'level'<>'hidden' ORDER BY lower(b.name),b.id`;
       return { team: row, agents };
     },

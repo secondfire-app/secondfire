@@ -7,6 +7,7 @@ import { LogoAvatar } from "@rakazo/ui-web";
 import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
 import { ArrowLeft, ChevronDown, ChevronRight, Menu, Pencil, Plus, Search, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useKoalaAccessMemoryRefresh } from "../../components/koala-access-live";
 import type { RpcClient } from "../../lib/rpc";
 import { MemoryBottomSheet } from "./MemoryBottomSheet";
 import { MemoryMap } from "./MemoryMap";
@@ -47,6 +48,16 @@ export function MemoryPage({
   const [saveError, setSaveError] = useState<string | null>(null);
   const mounted = useRef(true);
   const initializedFolders = useRef(false);
+  useKoalaAccessMemoryRefresh(rpc, draft?.path, (revoked) => {
+    setSheets([]);
+    setResults([]);
+    setDocument(null);
+    if (revoked) {
+      setDraft(null);
+      setSelected(null);
+    }
+    setReload((value) => value + 1);
+  });
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -138,7 +149,7 @@ export function MemoryPage({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [rpc, query, explain, view]);
+  }, [rpc, query, explain, view, reload]);
   const listed = query.trim() ? results : sheets;
   const groups = useMemo(
     () =>

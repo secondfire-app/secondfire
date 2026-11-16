@@ -11,8 +11,15 @@ import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../../lib/rpc", () => {
+vi.mock("../../lib/rpc", async () => {
+  const { koalaOwnerCompany, koalaOwnerAgent } = await import(
+    "../../components/koala-access-test-support"
+  );
   const rpc = {
+    koalaAccess: {
+      company: vi.fn(async () => koalaOwnerCompany),
+      agent: vi.fn(async () => koalaOwnerAgent),
+    },
     bots: {
       get: vi.fn(),
       update: vi.fn(),
@@ -215,6 +222,8 @@ async function render(description = "Billing", overrides: Partial<Bot> = {}, foc
       </QueryClientProvider>,
     );
   });
+  await act(flush);
+  // Access loads before the profile; its own email/model reads settle on the next tick.
   await act(flush);
 }
 

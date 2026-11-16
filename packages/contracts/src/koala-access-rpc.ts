@@ -28,6 +28,13 @@ export const KoalaAccessTeamSchema = z.object({
   memberIds: z.array(Id),
 });
 export type KoalaAccessTeam = z.infer<typeof KoalaAccessTeamSchema>;
+export const KoalaAccessTeamAgentSchema = z.object({
+  id: Id,
+  name: z.string(),
+  source: z.enum(["team", "everyone"]),
+  level: z.enum(["limited", "full"]),
+});
+export type KoalaAccessTeamAgent = z.infer<typeof KoalaAccessTeamAgentSchema>;
 export const KoalaAccessPersonSchema = z.object({
   userId: Id,
   name: z.string(),
@@ -133,7 +140,7 @@ export const koalaAccessContract = {
   team: oc.input(TeamId).output(
     z.object({
       team: KoalaAccessTeamSchema,
-      agents: z.array(z.object({ id: Id, name: z.string() })),
+      agents: z.array(KoalaAccessTeamAgentSchema),
     }),
   ),
   teamSave: oc

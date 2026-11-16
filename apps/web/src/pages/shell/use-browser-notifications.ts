@@ -2,6 +2,7 @@ import type { Bot, ChatAlert, ProductEvent } from "@rakazo/contracts";
 import { chatSnoozed } from "@rakazo/core";
 import type { RefObject } from "react";
 import { useCallback, useEffect, useRef } from "react";
+import { refreshKoalaAccessOnFrame } from "../../components/koala-access-data";
 import {
   browserNotificationTag,
   deliverBrowserNotification as deliverNativeBrowserNotification,
@@ -126,6 +127,7 @@ export function useBrowserNotifications(
       (signal) => rpc.notifications.subscribe(undefined, { signal }),
       (frame) => {
         void refreshPersonCallsOnFrame(queryClient, meIdRef.current, frame);
+        void refreshKoalaAccessOnFrame(queryClient, meIdRef.current, frame);
         if (frame.type === "roster") rosterRef.current?.changed();
         else if (frame.type === "computerUpdates") computerUpdates.signalled();
         else if (isReadChangeKind(frame.type)) void spaceChanged(frame.type);

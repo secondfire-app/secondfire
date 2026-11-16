@@ -15,6 +15,7 @@ import {
 import { getLogger } from "@rakazo/logging";
 import { redactConnectorPayload } from "./connector-safety.js";
 import type { ExecutorDeps } from "./executor-deps.js";
+import { koalaRedactDraftMetadata } from "./koala-access-email-redaction.js";
 
 /** Deps for one attempt: its run's history writes carry the lease, so a superseded attempt cannot write. */
 export function withRunLease(deps: ExecutorDeps, runId: string, lease: RunLease): ExecutorDeps {
@@ -48,6 +49,7 @@ export function redactBlocks(blocks: MessageBlock[], secrets: string[]): Message
   return blocks.map((block) => {
     if (block.kind === "text") {
       return {
+        ...koalaRedactDraftMetadata(block, secrets),
         kind: "text" as const,
         text: redactSecrets(block.text, secrets),
       };
