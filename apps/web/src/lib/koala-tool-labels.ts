@@ -1,0 +1,119 @@
+import { t } from "@lingui/core/macro";
+import type { BuiltinToolName } from "@rakazo/contracts";
+
+/**
+ * Koala: what each built-in tool does, in the reader's language. The original shows the tool's
+ * technical name with the underscores removed, which stayed English on an Italian screen. The
+ * English text is that same name, so an English screen does not change. The context tells these
+ * names apart from the same English words used elsewhere in the catalogs; the extractor reads it
+ * only as a literal, hence the repetition. Typed by tool name: a tool added to the list without a
+ * label here fails the type check.
+ */
+const TOOL_LABELS: Record<BuiltinToolName, () => string> = {
+  koala_prepare_email: () => t({ context: "Koala tool name", message: "Koala prepare email" }),
+  computer_observe: () => t({ context: "Koala tool name", message: "Computer observe" }),
+  computer_act: () => t({ context: "Koala tool name", message: "Computer act" }),
+  browser_navigate: () => t({ context: "Koala tool name", message: "Browser navigate" }),
+  browser_snapshot: () => t({ context: "Koala tool name", message: "Browser snapshot" }),
+  browser_act: () => t({ context: "Koala tool name", message: "Browser act" }),
+  list_files: () => t({ context: "Koala tool name", message: "List files" }),
+  read_file: () => t({ context: "Koala tool name", message: "Read file" }),
+  write_file: () => t({ context: "Koala tool name", message: "Write file" }),
+  attach_file: () => t({ context: "Koala tool name", message: "Attach file" }),
+  shell: () => t({ context: "Koala tool name", message: "Shell" }),
+  user_computer_shell: () => t({ context: "Koala tool name", message: "User computer shell" }),
+  user_computer_observe: () => t({ context: "Koala tool name", message: "User computer observe" }),
+  user_computer_act: () => t({ context: "Koala tool name", message: "User computer act" }),
+  open_path: () => t({ context: "Koala tool name", message: "Open path" }),
+  launch_app: () => t({ context: "Koala tool name", message: "Launch app" }),
+  request_takeover: () => t({ context: "Koala tool name", message: "Request takeover" }),
+  ask_user: () => t({ context: "Koala tool name", message: "Ask user" }),
+  connect_app: () => t({ context: "Koala tool name", message: "Connect app" }),
+  message_user: () => t({ context: "Koala tool name", message: "Message user" }),
+  request_secret: () => t({ context: "Koala tool name", message: "Request secret" }),
+  generate_secret: () => t({ context: "Koala tool name", message: "Generate secret" }),
+  list_secrets: () => t({ context: "Koala tool name", message: "List secrets" }),
+  secret_request: () => t({ context: "Koala tool name", message: "Secret request" }),
+  forget_secret: () => t({ context: "Koala tool name", message: "Forget secret" }),
+  render_plot: () => t({ context: "Koala tool name", message: "Render plot" }),
+  save_page: () => t({ context: "Koala tool name", message: "Save page" }),
+  generate_image: () => t({ context: "Koala tool name", message: "Generate image" }),
+  generate_video: () => t({ context: "Koala tool name", message: "Generate video" }),
+  add_mcp_server: () => t({ context: "Koala tool name", message: "Add mcp server" }),
+  remember: () => t({ context: "Koala tool name", message: "Remember" }),
+  save_shared_memory: () => t({ context: "Koala tool name", message: "Save shared memory" }),
+  web_search: () => t({ context: "Koala tool name", message: "Web search" }),
+  web_fetch: () => t({ context: "Koala tool name", message: "Web fetch" }),
+  service_search: () => t({ context: "Koala tool name", message: "Service search" }),
+  service_call: () => t({ context: "Koala tool name", message: "Service call" }),
+  cloud_agent_launch: () => t({ context: "Koala tool name", message: "Cloud agent launch" }),
+  cloud_agent_status: () => t({ context: "Koala tool name", message: "Cloud agent status" }),
+  cloud_agent_reply: () => t({ context: "Koala tool name", message: "Cloud agent reply" }),
+  cloud_agent_cancel: () => t({ context: "Koala tool name", message: "Cloud agent cancel" }),
+  request_purchase: () => t({ context: "Koala tool name", message: "Request purchase" }),
+  purchase_status: () => t({ context: "Koala tool name", message: "Purchase status" }),
+  paid_request: () => t({ context: "Koala tool name", message: "Paid request" }),
+  search_history: () => t({ context: "Koala tool name", message: "Search history" }),
+  read_history: () => t({ context: "Koala tool name", message: "Read history" }),
+  read_email: () => t({ context: "Koala tool name", message: "Read email" }),
+  delete_email: () => t({ context: "Koala tool name", message: "Delete email" }),
+  claim_email_address: () => t({ context: "Koala tool name", message: "Claim email address" }),
+  send_email: () => t({ context: "Koala tool name", message: "Send email" }),
+  save_memory: () => t({ context: "Koala tool name", message: "Save memory" }),
+  recall_memory: () => t({ context: "Koala tool name", message: "Recall memory" }),
+  forget_memory: () => t({ context: "Koala tool name", message: "Forget memory" }),
+  reflect_memory: () => t({ context: "Koala tool name", message: "Reflect memory" }),
+  task_catalog: () => t({ context: "Koala tool name", message: "Task catalog" }),
+  scratchpad_list: () => t({ context: "Koala tool name", message: "Scratchpad list" }),
+  scratchpad_add: () => t({ context: "Koala tool name", message: "Scratchpad add" }),
+  scratchpad_update: () => t({ context: "Koala tool name", message: "Scratchpad update" }),
+  scratchpad_complete: () => t({ context: "Koala tool name", message: "Scratchpad complete" }),
+  scratchpad_remove: () => t({ context: "Koala tool name", message: "Scratchpad remove" }),
+  board_tickets: () => t({ context: "Koala tool name", message: "Board tickets" }),
+  ticket_get: () => t({ context: "Koala tool name", message: "Ticket get" }),
+  ticket_create: () => t({ context: "Koala tool name", message: "Ticket create" }),
+  ticket_update: () => t({ context: "Koala tool name", message: "Ticket update" }),
+  ticket_comment: () => t({ context: "Koala tool name", message: "Ticket comment" }),
+  schedule_create: () => t({ context: "Koala tool name", message: "Schedule create" }),
+  schedule_list: () => t({ context: "Koala tool name", message: "Schedule list" }),
+  schedule_update: () => t({ context: "Koala tool name", message: "Schedule update" }),
+  schedule_cancel: () => t({ context: "Koala tool name", message: "Schedule cancel" }),
+  end_call: () => t({ context: "Koala tool name", message: "End call" }),
+  call_user: () => t({ context: "Koala tool name", message: "Call user" }),
+  skill_read: () => t({ context: "Koala tool name", message: "Skill read" }),
+  skill_create: () => t({ context: "Koala tool name", message: "Skill create" }),
+  skill_update: () => t({ context: "Koala tool name", message: "Skill update" }),
+  skill_delete: () => t({ context: "Koala tool name", message: "Skill delete" }),
+  run_subagent: () => t({ context: "Koala tool name", message: "Run subagent" }),
+  create_space: () => t({ context: "Koala tool name", message: "Create space" }),
+  spawn_bot: () => t({ context: "Koala tool name", message: "Spawn bot" }),
+  update_bot: () => t({ context: "Koala tool name", message: "Update bot" }),
+  list_fleet: () => t({ context: "Koala tool name", message: "List fleet" }),
+  create_group: () => t({ context: "Koala tool name", message: "Create group" }),
+  update_group: () => t({ context: "Koala tool name", message: "Update group" }),
+  organize_bot: () => t({ context: "Koala tool name", message: "Organize bot" }),
+  set_child_instructions: () =>
+    t({ context: "Koala tool name", message: "Set child instructions" }),
+  set_child_bot_model: () => t({ context: "Koala tool name", message: "Set child bot model" }),
+  create_child_routine: () => t({ context: "Koala tool name", message: "Create child routine" }),
+  archive_bot: () => t({ context: "Koala tool name", message: "Archive bot" }),
+  message_bot: () => t({ context: "Koala tool name", message: "Message bot" }),
+  handoff_to_bot: () => t({ context: "Koala tool name", message: "Handoff to bot" }),
+  update_preferences: () => t({ context: "Koala tool name", message: "Update preferences" }),
+  feedback: () => t({ context: "Koala tool name", message: "Feedback" }),
+  connect_agent: () => t({ context: "Koala tool name", message: "Connect agent" }),
+  respond_agent_connection: () =>
+    t({ context: "Koala tool name", message: "Respond agent connection" }),
+  message_agent: () => t({ context: "Koala tool name", message: "Message agent" }),
+};
+
+/** The original's wording, kept for a name this list does not know (a tool from a newer server). */
+function plainToolName(name: string) {
+  const words = name.replaceAll("_", " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+export function koalaToolLabel(name: string): string {
+  const label = Object.hasOwn(TOOL_LABELS, name) ? TOOL_LABELS[name as BuiltinToolName] : undefined;
+  return label ? label() : plainToolName(name);
+}

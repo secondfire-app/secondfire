@@ -17,6 +17,7 @@ import {
 } from "@rakazo/ui-web";
 import { X } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
+import { koalaToolLabel } from "../../lib/koala-tool-labels";
 import { thinkingLevelLabel } from "../../lib/model-catalog";
 import { ChatModelPicker } from "./chat-model-picker";
 
@@ -96,10 +97,8 @@ export function SwitchRow({
   );
 }
 
-function humanizeTool(name: string) {
-  const words = name.replaceAll("_", " ");
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
+// Koala: the tools are named in the reader's language.
+const humanizeTool = koalaToolLabel;
 
 /** The model row and, when the model offers levels, a thinking row under it. */
 export function ModelRow({

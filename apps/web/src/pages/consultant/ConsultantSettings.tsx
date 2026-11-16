@@ -310,20 +310,50 @@ export function ConsultantCancelInvites() {
   const { t } = useLingui();
   const rpc = useSpaceRpc();
   const [message, setMessage] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
   return (
-    <div className="px-1 text-caption text-muted-foreground">
-      <button
-        type="button"
+    <div className="space-y-2">
+      <Button
+        variant="outline"
+        className="rounded-full pointer-coarse:min-h-11 pointer-coarse:px-4"
         onClick={() => {
-          void rpc.consultantAdmin
-            .cancelInvites()
-            .then(() => setMessage(t`Consultant invitations cancelled`))
-            .catch(() => setMessage(t`Could not cancel the invitations.`));
+          setMessage("");
+          setConfirming(true);
         }}
       >
         <Trans>Cancel open consultant invitations</Trans>
-      </button>
-      {message ? <p role="status">{message}</p> : null}
+      </Button>
+      {message ? (
+        <p role="status" className="px-1 text-body-sm text-muted-foreground">
+          {message}
+        </p>
+      ) : null}
+      {confirming ? (
+        <ConfirmDialog
+          title={<Trans>Cancel the open consultant invitations?</Trans>}
+          description={
+            <Trans>
+              The invitation links already sent stop working. Consultants who have already joined
+              keep their access.
+            </Trans>
+          }
+          confirmLabel={<Trans>Cancel invitations</Trans>}
+          busy={busy}
+          onCancel={() => setConfirming(false)}
+          onConfirm={() => {
+            setBusy(true);
+            void rpc.consultantAdmin
+              .cancelInvites()
+              .then(() => setMessage(t`Consultant invitations cancelled`))
+              .catch(() => setMessage(t`Could not cancel the invitations.`))
+              .finally(() => {
+                setBusy(false);
+                setConfirming(false);
+              });
+          }}
+        />
+      ) : null}
     </div>
   );
 }

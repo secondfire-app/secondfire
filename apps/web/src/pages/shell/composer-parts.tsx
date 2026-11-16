@@ -72,6 +72,7 @@ export function MentionPicker({
   return (
     <PersonMentionList
       hasPeople={options.some((mention) => mention.kind === "user")}
+      options={options}
       activeIndex={activeIndex}
       id={listboxId}
       role="listbox"

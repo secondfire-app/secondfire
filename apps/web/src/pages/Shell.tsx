@@ -72,7 +72,7 @@ import * as Away from "./away-summary/ShellAwaySummary";
 import { ConsultantCompany, useConsultantRoute } from "./consultant/ConsultantCompany";
 import { HostComputerPrompt } from "./HostComputerPrompt";
 import { memoryReceiptPageProps } from "./memory/koala-memory-receipt-data";
-import { MemoryPage } from "./memory/MemoryPage";
+import { MemoryRoutePage as MemoryPage } from "./memory/koala-memory-route";
 import { ArchivedChats } from "./shell/archived-chats";
 import type { ChatMenuState, ChatMenuTarget } from "./shell/chat-context-menu";
 import { ChatContextMenu } from "./shell/chat-context-menu";

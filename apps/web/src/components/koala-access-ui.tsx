@@ -80,6 +80,7 @@ export function KoalaAccessPill({
     <button
       type="button"
       className={`${className} hover:bg-muted focus-visible:outline-ring`}
+      data-koala-touch
       aria-label={label}
       onClick={onClick}
     >
@@ -255,19 +256,40 @@ export function KoalaAccessFooter({
   busy,
   disabled = false,
   label,
+  hint,
 }: {
   onCancel: () => void;
   onSave: () => void;
   busy: boolean;
   disabled?: boolean;
   label?: ReactNode;
+  /** Why Save is still grey, when the reason is not on screen. */
+  hint?: ReactNode;
 }) {
   return (
     <>
-      <Button variant="outline" className="rounded-full" disabled={busy} onClick={onCancel}>
+      {hint ? (
+        <p
+          role="status"
+          data-testid="koala-access-save-hint"
+          className="mr-auto min-w-0 self-center text-body-sm text-muted-foreground"
+        >
+          {hint}
+        </p>
+      ) : null}
+      <Button
+        variant="outline"
+        className="rounded-full pointer-coarse:min-h-11 pointer-coarse:px-4"
+        disabled={busy}
+        onClick={onCancel}
+      >
         <Trans>Cancel</Trans>
       </Button>
-      <Button className="rounded-full" disabled={busy || disabled} onClick={onSave}>
+      <Button
+        className="rounded-full pointer-coarse:min-h-11 pointer-coarse:px-4"
+        disabled={busy || disabled}
+        onClick={onSave}
+      >
         {label ?? <Trans>Save</Trans>}
       </Button>
     </>

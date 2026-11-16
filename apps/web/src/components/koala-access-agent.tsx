@@ -422,6 +422,9 @@ function KoalaAccessGrantEditor({
           onSave={save}
           busy={mutation.busy}
           disabled={!dirty || !level || (level === "limited" && !selection)}
+          hint={
+            level === "limited" && !selection ? <Trans>Choose the boundaries first.</Trans> : null
+          }
         />
       }
     >

@@ -356,3 +356,22 @@ it("says what a page is for only where its name does not", async () => {
     await voice.cleanup();
   }
 });
+
+it("hides the personal sections' strip on a phone while a space's page is open", async () => {
+  const strip = (container: HTMLElement) =>
+    container.querySelector('[data-testid="settings-nav"]')?.parentElement?.className ?? "";
+  const space = await render({ space: acme, spaces, section: "space" });
+  try {
+    // One "back" in the header is enough there; a wide screen keeps its side list.
+    expect(strip(space.container)).toContain("max-md:hidden");
+    expect(strip(space.container)).toContain("md:contents");
+  } finally {
+    await space.cleanup();
+  }
+  const general = await render({ space: acme, spaces, section: "general" });
+  try {
+    expect(strip(general.container)).not.toContain("max-md:hidden");
+  } finally {
+    await general.cleanup();
+  }
+});

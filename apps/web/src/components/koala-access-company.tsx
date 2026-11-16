@@ -183,10 +183,17 @@ function KoalaAccessPeople({
             person.role !== "owner" &&
             (company.me.canAppointCompanyAdmins || person.role !== "companyAdmin");
           return (
-            <div key={person.userId} className={`${KOALA_ACCESS_ROW} max-sm:gap-2 max-sm:px-3`}>
-              <KoalaAccessAvatar name={person.name} />
-              <div className="min-w-0 flex-1">
-                <p className="flex min-w-0 text-body font-medium">
+            // On a phone the role sits under the name, so the name has the whole row to itself.
+            <div
+              key={person.userId}
+              data-testid="koala-access-person"
+              className={`${KOALA_ACCESS_ROW} max-sm:grid max-sm:grid-cols-[auto_auto_minmax(0,1fr)] max-sm:gap-x-2.5 max-sm:gap-y-1.5 max-sm:px-3`}
+            >
+              <span className="max-sm:row-span-2 max-sm:self-start">
+                <KoalaAccessAvatar name={person.name} />
+              </span>
+              <div className="min-w-0 flex-1 max-sm:contents">
+                <p className="flex min-w-0 text-body font-medium max-sm:col-span-2 max-sm:col-start-2">
                   <span className="truncate">{person.name}</span>
                   {person.userId === userId ? (
                     <span className="ml-2 shrink-0 font-normal text-muted-foreground">
@@ -194,31 +201,33 @@ function KoalaAccessPeople({
                     </span>
                   ) : null}
                 </p>
-                <p className="mt-1 truncate text-body-sm text-muted-foreground">
+                <p className="mt-1 truncate text-body-sm text-muted-foreground max-sm:col-start-3 max-sm:row-start-2 max-sm:mt-0 max-sm:self-center">
                   {teams || t`No team`}
                 </p>
               </div>
-              {/* The owner's short way: the role window opens already on company administrator. */}
+              {/* The owner's short way: the role window opens already on company administrator. On a
+                  phone it was a bare shield that opened the same window as the role beside it: there
+                  the role alone stays. */}
               {company.me.canAppointCompanyAdmins && person.role === "member" ? (
                 <Button
                   variant="outline"
-                  className={`${KOALA_ACCESS_ROW_ACTION} max-sm:w-8 max-sm:px-0`}
+                  className={`${KOALA_ACCESS_ROW_ACTION} max-sm:hidden`}
                   aria-label={t`Make ${person.name} a company administrator`}
                   title={t`Make company administrator`}
                   onClick={() => onEdit(person, true)}
                 >
                   <ShieldPlus size={14} aria-hidden="true" />
-                  <span className="max-sm:hidden">
-                    <Trans>Make company administrator</Trans>
-                  </span>
+                  <Trans>Make company administrator</Trans>
                 </Button>
               ) : null}
-              <KoalaAccessPill
-                label={t`Change role for ${person.name}`}
-                onClick={editable ? () => onEdit(person) : undefined}
-              >
-                <RoleName role={person.role} />
-              </KoalaAccessPill>
+              <span className="flex shrink-0 max-sm:col-start-2 max-sm:row-start-2">
+                <KoalaAccessPill
+                  label={t`Change role for ${person.name}`}
+                  onClick={editable ? () => onEdit(person) : undefined}
+                >
+                  <RoleName role={person.role} />
+                </KoalaAccessPill>
+              </span>
             </div>
           );
         })}

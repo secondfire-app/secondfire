@@ -19,14 +19,26 @@ import { MemoryReceiptHistory, MemoryReceiptLatest } from "./koala-memory-receip
 
 type Draft = { path: string; content: string; expectedRevision: string | null };
 
+/**
+ * How a change of the open sheet reaches the address bar: "push" adds a step the browser's Back
+ * can undo, "replace" swaps the current one, "back" closes the sheet the way Back would.
+ */
+export type MemorySheetStep = "push" | "replace" | "back";
+
 export function MemoryPage({
   rpc,
   onOpenNavigation,
   receiptContext,
+  sheetPath,
+  onSheetPath,
 }: {
   rpc: RpcClient;
   onOpenNavigation: () => void;
   receiptContext?: MemoryReceiptContext;
+  /** The open sheet, when the page's address holds it (see koala-memory-route). */
+  sheetPath?: string | null;
+  /** Given together with `sheetPath`: the address, not this component, remembers the open sheet. */
+  onSheetPath?: (path: string | null, step: MemorySheetStep) => void;
 }) {
   const { t, i18n } = useLingui();
   const mobile = useIsMobile();
@@ -35,7 +47,16 @@ export function MemoryPage({
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [ownSelected, setOwnSelected] = useState<string | null>(null);
+  const selected = onSheetPath ? (sheetPath ?? null) : ownSelected;
+  const selectedRef = useRef(selected);
+  selectedRef.current = selected;
+  const onSheetPathRef = useRef(onSheetPath);
+  onSheetPathRef.current = onSheetPath;
+  const setSelected = useCallback((path: string | null, step: MemorySheetStep) => {
+    if (onSheetPathRef.current) onSheetPathRef.current(path, step);
+    else setOwnSelected(path);
+  }, []);
   const [document, setDocument] = useState<MemorySheetDocument | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
   const [view, setView] = useState<"sheets" | "map">("sheets");
@@ -54,7 +75,7 @@ export function MemoryPage({
     setDocument(null);
     if (revoked) {
       setDraft(null);
-      setSelected(null);
+      setSelected(null, "replace");
     }
     setReload((value) => value + 1);
   });
@@ -98,7 +119,8 @@ export function MemoryPage({
           );
         }
         // useIsMobile settles after the first paint; even a cached response must start with the list on phones.
-        if (window.innerWidth >= 768) setSelected((previous) => previous ?? next[0]?.path ?? null);
+        if (window.innerWidth >= 768 && !selectedRef.current && next[0])
+          setSelected(next[0].path, "replace");
       })
       .catch((error) => {
         if (!cancelled) setLoadError(explain(error));
@@ -109,7 +131,7 @@ export function MemoryPage({
     return () => {
       cancelled = true;
     };
-  }, [rpc, reload, explain]);
+  }, [rpc, reload, explain, setSelected]);
   useEffect(() => {
     let cancelled = false;
     setDocument(null);
@@ -166,7 +188,8 @@ export function MemoryPage({
   const history = useMemoryReceipts(rpc, showingMap ? null : selected, reload);
   function select(path: string | null) {
     if (draft) return;
-    setSelected(path);
+    // Opening a sheet from the list is a step Back can undo; moving between sheets is not.
+    setSelected(path, path === null ? "back" : selected ? "replace" : "push");
     const folder = sheets.find((sheet) => sheet.path === path)?.folder;
     if (folder !== undefined)
       setClosed((previous) => {
@@ -198,7 +221,7 @@ export function MemoryPage({
       const saved = await rpc.memorySheets.write(draft);
       if (!mounted.current) return;
       setDraft(null);
-      setSelected(saved.path);
+      setSelected(saved.path, "replace");
       setDocument(saved);
       setReload((value) => value + 1);
     } catch (error) {
@@ -250,8 +273,9 @@ export function MemoryPage({
           <button
             type="button"
             className="memory-back"
+            data-koala-touch
             disabled={Boolean(draft)}
-            onClick={() => setSelected(null)}
+            onClick={() => setSelected(null, "back")}
           >
             <ArrowLeft size={18} />
             <Trans>Sheets</Trans>
@@ -260,6 +284,7 @@ export function MemoryPage({
           <button
             type="button"
             className="memory-navigation"
+            data-koala-touch
             aria-label={t`Open navigation`}
             onClick={onOpenNavigation}
           >

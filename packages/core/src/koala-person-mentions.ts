@@ -149,11 +149,17 @@ export function withPersonMentionOptions(
   return [...targets, ...options];
 }
 
-/** Preserve the upstream ten-result budget and reserve a separate, bounded people section. */
-export function personMentionPickerOptions(targets: readonly ComposerMention[], query: string) {
+/**
+ * Preserve the upstream ten-result budget and reserve a separate, bounded people section. Once
+ * something is typed after `@` the people who match come first: a typed name is most often a person.
+ */
+export function personMentionPickerOptions(
+  targets: readonly ComposerMention[],
+  query: string,
+  peopleFirst = false,
+) {
   const matches = targets.filter((target) => !query || target.name.toLowerCase().startsWith(query));
-  return [
-    ...matches.filter((target) => target.kind !== "user").slice(0, 10),
-    ...matches.filter((target) => target.kind === "user").slice(0, 5),
-  ];
+  const others = matches.filter((target) => target.kind !== "user").slice(0, 10);
+  const people = matches.filter((target) => target.kind === "user").slice(0, 5);
+  return peopleFirst ? [...people, ...others] : [...others, ...people];
 }

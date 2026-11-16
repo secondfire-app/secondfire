@@ -7228,7 +7228,7 @@ msgstr "Nessuna esecuzione corrisponde a questi filtri."
 #: apps/mobile/components/routine-run-history.tsx
 #: apps/web/src/pages/ActivityList.tsx
 msgid "No runs yet"
-msgstr "Ancora nessuna esecuzione"
+msgstr "Nessuna novità"
 
 #: apps/mobile/app/page-share.tsx
 msgid "No sign-in needed"
@@ -14002,3 +14002,526 @@ msgstr "Vedi le sue istruzioni"
 #: apps/web/src/components/koala-access-panel.tsx
 msgid "You see its memory"
 msgstr "Vedi la sua memoria"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Add mcp server"
+msgstr "Aggiungere un collegamento a un servizio esterno"
+
+#: apps/web/src/pages/shell/koala-person-call-view.tsx
+msgid "Agents"
+msgstr "Agenti"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Archive bot"
+msgstr "Archiviare un agente"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Ask user"
+msgstr "Farti una domanda"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Attach file"
+msgstr "Allegare un file alla chat"
+
+#: apps/web/src/pages/shell/computer-panel.tsx
+msgid "Awake"
+msgstr "Attivo"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Board tickets"
+msgstr "Vedere le schede della bacheca"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Browser act"
+msgstr "Fare clic e scrivere nella pagina web"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Browser navigate"
+msgstr "Aprire una pagina web"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Browser snapshot"
+msgstr "Leggere la pagina web aperta"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Call user"
+msgstr "Chiamarti"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Cancel invitations"
+msgstr "Annulla gli inviti"
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "Cancel the open consultant invitations?"
+msgstr "Annullare gli inviti aperti per consulenti?"
+
+#: apps/web/src/components/koala-access-agent.tsx
+msgid "Choose the boundaries first."
+msgstr "Scegli prima i confini."
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Claim email address"
+msgstr "Prendere un indirizzo email"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Cloud agent cancel"
+msgstr "Fermare un agente nel cloud"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Cloud agent launch"
+msgstr "Avviare un agente nel cloud"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Cloud agent reply"
+msgstr "Rispondere a un agente nel cloud"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Cloud agent status"
+msgstr "Controllare un agente nel cloud"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Computer act"
+msgstr "Usare mouse e tastiera del computer"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Computer observe"
+msgstr "Guardare lo schermo del computer"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Connect agent"
+msgstr "Collegarsi a un agente esterno"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Connect app"
+msgstr "Chiederti di collegare un’app"
+
+#: apps/web/src/pages/shell/koala-person-call-view.tsx
+msgid "Could not load people. Try again."
+msgstr "Non riesco a caricare le persone. Riprova."
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Create child routine"
+msgstr "Programmare un’attività per un suo agente"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Create group"
+msgstr "Creare un gruppo"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Create space"
+msgstr "Creare uno spazio"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Delete email"
+msgstr "Eliminare un’email"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "End call"
+msgstr "Chiudere una chiamata"
+
+#: apps/web/src/pages/shell/koala-composer-mentions.ts
+msgid "Everyone in this group"
+msgstr "Tutti in questo gruppo"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Feedback"
+msgstr "Inviare una segnalazione"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Forget memory"
+msgstr "Dimenticare un ricordo"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Forget secret"
+msgstr "Dimenticare una password"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Generate image"
+msgstr "Creare un’immagine"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Generate secret"
+msgstr "Creare una password"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Generate video"
+msgstr "Creare un video"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Handoff to bot"
+msgstr "Passare il lavoro a un altro agente"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Koala prepare email"
+msgstr "Preparare una bozza di email"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Launch app"
+msgstr "Aprire un programma"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "List files"
+msgstr "Vedere l’elenco dei file"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "List fleet"
+msgstr "Vedere i propri agenti"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "List secrets"
+msgstr "Vedere quali password ha a disposizione"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Message agent"
+msgstr "Scrivere a un agente esterno"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Message bot"
+msgstr "Scrivere a un altro agente"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Message user"
+msgstr "Scriverti un messaggio"
+
+#: apps/web/src/pages/shell/bot-panel.tsx
+msgid "More actions"
+msgstr "Altre azioni"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Open path"
+msgstr "Aprire un file o una cartella"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Organize bot"
+msgstr "Spostare un agente in un gruppo"
+
+#: apps/mobile/app/bot-settings.tsx
+#: apps/web/src/pages/shell/bot-panel.tsx
+msgid "Own computer"
+msgstr "Un computer tutto suo"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Paid request"
+msgstr "Fare una richiesta a pagamento"
+
+#: apps/web/src/components/koala-access-create.tsx
+msgid "People, teams, privacy"
+msgstr "Persone, team, riservatezza"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Purchase status"
+msgstr "Controllare un acquisto"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Read email"
+msgstr "Leggere le email"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Read file"
+msgstr "Leggere un file"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Read history"
+msgstr "Rileggere le chat passate"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Recall memory"
+msgstr "Cercare tra i ricordi"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Reflect memory"
+msgstr "Riordinare i ricordi"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Remember"
+msgstr "Ricordare"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Render plot"
+msgstr "Disegnare un grafico"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Request purchase"
+msgstr "Chiedere un acquisto"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Request secret"
+msgstr "Chiederti una password o una chiave"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Request takeover"
+msgstr "Chiederti di prendere il controllo"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Respond agent connection"
+msgstr "Rispondere a una richiesta di collegamento"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Run subagent"
+msgstr "Far lavorare un aiutante"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Save memory"
+msgstr "Salvare un ricordo"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Save page"
+msgstr "Salvare una pagina"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Save shared memory"
+msgstr "Salvare nella memoria condivisa"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Schedule cancel"
+msgstr "Annullare un’attività programmata"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Schedule create"
+msgstr "Programmare un’attività"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Schedule list"
+msgstr "Vedere le attività programmate"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Schedule update"
+msgstr "Modificare un’attività programmata"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Scratchpad add"
+msgstr "Aggiungere un appunto"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Scratchpad complete"
+msgstr "Segnare un appunto come fatto"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Scratchpad list"
+msgstr "Leggere gli appunti"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Scratchpad remove"
+msgstr "Togliere un appunto"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Scratchpad update"
+msgstr "Modificare un appunto"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Search history"
+msgstr "Cercare nelle chat passate"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Secret request"
+msgstr "Usare una password in una richiesta"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Send email"
+msgstr "Inviare email"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Service call"
+msgstr "Usare un servizio"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Service search"
+msgstr "Cercare un servizio"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Set child bot model"
+msgstr "Cambiare il modello di un suo agente"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Set child instructions"
+msgstr "Cambiare le istruzioni di un suo agente"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Shell"
+msgstr "Eseguire comandi sul computer"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Skill create"
+msgstr "Creare una competenza"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Skill delete"
+msgstr "Eliminare una competenza"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Skill read"
+msgstr "Leggere una competenza"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Skill update"
+msgstr "Modificare una competenza"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Spawn bot"
+msgstr "Creare un agente"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Task catalog"
+msgstr "Vedere le attività disponibili"
+
+#: apps/web/src/components/koala-access-create.tsx
+msgid "Teams, privacy"
+msgstr "Team, riservatezza"
+
+#: apps/web/src/pages/VoiceSettingsOverlay.tsx
+msgid "That voice isn't offered by this server, so it used {served} instead."
+msgstr "Questo server non offre quella voce: è stata usata {served}."
+
+#: apps/web/src/pages/consultant/ConsultantSettings.tsx
+msgid "The invitation links already sent stop working. Consultants who have already joined keep their access."
+msgstr "I link di invito già mandati smettono di funzionare. I consulenti già entrati restano."
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Ticket comment"
+msgstr "Commentare una scheda della bacheca"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Ticket create"
+msgstr "Creare una scheda nella bacheca"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Ticket get"
+msgstr "Leggere una scheda della bacheca"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Ticket update"
+msgstr "Modificare una scheda della bacheca"
+
+#. placeholder {0}: routine.name
+#: apps/web/src/pages/RoutineList.tsx
+msgid "Turn {0} on or off"
+msgstr "Attiva o disattiva {0}"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Update bot"
+msgstr "Modificare un agente"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Update group"
+msgstr "Modificare un gruppo"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Update preferences"
+msgstr "Cambiare le tue preferenze"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "User computer act"
+msgstr "Usare mouse e tastiera del tuo computer"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "User computer observe"
+msgstr "Guardare lo schermo del tuo computer"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "User computer shell"
+msgstr "Eseguire comandi sul tuo computer"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Web fetch"
+msgstr "Leggere una pagina dal web"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Web search"
+msgstr "Cercare sul web"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Write file"
+msgstr "Scrivere un file"
