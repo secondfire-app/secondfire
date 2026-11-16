@@ -810,6 +810,7 @@ describe("GraphileJobWorkerHost runner lifecycle", () => {
   });
 
   it("logs when history compaction fails permanently", async () => {
+    const privateRunId = "private-payload-run-8f46";
     const first = mockRunner();
     run.mockResolvedValueOnce(first.runner);
     const sink = createTestSink();
@@ -847,7 +848,7 @@ describe("GraphileJobWorkerHost runner lifecycle", () => {
       failed?.({
         job: {
           task_identifier: "run.continue",
-          payload: wrapJobPayload({ runId: "run-1" }),
+          payload: wrapJobPayload({ runId: privateRunId }),
           attempts: 25,
           max_attempts: 25,
           created_at: new Date(),
@@ -884,7 +885,7 @@ describe("GraphileJobWorkerHost runner lifecycle", () => {
         error: expect.objectContaining({ message: "handler failed" }),
       }),
     ]);
-    expect(JSON.stringify(sink.events.at(-1))).not.toContain("run-1");
+    expect(JSON.stringify(sink.events.at(-1))).not.toContain(privateRunId);
   });
 
   it("wakes a pending restart delay when stop is called", async () => {

@@ -25,6 +25,8 @@ export function translateKoalaRpcError(message: unknown): string | undefined {
       return t`The bot is no longer waiting`;
     case "Could not take control of the computer":
       return t`Could not take control of the computer`;
+    case "rakazo-shared and IDs starting with bot- are reserved for Rakazo.":
+      return t`rakazo-shared and IDs starting with bot- are reserved for Rakazo.`;
     default:
       return undefined;
   }

@@ -647,7 +647,11 @@ describe("createRepos.createBot computer", () => {
     const upserts: string[] = [];
     let computer = { id: "", scope: "team" };
     const tx = {
-      $queryRaw: vi.fn(async () => []),
+      $queryRaw: vi.fn(async (query: unknown) =>
+        Array.isArray(query) && query.join("").includes('AS "createdCount"')
+          ? [{ createdCount: 0n }]
+          : [],
+      ),
       spaceMember: {
         findUnique: vi.fn(async () => ({ organizationId: "org-1", space: { deletingAt: null } })),
         findFirst: vi.fn(async () => ({ userId: "owner-1" })),
