@@ -29,6 +29,7 @@ import {
   teamComputerUserId,
 } from "./computers.js";
 import { requireKoalaBotAccess, requireKoalaCompanyManager } from "./koala-access.js";
+import { koalaGuardSectionDelete } from "./koala-access-layout.js";
 import { koalaVisibleBots } from "./koala-access-visibility.js";
 import { createThreadMessageInTransaction } from "./messages.js";
 import { withNewestThreadMessages } from "./preview-messages.js";
@@ -251,6 +252,7 @@ export function createRepos(
       actor: Actor,
       input: { botId?: string; groupId?: string; name: string },
     ) {
+      if (input.botId) await requireKoalaCompanyManager(prisma, actor);
       const { name } = input;
       return prisma.$transaction(async (tx) => {
         const target = input.botId
@@ -354,6 +356,7 @@ export function createRepos(
           FOR UPDATE
         `;
         if (locked.length !== 1) throw new IsolationError();
+        await koalaGuardSectionDelete(prisma, actor, input.sectionId);
         const where = { sectionId: input.sectionId };
         const releasedBots = await tx.bot.count({ where });
         const releasedGroups = await tx.chatGroup.count({ where });
@@ -668,6 +671,7 @@ export function createRepos(
     },
 
     async reorderBots(actor: Actor, botIds: string[]): Promise<void> {
+      await requireKoalaCompanyManager(prisma, actor);
       await prisma.$transaction(async (tx) => {
         const bots = await tx.bot.findMany({
           where: {

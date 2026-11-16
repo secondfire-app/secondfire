@@ -10,6 +10,7 @@ import { cancelRunsInTransaction } from "./cancel-runs.js";
 import type { Prisma, PrismaClient } from "./client.js";
 import { expireComputerExecutionLeases, restoreBotUnderComputerQuota } from "./computers.js";
 import { transientRunEventsWhere } from "./events.js";
+import { requireKoalaCompanyManager } from "./koala-access.js";
 import { koalaVisibleBots, koalaVisibleGroups } from "./koala-access-visibility.js";
 import { deletePageShareSecrets } from "./page-shares.js";
 import { withNewestThreadMessages } from "./preview-messages.js";
@@ -654,6 +655,7 @@ export function createGroupRepos(prisma: PrismaClient) {
             },
             orderBy: groupMemberOrder,
           });
+          if (archived.length) await requireKoalaCompanyManager(prisma, actor);
           for (const { bot } of archived) {
             // The limit is the computer's owner's: a shared Team Computer is the space owner's.
             if (bot.computer) {

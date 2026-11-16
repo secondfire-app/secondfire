@@ -351,6 +351,52 @@ suite("Koala company access through HTTP and restricted PostgreSQL", () => {
       expect(await db.bot.findUnique({ where: { id: botId } })).toMatchObject({ name: "Legal" });
     },
   );
+  it("returns clean forbidden for shared ordering, agent sections and archived-agent group restoration", async () => {
+    const agents = [await makeBot("Shared ordering one"), await makeBot("Shared ordering two")];
+    for (const id of agents) await grant(`${id}-everyone`, "everyone", null, "full", null, id);
+    let groupId: string | undefined;
+    try {
+      const group = await rpc<{ id: string }>("T", "groups/create", {
+        name: "Invented restore group",
+        botIds: agents,
+      });
+      groupId = group.id;
+      const section = await rpc<{ id: string }>("T", "botSections/create", {
+        name: "Invented shared section",
+        botId: agents[0],
+      });
+      const visible = await rpc<Array<{ id: string }>>("B", "bots/list", {});
+      expect
+        .soft(
+          (await raw("B", "bots/reorder", { botIds: visible.map((bot) => bot.id).reverse() }))
+            .status,
+        )
+        .toBe(403);
+      expect
+        .soft(
+          (await raw("B", "botSections/create", { name: "Forbidden section", botId: agents[1] }))
+            .status,
+        )
+        .toBe(403);
+      expect
+        .soft((await raw("B", "botSections/remove", { sectionId: section.id })).status)
+        .toBe(403);
+      await db.bot.update({ where: { id: agents[0] }, data: { archivedAt: new Date() } });
+      await db.chatGroup.update({ where: { id: group.id }, data: { archivedAt: new Date() } });
+      expect.soft((await raw("B", "groups/restore", { groupId: group.id })).status).toBe(403);
+      expect((await raw("T", "groups/restore", { groupId: group.id })).status).toBe(200);
+      await db.chatGroup.update({ where: { id: group.id }, data: { archivedAt: new Date() } });
+      expect((await raw("B", "groups/restore", { groupId: group.id })).status).toBe(200);
+      expect(
+        (await raw("B", "botSections/create", { name: "Group only section", groupId: group.id }))
+          .status,
+      ).toBe(200);
+      await rpc("T", "botSections/remove", { sectionId: section.id });
+    } finally {
+      if (groupId) await db.chatGroup.deleteMany({ where: { id: groupId } });
+      await db.bot.deleteMany({ where: { id: { in: agents } } });
+    }
+  });
   it("allows company administrators to create an agent that starts hidden", async () => {
     await runAsTenant({ spaceId, userId: accounts.A.userId }, () =>
       createRepos(handles.prisma).createBot(
