@@ -288,6 +288,35 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
+it.each(["computer", "checks"] as const)(
+  "keeps a way to close the panel on the %s tab, which covers a narrow screen",
+  async (view) => {
+    const onClose = vi.fn();
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <BotSettings
+            bot={bot("Billing")}
+            view={view}
+            onClose={onClose}
+            computer={<div>computer</div>}
+            onSave={onSave}
+            onExport={onExport}
+            onClear={() => undefined}
+          />
+        </QueryClientProvider>,
+      );
+    });
+    await act(flush);
+    const close = [
+      ...container.querySelectorAll<HTMLButtonElement>('button[aria-label="Close panel"]'),
+    ].find((button) => !button.closest("[hidden]"));
+    expect(close).toBeDefined();
+    await act(async () => close!.click());
+    expect(onClose).toHaveBeenCalledTimes(1);
+  },
+);
+
 it("shows the profile and folds the settings away", async () => {
   await render("Billing");
   expect(container.querySelector('[data-testid="bot-profile-header"]')?.textContent).toContain(
