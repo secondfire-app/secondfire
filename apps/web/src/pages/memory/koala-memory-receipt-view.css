@@ -79,6 +79,7 @@
 }
 .koala-memory-receipt-message {
   flex: none;
+  margin-inline-start: auto;
   font-size: 12.5px;
 }
 .koala-memory-receipt-message a,
@@ -95,11 +96,14 @@
 .koala-memory-receipt-row time {
   margin-inline-start: auto;
   flex: none;
-  min-width: 70px;
+  width: 70px;
   text-align: end;
   white-space: nowrap;
   font-size: 12.5px;
   color: var(--memory-muted);
+}
+.koala-memory-receipt-message + time {
+  margin-inline-start: 0;
 }
 .koala-memory-receipt-toggle {
   display: flex;
@@ -159,7 +163,9 @@
     overflow: visible;
   }
   .koala-memory-receipt-message {
-    grid-column: 2 / -1;
+    margin-inline-start: 0;
+    grid-column: 2;
+    justify-self: end;
     grid-row: 3;
     font-size: 13.5px;
     margin-top: 3px;

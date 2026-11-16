@@ -12881,6 +12881,26 @@ msgstr "Public link"
 msgid "The consultant immediately loses access to all shared documents."
 msgstr "The consultant immediately loses access to all shared documents."
 
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Clear search"
+msgstr "Clear search"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "No sheets with this name."
+msgstr "No sheets with this name."
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Connections will appear here with your next sheet."
+msgstr "Connections will appear here with your next sheet."
+
+#: apps/web/src/pages/memory/MemoryBottomSheet.tsx
+msgid "{count, plural, one {# linked sheet} other {# linked sheets}}"
+msgstr "{count, plural, one {# linked sheet} other {# linked sheets}}"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "No sheets"
+msgstr "No sheets"
+
 #: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
 msgid "by hand"
 msgstr "by hand"

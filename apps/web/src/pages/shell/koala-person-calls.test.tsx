@@ -76,6 +76,24 @@ it("uses the same neutral initial circle for every person without an image", () 
     expect(node.style.backgroundColor).toBe("");
   }
 });
+it("uses the product group symbol and keeps initials only for people", () => {
+  const node = document.createElement("div");
+  node.innerHTML = renderToStaticMarkup(
+    <MentionPicker
+      listboxId="calls"
+      options={[
+        { kind: "group", id: "group", name: "Group" },
+        { kind: "user", id: "person", name: "Giulia" },
+      ]}
+      activeIndex={0}
+      onPick={() => {}}
+      onHighlight={() => {}}
+    />,
+  );
+  const options = node.querySelectorAll('[role="option"]');
+  expect(options[0]?.querySelector(".rakazo-group-avatar svg")).not.toBeNull();
+  expect(options[1]?.querySelector(".rounded-full")?.textContent).toBe("G");
+});
 it("uses email only for names shared by two people, not an agent", async () => {
   const { personMentionSubtitles } = await import("./koala-composer-mentions");
   const options = personMentionSubtitles(

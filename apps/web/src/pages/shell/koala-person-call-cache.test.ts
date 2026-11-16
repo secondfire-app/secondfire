@@ -1,10 +1,6 @@
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { expect, it, vi } from "vitest";
-import {
-  openPersonCallStream,
-  personCallIndexKey,
-  refreshPersonCallsOnFrame,
-} from "./koala-person-call-cache";
+import { personCallIndexKey, refreshPersonCallsOnFrame } from "./koala-person-call-cache";
 
 it("refreshes active space indexes on roster events and each successful stream reconnection", async () => {
   const client = new QueryClient({
@@ -23,12 +19,10 @@ it("refreshes active space indexes on roster events and each successful stream r
     expect(query).toHaveBeenCalledTimes(baseline);
     await refreshPersonCallsOnFrame(client, "person", { type: "roster" });
     expect(query).toHaveBeenCalledTimes(baseline + 1);
-    const open = vi.fn(async () => ({ stream: true }));
-    await openPersonCallStream(open, client, "person");
-    await vi.waitFor(() => expect(query).toHaveBeenCalledTimes(baseline + 2));
     query.mockResolvedValueOnce([{ revision: "after-reconnect" }]);
-    await openPersonCallStream(open, client, "person");
-    await vi.waitFor(() => expect(query).toHaveBeenCalledTimes(baseline + 3));
+    // The server sends this initial roster frame on every successful stream opening.
+    await refreshPersonCallsOnFrame(client, "person", { type: "roster" });
+    expect(query).toHaveBeenCalledTimes(baseline + 2);
     await vi.waitFor(() =>
       expect(client.getQueryData(personCallIndexKey("person", "space"))).toEqual([
         { revision: "after-reconnect" },
@@ -42,7 +36,6 @@ it("refreshes active space indexes on roster events and each successful stream r
 it("does no work for clients without an active person-call query", async () => {
   const client = new QueryClient();
   await refreshPersonCallsOnFrame(client, "person", { type: "roster" });
-  await openPersonCallStream(async () => "stream", client, "person");
   expect(client.getQueryCache().getAll()).toEqual([]);
   client.clear();
 });

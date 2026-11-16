@@ -12881,6 +12881,26 @@ msgstr ""
 msgid "The consultant immediately loses access to all shared documents."
 msgstr ""
 
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Clear search"
+msgstr "Zoekopdracht wissen"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "No sheets with this name."
+msgstr "Geen bladen met deze naam."
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "Connections will appear here with your next sheet."
+msgstr "Bij je volgende blad verschijnen hier de verbindingen."
+
+#: apps/web/src/pages/memory/MemoryBottomSheet.tsx
+msgid "{count, plural, one {# linked sheet} other {# linked sheets}}"
+msgstr "{count, plural, one {# gekoppeld blad} other {# gekoppelde bladen}}"
+
+#: apps/web/src/pages/memory/MemoryMap.tsx
+msgid "No sheets"
+msgstr "Geen bladen"
+
 #: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
 msgid "by hand"
 msgstr "handmatig"

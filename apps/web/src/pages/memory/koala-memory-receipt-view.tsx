@@ -190,7 +190,7 @@ export function MemoryReceiptHistory({
           <ol>
             {recent.slice(0, expanded ? 20 : 5).map((receipt) => {
               const name = actor(receipt);
-              const bot = context?.bots.find((bot) => bot.name === receipt.botName);
+              const bot = context?.bots.find((bot) => bot.id === receipt.botId);
               return (
                 <li key={receipt.id} className="koala-memory-receipt-row">
                   <span className="koala-memory-receipt-avatar">
@@ -198,7 +198,7 @@ export function MemoryReceiptHistory({
                       <LogoAvatar
                         size={24}
                         motion={false}
-                        identity={bot?.id}
+                        identity={receipt.botId ?? undefined}
                         avatarValue={bot?.color}
                         koalaAppearance={bot?.koalaAppearance}
                       />

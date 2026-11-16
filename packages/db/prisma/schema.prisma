@@ -1325,6 +1325,7 @@ model Run {
   @@index([threadId, status, createdAt])
   @@index([threadId, createdAt, id])
   @@index([userId, status, createdAt])
+  // koala_away_waiting_runs_idx is raw SQL: Prisma cannot express partial expression indexes.
   // koala_away_runs_idx is raw SQL: Prisma cannot express partial expression indexes.
   // Partial index runs_recent_activity_idx (recent foreground activity) is created in SQL.
   // Partial index runs_bot_outcome_pending_idx (unreturned bot-message outcomes) is created in SQL.
@@ -2999,6 +3000,5 @@ model MemoryReceipt {
   routineName String?
   createdAt DateTime @default(now())
   // koala_memory_receipts_lookup_idx is raw SQL: Prisma cannot express lower(path).
-  @@index([spaceId, path, createdAt(sort: Desc), id(sort: Desc)], map: "koala_memory_receipts_sheet_idx")
   @@map("koala_memory_receipts")
 }
