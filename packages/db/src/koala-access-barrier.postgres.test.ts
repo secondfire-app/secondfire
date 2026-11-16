@@ -280,6 +280,40 @@ suite("Koala hidden-agent database barrier", () => {
       (await app.query('SELECT id FROM messages WHERE "threadId"=$1', [id("group-thread")])).rows,
     ).toEqual([]);
   });
+  it("permits neutral group events only while every member agent remains visible", async () => {
+    await insert("events", {
+      id: id("neutral-event"),
+      spaceId: id("space"),
+      threadId: id("group-thread"),
+      botId: id("group-thread"),
+      seq: 99,
+      type: "thread.message.created",
+      payload: {},
+    });
+    try {
+      expect(
+        (await app.query("SELECT id FROM events WHERE id=$1", [id("neutral-event")])).rows,
+      ).toEqual([]);
+      await insert("koala_access_grants", {
+        id: id("neutral-grant"),
+        spaceId: id("space"),
+        botId: id("legal"),
+        recipient: "user",
+        userId: id("E"),
+        level: "full",
+      });
+      expect(
+        (await app.query("SELECT id FROM events WHERE id=$1", [id("neutral-event")])).rows,
+      ).toEqual([{ id: id("neutral-event") }]);
+      await owner.query("DELETE FROM koala_access_grants WHERE id=$1", [id("neutral-grant")]);
+      expect(
+        (await app.query("SELECT id FROM events WHERE id=$1", [id("neutral-event")])).rows,
+      ).toEqual([]);
+    } finally {
+      await owner.query("DELETE FROM koala_access_grants WHERE id=$1", [id("neutral-grant")]);
+      await owner.query("DELETE FROM events WHERE id=$1", [id("neutral-event")]);
+    }
+  });
   it("filters agent lists and details even inside a named system bypass", async () => {
     const runtime = createDb(process.env.DATABASE_URL!, { encryptContent: false });
     const actor = {

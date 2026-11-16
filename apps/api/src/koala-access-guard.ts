@@ -1,6 +1,7 @@
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { requireKoalaCompanyManager } from "@rakazo/db";
+import { koalaAccessFacetGuard } from "./koala-access-facets.js";
 
 /** Company management is separate from installation administration and full agent access. */
 export const KOALA_COMPANY_MANAGEMENT_RPC = new Set([
@@ -34,6 +35,12 @@ export const KOALA_COMPANY_MANAGEMENT_RPC = new Set([
   "messaging/installations/start",
   "messaging/installations/complete",
 ]);
-export async function koalaAccessRpcGuard(db: PrismaClient, actor: Actor, path: readonly string[]) {
+export async function koalaAccessRpcGuard(
+  db: PrismaClient,
+  actor: Actor,
+  path: readonly string[],
+  input?: unknown,
+) {
   if (KOALA_COMPANY_MANAGEMENT_RPC.has(path.join("/"))) await requireKoalaCompanyManager(db, actor);
+  await koalaAccessFacetGuard(db, actor, path, input);
 }

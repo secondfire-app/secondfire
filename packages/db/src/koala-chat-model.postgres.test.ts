@@ -8,7 +8,7 @@ const suite = url ? describe : describe.skip;
 suite("Koala chat model migration (PostgreSQL)", () => {
   const schema = `koala_chat_test_${process.pid}`;
   const role = `${schema}_reader`;
-  const db = new Client({ connectionString: url });
+  const db = new Client({ connectionString: process.env.DATABASE_MIGRATION_URL ?? url });
   const migration = readFileSync(
     new URL(
       "../prisma/migrations/29990102000000_koala_chat_model_preferences/migration.sql",

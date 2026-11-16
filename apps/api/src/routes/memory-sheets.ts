@@ -2,6 +2,7 @@ import { ORPCError } from "@orpc/server";
 import type { Actor, MemorySheet } from "@rakazo/contracts";
 import { memoryFolderColor } from "@rakazo/core";
 import { GUEST_ROLE, recordMemoryReceipts } from "@rakazo/db";
+import { koalaMemoryFiles } from "../koala-access-memory.js";
 import { MemoryFiles } from "../memory-files.js";
 import type { RouterContext } from "./context.js";
 import { asTenant } from "./context.js";
@@ -21,7 +22,8 @@ export function memorySheetsRoutes({ deps, os }: RouterContext) {
       });
       if (!member || member.role === GUEST_ROLE || member.member.role === GUEST_ROLE)
         throw new ORPCError("FORBIDDEN");
-      return next({ context: { ...context, actor, store: new MemoryFiles(config.directory) } });
+      const store = koalaMemoryFiles(deps.prisma, actor, new MemoryFiles(config.directory));
+      return next({ context: { ...context, actor, store } });
     });
   });
   const agents = (actor: Actor) =>

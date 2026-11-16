@@ -2,7 +2,7 @@ import type { PrismaClient } from "@rakazo/db";
 import { currentDbContext, runAsTenant } from "@rakazo/db";
 import { expect, it, vi } from "vitest";
 import type { AwayRun } from "./away-summary.js";
-import { buildAwaySummaryRow, getAwaySummary } from "./away-summary.js";
+import { buildAwaySummaryRow, getAwaySummary } from "./koala-access-away.test-support.js";
 
 const candidate = {
   id: "run",

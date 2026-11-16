@@ -278,6 +278,9 @@ type Person = { cookie: string; actor: Actor };
       notifyOnFinish: true,
     });
     fullBotId = full.id;
+    for (const id of [botId, fullBotId])
+      await asSystem(handles.prisma)
+        .$executeRaw`INSERT INTO koala_access_grants (id,"spaceId","botId",recipient,level) VALUES (${`${id}-fixture`},${owner.actor.spaceId},${id},'everyone','full')`;
     await handles.awaitIdle?.();
   }, 90_000);
   afterAll(async () => {
@@ -518,6 +521,8 @@ type Person = { cookie: string; actor: Actor };
       instructions: "",
       notifyOnFinish: true,
     });
+    await asSystem(handles.prisma)
+      .$executeRaw`INSERT INTO koala_access_grants (id,"spaceId","botId",recipient,level) VALUES (${`${agent.id}-fixture`},${owner.actor.spaceId},${agent.id},'everyone','full')`;
     await handles.awaitIdle?.();
     const ids: string[] = [];
     for (let index = 0; index < 30; index += 1)

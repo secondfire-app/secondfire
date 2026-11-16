@@ -12,6 +12,7 @@ import type { PrismaClient } from "@rakazo/db";
 import {
   contentEncryptionOf,
   INDEXED_MESSAGE,
+  koalaFilterBotFacet,
   LISTED_ARTIFACT,
   Prisma,
   storedMessageBlocks,
@@ -291,7 +292,7 @@ export async function querySpaceSearch(
     include: { bot: { select: { name: true } } },
     take: SEARCH_LIMIT,
   });
-  for (const routine of routines) {
+  for (const routine of await koalaFilterBotFacet(prisma, actor, routines, "activity")) {
     pushInto(
       contentHits,
       {

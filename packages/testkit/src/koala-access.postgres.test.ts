@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { createApp } from "@rakazo/api/app";
-import { asSystem, createRepos, runAsSystem, runAsTenant } from "@rakazo/db";
+import { asSystem, createRepos, readAccountExport, runAsSystem, runAsTenant } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sessionCookieHeader } from "./index.js";
 
@@ -398,5 +398,161 @@ suite("Koala company access through HTTP and restricted PostgreSQL", () => {
         })
       ).status,
     ).toBe(400);
+  });
+  it("redacts instructions and their history in every agent response for R and C", async () => {
+    const secret = `invented-instructions-${tag}`;
+    await db.bot.update({
+      where: { id: botId },
+      data: {
+        instructions: secret,
+        instructionHistory: [
+          {
+            id: "old",
+            instructions: `${secret}-old`,
+            reason: "Invented",
+            createdAt: new Date().toISOString(),
+          },
+        ],
+      },
+    });
+    for (const person of ["R", "C"] as const) {
+      const detail = await rpc(person, "bots/get", { botId });
+      expect(detail).toMatchObject({ instructions: "", instructionHistory: [] });
+      for (const route of ["bots/list", "spaces/list"]) {
+        expect(JSON.stringify(await rpc(person, route))).not.toContain(secret);
+      }
+      expect((await raw(person, "export/bot", { botId })).status).toBe(403);
+    }
+    for (const person of ["T", "A", "B"] as const)
+      expect(await rpc(person, "bots/get", { botId })).toMatchObject({ instructions: secret });
+  });
+
+  it("closes memory and scratchpad routes including identifier-based writes and aggregate exports", async () => {
+    const content = `invented-memory-${tag}`;
+    const document = await db.memoryDocument.create({
+      data: {
+        spaceId,
+        userId: accounts.T.userId,
+        botId,
+        scope: "bot",
+        path: "invented.md",
+        content,
+      },
+    });
+    const item = await db.scratchpadItem.create({
+      data: {
+        spaceId,
+        userId: accounts.T.userId,
+        botId,
+        title: content,
+        notes: content,
+      },
+    });
+    const calls: Array<[string, unknown]> = [
+      ["memory/list", { botId }],
+      ["memory/budget", { botId }],
+      ["memory/exportMarkdown", { botId }],
+      ["memory/update", { documentId: document.id, content: "Changed", expectedRevision: 0 }],
+      ["memory/remove", { documentId: document.id }],
+      ["scratchpad/list", { botId }],
+      ["scratchpad/create", { botId, title: "Changed", notes: "", status: "todo" }],
+      ["scratchpad/update", { itemId: item.id, title: "Changed" }],
+      ["scratchpad/remove", { itemId: item.id }],
+    ];
+    for (const person of ["R", "C"] as const) {
+      for (const [path, input] of calls)
+        expect((await raw(person, path, input)).status, `${person}:${path}`).toBe(403);
+      expect(JSON.stringify(await rpc(person, "memory/list", {}))).not.toContain(content);
+      expect(await rpc(person, "memory/exportMarkdown", {})).not.toContain(content);
+    }
+    expect(JSON.stringify(await rpc("B", "memory/list", { botId }))).toContain(content);
+  });
+
+  it("keeps R's activities but closes C's routines, checks and aggregate run list", async () => {
+    const routine = await db.routine.create({
+      data: {
+        spaceId,
+        userId: accounts.C.userId,
+        botId,
+        name: `Invented routine ${tag}`,
+        prompt: "Read only",
+        crons: ["0 9 * * *"],
+        timezone: "UTC",
+        active: false,
+      },
+    });
+    const checkId = `${tag}-facet-check`;
+    await db.$executeRaw`INSERT INTO koala_checks (id,"spaceId","botId",situation,"expectedRule") VALUES (${checkId},${spaceId},${botId},'Invented','Read only')`;
+    const thread = await db.thread.findFirstOrThrow({ where: { botId } });
+    const task = await db.task.create({
+      data: {
+        spaceId,
+        userId: accounts.T.userId,
+        botId,
+        threadId: thread.id,
+        prompt: "Invented activity",
+        status: "completed",
+      },
+    });
+    const run = await db.run.create({
+      data: {
+        spaceId,
+        userId: accounts.T.userId,
+        botId,
+        threadId: thread.id,
+        taskId: task.id,
+        status: "completed",
+        trigger: "user",
+        completedAt: new Date(),
+      },
+    });
+    for (const [path, input] of [
+      ["routines/list", { botId }],
+      ["routines/history", { routineId: routine.id }],
+      ["routines/update", { routineId: routine.id, name: "Changed" }],
+      ["routines/remove", { routineId: routine.id }],
+      ["routines/testRun", { routineId: routine.id }],
+      ["koalaChecks/list", { botId }],
+      ["koalaChecks/summary", { botId }],
+      ["koalaChecks/result", { checkId }],
+      ["koalaChecks/remove", { checkId }],
+    ] as Array<[string, unknown]>)
+      expect((await raw("C", path, input)).status, path).toBe(403);
+    expect(JSON.stringify(await rpc("C", "runs/list", { filter: "recent" }))).not.toContain(run.id);
+    expect(
+      JSON.stringify(await rpc("C", "routines/listForMentions", { botIds: [botId] })),
+    ).not.toContain(routine.id);
+    expect(JSON.stringify(await rpc("C", "search/query", { q: routine.name }))).not.toContain(
+      routine.id,
+    );
+    expect(JSON.stringify(await rpc("R", "routines/list", { botId }))).toContain(routine.id);
+    expect(JSON.stringify(await rpc("R", "runs/list", { filter: "recent" }))).toContain(run.id);
+    expect((await raw("R", "koalaChecks/list", { botId })).status).toBe(200);
+  });
+
+  it("does not let account export recover instructions or memory of a formerly owned limited agent", async () => {
+    const agent = await makeBot("Formerly owned");
+    const secret = `invented-former-secret-${tag}`;
+    await db.bot.update({
+      where: { id: agent },
+      data: { userId: accounts.R.userId, instructions: secret },
+    });
+    await grant(`${tag}-former-access`, "user", accounts.R.userId, "limited", respond, agent);
+    await db.memoryDocument.create({
+      data: {
+        spaceId,
+        userId: accounts.R.userId,
+        botId: agent,
+        scope: "bot",
+        path: "former.md",
+        content: secret,
+      },
+    });
+    const source = await readAccountExport(handles.prisma, accounts.R.userId);
+    const records = [];
+    for await (const row of source.spaces.find((space) => space.id === spaceId)!.records())
+      records.push(row);
+    expect(JSON.stringify(records)).not.toContain(secret);
+    expect(records.some((row) => row.type === "bot" && row.id === agent)).toBe(false);
   });
 });

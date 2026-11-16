@@ -9,7 +9,12 @@ import {
   userRunError,
 } from "@rakazo/core";
 import type { AwaySummaryCandidate, Prisma, PrismaClient } from "@rakazo/db";
-import { readAwaySummaryCandidates, readAwaySummaryCursor, runAsSystem } from "@rakazo/db";
+import {
+  koalaFilterBotFacet,
+  readAwaySummaryCandidates,
+  readAwaySummaryCursor,
+  runAsSystem,
+} from "@rakazo/db";
 
 const awayRunSelect = {
   id: true,
@@ -193,7 +198,9 @@ export async function getAwaySummary(
       })
     : [];
   const sourceNames = new Map(sourceBots.map((bot) => [bot.id, displayName(bot.name, "")]));
-  const byRun = new Map(runs.map((run) => [run.id, run]));
+  const byRun = new Map(
+    (await koalaFilterBotFacet(prisma, actor, runs, "activity")).map((run) => [run.id, run]),
+  );
   const byMessage = new Map(messages.map((message) => [message.id, message]));
   return {
     ...snapshot,

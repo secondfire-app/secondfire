@@ -101,6 +101,8 @@ const enabled = process.env.VERIFY_DATABASE === "1" && process.env.DATABASE_URL;
             color: "#000000",
           },
         });
+      await p.$executeRaw`INSERT INTO koala_access_grants (id,"spaceId","botId",recipient,level)
+        SELECT id || '-fixture-access', "spaceId", id, 'everyone', 'full' FROM bots WHERE "spaceId"=${ids.space}`;
       await p.thread.create({
         data: { id: ids.chat, spaceId: ids.space, userId: ids.person, botId: ids.bot },
       });
@@ -233,8 +235,8 @@ const enabled = process.env.VERIFY_DATABASE === "1" && process.env.DATABASE_URL;
     const query = vi.spyOn(db.prisma, "$queryRaw");
     try {
       const result = await api().memoryReceipts.list({ path: "legale/lezioni.md" });
-      // One receipt lookup and one batched visibility lookup, regardless of source count.
-      expect(query).toHaveBeenCalledTimes(2);
+      // Folder access, receipt rows, receipt facets and source visibility are batched independently.
+      expect(query).toHaveBeenCalledTimes(4);
       for (const suffix of ["hidden", "archived", "thin"])
         expect(result.receipts.find((row) => row.id === `${tag}-${suffix}`)).toMatchObject({
           sourceThreadId: null,

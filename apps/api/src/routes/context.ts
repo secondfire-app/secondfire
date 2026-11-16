@@ -465,7 +465,7 @@ export function createRouterContext(deps: RouterDeps) {
   });
 
   const authed = os.use(signedIn).use(async ({ context, next, path }, input) => {
-    await koalaAccessRpcGuard(deps.prisma, context.actor, path);
+    await koalaAccessRpcGuard(deps.prisma, context.actor, path, input);
     const result = await next();
     const event = procedureSecurityEvent(path, input, context.actor);
     if (event) await recordSecurityEvent(event);

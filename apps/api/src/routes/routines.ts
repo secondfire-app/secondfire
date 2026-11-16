@@ -16,7 +16,7 @@ import {
   hasMixedOneShotSchedule,
   isOneShotRoutineCrons,
 } from "@rakazo/core";
-import { IsolationError, isRecordNotFound, Prisma } from "@rakazo/db";
+import { IsolationError, isRecordNotFound, koalaBotsWithFacet, Prisma } from "@rakazo/db";
 import { assertEmailTrigger } from "../bot-email-address.js";
 import { assertRoutineModel } from "../model-pins.js";
 import { listRoutineRuns } from "../routine-runs.js";
@@ -55,7 +55,7 @@ export function routinesRoutes(ctx: RouterContext) {
       listForMentions: authed.routines.listForMentions.handler(async ({ context, input }) => {
         const { actor } = context;
         // Same ownership predicates as getBot, so a batch never widens what routines/list allows.
-        const bots = await deps.prisma.bot.findMany({
+        let bots = await deps.prisma.bot.findMany({
           where: {
             id: { in: input.botIds },
             spaceId: actor.spaceId,
@@ -63,6 +63,7 @@ export function routinesRoutes(ctx: RouterContext) {
           },
           select: { id: true },
         });
+        bots = await koalaBotsWithFacet(deps.prisma, actor, bots, "activity");
         const rows = await deps.prisma.routine.findMany({
           where: { botId: { in: bots.map((bot) => bot.id) }, spaceId: actor.spaceId },
         });

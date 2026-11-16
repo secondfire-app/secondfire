@@ -79,6 +79,7 @@ export async function readAwaySummaryCandidates(
       SELECT r.id, r.status, r."threadId", ${eventAt} AS "eventAt"
       FROM runs r ${joins}
       WHERE r.status IN ('completed','failed') AND ${eventAt} > ${cursor.since} AND ${eligible}
+        AND r."completedAt" > ${cursor.since} AND r."completedAt" <= ${now}
         AND ${absentAtOutcome}
       ORDER BY ${eventAt} DESC, r.id DESC
       LIMIT GREATEST(0, 201 - (SELECT COUNT(*) FROM waiting))

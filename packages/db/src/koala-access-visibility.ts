@@ -1,5 +1,6 @@
 import type { PrismaClient } from "./client.js";
 import type { KoalaAccessScope } from "./koala-access.js";
+import { koalaBotAccessMap } from "./koala-access-facets.js";
 import { runAsSystem } from "./row-security.js";
 import { IsolationError } from "./scope.js";
 
@@ -15,16 +16,19 @@ export async function koalaVisibleBots<T extends { id: string }>(
   const parentId = (bot: T) =>
     "parentBotId" in bot && typeof bot.parentBotId === "string" ? bot.parentBotId : null;
   const ids = bots.flatMap((bot) => (parentId(bot) ? [bot.id, parentId(bot)!] : [bot.id]));
-  const rows = await db.$queryRaw<Array<{ id: string }>>`
-    SELECT id FROM bots WHERE id = ANY(${ids}::text[])
-      AND (${scope.spaceId ?? null}::text IS NULL OR "spaceId"=${scope.spaceId ?? null})
-      AND koala_effective_bot_access(id,${scope.userId})->>'level' <> 'hidden'`;
-  const visible = new Set(rows.map((row) => row.id));
+  const access = await koalaBotAccessMap(db, scope, ids);
+  const visible = new Set(
+    [...access].filter(([, value]) => value.level !== "hidden").map(([id]) => id),
+  );
   return bots
     .filter((bot) => visible.has(bot.id))
-    .map((bot) =>
-      parentId(bot) && !visible.has(parentId(bot)!) ? { ...bot, parentBotId: null } : bot,
-    );
+    .map((bot) => ({
+      ...bot,
+      ...(parentId(bot) && !visible.has(parentId(bot)!) ? { parentBotId: null } : {}),
+      ...(!access.get(bot.id)?.boundaries.instructions && "instructions" in bot
+        ? { instructions: "", instructionHistory: [], teamChatRules: "" }
+        : {}),
+    }));
 }
 
 export async function koalaVisibleGroups<T extends { id: string }>(

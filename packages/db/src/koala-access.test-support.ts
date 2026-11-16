@@ -12,25 +12,26 @@ export function withKoalaFullAccessFixture<T extends object>(client: T): T {
   const raw = Reflect.get(client, "$queryRaw");
   const query = (sql: TemplateStringsArray, ...values: unknown[]) => {
     const text = Array.isArray(sql) ? sql.join("?") : "";
-    if (text.includes("koala_effective_bot_access(b.id")) {
-      return Promise.resolve([
-        {
-          access: {
-            ...KOALA_HIDDEN_ACCESS,
-            level: "full",
-            reason: "owner",
-            boundaries: {
-              mode: "act",
-              email: true,
-              files: true,
-              computer: true,
-              instructions: true,
-              memory: true,
-              activity: true,
-            },
-          },
+    if (
+      text.includes("koala_effective_bot_access(b.id") ||
+      text.includes("AS access FROM bots WHERE id = ANY")
+    ) {
+      const access = {
+        ...KOALA_HIDDEN_ACCESS,
+        level: "full",
+        reason: "owner",
+        boundaries: {
+          mode: "act",
+          email: true,
+          files: true,
+          computer: true,
+          instructions: true,
+          memory: true,
+          activity: true,
         },
-      ]);
+      };
+      const ids = values.find(Array.isArray) as string[] | undefined;
+      return Promise.resolve(ids ? ids.map((id) => ({ id, access })) : [{ access }]);
     }
     if (/SELECT id FROM (bots|chat_groups|threads) WHERE id\s*=\s*ANY/.test(text)) {
       return Promise.resolve((values[0] as string[]).map((id) => ({ id })));

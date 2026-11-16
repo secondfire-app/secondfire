@@ -10,7 +10,7 @@ import {
   truncatePlainText,
 } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { Prisma } from "@rakazo/db";
+import { koalaFilterBotFacet, Prisma } from "@rakazo/db";
 
 const RECENT_LIMIT = 20;
 // Background ticket work belongs on the board, not in the activity list. A background helper and
@@ -97,7 +97,7 @@ export async function listSpaceRuns(
         : [{ completedAt: "desc" }, { updatedAt: "desc" }, { id: "desc" }],
   });
 
-  return rows.map((row) => ({
+  return (await koalaFilterBotFacet(prisma, actor, rows, "activity")).map((row) => ({
     runId: row.id,
     botId: row.botId,
     botName: row.bot.name,
@@ -129,6 +129,7 @@ async function latestFinishedRunPerChat(prisma: PrismaClient, actor: Actor): Pro
       JOIN bots b ON b.id = r."botId"
       WHERE r."spaceId" = ${actor.spaceId}
         AND b."archivedAt" IS NULL
+        AND (koala_effective_bot_access(b.id,${actor.userId})->'boundaries'->>'activity')::boolean
         AND r.trigger NOT IN (${Prisma.join([...ACTIVITY_HIDDEN_TRIGGERS])})
         AND r.status IN (${Prisma.join([...TERMINAL_STATUSES])})
       ORDER BY COALESCE('group:' || t."groupId", 'bot:' || r."botId"), r."completedAt" DESC, r."updatedAt" DESC, r.id DESC

@@ -72,6 +72,20 @@ const enabled =
       });
       for (const id of [tag, `${tag}-other`])
         await p.space.create({ data: { id, organizationId: tag, name: "Invented" } });
+      await p.member.create({
+        data: { id: tag, organizationId: tag, userId: tag, role: "owner", createdAt: new Date() },
+      });
+      await p.spaceMember.upsert({
+        where: { spaceId_userId: tenant(tag) },
+        create: {
+          id: tag,
+          organizationId: tag,
+          ...tenant(tag),
+          role: "owner",
+          createdAt: new Date(),
+        },
+        update: { role: "owner" },
+      });
       await p.bot.create({
         data: { id: tag, spaceId: tag, userId: tag, name: "Invented Agent", color: "#000000" },
       });
@@ -287,7 +301,12 @@ const enabled =
       await app.prisma.bot.delete({ where: { id: tag } });
       await app.prisma.user.delete({ where: { id: tag } });
     });
-    const receipt = await runAsTenant(tenant(tag), () =>
+    expect(
+      await runAsTenant(tenant(tag), () =>
+        app.prisma.memoryReceipt.findUnique({ where: { id: `${tag}-one` } }),
+      ),
+    ).toBeNull();
+    const receipt = await system(() =>
       app.prisma.memoryReceipt.findUnique({ where: { id: `${tag}-one` } }),
     );
     expect(receipt).toMatchObject({

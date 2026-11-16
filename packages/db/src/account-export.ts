@@ -1,6 +1,7 @@
 import type { AccountExportManifest, AccountExportRecord } from "@rakazo/contracts";
 import { readKoalaAppearance } from "@rakazo/contracts";
 import type { Prisma, PrismaClient } from "./client.js";
+import { koalaBotsWithFacet } from "./koala-access-facets.js";
 import { runAsTenant } from "./row-security.js";
 
 const PAGE = 200;
@@ -134,10 +135,11 @@ async function* spaceRecords(
       createdAt: iso(section.createdAt),
     };
 
-  const bots = await prisma.bot.findMany({
+  let bots = await prisma.bot.findMany({
     where: tenant,
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
+  bots = await koalaBotsWithFacet(prisma, tenant, bots, "full");
   const botIds = new Set(bots.map((bot) => bot.id));
   written.botIds.push(...botIds);
   const ownBot = (id: string | null) => (id && botIds.has(id) ? id : null);
