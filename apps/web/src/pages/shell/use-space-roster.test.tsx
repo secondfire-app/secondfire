@@ -313,6 +313,26 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("the first load of Koala memory", () => {
+  it.each([false, true])(
+    "keeps memory open when its capability arrives (empty roster: %s)",
+    async (empty) => {
+      if (empty) server.personal = { bots: [], groups: [] };
+      const bootstrap = bootstrapOf("personal");
+      bootstrap.me.memorySheetsEnabled = true;
+      state.take.mockResolvedValueOnce(bootstrap);
+      // Before capabilities arrive, /app/:botId has mounted with botId=memory.
+      await open("/app/memory");
+      expect(window.location.pathname).toBe("/app/memory");
+    },
+  );
+
+  it("repairs the unknown memory route when the capability is disabled", async () => {
+    await open("/app/memory");
+    expect(window.location.pathname).toBe("/app/home");
+  });
+});
+
 describe("a roster re-read while the shell opens a chat in another space", () => {
   it.each([
     ["the signal", rosterSignal],
