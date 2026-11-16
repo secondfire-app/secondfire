@@ -12,6 +12,7 @@ import type { PrismaClient } from "@rakazo/db";
 import { availableInSpace, recordMemoryReceipts } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { redactConnectorPayload, sanitizeConnectorError } from "./connector-safety.js";
+import { koalaMemoryConnectorBoundary } from "./koala-access-memory-connector.js";
 import {
   DEFAULT_MCP_DISCOVERY_TIMEOUT_MS,
   keepsMcpSession,
@@ -294,13 +295,21 @@ export class SpaceMemoryConnector implements ConnectorProvider {
         yield { type: "error", message: "Strumento della memoria non disponibile." };
         return;
       }
+      const boundary = await koalaMemoryConnectorBoundary(this.prisma, context);
+      if (!boundary.allows(call.args)) {
+        yield { type: "error", message: "Memory not found." };
+        return;
+      }
       calling = true;
       const result = await entry.session.callTool(route.toolName, call.args, {
         signal: context.signal,
       });
       if (!result.isError)
         void recordMemoryReceipts(this.prisma, context, route.toolName, call.args);
-      yield { type: "result", data: redactConnectorPayload(result, [this.config.url]) };
+      yield {
+        type: "result",
+        data: redactConnectorPayload(boundary.filter(result, call.args), [this.config.url]),
+      };
     } catch (error) {
       const keepsSession = calling && keepsMcpSession(used?.session, error, context.signal);
       const toolTimedOut =
