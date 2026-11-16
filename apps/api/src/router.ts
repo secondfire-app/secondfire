@@ -51,6 +51,7 @@ import { consultantRoutes } from "./routes/consultant.js";
 import { contentRoutes } from "./routes/content.js";
 import { createRouterContext } from "./routes/context.js";
 import { chatModelRoutes } from "./routes/koala-chat-model.js";
+import { koalaChecksRoutes } from "./routes/koala-checks.js";
 import { personCallsRoutes } from "./routes/koala-person-calls.js";
 import { mcpRoutes } from "./routes/mcp.js";
 import { memoryRoutes } from "./routes/memory.js";
@@ -138,6 +139,8 @@ export interface RouterDeps {
   email?: TransactionalEmailProvider;
   onEmailError?: (error: unknown) => void;
   speechSummary?: VoiceDeps["speechSummary"];
+  /** Koala fork: corrections kept as checks; absent turns the calls off. */
+  koalaChecks?: import("@rakazo/adapters").KoalaChecks;
   env: {
     /** Domain of bots' email addresses; unset when this server receives no email. */
     inboundEmailDomain?: string;
@@ -186,6 +189,7 @@ export function createRouter(deps: RouterDeps) {
     ...modelsRoutes(ctx),
     ...chatModelRoutes(ctx),
     ...personCallsRoutes(ctx),
+    ...koalaChecksRoutes(ctx),
     ...botsRoutes(ctx),
     ...threadsRoutes(ctx),
     ...computerRoutes(ctx),

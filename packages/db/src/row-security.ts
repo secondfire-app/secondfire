@@ -181,6 +181,10 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "ConsultantShare",
   "ConsultantComment",
   "ConsultantRead",
+  // Koala fork: raw-SQL tables without a Prisma model, listed by table name.
+  "koala_person_calls",
+  "koala_checks",
+  "koala_check_results",
 ]);
 
 /**

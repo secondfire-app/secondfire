@@ -12880,3 +12880,204 @@ msgstr ""
 #: apps/web/src/pages/consultant/ConsultantSettings.tsx
 msgid "The consultant immediately loses access to all shared documents."
 msgstr ""
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "“{rule}” can no longer be tried again. The rule stays in the instructions of {botName}."
+msgstr "„{rule}“ kann nicht mehr erneut geprüft werden. Die Regel bleibt in den Anweisungen von {botName}."
+
+#. placeholder {0}: count.total
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "{0, plural, one {{passed} of # respected} other {{passed} of # respected}}"
+msgstr "{0, plural, one {{passed} von # eingehalten} other {{passed} von # eingehalten}}"
+
+#. placeholder {0}: count.total
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "{0, plural, one {# check, never tried} other {# checks, never tried}}"
+msgstr "{0, plural, one {# Prüfung, nie getestet} other {# Prüfungen, nie getestet}}"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "by {name}, <0/>"
+msgstr "von {name}, <0/>"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "by {name}, today"
+msgstr "von {name}, heute"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "Checks"
+msgstr "Prüfungen"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+#: apps/web/src/pages/shell/koala-check-scope.tsx
+msgid "Correct and remember"
+msgstr "Korrigieren und merken"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "Could not delete the check."
+msgstr "Die Prüfung konnte nicht gelöscht werden."
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "Could not load the checks."
+msgstr "Die Prüfungen konnten nicht geladen werden."
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "Could not save the check. Try again."
+msgstr "Die Prüfung konnte nicht gespeichert werden. Versuche es erneut."
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "Could not start the try. Try again."
+msgstr "Der Test konnte nicht gestartet werden. Versuche es erneut."
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "Delete this check?"
+msgstr "Diese Prüfung löschen?"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "Edit the check"
+msgstr "Prüfung bearbeiten"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "For example: ask me before sending a reminder."
+msgstr "Zum Beispiel: Frag mich, bevor du eine Mahnung schickst."
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "It is the request {name} answered. You can change it."
+msgstr "Das ist die Anfrage, auf die {name} geantwortet hat. Du kannst sie ändern."
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Judgment given by Koala, it can be wrong."
+msgstr "Urteil von Koala, es kann falsch sein."
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "Koala saves it as a rule of {name} and as a check to try again."
+msgstr "Koala speichert es als Regel von {name} und als Prüfung zum erneuten Testen."
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Never tried"
+msgstr "Nie getestet"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "No checks yet"
+msgstr "Noch keine Prüfungen"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Not respected"
+msgstr "Nicht eingehalten"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Not tried yet."
+msgstr "Noch nicht getestet."
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "now"
+msgstr "jetzt"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Respected"
+msgstr "Eingehalten"
+
+#: apps/web/src/pages/shell/bot-panel.tsx
+msgctxt "Koala agent panel tab"
+msgid "Routines"
+msgstr "Aufgaben"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "Saved in the checks of {name}"
+msgstr "In den Prüfungen von {name} gespeichert"
+
+#: apps/web/src/pages/shell/koala-check-scope.tsx
+msgid "the agent"
+msgstr "der Agent"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "The rule did not fit in the memory of {name}: it is full."
+msgstr "Die Regel passte nicht mehr in das Gedächtnis von {name}: Es ist voll."
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "The situation"
+msgstr "Die Situation"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "The try takes no real action: the agent says what it would do, without tools. Tries run only by hand: each try uses two requests of your subscription."
+msgstr "Der Test führt keine echten Aktionen aus: Der Agent sagt, was er tun würde, ohne Werkzeuge. Getestet wird nur von Hand: Jeder Test nutzt zwei Anfragen deines Abos."
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "today {time}"
+msgstr "heute {time}"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "Try {current} of {total}"
+msgstr "Test {current} von {total}"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "Try all again"
+msgstr "Alle erneut testen"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Try failed"
+msgstr "Test fehlgeschlagen"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Trying"
+msgstr "Wird getestet"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Waiting"
+msgstr "Wartet"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "What it should do"
+msgstr "Was er tun soll"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "What it should have done"
+msgstr "Was er hätte tun sollen"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "What it would do now"
+msgstr "Was er jetzt tun würde"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "When {botName} gets something wrong, open the menu of its reply and choose “Correct and remember”. The correction stays here and you can try it again whenever you want."
+msgstr "Wenn {botName} etwas falsch macht, öffne das Menü seiner Antwort und wähle „Korrigieren und merken“. Die Korrektur bleibt hier und du kannst sie jederzeit erneut testen."
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Why it is not respected"
+msgstr "Warum sie nicht eingehalten wird"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Why it is respected"
+msgstr "Warum sie eingehalten wird"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "You have reached {max} checks for this agent: delete one."
+msgstr "Du hast {max} Prüfungen für diesen Agenten erreicht: Lösche eine."
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Last successful try: <0/>"
+msgstr "Letzter gelungener Test: <0/>"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "one check not respected"
+msgstr "eine Prüfung nicht eingehalten"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Try failed, <0/>"
+msgstr "Test fehlgeschlagen, <0/>"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "What it would have done"
+msgstr "Was er getan hätte"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Why it was not respected"
+msgstr "Warum sie nicht eingehalten wurde"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Why it was respected"
+msgstr "Warum sie eingehalten wurde"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "Write the request {name} answered badly."
+msgstr "Schreibe die Anfrage, auf die {name} schlecht geantwortet hat."

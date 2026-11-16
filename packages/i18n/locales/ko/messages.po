@@ -12880,3 +12880,204 @@ msgstr ""
 #: apps/web/src/pages/consultant/ConsultantSettings.tsx
 msgid "The consultant immediately loses access to all shared documents."
 msgstr ""
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "“{rule}” can no longer be tried again. The rule stays in the instructions of {botName}."
+msgstr "“{rule}”은(는) 더 이상 다시 시도할 수 없습니다. 규칙은 {botName}의 지침에 남아 있습니다."
+
+#. placeholder {0}: count.total
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "{0, plural, one {{passed} of # respected} other {{passed} of # respected}}"
+msgstr "{0, plural, other {#개 중 {passed}개 준수}}"
+
+#. placeholder {0}: count.total
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "{0, plural, one {# check, never tried} other {# checks, never tried}}"
+msgstr "{0, plural, other {검사 #개, 아직 시도 안 함}}"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "by {name}, <0/>"
+msgstr "{name}, <0/>"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "by {name}, today"
+msgstr "{name}, 오늘"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "Checks"
+msgstr "검사"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+#: apps/web/src/pages/shell/koala-check-scope.tsx
+msgid "Correct and remember"
+msgstr "수정하고 기억하기"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "Could not delete the check."
+msgstr "검사를 삭제하지 못했습니다."
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "Could not load the checks."
+msgstr "검사를 불러오지 못했습니다."
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "Could not save the check. Try again."
+msgstr "검사를 저장하지 못했습니다. 다시 시도하세요."
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "Could not start the try. Try again."
+msgstr "시도를 시작하지 못했습니다. 다시 시도하세요."
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "Delete this check?"
+msgstr "이 검사를 삭제할까요?"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "Edit the check"
+msgstr "검사 수정"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "For example: ask me before sending a reminder."
+msgstr "예: 독촉을 보내기 전에 나에게 물어봐."
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "It is the request {name} answered. You can change it."
+msgstr "{name}이(가) 답한 요청입니다. 바꿀 수 있습니다."
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Judgment given by Koala, it can be wrong."
+msgstr "Koala의 판단이며 틀릴 수 있습니다."
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "Koala saves it as a rule of {name} and as a check to try again."
+msgstr "Koala가 이것을 {name}의 규칙이자 다시 시도할 검사로 저장합니다."
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Never tried"
+msgstr "시도 안 함"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "No checks yet"
+msgstr "아직 검사가 없습니다"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Not respected"
+msgstr "지키지 않음"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Not tried yet."
+msgstr "아직 시도하지 않았습니다."
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "now"
+msgstr "지금"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Respected"
+msgstr "지킴"
+
+#: apps/web/src/pages/shell/bot-panel.tsx
+msgctxt "Koala agent panel tab"
+msgid "Routines"
+msgstr "작업"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "Saved in the checks of {name}"
+msgstr "{name}의 검사에 저장됨"
+
+#: apps/web/src/pages/shell/koala-check-scope.tsx
+msgid "the agent"
+msgstr "에이전트"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "The rule did not fit in the memory of {name}: it is full."
+msgstr "규칙이 {name}의 메모리에 들어가지 못했습니다: 가득 찼습니다."
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "The situation"
+msgstr "상황"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "The try takes no real action: the agent says what it would do, without tools. Tries run only by hand: each try uses two requests of your subscription."
+msgstr "시도는 실제 작업을 하지 않습니다. 에이전트가 도구 없이 무엇을 할지 말합니다. 시도는 직접 할 때만 실행되며, 한 번에 구독 요청 두 번을 사용합니다."
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "today {time}"
+msgstr "오늘 {time}"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "Try {current} of {total}"
+msgstr "{total}개 중 {current}번째 시도"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "Try all again"
+msgstr "모두 다시 시도"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Try failed"
+msgstr "시도 실패"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Trying"
+msgstr "시도 중"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Waiting"
+msgstr "대기 중"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "What it should do"
+msgstr "해야 할 일"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "What it should have done"
+msgstr "했어야 할 일"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "What it would do now"
+msgstr "지금이라면 할 일"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "When {botName} gets something wrong, open the menu of its reply and choose “Correct and remember”. The correction stays here and you can try it again whenever you want."
+msgstr "{botName}이(가) 틀리면 답변의 메뉴를 열고 “수정하고 기억하기”를 선택하세요. 수정 내용은 여기에 남고 원할 때 언제든 다시 시도할 수 있습니다."
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Why it is not respected"
+msgstr "지켜지지 않은 이유"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Why it is respected"
+msgstr "지켜진 이유"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "You have reached {max} checks for this agent: delete one."
+msgstr "이 에이전트의 검사가 {max}개에 도달했습니다: 하나를 삭제하세요."
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Last successful try: <0/>"
+msgstr "마지막으로 성공한 시도: <0/>"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "one check not respected"
+msgstr "지켜지지 않은 검사가 있음"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Try failed, <0/>"
+msgstr "시도 실패, <0/>"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "What it would have done"
+msgstr "했을 일"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Why it was not respected"
+msgstr "지켜지지 않았던 이유"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Why it was respected"
+msgstr "지켜졌던 이유"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "Write the request {name} answered badly."
+msgstr "{name}이(가) 잘못 답한 요청을 적어 주세요."

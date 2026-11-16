@@ -12881,3 +12881,204 @@ msgstr "公開連結"
 #: apps/web/src/pages/consultant/ConsultantSettings.tsx
 msgid "The consultant immediately loses access to all shared documents."
 msgstr "顧問將立即失去對所有共用文件的存取權限。"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "“{rule}” can no longer be tried again. The rule stays in the instructions of {botName}."
+msgstr "將無法再次嘗試「{rule}」。該規則仍保留在 {botName} 的指示中。"
+
+#. placeholder {0}: count.total
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "{0, plural, one {{passed} of # respected} other {{passed} of # respected}}"
+msgstr "{0, plural, other {# 項中 {passed} 項已遵守}}"
+
+#. placeholder {0}: count.total
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "{0, plural, one {# check, never tried} other {# checks, never tried}}"
+msgstr "{0, plural, other {# 項檢查，從未嘗試}}"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "by {name}, <0/>"
+msgstr "{name}，<0/>"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "by {name}, today"
+msgstr "{name}，今天"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "Checks"
+msgstr "檢查"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+#: apps/web/src/pages/shell/koala-check-scope.tsx
+msgid "Correct and remember"
+msgstr "更正並記住"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "Could not delete the check."
+msgstr "無法刪除檢查。"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "Could not load the checks."
+msgstr "無法載入檢查。"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "Could not save the check. Try again."
+msgstr "無法儲存檢查。請再試一次。"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "Could not start the try. Try again."
+msgstr "無法開始嘗試。請再試一次。"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "Delete this check?"
+msgstr "刪除此檢查？"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "Edit the check"
+msgstr "編輯檢查"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "For example: ask me before sending a reminder."
+msgstr "例如：寄出催款前先問我。"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "It is the request {name} answered. You can change it."
+msgstr "這是 {name} 回答的請求。你可以修改。"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Judgment given by Koala, it can be wrong."
+msgstr "由 Koala 判斷，可能有誤。"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "Koala saves it as a rule of {name} and as a check to try again."
+msgstr "Koala 會將其儲存為 {name} 的規則，以及可再次嘗試的檢查。"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Never tried"
+msgstr "從未嘗試"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "No checks yet"
+msgstr "目前沒有檢查"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Not respected"
+msgstr "未遵守"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Not tried yet."
+msgstr "尚未嘗試。"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "now"
+msgstr "剛剛"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Respected"
+msgstr "已遵守"
+
+#: apps/web/src/pages/shell/bot-panel.tsx
+msgctxt "Koala agent panel tab"
+msgid "Routines"
+msgstr "任務"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "Saved in the checks of {name}"
+msgstr "已儲存到 {name} 的檢查中"
+
+#: apps/web/src/pages/shell/koala-check-scope.tsx
+msgid "the agent"
+msgstr "代理"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "The rule did not fit in the memory of {name}: it is full."
+msgstr "規則未能存入 {name} 的記憶：記憶已滿。"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "The situation"
+msgstr "情境"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "The try takes no real action: the agent says what it would do, without tools. Tries run only by hand: each try uses two requests of your subscription."
+msgstr "嘗試不會執行真實操作：代理只說明它會怎麼做，不使用工具。只能手動嘗試：每次嘗試會使用你訂閱中的兩次請求。"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "today {time}"
+msgstr "今天 {time}"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "Try {current} of {total}"
+msgstr "第 {current}/{total} 次嘗試"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "Try all again"
+msgstr "全部重試"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Try failed"
+msgstr "嘗試未成功"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Trying"
+msgstr "嘗試中"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Waiting"
+msgstr "等待中"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "What it should do"
+msgstr "應該怎麼做"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "What it should have done"
+msgstr "本應怎麼做"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "What it would do now"
+msgstr "現在會怎麼做"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "When {botName} gets something wrong, open the menu of its reply and choose “Correct and remember”. The correction stays here and you can try it again whenever you want."
+msgstr "當 {botName} 出錯時，打開其回覆的選單並選擇「更正並記住」。更正會保留在這裡，你可以隨時再次嘗試。"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Why it is not respected"
+msgstr "為什麼未遵守"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Why it is respected"
+msgstr "為什麼已遵守"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "You have reached {max} checks for this agent: delete one."
+msgstr "此代理的檢查已達 {max} 項：請刪除一項。"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Last successful try: <0/>"
+msgstr "上次成功嘗試：<0/>"
+
+#: apps/web/src/pages/shell/koala-check-tab.tsx
+msgid "one check not respected"
+msgstr "有一項檢查未遵守"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Try failed, <0/>"
+msgstr "嘗試未成功，<0/>"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "What it would have done"
+msgstr "當時會怎麼做"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Why it was not respected"
+msgstr "當時為什麼未遵守"
+
+#: apps/web/src/pages/shell/koala-check-row.tsx
+msgid "Why it was respected"
+msgstr "當時為什麼已遵守"
+
+#: apps/web/src/pages/shell/koala-check-dialog.tsx
+msgid "Write the request {name} answered badly."
+msgstr "寫下 {name} 回答不好的請求。"

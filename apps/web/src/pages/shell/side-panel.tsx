@@ -20,6 +20,7 @@ import type { SettingsSection } from "../shell-overlay";
 import { AgentImportForm } from "./agent-import";
 import type { BotPanelTab } from "./bot-panel";
 import { BotSettings } from "./bot-panel";
+import { isBotPanelTab } from "./koala-check-scope";
 import { firstThreadRoute } from "./use-shell-navigation";
 
 /** The panel beside the chat: a bot's tabs, a routine, a group, or an import. */
@@ -81,10 +82,7 @@ export function ShellSidePanel({
 }) {
   const { t } = useLingui();
   const open = Boolean(panel && (active || activeGroup || panel === "import-agent"));
-  const botTab =
-    panel === "computer" || panel === "routines" || panel === "pages" || panel === "settings"
-      ? panel
-      : null;
+  const botTab = isBotPanelTab(panel) ? panel : null;
 
   async function createGroup(input: { name: string; botIds: string[] }) {
     const group = await rpc.groups.create(input);

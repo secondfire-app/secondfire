@@ -16,6 +16,7 @@ import {
 import { Check, Copy, MessageSquareDot, MoreHorizontal, Reply, Smile } from "lucide-react";
 import { useState } from "react";
 import { MessageHoverMetadata } from "../../components/MessageHoverMetadata";
+import { KoalaCheckMenuItem } from "./koala-check-scope";
 
 export function MessageHoverActions({
   message,
@@ -130,6 +131,7 @@ export function MessageHoverActions({
               <Copy size={14} strokeWidth={1.7} />
               <Trans>Copy</Trans>
             </DropdownMenuItem>
+            <KoalaCheckMenuItem message={message} onSelect={() => setMoreOpen(false)} />
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

@@ -177,6 +177,7 @@ import {
   ChatModelSaveSchema,
   ChatModelViewSchema,
 } from "./koala-chat-model.js";
+import { koalaChecksContract } from "./koala-checks.js";
 import {
   PersonCallOnlyReceiptSchema,
   PersonMentionSchema,
@@ -330,6 +331,7 @@ export type OrganizationList = z.infer<typeof OrganizationListSchema>;
 
 export const appContract = {
   personCalls: personCallsContract,
+  koalaChecks: koalaChecksContract,
   memorySheets: memorySheetsContract,
   awaySummary: awaySummaryContract,
   consultant: consultantContract,

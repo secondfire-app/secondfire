@@ -44,6 +44,7 @@ import {
   ToolsGroup,
   VoiceGroup,
 } from "./bot-settings-sections";
+import { KOALA_PANEL_TABS_CLASS, KoalaChecksTab, KoalaChecksTabLabel } from "./koala-check-tab";
 
 const ScratchpadSection = lazyComponent(() =>
   import("../ScratchpadSection").then((module) => module.ScratchpadSection),
@@ -65,7 +66,7 @@ function advancedValues(bot: Bot) {
   ] as const;
 }
 
-export type BotPanelTab = "computer" | "routines" | "pages" | "settings";
+export type BotPanelTab = "computer" | "routines" | "pages" | "checks" | "settings";
 
 /** A bot's profile above its Computer, Routines, Pages and Advanced tabs. */
 export function BotSettings({
@@ -555,15 +556,18 @@ export function BotSettings({
         <BotEmail bot={{ id: bot.id, name }} />
       </div>
       <Tabs value={tab} onValueChange={(next) => onTabChange?.(next as BotPanelTab)}>
-        <TabsList className="w-full">
+        <TabsList className={KOALA_PANEL_TABS_CLASS}>
           <TabsTrigger value="computer">
             <Trans>Computer</Trans>
           </TabsTrigger>
           <TabsTrigger value="routines">
-            <Trans>Routines</Trans>
+            <Trans context="Koala agent panel tab">Routines</Trans>
           </TabsTrigger>
           <TabsTrigger value="pages">
             <Trans>Pages</Trans>
+          </TabsTrigger>
+          <TabsTrigger value="checks">
+            <KoalaChecksTabLabel botId={bot.id} />
           </TabsTrigger>
           <TabsTrigger value="settings">
             <Trans>Advanced</Trans>
@@ -577,6 +581,9 @@ export function BotSettings({
         </TabsContent>
         <TabsContent value="pages" className="pt-4">
           {tab === "pages" ? <PagesList botId={bot.id} /> : null}
+        </TabsContent>
+        <TabsContent value="checks" className="pt-4">
+          {tab === "checks" ? <KoalaChecksTab botId={bot.id} botName={name} /> : null}
         </TabsContent>
         {/* Stays mounted so scratchpad and knowledge drafts survive a tab switch. */}
         <TabsContent value="settings" keepMounted data-testid="bot-settings-advanced">
