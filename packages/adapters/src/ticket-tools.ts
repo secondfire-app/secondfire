@@ -11,6 +11,8 @@ import {
   allocateTicketNumber,
   ensureBoard,
   findTicket,
+  koalaTicketAssignee,
+  koalaTicketWhere,
   listTicketComments,
   toTicketCommentDto,
   toTicketDto,
@@ -39,21 +41,15 @@ function coerceInputStatus(value: string) {
   return parsed.success ? parsed.data : undefined;
 }
 /**
- * An assignee must be one of the acting user's own bots, as the HTTP API
- * requires through `repos.getBot`. Assigning wakes the bot, which runs as its
- * owner, so another member's bot in the same space is not a valid target.
+ * A shared assignee must be visible to the acting person. Ticket work retains
+ * that person, so assignment never inherits the agent owner's permissions.
  */
 async function ownBotInSpace(
   deps: TicketToolDeps,
   input: { spaceId: string; userId: string },
   botId: string,
 ) {
-  return Boolean(
-    await deps.prisma.bot.findFirst({
-      where: { id: botId, spaceId: input.spaceId, userId: input.userId, archivedAt: null },
-      select: { id: true },
-    }),
-  );
+  return koalaTicketAssignee(deps.prisma, input, botId);
 }
 const LIST_TICKETS_LIMIT = 50;
 const LIST_DESCRIPTION_CHARS = 200;
@@ -94,6 +90,7 @@ export async function listBoardTickets(
   deps: TicketToolDeps,
   input: {
     spaceId: string;
+    userId?: string;
     status?: string;
     assigneeBotId?: string;
     cursor?: string;
@@ -116,6 +113,7 @@ export async function listBoardTickets(
     where: {
       spaceId: input.spaceId,
       boardId: board.id,
+      ...(await koalaTicketWhere(deps.prisma, input)),
       // Closed tickets are history; they only show up when asked for by status.
       ...(status ? { status } : { status: { not: "closed" } }),
       ...(input.assigneeBotId ? { assigneeBotId: input.assigneeBotId } : {}),
@@ -143,15 +141,18 @@ export async function listBoardTickets(
   };
 }
 
-export async function getTicket(deps: TicketToolDeps, input: { spaceId: string; ref: string }) {
+export async function getTicket(
+  deps: TicketToolDeps,
+  input: { spaceId: string; userId?: string; ref: string },
+) {
   const ref = input.ref.trim();
   if (!ref) return { error: "ref is required." };
   const board = await ensureBoard(deps.prisma, input.spaceId);
   const row =
-    (await findTicket(deps.prisma, input.spaceId, board, { ref })) ??
-    (await findTicket(deps.prisma, input.spaceId, board, { id: ref }));
+    (await findTicket(deps.prisma, input.spaceId, board, { ref, userId: input.userId })) ??
+    (await findTicket(deps.prisma, input.spaceId, board, { id: ref, userId: input.userId }));
   if (!row) return { error: `Ticket ${ref} not found.` };
-  const comments = await listTicketComments(deps.prisma, input.spaceId, row.id);
+  const comments = await listTicketComments(deps.prisma, input.spaceId, row.id, input.userId);
   return {
     ticket: toTicketDto(row, board.ticketPrefix),
     comments: comments.map(toTicketCommentDto),
@@ -196,6 +197,7 @@ export async function createTicket(
   });
   await deps.onTicketChange?.({
     spaceId: input.spaceId,
+    userId: input.userId,
     boardId: board.id,
     ticketId: row.id,
     assigneeBotId: row.assigneeBotId,
@@ -227,7 +229,12 @@ export async function updateTicket(
   const result = await deps.prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM tickets WHERE id = ${data.id} AND "spaceId" = ${input.spaceId} FOR UPDATE`;
     const current = await tx.ticket.findFirst({
-      where: { id: data.id, spaceId: input.spaceId, boardId: board.id },
+      where: {
+        id: data.id,
+        spaceId: input.spaceId,
+        boardId: board.id,
+        ...(await koalaTicketWhere(deps.prisma, input)),
+      },
     });
     if (!current) return null;
     const row = await tx.ticket.update({
@@ -255,6 +262,7 @@ export async function updateTicket(
   if (!result) return { error: "Ticket not found." };
   await deps.onTicketChange?.({
     spaceId: input.spaceId,
+    userId: input.userId,
     boardId: board.id,
     ticketId: result.row.id,
     assigneeBotId: result.row.assigneeBotId,
@@ -276,7 +284,10 @@ export async function commentTicket(
   const parsed = CommentTicketInput.safeParse({ ticketId: input.id, body: input.body });
   if (!parsed.success) return { error: ticketInputError(parsed.error) };
   const board = await ensureBoard(deps.prisma, input.spaceId);
-  const ticket = await findTicket(deps.prisma, input.spaceId, board, { id: input.id });
+  const ticket = await findTicket(deps.prisma, input.spaceId, board, {
+    id: input.id,
+    userId: input.userId,
+  });
   if (!ticket) return { error: "Ticket not found." };
   const row = await deps.prisma.$transaction(async (tx) => {
     const comment = await tx.ticketComment.create({
@@ -294,6 +305,7 @@ export async function commentTicket(
   });
   await deps.onTicketChange?.({
     spaceId: input.spaceId,
+    userId: input.userId,
     boardId: board.id,
     ticketId: ticket.id,
     assigneeBotId: ticket.assigneeBotId,

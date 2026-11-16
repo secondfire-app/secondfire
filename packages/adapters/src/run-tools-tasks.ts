@@ -145,6 +145,7 @@ export const taskTools: ToolHandlers = {
     return call.finish(
       await listBoardTickets(deps, {
         spaceId: run.spaceId,
+        userId: run.userId,
         status: args.status !== undefined ? String(args.status) : undefined,
         assigneeBotId: args.ownerBotId !== undefined ? String(args.ownerBotId) : undefined,
         cursor: args.cursor !== undefined ? String(args.cursor) : undefined,
@@ -157,6 +158,7 @@ export const taskTools: ToolHandlers = {
     return call.finish(
       await getTicket(deps, {
         spaceId: run.spaceId,
+        userId: run.userId,
         ref: String(args.ref ?? ""),
       }),
     );

@@ -4,6 +4,7 @@ import type { BoardEvents, PrismaClient } from "@rakazo/db";
 import { wakeTicketAssignee } from "./ticket-wake.js";
 
 export type TicketChange = {
+  userId?: string;
   spaceId: string;
   boardId: string;
   ticketId: string;
@@ -30,6 +31,7 @@ export function createTicketChangeNotifier(deps: {
         spaceId: change.spaceId,
         ticketId: change.ticketId,
         botId: change.assigneeBotId,
+        userId: change.userId,
       });
     }
   };

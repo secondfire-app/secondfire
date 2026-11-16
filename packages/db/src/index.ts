@@ -46,6 +46,7 @@ export * from "./json-column.js";
 export * from "./koala-access.js";
 export * from "./koala-access-facets.js";
 export * from "./koala-access-service.js";
+export * from "./koala-access-tickets.js";
 export * from "./koala-access-visibility.js";
 export * from "./koala-checks.js";
 export * from "./koala-memory-receipts.js";
