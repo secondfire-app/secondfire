@@ -24,27 +24,56 @@ export const KOALA_DEFAULT_BOUNDARIES: KoalaAccessBoundaries = {
   activity: false,
 };
 
+/**
+ * What saved boundaries really allow. The one-line summary beside a preset and the member's own
+ * access card both read this, so the two can never describe the same boundaries differently.
+ */
+export function koalaBoundaryFacts(boundaries: KoalaAccessBoundaries) {
+  const acts = boundaries.mode === "act";
+  return {
+    acts,
+    email: acts && boundaries.email,
+    files: acts && boundaries.files,
+    computer: acts && boundaries.computer,
+    instructions: boundaries.instructions,
+    memory: boundaries.memory,
+    activity: boundaries.activity,
+  };
+}
+
 export function KoalaBoundarySummary({ boundaries }: { boundaries: KoalaAccessBoundaries }) {
   const { t } = useLingui();
-  const actions =
-    boundaries.mode === "respond"
-      ? [t`Replies and drafts only`]
-      : [
-          boundaries.email ? t`Sends email` : t`Does not send email`,
-          boundaries.files ? t`Modifies files` : t`Does not modify files`,
-          ...(boundaries.computer ? [t`Uses the computer`] : []),
-        ];
+  const facts = koalaBoundaryFacts(boundaries);
+  const actions = facts.acts
+    ? [
+        { allowed: facts.email, text: facts.email ? t`Sends email` : t`Does not send email` },
+        {
+          allowed: facts.files,
+          text: facts.files ? t`Modifies files` : t`Does not modify files`,
+        },
+        {
+          allowed: facts.computer,
+          text: facts.computer ? t`Uses the computer` : t`Does not use the computer`,
+        },
+      ]
+    : [{ allowed: true, text: t`Only answers and prepares drafts` }];
+  // One sentence: what it does first, then what it does not; lower case after the first part.
+  const sentence = [
+    ...actions.filter((row) => row.allowed),
+    ...actions.filter((row) => !row.allowed),
+  ]
+    .map(({ text }, i) => (i ? text.charAt(0).toLocaleLowerCase() + text.slice(1) : text))
+    .join(", ");
   const views = [
-    boundaries.instructions ? t`instructions` : null,
-    boundaries.memory ? t`memory` : null,
-    boundaries.activity ? t`activity` : null,
+    facts.instructions ? t`instructions` : null,
+    facts.memory ? t`memory` : null,
+    facts.activity ? t`activity` : null,
   ]
     .filter(Boolean)
     .join(", ");
   return (
     <>
-      {actions.join(", ")}.{" "}
-      {views ? t`Shows ${views}.` : t`Does not show instructions, memory or activity.`}
+      {sentence}. {views ? t`Shows ${views}.` : t`Does not show instructions, memory or activity.`}
     </>
   );
 }
@@ -195,6 +224,7 @@ export function KoalaAccessBoundariesEditor({
           checked={boundaries.mode === "act"}
           onChange={() => setBoundaries((current) => ({ ...current, mode: "act" }))}
           title={<Trans>Also act</Trans>}
+          description={<Trans>It can do only the checked things.</Trans>}
         />
         {boundaries.mode === "act" ? (
           <div className="pl-5">

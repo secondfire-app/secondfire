@@ -1,12 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb, Prisma } from "./client.js";
+import { createIsolatedKoalaDatabase } from "./koala-access-isolated-database.test-support.js";
 import { provisionMessagingIdentity } from "./messaging.js";
 import { asSystem, runAsSystem, runAsTenant } from "./row-security.js";
 
-const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
+const enabled = process.env.VERIFY_DATABASE === "1" && Boolean(process.env.DATABASE_MIGRATION_URL);
+// Tables, policies and dense rows live in a database of this suite, dropped at the end.
+const isolated = enabled ? await createIsolatedKoalaDatabase() : null;
+const suite = enabled ? describe : describe.skip;
 suite("Koala deleted-agent durable records", () => {
-  const runtime = createDb(process.env.DATABASE_URL!, { encryptContent: false });
+  const runtime = createDb(isolated?.runtimeUrl as string, { encryptContent: false });
   const db = asSystem(runtime.prisma);
   const stamp = randomUUID();
   const people: Record<string, Awaited<ReturnType<typeof provisionMessagingIdentity>>> = {};
@@ -132,6 +136,7 @@ suite("Koala deleted-agent durable records", () => {
       await db.user.deleteMany({ where: { id: person.userId } });
     await runtime.prisma.$disconnect();
     await runtime.pool.end();
+    await isolated?.drop();
   });
   it.each(["T", "A", "E", "X"])(
     "exposes durable orphan records only to current company managers (%s)",

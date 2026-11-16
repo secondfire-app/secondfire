@@ -5,14 +5,17 @@ import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb } from "./client.js";
 import { followThreadEvents } from "./event-stream.js";
+import { createIsolatedKoalaDatabase } from "./koala-access-isolated-database.test-support.js";
 import { createRepos } from "./repos.js";
 import { runAsSystem, runAsTenant } from "./row-security.js";
 
-const suite =
-  process.env.VERIFY_DATABASE && process.env.DATABASE_MIGRATION_URL ? describe : describe.skip;
+const enabled = Boolean(process.env.VERIFY_DATABASE && process.env.DATABASE_MIGRATION_URL);
+// Tables, policies and dense rows live in a database of this suite, dropped at the end.
+const isolated = enabled ? await createIsolatedKoalaDatabase() : null;
+const suite = enabled ? describe : describe.skip;
 suite("Koala hidden-agent database barrier", () => {
-  const owner = new Client({ connectionString: process.env.DATABASE_MIGRATION_URL });
-  const app = new Client({ connectionString: process.env.DATABASE_URL });
+  const owner = new Client({ connectionString: isolated?.migrationUrl });
+  const app = new Client({ connectionString: isolated?.runtimeUrl });
   const prefix = `barrier-${randomUUID()}`;
   const id = (name: string) => `${prefix}-${name}`;
   const protectedFixtures = [
@@ -251,6 +254,7 @@ suite("Koala hidden-agent database barrier", () => {
     await owner.query('DELETE FROM "user" WHERE id IN ($1,$2)', [id("T"), id("E")]);
     await app.end();
     await owner.end();
+    await isolated?.drop();
   });
   it.each(protectedFixtures)(
     "has populated %s but returns zero hidden rows to the runtime role",
@@ -315,7 +319,7 @@ suite("Koala hidden-agent database barrier", () => {
     }
   });
   it("filters agent lists and details even inside a named system bypass", async () => {
-    const runtime = createDb(process.env.DATABASE_URL!, { encryptContent: false });
+    const runtime = createDb(isolated?.runtimeUrl as string, { encryptContent: false });
     const actor = {
       spaceId: id("space"),
       userId: id("E"),
@@ -390,8 +394,8 @@ suite("Koala hidden-agent database barrier", () => {
   it.each(["personal grant", "team member", "team", "company administrator"])(
     "closes a waiting chat stream immediately after revoking its %s",
     async (source) => {
-      const runtime = createDb(process.env.DATABASE_URL!, { encryptContent: false });
-      const listener = new Client({ connectionString: process.env.DATABASE_URL });
+      const runtime = createDb(isolated?.runtimeUrl as string, { encryptContent: false });
+      const listener = new Client({ connectionString: isolated?.runtimeUrl });
       const callbacks = new Map<string, () => void>();
       const controller = new AbortController();
       const scope = { spaceId: id("space"), userId: id("E") };

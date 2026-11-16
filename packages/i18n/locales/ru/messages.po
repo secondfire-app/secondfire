@@ -13309,7 +13309,10 @@ msgstr "Почему соблюдалось"
 msgid "Write the request {name} answered badly."
 msgstr "Напишите запрос, на который {name} ответил неверно."
 
+#. placeholder {0}: company.people.length
+#. placeholder {0}: count ?? 0
 #. placeholder {0}: row.memberIds.length
+#: apps/web/src/components/koala-access-agent.tsx
 #: apps/web/src/components/koala-access-teams.tsx
 msgid "{0, plural, one {# person} other {# people}}"
 msgstr "{0, plural, one {# person} other {# people}}"
@@ -13569,10 +13572,6 @@ msgid "For example: Drafts without sending"
 msgstr "For example: Drafts without sending"
 
 #: apps/web/src/components/koala-access-agent.tsx
-msgid "For now, only the owner and company administrators see it. Add the whole company, a team or a person so others can use it."
-msgstr "For now, only the owner and company administrators see it. Add the whole company, a team or a person so others can use it."
-
-#: apps/web/src/components/koala-access-agent.tsx
 #: apps/web/src/components/koala-access-teams.tsx
 msgid "Full"
 msgstr "Full"
@@ -13665,6 +13664,7 @@ msgstr "No instructions: ask a company administrator if you need them"
 msgid "No memory: ask a company administrator if you need it"
 msgstr "No memory: ask a company administrator if you need it"
 
+#: apps/web/src/components/koala-access-agent.tsx
 #: apps/web/src/components/koala-access-company.tsx
 #: apps/web/src/components/koala-access-teams.tsx
 msgid "No team"
@@ -13765,10 +13765,6 @@ msgstr "Remove from team"
 msgid "Rename team"
 msgstr "Rename team"
 
-#: apps/web/src/components/koala-access-boundaries.tsx
-msgid "Replies and drafts only"
-msgstr "Replies and drafts only"
-
 #. placeholder {0}: person.name
 #: apps/web/src/components/koala-access-company.tsx
 msgid "Role of {0}"
@@ -13866,21 +13862,9 @@ msgstr "These boundaries are used in {0} access entries. Changing them here chan
 msgid "These boundaries were set by {names}. Ask them if you need to do more."
 msgstr "These boundaries were set by {names}. Ask them if you need to do more."
 
-#: apps/web/src/components/koala-access-teams.tsx
-msgid "They will keep access to their agents through their other teams or personal access."
-msgstr "They will keep access to their agents through their other teams or personal access."
-
-#: apps/web/src/components/koala-access-teams.tsx
-msgid "They will no longer see these agents or their chats: {names}."
-msgstr "They will no longer see these agents or their chats: {names}."
-
 #: apps/web/src/components/koala-access-panel.tsx
 msgid "This agent is unavailable. Close the panel and reopen it to try again."
 msgstr "This agent is unavailable. Close the panel and reopen it to try again."
-
-#: apps/web/src/components/koala-access-company.tsx
-msgid "This is the company rule for private chats, coming soon. Only the owner can change it."
-msgstr "This is the company rule for private chats, coming soon. Only the owner can change it."
 
 #: apps/web/src/components/koala-access-boundaries.tsx
 msgid "Through the computer it can also send email and modify files."
@@ -13963,3 +13947,86 @@ msgstr "You will receive a notice if this changes."
 #: apps/web/src/components/koala-access-company.tsx
 msgid "You, the owner and company administrators ({readers}) can read your private chats."
 msgstr "You, the owner and company administrators ({readers}) can read your private chats."
+
+#. placeholder {0}: person.name
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "{0} does not lose any agent."
+msgstr "{0} does not lose any agent."
+
+#. placeholder {0}: person.name
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "{0} stays in the company."
+msgstr "{0} stays in the company."
+
+#. placeholder {0}: person.name
+#. placeholder {1}: team.name
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "{0} will no longer use the agents given to {1}: {names}."
+msgstr "{0} will no longer use the agents given to {1}: {names}."
+
+#: apps/web/src/components/koala-access-agent.tsx
+msgid "Access for {names}"
+msgstr "Access for {names}"
+
+#. placeholder {0}: person.name
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "Access given to {0} directly does not change."
+msgstr "Access given to {0} directly does not change."
+
+#: apps/web/src/components/koala-access-agent.tsx
+msgid "Add the whole company, a team or a person so others can use it."
+msgstr "Add the whole company, a team or a person so others can use it."
+
+#. placeholder {0}: team.name
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "Add to {0}"
+msgstr "Add to {0}"
+
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "Agents it uses"
+msgstr "Agents it uses"
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "Does not use the computer"
+msgstr "Does not use the computer"
+
+#: apps/web/src/components/koala-access-agent.tsx
+msgid "For now, only the owner and company administrators see it."
+msgstr "For now, only the owner and company administrators see it."
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "It can do only the checked things."
+msgstr "It can do only the checked things."
+
+#. placeholder {0}: person.name
+#: apps/web/src/components/koala-access-company.tsx
+msgid "Make {0} a company administrator"
+msgstr "Make {0} a company administrator"
+
+#: apps/web/src/components/koala-access-company.tsx
+msgid "Make company administrator"
+msgstr "Make company administrator"
+
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "Only answers and prepares drafts"
+msgstr "Only answers and prepares drafts"
+
+#: apps/web/src/components/koala-access-company.tsx
+msgid "Private chats are coming soon. This is the rule that will apply to them. Only the owner can change it."
+msgstr "Private chats are coming soon. This is the rule that will apply to them. Only the owner can change it."
+
+#: apps/web/src/components/koala-access-teams.tsx
+msgid "This counts only the agents you can see."
+msgstr "This counts only the agents you can see."
+
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "You see its activity"
+msgstr "You see its activity"
+
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "You see its instructions"
+msgstr "You see its instructions"
+
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "You see its memory"
+msgstr "You see its memory"

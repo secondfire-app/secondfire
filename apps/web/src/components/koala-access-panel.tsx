@@ -8,6 +8,7 @@ import { lazyComponent } from "../lib/preload-recovery";
 import { RoutineList } from "../pages/RoutineList";
 import { KoalaChecksTab } from "../pages/shell/koala-check-tab";
 import { KoalaAccessAgentView } from "./koala-access-agent";
+import { koalaBoundaryFacts } from "./koala-access-boundaries";
 import {
   useKoalaAccessActions,
   useKoalaAccessAgent,
@@ -28,6 +29,8 @@ const PagesList = lazyComponent(() =>
 const AccessPanelContext = createContext<(() => void) | null>(null);
 type PanelProps = {
   bot: Bot;
+  /** The tab of the management panel; the pill under the name lives only in "settings". */
+  view?: string;
   onClose?: () => void;
   computer?: ReactNode;
   routines?: Omit<ComponentProps<typeof RoutineList>, "preview">;
@@ -38,11 +41,15 @@ type PanelProps = {
 export function KoalaAccessEntry() {
   const open = useContext(AccessPanelContext);
   if (!open) return null;
+  return <AccessEntryPill className="mt-2.5" onClick={open} />;
+}
+
+function AccessEntryPill({ className, onClick }: { className: string; onClick: () => void }) {
   return (
     <button
       type="button"
-      className="mt-2.5 inline-flex h-[26px] items-center gap-1.5 rounded-full border border-border px-2.5 text-body-sm font-medium hover:bg-muted"
-      onClick={open}
+      className={`inline-flex h-[26px] items-center gap-1.5 rounded-full border border-border px-2.5 text-body-sm font-medium hover:bg-muted ${className}`}
+      onClick={onClick}
     >
       <Users size={13} />
       <Trans>Who can use it</Trans>
@@ -123,8 +130,15 @@ export function koalaAccessBotSettings<P extends PanelProps>(Original: Component
           />
         </div>
       );
+    const shared = company.data.me.shared;
     return (
-      <AccessPanelContext.Provider value={company.data.me.shared ? () => setSharing(true) : null}>
+      <AccessPanelContext.Provider value={shared ? () => setSharing(true) : null}>
+        {/* The other tabs have no name to sit under: the same pill stays one tap away above them. */}
+        {shared && (props.view ?? "settings") !== "settings" ? (
+          <div data-testid="koala-access-entry-bar" className="mb-3 flex justify-center">
+            <AccessEntryPill className="" onClick={() => setSharing(true)} />
+          </div>
+        ) : null}
         <Original {...props} />
       </AccessPanelContext.Provider>
     );
@@ -268,6 +282,7 @@ export function KoalaAccessMemberPanel({
 function Capability({ allowed, children }: { allowed: boolean; children: ReactNode }) {
   return (
     <li
+      data-allowed={allowed}
       className={`flex items-start gap-3 py-2 text-body ${allowed ? "text-foreground" : "text-muted-foreground"}`}
     >
       {allowed ? (
@@ -288,42 +303,88 @@ function KoalaAccessCapabilities({
   access: KoalaEffectiveAccess;
 }) {
   const { t } = useLingui();
-  const limits = access.boundaries;
-  const acts = limits.mode === "act";
+  const facts = koalaBoundaryFacts(access.boundaries);
   const names =
     [...new Set(access.sources.map((source) => source.decidedByName).filter(Boolean))].join(", ") ||
     t`a company administrator`;
+  // What is allowed comes first, then what is not, in both lists.
+  const does = [
+    {
+      id: "email",
+      allowed: facts.email,
+      label: facts.email ? (
+        <Trans>Sends email</Trans>
+      ) : (
+        <Trans>Does not send email: send the draft yourself</Trans>
+      ),
+    },
+    {
+      id: "files",
+      allowed: facts.files,
+      label: facts.files ? (
+        <Trans>Modifies files</Trans>
+      ) : (
+        <Trans>Does not modify files: prepares the changes for you to apply</Trans>
+      ),
+    },
+    {
+      id: "computer",
+      allowed: facts.computer,
+      label: facts.computer ? (
+        <Trans>Uses the computer</Trans>
+      ) : (
+        <Trans>Does not use the computer: gives you the steps to follow</Trans>
+      ),
+    },
+  ];
+  const sees = [
+    {
+      id: "instructions",
+      allowed: facts.instructions,
+      label: facts.instructions ? (
+        <Trans>You see its instructions</Trans>
+      ) : (
+        <Trans>No instructions: ask a company administrator if you need them</Trans>
+      ),
+    },
+    {
+      id: "memory",
+      allowed: facts.memory,
+      label: facts.memory ? (
+        <Trans>You see its memory</Trans>
+      ) : (
+        <Trans>No memory: ask a company administrator if you need it</Trans>
+      ),
+    },
+    {
+      id: "activity",
+      allowed: facts.activity,
+      label: facts.activity ? (
+        <Trans>You see its activity</Trans>
+      ) : (
+        <Trans>No activity: ask a company administrator if you need it</Trans>
+      ),
+    },
+  ];
+  const ordered = (rows: typeof does) => [
+    ...rows.filter((row) => row.allowed),
+    ...rows.filter((row) => !row.allowed),
+  ];
   return (
     <div data-testid="koala-access-capabilities" className="space-y-5">
       <section>
         <h3 className="mb-2 text-body font-semibold">
           <Trans>What {botName} does for you</Trans>
         </h3>
-        <ul>
+        <ul data-access-list="does">
           <Capability allowed>
             <Trans>Answers and prepares drafts</Trans>
           </Capability>
-          <Capability allowed={acts && limits.email}>
-            {acts && limits.email ? (
-              <Trans>Sends email</Trans>
-            ) : (
-              <Trans>Does not send email: send the draft yourself</Trans>
-            )}
-          </Capability>
-          <Capability allowed={acts && limits.files}>
-            {acts && limits.files ? (
-              <Trans>Modifies files</Trans>
-            ) : (
-              <Trans>Does not modify files: prepares the changes for you to apply</Trans>
-            )}
-          </Capability>
-          <Capability allowed={acts && limits.computer}>
-            {acts && limits.computer ? (
-              <Trans>Uses the computer</Trans>
-            ) : (
-              <Trans>Does not use the computer: gives you the steps to follow</Trans>
-            )}
-          </Capability>
+          {ordered(does).map((row) => (
+            <Capability key={row.id} allowed={row.allowed}>
+              {row.label}
+            </Capability>
+          ))}
           <Capability allowed={false}>
             <Trans>Does not make purchases: ask a company administrator</Trans>
           </Capability>
@@ -333,28 +394,12 @@ function KoalaAccessCapabilities({
         <h3 className="mb-2 text-body font-semibold">
           <Trans>What you can see</Trans>
         </h3>
-        <ul>
-          <Capability allowed={limits.instructions}>
-            {limits.instructions ? (
-              <Trans>Instructions</Trans>
-            ) : (
-              <Trans>No instructions: ask a company administrator if you need them</Trans>
-            )}
-          </Capability>
-          <Capability allowed={limits.memory}>
-            {limits.memory ? (
-              <Trans>Memory</Trans>
-            ) : (
-              <Trans>No memory: ask a company administrator if you need it</Trans>
-            )}
-          </Capability>
-          <Capability allowed={limits.activity}>
-            {limits.activity ? (
-              <Trans>Activity</Trans>
-            ) : (
-              <Trans>No activity: ask a company administrator if you need it</Trans>
-            )}
-          </Capability>
+        <ul data-access-list="sees">
+          {ordered(sees).map((row) => (
+            <Capability key={row.id} allowed={row.allowed}>
+              {row.label}
+            </Capability>
+          ))}
         </ul>
       </section>
       <p className={KOALA_ACCESS_NOTE}>

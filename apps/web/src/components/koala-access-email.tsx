@@ -88,7 +88,7 @@ export function KoalaEmailDraftView({
           </Button>
           <a
             href={href}
-            className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-body-sm font-medium hover:bg-muted"
+            className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-border px-3 py-1.5 text-body-sm font-medium hover:bg-muted"
           >
             <Mail size={14} />
             <Trans>Open in mail</Trans>
