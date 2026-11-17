@@ -12,6 +12,7 @@ import {
   desktopMessages,
   errorDetail,
   resolveDesktopLocale,
+  SETUP_BRAND_MESSAGES,
   startDesktopLocale,
   t,
   withDetail,
@@ -83,16 +84,32 @@ describe("desktop language", () => {
     expect(t("Rakazo {version} is ready to install.", { version: "1.2.0" })).toBe(
       "Koala 1.2.0 está listo para instalarse.",
     );
-    expect(desktopMessages()).toEqual(withBrandName(ES_MESSAGES));
+    expect(desktopMessages()).toEqual({ ...withBrandName(ES_MESSAGES), ...SETUP_BRAND_MESSAGES });
 
     expect(startDesktopLocale("es; rm -rf /", "en-US")).toBe("it");
     expect(t("Check for Updates…")).toBe("Cerca aggiornamenti…");
-    expect(desktopMessages()).toEqual(withBrandName(IT_MESSAGES));
+    expect(desktopMessages()).toEqual({ ...withBrandName(IT_MESSAGES), ...SETUP_BRAND_MESSAGES });
+  });
+
+  it("shows our name, never the original's, in every language including English", () => {
+    for (const locale of ["en", ...Object.keys(CATALOGS)]) {
+      startDesktopLocale(locale, "en-US");
+      const messages = desktopMessages();
+      expect(messages.Rakazo, locale).toBe("Koala Manager");
+      expect(messages["https://rakazo.example.com"], locale).toBe("https://koala.example.com");
+      for (const [id, message] of Object.entries(messages)) {
+        expect(message, `${locale}: ${id}`).not.toMatch(/rakazo/i);
+      }
+    }
+    startDesktopLocale("en", "en-US");
+    expect(t("Change Rakazo Server…")).toBe("Change Koala Server…");
+    expect(t("Welcome to Rakazo")).toBe("Welcome to Koala");
+    expect(t("Check for Updates…")).toBe("Check for Updates…");
   });
 
   it("uses the Polish catalog at startup and interpolates native messages", () => {
     expect(startDesktopLocale("pl-PL", "en-US")).toBe("pl");
-    expect(desktopMessages()).toEqual(withBrandName(PL_MESSAGES));
+    expect(desktopMessages()).toEqual({ ...withBrandName(PL_MESSAGES), ...SETUP_BRAND_MESSAGES });
     expect(t("Check for Updates…")).toBe("Sprawdź aktualizacje…");
     expect(t("Rakazo {version} is ready to install.", { version: "1.2.0" })).toBe(
       "Koala 1.2.0 jest gotowe do zainstalowania.",
