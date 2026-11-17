@@ -91,7 +91,7 @@ export async function koalaUsePreparePublication(ctx: RunContext, request: ToolR
       { scope: "bot", botId: ctx.bot.id, path: draftPath },
       ctx.context,
     );
-    if (origin.chatScoped && !existing && !draft.documents.length)
+    if (origin.chatScoped && !draft.documents.length)
       await ctx.deps.memory.commit(
         {
           scope: "bot",

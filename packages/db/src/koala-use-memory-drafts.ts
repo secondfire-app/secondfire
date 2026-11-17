@@ -39,7 +39,8 @@ export async function koalaUseDenyMemoryPublication(
     !Number.isSafeInteger(publication.expectedRevision)
   )
     return;
-  const origin = await koalaUseOrigin(tx, context, true);
+  // Denial still commits after revocation. Only converting its draft needs a live writer.
+  const origin = await koalaUseOrigin(tx, context, "if-readable");
   if (!origin?.chatScoped) return;
   const path = koalaUseMemoryPath(koalaUseMemoryDraftPath(publication), origin);
   const where = { spaceId: context.spaceId, scope: "bot", botId: origin.botId };

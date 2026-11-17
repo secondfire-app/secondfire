@@ -27,7 +27,7 @@ type Database = Pick<PrismaClient, "$queryRaw"> | Pick<Prisma.TransactionClient,
 export async function koalaUseOrigin(
   db: Database,
   context: KoalaUseContext,
-  forWrite = false,
+  forWrite: boolean | "if-readable" = false,
 ): Promise<KoalaUseOrigin | null> {
   if (!context.runId) return null;
   if (forWrite)
@@ -60,13 +60,22 @@ export async function koalaUseOrigin(
       ),
     !forWrite,
   );
-  if (!row || (context.botId && row.botId !== context.botId)) throw new Error("Resource not found");
+  if (!row || (context.botId && row.botId !== context.botId)) {
+    if (forWrite === "if-readable") return null;
+    throw new Error("Resource not found");
+  }
   if (forWrite && row.chatScoped) {
     // A cleared source message revokes a stale writer after the thread lock is acquired.
-    if (!row.personal) throw new Error("Resource not found");
+    if (!row.personal) {
+      if (forWrite === "if-readable") return null;
+      throw new Error("Resource not found");
+    }
     const [access] = await db.$queryRaw<Array<{ allowed: boolean }>>`
       SELECT ${row.sourceThreadId} IN (SELECT koala_use_full_threads(${context.userId})) AS allowed`;
-    if (access?.allowed !== true) throw new Error("Resource not found");
+    if (access?.allowed !== true) {
+      if (forWrite === "if-readable") return null;
+      throw new Error("Resource not found");
+    }
   }
   return koalaUseIsApprovedCommon(context.runId) ? { ...row, chatScoped: false } : row;
 }
