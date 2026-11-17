@@ -347,6 +347,13 @@
   background: var(--koala-step);
   color: var(--foreground);
 }
+/* The microphone at rest: the icon alone, no ring. */
+.koala-composer [data-testid="composer-bar"] button.size-8.touch-none:not(.bg-destructive-fill) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--foreground);
+}
 .koala-composer [data-testid="composer-bar"] button.size-8 > svg {
   width: 18px;
   height: 18px;
@@ -668,4 +675,12 @@
   font-size: 13px;
   line-height: 18px;
   color: var(--koala-text-3);
+}
+/* On a phone the field's parts stand closer, so the invitation to write keeps its room beside
+   the model's name. */
+@media (max-width: 479px) {
+  .koala-composer [data-testid="composer-bar"].bg-background[data-expanded="false"] {
+    column-gap: 8px;
+    padding-inline: 8px;
+  }
 }

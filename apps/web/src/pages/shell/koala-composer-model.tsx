@@ -17,7 +17,7 @@ import {
   SheetTrigger,
 } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronDown, Plus, SlidersHorizontal } from "lucide-react";
+import { Check, ChevronDown, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { thinkingLevelLabel } from "../../lib/model-catalog";
@@ -178,15 +178,7 @@ export function ComposerModelPickerView({
       data-koala-model
       data-model-display={display}
       hidden={display === "menu"}
-      style={
-        display === "menu"
-          ? { display: "none" }
-          : space?.compact
-            ? display === "icon"
-              ? { width: 32, padding: 0, justifyContent: "center" }
-              : { maxWidth: "none" }
-            : undefined
-      }
+      style={display === "menu" ? { display: "none" } : undefined}
       aria-label={
         showConnect
           ? t`Connect a subscription`
@@ -202,14 +194,7 @@ export function ComposerModelPickerView({
       }
       className={`flex h-8 max-w-[104px] shrink-0 items-center gap-1.5 rounded-2xl py-0 pl-2.5 pr-2 text-body-sm hover:bg-accent data-popup-open:bg-accent sm:max-w-[220px] text-foreground ${showConnect ? "border border-border" : "border-0"}`}
     >
-      {display === "icon" ? (
-        <>
-          <SlidersHorizontal size={16} />
-          <span data-model-name className="sr-only">
-            {showConnect ? t`Connect a subscription` : name}
-          </span>
-        </>
-      ) : showConnect ? (
+      {showConnect ? (
         <>
           <Plus size={12} className="shrink-0" />
           <span data-model-name>{narrow ? t`Connect` : t`Connect a subscription`}</span>
