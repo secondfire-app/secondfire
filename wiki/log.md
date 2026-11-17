@@ -273,3 +273,11 @@ Deciso: la direzione grafica è «come la farebbe Apple». Da rifare sul modello
 Parole dell'owner: «Si la strada è giusta ricorda che del cola si può scegliere anche la forma ex non c'era poi definiamo il koala e le animazioni e procedi anche con la versione desktop incluso aggiornamento dell'app che hai già fatto».
 
 Deciso: la seconda versione è la strada; si costruisce, anche per lo schermo largo, e l'app per Mac va aggiornata con il nuovo aspetto. Nella creazione dell'agente si deve poter scegliere anche la forma del koala (nel foglio mancava). Koala definitivo e animazioni si definiscono dopo. Sulle tre scelte a, b, c non ha obiettato: chi guida applica i propri consigli (nome dell'azienda in cima al menu; «Nuova chat» anche a portata di tocco; modello nei puntini) e lo dichiara.
+
+## 17/11/2026 — Risposte di Jack sull'assistenza ai clienti
+
+Riportate dall'owner («Intanto sono arrivate le risposte di jack»). Parole di Jack:
+«Non voglio che loro vedano un tasto "assistenza". Teniamo la Dashboard clean e minimale. Gli forniremo una e-mail a cui potranno scrivere eventuali richieste di manutenzione. Voglio inoltre raccogliere consenso direttamente nel contratto di fornitura di servizi, a entrare per motivi di manutenzione e implementazione dei servizi in qualsiasi momento, e non richiederla ogni volta con il tasto che proponevi tu "consenti assistenza per 24 ore". Le novità di Koala verranno proposte con un pop up, come fa ad esempio anche claude. Non con una chat…»
+Le tre risposte: «Contratto. […] basta una clausola di assistenza nel contratto, con noi nominati responsabili del trattamento.» «Chat dei dipendenti. […] In teoria no. Chiediamo autorizzazione ai dipendenti.» «Emergenza. […] NO.»
+
+Deciso da Jack: niente tasto né chat «Assistenza» nel prodotto; richieste di manutenzione per email; consenso all'accesso per manutenzione e implementazione raccolto una volta nel contratto, senza «Consenti assistenza» a tempo; novità con una finestra a comparsa, non con una chat; clausola più nomina a responsabile del trattamento; le chat private dei dipendenti non si leggono senza la loro autorizzazione; nessun accesso d'emergenza se il titolare non risponde. Sostituisce l'impianto del 17/11 mattina (chat «Assistenza», «Consenti assistenza per 24 ore»).
