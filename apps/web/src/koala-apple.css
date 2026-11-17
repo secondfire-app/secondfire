@@ -2123,27 +2123,27 @@ button[data-koala-card-row]:focus-visible {
   background: var(--koala-card);
   color: var(--foreground);
 }
-[data-koala-tile] {
+[data-koala-connections] [data-koala-tile] {
   min-height: 68px;
   gap: 13px;
   padding-inline: 0;
 }
-[data-koala-tile] [data-koala-tile-icon] {
+[data-koala-connections] [data-koala-tile] [data-koala-tile-icon] {
   width: 44px;
   height: 44px;
   border-radius: 12px;
 }
-[data-koala-tile] [data-koala-tile-name] {
+[data-koala-connections] [data-koala-tile] [data-koala-tile-name] {
   font-size: 17px;
   line-height: 22px;
   font-weight: 600;
 }
-[data-koala-tile] [data-koala-tile-note] {
+[data-koala-connections] [data-koala-tile] [data-koala-tile-note] {
   font-size: 14px;
   line-height: 19px;
   color: var(--koala-text-2);
 }
-[data-koala-tile-action] {
+[data-koala-connections] [data-koala-tile-action] {
   flex: none;
   height: 34px;
   padding: 0 14px;
@@ -2350,18 +2350,18 @@ button[data-koala-card-row]:focus-visible {
     column-gap: 28px;
     row-gap: 0;
   }
-  [data-koala-tile] {
+  [data-koala-connections] [data-koala-tile] {
     min-height: 62px;
   }
-  [data-koala-tile] [data-koala-tile-icon] {
+  [data-koala-connections] [data-koala-tile] [data-koala-tile-icon] {
     width: 40px;
     height: 40px;
   }
-  [data-koala-tile] [data-koala-tile-name] {
+  [data-koala-connections] [data-koala-tile] [data-koala-tile-name] {
     font-size: 16px;
     line-height: 21px;
   }
-  [data-koala-tile] [data-koala-tile-note] {
+  [data-koala-connections] [data-koala-tile] [data-koala-tile-note] {
     font-size: 13px;
     line-height: 18px;
   }

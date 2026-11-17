@@ -11,6 +11,7 @@ import { mcpServerConnection, mcpServerNeedsSignIn, PluginPreviewSchema } from "
 import { installedPluginParts } from "@rakazo/core";
 import { Button, Spinner } from "@rakazo/ui-web";
 import { ArrowUpRight, Check, ChevronLeft, FileText, Plug } from "lucide-react";
+import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { connectMcpOauth } from "../../lib/mcp-connect";
 import { rpc } from "../../lib/rpc";
@@ -105,6 +106,7 @@ export function PluginRow({
   site,
   installed,
   onOpen,
+  actionLabel,
 }: {
   name: string;
   description: string;
@@ -112,6 +114,8 @@ export function PluginRow({
   site?: string | null;
   installed: boolean;
   onOpen: () => void;
+  /** Koala: the word of the row's key where a window gives its own (the connections window). */
+  actionLabel?: ReactNode;
 }) {
   return (
     <div data-testid="plugin-row" data-koala-tile="" className={`${ROW_SHELL} ${ROW_HOVER}`}>
@@ -141,7 +145,7 @@ export function PluginRow({
         onClick={onOpen}
         data-koala-tile-action=""
       >
-        {installed ? <Trans>Connected</Trans> : <Trans>Connect</Trans>}
+        {actionLabel ?? (installed ? <Trans>Added</Trans> : <Trans>Add</Trans>)}
       </Button>
     </div>
   );
