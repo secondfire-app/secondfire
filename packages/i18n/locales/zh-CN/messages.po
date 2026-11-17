@@ -14968,3 +14968,15 @@ msgstr "你好，{firstName}"
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "What do you ask {agentName}?"
 msgstr "你想让{agentName}做什么？"
+
+#: apps/web/src/pages/shell/koala-menu.tsx
+msgid "{count, plural, one {# chat} other {# chats}}"
+msgstr "{count, plural, other {# 个聊天}}"
+
+#: apps/web/src/pages/shell/koala-menu.tsx
+msgid "Account and settings of {name}"
+msgstr "{name} 的账户和设置"
+
+#: apps/web/src/pages/shell/koala-chat-top.tsx
+msgid "Chats with {agentName}"
+msgstr "与{agentName}的聊天"

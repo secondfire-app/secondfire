@@ -14968,3 +14968,15 @@ msgstr "Cześć, {firstName}"
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "What do you ask {agentName}?"
 msgstr "O co chcesz zapytać: {agentName}?"
+
+#: apps/web/src/pages/shell/koala-menu.tsx
+msgid "{count, plural, one {# chat} other {# chats}}"
+msgstr "{count, plural, one {# czat} few {# czaty} many {# czatów} other {# czatu}}"
+
+#: apps/web/src/pages/shell/koala-menu.tsx
+msgid "Account and settings of {name}"
+msgstr "Konto i ustawienia: {name}"
+
+#: apps/web/src/pages/shell/koala-chat-top.tsx
+msgid "Chats with {agentName}"
+msgstr "Czaty z: {agentName}"

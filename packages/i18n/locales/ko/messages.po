@@ -14968,3 +14968,15 @@ msgstr "안녕하세요, {firstName} 님"
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "What do you ask {agentName}?"
 msgstr "{agentName}에게 무엇을 요청하시겠어요?"
+
+#: apps/web/src/pages/shell/koala-menu.tsx
+msgid "{count, plural, one {# chat} other {# chats}}"
+msgstr "{count, plural, other {채팅 #개}}"
+
+#: apps/web/src/pages/shell/koala-menu.tsx
+msgid "Account and settings of {name}"
+msgstr "{name}의 계정 및 설정"
+
+#: apps/web/src/pages/shell/koala-chat-top.tsx
+msgid "Chats with {agentName}"
+msgstr "{agentName}와의 채팅"
