@@ -349,7 +349,7 @@ describePostgres("shared space content (PostgreSQL)", () => {
     ).toEqual([expect.objectContaining({ scope: "user", botId: null, content: "" })]);
   });
 
-  it("shows one member's bots, chats, memory and routines to another, but not their own things", async () => {
+  it("shows the bots one member shares, with their chats, memory and routines, to another, but not their own things", async () => {
     const ownerHome = await person("owner");
     const partnerHome = await person("partner");
     const spaceId = randomUUID();
@@ -433,6 +433,22 @@ describePostgres("shared space content (PostgreSQL)", () => {
         ciphertext: "fake-ciphertext",
       },
     });
+
+    // Koala: membership alone shows the partner none of the owner's agents or their chats.
+    expect((await call(partner, "bots/list")).json).toEqual([]);
+    expect((await call(partner, "bots/get", { botId: chef.id })).status).toBe(404);
+    expect((await call(partner, "groups/list")).json).toEqual([]);
+    expect((await call(partner, "memory/list", { botId: chef.id })).status).toBe(404);
+    // The owner shares both agents with the partner, as the access screen does.
+    for (const shared of [chef, planner]) {
+      const granted = await call(owner, "koalaAccess/grantSet", {
+        botId: shared.id,
+        recipient: "user",
+        userId: partner.userId,
+        level: "full",
+      });
+      expect(granted.status).toBe(200);
+    }
 
     const bots = await call(partner, "bots/list");
     expect(bots.status).toBe(200);

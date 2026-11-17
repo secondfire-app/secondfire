@@ -6,6 +6,7 @@ import type { TransactionalEmailProvider } from "@rakazo/adapter-kit";
 import { FakeSandboxProvider } from "@rakazo/adapters";
 import type { PrismaClient } from "@rakazo/db";
 import { asSystem, bootstrapUserSpace, createRepos, reserveBotEmailSend } from "@rakazo/db";
+import { seedKoalaCompanyAdmin } from "@rakazo/db/koala-access-fixtures-test-support";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AppHandles } from "./app.js";
 import { createApp } from "./app.js";
@@ -443,6 +444,8 @@ describePostgres("directory provisioning over SCIM (PostgreSQL)", () => {
         createdAt: new Date(),
       },
     });
+    // Koala: only owners and administrators create agents, so Nora made hers as an administrator.
+    await seedKoalaCompanyAdmin(system, { spaceId, userId: nora.id });
     const bot = await createRepos(system).createBot(
       { userId: nora.id, spaceId, email: address, isDeploymentOwner: false },
       { name: "Scout", description: "", instructions: "", notifyOnFinish: false },

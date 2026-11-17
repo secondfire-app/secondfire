@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { promisify } from "node:util";
 import type { PrismaClient } from "@rakazo/db";
 import { asSystem, bootstrapUserSpace, createDb, createRepos } from "@rakazo/db";
+import { seedKoalaCompanyAdmin } from "@rakazo/db/koala-access-fixtures-test-support";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const run = promisify(execFile);
@@ -136,6 +137,8 @@ describePostgres("the operator's account status command (PostgreSQL)", { timeout
         createdAt: at,
       },
     });
+    // Koala: only owners and administrators create agents, so Mia made hers as an administrator.
+    await seedKoalaCompanyAdmin(system, { spaceId, userId: mia.id });
     const bot = await createRepos(system).createBot(
       { userId: mia.id, spaceId, email: mia.email, isDeploymentOwner: false },
       { name: "Scout", description: "", instructions: "", notifyOnFinish: false },
