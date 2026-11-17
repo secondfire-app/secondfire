@@ -63,6 +63,13 @@ describe("app window size", () => {
 });
 
 describe("setup window chrome", () => {
+  // Koala: the first-run window has its own 36px title bar (setup.css): its lights stay where
+  // that bar expects them; only the app window puts them on the line of the glass keys.
+  it("keeps the setup window's traffic lights where its own title bar expects them", () => {
+    expect(setupWindowOptions("darwin", laptop).trafficLightPosition).toEqual({ x: 16, y: 16 });
+    expect(browserWindowOptions("darwin", laptop).trafficLightPosition).toEqual({ x: 20, y: 30 });
+  });
+
   it("matches the app window chrome so first run looks like the product", () => {
     for (const platform of ["darwin", "win32", "linux"] as const) {
       const setup = setupWindowOptions(platform, laptop);

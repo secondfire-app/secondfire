@@ -584,6 +584,12 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     "data-koala-menu-connect",
     "[data-koala-menu-foot]",
   ],
+  // Mac: the chat head's start (review of groups 2-3, point 7).
+  [
+    "apps/web/src/pages/shell/chat-header.tsx",
+    "data-koala-chat-header-start",
+    "[data-koala-chat-header-start]",
+  ],
   // 12. The original's own names (fragile).
   [
     "packages/ui-web/src/components/ui/sidebar.tsx",
@@ -687,8 +693,10 @@ describe("koala-apple.css", () => {
     // A rule outside the layers on every window would beat the classes of each single one (an
     // enlarged picture, a full-screen page, a call). Only timing and the start of a movement
     // are set from here.
+    // In the Mac app, whether a window takes its clicks back from the drag band is not its
+    // shape either (`-webkit-app-region`).
     const movement =
-      /^(--tw-(enter|exit)-(scale|translate-[xy])|animation-(duration|timing-function)|transition(-duration|-timing-function)?|translate|opacity)$/;
+      /^(--tw-(enter|exit)-(scale|translate-[xy])|animation-(duration|timing-function)|transition(-duration|-timing-function)?|translate|opacity|-webkit-app-region)$/;
     for (const slot of [
       "dialog-content",
       "dialog-overlay",
@@ -770,6 +778,33 @@ describe("koala-apple.css, the sheets from the bottom and «riduci movimento»",
     // The rule must come after the sheets' own slide, so it wins.
     expect(look.lastIndexOf("--tw-enter-translate-y: 100%")).toBeLessThan(
       look.lastIndexOf("@media (prefers-reduced-motion: reduce)"),
+    );
+  });
+});
+
+describe("koala-apple.css, the Mac app", () => {
+  it("gives back their clicks to what appears over the band that drags the window", () => {
+    const rule = look.slice(look.indexOf("html[data-koala-mac]\n  :is("));
+    for (const part of [
+      '[data-slot="popover-content"]',
+      '[data-slot="dropdown-menu-content"]',
+      '[data-slot="dialog-content"]',
+      '[data-slot="sheet-content"]',
+      "[data-sonner-toaster]",
+    ])
+      expect(rule.slice(0, rule.indexOf("}")), part).toContain(part);
+    expect(rule.slice(0, rule.indexOf("}"))).toContain("-webkit-app-region: no-drag");
+  });
+
+  it("measures the room of the traffic lights from the physical left", () => {
+    const lights = [...look.matchAll(/html\[data-koala-mac\][^{]*\{[^}]*\}/g)].map((m) => m[0]);
+    expect(lights.some((rule) => rule.includes("left: 84px"))).toBe(true);
+    expect(lights.some((rule) => rule.includes("inset-inline-start: 84px"))).toBe(false);
+  });
+
+  it("puts the round that opens the closed list at 84, below nothing", () => {
+    expect(look).toMatch(
+      /\[data-collapsed="true"\]\s*\[data-koala-menu-key="collapse"\] \{[^}]*top: 14px;[^}]*left: 84px;/,
     );
   });
 });

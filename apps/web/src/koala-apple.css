@@ -2685,10 +2685,12 @@ button[data-koala-card-row]:focus-visible {
     inset-inline-start: 14px;
     max-width: calc(100% - 80px);
   }
-  [data-koala-mac]:not([data-koala-full-screen])
+  /* The traffic lights are always at the window's left: the room for them is a physical left,
+     and only where the column is at the left (not in a right-to-left language). */
+  html[data-koala-mac]:not([data-koala-full-screen], [dir="rtl"])
     [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
     [data-koala-company] {
-    inset-inline-start: 84px;
+    left: 84px;
     max-width: calc(100% - 150px);
   }
   [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]) [data-koala-menu-keys] {
@@ -2771,10 +2773,10 @@ button[data-koala-card-row]:focus-visible {
     inset-inline-start: 14px;
     visibility: hidden;
   }
-  [data-koala-mac]:not([data-koala-full-screen])
+  html[data-koala-mac]:not([data-koala-full-screen], [dir="rtl"])
     [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
     [data-koala-menu-key="account"] {
-    inset-inline-start: 84px;
+    left: 84px;
   }
   [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
     :is(
@@ -3069,5 +3071,97 @@ button[data-koala-card-row]:focus-visible {
     --tw-exit-scale: 1;
     animation-duration: 150ms;
     animation-timing-function: linear;
+  }
+}
+
+/* --- The Mac app: what the drag band and the traffic lights must leave alone ----------------- */
+/* Review of groups 2-3, points 6 and 7. In the Mac app the first 64px of the chat drag the
+   window; there a click goes to the window, not to the page, wherever the page is not marked
+   `no-drag`. Whatever appears over the band takes its clicks back: menus, pop-ups, windows,
+   sheets and their veils, toasts, and the fields and links of the band itself. */
+html[data-koala-mac]
+  :is(
+    [data-slot="popover-content"],
+    [data-slot="dropdown-menu-content"],
+    [data-slot="context-menu-content"],
+    [data-slot="select-content"],
+    [data-slot="tooltip-content"],
+    [data-slot="dialog-content"],
+    [data-slot="dialog-overlay"],
+    [data-slot="sheet-content"],
+    [data-slot="sheet-overlay"],
+    [data-sonner-toaster],
+    [role="dialog"],
+    [role="alertdialog"],
+    [role="menu"],
+    [role="listbox"]
+  ) {
+  -webkit-app-region: no-drag;
+}
+html[data-koala-mac] [data-koala-chat-header] :where(input, textarea, select, [contenteditable]) {
+  -webkit-app-region: no-drag;
+}
+/* The lights sit at 20 to 72 from the left and 30 to 42 from the top. Outside full screen, the
+   key at the window's top left moves to 84 (physical left: the lights stay left in a
+   right-to-left language too). On a phone-sized window, left to right, that is the account
+   round of the list (the chat's back key already stands after the lights' room); right to
+   left, the list's «+» and the chat's keys at the end of its head. */
+@media (max-width: 767px) {
+  /* Left to right the round with the initial would sit under the lights: as on a wide screen,
+     the company's capsule opens the account menu, and the round stays unseen at 84 as the place
+     the menu hangs from. Right to left, «+» moves to 84 and the capsule makes room for it. */
+  html[data-koala-mac]:not([data-koala-full-screen], [dir="rtl"])
+    [data-koala-menu="page"]
+    [data-koala-menu-key="account"] {
+    left: 84px;
+    visibility: hidden;
+  }
+  html[data-koala-mac][dir="rtl"]:not([data-koala-full-screen])
+    [data-koala-menu="page"]
+    [data-koala-menu-key="create"] {
+    left: 84px;
+  }
+  html[data-koala-mac][dir="rtl"]:not([data-koala-full-screen])
+    [data-koala-menu="page"]
+    [data-koala-company] {
+    translate: calc(-50% + 34px) 0;
+    max-width: calc(100% - 220px);
+  }
+}
+html[data-koala-mac][dir="rtl"]:not([data-koala-full-screen]) [data-koala-chat-header] {
+  padding-left: 84px;
+}
+/* The closed list (the narrow column of the product), left to right: its keys start under the
+   lights, and the round that opens the list again stands at 84 on the line of the glass keys.
+   Over the chat's drag band the head's empty start takes no drag, so the round takes clicks. */
+@media (min-width: 768px) {
+  html[data-koala-mac]:not([data-koala-full-screen], [dir="rtl"])
+    [data-koala-menu="column"][data-collapsed="true"]
+    [data-koala-menu-head] {
+    padding-top: 52px;
+  }
+  html[data-koala-mac]:not([data-koala-full-screen], [dir="rtl"])
+    [data-koala-menu="column"][data-collapsed="true"]
+    [data-koala-menu-key="collapse"] {
+    position: fixed;
+    z-index: 30;
+    top: 14px;
+    left: 84px;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 22px;
+    background: var(--koala-glass-solid);
+    box-shadow:
+      var(--koala-glass-shadow),
+      inset 0 0 0 0.5px var(--koala-glass-border);
+    color: var(--foreground);
+    -webkit-app-region: no-drag;
+  }
+  html[data-koala-mac]:not([data-koala-full-screen], [dir="rtl"]):has(
+      [data-koala-menu="column"][data-collapsed="true"]
+    )
+    [data-koala-chat-header-start] {
+    -webkit-app-region: no-drag;
   }
 }
