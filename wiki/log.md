@@ -245,3 +245,5 @@ Parole dell'owner: «Perfetto intanto che discuto con jack sulle nuove funzioni 
 Richiesto: (1) a Leonardo varianti più approfondite dei koala: grafica, personalizzazioni, movimenti, animazioni; e un livello di cura dell'app «come se l'avesse disegnata Apple»; (2) l'app di Koala da scaricare sul Mac.
 
 Sull'app l'owner ha aggiunto: «Molte app su Mac basta scaricare il .dmg dal sito non dall'app store inoltre mi hanno detto che per l'app iOS "Sì, potete testarla gratis in due usando ciascuno il proprio account Apple gratuito e installando l'app direttamente sui rispettivi iPhone tramite Xcode."» Quindi: vuole anche l'app per iPhone in prova gratuita, per sé e per Jack.
+
+L'owner ha aggiunto: «Anche per la web app oltre all'ultima revisione grafica voglio un confronto su come farebbe Apple». Quindi: per la web app, schermata per schermata, com'è dopo la revisione e come la farebbe Apple.
