@@ -101,6 +101,13 @@ export function createHostComputerRunner(options: { root: string; screen?: HostS
       case "workspaceDirectories":
         yield await provider.workspaceDirectories(computer, input.directories, context);
         break;
+      case "koalaResolveWorkspacePaths":
+        yield await provider.koalaResolveWorkspacePaths(computer, input.paths, context);
+        break;
+      case "koalaRemoveWorkspaceFiles":
+        await provider.koalaRemoveWorkspaceFiles(computer, input.paths, context);
+        yield null;
+        break;
       case "cancelRunWork":
         await provider.cancelRunWork(computer, computer.id, input.targetRunId, context);
         for (const [controller, work] of active) {

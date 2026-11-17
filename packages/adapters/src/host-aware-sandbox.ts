@@ -28,6 +28,10 @@ import {
 } from "./configured-sandbox.js";
 import { assertHostCommandsAllowed, DesktopSandboxProvider } from "./desktop-sandbox.js";
 import { HostComputerSandbox } from "./host-computer-sandbox.js";
+import {
+  koalaUseRemoveProviderFiles,
+  koalaUseResolveProviderPaths,
+} from "./koala-use-provider-paths.js";
 import type { SandboxProviderOptions } from "./sandbox-factory.js";
 import { createSandboxProvider } from "./sandbox-factory.js";
 
@@ -206,6 +210,19 @@ export class HostAwareSandbox implements SandboxProvider {
 
   async isStopped(computer: ComputerRef, context: AdapterContext): Promise<boolean> {
     return this.route(computer).isStopped?.(computer, context) ?? false;
+  }
+
+  async koalaRemoveWorkspaceFiles(computer: ComputerRef, paths: string[], context: AdapterContext) {
+    return koalaUseRemoveProviderFiles(this.route(computer), computer, paths, context);
+  }
+
+  async koalaResolveWorkspacePaths(
+    computer: ComputerRef,
+    paths: string[],
+    context: AdapterContext,
+    options?: { common?: boolean },
+  ) {
+    return koalaUseResolveProviderPaths(this.route(computer), computer, paths, context, options);
   }
 
   async environment(computer: ComputerRef, context: AdapterContext) {

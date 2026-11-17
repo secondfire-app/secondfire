@@ -29,6 +29,10 @@ import {
 import { abortableDelay, boundedSandboxCommandTimeoutMs, isRetryableError } from "@rakazo/core";
 import { boundedComputerActions, computerObservation } from "./computer-support.js";
 import { normalizeDesktopWorkspacePath } from "./desktop-sandbox-paths.js";
+import {
+  koalaUseRemoveWindowsPaths,
+  koalaUseResolveWindowsPaths,
+} from "./koala-use-provider-paths.js";
 import { McpSession } from "./mcp-transport.js";
 import { sandboxNotFoundError } from "./sandbox-errors.js";
 import { shouldSkipPortableWorkspaceFile } from "./workspace-save-policy.js";
@@ -860,6 +864,30 @@ export class WuyingSandboxProvider implements SandboxProvider {
     if (request.observe === false) return { completed: actions.length };
     if (request.settleMs) await sleep(Math.min(request.settleMs, 5_000), undefined, context);
     return { completed: actions.length, observation: await this.observe(computer, context) };
+  }
+
+  async koalaRemoveWorkspaceFiles(computer: ComputerRef, paths: string[], context: AdapterContext) {
+    return koalaUseRemoveWindowsPaths(
+      this,
+      computer,
+      paths,
+      context,
+      await this.home(computer.botId, context.signal),
+    );
+  }
+
+  async koalaResolveWorkspacePaths(
+    computer: ComputerRef,
+    paths: string[],
+    context: AdapterContext,
+  ) {
+    return koalaUseResolveWindowsPaths(
+      this,
+      computer,
+      paths,
+      context,
+      await this.home(computer.botId, context.signal),
+    );
   }
 
   async listFiles(

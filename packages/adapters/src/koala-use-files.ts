@@ -15,6 +15,7 @@ import { normalizeWorkspacePath, resolveBotWorkspacePath } from "./computer-supp
 import { koalaUseAttachmentOrigin } from "./koala-use-attachments.js";
 import { koalaUseChatFolder } from "./koala-use-file-folders.js";
 import { koalaUseFileWriteLease } from "./koala-use-file-write.js";
+import { koalaUseResolveProviderPaths } from "./koala-use-provider-paths.js";
 
 export const KOALA_USE_FILE_NOT_FOUND = "File not found";
 const RESERVED = ".koala-use";
@@ -27,52 +28,23 @@ export type KoalaUseFileWorkspace = {
   context: AdapterContext;
 };
 
-/** Runs inside the provider workspace, with arguments passed separately from program text. */
-export const KOALA_USE_REALPATH_PROGRAM = `# koala-use-files
-import json,os,sys
-root=os.path.realpath(os.getcwd())
-result=[]
-for value in json.loads(sys.argv[1]):
-    target=os.path.realpath(os.path.join(root,value))
-    result.append(os.path.relpath(target,root) if os.path.commonpath([root,target])==root else None)
-print(json.dumps(result))
-`;
+export { KOALA_USE_REALPATH_PROGRAM } from "./koala-use-provider-paths.js";
 
-/** Providers without a resolver use one fixed, read-only command. Failure never grants access. */
 export async function koalaUseResolvePaths(
   sandbox: SandboxProvider,
   workspace: KoalaUseFileWorkspace,
   paths: string[],
+  options?: { common?: boolean },
 ) {
-  const computer = await workspace.computer();
-  if (sandbox.koalaResolveWorkspacePaths)
-    return sandbox.koalaResolveWorkspacePaths(computer, paths, workspace.context);
-  let output = "";
-  let success = false;
-  for await (const event of sandbox.execute(
-    computer,
-    {
-      argv: ["python3", "-c", KOALA_USE_REALPATH_PROGRAM, JSON.stringify(paths)],
-      timeoutMs: 10_000,
-    },
+  return koalaUseResolveProviderPaths(
+    sandbox,
+    await workspace.computer(),
+    paths,
     workspace.context,
-  )) {
-    if (event.type === "stdout") {
-      output += event.data;
-      if (output.length > 1_000_000) throw new Error(KOALA_USE_FILE_NOT_FOUND);
-    }
-    if (event.type === "exit") success = event.code === 0;
-  }
-  if (!success) throw new Error(KOALA_USE_FILE_NOT_FOUND);
-  const parsed: unknown = JSON.parse(output);
-  if (
-    !Array.isArray(parsed) ||
-    parsed.length !== paths.length ||
-    parsed.some((value) => value !== null && typeof value !== "string")
-  )
-    throw new Error(KOALA_USE_FILE_NOT_FOUND);
-  return parsed as Array<string | null>;
+    options,
+  );
 }
+
 function within(value: string, root: string) {
   return value === root || value.startsWith(`${root}/`);
 }
@@ -217,7 +189,9 @@ export async function koalaUseFilePath(
             explicitCommon || explicitChat ? relative : requested,
           ),
         );
-  const [canonical] = await koalaUseResolvePaths(sandbox, workspace, [stored]);
+  const [canonical] = await koalaUseResolvePaths(sandbox, workspace, [stored], {
+    common: !current.origin?.chatScoped,
+  });
   if (!allowedCanonical(canonical ?? null, current.privateRoot))
     throw new Error(KOALA_USE_FILE_NOT_FOUND);
   const common = !current.privateRoot || !within(canonical!, current.privateRoot);
@@ -363,6 +337,7 @@ export async function koalaUseListFiles(
     sandbox,
     workspace,
     candidates.map((entry) => entry.path),
+    { common: !target.origin?.chatScoped },
   );
   const filtered = [];
   const hidden = await koalaUseHiddenFiles(

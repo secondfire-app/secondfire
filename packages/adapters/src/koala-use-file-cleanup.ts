@@ -9,6 +9,7 @@ import { runAsSystem } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { toComputerRef } from "./computer-support.js";
 import { koalaUseChatFolder } from "./koala-use-file-folders.js";
+import { koalaUseRemoveProviderFiles } from "./koala-use-provider-paths.js";
 
 type Deps = {
   prisma: PrismaClient;
@@ -26,21 +27,6 @@ type Tombstone = {
   artifactStorageKey: string | null;
   removedAt: Date;
 };
-const REMOVE_PROGRAM = `# koala-use-files-remove
-import json,os,sys,shutil
-root=os.path.realpath(os.getcwd())
-for value in json.loads(sys.argv[1]):
-    parts=value.split('/')
-    if '..' in parts or '.koala-use' not in parts or os.path.isabs(value): raise ValueError('Invalid private file')
-    target=os.path.join(root,value)
-    parent=os.path.dirname(target)
-    resolved=os.path.realpath(parent)
-    if os.path.commonpath([root,resolved])!=root or resolved!=parent: raise ValueError('Invalid private folder')
-    if os.path.isdir(target) and not os.path.islink(target): shutil.rmtree(target)
-    else:
-        try: os.unlink(target)
-        except FileNotFoundError: pass
-`;
 type Folder = {
   spaceId: string;
   threadKey: string;
@@ -59,25 +45,7 @@ async function removeFromComputer(
   if (!deps.home.koalaRemoveFiles) throw new Error("Home file removal unavailable");
   if (computer.state === "running" && computer.providerRef) {
     const ref = toComputerRef(computer);
-    if (deps.sandbox.koalaRemoveWorkspaceFiles)
-      await deps.sandbox.koalaRemoveWorkspaceFiles(ref, paths, context);
-    else {
-      let success = false;
-      for await (const event of deps.sandbox.execute(
-        ref,
-        {
-          argv: ["python3", "-c", REMOVE_PROGRAM, JSON.stringify(paths)],
-          cwd: "/",
-          timeoutMs: 10_000,
-        },
-        context,
-      ))
-        if (event.type === "exit") success = event.code === 0;
-      if (!success)
-        throw new Error(
-          "Private folder removal failed; Python 3 and the workspace root are required.",
-        );
-    }
+    await koalaUseRemoveProviderFiles(deps.sandbox, ref, paths, context);
   } else if (!["stopped", "suspended", "error"].includes(computer.state)) {
     throw new Error("Computer is changing state; retry private file removal");
   }

@@ -234,6 +234,7 @@ export interface SandboxProvider {
     computer: ComputerRef,
     paths: string[],
     context: AdapterContext,
+    options?: { common?: boolean },
   ): Promise<Array<string | null>>;
   listFiles(
     computer: ComputerRef,

@@ -50,6 +50,7 @@ import {
   win32NtRelativeAvailable,
 } from "./desktop-sandbox-win32-path.js";
 import { removeOwnedWorkspaceChildren } from "./desktop-workspace-cleanup.js";
+import { koalaUseRemoveLocalPaths, koalaUseResolveLocalPaths } from "./koala-use-provider-paths.js";
 import { hostCommandEnvironment } from "./sandbox-command-environment.js";
 import { abortedCommandEvents } from "./sandbox-command-events.js";
 import {
@@ -354,6 +355,22 @@ export class DesktopSandboxProvider implements SandboxProvider {
       completed: actions.length,
       ...(request.observe === false ? {} : { observation: await this.observe(computer) }),
     };
+  }
+
+  async koalaResolveWorkspacePaths(
+    computer: ComputerRef,
+    paths: string[],
+    _context: AdapterContext,
+  ) {
+    return koalaUseResolveLocalPaths(this.requiredBox(computer).home, paths);
+  }
+
+  async koalaRemoveWorkspaceFiles(
+    computer: ComputerRef,
+    paths: string[],
+    _context: AdapterContext,
+  ) {
+    return koalaUseRemoveLocalPaths(this.requiredBox(computer).home, paths);
   }
 
   async listFiles(

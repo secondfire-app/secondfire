@@ -45,6 +45,9 @@ class FileSandbox extends FakeSandboxProvider {
   constructor(readonly root: string) {
     super();
   }
+  async environment() {
+    return { platform: "test", home: this.root, shell: "test" };
+  }
   private local(value: string) {
     const target = path.resolve(this.root, value);
     if (!target.startsWith(`${this.root}/`) && target !== this.root)

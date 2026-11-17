@@ -97,7 +97,8 @@ function workspace(input: KoalaUseFileBrowser): KoalaUseFileWorkspace {
   };
 }
 async function resolve(input: KoalaUseFileBrowser, paths: string[]) {
-  if (input.running) return koalaUseResolvePaths(input.sandbox, workspace(input), paths);
+  if (input.running)
+    return koalaUseResolvePaths(input.sandbox, workspace(input), paths, { common: true });
   if (!input.home.koalaResolveHomePaths) throw missing();
   return input.home.koalaResolveHomePaths(input.homeKey, paths, input.context);
 }
