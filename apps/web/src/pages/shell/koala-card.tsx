@@ -66,12 +66,17 @@ export function koalaCardComputerState(
   computer: ReactNode,
 ): "asleep" | "awake" | "starting" | "error" | null {
   if (!isValidElement<ComputerProps>(computer)) return null;
+  // The block's props are the original's: if it renames them, the card names nothing rather
+  // than guess («Asleep» would be said wrongly).
+  if (!("computer" in (computer.props as object))) return null;
   const { computer: status, booting, computerBooting, computerScreenError } = computer.props;
   if (status && runsOnUserMachine(status)) return null;
   if (computerScreenError || status?.state === "error") return "error";
   if (booting || computerBooting || status?.state === "booting") return "starting";
   if (status?.state === "running") return "awake";
-  return "asleep";
+  // No computer yet, or one stopped or suspended: asleep. Any other state is not named.
+  if (!status || status.state === "stopped" || status.state === "suspended") return "asleep";
+  return null;
 }
 
 /** The koala at the top of the card: 128 on a phone, 96 in the panel of a wide screen. */

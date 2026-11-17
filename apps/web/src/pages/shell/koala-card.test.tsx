@@ -278,6 +278,9 @@ describe("the card's state and its computer", () => {
     // The person's own machine has no state of the agent's computer to show.
     expect(state({ computer: { state: "running", runsOnUserMachine: true } })).toBeNull();
     expect(koalaCardComputerState(null)).toBeNull();
+    // What the card does not recognise, it does not name: no «Asleep» by default.
+    expect(state({ computerStatus: { state: "running" } })).toBeNull();
+    expect(state({ computer: { state: "hibernating" } })).toBeNull();
   });
   it("names the agent's state from the state the product knows", () => {
     expect(koalaCardState("running", "Asleep")).toEqual({ label: "Working…", busy: true });
