@@ -227,9 +227,7 @@ export function KoalaChatHeading() {
       data-koala-chat-title
       className="absolute inset-x-3 top-[62px] z-10 flex items-center justify-center gap-2 text-body-sm"
     >
-      <span className="max-w-[55%] truncate font-medium">
-        {chatTitle(chat)}
-      </span>
+      <span className="max-w-[55%] truncate font-medium">{chatTitle(chat)}</span>
       {state.list.data?.multiPerson && chat.kind === "personal" ? (
         <KoalaAccessPill
           onClick={() => state.setSheet(true)}

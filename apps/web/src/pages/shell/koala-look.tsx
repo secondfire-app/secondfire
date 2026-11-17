@@ -4,6 +4,8 @@
  */
 
 import { LogoAvatar } from "@rakazo/ui-web";
+import type { ReactNode } from "react";
+import { useMedia } from "../../lib/pages";
 
 /** The product's name: a proper name, the same in every language. */
 export const KOALA_PRODUCT_NAME = "Koala Manager";
@@ -13,9 +15,15 @@ export const KOALA_PRODUCT_NAME = "Koala Manager";
  * On a wide screen only the koala (koala-theme.css), which then carries the name for a reader.
  */
 export function KoalaProductMark() {
+  const wide = useMedia("(min-width: 768px)");
   return (
     <span data-koala-product className="flex min-w-0 items-center gap-2">
-      <LogoAvatar size={26} motion={false} label={KOALA_PRODUCT_NAME} className="koala-mark" />
+      <LogoAvatar
+        size={wide ? 28 : 26}
+        motion={false}
+        label={KOALA_PRODUCT_NAME}
+        className="koala-mark"
+      />
       <span aria-hidden="true" className="truncate text-body-lg font-semibold md:hidden">
         {KOALA_PRODUCT_NAME}
       </span>
@@ -41,4 +49,26 @@ export function koalaAgentsHeading<
     spaceName: agents,
     title: group.title === KOALA_ORIGINAL_SPACE_NAME ? agents : group.title,
   };
+}
+
+/**
+ * The one head of a page: 56px tall, a 44px key on each side without a circle, the title in the
+ * middle. The chat's head and Memoria's take the same measures from koala-theme.css.
+ */
+export function KoalaHead({
+  start,
+  title,
+  end,
+}: {
+  start?: ReactNode;
+  title: ReactNode;
+  end?: ReactNode;
+}) {
+  return (
+    <div data-koala-head>
+      <div data-koala-head-key>{start}</div>
+      <div data-koala-head-title>{title}</div>
+      <div data-koala-head-key>{end}</div>
+    </div>
+  );
 }

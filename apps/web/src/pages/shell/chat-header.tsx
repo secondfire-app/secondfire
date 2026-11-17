@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import type { Bot, Group, ThreadSnapshot } from "@rakazo/contracts";
 import { BotAvatar, Button, GroupAvatar } from "@rakazo/ui-web";
-import { Gift, Menu, Phone } from "lucide-react";
+import { ChevronDown, Gift, Menu, Phone } from "lucide-react";
 import { useState } from "react";
 import { IconTooltip } from "../../components/IconTooltip";
 import { InviteDialog } from "../../components/InviteDialog";
@@ -83,6 +83,8 @@ export function ChatHeader({
               : (active?.name ?? t`Select a bot`)}
           </span>
         </span>
+        {/* Koala: the name opens the agent's panel; the arrow says so. */}
+        <ChevronDown aria-hidden="true" strokeWidth={1.6} className="koala-head-arrow" />
       </Button>
       <div className="flex items-center justify-self-end gap-2">
         {phoneCallsEnabled && !inGroup && active ? (

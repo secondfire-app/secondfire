@@ -55,6 +55,7 @@ import {
   VoiceRow,
 } from "./bot-settings-sections";
 import { KoalaChecksTab, KoalaChecksTabLabel, koalaPanelTabsClass } from "./koala-check-tab";
+import { KoalaHead } from "./koala-look";
 
 const ScratchpadSection = lazyComponent(() =>
   import("../ScratchpadSection").then((module) => module.ScratchpadSection),
@@ -565,8 +566,61 @@ function BotManagementSettings({
     </Button>
   );
 
+  // Koala: one head for every view of the panel (close, the agent's name once, the menu), as on
+  // the chat and on Memoria. The name stays editable in place.
+  const moreMenu = (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="text-muted-foreground"
+            aria-label={t`More actions`}
+          />
+        }
+      >
+        <MoreHorizontal size={16} strokeWidth={1.8} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-52">
+        {email && !email.address && !claimingEmail ? (
+          <DropdownMenuItem onClick={() => setClaimingEmail(true)}>
+            <Trans>Get an email address</Trans>
+          </DropdownMenuItem>
+        ) : null}
+        <DropdownMenuItem
+          onClick={() => {
+            setError(null);
+            onExport().catch((err: unknown) => setError(errorText(err)));
+          }}
+        >
+          <Trans>Export</Trans>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem variant="destructive" onClick={onClear}>
+          <Trans>Clear conversation</Trans>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+  const nameField = (
+    <InlineProfileField
+      label={t`Name`}
+      editLabel={t`Edit name`}
+      value={name}
+      maxLength={BOT_NAME_MAX_LENGTH}
+      className="koala-head-title"
+      onCommit={(value) => {
+        if (!value.trim()) return;
+        setName(value.trim());
+        void enqueueSave({ name: value });
+      }}
+    />
+  );
+
   return (
     <div data-testid="bot-settings">
+      <KoalaHead start={headerButtons} title={nameField} end={moreMenu} />
       <Tabs value={view} onValueChange={(next) => onViewChange?.(next as BotPanelView)}>
         <TabsList className={koalaPanelTabsClass(computer)}>
           <TabsTrigger value="computer">
@@ -586,10 +640,6 @@ function BotManagementSettings({
           </TabsTrigger>
         </TabsList>
         <TabsContent value={view} keepMounted>
-          {/* Koala: on a narrow screen the panel covers the chat, so every tab needs its own close. */}
-          {view === "checks" || view === "computer" ? (
-            <div className="mb-2 flex justify-end">{headerButtons}</div>
-          ) : null}
           {view === "checks" ? <KoalaChecksTab botId={bot.id} botName={name} /> : null}
           {view === "computer" ? computer : null}
           {view === "routines" || view === "pages" ? (
@@ -610,49 +660,13 @@ function BotManagementSettings({
                   <Trans>Pages</Trans>
                 )}
               </div>
-              {headerButtons}
+              <span aria-hidden="true" className="size-7" />
             </div>
           ) : null}
           {view === "routines" && routines ? <RoutineList {...routines} /> : null}
           {view === "pages" ? <PagesList botId={bot.id} /> : null}
           {/* Stays mounted so drafts and the open sections survive a visit to a whole list. */}
           <div hidden={view !== "settings"}>
-            <div className="mb-4 flex items-center justify-end gap-1">
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      className="text-muted-foreground"
-                      aria-label={t`More actions`}
-                    />
-                  }
-                >
-                  <MoreHorizontal size={16} strokeWidth={1.8} />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-52">
-                  {email && !email.address && !claimingEmail ? (
-                    <DropdownMenuItem onClick={() => setClaimingEmail(true)}>
-                      <Trans>Get an email address</Trans>
-                    </DropdownMenuItem>
-                  ) : null}
-                  <DropdownMenuItem
-                    onClick={() => {
-                      setError(null);
-                      onExport().catch((err: unknown) => setError(errorText(err)));
-                    }}
-                  >
-                    <Trans>Export</Trans>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem variant="destructive" onClick={onClear}>
-                    <Trans>Clear conversation</Trans>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-              {headerButtons}
-            </div>
             <div
               data-testid="bot-profile-header"
               className="flex flex-col items-center pb-5 text-center"
@@ -678,18 +692,6 @@ function BotManagementSettings({
                   }}
                 />
               </div>
-              <InlineProfileField
-                label={t`Name`}
-                editLabel={t`Edit name`}
-                value={name}
-                maxLength={BOT_NAME_MAX_LENGTH}
-                className="text-heading2 font-semibold"
-                onCommit={(value) => {
-                  if (!value.trim()) return;
-                  setName(value.trim());
-                  void enqueueSave({ name: value });
-                }}
-              />
               <KoalaAccessEntry />
               {email && (email.address || claimingEmail) ? (
                 <div data-testid="bot-email" className="mt-2 w-full max-w-sm text-left">

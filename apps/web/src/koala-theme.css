@@ -33,14 +33,14 @@
 /* Keyboard focus: a 2px «pieno» outline, no halo. Fields are handled below; rows of a menu show
    their own highlight. */
 :where(
-    button,
-    a[href],
-    summary,
-    [role="tab"],
-    [role="switch"],
-    [role="checkbox"],
-    [role="radio"]
-  ):focus-visible {
+  button,
+  a[href],
+  summary,
+  [role="tab"],
+  [role="switch"],
+  [role="checkbox"],
+  [role="radio"]
+):focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
   --tw-ring-shadow: 0 0 #0000;
@@ -48,14 +48,14 @@
 
 /* The active field: a 2px «pieno» border (the 1px border plus 1px drawn outside), no halo. */
 :where(
-    [data-slot="input"],
-    [data-slot="textarea"],
-    [data-slot="native-select"],
-    [data-slot="select-trigger"]
-  ):focus-visible:not([aria-invalid="true"]),
+  [data-slot="input"],
+  [data-slot="textarea"],
+  [data-slot="native-select"],
+  [data-slot="select-trigger"]
+):focus-visible:not([aria-invalid="true"]),
 [data-slot="input-group"]:has([data-slot="input-group-control"]:focus-visible):not(
-    :has([aria-invalid="true"])
-  ) {
+  :has([aria-invalid="true"])
+) {
   border-color: var(--ring);
   box-shadow: 0 0 0 1px var(--ring);
   outline: none;
@@ -92,10 +92,6 @@
 @media (min-width: 768px) {
   [data-koala-menu-head]:has([data-koala-product]) {
     padding-inline: 20px 14px;
-  }
-  .koala-mark {
-    width: 28px !important;
-    height: 28px !important;
   }
 }
 /* The logo's koala has its black tile in light only (the same rule as the agents' koalas). */
@@ -145,9 +141,173 @@
   background: var(--koala-step);
   border-color: var(--koala-line);
 }
+/* The shared secondary button, wherever a screen uses it: a border and the page's colour
+   instead of a grey fill. */
+[data-slot="button"].bg-secondary {
+  background: var(--background);
+  border-color: var(--koala-line);
+  color: var(--foreground);
+}
+[data-slot="button"].bg-secondary:hover {
+  background: var(--koala-step);
+}
+/* A box: the «riquadro» colour, a 1px border, 14px radius. The shared card, and the grey rows
+   of the agent's panel (computer, routines, settings). */
+[data-slot="card"],
+[data-testid="bot-settings"] :where(.bg-muted\/50, .rounded-xl.bg-muted, .rounded-2xl.bg-muted) {
+  background: var(--koala-panel);
+  border: 1px solid var(--koala-line);
+  border-radius: 14px;
+}
+[data-testid="bot-settings"] :where(.bg-muted\/50) {
+  min-height: 56px;
+}
+[data-testid="bot-settings"] :where(button.bg-muted\/50):hover {
+  background: var(--koala-step);
+}
+[data-testid="bot-settings"] [data-testid="bot-profile-header"] {
+  padding-top: 24px;
+}
 
 /* --- 5. The foot of the menu -------------------------------------------------------------- */
 [data-testid="sidebar-footer"] [data-testid="user-menu-trigger"] {
   border-color: transparent;
   background: var(--koala-selected);
+}
+
+/* --- 6. One head for the chat, Memoria and the agent's panel ----------------------------- */
+/* 56px tall; keys 44×44 without a circle, icon 20 with a 1.6 stroke; the title in the middle,
+   16px semibold. */
+[data-koala-head] {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  height: 56px;
+  /* The panel's own padding is 17px above and 20px beside: the keys sit 8px from the edge. */
+  margin: -17px -12px 0;
+}
+[data-koala-head-key] {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+}
+[data-koala-head-title] {
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  text-align: center;
+}
+.koala-head-title {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-koala-head-key] > button,
+[data-koala-chat-header] > div > button,
+.memory-header > button:where(.memory-navigation, .koala-memory-new) {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border-color: transparent;
+  background: transparent;
+  backdrop-filter: none;
+  color: var(--foreground);
+}
+[data-koala-head-key] > button:hover,
+[data-koala-chat-header] > div > button:hover,
+.memory-header > button:where(.memory-navigation, .koala-memory-new):hover {
+  background: var(--koala-step);
+}
+[data-koala-head-key] > button > svg,
+[data-koala-chat-header] > div > button > svg,
+.memory-header > button:where(.memory-navigation, .koala-memory-new) > svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.6;
+}
+/* The chat's head: the same 56px; the agent's name is a bordered pill on the page's colour. */
+[data-koala-chat-header] {
+  padding-block: 6px;
+  padding-inline: 6px;
+  min-height: 56px;
+}
+@media (min-width: 768px) {
+  [data-koala-chat-header] {
+    padding-inline: 16px;
+  }
+}
+[data-koala-chat-header] [data-testid="bot-settings-trigger"] {
+  background: var(--background);
+  border-color: var(--koala-line);
+  backdrop-filter: none;
+  height: 40px;
+  padding-inline: 6px 10px;
+}
+[data-koala-chat-header] [data-testid="bot-settings-trigger"]:hover {
+  background: var(--koala-step);
+}
+[data-koala-chat-header] [data-testid="bot-settings-trigger"] span > span {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.koala-head-arrow {
+  width: 14px;
+  height: 14px;
+  color: var(--koala-text-3);
+}
+/* Memoria: its head already is 56px on a phone; the title takes the same 16px semibold. */
+@media (max-width: 767px) {
+  .memory-header {
+    padding-inline: 6px;
+  }
+  .memory-header h1 {
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 600;
+  }
+}
+
+/* --- 7. The agent's panel: tabs in a row, a line under the chosen one --------------------- */
+[data-testid="bot-settings"] [data-slot="tabs-list"] {
+  display: flex;
+  justify-content: flex-start;
+  gap: 18px;
+  width: auto;
+  height: 44px;
+  margin-inline: -20px;
+  padding: 0 16px;
+  border-radius: 0;
+  background: transparent;
+  border-bottom: 1px solid var(--koala-line);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+[data-testid="bot-settings"] [data-slot="tabs-list"]::-webkit-scrollbar {
+  display: none;
+}
+[data-testid="bot-settings"] [data-slot="tabs-list"] > [data-slot="tabs-trigger"] {
+  flex: none;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--koala-text-2);
+}
+[data-testid="bot-settings"] [data-slot="tabs-list"] > [data-slot="tabs-trigger"][data-active] {
+  color: var(--foreground);
+  box-shadow: inset 0 -2px 0 var(--primary);
+}
+[data-testid="bot-settings"] [data-slot="tabs-list"] > [data-slot="tabs-trigger"]:focus-visible {
+  outline-offset: -2px;
 }
