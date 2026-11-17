@@ -8,27 +8,22 @@ import { LogoAvatar } from "@rakazo/ui-web";
 import type { ReactNode } from "react";
 import { isKoalaEmailDraft } from "../../components/koala-access-email";
 import { useMedia } from "../../lib/pages";
+import { KoalaCompanyCapsule } from "./koala-menu";
 
 /** The product's name: a proper name, the same in every language. */
 export const KOALA_PRODUCT_NAME = "Koala Manager";
 
 /**
- * The product's mark at the top of the menu: the logo's koala and, on a phone, the name beside it.
- * On a wide screen only the koala (koala-theme.css), which then carries the name for a reader.
+ * The top of the menu. On a phone, where the list of agents is a whole page: the capsule with
+ * the company's name (second look, 17/11/2026). On a wide screen, until that look reaches it:
+ * the logo's koala alone, which then carries the product's name for a reader.
  */
 export function KoalaProductMark() {
   const wide = useMedia("(min-width: 768px)");
+  if (!wide) return <KoalaCompanyCapsule />;
   return (
     <span data-koala-product className="flex min-w-0 items-center gap-2">
-      <LogoAvatar
-        size={wide ? 28 : 26}
-        motion={false}
-        label={KOALA_PRODUCT_NAME}
-        className="koala-mark"
-      />
-      <span aria-hidden="true" className="truncate text-body-lg font-semibold md:hidden">
-        {KOALA_PRODUCT_NAME}
-      </span>
+      <LogoAvatar size={28} motion={false} label={KOALA_PRODUCT_NAME} className="koala-mark" />
     </span>
   );
 }

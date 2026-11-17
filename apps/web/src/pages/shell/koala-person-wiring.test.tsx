@@ -106,6 +106,12 @@ function RealRoster({ groups, mini }: { groups: ReturnType<typeof roster>; mini:
 }
 it("wires saved calls through the provider and both real sidebar forms, ignoring unrelated chat activity", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  // Koala: the roster asks for the screen width (the koala is larger on a phone's list).
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });

@@ -161,6 +161,7 @@ export function ShellSidebar({
         collapsible={isMobile ? "none" : "icon"}
         side={document.documentElement.dir === "rtl" ? "right" : "left"}
         data-testid="bots-sidebar"
+        data-koala-menu={isMobile ? "page" : "column"}
         data-space-switch="sidebar"
         inert={isMobile && !mobileOpen ? true : undefined}
         aria-hidden={isMobile && !mobileOpen ? true : undefined}
@@ -205,6 +206,7 @@ export function ShellSidebar({
           <button
             type="button"
             data-testid="sidebar-memory"
+            data-koala-menu-key="memory"
             aria-label={t`Memory`}
             aria-current={memoryActive ? "page" : undefined}
             onClick={() => {
@@ -229,6 +231,7 @@ export function ShellSidebar({
         ) ? null : (
           <InputGroup
             data-testid="sidebar-search"
+            data-koala-menu-search
             className="mx-2.5 mb-3 w-auto rounded-xl bg-card dark:bg-input border border-border text-muted-foreground focus-within:border-ring"
           >
             <InputGroupAddon>
@@ -281,6 +284,7 @@ export function ShellSidebar({
         )}
         <div
           onScroll={resetFadeWhenUnscrollable}
+          data-koala-menu-list
           className="rk-scroll scroll-fade-y scroll-fade-12 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2.5 pb-2.5"
         >
           {activityMode && !mini && !showSpaceSearch ? <KoalaActivityTitle /> : null}

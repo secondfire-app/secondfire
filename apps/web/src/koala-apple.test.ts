@@ -90,6 +90,72 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     'data-slot="dropdown-menu-separator"',
     '[data-slot="dropdown-menu-separator"]',
   ],
+  // 1. The list of agents as a page.
+  ["apps/web/src/pages/shell/shell-sidebar.tsx", "data-koala-menu=", '[data-koala-menu="page"]'],
+  [
+    "apps/web/src/pages/shell/shell-sidebar.tsx",
+    'data-koala-menu-key="memory"',
+    '[data-koala-menu-key="memory"]',
+  ],
+  [
+    "apps/web/src/pages/shell/shell-sidebar.tsx",
+    "data-koala-menu-search",
+    "[data-koala-menu-search]",
+  ],
+  ["apps/web/src/pages/shell/shell-sidebar.tsx", "data-koala-menu-list", "[data-koala-menu-list]"],
+  ["apps/web/src/pages/shell/sidebar-header.tsx", "data-koala-menu-head", "[data-koala-menu-head]"],
+  ["apps/web/src/pages/shell/sidebar-header.tsx", "data-koala-menu-keys", "[data-koala-menu-keys]"],
+  [
+    "apps/web/src/pages/shell/sidebar-header.tsx",
+    'data-koala-menu-key="search"',
+    '[data-koala-menu-key="search"]',
+  ],
+  [
+    "apps/web/src/pages/shell/sidebar-header.tsx",
+    'data-koala-menu-key="activity"',
+    '[data-koala-menu-key="activity"]',
+  ],
+  [
+    "apps/web/src/pages/shell/sidebar-header.tsx",
+    'data-koala-menu-key="collapse"',
+    '[data-koala-menu-key="collapse"]',
+  ],
+  [
+    "apps/web/src/pages/shell/sidebar-header.tsx",
+    'data-koala-menu-key="create"',
+    '[data-koala-menu-key="create"]',
+  ],
+  ["apps/web/src/pages/shell/sidebar-header.tsx", "<KoalaProductMark", "[data-koala-company]"],
+  ["apps/web/src/components/SidebarFooter.tsx", "data-koala-menu-foot", "[data-koala-menu-foot]"],
+  [
+    "apps/web/src/components/SidebarFooter.tsx",
+    'data-koala-menu-key="account"',
+    '[data-koala-menu-key="account"]',
+  ],
+  ["apps/web/src/pages/shell/sidebar-roster.tsx", "data-koala-row=", "[data-koala-row]"],
+  ["apps/web/src/pages/shell/sidebar-roster.tsx", "data-koala-row-name", "[data-koala-row-name]"],
+  ["apps/web/src/pages/shell/sidebar-roster.tsx", "data-koala-row-line", "[data-koala-row-line]"],
+  ["apps/web/src/pages/shell/sidebar-roster.tsx", "data-koala-row-side", "[data-koala-row-side]"],
+  ["apps/web/src/pages/shell/sidebar-roster.tsx", "<KoalaChatCount", "[data-koala-chat-count]"],
+  ["apps/web/src/pages/shell/sidebar-roster.tsx", "koalaRow.avatar(", "koala 48"],
+  ["apps/web/src/pages/away-summary/AwaySummaryPage.tsx", "data-koala-away=", "[data-koala-away]"],
+  // 1. The original's own names the list's rules still lean on (fragile).
+  ["apps/web/src/pages/shell/sidebar-roster.tsx", "data-roster-time", "[data-roster-time]"],
+  [
+    "apps/web/src/pages/shell/sidebar-roster.tsx",
+    "data-roster-unread-dot",
+    "[data-roster-unread-dot]",
+  ],
+  [
+    "apps/web/src/pages/shell/sidebar-header.tsx",
+    "aria-pressed={searchOpen}",
+    '[aria-pressed="true"]',
+  ],
+  [
+    "packages/ui-web/src/components/ui/input-group.tsx",
+    'data-slot="input-group-addon"',
+    '[data-slot="input-group-addon"]',
+  ],
   // 13. Movement: the original's own slot names (fragile).
   ["packages/ui-web/src/components/ui/button.tsx", 'data-slot="button"', '[data-slot="button"]'],
   [

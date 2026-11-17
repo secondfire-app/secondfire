@@ -103,13 +103,13 @@
 /* The menu's keys: 20px icons with a 1.6 stroke; on a wide screen (a phone has the
    glass keys of koala-apple.css). A key that
    is on (bell, search) takes the «chosen row» grey with a 12px radius; its icon keeps its shape. */
-[data-koala-menu-head] > div:last-child button {
+[data-koala-menu="column"] [data-koala-menu-head] > div:last-child button {
   width: 36px;
   height: 36px;
   border-radius: 12px;
   color: var(--foreground);
 }
-[data-koala-menu-head] > div:last-child button > svg {
+[data-koala-menu="column"] [data-koala-menu-head] > div:last-child button > svg {
   width: 20px;
   height: 20px;
   stroke-width: 1.6;

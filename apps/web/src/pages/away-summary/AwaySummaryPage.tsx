@@ -1,7 +1,7 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { AwaySummary, AwaySummaryRow } from "@rakazo/contracts";
 import { BotAvatar } from "@rakazo/ui-web";
-import { ArrowLeft, ChevronDown, History } from "lucide-react";
+import { ArrowLeft, ArrowUp, ChevronDown, History } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import "./away-summary.css";
 
@@ -35,6 +35,8 @@ export function AwaySummaryCard({
     <button
       type="button"
       data-testid="sidebar-away-summary"
+      data-koala-away={waiting ? "waiting" : "news"}
+      data-koala-press
       className="away-card"
       data-mini={mini || undefined}
       aria-current={active ? "page" : undefined}
@@ -63,6 +65,7 @@ export function AwaySummaryCard({
             </span>
           </span>
           {waiting ? <span className="away-dot" /> : null}
+          <ArrowUp aria-hidden="true" data-koala-away-arrow />
         </>
       )}
     </button>

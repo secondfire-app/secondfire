@@ -42,7 +42,7 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
   [
     "apps/web/src/pages/shell/sidebar-header.tsx",
     "data-koala-menu-head",
-    "[data-koala-menu-head] > div:last-child button",
+    '[data-koala-menu="column"] [data-koala-menu-head] > div:last-child button',
   ],
   [
     "apps/web/src/components/SidebarFooter.tsx",

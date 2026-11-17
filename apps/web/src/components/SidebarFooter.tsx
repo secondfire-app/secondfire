@@ -87,11 +87,13 @@ export function SidebarFooter({
   return (
     <div
       data-testid="sidebar-footer"
+      data-koala-menu-foot
       className={`flex shrink-0 items-center gap-2.5 bg-transparent ${mini ? "flex-col px-1 py-2" : "border-t border-sidebar-border px-3 py-2.5"}`}
     >
       <Popover open={open} onOpenChange={onOpenChange}>
         <PopoverTrigger
           data-testid="user-menu-trigger"
+          data-koala-menu-key="account"
           aria-label={t`Account menu for ${name}`}
           className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full border border-border bg-sidebar-accent text-body font-medium text-foreground outline-none hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring"
         >

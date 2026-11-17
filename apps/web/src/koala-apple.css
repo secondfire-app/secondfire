@@ -546,3 +546,294 @@
     }
   }
 }
+
+/* --- 1. The list of agents is a whole page (phone) ---------------------------------------- */
+[data-koala-away-arrow],
+[data-koala-chat-count] {
+  display: none;
+}
+[data-koala-company] {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+}
+[data-koala-company] [data-koala-name] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-koala-chat-count] {
+  align-items: center;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 9px;
+  background: var(--koala-soft);
+  color: var(--koala-text-2);
+  font-size: 12px;
+  line-height: 15px;
+  white-space: nowrap;
+}
+@media (max-width: 767px) {
+  /* The drawer of the first look, as wide as the screen: no box, no bars, no lines. The keys
+     float as glass, 16 from the sides: at the top the person, the company and «+»; at the
+     bottom Memoria, «Cerca» and Attività. The list keeps clear of both rows. */
+  [data-koala-menu="page"] {
+    width: 100%;
+    max-width: none;
+    border: 0;
+    background: var(--koala-list);
+    padding-top: 72px;
+    padding-bottom: 80px;
+  }
+  [data-koala-menu="page"] [data-koala-menu-head] {
+    position: static;
+    height: 0;
+    padding: 0;
+  }
+  [data-koala-menu="page"] [data-koala-company] {
+    position: absolute;
+    z-index: 6;
+    top: 14px;
+    left: 50%;
+    translate: -50% 0;
+    max-width: calc(100% - 152px);
+  }
+  [data-koala-menu="page"] [data-koala-menu-keys] {
+    position: static;
+    display: contents;
+  }
+  [data-koala-menu="page"] [data-koala-menu-key] {
+    position: absolute;
+    z-index: 6;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 24px;
+    background: var(--koala-glass-solid);
+    box-shadow:
+      var(--koala-glass-shadow),
+      inset 0 0 0 0.5px var(--koala-glass-border);
+    color: var(--foreground);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    [data-koala-menu="page"] [data-koala-menu-key] {
+      background: var(--koala-glass);
+      -webkit-backdrop-filter: blur(22px) saturate(1.7);
+      backdrop-filter: blur(22px) saturate(1.7);
+    }
+  }
+  [data-koala-menu="page"] [data-koala-menu-key] svg {
+    width: 21px;
+    height: 21px;
+    stroke-width: 2;
+  }
+  [data-koala-menu="page"]
+    [data-koala-menu-key]:where([aria-pressed="true"], [aria-current="page"]) {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  [data-koala-menu="page"] [data-koala-menu-key="collapse"] {
+    display: none;
+  }
+  [data-koala-menu="page"] [data-koala-menu-key="account"],
+  [data-koala-menu="page"] [data-koala-menu-key="create"] {
+    top: 14px;
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+  }
+  [data-koala-menu="page"] [data-koala-menu-key="account"] {
+    inset-inline-start: 16px;
+  }
+  [data-koala-menu="page"] [data-koala-menu-key="create"] {
+    inset-inline-end: 16px;
+  }
+  [data-koala-menu="page"] [data-koala-menu-key="memory"],
+  [data-koala-menu="page"] [data-koala-menu-key="search"],
+  [data-koala-menu="page"] [data-koala-menu-key="activity"] {
+    bottom: 16px;
+  }
+  [data-koala-menu="page"] [data-koala-menu-key="memory"] {
+    inset-inline-start: 16px;
+  }
+  [data-koala-menu="page"] [data-koala-menu-key="memory"] > :not(:first-child) {
+    display: none;
+  }
+  [data-koala-menu="page"] [data-koala-menu-key="activity"] {
+    inset-inline-end: 16px;
+  }
+  /* «Cerca»: a glass capsule 48 tall between the two round keys. Closed, the whole capsule is
+     the key and says its name; open, the field takes its place and the key stays as the lens
+     on its left (a tap on it closes the search). */
+  [data-koala-menu="page"] [data-koala-menu-key="search"] {
+    inset-inline: 74px;
+    width: auto;
+    display: flex;
+    justify-content: flex-start;
+    gap: 9px;
+    padding: 0 16px;
+    color: var(--koala-text-2);
+    font-size: 17px;
+    font-weight: 400;
+  }
+  [data-koala-menu="page"] [data-koala-menu-key="search"] svg {
+    width: 19px;
+    height: 19px;
+    stroke-width: 2.2;
+  }
+  [data-koala-menu="page"] [data-koala-menu-key="search"]::after {
+    content: attr(aria-label);
+  }
+  [data-koala-menu="page"] [data-koala-menu-key="search"][aria-pressed="true"] {
+    z-index: 8;
+    inset-inline: 74px auto;
+    width: 48px;
+    padding: 0;
+    justify-content: center;
+    background: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    color: var(--foreground);
+  }
+  [data-koala-menu="page"] [data-koala-menu-key="search"][aria-pressed="true"]::after {
+    content: none;
+  }
+  [data-koala-menu="page"] [data-koala-menu-search] {
+    position: absolute;
+    z-index: 7;
+    inset-inline: 74px;
+    bottom: 16px;
+    width: auto;
+    height: 48px;
+    margin: 0;
+    padding-inline-start: 40px;
+    border: 0;
+    border-radius: 24px;
+    background: var(--koala-glass-solid);
+    box-shadow:
+      var(--koala-glass-shadow),
+      inset 0 0 0 0.5px var(--koala-glass-border);
+    color: var(--foreground);
+    font-size: 17px;
+  }
+  [data-koala-menu="page"] [data-koala-menu-search] > [data-slot="input-group-addon"]:first-child {
+    display: none;
+  }
+  [data-koala-menu="page"] [data-koala-menu-search] input {
+    font-size: 17px;
+  }
+  /* The account key shows the person's initial; the rest of the menu's foot is in the account
+     menu on a phone. */
+  [data-koala-menu="page"] [data-koala-menu-foot] {
+    display: contents;
+  }
+  [data-koala-menu="page"] [data-koala-menu-foot] > :not([data-koala-menu-key]) {
+    display: none;
+  }
+  /* The list: no boxes and no lines; it fades under the keys' rows. */
+  [data-koala-menu="page"] [data-koala-menu-list] {
+    padding: 4px 8px 12px;
+    gap: 0;
+  }
+  /* A row: 76 tall, koala 48, name 17 semibold, last sentence 15 grey; on the right the time
+     (13), then the dot of what is unread (10, solid) and «2 chat». */
+  [data-koala-menu="page"] [data-koala-row] {
+    position: relative;
+    min-height: 76px;
+    gap: 14px;
+    padding: 0 68px 0 8px;
+    border-radius: 16px;
+  }
+  [data-koala-menu="page"] [data-koala-row][aria-current="page"] {
+    background: transparent;
+  }
+  [data-koala-menu="page"] [data-koala-row-name] {
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+  [data-koala-menu="page"] [data-koala-row-line] {
+    margin-top: 1px;
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 400;
+    color: var(--koala-text-2);
+  }
+  [data-koala-menu="page"] [data-koala-row-side] {
+    position: absolute;
+    inset-inline-end: 10px;
+    top: 17px;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 7px;
+  }
+  [data-koala-menu="page"] [data-koala-row-side] [data-roster-time] {
+    font-size: 13px;
+    line-height: 16px;
+    color: var(--koala-text-2);
+  }
+  [data-koala-menu="page"] [data-koala-row-side] [data-roster-unread-dot] {
+    display: block;
+    width: 10px;
+    height: 10px;
+    background: var(--primary);
+  }
+  [data-koala-menu="page"] [data-koala-chat-count] {
+    display: inline-flex;
+  }
+  /* «2 aspettano te»: a solid pill 36 tall under the capsule; it leads to what waits. */
+  [data-koala-menu="page"] [data-koala-away] {
+    align-self: center;
+    width: auto;
+    height: 36px;
+    margin: 0 0 8px;
+    padding: 0 14px;
+    gap: 7px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.22);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  [data-koala-menu="page"] [data-koala-away] > :first-child,
+  [data-koala-menu="page"] [data-koala-away] > :nth-child(2) > :first-child,
+  [data-koala-menu="page"] [data-koala-away] > :nth-child(3):not([data-koala-away-arrow]) {
+    display: none;
+  }
+  [data-koala-menu="page"] [data-koala-away] > :nth-child(2) > :last-child {
+    color: inherit;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  [data-koala-menu="page"] [data-koala-away-arrow] {
+    display: block;
+    width: 14px;
+    height: 14px;
+    stroke-width: 2.6;
+  }
+  /* Something waits for the person: the Attività key carries a dot. */
+  [data-koala-menu="page"]:has([data-koala-away="waiting"])
+    [data-koala-menu-key="activity"]::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: 9px;
+    top: 9px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--primary);
+    box-shadow: 0 0 0 2px var(--koala-list);
+  }
+}
