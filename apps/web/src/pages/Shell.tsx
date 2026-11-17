@@ -12,7 +12,6 @@ import {
   answerableAskMessageIds,
   channelMessageSender,
   chatSnoozed,
-  chatUserBubbleColors,
   chatWoke,
   dismissableAskMessageIds,
   foldPeerReplies,
@@ -365,10 +364,9 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     },
     [navigate, setMobileSidebarOpen],
   );
-  const userBubble = useMemo(
-    () => (active ? chatUserBubbleColors(active.color, active.id) : undefined),
-    [active?.color, active?.id],
-  );
+  // Koala: your bubble and the send key are «pieno», never the agent's colour (graphic review of
+  // 17/11/2026), so the transcript and the composer keep the palette's own chat-user colours.
+  const userBubble = undefined;
   const activeGroup = groups.find((group) => group.id === groupId);
   const activeBotId = useRef<string | undefined>(inGroup ? undefined : active?.id);
   activeBotId.current = inGroup ? undefined : active?.id;
