@@ -773,6 +773,19 @@ export const builtinAgentTools: ConnectorTool[] = [
     inputSchema: {
       type: "object",
       properties: {
+        path: {
+          type: "string",
+          description: "An exact document path shown in memory. Omit to save in this chat.",
+        },
+        scope: {
+          type: "string",
+          enum: ["bot", "user"],
+          description: "The scope shown next to the document. Defaults to bot.",
+        },
+        read_only: {
+          type: "boolean",
+          description: "Open that document without changing it; pass empty content.",
+        },
         make_common: {
           type: "boolean",
           description: "Ask permission to share with all agent users.",

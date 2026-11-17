@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from "./client.js";
 import { koalaUseIsApprovedCommon } from "./koala-use-common.js";
+import { koalaUseExplicitMemoryPath } from "./koala-use-memory-paths.js";
 import { koalaUseMetadata } from "./koala-use-metadata.js";
 
 export type KoalaUseContext = {
@@ -89,6 +90,8 @@ export async function koalaUseRecordOrigin(
 
 /** A reserved path separates documents without changing the original table's unique key. */
 export function koalaUseMemoryPath(path: string, origin: KoalaUseOrigin | null) {
+  const explicit = koalaUseExplicitMemoryPath(path);
+  if (explicit !== undefined) return explicit;
   if (!origin?.chatScoped || path === "RULES.md") return path;
   return `koala-use/${Buffer.from(origin.sourceThreadId).toString("base64url")}/${path}`;
 }

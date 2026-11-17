@@ -102,11 +102,17 @@ export const memoryTools: ToolHandlers = {
     const { deps, runId, bot, thread, context } = ctx;
     const { args } = call;
     // One document per bot keeps the size cap meaningful.
-    const path = MEMORY_INDEX_PATH;
+    const path =
+      typeof args.path === "string" && args.path.trim() ? args.path.trim() : MEMORY_INDEX_PATH;
+    const scope = args.scope === "user" ? "user" : "bot";
     // A concurrent save changes the revision, so re-read and apply the edit again.
     for (let attempt = 1; ; attempt += 1) {
-      const snapshot = await deps.memory.read({ scope: "bot", botId: bot.id, path }, context);
+      const snapshot = await deps.memory.read(
+        { scope, ...(scope === "bot" ? { botId: bot.id } : {}), path },
+        context,
+      );
       const existing = snapshot.documents[0];
+      if (args.read_only === true) return call.finish(existing ?? { error: "Resource not found" });
       const edit = editMemory(
         existing?.content ?? "",
         String(args.content ?? ""),
@@ -118,8 +124,8 @@ export const memoryTools: ToolHandlers = {
       try {
         await deps.memory.commit(
           {
-            scope: "bot",
-            botId: bot.id,
+            scope,
+            ...(scope === "bot" ? { botId: bot.id } : {}),
             path,
             content,
             expectedRevision: existing?.revision ?? 0,

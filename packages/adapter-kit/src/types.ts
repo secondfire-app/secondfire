@@ -393,6 +393,7 @@ export interface MemorySnapshot {
     content: string;
     revision: number;
     updatedAt?: string;
+    koalaUse?: { label: string; priority: number; pending: boolean };
   }>;
 }
 

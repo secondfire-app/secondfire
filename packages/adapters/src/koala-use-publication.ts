@@ -1,6 +1,10 @@
-import { createHash } from "node:crypto";
 import { MEMORY_INDEX_PATH } from "@rakazo/contracts";
-import { koalaUseApprovedCommon, koalaUseOrigin } from "@rakazo/db";
+import {
+  koalaUseApprovedCommon,
+  koalaUseExplicitMemoryPath,
+  koalaUseMemoryDraftPath,
+  koalaUseOrigin,
+} from "@rakazo/db";
 import { sharedMemorySaveError } from "./builtin.tool-definition.js";
 import { editMemory } from "./memory-tools.js";
 import type { RunContext } from "./run-context.js";
@@ -32,6 +36,14 @@ function replayPublication(request: ToolRequest): MemoryPublication | undefined 
 /** Preserve a private draft before asking, and bind approval to the exact common document version. */
 export async function koalaUsePreparePublication(ctx: RunContext, request: ToolRequest) {
   if (!["remember", "save_shared_memory", "save_memory"].includes(request.name)) return undefined;
+  if (
+    request.koalaUseConsent === "edit" ||
+    request.args.read_only === true ||
+    (typeof request.args.path === "string" &&
+      koalaUseExplicitMemoryPath(request.args.path) !== undefined &&
+      request.args.make_common !== true)
+  )
+    return undefined;
   const origin = await koalaUseOrigin(ctx.deps.prisma, ctx.context);
   if (!origin?.chatScoped && request.args.make_common !== true) return undefined;
   if (!origin?.personal) return { error: "Resource not found" };
@@ -73,9 +85,8 @@ export async function koalaUsePreparePublication(ctx: RunContext, request: ToolR
       content: proposed.content,
       expectedRevision: existing?.revision ?? 0,
     };
-    // This is still an ordinary chat-owned save. Denial or a lost approval leaves it here.
-    const digest = createHash("sha256").update(JSON.stringify(publication)).digest("hex");
-    const draftPath = `publication-${digest}.md`;
+    // Pending drafts stay private; denial keeps the fact as an ordinary note.
+    const draftPath = koalaUseMemoryDraftPath(publication);
     const draft = await ctx.deps.memory.read(
       { scope: "bot", botId: ctx.bot.id, path: draftPath },
       ctx.context,
@@ -148,6 +159,14 @@ export async function koalaUsePublish(ctx: RunContext, request: ToolRequest, cal
       },
       ctx.context,
     ),
+  );
+  await ctx.deps.memory.remove(
+    {
+      scope: "bot",
+      botId: ctx.bot.id,
+      path: koalaUseMemoryDraftPath(publication),
+    },
+    ctx.context,
   );
   return call.finish({ ok: true, path: saved.path, revision: saved.revision, common: true });
 }

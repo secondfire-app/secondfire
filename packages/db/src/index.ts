@@ -60,6 +60,8 @@ export * from "./koala-use-board-events.js";
 export { koalaUseApprovedCommon } from "./koala-use-common.js";
 export * from "./koala-use-edits.js";
 export * from "./koala-use-labels.js";
+export * from "./koala-use-memory-drafts.js";
+export * from "./koala-use-memory-paths.js";
 export * from "./koala-use-metadata.js";
 export * from "./koala-use-origin.js";
 export * from "./koala-use-promotion.js";

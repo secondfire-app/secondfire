@@ -1,5 +1,6 @@
 import { koalaUseApplyEdit, koalaUsePrepareEdit } from "./koala-use-edits.js";
 import { koalaUseApplyFile, koalaUsePrepareFile } from "./koala-use-file-consent.js";
+import { koalaUsePrepareMemoryEdit } from "./koala-use-memory-edit.js";
 import { koalaUseApplyPromotion, koalaUsePreparePromotion } from "./koala-use-promotion.js";
 import { koalaUsePreparePublication, koalaUsePublish } from "./koala-use-publication.js";
 import { koalaUseApplySheet, koalaUsePrepareSheet } from "./koala-use-sheets.js";
@@ -13,6 +14,7 @@ export async function koalaUsePrepareConsent(ctx: RunContext, request: ToolReque
     (await koalaUsePrepareFile(ctx, request)) ??
     (await koalaUsePreparePromotion(ctx, request)) ??
     (await koalaUsePrepareEdit(ctx, request)) ??
+    (await koalaUsePrepareMemoryEdit(ctx, request)) ??
     koalaUsePreparePublication(ctx, request)
   );
 }

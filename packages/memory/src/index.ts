@@ -26,7 +26,7 @@ import {
   spaceRulesDocumentId,
   withTransactionRetry,
 } from "@rakazo/db";
-import { koalaUseMemoryRead } from "./koala-use-memory.js";
+import { koalaUseMemoryEdit, koalaUseMemoryRead, koalaUseMemoryView } from "./koala-use-memory.js";
 
 /** Memory is the Space's: every member's runs read and write the same documents. */
 export class MarkdownMemoryStore implements MemoryStore {
@@ -60,12 +60,13 @@ export class MarkdownMemoryStore implements MemoryStore {
       orderBy: [{ updatedAt: "desc" }, { path: "asc" }],
     });
     return {
-      documents: documents.map((doc) => ({
+      documents: (await koalaUseMemoryView(this.prisma, context, documents)).map((doc) => ({
         id: doc.id,
         path: doc.path,
         content: doc.content,
         revision: doc.revision,
         updatedAt: doc.updatedAt.toISOString(),
+        ...(doc.koalaUse ? { koalaUse: doc.koalaUse } : {}),
       })),
     };
   }
@@ -83,7 +84,7 @@ export class MarkdownMemoryStore implements MemoryStore {
       },
     });
     const q = request.query.toLowerCase();
-    return documents
+    return (await koalaUseMemoryView(this.prisma, context, documents))
       .filter((doc) => doc.content.toLowerCase().includes(q) || doc.path.toLowerCase().includes(q))
       .map((doc) => ({
         path: doc.path,
@@ -121,6 +122,7 @@ export class MarkdownMemoryStore implements MemoryStore {
               path,
             },
           });
+          await koalaUseMemoryEdit(tx, context, request.path, existing);
           if (request.expectedRevision !== undefined) {
             const live = existing?.revision ?? 0;
             if (live !== request.expectedRevision) throw new Error(MEMORY_REVISION_CONFLICT_ERROR);
@@ -141,7 +143,7 @@ export class MarkdownMemoryStore implements MemoryStore {
                   content: request.content,
                 },
               });
-          await koalaUseRecordOrigin(tx, "memory", doc.id, origin);
+          if (!existing) await koalaUseRecordOrigin(tx, "memory", doc.id, origin);
           await tx.memoryRevision.create({
             data: {
               documentId: doc.id,
