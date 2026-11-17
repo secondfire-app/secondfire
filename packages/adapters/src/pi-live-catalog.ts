@@ -241,11 +241,20 @@ export class ProviderCatalogCache {
         return { attempted: true, models: undefined };
       const ids = new Set<string>();
       for (const model of data.models) {
-        if (typeof model?.id !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,255}$/.test(model.id))
+        if (
+          typeof model?.id !== "string" ||
+          (model.aliases !== undefined && !Array.isArray(model.aliases))
+        )
           return { attempted: true, models: undefined };
-        if (isChatModelId(model.id)) ids.add(model.id);
+        for (const id of [model.id, ...(model.aliases ?? [])]) {
+          if (typeof id !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,255}$/.test(id))
+            return { attempted: true, models: undefined };
+          if (isChatModelId(id) && isChatModelId(model.id)) ids.add(id);
+          if (ids.size > 1024) return { attempted: true, models: undefined };
+        }
       }
-      return { attempted: true, models: [...ids], acceptEmpty: true };
+      const known = listPiCatalog().some((entry) => entry.provider === "xai" && ids.has(entry.id));
+      return { attempted: true, models: [...ids].sort(), needsConfirmation: !known };
     });
   }
   read(credential: ProviderCatalogCredential, waitMs?: number): Promise<string[] | undefined> {

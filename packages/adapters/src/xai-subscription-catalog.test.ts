@@ -17,7 +17,7 @@ const secret = (id: string, expires = Date.now() + 60_000) =>
 const row = (id: string) => ({ id, ciphertext: secret(id, 2_000_000_000_000) });
 const database = {
   secret: {
-    findMany: vi.fn(async () => accounts.map(({ id }) => row(id))),
+    findMany: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) => where.id.in.map(row)),
     findFirst: vi.fn(async ({ where }: { where: { id: string } }) => row(where.id)),
   },
 };
@@ -30,7 +30,7 @@ afterEach(() => {
 });
 
 describe("Grok subscription catalog", () => {
-  it("uses the user's accounts, accepts new-only lists and scopes each model to the account that reported it", async () => {
+  it("uses the user's accounts, scopes each model to the account that reported it", async () => {
     vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai-codex:oauth,anthropic:oauth,xai:oauth");
     const fetch = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
       expect(String(url)).toBe("https://api.x.ai/v1/language-models");
@@ -38,7 +38,7 @@ describe("Grok subscription catalog", () => {
       const token = new Headers(init?.headers).get("Authorization");
       if (token === "Bearer invented-a") return response([first, future, future]);
       expect(token).toBe("Bearer invented-b");
-      return response([other]);
+      return response([first, other]);
     });
     const cache = new ProviderCatalogCache({ enabled: true, fetch });
     const load = () =>
@@ -66,24 +66,57 @@ describe("Grok subscription catalog", () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
-  it("distinguishes a valid empty list from a failed read and keeps foreign accounts out of new choices", async () => {
-    const fetch = vi.fn(async (_: unknown, init?: RequestInit) => {
-      if (new Headers(init?.headers).get("Authorization") === "Bearer invented-a")
-        return response([]);
-      return new Response(null, { status: 503 });
+  it.each([{ ids: [] }, { ids: [future] }])(
+    "needs two matching reads before trusting an unfamiliar list $ids",
+    async ({ ids }) => {
+      let now = 0;
+      const cache = new ProviderCatalogCache({
+        enabled: true,
+        now: () => now,
+        failureTtlMs: 5,
+        fetch: async () => response(ids),
+      });
+      const menu = () =>
+        withXaiSubscriptionModels(
+          database as never,
+          store,
+          user,
+          accounts.slice(0, 1),
+          base,
+          cache,
+        );
+      expect(await menu()).toEqual(base);
+      now = 6;
+      await menu();
+      await vi.waitFor(async () => expect((await menu()).map((entry) => entry.id)).toEqual(ids));
+    },
+  );
+
+  it("accepts short ids published only as aliases of a dated model", async () => {
+    const dated = first + "-20990101";
+    const cache = new ProviderCatalogCache({
+      enabled: true,
+      fetch: async () => Response.json({ models: [{ id: dated, aliases: [first, first] }] }),
     });
-    const cache = new ProviderCatalogCache({ enabled: true, fetch });
-    const result = await withXaiSubscriptionModels(
-      database as never,
-      store,
-      user,
-      accounts,
-      base,
-      cache,
-    );
-    expect(result).toHaveLength(base.length);
-    expect(result.every((entry) => entry.credentialIds?.join() === "b")).toBe(true);
+    expect(await cache.readXaiSubscription(row("a"), store)).toEqual([dated, first].sort());
   });
+
+  it.each(["bytes", "count", "redirect"])(
+    "rejects an invalid provider response (%s)",
+    async (kind) => {
+      const fetch = vi.fn(async (_url: unknown, init?: RequestInit) => {
+        if (kind === "redirect") {
+          if (init?.redirect === "error") throw new TypeError("redirect refused");
+          return response([first]);
+        }
+        if (kind === "count") return response(Array(1025).fill(first));
+        return Response.json({ models: [{ id: first }], padding: "x".repeat(512 * 1024) });
+      });
+      const cache = new ProviderCatalogCache({ enabled: true, fetch });
+      expect(await cache.readXaiSubscription(row("a"), store)).toBeUndefined();
+      expect(fetch).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("keeps subscription reads off for API keys, retired sign-ins and disabled deployments", async () => {
     const fetch = vi.fn();
@@ -123,18 +156,18 @@ describe("Grok subscription catalog", () => {
     const fetch = vi
       .fn()
       .mockResolvedValueOnce(response([first]))
-      .mockResolvedValueOnce(response([future]))
+      .mockResolvedValueOnce(response([first, future]))
       .mockResolvedValueOnce(Response.json({ models: [{}] }));
     const cache = new ProviderCatalogCache({ enabled: true, fetch, ttlMs: 5, now: () => now });
     const read = () => cache.readXaiSubscription(row("a"), store);
     expect(await read()).toEqual([first]);
     now = 6;
     expect(await read()).toEqual([first]);
-    await vi.waitFor(async () => expect(await read()).toEqual([future]));
+    await vi.waitFor(async () => expect(await read()).toEqual([first, future].sort()));
     now = 12;
-    expect(await read()).toEqual([future]);
+    expect(await read()).toEqual([first, future].sort());
     await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(3));
-    expect(await read()).toEqual([future]);
+    expect(await read()).toEqual([first, future].sort());
   });
 
   it("skips the secret store and transport when OAuth is disabled", async () => {

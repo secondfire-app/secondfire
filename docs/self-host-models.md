@@ -40,7 +40,8 @@ the API and worker, for models that have no stored credential.
 ChatGPT discovers models from the connected Codex account. Grok also checks the connected
 account when the model picker is opened. It reads xAI’s language-model list, caches a
 successful answer for six hours, and scopes each model to the connections that listed it.
-A successful empty Grok list removes that account’s choices. On a temporary failure Koala
+Grok ids and their aliases both count. An empty list or a list without a bundled id must
+repeat on a later probe before it replaces the last good answer. On a temporary failure Koala
 uses the previous answer for up to 24 hours, then falls back to the included catalog.
 A catalog refresh preserves saved chat preferences. The web app and the Mac app connected
 to the same server read the same menu.

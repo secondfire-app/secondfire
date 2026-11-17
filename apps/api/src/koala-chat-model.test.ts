@@ -304,7 +304,7 @@ it.each(["available", "offline"] as const)(
     const modelId = status === "available" ? "grok-koala-future-test" : grok.id;
     const fetch = vi.fn(async () =>
       status === "available"
-        ? Response.json({ models: [{ id: modelId }] })
+        ? Response.json({ models: [{ id: modelId, aliases: [grok.id] }] })
         : new Response(null, { status: 503 }),
     );
     const h = setup(null, grok, new ProviderCatalogCache({ enabled: true, fetch }));

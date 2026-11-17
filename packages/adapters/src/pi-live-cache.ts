@@ -5,8 +5,8 @@ export function liveModelCatalogEnabled(source: NodeJS.ProcessEnv = process.env)
 
 export type CatalogFetch<T> =
   | { attempted: false }
-  | { attempted: true; models: T[] | undefined; acceptEmpty?: boolean };
-type Entry<T> = { models?: T[]; expiresAt: number; fetchedAt: number };
+  | { attempted: true; models: T[] | undefined; needsConfirmation?: boolean };
+type Entry<T> = { models?: T[]; candidate?: T[]; expiresAt: number; fetchedAt: number };
 
 /** Shared SWR lifecycle for account and API-key catalogs. Invalidation fences in-flight writes. */
 export class LiveCatalogCache<T> {
@@ -57,10 +57,25 @@ export class LiveCatalogCache<T> {
         if (this.inflight.get(key) !== pending) return undefined;
         this.inflight.delete(key);
         if (!outcome.attempted) return undefined;
-        const models = outcome.acceptEmpty || outcome.models?.length ? outcome.models : undefined;
+        // A successful but unfamiliar account list needs a second, independent matching probe.
+        const reported = outcome.models;
+        const matches = (prior?: T[]) =>
+          prior !== undefined &&
+          prior.length === reported?.length &&
+          prior.every((value, i) => value === reported[i]);
+        const pendingConfirmation =
+          outcome.needsConfirmation &&
+          !matches(entry?.candidate) &&
+          !matches(entry && this.trusted(entry));
+        const models = pendingConfirmation
+          ? undefined
+          : reported?.length || outcome.needsConfirmation
+            ? reported
+            : undefined;
         const next = models
           ? { models, fetchedAt: this.now(), expiresAt: this.now() + this.options.ttlMs }
           : {
+              candidate: pendingConfirmation ? reported : undefined,
               models: entry && this.trusted(entry),
               fetchedAt: entry?.fetchedAt ?? this.now(),
               expiresAt: this.now() + this.options.failureTtlMs,
