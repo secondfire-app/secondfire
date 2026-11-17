@@ -13,31 +13,6 @@ const theme = read("apps/web/src/koala-theme.css");
 
 /** [the file that must still carry the hook, the hook as written there, the selector that needs it] */
 const hooks: Array<[file: string, hook: string, selector: string]> = [
-  // The line where one writes.
-  ["apps/web/src/pages/shell/composer.tsx", "size-8", "button.size-8"],
-  [
-    "apps/web/src/pages/shell/composer.tsx",
-    'data-testid="composer-bar"',
-    '[data-testid="composer-bar"]',
-  ],
-  [
-    "apps/web/src/pages/shell/composer.tsx",
-    '"bg-background dark:bg-card"',
-    '[data-testid="composer-bar"].bg-background',
-  ],
-  ["apps/web/src/pages/shell/composer.tsx", 'docked ? "p-0"', ".koala-composer:not(.p-0)"],
-  ["apps/web/src/pages/shell/composer.tsx", "data-expanded={expanded}", '[data-expanded="false"]'],
-  ["apps/web/src/pages/shell/composer-parts.tsx", "size-8", "button.size-8"],
-  [
-    "apps/web/src/components/composer/HoldToTalk.tsx",
-    "size-8 shrink-0 touch-none",
-    "button.size-8.touch-none",
-  ],
-  [
-    "apps/web/src/components/composer/HoldToTalk.tsx",
-    "bg-destructive-fill",
-    ":not(.bg-destructive-fill)",
-  ],
   // The shared secondary button and the grey boxes of the agent's panel.
   [
     "packages/ui-web/src/components/ui/button.tsx",
@@ -64,16 +39,6 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     '[data-testid="side-panel"]',
   ],
   // Heads, menu, pop-ups.
-  [
-    "apps/web/src/pages/shell/chat-header.tsx",
-    "data-koala-chat-header",
-    "[data-koala-chat-header] > div > button",
-  ],
-  [
-    "apps/web/src/pages/shell/chat-header.tsx",
-    'data-testid="bot-settings-trigger"',
-    '[data-testid="bot-settings-trigger"]',
-  ],
   [
     "apps/web/src/pages/shell/sidebar-header.tsx",
     "data-koala-menu-head",

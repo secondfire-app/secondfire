@@ -20,6 +20,76 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
   ["apps/web/src/pages/shell/transcript.tsx", "data-koala-reactions", "[data-koala-reactions]"],
   ["apps/web/src/pages/shell/transcript.tsx", "koalaFrameMarks(", "[data-koala-frame]"],
   ["apps/web/src/pages/shell/transcript.tsx", "data-message-id", "[data-message-id]"],
+  // 2. The chat: glass keys, the two menus, the field.
+  [
+    "apps/web/src/pages/shell/chat-header.tsx",
+    "data-koala-chat-header",
+    "[data-koala-chat-header]",
+  ],
+  [
+    "apps/web/src/pages/shell/chat-header.tsx",
+    'data-koala-glass="round"',
+    '[data-koala-glass="round"]',
+  ],
+  [
+    "apps/web/src/pages/shell/chat-header.tsx",
+    'data-koala-glass="capsule"',
+    '[data-koala-glass="capsule"]',
+  ],
+  ["apps/web/src/pages/shell/chat-header.tsx", "data-koala-name", "[data-koala-name]"],
+  ["apps/web/src/pages/shell/chat-header.tsx", "<KoalaChatNameMenu", "[data-koala-glass-menu]"],
+  ["apps/web/src/pages/shell/chat-header.tsx", "<KoalaChatEndKeys", "[data-koala-glass-menu]"],
+  ["apps/web/src/pages/shell/transcript.tsx", "data-koala-transcript", "[data-koala-transcript]"],
+  ["apps/web/src/pages/Shell.tsx", "data-koala-chat-composer", "[data-koala-chat-composer]"],
+  [
+    "apps/web/src/pages/shell/composer.tsx",
+    'data-koala-composer-bar={docked ? "docked" : "chat"}',
+    '[data-koala-composer-bar="chat"]',
+  ],
+  ["apps/web/src/pages/shell/composer.tsx", "<KoalaComposerAttach", '[data-koala-key="attach"]'],
+  [
+    "apps/web/src/pages/shell/composer-parts.tsx",
+    'data-koala-key="send"',
+    '[data-koala-key="send"]',
+  ],
+  [
+    "apps/web/src/pages/shell/composer-parts.tsx",
+    'data-koala-key="stop"',
+    '[data-koala-key="stop"]',
+  ],
+  [
+    "apps/web/src/components/composer/HoldToTalk.tsx",
+    'data-koala-key="mic"',
+    '[data-koala-key="mic"]',
+  ],
+  [
+    "apps/web/src/components/composer/HoldToTalk.tsx",
+    "data-koala-recording",
+    "[data-koala-recording]",
+  ],
+  // 2. The original's own names the chat's rules still lean on (fragile).
+  [
+    "apps/web/src/pages/shell/composer.tsx",
+    'data-testid="composer-field"',
+    '[data-testid="composer-field"]',
+  ],
+  ["apps/web/src/pages/shell/composer.tsx", "data-expanded={expanded}", '[data-expanded="true"]'],
+  ["apps/web/src/pages/shell/composer.tsx", "text-body-lg", "--text-body-lg: 17px"],
+  [
+    "packages/ui-web/src/components/ui/dropdown-menu.tsx",
+    'data-slot="dropdown-menu-item"',
+    '[data-slot="dropdown-menu-item"]',
+  ],
+  [
+    "packages/ui-web/src/components/ui/dropdown-menu.tsx",
+    'data-slot="dropdown-menu-label"',
+    '[data-slot="dropdown-menu-label"]',
+  ],
+  [
+    "packages/ui-web/src/components/ui/dropdown-menu.tsx",
+    'data-slot="dropdown-menu-separator"',
+    '[data-slot="dropdown-menu-separator"]',
+  ],
   // 13. Movement: the original's own slot names (fragile).
   ["packages/ui-web/src/components/ui/button.tsx", 'data-slot="button"', '[data-slot="button"]'],
   [

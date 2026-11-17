@@ -253,6 +253,7 @@ export function ComposerActions({
           <Button
             size="icon"
             aria-label={t`Send`}
+            data-koala-key="send"
             disabled={sendDisabled}
             onClick={onSend}
             style={sendStyle}
@@ -264,6 +265,7 @@ export function ComposerActions({
             variant="outline"
             size="icon"
             aria-label={t`Stop`}
+            data-koala-key="stop"
             disabled={stopDisabled}
             onClick={onStop}
             className="size-8 rounded-full border border-border bg-muted text-foreground/80 shadow-sm transition-colors hover:bg-accent hover:text-foreground"
@@ -277,6 +279,7 @@ export function ComposerActions({
           <Button
             size="icon"
             aria-label={t`Send`}
+            data-koala-key="send"
             disabled={sendDisabled}
             onClick={onSend}
             style={sendStyle}

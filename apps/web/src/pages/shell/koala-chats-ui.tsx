@@ -112,11 +112,60 @@ export function KoalaChatRow({
   );
 }
 
-export function KoalaChatsRows({ botId }: { botId: string }) {
+/** The window that renames a chat: from its row, and from the «…» key at the top of the chat. */
+export function KoalaChatRename({
+  chat,
+  onClose,
+}: {
+  chat: KoalaChatSummary;
+  onClose: () => void;
+}) {
   const state = useKoalaChatsContext();
   const { t } = useLingui();
+  const [title, setTitle] = useState(chat.title);
+  const mutation = useKoalaAccessMutation();
+  if (!state) return null;
+  return (
+    <KoalaAccessDialog
+      touchRows
+      title={t`Rename chat`}
+      onClose={onClose}
+      busy={mutation.busy}
+      error={mutation.error}
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose}>
+            <Trans>Cancel</Trans>
+          </Button>
+          <Button
+            disabled={!title.trim() || mutation.busy}
+            onClick={() =>
+              void mutation.run(async () => {
+                await state.rpc.koalaChats.rename({ threadId: chat.threadId, title });
+                await state.refresh();
+                onClose();
+              })
+            }
+          >
+            <Trans>Save</Trans>
+          </Button>
+        </>
+      }
+    >
+      <input
+        aria-label={t`Chat title`}
+        value={title}
+        maxLength={160}
+        onChange={(event) => setTitle(event.target.value)}
+        className="h-11 w-full rounded-xl border border-border bg-background px-3"
+      />
+    </KoalaAccessDialog>
+  );
+}
+
+export function KoalaChatsRows({ botId }: { botId: string }) {
+  const state = useKoalaChatsContext();
   const [renaming, setRenaming] = useState<KoalaChatSummary | null>(null);
-  const [title, setTitle] = useState("");
   const mutation = useKoalaAccessMutation();
   if (!state || state.botId !== botId) return null;
   const chats = state.list.data?.chats.filter((chat) => chat.botId === botId) ?? [];
@@ -129,10 +178,7 @@ export function KoalaChatsRows({ botId }: { botId: string }) {
       chat={chat}
       selected={state.threadId === chat.threadId}
       onSelect={() => state.select(chat)}
-      onRename={() => {
-        setRenaming(chat);
-        setTitle(chat.title);
-      }}
+      onRename={() => setRenaming(chat)}
     />
   );
   return (
@@ -163,42 +209,7 @@ export function KoalaChatsRows({ botId }: { botId: string }) {
           {mutation.error}
         </p>
       ) : null}
-      {renaming ? (
-        <KoalaAccessDialog
-          touchRows
-          title={t`Rename chat`}
-          onClose={() => setRenaming(null)}
-          busy={mutation.busy}
-          error={mutation.error}
-          footer={
-            <>
-              <Button variant="outline" onClick={() => setRenaming(null)}>
-                <Trans>Cancel</Trans>
-              </Button>
-              <Button
-                disabled={!title.trim() || mutation.busy}
-                onClick={() =>
-                  void mutation.run(async () => {
-                    await state.rpc.koalaChats.rename({ threadId: renaming.threadId, title });
-                    await state.refresh();
-                    setRenaming(null);
-                  })
-                }
-              >
-                <Trans>Save</Trans>
-              </Button>
-            </>
-          }
-        >
-          <input
-            aria-label={t`Chat title`}
-            value={title}
-            maxLength={160}
-            onChange={(event) => setTitle(event.target.value)}
-            className="h-11 w-full rounded-xl border border-border bg-background px-3"
-          />
-        </KoalaAccessDialog>
-      ) : null}
+      {renaming ? <KoalaChatRename chat={renaming} onClose={() => setRenaming(null)} /> : null}
     </div>
   );
 }
@@ -227,6 +238,10 @@ export function KoalaRetainedAgents() {
     ));
 }
 
+/**
+ * The chat's name, small, at the top of its messages (it scrolls away with them), with who can
+ * read it beside it where the company has several people.
+ */
 export function KoalaChatHeading() {
   const state = useKoalaChatsContext();
   const { t } = useLingui();
@@ -234,11 +249,8 @@ export function KoalaChatHeading() {
   if (!state?.chat || state.removed) return null;
   const chat = state.chat;
   return (
-    <div
-      data-koala-chat-title
-      className="absolute inset-x-3 top-[62px] z-10 flex items-center justify-center gap-2 text-body-sm"
-    >
-      <span className="max-w-[55%] truncate font-medium">{chatTitle(chat)}</span>
+    <div data-koala-chat-title>
+      <span data-koala-chat-title-name>{chatTitle(chat)}</span>
       {state.list.data?.multiPerson && chat.kind === "personal" ? (
         <KoalaAccessPill
           onClick={() => state.setSheet(true)}
@@ -275,7 +287,19 @@ export function koalaGreetingName(person: KoalaChatGreeting["person"]): string |
   return name.split(/\s+/)[0];
 }
 
-export function KoalaChatTranscriptNotice({
+export function KoalaChatTranscriptNotice(props: {
+  empty?: boolean;
+  greeting?: KoalaChatGreeting;
+}) {
+  return (
+    <>
+      <KoalaChatHeading />
+      <KoalaChatNoticeBody {...props} />
+    </>
+  );
+}
+
+function KoalaChatNoticeBody({
   empty = false,
   greeting,
 }: {

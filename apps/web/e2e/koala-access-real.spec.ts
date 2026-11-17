@@ -48,8 +48,13 @@ async function openAgent(page: Page, botId = fixture.bots.Legale!, threadId?: st
   await page.goto(`/app/${botId}${threadId ? `?chat=${threadId}` : ""}`);
   await expect(page.getByTestId("bot-settings-trigger")).toBeVisible();
   await expect(async () => {
-    if (!(await page.getByTestId("bot-settings").isVisible()))
-      await page.getByTestId("bot-settings-trigger").click({ timeout: 1000 });
+    if (!(await page.getByTestId("bot-settings").isVisible())) {
+      // The capsule with the agent's name opens a menu; the panel is its last row.
+      const row = page.locator('[data-koala-menu-action="panel"]');
+      if (!(await row.isVisible()))
+        await page.getByTestId("bot-settings-trigger").click({ timeout: 1000 });
+      await row.click({ timeout: 1000 });
+    }
     await expect(page.getByTestId("bot-settings")).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 10000 });
   // The panel reopens on the last tab used; the name and its pill live in «Avanzate».

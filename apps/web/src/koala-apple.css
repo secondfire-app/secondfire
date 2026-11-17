@@ -120,8 +120,8 @@
    never move: they only dim. */
 @layer components {
   :where([data-slot="button"], [data-koala-press]):where(:active):where(
-      :not(:disabled, [aria-disabled="true"], [data-koala-glass="round"])
-    ) {
+    :not(:disabled, [aria-disabled="true"], [data-koala-glass="round"])
+  ) {
     scale: 0.97;
     opacity: 0.85;
   }
@@ -215,5 +215,334 @@
   [data-slot="sheet-content"][data-side="bottom"][data-ending-style] {
     translate: none;
     opacity: 0;
+  }
+}
+
+/* --- Glass ------------------------------------------------------------------------------- */
+/* Light: white at 72%; dark: #343438 at 62%; blur 22, saturation 1.7; a half-point inner
+   border; one shadow. Where the browser cannot blur, or the person asked for less
+   transparency, the same colour is solid. */
+[data-koala-glass],
+[data-koala-composer-bar="chat"],
+[data-koala-composer-notice] {
+  border: 0;
+  background: var(--koala-glass-solid);
+  box-shadow:
+    var(--koala-glass-shadow),
+    inset 0 0 0 0.5px var(--koala-glass-border);
+  color: var(--foreground);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-koala-glass],
+  [data-koala-composer-bar="chat"],
+  [data-koala-composer-notice] {
+    background: var(--koala-glass);
+    -webkit-backdrop-filter: blur(22px) saturate(1.7);
+    backdrop-filter: blur(22px) saturate(1.7);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-koala-glass],
+  [data-koala-composer-bar="chat"],
+  [data-koala-composer-notice],
+  [data-koala-glass-menu] {
+    background: var(--koala-glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+/* A round glass key: 44 x 44, icon 21 with a 2 stroke. */
+[data-koala-glass="round"] {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  flex: none;
+}
+[data-koala-glass="round"] > svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 2;
+}
+/* A glass capsule: 44 tall, radius 22; a koala 28 and the name 17 semibold. */
+[data-koala-glass="capsule"] {
+  height: 44px;
+  border-radius: 22px;
+  padding: 0 14px 0 8px;
+  gap: 9px;
+}
+[data-koala-glass="capsule"] [data-koala-name] {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+[data-koala-glass="capsule"] > svg:last-child {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.4;
+  color: var(--koala-text-3);
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-koala-glass]:hover {
+    background: color-mix(in srgb, var(--koala-glass-solid) 88%, var(--foreground));
+  }
+}
+[data-koala-glass][aria-expanded="true"],
+[data-koala-glass][data-popup-open] {
+  background: color-mix(in srgb, var(--koala-glass-solid) 86%, var(--foreground));
+}
+
+/* A glass menu: 288 wide (the component sets it), radius 26, rows 46 tall with 17px text; a
+   value on the right in grey. More opaque than a key, because text over it must always read:
+   it opens over whatever the page shows. */
+[data-koala-glass-menu] {
+  padding: 8px;
+  border-radius: 26px;
+  background: var(--koala-card);
+  box-shadow:
+    var(--koala-sheet-shadow),
+    inset 0 0 0 0.5px var(--koala-glass-border);
+  --tw-ring-shadow: 0 0 #0000;
+  color: var(--foreground);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-koala-glass-menu] {
+    background: color-mix(in srgb, var(--koala-card) 86%, transparent);
+    -webkit-backdrop-filter: blur(22px) saturate(1.7);
+    backdrop-filter: blur(22px) saturate(1.7);
+  }
+}
+[data-koala-glass-menu] [data-slot="dropdown-menu-item"] {
+  min-height: 46px;
+  padding: 0 12px;
+  gap: 13px;
+  border-radius: 16px;
+  font-size: 17px;
+  line-height: 22px;
+  white-space: nowrap;
+}
+[data-koala-glass-menu] [data-slot="dropdown-menu-item"] > svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.9;
+  flex: none;
+}
+[data-koala-glass-menu] [data-slot="dropdown-menu-item"][data-highlighted] {
+  background: var(--koala-row-pressed);
+}
+[data-koala-glass-menu] [data-slot="dropdown-menu-label"] {
+  padding: 8px 12px 4px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--koala-text-2);
+}
+[data-koala-glass-menu] [data-slot="dropdown-menu-separator"] {
+  height: 0.5px;
+  margin: 6px 12px;
+  background: var(--koala-hairline);
+}
+[data-koala-menu-value] {
+  margin-inline-start: auto;
+  flex: none;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 15px;
+  color: var(--koala-text-2);
+}
+[data-koala-unread-dot] {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+/* On a wide screen with a mouse the menu is one step down. */
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  [data-koala-glass-menu] [data-slot="dropdown-menu-item"] {
+    min-height: 38px;
+    border-radius: 12px;
+    font-size: 15px;
+    line-height: 20px;
+  }
+  [data-koala-menu-value] {
+    font-size: 13px;
+  }
+}
+
+/* --- 2. The chat: its controls float ------------------------------------------------------- */
+/* Three glass pieces at the top, 16 from the sides and 14 from the top (plus the notch): back,
+   the capsule with the koala and the name, the «…» key. The messages scroll beneath. */
+[data-koala-chat-header] {
+  padding: 14px 16px 0;
+  column-gap: 10px;
+}
+[data-koala-chat-top-error] {
+  position: absolute;
+  inset-inline: 16px;
+  top: 66px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--koala-card);
+  box-shadow: var(--koala-sheet-shadow);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+}
+/* Under the floating controls what scrolls fades into the page's colour: 96 at the top, 110 at
+   the bottom. The bottom fade hangs from the field's own box (Shell.tsx marks it), 42 above it,
+   so it covers the 110 that end at the bottom of the field. At rest nothing sits under a fade:
+   the first message starts below the top one and the last ends above the bottom one. */
+[data-koala-transcript]::before,
+[data-koala-chat-composer]::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  pointer-events: none;
+}
+[data-koala-transcript]::before {
+  top: 0;
+  z-index: 5;
+  height: 96px;
+  background: linear-gradient(
+    rgb(var(--koala-fade) / 0.96),
+    rgb(var(--koala-fade) / 0.7) 55%,
+    rgb(var(--koala-fade) / 0)
+  );
+}
+[data-koala-chat-composer]::before {
+  top: -42px;
+  bottom: 0;
+  z-index: -1;
+  background: linear-gradient(
+    rgb(var(--koala-fade) / 0),
+    rgb(var(--koala-fade) / 0.8) 55px,
+    rgb(var(--koala-fade) / 0.97) 110px
+  );
+}
+[data-koala-transcript] > :first-child {
+  padding-top: 92px;
+  padding-bottom: 76px;
+  scroll-padding-top: 76px;
+}
+/* The chat's name: 13px grey at the top of the messages; the time of day in the middle. */
+[data-koala-chat-title] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 26px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--koala-text-2);
+}
+[data-koala-chat-title-name] {
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The field: a glass capsule 52 tall with a 26 radius. «+» in a soft 36 disc, the microphone
+   alone, and the send key (36, the agent's colour) once there is something to send. */
+[data-koala-composer-bar="chat"] {
+  min-height: 52px;
+  border-radius: 26px;
+  padding: 8px;
+  column-gap: 4px;
+}
+[data-koala-composer-bar="chat"][data-expanded="true"] {
+  padding-top: 12px;
+}
+[data-koala-composer-bar="chat"] [data-testid="composer-field"] {
+  padding-inline: 6px;
+}
+@media (max-width: 767px) {
+  [data-koala-composer-bar="chat"] {
+    --text-body-lg: 17px;
+    --text-body-lg--line-height: 22px;
+  }
+}
+[data-koala-composer-bar="chat"] [data-koala-key] {
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+}
+[data-koala-composer-bar="chat"] [data-koala-key] > svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2;
+}
+[data-koala-composer-bar="chat"] [data-koala-key="stop"] > svg {
+  width: 12px;
+  height: 12px;
+}
+[data-koala-key="attach"] {
+  border-color: transparent;
+  background: var(--koala-soft);
+  color: var(--foreground);
+}
+[data-theme="dark"] [data-koala-key="attach"] {
+  background: rgb(255 255 255 / 0.1);
+}
+[data-koala-key="mic"]:not([data-koala-recording]) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--foreground);
+}
+/* With the microphone on show and nothing written the send key is not there; it appears, in
+   200ms, when one writes. */
+[data-koala-composer-bar] :has(> span [data-koala-key="mic"]) > [data-koala-key="send"]:disabled {
+  display: none;
+}
+[data-koala-composer-bar="chat"] [data-koala-key="send"] {
+  transition:
+    scale var(--koala-t-small) var(--koala-spring),
+    opacity var(--koala-t-small) var(--koala-ease);
+}
+@starting-style {
+  [data-koala-composer-bar="chat"] [data-koala-key="send"] {
+    scale: 0.6;
+    opacity: 0;
+  }
+}
+/* While one writes: no coloured border; the glass is enough. Keyboard focus shows on the field
+   through the caret, and on each key through its own outline. */
+[data-koala-composer-bar="chat"]:has(textarea:focus-visible) {
+  box-shadow:
+    var(--koala-glass-shadow),
+    inset 0 0 0 1px color-mix(in srgb, var(--foreground) 28%, transparent);
+}
+/* «Nessun abbonamento collegato»: a glass capsule 40 tall above the field, «Collega» solid. */
+[data-koala-composer-notice] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 40px;
+  margin: 0 auto 10px;
+  padding: 5px 5px 5px 16px;
+  border-radius: 20px;
+  color: var(--koala-text-2);
+  font-size: 14px;
+  line-height: 19px;
+}
+[data-koala-composer-notice][data-koala-notice-lines="2"] {
+  border-radius: 22px;
+}
+[data-koala-notice-action] {
+  height: 30px;
+  padding: 0 13px;
+  border-radius: 15px;
+  font-size: 14px;
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  @starting-style {
+    [data-koala-composer-bar="chat"] [data-koala-key="send"] {
+      scale: 1;
+    }
   }
 }

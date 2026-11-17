@@ -139,6 +139,9 @@ export async function openBotPanel(page: Page) {
         await expect(pill).toHaveAttribute("aria-expanded", "false", { timeout: 2_000 });
       }
       await pill.click();
+      // Koala: the pill opens a menu (new chat, the agent's chats, the panel); the panel is a row.
+      const row = page.locator('[data-koala-menu-action="panel"]');
+      if (await row.isVisible().catch(() => false)) await row.click();
     }
     await expect(profile).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 20_000 });

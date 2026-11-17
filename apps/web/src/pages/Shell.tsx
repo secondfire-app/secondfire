@@ -93,7 +93,6 @@ import {
 } from "./shell/koala-chats-data";
 import { koalaScopeChatQueries, koalaScopeChatRpc } from "./shell/koala-chats-rpc";
 import {
-  KoalaChatHeading,
   KoalaChatRemoved,
   KoalaChatsDialogs,
   KoalaChatsEmptyAgents,
@@ -1242,7 +1241,6 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
               callBot(bot);
             }}
           />
-          {!inGroup ? <KoalaChatHeading /> : null}
           {koalaChats.removed ? (
             <KoalaChatRemoved />
           ) : !active && !activeGroup && initialBotsLoaded ? (

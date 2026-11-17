@@ -100,7 +100,8 @@
 [data-theme="dark"] .koala-mark > rect:first-child {
   fill: transparent;
 }
-/* The menu's keys: 20px icons with a 1.6 stroke; on a phone each is a 44px target. A key that
+/* The menu's keys: 20px icons with a 1.6 stroke; on a wide screen (a phone has the
+   glass keys of koala-apple.css). A key that
    is on (bell, search) takes the «chosen row» grey with a 12px radius; its icon keeps its shape. */
 [data-koala-menu-head] > div:last-child button {
   width: 36px;
@@ -114,19 +115,12 @@
   stroke-width: 1.6;
   fill: none;
 }
-[data-koala-menu-head] > div:last-child button:where([aria-pressed="true"], [data-popup-open]) {
+[data-koala-menu="column"]
+  [data-koala-menu-head]
+  > div:last-child
+  button:where([aria-pressed="true"], [data-popup-open]) {
   background: var(--koala-selected);
 }
-@media (max-width: 767px) {
-  [data-koala-menu-head] > div:last-child button {
-    width: 44px;
-    height: 44px;
-  }
-  [data-koala-menu-head] > div:last-child {
-    gap: 0;
-  }
-}
-
 /* --- 9. Buttons: never grey on grey ------------------------------------------------------- */
 /* The secondary button: page background, 1px border, 10px radius, 14px medium. Marked by the
    fork where a screen had a grey button without a border. */
@@ -179,21 +173,10 @@
   border-color: transparent;
   background: var(--koala-selected);
 }
-/* On a phone the account key answers over 44px: a clear 4px rim around its 36px disc. */
-@media (pointer: coarse) and (max-width: 767px) {
-  [data-testid="sidebar-footer"] [data-testid="user-menu-trigger"] {
-    box-sizing: border-box;
-    width: 44px;
-    height: 44px;
-    margin: -4px;
-    border: 4px solid transparent;
-    background-clip: padding-box;
-  }
-}
 
 /* --- 6. One head for the chat, Memoria and the agent's panel ----------------------------- */
 /* 56px tall; keys 44×44 without a circle, icon 20 with a 1.6 stroke; the title in the middle,
-   16px semibold. */
+   16px semibold. The chat's own head is drawn by koala-apple.css (glass keys that float). */
 [data-koala-head] {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
@@ -229,7 +212,6 @@
   white-space: nowrap;
 }
 [data-koala-head-key] > button,
-[data-koala-chat-header] > div > button,
 .memory-header > button:where(.memory-navigation, .koala-memory-new) {
   width: 44px;
   height: 44px;
@@ -239,53 +221,15 @@
   backdrop-filter: none;
   color: var(--foreground);
 }
-/* The chat's head floats over the messages: its keys keep the page's colour under the icon, so
-   a message scrolling below does not show through. */
-[data-koala-chat-header] > div > button {
-  background: var(--background);
-}
 [data-koala-head-key] > button:hover,
-[data-koala-chat-header] > div > button:hover,
 .memory-header > button:where(.memory-navigation, .koala-memory-new):hover {
   background: var(--koala-step);
 }
 [data-koala-head-key] > button > svg,
-[data-koala-chat-header] > div > button > svg,
 .memory-header > button:where(.memory-navigation, .koala-memory-new) > svg {
   width: 20px;
   height: 20px;
   stroke-width: 1.6;
-}
-/* The chat's head: the same 56px; the agent's name is a bordered pill on the page's colour. */
-[data-koala-chat-header] {
-  padding-block: 6px;
-  padding-inline: 6px;
-  min-height: 56px;
-}
-@media (min-width: 768px) {
-  [data-koala-chat-header] {
-    padding-inline: 16px;
-  }
-}
-[data-koala-chat-header] [data-testid="bot-settings-trigger"] {
-  background: var(--background);
-  border-color: var(--koala-line);
-  backdrop-filter: none;
-  height: 40px;
-  padding-inline: 6px 10px;
-}
-[data-koala-chat-header] [data-testid="bot-settings-trigger"]:hover {
-  background: var(--koala-step);
-}
-[data-koala-chat-header] [data-testid="bot-settings-trigger"] span > span {
-  font-size: 16px;
-  line-height: 22px;
-  font-weight: 600;
-}
-.koala-head-arrow {
-  width: 14px;
-  height: 14px;
-  color: var(--koala-text-3);
 }
 /* Memoria: its head already is 56px on a phone; the title takes the same 16px semibold. */
 @media (max-width: 767px) {
@@ -338,51 +282,6 @@
 }
 [data-testid="bot-settings"] [role="tablist"] > [role="tab"]:focus-visible {
   outline-offset: -2px;
-}
-
-/* --- 4. The line where one writes --------------------------------------------------------- */
-/* The notice above it: 44px tall, 12px radius, the «passaggio» grey. */
-.koala-composer-notice {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  height: 44px;
-  margin-bottom: 8px;
-  padding: 0 6px 0 14px;
-  border-radius: 12px;
-  background: var(--koala-step);
-  color: var(--koala-text-2);
-  font-size: 14px;
-  line-height: 20px;
-}
-/* The field: 52px tall with a 26px radius; its round keys are all 36px. */
-.koala-composer [data-testid="composer-bar"].bg-background[data-expanded="false"] {
-  padding-block: 7px;
-}
-/* The field docked under an open page keeps the original's sizes: the page reserves a fixed
-   space for it. */
-.koala-composer:not(.p-0) [data-testid="composer-bar"] button.size-8 {
-  width: 36px;
-  height: 36px;
-}
-/* «+»: a grey disc without a border. */
-.koala-composer [data-testid="composer-bar"] > button.size-8 {
-  border-color: transparent;
-  background: var(--koala-step);
-  color: var(--foreground);
-}
-/* The microphone at rest: the icon alone, no ring. */
-.koala-composer [data-testid="composer-bar"] button.size-8.touch-none:not(.bg-destructive-fill) {
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-  color: var(--foreground);
-}
-.koala-composer:not(.p-0) [data-testid="composer-bar"] button.size-8 > svg {
-  width: 18px;
-  height: 18px;
-  stroke-width: 1.8;
 }
 
 /* --- 8. Empty pages explain ---------------------------------------------------------------- */
@@ -524,7 +423,7 @@
    the chat, with 24px beside when the zone is narrower. */
 @media (min-width: 768px) {
   [data-testid="transcript"],
-  .koala-composer:not(.p-0) {
+  [data-koala-composer]:has(> [data-koala-composer-bar="chat"]) {
     padding-inline: max(24px, calc((100% - 760px) / 2));
   }
 }
@@ -562,35 +461,6 @@
   [data-koala-frame][data-koala-card] {
     max-width: calc(100% - 6rem);
   }
-}
-
-/* --- 4 (added). The line where one writes parts from the page ----------------------------- */
-/* Light: a soft shadow. Dark: the «passaggio» grey, a border, no shadow. */
-.koala-composer [data-testid="composer-bar"] {
-  border-color: var(--koala-line);
-}
-[data-theme="light"] .koala-composer [data-testid="composer-bar"] {
-  background: var(--background);
-  box-shadow: 0 2px 12px rgb(0 0 0 / 0.06);
-}
-[data-theme="dark"] .koala-composer [data-testid="composer-bar"] {
-  background: var(--koala-step);
-  box-shadow: none;
-}
-[data-theme="dark"] .koala-composer [data-testid="composer-bar"] > button.size-8 {
-  background: transparent;
-}
-/* While one writes: a 2px «pieno» border (the 1px border plus 1px drawn outside), no halo. */
-.koala-composer [data-testid="composer-bar"]:has(textarea:focus) {
-  border-color: var(--ring);
-}
-[data-theme="light"] .koala-composer [data-testid="composer-bar"]:has(textarea:focus) {
-  box-shadow:
-    0 0 0 1px var(--ring),
-    0 2px 12px rgb(0 0 0 / 0.06);
-}
-[data-theme="dark"] .koala-composer [data-testid="composer-bar"]:has(textarea:focus) {
-  box-shadow: 0 0 0 1px var(--ring);
 }
 
 /* --- 10. Pop-up menus and windows all alike ------------------------------------------------ */
@@ -721,15 +591,6 @@
   /* The second grey, not the third: 13px text needs 4.5:1. */
   color: var(--koala-text-2);
 }
-/* On a phone the field's parts stand closer, so the invitation to write keeps its room beside
-   the model's name. */
-@media (max-width: 479px) {
-  .koala-composer [data-testid="composer-bar"].bg-background[data-expanded="false"] {
-    column-gap: 8px;
-    padding-inline: 8px;
-  }
-}
-
 /* The shared empty state (a list with nothing in it yet) follows the same rule as the fork's
    empty pages: a bordered 48px sign, a 16px semibold title. */
 [data-slot="empty-icon"] {
@@ -752,10 +613,4 @@
 [data-testid="bot-settings"] [data-slot="tabs-content"] .koala-panel-access {
   padding-top: 0;
   padding-bottom: 16px;
-}
-/* With the line about a model that is gone the notice grows to two lines. */
-.koala-composer-notice[data-koala-notice-lines="2"] {
-  height: auto;
-  min-height: 44px;
-  padding-block: 6px;
 }

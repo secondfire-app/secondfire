@@ -242,6 +242,7 @@ export function HoldToTalkControls({
           variant="ghost"
           size="icon"
           aria-label={t`Discard recording`}
+          data-koala-key="discard"
           onClick={talk.cancel}
           className="size-8 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
         >
@@ -250,6 +251,7 @@ export function HoldToTalkControls({
         <Button
           size="icon"
           aria-label={t`Send recording`}
+          data-koala-key="send"
           disabled={talk.transcribing}
           onClick={talk.submit}
           className="size-8 shrink-0 rounded-full shadow-sm"
@@ -284,6 +286,8 @@ export function HoldToTalkControls({
           variant="outline"
           size="icon"
           aria-label={t`Hold to talk`}
+          data-koala-key="mic"
+          data-koala-recording={recording ? "" : undefined}
           disabled={disabled}
           {...talk.buttonProps}
           className={cn(

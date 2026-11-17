@@ -9,6 +9,7 @@ import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { useKoalaModelDoor } from "./koala-chat-model-door";
 import {
   ComposerModelPickerView,
   chatModelTarget,
@@ -81,20 +82,44 @@ const click = async (element: Element | null) => {
   expect(element).toBeTruthy();
   await act(async () => (element as HTMLElement).click());
 };
+/**
+ * The choice has no key of its own any more: it is opened from the «…» key at the top of the
+ * chat, through the door. This stands for that key: it shows what the door says and opens it.
+ */
+function DoorKey() {
+  const door = useKoalaModelDoor();
+  if (!door) return null;
+  return (
+    <button
+      type="button"
+      aria-label={
+        door.connect
+          ? "Connect a subscription"
+          : ["Model and effort", door.model, door.effort].filter(Boolean).join(": ")
+      }
+      onClick={door.open}
+    >
+      {door.model}
+    </button>
+  );
+}
 async function render(value = view(), group = false) {
   const choose = vi.fn();
   const acknowledge = vi.fn();
   const settings = vi.fn();
   await act(async () =>
     root.render(
-      <ComposerModelPickerView
-        value={value}
-        activeName="Legale"
-        group={group}
-        onChoose={choose}
-        onAcknowledge={acknowledge}
-        onOpenSettings={settings}
-      />,
+      <>
+        <DoorKey />
+        <ComposerModelPickerView
+          value={value}
+          activeName="Legale"
+          group={group}
+          onChoose={choose}
+          onAcknowledge={acknowledge}
+          onOpenSettings={settings}
+        />
+      </>,
     ),
   );
   return { choose, acknowledge, settings };
