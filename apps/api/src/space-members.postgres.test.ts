@@ -965,6 +965,18 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
         status: 409,
       });
     }
+    // Koala: the same holds for an ordinary member with full access, before any promotion.
+    // Watching is shared; typing into the owner's session is not.
+    const typeAsInvitee = () =>
+      call(asInvitee, "computer/input", { botId: bot.id, kind: "key", payload: { key: "a" } });
+    await expect(typeAsInvitee()).resolves.toMatchObject({ status: 403 });
+    await expect(
+      system.computer.findUniqueOrThrow({ where: { id: computer.id } }),
+    ).resolves.toMatchObject({ controlHolder: "user", controlUserId: owner.id });
+    // A lease from before holders were recorded belongs to the person the computer is kept for.
+    await system.computer.update({ where: { id: computer.id }, data: { controlUserId: null } });
+    await expect(typeAsInvitee()).resolves.toMatchObject({ status: 403 });
+    await system.computer.update({ where: { id: computer.id }, data: { controlUserId: owner.id } });
     // Koala: teaching an agent belongs to owners and administrators, whatever a member's access.
     await expect(
       call(asInvitee, "skills/start", { botId: bot.id, goal: "Book a table" }),

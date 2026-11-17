@@ -677,11 +677,32 @@ describePages("pages", () => {
         })
       ).id;
     const builderThreadId = await principal(builder.id);
-    await rpc(app, cookie, "threads/send", {
-      botId: asker.id,
-      threadId: await principal(asker.id),
-      text: `message the bot named Builder saying call save_page with ${JSON.stringify(args)}`,
-    });
+    const text = `message the bot named Builder saying call save_page with ${JSON.stringify(args)}`;
+    // Asked in the owner's personal chat, as the original did: the bot's "Message bot" step is
+    // refused and nothing reaches Builder.
+    await sendAndWait(app, cookie, asker.id, { text });
+    const personal = await rpc<ThreadSnapshot>(app, cookie, "threads/get", { botId: asker.id });
+    expect(
+      personal.messages.flatMap((message) =>
+        message.blocks.flatMap((b) => (b.kind === "steps" ? b.steps : [])),
+      ),
+    ).toEqual([expect.objectContaining({ label: "Message bot", outcomes: { failed: 1 } })]);
+    expect(await db().run.count({ where: { botId: builder.id, trigger: "bot_message" } })).toBe(0);
+    expect(await db().page.count({ where: { title: "Peer report" } })).toBe(0);
+
+    const askerThreadId = await principal(asker.id);
+    await rpc(app, cookie, "threads/send", { botId: asker.id, threadId: askerThreadId, text });
+    await vi.waitFor(
+      async () => {
+        const snap = await rpc<ThreadSnapshot>(app, cookie, "threads/get", {
+          botId: asker.id,
+          threadId: askerThreadId,
+        });
+        if (snap.run && !["completed", "failed", "cancelled"].includes(snap.run.status))
+          throw new Error("timeout waiting for the run");
+      },
+      { timeout: 20_000, interval: 100 },
+    );
     const start = Date.now();
     let blocks: unknown[] = [];
     while (Date.now() - start < 20_000) {
