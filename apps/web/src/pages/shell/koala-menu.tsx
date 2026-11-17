@@ -40,8 +40,8 @@ const ownChats = (chats: KoalaChatSummary[] | undefined, botId: string) =>
 export function useKoalaAgentRow() {
   const phone = useKoalaListPage();
   return {
-    /** 48 on a phone's full-page list; the original's sizes elsewhere. */
-    avatar: (mini: boolean, compact: boolean) => (mini ? 40 : compact ? 28 : phone ? 48 : 38),
+    /** 48 on a phone's full-page list, 40 in a wide screen's column; the original's elsewhere. */
+    avatar: (mini: boolean, compact: boolean) => (mini ? 40 : compact ? 28 : phone ? 48 : 40),
   };
 }
 

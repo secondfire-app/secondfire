@@ -18,11 +18,7 @@ import {
 import type { ReactNode } from "react";
 import { useState } from "react";
 import type { Organization } from "../lib/organizations";
-import {
-  KOALA_ORIGINAL_SPACE_NAME,
-  koalaSpaceLabel,
-  useKoalaListPage,
-} from "../pages/shell/koala-look";
+import { KOALA_ORIGINAL_SPACE_NAME, koalaSpaceLabel } from "../pages/shell/koala-look";
 import { useSidebarUpdate } from "./DesktopUpdates";
 import { IconTooltip } from "./IconTooltip";
 
@@ -83,9 +79,6 @@ export function SidebarFooter({
 }: Props) {
   const { t } = useLingui();
   const update = useSidebarUpdate();
-  // Koala: on a phone the list is a page and its foot is not drawn; «Collega app» is then a row
-  // of the account menu, as it is in the narrow column of a wide screen.
-  const koalaListPage = useKoalaListPage();
   const [failedImage, setFailedImage] = useState<string | null>(null);
   // Koala: beside the account key stand the person's name and the company's; a company still
   // called by the original's default name is not shown.
@@ -156,16 +149,17 @@ export function SidebarFooter({
                 <div data-koala-menu-line className="my-1 border-t border-border" />
               </>
             ) : null}
-            {mini || koalaListPage ? (
-              <Button
-                variant="ghost"
-                className="h-9 w-full justify-start gap-2.5 font-normal"
-                onClick={onIntegrations}
-              >
-                <Plug className="text-muted-foreground" strokeWidth={1.75} />
-                <Trans>Connect apps</Trans>
-              </Button>
-            ) : null}
+            {/* Koala: the second look draws no foot under the list, on a phone or a wide
+                screen; «Collega app» is a row of this menu everywhere. */}
+            <Button
+              variant="ghost"
+              className="h-9 w-full justify-start gap-2.5 font-normal"
+              onClick={onIntegrations}
+              data-koala-menu-connect=""
+            >
+              <Plug className="text-muted-foreground" strokeWidth={1.75} />
+              <Trans>Connect apps</Trans>
+            </Button>
             {usage ? (
               <Button
                 variant="ghost"

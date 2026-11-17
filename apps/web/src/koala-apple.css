@@ -2649,3 +2649,300 @@ button[data-koala-card-row]:focus-visible {
     color: var(--koala-text-2);
   }
 }
+
+/* --- 12. A wide screen: the list column ------------------------------------------------------ */
+/* The column of the first look on the grey of the groups, with the phone's pieces as glass: at
+   the top, 14 from the edges, the company's capsule (it opens the account and the settings, so
+   the round with the initial is not drawn: it stays, unseen, as the place the menu hangs from)
+   and «+»; at the bottom, 16 from the edge,
+   Memoria, «Cerca» and Attività. Rows 66 tall, radius 16, 8 from the sides; koala 40, name 15
+   semibold, sentence 13; the open agent is a row of the groups' colour with a light shadow. The
+   column keeps the product's width (316: its resize tests are built on it) and still widens
+   by dragging; the double attribute outweighs the first look's 36px keys. In the Mac app the
+   capsule starts at 84, after the traffic lights; in full screen it comes back to 14. */
+@media (min-width: 768px) {
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]) {
+    border-width: 0;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    > [data-slot="sidebar-inner"] {
+    padding-bottom: 76px;
+    background: var(--koala-groups);
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]) [data-koala-menu-head] {
+    position: static;
+    height: 72px;
+    padding: 0;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]) [data-koala-company] {
+    position: absolute;
+    z-index: 6;
+    top: 14px;
+    inset-inline-start: 14px;
+    max-width: calc(100% - 80px);
+  }
+  [data-koala-mac]:not([data-koala-full-screen])
+    [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-company] {
+    inset-inline-start: 84px;
+    max-width: calc(100% - 150px);
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]) [data-koala-menu-keys] {
+    position: static;
+    display: contents;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]) [data-koala-menu-key] {
+    position: absolute;
+    z-index: 6;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 22px;
+    background: var(--koala-glass-solid);
+    box-shadow:
+      var(--koala-glass-shadow),
+      inset 0 0 0 0.5px var(--koala-glass-border);
+    color: var(--foreground);
+    font-size: 15px;
+    font-weight: 500;
+  }
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]) [data-koala-menu-key] {
+      background: var(--koala-glass);
+      -webkit-backdrop-filter: blur(22px) saturate(1.7);
+      backdrop-filter: blur(22px) saturate(1.7);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]) [data-koala-menu-key] {
+      background: var(--koala-glass-solid);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-key]
+    svg {
+    width: 20px;
+    height: 20px;
+    stroke-width: 2;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-key]:where([aria-pressed="true"], [aria-current="page"]) {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-key="create"] {
+    top: 14px;
+    inset-inline-end: 14px;
+  }
+  /* The key that folds the column: not in the reference, still the product's. It stands left
+     of «+», smaller, and shows while the pointer is on the column or the key has the focus. */
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-key="collapse"] {
+    top: 18px;
+    inset-inline-end: 66px;
+    width: 36px;
+    height: 36px;
+    border-radius: 18px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--koala-t-small) var(--koala-ease);
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]):hover
+    [data-koala-menu-key="collapse"],
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-key="collapse"]:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-key="account"] {
+    top: 14px;
+    inset-inline-start: 14px;
+    visibility: hidden;
+  }
+  [data-koala-mac]:not([data-koala-full-screen])
+    [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-key="account"] {
+    inset-inline-start: 84px;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    :is(
+      [data-koala-menu-key="memory"],
+      [data-koala-menu-key="search"],
+      [data-koala-menu-key="activity"]
+    ) {
+    bottom: 16px;
+  }
+  /* The memory key keeps its accessible name; its written label is not drawn on the round. */
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-key="memory"] {
+    inset-inline-start: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    overflow: hidden;
+    font-size: 0;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-key="activity"] {
+    inset-inline-end: 14px;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-key="search"] {
+    inset-inline: 66px;
+    width: auto;
+    display: flex;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 0 14px;
+    color: var(--koala-text-2);
+    font-weight: 400;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-key="search"]
+    svg {
+    width: 17px;
+    height: 17px;
+    stroke-width: 2.2;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-key="search"]::after {
+    content: attr(aria-label);
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-key="search"][aria-pressed="true"],
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]):has(
+      [data-koala-menu-search]
+    )
+    [data-koala-menu-key="search"] {
+    z-index: 8;
+    inset-inline: 66px auto;
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+    background: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    color: var(--foreground);
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-key="search"][aria-pressed="true"]::after,
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]):has(
+      [data-koala-menu-search]
+    )
+    [data-koala-menu-key="search"]::after {
+    content: none;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-search] {
+    position: absolute;
+    z-index: 7;
+    inset-inline: 66px;
+    bottom: 16px;
+    width: auto;
+    height: 44px;
+    margin: 0;
+    padding-inline-start: 38px;
+    border: 0;
+    border-radius: 22px;
+    background: var(--koala-glass-solid);
+    box-shadow:
+      var(--koala-glass-shadow),
+      inset 0 0 0 0.5px var(--koala-glass-border);
+    color: var(--foreground);
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-search]
+    > [data-slot="input-group-addon"]:first-child {
+    display: none;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]) [data-koala-menu-foot] {
+    display: contents;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]) [data-koala-foot-wide] {
+    display: none;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-key="update"] {
+    bottom: 68px;
+    inset-inline-end: 14px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]):has(
+      [data-koala-away="waiting"]
+    )
+    [data-koala-menu-key="activity"]::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: 8px;
+    top: 8px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--primary);
+    box-shadow: 0 0 0 2px var(--koala-groups);
+  }
+  /* The rows. */
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]) [data-koala-menu-list] {
+    padding: 0 8px 12px;
+    gap: 0;
+  }
+  [data-koala-menu="column"] [data-koala-row="agent"] {
+    position: relative;
+    min-height: 66px;
+    gap: 12px;
+    padding-block: 0;
+    padding-inline: 8px 60px;
+    border-radius: 16px;
+  }
+  [data-koala-menu="column"] [data-koala-row="agent"][aria-current="page"] {
+    background: var(--koala-card);
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.06);
+  }
+  [data-koala-menu="column"] [data-koala-row-name] {
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 600;
+  }
+  [data-koala-menu="column"] [data-koala-row-line] {
+    margin-top: 1px;
+    font-size: 13px;
+    line-height: 17px;
+    font-weight: 400;
+    color: var(--koala-text-2);
+  }
+  [data-koala-menu="column"] [data-koala-row-side] {
+    position: absolute;
+    inset-inline-end: 10px;
+    top: 13px;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+  [data-koala-menu="column"] [data-koala-row-side] [data-roster-time] {
+    font-size: 12px;
+    line-height: 15px;
+    color: var(--koala-text-2);
+  }
+  [data-koala-menu="column"] [data-koala-row-side] [data-roster-unread-dot] {
+    display: block;
+    width: 9px;
+    height: 9px;
+    background: var(--primary);
+  }
+  [data-koala-menu="column"] [data-koala-chat-count] {
+    display: inline-flex;
+  }
+}

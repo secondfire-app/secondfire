@@ -140,6 +140,7 @@ it("opens integrations and keeps the existing account actions and links", async 
   expect(onIntegrations).toHaveBeenCalledOnce();
   const menu = document.querySelector('[data-slot="popover-content"]')!;
   expect([...menu.querySelectorAll("button, a")].map((row) => row.textContent)).toEqual([
+    "Connect apps",
     "Settings",
     "Skills",
     "Artifacts",
@@ -257,7 +258,8 @@ async function renderOrganizations(
 
 it("shows no organization rows with one organization", async () => {
   const rows = await renderOrganizations([personal]);
-  expect(rows[0]!.textContent).toBe("Settings");
+  expect(rows[0]!.textContent).toBe("Connect apps");
+  expect(rows[1]!.textContent).toBe("Settings");
 });
 
 it("lists two organizations with the active one checked", async () => {
@@ -265,7 +267,12 @@ it("lists two organizations with the active one checked", async () => {
   const rows = await renderOrganizations([personal, work], onSwitch);
   // Koala: a company still called by the original's default name is shown as «Agents» in the
   // list and is not written beside the person's name; a named one keeps its name.
-  expect(rows.map((row) => row.textContent).slice(0, 3)).toEqual(["Agents", "Work", "Settings"]);
+  expect(rows.map((row) => row.textContent).slice(0, 4)).toEqual([
+    "Agents",
+    "Work",
+    "Connect apps",
+    "Settings",
+  ]);
   expect(host.querySelector("[data-koala-account]")?.textContent).toBe("Demo User");
   expect(rows[0]!.getAttribute("aria-current")).toBe("true");
   expect(rows[0]!.querySelector("svg")).not.toBeNull();
@@ -299,11 +306,11 @@ it("shows the fork's extra rows right under Settings", async () => {
   const rows = [
     ...document.querySelector('[data-slot="popover-content"]')!.querySelectorAll("button"),
   ].map((row) => row.textContent);
-  expect(rows.slice(0, 3)).toEqual(["Settings", "Company", "Skills"]);
+  expect(rows.slice(0, 4)).toEqual(["Connect apps", "Settings", "Company", "Skills"]);
 });
 
-// Koala, second look: on a phone the list of agents is a page without its foot.
-it("offers «Connect apps» in the account menu on a phone, where the foot is not drawn", () => {
+// Koala, second look: the list of agents has no foot, on a phone or a wide screen.
+it("offers «Connect apps» in the account menu, where the foot is not drawn", () => {
   const footer = readFileSync(
     path.resolve(
       process.cwd().replace(/[\\/]apps[\\/]web$/, ""),
@@ -311,7 +318,7 @@ it("offers «Connect apps» in the account menu on a phone, where the foot is no
     ),
     "utf8",
   );
-  expect(footer).toContain("{mini || koalaListPage ? (");
+  expect(footer).toContain("data-koala-menu-connect");
   expect(footer).toContain('data-koala-menu-key="update"');
   const look = readFileSync(
     path.resolve(process.cwd().replace(/[\\/]apps[\\/]web$/, ""), "apps/web/src/koala-apple.css"),
@@ -320,5 +327,6 @@ it("offers «Connect apps» in the account menu on a phone, where the foot is no
   // Only what the fork marks is hidden from the foot: the update key and anything the original
   // adds later stay on screen.
   expect(look).toContain('[data-koala-menu="page"] [data-koala-foot-wide]');
+  expect(look).toContain("[data-koala-foot-wide] {");
   expect(look).not.toContain("[data-koala-menu-foot] > :not(");
 });

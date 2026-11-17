@@ -4,7 +4,6 @@ import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  KOALA_PRODUCT_NAME,
   KoalaEmptyPage,
   KoalaHead,
   KoalaProductMark,
@@ -103,7 +102,7 @@ describe("the fork's shared pieces", () => {
     host.remove();
     vi.unstubAllGlobals();
   });
-  it("names the product on its mark on a wide screen", async () => {
+  it("puts the company's capsule on a wide screen too", async () => {
     window.matchMedia = vi.fn(
       () =>
         ({
@@ -113,10 +112,7 @@ describe("the fork's shared pieces", () => {
         }) as unknown as MediaQueryList,
     );
     await act(async () => root.render(<KoalaProductMark />));
-    expect(host.querySelector('svg[role="img"]')?.getAttribute("aria-label")).toBe(
-      KOALA_PRODUCT_NAME,
-    );
-    expect(host.querySelector("[data-koala-company]")).toBeNull();
+    expect(host.querySelector("[data-koala-company]")).not.toBeNull();
   });
   it("draws a head with a key on each side and the title between", async () => {
     await act(async () =>

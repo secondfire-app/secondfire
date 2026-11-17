@@ -561,6 +561,35 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     "data-koala-use-origin",
     "[data-koala-use-origin]",
   ],
+  // 12. A wide screen: the list column.
+  [
+    "apps/web/src/pages/shell/shell-sidebar.tsx",
+    'data-koala-menu={isMobile ? "page" : "column"}',
+    '[data-koala-menu="column"]',
+  ],
+  [
+    "apps/web/src/pages/shell/shell-sidebar.tsx",
+    'data-collapsed={collapsed ? "true" : "false"}',
+    ':not([data-collapsed="true"])',
+  ],
+  ["apps/web/src/pages/shell/koala-look.tsx", "data-koala-full-screen", "[data-koala-full-screen]"],
+  [
+    "apps/web/src/pages/shell/sidebar-header.tsx",
+    'data-koala-menu-key="collapse"',
+    '[data-koala-menu-key="collapse"]',
+  ],
+  ["apps/web/src/components/SidebarFooter.tsx", "data-koala-foot-wide", "[data-koala-foot-wide] {"],
+  [
+    "apps/web/src/components/SidebarFooter.tsx",
+    "data-koala-menu-connect",
+    "[data-koala-menu-foot]",
+  ],
+  // 12. The original's own names (fragile).
+  [
+    "packages/ui-web/src/components/ui/sidebar.tsx",
+    'data-slot="sidebar-inner"',
+    '[data-slot="sidebar-inner"]',
+  ],
   // 13. Movement: the original's own slot names (fragile).
   ["packages/ui-web/src/components/ui/button.tsx", 'data-slot="button"', '[data-slot="button"]'],
   [

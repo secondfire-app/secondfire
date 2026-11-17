@@ -4,35 +4,41 @@
  */
 
 import type { ThreadMessage } from "@rakazo/contracts";
-import { LogoAvatar } from "@rakazo/ui-web";
 import type { ReactNode } from "react";
 import { useSyncExternalStore } from "react";
 import { isKoalaEmailDraft } from "../../components/koala-access-email";
 import { desktopBridge } from "../../lib/desktop";
-import { useMedia } from "../../lib/pages";
 import { KoalaCompanyCapsule } from "./koala-menu";
 
 // Inside the Mac app the page says so on its root, so koala-apple.css can keep the top of the
-// window draggable (the web app in a browser has no window to drag).
-if (typeof document !== "undefined" && desktopBridge()?.platform === "darwin")
+// window draggable (the web app in a browser has no window to drag) and leave room for the
+// traffic lights; in full screen they are gone, and the page says that too.
+const koalaDesktop = typeof document === "undefined" ? undefined : desktopBridge();
+if (koalaDesktop?.platform === "darwin") {
   document.documentElement.setAttribute("data-koala-mac", "");
+  const fullScreen = () => {
+    koalaDesktop.window
+      .state()
+      .then((state) =>
+        document.documentElement.toggleAttribute("data-koala-full-screen", state.fullScreen),
+      )
+      .catch(() => {
+        // The window's state is only a placement hint; without it the lights' room stays.
+      });
+  };
+  window.addEventListener("resize", fullScreen);
+  fullScreen();
+}
 
 /** The product's name: a proper name, the same in every language. */
 export const KOALA_PRODUCT_NAME = "Koala Manager";
 
 /**
- * The top of the menu. On a phone, where the list of agents is a whole page: the capsule with
- * the company's name (second look, 17/11/2026). On a wide screen, until that look reaches it:
- * the logo's koala alone, which then carries the product's name for a reader.
+ * The top of the menu: the capsule with the company's name (second look, 17/11/2026), on a phone
+ * and on a wide screen alike. It opens the account and the settings.
  */
 export function KoalaProductMark() {
-  const wide = useMedia("(min-width: 768px)");
-  if (!wide) return <KoalaCompanyCapsule />;
-  return (
-    <span data-koala-product className="flex min-w-0 items-center gap-2">
-      <LogoAvatar size={28} motion={false} label={KOALA_PRODUCT_NAME} className="koala-mark" />
-    </span>
-  );
+  return <KoalaCompanyCapsule />;
 }
 
 const noMedia = { matches: false, addEventListener() {}, removeEventListener() {} };
