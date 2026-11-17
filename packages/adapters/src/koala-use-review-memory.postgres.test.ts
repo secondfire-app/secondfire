@@ -91,6 +91,28 @@ suite("Koala memory priority, usable paths and resolved drafts", () => {
       await expect(save(person, doc.path, "FORBIDDEN")).rejects.toThrow("Resource not found");
     }
   });
+  it("opens and edits a displayed common handle without changing legacy bare-path behavior", async () => {
+    await save("automatic", "common-other.md", "COMMON_OTHER");
+    const doc = (await read("automatic")).documents.find((d) => d.content === "COMMON_OTHER")!;
+    expect(doc.path).toBe("@common/common-other.md");
+    expect(
+      await worker(() =>
+        memoryTools.remember!(
+          ctx("automatic"),
+          call({ path: doc.path, read_only: true, content: "" }),
+        ),
+      ),
+    ).toMatchObject({ content: "COMMON_OTHER" });
+    await worker(() =>
+      memoryTools.remember!(
+        ctx("automatic"),
+        call({ path: doc.path, old_text: "COMMON_OTHER", content: "COMMON_OTHER_EDITED" }),
+      ),
+    );
+    expect((await read("automatic", "common-other.md")).documents[0]?.content).toBe(
+      "COMMON_OTHER_EDITED",
+    );
+  });
   it("requires the existing approval before editing a displayed path with wider readers", async () => {
     await save("M", "wider.md", "ORIGINAL_WIDER");
     await f.share("N");

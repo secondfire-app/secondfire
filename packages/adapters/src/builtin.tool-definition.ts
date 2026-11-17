@@ -769,26 +769,22 @@ export const builtinAgentTools: ConnectorTool[] = [
   },
   {
     name: "remember",
-    description: `Save one short new fact to your memory, one call per fact. To change or drop a fact, pass old_text from its entry with new or empty content. Holds ${BOT_MEMORY_MAX_BYTES / 1024} KB.`,
+    description: `Save fact (${BOT_MEMORY_MAX_BYTES / 1024} KB). old_text edits/deletes; read_only opens path (content=""). Default chat/bot; make_common asks.`,
     inputSchema: {
       type: "object",
       properties: {
         path: {
           type: "string",
-          description: "An exact document path shown in memory. Omit to save in this chat.",
         },
         scope: {
           type: "string",
           enum: ["bot", "user"],
-          description: "The scope shown next to the document. Defaults to bot.",
         },
         read_only: {
           type: "boolean",
-          description: "Open that document without changing it; pass empty content.",
         },
         make_common: {
           type: "boolean",
-          description: "Ask permission to share with all agent users.",
         },
         content: { type: "string" },
         old_text: { type: "string" },

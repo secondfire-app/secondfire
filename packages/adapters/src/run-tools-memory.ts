@@ -4,7 +4,7 @@ import {
   HistorySearchInputSchema,
   MEMORY_INDEX_PATH,
 } from "@rakazo/contracts";
-import { koalaUseOrigin, readHistory, searchHistory } from "@rakazo/db";
+import { koalaUseExplicitMemoryPath, koalaUseOrigin, readHistory, searchHistory } from "@rakazo/db";
 import { sharedMemorySaveError } from "./builtin.tool-definition.js";
 import { redactConnectorPayload } from "./connector-safety.js";
 import { MAX_RECALLED_MEMORIES } from "./history-compaction.prompt.js";
@@ -103,7 +103,9 @@ export const memoryTools: ToolHandlers = {
     const { args } = call;
     // One document per bot keeps the size cap meaningful.
     const path =
-      typeof args.path === "string" && args.path.trim() ? args.path.trim() : MEMORY_INDEX_PATH;
+      typeof args.path === "string" && koalaUseExplicitMemoryPath(args.path.trim()) !== undefined
+        ? args.path.trim()
+        : MEMORY_INDEX_PATH;
     const scope = args.scope === "user" ? "user" : "bot";
     // A concurrent save changes the revision, so re-read and apply the edit again.
     for (let attempt = 1; ; attempt += 1) {

@@ -35,7 +35,11 @@ export async function koalaUseMemoryView<T extends { id: string; path: string }>
 ): Promise<Array<T & { koalaUse?: { label: string; priority: number; pending: boolean } }>> {
   if (!context.runId || !documents.length) return documents;
   const origin = await koalaUseOrigin(db, context);
-  if (origin?.solo && !origin.hasPrivateData) return documents;
+  if (origin?.solo && !origin.hasPrivateData)
+    return documents.map((doc) => ({
+      ...doc,
+      path: doc.path === "RULES.md" ? doc.path : koalaUseMemoryHandle(doc.path, null),
+    }));
   const rows = await db.$queryRaw<Array<{ id: string; threadId: string; title: string | null }>>`
     SELECT o."itemId" AS id, o."sourceThreadId" AS "threadId", c.title
     FROM koala_use_origins o LEFT JOIN koala_chats c ON c."threadId"=o."sourceThreadId"
@@ -50,9 +54,7 @@ export async function koalaUseMemoryView<T extends { id: string; path: string }>
           ? doc.path
           : row
             ? koalaUseMemoryHandle(doc.path, row.threadId)
-            : origin?.chatScoped
-              ? koalaUseMemoryHandle(doc.path, null)
-              : doc.path,
+            : koalaUseMemoryHandle(doc.path, null),
       koalaUse: {
         label: row ? `Chat: ${row.title ?? "Chat"}` : "Common",
         priority: row ? (row.threadId === origin?.sourceThreadId ? 1 : 2) : 0,
