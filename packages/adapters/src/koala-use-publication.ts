@@ -33,7 +33,8 @@ function replayPublication(request: ToolRequest): MemoryPublication | undefined 
 export async function koalaUsePreparePublication(ctx: RunContext, request: ToolRequest) {
   if (!["remember", "save_shared_memory", "save_memory"].includes(request.name)) return undefined;
   const origin = await koalaUseOrigin(ctx.deps.prisma, ctx.context);
-  if (!origin?.chatScoped) return undefined;
+  if (!origin?.chatScoped && request.args.make_common !== true) return undefined;
+  if (!origin?.personal) return { error: "Resource not found" };
   const replay = replayPublication(request);
   const { koalaPublication: _untrusted, ...args } = request.args;
   if (!replay && request.name !== "save_shared_memory" && args.make_common !== true) {
@@ -79,7 +80,7 @@ export async function koalaUsePreparePublication(ctx: RunContext, request: ToolR
       { scope: "bot", botId: ctx.bot.id, path: draftPath },
       ctx.context,
     );
-    if (!existing && !draft.documents.length)
+    if (origin.chatScoped && !existing && !draft.documents.length)
       await ctx.deps.memory.commit(
         {
           scope: "bot",

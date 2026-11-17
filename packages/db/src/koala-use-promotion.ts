@@ -131,7 +131,6 @@ export async function koalaUsePromote(
     if (live.version !== preview.version)
       throw new Error("The item changed after the preview. Ask again; nothing changed.");
     if (
-      current.chatScoped &&
       !live.alreadyCommon &&
       !koalaUseEditApproved(current.sourceRunId, preview.kind, preview.id, preview.version)
     )

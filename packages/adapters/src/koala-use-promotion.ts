@@ -1,10 +1,5 @@
 import type { KoalaUsePromotion, KoalaUsePromotionKind } from "@rakazo/db";
-import {
-  koalaUseApprovedEdit,
-  koalaUseOrigin,
-  koalaUsePromote,
-  koalaUseReadPromotion,
-} from "@rakazo/db";
+import { koalaUseApprovedEdit, koalaUsePromote, koalaUseReadPromotion } from "@rakazo/db";
 import type { RunContext } from "./run-context.js";
 import type { ToolCall } from "./run-tool-gate.js";
 import type { ToolRequest } from "./run-tool-request.js";
@@ -31,8 +26,7 @@ export async function koalaUsePreparePromotion(ctx: RunContext, request: ToolReq
     return { error: "Resource not found" };
   request.args = { kind, id, koalaPromotion: preview };
   request.effectRequest = request.args;
-  const source = await koalaUseOrigin(ctx.deps.prisma, ctx.context);
-  if ((!current.alreadyCommon && source?.chatScoped) || replay) {
+  if (!current.alreadyCommon || replay) {
     request.heldForApproval = true;
     request.koalaUseConsent = "record";
     request.fleetSummary = {
