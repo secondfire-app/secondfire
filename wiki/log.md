@@ -225,3 +225,9 @@ Sul confronto con Grok l'owner ha chiarito che intende l'app «Grok Bot» instal
 Parole dell'owner: «Scelgo la b però voglio che fai un confronto più importante e più valutazioni anche delle funzioni».
 
 Deciso: il fumetto di chi scrive resta nel colore dell'agente. Richiesto: un confronto più ampio fra Koala e Grok Bot, che valuti anche le funzioni e non solo l'aspetto.
+
+## 17/11/2026 — Funzioni: spiegare quelle di Grok Bot e pensare oltre
+
+Parole dell'owner: «Spiegami meglio le funzioni in cui grok bot è più forte e dimmi come possiamo integrarle una ad una. Poi voglio anche in analisi approfondita di tutte quelle funzioni che anche grok bot non ha ma potrebbero essere super utili anche se fossero rivoluzionarie o futuristiche pensa a tutto».
+
+Richiesto: (1) ogni funzione in cui Grok Bot è più forte, spiegata e con il modo di integrarla; (2) un'analisi ampia delle funzioni che nessuno ha, anche futuristiche. Solo analisi: niente da costruire senza la sua scelta.
