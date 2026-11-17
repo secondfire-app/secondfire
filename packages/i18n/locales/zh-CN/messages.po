@@ -1537,7 +1537,7 @@ msgstr "智能体"
 
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "Agent activity"
-msgstr "Agent activity"
+msgstr "智能体活动"
 
 #: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "Agent default: {defaultName}"
@@ -1557,7 +1557,7 @@ msgstr "智能体消息"
 
 #: apps/web/src/components/koala-access-panel.tsx
 msgid "Agent panel"
-msgstr "Agent panel"
+msgstr "智能体卡片"
 
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "agent/new-sheet.md"
@@ -8453,7 +8453,7 @@ msgstr "新建银行卡"
 
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "New chat"
-msgstr "New chat"
+msgstr "新聊天"
 
 #: apps/web/src/components/ComputerProviderSettings.tsx
 msgid "New computers run on"
@@ -10457,7 +10457,7 @@ msgstr "Rename {title}"
 
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "Rename chat"
-msgstr "Rename chat"
+msgstr "重命名聊天"
 
 #: apps/mobile/components/bot-organize-modal.tsx
 #: apps/mobile/components/inbox-swipe-row.ios.tsx
@@ -11627,7 +11627,7 @@ msgstr "分享链接"
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "Share this chat"
-msgstr "Share this chat"
+msgstr "共享此聊天"
 
 #: apps/mobile/app/share.tsx
 msgid "Share to"
@@ -11673,7 +11673,7 @@ msgstr "已与 {0} 位顾问共享"
 
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "Shared with me"
-msgstr "Shared with me"
+msgstr "与我共享"
 
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "Sharing or your access has changed. Ask the person who opened it if you still need it."
@@ -14487,7 +14487,7 @@ msgstr "Who can read private chats?"
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "Who can read this chat"
-msgstr "Who can read this chat"
+msgstr "谁可以阅读此聊天"
 
 #: apps/mobile/components/routine-email-trigger.tsx
 #: apps/web/src/pages/routine-editor/trigger-cards.tsx
@@ -14980,3 +14980,15 @@ msgstr "{name} 的账户和设置"
 #: apps/web/src/pages/shell/koala-chat-top.tsx
 msgid "Chats with {agentName}"
 msgstr "与{agentName}的聊天"
+
+#: apps/web/src/components/koala-ask.tsx
+msgid "{agentName} asks for your yes"
+msgstr "{agentName} 请求你的同意"
+
+#: apps/web/src/pages/shell/koala-menu.tsx
+msgid "All chats"
+msgstr "所有聊天"
+
+#: apps/web/src/components/koala-ask.tsx
+msgid "Asks for your yes"
+msgstr "请求你的同意"

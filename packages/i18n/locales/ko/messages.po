@@ -1537,7 +1537,7 @@ msgstr "에이전트"
 
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "Agent activity"
-msgstr "Agent activity"
+msgstr "에이전트 활동"
 
 #: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "Agent default: {defaultName}"
@@ -1557,7 +1557,7 @@ msgstr "에이전트 메시지"
 
 #: apps/web/src/components/koala-access-panel.tsx
 msgid "Agent panel"
-msgstr "Agent panel"
+msgstr "에이전트 카드"
 
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "agent/new-sheet.md"
@@ -8453,7 +8453,7 @@ msgstr "새 카드"
 
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "New chat"
-msgstr "New chat"
+msgstr "새 채팅"
 
 #: apps/web/src/components/ComputerProviderSettings.tsx
 msgid "New computers run on"
@@ -10457,7 +10457,7 @@ msgstr "Rename {title}"
 
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "Rename chat"
-msgstr "Rename chat"
+msgstr "채팅 이름 변경"
 
 #: apps/mobile/components/bot-organize-modal.tsx
 #: apps/mobile/components/inbox-swipe-row.ios.tsx
@@ -11627,7 +11627,7 @@ msgstr "링크 공유"
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "Share this chat"
-msgstr "Share this chat"
+msgstr "이 채팅 공유"
 
 #: apps/mobile/app/share.tsx
 msgid "Share to"
@@ -11673,7 +11673,7 @@ msgstr ""
 
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "Shared with me"
-msgstr "Shared with me"
+msgstr "나와 공유됨"
 
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "Sharing or your access has changed. Ask the person who opened it if you still need it."
@@ -14487,7 +14487,7 @@ msgstr "Who can read private chats?"
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "Who can read this chat"
-msgstr "Who can read this chat"
+msgstr "이 채팅을 읽을 수 있는 사람"
 
 #: apps/mobile/components/routine-email-trigger.tsx
 #: apps/web/src/pages/routine-editor/trigger-cards.tsx
@@ -14980,3 +14980,15 @@ msgstr "{name}의 계정 및 설정"
 #: apps/web/src/pages/shell/koala-chat-top.tsx
 msgid "Chats with {agentName}"
 msgstr "{agentName}와의 채팅"
+
+#: apps/web/src/components/koala-ask.tsx
+msgid "{agentName} asks for your yes"
+msgstr "{agentName}이(가) 승인을 요청합니다"
+
+#: apps/web/src/pages/shell/koala-menu.tsx
+msgid "All chats"
+msgstr "모든 채팅"
+
+#: apps/web/src/components/koala-ask.tsx
+msgid "Asks for your yes"
+msgstr "승인을 요청합니다"

@@ -1537,7 +1537,7 @@ msgstr "Agent"
 
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "Agent activity"
-msgstr "Agent activity"
+msgstr "Aktivität des Agenten"
 
 #: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "Agent default: {defaultName}"
@@ -1557,7 +1557,7 @@ msgstr "Agent-Nachrichten"
 
 #: apps/web/src/components/koala-access-panel.tsx
 msgid "Agent panel"
-msgstr "Agent panel"
+msgstr "Agentenkarte"
 
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "agent/new-sheet.md"
@@ -8453,7 +8453,7 @@ msgstr "Neue Karte"
 
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "New chat"
-msgstr "New chat"
+msgstr "Neuer Chat"
 
 #: apps/web/src/components/ComputerProviderSettings.tsx
 msgid "New computers run on"
@@ -10457,7 +10457,7 @@ msgstr "Rename {title}"
 
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "Rename chat"
-msgstr "Rename chat"
+msgstr "Chat umbenennen"
 
 #: apps/mobile/components/bot-organize-modal.tsx
 #: apps/mobile/components/inbox-swipe-row.ios.tsx
@@ -11627,7 +11627,7 @@ msgstr "Link teilen"
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "Share this chat"
-msgstr "Share this chat"
+msgstr "Diesen Chat teilen"
 
 #: apps/mobile/app/share.tsx
 msgid "Share to"
@@ -11673,7 +11673,7 @@ msgstr ""
 
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "Shared with me"
-msgstr "Shared with me"
+msgstr "Mit mir geteilt"
 
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "Sharing or your access has changed. Ask the person who opened it if you still need it."
@@ -14487,7 +14487,7 @@ msgstr "Who can read private chats?"
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "Who can read this chat"
-msgstr "Who can read this chat"
+msgstr "Wer diesen Chat lesen kann"
 
 #: apps/mobile/components/routine-email-trigger.tsx
 #: apps/web/src/pages/routine-editor/trigger-cards.tsx
@@ -14980,3 +14980,15 @@ msgstr "Konto und Einstellungen von {name}"
 #: apps/web/src/pages/shell/koala-chat-top.tsx
 msgid "Chats with {agentName}"
 msgstr "Chats mit {agentName}"
+
+#: apps/web/src/components/koala-ask.tsx
+msgid "{agentName} asks for your yes"
+msgstr "{agentName} bittet um dein Ja"
+
+#: apps/web/src/pages/shell/koala-menu.tsx
+msgid "All chats"
+msgstr "Alle Chats"
+
+#: apps/web/src/components/koala-ask.tsx
+msgid "Asks for your yes"
+msgstr "Bittet um dein Ja"

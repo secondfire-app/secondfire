@@ -14980,3 +14980,15 @@ msgstr "Account and settings of {name}"
 #: apps/web/src/pages/shell/koala-chat-top.tsx
 msgid "Chats with {agentName}"
 msgstr "Chats with {agentName}"
+
+#: apps/web/src/components/koala-ask.tsx
+msgid "{agentName} asks for your yes"
+msgstr "{agentName} asks for your yes"
+
+#: apps/web/src/pages/shell/koala-menu.tsx
+msgid "All chats"
+msgstr "All chats"
+
+#: apps/web/src/components/koala-ask.tsx
+msgid "Asks for your yes"
+msgstr "Asks for your yes"
