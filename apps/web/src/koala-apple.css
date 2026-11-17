@@ -1666,7 +1666,7 @@
 }
 /* A group of rows: radius 18; a row 52 tall with 17px text, the value in grey on the right and
    an arrow; a half-point line between rows that starts where the text starts. */
-[data-koala-card] {
+[data-koala-card-body] {
   order: 2;
   display: flex;
   flex-direction: column;

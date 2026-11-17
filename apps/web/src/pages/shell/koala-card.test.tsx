@@ -69,7 +69,7 @@ const rowsContext = vi.hoisted(() => ({
   navigate: vi.fn(),
 }));
 vi.mock("./koala-chats-data", () => ({ useKoalaChatsContext: () => rowsContext.chats }));
-vi.mock("../../components/koala-access-panel", () => ({
+vi.mock("../../components/koala-access-row", () => ({
   useKoalaAccessRow: () => rowsContext.access,
 }));
 vi.mock("../../lib/bootstrap", () => ({

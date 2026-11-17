@@ -11,6 +11,22 @@ export function isKoalaEmailDraft(
   return block.kind === "text" && Boolean(block.koalaEmailDraft);
 }
 
+/** The agent whose «What it does for me» was asked for last, until its panel shows it. */
+let accessViewRequest: { botId: string; at: number } | null = null;
+
+/**
+ * Second look: the agent's card of a member opens at its home, except after «What it does for
+ * me», which opens it on the access view. The link may open the panel before the panel exists,
+ * so the request waits here; the panel takes it once.
+ */
+export function koalaTakeAccessViewRequest(botId: string): boolean {
+  const request = accessViewRequest;
+  // A request is for the panel that the link opens now, not for one opened much later.
+  if (!request || request.botId !== botId || Date.now() - request.at > 5000) return false;
+  accessViewRequest = null;
+  return true;
+}
+
 export function useKoalaAccessPanelLink(open: (botId: string) => void) {
   const current = useRef(open);
   current.current = open;
@@ -34,9 +50,10 @@ export function KoalaEmailDraftCard({ draft, botId }: { draft: KoalaEmailDraft; 
     <KoalaEmailDraftView
       draft={draft}
       emailBlocked={emailBlocked}
-      onAccess={() =>
-        window.dispatchEvent(new CustomEvent("koala-access:open-panel", { detail: botId }))
-      }
+      onAccess={() => {
+        accessViewRequest = { botId, at: Date.now() };
+        window.dispatchEvent(new CustomEvent("koala-access:open-panel", { detail: botId }));
+      }}
     />
   );
 }

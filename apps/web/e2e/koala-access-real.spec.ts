@@ -57,20 +57,13 @@ async function openAgent(page: Page, botId = fixture.bots.Legale!, threadId?: st
     }
     await expect(page.getByTestId("bot-settings")).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 10000 });
-  // Second look: the panel reopens on the last view used; an inner view has a key back to the
-  // card's home, where the name and «Chi può usarlo» live and the other views are rows.
-  const home = page.getByTestId("bot-profile-header");
-  const back = page.locator("[data-koala-card-back]");
-  // The limited-access panel has its «Accesso» tab instead; wait for either.
-  await expect(
-    home
-      .or(back)
-      .or(page.getByRole("tab", { name: "Accesso", exact: true }))
-      .first(),
-  ).toBeVisible();
-  if (await back.isVisible()) await back.click();
-  if (!(await page.getByRole("tab", { name: "Accesso", exact: true }).isVisible()))
-    await expect(home).toBeVisible();
+  // Second look: the panel is the agent's card, for who manages the agent and for a member
+  // alike; an inner view has a key back to the card's home.
+  const card = page.locator("[data-koala-card-view]").first();
+  await expect(card).toBeVisible();
+  if ((await card.getAttribute("data-koala-card-view")) === "inner")
+    await page.locator("[data-koala-card-back]").click();
+  await expect(page.locator('[data-koala-card-view="home"]')).toBeVisible();
 }
 
 const designs = fixturePath
@@ -258,10 +251,15 @@ for (const width of [393, 1280])
         await expect(page.getByText("Legale non invia email per te.")).toBeVisible();
         await capture(page, [16], width, dark);
         await page.getByRole("button", { name: "Che cosa fa per me", exact: true }).click();
+        // The card opens on what the agent does for the member; its home lists only the rows
+        // the member's access allows.
         await expect(page.getByText("Accesso limitato", { exact: true })).toBeVisible();
-        await expect(page.getByRole("tab", { name: "Istruzioni", exact: true })).toHaveCount(0);
-        await expect(page.getByRole("tab", { name: "Memoria", exact: true })).toHaveCount(0);
-        await capture(page, [17, 28], width, dark);
+        await capture(page, [17], width, dark);
+        await page.locator("[data-koala-card-back]").click();
+        await expect(page.locator('[data-koala-card-row="access"]')).toBeVisible();
+        await expect(page.locator('[data-koala-card-row="instructions"]')).toHaveCount(0);
+        await expect(page.locator('[data-koala-card-row="shared-memory"]')).toHaveCount(0);
+        await capture(page, [28], width, dark);
         await page.getByRole("button", { name: "Chiudi pannello", exact: true }).click();
         if (width === 393) await page.getByRole("button", { name: "Apri navigazione" }).click();
         await page.getByTestId("create-menu-trigger").click();
@@ -348,7 +346,7 @@ for (const width of [393, 1280]) {
       });
       await openAgent(leader.page, bot.id, shared.threadId);
       await expect(leader.page.getByText("Accesso limitato", { exact: true })).toBeVisible();
-      await leader.page.getByRole("tab", { name: "Attività", exact: true }).click();
+      await leader.page.locator('[data-koala-card-row="routines"]').click();
       const facetStarted = Date.now();
       await service(admin.page, "koalaAccess/grantSet", {
         botId: bot.id,
@@ -357,11 +355,9 @@ for (const width of [393, 1280]) {
         level: "limited",
         ownBoundaries: { ...boundaries, activity: false },
       });
-      await expect(leader.page.getByRole("tab", { name: "Attività", exact: true })).toHaveCount(0);
-      await expect(leader.page.getByRole("tab", { name: "Accesso", exact: true })).toHaveAttribute(
-        "aria-selected",
-        "true",
-      );
+      // The view is no longer allowed: the card is back at its home, without that row.
+      await expect(leader.page.locator('[data-koala-card-row="access"]')).toBeVisible();
+      await expect(leader.page.locator('[data-koala-card-row="routines"]')).toHaveCount(0);
       const facetMs = Date.now() - facetStarted;
       let streamClosed = false;
       let streamClosedAt = 0;
@@ -453,7 +449,7 @@ for (const width of [393, 1280]) {
         teamIds: [],
       });
       await expect(admin.page.getByRole("button", { name: "Chi può usarlo" })).toHaveCount(0);
-      await expect(admin.page.getByRole("tab", { name: "Istruzioni", exact: true })).toBeVisible();
+      await expect(admin.page.locator('[data-koala-card-row="instructions"]')).toBeVisible();
       const denied = await admin.page.request.post("/rpc/bots/update", {
         headers: { "x-rakazo-space-id": fixture.spaceId },
         data: { json: { botId: bot.id, name: "Forbidden edit" } },

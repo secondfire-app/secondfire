@@ -38,7 +38,7 @@ import {
 import type { ReactNode } from "react";
 import { isValidElement, useEffect, useId, useState, useSyncExternalStore } from "react";
 import { useNavigate } from "react-router-dom";
-import { useKoalaAccessRow } from "../../components/koala-access-panel";
+import { useKoalaAccessRow } from "../../components/koala-access-row";
 import { getMemorySheetsEnabled, subscribeLabs } from "../../lib/bootstrap";
 import { runsOnUserMachine } from "../../lib/computer-sandbox";
 import { compactRosterStatusLabel } from "../../lib/roster-status";
@@ -115,12 +115,16 @@ export function KoalaCardName({
   duty,
   status,
   onEdit,
+  extra,
 }: {
   name: ReactNode;
   /** The agent's description, shown as its role in one line. */
   duty: string | null | undefined;
   status?: string;
-  onEdit: () => void;
+  /** Given where the person may edit the agent: «Edit» opens the card's settings. */
+  onEdit?: () => void;
+  /** Pills after the state (a member's «Limited access»). */
+  extra?: ReactNode;
 }) {
   const { t } = useLingui();
   const line = duty?.trim();
@@ -134,15 +138,18 @@ export function KoalaCardName({
         </p>
       ) : null}
       <div data-koala-card-pills="">
-        <button type="button" data-koala-card-pill="edit" data-koala-press="" onClick={onEdit}>
-          {t`Edit`}
-        </button>
+        {onEdit ? (
+          <button type="button" data-koala-card-pill="edit" data-koala-press="" onClick={onEdit}>
+            {t`Edit`}
+          </button>
+        ) : null}
         {state ? (
           <span data-koala-card-pill="state" data-koala-busy={state.busy ? "" : undefined}>
             <i aria-hidden="true" />
             {state.label}
           </span>
         ) : null}
+        {extra}
       </div>
     </div>
   );
@@ -236,29 +243,49 @@ export function KoalaCardRows({
   computer,
   routinesActive,
   checksLabel,
+  pages = true,
   notify,
   onNotify,
   onView,
   onModel,
   onLeave,
+  access: accessOverride,
+  more = [],
 }: {
   bot: Pick<Bot, "id" | "name">;
-  /** The panel's computer block; its row shows when there is one (computers on). */
-  computer: ReactNode;
-  /** How many routines are active; undefined where the panel has no routines. */
-  routinesActive: number | undefined;
-  /** The checks' name as the panel writes it (with its dot while a check is not respected). */
-  checksLabel: ReactNode;
-  notify: boolean;
-  onNotify: (checked: boolean) => void;
+  /** The panel's computer block; its row shows when there is one (computers on, and allowed). */
+  computer?: ReactNode;
+  /**
+   * How many routines are active: undefined where the person has no routines to see (no row),
+   * null where the number is not on hand (a row without a value).
+   */
+  routinesActive?: number | null;
+  /** The checks' name as the panel writes it; no row when the person has no checks to see. */
+  checksLabel?: ReactNode;
+  /** Whether the person may see the agent's pages. */
+  pages?: boolean;
+  /** The notifications switch, where the person may change the agent's settings. */
+  notify?: boolean;
+  onNotify?: (checked: boolean) => void;
   onView: (view: KoalaCardView) => void;
   /** Opens the model where the card's settings hold it, when the chat's own choice is not on screen. */
-  onModel: () => void;
+  onModel?: () => void;
   /** Leaves the card for the chat (on a phone the card covers it). */
   onLeave: () => void;
+  /**
+   * The first row for someone who does not manage the agent (their own access). Left out, the
+   * row is «Who can use it», as the access panel offers it to who manages the agent.
+   */
+  access?: { label: ReactNode; value: string | null; open: () => void } | null;
+  /** Rows that open the member's own views, at the head of «How it works». */
+  more?: Array<{ id: string; icon: ReactNode; label: ReactNode; onOpen: () => void }>;
 }) {
   const { t } = useLingui();
-  const access = useKoalaAccessRow();
+  const managed = useKoalaAccessRow();
+  const access =
+    accessOverride === undefined
+      ? managed && { label: t`Who can use it`, value: managed.value, open: managed.open }
+      : accessOverride;
   const state = useKoalaChatsContext();
   const door = useKoalaModelDoor();
   const sheets = useKoalaAgentSheets(bot.name);
@@ -294,19 +321,19 @@ export function KoalaCardRows({
             ? t`Asleep`
             : undefined;
   const routinesLabel =
-    routinesActive === undefined
+    routinesActive === undefined || routinesActive === null
       ? undefined
       : routinesActive
         ? plural(routinesActive, { one: "# active", other: "# active" })
         : t({ message: "None", context: "routines" });
   return (
-    <div data-koala-card="">
+    <div data-koala-card-body="">
       <div data-koala-card-group="">
         {access ? (
           <Row
             action="access"
             icon={<Users aria-hidden="true" />}
-            label={t`Who can use it`}
+            label={access.label}
             value={access.value}
             onOpen={access.open}
           />
@@ -364,6 +391,9 @@ export function KoalaCardRows({
       </div>
       <p data-koala-card-label="">{t`How it works`}</p>
       <div data-koala-card-group="">
+        {more.map((row) => (
+          <Row key={row.id} action={row.id} icon={row.icon} label={row.label} onOpen={row.onOpen} />
+        ))}
         {computer ? (
           <Row
             action="computer"
@@ -382,35 +412,43 @@ export function KoalaCardRows({
             onOpen={() => onView("routines")}
           />
         ) : null}
-        <Row
-          action="pages"
-          icon={<FileText aria-hidden="true" />}
-          label={t`Pages`}
-          onOpen={() => onView("pages")}
-        />
-        <Row
-          action="checks"
-          icon={<ShieldCheck aria-hidden="true" />}
-          label={checksLabel}
-          onOpen={() => onView("checks")}
-        />
-        <Row
-          action="model"
-          icon={<Cpu aria-hidden="true" />}
-          label={t`Model`}
-          value={door?.model}
-          onOpen={door ? door.open : onModel}
-        />
+        {pages ? (
+          <Row
+            action="pages"
+            icon={<FileText aria-hidden="true" />}
+            label={t`Pages`}
+            onOpen={() => onView("pages")}
+          />
+        ) : null}
+        {checksLabel ? (
+          <Row
+            action="checks"
+            icon={<ShieldCheck aria-hidden="true" />}
+            label={checksLabel}
+            onOpen={() => onView("checks")}
+          />
+        ) : null}
+        {door || onModel ? (
+          <Row
+            action="model"
+            icon={<Cpu aria-hidden="true" />}
+            label={t`Model`}
+            value={door?.model}
+            onOpen={door ? door.open : (onModel ?? (() => {}))}
+          />
+        ) : null}
       </div>
-      <div data-koala-card-group="">
-        <div data-koala-card-row="notify">
-          <Bell aria-hidden="true" />
-          <label htmlFor={notifyId} data-koala-card-row-label="">
-            {t`Notifications`}
-          </label>
-          <Switch id={notifyId} checked={notify} onCheckedChange={onNotify} />
+      {notify !== undefined && onNotify ? (
+        <div data-koala-card-group="">
+          <div data-koala-card-row="notify">
+            <Bell aria-hidden="true" />
+            <label htmlFor={notifyId} data-koala-card-row-label="">
+              {t`Notifications`}
+            </label>
+            <Switch id={notifyId} checked={notify} onCheckedChange={onNotify} />
+          </div>
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }
