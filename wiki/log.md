@@ -307,3 +307,5 @@ Sul pelo l'owner: «Due toni». Il koala definitivo è: a faccette, naso morbido
 Parole dell'owner: «Propongo di introdurre una funzionalità di "pulizia" della memoria / collegamenti intendo che una volta a al giorno controlli che siano installate correttamente dai modelli utilizzati e che la mantengano pulita ed eventualmente fare notare incongruenze ed insegnare come non sbagliare più non so se mi sono spiegato e se è fattibile».
 
 Richiesto: un controllo giornaliero della memoria e dei collegamenti, che verifichi che i modelli li scrivano bene, li tenga puliti, segnali le incongruenze e insegni agli agenti a non ripetere l'errore. In programma, da confermare nei dettagli.
+
+Sul custode della memoria l'owner: «Si intendevo qui come libertà quella che descritto tu potrebbe andare bene ma se si limita solo alle nuove informazioni come fa ad avere in contesto giusto?». Deciso: i collegamenti sono i rimandi fra fogli; il custode sistema da solo le cose meccaniche e chiede per quelle di contenuto. Da garantire nel disegno: partire dai fogli cambiati ma leggere anche quelli collegati e quelli sullo stesso argomento, più un passaggio completo periodico.
