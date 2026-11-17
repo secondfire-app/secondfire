@@ -551,6 +551,7 @@ export function threadsRoutes(ctx: RouterContext) {
                 threadId,
                 role: "user",
                 clientNonce: { startsWith: `${CALL_CLIENT_NONCE_PREFIX}${input.callId}:` },
+                authorUserId: context.actor.userId,
               },
               select: { id: true },
             });
@@ -590,6 +591,7 @@ export function threadsRoutes(ctx: RouterContext) {
                 userId: context.actor.userId,
                 status: "queued",
                 trigger: "call_end",
+                sourceMessageId: userUtterance.id,
                 clientNonce: callClientNonce(input.callId),
               },
               select: { id: true },

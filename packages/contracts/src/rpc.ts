@@ -792,6 +792,7 @@ export const appContract = {
             .min(1)
             .max(200)
             .regex(/^[^:]+$/),
+          threadId: z.string().min(1).optional(),
           /** How long the call was connected, measured from pickup on the caller's client. */
           durationSeconds: z
             .number()
