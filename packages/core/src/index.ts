@@ -56,7 +56,6 @@ export * from "./inbound-routine.js";
 export * from "./instruction-diff.js";
 export * from "./keyed-listeners.js";
 export * from "./koala-forms.js";
-export * from "./koala-logo.js";
 export * from "./koala-motion.js";
 export * from "./koala-person-mentions.js";
 export * from "./list-search.js";

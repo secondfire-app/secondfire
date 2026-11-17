@@ -114,7 +114,7 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
   // Text and signs.
   ["apps/web/src/pages/shell/sidebar-roster.tsx", "text-status-working", ".text-status-working"],
   ["packages/chat-ui/src/markdown.web.css", ".rk-chat-markdown a", ".rk-chat-markdown a"],
-  ["packages/ui-web/src/logo-avatar.tsx", "koala-segno", ".koala-segno > rect:first-child"],
+  ["packages/ui-web/src/koala-face.tsx", "koala-segno", ".koala-segno > rect:first-child"],
   [
     "apps/web/src/pages/ActivityList.tsx",
     'data-testid="activity-list"',

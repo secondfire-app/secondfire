@@ -1,6 +1,6 @@
 import type { BotAvatarSet, BotColorDef, KoalaAppearance } from "@rakazo/contracts";
 import { BOT_COLOR_LIST, BOT_COLORS, KOALA_ONLY_AVATARS } from "@rakazo/contracts";
-import type { AvatarEyes, LogoAvatarActivity } from "@rakazo/core";
+import type { AvatarEyes, KoalaState, LogoAvatarActivity } from "@rakazo/core";
 import {
   avatarEyeRects,
   avatarIdentitySeed,
@@ -81,6 +81,10 @@ export interface BotAvatarProps {
   avatarSet?: BotAvatarSet;
   koalaAppearance?: KoalaAppearance;
   activity?: LogoAvatarActivity;
+  /** Koala fork: one of the koala's eleven movements, shown instead of the run's activity. */
+  state?: KoalaState;
+  /** Koala fork: names the koala when it is the only name on screen; otherwise it is hidden. */
+  label?: string;
   size?: number;
   status?: string;
   identity?: string;
@@ -92,6 +96,8 @@ export const BotAvatar = memo(function BotAvatar({
   koalaAppearance,
   avatarSet,
   activity,
+  state,
+  label,
   size = 36,
   status,
   identity = "",
@@ -154,6 +160,8 @@ export const BotAvatar = memo(function BotAvatar({
         koalaAppearance={koalaAppearance}
         size={size}
         activity={activity}
+        state={state}
+        label={label}
         status={status}
         className={className}
       />

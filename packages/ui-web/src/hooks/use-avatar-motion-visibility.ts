@@ -12,8 +12,9 @@ function notifyVisibility() {
 
 function watch(element: Element, notify: Watcher["notify"]) {
   if (watchers.size === 0) {
-    reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    reducedMotion.addEventListener("change", notifyVisibility);
+    // Koala fork: every koala watches now, also where a test page has no matchMedia.
+    reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    reducedMotion?.addEventListener("change", notifyVisibility);
     document.addEventListener("visibilitychange", notifyVisibility);
   }
   if (!observer && typeof IntersectionObserver !== "undefined") {

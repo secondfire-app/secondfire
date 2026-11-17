@@ -63,11 +63,14 @@ vi.mock("react-native-svg", () => {
     createElement("div", { "data-fill": fill }, children);
   return {
     default: element,
+    Defs: element,
     Ellipse: element,
     G: element,
+    LinearGradient: element,
     Path: element,
     Polygon: element,
     Rect: element,
+    Stop: element,
   };
 });
 vi.mock("react-native", () => ({
@@ -305,9 +308,10 @@ describe("Koala activity mark", () => {
     render(<ActivityMark bots={bots} atBottom />);
     const shown = () =>
       [...container.querySelectorAll("[data-fill]")].map((node) => node.getAttribute("data-fill"));
-    expect(shown()).toContain("#2A92FE");
+    // The color sits in the nose, as a soft gradient named after its two tones.
+    expect(shown()).toContain("url(#koala-naso-6AB3FE-237BD5)");
     act(() => vi.advanceTimersByTime(2000));
-    expect(shown()).toContain("#FF781C");
+    expect(shown()).toContain("url(#koala-naso-FFA160-D66518)");
   });
 
   it("stays tappable for its reaction (the poke curves are tested in core)", () => {

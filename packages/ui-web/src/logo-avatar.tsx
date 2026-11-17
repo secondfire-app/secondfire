@@ -1,31 +1,38 @@
 import type { KoalaAppearance } from "@rakazo/contracts";
 import { parseBotAvatarValue } from "@rakazo/contracts";
-import type { LogoAvatarActivity } from "@rakazo/core";
-import { KOALA_LOGO_BACKGROUND, logoAvatarTraits } from "@rakazo/core";
+import type { KoalaState, LogoAvatarActivity } from "@rakazo/core";
+import { KOALA_MOTION, koalaStateForActivity, logoAvatarTraits } from "@rakazo/core";
 import { memo } from "react";
 import { useAvatarMotionVisibility } from "./hooks/use-avatar-motion-visibility.js";
-import { cn } from "./lib/utils.js";
-import { LogoAvatarBody } from "./logo-avatar-body.js";
-import "./logo-avatar.css";
+import { KoalaFace } from "./koala-face.js";
 
-/** Keeps the upstream component contract; activity is projected onto the four supplied poses. */
+/**
+ * Keeps the upstream component contract and draws the definitive koala. The run's activity is
+ * projected onto the states the product knows; `state` shows any of the eleven directly
+ * (a greeting, a celebration) and wins over the activity.
+ */
 export const LogoAvatar = memo(function LogoAvatar({
   activity = "idle",
+  state,
   size = 38,
   avatarValue,
   koalaAppearance,
   identity,
   label,
   motion = true,
+  tile,
   className,
 }: {
   activity?: LogoAvatarActivity;
+  state?: KoalaState;
   size?: number;
   avatarValue?: string;
   koalaAppearance?: KoalaAppearance;
   identity?: string;
   label?: string;
   motion?: boolean;
+  /** Force the dark tile on or off; by default it follows the size and the theme. */
+  tile?: boolean;
   className?: string;
 }) {
   const parsed = avatarValue ? parseBotAvatarValue(avatarValue) : null;
@@ -35,44 +42,24 @@ export const LogoAvatar = memo(function LogoAvatar({
           identity || "default",
           parsed && "color" in parsed ? parsed.color : undefined,
         ).color
-      : KOALA_LOGO_BACKGROUND;
-  const canMove = motion && size >= 24;
-  const { ref, visible, reducedMotion } = useAvatarMotionVisibility(canMove);
-  const state =
-    activity === "idle"
-      ? "fermo"
-      : activity === "writing"
-        ? "scrive"
-        : activity === "error"
-          ? "errore"
-          : "pensa";
+      : undefined;
+  const shown = state ?? koalaStateForActivity(activity);
+  // A static koala still shows the pose of a lasting state; it only never plays anything.
+  const { ref, visible, reducedMotion } = useAvatarMotionVisibility(motion);
+  const oneShot = !KOALA_MOTION[shown].loop;
   return (
-    <svg
-      ref={ref}
-      viewBox="0 0 56 56"
-      style={{ width: size, height: size }}
-      data-ears={koalaAppearance?.ears ?? "classiche"}
-      data-nose={koalaAppearance?.nose ?? "classico"}
-      width={size}
-      height={size}
-      className={cn("rakazo-logo-avatar koala-segno shrink-0", className)}
-      data-activity={activity}
-      data-working={activity !== "idle" && activity !== "error"}
-      data-stato={state}
-      data-tema="scuro"
-      data-vector-body="true"
-      data-motion={canMove && !reducedMotion}
-      data-paused={!visible}
-      data-piccolo={size < 24 ? "" : undefined}
-      data-color={color}
-      role={label ? "img" : undefined}
-      aria-label={label}
-      aria-hidden={label ? undefined : true}
-    >
-      <rect width="56" height="56" rx="12" fill={KOALA_LOGO_BACKGROUND} />
-      <g transform="translate(4 4) scale(0.8571428571)">
-        <LogoAvatarBody id="koala" color={color} koalaAppearance={koalaAppearance} />
-      </g>
-    </svg>
+    <KoalaFace
+      svgRef={ref}
+      appearance={koalaAppearance}
+      color={color}
+      size={size}
+      activity={activity}
+      state={!motion && oneShot && shown !== "errore" ? "riposo" : shown}
+      moving={motion && !reducedMotion}
+      paused={!visible}
+      tile={tile}
+      label={label}
+      className={className}
+    />
   );
 });

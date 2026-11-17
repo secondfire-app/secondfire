@@ -20,27 +20,38 @@ it.each<[string, { color: string; avatarSet?: "rakazo" }]>([
   ["organic", { color: "#14b8a6" }],
   ["shipped shape", { color: "#8B5CF6::shape_3" }],
   ["rakazo", { color: "#14b8a6", avatarSet: "rakazo" }],
-])("draws the %s notification portrait from the chat avatar's geometry", (_, avatar) => {
-  const bot = { id: "agent-1", ...avatar };
+])("draws the %s notification portrait as the chat's koala", (_, avatar) => {
+  const bot = {
+    id: "agent-1",
+    koalaAppearance: { ears: "ciuffo", nose: "largo", fur: "chiaro" } as const,
+    ...avatar,
+  };
   const source = notificationAvatarSource(bot);
   const portrait = decodeURIComponent(source.slice(source.indexOf(",") + 1));
   const chat = renderToString(
-    <BotAvatar color={bot.color} identity={bot.id} avatarSet={bot.avatarSet} activity="idle" />,
+    <BotAvatar
+      color={bot.color}
+      identity={bot.id}
+      avatarSet={bot.avatarSet}
+      koalaAppearance={bot.koalaAppearance}
+      size={96}
+      activity="idle"
+    />,
   );
 
   const [svg] = tags(portrait, "svg");
   expect(tags(chat, "svg")).toContainEqual(expect.objectContaining({ viewBox: svg!.viewBox }));
-  expect(tags(chat, "polygon")).toEqual(
-    expect.arrayContaining(
-      tags(portrait, "polygon").map((polygon) => expect.objectContaining(polygon)),
-    ),
-  );
-  expect(tags(portrait, "rect")[0]!.fill).toBe("#0B0B0B");
-  for (const transform of tags(portrait, "g").flatMap((group) => group.transform ?? [])) {
-    expect(chat).toContain(`transform="${transform}"`);
+  // Same facets: the portrait lists them one by one, the chat joins those of one tone.
+  const chatPaths = tags(chat, "path").map((path) => path.d!.replaceAll("L", " "));
+  for (const polygon of tags(portrait, "polygon")) {
+    const outline = `M${polygon.points!.replaceAll(",", " ")}Z`;
+    expect(chatPaths.some((d) => d.includes(outline))).toBe(true);
   }
-  const eyes = [...tags(portrait, "rect"), ...tags(portrait, "ellipse")];
-  expect(eyes).toHaveLength(1);
-  const chatEyes = [...tags(chat, "rect"), ...tags(chat, "ellipse")];
-  for (const eye of eyes) expect(chatEyes).toContainEqual(expect.objectContaining(eye));
+  expect(tags(portrait, "polygon").length).toBeGreaterThan(40);
+  expect(tags(portrait, "rect")[0]!.fill).toBe("#0B0B0B");
+  expect(tags(chat, "stop").map((stop) => stop["stop-color"])).toEqual(
+    tags(portrait, "stop").map((stop) => stop["stop-color"]),
+  );
+  expect(tags(chat, "ellipse")).toHaveLength(1);
+  expect(tags(portrait, "ellipse")).toHaveLength(1);
 });
