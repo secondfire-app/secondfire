@@ -1332,6 +1332,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
               key={inGroup ? `group:${groupId}` : `chat:${chatThreadId ?? active?.id}`}
               draftKey={inGroup ? `group:${groupId}` : `chat:${chatThreadId ?? active?.id}`}
               enterToSend={enterToSend}
+              sendColors={userBubble}
               activeName={inGroup ? (activeGroup?.name ?? activeSnapshot?.groupName) : active?.name}
               running={composerRunning}
               disabled={Boolean(recordingSkill)}
