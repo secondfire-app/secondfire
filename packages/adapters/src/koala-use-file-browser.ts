@@ -10,7 +10,12 @@ import type { ComputerMode } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { koalaAccessForBot, runAsSystem } from "@rakazo/db";
-import { displayBotWorkspacePath, resolveBotWorkspacePath } from "./computer-support.js";
+import {
+  displayBotWorkspacePath,
+  resolveBotUploadPath,
+  resolveBotWorkspacePath,
+  WorkspacePathError,
+} from "./computer-support.js";
 import type { KoalaUseFileWorkspace } from "./koala-use-files.js";
 import {
   koalaUseFileRemoved,
@@ -93,17 +98,27 @@ async function authorize(input: KoalaUseFileBrowser, requested: string, write = 
   const physical = virtual
     ? path.posix.join(virtual.root, clean.slice(virtual.virtual.length))
     : resolveBotWorkspacePath(input.computerMode, input.botId, clean);
+  if (write && !virtual) validateCommonUpload(input, physical);
   const [canonical] = await resolve(input, [physical]);
   if (canonical === null || canonical === undefined) throw missing();
   const chat = scope.chats.find((chat) => within(canonical, chat.root));
   if (canonical.split("/").includes(".koala-use") && !chat) throw missing();
   if (chat ? write && !chat.writable : !scope.common) throw missing();
+  if (write && !chat) validateCommonUpload(input, canonical);
   if (
     !(write && chat && (await koalaUseFileRemoved(workspace(input), canonical))) &&
     !(await koalaUseFileVisible(workspace(input), canonical, null))
   )
     throw missing();
   return { canonical, chat, scope, requested: clean };
+}
+function validateCommonUpload(input: KoalaUseFileBrowser, path: string) {
+  try {
+    resolveBotUploadPath(input.computerMode, input.botId, path);
+  } catch (error) {
+    if (error instanceof WorkspacePathError) throw new ClientError("BAD_REQUEST", error.message);
+    throw error;
+  }
 }
 function publicPath(input: KoalaUseFileBrowser, stored: string, chats: Chat[], requested: string) {
   const chat = chats.find((chat) => within(stored, chat.root));
@@ -171,11 +186,12 @@ export function koalaUseBrowserRead(
     } catch (error) {
       if (
         error instanceof Error &&
-        (error.name === "SandboxFileTooLargeError" ||
-          error.message.startsWith("agent home file exceeds "))
+        (("code" in error && error.code === "ENOENT") ||
+          /file not found|no such file|file read failed: 404\b/i.test(error.message))
       )
-        throw error;
-      throw missing();
+        throw missing();
+      // A provider outage remains a server fault. Denied paths never reach the provider.
+      throw error;
     }
   });
 }

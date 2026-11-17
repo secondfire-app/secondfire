@@ -7,6 +7,7 @@ import {
   koalaUseEditApproved,
   koalaUseEditAudience,
   koalaUseEditVersion,
+  koalaUseMetadata,
   koalaUseOrigin,
   koalaUseRecordOrigin,
 } from "@rakazo/db";
@@ -138,7 +139,9 @@ export async function koalaUseFileVisible(
 ) {
   if (!workspace.prisma || (!workspace.context.runId && !workspace.human)) return true;
   const key = await computerKey(workspace);
-  const [row] = await workspace.prisma.$queryRaw<Array<{ allowed: boolean }>>`
+  const [row] = await koalaUseMetadata(
+    workspace.prisma!,
+    () => workspace.prisma!.$queryRaw<Array<{ allowed: boolean }>>`
     SELECT o."removedAt" IS NULL
       AND (NOT o."chatScoped" OR (${origin?.personal ?? workspace.human === true}
         AND o."sourceThreadId" IN (SELECT koala_use_full_threads(${workspace.context.userId}))))
@@ -146,16 +149,20 @@ export async function koalaUseFileVisible(
         SELECT 1 FROM artifacts a WHERE a.id=o."sourceArtifactId"
           AND a.id NOT IN (SELECT koala_use_hidden_items('artifact',${workspace.context.spaceId},${workspace.context.userId},${origin?.personal ?? workspace.human === true}))
       )) AS allowed
-    FROM koala_use_origins o WHERE o.kind='file' AND o."itemId"=${itemId(key, stored)} AND o."spaceId"=${workspace.context.spaceId}`;
+    FROM koala_use_origins o WHERE o.kind='file' AND o."itemId"=${itemId(key, stored)} AND o."spaceId"=${workspace.context.spaceId}`,
+  );
   return !row || row.allowed === true;
 }
 
 export async function koalaUseFileRemoved(workspace: KoalaUseFileWorkspace, stored: string) {
   if (!workspace.prisma) return false;
   const key = await computerKey(workspace);
-  const [row] = await workspace.prisma.$queryRaw<Array<{ removed: boolean }>>`
+  const [row] = await koalaUseMetadata(
+    workspace.prisma!,
+    () => workspace.prisma!.$queryRaw<Array<{ removed: boolean }>>`
     SELECT "removedAt" IS NOT NULL AS removed FROM koala_use_origins
-    WHERE kind='file' AND "itemId"=${itemId(key, stored)} AND "spaceId"=${workspace.context.spaceId}`;
+    WHERE kind='file' AND "itemId"=${itemId(key, stored)} AND "spaceId"=${workspace.context.spaceId}`,
+  );
   return row?.removed === true;
 }
 
@@ -219,8 +226,29 @@ async function currentVersion(
     });
     return createHash("sha256").update(bytes).digest("hex");
   } catch (error) {
-    if (error instanceof Error && error.name === "SandboxFileTooLargeError") throw error;
-    return "absent";
+    // Certify absence with a successful directory listing, never with a provider error string.
+    // A missing parent is enough; an existing but unreadable file or directory is not.
+    let candidate = stored;
+    for (;;) {
+      const parent = path.posix.dirname(candidate);
+      try {
+        const entries = await sandbox.listFiles(
+          await workspace.computer(),
+          parent,
+          workspace.context,
+        );
+        if (
+          !entries.some(
+            (entry) => path.posix.normalize(entry.path) === path.posix.normalize(candidate),
+          )
+        )
+          return "absent";
+        throw error;
+      } catch (listingError) {
+        if (listingError === error || candidate === "." || parent === candidate) throw error;
+      }
+      candidate = parent;
+    }
   }
 }
 export async function koalaUseFileChange(
@@ -278,12 +306,24 @@ export async function koalaUseListFiles(
   workspace: KoalaUseFileWorkspace,
   requested: string,
 ) {
-  const target = await koalaUseFilePath(sandbox, workspace, requested);
+  let target: Awaited<ReturnType<typeof koalaUseFilePath>>;
+  try {
+    target = await koalaUseFilePath(sandbox, workspace, requested);
+  } catch (error) {
+    if (error instanceof Error && error.message === KOALA_USE_FILE_NOT_FOUND) return [];
+    throw error;
+  }
   let entries: Awaited<ReturnType<SandboxProvider["listFiles"]>>;
   try {
     entries = await sandbox.listFiles(await workspace.computer(), target.stored, workspace.context);
-  } catch {
-    return [];
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      (("code" in error && error.code === "ENOENT") ||
+        /not found|no such file|file read failed: 404\b/i.test(error.message))
+    )
+      return [];
+    throw error;
   }
   if (!workspace.prisma || !workspace.context.runId) return entries;
   const candidates = entries.filter(
@@ -343,19 +383,29 @@ export async function koalaUseWriteFile(
       const id = itemId(key, target.stored);
       // Serialize tool writes and approval replays to the same stored path.
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${id},0))::text /* koala_use_file_lock */`;
-      const change = await koalaUseFileChange(sandbox, active, requested);
-      const approved = koalaUseEditApproved(workspace.context.runId!, "file", id, change.version);
       const approvedVersion = koalaUseEditVersion(workspace.context.runId!, "file", id);
-      if (approvedVersion !== undefined && approvedVersion !== change.version)
+      // Common writes without a preview keep the original write-only provider contract.
+      const change =
+        target.origin?.chatScoped || approvedVersion !== undefined
+          ? await koalaUseFileChange(sandbox, active, requested)
+          : null;
+      const approved =
+        change !== null &&
+        koalaUseEditApproved(workspace.context.runId!, "file", id, change.version);
+      if (approvedVersion !== undefined && approvedVersion !== change?.version)
         throw new Error("The file changed after the preview. Ask again; nothing changed.");
-      if (change.requiresConsent && !approved && !sourceArtifactId)
+      if (change?.requiresConsent && !approved && !sourceArtifactId)
         throw new Error("This change needs the person's approval. Nothing changed.");
       const source = sourceArtifactId
         ? await koalaUseAttachmentOrigin(tx as PrismaClient, workspace.context, sourceArtifactId)
         : null;
       if (source?.chatScoped && target.common) throw new Error(KOALA_USE_FILE_NOT_FOUND);
-      if (change.target.removed)
-        await tx.$queryRaw`DELETE FROM koala_use_origins WHERE kind='file' AND "itemId"=${id} AND "removedAt" IS NOT NULL`;
+      if (target.removed)
+        await koalaUseMetadata(
+          tx,
+          () =>
+            tx.$queryRaw`DELETE FROM koala_use_origins WHERE kind='file' AND "itemId"=${id} AND "removedAt" IS NOT NULL`,
+        );
       await koalaUseRecordOrigin(
         tx,
         "file",
@@ -365,8 +415,11 @@ export async function koalaUseWriteFile(
             ? { ...target.origin, chatScoped: false }
             : target.origin),
       );
-      await tx.$queryRaw`UPDATE koala_use_origins SET "fileComputerId"=${key},"filePath"=${target.stored},
-      "sourceArtifactId"=COALESCE("sourceArtifactId",${sourceArtifactId ?? null}) WHERE kind='file' AND "itemId"=${id}`;
+      await koalaUseMetadata(
+        tx,
+        () => tx.$queryRaw`UPDATE koala_use_origins SET "fileComputerId"=${key},"filePath"=${target.stored},
+      "sourceArtifactId"=COALESCE("sourceArtifactId",${sourceArtifactId ?? null}) WHERE kind='file' AND "itemId"=${id}`,
+      );
       await sandbox.writeFile(
         await workspace.computer(),
         { path: target.stored, content },

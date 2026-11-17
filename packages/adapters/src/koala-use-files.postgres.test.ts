@@ -359,16 +359,14 @@ suite("Koala file isolation on restricted PostgreSQL and real resolved paths", (
   it("cannot disclose a private file through shared-computer bot messaging", async () => {
     const current = ctx("automatic");
     current.bot.computerId = "invented-shared-computer";
-    const recipients = vi
-      .spyOn(fixture.db.bot, "findMany")
-      .mockResolvedValue([
-        {
-          id: "invented-peer",
-          name: "Peer",
-          computerId: "invented-shared-computer",
-          computerSwitching: false,
-        },
-      ] as never);
+    const recipients = vi.spyOn(fixture.db.bot, "findMany").mockResolvedValue([
+      {
+        id: "invented-peer",
+        name: "Peer",
+        computerId: "invented-shared-computer",
+        computerSwitching: false,
+      },
+    ] as never);
     try {
       const privatePath = `.koala-use/chats/${Buffer.from(fixture.id("private")).toString("base64url")}/private.txt`;
       const result = await worker(() =>
@@ -382,6 +380,32 @@ suite("Koala file isolation on restricted PostgreSQL and real resolved paths", (
       expect(sent).not.toHaveBeenCalled();
     } finally {
       recipients.mockRestore();
+    }
+  });
+  it("refuses publication when the existing file cannot be read for a verifiable version", async () => {
+    await sandbox.writeFile(ref, {
+      path: "unreadable-common.txt",
+      content: Buffer.from("Existing common content"),
+    });
+    const original = sandbox.readFile.bind(sandbox);
+    const read = vi.spyOn(sandbox, "readFile").mockImplementation(async (computer, value) => {
+      if (value === "unreadable-common.txt") throw new Error("Storage temporarily unavailable");
+      return original(computer, value);
+    });
+    try {
+      await expect(
+        worker(() =>
+          koalaUsePrepareConsent(ctx("M"), {
+            name: "write_file",
+            args: { path: "common/unreadable-common.txt", content: "Proposed replacement" },
+          } as unknown as ToolRequest),
+        ),
+      ).rejects.toThrow("Storage temporarily unavailable");
+      expect(await readFile(path.join(root, "unreadable-common.txt"), "utf8")).toBe(
+        "Existing common content",
+      );
+    } finally {
+      read.mockRestore();
     }
   });
 });

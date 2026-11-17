@@ -1,4 +1,6 @@
-import { clearThread, runAsSystem } from "@rakazo/db";
+import { readdir, readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { clearThread, runAsSystem, runAsTenant } from "@rakazo/db";
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { MarkdownMemoryStore } from "@rakazo/memory";
 import { afterEach, describe, expect, it } from "vitest";
@@ -82,4 +84,84 @@ suite("Koala chat-owned storage cleanup with restricted PostgreSQL", () => {
     },
     120_000,
   );
+  it("applies every origin migration twice without reclassifying existing records", async () => {
+    fixture = await createKoalaUseFixture();
+    const ids = {
+      memory: fixture.id("legacy-memory"),
+      note: fixture.id("legacy-note"),
+      ticket: fixture.id("legacy-ticket"),
+      comment: fixture.id("legacy-comment"),
+    };
+    await runAsSystem("seed existing common records without origin metadata", async () => {
+      const data = {
+        spaceId: fixture.id("space"),
+        userId: fixture.id("M"),
+        botId: fixture.id("bot"),
+      };
+      await fixture.db.memoryDocument.create({
+        data: {
+          ...data,
+          id: ids.memory,
+          scope: "bot",
+          path: "legacy.md",
+          content: "Existing memory",
+        },
+      });
+      await fixture.db.scratchpadItem.create({
+        data: { ...data, id: ids.note, title: "Existing note" },
+      });
+      const board = await fixture.db.board.create({ data: { spaceId: data.spaceId } });
+      await fixture.db.ticket.create({
+        data: {
+          id: ids.ticket,
+          spaceId: data.spaceId,
+          boardId: board.id,
+          number: 1,
+          createdByUserId: data.userId,
+          title: "Existing ticket",
+        },
+      });
+      await fixture.db.ticketComment.create({
+        data: {
+          id: ids.comment,
+          spaceId: data.spaceId,
+          ticketId: ids.ticket,
+          authorUserId: data.userId,
+          body: "Existing comment",
+        },
+      });
+    });
+    const folder = fileURLToPath(new URL("../../db/prisma/migrations/", import.meta.url));
+    const migrations = (await readdir(folder))
+      .filter((name) => name.startsWith("2999") && name.includes("_koala_use_"))
+      .sort();
+    expect(migrations.length).toBeGreaterThanOrEqual(8);
+    for (let pass = 0; pass < 2; pass++) {
+      for (const migration of migrations)
+        await fixture.owner.query(await readFile(`${folder}/${migration}/migration.sql`, "utf8"));
+      for (const person of ["M", "N", "T", "A", "L"]) {
+        const rows = await runAsTenant(
+          { spaceId: fixture.id("space"), userId: fixture.id(person) },
+          async () => ({
+            memory: await fixture.db.memoryDocument.findUnique({ where: { id: ids.memory } }),
+            note: await fixture.db.scratchpadItem.findUnique({ where: { id: ids.note } }),
+            ticket: await fixture.db.ticket.findUnique({ where: { id: ids.ticket } }),
+            comment: await fixture.db.ticketComment.findUnique({ where: { id: ids.comment } }),
+          }),
+        );
+        expect(rows.memory?.content).toBe("Existing memory");
+        expect(rows.note?.title).toBe("Existing note");
+        expect(rows.ticket?.title).toBe("Existing ticket");
+        expect(rows.comment?.body).toBe("Existing comment");
+      }
+      expect(
+        (
+          await fixture.owner.query(
+            'SELECT count(*)::int AS count FROM koala_use_origins WHERE "itemId"=ANY($1::text[])',
+            [Object.values(ids)],
+          )
+        ).rows[0].count,
+      ).toBe(0);
+    }
+  }, 120_000);
 });
