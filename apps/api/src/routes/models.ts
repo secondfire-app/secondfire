@@ -100,8 +100,6 @@ export function modelsRoutes(ctx: RouterContext) {
     codexCatalog,
     connectModelCredential,
     refreshExpiredCredential,
-    chatCatalog,
-    withServingConnections,
     withDeploymentDefault,
     withImageInput,
     modelRoleCatalog,
@@ -152,9 +150,7 @@ export function modelsRoutes(ctx: RouterContext) {
     };
   return {
     models: {
-      list: authed.models.list.handler(async ({ context }) =>
-        withServingConnections(context.actor, await chatCatalog(context.actor)),
-      ),
+      list: authed.models.list.handler(async ({ context }) => modelRoleCatalog(context.actor)),
       credentials: authed.models.credentials.handler(async ({ context }) => {
         const [rows, main] = await Promise.all([
           deps.prisma.userModelCredential.findMany({

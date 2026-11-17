@@ -320,6 +320,7 @@ it.each(["available", "offline"] as const)(
       }),
     );
     const menu = await h.call("get", { target: { botId: "agent" } });
+    expect(h.secrets.load).toHaveBeenCalledTimes(1);
     const offered = menu.data.connections
       .flatMap((c: { models: Array<{ modelId: string }> }) => c.models)
       .find((m: { modelId: string }) => m.modelId === modelId);

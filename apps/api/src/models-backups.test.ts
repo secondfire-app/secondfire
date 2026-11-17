@@ -156,6 +156,10 @@ function setup(
     providerCatalog: options.grok
       ? new adapters.ProviderCatalogCache({
           enabled: true,
+          probe: async () =>
+            listPiCatalog()
+              .filter((entry) => entry.provider === "xai")
+              .map((entry) => entry.id),
           fetch: async () =>
             Response.json({
               models: [{ id: listPiCatalog().find((entry) => entry.provider === "xai")!.id }],
@@ -225,7 +229,15 @@ function setup(
         modelId,
         position: Number(position) - 1,
       }));
-  return { rows, roles, prisma, userModelRoleChoice, spaceModelRoleChoice, call };
+  return {
+    rows,
+    roles,
+    prisma,
+    secrets: deps.secrets,
+    userModelRoleChoice,
+    spaceModelRoleChoice,
+    call,
+  };
 }
 
 const availableModel = listPiCatalog().find(
@@ -756,6 +768,25 @@ describe("role-based model settings API", () => {
       lists.mockRestore();
     }
   });
+  it.each(["models/list", "models/forRole"])(
+    "decrypts each Grok connection once per catalog request for %s",
+    async (procedure) => {
+      const { call, secrets } = setup({ grok: true });
+      expect(
+        (await call(procedure, procedure === "models/list" ? {} : { role: "main" })).response
+          .status,
+      ).toBe(200);
+      expect(secrets.load).toHaveBeenCalledTimes(1);
+      const keyAccount = setup({ grok: true });
+      vi.mocked(keyAccount.secrets.load).mockResolvedValue("invented-api-key");
+      expect(
+        (await keyAccount.call(procedure, procedure === "models/list" ? {} : { role: "main" }))
+          .response.status,
+      ).toBe(200);
+      expect(keyAccount.secrets.load).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it("checks the same Grok account list when an older client saves its default", async () => {
     const [offered, retired] = listPiCatalog().filter((entry) => entry.provider === "xai");
     const { call, prisma } = setup({ grok: true });
