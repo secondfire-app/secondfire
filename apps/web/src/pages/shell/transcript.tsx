@@ -56,6 +56,7 @@ import type { ImportSetupTarget } from "./import-setup-card";
 import { useKoalaTranscriptViewport } from "./koala-chat-viewport";
 import type { KoalaChatGreeting } from "./koala-chats-ui";
 import { KoalaChatTimelineLines, KoalaChatTranscriptNotice } from "./koala-chats-ui";
+import { koalaFrameMarks } from "./koala-look";
 import { MessageView } from "./message-view";
 import { QuoteSelectionButton } from "./quote-selection-button";
 
@@ -626,6 +627,7 @@ export const Transcript = memo(function Transcript({
                 >
                   <div
                     data-testid={peerReceipt ? undefined : "message-bubble-frame"}
+                    {...koalaFrameMarks(message, peerReceipt, pageView.pages.has(message.id))}
                     className={
                       peerReceipt
                         ? undefined

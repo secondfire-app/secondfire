@@ -3,8 +3,10 @@
  * screens call with one line each, so those screens stay close to the original.
  */
 
+import type { ThreadMessage } from "@rakazo/contracts";
 import { LogoAvatar } from "@rakazo/ui-web";
 import type { ReactNode } from "react";
+import { isKoalaEmailDraft } from "../../components/koala-access-email";
 import { useMedia } from "../../lib/pages";
 
 /** The product's name: a proper name, the same in every language. */
@@ -35,19 +37,62 @@ export function KoalaProductMark() {
 export const KOALA_ORIGINAL_SPACE_NAME = "Personal";
 
 /**
- * The menu's heading for the list of agents. A space still called by the original's default name
- * is shown as «Agenti»; a space the person named keeps its name. Display only: nothing is saved.
+ * A space's (or its company's) name on screen. One still called by the original's default name
+ * is shown as «Agenti»; a name a person gave stays. Display only: nothing is saved, and a field
+ * that renames the space keeps showing the saved name.
+ */
+export function koalaSpaceLabel(name: string, agents: string): string {
+  return name === KOALA_ORIGINAL_SPACE_NAME ? agents : name;
+}
+
+/**
+ * The menu's heading for the list of agents: the space's name through `koalaSpaceLabel`. Only a
+ * title that comes from the space is changed: a section a person called «Personal» keeps its name.
  */
 export function koalaAgentsHeading<
-  G extends { title?: string | null; spaceName: string; spaceId: string },
->(group: G, spaces: readonly { id: string; isDefault?: boolean }[], agents: string): G {
+  G extends {
+    title?: string | null;
+    subtitle?: string;
+    sectionId?: string | null;
+    spaceName: string;
+  },
+>(group: G, agents: string): G {
   if (group.spaceName !== KOALA_ORIGINAL_SPACE_NAME) return group;
-  // The person's first space is the default one; a space listed as not default was named by hand.
-  if (spaces.find((space) => space.id === group.spaceId)?.isDefault === false) return group;
+  // With several spaces the title is always the space and the section is the subtitle; with one
+  // space the title is the space only where no section gives it.
+  const titleIsSpace = group.subtitle !== undefined || !group.sectionId;
   return {
     ...group,
     spaceName: agents,
-    title: group.title === KOALA_ORIGINAL_SPACE_NAME ? agents : group.title,
+    title: titleIsSpace && group.title === KOALA_ORIGINAL_SPACE_NAME ? agents : group.title,
+  };
+}
+
+/**
+ * Marks a message's frame for koala-theme.css: who wrote it, and whether it holds a card that
+ * takes the chat's width (the same blocks transcript.tsx gives the full width). Question and
+ * approval cards keep the original's own width and are not marked.
+ */
+export function koalaFrameMarks(
+  message: Pick<ThreadMessage, "role" | "blocks">,
+  peerReceipt: boolean,
+  hasPage: boolean,
+): { "data-koala-frame"?: "user" | "agent"; "data-koala-card"?: "" } {
+  if (peerReceipt) return {};
+  if (message.blocks.some((block) => block.kind === "ask" || block.kind === "mcp_approval"))
+    return {};
+  const card =
+    hasPage ||
+    message.blocks.some(
+      (block) =>
+        block.kind === "app_connect" ||
+        block.kind === "page" ||
+        block.kind === "computer" ||
+        isKoalaEmailDraft(block),
+    );
+  return {
+    "data-koala-frame": message.role === "user" ? "user" : "agent",
+    ...(card ? { "data-koala-card": "" as const } : {}),
   };
 }
 

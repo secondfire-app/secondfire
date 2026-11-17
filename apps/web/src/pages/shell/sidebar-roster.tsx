@@ -105,7 +105,7 @@ export function SidebarRoster({
     <>
       {sidebarGroups.map((savedGroup, groupIndex) => {
         // Koala: the original's default space name is shown as «Agenti»; the saved name stays.
-        const group = koalaAgentsHeading(savedGroup, spaces, t`Agents`);
+        const group = koalaAgentsHeading(savedGroup, t`Agents`);
         const collapsed = Boolean(group.title) && collapsedSidebarSections.has(group.key);
         const groupBotIds = group.bots.flatMap((item) =>
           item.kind === "bot" ? [item.chat.id] : [],

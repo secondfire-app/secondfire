@@ -9,16 +9,22 @@ import {
   KoalaHead,
   KoalaProductMark,
   koalaAgentsHeading,
+  koalaFrameMarks,
+  koalaSpaceLabel,
 } from "./koala-look";
 
+describe("koalaSpaceLabel", () => {
+  it("shows «Agenti» only for the original's default name", () => {
+    expect(koalaSpaceLabel("Personal", "Agenti")).toBe("Agenti");
+    expect(koalaSpaceLabel("Officine Rossi", "Agenti")).toBe("Officine Rossi");
+    expect(koalaSpaceLabel("personal", "Agenti")).toBe("personal");
+  });
+});
+
 describe("koalaAgentsHeading", () => {
-  const spaces = [
-    { id: "first", isDefault: true },
-    { id: "second", isDefault: false },
-  ];
   it("shows «Agenti» for a space that still has the original's default name", () => {
-    const group = { title: "Personal", spaceName: "Personal", spaceId: "first", key: "a" };
-    expect(koalaAgentsHeading(group, spaces, "Agenti")).toEqual({
+    const group = { title: "Personal", spaceName: "Personal", sectionId: null, key: "a" };
+    expect(koalaAgentsHeading(group, "Agenti")).toEqual({
       ...group,
       title: "Agenti",
       spaceName: "Agenti",
@@ -27,21 +33,51 @@ describe("koalaAgentsHeading", () => {
     expect(group.title).toBe("Personal");
   });
   it("keeps a section's own title under the default space", () => {
-    const group = { title: "Clienti", spaceName: "Personal", spaceId: "first" };
-    expect(koalaAgentsHeading(group, spaces, "Agenti")).toEqual({
-      ...group,
-      spaceName: "Agenti",
+    const group = { title: "Clienti", spaceName: "Personal", sectionId: "s1" };
+    expect(koalaAgentsHeading(group, "Agenti")).toEqual({ ...group, spaceName: "Agenti" });
+  });
+  it("never renames a section a person called «Personal»", () => {
+    const section = { title: "Personal", spaceName: "Personal", sectionId: "s1" };
+    expect(koalaAgentsHeading(section, "Agenti").title).toBe("Personal");
+    // With several spaces the title is the space and the section is the subtitle.
+    const listed = { ...section, subtitle: "Personal" };
+    expect(koalaAgentsHeading(listed, "Agenti")).toMatchObject({
+      title: "Agenti",
+      subtitle: "Personal",
     });
   });
   it("keeps the name a person gave to a space", () => {
-    const named = { title: "Officine Rossi", spaceName: "Officine Rossi", spaceId: "first" };
-    expect(koalaAgentsHeading(named, spaces, "Agenti")).toBe(named);
-    const second = { title: "Personal", spaceName: "Personal", spaceId: "second" };
-    expect(koalaAgentsHeading(second, spaces, "Agenti")).toBe(second);
+    const named = { title: "Officine Rossi", spaceName: "Officine Rossi", sectionId: null };
+    expect(koalaAgentsHeading(named, "Agenti")).toBe(named);
   });
-  it("treats a space missing from the list as the default one", () => {
-    const group = { title: "Personal", spaceName: "Personal", spaceId: "unknown" };
-    expect(koalaAgentsHeading(group, [], "Agenti").title).toBe("Agenti");
+});
+
+describe("koalaFrameMarks", () => {
+  const text = { kind: "text", text: "ciao" } as never;
+  it("marks who wrote a plain message", () => {
+    expect(koalaFrameMarks({ role: "user", blocks: [text] }, false, false)).toEqual({
+      "data-koala-frame": "user",
+    });
+    expect(koalaFrameMarks({ role: "bot", blocks: [text] }, false, false)).toEqual({
+      "data-koala-frame": "agent",
+    });
+  });
+  it("marks a message with a card, which takes the chat's width", () => {
+    const draft = { kind: "text", text: "x", koalaEmailDraft: { to: [], subject: "", body: "" } };
+    for (const block of [{ kind: "page" }, { kind: "computer" }, { kind: "app_connect" }, draft])
+      expect(
+        koalaFrameMarks({ role: "bot", blocks: [text, block as never] }, false, false),
+      ).toEqual({ "data-koala-frame": "agent", "data-koala-card": "" });
+    expect(koalaFrameMarks({ role: "bot", blocks: [text] }, false, true)).toHaveProperty(
+      "data-koala-card",
+    );
+  });
+  it("leaves receipts and question cards to the original's own width", () => {
+    expect(koalaFrameMarks({ role: "bot", blocks: [text] }, true, false)).toEqual({});
+    for (const kind of ["ask", "mcp_approval"])
+      expect(koalaFrameMarks({ role: "bot", blocks: [{ kind } as never] }, false, false)).toEqual(
+        {},
+      );
   });
 });
 
