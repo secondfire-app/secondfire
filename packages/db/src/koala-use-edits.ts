@@ -187,3 +187,17 @@ export async function koalaUseWriteRecord<T>(
     return write(tx);
   });
 }
+
+/** Preserve the original ticket transaction body while attaching Koala's audience guard. */
+export function koalaUseTicketTransaction(
+  db: PrismaClient,
+  id: string,
+  input: Parameters<typeof koalaUseWriteRecord>[3],
+) {
+  return <T>(write: (tx: Prisma.TransactionClient) => Promise<T>) =>
+    koalaUseWriteRecord(db, "ticket", id, input, write).catch((error: unknown) => {
+      if (error instanceof Error && error.message === KOALA_USE_PRIVATE_ASSIGNMENT)
+        return { error: error.message };
+      throw error;
+    });
+}

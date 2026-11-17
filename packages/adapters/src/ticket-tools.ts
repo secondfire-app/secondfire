@@ -17,7 +17,7 @@ import {
   koalaUseEditAudience,
   koalaUseOrigin,
   koalaUseRecordOrigin,
-  koalaUseWriteRecord,
+  koalaUseTicketTransaction,
   listTicketComments,
   toTicketCommentDto,
   toTicketDto,
@@ -253,49 +253,42 @@ export async function updateTicket(
   if (data.assigneeBotId && !(await ownBotInSpace(deps, input, data.assigneeBotId)))
     return { error: "Unknown bot." };
   const board = await ensureBoard(deps.prisma, input.spaceId);
-  const result = await koalaUseWriteRecord(
-    deps.prisma,
-    "ticket",
-    data.id,
-    { ...input, nextAssigneeBotId: data.assigneeBotId },
-    async (tx) => {
-      await tx.$queryRaw`SELECT id FROM tickets WHERE id = ${data.id} AND "spaceId" = ${input.spaceId} FOR UPDATE`;
-      const current = await tx.ticket.findFirst({
-        where: {
-          id: data.id,
-          spaceId: input.spaceId,
-          boardId: board.id,
-          ...(await koalaTicketWhere(deps.prisma, input)),
-        },
-      });
-      if (!current) return null;
-      const row = await tx.ticket.update({
-        where: { id: current.id },
-        data: {
-          ...(data.title !== undefined ? { title: data.title } : {}),
-          ...(data.description !== undefined ? { description: data.description } : {}),
-          ...(data.priority !== undefined ? { priority: data.priority ?? "normal" } : {}),
-          ...(data.assigneeBotId !== undefined ? { assigneeBotId: data.assigneeBotId } : {}),
-          ...(data.status !== undefined
-            ? {
-                status: data.status,
-                completedAt: isTicketCompletedStatus(data.status)
-                  ? (current.completedAt ?? new Date())
-                  : null,
-              }
-            : {}),
-        },
-      });
-      return {
-        row,
-        reassigned:
-          data.assigneeBotId !== undefined && data.assigneeBotId !== current.assigneeBotId,
-      };
-    },
-  ).catch((error: unknown) => {
-    if (error instanceof Error && error.message === KOALA_USE_PRIVATE_ASSIGNMENT)
-      return { error: error.message };
-    throw error;
+  const transact = koalaUseTicketTransaction(deps.prisma, data.id, {
+    ...input,
+    nextAssigneeBotId: data.assigneeBotId,
+  });
+  const result = await transact(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM tickets WHERE id = ${data.id} AND "spaceId" = ${input.spaceId} FOR UPDATE`;
+    const current = await tx.ticket.findFirst({
+      where: {
+        id: data.id,
+        spaceId: input.spaceId,
+        boardId: board.id,
+        ...(await koalaTicketWhere(deps.prisma, input)),
+      },
+    });
+    if (!current) return null;
+    const row = await tx.ticket.update({
+      where: { id: current.id },
+      data: {
+        ...(data.title !== undefined ? { title: data.title } : {}),
+        ...(data.description !== undefined ? { description: data.description } : {}),
+        ...(data.priority !== undefined ? { priority: data.priority ?? "normal" } : {}),
+        ...(data.assigneeBotId !== undefined ? { assigneeBotId: data.assigneeBotId } : {}),
+        ...(data.status !== undefined
+          ? {
+              status: data.status,
+              completedAt: isTicketCompletedStatus(data.status)
+                ? (current.completedAt ?? new Date())
+                : null,
+            }
+          : {}),
+      },
+    });
+    return {
+      row,
+      reassigned: data.assigneeBotId !== undefined && data.assigneeBotId !== current.assigneeBotId,
+    };
   });
   if (!result) return { error: "Ticket not found." };
   if ("error" in result) return result;
