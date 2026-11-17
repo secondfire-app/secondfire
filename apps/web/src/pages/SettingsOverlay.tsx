@@ -35,6 +35,7 @@ import { PaymentWalletSettingsPanel } from "./PaymentWalletSettingsPanel";
 import { SpaceSettingsPanel } from "./SpaceSettingsPanel";
 import { useSettingsNavItems } from "./settings-nav";
 import type { SettingsSpace } from "./shell/dialogs";
+import { koalaSpaceLabel } from "./shell/koala-look";
 import type { SettingsSection } from "./shell-overlay";
 import { VoiceSettingsOverlay } from "./VoiceSettingsOverlay";
 
@@ -229,7 +230,9 @@ export function SettingsOverlay({
 
   const sectionTitle =
     section === "space"
-      ? (space?.name ?? t`Space`)
+      ? space
+        ? koalaSpaceLabel(space.name, t`Agents`)
+        : t`Space`
       : (navItems.find((item) => item.id === section)?.label ??
         (section === "general" ? t`General` : t`Settings`));
 
@@ -412,7 +415,11 @@ export function SettingsOverlay({
                           {spaces.map((option) => (
                             <SettingsRow
                               key={option.id}
-                              label={<p className="break-words">{option.name}</p>}
+                              label={
+                                <p className="break-words">
+                                  {koalaSpaceLabel(option.name, t`Agents`)}
+                                </p>
+                              }
                               control={
                                 <Button
                                   variant="ghost"

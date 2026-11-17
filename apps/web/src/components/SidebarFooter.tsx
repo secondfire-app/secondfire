@@ -18,6 +18,7 @@ import {
 import type { ReactNode } from "react";
 import { useState } from "react";
 import type { Organization } from "../lib/organizations";
+import { KOALA_ORIGINAL_SPACE_NAME, koalaSpaceLabel } from "../pages/shell/koala-look";
 import { useSidebarUpdate } from "./DesktopUpdates";
 import { IconTooltip } from "./IconTooltip";
 
@@ -26,7 +27,6 @@ type Props = {
   name: string;
   initials: string | null;
   image?: string | null;
-  logos?: Array<{ name: string; logo?: string | null }>;
   email?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -50,11 +50,6 @@ type Props = {
   activeOrganizationId?: string | null;
   onSwitchOrganization?: (organization: Organization) => void;
 };
-
-// Marks are 24px wide, overlap by 2px, and need 2px for the outer ring.
-export function sidebarMarkCount(availableWidth: number) {
-  return Math.max(0, Math.min(3, Math.floor((availableWidth - 26) / 22) + 1));
-}
 
 export function SidebarFooter({
   mini = false,
@@ -88,7 +83,7 @@ export function SidebarFooter({
   // Koala: beside the account key stand the person's name and the company's; a company still
   // called by the original's default name is not shown.
   const company = organizations.find((item) => item.id === activeOrganizationId)?.name;
-  const companyName = company && company !== "Personal" ? company : null;
+  const companyName = company && company !== KOALA_ORIGINAL_SPACE_NAME ? company : null;
   return (
     <div
       data-testid="sidebar-footer"
@@ -142,12 +137,14 @@ export function SidebarFooter({
                       className="h-9 w-full justify-between gap-2.5 font-normal"
                       onClick={() => onSwitchOrganization?.(organization)}
                     >
-                      <span className="min-w-0 truncate">{organization.name}</span>
+                      <span className="min-w-0 truncate">
+                        {koalaSpaceLabel(organization.name, t`Agents`)}
+                      </span>
                       {active ? <Check aria-hidden="true" strokeWidth={1.75} /> : null}
                     </Button>
                   );
                 })}
-                <div className="my-1 border-t border-border" />
+                <div data-koala-menu-line className="my-1 border-t border-border" />
               </>
             ) : null}
             {mini ? (
@@ -220,7 +217,7 @@ export function SidebarFooter({
                 {link.label}
               </Button>
             ))}
-            <div className="my-1 border-t border-border" />
+            <div data-koala-menu-line className="my-1 border-t border-border" />
             {/* Koala: one line between groups, also when there is no invitation row. */}
             {onInvite ? (
               <>
@@ -232,7 +229,7 @@ export function SidebarFooter({
                   <UserPlus className="text-muted-foreground" strokeWidth={1.75} />
                   <Trans>Invite friends</Trans>
                 </Button>
-                <div className="my-1 border-t border-border" />
+                <div data-koala-menu-line className="my-1 border-t border-border" />
               </>
             ) : null}
             <Button
@@ -254,20 +251,23 @@ export function SidebarFooter({
       </Popover>
       {!mini ? (
         <>
-          <span data-koala-account className="flex min-w-0 flex-1 flex-col">
+          <span data-koala-account className="flex min-w-[4.5rem] flex-1 flex-col">
             <span className="truncate text-body font-medium text-foreground">{name}</span>
             {companyName ? (
               <span className="truncate text-body-sm text-muted-foreground">{companyName}</span>
             ) : null}
           </span>
           {/* Koala: a button, not a pill that reads as a field. */}
+          {/* A long label («Connecter des applications») is cut, never the person's name. */}
           <Button
             variant="outline"
             onClick={onIntegrations}
-            className="koala-button-secondary h-9 shrink-0 gap-2 px-3"
+            className="koala-button-secondary h-9 max-w-[62%] min-w-0 shrink gap-2 px-3"
           >
-            <Plug strokeWidth={1.6} aria-hidden="true" />
-            <Trans>Connect apps</Trans>
+            <Plug strokeWidth={1.6} aria-hidden="true" className="shrink-0" />
+            <span className="min-w-0 truncate">
+              <Trans>Connect apps</Trans>
+            </span>
           </Button>
         </>
       ) : null}
