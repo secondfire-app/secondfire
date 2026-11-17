@@ -584,7 +584,13 @@ function BotManagementSettings({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
         {email && !email.address && !claimingEmail ? (
-          <DropdownMenuItem onClick={() => setClaimingEmail(true)}>
+          <DropdownMenuItem
+            onClick={() => {
+              setClaimingEmail(true);
+              // The address field lives on «Avanzate».
+              onViewChange?.("settings");
+            }}
+          >
             <Trans>Get an email address</Trans>
           </DropdownMenuItem>
         ) : null}
@@ -642,10 +648,12 @@ function BotManagementSettings({
         <TabsContent value={view} keepMounted>
           {/* Koala: «Chi può usarlo» keeps one place, right under the tabs; on «Avanzate» it
               stands under the koala, where the original draws it. */}
-          {view !== "settings" ? (
-            <div className="koala-panel-access">
-              <KoalaAccessEntry />
-            </div>
+          {view !== "settings" ? <KoalaAccessEntry bar /> : null}
+          {/* The «…» menu is on every tab: what it reports must be seen on every tab too. */}
+          {error && view !== "settings" ? (
+            <p role="alert" className="mb-3 text-body-sm text-destructive">
+              {error}
+            </p>
           ) : null}
           {view === "checks" ? <KoalaChecksTab botId={bot.id} botName={name} /> : null}
           {view === "computer" ? computer : null}
