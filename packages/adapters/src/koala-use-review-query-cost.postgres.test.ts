@@ -1,5 +1,11 @@
 import type { AdapterContext } from "@rakazo/adapter-kit";
-import { koalaUseEditAudience, koalaUseOperation, runAsSystem } from "@rakazo/db";
+import {
+  koalaUseEditAudience,
+  koalaUseOperation,
+  koalaUseVisibleIds,
+  runAsSystem,
+  runAsTenant,
+} from "@rakazo/db";
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { MarkdownMemoryStore } from "@rakazo/memory";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -93,6 +99,19 @@ suite("Koala read predicates stay bounded as hidden deposits grow", () => {
       (await worker(() => memory.read({ scope: "bot", botId: f.id("bot") }, context("N"))))
         .documents,
     ).toEqual([]);
+  });
+  it("does not reveal another chat's readers through the internal SQL helper", async () => {
+    const rows = await runAsTenant(
+      { spaceId: f.id("space"), userId: f.id("N") },
+      () => db.$queryRaw`SELECT * FROM koala_use_chat_readers(ARRAY[${f.id("private")}]::text[])`,
+    );
+    expect(rows).toEqual([]);
+  });
+  it("filters requested private IDs even when the tenant cannot see their origin rows", async () => {
+    const ids = await runAsTenant({ spaceId: f.id("space"), userId: f.id("N") }, () =>
+      koalaUseVisibleIds(db, "scratchpad", context("N"), [`${f.id("cost")}-note-1`]),
+    );
+    expect(ids).toEqual([]);
   });
   it("compares chat audiences in one set query and rechecks changed sharing", async () => {
     await f.share("N");

@@ -82,12 +82,15 @@ export async function koalaUseVisibleIds(
 ) {
   if (!ids.length) return [];
   const origin = await koalaUseOrigin(db, context);
-  const visible = await db.$queryRaw<Array<{ id: string }>>`
+  const visible = await koalaUseMetadata(
+    db,
+    () => db.$queryRaw<Array<{ id: string }>>`
     SELECT requested.id FROM unnest(${ids}::text[]) requested(id)
     WHERE NOT EXISTS (SELECT 1 FROM koala_use_origins o
       WHERE o.kind=${kind} AND o."itemId"=requested.id AND o."spaceId"=${context.spaceId} AND o."chatScoped"
         AND (NOT ${origin?.personal ?? !context.runId} OR o."sourceThreadId" IS NULL
-          OR o."sourceThreadId" NOT IN (SELECT koala_use_full_threads(${context.userId}))))`;
+          OR o."sourceThreadId" NOT IN (SELECT koala_use_full_threads(${context.userId}))))`,
+  );
   return visible.map((row) => row.id);
 }
 
