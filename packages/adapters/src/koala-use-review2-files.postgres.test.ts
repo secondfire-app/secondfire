@@ -245,6 +245,41 @@ suite("Koala second review: cleanup queue, common writes and expired leases", ()
     await expect(h.sandbox.readFile(h.ref, `${h.root}/crashed.txt`, h.context)).rejects.toThrow();
   }, 120_000);
 
+  it("still purges an unfinished private write when the chat becomes common before clearing", async () => {
+    const h = await setup();
+    const started = deferred<void>();
+    const release = deferred<void>();
+    const write = h.sandbox.writeFile.bind(h.sandbox);
+    vi.spyOn(h.sandbox, "writeFile").mockImplementation(async (...args) => {
+      started.resolve();
+      await release.promise;
+      return write(...args);
+    });
+    const writer = runAsSystem("private write before sharing", () =>
+      koalaUseWriteFile(h.sandbox, h.workspace, "late-common.txt", Buffer.from("private")),
+    ).then(
+      () => null,
+      (error: unknown) => error,
+    );
+    await started.promise;
+    try {
+      await f.owner.query(
+        `INSERT INTO koala_chats_shares (id,"spaceId","threadId",recipient) VALUES ($1,$2,$3,'everyone')`,
+        [f.id("everyone"), h.run.spaceId, h.run.threadId],
+      );
+      await runAsSystem("clear after sharing during a private write", () =>
+        clearThread(f.db, h.run),
+      );
+    } finally {
+      release.resolve();
+    }
+    expect(await writer).toBeInstanceOf(Error);
+    await koalaUsePurgeFiles(h.deps as never);
+    await expect(
+      h.sandbox.readFile(h.ref, `${h.root}/late-common.txt`, h.context),
+    ).rejects.toThrow();
+  }, 120_000);
+
   it("does not mark a folder purged when a late lease release happened during removal", async () => {
     const h = await setup();
     const started = deferred<void>();
