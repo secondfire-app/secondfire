@@ -113,3 +113,107 @@
 [data-message-id]:has([data-koala-reactions]) {
   margin-bottom: 13px;
 }
+
+/* --- 13. Movement and touch -------------------------------------------------------------- */
+/* Something answers within a tenth of a second. A button or a capsule is pressed in (0.97);
+   a row takes the «chosen row» grey at once and lets it go in 300ms. The round glass keys
+   never move: they only dim. */
+@layer components {
+  :where([data-slot="button"], [data-koala-press]):where(:active):where(
+      :not(:disabled, [aria-disabled="true"], [data-koala-glass="round"])
+    ) {
+    scale: 0.97;
+    opacity: 0.85;
+  }
+  :where([data-koala-press]) {
+    transition:
+      scale var(--koala-t-touch) var(--koala-ease),
+      opacity var(--koala-t-touch) var(--koala-ease);
+  }
+  :where([data-koala-glass="round"]):where(:active) {
+    opacity: 0.7;
+  }
+  :where([data-koala-row]) {
+    transition: background-color var(--koala-t-drawer) var(--koala-ease);
+  }
+  :where([data-koala-row]):where(:active) {
+    background-color: var(--koala-row-pressed);
+    transition-duration: 0s;
+  }
+}
+/* A new bubble rises 12 and fades in, in 200ms. */
+[data-koala-frame] {
+  transition:
+    opacity var(--koala-t-small) var(--koala-ease),
+    translate var(--koala-t-small) var(--koala-ease);
+}
+@starting-style {
+  [data-koala-frame] {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+/* A pop-up menu is born from the key that opens it: from 0.9 to 1 in 200ms, hinged on the
+   corner near the key (the shared components already set the hinge). */
+[data-slot="popover-content"],
+[data-slot="dropdown-menu-content"],
+[data-slot="context-menu-content"] {
+  --tw-enter-scale: 0.9;
+  --tw-exit-scale: 0.9;
+  animation-duration: var(--koala-t-small);
+  animation-timing-function: var(--koala-ease);
+}
+[data-slot="popover-content"][data-closed],
+[data-slot="dropdown-menu-content"][data-closed],
+[data-slot="context-menu-content"][data-closed] {
+  animation-duration: 140ms;
+  animation-timing-function: var(--koala-ease-out);
+}
+/* A sheet rises from under the screen in 350ms and leaves faster. */
+[data-slot="sheet-content"][data-side="bottom"] {
+  transition-duration: var(--koala-t-sheet);
+  transition-timing-function: var(--koala-ease);
+}
+[data-slot="sheet-content"][data-side="bottom"][data-starting-style],
+[data-slot="sheet-content"][data-side="bottom"][data-ending-style] {
+  translate: 0 100%;
+  opacity: 1;
+}
+[data-slot="sheet-content"][data-side="bottom"][data-ending-style] {
+  transition-duration: 245ms;
+  transition-timing-function: var(--koala-ease-out);
+}
+/* «Riduci movimento»: fades of 150ms only, nothing moves or changes size. */
+@media (prefers-reduced-motion: reduce) {
+  :where([data-slot="button"], [data-koala-press]):where(:active) {
+    scale: none;
+  }
+  [data-koala-frame] {
+    transition: opacity 150ms linear;
+  }
+  @starting-style {
+    [data-koala-frame] {
+      translate: none;
+    }
+  }
+  [data-slot="popover-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="context-menu-content"] {
+    --tw-enter-scale: 1;
+    --tw-exit-scale: 1;
+    --tw-enter-translate-x: 0;
+    --tw-enter-translate-y: 0;
+    --tw-exit-translate-x: 0;
+    --tw-exit-translate-y: 0;
+    animation-duration: 150ms;
+  }
+  [data-slot="sheet-content"][data-side="bottom"],
+  [data-slot="sheet-content"][data-side="bottom"][data-ending-style] {
+    transition: opacity 150ms linear;
+  }
+  [data-slot="sheet-content"][data-side="bottom"][data-starting-style],
+  [data-slot="sheet-content"][data-side="bottom"][data-ending-style] {
+    translate: none;
+    opacity: 0;
+  }
+}

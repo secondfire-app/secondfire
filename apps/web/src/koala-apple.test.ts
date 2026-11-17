@@ -20,6 +20,29 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
   ["apps/web/src/pages/shell/transcript.tsx", "data-koala-reactions", "[data-koala-reactions]"],
   ["apps/web/src/pages/shell/transcript.tsx", "koalaFrameMarks(", "[data-koala-frame]"],
   ["apps/web/src/pages/shell/transcript.tsx", "data-message-id", "[data-message-id]"],
+  // 13. Movement: the original's own slot names (fragile).
+  ["packages/ui-web/src/components/ui/button.tsx", 'data-slot="button"', '[data-slot="button"]'],
+  [
+    "packages/ui-web/src/components/ui/popover.tsx",
+    'data-slot="popover-content"',
+    '[data-slot="popover-content"]',
+  ],
+  [
+    "packages/ui-web/src/components/ui/dropdown-menu.tsx",
+    'data-slot="dropdown-menu-content"',
+    '[data-slot="dropdown-menu-content"]',
+  ],
+  [
+    "packages/ui-web/src/components/ui/context-menu.tsx",
+    'data-slot="context-menu-content"',
+    '[data-slot="context-menu-content"]',
+  ],
+  [
+    "packages/ui-web/src/components/ui/sheet.tsx",
+    'data-slot="sheet-content"',
+    '[data-slot="sheet-content"][data-side="bottom"]',
+  ],
+  ["packages/ui-web/src/components/ui/sheet.tsx", "data-starting-style", "[data-starting-style]"],
 ];
 
 /** The declarations of every rule outside `@layer components` whose selector names `slot`. */
@@ -70,5 +93,9 @@ describe("koala-apple.css", () => {
         slot,
       ).toEqual([]);
     }
+  });
+
+  it("honours «riduci movimento»", () => {
+    expect(look).toContain("@media (prefers-reduced-motion: reduce)");
   });
 });
