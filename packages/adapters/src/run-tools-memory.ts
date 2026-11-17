@@ -4,7 +4,7 @@ import {
   HistorySearchInputSchema,
   MEMORY_INDEX_PATH,
 } from "@rakazo/contracts";
-import { readHistory, searchHistory } from "@rakazo/db";
+import { koalaUseOrigin, readHistory, searchHistory } from "@rakazo/db";
 import { sharedMemorySaveError } from "./builtin.tool-definition.js";
 import { redactConnectorPayload } from "./connector-safety.js";
 import { MAX_RECALLED_MEMORIES } from "./history-compaction.prompt.js";
@@ -203,6 +203,9 @@ export const memoryTools: ToolHandlers = {
   search_history: readHistoryTool,
   read_history: readHistoryTool,
   async save_memory(ctx, call) {
+    if ((await koalaUseOrigin(ctx.deps.prisma, ctx.context))?.chatScoped) {
+      return memoryTools.remember!(ctx, call);
+    }
     const { bot, context } = ctx;
     const { args } = call;
     return call.finish(

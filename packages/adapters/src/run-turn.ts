@@ -26,6 +26,7 @@ import {
 } from "@rakazo/core";
 import {
   isDatabaseUnavailable,
+  koalaUseOrigin,
   RunHistoryWriteError,
   recordUsage,
   retryWhileDatabaseUnavailable,
@@ -802,6 +803,8 @@ async function groupSilenceStillAllowed(ctx: RunContext) {
 /** Finalization deletes steering claims, so collect them before either completion path. */
 async function conversationRetentionMessages(ctx: RunContext): Promise<string[] | undefined> {
   const { run, thread } = ctx;
+  if (ctx.memory.semantic && (await koalaUseOrigin(ctx.deps.prisma, ctx.context))?.chatScoped)
+    return undefined;
   if (
     !retainsConversationTurn({
       trigger: run.trigger,

@@ -2,7 +2,13 @@ import type { AgentRunRequest, AgentRuntime, JobPublisher } from "@rakazo/adapte
 import { historyCompactJob } from "@rakazo/adapter-kit";
 import { blocksToAgentHistoryText, botMessageContext } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { koalaLoadChatSummaries, recordUsage, runAsTenant, storedMessageBlocks } from "@rakazo/db";
+import {
+  koalaLoadChatSummaries,
+  koalaUsePrivateThread,
+  recordUsage,
+  runAsTenant,
+  storedMessageBlocks,
+} from "@rakazo/db";
 import { getLogger, unwrapJobPayload } from "@rakazo/logging";
 import { resolveDeploymentModel } from "./deployment-model.js";
 import {
@@ -516,7 +522,8 @@ export async function compactHistory(
   // Saving only after the compare-and-set also prevents losing workers from creating duplicates.
   let semanticMemory: ConfiguredMemoryProvider | null = null;
   try {
-    semanticMemory = await deps.memoryProviders.resolve(thread.spaceId);
+    if (!(await koalaUsePrivateThread(deps.prisma, threadId)))
+      semanticMemory = await deps.memoryProviders.resolve(thread.spaceId);
   } catch (error) {
     getLogger().error("Failed to load semantic memory provider for history compaction", error);
   }
