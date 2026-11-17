@@ -4,6 +4,11 @@ import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { MarkdownMemoryStore } from "@rakazo/memory";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { pollCloudAgent } from "./cloud-agent-poll.js";
+import {
+  koalaUseSeedWakeSource,
+  koalaUseSoloWakeProbe,
+  koalaUseWakePromptProbe,
+} from "./koala-use-wake-prompt.test-support.js";
 import { pollMediaVideo } from "./media-video-poll.js";
 import { pollPurchase } from "./purchase-poll.js";
 
@@ -29,6 +34,7 @@ suite("Koala review: derived wakes retain the original personal request", () => 
   const events = { notify: vi.fn(async () => undefined) };
   beforeAll(async () => {
     f = await createKoalaUseFixture();
+    await worker(() => koalaUseSeedWakeSource(f.db, f.runs.M));
   }, 120_000);
   afterAll(async () => {
     await f?.cleanup();
@@ -114,7 +120,12 @@ suite("Koala review: derived wakes retain the original personal request", () => 
         }
         const wake = await f.db.run.findFirst({ where: { threadId, trigger } });
         expect(wake, "the original requester need not own the agent").not.toBeNull();
-        expect(wake!.sourceMessageId).toBe(source.sourceMessageId);
+        expect
+          .soft(await koalaUseWakePromptProbe(f.db, wake!))
+          .toEqual(await koalaUseWakePromptProbe(f.db, { ...wake!, sourceMessageId: null }));
+        const solo = await koalaUseSoloWakeProbe(f.db, wake!);
+        expect.soft(solo.current).toEqual(solo.original);
+        expect(wake!.sourceMessageId).toBeNull();
         const context = {
           ...source,
           runId: wake!.id,

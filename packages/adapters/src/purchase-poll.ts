@@ -1,7 +1,7 @@
 import type { AdapterContext, PurchaseSnapshot, PurchaseStatus } from "@rakazo/adapter-kit";
 import { PaymentWalletDisconnected, PaymentWalletRequestRejected } from "@rakazo/adapter-kit";
 import type { Purchase } from "@rakazo/db";
-import { koalaUseWakeSource } from "@rakazo/db";
+import { koalaUseRecordWakeSource } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import type { PurchaseDeps } from "./purchase-service.js";
 import {
@@ -157,12 +157,10 @@ async function settle(
         taskId: task.id,
         status: "queued",
         trigger: "purchase",
-        sourceMessageId: await koalaUseWakeSource(tx, purchase, {
-          operationKey: purchase.operationKey,
-        }),
         clientNonce,
       },
     });
+    await koalaUseRecordWakeSource(tx, run.id, purchase, { operationKey: purchase.operationKey });
     return { nextPollAt, wakeRunId: run.id };
   });
   if (!committed) return;

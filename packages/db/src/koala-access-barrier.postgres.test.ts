@@ -553,7 +553,11 @@ suite("Koala hidden-agent database barrier", () => {
     for (const policy of policies.rows) {
       expect(policy.permissive).toBe("RESTRICTIVE");
       for (const predicate of [policy.qual, policy.with_check].filter(Boolean)) {
-        if (["koala_use_file_cleanup", "koala_use_file_writes"].includes(policy.tablename)) {
+        if (
+          ["koala_use_file_cleanup", "koala_use_file_writes", "koala_use_wake_origins"].includes(
+            policy.tablename,
+          )
+        ) {
           // Internal lifecycle tables have no tenant branch at all.
           expect(predicate).toBe("( SELECT app_rls_bypass() AS app_rls_bypass)");
         } else {

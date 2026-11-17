@@ -21,6 +21,7 @@ import {
   isUniqueViolation,
   koalaRequireChatClear,
   koalaRequireWritableThread,
+  koalaUseRecordWakeSource,
   loadMessageAuthor,
   lockSpaceGroup,
   THREAD_LOCK_TRANSACTION_OPTIONS,
@@ -548,6 +549,7 @@ export function threadsRoutes(ctx: RouterContext) {
                 clientNonce: { startsWith: `${CALL_CLIENT_NONCE_PREFIX}${input.callId}:` },
                 authorUserId: context.actor.userId,
               },
+              orderBy: [{ seq: "asc" }, { id: "asc" }],
               select: { id: true },
             });
             if (!userUtterance) return null;
@@ -586,11 +588,16 @@ export function threadsRoutes(ctx: RouterContext) {
                 userId: context.actor.userId,
                 status: "queued",
                 trigger: "call_end",
-                sourceMessageId: userUtterance.id,
                 clientNonce: callClientNonce(input.callId),
               },
               select: { id: true },
             });
+            await koalaUseRecordWakeSource(
+              tx,
+              run.id,
+              { ...context.actor, botId, threadId },
+              { messageId: userUtterance.id },
+            );
             const ended = await appendEventInTransaction(tx, {
               spaceId: context.actor.spaceId,
               threadId,

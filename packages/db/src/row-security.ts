@@ -106,6 +106,7 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "KoalaUseResourceOrigin",
   "koala_use_file_cleanup",
   "koala_use_file_writes",
+  "koala_use_wake_origins",
   ...KOALA_ACCESS_ROW_SECURITY_MODELS,
   "koala_chats",
   "koala_chats_shares",

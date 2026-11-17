@@ -2,6 +2,11 @@ import { createRouterClient } from "@orpc/server";
 import { createThreadEvents, koalaUseOrigin, runAsSystem } from "@rakazo/db";
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  koalaUseSeedWakeSource,
+  koalaUseSoloWakeProbe,
+  koalaUseWakePromptProbe,
+} from "../../../packages/adapters/src/koala-use-wake-prompt.test-support.js";
 import type { RouterDeps } from "./router.js";
 import { createRouter } from "./router.js";
 
@@ -10,6 +15,9 @@ suite("Koala review: a private call retains the speaker's request", () => {
   let f: Awaited<ReturnType<typeof createKoalaUseFixture>>;
   beforeAll(async () => {
     f = await createKoalaUseFixture();
+    await runAsSystem("seed a call with an image and reply context", () =>
+      koalaUseSeedWakeSource(f.db, f.runs.M),
+    );
   }, 120_000);
   afterAll(async () => {
     await f?.cleanup();
@@ -50,7 +58,12 @@ suite("Koala review: a private call retains the speaker's request", () => {
         where: { threadId: run.threadId, trigger: "call_end" },
       });
       expect(wake).not.toBeNull();
-      expect(wake!.sourceMessageId).toBe(run.sourceMessageId);
+      expect
+        .soft(await koalaUseWakePromptProbe(f.db, wake!))
+        .toEqual(await koalaUseWakePromptProbe(f.db, { ...wake!, sourceMessageId: null }));
+      const solo = await koalaUseSoloWakeProbe(f.db, wake!);
+      expect.soft(solo.current).toEqual(solo.original);
+      expect(wake!.sourceMessageId).toBeNull();
       expect(await koalaUseOrigin(f.db, { ...run, runId: wake!.id })).toMatchObject({
         personal: true,
         chatScoped: true,

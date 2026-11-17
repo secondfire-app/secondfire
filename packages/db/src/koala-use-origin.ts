@@ -39,7 +39,10 @@ export async function koalaUseOrigin(
   const [row] = await koalaUseOperationMemo(
     db,
     `origin:${context.spaceId}:${context.userId}:${context.runId}`,
-    () => db.$queryRaw<KoalaUseOrigin[]>`
+    () =>
+      koalaUseMetadata(
+        db,
+        () => db.$queryRaw<KoalaUseOrigin[]>`
     SELECT r."spaceId",r."botId",r."threadId" AS "sourceThreadId",r.id AS "sourceRunId",
       t."historyCompactionGeneration" AS "fileGeneration",
       (SELECT count(*)=1 FROM space_members sm WHERE sm."spaceId"=r."spaceId") AS solo,
@@ -49,9 +52,12 @@ export async function koalaUseOrigin(
       (r.trigger NOT IN ('routine','webhook','messaging','created','tickets','bot_message','spawn','helper','helper_result')
         AND koala_use_thread_private(t.id)) AS "chatScoped"
     FROM runs r JOIN threads t ON t.id=r."threadId"
-    LEFT JOIN messages m ON m.id=r."sourceMessageId"
+    LEFT JOIN koala_use_wake_origins w ON w."runId"=r.id
+    LEFT JOIN messages m ON m.id=CASE WHEN r.trigger IN ('call_end','media','purchase','cloud_agent')
+      THEN w."sourceMessageId" ELSE r."sourceMessageId" END
     WHERE r.id=${context.runId} AND r."spaceId"=${context.spaceId} AND r."userId"=${context.userId}
       AND (${context.botId ?? null}::text IS NULL OR r."botId"=${context.botId ?? null})`,
+      ),
     !forWrite,
   );
   if (!row || (context.botId && row.botId !== context.botId)) throw new Error("Resource not found");

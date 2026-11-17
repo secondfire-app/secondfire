@@ -10,7 +10,7 @@ import type { CloudAgent } from "@rakazo/db";
 import {
   appendEventInTransaction,
   changeMessageBlocks,
-  koalaUseWakeSource,
+  koalaUseRecordWakeSource,
   Prisma,
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
@@ -375,12 +375,10 @@ async function finishPoll(
             taskId: task.id,
             status: "queued",
             trigger: "cloud_agent",
-            sourceMessageId: await koalaUseWakeSource(tx, agent, {
-              operationKey: agent.operationKey,
-            }),
             clientNonce: `cloud-agent-wake-run:${agent.id}:${saved.generation}`,
           },
         });
+        await koalaUseRecordWakeSource(tx, run.id, agent, { operationKey: agent.operationKey });
         await tx.cloudAgent.update({
           where: { id: agent.id },
           data: { wakeGeneration: saved.generation },
