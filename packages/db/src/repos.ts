@@ -536,7 +536,7 @@ export function createRepos(
           : prisma.$transaction(run);
       const insertBot = () =>
         inTransaction(async (tx) => {
-          await lockSpaceForContentCreation(tx, {
+          const { organizationId } = await lockSpaceForContentCreation(tx, {
             spaceId: actor.spaceId,
             userId: actor.userId,
           });
@@ -597,7 +597,7 @@ export function createRepos(
               avatarSet,
               koalaAppearance: await koalaAppearanceForNewBot(
                 tx,
-                actor.spaceId,
+                organizationId,
                 avatar.color,
                 input.koalaAppearance,
               ),

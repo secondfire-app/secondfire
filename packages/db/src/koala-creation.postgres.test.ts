@@ -13,6 +13,7 @@ import { createDb } from "./client.js";
 import { provisionMessagingIdentity } from "./messaging.js";
 import { createRepos } from "./repos.js";
 import { asSystem, runAsSystem, runAsTenant } from "./row-security.js";
+import { createSpaceForMember } from "./spaces.js";
 
 const describePostgres =
   process.env.VERIFY_DATABASE && process.env.DATABASE_URL ? describe : describe.skip;
@@ -167,6 +168,55 @@ describePostgres("persisted Koala creation", () => {
       expect(others.has(pair(next))).toBe(false);
       expect(next.koalaAppearance!.fur).toBe("chiaro");
     });
+  });
+  /** A second space of the same company, seeded as system as the product does. */
+  const secondSpace = () =>
+    runAsSystem("Koala fixture: a second space", async () =>
+      createSpaceForMember(db.prisma, {
+        currentSpaceId: owner.spaceId,
+        userId: owner.userId,
+        name: "Magazzino",
+      }),
+    ).then((space) => ({ userId: owner.userId, spaceId: space.id }));
+  /** Every ear and nose pair, light, in one color: the company has no light look left in it. */
+  const fillLight = async (where: { userId: string; spaceId: string }, color: string) => {
+    const repos = createRepos(db.prisma);
+    await runAsTenant(where, async () => {
+      for (const ears of KOALA_EARS)
+        for (const nose of KOALA_NOSES)
+          await repos.createBot(
+            { ...where, email: "koala@example.test", isDeploymentOwner: false },
+            { ...input(0), color, koalaAppearance: { ears, nose, fur: "chiaro" } },
+          );
+    });
+  };
+  it("counts the agents in every space of the company", async () => {
+    const warehouse = await secondSpace();
+    await fillLight(warehouse, "#2A92FE");
+    const next = await runAsTenant(owner, () =>
+      createRepos(db.prisma).createBot(actor(), { ...input(1), color: "#2A92FE" }),
+    );
+    // Every light blue look is worn in the other space: the new agent has medium fur.
+    expect(next.koalaAppearance!.fur).toBe("medio");
+  });
+  it("does not count another company's agents", async () => {
+    const other = await runAsSystem("Koala invented fixture", () =>
+      provisionMessagingIdentity(db.prisma, { provider: "sendblue", address: `${address}9` }),
+    );
+    try {
+      await fillLight(other, "#2A92FE");
+      const next = await runAsTenant(owner, () =>
+        createRepos(db.prisma).createBot(actor(), { ...input(1), color: "#2A92FE" }),
+      );
+      expect(next.koalaAppearance!.fur).toBe("chiaro");
+    } finally {
+      const system = asSystem(db.prisma, "Koala fixture cleanup");
+      await system.messagingIdentity.deleteMany({
+        where: { provider: "sendblue", address: `${address}9` },
+      });
+      await system.organization.deleteMany({ where: { id: other.spaceId } });
+      await system.user.deleteMany({ where: { id: other.userId } });
+    }
   });
   it("keeps automatic colors balanced across existing agents", async () => {
     await runAsTenant(owner, async () => {
