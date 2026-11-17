@@ -69,7 +69,9 @@ export const KoalaAppearanceSchema = z
   .object({
     ears: z.enum(SAVED_EARS),
     nose: z.enum(SAVED_NOSES),
-    fur: z.enum(KOALA_FURS).optional(),
+    // A fur this version does not know (a newer server, an archive) is read as light: the
+    // shapes stay. Unknown ears or nose drop the look, and the starting koala is drawn.
+    fur: z.enum(KOALA_FURS).optional().catch("chiaro"),
   })
   .transform(convertKoalaAppearance);
 

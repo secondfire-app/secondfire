@@ -39,6 +39,22 @@ describe("Koala portraits", () => {
     expect(old).toContain('data-fur="chiaro"');
   });
 
+  it("draws the starting koala for shapes it does not know, and never throws", () => {
+    for (const koalaAppearance of [
+      { ears: "nuove", nose: "nuovo", fur: "scuro" },
+      { ears: "piegate", nose: "nuovo" },
+      { fur: "medio" },
+      {},
+    ]) {
+      const html = renderToStaticMarkup(
+        <BotAvatar color="#2A92FE" koalaAppearance={koalaAppearance as never} size={48} />,
+      );
+      expect(html).toContain('data-parte="orecchio-sinistro"');
+      expect(html).toMatch(/data-nose="(classico|largo|lungo|triangolo|piccolo)"/);
+      expect(html).toMatch(/data-ears="(classiche|piegate|ciuffo|alte)"/);
+    }
+  });
+
   it.each(SIZES)("at %i px draws every one of the forty looks from the shared drawing", (size) => {
     for (const ears of KOALA_EARS)
       for (const nose of KOALA_NOSES)

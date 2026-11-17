@@ -67,7 +67,6 @@ describe("Koala appearance: reading what is saved", () => {
     for (const koalaAppearance of [
       { ears: "round", nose: "classico" },
       { ears: "classiche", nose: "hex" },
-      { ears: "classiche", nose: "classico", fur: "scuro" },
       { ears: "punta" },
       null,
       "punta/rombo",
@@ -80,6 +79,27 @@ describe("Koala appearance: reading what is saved", () => {
         false,
       );
     }
+  });
+
+  it("reads an unknown fur as light and keeps the shapes, instead of dropping the look", () => {
+    expect(contracts.readKoalaAppearance({ ears: "piegate", nose: "largo", fur: "scuro" })).toEqual(
+      {
+        ears: "piegate",
+        nose: "largo",
+        fur: "chiaro",
+      },
+    );
+    expect(contracts.readKoalaAppearance({ ears: "punta", nose: "rombo", fur: 7 })).toEqual({
+      ears: "piegate",
+      nose: "classico",
+      fur: "chiaro",
+    });
+    expect(
+      contracts.UpdateBotInput.parse({
+        botId: "bot-1",
+        koalaAppearance: { ears: "alte", nose: "lungo", fur: "scuro" },
+      }).koalaAppearance,
+    ).toEqual({ ears: "alte", nose: "lungo", fur: "chiaro" });
   });
 
   it("hands the API the new format, whichever format the client sent", () => {

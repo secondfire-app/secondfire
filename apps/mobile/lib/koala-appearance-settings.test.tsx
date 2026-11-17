@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   description: "",
   crossSpaceCommunication: false,
   color: undefined as string | undefined,
+  appearance: undefined as unknown,
   avatarSet: undefined as "organic" | "rakazo" | undefined,
   focus: undefined as string | undefined,
   os: "ios",
@@ -86,6 +87,7 @@ vi.mock("./api", () => ({
         instructionHistory: mocks.history,
         color: mocks.color ?? BOT_COLORS[0],
         avatarSet: mocks.avatarSet,
+        koalaAppearance: mocks.appearance,
         autoSpeak: false,
         computerMode: "team",
         fleetManagement: false,
@@ -353,6 +355,7 @@ describe("Koala appearance on mobile", () => {
     mocks.crossSpaceCommunication = false;
     mocks.avatarSet = undefined;
     mocks.color = undefined;
+    mocks.appearance = undefined;
     vi.clearAllMocks();
     mocks.loadBot.mockReset();
     vi.mocked(Notifications.getPresentedNotificationsAsync).mockResolvedValue([]);
@@ -548,6 +551,18 @@ describe("Koala appearance on mobile", () => {
       color: "#2A92FE",
       koalaAppearance: { ears: "classiche", nose: "classico", fur: "medio" },
     });
+  });
+  it("opens on a look it does not know, showing the starting koala", async () => {
+    mocks.color = "#2A92FE";
+    mocks.appearance = { ears: "nuove", nose: "nuovo", fur: "scuro" };
+    await render();
+    await act(async () =>
+      container.querySelector<HTMLButtonElement>('[aria-label="Edit avatar"]')!.click(),
+    );
+    expect(container.textContent).toContain("Round, classic nose, light, blue");
+    expect(
+      container.querySelector('[aria-label="Ears: Round"]')?.getAttribute("aria-checked"),
+    ).toBe("true");
   });
   it("does not label a custom nose color as blue", async () => {
     mocks.color = "#123456";

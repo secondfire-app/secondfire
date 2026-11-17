@@ -1,7 +1,11 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { BotAvatarSet, KoalaAppearance } from "@rakazo/contracts";
-import { BOT_COLOR_LIST, DEFAULT_KOALA_APPEARANCE } from "@rakazo/contracts";
+import {
+  BOT_COLOR_LIST,
+  convertKoalaAppearance,
+  DEFAULT_KOALA_APPEARANCE,
+} from "@rakazo/contracts";
 import { koalaAppearanceLabels } from "@rakazo/i18n/koala-appearance";
 import { BotLookPicker, KoalaSurpriseButton } from "./koala-appearance-picker";
 import { useKoalaRoster } from "./koala-roster";
@@ -42,6 +46,11 @@ export interface AvatarStudioPopoverProps {
   disabled?: boolean;
 }
 
+/** Koala fork: a saved look as this version draws it; a value it does not know is the starting koala. */
+function savedAppearance(appearance: KoalaAppearance | undefined): KoalaAppearance {
+  return appearance ? convertKoalaAppearance(appearance) : DEFAULT_KOALA_APPEARANCE;
+}
+
 // off-scale: the approved compact photo action specifies a 12.5 px label.
 const uploadButtonClass = "mt-3 rounded-sm text-[12.5px] text-foreground";
 
@@ -61,9 +70,7 @@ export function KoalaAppearanceEditor({
   const [draftPhoto, setDraftPhoto] = useState<string | null>(
     botLookState(value).photo ? value : null,
   );
-  const [draftAppearance, setDraftAppearance] = useState(
-    koalaAppearance ?? DEFAULT_KOALA_APPEARANCE,
-  );
+  const [draftAppearance, setDraftAppearance] = useState(savedAppearance(koalaAppearance));
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const labels = koalaAppearanceLabels();
@@ -74,7 +81,7 @@ export function KoalaAppearanceEditor({
   function openEditor() {
     setDraftColor(defaultBotAvatarValue(value));
     setDraftPhoto(botLookState(value).photo ? value : null);
-    setDraftAppearance(koalaAppearance ?? DEFAULT_KOALA_APPEARANCE);
+    setDraftAppearance(savedAppearance(koalaAppearance));
     setActiveTab("bot");
     setSaveError(false);
     setOpen(true);

@@ -12,6 +12,7 @@ import {
   BOT_DESCRIPTION_MAX_LENGTH,
   BOT_INSTRUCTIONS_MAX_LENGTH,
   BOT_NAME_MAX_LENGTH,
+  convertKoalaAppearance,
   DEFAULT_KOALA_APPEARANCE,
   resolveBotAvatarSet,
   surpriseKoalaLook,
@@ -98,7 +99,10 @@ export default function BotSettingsScreen() {
   function openAppearance() {
     setDraftColor(botLookState(color).color);
     setDraftPhoto(botLookState(color).photo ? color : null);
-    setDraftAppearance(bot?.koalaAppearance ?? DEFAULT_KOALA_APPEARANCE);
+    // Koala fork: a look this version does not know opens as the starting koala.
+    setDraftAppearance(
+      bot?.koalaAppearance ? convertKoalaAppearance(bot.koalaAppearance) : DEFAULT_KOALA_APPEARANCE,
+    );
     setAppearanceError(null);
     setAvatarOpen(true);
   }

@@ -3,6 +3,7 @@ import { Trans } from "@lingui/react/macro";
 import type { BotAvatarSet, KoalaAppearance, KoalaRosterLook } from "@rakazo/contracts";
 import {
   BOT_COLOR_LIST,
+  convertKoalaAppearance,
   DEFAULT_KOALA_APPEARANCE,
   KOALA_EARS,
   KOALA_FURS,
@@ -43,7 +44,8 @@ export function BotLookPicker({
   const reasonId = useId();
   // Shown after asking for medium fur with a color it does not allow; any other choice clears it.
   const [furRefused, setFurRefused] = useState(false);
-  const shown = koalaAppearanceForColor(koalaAppearance, color);
+  // A look this version does not know is shown, and saved, as the starting koala.
+  const shown = koalaAppearanceForColor(convertKoalaAppearance(koalaAppearance), color);
   const choose = (appearance: KoalaAppearance) => {
     const allowed = koalaAppearanceForColor(appearance, color);
     setFurRefused(allowed !== appearance);

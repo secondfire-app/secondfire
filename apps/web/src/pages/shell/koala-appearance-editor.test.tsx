@@ -349,6 +349,35 @@ describe("Koala appearance editor", () => {
     expect(color).toBe("#FF781C");
     expect(look).not.toMatchObject({ ears: "piegate", nose: "largo" });
   });
+  it("opens on a look it does not know, showing the starting koala", async () => {
+    function Unknown() {
+      return (
+        <AvatarStudioPopover
+          value="#2A92FE"
+          name="Legale"
+          identity="sample-bot"
+          koalaAppearance={{ ears: "nuove", nose: "nuovo", fur: "scuro" } as never}
+          onChange={(next, nextSet, nextAppearance) => changed(next, nextSet, nextAppearance)}
+        />
+      );
+    }
+    await act(async () => root.render(<Unknown />));
+    await click("Customize bot avatar");
+    expect(button("Ears: Round").getAttribute("aria-pressed")).toBe("true");
+    expect(button("Nose: Classic nose").getAttribute("aria-pressed")).toBe("true");
+    expect(button("Fur: Light").getAttribute("aria-pressed")).toBe("true");
+    expect(
+      [...document.querySelectorAll("div")].some(
+        (el) => el.textContent === "Round, classic nose, light, blue",
+      ),
+    ).toBe(true);
+    await click("Save");
+    expect(changed).toHaveBeenLastCalledWith("#2A92FE", "rakazo", {
+      ears: "classiche",
+      nose: "classico",
+      fur: "chiaro",
+    });
+  });
   it("keeps the draft open when saving fails", async () => {
     await render("#2A92FE");
     await click("Customize bot avatar");
