@@ -14,7 +14,7 @@ export async function withXaiSubscriptionModels(
   connections: readonly { id: string; secretId: string; provider: string }[],
   catalog: ModelCatalogEntry[],
   cache: ProviderCatalogCache,
-  onExpired?: (secretId: string) => void,
+  onExpired?: (secretId: string, rejectedCiphertext?: string) => void,
 ): Promise<ModelCatalogEntry[]> {
   const owners = connections.filter((owner) => owner.provider === "xai");
   if (!owners.length || !cache.enabled || !isModelProviderAllowed("xai", "oauth")) return catalog;

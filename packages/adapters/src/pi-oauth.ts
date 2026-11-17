@@ -477,6 +477,7 @@ function providerCatalog() {
 }
 
 export type ResolveModelOpts = {
+  forceRefresh?: boolean;
   persist?: (next: string) => Promise<void>;
   retire?: RetireModelCredential;
   now?: number;
@@ -507,7 +508,7 @@ export async function resolveModelAuth(
   const now = opts?.now ?? Date.now();
   let credential = parsed.credential;
   const kept = keptModelSettings(parsed);
-  if (credential.expires - now < MIN_OAUTH_VALIDITY_MS) {
+  if (opts?.forceRefresh || credential.expires - now < MIN_OAUTH_VALIDITY_MS) {
     try {
       credential = await oauth.refresh(credential, opts?.signal ?? new AbortController().signal);
     } catch (error) {

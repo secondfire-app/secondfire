@@ -4,7 +4,7 @@ export function liveModelCatalogEnabled(source: NodeJS.ProcessEnv = process.env)
 }
 
 export type CatalogFetch<T> =
-  | { attempted: false; remember?: boolean }
+  | { attempted: false; remember?: boolean; forget?: boolean }
   | { attempted: true; models: T[] | undefined; needsConfirmation?: boolean };
 type Entry<T> = {
   version?: string;
@@ -80,7 +80,10 @@ export class LiveCatalogCache<T> {
         clearTimeout(deadline);
         if (this.inflight.get(key)?.promise !== pending) return undefined;
         this.inflight.delete(key);
-        if (!outcome.attempted && !outcome.remember) return undefined;
+        if (!outcome.attempted && !outcome.remember) {
+          if (outcome.forget) this.entries.delete(key);
+          return undefined;
+        }
         if (outcome.attempted && fresh && outcome.models === fresh && entry) {
           // The credential rotated while the catalog was fresh. Keep the original deadlines.
           this.entries.set(key, { ...entry, version });

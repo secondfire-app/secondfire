@@ -34,7 +34,6 @@ import type {
   Actor,
   ModelCatalogEntry,
   ModelRole,
-  ModelRoleChoice,
   ModelRoleSettings,
   ModelRoleView,
   SettingsScope,
@@ -365,7 +364,15 @@ export function createRouterContext(deps: RouterDeps) {
       connections,
       scoped,
       deps.providerCatalog ?? providerCatalogCache,
-      (secretId) => refreshExpiredCredential(actor, secretId, "xai"),
+      (secretId, ciphertext) => {
+        const owner =
+          ciphertext && connections.find((connection) => connection.secretId === secretId);
+        if (owner && ciphertext) {
+          kickModelCredentialRefresh(deps.prisma, deps.secrets, actor, secretId, "xai", {
+            rejected: { credentialId: owner.id, ciphertext },
+          });
+        } else refreshExpiredCredential(actor, secretId, "xai");
+      },
     );
   };
   const servingDeps = { prisma: deps.prisma, secretStore: deps.secrets, codexCatalog };

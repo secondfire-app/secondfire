@@ -184,11 +184,12 @@ export async function resolveStoredModelAuth(
   plaintext: string,
   provider: string,
   opts: Pick<ResolveModelOpts, "oauth" | "signal" | "now"> = {},
+  rejectedCiphertext?: string,
 ): ReturnType<typeof resolveModelAuth> {
   // One clock reading, so the locked and unlocked paths agree on whether a refresh is due.
   const now = opts.now ?? Date.now();
   opts = { ...opts, now };
-  if (!oauthRefreshDue(plaintext, now)) {
+  if (!rejectedCiphertext && !oauthRefreshDue(plaintext, now)) {
     return resolveModelAuth(plaintext, provider, opts);
   }
   const { secretId } = credential;
@@ -213,6 +214,7 @@ export async function resolveStoredModelAuth(
           // A failure after the save still commits it: the provider spent the old token.
           return resolveModelAuth(stored, provider, {
             ...opts,
+            forceRefresh: rejectedCiphertext !== undefined && row.ciphertext === rejectedCiphertext,
             signal,
             persist: async (next) => {
               await persistStoredModelSecret(tx, secretStore, scope, secretId)(next);
@@ -390,9 +392,13 @@ export function persistRefreshedModelCredential(
   };
 }
 
+type RefreshOptions = Pick<ResolveModelOpts, "oauth" | "signal" | "now"> & {
+  rejected?: { credentialId: string; ciphertext: string };
+};
+
 /**
- * `resolveModelAuth` refreshes only a near-expiry credential, so a kick queued
- * behind a run's own refresh is a no-op once the stored token is fresh.
+ * Renew an expiring sign-in or the exact copy rejected by the catalog. A token
+ * another worker already replaced does not need another forced refresh.
  */
 export async function refreshExpiredModelCredential(
   prisma: Pick<PrismaClient, "$transaction" | "secret">,
@@ -400,14 +406,14 @@ export async function refreshExpiredModelCredential(
   scope: { userId: string; spaceId: string },
   secretId: string,
   provider: string,
-  opts?: Pick<ResolveModelOpts, "oauth" | "signal" | "now">,
+  opts?: RefreshOptions,
 ): Promise<void> {
   await withModelCredentialLock(secretId, async () => {
     const row = await prisma.secret.findFirst({
       where: { id: secretId, userId: scope.userId, spaceId: null },
       select: { id: true, ciphertext: true },
     });
-    if (!row) return;
+    if (!row || (opts?.rejected && opts.rejected.ciphertext !== row.ciphertext)) return;
     let plaintext: string;
     try {
       plaintext = await secretStore.load(row.ciphertext, row.id);
@@ -420,10 +426,11 @@ export async function refreshExpiredModelCredential(
       prisma,
       secretStore,
       scope,
-      { secretId: row.id },
+      { id: opts?.rejected?.credentialId, secretId: row.id },
       plaintext,
       provider,
       opts,
+      opts?.rejected?.ciphertext,
     );
   });
 }
@@ -437,13 +444,12 @@ export function kickModelCredentialRefresh(
   scope: { userId: string; spaceId: string },
   secretId: string,
   provider: string,
-  opts?: Pick<ResolveModelOpts, "oauth" | "signal" | "now">,
+  opts?: RefreshOptions,
 ): void {
   if (credentialRefreshKicks.has(secretId)) return;
   const kick = refreshExpiredModelCredential(prisma, secretStore, scope, secretId, provider, {
+    ...opts,
     signal: opts?.signal ?? AbortSignal.timeout(REFRESH_KICK_TIMEOUT_MS),
-    ...(opts?.oauth ? { oauth: opts.oauth } : {}),
-    ...(opts?.now !== undefined ? { now: opts.now } : {}),
   })
     .catch(() => undefined)
     .finally(() => {

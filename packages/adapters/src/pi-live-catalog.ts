@@ -204,7 +204,7 @@ export class ProviderCatalogCache {
   readXaiSubscription(
     row: { id: string; ciphertext: string },
     secrets: Pick<SecretStore, "load">,
-    onExpired?: (secretId: string) => void,
+    onExpired?: (secretId: string, rejectedCiphertext?: string) => void,
   ): Promise<string[] | undefined> {
     if (!this.enabled || !isModelProviderAllowed("xai", "oauth")) return Promise.resolve(undefined);
     const version = createHash("sha256").update(row.ciphertext).digest("hex");
@@ -216,7 +216,7 @@ export class ProviderCatalogCache {
           return { attempted: false, remember: true };
         if (secret.credential.expires <= Date.now()) {
           onExpired?.(row.id);
-          return { attempted: false, remember: true };
+          return { attempted: false, remember: Boolean(onExpired), forget: true };
         }
         const token = secret.credential.access;
         if (!token) return { attempted: false, remember: true };
@@ -234,6 +234,14 @@ export class ProviderCatalogCache {
         );
         if (!response.ok) {
           cancelResponseBody(response);
+          if (response.status === 401 || response.status === 403) {
+            if (response.status === 401) {
+              signal.throwIfAborted();
+              onExpired?.(row.id, row.ciphertext);
+              return { attempted: false, remember: Boolean(onExpired), forget: true };
+            }
+            return { attempted: false, remember: true };
+          }
           return { attempted: true, models: undefined };
         }
         const data = await readBoundedJsonResponse<{ models?: unknown }>(

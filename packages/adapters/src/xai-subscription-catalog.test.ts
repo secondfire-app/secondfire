@@ -232,6 +232,34 @@ describe("Grok subscription catalog", () => {
       ).toBe(id === "a");
   });
 
+  it("lets the picker recover a 401 first seen during validation", async () => {
+    const fetch = vi.fn(async () => new Response(null, { status: 401 }));
+    const cache = new ProviderCatalogCache({ enabled: true, fetch });
+    const refresh = vi.fn();
+    expect(await cache.readXaiSubscription(row("a"), store)).toBeUndefined();
+    expect(await cache.readXaiSubscription(row("a"), store, refresh)).toBeUndefined();
+    expect(refresh).toHaveBeenCalledWith("a", row("a").ciphertext);
+  });
+  it.each([401, 403])(
+    "drops a cached discovery after HTTP %i and renews only on 401",
+    async (status) => {
+      let now = 0;
+      const fetch = vi
+        .fn()
+        .mockResolvedValueOnce(response([first, future]))
+        .mockResolvedValueOnce(new Response(null, { status }));
+      const cache = new ProviderCatalogCache({ enabled: true, fetch, ttlMs: 1, now: () => now });
+      const onExpired = vi.fn();
+      const read = () => cache.readXaiSubscription(row("a"), store, onExpired);
+      await read();
+      now = 2;
+      await read();
+      await vi.waitFor(async () => expect(await read()).toBeUndefined());
+      if (status === 401) expect(onExpired).toHaveBeenCalledWith("a", row("a").ciphertext);
+      else expect(onExpired).not.toHaveBeenCalled();
+    },
+  );
+
   it("asks the existing refresh path for an expired credential without sending the token", async () => {
     const fetch = vi.fn();
     const refresh = vi.fn();
