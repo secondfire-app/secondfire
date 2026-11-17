@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot, KoalaChatSummary } from "@rakazo/contracts";
+import { displayName } from "@rakazo/core";
 import { BotAvatar, Button, LogoAvatar } from "@rakazo/ui-web";
 import { List, Lock, MoreHorizontal, Plus, Users } from "lucide-react";
 import { useState } from "react";
@@ -12,20 +13,25 @@ import { useKoalaChatsContext } from "./koala-chats-data";
 import { KoalaChatSharingSheet } from "./koala-chats-sharing";
 import { KoalaEmptyPage } from "./koala-look";
 
+/** True when the chat has no title of its own, so its name on screen is its day. */
+export const koalaChatNamedByDay = (chat: Pick<KoalaChatSummary, "kind" | "title">) =>
+  chat.kind !== "primary" && !chat.title;
+
 /**
- * A chat's name on screen. One without a title is called by its day («Chat del 17 novembre»), so
- * it is not mistaken for the «Nuova chat» command. Display only: no title is saved.
+ * A chat's name on screen. One without a title is called by the day it was opened
+ * («Chat, 17 novembre»), so it is not mistaken for the «Nuova chat» command and keeps its name
+ * when it is updated. Display only: no title is saved.
  */
 export function useKoalaChatTitle() {
   const { t, i18n } = useLingui();
-  return (chat: Pick<KoalaChatSummary, "kind" | "title" | "updatedAt">) => {
+  return (chat: Pick<KoalaChatSummary, "kind" | "title" | "updatedAt" | "createdAt">) => {
     if (chat.kind === "primary") return t`Agent activity`;
     if (chat.title) return chat.title;
-    const day = new Date(chat.updatedAt).toLocaleDateString(i18n.locale || "en", {
+    const day = new Date(chat.createdAt ?? chat.updatedAt).toLocaleDateString(i18n.locale || "en", {
       day: "numeric",
       month: "long",
     });
-    return t`Chat from ${day}`;
+    return t`Chat, ${day}`;
   };
 }
 
@@ -46,6 +52,7 @@ export function KoalaChatRow({
     <div
       data-koala-chat-row={chat.threadId}
       data-koala-touch-rows
+      data-koala-chosen={selected ? "" : undefined}
       className={`group/chat flex min-h-[42px] items-center gap-1 rounded-lg ps-[60px] pe-3 md:min-h-9 ${selected ? "bg-muted font-medium text-foreground" : "text-muted-foreground"}`}
     >
       <button
@@ -75,7 +82,8 @@ export function KoalaChatRow({
             aria-label={t`Unread`}
             className="ms-auto size-2 shrink-0 rounded-full bg-unread"
           />
-        ) : (
+        ) : koalaChatNamedByDay(chat) ? null : (
+          // A chat named by its day does not repeat the day on the right.
           <time
             className="ms-auto shrink-0 text-label text-muted-foreground"
             dateTime={chat.updatedAt}
@@ -249,8 +257,21 @@ export function KoalaChatHeading() {
 /** Who greets whom in a new chat: the agent (its koala and name) and the person's name. */
 export type KoalaChatGreeting = {
   bot: Pick<Bot, "id" | "name" | "color" | "avatarSet" | "koalaAppearance">;
-  person?: string | null;
+  person?: { name?: string | null; email?: string | null } | null;
 };
+
+/**
+ * The first name a new chat greets with, or nothing when the account has no real name: a name
+ * that is the e-mail address, its first part or a code would read «Ciao marta.bianchi@…».
+ */
+export function koalaGreetingName(person: KoalaChatGreeting["person"]): string | undefined {
+  const name = displayName(person?.name, "");
+  const email = person?.email?.trim().toLowerCase() ?? "";
+  const comparable = name.toLowerCase();
+  if (!name || name.includes("@")) return undefined;
+  if (email && (comparable === email || comparable === email.split("@")[0])) return undefined;
+  return name.split(/\s+/)[0];
+}
 
 export function KoalaChatTranscriptNotice({
   empty = false,
@@ -297,7 +318,7 @@ export function KoalaChatTranscriptNotice({
     // A new chat greets: the agent's koala, the person's name, one question. Who can read the
     // chat stays written under it.
     if (greeting) {
-      const firstName = greeting.person?.trim().split(/\s+/)[0];
+      const firstName = koalaGreetingName(greeting.person);
       const agentName = greeting.bot.name;
       return (
         <div className="koala-greeting" data-koala-empty-chat>

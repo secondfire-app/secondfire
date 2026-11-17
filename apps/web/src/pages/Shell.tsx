@@ -1277,7 +1277,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
               workingRoutine={workingRoutineName(workingRuns)}
               userBubble={userBubble}
               koalaGreeting={
-                !inGroup && active ? { bot: active, person: session.data?.user.name } : undefined
+                !inGroup && active ? { bot: active, person: session.data?.user } : undefined
               }
               onCallBack={
                 bootstrapMe?.phoneCallsEnabled && !koalaChats.chat?.readOnly && !inGroup && active

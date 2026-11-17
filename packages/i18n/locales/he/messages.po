@@ -14823,8 +14823,8 @@ msgid "Zoom out"
 msgstr "הקטנה"
 
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
-msgid "Chat from {day}"
-msgstr "צ׳אט מ־{day}"
+msgid "Chat, {day}"
+msgstr "צ׳אט, {day}"
 
 #: apps/web/src/pages/ActivityList.tsx
 msgid "Here you find what the agents do while you are away."

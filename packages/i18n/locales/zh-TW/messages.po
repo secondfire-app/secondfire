@@ -14824,8 +14824,8 @@ msgid "Zoom out"
 msgstr "縮小"
 
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
-msgid "Chat from {day}"
-msgstr "{day}的聊天"
+msgid "Chat, {day}"
+msgstr "聊天，{day}"
 
 #: apps/web/src/pages/ActivityList.tsx
 msgid "Here you find what the agents do while you are away."

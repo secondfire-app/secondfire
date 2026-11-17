@@ -16,6 +16,7 @@
   "Bearer": "Nome del protocollo, schema o formato tecnico da riconoscere nella configurazione",
   "Chat": "Parola corrente nell’interfaccia italiana, condivisa con l’inglese",
   "Chat Completions": "Nome del protocollo, schema o formato tecnico da riconoscere nella configurazione",
+  "Chat, {day}": "Parola corrente nell’interfaccia italiana, condivisa con l’inglese, seguita dal giorno",
   "Cloud": "Parola corrente nell’interfaccia italiana, condivisa con l’inglese",
   "Computer": "Parola corrente nell’interfaccia italiana, condivisa con l’inglese",
   "Cron": "Nome del protocollo, schema o formato tecnico da riconoscere nella configurazione",

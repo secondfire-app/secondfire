@@ -33,6 +33,8 @@ export const KoalaChatSummarySchema = z.object({
   unread: z.boolean(),
   version: z.number().int().nonnegative(),
   updatedAt: IsoDate,
+  /** When the chat was opened: a chat without a title is named by this day. */
+  createdAt: IsoDate.optional(),
 });
 export type KoalaChatSummary = z.infer<typeof KoalaChatSummarySchema>;
 export const KoalaChatCandidateSchema = KoalaChatRecipientSchema.extend({
