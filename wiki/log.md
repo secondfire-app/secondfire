@@ -203,3 +203,9 @@ Non deciso: l'acquisto del server (spesa: serve un sì su una cifra precisa). Re
 Parole dell'owner: «Ti avevo chiesto anche una revisione grafica non mi hai portato nessun risultato da valutare».
 
 Nel diario e nella conversazione di questa chat non c'è una richiesta di revisione grafica generale: ci sono solo disegni di Leonardo per singole pagine. Chi guida la tratta come richiesta valida da oggi: catture di tutto il prodotto su telefono e schermo largo, revisione di Leonardo, risultato portato all'owner da valutare.
+
+## 17/11/2026 — Revisione grafica approvata
+
+Parole dell'owner: «Si va bene la revisione grafica con anche i tuoi accorgimenti puoi fare fare un confronto anche con grok bot prima di partire ?»
+
+Deciso: sì alla proposta di Leonardo (12 punti) con i tre consigli di chi guida («Agenti» al posto di «Personal»; «Collega» sopra il campo solo finché manca l'abbonamento; nome del prodotto sul telefono, solo koala su schermo largo). Prima di costruire: un confronto con Grok.
