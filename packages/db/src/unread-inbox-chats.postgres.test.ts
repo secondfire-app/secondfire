@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PrismaClient } from "./client.js";
 import { createDb } from "./client.js";
+import { seedKoalaAgentGrant } from "./koala-access-fixtures.test-support.js";
 import { asSystem, runAsTenant } from "./row-security.js";
 import { countUnreadInboxChats } from "./unread-inbox-chats.js";
 
@@ -83,7 +84,7 @@ describePostgres("unread inbox chat count (PostgreSQL)", () => {
   }
 
   async function bot(spaceId: string, owner = userId, unread = true, archived = false) {
-    return asSystem(prisma).bot.create({
+    const created = await asSystem(prisma).bot.create({
       data: {
         spaceId,
         userId: owner,
@@ -94,6 +95,9 @@ describePostgres("unread inbox chat count (PostgreSQL)", () => {
       },
       include: { thread: true },
     });
+    // Koala: both people are ordinary members; each bot is shared with everyone in its Space.
+    await seedKoalaAgentGrant(prisma, { spaceId, botId: created.id });
+    return created;
   }
 
   async function group(

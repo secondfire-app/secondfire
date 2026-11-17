@@ -10,6 +10,10 @@ import {
   runAsSystem,
   runAsTenant,
 } from "@rakazo/db";
+import {
+  seedKoalaAgentGrant,
+  seedKoalaCompanyMember,
+} from "@rakazo/db/koala-access-fixtures-test-support";
 import { Hono } from "hono";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { queueMcpConnectedRun } from "./mcp-approval.js";
@@ -62,8 +66,18 @@ describePostgres("caller and tenant scoping (PostgreSQL)", () => {
     await system.organization.create({
       data: { id: organizationId, name: "Scoping", slug: organizationId, createdAt: new Date() },
     });
-    for (const space of [shared, other])
+    for (const space of [shared, other]) {
       await system.space.create({ data: { id: space, organizationId, name: space } });
+      // Both people are ordinary members of both spaces: what separates rows below is the
+      // caller's space, never a missing membership.
+      for (const userId of [userA, userB])
+        await seedKoalaCompanyMember(runtime.prisma, {
+          spaceId: space,
+          organizationId,
+          userId,
+          role: "member",
+        });
+    }
   });
 
   afterAll(async () => {
@@ -77,8 +91,8 @@ describePostgres("caller and tenant scoping (PostgreSQL)", () => {
     }
   });
 
-  const bot = (spaceId: string, userId: string, data: Record<string, unknown> = {}) =>
-    system.bot.create({
+  const bot = async (spaceId: string, userId: string, data: Record<string, unknown> = {}) => {
+    const created = await system.bot.create({
       data: {
         spaceId,
         userId,
@@ -88,6 +102,10 @@ describePostgres("caller and tenant scoping (PostgreSQL)", () => {
         ...data,
       },
     });
+    // Koala: an agent is shared with the members of its space only through a grant.
+    await seedKoalaAgentGrant(runtime.prisma, { spaceId, botId: created.id });
+    return created;
+  };
   const secret = (userId: string, spaceId: string | null) =>
     system.secret.create({
       data: { userId, spaceId, kind: spaceId ? "mcp" : "model", ciphertext: randomUUID() },
@@ -113,7 +131,7 @@ describePostgres("caller and tenant scoping (PostgreSQL)", () => {
       const elsewhere = await bot(other, userA, TEXT_ONLY);
 
       await expect(admit(own.id, hosted())).rejects.toMatchObject({ code: "CONFLICT" });
-      // Everyone in a space shares its bots, and a run uses the bot's own model.
+      // A bot granted to everyone in its space is shared, and a run uses the bot's own model.
       await expect(admit(neighbors.id, hosted())).rejects.toMatchObject({ code: "CONFLICT" });
       await expect(admit(elsewhere.id, hosted())).resolves.toBeUndefined();
     });

@@ -11,6 +11,7 @@ import {
   teamChatRunClientNonce,
   teamChatRunFromOwner,
 } from "@rakazo/db";
+import { seedKoalaAgentGrant } from "@rakazo/db/koala-access-fixtures-test-support";
 import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createBackgroundJobHandlers } from "./background-job-handlers.js";
@@ -175,7 +176,7 @@ describePostgres("messaging workspace installation (PostgreSQL)", () => {
     expect(installation.ownerAddress).toBeNull();
   });
 
-  it("exposes personal link availability only to current space members without exposing installation ownership", async () => {
+  it("exposes personal link availability only to current space members the agent is shared with, without exposing installation ownership", async () => {
     const memberActor = { ...actors[1]!, spaceId: actors[0]!.spaceId };
     expect(await runAsTenant(actors[1]!, () => manager.canLinkPersonalMessages(actors[1]!))).toBe(
       false,
@@ -209,6 +210,19 @@ describePostgres("messaging workspace installation (PostgreSQL)", () => {
         },
       });
       membershipId = membership.id;
+      // Koala: membership alone is not enough; the workspace's agent must be shared with them.
+      expect(
+        await runAsTenant(memberActor, () => manager.canLinkPersonalMessages(memberActor)),
+      ).toBe(false);
+      const installed = await asSystem(prisma).messagingInstallation.findFirstOrThrow({
+        where: { spaceId: space.id, userId: actors[0]!.userId },
+        select: { botId: true },
+      });
+      await seedKoalaAgentGrant(prisma, {
+        spaceId: space.id,
+        botId: installed.botId,
+        userId: memberActor.userId,
+      });
       expect(
         await runAsTenant(memberActor, () => manager.canLinkPersonalMessages(memberActor)),
       ).toBe(true);

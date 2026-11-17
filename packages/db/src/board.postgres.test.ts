@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ensureBoard, listTicketComments, toTicketCommentDto } from "./board.js";
 import type { PrismaClient } from "./client.js";
 import { createDb } from "./client.js";
+import { seedKoalaCompanyMember } from "./koala-access-fixtures.test-support.js";
 import { asSystem, runAsTenant } from "./row-security.js";
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -42,6 +43,7 @@ describePostgres("board creation (PostgreSQL)", () => {
     await fixtures.space.create({
       data: { id: spaceId, organizationId, name: "General", isDefault: true },
     });
+    await seedKoalaCompanyMember(prisma, { spaceId, organizationId, userId, role: "owner" });
   });
   afterAll(async () => {
     if (!prisma) return;

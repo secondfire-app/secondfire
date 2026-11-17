@@ -4,6 +4,7 @@ import type { PrismaClient } from "./client.js";
 import { createDb } from "./client.js";
 import { finalizeRun, sendUserMessage } from "./events.js";
 import { expireStuckRun } from "./expire-stuck-run.js";
+import { seedKoalaAgentGrant } from "./koala-access-fixtures.test-support.js";
 import { createThreadMessage, loadRunHistoryMessages } from "./messages.js";
 import { provisionMessagingIdentity } from "./messaging.js";
 import { asSystem, runAsSystem, runAsTenant } from "./row-security.js";
@@ -388,6 +389,8 @@ describePostgres("steering after a run ends without completing (PostgreSQL)", ()
       },
       update: {},
     });
+    // Koala: the partner writes in the bot's thread only once the bot is shared with them.
+    await seedKoalaAgentGrant(prisma, { spaceId, botId, userId: partnerId });
   }
 
   const sendAs = (sender: string, text: string) =>

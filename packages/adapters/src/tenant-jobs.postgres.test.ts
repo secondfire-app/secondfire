@@ -8,6 +8,7 @@ import type {
 import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import { createDb, runAsSystem, runAsTenant } from "@rakazo/db";
+import { seedKoalaCompanyMember } from "@rakazo/db/koala-access-fixtures-test-support";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createBackgroundJobHandlers } from "./background-job-handlers.js";
 import type { createRunExecutor } from "./executor.js";
@@ -53,6 +54,12 @@ describePostgres("tenant-scoped background jobs (PostgreSQL)", () => {
         data: { id: t.userId, name: t.name, email: `${t.userId}@rakazo.test`, emailVerified: true },
       });
       await o.space.create({ data: { id: t.spaceId, organizationId, name: t.name } });
+      await seedKoalaCompanyMember(o, {
+        spaceId: t.spaceId,
+        organizationId,
+        userId: t.userId,
+        role: "owner",
+      });
       await o.bot.create({
         data: { id: t.botId, spaceId: t.spaceId, userId: t.userId, name: t.name, color: "#000" },
       });

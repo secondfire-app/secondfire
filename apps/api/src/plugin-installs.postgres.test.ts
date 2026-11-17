@@ -8,6 +8,7 @@ import {
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { createDb, runAsSystem, runAsTenant } from "@rakazo/db";
+import { seedKoalaCompanyMember } from "@rakazo/db/koala-access-fixtures-test-support";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createAgentSkillsService } from "./agent-skills.js";
 import { installPlugin } from "./plugin-installs.js";
@@ -108,6 +109,7 @@ describe.skipIf(!enabled)("plugin install lifecycle (PostgreSQL, offline provide
           createdByUserId: userId,
         },
       });
+      await seedKoalaCompanyMember(prisma, { spaceId, organizationId, userId, role: "owner" });
       actor = { spaceId, userId, email: `${userId}@example.test`, isDeploymentOwner: false };
     }),
   );

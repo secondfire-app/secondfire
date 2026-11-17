@@ -1,7 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { createDb } from "./client.js";
-import { asSystem, runAsTenant } from "./row-security.js";
+import {
+  seedKoalaAgentGrant,
+  seedKoalaCompanyMember,
+} from "./koala-access-fixtures.test-support.js";
+import { asSystem, runAsSystem, runAsTenant } from "./row-security.js";
 import type { PaymentInput } from "./spending.js";
 import {
   checkPayment,
@@ -42,19 +46,27 @@ describePostgres("spending limit (PostgreSQL)", () => {
     await prisma.space.create({
       data: { id, organizationId: id, name: "Spender", isDefault: true },
     });
-    return { userId: id, spaceId: id };
+    // Koala: a payment names a real agent and chat that its payer can reach.
+    await seedKoalaCompanyMember(db!.prisma, { spaceId: id, userId: id, role: "owner" });
+    const bot = await prisma.bot.create({
+      data: { spaceId: id, userId: id, name: "Buyer", color: "#000000" },
+    });
+    const thread = await prisma.thread.create({
+      data: { spaceId: id, userId: id, botId: bot.id },
+    });
+    return { userId: id, spaceId: id, botId: bot.id, threadId: thread.id };
   }
 
   const payment = (
-    actor: { userId: string; spaceId: string },
+    actor: { userId: string; spaceId: string; botId: string; threadId: string },
     amount: number | null,
     extra: Partial<PaymentInput> = {},
   ): PaymentInput => ({
     operationKey: randomUUID(),
     userId: actor.userId,
     spaceId: actor.spaceId,
-    botId: "bot",
-    threadId: "thread",
+    botId: actor.botId,
+    threadId: actor.threadId,
     site: "shop.example.test",
     amount,
     currency: amount === null ? null : "usd",
@@ -201,8 +213,8 @@ describePostgres("spending limit (PostgreSQL)", () => {
           operationKey,
           spaceId: actor.spaceId,
           userId: actor.userId,
-          botId: "bot",
-          threadId: "thread",
+          botId: actor.botId,
+          threadId: actor.threadId,
           threadGeneration: 0,
           provider: "emulator",
           remoteId: operationKey,
@@ -240,16 +252,7 @@ describePostgres("spending limit (PostgreSQL)", () => {
     await system.space.create({
       data: { id: second, organizationId: actor.userId, name: "Second" },
     });
-    await system.member.create({
-      data: {
-        id: randomUUID(),
-        organizationId: actor.userId,
-        userId: actor.userId,
-        role: "owner",
-        createdAt: new Date(),
-      },
-    });
-    // Adding the member may already have joined it to the organization's Spaces.
+    // The seeded member may already have joined the organization's Spaces.
     await system.spaceMember.createMany({
       data: [actor.spaceId, second].map((spaceId) => ({
         id: randomUUID(),
@@ -265,25 +268,44 @@ describePostgres("spending limit (PostgreSQL)", () => {
       system.bot.create({ data: { spaceId, userId, name, color: "#000000" } });
     const shopper = await bot(actor.spaceId, actor.userId, "Shopper");
     const elsewhere = await bot(second, actor.userId, "Elsewhere");
+    await seedKoalaAgentGrant(prisma, { spaceId: second, botId: elsewhere.id });
     const theirs = await bot(stranger.spaceId, stranger.userId, "Theirs");
     const older = payment(actor, 500, { botId: shopper.id });
     const released = payment(actor, 700, { botId: shopper.id });
-    const newer = payment(actor, 300, { botId: "gone", site: "other.example.test" });
+    // Koala: each payment is recorded where its agent runs. The deleted agent existed when it paid.
+    const gone = await bot(actor.spaceId, actor.userId, "Gone");
+    const newer = payment(actor, 300, { botId: gone.id, site: "other.example.test" });
     await as(() => recordPayment(prisma, older, new Date("2026-11-01T10:00:00Z")));
     await as(() => recordPayment(prisma, released, new Date("2026-11-02T10:00:00Z")));
     await as(() => recordPayment(prisma, newer, new Date("2026-11-03T10:00:00Z")));
+    await system.bot.delete({ where: { id: gone.id } });
     await as(() => releasePayment(prisma, released.operationKey));
-    await as(() =>
+    const elsewhereThread = await system.thread.create({
+      data: { spaceId: second, userId: actor.userId, botId: elsewhere.id },
+    });
+    await runAsTenant({ spaceId: second, userId: actor.userId }, () =>
       recordPayment(
         prisma,
-        payment(actor, 200, { botId: elsewhere.id }),
+        payment(actor, 200, {
+          spaceId: second,
+          botId: elsewhere.id,
+          threadId: elsewhereThread.id,
+        }),
         new Date("2026-10-30T10:00:00Z"),
       ),
     );
-    await as(() =>
+    // Paid while the user was still in the stranger's Space, which they have since left.
+    const theirThread = await system.thread.create({
+      data: { spaceId: stranger.spaceId, userId: stranger.userId, botId: theirs.id },
+    });
+    await runAsSystem("test fixture: a payment from a Space the user has left", () =>
       recordPayment(
         prisma,
-        payment(actor, 100, { botId: theirs.id }),
+        payment(actor, 100, {
+          spaceId: stranger.spaceId,
+          botId: theirs.id,
+          threadId: theirThread.id,
+        }),
         new Date("2026-10-29T10:00:00Z"),
       ),
     );
@@ -303,11 +325,27 @@ describePostgres("spending limit (PostgreSQL)", () => {
         botName: "Shopper",
         createdAt: "2026-11-01T10:00:00.000Z",
       },
-      // A bot in another of the user's Spaces keeps its name; one in a Space the user is not in does not.
-      expect.objectContaining({ amount: 200, botName: "Elsewhere" }),
+      // Koala: every payment of the user is listed, but a bot is named only while the reader
+      // sees it in the open company: not one in another Space, nor one in a Space they left.
+      expect.objectContaining({ amount: 200, botName: null }),
       expect.objectContaining({ amount: 100, botName: null }),
     ]);
     expect(await runAsTenant(stranger, () => recentPayments(prisma, actor.userId))).toEqual([]);
+    // Koala: a limit counts the same set, the other organization's Space the user left included.
+    await as(() =>
+      saveSpendingLimit(prisma, actor.userId, { amount: 5_000, currency: "usd", period: "none" }),
+    );
+    // The limit has stood since before the oldest payment above.
+    await system.spendingLimit.update({
+      where: { userId: actor.userId },
+      data: { startsAt: new Date("2026-10-01T00:00:00Z") },
+    });
+    expect((await as(() => spendingStatus(prisma, actor.userId))).spent).toBe(1_100);
+    expect(
+      await as(() =>
+        checkPayment(prisma, { userId: actor.userId, amount: 3_901, currency: "usd" }),
+      ),
+    ).toMatchObject({ refused: "over_limit", spent: 1_100 });
   });
 
   it("keeps one user's limit and payments from another", async () => {

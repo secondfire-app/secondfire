@@ -33,8 +33,10 @@ import {
   runAsSystem,
   runAsTenant,
 } from "@rakazo/db";
+import { seedKoalaAgentGrant } from "@rakazo/db/koala-access-fixtures-test-support";
 import { MarkdownMemoryStore } from "@rakazo/memory";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { koalaCallAsApp } from "./koala-access-rpc.test-support.js";
 import type { RouterDeps } from "./router.js";
 import { createRouter } from "./router.js";
 
@@ -371,6 +373,13 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
       },
     });
     const other = { ...fixture.actor, userId: otherId, email: `${otherId}@example.test` };
+    // Koala: a member with no access to the agent is told it does not exist, and takes nothing.
+    const hidden = await koalaCallAsApp(fixture.deps, other, "computer/takeover", {
+      botId: fixture.bot.id,
+    });
+    expect(hidden.status).toBe(404);
+    expect(await fixture.control()).toEqual(granted);
+    await seedKoalaAgentGrant(prisma, { ...fixture.actor, botId: fixture.bot.id, userId: otherId });
     const busy = await fixture.call("takeover", other);
     expect(busy.status).toBe(409);
     expect(JSON.stringify(await busy.json())).toContain("Someone else is using this computer");
@@ -679,6 +688,8 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
         createdAt: new Date(),
       },
     });
+    // Koala: the member can reach the agent, so the refusal below is about whose request it is.
+    await seedKoalaAgentGrant(prisma, { ...fixture.actor, botId: fixture.bot.id, userId: otherId });
     const before = await fixture.control();
     const response = await fixture.release("done", {
       ...fixture.actor,
@@ -709,7 +720,25 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
     await system.member.create({ data: membership });
     await system.spaceMember.create({ data: { ...membership, spaceId: fixture.actor.spaceId } });
     const other = { ...fixture.actor, userId: otherId, email: `${otherId}@example.test` };
-    // Anyone in the Space may take the screen…
+    // Koala: without access to the agent the member can neither take the screen nor answer.
+    const before = await fixture.control();
+    // The screen answers as for an agent that does not exist; an answer changes nothing.
+    for (const [path, json, status] of [
+      ["computer/takeover", {}, 404],
+      ["computer/release", { reason: "done", runId: fixture.run.id }, 409],
+    ] as const) {
+      const hidden = await koalaCallAsApp(fixture.deps, other, path, {
+        botId: fixture.bot.id,
+        ...json,
+      });
+      expect(hidden.status).toBe(status);
+    }
+    expect(await fixture.control()).toEqual(before);
+    expect(await system.run.findUniqueOrThrow({ where: { id: fixture.run.id } })).toMatchObject({
+      status: "waiting_takeover",
+    });
+    await seedKoalaAgentGrant(prisma, { ...fixture.actor, botId: fixture.bot.id, userId: otherId });
+    // Anyone the agent is shared with may take the screen…
     expect((await fixture.call("takeover", other)).status).toBe(200);
     expect(await fixture.control()).toMatchObject({ controlUserId: otherId });
     // …but holding it never answers the request the bot made to someone else.

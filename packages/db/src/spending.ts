@@ -9,7 +9,7 @@ import { spendingPeriodStart } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
 import type { PrismaClient } from "./client.js";
 import { Prisma } from "./client.js";
-import { runAsSystem } from "./row-security.js";
+import { koalaReadOwnPayments, koalaSumForSpendingLimit } from "./koala-access-spending.js";
 
 type SpendingClient = Pick<
   PrismaClient,
@@ -73,13 +73,19 @@ async function spentIn(
   userId: string,
   limit: StoredSpendingLimit,
   now: Date,
+  // Koala: set on the paths that enforce the limit, with their transaction when they have one.
+  enforcing?: { tx?: Pick<SpendingTx, "$queryRaw"> },
 ): Promise<number> {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { timezone: true } });
   const since = spendingPeriodStart(limit.period, limit.startsAt, user?.timezone, now);
-  const { _sum } = await prisma.payment.aggregate({
-    _sum: { amount: true },
-    where: { userId, currency: limit.currency, releasedAt: null, createdAt: { gte: since } },
-  });
+  const sum = () =>
+    prisma.payment.aggregate({
+      _sum: { amount: true },
+      where: { userId, currency: limit.currency, releasedAt: null, createdAt: { gte: since } },
+    });
+  const { _sum } = await (enforcing
+    ? koalaSumForSpendingLimit(sum, enforcing.tx)
+    : koalaReadOwnPayments(userId, sum));
   return _sum.amount ?? 0;
 }
 
@@ -105,7 +111,7 @@ export async function checkPayment(
   now = new Date(),
 ): Promise<PaymentRefusal | null> {
   const limit = await loadSpendingLimit(prisma, input.userId);
-  return judge(limit, limit ? await spentIn(prisma, input.userId, limit, now) : 0, input);
+  return judge(limit, limit ? await spentIn(prisma, input.userId, limit, now, {}) : 0, input);
 }
 
 /**
@@ -128,7 +134,11 @@ export async function recordPayment(
     });
     if (existing && !existing.releasedAt) return null;
     const limit = await loadSpendingLimit(tx, input.userId);
-    const refusal = judge(limit, limit ? await spentIn(tx, input.userId, limit, now) : 0, input);
+    const refusal = judge(
+      limit,
+      limit ? await spentIn(tx, input.userId, limit, now, { tx }) : 0,
+      input,
+    );
     if (refusal || input.amount === null || input.currency === null) return refusal;
     const data = {
       userId: input.userId,
@@ -214,35 +224,36 @@ async function canPay(
       where: { userId, status: "connected" },
       select: { id: true },
     }),
-    prisma.payment.findFirst({ where: { userId, releasedAt: null }, select: { id: true } }),
+    koalaReadOwnPayments(userId, () =>
+      prisma.payment.findFirst({ where: { userId, releasedAt: null }, select: { id: true } }),
+    ),
   ]);
   return Boolean(card || wallet || paid);
 }
 
 /**
- * The latest payments that count, newest first, each with its bot's name while the bot is in a Space the
- * user belongs to. Payments are the user's across Spaces, so names are read across the user's Spaces too.
+ * The latest payments that count, newest first. Payments are the user's across Spaces, so all of
+ * theirs are listed; Koala names the bot only while the reader can see it in the open company.
  */
 export async function recentPayments(
   prisma: Pick<PrismaClient, "payment" | "bot">,
   userId: string,
   take = 50,
 ): Promise<SpendingPayment[]> {
-  const rows = await prisma.payment.findMany({
-    where: { userId, releasedAt: null },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    take,
-    select: { id: true, site: true, amount: true, currency: true, botId: true, createdAt: true },
-  });
-  const bots = await runAsSystem("payment bot names in the user's Spaces", () =>
-    prisma.bot.findMany({
-      where: {
-        id: { in: [...new Set(rows.map((row) => row.botId))] },
-        space: { memberships: { some: { userId } } },
-      },
-      select: { id: true, name: true },
+  const rows = await koalaReadOwnPayments(userId, () =>
+    prisma.payment.findMany({
+      where: { userId, releasedAt: null },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take,
+      select: { id: true, site: true, amount: true, currency: true, botId: true, createdAt: true },
     }),
   );
+  // Koala: a name only for an agent the reader sees today in the open company. A missing
+  // name says nothing about why: deleted, no longer shared, or another company's.
+  const bots = await prisma.bot.findMany({
+    where: { id: { in: [...new Set(rows.map((row) => row.botId))] } },
+    select: { id: true, name: true },
+  });
   const names = new Map(bots.map((bot) => [bot.id, bot.name]));
   return rows.map(({ botId, createdAt, ...row }) => ({
     ...row,
