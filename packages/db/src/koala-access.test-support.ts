@@ -26,6 +26,8 @@ export function withKoalaFullAccessFixture<T extends object>(client: T): T {
       ]);
     }
     if (text.includes("koala_use_file_computer")) return Promise.resolve([{ id: values[0] }]);
+    if (text.includes("count(*)>1 AS shared FROM space_members"))
+      return Promise.resolve([{ shared: false }]);
     if (text.includes("FROM koala_use_origins o") || text.includes("UPDATE koala_use_origins"))
       return Promise.resolve([]);
     if (text.includes("koala_use_file_lock")) return Promise.resolve([]);

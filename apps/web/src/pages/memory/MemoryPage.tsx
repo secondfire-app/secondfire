@@ -8,6 +8,7 @@ import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
 import { ArrowLeft, ChevronDown, ChevronRight, Menu, Pencil, Plus, Search, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useKoalaAccessMemoryRefresh } from "../../components/koala-access-live";
+import { KoalaUseOrigin } from "../../components/koala-use-origin";
 import type { RpcClient } from "../../lib/rpc";
 import { MemoryBottomSheet } from "./MemoryBottomSheet";
 import { MemoryMap } from "./MemoryMap";
@@ -445,6 +446,7 @@ export function MemoryPage({
                           title={sheet.title}
                         >
                           {sheet.title}
+                          <KoalaUseOrigin origin={sheet.useOrigin} />
                         </button>
                       ))
                     : null}
@@ -534,6 +536,7 @@ export function MemoryPage({
                       </div>
                       <div className="memory-title-row">
                         <h2>{selectedDocument.title}</h2>
+                        <KoalaUseOrigin origin={selectedDocument.useOrigin} />
                         {!showingMap ? (
                           <div className="memory-desktop-actions">{actions}</div>
                         ) : null}

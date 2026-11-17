@@ -1,7 +1,7 @@
 import { ORPCError } from "@orpc/server";
 import type { Actor, MemorySheet } from "@rakazo/contracts";
 import { memoryFolderColor } from "@rakazo/core";
-import { GUEST_ROLE, recordMemoryReceipts } from "@rakazo/db";
+import { GUEST_ROLE, koalaUseCommonLabel, recordMemoryReceipts } from "@rakazo/db";
 import { koalaMemoryFiles } from "../koala-access-memory.js";
 import { MemoryFiles } from "../memory-files.js";
 import type { RouterContext } from "./context.js";
@@ -23,7 +23,8 @@ export function memorySheetsRoutes({ deps, os }: RouterContext) {
       if (!member || member.role === GUEST_ROLE || member.member.role === GUEST_ROLE)
         throw new ORPCError("FORBIDDEN");
       const store = koalaMemoryFiles(deps.prisma, actor, new MemoryFiles(config.directory));
-      return next({ context: { ...context, actor, store } });
+      const useOrigin = await koalaUseCommonLabel(deps.prisma, actor);
+      return next({ context: { ...context, actor, store, useOrigin } });
     });
   });
   const agents = (actor: Actor) =>
@@ -35,9 +36,11 @@ export function memorySheetsRoutes({ deps, os }: RouterContext) {
   function withAgent<T extends MemorySheet>(
     sheet: T,
     roster: { name: string; color: string }[],
+    useOrigin?: MemorySheet["useOrigin"],
   ): T {
     return {
       ...sheet,
+      ...(useOrigin ? { useOrigin } : {}),
       color: memoryFolderColor(sheet.folder, roster),
       agentName:
         roster.find((agent) => agent.name.toLowerCase() === sheet.folder.toLowerCase())?.name ??
@@ -54,11 +57,15 @@ export function memorySheetsRoutes({ deps, os }: RouterContext) {
         ]);
         return {
           ...result,
-          sheets: result.sheets.map((sheet) => withAgent(sheet, colors)),
+          sheets: result.sheets.map((sheet) => withAgent(sheet, colors, context.useOrigin)),
         };
       }),
       read: memory.memorySheets.read.handler(async ({ context, input }) =>
-        withAgent(await context.store.read(input.path), await agents(context.actor)),
+        withAgent(
+          await context.store.read(input.path),
+          await agents(context.actor),
+          context.useOrigin,
+        ),
       ),
       write: memory.memorySheets.write.handler(async ({ context, input }) => {
         let content = input.content;
@@ -75,7 +82,7 @@ export function memorySheetsRoutes({ deps, os }: RouterContext) {
         }
         const sheet = await context.store.write({ ...input, content });
         await recordMemoryReceipts(deps.prisma, context.actor, "write", { document: sheet.path });
-        return withAgent(sheet, await agents(context.actor));
+        return withAgent(sheet, await agents(context.actor), context.useOrigin);
       }),
     },
   };

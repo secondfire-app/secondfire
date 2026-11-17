@@ -59,6 +59,31 @@ function workItem(id: string, title: string): ScratchpadItem {
   };
 }
 
+it("distinguishes common notes and notes belonging to a readable chat", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  rpcMock.scratchpad.list.mockResolvedValueOnce([
+    { ...workItem("common", "Common note"), useOrigin: { scope: "common" } },
+    {
+      ...workItem("chat", "Private note"),
+      useOrigin: { scope: "chat", chatTitle: "Invented planning" },
+    },
+  ]);
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  try {
+    await mount(root, "bot-fixture");
+    expect(container.querySelectorAll("[data-koala-use-origin]")).toHaveLength(2);
+    expect(container.textContent).toContain("Common");
+    expect(container.textContent).toContain("Of this chat");
+    expect(container.textContent).toContain("Invented planning");
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+    vi.unstubAllGlobals();
+  }
+});
+
 it("hides the entire empty section", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const container = document.createElement("div");

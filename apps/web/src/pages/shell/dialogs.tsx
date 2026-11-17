@@ -18,6 +18,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Lock } from "lucide-react";
 import { useId, useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { useKoalaUseClear } from "../../components/koala-use-clear";
 import { useSpaceQueries } from "../../lib/query";
 import { errorText } from "../../lib/user-error";
 
@@ -314,24 +315,30 @@ export function ClearConversationDialog({
   onCancel,
   onConfirm,
 }: {
-  bot: Pick<Bot, "name">;
+  bot: Pick<Bot, "name"> & Partial<Pick<Bot, "id">>;
   onCancel: () => void;
   onConfirm: () => Promise<void>;
 }) {
   const { t } = useLingui();
   const [clearing, setClearing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const contents = useKoalaUseClear(bot.id);
 
   return (
     <ConfirmDialog
       onCancel={onCancel}
       title={<Trans>Clear {bot.name}’s conversation?</Trans>}
       description={
-        <Trans>
-          This permanently removes every message and stops current work. The chat remains available.
-        </Trans>
+        <>
+          <Trans>
+            This permanently removes every message and stops current work. The chat remains
+            available.
+          </Trans>
+          {contents.warning}
+        </>
       }
-      error={error}
+      error={error ?? contents.error}
+      confirmDisabled={contents.disabled}
       busy={clearing}
       onConfirm={() => {
         setClearing(true);

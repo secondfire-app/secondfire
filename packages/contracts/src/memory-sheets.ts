@@ -1,9 +1,11 @@
 import { oc } from "@orpc/contract";
 import * as z from "zod";
+import { KoalaUseOriginLabelSchema } from "./koala-use-ui.js";
 
 export const MEMORY_SHEET_MAX_BYTES = 256 * 1024;
 export const MEMORY_SHEET_MAX_COUNT = 2_000;
 export const MemorySheetSchema = z.object({
+  useOrigin: KoalaUseOriginLabelSchema.optional(),
   path: z.string(),
   folder: z.string(),
   agentName: z.string(),

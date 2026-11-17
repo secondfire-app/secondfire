@@ -5,6 +5,7 @@ import { Button, Checkbox, Input, SectionHeading } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, X } from "lucide-react";
 import { useState } from "react";
+import { KoalaUseOrigin } from "../components/koala-use-origin";
 import { useSpaceQueries } from "../lib/query";
 import { useSpaceRpc } from "../lib/space-rpc";
 
@@ -131,6 +132,7 @@ export function ScratchpadSection({ botId }: { botId: string }) {
               >
                 {item.title}
               </div>
+              <KoalaUseOrigin origin={item.useOrigin} />
               {item.notes ? (
                 <div className="mt-0.5 text-body-sm text-muted-foreground/80" dir="auto">
                   {item.notes}

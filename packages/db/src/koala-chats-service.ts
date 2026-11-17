@@ -42,7 +42,9 @@ export function createKoalaChatsService(prisma: PrismaClient) {
         CASE WHEN a.full_history THEN c.title ELSE '' END AS title,
         c."ownerUserId"=${scope.userId} AND c.kind='personal' AS owned,
         EXISTS(SELECT 1 FROM koala_chats_shares s WHERE s."threadId"=c."threadId") AS shared,
-        NOT a.full_history AS oversight,NOT a.writable AS "readOnly",(COALESCE(r.unread,false) AND a.full_history) AS unread
+        NOT a.full_history AS oversight,NOT a.writable AS "readOnly",(COALESCE(r.unread,false) AND a.full_history) AS unread,
+        (a.full_history AND EXISTS(SELECT 1 FROM koala_use_origins o WHERE o."sourceThreadId"=c."threadId"
+          AND o."chatScoped" AND o."removedAt" IS NULL)) AS "hasPrivateData"
       FROM koala_chats c JOIN koala_chats_access_rows(${scope.userId}) a ON a.thread_id=c."threadId"
       LEFT JOIN thread_reads r ON r."threadId"=c."threadId" AND r."userId"=${scope.userId}
       WHERE c."spaceId"=${scope.spaceId}

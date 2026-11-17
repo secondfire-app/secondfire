@@ -14,6 +14,7 @@ import {
   findSpaceMemoryConfig,
   IsolationError,
   koalaFilterBotFacet,
+  koalaUseLabelRows,
 } from "@rakazo/db";
 import {
   disconnectMemoryProvider,
@@ -40,15 +41,20 @@ export function memoryRoutes(ctx: RouterContext) {
           },
         });
         docs = await koalaFilterBotFacet(deps.prisma, context.actor, docs, "memory");
-        return docs.map((doc) => ({
-          id: doc.id,
-          scope: doc.scope as "bot" | "user",
-          botId: doc.botId,
-          path: doc.path,
-          content: doc.content,
-          revision: doc.revision,
-          updatedAt: doc.updatedAt.toISOString(),
-        }));
+        return koalaUseLabelRows(
+          deps.prisma,
+          context.actor,
+          "memory",
+          docs.map((doc) => ({
+            id: doc.id,
+            scope: doc.scope as "bot" | "user",
+            botId: doc.botId,
+            path: doc.path,
+            content: doc.content,
+            revision: doc.revision,
+            updatedAt: doc.updatedAt.toISOString(),
+          })),
+        );
       }),
       budget: authed.memory.budget.handler(async ({ context, input }) => {
         if (input.botId) await repos.getBot(context.actor, input.botId);
@@ -94,15 +100,19 @@ export function memoryRoutes(ctx: RouterContext) {
             }
             throw error;
           });
-        return {
-          id: updated.id,
-          scope: doc.scope as "bot" | "user",
-          botId: doc.botId,
-          path: updated.path,
-          content: updated.content,
-          revision: updated.revision,
-          updatedAt: new Date().toISOString(),
-        };
+        return (
+          await koalaUseLabelRows(deps.prisma, context.actor, "memory", [
+            {
+              id: updated.id,
+              scope: doc.scope as "bot" | "user",
+              botId: doc.botId,
+              path: updated.path,
+              content: updated.content,
+              revision: updated.revision,
+              updatedAt: new Date().toISOString(),
+            },
+          ])
+        )[0]!;
       }),
       remove: authed.memory.remove.handler(async ({ context, input }) => {
         const doc = await deps.prisma.memoryDocument.findFirst({
@@ -165,14 +175,19 @@ export function memoryRoutes(ctx: RouterContext) {
     scratchpad: {
       list: authed.scratchpad.list.handler(async ({ context, input }) => {
         await repos.getBot(context.actor, input.botId);
-        return listScratchpadItems(
-          { prisma: deps.prisma },
-          {
-            spaceId: context.actor.spaceId,
-            botId: input.botId,
-            status: input.status,
-            includeDone: input.includeDone ?? false,
-          },
+        return koalaUseLabelRows(
+          deps.prisma,
+          context.actor,
+          "scratchpad",
+          await listScratchpadItems(
+            { prisma: deps.prisma },
+            {
+              spaceId: context.actor.spaceId,
+              botId: input.botId,
+              status: input.status,
+              includeDone: input.includeDone ?? false,
+            },
+          ),
         );
       }),
       create: authed.scratchpad.create.handler(async ({ context, input }) => {
@@ -187,7 +202,11 @@ export function memoryRoutes(ctx: RouterContext) {
             notes: input.notes.trim(),
           },
         });
-        return mapScratchpadItem(row);
+        return (
+          await koalaUseLabelRows(deps.prisma, context.actor, "scratchpad", [
+            mapScratchpadItem(row),
+          ])
+        )[0]!;
       }),
       update: authed.scratchpad.update.handler(async ({ context, input }) => {
         const existing = await deps.prisma.scratchpadItem.findFirst({
@@ -208,7 +227,11 @@ export function memoryRoutes(ctx: RouterContext) {
             ...(input.notes !== undefined ? { notes: input.notes.trim() } : {}),
           },
         });
-        return mapScratchpadItem(row);
+        return (
+          await koalaUseLabelRows(deps.prisma, context.actor, "scratchpad", [
+            mapScratchpadItem(row),
+          ])
+        )[0]!;
       }),
       remove: authed.scratchpad.remove.handler(async ({ context, input }) => {
         const existing = await deps.prisma.scratchpadItem.findFirst({

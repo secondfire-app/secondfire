@@ -6,6 +6,7 @@ import { ComputerModeSchema, ComputerStatusSchema } from "./computer.js";
 import { BotSettingsValuesSchema, ThreadMessageSchema } from "./events.js";
 import { Id, MemoryScope, ReplyModeSchema, RunStatus, ThinkingLevelSchema } from "./ids.js";
 import { KoalaAppearanceSchema } from "./koala-appearance.js";
+import { KoalaUseOriginLabelSchema } from "./koala-use-ui.js";
 import { LabFeatureSchema } from "./labs.js";
 import { NavLinkSchema } from "./nav-links.js";
 import { RoutineWatchSchema, RoutineWatchStateSchema } from "./routine-watch.js";
@@ -657,6 +658,7 @@ export type CreateRoutineInput = z.infer<typeof CreateRoutineInput>;
 export const ScratchpadItemStatusSchema = z.enum(["open", "parked", "done"]);
 
 export const ScratchpadItemSchema = z.object({
+  useOrigin: KoalaUseOriginLabelSchema.optional(),
   id: Id,
   botId: Id,
   title: z.string(),
@@ -812,6 +814,7 @@ export const UpdateAgentSkillInput = z
   });
 
 export const MemoryDocumentSchema = z.object({
+  useOrigin: KoalaUseOriginLabelSchema.optional(),
   id: Id,
   scope: MemoryScope,
   botId: Id.nullable(),

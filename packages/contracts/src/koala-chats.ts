@@ -31,6 +31,7 @@ export const KoalaChatSummarySchema = z.object({
   oversight: z.boolean(),
   readOnly: z.boolean(),
   unread: z.boolean(),
+  hasPrivateData: z.boolean().optional(),
   version: z.number().int().nonnegative(),
   updatedAt: IsoDate,
 });
