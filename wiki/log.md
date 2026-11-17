@@ -189,3 +189,11 @@ Parole dell'owner: «Il mio socio jack […] mi ha mandato questo messaggio non 
 Messaggio di Jack riportato dall'owner: «noi come facciamo a fornire assistenza tecnica o manutenzione […] immagino che avremo […] per tutti i clienti un koala master, cioè un manager che sta sopra tutti e con cui possiamo lavorare senza le loro credenziali, entriamo e vediamo tutto quello che fanno e che hanno fatto. […] potrebbe essere utile per apportare migliorie ai loro agenti oppure, se hanno bisogno di correzione di errori degli agenti, entriamo da remoto […] una specie di koala master nostro che sta sopra tutti i loro koala dipendenti, anche quello dell'imprenditore.»
 
 Stato: solo discussione, nulla da costruire finché l'owner non decide.
+
+## 17/11/2026 — Assistenza ai clienti: l'owner è d'accordo sull'impianto
+
+Parole dell'owner: «Immagino che dobbiamo avere il nostro server koala non deve girare sul nostro server?» e poi «Sono d'accordo su tutto. Ma aggiungerei il koala master "assistenza" per comunicare direttamente con noi o noi con loro».
+
+Deciso dall'owner: Koala gira su un nostro server; si parte con un server unico per tutti i clienti (aziende separate dentro), server dedicato come opzione a pagamento; assistenza a due livelli (salute sempre visibile a noi senza contenuti; contenuti solo con il sì del cliente, a tempo, con registro); in più un canale «Assistenza» dentro Koala per parlare cliente e noi nei due sensi.
+
+Non deciso: l'acquisto del server (spesa: serve un sì su una cifra precisa). Restano aperte le tre domande per Jack (contratto, chat dei dipendenti, emergenza).
