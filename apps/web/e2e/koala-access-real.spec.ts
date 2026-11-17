@@ -54,7 +54,14 @@ async function openAgent(page: Page, botId = fixture.bots.Legale!, threadId?: st
   }).toPass({ timeout: 10000 });
   // The panel reopens on the last tab used; the name and its pill live in «Avanzate».
   const advanced = page.getByRole("tab", { name: "Avanzate", exact: true });
-  if (await advanced.count()) await advanced.click();
+  // The limited-access panel has «Accesso» instead; wait for either complete tab list.
+  await expect(
+    advanced.or(page.getByRole("tab", { name: "Accesso", exact: true })).first(),
+  ).toBeVisible();
+  if (await advanced.isVisible()) {
+    await advanced.click();
+    await expect(advanced).toHaveAttribute("aria-selected", "true");
+  }
 }
 
 const designs = fixturePath
