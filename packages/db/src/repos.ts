@@ -13,7 +13,6 @@ import {
   disabledBuiltinToolSet,
   InstructionVersionSchema,
   initialBotMemory,
-  koalaAppearanceForIndex,
   readKoalaAppearance,
   resolveBotAvatarSet,
 } from "@rakazo/contracts";
@@ -31,6 +30,7 @@ import {
 import { requireKoalaBotAccess, requireKoalaCompanyManager } from "./koala-access.js";
 import { koalaGuardSectionDelete } from "./koala-access-layout.js";
 import { koalaVisibleBots } from "./koala-access-visibility.js";
+import { koalaAppearanceForNewBot } from "./koala-appearance-choice.js";
 import { koalaChatRoster } from "./koala-chats-roster.js";
 import { createThreadMessageInTransaction } from "./messages.js";
 import { withNewestThreadMessages } from "./preview-messages.js";
@@ -544,11 +544,6 @@ export function createRepos(
             where: { spaceId: actor.spaceId },
             _max: { position: true },
           });
-          // One snapshot avoids counting a deletion twice if it commits between two reads.
-          const [history] = await tx.$queryRaw<{ createdCount: bigint }[]>`
-            SELECT (SELECT COUNT(*) FROM bots WHERE "spaceId" = ${actor.spaceId})
-                 + (SELECT COUNT(*) FROM bot_deletions WHERE "spaceId" = ${actor.spaceId})
-              AS "createdCount"`;
           // Koala is the only new portrait; keep the legacy owner pin metadata compatible.
           // Held until this bot commits, so a concurrent default change restyles it afterwards.
           const [owner] = await tx.$queryRaw<{ botAvatarSet: string }[]>`
@@ -600,8 +595,12 @@ export function createRepos(
               replyMode: input.replyMode,
               color: avatar.color,
               avatarSet,
-              koalaAppearance:
-                input.koalaAppearance ?? koalaAppearanceForIndex(Number(history!.createdCount)),
+              koalaAppearance: await koalaAppearanceForNewBot(
+                tx,
+                actor.spaceId,
+                avatar.color,
+                input.koalaAppearance,
+              ),
               avatarSetPinned: input.avatarSetPinned ?? avatarSet !== defaultSet,
               position: (positions._max.position ?? -1) + 1,
               parentBotId: input.parentBotId ?? null,
