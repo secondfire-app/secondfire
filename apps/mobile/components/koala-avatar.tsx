@@ -45,7 +45,7 @@ import { useLogoAvatarClock } from "../lib/logo-avatar-clock";
 import { useMobileTokens } from "../lib/native";
 
 const AnimatedG = Animated.createAnimatedComponent(G);
-/** Below this size only the blink is left; only a koala this large breathes at rest. */
+/** Below this size nothing moves; only a koala this large breathes at rest. */
 const BLINK_ONLY_BELOW = 24;
 const BREATHES_FROM = 64;
 
@@ -97,7 +97,9 @@ export function KoalaAvatar({
   const light = lightPage(useMobileTokens().background);
   const wanted = state ?? koalaStateForActivity(activity);
   const shown: KoalaState = size < BLINK_ONLY_BELOW ? "riposo" : wanted;
-  const canMove = motion !== "static" && (motion !== "lazy" || shown !== "riposo");
+  // Below 24 px nothing moves, not even the blink.
+  const canMove =
+    size >= BLINK_ONLY_BELOW && motion !== "static" && (motion !== "lazy" || shown !== "riposo");
   const still = reduced || !canMove || !onScreen;
   const plays = KOALA_MOTION[shown];
   const loop = useLogoAvatarClock(!still && plays.loop);

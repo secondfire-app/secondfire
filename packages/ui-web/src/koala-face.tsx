@@ -48,8 +48,8 @@ import { memo, useId, useMemo } from "react";
 import { cn } from "./lib/utils.js";
 import "./koala-face.css";
 
-/** Below this size only the blink is left: nothing else would read. */
-export const KOALA_BLINK_ONLY_BELOW = 24;
+/** Below this size nothing moves, not even the blink: it would only read as jitter in a list. */
+export const KOALA_STILL_BELOW = 24;
 /** Only a koala this large breathes at rest. */
 const KOALA_BREATHES_FROM = 64;
 const DOT_ANGLES = [-60, 0, 60, 120, 180, 240];
@@ -97,7 +97,7 @@ export const KoalaFace = memo(function KoalaFace({
 }) {
   const gradient = `koala-${useId().replace(/[^a-zA-Z0-9-_]/g, "")}`;
   const drawing = useMemo(() => koalaDrawing(appearance, color, size), [appearance, color, size]);
-  const tiny = size < KOALA_BLINK_ONLY_BELOW;
+  const tiny = size < KOALA_STILL_BELOW;
   const shown: KoalaState = tiny ? "riposo" : state;
   const bare = size >= KOALA_BARE_FROM;
   const smiles = "smile" in KOALA_MOTION[shown];
@@ -116,7 +116,7 @@ export const KoalaFace = memo(function KoalaFace({
       data-working={
         activity === undefined ? undefined : activity !== "idle" && activity !== "error"
       }
-      data-motion={moving}
+      data-motion={moving && !tiny}
       data-paused={paused}
       data-piccolo={tiny ? "" : undefined}
       data-grande={bare ? "" : undefined}

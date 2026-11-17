@@ -539,6 +539,7 @@ describe("Koala appearance on mobile", () => {
       container.querySelector<HTMLButtonElement>('[aria-label="Fur: Medium"]')!.click(),
     );
     expect(container.textContent).not.toContain("Medium fur is not available");
+    expect(container.textContent).toContain("Colors turned off are not available on medium fur.");
     mocks.rpc.mockResolvedValueOnce({});
     await act(async () =>
       [...container.querySelectorAll("button")]

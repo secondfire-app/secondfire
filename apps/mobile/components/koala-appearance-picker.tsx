@@ -140,6 +140,11 @@ export function KoalaAppearancePicker({
       ) : null}
       <View>
         <Label>{t`Color`}</Label>
+        {onAppearanceChange && shown.fur === "medio" ? (
+          <Text style={{ color: tokens.mutedForeground, fontSize: 14, marginBottom: 8 }}>
+            {t`Colors turned off are not available on medium fur.`}
+          </Text>
+        ) : null}
         <View accessibilityRole="radiogroup" style={grid}>
           {BOT_COLOR_LIST.map((option) => {
             const selected =

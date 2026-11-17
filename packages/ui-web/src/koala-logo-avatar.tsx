@@ -4,7 +4,7 @@ import type { KoalaState, LogoAvatarActivity } from "@rakazo/core";
 import { KOALA_MOTION, koalaStateForActivity, logoAvatarTraits } from "@rakazo/core";
 import { memo } from "react";
 import { useAvatarMotionVisibility } from "./hooks/use-avatar-motion-visibility.js";
-import { KoalaFace } from "./koala-face.js";
+import { KOALA_STILL_BELOW, KoalaFace } from "./koala-face.js";
 
 /**
  * Keeps the upstream component contract and draws the definitive koala. The run's activity is
@@ -45,7 +45,9 @@ export const KoalaLogoAvatar = memo(function KoalaLogoAvatar({
       : undefined;
   const shown = state ?? koalaStateForActivity(activity);
   // A static koala still shows the pose of a lasting state; it only never plays anything.
-  const { ref, visible, reducedMotion } = useAvatarMotionVisibility(motion);
+  // Below 24 px nothing moves, so no observer is spent on it either.
+  const canMove = motion && size >= KOALA_STILL_BELOW;
+  const { ref, visible, reducedMotion } = useAvatarMotionVisibility(canMove);
   const oneShot = !KOALA_MOTION[shown].loop;
   return (
     <KoalaFace
@@ -55,7 +57,7 @@ export const KoalaLogoAvatar = memo(function KoalaLogoAvatar({
       size={size}
       activity={activity}
       state={!motion && oneShot && shown !== "errore" ? "riposo" : shown}
-      moving={motion && !reducedMotion}
+      moving={canMove && !reducedMotion}
       paused={!visible}
       tile={tile}
       label={label}

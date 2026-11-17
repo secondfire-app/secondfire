@@ -77,9 +77,10 @@ describe("the koala as an agent's face", () => {
     );
   });
 
-  it.each([16, 20])("at %spx keeps only the blink, whatever the agent is doing", (size) => {
+  it.each([16, 20, 23])("at %spx nothing moves, not even the blink", (size) => {
     const html = renderToString(<LogoAvatar activity="writing" size={size} />);
     expect(html).toContain('data-stato="riposo"');
+    expect(html).toContain('data-motion="false"');
     expect(html).toContain("data-piccolo");
     expect(html).not.toContain("data-respira");
     expect(html).toContain('aria-hidden="true"');

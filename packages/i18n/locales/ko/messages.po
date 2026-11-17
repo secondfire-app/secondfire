@@ -3238,6 +3238,11 @@ msgstr "색상 {number}"
 msgid "Color: {name}"
 msgstr "색상: {name}"
 
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Colors turned off are not available on medium fur."
+msgstr "흐리게 표시된 색상은 중간 털에서 사용할 수 없습니다."
+
 #: apps/web/src/components/markdown-copy.tsx
 msgid "column {index}"
 msgstr "열 {index}"

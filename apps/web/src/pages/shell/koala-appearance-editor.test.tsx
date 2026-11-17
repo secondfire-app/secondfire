@@ -299,9 +299,9 @@ describe("Koala appearance editor", () => {
     for (const label of ["Color: Gray", "Color: Green", "Color: Cyan"]) {
       expect(button(label).getAttribute("aria-disabled")).toBe("true");
       expect(button(label).title).toBe("Not available on medium fur");
-      expect(
-        document.getElementById(button(label).getAttribute("aria-describedby")!)?.textContent,
-      ).toBe("Not available on medium fur");
+      const reason = document.getElementById(button(label).getAttribute("aria-describedby")!);
+      expect(reason?.textContent).toBe("Colors turned off are not available on medium fur.");
+      expect(reason?.hidden).toBe(false);
       await click(label);
       expect(button(label).getAttribute("aria-pressed")).toBe("false");
     }
@@ -309,6 +309,7 @@ describe("Koala appearance editor", () => {
     expect(button("Color: Red").getAttribute("aria-disabled")).toBeNull();
     await click("Fur: Light");
     expect(button("Color: Green").getAttribute("aria-disabled")).toBeNull();
+    expect(document.body.textContent).not.toContain("Colors turned off");
   });
   it("returns to light fur and says so when medium fur is asked with a color it does not allow", async () => {
     await render("#00C972");
@@ -342,6 +343,9 @@ describe("Koala appearance editor", () => {
       ),
     );
     await click("Customize bot avatar");
+    // A 44 px target at every width.
+    expect(button("Surprise me").className).toContain("min-h-11");
+    expect(button("Surprise me").className).not.toMatch(/sm:min-h-(?!11)/);
     await click("Surprise me");
     expect(button("Color: Orange").getAttribute("aria-pressed")).toBe("true");
     await click("Save");

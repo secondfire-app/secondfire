@@ -3238,6 +3238,11 @@ msgstr "צבע {number}"
 msgid "Color: {name}"
 msgstr "צבע: {name}"
 
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Colors turned off are not available on medium fur."
+msgstr "צבעים מעומעמים אינם זמינים עם פרווה בינונית."
+
 #: apps/web/src/components/markdown-copy.tsx
 msgid "column {index}"
 msgstr "עמודה {index}"

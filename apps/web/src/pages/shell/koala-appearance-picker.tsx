@@ -148,9 +148,11 @@ export function BotLookPicker({
             </button>
           );
         })}
-        <span id={reasonId} hidden>
-          <Trans>Not available on medium fur</Trans>
-        </span>
+        {onAppearanceChange && shown.fur === "medio" ? (
+          <p id={reasonId} className="basis-full px-1 text-label text-muted-foreground">
+            <Trans>Colors turned off are not available on medium fur.</Trans>
+          </p>
+        ) : null}
       </Row>
     </div>
   );
@@ -172,7 +174,7 @@ export function KoalaSurpriseButton({
       disabled={disabled}
       data-testid="koala-surprise"
       onClick={() => onPick(surpriseKoalaLook(roster, Math.random))}
-      className="inline-flex min-h-11 items-center gap-2 rounded-full bg-secondary px-4 text-body-sm font-semibold text-foreground hover:bg-secondary/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50 sm:min-h-9"
+      className="inline-flex min-h-11 items-center gap-2 rounded-full bg-secondary px-4 text-body-sm font-semibold text-foreground hover:bg-secondary/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
     >
       <Dices size={16} strokeWidth={1.8} aria-hidden="true" />
       <Trans>Surprise me</Trans>

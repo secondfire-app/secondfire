@@ -234,6 +234,14 @@ describe("Koala motion on mobile", () => {
     expect(clockStarted()).toBe(false);
   });
 
+  it.each(["live", "running"] as const)(
+    "keeps a koala below 24 px still even where avatars %s: not even a blink",
+    (mode) => {
+      render(<BotAvatar color={SHAPE} identity="bot-1" size={20} status="running" motion={mode} />);
+      expect(clockStarted()).toBe(false);
+    },
+  );
+
   it("stops the Koala clock when a lazy row finishes", () => {
     render(<BotAvatar color={SHAPE} identity="bot-1" size={62} status="running" motion="lazy" />);
     const cancelled = motion.cancelled;
