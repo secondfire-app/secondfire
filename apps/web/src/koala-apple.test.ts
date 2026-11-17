@@ -222,6 +222,41 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
   ],
   ["apps/web/src/components/AskCard.tsx", 'if (id === "deny")', '[data-koala-ask-action="deny"]'],
   ["apps/web/src/components/AskCard.tsx", "data-koala-ask-state", "[data-koala-ask-state]"],
+  // 6. An agent's menu.
+  [
+    "apps/web/src/pages/BotContextMenu.tsx",
+    'data-koala-glass-menu="agent"',
+    '[data-koala-glass-menu="agent"]',
+  ],
+  ["apps/web/src/pages/BotContextMenu.tsx", "<KoalaMenuMore>", '[data-koala-glass-menu="more"]'],
+  ["apps/web/src/pages/BotContextMenu.tsx", "{top}", "[data-koala-peek]"],
+  [
+    "apps/web/src/pages/shell/chat-context-menu.tsx",
+    "<KoalaAgentMenuTop",
+    "[data-koala-peek-veil]",
+  ],
+  ["apps/web/src/pages/shell/sidebar-roster.tsx", "<KoalaRowMenuKey", "[data-koala-row-key]"],
+  // 6. The original's own slot names (fragile).
+  [
+    "packages/ui-web/src/components/ui/context-menu.tsx",
+    'data-slot="context-menu-item"',
+    '[data-slot="context-menu-item"]',
+  ],
+  [
+    "packages/ui-web/src/components/ui/context-menu.tsx",
+    'data-slot="context-menu-sub-trigger"',
+    '[data-slot="context-menu-sub-trigger"]',
+  ],
+  [
+    "packages/ui-web/src/components/ui/context-menu.tsx",
+    'data-slot="context-menu-separator"',
+    '[data-slot="context-menu-separator"]',
+  ],
+  [
+    "packages/ui-web/src/components/ui/context-menu.tsx",
+    "data-variant={variant}",
+    '[data-variant="destructive"]',
+  ],
   // 13. Movement: the original's own slot names (fragile).
   ["packages/ui-web/src/components/ui/button.tsx", 'data-slot="button"', '[data-slot="button"]'],
   [

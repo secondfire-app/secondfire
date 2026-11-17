@@ -102,3 +102,25 @@ describe("the capsule at the top of the list", () => {
     expect(host.querySelector("[data-koala-name]")?.textContent).toBe("Koala Manager");
   });
 });
+
+describe("the visible key of an agent's menu", () => {
+  it("opens the row's own menu, as a right click on the row does", async () => {
+    const { KoalaRowMenuKey } = await import("./koala-menu");
+    await act(async () =>
+      root.render(
+        <div>
+          <button type="button" data-koala-row="agent">
+            Legale
+          </button>
+          <KoalaRowMenuKey name="Legale" />
+        </div>,
+      ),
+    );
+    const opened = vi.fn();
+    host.querySelector("[data-koala-row]")!.addEventListener("contextmenu", opened);
+    const key = host.querySelector<HTMLButtonElement>("[data-koala-row-key]")!;
+    expect(key.getAttribute("aria-label")).toBe("Actions for Legale");
+    await act(async () => key.click());
+    expect(opened).toHaveBeenCalledOnce();
+  });
+});

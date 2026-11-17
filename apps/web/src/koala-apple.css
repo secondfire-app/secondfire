@@ -1193,3 +1193,185 @@
     line-height: 21px;
   }
 }
+
+/* --- 6. An agent's menu: press and hold, or right click -------------------------------------- */
+/* The menu is the original's context menu, with the fork's rows first. Its rows take the glass
+   menu's measures (the rules above cover a pop-up menu's rows; these cover a context menu's). */
+[data-koala-glass-menu] [data-slot="context-menu-item"],
+[data-koala-glass-menu] [data-slot="context-menu-sub-trigger"] {
+  min-height: 46px;
+  padding: 0 12px;
+  gap: 13px;
+  border-radius: 16px;
+  font-size: 17px;
+  line-height: 22px;
+  white-space: nowrap;
+}
+[data-koala-glass-menu] [data-slot="context-menu-item"] > svg,
+[data-koala-glass-menu] [data-slot="context-menu-sub-trigger"] > svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.9;
+  flex: none;
+}
+[data-koala-glass-menu] [data-slot="context-menu-sub-trigger"] > svg:last-child {
+  width: 15px;
+  height: 15px;
+  color: var(--koala-text-3);
+}
+[data-koala-glass-menu] [data-slot="context-menu-sub-trigger"] > [data-koala-menu-value] + svg {
+  margin-inline-start: 0;
+}
+[data-koala-glass-menu] [data-slot="context-menu-item"][data-highlighted],
+[data-koala-glass-menu]
+  [data-slot="context-menu-sub-trigger"]:where([data-highlighted], [data-popup-open]) {
+  background: var(--koala-row-pressed);
+  color: var(--foreground);
+}
+[data-koala-glass-menu] [data-slot="context-menu-separator"] {
+  height: 0.5px;
+  margin: 6px 12px;
+  background: var(--koala-hairline);
+}
+/* No entry is red: here colour does not say a state. */
+[data-koala-glass-menu] [data-slot="context-menu-item"][data-variant="destructive"],
+[data-koala-glass-menu] [data-slot="context-menu-item"][data-variant="destructive"] > svg {
+  color: var(--foreground);
+}
+[data-koala-glass-menu="agent"] {
+  width: 288px;
+  max-height: var(--available-height);
+}
+/* A look at the agent, and the veil that blurs the rest: on a phone only. */
+[data-koala-peek],
+[data-koala-peek-veil] {
+  display: none;
+}
+/* The visible key that opens the menu: shown when the row is pointed at, or the key has the
+   keyboard's focus. */
+[data-koala-row-key] {
+  position: absolute;
+  inset-inline-end: 6px;
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--koala-row-pressed);
+  color: var(--foreground);
+  opacity: 0;
+}
+[data-koala-row-key] > svg {
+  width: 16px;
+  height: 16px;
+}
+[data-koala-row-key]:focus-visible {
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  :hover > [data-koala-row-key] {
+    opacity: 1;
+  }
+}
+@media (max-width: 767px) {
+  [data-koala-row-key] {
+    inset-inline-end: 10px;
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+  }
+  [data-koala-peek-veil] {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    background: rgb(var(--koala-fade) / 0.55);
+    pointer-events: none;
+  }
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    [data-koala-peek-veil] {
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    [data-koala-peek-veil] {
+      background: rgb(var(--koala-fade) / 0.9);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+  [data-koala-peek] {
+    display: block;
+    margin: -8px -8px 8px;
+    padding: 0 0 14px;
+    border-bottom: 0.5px solid var(--koala-hairline);
+  }
+  [data-koala-peek-who] {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 13px 16px;
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 600;
+  }
+  [data-koala-peek-line] {
+    margin: 0 14px;
+    padding: 10px 14px;
+    border-radius: 20px;
+    background: var(--koala-bubble);
+    font-size: 16px;
+    line-height: 22px;
+  }
+  [data-koala-peek-line] > span {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+  }
+}
+/* On a wide screen with a mouse: 236 wide, radius 16, rows 34 tall with 14px text; the entry
+   under the pointer is solid. No blur and no look at the agent. */
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  [data-koala-glass-menu="agent"],
+  [data-koala-glass-menu="more"],
+  [data-koala-glass-menu="agent"] [data-koala-glass-menu="chats"] {
+    width: 236px;
+    padding: 5px;
+    border-radius: 16px;
+  }
+  [data-koala-glass-menu] [data-slot="context-menu-item"],
+  [data-koala-glass-menu] [data-slot="context-menu-sub-trigger"] {
+    min-height: 34px;
+    padding: 0 10px;
+    gap: 10px;
+    border-radius: 11px;
+    font-size: 14px;
+    line-height: 19px;
+  }
+  [data-koala-glass-menu] [data-slot="context-menu-item"] > svg,
+  [data-koala-glass-menu] [data-slot="context-menu-sub-trigger"] > svg {
+    width: 16px;
+    height: 16px;
+  }
+  [data-koala-glass-menu] [data-slot="context-menu-item"][data-highlighted],
+  [data-koala-glass-menu] [data-slot="context-menu-item"][data-highlighted] > svg,
+  [data-koala-glass-menu]
+    [data-slot="context-menu-sub-trigger"]:where([data-highlighted], [data-popup-open]),
+  [data-koala-glass-menu]
+    [data-slot="context-menu-sub-trigger"]:where([data-highlighted], [data-popup-open])
+    > svg {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  [data-koala-glass-menu] [data-slot="context-menu-item"][data-highlighted] [data-koala-menu-value],
+  [data-koala-glass-menu]
+    [data-slot="context-menu-sub-trigger"]:where([data-highlighted], [data-popup-open])
+    [data-koala-menu-value] {
+    color: inherit;
+  }
+}

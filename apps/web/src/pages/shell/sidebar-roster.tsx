@@ -35,7 +35,7 @@ import type { ChatMenuState } from "./chat-context-menu";
 import { ChatMenu } from "./chat-context-menu";
 import { KoalaRetainedAgents } from "./koala-chats-ui";
 import { koalaAgentsHeading } from "./koala-look";
-import { KoalaChatCount, useKoalaAgentRow } from "./koala-menu";
+import { KoalaChatCount, KoalaRowMenuKey, useKoalaAgentRow } from "./koala-menu";
 import { SavedPersonCallIndicator } from "./koala-person-calls";
 import type { RosterDropAction, RosterDropTarget } from "./roster-drop";
 import type { sidebarGroupsForSpaces } from "./space-sidebar";
@@ -589,6 +589,7 @@ export function SidebarRoster({
                         chatTrigger
                       )}
                     </ChatMenu>
+                    {!mini ? <KoalaRowMenuKey name={item.chat.name} /> : null}
                   </div>
                 );
               })}
