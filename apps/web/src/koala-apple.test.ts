@@ -156,6 +156,43 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     'data-slot="input-group-addon"',
     '[data-slot="input-group-addon"]',
   ],
+  // 5. A new chat greets: today's koala and its parts (the original's drawing, fragile).
+  [
+    "apps/web/src/pages/shell/koala-chats-ui.tsx",
+    'className="koala-greeting-koala"',
+    ".koala-greeting-koala",
+  ],
+  [
+    "apps/web/src/pages/shell/koala-chats-ui.tsx",
+    "data-koala-empty-chat",
+    "[data-koala-empty-chat]",
+  ],
+  [
+    "apps/web/src/pages/shell/koala-chat-viewport.tsx",
+    "data-koala-chat-viewport",
+    "[data-koala-chat-viewport]",
+  ],
+  [
+    "packages/ui-web/src/logo-avatar.tsx",
+    '<rect width="56" height="56" rx="12"',
+    ".koala-greeting-koala > rect:first-child",
+  ],
+  [
+    "packages/ui-web/src/logo-avatar.tsx",
+    "data-motion={canMove && !reducedMotion}",
+    '[data-motion="true"]',
+  ],
+  [
+    "packages/ui-web/src/logo-avatar-body.tsx",
+    "data-parte={part.name}",
+    '[data-parte="orecchio-destro"]',
+  ],
+  [
+    "packages/ui-web/src/logo-avatar.css",
+    '[data-parte="orecchio-destro"]',
+    '[data-parte="orecchio-destro"]',
+  ],
+  ["packages/ui-web/src/bot-avatar.tsx", "className={className}", ".koala-greeting-koala"],
   // 13. Movement: the original's own slot names (fragile).
   ["packages/ui-web/src/components/ui/button.tsx", 'data-slot="button"', '[data-slot="button"]'],
   [

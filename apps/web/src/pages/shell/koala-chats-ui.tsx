@@ -353,7 +353,8 @@ function KoalaChatNoticeBody({
             koalaAppearance={greeting.bot.koalaAppearance}
             color={greeting.bot.color}
             identity={greeting.bot.id}
-            size={64}
+            size={148}
+            className="koala-greeting-koala"
           />
           {firstName ? (
             <>
@@ -369,7 +370,10 @@ function KoalaChatNoticeBody({
               <Trans>What do you ask {agentName}?</Trans>
             </p>
           )}
-          <p className="koala-greeting-note">{privacyLine}</p>
+          <p className="koala-greeting-note">
+            <Lock aria-hidden="true" />
+            <span>{privacyLine}</span>
+          </p>
         </div>
       );
     }

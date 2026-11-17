@@ -40,6 +40,7 @@ export function KoalaChatViewport({
     <MobileChatViewport value={active}>
       <main
         {...props}
+        data-koala-chat-viewport=""
         className={`${enabled ? "koala-chat-viewport" : ""} ${className ?? ""}`}
         style={active ? { ...style, ...viewport } : style}
       >

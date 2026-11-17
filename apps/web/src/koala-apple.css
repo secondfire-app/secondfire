@@ -843,3 +843,129 @@
     box-shadow: 0 0 0 2px var(--koala-list);
   }
 }
+
+/* --- 5. A new chat: the large koala greets -------------------------------------------------- */
+/* In the middle of the zone: today's koala at 148 without its tile (in light too: the page is
+   #F2F2F4 there and a soft shadow parts the white head from it), «Ciao <nome>» 34 bold, the
+   question 17, the line about who reads the chat 13 with a lock. The field stays at the bottom. */
+.koala-greeting {
+  margin-block: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 24px 28px 48px;
+}
+.koala-greeting-koala > rect:first-child {
+  fill: transparent;
+}
+[data-theme="light"] .koala-greeting-koala {
+  filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.13));
+}
+.koala-greeting-title {
+  margin-top: 18px;
+  font-size: 34px;
+  line-height: 40px;
+  font-weight: 700;
+  letter-spacing: -0.028em;
+  color: var(--foreground);
+}
+.koala-greeting-question {
+  margin-top: 4px;
+  font-size: 17px;
+  line-height: 22px;
+  color: var(--koala-text-2);
+}
+/* Without a real name the question is the title: smaller, so a long agent's name still fits. */
+.koala-greeting-koala + .koala-greeting-title:last-of-type:not(:has(+ .koala-greeting-question)) {
+  font-size: 28px;
+  line-height: 34px;
+}
+.koala-greeting-note {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  text-align: start;
+  margin-top: 20px;
+  max-width: 340px;
+  font-size: 13px;
+  line-height: 18px;
+  /* The second grey, not the third: 13px text needs 4.5:1. */
+  color: var(--koala-text-2);
+}
+.koala-greeting-note > svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin-top: 2.5px;
+  stroke-width: 2.2;
+}
+/* The chat's name is not drawn over the greeting; sharing stays in the «…» key. */
+[data-koala-chat-title]:has(~ [data-koala-empty-chat]) {
+  display: none;
+}
+/* In light the column of a new chat is the grey of the pages of groups, and turns white in
+   250ms with the first message. */
+[data-koala-chat-viewport] {
+  transition: background-color 250ms var(--koala-ease);
+}
+[data-theme="light"] [data-koala-chat-viewport]:has(.koala-greeting) {
+  background-color: var(--koala-groups);
+  --koala-fade: 242 242 244;
+}
+/* The greeting, with today's koala: the head leans 5 degrees and the right ear waves twice,
+   once, in 1300ms; then it breathes in a 4000ms cycle (its own blink is the original's). */
+@media (prefers-reduced-motion: no-preference) {
+  .koala-greeting-koala[data-motion="true"] {
+    transform-origin: 50% 80%;
+    animation:
+      koala-greets-head 1300ms var(--koala-ease) 1 both,
+      koala-breathes 4000ms ease-in-out 1300ms infinite;
+  }
+  .koala-greeting-koala[data-motion="true"] [data-parte="orecchio-destro"] {
+    animation: koala-greets-ear 1300ms ease-in-out 1 both;
+  }
+}
+@keyframes koala-greets-head {
+  0% {
+    rotate: 0deg;
+  }
+  15.4%,
+  57% {
+    rotate: -5deg;
+  }
+  85%,
+  100% {
+    rotate: 0deg;
+  }
+}
+@keyframes koala-greets-ear {
+  0% {
+    transform: rotate(0deg);
+  }
+  15.4% {
+    transform: rotate(-16deg);
+  }
+  29.2% {
+    transform: rotate(6deg);
+  }
+  43.1% {
+    transform: rotate(-12deg);
+  }
+  56.9% {
+    transform: rotate(4deg);
+  }
+  72%,
+  100% {
+    transform: rotate(0deg);
+  }
+}
+@keyframes koala-breathes {
+  0%,
+  100% {
+    scale: 1 1;
+  }
+  50% {
+    scale: 1 1.012;
+  }
+}
