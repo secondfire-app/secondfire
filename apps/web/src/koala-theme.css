@@ -61,3 +61,71 @@
   box-shadow: 0 0 0 1px var(--ring);
   outline: none;
 }
+
+/* --- The fork's own greys (regole.txt): names used by the rules below --------------------- */
+:root,
+[data-theme="dark"] {
+  --koala-selected: #242424; /* the chosen row, a key that is on */
+  --koala-step: #1c1c1c; /* hover, the notice above the composer, the composer itself */
+  --koala-line: #2a2a2a; /* border */
+  --koala-panel: #161616; /* a box, a pop-up, a window */
+  --koala-text-2: #a3a3a3;
+  --koala-text-3: #7a7a7a;
+  --koala-veil: rgb(0 0 0 / 0.6);
+  --koala-lift: 0 8px 28px rgb(0 0 0 / 0.5);
+}
+[data-theme="light"] {
+  --koala-selected: #e4e4e4;
+  --koala-step: #f2f2f2;
+  --koala-line: #e3e3e3;
+  --koala-panel: #ffffff;
+  --koala-text-2: #5c5c5c;
+  --koala-text-3: #8a8a8a;
+  --koala-veil: rgb(0 0 0 / 0.45);
+  --koala-lift: 0 8px 28px rgb(0 0 0 / 0.12);
+}
+
+/* --- 3. The product's name at the top of the menu ------------------------------------------ */
+/* Phone: koala 26 and the name. Wide: the koala alone, 28, 20px from the left edge. */
+[data-koala-menu-head]:has([data-koala-product]) {
+  padding-inline: 16px 8px;
+}
+@media (min-width: 768px) {
+  [data-koala-menu-head]:has([data-koala-product]) {
+    padding-inline: 20px 14px;
+  }
+  .koala-mark {
+    width: 28px !important;
+    height: 28px !important;
+  }
+}
+/* The logo's koala has its black tile in light only (the same rule as the agents' koalas). */
+[data-theme="dark"] .koala-mark > rect:first-child {
+  fill: transparent;
+}
+/* The menu's keys: 20px icons with a 1.6 stroke; on a phone each is a 44px target. A key that
+   is on (bell, search) takes the «chosen row» grey with a 12px radius; its icon keeps its shape. */
+[data-koala-menu-head] > div:last-child button {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  color: var(--foreground);
+}
+[data-koala-menu-head] > div:last-child button > svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.6;
+  fill: none;
+}
+[data-koala-menu-head] > div:last-child button:where([aria-pressed="true"], [data-popup-open]) {
+  background: var(--koala-selected);
+}
+@media (max-width: 767px) {
+  [data-koala-menu-head] > div:last-child button {
+    width: 44px;
+    height: 44px;
+  }
+  [data-koala-menu-head] > div:last-child {
+    gap: 0;
+  }
+}

@@ -3,6 +3,26 @@
  * screens call with one line each, so those screens stay close to the original.
  */
 
+import { LogoAvatar } from "@rakazo/ui-web";
+
+/** The product's name: a proper name, the same in every language. */
+export const KOALA_PRODUCT_NAME = "Koala Manager";
+
+/**
+ * The product's mark at the top of the menu: the logo's koala and, on a phone, the name beside it.
+ * On a wide screen only the koala (koala-theme.css), which then carries the name for a reader.
+ */
+export function KoalaProductMark() {
+  return (
+    <span data-koala-product className="flex min-w-0 items-center gap-2">
+      <LogoAvatar size={26} motion={false} label={KOALA_PRODUCT_NAME} className="koala-mark" />
+      <span aria-hidden="true" className="truncate text-body-lg font-semibold md:hidden">
+        {KOALA_PRODUCT_NAME}
+      </span>
+    </span>
+  );
+}
+
 /** The name the original gives every person's first space; saved in the database, never renamed. */
 export const KOALA_ORIGINAL_SPACE_NAME = "Personal";
 
