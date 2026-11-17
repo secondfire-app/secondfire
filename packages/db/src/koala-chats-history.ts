@@ -7,7 +7,7 @@ export function koalaChatHistoryVisibility(
 ) {
   const sender = scope.userId
     ? Prisma.sql`
-    m."threadId" IN (SELECT thread_id FROM koala_chats_access_rows(${scope.userId}) WHERE full_history)`
+    m."threadId" = ANY(ARRAY(SELECT thread_id FROM koala_chats_access_rows(${scope.userId}) WHERE full_history))`
     : Prisma.sql`true`;
   if (scope.userId && !myChats) return sender;
   return Prisma.sql`${sender} AND t.id NOT IN (

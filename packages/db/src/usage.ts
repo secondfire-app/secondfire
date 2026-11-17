@@ -5,6 +5,7 @@ import {
   RECONCILED_ESTIMATE_COST_SOURCE,
   settleModelCreditsTx,
 } from "./model-credits.js";
+import { runAsSystem } from "./row-security.js";
 import { withTransactionRetry } from "./transaction-retry.js";
 
 type UsageEvent = Extract<AgentRuntimeEvent, { type: "usage" }>;
@@ -56,63 +57,65 @@ export async function recordUsage(
     operationKind: attribution.operationKind ?? event.operationKind ?? "answer",
     agentId: event.agentId ?? null,
   };
-  return withTransactionRetry(() =>
-    prisma.$transaction(async (tx) => {
-      await tx.usageRecord.createMany({ data: [data], skipDuplicates: true });
-      const entry = event.callId
-        ? await tx.modelCreditEntry.findUnique({ where: { callId: event.callId } })
-        : null;
-      if (!entry) return;
-      if (
-        entry.userId !== attribution.userId ||
-        entry.spaceId !== attribution.spaceId ||
-        entry.provider !== event.provider ||
-        entry.model !== event.model
-      )
-        throw new Error("Usage attribution does not match its credit reservation");
-      let usage = await tx.usageRecord.findUniqueOrThrow({ where: { callId: event.callId! } });
-      // A call that outlived the reconciler's patience replaces its fallback with real usage.
-      const correctsEstimate =
-        !reconcile &&
-        usage.costSource === RECONCILED_ESTIMATE_COST_SOURCE &&
-        event.costUsd != null &&
-        event.costSource !== RECONCILED_ESTIMATE_COST_SOURCE;
-      // Real usage recorded before the reconciler's fallback beats it: a final cost stands, and a
-      // measured estimate is finalized as recorded rather than replaced.
-      const keepsRecordedCost =
-        reconcile &&
-        event.costSource === RECONCILED_ESTIMATE_COST_SOURCE &&
-        usage.costUsd != null &&
-        usage.costSource !== RECONCILED_ESTIMATE_COST_SOURCE;
-      if (
-        (keepsRecordedCost && hasFinalModelCost(usage)) ||
-        (!entry.pending &&
-          entry.reconciliationState === "complete" &&
+  return runAsSystem("persist server-observed model usage independently of chat lifetime", () =>
+    withTransactionRetry(() =>
+      prisma.$transaction(async (tx) => {
+        await tx.usageRecord.createMany({ data: [data], skipDuplicates: true });
+        const entry = event.callId
+          ? await tx.modelCreditEntry.findUnique({ where: { callId: event.callId } })
+          : null;
+        if (!entry) return;
+        if (
+          entry.userId !== attribution.userId ||
+          entry.spaceId !== attribution.spaceId ||
+          entry.provider !== event.provider ||
+          entry.model !== event.model
+        )
+          throw new Error("Usage attribution does not match its credit reservation");
+        let usage = await tx.usageRecord.findUniqueOrThrow({ where: { callId: event.callId! } });
+        // A call that outlived the reconciler's patience replaces its fallback with real usage.
+        const correctsEstimate =
           !reconcile &&
-          !correctsEstimate)
-      )
-        return;
-      if (keepsRecordedCost) {
-        usage = await tx.usageRecord.update({
-          where: { id: usage.id },
-          data: { costSource: RECONCILED_ESTIMATE_COST_SOURCE },
+          usage.costSource === RECONCILED_ESTIMATE_COST_SOURCE &&
+          event.costUsd != null &&
+          event.costSource !== RECONCILED_ESTIMATE_COST_SOURCE;
+        // Real usage recorded before the reconciler's fallback beats it: a final cost stands, and a
+        // measured estimate is finalized as recorded rather than replaced.
+        const keepsRecordedCost =
+          reconcile &&
+          event.costSource === RECONCILED_ESTIMATE_COST_SOURCE &&
+          usage.costUsd != null &&
+          usage.costSource !== RECONCILED_ESTIMATE_COST_SOURCE;
+        if (
+          (keepsRecordedCost && hasFinalModelCost(usage)) ||
+          (!entry.pending &&
+            entry.reconciliationState === "complete" &&
+            !reconcile &&
+            !correctsEstimate)
+        )
+          return;
+        if (keepsRecordedCost) {
+          usage = await tx.usageRecord.update({
+            where: { id: usage.id },
+            data: { costSource: RECONCILED_ESTIMATE_COST_SOURCE },
+          });
+        } else if (reconcile || correctsEstimate) {
+          usage = await tx.usageRecord.update({
+            where: { id: usage.id },
+            data: observation,
+          });
+        }
+        await settleModelCreditsTx(tx, entry.id, usage.costUsd, reconcile || correctsEstimate);
+        const complete = correctsEstimate || hasFinalModelCost(usage);
+        await tx.modelCreditEntry.update({
+          where: { id: entry.id },
+          data: {
+            reconciliationState: complete ? "complete" : "pending",
+            ...(usage.providerRequestId ? { providerRequestId: usage.providerRequestId } : {}),
+            ...(complete ? { nextReconcileAt: null } : {}),
+          },
         });
-      } else if (reconcile || correctsEstimate) {
-        usage = await tx.usageRecord.update({
-          where: { id: usage.id },
-          data: observation,
-        });
-      }
-      await settleModelCreditsTx(tx, entry.id, usage.costUsd, reconcile || correctsEstimate);
-      const complete = correctsEstimate || hasFinalModelCost(usage);
-      await tx.modelCreditEntry.update({
-        where: { id: entry.id },
-        data: {
-          reconciliationState: complete ? "complete" : "pending",
-          ...(usage.providerRequestId ? { providerRequestId: usage.providerRequestId } : {}),
-          ...(complete ? { nextReconcileAt: null } : {}),
-        },
-      });
-    }),
+      }),
+    ),
   );
 }

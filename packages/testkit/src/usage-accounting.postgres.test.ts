@@ -204,7 +204,9 @@ describe.skipIf(!enabled)("persisted Pi usage accounting", () => {
       expect((await db.run.findUnique({ where: { id: cancelled.runId } }))?.status).toBe(
         "cancelled",
       );
-      const thread = await db.thread.findFirstOrThrow({ where: { botId: bot.id } });
+      const thread = await db.thread.findFirstOrThrow({
+        where: { runs: { some: { id: first.runId } } },
+      });
       const review = await runAutoReviewJudge({
         runtime: handles.runtime,
         checker: { provider: model.model.provider, model: model.model.id },

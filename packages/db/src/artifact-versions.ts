@@ -1,6 +1,7 @@
 import { MCP_APP_MIME_TYPE, STEP_SCREENSHOT_MIME_TYPES } from "@rakazo/contracts";
 import type { PrismaClient } from "./client.js";
 import { Prisma } from "./client.js";
+import { koalaChatArtifactVersionFilter } from "./koala-chats-artifact-versions.js";
 import { isUniqueViolation } from "./prisma-errors.js";
 
 /**
@@ -20,6 +21,7 @@ export async function resolveNextArtifactVersion(
     groupId?: string | null;
     name: string;
   },
+  conversation: Prisma.ArtifactWhereInput = {},
 ): Promise<{ rootArtifactId: string | null; version: number }> {
   const previous = await prisma.artifact.findFirst({
     where: {
@@ -30,6 +32,7 @@ export async function resolveNextArtifactVersion(
       standalone: false,
       // An MCP app's hidden HTML never starts or joins a file's version history.
       ...LISTED_ARTIFACT,
+      ...conversation,
     },
     orderBy: [{ version: "desc" }, { createdAt: "desc" }],
     select: { id: true, rootArtifactId: true, version: true },
@@ -57,6 +60,7 @@ export async function withResolvedArtifactVersion<T>(
     botId: string;
     groupId?: string | null;
     name: string;
+    chat?: { threadId?: string; runId?: string };
   },
   attempt: (db: Prisma.TransactionClient, version: ArtifactVersionWrite) => Promise<T>,
   options?: { timeout?: number },
@@ -68,7 +72,10 @@ export async function withResolvedArtifactVersion<T>(
         await tx.$queryRaw(Prisma.sql`
           SELECT pg_advisory_xact_lock(hashtextextended(${artifactVersionLockKey(params)}, 0))::text AS "lock"
         `);
-        const version = await resolveNextArtifactVersion(tx, params);
+        const conversation = params.chat
+          ? await koalaChatArtifactVersionFilter(tx, { ...params, chat: params.chat })
+          : {};
+        const version = await resolveNextArtifactVersion(tx, params, conversation);
         return await attempt(tx, version);
       }, options);
     } catch (error) {
@@ -86,7 +93,10 @@ function artifactVersionLockKey(params: {
   groupId?: string | null;
   name: string;
 }): string {
-  return [params.spaceId, params.botId, params.groupId ?? "", params.name.toLowerCase()].join(
-    "\u001f",
-  );
+  return [
+    params.spaceId,
+    params.groupId ? "" : params.botId,
+    params.groupId ?? "",
+    params.name.toLowerCase(),
+  ].join("\u001f");
 }

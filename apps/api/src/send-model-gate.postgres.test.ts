@@ -64,7 +64,9 @@ describe.skipIf(!enabled)("send model gate with a bot's own model (PostgreSQL)",
         new Request(`http://127.0.0.1/rpc/threads/${path}`, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ json: input }),
+          body: JSON.stringify({
+            json: { ...(input.botId === botId ? { threadId: identity.threadId } : {}), ...input },
+          }),
         }),
         { prefix: "/rpc", context: { actor } },
       );

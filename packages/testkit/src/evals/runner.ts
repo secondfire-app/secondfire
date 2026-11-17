@@ -113,6 +113,8 @@ export async function runTrial(
   // A group case talks to the subject inside a group thread; every other case uses its direct chat.
   let group: { id: string; threadId: string; memberIds: Map<string, string> } | undefined;
   let seededThreadId: string | undefined;
+  let humanThreadId: string | undefined;
+  let primaryThreadId: string | undefined;
   const seededPaths: Record<string, string> = {};
   const runIds: string[] = [];
   const runSteps = new Map<string, number>();
@@ -232,6 +234,10 @@ export async function runTrial(
       // Register before discard so a timeout still reaches cleanupActors.
       actors.push({ botId, cookie, ...persistedBot });
       await discardBotIntroRun(trial, cookie, botId);
+      primaryThreadId = (await prisma.thread.findUniqueOrThrow({ where: { primaryBotId: botId } }))
+        .id;
+      humanThreadId = (await rpc<{ threadId: string }>(app, cookie, "threads/get", { botId }))
+        .threadId;
       await rpc(app, cookie, "bots/update", {
         botId,
         modelProvider: options.connection.provider,
@@ -356,10 +362,12 @@ export async function runTrial(
     if (scenario.history) {
       const thread = group
         ? { id: group.threadId }
-        : await prisma.thread.findUniqueOrThrow({
-            where: { primaryBotId: botId },
-            select: { id: true },
-          });
+        : {
+            id:
+              scenario.routine || scenario.steps.some((step) => "fromPeer" in step)
+                ? primaryThreadId!
+                : humanThreadId!,
+          };
       seededThreadId = thread.id;
       // Attachments go through the product's upload path so their bytes are stored as uploads are.
       const files = new Map<
@@ -610,7 +618,7 @@ export async function runTrial(
         continue;
       }
       if (scenario.routine || "wakeRoutine" in step)
-        await rpc(app, cookie, "threads/markRead", { botId });
+        await rpc(app, cookie, "threads/markRead", { botId, threadId: primaryThreadId });
       const notificationOffset = notifications.sent.length;
       let runId: string;
       let scheduled: RoutineEvidence["scheduled"];
@@ -761,7 +769,10 @@ export async function runTrial(
       let seenToolCount = result.toolCalls;
       const terminal = await poll(async () => {
         const [run, toolCount] = await Promise.all([
-          prisma.run.findUnique({ where: { id: runId }, select: { status: true, error: true } }),
+          prisma.run.findUnique({
+            where: { id: runId },
+            select: { status: true, error: true, threadId: true },
+          }),
           countCurrentTools().then((count) => count + clearedToolCount),
         ]);
         seenToolCount = toolCount;
@@ -843,7 +854,12 @@ export async function runTrial(
           runId?: string | null;
           blocks: ClarificationBlock[];
         }>;
-      }>(app, cookie, "threads/get", group ? { groupId: group.id } : { botId });
+      }>(
+        app,
+        cookie,
+        "threads/get",
+        group ? { groupId: group.id } : { botId, threadId: terminal.threadId },
+      );
       approvalPending =
         terminal.status === "waiting_input" &&
         snap.messages.some((m) =>
@@ -1475,7 +1491,15 @@ export async function cleanupActors(
         continue;
       }
       try {
-        await rpc(handles.app, actorCookie, "threads/stop", { botId: bot.id });
+        const threads = await prisma.thread.findMany({
+          where: { botId: bot.id },
+          select: { id: true },
+        });
+        for (const thread of threads)
+          await rpc(handles.app, actorCookie, "threads/stop", {
+            botId: bot.id,
+            threadId: thread.id,
+          });
       } catch (error) {
         failures.push(error);
       }

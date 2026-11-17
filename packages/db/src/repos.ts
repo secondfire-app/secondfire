@@ -35,7 +35,7 @@ import { koalaChatRoster } from "./koala-chats-roster.js";
 import { createThreadMessageInTransaction } from "./messages.js";
 import { withNewestThreadMessages } from "./preview-messages.js";
 import { isUniqueViolation } from "./prisma-errors.js";
-import { runAsTenant } from "./row-security.js";
+import { currentDbContext, runAsTenant } from "./row-security.js";
 import { BotSectionNameConflictError, IsolationError } from "./scope.js";
 import { lockSpaceForContentCreation } from "./spaces.js";
 import {
@@ -193,6 +193,16 @@ export function createRepos(
   }
 
   async function listSpaceBotsForSpaces(spaceIds: string[], userId: string): Promise<SpaceBot[]> {
+    const context = currentDbContext();
+    // Only the explicitly system-scoped roster may switch companies. A tenant call
+    // keeps its original user and company even if its arguments name another one.
+    if (context?.kind !== "system") {
+      if (context?.kind !== "tenant" || context.userId !== userId) return [];
+      return listSpaceBotsInCompany(
+        spaceIds.filter((id) => id === context.spaceId),
+        userId,
+      );
+    }
     return (
       await Promise.all(
         spaceIds.map((spaceId) =>

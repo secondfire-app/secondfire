@@ -43,7 +43,10 @@ describe.skipIf(!enabled)("working bot visibility (PostgreSQL)", () => {
           name: "Sample team",
           botIds: [bot.id, peer.id],
         });
-        const target = await resolveThreadTarget(prisma, actor, { botId: bot.id });
+        const target = await resolveThreadTarget(prisma, actor, {
+          botId: bot.id,
+          threadId: bot.threadId,
+        });
         const groupTarget = await resolveThreadTarget(prisma, actor, { groupId: group.id });
         const scope = {
           spaceId: actor.spaceId,
@@ -188,7 +191,10 @@ describe.skipIf(!enabled)("working bot visibility (PostgreSQL)", () => {
           notifyOnFinish: true,
           name: "Sample Helper",
         });
-        const target = await resolveThreadTarget(prisma, actor, { botId: bot.id });
+        const target = await resolveThreadTarget(prisma, actor, {
+          botId: bot.id,
+          threadId: bot.threadId,
+        });
         const scope = {
           spaceId: actor.spaceId,
           userId: actor.userId,

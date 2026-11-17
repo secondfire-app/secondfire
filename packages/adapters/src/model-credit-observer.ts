@@ -6,6 +6,7 @@ import {
   organizationForMember,
   recordModelCreditReceipt,
   reserveModelCredits,
+  runAsSystem,
 } from "@rakazo/db";
 
 export class HostedModelCreditsRequiredError extends Error {}
@@ -22,20 +23,27 @@ export async function hostedModelCreditObserver(
     throw new HostedModelCreditsRequiredError(HOSTED_MODEL_CREDITS_REQUIRED_ERROR);
   return {
     beforeCall: (call) =>
-      reserveModelCredits(prisma, membership.organizationId, call.maxCostUsd ?? Number.NaN, {
-        callId: call.callId,
-        userId: scope.userId,
-        spaceId: scope.spaceId,
-        runId: call.runId,
-        provider: call.provider,
-        model: call.modelId,
-      }),
-    afterCall: (reservationId, usage) => recordModelCreditReceipt(prisma, reservationId, usage),
+      runAsSystem("reserve credits for the authorized server model call", () =>
+        reserveModelCredits(prisma, membership.organizationId, call.maxCostUsd ?? Number.NaN, {
+          callId: call.callId,
+          userId: scope.userId,
+          spaceId: scope.spaceId,
+          runId: call.runId,
+          provider: call.provider,
+          model: call.modelId,
+        }),
+      ),
+    afterCall: (reservationId, usage) =>
+      runAsSystem("persist the server model's credit receipt", () =>
+        recordModelCreditReceipt(prisma, reservationId, usage),
+      ),
     onRequestId: async (id, providerRequestId) => {
-      await prisma.modelCreditEntry.updateMany({
-        where: { id, providerRequestId: null },
-        data: { providerRequestId },
-      });
+      await runAsSystem("persist the server model's provider request identity", () =>
+        prisma.modelCreditEntry.updateMany({
+          where: { id, providerRequestId: null },
+          data: { providerRequestId },
+        }),
+      );
     },
   };
 }
