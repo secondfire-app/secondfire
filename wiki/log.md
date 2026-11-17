@@ -319,3 +319,7 @@ Richiesto: quando un'azienda crea un suo agente, Koala la guida in modo semiauto
 ## 17/11/2026 sera — «Procedi a fare tutto»
 
 Parole dell'owner: «Ok procedi a fare tutto dammi la coda le % e lo Stato di avanzamento con tempi di chiusura». Approvate anche le idee del giorno da mettere in programma (custode della memoria, assunzione guidata, vigile con cinque risposte che parte in ombra). Abbonamento Fable esaurito fino al 20/11 alle 22: si lavora con Opus 5.5 e Codex.
+
+## 17/11/2026 notte — Catalogo dei modelli installato
+
+Costruito dalla chat Codex dell'owner, riletto, corretto una volta, verificato e installato da chi guida. Per Grok l'elenco dei modelli viene chiesto all'abbonamento di ogni persona e si aggiorna da solo. Prova con un account Grok vero affidata all'owner.
