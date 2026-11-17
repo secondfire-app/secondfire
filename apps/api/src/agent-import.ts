@@ -485,7 +485,7 @@ export async function writeImportedBot<PreparedKey>(
   }
 
   const record: ImportRecord = { mcpServers: [] };
-  const credentials: { provider: string }[] = [];
+  const credentials: { provider: string; secretId: string }[] = [];
   const routineRows: Routine[] = [];
   const setup: AgentImportSetupItem[] = [];
   const added: { threadId: string; seq: number }[] = [];

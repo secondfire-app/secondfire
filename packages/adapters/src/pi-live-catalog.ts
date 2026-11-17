@@ -209,18 +209,20 @@ export class ProviderCatalogCache {
     if (!this.enabled || !isModelProviderAllowed("xai", "oauth")) return Promise.resolve(undefined);
     const version = createHash("sha256").update(row.ciphertext).digest("hex");
     return this.cache.read(
-      `${JSON.stringify(["xai", row.id])}:oauth:${version}`,
-      async (signal) => {
+      `${JSON.stringify(["xai", row.id])}:oauth`,
+      async (signal, fresh) => {
         const secret = parseModelSecret(await secrets.load(row.ciphertext, row.id));
-        if (secret.kind !== "oauth" || secret.reconnectRequired) return { attempted: false };
+        if (secret.kind !== "oauth" || secret.reconnectRequired)
+          return { attempted: false, remember: true };
         if (secret.credential.expires <= Date.now()) {
           onExpired?.(row.id);
-          return { attempted: false };
+          return { attempted: false, remember: true };
         }
         const token = secret.credential.access;
-        if (!token) return { attempted: false };
+        if (!token) return { attempted: false, remember: true };
         assertHeaderSafeApiKey(token);
         assertNoClaudeSubscriptionToken(token);
+        if (fresh) return { attempted: true, models: fresh };
         signal.throwIfAborted();
         const response = await (this.fetch ?? globalThis.fetch)(
           "https://api.x.ai/v1/language-models",
@@ -260,6 +262,8 @@ export class ProviderCatalogCache {
         );
         return { attempted: true, models: [...ids].sort(), needsConfirmation: !known };
       },
+      undefined,
+      version,
     );
   }
   read(credential: ProviderCatalogCredential, waitMs?: number): Promise<string[] | undefined> {

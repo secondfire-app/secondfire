@@ -168,6 +168,48 @@ describe("Grok subscription catalog", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it("keeps the original six-hour lifetime and stale answer across token rotation", async () => {
+    let now = 0;
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(response([first]))
+      .mockResolvedValueOnce(new Response(null, { status: 503 }));
+    const cache = new ProviderCatalogCache({ enabled: true, now: () => now, ttlMs: 60, fetch });
+    const read = (token: string) =>
+      cache.readXaiSubscription(
+        { ...row("a"), ciphertext: secret(token, 2_000_000_000_000) },
+        store,
+      );
+    expect(await read("one")).toEqual([first]);
+    now = 50;
+    expect(await read("two")).toEqual([first]);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    now = 61;
+    expect(await read("three")).toEqual([first]);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    const marker = {
+      id: "a",
+      ciphertext: JSON.stringify({ kind: "oauth", reconnectRequired: true }),
+    };
+    expect(await cache.readXaiSubscription(marker, store)).toBeUndefined();
+  });
+
+  it("remembers the auth kind and expired material until a retry or a new version", async () => {
+    const cache = new ProviderCatalogCache({ enabled: true, fetch: async () => response([first]) });
+    const refresh = vi.fn();
+    for (const ciphertext of ["fake-api-key", secret("old", 1)]) {
+      store.load.mockClear();
+      const old = { id: "negative", ciphertext };
+      await cache.readXaiSubscription(old, store, refresh);
+      await cache.readXaiSubscription(old, store, refresh);
+      expect(store.load).toHaveBeenCalledTimes(1);
+    }
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(
+      await cache.readXaiSubscription({ ...row("a"), id: "negative" }, store, refresh),
+    ).toEqual([first]);
+  });
+
   it("asks the existing refresh path for an expired credential without sending the token", async () => {
     const fetch = vi.fn();
     const refresh = vi.fn();
