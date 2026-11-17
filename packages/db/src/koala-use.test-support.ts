@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Client } from "pg";
 import { createDb } from "./client.js";
 import { createIsolatedKoalaDatabase } from "./koala-access-isolated-database.test-support.js";
+import { runAsSystem } from "./row-security.js";
 
 /** Real PostgreSQL identities and conversations shared by the origin-isolation suites. */
 export async function createKoalaUseFixture() {
@@ -70,6 +71,11 @@ export async function createKoalaUseFixture() {
       [id(`grant-${person}`), id("space"), id("bot"), id(person), level, boundaries],
     );
   }
+  await owner.query('DELETE FROM koala_access_privacy_history WHERE "spaceId"=$1', [id("space")]);
+  await owner.query(
+    'INSERT INTO koala_access_privacy_history (id,"spaceId",policy,"changedByUserId","changedByName","createdAt") VALUES ($1,$2,\'owner_and_admins\',$3,\'T\',now()-interval \'1 day\')',
+    [id("oversight"), id("space"), id("T")],
+  );
   for (const [chat, person] of [
     ["primary", "T"],
     ["private", "M"],
@@ -122,10 +128,15 @@ export async function createKoalaUseFixture() {
     A: await makeRun("run-a", "A", "other-a"),
     automatic: await makeRun("run-automatic", "M", "primary", "routine"),
   };
-  await owner.query(
-    'INSERT INTO koala_access_privacy_history (id,"spaceId",policy,"changedByUserId","changedByName","createdAt") VALUES ($1,$2,\'owner_and_admins\',$3,\'T\',now()-interval \'1 day\')',
-    [id("oversight"), id("space"), id("T")],
-  );
+  for (const person of ["T", "A"]) {
+    const [access] = await runAsSystem(
+      "verify invented oversight-only fixture",
+      () => db.$queryRaw<Array<{ full_history: boolean }>>`
+      SELECT full_history FROM koala_chats_access_rows(${id(person)}) WHERE thread_id=${id("private")}`,
+    );
+    if (access?.full_history !== false)
+      throw new Error("Fixture must grant oversight without full chat readership");
+  }
   return {
     id,
     db,
