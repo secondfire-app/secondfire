@@ -117,7 +117,7 @@ export async function savePersonCalls(
       JOIN space_members sm ON sm."spaceId" = t."spaceId" AND sm."userId" = ${userId}
       WHERE m.id = ${message.id} AND t.id = ${message.threadId} AND t."spaceId" = ${actor.spaceId}
         AND sm."userId" <> ${actor.userId}
-        AND koala_can_see_thread(t.id, sm."userId")
+        AND koala_can_read_thread(t.id, sm."userId")
       ON CONFLICT ("messageId", "userId") DO NOTHING`;
         if (count) saved.push(userId);
       }
@@ -149,7 +149,7 @@ export async function listPersonCalls(
     SELECT c."messageId", c."userId", c.ranges FROM koala_person_calls c
     JOIN messages m ON m.id = c."messageId" AND m."threadId" = c."threadId"
     WHERE c."spaceId" = ${actor.spaceId} AND c."threadId" = ${threadId} AND c."messageId" IN (${Sql.join(messageIds)})
-      AND koala_can_see_thread(c."threadId", ${actor.userId})`),
+      AND koala_can_read_thread(c."threadId", ${actor.userId})`),
   );
 }
 
@@ -173,7 +173,7 @@ export async function personCallChatIndex(prisma: PrismaClient, userId: string, 
       JOIN messages m ON m.id = c."messageId" AND m."threadId" = c."threadId"
       LEFT JOIN thread_reads r ON r."threadId" = c."threadId" AND r."spaceId" = c."spaceId" AND r."userId" = ${userId}
       WHERE c."spaceId" = ${spaceId}
-        AND koala_can_see_thread(t.id, ${userId})
+        AND koala_can_read_thread(t.id, ${userId})
         AND EXISTS (SELECT 1 FROM space_members sm WHERE sm."spaceId" = ${spaceId} AND sm."userId" = ${userId})
         AND ((b.id IS NOT NULL AND b."archivedAt" IS NULL) OR
           (g.id IS NOT NULL AND g."archivedAt" IS NULL AND

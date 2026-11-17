@@ -188,7 +188,16 @@ export async function openMemoryShell(page: Page, count = 60, agents = 3, theme 
     else if (method === "me" || method.startsWith("preferences/")) data = me;
     else if (method === "spaces/list")
       data = { spaces, current: { bots, botSections: [], groups: [] } };
+    else if (method === "koalaChats/list")
+      data = {
+        chats: [],
+        agents: bots.map(({ id, name }) => ({ id, name, canCreate: true })),
+        multiPerson: false,
+        company: { name: "Officine Rossi", managers: [me.name] },
+        privacy: { policy: "nobody", readers: [] },
+      };
     else if (method === "memorySheets/list") data = { sheets, skipped: 0 };
+    else if (method === "memoryReceipts/list") data = { receipts: [] };
     else if (method === "memorySheets/read")
       data = sheets.find((sheet) => sheet.path === input.path);
     else if (

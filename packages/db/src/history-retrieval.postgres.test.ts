@@ -6,7 +6,11 @@ import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Prisma } from "./client.js";
 import { PrismaClient } from "./client.js";
-import { readHistory, searchHistory } from "./history-retrieval.js";
+import {
+  readHistory as queryReadHistory,
+  searchHistory as querySearchHistory,
+} from "./history-retrieval.js";
+import { createKoalaHistoryQueryFixture } from "./koala-chats-history.test-support.js";
 
 // Temporary synthetic tables shadow product tables. Never inspect existing chat content.
 const enabled = process.env.VERIFY_DATABASE && process.env.DATABASE_URL;
@@ -14,6 +18,15 @@ const postgres = enabled ? describe : describe.skip;
 postgres("history retrieval (PostgreSQL)", () => {
   let pool: Pool;
   let prisma: PrismaClient;
+  let authorization: Awaited<ReturnType<typeof createKoalaHistoryQueryFixture>>;
+  const readHistory: typeof queryReadHistory = async (client, scope, input) => {
+    await authorization.authorize(pool, scope);
+    return queryReadHistory(client, scope, input);
+  };
+  const searchHistory: typeof querySearchHistory = async (client, scope, input) => {
+    await authorization.authorize(pool, scope);
+    return querySearchHistory(client, scope, input);
+  };
   const scope = {
     spaceId: "synthetic-space",
     userId: "synthetic-user",
@@ -31,7 +44,8 @@ postgres("history retrieval (PostgreSQL)", () => {
     )
       .replace(/^--.*$/gm, "")
       .replace("CONCURRENTLY ", "");
-    pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
+    authorization = await createKoalaHistoryQueryFixture();
+    pool = new Pool({ connectionString: authorization.runtimeUrl, max: 1 });
     prisma = new PrismaClient({ adapter: new PrismaPg(pool, { schema: "pg_temp" }) });
     await pool.query(`
       CREATE TEMP TABLE bots (id text PRIMARY KEY, "spaceId" text, "userId" text, "archivedAt" timestamptz);
@@ -60,10 +74,11 @@ postgres("history retrieval (PostgreSQL)", () => {
       ALTER TABLE bots ADD COLUMN name text DEFAULT 'History bot';
       ALTER TABLE chat_groups ADD COLUMN name text DEFAULT 'History group';
     `);
-  });
+  }, 120_000);
   afterAll(async () => {
     await prisma?.$disconnect();
     await pool?.end();
+    await authorization?.cleanup();
   });
   it("hides waiting messages per bot in searches, anchors and neighbors until assigned", async () => {
     await pool.query(`

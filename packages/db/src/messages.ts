@@ -1,6 +1,7 @@
 import type { MessageAuthor, MessageBlock, ToolHistory } from "@rakazo/contracts";
 import { splitToolHistory } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "./client.js";
+import { koalaRecordChatMessage } from "./koala-chats-provenance.js";
 import { markThreadUnreadForMembers } from "./thread-reads.js";
 import { THREAD_LOCK_TRANSACTION_OPTIONS, withTransactionRetry } from "./transaction-retry.js";
 
@@ -140,19 +141,10 @@ export async function createThreadMessageInTransaction(
     allowCancelled: input.allowCancelledRun,
     lease: input.lease,
   });
-  // A bot's message is new to everyone in the Space; a person's is new to everyone else.
-  if (input.markUnread ?? (input.role === "bot" || input.authorUserId !== undefined)) {
-    await markThreadUnreadForMembers(tx, {
-      threadId: input.threadId,
-      spaceId: thread.spaceId,
-      seq: thread.nextMessageSeq - 1,
-      exceptUserId: input.authorUserId,
-    });
-  }
   // Kept calls never stay in the blocks clients read; they go in their own encrypted column.
   const split = splitToolHistory(input.blocks);
   const toolHistory = input.toolHistory ?? split.toolHistory;
-  return tx.message.create({
+  const message = await tx.message.create({
     data: {
       threadId: input.threadId,
       seq: thread.nextMessageSeq - 1,
@@ -167,6 +159,17 @@ export async function createThreadMessageInTransaction(
       clientNonce: input.clientNonce,
     },
   });
+  await koalaRecordChatMessage(tx, message, split.blocks);
+  // A bot's message is new to everyone in the Space; a person's is new to everyone else.
+  if (input.markUnread ?? (input.role === "bot" || input.authorUserId !== undefined)) {
+    await markThreadUnreadForMembers(tx, {
+      threadId: input.threadId,
+      spaceId: thread.spaceId,
+      seq: thread.nextMessageSeq - 1,
+      exceptUserId: input.authorUserId,
+    });
+  }
+  return message;
 }
 
 /** One lookup for every author on a page. A deleted account has no author. */

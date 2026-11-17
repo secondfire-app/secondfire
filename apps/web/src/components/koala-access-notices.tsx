@@ -74,8 +74,8 @@ export function KoalaAccessNotice({
       </p>
       <p className="text-body-sm leading-relaxed text-muted-foreground">
         <Trans>
-          If this adds readers, earlier messages keep the previous rule. This rule will apply when
-          private chats become available.
+          If this adds readers, they can read only messages written after the change. Removing
+          readers takes effect immediately.
         </Trans>
       </p>
       <p className="text-label text-muted-foreground">

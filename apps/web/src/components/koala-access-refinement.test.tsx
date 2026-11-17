@@ -248,6 +248,9 @@ describe("removing a person from a team says what the person loses (04)", () => 
       "Jack will no longer use the agents given to Sales: Purchases and Support.",
     );
     expect(dialog()?.textContent).toContain("Access given to Jack directly does not change.");
+    expect(dialog()?.textContent).toContain(
+      "Chats they opened remain theirs to read, without writing.",
+    );
   });
   it("never promises other teams or other agents the person does not have", async () => {
     lost = [{ id: "legal", name: "Legal" }];
@@ -321,11 +324,13 @@ describe("company screens after the comparison (02, 03, 05, 07, 08)", () => {
     );
     expect(labels).not.toContain("Change role for Marta");
   });
-  it("says what is coming soon: private chats, with the rule that will apply", async () => {
+  it("describes the active private-chat policy after merging stage two", async () => {
     await companyView();
     await click("Privacy");
-    expect(text()).toContain("Private chats are coming soon.");
-    expect(text()).not.toContain("private chats, coming soon");
+    expect(text()).toContain(
+      "This is the company rule for private chats. Only the owner can change it.",
+    );
+    expect(text()).not.toContain("coming soon");
   });
   it("shows a member the answer in full text inside a bordered box", async () => {
     company.me = {

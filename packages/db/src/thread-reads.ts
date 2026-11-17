@@ -41,7 +41,8 @@ export async function markThreadUnreadForMembers(
       SELECT ${input.threadId}, m."userId", m."spaceId", true, ${input.seq - 1}::int
       FROM space_members m
       WHERE m."spaceId" = ${input.spaceId} AND m."userId" <> ${input.exceptUserId ?? ""}
-        AND koala_can_see_thread(${input.threadId}, m."userId")
+        AND EXISTS (SELECT 1 FROM koala_chats_access_rows(m."userId") a
+          WHERE a.thread_id=${input.threadId} AND a.full_history)
       ON CONFLICT ("threadId", "userId") DO UPDATE SET unread = true`,
   );
 }

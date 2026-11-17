@@ -1,0 +1,339 @@
+// @vitest-environment jsdom
+import type { KoalaChatSharing, KoalaChatSummary } from "@rakazo/contracts";
+import type { ReactNode } from "react";
+import { act } from "react";
+import type { Root } from "react-dom/client";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { RpcClient } from "../../lib/rpc";
+import { KoalaChatSharingSheet } from "./koala-chats-sharing";
+import {
+  KoalaChatHeading,
+  KoalaChatRemoved,
+  KoalaChatRow,
+  KoalaChatsEmptyAgents,
+  KoalaChatsRows,
+  KoalaChatTimelineLines,
+  KoalaChatTranscriptNotice,
+  KoalaChatWritingNotice,
+} from "./koala-chats-ui";
+
+const context = vi.hoisted(() => ({ state: null as unknown }));
+vi.mock("./koala-chats-data", () => ({ useKoalaChatsContext: () => context.state }));
+
+vi.mock("@lingui/react/macro", async (original) => ({
+  ...(await original<typeof import("@lingui/react/macro")>()),
+  Trans: ({ children }: { children: ReactNode }) => children,
+}));
+let host: HTMLDivElement, root: Root;
+beforeEach(() => {
+  context.state = null;
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  host.remove();
+  vi.unstubAllGlobals();
+});
+const chat: KoalaChatSummary = {
+  threadId: "private",
+  botId: "legal",
+  ownerUserId: "M",
+  ownerName: "Marta",
+  title: "Invented contract",
+  kind: "personal",
+  isLegacy: false,
+  owned: true,
+  shared: false,
+  oversight: false,
+  readOnly: false,
+  unread: false,
+  version: 0,
+  updatedAt: "2026-11-16T10:00:00Z",
+};
+const view: KoalaChatSharing = {
+  chat,
+  recipients: [],
+  candidates: [
+    { kind: "user", id: "L", name: "Luca", people: 1, eligible: true, leftAt: null },
+    { kind: "user", id: "H", name: "Hidden", people: 1, eligible: false, leftAt: null },
+  ],
+  departed: [],
+  multiPerson: true,
+  privacy: { policy: "nobody", readers: [] },
+  access: {
+    level: "full",
+    reason: "owner",
+    sources: [],
+    boundaries: {
+      mode: "act",
+      email: true,
+      files: true,
+      computer: true,
+      instructions: true,
+      memory: true,
+      activity: true,
+    },
+  },
+};
+async function click(text: string) {
+  const button = [...document.body.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === text,
+  );
+  expect(button).toBeTruthy();
+  await act(async () => button!.click());
+}
+
+describe("chat list and sharing", () => {
+  it("independent review: keeps migrated activity outside personal sharing and rename commands", async () => {
+    const primary = {
+      ...chat,
+      kind: "primary" as const,
+      isLegacy: true,
+      shared: true,
+      owned: false,
+    };
+    context.state = { chat: primary, list: { data: { multiPerson: true } }, setSheet: vi.fn() };
+    await act(async () =>
+      root.render(
+        <>
+          <KoalaChatRow chat={primary} selected={false} onSelect={() => {}} onRename={() => {}} />
+          <KoalaChatHeading />
+          <KoalaChatTranscriptNotice />
+        </>,
+      ),
+    );
+    expect(host.textContent).toContain("Agent activity");
+    expect(host.textContent).not.toContain("Invented contract");
+    expect(host.querySelector('[aria-label="Who can read this chat"]')).toBeNull();
+    expect(host.querySelector('[aria-label^="Rename"]')).toBeNull();
+    expect(host.textContent).toContain("People with full access");
+  });
+
+  it("uses the four row signs without a lock on a private owned chat", async () => {
+    const render = async (value: KoalaChatSummary) =>
+      act(async () =>
+        root.render(
+          <KoalaChatRow chat={value} selected={false} onSelect={() => {}} onRename={() => {}} />,
+        ),
+      );
+    await render(chat);
+    expect(host.querySelector("svg.lucide-lock")).toBeNull();
+    expect(host.querySelector("[data-chat-owner]")).toBeNull();
+    expect(host.querySelector("[data-chat-shared]")).toBeNull();
+    await render({ ...chat, shared: true });
+    expect(host.querySelector("[data-chat-shared]")).not.toBeNull();
+    await render({ ...chat, owned: false });
+    expect(host.querySelector("[data-chat-owner]")?.textContent).toBe("M");
+    await render({ ...chat, unread: true });
+    expect(host.querySelector("[data-chat-unread]")).not.toBeNull();
+    expect(host.querySelector("time")).toBeNull();
+  });
+  it("keeps edits local, disables hidden recipients, and asks before sharing risky history", async () => {
+    const setSharing = vi.fn(async (_input: unknown) => ({
+      saved: false,
+      version: 0,
+      warnings: [{ feature: "email", responses: 2 }],
+      warningToken: "warning",
+    }));
+    await act(async () =>
+      root.render(
+        <KoalaChatSharingSheet
+          view={view}
+          agentName="Legal"
+          api={{ setSharing } as unknown as RpcClient["koalaChats"]}
+          onClose={() => {}}
+          onSaved={async () => {}}
+          onLeft={() => {}}
+        />,
+      ),
+    );
+    expect(
+      [...document.body.querySelectorAll("button")].find((button) => button.textContent === "Save")
+        ?.disabled,
+    ).toBe(true);
+    await click("Add teams or people");
+    expect(document.body.textContent).toContain("Hidden");
+    expect(document.body.querySelectorAll('input[type="checkbox"]:enabled')).toHaveLength(1);
+    expect(document.body.querySelectorAll('input[type="checkbox"]:disabled')).toHaveLength(1);
+    await act(async () =>
+      document.body.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click(),
+    );
+    expect(setSharing).not.toHaveBeenCalled();
+    await click("Done");
+    await click("Save");
+    expect(document.body.textContent).toContain(
+      "This chat contains answers made with things others do not have",
+    );
+    expect(document.body.textContent).toContain("2");
+    await click("Share anyway");
+    expect(setSharing.mock.calls.at(-1)?.[0]).toMatchObject({
+      warningToken: "warning",
+      recipients: [{ kind: "user", id: "L" }],
+    });
+  });
+  it("shows unrecorded older answers without claiming restricted features or zero answers", async () => {
+    const selected = { ...view, recipients: [], candidates: view.candidates };
+    const setSharing = vi.fn(async () => ({
+      saved: false,
+      version: 0,
+      warnings: [],
+      provenance: "unrecorded",
+      warningToken: "legacy",
+    }));
+    await act(async () =>
+      root.render(
+        <KoalaChatSharingSheet
+          view={selected}
+          agentName="Legal"
+          api={{ setSharing } as unknown as RpcClient["koalaChats"]}
+          onClose={() => {}}
+          onSaved={async () => {}}
+          onLeft={() => {}}
+        />,
+      ),
+    );
+    await click("Add teams or people");
+    await act(async () =>
+      document.body.querySelector<HTMLInputElement>('input[type="checkbox"]:enabled')!.click(),
+    );
+    await click("Done");
+    await click("Save");
+    expect(document.body.textContent).toContain("was not recorded");
+    expect(document.body.textContent).not.toContain("0 answers");
+    expect(document.body.textContent).not.toContain("things others do not have");
+  });
+  it("lets recipients leave only after a confirmation and never offers sharing edits", async () => {
+    const leave = vi.fn(async () => ({ ok: true })),
+      onLeft = vi.fn();
+    await act(async () =>
+      root.render(
+        <KoalaChatSharingSheet
+          view={{ ...view, chat: { ...chat, owned: false, shared: true } }}
+          agentName="Legal"
+          api={{ leave } as unknown as RpcClient["koalaChats"]}
+          onClose={() => {}}
+          onSaved={async () => {}}
+          onLeft={onLeft}
+        />,
+      ),
+    );
+    expect(document.body.textContent).not.toContain("Add teams or people");
+    await click("Leave this chat");
+    expect(leave).not.toHaveBeenCalled();
+    await click("Leave");
+    expect(leave).toHaveBeenCalledWith({ threadId: "private" });
+    expect(onLeft).toHaveBeenCalled();
+  });
+  it("hides sharing for one person and shows the private and shared pills otherwise", async () => {
+    for (const [multiPerson, shared] of [
+      [false, false],
+      [true, false],
+      [true, true],
+    ]) {
+      context.state = {
+        chat: { ...chat, shared },
+        list: { data: { multiPerson } },
+        setSheet: vi.fn(),
+      };
+      await act(async () => root.render(<KoalaChatHeading />));
+      expect(Boolean(host.querySelector("button"))).toBe(multiPerson);
+      if (multiPerson) expect(host.textContent).toContain(shared ? "Shared" : "Private");
+    }
+  });
+  it("keeps retained chats read-only and removes the new-chat action", async () => {
+    context.state = {
+      botId: "legal",
+      chat: { ...chat, readOnly: true },
+      list: {
+        data: {
+          agents: [{ id: "legal", name: "Legal", canCreate: false }],
+          chats: [chat],
+          company: { managers: ["Owner"] },
+        },
+      },
+    };
+    await act(async () =>
+      root.render(
+        <>
+          <KoalaChatsRows botId="legal" />
+          <KoalaChatWritingNotice />
+        </>,
+      ),
+    );
+    expect(host.textContent).not.toContain("New chat");
+    expect(host.querySelector('[role="status"]')?.textContent).toContain(
+      "This chat remains yours to read",
+    );
+    context.state = { removed: true, onExit: vi.fn() };
+    await act(async () => root.render(<KoalaChatRemoved />));
+    expect(host.textContent).toContain("You can no longer see this chat");
+  });
+  it("hides cached chat details and writing advice immediately after revocation", async () => {
+    context.state = {
+      chat: { ...chat, shared: true },
+      removed: true,
+      onExit: vi.fn(),
+      list: {
+        data: {
+          agents: [{ id: "legal", name: "Cached agent" }],
+          company: { managers: ["Owner"] },
+        },
+      },
+      sharing: { data: { access: { ...view.access, level: "limited" } } },
+    };
+    await act(async () =>
+      root.render(
+        <>
+          <KoalaChatHeading />
+          <KoalaChatWritingNotice />
+          <KoalaChatRemoved />
+        </>,
+      ),
+    );
+    expect(host.textContent).toContain("You can no longer see this chat");
+    expect(host.textContent).not.toContain("Cached agent");
+    expect(host.textContent).not.toContain(chat.title);
+    expect(host.textContent).not.toContain("You write to");
+  });
+  it("explains empty chats, no agents and owner-only private-reading traces", async () => {
+    const state = {
+      chat,
+      list: {
+        data: { multiPerson: true, privacy: { policy: "owner" }, company: { managers: ["Owner"] } },
+      },
+      traces: {
+        data: {
+          changes: [],
+          reads: [
+            {
+              readerUserId: "T",
+              readerName: "Owner",
+              readerRole: "owner",
+              firstOpenedAt: "2026-11-16T10:00:00Z",
+            },
+          ],
+        },
+      },
+    };
+    context.state = state;
+    await act(async () =>
+      root.render(
+        <>
+          <KoalaChatTranscriptNotice empty />
+          <KoalaChatsEmptyAgents companyName="Invented company" />
+          <KoalaChatTimelineLines />
+        </>,
+      ),
+    );
+    expect(host.textContent).toContain("It is private: you open it and you read it");
+    expect(host.textContent).toContain("No agents yet");
+    expect(host.textContent).toContain("opened this chat");
+    context.state = { ...state, chat: { ...chat, owned: false } };
+    await act(async () => root.render(<KoalaChatTimelineLines />));
+    expect(host.textContent).toBe("");
+  });
+});

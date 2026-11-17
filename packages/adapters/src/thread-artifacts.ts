@@ -93,6 +93,7 @@ export async function attachWorkspaceFileToThread(
         botId: input.botId,
         groupId: input.groupId,
         name,
+        chat: { runId: input.runId },
       },
       async (tx, { rootArtifactId, version }) => {
         const artifact = await tx.artifact.create({

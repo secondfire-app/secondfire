@@ -31,9 +31,11 @@ import {
 import { requireKoalaBotAccess, requireKoalaCompanyManager } from "./koala-access.js";
 import { koalaGuardSectionDelete } from "./koala-access-layout.js";
 import { koalaVisibleBots } from "./koala-access-visibility.js";
+import { koalaChatRoster } from "./koala-chats-roster.js";
 import { createThreadMessageInTransaction } from "./messages.js";
 import { withNewestThreadMessages } from "./preview-messages.js";
 import { isUniqueViolation } from "./prisma-errors.js";
+import { currentDbContext, runAsTenant } from "./row-security.js";
 import { BotSectionNameConflictError, IsolationError } from "./scope.js";
 import { lockSpaceForContentCreation } from "./spaces.js";
 import {
@@ -191,6 +193,25 @@ export function createRepos(
   }
 
   async function listSpaceBotsForSpaces(spaceIds: string[], userId: string): Promise<SpaceBot[]> {
+    const context = currentDbContext();
+    // Only the explicitly system-scoped roster may switch companies. A tenant call
+    // keeps its original user and company even if its arguments name another one.
+    if (context?.kind !== "system") {
+      if (context?.kind !== "tenant" || context.userId !== userId) return [];
+      return listSpaceBotsInCompany(
+        spaceIds.filter((id) => id === context.spaceId),
+        userId,
+      );
+    }
+    return (
+      await Promise.all(
+        spaceIds.map((spaceId) =>
+          runAsTenant({ spaceId, userId }, () => listSpaceBotsInCompany([spaceId], userId)),
+        ),
+      )
+    ).flat();
+  }
+  async function listSpaceBotsInCompany(spaceIds: string[], userId: string): Promise<SpaceBot[]> {
     if (spaceIds.length === 0) return [];
     const rows = await prisma.bot.findMany({
       where: {
@@ -214,7 +235,11 @@ export function createRepos(
       },
       orderBy: [{ pinned: "desc" }, { position: "asc" }, { createdAt: "asc" }],
     });
-    const bots = await withNewestThreadMessages(prisma, await withLatestBotRuns(prisma, rows), 1);
+    const bots = await withNewestThreadMessages(
+      prisma,
+      await withLatestBotRuns(prisma, await koalaChatRoster(prisma, userId, rows)),
+      1,
+    );
     return (await koalaVisibleBots(prisma, { userId }, bots)).map((bot) => {
       if (!bot.thread) throw new IsolationError("Bot is missing its thread");
       const activeRun = primaryActiveRun(bot.runs);
@@ -241,7 +266,7 @@ export function createRepos(
     });
   }
 
-  return {
+  const repos = {
     async listBotSections(actor: Actor): Promise<BotSection[]> {
       return listBotSectionsForSpaces([actor.spaceId]);
     },
@@ -368,18 +393,20 @@ export function createRepos(
     async listBots(actor: Actor, options: { archived?: boolean } = {}): Promise<Bot[]> {
       const bots = await withLatestBotRuns(
         prisma,
-        await prisma.bot.findMany({
-          where: {
-            spaceId: actor.spaceId,
-            archivedAt: options.archived ? { not: null } : null,
-          },
-          include: {
-            thread: { include: { reads: readStateFor(actor.userId) } },
-            runs: activeRunSelection,
-            computer: { select: { scope: true } },
-          },
-          orderBy: [{ pinned: "desc" }, { position: "asc" }, { createdAt: "asc" }],
-        }),
+        await prisma.bot
+          .findMany({
+            where: {
+              spaceId: actor.spaceId,
+              archivedAt: options.archived ? { not: null } : null,
+            },
+            include: {
+              thread: { include: { reads: readStateFor(actor.userId) } },
+              runs: activeRunSelection,
+              computer: { select: { scope: true } },
+            },
+            orderBy: [{ pinned: "desc" }, { position: "asc" }, { createdAt: "asc" }],
+          })
+          .then((rows) => koalaChatRoster(prisma, actor.userId, rows)),
       );
       const threadIds = bots.flatMap((bot) => (bot.thread ? [bot.thread.id] : []));
       const callMessages =
@@ -723,5 +750,10 @@ export function createRepos(
       );
       return mapBot(updated);
     },
+  };
+  return {
+    ...repos,
+    listBots: (actor: Actor, options: { archived?: boolean } = {}) =>
+      runAsTenant(actor, () => repos.listBots(actor, options)),
   };
 }

@@ -82,6 +82,7 @@ function fixture(
       $contentEncryption: () =>
         encryptedCheckpoint
           ? {
+              openRows: async (_model: string, rows: unknown[]) => rows,
               ring: {
                 encryptWrites: true,
                 byId: async () => ({

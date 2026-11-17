@@ -19,6 +19,8 @@ import {
   createThreadMessageInTransaction,
   IsolationError,
   isUniqueViolation,
+  koalaRequireChatClear,
+  koalaRequireWritableThread,
   loadMessageAuthor,
   lockSpaceGroup,
   THREAD_LOCK_TRANSACTION_OPTIONS,
@@ -111,7 +113,11 @@ export function threadsRoutes(ctx: RouterContext) {
         )?.botId ?? target.memberBotIds[0]!);
   const send = async (
     actor: Actor,
-    input: Parameters<typeof sendThreadMessage>[3] & { botId?: string; groupId?: string },
+    input: Parameters<typeof sendThreadMessage>[3] & {
+      botId?: string;
+      groupId?: string;
+      threadId?: string;
+    },
     startRoutines?: Parameters<typeof sendThreadMessage>[5],
   ) => {
     const hasPeople = input.mentions?.some(
@@ -292,6 +298,7 @@ export function threadsRoutes(ctx: RouterContext) {
       }),
       react: authed.threads.react.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input);
+        await koalaRequireWritableThread(deps.prisma, context.actor, target.threadId);
         // Without a model or while teaching, the reaction is still saved; it just starts no turn.
         const mayStartTurn =
           (!(await modelSetup(deps, context.actor)).needsModel ||
@@ -316,16 +323,19 @@ export function threadsRoutes(ctx: RouterContext) {
       }),
       stop: authed.threads.stop.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input);
+        await koalaRequireWritableThread(deps.prisma, context.actor, target.threadId);
         await stopThreadRuns(deps, context.actor, target);
         return { ok: true as const };
       }),
       stopHelper: authed.threads.stopHelper.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input);
+        await koalaRequireWritableThread(deps.prisma, context.actor, target.threadId);
         await stopThreadRuns(deps, context.actor, target, input.messageId);
         return { ok: true as const };
       }),
       clear: authed.threads.clear.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input);
+        await koalaRequireChatClear(deps.prisma, context.actor, target.threadId);
         const contextBotId = target.kind === "bot" ? target.botId : target.memberBotIds[0];
         if (!contextBotId) throw new IsolationError();
         const { cancelledRunIds, historyCompactionGeneration, removedStorageKeys } =
@@ -353,6 +363,7 @@ export function threadsRoutes(ctx: RouterContext) {
       }),
       followUp: authed.threads.followUp.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input);
+        await koalaRequireWritableThread(deps.prisma, context.actor, target.threadId);
         if (target.kind === "bot") {
           await assertTeachingSendAllowed(deps.prisma, context.actor.spaceId, target.botId);
           const sent = await deps.events.sendUserMessage({
@@ -473,6 +484,7 @@ export function threadsRoutes(ctx: RouterContext) {
       }),
       answerCall: callsEnabled.threads.answerCall.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input);
+        await koalaRequireWritableThread(deps.prisma, context.actor, target.threadId);
         if (target.kind !== "bot") throw new IsolationError();
         const answered = await settleCallRequest(deps, {
           threadId: target.threadId,
@@ -486,6 +498,7 @@ export function threadsRoutes(ctx: RouterContext) {
       }),
       declineCall: callsEnabled.threads.declineCall.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input);
+        await koalaRequireWritableThread(deps.prisma, context.actor, target.threadId);
         if (target.kind !== "bot") throw new IsolationError();
         const declined = await settleCallRequest(deps, {
           threadId: target.threadId,
@@ -499,6 +512,7 @@ export function threadsRoutes(ctx: RouterContext) {
       }),
       endCall: callsEnabled.threads.endCall.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input);
+        await koalaRequireWritableThread(deps.prisma, context.actor, target.threadId);
         if (target.kind !== "bot") throw new IsolationError();
         await assertTeachingSendAllowed(deps.prisma, context.actor.spaceId, target.botId);
         const { botId, threadId } = target;
@@ -604,6 +618,7 @@ export function threadsRoutes(ctx: RouterContext) {
       }),
       answer: authed.threads.answer.handler(async ({ context, input }) => {
         const target = await resolveThreadTarget(deps.prisma, context.actor, input);
+        await koalaRequireWritableThread(deps.prisma, context.actor, target.threadId);
         const answered = await deps.events
           .answerRunInput({
             spaceId: context.actor.spaceId,

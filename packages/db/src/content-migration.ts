@@ -3,6 +3,7 @@ import { Prisma } from "./client.js";
 import { ciphertextKeyId, isCiphertext, jsonKeyIds, jsonNeedsSealing } from "./content-crypto.js";
 import { contentEncryptionOf, ENCRYPTED_MODELS } from "./content-encryption.js";
 import type { ContentKeyRing } from "./content-keys.js";
+import { koalaLoadChatSummaries } from "./koala-chats-summaries.js";
 
 /**
  * - encrypt: seal plaintext rows (the rollout migration).
@@ -105,8 +106,11 @@ const TABLES: TableSpec[] = [
     columns: ["historyCompactionSummary"],
     json: false,
     scan: (cursor, limit) => Prisma.sql`
-      SELECT id, jsonb_build_array("historyCompactionSummary") AS values, "spaceId", "userId" AS owner FROM threads
-      WHERE id > ${cursor} AND "historyCompactionSummary" IS NOT NULL ORDER BY id LIMIT ${limit}`,
+      SELECT t.id, jsonb_build_array(COALESCE(s.summary,t."historyCompactionSummary")) AS values,
+        t."spaceId", t."userId" AS owner FROM threads t
+      LEFT JOIN koala_chats_summaries s ON s."threadId"=t.id
+      WHERE t.id > ${cursor} AND COALESCE(s.summary,t."historyCompactionSummary") IS NOT NULL
+      ORDER BY t.id LIMIT ${limit}`,
     writePlaintext: (id, row) =>
       Prisma.sql`UPDATE threads SET "historyCompactionSummary" = ${row.historyCompactionSummary as string} WHERE id = ${id}`,
   },
@@ -228,7 +232,8 @@ async function rewrite(
           },
         },
       ])) as Array<Record<string, unknown> & { id: string }>;
-      for (const row of rows) {
+      const content = table.model === "Thread" ? await koalaLoadChatSummaries(tx, rows) : rows;
+      for (const row of content) {
         const columns = table.columns.filter((column) => row[column] != null);
         if (!columns.length) continue;
         if (mode === "decrypt") {
@@ -354,8 +359,9 @@ export async function contentEncryptionStatus(
     UNION ALL
     SELECT 'memory_revisions', count(*), count(*) FILTER (WHERE content NOT LIKE 'rkz1:%') FROM memory_revisions
     UNION ALL
-    SELECT 'threads', count(*) FILTER (WHERE "historyCompactionSummary" IS NOT NULL),
-      count(*) FILTER (WHERE "historyCompactionSummary" NOT LIKE 'rkz1:%') FROM threads
+    SELECT 'threads', count(*) FILTER (WHERE COALESCE(s.summary,t."historyCompactionSummary") IS NOT NULL),
+      count(*) FILTER (WHERE COALESCE(s.summary,t."historyCompactionSummary") NOT LIKE 'rkz1:%')
+      FROM threads t LEFT JOIN koala_chats_summaries s ON s."threadId"=t.id
     UNION ALL
     SELECT 'bot_email_messages', count(*), count(*) FILTER (WHERE NOT (text LIKE 'rkz1:%'
       AND subject LIKE 'rkz1:%' AND "fromAddress" LIKE 'rkz1:%' AND "fromName" LIKE 'rkz1:%'))

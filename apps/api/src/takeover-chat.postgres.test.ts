@@ -239,7 +239,12 @@ describePostgres("chat replies during screen takeover (PostgreSQL)", () => {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
-            json: { botId: bot.id, text: "The fixture code is 1234.", ...input },
+            json: {
+              botId: bot.id,
+              ...(input.groupId ? {} : { threadId: thread.id }),
+              text: "The fixture code is 1234.",
+              ...input,
+            },
           }),
         }),
         { prefix: "/rpc", context: { actor } },

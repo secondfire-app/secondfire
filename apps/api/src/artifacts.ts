@@ -25,6 +25,8 @@ import {
   HIDDEN_ARTIFACT_MIME_TYPES,
   IsolationError,
   isRecordNotFound,
+  koalaBindChatArtifact,
+  koalaChatArtifactReplayMatches,
   Prisma,
   withResolvedArtifactVersion,
 } from "@rakazo/db";
@@ -39,6 +41,7 @@ export async function createOwnedArtifact(
   input: {
     botId: string;
     groupId?: string;
+    threadId?: string;
     name: string;
     description?: string;
     mimeType: string;
@@ -55,7 +58,11 @@ export async function createOwnedArtifact(
       : input.mimeType;
   validateAttachmentMimeType(mimeType);
   const bytes = decodeAttachmentBase64(input.contentBase64, deps.maxUploadSizeBytes);
-  return storeOwnedArtifact(deps, actor, { ...input, mimeType, bytes });
+  return storeOwnedArtifact(deps, actor, {
+    ...input,
+    mimeType,
+    bytes,
+  });
 }
 
 /** A stored inbound attachment plus its downloaded content when it was fresh. */
@@ -130,6 +137,7 @@ async function storeOwnedArtifact(
   input: {
     botId: string;
     groupId?: string;
+    threadId?: string;
     name: string;
     description?: string;
     mimeType: string;
@@ -149,10 +157,11 @@ async function storeOwnedArtifact(
       botId: input.botId,
       groupId: input.groupId,
       name: input.name,
+      chat: { threadId: input.threadId },
     },
     async (tx, { rootArtifactId, version }) => {
       // A retry of the same upload has the same name and target, so it waits on the same lock.
-      const raced = await findReplayedArtifact(tx, actor, input);
+      const raced = await findReplayedArtifact(tx, actor, input, true);
       if (raced) return { row: raced, replay: true };
       const created = await tx.artifact.create({
         data: {
@@ -172,6 +181,7 @@ async function storeOwnedArtifact(
           clientNonce: input.clientNonce,
         },
       });
+      if (input.threadId) await koalaBindChatArtifact(tx, input.threadId, created.id);
       return { row: created, replay: false };
     },
   ).catch(async (error) => {
@@ -184,9 +194,10 @@ async function storeOwnedArtifact(
 
 /** The artifact an earlier upload with this nonce created; a nonce reused for another chat is refused. */
 async function findReplayedArtifact(
-  db: Pick<Prisma.TransactionClient, "artifact">,
+  db: Pick<Prisma.TransactionClient, "artifact" | "$queryRaw">,
   actor: ArtifactOwner,
-  input: { botId: string; groupId?: string; clientNonce?: string },
+  input: { botId: string; groupId?: string; threadId?: string; clientNonce?: string },
+  inTransaction = false,
 ) {
   if (!input.clientNonce) return null;
   const row = await db.artifact.findFirst({
@@ -198,6 +209,11 @@ async function findReplayedArtifact(
     ? row.groupId === input.groupId
     : row.botId === input.botId && row.groupId === null;
   if (!sameTarget) throw new IsolationError();
+  if (
+    input.threadId &&
+    !(await koalaChatArtifactReplayMatches(db, row.id, input.threadId, inTransaction))
+  )
+    throw new IsolationError();
   return row;
 }
 

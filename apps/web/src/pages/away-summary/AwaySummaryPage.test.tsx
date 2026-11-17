@@ -134,7 +134,7 @@ it("keeps a failed acknowledgment reviewable and allows retry", async () => {
   expect(container.querySelectorAll("[data-away-row]")).toHaveLength(1);
 });
 it("targets the exact message in direct and group chats", () => {
-  expect(awaySummaryChatPath(row(0))).toBe("/app/agent?m=m0");
+  expect(awaySummaryChatPath(row(0))).toBe("/app/agent?m=m0&chat=chat");
   expect(awaySummaryChatPath({ ...row(0), groupId: "group" })).toBe("/app/g/group?m=m0");
 });
 

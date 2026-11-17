@@ -26,7 +26,7 @@ export async function threadSnapshot(
     const computerId = target.bot.computer?.id;
     const core = await deps.prisma.$transaction(
       async (tx) => {
-        await tx.$queryRaw`SELECT id FROM threads WHERE id = ${target.threadId} FOR SHARE`;
+        await tx.$queryRaw`SELECT koala_chats_lock_thread(${target.threadId})`;
         const [messagePage, last, activeRuns, busyOrFailed, shared, computer, work] =
           await Promise.all([
             loadMessagePage(tx, target.threadId, undefined, THREAD_MESSAGE_PAGE_SIZE),

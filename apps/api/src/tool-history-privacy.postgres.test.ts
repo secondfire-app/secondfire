@@ -129,7 +129,7 @@ describePostgres("a reply's kept tool calls (PostgreSQL)", () => {
         where: { threadId, runId: run.id, type: "thread.message.created" },
       });
       expect(leaks(event.payload)).toEqual([]);
-      const target = await resolveThreadTarget(prisma, actor, { botId });
+      const target = await resolveThreadTarget(prisma, actor, { botId, threadId });
       const snapshot = await threadSnapshot({ prisma }, target);
       expect(snapshot.messages.some((message) => message.runId === run.id)).toBe(true);
       expect(leaks(snapshot)).toEqual([]);

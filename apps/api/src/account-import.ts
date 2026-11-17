@@ -45,6 +45,7 @@ import { checkPageSource } from "@rakazo/page-kit/validate";
 import type { Hono } from "hono";
 import { inflateEntry, parseZipArchive, readExact, ZipFormatError } from "./account-zip-reader.js";
 import { cancelBody } from "./http-body.js";
+import { koalaImportChatArtifacts, koalaImportedBotThread } from "./koala-chats-import.js";
 import type { SpaceDeletionDeps } from "./space-deletion.js";
 import { deleteSpaceWithContent } from "./space-deletion.js";
 
@@ -656,7 +657,13 @@ class AccountImporter implements ArchiveSink {
           return;
         }
         const threadId = record.botId
-          ? space.bots.get(record.botId)?.threadId
+          ? await koalaImportedBotThread(
+              prisma,
+              { spaceId, userId },
+              space.bots.get(record.botId),
+              record,
+              space.threadSeqs,
+            )
           : record.groupId
             ? space.groupThreads.get(record.groupId)
             : undefined;
@@ -1093,7 +1100,11 @@ class AccountImporter implements ArchiveSink {
           createdAt: new Date(record.createdAt),
         });
       }
-      if (rows.length) await this.deps.prisma.artifact.createMany({ data: rows });
+      await koalaImportChatArtifacts(
+        this.deps.prisma,
+        { spaceId: space.spaceId, userId: this.actor.userId },
+        rows,
+      );
     });
     for (const [homeKey, staging] of space.homes)
       await this.deps.home.commit(homeKey, staging, space.context());

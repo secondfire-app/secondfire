@@ -251,7 +251,7 @@ describePostgres("bot email addresses (PostgreSQL)", () => {
     await Promise.all([deliver(email), deliver(email)]);
     await deliver(`stranger-${suffix}@example.test`);
 
-    const thread = await system.thread.findUniqueOrThrow({ where: { botId: target.id } });
+    const thread = await system.thread.findUniqueOrThrow({ where: { primaryBotId: target.id } });
     const notes = await system.message.findMany({
       where: { threadId: thread.id, role: "system" },
     });

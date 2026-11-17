@@ -3,6 +3,8 @@ import { hasLab, resolveLabs } from "@rakazo/contracts";
 import { isMessagingChannelRun, messagingChannelId } from "@rakazo/core";
 import {
   effectiveMemoryScope,
+  koalaAssertRunChat,
+  koalaLoadChatSummaries,
   loadRunHistoryMessages,
   loadRunTurnCheckpoint,
   readMessageBlocks,
@@ -45,6 +47,7 @@ import { restoreTurnCheckpoint } from "./turn-checkpoint.js";
 export async function loadSavedTurn(services: RunExecutorServices, hold: RunHold) {
   const { resolveConnectedModel } = services;
   const { deps, run, secrets: runSecrets } = hold;
+  await koalaAssertRunChat(deps.prisma, run);
   // A saved computer turn owns both identities. Resolve them before consulting
   // today's main selection, whose connection may have changed while paused.
   let turnCheckpoint: string | undefined;
@@ -114,6 +117,7 @@ export async function loadRunRecords(
 ) {
   const { contextStrategy } = services;
   const { deps, run, secrets: runSecrets } = hold;
+  await koalaAssertRunChat(deps.prisma, run);
   const { pinnedComputerModels } = parts.saved;
   const messagingSource =
     run.trigger === "messaging" && run.sourceMessageId
@@ -165,12 +169,14 @@ export async function loadRunRecords(
           })
         )?.labs,
       })),
-    deps.prisma.thread.findUniqueOrThrow({
-      where: { id: run.threadId },
-      include: {
-        space: { select: { _count: { select: { memberships: true } } } },
-      },
-    }),
+    deps.prisma.thread
+      .findUniqueOrThrow({
+        where: { id: run.threadId },
+        include: {
+          space: { select: { _count: { select: { memberships: true } } } },
+        },
+      })
+      .then(async (thread) => (await koalaLoadChatSummaries(deps.prisma, [thread], run))[0]!),
     loadRunHistoryMessages(
       deps.prisma,
       run,

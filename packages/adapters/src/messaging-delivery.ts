@@ -1032,7 +1032,9 @@ export class MessagingDelivery {
         if (!peerIdentity || (await accountDeactivated(prisma, peerIdentity.userId))) continue;
         if (!(await crossSpaceCommunicationAllowed(prisma, identity.botId, peerIdentity.botId)))
           continue;
-        const peerThread = await prisma.thread.findFirst({ where: { botId: peerIdentity.botId } });
+        const peerThread = await prisma.thread.findFirst({
+          where: { primaryBotId: peerIdentity.botId },
+        });
         if (!peerThread) continue;
         const peerBot = await prisma.bot.findUnique({
           where: { id: peerIdentity.botId },

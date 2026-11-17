@@ -1,16 +1,18 @@
 import type { Bot, Group } from "@rakazo/contracts";
 import type { ReadBoundary } from "@rakazo/core";
-import { chatWoke, createChatQueues, settleReadBoundary } from "@rakazo/core";
+import { chatWoke, settleReadBoundary } from "@rakazo/core";
 import type { Dispatch, SetStateAction } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { autoReadStillWanted } from "../../lib/auto-read";
 import type { createSpaceRpc } from "../../lib/rpc";
+import { useKoalaChatReadState } from "./koala-chats-read-state";
 
 /**
  * Read state for the open chat: automatic reads while it is visible, Mark as Unread holds,
  * and the "New" divider that marks where the user had read up to.
  */
 export function useChatRead({
+  chatThreadId,
   enabled = true,
   rpc,
   active,
@@ -19,6 +21,7 @@ export function useChatRead({
   setBots,
   setGroups,
 }: {
+  chatThreadId?: string;
   enabled?: boolean;
   rpc: ReturnType<typeof createSpaceRpc>;
   active: Bot | undefined;
@@ -29,7 +32,7 @@ export function useChatRead({
 }) {
   const enabledRef = useRef(enabled);
   enabledRef.current = enabled;
-  const manuallyUnread = useRef(new Set<string>());
+  const { manuallyUnread, readInOrder } = useKoalaChatReadState(chatThreadId, active?.id);
   const [markedUnread, setMarkedUnread] = useState<{ visit: number; messageId: string } | null>(
     null,
   );
@@ -39,13 +42,12 @@ export function useChatRead({
   const readVisit = useRef<{ chat: string | null; visit: number }>({ chat: null, visit: 0 });
   const [readBoundary, setReadBoundary] = useState<ReadBoundary | null>(null);
   // A chat's markRead calls run one at a time so the request that opened it answers first.
-  const [readInOrder] = useState(createChatQueues);
   const openChat = !enabled
     ? null
     : groupId
       ? `group:${groupId}`
       : active
-        ? `bot:${active.id}`
+        ? `bot:${active.id}:${chatThreadId ?? ""}`
         : null;
   if (readVisit.current.chat !== openChat) {
     readVisit.current = { chat: openChat, visit: readVisit.current.visit + 1 };
@@ -79,7 +81,7 @@ export function useChatRead({
     async (id: string, stillWanted?: () => boolean) => {
       if (!stillWanted) {
         manuallyUnread.current.delete(id);
-        if (readVisit.current.chat === `bot:${id}`) setMarkedUnread(null);
+        if (readVisit.current.chat === `bot:${id}:${chatThreadId ?? ""}`) setMarkedUnread(null);
       }
       const answer = await readInOrder(`bot:${id}`, () =>
         !stillWanted || stillWanted() ? rpc.threads.markRead({ botId: id }) : Promise.resolve(null),

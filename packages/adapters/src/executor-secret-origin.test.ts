@@ -253,3 +253,10 @@ describe("request_secret for a login's fields", () => {
     expect(events.pauseRunForInput).not.toHaveBeenCalled();
   });
 });
+
+// This legacy unit fixture has no chat metadata store; real persistence is covered by koala-chats.postgres.test.ts.
+vi.mock("../../db/src/koala-chats-provenance.js", () => ({
+  koalaRecordChatMessage: vi.fn(async () => undefined),
+  koalaRecordChatFeatures: vi.fn(async () => undefined),
+  koalaBindChatArtifact: vi.fn(async () => undefined),
+}));

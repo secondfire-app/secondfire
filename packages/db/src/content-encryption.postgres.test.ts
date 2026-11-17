@@ -16,6 +16,7 @@ import {
 } from "./content-migration.js";
 import { appendEventInTransaction } from "./events.js";
 import { readHistory, searchHistory } from "./history-retrieval.js";
+import { koalaLoadChatSummaries } from "./koala-chats-summaries.js";
 import { createThreadMessage, createThreadMessageInTransaction } from "./messages.js";
 import { runAsSystem } from "./row-security.js";
 
@@ -95,9 +96,31 @@ describePostgres("content encryption (PostgreSQL)", () => {
           createdAt: new Date(),
         },
       });
+      await prisma.member.create({
+        data: {
+          id: `enc-member-${suffix}`,
+          organizationId,
+          userId,
+          role: "owner",
+          createdAt: new Date(),
+        },
+      });
       await prisma.space.create({ data: { id: spaceId, organizationId, name: "General" } });
+      await prisma.spaceMember.create({
+        data: {
+          id: `enc-space-member-${suffix}`,
+          organizationId,
+          spaceId,
+          userId,
+          role: "owner",
+          createdAt: new Date(),
+        },
+      });
       await prisma.bot.create({ data: { id: botId, spaceId, userId, name: "Ada", color: "ink" } });
       await prisma.thread.create({ data: { id: threadId, spaceId, userId, botId } });
+      // Cross-chat search deliberately excludes private histories; this encryption fixture is company-shared.
+      await prisma.$executeRaw`INSERT INTO koala_chats_shares (id,"spaceId","threadId",recipient)
+        VALUES (${`enc-share-${suffix}`},${spaceId},${threadId},'everyone') ON CONFLICT DO NOTHING`;
     }),
   );
 
@@ -427,13 +450,13 @@ describePostgres("content encryption (PostgreSQL)", () => {
       });
       expect(
         (
-          await raw.query(`SELECT "historyCompactionSummary" AS s FROM threads WHERE id = $1`, [
+          await raw.query(`SELECT summary AS s FROM koala_chats_summaries WHERE "threadId" = $1`, [
             threadId,
           ])
         ).rows[0].s,
       ).toMatch(/^rkz1:/);
       expect(
-        (await prisma.thread.findUnique({ where: { id: threadId } }))?.historyCompactionSummary,
+        (await koalaLoadChatSummaries(prisma, [{ id: threadId }]))[0]?.historyCompactionSummary,
       ).toBe("They discussed the wombat budget");
     }));
 
@@ -664,6 +687,16 @@ describePostgres("content encryption (PostgreSQL)", () => {
         on = client([masterB, masterA], { encryptContent: true });
         off = client([masterB, masterA], { encryptContent: false });
         await prisma.space.create({ data: { id: switchSpaceId, organizationId, name: "Switch" } });
+        await prisma.spaceMember.create({
+          data: {
+            id: `enc-switch-member-${suffix}`,
+            organizationId,
+            spaceId: switchSpaceId,
+            userId,
+            role: "owner",
+            createdAt: new Date(),
+          },
+        });
         await prisma.bot.create({
           data: { id: switchBotId, spaceId: switchSpaceId, userId, name: "Bo", color: "ink" },
         });
@@ -723,9 +756,9 @@ describePostgres("content encryption (PostgreSQL)", () => {
           data: { historyCompactionSummary: "They talked about kelp" },
         });
         const plain = await query<{ doc: string; rev: string; summary: string }>(
-          `SELECT d.content AS doc, r.content AS rev, t."historyCompactionSummary" AS summary
+          `SELECT d.content AS doc, r.content AS rev, s.summary AS summary
            FROM memory_documents d JOIN memory_revisions r ON r."documentId" = d.id
-           JOIN threads t ON t.id = $2 WHERE d.id = $1`,
+           JOIN threads t ON t.id = $2 JOIN koala_chats_summaries s ON s."threadId"=t.id WHERE d.id = $1`,
           [doc.id, switchThreadId],
         );
         expect(plain).toEqual([
@@ -786,7 +819,7 @@ describePostgres("content encryption (PostgreSQL)", () => {
         expect(await found(on.prisma, "narwhal")).toEqual(all);
         expect(await found(off.prisma, "narwhal")).toEqual(all);
         expect(
-          (await off.prisma.thread.findUnique({ where: { id: switchThreadId } }))
+          (await koalaLoadChatSummaries(off.prisma, [{ id: switchThreadId }]))[0]
             ?.historyCompactionSummary,
         ).toBe("They talked about kelp");
       }));

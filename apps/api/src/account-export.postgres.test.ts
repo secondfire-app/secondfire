@@ -13,6 +13,7 @@ import {
 import type { PrismaClient } from "@rakazo/db";
 import {
   createDb,
+  createKoalaChatsService,
   createThreadMessage,
   LocalKeyProvider,
   masterKeysFromEnv,
@@ -364,6 +365,7 @@ describePostgres("account export (PostgreSQL)", () => {
         (record): record is Extract<AccountExportRecord, { type: T }> => record.type === type,
       );
     expect(owns("thread")[0]!.historyCompactionSummary).toBe("Summary mentions PERIWINKLE");
+    expect(owns("thread")[0]!.isPrimary).toBe(true);
     expect(owns("thread")[1]).toMatchObject({
       id: `zz-helper-${suffix}`,
       botId: null,
@@ -477,6 +479,29 @@ describePostgres("account export (PostgreSQL)", () => {
       new Uint8Array(
         await (await exportApp.request(`/api/account/export?token=${userId}`)).arrayBuffer(),
       );
+    for (const number of [1, 2]) {
+      const { threadId } = await createKoalaChatsService(prisma).create(
+        { spaceId: ownedSpace, userId: exporter },
+        { botId: `mine-${suffix}`, clientNonce: `roundtrip-${number}` },
+      );
+      await runAsSystem("seed private roundtrip history", async () => {
+        await createThreadMessage(prisma, {
+          threadId,
+          role: "user",
+          authorUserId: exporter,
+          blocks: [{ kind: "text", text: `Personal message ${number}` }],
+        });
+        await prisma.thread.update({
+          where: { id: threadId },
+          data: { historyCompactionSummary: `Personal summary ${number}` },
+        });
+      });
+    }
+    await runAsSystem(
+      "model migrated company activity",
+      () => prisma.$executeRaw`
+      UPDATE koala_chats SET "isLegacy"=true WHERE "botId"=${`mine-${suffix}`} AND kind='primary'`,
+    );
     const archive = await download(exporter);
 
     const root = await mkdtemp(path.join(tmpdir(), "rakazo-account-roundtrip-"));
@@ -567,8 +592,8 @@ describePostgres("account export (PostgreSQL)", () => {
 
       const again = await download(importer);
       const imported = new Map(result.spaces.map((space) => [space.name, space.id]));
-      expect(content(records(again, imported.get("Mine")!))).toEqual(
-        content(records(archive, ownedSpace)),
+      expect(content(records(again, imported.get("Mine")!)).sort()).toEqual(
+        content(records(archive, ownedSpace)).sort(),
       );
       expect(content(records(again, imported.get("Theirs")!))).toEqual(
         content(records(archive, sharedSpace)),
@@ -584,6 +609,31 @@ describePostgres("account export (PostgreSQL)", () => {
       expect(artifactBytes(again, imported.get("Mine")!)).toEqual(
         artifactBytes(archive, ownedSpace),
       );
+      const personalThreads = records(again, imported.get("Mine")!).filter(
+        (record) => record.type === "thread" && record.botId && record.isPrimary === false,
+      );
+      expect(personalThreads).toHaveLength(2);
+      const ownership = await runAsSystem(
+        "inspect reimported chat grants",
+        () => prisma.$queryRaw<Array<{ ownerUserId: string; shares: number }>>`
+        SELECT c."ownerUserId",(SELECT count(*)::int FROM koala_chats_shares s WHERE s."threadId"=c."threadId") AS shares
+        FROM koala_chats c WHERE c."threadId"=ANY(${personalThreads.map((thread) => thread.id)}::text[])`,
+      );
+      expect(ownership).toEqual([
+        { ownerUserId: importer, shares: 0 },
+        { ownerUserId: importer, shares: 0 },
+      ]);
+      const primaryThreads = records(again, imported.get("Mine")!).filter(
+        (record) => record.type === "thread" && record.botId && record.isPrimary === true,
+      );
+      expect(primaryThreads).toHaveLength(1);
+      expect(
+        await runAsSystem(
+          "inspect imported activity audience",
+          () => prisma.$queryRaw`
+          SELECT recipient FROM koala_chats_shares WHERE "threadId"=${primaryThreads[0]!.id}`,
+        ),
+      ).toEqual([{ recipient: "everyone" }]);
       // The page arrives private, with its viewer code compiled for this install.
       expect(
         await runAsSystem("test check", () =>

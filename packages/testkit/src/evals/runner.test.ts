@@ -56,6 +56,11 @@ function fixture(options: { failDisable?: boolean; failStop?: boolean } = {}) {
     runtime: { abort },
     prisma: {
       bot: { findMany: vi.fn(async () => bots.map((bot) => ({ ...bot }))) },
+      thread: {
+        findMany: vi.fn(async (args: { where: { botId: string } }) => [
+          { id: `${args.where.botId}-thread` },
+        ]),
+      },
       run: { findMany: findRuns },
       routine: { updateMany, count: vi.fn(async () => 0) },
     },

@@ -54,6 +54,7 @@ import { transcriptIsNearEnd, transcriptMovedDown } from "../../lib/transcript-s
 import { TimeSeparator, UnreadDivider } from "./chat-context";
 import type { ImportSetupTarget } from "./import-setup-card";
 import { useKoalaTranscriptViewport } from "./koala-chat-viewport";
+import { KoalaChatTimelineLines, KoalaChatTranscriptNotice } from "./koala-chats-ui";
 import { MessageView } from "./message-view";
 import { QuoteSelectionButton } from "./quote-selection-button";
 
@@ -550,6 +551,7 @@ export const Transcript = memo(function Transcript({
             : undefined
         }
       >
+        <KoalaChatTranscriptNotice empty={messages.length === 0} />
         {olderCursor != null ? (
           <Button
             variant="ghost"
@@ -594,6 +596,13 @@ export const Transcript = memo(function Transcript({
           const messageReactions = reactionView.reactions.get(message.id);
           return (
             <Fragment key={message.id}>
+              <KoalaChatTimelineLines
+                before={message.createdAt}
+                after={
+                  shownMessages[shownMessages.findIndex((row) => row.id === message.id) - 1]
+                    ?.createdAt
+                }
+              />
               {separatorIds.has(message.id) ? (
                 <TimeSeparator createdAt={message.createdAt} locale={i18n.locale || "en"} />
               ) : null}
@@ -705,6 +714,7 @@ export const Transcript = memo(function Transcript({
             </Fragment>
           );
         })}
+        <KoalaChatTimelineLines after={shownMessages.at(-1)?.createdAt} />
         {running &&
         !messages.some(
           (message) => message.id.startsWith("progress:") && liveMessageComposing(message.blocks),

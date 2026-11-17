@@ -140,11 +140,14 @@ export function MemoryPage({
     // with the list, a wide screen always has a sheet beside it.
     const wide = window.innerWidth >= 768;
     const first = sheets[0]?.path ?? null;
+    // Only the sheets view needs a default reader; closing a map detail must leave it closed.
+    const selectFirst = wide && view === "sheets";
     // Wide and no sheet chosen (Memory entered from the sidebar), or the address names a sheet
     // that is gone (an old link, a deleted sheet): the first sheet on a wide screen, the list on
     // a phone. The address is replaced, so Back does not return to the dead one.
-    if (selected ? selectedGone : wide && first) setSelected(wide ? first : null, "replace");
-  }, [listedRound, reload, draft, sheets, selected, selectedGone, setSelected]);
+    if (selected ? selectedGone : selectFirst && first)
+      setSelected(selectFirst ? first : null, "replace");
+  }, [listedRound, reload, draft, sheets, selected, selectedGone, setSelected, view]);
   useEffect(() => {
     let cancelled = false;
     setDocument(null);

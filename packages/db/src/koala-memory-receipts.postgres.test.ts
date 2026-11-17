@@ -32,9 +32,9 @@ const enabled =
     userName: "Invented Person",
     sourceAuthorUserId: tag,
     sourceAuthorName: "Invented Sender",
-    runId: "past-run",
-    sourceMessageId: "past-message",
-    sourceThreadId: "past-chat",
+    runId: null,
+    sourceMessageId: null,
+    sourceThreadId: null,
     toolName: "write",
     originType: "user",
   });

@@ -23,7 +23,7 @@ dbTests("model credits ledger", () => {
   let prisma: PrismaClient;
   beforeAll(async () => {
     db = createDb(process.env.DATABASE_URL!);
-    prisma = db.prisma;
+    prisma = asSystem(db.prisma);
   });
   beforeEach(async () => {
     organizationId = `credits-test-${process.pid}-${crypto.randomUUID()}`;

@@ -491,3 +491,10 @@ describe("private skills in shared-channel prompts", () => {
     expect(result.context).toContain("PRIVATE_TAUGHT_HINT");
   });
 });
+
+// This legacy unit fixture has no chat metadata store; real persistence is covered by koala-chats.postgres.test.ts.
+vi.mock("../../db/src/koala-chats-provenance.js", () => ({
+  koalaRecordChatMessage: vi.fn(async () => undefined),
+  koalaRecordChatFeatures: vi.fn(async () => undefined),
+  koalaBindChatArtifact: vi.fn(async () => undefined),
+}));

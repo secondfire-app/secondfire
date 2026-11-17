@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import {
   asSystem,
   createDb,
+  createKoalaChatsService,
   createThreadMessage,
   provisionMessagingIdentity,
   runAsSystem,
@@ -9,6 +10,7 @@ import {
 } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createApprovedEffectReplayQueue } from "./approval-effect.js";
+import { compactHistory } from "./history-compaction.js";
 import { koalaEmailDraftTools } from "./koala-access-email.js";
 import {
   koalaRunAccess,
@@ -19,6 +21,7 @@ import { CATALOG_EXECUTE } from "./lazy-tool-catalog.js";
 import { checkRoutineWatch } from "./routine-watch.js";
 import { wakeRoutine } from "./run-routines.js";
 import { applyTool } from "./run-tools.js";
+import { emailTools } from "./run-tools-email.js";
 
 const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
 const limits = {
@@ -162,6 +165,169 @@ suite("FARE for the requesting person on restricted PostgreSQL", () => {
       ),
     ).toEqual([]);
   });
+  it("keeps a shared chat's limited sender on a real draft while its full sender sends", async () => {
+    const actor = { spaceId: people.T!.spaceId, userId: people.B!.userId };
+    const bot = await db.bot.create({
+      data: { ...actor, name: "Shared mail example", color: "blue" },
+    });
+    await db.thread.create({ data: { ...actor, botId: bot.id } });
+    for (const [person, level] of [
+      ["B", "full"],
+      ["R", "limited"],
+    ] as const)
+      await db.$executeRaw`INSERT INTO koala_access_grants (id,"spaceId","botId",recipient,"userId",level,"ownBoundaries")
+      VALUES (${randomUUID()},${actor.spaceId},${bot.id},'user',${people[person]!.userId},${level},${level === "limited" ? JSON.stringify(limits) : null}::jsonb)`;
+    const service = createKoalaChatsService(runtime.prisma);
+    const { threadId } = await service.create(actor, {
+      botId: bot.id,
+      clientNonce: `shared-mail-${stamp}`,
+    });
+    await service.setSharing(actor, {
+      threadId,
+      version: 0,
+      recipients: [{ kind: "user", id: people.R!.userId }],
+      readdUserIds: [],
+      preview: false,
+    });
+    await db.user.update({
+      where: { id: actor.userId },
+      data: { emailVerified: true, botEmailAllowedRecipients: ["invented@example.test"] },
+    });
+    await db.botEmailAddress.create({ data: { botId: bot.id, name: `shared-${stamp}` } });
+    const send = vi.fn(async () => undefined);
+    try {
+      for (const person of ["R", "B"]) {
+        const sender = { ...actor, botId: bot.id, threadId, userId: people[person]!.userId };
+        const source = await createThreadMessage(db, {
+          threadId,
+          role: "user",
+          authorUserId: sender.userId,
+          blocks: [{ kind: "text", text: "Prepare invented email" }],
+        });
+        const task = await db.task.create({
+          data: { ...sender, prompt: "Invented shared request", status: "running" },
+        });
+        const run = await db.run.create({
+          data: {
+            ...sender,
+            taskId: task.id,
+            trigger: "user",
+            sourceMessageId: source.id,
+            status: "running",
+          },
+        });
+        const ctx = {
+          deps: {
+            prisma: runtime.prisma,
+            events: { notify: vi.fn(async () => {}) },
+            email: { send },
+            inboundEmailDomain: "mail.example.test",
+          },
+          run,
+          runId: run.id,
+          bot,
+          thread: { id: threadId },
+          context: { signal: new AbortController().signal },
+          tools: { disabled: new Set(), connector: new Map(), offered: [] },
+          state: {},
+          secrets: [],
+        };
+        const args = {
+          to: ["invented@example.test"],
+          subject: "Shared invented agreement",
+          text: "Invented mail",
+        };
+        if (person === "R") {
+          expect(
+            await runAsTenant(sender, () =>
+              applyTool(ctx as never, "send_email", args, "forced-shared-send"),
+            ),
+          ).toMatchObject({ error: expect.stringContaining("boundaries") });
+          expect(send).not.toHaveBeenCalled();
+          const result = await runAsTenant(sender, () =>
+            koalaEmailDraftTools.koala_prepare_email!(
+              ctx as never,
+              {
+                args: { to: args.to, subject: args.subject, body: args.text },
+                effectKey: `shared-draft-${stamp}`,
+                finish: async (result: unknown) => result,
+              } as never,
+            ),
+          );
+          expect(result).toMatchObject({ draft: true, sent: false });
+          expect(
+            await runAsTenant(sender, () =>
+              runtime.prisma.message.count({ where: { threadId, runId: run.id, role: "bot" } }),
+            ),
+          ).toBe(1);
+        } else {
+          expect(await koalaRunToolRefusal(db, run, "send_email", args)).toBeNull();
+          const result = await runAsSystem("invented full-access email handler", () =>
+            emailTools.send_email!(
+              { ...ctx, deps: { ...ctx.deps, prisma: db } } as never,
+              {
+                args,
+                effectKey: `shared-send-${stamp}`,
+                finish: async (result: unknown) => result,
+              } as never,
+            ),
+          );
+          expect(result).toMatchObject({ sent: true, to: args.to });
+          expect(send).toHaveBeenCalledOnce();
+        }
+      }
+    } finally {
+      await db.bot.delete({ where: { id: bot.id } });
+    }
+  });
+
+  it("never gives a partial-history reader's compaction model the earlier private summary", async () => {
+    const owner = { spaceId: people.T!.spaceId, userId: people.B!.userId };
+    const chat = await createKoalaChatsService(runtime.prisma).create(owner, {
+      botId: people.T!.botId,
+      clientNonce: randomUUID(),
+    });
+    const model = vi.fn();
+    try {
+      await db.thread.update({
+        where: { id: chat.threadId },
+        data: {
+          historyCompactionSummary: "Invented earlier private context",
+          historyCompactedUpToSeq: 100,
+          nextMessageSeq: 201,
+        },
+      });
+      await db.$executeRaw`INSERT INTO koala_access_privacy_history
+        (id,"spaceId",policy,"changedByUserId","changedByName")
+        VALUES (${randomUUID()},${owner.spaceId},'owner',${people.T!.userId},'Invented owner')`;
+      // A chat containing only older context is invisible to oversight. Add a server-dated
+      // message after the rule change so this fixture actually exercises partial history.
+      const message = await createThreadMessage(db, {
+        threadId: chat.threadId,
+        role: "user",
+        authorUserId: owner.userId,
+        blocks: [{ kind: "text", text: "Invented newer context" }],
+      });
+      await db.$executeRaw`UPDATE messages SET "createdAt"=clock_timestamp() AT TIME ZONE 'UTC' WHERE id=${message.id}`;
+      expect(
+        (await createKoalaChatsService(runtime.prisma).open(scope("T"), chat.threadId)).oversight,
+      ).toBe(true);
+      await runAsSystem("compact on behalf of an invented partial-history reader", () =>
+        compactHistory(
+          { prisma: runtime.prisma, runtime: { run: model } } as never,
+          chat.threadId,
+          people.T!.userId,
+        ),
+      );
+      expect(model).not.toHaveBeenCalled();
+    } finally {
+      await db.thread.delete({ where: { id: chat.threadId } });
+      await db.$executeRaw`INSERT INTO koala_access_privacy_history
+        (id,"spaceId",policy,"changedByUserId","changedByName")
+        VALUES (${randomUUID()},${owner.spaceId},'nobody',${people.T!.userId},'Invented owner')`;
+    }
+  });
+
   it("recalculates a scheduled creator's boundaries after they were restricted", async () => {
     const { trigger: _trigger, ...creator } = scope("C");
     const scheduled = new Date(Date.now() - 1_000);

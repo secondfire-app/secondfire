@@ -195,6 +195,7 @@ export function KoalaAccessDialog({
   busy = false,
   error,
   fullOnPhone = false,
+  touchRows = false,
 }: {
   title: ReactNode;
   children: ReactNode;
@@ -203,6 +204,8 @@ export function KoalaAccessDialog({
   busy?: boolean;
   error?: string | null;
   fullOnPhone?: boolean;
+  /** Keep chat-sheet actions finger-sized using the shared phone stylesheet. */
+  touchRows?: boolean;
 }) {
   const { t } = useLingui();
   return (
@@ -241,7 +244,10 @@ export function KoalaAccessDialog({
           </fieldset>
         </div>
         {footer ? (
-          <div className="flex shrink-0 justify-end gap-2 border-t border-border px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <div
+            data-koala-touch-rows={touchRows || undefined}
+            className="flex shrink-0 justify-end gap-2 border-t border-border px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+          >
             {footer}
           </div>
         ) : null}

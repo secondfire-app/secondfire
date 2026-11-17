@@ -53,11 +53,34 @@ describe.skipIf(!hasDb)("artifacts.listSpace made by bots", () => {
     const upload = (name: string) =>
       rpc<{ id: string }>(app, cookie, "artifacts/create", {
         botId: bot.id,
+        threadId: thread.id,
         name,
         mimeType: "text/plain",
         contentBase64: Buffer.from(name).toString("base64"),
       });
     const owner = await prisma.bot.findUniqueOrThrow({ where: { id: bot.id } });
+    const thread = await prisma.thread.findUniqueOrThrow({ where: { primaryBotId: bot.id } });
+    const task = await prisma.task.create({
+      data: {
+        spaceId: owner.spaceId,
+        userId: owner.userId,
+        botId: bot.id,
+        threadId: thread.id,
+        prompt: "Create the fixture files",
+        status: "completed",
+      },
+    });
+    const run = await prisma.run.create({
+      data: {
+        spaceId: owner.spaceId,
+        userId: owner.userId,
+        botId: bot.id,
+        threadId: thread.id,
+        taskId: task.id,
+        trigger: "routine",
+        status: "completed",
+      },
+    });
     const madeByBot = (
       name: string,
       createdAt: Date,
@@ -68,7 +91,7 @@ describe.skipIf(!hasDb)("artifacts.listSpace made by bots", () => {
           spaceId: owner.spaceId,
           userId: owner.userId,
           botId: bot.id,
-          runId: `run-${name}-${family?.version ?? 1}`,
+          runId: run.id,
           name,
           mimeType: "text/markdown",
           size: 6,

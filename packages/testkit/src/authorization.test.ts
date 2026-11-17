@@ -144,7 +144,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
     // The previous release stored `routine-test:<client nonce>` as given, so the peer could write
     // a key shaped like the owner's. That run must not become the owner's receipt.
     const later = `routine-keys-legacy-${stamp}`;
-    const peerThread = await db.thread.findUniqueOrThrow({ where: { botId: peerBot.id } });
+    const peerThread = await db.thread.findUniqueOrThrow({ where: { primaryBotId: peerBot.id } });
     const task = await db.task.create({
       data: {
         spaceId: space.id,
@@ -254,6 +254,14 @@ describeWithDatabase("API authorization and resource isolation", () => {
   it("rejects unauthenticated calls to every protected RPC family", async () => {
     const calls = exhaustiveProtectedCalls([
       ...KOALA_ACCESS_PROTECTED_CALLS,
+      ["koalaChats/list", {}],
+      ["koalaChats/create", { botId: "missing", clientNonce: "authorization" }],
+      ["koalaChats/rename", { threadId: "missing", title: "Invented title" }],
+      ["koalaChats/open", { threadId: "missing" }],
+      ["koalaChats/sharing", { threadId: "missing" }],
+      ["koalaChats/setSharing", { threadId: "missing", version: 0, recipients: [] }],
+      ["koalaChats/leave", { threadId: "missing" }],
+      ["koalaChats/traces", { threadId: "missing" }],
       ["me"],
       ["deployment/get"],
       ["deployment/update", { signupsEnabled: true }],
@@ -742,7 +750,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
       },
     });
     const ownerThread = await db.thread.findUniqueOrThrow({
-      where: { botId: ownerBot.id },
+      where: { primaryBotId: ownerBot.id },
     });
     const ownerTask = await asSystem(handles.prisma).task.create({
       data: {
@@ -1763,7 +1771,7 @@ describeWithDatabase("API authorization and resource isolation", () => {
     }
     // Nothing outside the deleted space goes with it.
     await expect(db.bot.findUnique({ where: { id: keepBot.id } })).resolves.not.toBeNull();
-    await expect(db.thread.count({ where: { botId: keepBot.id } })).resolves.toBe(1);
+    await expect(db.thread.count({ where: { primaryBotId: keepBot.id } })).resolves.toBe(1);
     await expect(db.routine.findUnique({ where: { id: keepRoutine.id } })).resolves.not.toBeNull();
     await expect(
       db.memoryDocument.count({ where: { spaceId: actor.spaceId } }),

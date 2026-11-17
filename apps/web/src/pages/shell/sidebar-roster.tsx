@@ -33,6 +33,7 @@ import {
 } from "../../lib/roster-status";
 import type { ChatMenuState } from "./chat-context-menu";
 import { ChatMenu } from "./chat-context-menu";
+import { KoalaChatsRows, KoalaRetainedAgents } from "./koala-chats-ui";
 import { SavedPersonCallIndicator } from "./koala-person-calls";
 import type { RosterDropAction, RosterDropTarget } from "./roster-drop";
 import type { sidebarGroupsForSpaces } from "./space-sidebar";
@@ -576,6 +577,9 @@ export function SidebarRoster({
                         chatTrigger
                       )}
                     </ChatMenu>
+                    {!mini && selected && item.kind === "bot" ? (
+                      <KoalaChatsRows botId={item.chat.id} />
+                    ) : null}
                   </div>
                 );
               })}
@@ -583,6 +587,7 @@ export function SidebarRoster({
           </Collapsible>
         );
       })}
+      {!mini ? <KoalaRetainedAgents /> : null}
     </>
   );
 }

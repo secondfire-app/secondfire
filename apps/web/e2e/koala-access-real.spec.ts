@@ -12,6 +12,7 @@ const fixture = fixturePath
       bots: Record<string, string>;
       teams: Record<string, string>;
       presets: Record<string, string>;
+      draftThreadId: string;
       single: string;
       password: string;
     })
@@ -43,8 +44,8 @@ async function session(browser: Browser, person: string, width = 393, dark = fal
   );
   return { context, page };
 }
-async function openAgent(page: Page, botId = fixture.bots.Legale!) {
-  await page.goto(`/app/${botId}`);
+async function openAgent(page: Page, botId = fixture.bots.Legale!, threadId?: string) {
+  await page.goto(`/app/${botId}${threadId ? `?chat=${threadId}` : ""}`);
   await expect(page.getByTestId("bot-settings-trigger")).toBeVisible();
   await expect(async () => {
     if (!(await page.getByTestId("bot-settings").isVisible()))
@@ -53,7 +54,14 @@ async function openAgent(page: Page, botId = fixture.bots.Legale!) {
   }).toPass({ timeout: 10000 });
   // The panel reopens on the last tab used; the name and its pill live in «Avanzate».
   const advanced = page.getByRole("tab", { name: "Avanzate", exact: true });
-  if (await advanced.count()) await advanced.click();
+  // The limited-access panel has «Accesso» instead; wait for either complete tab list.
+  await expect(
+    advanced.or(page.getByRole("tab", { name: "Accesso", exact: true })).first(),
+  ).toBeVisible();
+  if (await advanced.isVisible()) {
+    await advanced.click();
+    await expect(advanced).toHaveAttribute("aria-selected", "true");
+  }
 }
 
 const designs = fixturePath
@@ -117,7 +125,17 @@ for (const width of [393, 1280])
         ).toHaveCount(0);
         await extra(page, "20-persone-tu-e-titolare", width, dark);
         // The owner's short way: one tap opens the role window already on «Amministratore».
-        await panel.getByRole("button", { name: "Rendi amministratore Jack Miller" }).click();
+        const promote = panel.getByRole("button", {
+          name: "Rendi amministratore Jack Miller",
+        });
+        if (width === 393) {
+          // The phone refinement keeps one role command in each row, without a second shield.
+          await expect(promote).toBeHidden();
+          await panel.getByRole("button", { name: "Cambia ruolo di Jack Miller" }).click();
+          await page.getByRole("radio", { name: /^Amministratore/ }).check();
+        } else {
+          await promote.click();
+        }
         await expect(page.getByRole("radio", { name: /^Amministratore/ })).toBeChecked();
         await expect(page.getByRole("button", { name: "Salva", exact: true })).toBeEnabled();
         await extra(page, "rendi-amministratore", width, dark);
@@ -142,9 +160,15 @@ for (const width of [393, 1280])
         // Paolo Greco is only in Magazzino: he really loses the two agents given to it.
         await panel.getByRole("button", { name: "Rimuovi Paolo Greco", exact: true }).click();
         await expect(page.getByRole("button", { name: "Togli dal team" })).toBeEnabled();
+        // The resolver returns a set of agents without a guaranteed display order.
         await expect(page.getByTestId("koala-access-removal-effect")).toHaveText(
-          "Paolo Greco non userà più gli agenti dati a Magazzino: Acquisti e Assistenza.",
+          /^Paolo Greco non userà più gli agenti dati a Magazzino: (Acquisti e Assistenza|Assistenza e Acquisti)\.$/,
         );
+        await expect(
+          page.getByText("Le chat che ha aperto con loro restano sue da leggere, senza scrivere.", {
+            exact: true,
+          }),
+        ).toBeVisible();
         await capture(page, [4], width, dark);
         await page.getByRole("button", { name: "Annulla", exact: true }).click();
         // Giulia Conti is also in Commerciale, which has the same agents: she loses none.
@@ -218,7 +242,7 @@ for (const width of [393, 1280])
     test(`limited member screens ${variant}`, async ({ browser }) => {
       const { context, page } = await session(browser, "B", width, dark);
       try {
-        await page.goto(`/app/${fixture.bots.Legale}`);
+        await page.goto(`/app/${fixture.bots.Legale}?chat=${fixture.draftThreadId}`);
         await expect(page.getByTestId("koala-email-draft")).toBeVisible();
         await expect(page.getByText("Legale non invia email per te.")).toBeVisible();
         await capture(page, [16], width, dark);
@@ -299,7 +323,19 @@ for (const width of [393, 1280]) {
         level: "limited",
         ownBoundaries: boundaries,
       });
-      await openAgent(leader.page, bot.id);
+      // Revocation removes a received chat; a chat opened by the leader would remain read-only.
+      const shared = await service<{ threadId: string }>(admin.page, "koalaChats/create", {
+        botId: bot.id,
+        clientNonce: `access-live-${width}`,
+      });
+      await service(admin.page, "koalaChats/setSharing", {
+        threadId: shared.threadId,
+        version: 0,
+        recipients: [{ kind: "user", id: userId }],
+        readdUserIds: [],
+        preview: false,
+      });
+      await openAgent(leader.page, bot.id, shared.threadId);
       await expect(leader.page.getByText("Accesso limitato", { exact: true })).toBeVisible();
       await leader.page.getByRole("tab", { name: "Attività", exact: true }).click();
       const facetStarted = Date.now();
@@ -347,6 +383,8 @@ for (const width of [393, 1280]) {
           .getByTestId("bot-settings-trigger")
           .filter({ hasText: `Prova revoca ${width}` }),
       ).toHaveCount(0);
+      await expect(leader.page.locator("[data-koala-chat-composer]")).toHaveCount(0);
+      await expect(leader.page.getByTestId("bot-settings")).toHaveCount(0);
       const hidden = await leader.page.request.post("/rpc/bots/get", {
         headers: { "x-rakazo-space-id": fixture.spaceId },
         data: { json: { botId: bot.id } },
@@ -366,7 +404,7 @@ for (const width of [393, 1280]) {
         botId: bot.id,
         id: grants.grants.find((grant) => grant.userId === userId)!.id,
       });
-      await openAgent(leader.page, bot.id);
+      await openAgent(leader.page, bot.id, shared.threadId);
       await service(admin.page, "koalaAccess/teamLeader", { teamId: team.id, userId: null });
       await service(admin.page, "koalaAccess/teamMember", {
         teamId: team.id,
@@ -383,7 +421,7 @@ for (const width of [393, 1280]) {
         userId,
         present: true,
       });
-      await openAgent(leader.page, bot.id);
+      await openAgent(leader.page, bot.id, shared.threadId);
       await service(admin.page, "koalaAccess/teamRemove", { teamId: team.id });
       await expect(
         leader.page

@@ -129,6 +129,14 @@ const enabled = process.env.VERIFY_DATABASE === "1" && process.env.DATABASE_URL;
           data: { id: `${groupId}-group`, spaceId: ids.space, userId: ids.person, groupId },
         });
       }
+      // Chat receipts name real messages; nonexistent references are intentionally redacted.
+      for (const [messageId, threadId] of [
+        ["visible-message", ids.chat],
+        ["group-message", ids.groupChat],
+      ] as const)
+        await p.message.create({
+          data: { id: messageId, threadId, seq: 1, role: "user", blocks: [] },
+        });
       const base = {
         spaceId: ids.space,
         path: "Legale/Lezioni.md",
@@ -222,7 +230,12 @@ const enabled = process.env.VERIFY_DATABASE === "1" && process.env.DATABASE_URL;
   it("makes one real visibility query and hides helper, archived and undersized group sources", async () => {
     await runAsTenant(actor(), async () => {
       await expect(
-        resolveThreadTarget(db.prisma, actor(), { botId: ids.bot }, { includeArchived: true }),
+        resolveThreadTarget(
+          db.prisma,
+          actor(),
+          { botId: ids.bot, threadId: ids.chat },
+          { includeArchived: true },
+        ),
       ).resolves.toMatchObject({ threadId: ids.chat });
       await expect(
         resolveThreadTarget(db.prisma, actor(), { groupId: ids.group }, { includeArchived: true }),

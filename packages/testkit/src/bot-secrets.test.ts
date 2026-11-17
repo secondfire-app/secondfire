@@ -1218,7 +1218,7 @@ describeIntegration("reusable credential lifecycle", () => {
         instructions: "",
         notifyOnFinish: false,
       });
-      const thread = await db.thread.findUniqueOrThrow({ where: { botId: bot.id } });
+      const thread = await db.thread.findUniqueOrThrow({ where: { primaryBotId: bot.id } });
       const task = await db.task.create({
         data: {
           userId,
@@ -1338,7 +1338,7 @@ describeIntegration("reusable credential lifecycle", () => {
       instructions: "",
       notifyOnFinish: false,
     });
-    const thread = await db.thread.findUniqueOrThrow({ where: { botId: bot.id } });
+    const thread = await db.thread.findUniqueOrThrow({ where: { primaryBotId: bot.id } });
     const task = await db.task.create({
       data: {
         spaceId: me.spaceId,

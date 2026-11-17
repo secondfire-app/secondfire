@@ -391,10 +391,7 @@ function KoalaAccessPrivacy({
         <Trans>Who can read private chats?</Trans>
       </h2>
       <p className="text-body-sm leading-relaxed text-muted-foreground">
-        <Trans>
-          Private chats are coming soon. This is the rule that will apply to them. Only the owner
-          can change it.
-        </Trans>
+        <Trans>This is the company rule for private chats. Only the owner can change it.</Trans>
       </p>
       {company.me.canManagePrivacy ? (
         <>

@@ -36,16 +36,32 @@ export function withKoalaFullAccessFixture<T extends object>(client: T): T {
     if (/SELECT id FROM (bots|chat_groups|threads) WHERE id\s*=\s*ANY/.test(text)) {
       return Promise.resolve((values[0] as string[]).map((id) => ({ id })));
     }
+    if (text.includes("SELECT thread_id AS id FROM koala_chats_access_rows")) {
+      return Promise.resolve((values.find(Array.isArray) as string[]).map((id) => ({ id })));
+    }
     if (text.includes('SELECT DISTINCT "userId" FROM unnest')) {
       return Promise.resolve((values[0] as string[]).map((userId) => ({ userId })));
     }
+    if (text.includes("AS allowed FROM threads")) return Promise.resolve([{ allowed: true }]);
+    if (
+      text.includes("SELECT CASE WHEN kind='primary'") ||
+      text.includes("koala_chats_can_write_artifact_family")
+    )
+      return Promise.resolve([{ allowed: true }]);
+    if (text.includes("AS personal,koala_can_write_thread"))
+      return Promise.resolve([{ personal: false, allowed: true }]);
     if (text.includes("SELECT koala_company_role")) return Promise.resolve([{ role: "owner" }]);
     if (text.includes("koala_can_see_memory_folder") && text.includes("AS allowed"))
       return Promise.resolve([{ allowed: true, denied: [] }]);
     if (text.includes("SELECT DISTINCT folder") && text.includes("koala_can_see_memory_folder"))
       return Promise.resolve([]);
-    if (text.includes("AS visible") && text.includes("koala_can_see_thread"))
-      return Promise.resolve([{ visible: true }]);
+    if (
+      text.includes("AS visible") &&
+      (text.includes("koala_can_see_thread") ||
+        text.includes("koala_can_read_thread") ||
+        text.includes("koala_chats_thread_space"))
+    )
+      return Promise.resolve([{ visible: true, writable: true }]);
     if (typeof raw !== "function")
       throw new Error("Unit fixture has no handler for this SQL query");
     return Reflect.apply(raw, client, [sql, ...values]);

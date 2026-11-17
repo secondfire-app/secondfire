@@ -23,6 +23,7 @@ const state = vi.hoisted(() => ({
   storageWritable: true,
   take: vi.fn(),
   prime: vi.fn(),
+  canManageAgents: true,
 }));
 vi.mock("@lingui/react/macro", () => ({
   useLingui: () => ({ t: (parts: TemplateStringsArray) => parts.join("") }),
@@ -91,6 +92,7 @@ function bootstrapOf(spaceId: string, botId?: string, groupId?: string) {
 
 function rpcOf(spaceId: string) {
   return {
+    koalaAccess: { me: async () => ({ canManageAgents: state.canManageAgents }) },
     spaces: {
       list: async () => {
         if (rosterHeld) await rosterHeld;
@@ -460,6 +462,7 @@ describe("a roster re-read while the shell opens a chat in another space", () =>
 describe("a first load that sends an empty space to onboarding", () => {
   let answerFirstLoad: () => void;
   beforeEach(() => {
+    state.canManageAgents = true;
     server.work = { bots: [], groups: [] };
     state.space = "work";
     state.take.mockReturnValueOnce(
@@ -467,6 +470,18 @@ describe("a first load that sends an empty space to onboarding", () => {
         answerFirstLoad = () => resolve(bootstrapOf("work"));
       }),
     );
+  });
+
+  it("keeps a company member without agents in the empty shell", async () => {
+    state.canManageAgents = false;
+    await openApp("/app");
+    await act(async () => {
+      answerFirstLoad();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(window.location.pathname).toBe("/app");
+    expect(pageShown).not.toBe("onboarding");
+    state.canManageAgents = true;
   });
 
   it("goes to onboarding when the window was focused during the first load", async () => {

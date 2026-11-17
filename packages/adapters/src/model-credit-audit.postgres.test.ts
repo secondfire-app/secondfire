@@ -8,8 +8,11 @@ import {
   recordModelCreditReceipt,
   recordUsage,
   reserveModelCredits,
+  runAsSystem,
+  runAsTenant,
 } from "@rakazo/db";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { hostedModelCreditObserver } from "./model-credit-observer.js";
 import { createModelCreditReconciler } from "./model-credit-reconciler.js";
 
 const dbTests = process.env.VERIFY_DATABASE && process.env.DATABASE_URL ? describe : describe.skip;
@@ -91,6 +94,35 @@ dbTests("durable model credit audit", () => {
     expect(events.filter((e) => e.kind === "reservation")).toHaveLength(1);
     expect(events.filter((e) => e.kind === "settlement")).toHaveLength(1);
     expect(events.some((e) => e.kind === "usage")).toBe(true);
+  });
+  it("records trusted credit callbacks when a tenant request interrupts the model", async () => {
+    const f = await fixture();
+    const member = {
+      organizationId: f.organizationId,
+      userId: f.userId,
+      role: "owner",
+      createdAt: new Date(),
+    };
+    await prisma.member.create({ data: { ...member, id: `${f.userId}-member` } });
+    await prisma.spaceMember.create({
+      data: { ...member, id: `${f.userId}-space-member`, spaceId: f.spaceId },
+    });
+    const observer = await runAsSystem("construct the executing model's credit observer", () =>
+      hostedModelCreditObserver(db.prisma, f),
+    );
+    await runAsTenant(f, async () => {
+      await observer.onRequestId?.(f.callId, "provider-request-from-interrupted-model");
+      await observer.afterCall(f.callId, { ...f.usage, providerRequestId: undefined });
+    });
+    expect(
+      await prisma.modelCreditEntry.findUniqueOrThrow({ where: { callId: f.callId } }),
+    ).toMatchObject({
+      providerRequestId: "provider-request-from-interrupted-model",
+      usage: expect.objectContaining({ inputTokens: 10, outputTokens: 2 }),
+    });
+    await expect(
+      runAsTenant(f, () => reserveModelCredits(db.prisma, f.organizationId, 1)),
+    ).rejects.toThrow("row-level security");
   });
   it("rolls back usage and journal inserts when attribution does not match", async () => {
     const f = await fixture();

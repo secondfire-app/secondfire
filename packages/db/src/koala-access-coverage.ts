@@ -1,4 +1,5 @@
 import type { PrismaClient } from "./client.js";
+import { koalaAssertChatCoverage } from "./koala-chats-coverage.js";
 
 /** API and worker call this before listening or consuming jobs. New upstream tables fail closed. */
 export async function koalaAssertAccessCoverage(db: Pick<PrismaClient, "$queryRaw">) {
@@ -17,4 +18,5 @@ export async function koalaAssertAccessCoverage(db: Pick<PrismaClient, "$queryRa
     throw new Error(
       `Koala access barrier missing for: ${missing.map((row) => row.name).join(", ")}. Add the restrictive policies and run pnpm db:migrate before starting.`,
     );
+  await koalaAssertChatCoverage(db);
 }

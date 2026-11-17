@@ -51,6 +51,7 @@ async function readHistoryTool(ctx: RunContext, call: ToolCall) {
   const allowMyChats =
     crossChat && ctx.source.myChatsAllowed && !(await ctx.trust.receivedOutsideMessage());
   const scope = {
+    userId: ctx.source.myChatsAllowed ? run.userId : undefined,
     spaceId: run.spaceId,
     threadId: run.threadId,
     botId: run.botId,

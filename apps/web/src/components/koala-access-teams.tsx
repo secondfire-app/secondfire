@@ -529,6 +529,11 @@ function TeamRemoveDialog({
           <Trans>{person.name} does not lose any agent.</Trans>
         )}
       </p>
+      {agents?.length ? (
+        <p className="text-body-sm leading-relaxed text-muted-foreground">
+          <Trans>Chats they opened remain theirs to read, without writing.</Trans>
+        </p>
+      ) : null}
       {agents ? (
         <p className="text-body-sm leading-relaxed text-muted-foreground">
           <Trans>Access given to {person.name} directly does not change.</Trans>{" "}

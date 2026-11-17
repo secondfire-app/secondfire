@@ -48,12 +48,21 @@ export function nearestChatEffort(
 const sameModel = (a: ModelRoleChoice | null, b: ModelRoleChoice) =>
   a?.provider === b.provider && a.modelId === b.modelId && a.credentialId === b.credentialId;
 
+/**
+ * Koala: the model choice follows the agent across its chats, or one whole group. The page's
+ * target also names the open chat, which the request refuses, so only the agent or group is kept.
+ */
+export function chatModelTarget(
+  target: ChatModelTarget & { threadId?: string | null },
+): ChatModelTarget {
+  return "botId" in target ? { botId: target.botId } : { groupId: target.groupId };
+}
 export function ComposerModelPicker({
-  target,
+  target: pageTarget,
   activeName,
   onOpenSettings,
 }: {
-  target: ChatModelTarget;
+  target: ChatModelTarget & { threadId?: string | null };
   activeName?: string;
   onOpenSettings: () => void;
 }) {
@@ -62,6 +71,7 @@ export function ComposerModelPicker({
   const queries = useSpaceQueries();
   const userId = useQueryUserId();
   const client = useQueryClient();
+  const target = chatModelTarget(pageTarget);
   const input = { target, expectedUserId: userId ?? undefined };
   const options = queries.chatModels.get.queryOptions({ input });
   const query = useQuery(options);

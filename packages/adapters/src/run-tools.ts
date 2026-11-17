@@ -4,6 +4,7 @@ import { isTerminatingReplyResult } from "./approval-effect.js";
 import { koalaEmailDraftTools } from "./koala-access-email.js";
 import { koalaBeforeTool, koalaResolvedTool } from "./koala-access-execution.js";
 import { koalaCompanyToolRefusal } from "./koala-access-tools.js";
+import { koalaRecordChatTool } from "./koala-chats-provenance.js";
 import { IMAGE_RETURNING_COMPUTER_TOOLS } from "./model-vision.js";
 import { MODEL_CANNOT_SEE_MESSAGE } from "./model-vision.prompt.js";
 import type { RunContext } from "./run-context.js";
@@ -199,7 +200,15 @@ async function dispatchTool(
   // was denied, never did. A call that failed partway still counts.
   const runHandler = async () => {
     try {
-      return await toolHandler(gate.call.name)(ctx, gate.call);
+      const result = await toolHandler(gate.call.name)(ctx, gate.call);
+      if (!isToolError(result))
+        await koalaRecordChatTool(
+          ctx,
+          request.name,
+          request.args,
+          request.resolvedTool ?? ctx.tools.connector.get(request.name),
+        );
+      return result;
     } finally {
       // Editing its own profile returns only what this run wrote; a child's profile is another
       // bot's.

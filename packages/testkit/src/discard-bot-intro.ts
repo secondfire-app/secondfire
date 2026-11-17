@@ -30,13 +30,19 @@ export async function discardBotIntroRun(
   const prisma = asSystem(harness.prisma);
   const bot = await prisma.bot.findUnique({
     where: { id: botId },
-    select: { spaceId: true },
+    select: { spaceId: true, thread: { select: { id: true } } },
   });
   const deadline = Date.now() + timeoutMs;
   let quietSince = 0;
   while (Date.now() < deadline) {
     // Create can target a space other than the session default. Stop must use that space.
-    await rpc(harness.app, cookie, "threads/stop", { botId }, bot?.spaceId);
+    await rpc(
+      harness.app,
+      cookie,
+      "threads/stop",
+      { botId, threadId: bot?.thread?.id },
+      bot?.spaceId,
+    );
     const runs = await prisma.run.findMany({
       where: { botId },
       select: { id: true, status: true },

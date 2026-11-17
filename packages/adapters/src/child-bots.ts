@@ -449,7 +449,7 @@ export async function destroyBot(
       const directMemory =
         deleteMemories && deps.memoryProviders
           ? await tx.thread.findUnique({
-              where: { botId: bot.id },
+              where: { primaryBotId: bot.id },
               select: { id: true, historyCompactionGeneration: true },
             })
           : null;

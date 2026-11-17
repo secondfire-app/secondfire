@@ -94,9 +94,15 @@
         [data-slot="context-menu-checkbox-item"],
         [data-slot="context-menu-radio-item"],
         [data-slot="context-menu-sub-trigger"],
-        [data-koala-touch-rows] > [data-slot="button"]
+        [data-koala-touch-rows] > [data-slot="button"],
+        [data-koala-touch-rows] > button
       ) {
       min-height: 44px;
+    }
+
+    /* A chat row has a title beside its rename control: keep their touch areas separate. */
+    [data-koala-touch-rows] > [data-koala-touch] {
+      min-width: 44px;
     }
   }
 }

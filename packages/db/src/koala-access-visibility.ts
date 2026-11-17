@@ -52,8 +52,8 @@ export async function koalaVisibleThreads<T extends { id: string }>(
 ): Promise<T[]> {
   if (!threads.length) return [];
   const rows = await db.$queryRaw<Array<{ id: string }>>`
-    SELECT id FROM threads WHERE id=ANY(${threads.map((thread) => thread.id)}::text[])
-      AND koala_can_see_thread(id,${userId})`;
+    SELECT thread_id AS id FROM koala_chats_access_rows(${userId})
+    WHERE thread_id=ANY(${threads.map((thread) => thread.id)}::text[]) AND full_history`;
   const visible = new Set(rows.map((row) => row.id));
   return threads.filter((thread) => visible.has(thread.id));
 }
@@ -99,8 +99,7 @@ export async function koalaRequireVisibleThread(
   threadId: string,
 ): Promise<void> {
   const [row] = await db.$queryRaw<Array<{ visible: boolean }>>`
-    SELECT koala_can_see_thread(id,${scope.userId}) AS visible
-    FROM threads WHERE id=${threadId} AND "spaceId"=${scope.spaceId}`;
+    SELECT koala_chats_thread_space(${threadId},${scope.userId})=${scope.spaceId} AS visible`;
   if (!row?.visible) throw new IsolationError();
 }
 
@@ -109,12 +108,14 @@ export async function koalaVisibleThreadRecipients(
   db: Db,
   threadId: string,
   userIds: readonly string[],
+  _source: { runId?: string; messageId?: string } = {},
 ): Promise<string[]> {
   if (!userIds.length) return [];
   return runAsSystem("filter chat notification recipients by current agent access", async () => {
     const rows = await db.$queryRaw<Array<{ userId: string }>>`
       SELECT DISTINCT "userId" FROM unnest(${[...userIds]}::text[]) AS recipients("userId")
-      WHERE koala_can_see_thread(${threadId},"userId")`;
+      WHERE EXISTS (SELECT 1 FROM koala_chats_access_rows("userId") a WHERE a.thread_id=${threadId}
+        AND a.full_history)`;
     return rows.map((row) => row.userId);
   });
 }

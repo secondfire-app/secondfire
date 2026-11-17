@@ -14,6 +14,7 @@ import type {
 } from "@rakazo/db";
 import {
   appendEventInTransaction,
+  koalaRequireChatCallReaders,
   savePersonCalls,
   THREAD_LOCK_TRANSACTION_OPTIONS,
   touchGroupUpdatedAt,
@@ -92,6 +93,12 @@ export function commitWithPersonCalls<
   return prisma.$transaction(async (tx) => {
     const { input: verified, people } = await validatePersonCallInput(tx, actor, input);
     const result = await work(tx, verified);
+    await koalaRequireChatCallReaders(
+      tx,
+      actor,
+      result.message.threadId,
+      people.map((person) => person.id),
+    );
     const calledUserIds = await savePersonCalls(
       tx,
       actor,

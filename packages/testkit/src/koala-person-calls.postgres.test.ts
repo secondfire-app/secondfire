@@ -215,7 +215,15 @@ const origin = "http://127.0.0.1:56645";
               }),
             )
           : undefined;
+      const direct =
+        scenario === "direct"
+          ? await rpc<{ threadId: string }>(owner.cookie, "koalaChats/create", {
+              botId: agentIds[0],
+              clientNonce: randomUUID(),
+            })
+          : undefined;
       const input = {
+        ...(direct ? { threadId: direct.threadId } : {}),
         ...(reply ? { replyToMessageId: reply.id } : {}),
         ...(scenario === "direct" ? { botId: agentIds[0] } : { groupId }),
         text:
@@ -241,6 +249,14 @@ const origin = "http://127.0.0.1:56645";
                   ]
                 : [],
       };
+      if (direct) {
+        await expect(rpc(owner.cookie, "threads/send", input)).rejects.toThrow("Share this chat");
+        await rpc(owner.cookie, "koalaChats/setSharing", {
+          threadId: direct.threadId,
+          version: 0,
+          recipients: [{ kind: "user", id: peer.actor.userId }],
+        });
+      }
       const receipt = await rpc<{ runIds: string[] }>(owner.cookie, "threads/send", input);
       const runs = await asSystem(handles.prisma).run.findMany({
         where: { id: { in: receipt.runIds } },

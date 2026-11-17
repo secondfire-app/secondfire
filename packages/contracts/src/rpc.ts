@@ -179,6 +179,7 @@ import {
   ChatModelSaveSchema,
   ChatModelViewSchema,
 } from "./koala-chat-model.js";
+import { koalaChatsContract } from "./koala-chats.js";
 import { koalaChecksContract } from "./koala-checks.js";
 import { memoryReceiptsContract } from "./koala-memory-receipts.js";
 import {
@@ -242,6 +243,7 @@ const groupId = z.object({ groupId: Id });
 
 const threadTarget = z
   .object({
+    threadId: Id.optional(),
     botId: Id.optional(),
     groupId: Id.optional(),
   })
@@ -340,6 +342,7 @@ export type OrganizationList = z.infer<typeof OrganizationListSchema>;
 export const appContract = {
   personCalls: personCallsContract,
   koalaAccess: koalaAccessContract,
+  koalaChats: koalaChatsContract,
   koalaChecks: koalaChecksContract,
   memorySheets: memorySheetsContract,
   memoryReceipts: memoryReceiptsContract,
