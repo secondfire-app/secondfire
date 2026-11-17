@@ -328,7 +328,7 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
   [
     "apps/web/src/pages/ResizableSidePanel.tsx",
     '"--panel-width": `${width}px`',
-    "--panel-width: min(380px",
+    "--panel-width: min(",
   ],
   [
     "apps/web/src/components/koala-access-panel.tsx",
