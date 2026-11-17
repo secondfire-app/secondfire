@@ -759,9 +759,14 @@ function BotManagementSettings({
                   void enqueueSave({ notifyOnFinish: checked });
                 }}
                 onView={(next) => onViewChange?.(next)}
-                onModel={() => {
-                  modelFocusPending.current = true;
-                  setSettingsOpen(true);
+                model={{
+                  // The agent's model, as the setting names it («Space default» when none).
+                  label:
+                    modelChoices.find((choice) => choice.key === selectedModelKey)?.label ?? null,
+                  open: () => {
+                    modelFocusPending.current = true;
+                    setSettingsOpen(true);
+                  },
                 }}
                 onLeave={() => onClose?.()}
               />

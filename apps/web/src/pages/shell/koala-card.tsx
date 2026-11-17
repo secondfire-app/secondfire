@@ -43,7 +43,6 @@ import { getMemorySheetsEnabled, subscribeLabs } from "../../lib/bootstrap";
 import { runsOnUserMachine } from "../../lib/computer-sandbox";
 import { compactRosterStatusLabel } from "../../lib/roster-status";
 import { useSpaceRpc } from "../../lib/space-rpc";
-import { useKoalaModelDoor } from "./koala-chat-model-door";
 import { KoalaChatMenuRow, koalaAgentChats } from "./koala-chat-top";
 import { useKoalaChatsContext } from "./koala-chats-data";
 import { useKoalaListPage } from "./koala-look";
@@ -155,7 +154,10 @@ export function KoalaCardName({
   );
 }
 
-/** One row of a group: a sign, a name, a value on the right when there is one, an arrow. */
+/**
+ * One row of a group: a sign, a name, a value on the right when there is one, an arrow. Without
+ * `onOpen` it is only a value: no key, no arrow.
+ */
 function Row({
   icon,
   label,
@@ -167,8 +169,18 @@ function Row({
   label: ReactNode;
   value?: ReactNode;
   action: string;
-  onOpen: () => void;
+  onOpen?: () => void;
 }) {
+  if (!onOpen)
+    return (
+      <div data-koala-card-row={action} data-koala-card-row-static="">
+        {icon}
+        <span data-koala-card-row-label="">{label}</span>
+        {value !== undefined && value !== null && value !== "" ? (
+          <span data-koala-card-row-value="">{value}</span>
+        ) : null}
+      </div>
+    );
   return (
     <button type="button" data-koala-card-row={action} data-koala-row="card" onClick={onOpen}>
       {icon}
@@ -182,39 +194,10 @@ function Row({
 }
 
 /**
- * The agent's sheets in Memoria that the person may read. The list is the one Memoria itself
- * asks for (it holds only what the person may read). A sheet names its agent by name, not by
- * id, so the count is of the sheets filed under this agent's name. Null while it is not known
- * or Memoria is not on.
+ * Memoria, where it is on. The card asks nothing of its own: the number of the agent's sheets
+ * would need the list Memoria asks for, so the row has no number and opens Memoria.
  */
-function useKoalaAgentSheets(agentName: string): MemorySheet[] | null {
-  const rpc = useSpaceRpc();
-  // Memoria is a feature of the deployment: where it is off nothing is asked.
-  const enabled = useSyncExternalStore(subscribeLabs, getMemorySheetsEnabled, () => false);
-  const [sheets, setSheets] = useState<MemorySheet[] | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    setSheets(null);
-    if (!enabled) return;
-    rpc.memorySheets
-      .list({})
-      .then(({ sheets: all }) => {
-        if (!cancelled) setSheets(all.filter((sheet) => sheet.agentName === agentName));
-      })
-      // Memoria is off, or the list is not readable: the row is not drawn.
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [rpc, agentName, enabled]);
-  return enabled ? sheets : null;
-}
-
-/**
- * Memoria, with the number of the agent's sheets the person may read. It opens Memoria on the
- * agent's first sheet, so the agent's folder is the open one.
- */
-function MemoryRow({ sheets, onLeave }: { sheets: MemorySheet[]; onLeave?: () => void }) {
+function MemoryRow({ onLeave }: { onLeave?: () => void }) {
   const { t } = useLingui();
   const navigate = useNavigate();
   return (
@@ -222,10 +205,8 @@ function MemoryRow({ sheets, onLeave }: { sheets: MemorySheet[]; onLeave?: () =>
       action="memory"
       icon={<Library aria-hidden="true" />}
       label={t`Memory`}
-      value={sheets.length || undefined}
       onOpen={() => {
-        const first = sheets[0];
-        navigate(first ? `/app/memory?sheet=${encodeURIComponent(first.path)}` : "/app/memory");
+        navigate("/app/memory");
         onLeave?.();
       }}
     />
@@ -247,7 +228,7 @@ export function KoalaCardRows({
   notify,
   onNotify,
   onView,
-  onModel,
+  model,
   onLeave,
   access: accessOverride,
   more = [],
@@ -268,8 +249,11 @@ export function KoalaCardRows({
   notify?: boolean;
   onNotify?: (checked: boolean) => void;
   onView: (view: KoalaCardView) => void;
-  /** Opens the model where the card's settings hold it, when the chat's own choice is not on screen. */
-  onModel?: () => void;
+  /**
+   * The agent's model (not the open chat's: that stays in the chat's «…»). `open` leads to the
+   * agent's setting, for who may change it; without it the row is only a value.
+   */
+  model?: { label: string | null; open?: () => void } | null;
   /** Leaves the card for the chat (on a phone the card covers it). */
   onLeave: () => void;
   /**
@@ -287,14 +271,12 @@ export function KoalaCardRows({
       ? managed && { label: t`Who can use it`, value: managed.value, open: managed.open }
       : accessOverride;
   const state = useKoalaChatsContext();
-  const door = useKoalaModelDoor();
-  const sheets = useKoalaAgentSheets(bot.name);
+  // Memoria is a feature of the deployment: where it is off, its row is not drawn.
+  const memory = useSyncExternalStore(subscribeLabs, getMemorySheetsEnabled, () => false);
   const phone = useKoalaListPage();
   const notifyId = useId();
   const agent = state?.list.data?.agents.find((entry) => entry.id === bot.id);
-  const { own, shared } = koalaAgentChats(state?.list.data?.chats, bot.id);
-  // Only the person's own chats are counted: a number must not tell of anyone else's.
-  const mine = own.filter((chat) => chat.kind === "personal").length;
+  const { own, shared, supervised, count: mine } = koalaAgentChats(state?.list.data?.chats, bot.id);
   const activity = own.find((chat) => chat.kind === "primary");
   const go = (chat: KoalaChatSummary) => {
     state?.select(chat);
@@ -376,6 +358,12 @@ export function KoalaCardRows({
                   {shared.map(chatRow)}
                 </DropdownMenuGroup>
               ) : null}
+              {supervised.length ? (
+                <DropdownMenuGroup data-koala-chats-supervised="">
+                  <DropdownMenuLabel>{t`Under supervision`}</DropdownMenuLabel>
+                  {supervised.map(chatRow)}
+                </DropdownMenuGroup>
+              ) : null}
             </DropdownMenuContent>
           </DropdownMenu>
         ) : null}
@@ -387,7 +375,7 @@ export function KoalaCardRows({
             onOpen={() => go(activity)}
           />
         ) : null}
-        {sheets ? <MemoryRow sheets={sheets} onLeave={phone ? onLeave : undefined} /> : null}
+        {memory ? <MemoryRow onLeave={phone ? onLeave : undefined} /> : null}
       </div>
       <p data-koala-card-label="">{t`How it works`}</p>
       <div data-koala-card-group="">
@@ -428,13 +416,13 @@ export function KoalaCardRows({
             onOpen={() => onView("checks")}
           />
         ) : null}
-        {door || onModel ? (
+        {model ? (
           <Row
             action="model"
             icon={<Cpu aria-hidden="true" />}
             label={t`Model`}
-            value={door?.model}
-            onOpen={door ? door.open : (onModel ?? (() => {}))}
+            value={model.label}
+            onOpen={model.open}
           />
         ) : null}
       </div>

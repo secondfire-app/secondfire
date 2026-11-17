@@ -115,7 +115,7 @@ const card = (over: Partial<Parameters<typeof KoalaCardRows>[0]> = {}) => (
     notify
     onNotify={() => {}}
     onView={() => {}}
-    onModel={() => {}}
+    model={{ label: "Space default", open: () => {} }}
     onLeave={() => {}}
     {...over}
   />
@@ -155,24 +155,43 @@ describe("the card's rows", () => {
     setKoalaModelDoor(null);
   });
 
-  it("counts only the person's own chats and the sheets of this agent the person may read", async () => {
+  it("counts only the person's own chats, and asks Memoria nothing of its own", async () => {
     await act(async () => root.render(card()));
     expect(rows()).toEqual([
       ["chats", "2"],
       ["activity", null],
-      ["memory", "2"],
+      ["memory", null],
       ["computer", "Asleep"],
       ["routines", "None"],
       ["pages", null],
       ["checks", null],
-      ["model", null],
+      ["model", "Space default"],
       ["notify", null],
     ]);
-    // Memoria opens on the agent's first sheet, so its folder is the open one.
+    expect(rowsContext.list).not.toHaveBeenCalled();
     await act(async () =>
       host.querySelector<HTMLElement>('[data-koala-card-row="memory"]')!.click(),
     );
-    expect(rowsContext.navigate).toHaveBeenCalledWith("/app/memory?sheet=legale%2Fa.md");
+    expect(rowsContext.navigate).toHaveBeenCalledWith("/app/memory");
+  });
+
+  it("puts a chat read in supervision in a group of its own, never under «Shared with me»", async () => {
+    await act(async () => root.render(card()));
+    await act(async () =>
+      host.querySelector<HTMLElement>('[data-koala-card-row="chats"]')!.click(),
+    );
+    const supervised = document.querySelector("[data-koala-chats-supervised]");
+    expect(supervised?.textContent).toContain("Under supervision");
+    expect(supervised?.textContent).toContain("Sara's chat");
+    const choices = (group: Element | null | undefined) =>
+      [...(group?.querySelectorAll("[data-koala-chat-choice]") ?? [])].map((row) =>
+        row.getAttribute("data-koala-chat-choice"),
+      );
+    expect(choices(supervised)).toEqual(["supervised"]);
+    const shared = [...document.querySelectorAll('[role="group"]')].find((group) =>
+      group.textContent?.includes("Shared with me"),
+    );
+    expect(choices(shared)).toEqual(["theirs"]);
   });
 
   it("asks nothing of Memoria where it is off, and draws no row there", async () => {
@@ -202,22 +221,23 @@ describe("the card's rows", () => {
     expect(host.querySelector('[data-koala-card-row="computer"]')).toBeNull();
   });
 
-  it("opens the same model choice as «…», with its value; the settings without it", async () => {
-    const onModel = vi.fn();
-    await act(async () => root.render(card({ onModel })));
-    await act(async () =>
-      host.querySelector<HTMLElement>('[data-koala-card-row="model"]')!.click(),
-    );
-    expect(onModel).toHaveBeenCalledOnce();
+  it("shows the agent's model, not the open chat's; only who may change it opens it", async () => {
     const open = vi.fn();
+    await act(async () => root.render(card({ model: { label: "Sonnet 4.6", open } })));
+    const chatDoor = vi.fn();
     await act(async () =>
-      setKoalaModelDoor({ model: "Sonnet 4.6", effort: "High", connect: false, open }),
+      setKoalaModelDoor({ model: "Opus 4.8", effort: "High", connect: false, open: chatDoor }),
     );
     expect(rows().find(([row]) => row === "model")).toEqual(["model", "Sonnet 4.6"]);
     await act(async () =>
       host.querySelector<HTMLElement>('[data-koala-card-row="model"]')!.click(),
     );
     expect(open).toHaveBeenCalledOnce();
+    expect(chatDoor).not.toHaveBeenCalled();
+    await act(async () => root.render(card({ model: { label: "Sonnet 4.6" } })));
+    const value = host.querySelector<HTMLElement>('[data-koala-card-row="model"]')!;
+    expect(value.tagName).toBe("DIV");
+    expect(value.querySelector("[data-koala-card-row-arrow]")).toBeNull();
   });
 
   it("switches the notifications the product already has", async () => {

@@ -13,11 +13,7 @@ import {
   KoalaCardRows,
   useKoalaCardKoala,
 } from "../pages/shell/koala-card";
-import {
-  KoalaChecksTab,
-  KoalaChecksTabLabel,
-  koalaComputersOff,
-} from "../pages/shell/koala-check-tab";
+import { KoalaChecksTab, koalaComputersOff } from "../pages/shell/koala-check-tab";
 import { KoalaHead } from "../pages/shell/koala-look";
 import { KoalaAccessAgentView } from "./koala-access-agent";
 import { koalaBoundaryFacts } from "./koala-access-boundaries";
@@ -327,7 +323,11 @@ export function KoalaAccessMemberPanel({
             ]}
             computer={canComputer ? computer : null}
             routinesActive={canActivity && routines ? (routinesActive ?? null) : undefined}
-            checksLabel={canActivity ? <KoalaChecksTabLabel botId={bot.id} /> : undefined}
+            // The member's card asks nothing new: the checks' name without their count.
+            checksLabel={canActivity ? t`Checks` : undefined}
+            // The agent's model, only as a value (a member does not change the agent), for who
+            // uses it in full; a limited access keeps the rows its screens have (17, 28).
+            model={full ? { label: bot.modelId ?? t`Space default` } : null}
             pages={Boolean(pages)}
             onView={setChosen}
             onLeave={() => onClose?.()}
