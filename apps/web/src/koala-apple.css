@@ -1296,8 +1296,9 @@
 [data-koala-peek-veil] {
   display: none;
 }
-/* The visible key that opens the menu: shown when the row is pointed at, or the key has the
-   keyboard's focus. */
+/* The visible key that opens the menu: shown, and able to take a click, only when the row is
+   pointed at with a fine pointer or the key has the keyboard's focus. Hidden, it takes no tap:
+   on a phone a tap on the right of a row opens the chat, as anywhere else on the row. */
 [data-koala-row-key] {
   position: absolute;
   inset-inline-end: 6px;
@@ -1311,6 +1312,7 @@
   background: var(--koala-row-pressed);
   color: var(--foreground);
   opacity: 0;
+  pointer-events: none;
 }
 [data-koala-row-key] > svg {
   width: 16px;
@@ -1318,10 +1320,12 @@
 }
 [data-koala-row-key]:focus-visible {
   opacity: 1;
+  pointer-events: auto;
 }
 @media (hover: hover) and (pointer: fine) {
   :hover > [data-koala-row-key] {
     opacity: 1;
+    pointer-events: auto;
   }
 }
 @media (max-width: 767px) {

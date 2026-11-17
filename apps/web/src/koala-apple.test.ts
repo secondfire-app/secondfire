@@ -736,3 +736,18 @@ describe("koala-apple.css, what the review of the first group asked for", () => 
     expect(look).not.toContain("[data-koala-menu-foot] > :not(");
   });
 });
+
+describe("koala-apple.css, what the review of groups 2 and 3 asked for", () => {
+  // The first rule whose selector is exactly `selector`, as written in the file.
+  const block = (selector: string) => {
+    const start = look.indexOf(`\n${selector} {`);
+    expect(start, `no rule ${selector}`).toBeGreaterThanOrEqual(0);
+    return look.slice(start, look.indexOf("}", start));
+  };
+
+  it("never lets the hidden key of a row take a tap (phone: the tap opens the chat)", () => {
+    expect(block("[data-koala-row-key]")).toContain("pointer-events: none");
+    expect(look).toMatch(/\[data-koala-row-key\]:focus-visible \{[^}]*pointer-events: auto/);
+    expect(look).toMatch(/:hover > \[data-koala-row-key\] \{[^}]*pointer-events: auto/);
+  });
+});
