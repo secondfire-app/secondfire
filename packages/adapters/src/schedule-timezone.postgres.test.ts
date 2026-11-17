@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@rakazo/db";
 import { asSystem, createDb, runAsSystem, runAsTenant } from "@rakazo/db";
+import { seedKoalaCompanyMember } from "@rakazo/db/koala-access-fixtures-test-support";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { changeUserTimezone, createScheduleFromTool } from "./schedule-tools.js";
 
@@ -67,6 +68,7 @@ describePostgres("moving routines with the account timezone (PostgreSQL)", () =>
     }
     for (const space of spaces) {
       await o.space.create({ data: { id: space.spaceId, organizationId, name: space.name } });
+      await seedKoalaCompanyMember(o, { spaceId: space.spaceId, organizationId, userId });
       // Several bots per space: the move must cross bots as cheaply as one routine.
       for (const index of [0, 1, 2]) {
         const botId = index === 0 ? space.botId : `${space.botId}-${index}`;

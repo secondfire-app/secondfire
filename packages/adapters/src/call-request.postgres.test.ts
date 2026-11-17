@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { BackgroundJob } from "@rakazo/adapter-kit";
 import { createDb, createThreadEvents, runAsSystem, runAsTenant } from "@rakazo/db";
+import { seedKoalaCompanyMember } from "@rakazo/db/koala-access-fixtures-test-support";
 import { describe, expect, it, vi } from "vitest";
 import { reconcileCallRequests, requestUserCall, settleCallRequest } from "./call-request.js";
 
@@ -24,6 +25,7 @@ postgres("call isolation and cooldown (PostgreSQL)", () => {
           data: { id: organizationId, name: "Call tests", slug: id, createdAt: new Date() },
         });
         await prisma.space.create({ data: { id: spaceId, organizationId, name: "Call tests" } });
+        await seedKoalaCompanyMember(prisma, { spaceId, organizationId, userId });
         await prisma.userVoiceCredential.create({
           data: { userId, provider: "scripted", secretId: "fake-secret" },
         });

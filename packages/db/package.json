@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./koala-access-test-support": "./src/koala-access.test-support.ts",
+    "./koala-access-fixtures-test-support": "./src/koala-access-fixtures.test-support.ts",
     ".": {
       "types": "./src/index.ts",
       "development": "./src/index.ts",

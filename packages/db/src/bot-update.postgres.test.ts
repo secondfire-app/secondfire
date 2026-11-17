@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { commitBotUpdate } from "./bot-update.js";
 import type { PrismaClient } from "./client.js";
 import { createDb } from "./client.js";
+import { seedKoalaCompanyMember } from "./koala-access-fixtures.test-support.js";
 import { installDbContext, runAsSystem, runAsTenant } from "./row-security.js";
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -71,6 +72,7 @@ describePostgres("commitBotUpdate against a moving default avatar set (PostgreSQ
           botAvatarSet: "organic",
         },
       });
+      await seedKoalaCompanyMember(prisma, { ...ids });
       await prisma.bot.create({
         data: {
           id: ids.botId,

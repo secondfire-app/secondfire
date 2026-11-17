@@ -3,6 +3,7 @@ import type { Actor } from "@rakazo/contracts";
 import { MCP_APP_MIME_TYPE } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { asSystem, createDb, IsolationError, runAsTenant } from "@rakazo/db";
+import { seedKoalaCompanyMember } from "@rakazo/db/koala-access-fixtures-test-support";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createOwnedArtifact, listSpaceArtifacts } from "./artifacts.js";
 
@@ -66,6 +67,7 @@ describePostgres("artifact upload nonce (PostgreSQL)", () => {
     await system.space.create({
       data: { id: spaceId, organizationId, name: "General", isDefault: true },
     });
+    await seedKoalaCompanyMember(prisma, { spaceId, organizationId, userId });
     botId = (await system.bot.create({ data: { spaceId, userId, name: "Chief", color: "blue" } }))
       .id;
     otherBotId = (

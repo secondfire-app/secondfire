@@ -4,6 +4,7 @@ import { EncryptedSecretStore, withSecretPersistence } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { createDb, runAsSystem, runAsTenant } from "@rakazo/db";
+import { seedKoalaCompanyMember } from "@rakazo/db/koala-access-fixtures-test-support";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "./router.js";
 import { createRouter } from "./router.js";
@@ -60,6 +61,7 @@ describe.skipIf(!enabled)("MCP server agents (PostgreSQL)", () => {
           createdByUserId: userId,
         },
       });
+      await seedKoalaCompanyMember(prisma, { spaceId, organizationId, userId });
       for (const [name, id] of Object.entries(botIds))
         await prisma.bot.create({ data: { id, spaceId, userId, name, color: "blue" } });
       actor = { spaceId, userId, email: `${userId}@example.test`, isDeploymentOwner: false };
