@@ -10,10 +10,10 @@ type CompanyRole = "owner" | "member" | "guest";
  */
 export async function seedKoalaCompanyMember(
   prisma: Db,
-  input: { spaceId: string; userId: string; organizationId?: string; role?: CompanyRole },
+  input: { spaceId: string; userId: string; organizationId?: string; role: CompanyRole },
 ): Promise<void> {
   const organizationId = input.organizationId ?? input.spaceId;
-  const role = input.role ?? "owner";
+  const { role } = input;
   const createdAt = new Date();
   await runAsSystem("test fixture: company membership", async () => {
     await prisma.member.upsert({

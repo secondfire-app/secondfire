@@ -91,7 +91,7 @@ describePostgres("computer stop (PostgreSQL)", () => {
       data: { id, name: "Stop fixture", slug: id, createdAt: new Date() },
     });
     await system.space.create({ data: { id, organizationId: id, name: "Fixture" } });
-    await seedKoalaCompanyMember(prisma, { spaceId: id, userId: id });
+    await seedKoalaCompanyMember(prisma, { spaceId: id, userId: id, role: "owner" });
     const computer = await system.computer.create({
       data: { spaceId: id, userId: id, scopeKey: id, homeKey: id, kind: "fake" },
     });

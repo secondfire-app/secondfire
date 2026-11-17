@@ -43,7 +43,7 @@ describePostgres("board creation (PostgreSQL)", () => {
     await fixtures.space.create({
       data: { id: spaceId, organizationId, name: "General", isDefault: true },
     });
-    await seedKoalaCompanyMember(prisma, { spaceId, organizationId, userId });
+    await seedKoalaCompanyMember(prisma, { spaceId, organizationId, userId, role: "owner" });
   });
   afterAll(async () => {
     if (!prisma) return;

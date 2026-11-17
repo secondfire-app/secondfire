@@ -72,7 +72,7 @@ describePostgres("commitBotUpdate against a moving default avatar set (PostgreSQ
           botAvatarSet: "organic",
         },
       });
-      await seedKoalaCompanyMember(prisma, { ...ids });
+      await seedKoalaCompanyMember(prisma, { ...ids, role: "owner" });
       await prisma.bot.create({
         data: {
           id: ids.botId,

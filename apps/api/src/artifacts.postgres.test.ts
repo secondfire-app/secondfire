@@ -67,7 +67,7 @@ describePostgres("artifact upload nonce (PostgreSQL)", () => {
     await system.space.create({
       data: { id: spaceId, organizationId, name: "General", isDefault: true },
     });
-    await seedKoalaCompanyMember(prisma, { spaceId, organizationId, userId });
+    await seedKoalaCompanyMember(prisma, { spaceId, organizationId, userId, role: "owner" });
     botId = (await system.bot.create({ data: { spaceId, userId, name: "Chief", color: "blue" } }))
       .id;
     otherBotId = (

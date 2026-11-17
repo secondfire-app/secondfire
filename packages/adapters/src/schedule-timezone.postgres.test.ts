@@ -68,7 +68,12 @@ describePostgres("moving routines with the account timezone (PostgreSQL)", () =>
     }
     for (const space of spaces) {
       await o.space.create({ data: { id: space.spaceId, organizationId, name: space.name } });
-      await seedKoalaCompanyMember(o, { spaceId: space.spaceId, organizationId, userId });
+      await seedKoalaCompanyMember(o, {
+        spaceId: space.spaceId,
+        organizationId,
+        userId,
+        role: "owner",
+      });
       // Several bots per space: the move must cross bots as cheaply as one routine.
       for (const index of [0, 1, 2]) {
         const botId = index === 0 ? space.botId : `${space.botId}-${index}`;

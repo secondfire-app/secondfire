@@ -61,7 +61,7 @@ describe.skipIf(!enabled)("MCP server agents (PostgreSQL)", () => {
           createdByUserId: userId,
         },
       });
-      await seedKoalaCompanyMember(prisma, { spaceId, organizationId, userId });
+      await seedKoalaCompanyMember(prisma, { spaceId, organizationId, userId, role: "owner" });
       for (const [name, id] of Object.entries(botIds))
         await prisma.bot.create({ data: { id, spaceId, userId, name, color: "blue" } });
       actor = { spaceId, userId, email: `${userId}@example.test`, isDeploymentOwner: false };

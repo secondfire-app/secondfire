@@ -54,7 +54,12 @@ describePostgres("tenant-scoped background jobs (PostgreSQL)", () => {
         data: { id: t.userId, name: t.name, email: `${t.userId}@rakazo.test`, emailVerified: true },
       });
       await o.space.create({ data: { id: t.spaceId, organizationId, name: t.name } });
-      await seedKoalaCompanyMember(o, { spaceId: t.spaceId, organizationId, userId: t.userId });
+      await seedKoalaCompanyMember(o, {
+        spaceId: t.spaceId,
+        organizationId,
+        userId: t.userId,
+        role: "owner",
+      });
       await o.bot.create({
         data: { id: t.botId, spaceId: t.spaceId, userId: t.userId, name: t.name, color: "#000" },
       });

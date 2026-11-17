@@ -109,7 +109,7 @@ describe.skipIf(!enabled)("plugin install lifecycle (PostgreSQL, offline provide
           createdByUserId: userId,
         },
       });
-      await seedKoalaCompanyMember(prisma, { spaceId, organizationId, userId });
+      await seedKoalaCompanyMember(prisma, { spaceId, organizationId, userId, role: "owner" });
       actor = { spaceId, userId, email: `${userId}@example.test`, isDeploymentOwner: false };
     }),
   );

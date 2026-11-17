@@ -25,7 +25,7 @@ postgres("call isolation and cooldown (PostgreSQL)", () => {
           data: { id: organizationId, name: "Call tests", slug: id, createdAt: new Date() },
         });
         await prisma.space.create({ data: { id: spaceId, organizationId, name: "Call tests" } });
-        await seedKoalaCompanyMember(prisma, { spaceId, organizationId, userId });
+        await seedKoalaCompanyMember(prisma, { spaceId, organizationId, userId, role: "owner" });
         await prisma.userVoiceCredential.create({
           data: { userId, provider: "scripted", secretId: "fake-secret" },
         });
