@@ -636,3 +636,36 @@
 .memory-tree > .memory-new {
   display: none;
 }
+
+/* --- 8 (added). A new chat greets ---------------------------------------------------------- */
+/* In the middle of the zone: the agent's koala 64, 18px below «Ciao <nome>» 24/30 semibold,
+   4px below the question 16/22 in the second grey; 32px beside. The field stays at the bottom. */
+.koala-greeting {
+  margin-block: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 48px 32px;
+}
+.koala-greeting-title {
+  margin-top: 18px;
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--foreground);
+}
+.koala-greeting-question {
+  margin-top: 4px;
+  font-size: 16px;
+  line-height: 22px;
+  color: var(--koala-text-2);
+}
+.koala-greeting-note {
+  margin-top: 16px;
+  max-width: 360px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--koala-text-3);
+}

@@ -54,6 +54,7 @@ import { transcriptIsNearEnd, transcriptMovedDown } from "../../lib/transcript-s
 import { TimeSeparator, UnreadDivider } from "./chat-context";
 import type { ImportSetupTarget } from "./import-setup-card";
 import { useKoalaTranscriptViewport } from "./koala-chat-viewport";
+import type { KoalaChatGreeting } from "./koala-chats-ui";
 import { KoalaChatTimelineLines, KoalaChatTranscriptNotice } from "./koala-chats-ui";
 import { MessageView } from "./message-view";
 import { QuoteSelectionButton } from "./quote-selection-button";
@@ -83,6 +84,7 @@ export const Transcript = memo(function Transcript({
   workingBots,
   workingRoutine,
   userBubble,
+  koalaGreeting,
   onCallBack,
   onLoadOlder,
   onOpenBot,
@@ -128,6 +130,8 @@ export const Transcript = memo(function Transcript({
   workingRoutine?: string;
   /** Your bubbles take the bot's color in its own chat. */
   userBubble?: { background: string; foreground: string };
+  /** Koala: the agent and the person a new, empty chat greets. */
+  koalaGreeting?: KoalaChatGreeting;
   /** Calls the bot back from a missed call in the transcript. */
   onCallBack?: () => void;
   onLoadOlder: () => void | Promise<void>;
@@ -551,7 +555,7 @@ export const Transcript = memo(function Transcript({
             : undefined
         }
       >
-        <KoalaChatTranscriptNotice empty={messages.length === 0} />
+        <KoalaChatTranscriptNotice empty={messages.length === 0} greeting={koalaGreeting} />
         {olderCursor != null ? (
           <Button
             variant="ghost"

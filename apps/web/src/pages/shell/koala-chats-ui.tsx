@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { KoalaChatSummary } from "@rakazo/contracts";
-import { Button, LogoAvatar } from "@rakazo/ui-web";
+import type { Bot, KoalaChatSummary } from "@rakazo/contracts";
+import { BotAvatar, Button, LogoAvatar } from "@rakazo/ui-web";
 import { List, Lock, MoreHorizontal, Plus, Users } from "lucide-react";
 import { useState } from "react";
 import {
@@ -246,7 +246,19 @@ export function KoalaChatHeading() {
   );
 }
 
-export function KoalaChatTranscriptNotice({ empty = false }: { empty?: boolean }) {
+/** Who greets whom in a new chat: the agent (its koala and name) and the person's name. */
+export type KoalaChatGreeting = {
+  bot: Pick<Bot, "id" | "name" | "color" | "avatarSet" | "koalaAppearance">;
+  person?: string | null;
+};
+
+export function KoalaChatTranscriptNotice({
+  empty = false,
+  greeting,
+}: {
+  empty?: boolean;
+  greeting?: KoalaChatGreeting;
+}) {
   const state = useKoalaChatsContext();
   if (!state?.chat || state.removed) return null;
   const privacy = state.list.data?.privacy;
@@ -268,26 +280,62 @@ export function KoalaChatTranscriptNotice({ empty = false }: { empty?: boolean }
       </p>
     );
   }
-  if (empty && state.chat.owned && !state.chat.shared)
+  if (empty && state.chat.owned && !state.chat.shared) {
+    const privacyLine = (
+      <>
+        <Trans>It is private: you open it and you read it.</Trans>{" "}
+        {privacy?.policy === "owner" ? (
+          <Trans>The owner can also read it.</Trans>
+        ) : privacy?.policy === "owner_and_admins" ? (
+          <Trans>The owner and administrators can also read it.</Trans>
+        ) : null}{" "}
+        {state.list.data?.multiPerson ? (
+          <Trans>You can then share it with teams and people.</Trans>
+        ) : null}
+      </>
+    );
+    // A new chat greets: the agent's koala, the person's name, one question. Who can read the
+    // chat stays written under it.
+    if (greeting) {
+      const firstName = greeting.person?.trim().split(/\s+/)[0];
+      const agentName = greeting.bot.name;
+      return (
+        <div className="koala-greeting" data-koala-empty-chat>
+          <BotAvatar
+            avatarSet={greeting.bot.avatarSet}
+            koalaAppearance={greeting.bot.koalaAppearance}
+            color={greeting.bot.color}
+            identity={greeting.bot.id}
+            size={64}
+          />
+          {firstName ? (
+            <>
+              <p className="koala-greeting-title">
+                <Trans>Hi {firstName}</Trans>
+              </p>
+              <p className="koala-greeting-question">
+                <Trans>What do you ask {agentName}?</Trans>
+              </p>
+            </>
+          ) : (
+            <p className="koala-greeting-title">
+              <Trans>What do you ask {agentName}?</Trans>
+            </p>
+          )}
+          <p className="koala-greeting-note">{privacyLine}</p>
+        </div>
+      );
+    }
     return (
       <div
         className="my-auto flex flex-col items-center gap-5 py-12 text-center"
         data-koala-empty-chat
       >
         <LogoAvatar size={56} motion={false} />
-        <p className="max-w-sm text-body text-muted-foreground">
-          <Trans>It is private: you open it and you read it.</Trans>{" "}
-          {privacy?.policy === "owner" ? (
-            <Trans>The owner can also read it.</Trans>
-          ) : privacy?.policy === "owner_and_admins" ? (
-            <Trans>The owner and administrators can also read it.</Trans>
-          ) : null}{" "}
-          {state.list.data?.multiPerson ? (
-            <Trans>You can then share it with teams and people.</Trans>
-          ) : null}
-        </p>
+        <p className="max-w-sm text-body text-muted-foreground">{privacyLine}</p>
       </div>
     );
+  }
   return (
     <div className="space-y-3 pb-3 text-center text-body-sm text-muted-foreground">
       {!state.chat.shared && state.list.data?.multiPerson && privacy ? (
