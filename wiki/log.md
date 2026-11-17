@@ -267,3 +267,9 @@ Deciso: incrocio D1 (faccette con il solo naso morbido). Niente sfondo colorato.
 Parole dell'owner (con 14 schermate dell'app Grok Bot per iPhone): «Dobbiamo assolutamente prendere la direzione come farebbe Apple ma alcune modifiche il menù degli agenti va modificato molto meglio una cosa tipo grok vedi immagine. In chat nuova userei il koala grande senza sfondo e animato. Anche chat molto meglio come da immagine grok. Ti allego alcune immagini di riferimento».
 
 Deciso: la direzione grafica è «come la farebbe Apple». Da rifare sul modello delle schermate allegate: menu degli agenti e chat. Chat nuova: koala grande, senza sfondo, animato. Le schermate di riferimento stanno in `/Users/matteolavoro/ArtCraft-Progetti/koala-manager/koala-identita-20261117/riferimenti-grok-iphone/` (contengono dati veri dell'owner e nomi di suoi clienti: guardare la forma, non riprodurre i contenuti).
+
+## 17/11/2026 — Seconda versione «come Apple»: approvata, si costruisce
+
+Parole dell'owner: «Si la strada è giusta ricorda che del cola si può scegliere anche la forma ex non c'era poi definiamo il koala e le animazioni e procedi anche con la versione desktop incluso aggiornamento dell'app che hai già fatto».
+
+Deciso: la seconda versione è la strada; si costruisce, anche per lo schermo largo, e l'app per Mac va aggiornata con il nuovo aspetto. Nella creazione dell'agente si deve poter scegliere anche la forma del koala (nel foglio mancava). Koala definitivo e animazioni si definiscono dopo. Sulle tre scelte a, b, c non ha obiettato: chi guida applica i propri consigli (nome dell'azienda in cima al menu; «Nuova chat» anche a portata di tocco; modello nei puntini) e lo dichiara.
