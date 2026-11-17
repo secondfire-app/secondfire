@@ -134,7 +134,7 @@ describePostgres("saved home retention (PostgreSQL)", () => {
     await sweep();
     await sweep();
     expect(sent()).toHaveLength(1);
-    expect(sent()[0]!.text).toContain("unless you choose a plan");
+    expect(sent()[0]!.text).toContain("se non scegli un piano");
     expect(await objects()).toHaveLength(1);
 
     travel(6);
@@ -174,7 +174,7 @@ describePostgres("saved home retention (PostgreSQL)", () => {
     });
     await sweep();
     expect(sent()).toHaveLength(1);
-    expect(sent()[0]!.text).toContain("unless you resubscribe");
+    expect(sent()[0]!.text).toContain("se non rinnovi l'abbonamento");
 
     await system.billingAccount.update({
       where: { organizationId: id },
@@ -187,8 +187,8 @@ describePostgres("saved home retention (PostgreSQL)", () => {
   });
 
   it.each([
-    ["has no plan", false, "unless you choose a plan"],
-    ["ended its plan", true, "unless you resubscribe"],
+    ["has no plan", false, "se non scegli un piano"],
+    ["ended its plan", true, "se non rinnovi l'abbonamento"],
   ])(
     "warns the owner, not the computer's member, when the organization %s",
     async (_, paid, text) => {

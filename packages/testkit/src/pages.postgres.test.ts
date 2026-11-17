@@ -667,13 +667,28 @@ describePages("pages", () => {
     const asker = await createBot(app, cookie, "Asker");
     const builder = await createBot(app, cookie, "Builder");
     const args = { title: "Peer report", source: page("Peer report") };
-    await sendAndWait(app, cookie, asker.id, {
+    // Koala: a personal chat never forwards to another agent's conversation, so the owner asks
+    // in Asker's principal conversation and Builder's work lands in its own principal one.
+    const principal = async (botId: string) =>
+      (
+        await db().thread.findUniqueOrThrow({
+          where: { primaryBotId: botId },
+          select: { id: true },
+        })
+      ).id;
+    const builderThreadId = await principal(builder.id);
+    await rpc(app, cookie, "threads/send", {
+      botId: asker.id,
+      threadId: await principal(asker.id),
       text: `message the bot named Builder saying call save_page with ${JSON.stringify(args)}`,
     });
     const start = Date.now();
     let blocks: unknown[] = [];
     while (Date.now() - start < 20_000) {
-      const snap = await rpc<ThreadSnapshot>(app, cookie, "threads/get", { botId: builder.id });
+      const snap = await rpc<ThreadSnapshot>(app, cookie, "threads/get", {
+        botId: builder.id,
+        threadId: builderThreadId,
+      });
       blocks = snap.messages.flatMap((message) => message.blocks.filter((b) => b.kind === "page"));
       if (blocks.length) break;
       await new Promise((resolve) => setTimeout(resolve, 100));

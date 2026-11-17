@@ -107,25 +107,29 @@ describePostgres("new bot avatars (PostgreSQL)", () => {
     expect(after).toEqual(expect.arrayContaining(before));
   });
 
-  it("defaults new creation to Original and reloads explicit sets without altering photos or shapes", async () => {
+  it("defaults new creation to the koala set and reloads explicit sets without altering photos or shapes", async () => {
     const repos = createRepos(prisma);
     const created = await runAsTenant(owner, () =>
       repos.createBot(actor(), botInput("Original default")),
     );
-    expect(created.avatarSet).toBe("organic");
+    // Koala: the fork's single koala portrait is the default set for a new agent
+    // (DEFAULT_NEW_BOT_AVATAR_SET); the Original set stays available when asked for.
+    expect(created.avatarSet).toBe("rakazo");
     expect(BOT_COLORS).toContain(created.color);
     for (const color of ["#8B5CF6", "#8B5CF6::shape_3", "data:image/png;base64,aGVsbG8="]) {
       const original = await runAsTenant(owner, () =>
         repos.createBot(actor(), { ...botInput("Original look"), avatarSet: "organic", color }),
       );
-      expect(original).toMatchObject({ avatarSet: "organic", color });
+      // Koala: a requested set only picks the colour; the stored set is always the koala's.
+      expect(original).toMatchObject({ avatarSet: "rakazo", color });
+      // An agent from before the fork keeps its Original set, and its look, when reloaded.
       await asSystem(prisma).bot.update({
         where: { id: original.id },
-        data: { avatarSet: "rakazo" },
+        data: { avatarSet: "organic" },
       });
       const reloaded = await runAsTenant(owner, () => repos.listBots(actor()));
       expect(reloaded.find((bot) => bot.id === original.id)).toMatchObject({
-        avatarSet: "rakazo",
+        avatarSet: "organic",
         color,
       });
     }
