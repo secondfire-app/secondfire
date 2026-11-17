@@ -3,7 +3,12 @@ import { getSupportedThinkingLevels } from "@earendil-works/pi-ai";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import type { SecretStore } from "@rakazo/adapter-kit";
 import type { ModelSettings, ThinkingLevel } from "@rakazo/contracts";
-import { canonicalPiProviderId } from "@rakazo/contracts";
+import {
+  assertHeaderSafeApiKey,
+  assertNoClaudeSubscriptionToken,
+  canonicalPiProviderId,
+} from "@rakazo/contracts";
+import { cancelResponseBody, readBoundedJsonResponse } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { isModelProviderAllowed } from "./model-provider-policy.js";
 import { parseModelSecret } from "./model-secret.js";
@@ -162,6 +167,7 @@ export class ProviderCatalogCache {
   private readonly cache: LiveCatalogCache<string>;
   private readonly probe: typeof probeCatalogProviderModels;
   private readonly enabledOverride: boolean | undefined;
+  private readonly fetch?: typeof fetch;
   get enabled(): boolean {
     return this.enabledOverride ?? liveModelCatalogEnabled();
   }
@@ -169,6 +175,7 @@ export class ProviderCatalogCache {
     options: {
       enabled?: boolean;
       probe?: typeof probeCatalogProviderModels;
+      fetch?: typeof fetch;
       now?: () => number;
       ttlMs?: number;
       failureTtlMs?: number;
@@ -178,6 +185,7 @@ export class ProviderCatalogCache {
     } = {},
   ) {
     this.enabledOverride = options.enabled;
+    this.fetch = options.fetch;
     this.probe = options.probe ?? probeCatalogProviderModels;
     this.cache = new LiveCatalogCache({
       now: options.now,
@@ -191,6 +199,54 @@ export class ProviderCatalogCache {
   }
   invalidate(provider: string): void {
     this.cache.invalidate(`${provider}:`);
+  }
+  /** The xAI account itself supplies the language-model ids, including newly released ids. */
+  readXaiSubscription(
+    row: { id: string; ciphertext: string },
+    secrets: Pick<SecretStore, "load">,
+    onExpired?: (secretId: string) => void,
+  ): Promise<string[] | undefined> {
+    if (!this.enabled || !isModelProviderAllowed("xai", "oauth")) return Promise.resolve(undefined);
+    const version = createHash("sha256").update(row.ciphertext).digest("hex");
+    return this.cache.read(`xai:oauth:${row.id}:${version}`, async (signal) => {
+      const secret = parseModelSecret(await secrets.load(row.ciphertext, row.id));
+      if (secret.kind !== "oauth" || secret.reconnectRequired) return { attempted: false };
+      if (secret.credential.expires <= Date.now()) {
+        onExpired?.(row.id);
+        return { attempted: false };
+      }
+      const token = secret.credential.access;
+      if (!token) return { attempted: false };
+      assertHeaderSafeApiKey(token);
+      assertNoClaudeSubscriptionToken(token);
+      signal.throwIfAborted();
+      const response = await (this.fetch ?? globalThis.fetch)(
+        "https://api.x.ai/v1/language-models",
+        {
+          headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+          redirect: "error",
+          signal,
+        },
+      );
+      if (!response.ok) {
+        cancelResponseBody(response);
+        return { attempted: true, models: undefined };
+      }
+      const data = await readBoundedJsonResponse<{ models?: unknown }>(
+        response,
+        512 * 1024,
+        signal,
+      );
+      if (!Array.isArray(data?.models) || data.models.length > 1024)
+        return { attempted: true, models: undefined };
+      const ids = new Set<string>();
+      for (const model of data.models) {
+        if (typeof model?.id !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,255}$/.test(model.id))
+          return { attempted: true, models: undefined };
+        if (isChatModelId(model.id)) ids.add(model.id);
+      }
+      return { attempted: true, models: [...ids], acceptEmpty: true };
+    });
   }
   read(credential: ProviderCatalogCredential, waitMs?: number): Promise<string[] | undefined> {
     if (
@@ -321,6 +377,10 @@ export async function providerLiveListsModel(
     }),
   );
   if (!row) return false;
+  if (provider === "xai") {
+    const ids = await cache.readXaiSubscription(row, secrets);
+    if (ids) return ids.includes(modelId);
+  }
   const ids = await readSecretCatalog(cache, secrets, provider, row);
   if (!ids) return false;
   if (ids.includes(modelId)) return true;

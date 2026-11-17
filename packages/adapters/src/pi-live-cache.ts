@@ -3,7 +3,9 @@ export function liveModelCatalogEnabled(source: NodeJS.ProcessEnv = process.env)
   return source.RAKAZO_LIVE_MODEL_CATALOG?.trim().toLowerCase() !== "off";
 }
 
-export type CatalogFetch<T> = { attempted: false } | { attempted: true; models: T[] | undefined };
+export type CatalogFetch<T> =
+  | { attempted: false }
+  | { attempted: true; models: T[] | undefined; acceptEmpty?: boolean };
 type Entry<T> = { models?: T[]; expiresAt: number; fetchedAt: number };
 
 /** Shared SWR lifecycle for account and API-key catalogs. Invalidation fences in-flight writes. */
@@ -55,7 +57,7 @@ export class LiveCatalogCache<T> {
         if (this.inflight.get(key) !== pending) return undefined;
         this.inflight.delete(key);
         if (!outcome.attempted) return undefined;
-        const models = outcome.models?.length ? outcome.models : undefined;
+        const models = outcome.acceptEmpty || outcome.models?.length ? outcome.models : undefined;
         const next = models
           ? { models, fetchedAt: this.now(), expiresAt: this.now() + this.options.ttlMs }
           : {

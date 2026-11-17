@@ -28,6 +28,7 @@ import {
   validateConnectedModelChoice,
   validateStoredModelAuth,
   withLiveModelSettings,
+  withXaiSubscriptionModels,
 } from "@rakazo/adapters";
 import type {
   Actor,
@@ -287,7 +288,7 @@ export function createRouterContext(deps: RouterDeps) {
     const managedProviders = new Set(
       catalog.filter((entry) => "managed" in entry && entry.managed).map((entry) => entry.provider),
     );
-    return withServingConnections(
+    const connected = await withServingConnections(
       actor,
       allowedModelProviderCatalog(
         [
@@ -298,8 +299,9 @@ export function createRouterContext(deps: RouterDeps) {
           })),
         ],
         deps.env.deploymentModelConfigured ? deps.env.defaultProvider : undefined,
-      ).filter((entry) => modelSupportsRole(entry, role)),
+      ),
     );
+    return connected.filter((entry) => modelSupportsRole(entry, role));
   };
   /**
    * The space's catalog merges what any of a provider's connections can run. Where two
@@ -321,7 +323,7 @@ export function createRouterContext(deps: RouterDeps) {
       const provider = canonicalPiProviderId(connection.provider);
       byProvider.set(provider, [...(byProvider.get(provider) ?? []), connection]);
     }
-    return Promise.all(
+    const scoped = await Promise.all(
       catalog.map(async (entry) => {
         const owners = byProvider.get(canonicalPiProviderId(entry.provider)) ?? [];
         // Funded models run on the deployment's key, whichever connection is chosen, and
@@ -347,6 +349,15 @@ export function createRouterContext(deps: RouterDeps) {
             serving.push(owner.id);
         return serving.length === owners.length ? entry : { ...entry, credentialIds: serving };
       }),
+    );
+    return withXaiSubscriptionModels(
+      deps.prisma,
+      deps.secrets,
+      actor.userId,
+      connections,
+      scoped,
+      deps.providerCatalog ?? providerCatalogCache,
+      (secretId) => refreshExpiredCredential(actor, secretId, "xai"),
     );
   };
   const servingDeps = { prisma: deps.prisma, secretStore: deps.secrets, codexCatalog };
@@ -399,9 +410,9 @@ export function createRouterContext(deps: RouterDeps) {
       // the catalog names the connections that can, as the picker shows.
       if (
         credential &&
-        choice.credentialId &&
+        (choice.credentialId || choice.provider === "xai") &&
         entry?.credentialIds &&
-        !entry.credentialIds.includes(choice.credentialId)
+        !entry.credentialIds.includes(credential.id)
       )
         throw new ORPCError("BAD_REQUEST", {
           message: "That model is not available for this connection",
