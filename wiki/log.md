@@ -217,3 +217,5 @@ Alla domanda su che cosa intendesse per «confronto con Grok» l'owner ha rispos
 Parole dell'owner: «Ma da grok hai confrontato solo una schermata non sei andato nel profondo mancano tutte le altre».
 
 Ha ragione: senza accesso si vedeva solo la pagina d'inizio. Chi guida cerca il modo di vedere le altre schermate (conversazione, menu, impostazioni) e rifà il confronto.
+
+Sul confronto con Grok l'owner ha chiarito che intende l'app «Grok Bot» installata sul Mac («Beh puoi usare il Mac c'è già installata l'app») e, alla richiesta di poterla chiudere e riaprire per fotografarla da dentro, ha risposto: «Ti do il permesso». Dentro l'app: solo aprire le schermate e fotografarle; niente lettura delle conversazioni, niente cambi di impostazioni, niente messaggi.
