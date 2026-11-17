@@ -54,4 +54,25 @@ it.each<[string, { color: string; avatarSet?: "rakazo" }]>([
   );
   expect(tags(chat, "ellipse")).toHaveLength(1);
   expect(tags(portrait, "ellipse")).toHaveLength(1);
+  // The eyes and the light on the nose: the same shapes, in the same place, as in the chat.
+  const shapes = (svg: string) =>
+    [
+      ...tags(svg, "rect").filter((rect) => rect.width === "3" || rect.width === "3.00"),
+      ...tags(svg, "ellipse"),
+    ].map(({ x, y, width, height, rx, ry, cx, cy, fill, opacity }) => ({
+      x: Number(x ?? cx),
+      y: Number(y ?? cy),
+      width: Number(width ?? rx),
+      height: Number(height ?? ry),
+      rx: Number(rx),
+      fill,
+      opacity,
+    }));
+  expect(shapes(portrait)).toHaveLength(3);
+  expect(
+    shapes(portrait)
+      .slice(0, 2)
+      .map((eye) => eye.fill),
+  ).toEqual(["#0B0B0B", "#0B0B0B"]);
+  expect(shapes(portrait)).toEqual(shapes(chat));
 });
