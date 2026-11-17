@@ -8,7 +8,7 @@ import {
   messagingDmSurfaceNote,
   nonOwnerChatPrivacyBlock,
 } from "@rakazo/core";
-import { availableInSpace, parseComputerMode } from "@rakazo/db";
+import { availableInSpace, koalaUseCommonLabel, parseComputerMode } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { createApprovedEffectReplayQueue } from "./approval-effect.js";
 import { agentConnectionTools, builtinAgentTools } from "./builtin.tool-definition.js";
@@ -495,7 +495,7 @@ export async function resolveRunCapabilities(
   const sourceClientNonce = sourceMessage?.clientNonce ?? null;
   // A follow-up can be queued by a bot (group handoffs); only the user's own counts.
   const ownerStartedRun = isOwnerStartedRun(run.trigger, sourceMessage?.role === "user");
-  // A hang-up run has no source message: its own nonce carries the call it closes.
+  // A hang-up run's own nonce identifies the call; its source message proves who requested it.
   const callEndRun = run.trigger === "call_end";
   const callClientNonceForRun = callEndRun ? run.clientNonce : sourceClientNonce;
   const voiceCall = callEndRun || isCallClientNonce(sourceClientNonce);
@@ -644,6 +644,7 @@ export async function selectRunTools(
   } = parts.capabilities;
   const builtins = [
     ...selectBuiltinToolsForRun({
+      koalaUseSharedCompany: Boolean(await koalaUseCommonLabel(deps.prisma, run)),
       ticketBoardEnabled,
       // A call rings the bot's own person, whose chat it is; other members of a shared
       // Space reach it by message for now.

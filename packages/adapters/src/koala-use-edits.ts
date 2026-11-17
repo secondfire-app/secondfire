@@ -1,6 +1,7 @@
 import { UpdateTicketInput } from "@rakazo/contracts";
 import type { KoalaUseEditAudience, KoalaUseEditKind } from "@rakazo/db";
 import {
+  KOALA_USE_PRIVATE_ASSIGNMENT,
   koalaTicketAssignee,
   koalaUseApprovedEdit,
   koalaUseEditAudience,
@@ -42,12 +43,18 @@ export async function koalaUsePrepareEdit(ctx: RunContext, request: ToolRequest)
   let botIds: string[];
   let nextBotIds: string[] | undefined;
   let lines: string[];
+  let addsText = false;
+  let sourceBotId: string | null = null;
   if (kind === "ticket") {
     const found = await getTicket(ctx.deps, { ...scope, ref: id });
     if (!found.ticket) return missing;
     const current = found.ticket;
+    sourceBotId = current.createdByBotId;
     const parsed = UpdateTicketInput.safeParse({ ...args, id, assigneeBotId: args.ownerBotId });
     if (!parsed.success) return { error: "Invalid ticket update. Nothing changed." };
+    addsText =
+      (parsed.data.title !== undefined && parsed.data.title !== current.title) ||
+      (parsed.data.description !== undefined && parsed.data.description !== current.description);
     const proposed = {
       ...current,
       ...Object.fromEntries(Object.entries(parsed.data).filter(([, value]) => value !== undefined)),
@@ -104,6 +111,7 @@ export async function koalaUsePrepareEdit(ctx: RunContext, request: ToolRequest)
     )
       return { error: "Invalid scratchpad update. Nothing changed." };
     version = current.updatedAt.toISOString();
+    addsText = title !== current.title || notes !== current.notes;
     botIds = [current.botId];
     lines = [title, notes, `Status: ${status}`];
   }
@@ -113,11 +121,18 @@ export async function koalaUsePrepareEdit(ctx: RunContext, request: ToolRequest)
     botIds,
     nextBotIds,
   });
+  if (!audience.common && kind === "ticket" && args.ownerBotId && args.ownerBotId !== sourceBotId)
+    return { error: KOALA_USE_PRIVATE_ASSIGNMENT };
   const replay =
     request.nextApprovedTool === request.name ? (untrusted as Edit | undefined) : undefined;
   request.args = args;
   request.effectRequest = args;
-  if (!audience.requiresConsent && !replay) return undefined;
+  if (
+    (!audience.requiresConsent ||
+      (audience.common && !addsText && request.name !== "scratchpad_remove")) &&
+    !replay
+  )
+    return undefined;
   const edit: Edit = replay ?? { kind, id, version, audience, lines };
   if (
     edit.kind !== kind ||

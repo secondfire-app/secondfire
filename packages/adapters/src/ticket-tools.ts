@@ -11,6 +11,7 @@ import {
   allocateTicketNumber,
   ensureBoard,
   findTicket,
+  KOALA_USE_PRIVATE_ASSIGNMENT,
   koalaTicketAssignee,
   koalaTicketWhere,
   koalaUseEditAudience,
@@ -201,6 +202,7 @@ export async function createTicket(
   const board = await ensureBoard(deps.prisma, input.spaceId);
   const row = await deps.prisma.$transaction(async (tx) => {
     const origin = await koalaUseOrigin(tx, input, true);
+    if (origin?.chatScoped && data.assigneeBotId !== input.botId) return null;
     const number = await allocateTicketNumber(tx, board.id);
     const row = await tx.ticket.create({
       data: {
@@ -218,6 +220,7 @@ export async function createTicket(
     await koalaUseRecordOrigin(tx, "ticket", row.id, origin);
     return row;
   });
+  if (!row) return { error: KOALA_USE_PRIVATE_ASSIGNMENT };
   await deps.onTicketChange?.({
     spaceId: input.spaceId,
     userId: input.userId,
@@ -289,8 +292,13 @@ export async function updateTicket(
           data.assigneeBotId !== undefined && data.assigneeBotId !== current.assigneeBotId,
       };
     },
-  );
+  ).catch((error: unknown) => {
+    if (error instanceof Error && error.message === KOALA_USE_PRIVATE_ASSIGNMENT)
+      return { error: error.message };
+    throw error;
+  });
   if (!result) return { error: "Ticket not found." };
+  if ("error" in result) return result;
   await deps.onTicketChange?.({
     spaceId: input.spaceId,
     userId: input.userId,

@@ -227,7 +227,7 @@ export async function removeScratchpadItemFromTool(
     deps.prisma,
     "scratchpad",
     existing.id,
-    input,
+    { ...input, remove: true },
     async (tx) =>
       tx.scratchpadItem.deleteMany({
         where: await scratchpadItemScope(tx as PrismaClient, input, existing.id),

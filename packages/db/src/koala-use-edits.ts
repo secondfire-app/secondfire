@@ -20,6 +20,8 @@ const approvedEdit = new AsyncLocalStorage<{
 }>();
 export const KOALA_USE_EDIT_CONSENT_REQUIRED =
   "This change needs the person's approval. Nothing changed.";
+export const KOALA_USE_PRIVATE_ASSIGNMENT =
+  "A private ticket cannot be assigned to another agent. Make it common with approval first.";
 
 /** This scope is server-only and is entered only after claiming the existing human approval. */
 export function koalaUseApprovedEdit<T>(
@@ -105,6 +107,10 @@ export async function koalaUseWriteRecord<T>(
     botId?: string;
     runId?: string;
     nextAssigneeBotId?: string | null;
+    title?: string;
+    notes?: string;
+    description?: string | null;
+    remove?: boolean;
   },
   write: (tx: Prisma.TransactionClient) => Promise<T>,
 ): Promise<T> {
@@ -121,11 +127,18 @@ export async function koalaUseWriteRecord<T>(
       kind === "scratchpad"
         ? await tx.scratchpadItem.findUnique({
             where: { id },
-            select: { spaceId: true, updatedAt: true, botId: true },
+            select: { spaceId: true, updatedAt: true, botId: true, title: true, notes: true },
           })
         : await tx.ticket.findUnique({
             where: { id },
-            select: { spaceId: true, updatedAt: true, assigneeBotId: true, createdByBotId: true },
+            select: {
+              spaceId: true,
+              updatedAt: true,
+              assigneeBotId: true,
+              createdByBotId: true,
+              title: true,
+              description: true,
+            },
           });
     if (!row || row.spaceId !== input.spaceId) throw new Error("Resource not found");
     const botIds =
@@ -148,10 +161,25 @@ export async function koalaUseWriteRecord<T>(
           }
         : {}),
     });
+    if (
+      !audience.common &&
+      kind === "ticket" &&
+      input.nextAssigneeBotId &&
+      "createdByBotId" in row &&
+      input.nextAssigneeBotId !== row.createdByBotId
+    )
+      throw new Error(KOALA_USE_PRIVATE_ASSIGNMENT);
+    const addsText =
+      (input.title !== undefined && input.title.trim() !== row.title) ||
+      ("notes" in row && input.notes !== undefined && input.notes.trim() !== row.notes) ||
+      ("description" in row &&
+        input.description !== undefined &&
+        input.description !== row.description);
+    const needsConsent = audience.requiresConsent && (!audience.common || addsText || input.remove);
     const grant = approvedEdit.getStore();
     const approved =
       grant !== undefined && grant.runId === input.runId && grant.kind === kind && grant.id === id;
-    if (audience.requiresConsent && !approved) throw new Error(KOALA_USE_EDIT_CONSENT_REQUIRED);
+    if (needsConsent && !approved) throw new Error(KOALA_USE_EDIT_CONSENT_REQUIRED);
     if (approved && grant.version !== row.updatedAt.toISOString())
       throw new Error("The item changed after the preview. Ask again; nothing changed.");
     return write(tx);

@@ -6,6 +6,7 @@ import {
 import { BACKGROUND_HELPER_TRIGGER, isBackgroundRunTrigger, isOwnerStartedRun } from "@rakazo/core";
 import { builtinAgentTools } from "./builtin.tool-definition.js";
 import { selectCloudAgentTools } from "./cloud-agent-tools-select.js";
+import { koalaUseCompanyDefinitions } from "./koala-use-definition.js";
 import { selectMemoryTools } from "./memory-tools.js";
 import { filterImageReturningComputerTools } from "./model-vision.js";
 import { USER_COMPUTER_SCREEN_TOOLS } from "./run-tools-user-computer.js";
@@ -98,6 +99,7 @@ export function offersAgentConnectionTools(options: {
 }
 
 export function selectBuiltinToolsForRun(options: {
+  koalaUseSharedCompany?: boolean;
   ticketBoardEnabled?: boolean;
   phoneCallsEnabled?: boolean;
   historyRetrievalEnabled?: boolean;
@@ -148,78 +150,81 @@ export function selectBuiltinToolsForRun(options: {
     !options.groupId &&
     !options.messagingChannelRun;
   const emailMailbox = Boolean(options.emailInbox) || emailClaimOffered;
-  return selectCloudAgentTools(
-    selectMemoryTools(
-      filterBuiltinToolsForRun(
-        filterBuiltinToolsForThread(
-          filterPageBrowserTools(
-            filterImageReturningComputerTools(builtinAgentTools, options.graphicalToolsAllowed),
-            options.pageBrowserAllowed ?? options.graphicalToolsAllowed,
+  return koalaUseCompanyDefinitions(
+    selectCloudAgentTools(
+      selectMemoryTools(
+        filterBuiltinToolsForRun(
+          filterBuiltinToolsForThread(
+            filterPageBrowserTools(
+              filterImageReturningComputerTools(builtinAgentTools, options.graphicalToolsAllowed),
+              options.pageBrowserAllowed ?? options.graphicalToolsAllowed,
+            ),
+            options.groupId,
           ),
-          options.groupId,
+          options.trigger,
         ),
-        options.trigger,
+        options.semanticMemoryEnabled,
+        Boolean(options.semanticMemoryForgets),
+        Boolean(options.semanticMemoryReflects),
       ),
-      options.semanticMemoryEnabled,
-      Boolean(options.semanticMemoryForgets),
-      Boolean(options.semanticMemoryReflects),
-    ),
-    Boolean(options.cloudAgentEnabled),
-    Boolean(options.cloudAgentCleanupEnabled),
-  ).filter(
-    (tool) =>
-      !disabled.has(tool.name) &&
-      (options.trigger !== "created" || CREATED_RUN_TOOL_NAMES.has(tool.name)) &&
-      (options.trigger !== BACKGROUND_HELPER_TRIGGER ||
-        BACKGROUND_HELPER_TOOL_NAMES.has(tool.name)) &&
-      (!FLEET_TOOL_NAMES_SET.has(tool.name) ||
-        (Boolean(options.fleetManagement) && ownerStartedRun)) &&
-      (ownerStartedRun || (tool.name !== "update_preferences" && tool.name !== "feedback")) &&
-      (options.paymentWalletEnabled || !PURCHASE_TOOL_NAMES.has(tool.name)) &&
-      (options.mediaImagesEnabled || tool.name !== "generate_image") &&
-      (options.mediaVideoEnabled || tool.name !== "generate_video") &&
-      (options.paidServicesEnabled || !PAID_SERVICE_TOOL_NAMES.has(tool.name)) &&
-      (options.ticketBoardEnabled ||
-        (tool.name !== "board_tickets" && !tool.name.startsWith("ticket_"))) &&
-      (!isBackgroundRunTrigger(options.trigger) ||
-        ![
-          "message_user",
-          "message_bot",
-          "handoff_to_bot",
-          "message_agent",
-          "generate_image",
-          "generate_video",
-        ].includes(tool.name)) &&
-      (options.voiceCall || tool.name !== "end_call") &&
-      (emailMailbox || !EMAIL_INBOX_TOOL_NAMES.has(tool.name)) &&
-      ((emailMailbox && options.emailSend) || tool.name !== "send_email") &&
-      (emailClaimOffered || tool.name !== "claim_email_address") &&
-      (options.userComputer || tool.name !== "user_computer_shell") &&
-      (options.userComputerScreen || !USER_COMPUTER_SCREEN_TOOLS.has(tool.name)) &&
-      // Already on a call, or reached through a messaging channel that cannot ring.
-      ((options.phoneCallsEnabled &&
-        !options.groupId &&
-        !options.voiceCall &&
-        !options.messagingChannelRun &&
-        !isBackgroundRunTrigger(options.trigger)) ||
-        tool.name !== "call_user") &&
-      (options.historyRetrievalEnabled ||
-        !["search_history", "read_history"].includes(tool.name)) &&
-      (!options.messagingChannelRun ||
-        (!SCHEDULE_TOOL_NAMES.has(tool.name) &&
-          !SKILL_TOOL_NAMES.has(tool.name) &&
+      Boolean(options.cloudAgentEnabled),
+      Boolean(options.cloudAgentCleanupEnabled),
+    ).filter(
+      (tool) =>
+        !disabled.has(tool.name) &&
+        (options.trigger !== "created" || CREATED_RUN_TOOL_NAMES.has(tool.name)) &&
+        (options.trigger !== BACKGROUND_HELPER_TRIGGER ||
+          BACKGROUND_HELPER_TOOL_NAMES.has(tool.name)) &&
+        (!FLEET_TOOL_NAMES_SET.has(tool.name) ||
+          (Boolean(options.fleetManagement) && ownerStartedRun)) &&
+        (ownerStartedRun || (tool.name !== "update_preferences" && tool.name !== "feedback")) &&
+        (options.paymentWalletEnabled || !PURCHASE_TOOL_NAMES.has(tool.name)) &&
+        (options.mediaImagesEnabled || tool.name !== "generate_image") &&
+        (options.mediaVideoEnabled || tool.name !== "generate_video") &&
+        (options.paidServicesEnabled || !PAID_SERVICE_TOOL_NAMES.has(tool.name)) &&
+        (options.ticketBoardEnabled ||
+          (tool.name !== "board_tickets" && !tool.name.startsWith("ticket_"))) &&
+        (!isBackgroundRunTrigger(options.trigger) ||
           ![
-            "remember",
-            "save_shared_memory",
-            "save_memory",
-            "recall_memory",
-            "forget_memory",
-            "reflect_memory",
-            "task_catalog",
-            "board_tickets",
-          ].includes(tool.name) &&
-          !tool.name.startsWith("scratchpad_") &&
-          !tool.name.startsWith("ticket_"))),
+            "message_user",
+            "message_bot",
+            "handoff_to_bot",
+            "message_agent",
+            "generate_image",
+            "generate_video",
+          ].includes(tool.name)) &&
+        (options.voiceCall || tool.name !== "end_call") &&
+        (emailMailbox || !EMAIL_INBOX_TOOL_NAMES.has(tool.name)) &&
+        ((emailMailbox && options.emailSend) || tool.name !== "send_email") &&
+        (emailClaimOffered || tool.name !== "claim_email_address") &&
+        (options.userComputer || tool.name !== "user_computer_shell") &&
+        (options.userComputerScreen || !USER_COMPUTER_SCREEN_TOOLS.has(tool.name)) &&
+        // Already on a call, or reached through a messaging channel that cannot ring.
+        ((options.phoneCallsEnabled &&
+          !options.groupId &&
+          !options.voiceCall &&
+          !options.messagingChannelRun &&
+          !isBackgroundRunTrigger(options.trigger)) ||
+          tool.name !== "call_user") &&
+        (options.historyRetrievalEnabled ||
+          !["search_history", "read_history"].includes(tool.name)) &&
+        (!options.messagingChannelRun ||
+          (!SCHEDULE_TOOL_NAMES.has(tool.name) &&
+            !SKILL_TOOL_NAMES.has(tool.name) &&
+            ![
+              "remember",
+              "save_shared_memory",
+              "save_memory",
+              "recall_memory",
+              "forget_memory",
+              "reflect_memory",
+              "task_catalog",
+              "board_tickets",
+            ].includes(tool.name) &&
+            !tool.name.startsWith("scratchpad_") &&
+            !tool.name.startsWith("ticket_"))),
+    ),
+    options.koalaUseSharedCompany,
   );
 }
 
