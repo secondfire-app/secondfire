@@ -39,6 +39,7 @@ export * from "./koala-chats.js";
 export * from "./koala-checks.js";
 export * from "./koala-memory-receipts.js";
 export * from "./koala-person-calls.js";
+export * from "./koala-use-archive.js";
 export * from "./koala-use-ui.js";
 export * from "./labs.js";
 export * from "./local-settings.js";

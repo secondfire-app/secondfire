@@ -1,6 +1,7 @@
 import * as z from "zod";
 import { Id, IsoDate, ReplyModeSchema } from "./ids.js";
 import { KoalaAppearanceSchema } from "./koala-appearance.js";
+import { KoalaUseArchiveOriginSchema, KoalaUseArchiveSkippedSchema } from "./koala-use-archive.js";
 import { PageSourceSchema, PageTitleSchema } from "./pages.js";
 
 /**
@@ -147,6 +148,7 @@ export const AccountExportRecordSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     type: z.literal("artifact"),
+    koalaUseOrigin: KoalaUseArchiveOriginSchema.optional(),
     id: Id,
     botId: Id.nullable(),
     groupId: Id.nullable(),
@@ -163,6 +165,7 @@ export const AccountExportRecordSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     type: z.literal("memory_document"),
+    koalaUseOrigin: KoalaUseArchiveOriginSchema.optional(),
     id: Id,
     botId: Id.nullable(),
     scope: z.string(),
@@ -201,6 +204,7 @@ export const AccountExportRecordSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     type: z.literal("scratchpad_item"),
+    koalaUseOrigin: KoalaUseArchiveOriginSchema.optional(),
     id: Id,
     botId: Id,
     title: z.string(),
@@ -228,6 +232,7 @@ export const AccountExportRecordSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     type: z.literal("ticket"),
+    koalaUseOrigin: KoalaUseArchiveOriginSchema.optional(),
     id: Id,
     number: z.number().int().positive(),
     title: z.string(),
@@ -244,6 +249,7 @@ export const AccountExportRecordSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     type: z.literal("ticket_comment"),
+    koalaUseOrigin: KoalaUseArchiveOriginSchema.optional(),
     id: Id,
     ticketId: Id,
     authorBotId: Id.nullable(),
@@ -255,6 +261,7 @@ export const AccountExportRecordSchema = z.discriminatedUnion("type", [
 export type AccountExportRecord = z.infer<typeof AccountExportRecordSchema>;
 
 export const AccountImportResultSchema = z.object({
+  koalaUseSkipped: KoalaUseArchiveSkippedSchema.optional(),
   skippedSpaceRules: z.number().int().nonnegative().optional(),
   spaces: z.array(z.object({ id: Id, name: z.string() })),
 });

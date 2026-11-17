@@ -2081,6 +2081,10 @@ msgstr "Attach file"
 msgid "Attachment"
 msgstr "附件"
 
+#: apps/web/src/components/koala-use-import-result.tsx
+msgid "Attachments"
+msgstr "附件"
+
 #: apps/mobile/components/add-custom-integration.tsx
 #: apps/web/src/pages/plugins/source-form.tsx
 msgid "Authentication"
@@ -7042,6 +7046,10 @@ msgstr "匯入 CSV"
 msgid "Import data"
 msgstr "匯入資料"
 
+#: apps/web/src/components/koala-use-archive-title.ts
+msgid "Imported private archive"
+msgstr "匯入的私人封存"
+
 #: apps/mobile/lib/board.ts
 #: apps/web/src/lib/ticket-status.ts
 msgid "In progress"
@@ -7949,6 +7957,10 @@ msgstr "記憶"
 #: apps/web/src/pages/shell/agent-import-plan.tsx
 msgid "Memory {position}"
 msgstr "記憶 {position}"
+
+#: apps/web/src/components/koala-use-import-result.tsx
+msgid "Memory documents"
+msgstr "記憶文件"
 
 #: apps/web/src/pages/shell/agent-import-plan.tsx
 msgid "Memory for {title}"
@@ -11187,6 +11199,10 @@ msgctxt "Koala tool name"
 msgid "Scratchpad complete"
 msgstr "Scratchpad complete"
 
+#: apps/web/src/components/koala-use-import-result.tsx
+msgid "Scratchpad items"
+msgstr "便箋"
+
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
 msgid "Scratchpad list"
@@ -12910,6 +12926,10 @@ msgstr "這些檔案太大，無法匯入。"
 msgid "These files or choices no longer match. Choose the files again."
 msgstr "這些檔案或選項已不再相符。請重新選擇檔案。"
 
+#: apps/web/src/components/koala-use-import-result.tsx
+msgid "These private items were not imported because their agent is missing from the archive:"
+msgstr "由於封存中缺少對應的智慧體，下列私人項目未被匯入："
+
 #: apps/mobile/app/(settings)/memory-note.tsx
 #: apps/mobile/app/(settings)/memory.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
@@ -13318,6 +13338,10 @@ msgctxt "Koala tool name"
 msgid "Ticket comment"
 msgstr "Ticket comment"
 
+#: apps/web/src/components/koala-use-import-result.tsx
+msgid "Ticket comments"
+msgstr "工單留言"
+
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
 msgid "Ticket create"
@@ -13332,6 +13356,10 @@ msgstr "Ticket get"
 msgctxt "Koala tool name"
 msgid "Ticket update"
 msgstr "Ticket update"
+
+#: apps/web/src/components/koala-use-import-result.tsx
+msgid "Tickets"
+msgstr "工單"
 
 #: apps/mobile/components/routine-schedule-editor.tsx
 #: apps/web/src/pages/RoutineSchedule.tsx

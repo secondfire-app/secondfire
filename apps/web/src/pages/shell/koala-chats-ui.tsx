@@ -8,6 +8,7 @@ import {
   KoalaAccessPill,
   useKoalaAccessMutation,
 } from "../../components/koala-access-ui";
+import { koalaUseArchiveTitle } from "../../components/koala-use-archive-title";
 import { useKoalaChatsContext } from "./koala-chats-data";
 import { KoalaChatSharingSheet } from "./koala-chats-sharing";
 
@@ -23,7 +24,10 @@ export function KoalaChatRow({
   onRename: () => void;
 }) {
   const { t, i18n } = useLingui();
-  const title = chat.kind === "primary" ? t`Agent activity` : chat.title || t`New chat`;
+  const title =
+    chat.kind === "primary"
+      ? t`Agent activity`
+      : koalaUseArchiveTitle(chat.title, i18n) || t`New chat`;
   return (
     <div
       data-koala-chat-row={chat.threadId}
@@ -201,7 +205,7 @@ export function KoalaRetainedAgents() {
 
 export function KoalaChatHeading() {
   const state = useKoalaChatsContext();
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   if (!state?.chat || state.removed) return null;
   const chat = state.chat;
   return (
@@ -210,7 +214,9 @@ export function KoalaChatHeading() {
       className="absolute inset-x-3 top-[62px] z-10 flex items-center justify-center gap-2 text-body-sm"
     >
       <span className="max-w-[55%] truncate font-medium">
-        {chat.kind === "primary" ? t`Agent activity` : chat.title || t`New chat`}
+        {chat.kind === "primary"
+          ? t`Agent activity`
+          : koalaUseArchiveTitle(chat.title, i18n) || t`New chat`}
       </span>
       {state.list.data?.multiPerson && chat.kind === "personal" ? (
         <KoalaAccessPill

@@ -3,6 +3,7 @@ import { readKoalaAppearance } from "@rakazo/contracts";
 import type { Prisma, PrismaClient } from "./client.js";
 import { koalaBotsWithFacet } from "./koala-access-facets.js";
 import { koalaArchiveChatThreads } from "./koala-chats-summaries.js";
+import { koalaUseArchiveRecords } from "./koala-use-archive.js";
 import { runAsTenant } from "./row-security.js";
 
 const PAGE = 200;
@@ -80,7 +81,10 @@ export async function readAccountExport(
         records: () =>
           runGeneratorAsTenant(
             tenant,
-            spaceRecords(prisma, tenant, { owner: role === "owner", written }),
+            koalaUseArchiveRecords(
+              prisma,
+              spaceRecords(prisma, tenant, { owner: role === "owner", written }),
+            ),
           ),
         artifacts: async function* () {
           yield* written.artifacts;

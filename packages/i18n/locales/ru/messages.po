@@ -2080,6 +2080,10 @@ msgstr "Attach file"
 msgid "Attachment"
 msgstr "Вложение"
 
+#: apps/web/src/components/koala-use-import-result.tsx
+msgid "Attachments"
+msgstr "Вложения"
+
 #: apps/mobile/components/add-custom-integration.tsx
 #: apps/web/src/pages/plugins/source-form.tsx
 msgid "Authentication"
@@ -7041,6 +7045,10 @@ msgstr "Импорт CSV"
 msgid "Import data"
 msgstr "Импорт данных"
 
+#: apps/web/src/components/koala-use-archive-title.ts
+msgid "Imported private archive"
+msgstr "Импортированный личный архив"
+
 #: apps/mobile/lib/board.ts
 #: apps/web/src/lib/ticket-status.ts
 msgid "In progress"
@@ -7948,6 +7956,10 @@ msgstr "Память"
 #: apps/web/src/pages/shell/agent-import-plan.tsx
 msgid "Memory {position}"
 msgstr "Память {position}"
+
+#: apps/web/src/components/koala-use-import-result.tsx
+msgid "Memory documents"
+msgstr "Документы памяти"
 
 #: apps/web/src/pages/shell/agent-import-plan.tsx
 msgid "Memory for {title}"
@@ -11186,6 +11198,10 @@ msgctxt "Koala tool name"
 msgid "Scratchpad complete"
 msgstr "Scratchpad complete"
 
+#: apps/web/src/components/koala-use-import-result.tsx
+msgid "Scratchpad items"
+msgstr "Заметки"
+
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
 msgid "Scratchpad list"
@@ -12909,6 +12925,10 @@ msgstr "Эти файлы слишком большие для импорта."
 msgid "These files or choices no longer match. Choose the files again."
 msgstr "Эти файлы или выбор больше не совпадают. Выберите файлы снова."
 
+#: apps/web/src/components/koala-use-import-result.tsx
+msgid "These private items were not imported because their agent is missing from the archive:"
+msgstr "Эти личные элементы не импортированы, поскольку их агент отсутствует в архиве:"
+
 #: apps/mobile/app/(settings)/memory-note.tsx
 #: apps/mobile/app/(settings)/memory.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
@@ -13317,6 +13337,10 @@ msgctxt "Koala tool name"
 msgid "Ticket comment"
 msgstr "Ticket comment"
 
+#: apps/web/src/components/koala-use-import-result.tsx
+msgid "Ticket comments"
+msgstr "Комментарии к заявкам"
+
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
 msgid "Ticket create"
@@ -13331,6 +13355,10 @@ msgstr "Ticket get"
 msgctxt "Koala tool name"
 msgid "Ticket update"
 msgstr "Ticket update"
+
+#: apps/web/src/components/koala-use-import-result.tsx
+msgid "Tickets"
+msgstr "Заявки"
 
 #: apps/mobile/components/routine-schedule-editor.tsx
 #: apps/web/src/pages/RoutineSchedule.tsx

@@ -46,6 +46,7 @@ import type { Hono } from "hono";
 import { inflateEntry, parseZipArchive, readExact, ZipFormatError } from "./account-zip-reader.js";
 import { cancelBody } from "./http-body.js";
 import { koalaImportChatArtifacts, koalaImportedBotThread } from "./koala-chats-import.js";
+import { KoalaUseArchiveImport } from "./koala-use-archive-import.js";
 import type { SpaceDeletionDeps } from "./space-deletion.js";
 import { deleteSpaceWithContent } from "./space-deletion.js";
 
@@ -371,6 +372,7 @@ class SpaceImport {
 }
 
 class AccountImporter implements ArchiveSink {
+  private readonly koalaUse = new KoalaUseArchiveImport();
   private manifest: AccountExportManifest | null = null;
   private skippedSpaceRules = 0;
   private readonly created: Array<{ id: string; name: string; sourceId: string }> = [];
@@ -477,6 +479,7 @@ class AccountImporter implements ArchiveSink {
     const byId = new Map(this.created.map((space) => [space.sourceId, space]));
     return {
       ...(this.skippedSpaceRules ? { skippedSpaceRules: this.skippedSpaceRules } : {}),
+      ...this.koalaUse.result(),
       spaces: manifest.spaces.flatMap((space) => {
         const created = byId.get(space.id);
         return created ? [{ id: created.id, name: created.name }] : [];
@@ -554,7 +557,11 @@ class AccountImporter implements ArchiveSink {
     }
     const record = AccountExportRecordSchema.safeParse(parsed);
     if (!record.success) throw unreadable();
-    await this.tenant(() => this.importRecord(record.data));
+    await this.tenant(() =>
+      this.koalaUse.record(this.deps.prisma, this.actor, this.current!, record.data, (next) =>
+        this.importRecord(next),
+      ),
+    );
   }
 
   private async closeRecords() {
@@ -1012,6 +1019,7 @@ class AccountImporter implements ArchiveSink {
   }
 
   private async storeArtifact(sourceId: string, bytes: Uint8Array) {
+    if (this.koalaUse.skipArtifact(this.current!, sourceId)) return;
     const space = this.current!;
     const artifact = space.artifacts.get(sourceId)!;
     const { record } = artifact;
@@ -1105,6 +1113,7 @@ class AccountImporter implements ArchiveSink {
         { spaceId: space.spaceId, userId: this.actor.userId },
         rows,
       );
+      await this.koalaUse.finishArtifacts(this.deps.prisma, space);
     });
     for (const [homeKey, staging] of space.homes)
       await this.deps.home.commit(homeKey, staging, space.context());
