@@ -3,6 +3,7 @@ import { deferred } from "@rakazo/core/test-async";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PrismaClient } from "./client.js";
 import { createDb } from "./client.js";
+import { seedKoalaAgentGrant } from "./koala-access-fixtures.test-support.js";
 import { createThreadMessage } from "./messages.js";
 import { asSystem, runAsTenant } from "./row-security.js";
 import { leaveSpace } from "./space-members.js";
@@ -109,6 +110,8 @@ describePostgres("each member's own read state (PostgreSQL)", () => {
       include: { thread: true },
     });
     threadId = bot.thread!.id;
+    // Koala: Ada shares the Space's bot with Bea; membership alone would not show her its chat.
+    await seedKoalaAgentGrant(prisma, { spaceId: space, botId: bot.id, userId: bea });
   });
 
   afterAll(async () => {
