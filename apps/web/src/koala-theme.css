@@ -721,9 +721,3 @@
   padding-top: 0;
   padding-bottom: 16px;
 }
-/* On a wide screen the panel's tabs stand 22px apart (18 on a phone, where five must fit). */
-@media (min-width: 768px) {
-  [data-testid="bot-settings"] [data-slot="tabs-list"] {
-    gap: 22px;
-  }
-}
