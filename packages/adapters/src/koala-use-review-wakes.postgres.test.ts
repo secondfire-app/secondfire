@@ -1,4 +1,5 @@
-import { type Prisma, koalaUseOrigin, runAsSystem } from "@rakazo/db";
+import type { Prisma } from "@rakazo/db";
+import { koalaUseOrigin, runAsSystem } from "@rakazo/db";
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { MarkdownMemoryStore } from "@rakazo/memory";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -10,7 +11,9 @@ import { pollPurchase } from "./purchase-poll.js";
 vi.mock("./media-generation-tools.js", () => ({
   MEDIA_JOB_KIND: "media_generation_job",
   generateMediaFromTool: async (input: {
-    prisma: { $transaction: (fn: (tx: Prisma.TransactionClient) => Promise<void>) => Promise<void> };
+    prisma: {
+      $transaction: (fn: (tx: Prisma.TransactionClient) => Promise<void>) => Promise<void>;
+    };
     onSettled: (tx: Prisma.TransactionClient, status: "completed") => Promise<void>;
   }) => {
     await input.prisma.$transaction((tx) => input.onSettled(tx, "completed"));
