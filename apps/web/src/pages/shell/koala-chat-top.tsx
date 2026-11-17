@@ -40,17 +40,37 @@ import { setKoalaModelAnchor, useKoalaModelDoor } from "./koala-chat-model-door"
 import { useKoalaChatsContext } from "./koala-chats-data";
 import { KoalaChatRename, koalaChatNamedByDay, useKoalaChatTitle } from "./koala-chats-ui";
 
-/** The chats one agent holds for this person, in the order the menu lists them. */
+/**
+ * The chats one agent holds for this person, in the order the menus list them: the person's own
+ * (and the agent's activity), the ones shared with them, and the ones they may read only as a
+ * supervisor. A chat read in supervision is never «shared with me»: opening it records a
+ * supervisor's reading, so it stands in a group of its own that says whose it is.
+ */
 export function koalaAgentChats(chats: KoalaChatSummary[] | undefined, botId: string) {
   const all = chats?.filter((chat) => chat.botId === botId) ?? [];
+  const others = all.filter((chat) => chat.kind === "personal" && !chat.owned);
   return {
     own: [
       ...all.filter((chat) => chat.kind === "personal" && chat.owned),
       ...all.filter((chat) => chat.kind === "primary"),
     ],
-    shared: all.filter((chat) => chat.kind === "personal" && !chat.owned),
-    count: all.length,
+    shared: others.filter((chat) => !chat.oversight),
+    supervised: others.filter((chat) => chat.oversight),
+    /** Only the person's own chats are counted: a number must not tell of anyone else's. */
+    count: all.filter((chat) => chat.kind === "personal" && chat.owned).length,
   };
+}
+
+/** The line under a chat read in supervision: whose chat it is. */
+export function KoalaChatOwner({ chat }: { chat: KoalaChatSummary }) {
+  const { t } = useLingui();
+  if (!chat.oversight || chat.owned) return null;
+  const owner = chat.ownerName;
+  return (
+    <span data-koala-chat-owner="" dir="auto">
+      {t`${owner}'s chat`}
+    </span>
+  );
 }
 
 /** One chat in a glass menu: its name, a tick when it is the open one, else its day. */
@@ -74,7 +94,10 @@ export function KoalaChatMenuRow({
       aria-current={open ? "page" : undefined}
       onClick={onSelect}
     >
-      <span className="min-w-0 flex-1 truncate">{title}</span>
+      <span className="min-w-0 flex-1 truncate">
+        {title}
+        <KoalaChatOwner chat={chat} />
+      </span>
       {open ? (
         <Check aria-hidden="true" data-koala-menu-tick />
       ) : chat.unread ? (
@@ -180,7 +203,7 @@ export function KoalaChatNameMenu({
   const [renaming, setRenaming] = useState<KoalaChatSummary | null>(null);
   const agent = bot ? state?.list.data?.agents.find((entry) => entry.id === bot.id) : undefined;
   if (inGroup || !bot || !state || state.removed || !agent) return children;
-  const { own, shared } = koalaAgentChats(state.list.data?.chats, bot.id);
+  const { own, shared, supervised } = koalaAgentChats(state.list.data?.chats, bot.id);
   const agentName = bot.name;
   const row = (chat: KoalaChatSummary) => (
     <KoalaChatMenuRow
@@ -234,6 +257,12 @@ export function KoalaChatNameMenu({
             <DropdownMenuGroup>
               <DropdownMenuLabel>{t`Shared with me`}</DropdownMenuLabel>
               {shared.map(row)}
+            </DropdownMenuGroup>
+          ) : null}
+          {supervised.length ? (
+            <DropdownMenuGroup data-koala-chats-supervised="">
+              <DropdownMenuLabel>{t`Under supervision`}</DropdownMenuLabel>
+              {supervised.map(row)}
             </DropdownMenuGroup>
           ) : null}
           {agent.canCreate ? (

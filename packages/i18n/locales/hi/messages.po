@@ -15014,3 +15014,13 @@ msgstr "कोई नहीं"
 #: apps/web/src/components/koala-access-panel.tsx
 msgid "Owner and administrators"
 msgstr "मालिक और प्रशासक"
+
+#: apps/web/src/pages/shell/koala-chat-top.tsx
+msgid "{owner}'s chat"
+msgstr "{owner} की चैट"
+
+#: apps/web/src/pages/shell/koala-card.tsx
+#: apps/web/src/pages/shell/koala-chat-top.tsx
+#: apps/web/src/pages/shell/koala-menu.tsx
+msgid "Under supervision"
+msgstr "निगरानी में"

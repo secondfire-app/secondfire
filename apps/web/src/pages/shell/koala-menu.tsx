@@ -10,7 +10,9 @@ import { useLingui } from "@lingui/react/macro";
 import type { Bot, KoalaChatSummary } from "@rakazo/contracts";
 import {
   BotAvatar,
+  ContextMenuGroup,
   ContextMenuItem,
+  ContextMenuLabel,
   ContextMenuSub,
   ContextMenuSubContent,
   ContextMenuSubTrigger,
@@ -21,6 +23,7 @@ import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useOrganizations } from "../../lib/organizations";
+import { KoalaChatOwner, koalaAgentChats } from "./koala-chat-top";
 import { useKoalaChatsContext } from "./koala-chats-data";
 import { useKoalaChatTitle } from "./koala-chats-ui";
 import { KOALA_PRODUCT_NAME, koalaSpaceLabel, useKoalaListPage } from "./koala-look";
@@ -131,8 +134,28 @@ export function KoalaAgentMenuTop({
   const state = useKoalaChatsContext();
   const chatTitle = useKoalaChatTitle();
   const agent = state?.list.data?.agents.find((entry) => entry.id === bot.id);
-  const chats = state?.list.data?.chats.filter((chat) => chat.botId === bot.id) ?? [];
-  const count = chats.length;
+  // «All chats» counts only the person's own; the others are listed in their own groups.
+  const { own, shared, supervised, count } = koalaAgentChats(state?.list.data?.chats, bot.id);
+  const any = own.length + shared.length + supervised.length;
+  const choice = (chat: KoalaChatSummary) =>
+    state ? (
+      <ContextMenuItem
+        key={chat.threadId}
+        data-koala-chat-choice={chat.threadId}
+        aria-current={state.threadId === chat.threadId ? "page" : undefined}
+        onClick={() => state.select(chat)}
+      >
+        <span className="min-w-0 flex-1 truncate">
+          {chatTitle(chat)}
+          <KoalaChatOwner chat={chat} />
+        </span>
+        {state.threadId === chat.threadId ? (
+          <Check aria-hidden="true" data-koala-menu-tick />
+        ) : chat.unread ? (
+          <span role="img" aria-label={t`Unread`} data-koala-unread-dot />
+        ) : null}
+      </ContextMenuItem>
+    ) : null;
   return (
     <>
       {createPortal(<div data-koala-peek-veil aria-hidden="true" />, document.body)}
@@ -162,29 +185,27 @@ export function KoalaAgentMenuTop({
           {t`New chat`}
         </ContextMenuItem>
       ) : null}
-      {state && count ? (
+      {state && any ? (
         <ContextMenuSub>
           <ContextMenuSubTrigger data-koala-menu-action="all-chats">
             <MessageCircle aria-hidden="true" />
             <span className="flex-1">{t`All chats`}</span>
-            <span data-koala-menu-value>{count}</span>
+            {count ? <span data-koala-menu-value>{count}</span> : null}
           </ContextMenuSubTrigger>
           <ContextMenuSubContent data-koala-glass-menu="chats">
-            {chats.map((chat) => (
-              <ContextMenuItem
-                key={chat.threadId}
-                data-koala-chat-choice={chat.threadId}
-                aria-current={state.threadId === chat.threadId ? "page" : undefined}
-                onClick={() => state.select(chat)}
-              >
-                <span className="min-w-0 flex-1 truncate">{chatTitle(chat)}</span>
-                {state.threadId === chat.threadId ? (
-                  <Check aria-hidden="true" data-koala-menu-tick />
-                ) : chat.unread ? (
-                  <span role="img" aria-label={t`Unread`} data-koala-unread-dot />
-                ) : null}
-              </ContextMenuItem>
-            ))}
+            {own.map(choice)}
+            {shared.length ? (
+              <ContextMenuGroup>
+                <ContextMenuLabel>{t`Shared with me`}</ContextMenuLabel>
+                {shared.map(choice)}
+              </ContextMenuGroup>
+            ) : null}
+            {supervised.length ? (
+              <ContextMenuGroup data-koala-chats-supervised="">
+                <ContextMenuLabel>{t`Under supervision`}</ContextMenuLabel>
+                {supervised.map(choice)}
+              </ContextMenuGroup>
+            ) : null}
           </ContextMenuSubContent>
         </ContextMenuSub>
       ) : null}

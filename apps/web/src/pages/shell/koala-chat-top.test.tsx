@@ -60,10 +60,17 @@ const press = async (element: Element | null) => {
 
 describe("the chats of one agent", () => {
   it("lists the person's own chats, then the agent's activity, and the shared ones apart", () => {
-    const { own, shared, count } = koalaAgentChats([activity, theirs, other, mine], "legal");
+    const watched = chat({ threadId: "watched", owned: false, oversight: true, ownerName: "Sara" });
+    const { own, shared, supervised, count } = koalaAgentChats(
+      [activity, theirs, watched, other, mine],
+      "legal",
+    );
     expect(own.map((item) => item.threadId)).toEqual(["mine", "activity"]);
+    // A chat read in supervision is never «shared with me»: it has a group of its own.
     expect(shared.map((item) => item.threadId)).toEqual(["theirs"]);
-    expect(count).toBe(3);
+    expect(supervised.map((item) => item.threadId)).toEqual(["watched"]);
+    // Only the person's own chats are counted.
+    expect(count).toBe(1);
   });
 });
 

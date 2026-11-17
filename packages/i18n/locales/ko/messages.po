@@ -15014,3 +15014,13 @@ msgstr "없음"
 #: apps/web/src/components/koala-access-panel.tsx
 msgid "Owner and administrators"
 msgstr "소유자 및 관리자"
+
+#: apps/web/src/pages/shell/koala-chat-top.tsx
+msgid "{owner}'s chat"
+msgstr "{owner}님의 채팅"
+
+#: apps/web/src/pages/shell/koala-card.tsx
+#: apps/web/src/pages/shell/koala-chat-top.tsx
+#: apps/web/src/pages/shell/koala-menu.tsx
+msgid "Under supervision"
+msgstr "감독 중"

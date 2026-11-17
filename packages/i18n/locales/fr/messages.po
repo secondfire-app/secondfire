@@ -15014,3 +15014,13 @@ msgstr "Aucune"
 #: apps/web/src/components/koala-access-panel.tsx
 msgid "Owner and administrators"
 msgstr "Propriétaire et administrateurs"
+
+#: apps/web/src/pages/shell/koala-chat-top.tsx
+msgid "{owner}'s chat"
+msgstr "Discussion de {owner}"
+
+#: apps/web/src/pages/shell/koala-card.tsx
+#: apps/web/src/pages/shell/koala-chat-top.tsx
+#: apps/web/src/pages/shell/koala-menu.tsx
+msgid "Under supervision"
+msgstr "Sous supervision"

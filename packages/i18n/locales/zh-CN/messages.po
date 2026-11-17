@@ -15014,3 +15014,13 @@ msgstr "无"
 #: apps/web/src/components/koala-access-panel.tsx
 msgid "Owner and administrators"
 msgstr "所有者和管理员"
+
+#: apps/web/src/pages/shell/koala-chat-top.tsx
+msgid "{owner}'s chat"
+msgstr "{owner}的聊天"
+
+#: apps/web/src/pages/shell/koala-card.tsx
+#: apps/web/src/pages/shell/koala-chat-top.tsx
+#: apps/web/src/pages/shell/koala-menu.tsx
+msgid "Under supervision"
+msgstr "监督中"
