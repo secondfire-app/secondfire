@@ -231,3 +231,9 @@ Deciso: il fumetto di chi scrive resta nel colore dell'agente. Richiesto: un con
 Parole dell'owner: «Spiegami meglio le funzioni in cui grok bot è più forte e dimmi come possiamo integrarle una ad una. Poi voglio anche in analisi approfondita di tutte quelle funzioni che anche grok bot non ha ma potrebbero essere super utili anche se fossero rivoluzionarie o futuristiche pensa a tutto».
 
 Richiesto: (1) ogni funzione in cui Grok Bot è più forte, spiegata e con il modo di integrarla; (2) un'analisi ampia delle funzioni che nessuno ha, anche futuristiche. Solo analisi: niente da costruire senza la sua scelta.
+
+## 17/11/2026 — Documento per Jack: Koala in grande
+
+Parole dell'owner: «Puoi riscrivere la lista in un modo migliore usando anche un vocabolario e modi di dire Italiani e non tradotti dall'inglese e con esempio pratico e aggiungenti la fattibilità e come si può implementare. L'obiettivo è girarla anche a jack in modo che io possa discuterne con lui aggiungerei anche cosa fa già koala tutte le funzioni. Voglio che pensi molto in grande jack ci tiene particolarmente all'identita dei dipendenti "virtuali" deve essere uno strumento che una pmi pagherebbe tanto di più che il classico Claude, gpt etc etc deve effettivamente avere un valore aggiunto importante anche il discorso che ogni agente può avere il proprio pc o comandare quello di un utente e magari poter installare il sistema operativo più adatto a loro pensando anche di utilizzare il loro programmi e sicuramente alcuni non saranno dotati di un collegamento».
+
+Indicazioni di prodotto da tenere: Jack tiene all'identità dei «dipendenti virtuali»; Koala deve valere per una PMI molto più di un assistente generico; ogni agente con il suo computer o alla guida di quello di una persona, con il sistema operativo adatto, per usare anche i programmi dell'azienda che non hanno un collegamento.
