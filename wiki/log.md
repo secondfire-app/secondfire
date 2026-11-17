@@ -181,3 +181,11 @@ Chi guida ha letto la frase come «agente privato di chi lo crea» e ha proposto
 - 17/11/2026 — Accessi tappa 2 (chat proprie private e condivisibili, chat principale come attività dell'agente) costruita, rivista, corretta, unita alle rifiniture, verificata, pubblicata nel fork a `286be6cbd` e installata nella copia owner.
 - 17/11/2026 — Owner, dopo l'installazione della tappa 2: «Prosegui pure con tutto quello in coda».
 - 17/11/2026 — Serie PostgreSQL larga dell'originale rimessa verde (1920 prove), con due difetti veri corretti (tetto di spesa, lavoro in coda di chi perde l'accesso). Pubblicata nel fork a `cf7bd8618` e installata nella copia owner.
+
+## 17/11/2026 — Domanda di Jack sull'assistenza ai clienti («Koala master»)
+
+Parole dell'owner: «Il mio socio jack […] mi ha mandato questo messaggio non implementare nulla discutiamone.»
+
+Messaggio di Jack riportato dall'owner: «noi come facciamo a fornire assistenza tecnica o manutenzione […] immagino che avremo […] per tutti i clienti un koala master, cioè un manager che sta sopra tutti e con cui possiamo lavorare senza le loro credenziali, entriamo e vediamo tutto quello che fanno e che hanno fatto. […] potrebbe essere utile per apportare migliorie ai loro agenti oppure, se hanno bisogno di correzione di errori degli agenti, entriamo da remoto […] una specie di koala master nostro che sta sopra tutti i loro koala dipendenti, anche quello dell'imprenditore.»
+
+Stato: solo discussione, nulla da costruire finché l'owner non decide.
