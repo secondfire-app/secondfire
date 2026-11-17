@@ -37,6 +37,8 @@ import {
   sanitizeConnectorError,
 } from "./connector-safety.js";
 import { credentialDigest } from "./credential-digest.js";
+import { koalaMemoryConnectorBoundary } from "./koala-access-memory-connector.js";
+import { koalaUseSharedMemoryServer, koalaUseSheetWriteAllowed } from "./koala-use-sheets.js";
 import {
   CATALOG_EXECUTE,
   catalogEntries,
@@ -73,6 +75,7 @@ import { mcpToolAllowed } from "./mcp-tool-permissions.js";
 import { McpSession, mcpStdioRefusal } from "./mcp-transport.js";
 import type { RemoteTransportDependencies } from "./remote-mcp.js";
 import { ConnectorRedirectError, isMcpSessionGoneError, mcpToolFields } from "./remote-mcp.js";
+import type { SpaceMemoryConfig } from "./space-memory-config.js";
 import { appendToolCompletionAudit } from "./tool-completion-audit.js";
 
 type SessionEntry = {
@@ -241,6 +244,7 @@ function recoveredSince(
 const HEALTH_REWRITE_MS = 60_000;
 
 export type McpConnectorOptions = {
+  koalaSpaceMemory?: SpaceMemoryConfig;
   stdioEnabled?: boolean;
   allowedCommands?: string[];
   network?: RemoteTransportDependencies;
@@ -515,6 +519,11 @@ export class McpConnector implements ConnectorProvider {
             .filter((tool) => mcpToolAllowed(assignment, tool.name))
             .map((tool) => ({
               name: `mcp__${assignment.server.slug}__${tool.name}`,
+              koalaSharedMemory: koalaUseSharedMemoryServer(
+                this.options.koalaSpaceMemory,
+                assignment.server,
+                context.spaceId,
+              ),
               description: tool.description ?? tool.name,
               ...mcpToolFields(tool),
               route: {
@@ -685,6 +694,20 @@ export class McpConnector implements ConnectorProvider {
       yield { type: "error", message: "MCP tool is not assigned to this bot" };
       return;
     }
+    if (
+      koalaUseSharedMemoryServer(
+        this.options.koalaSpaceMemory,
+        assignment.server,
+        context.spaceId,
+      ) &&
+      !(await koalaUseSheetWriteAllowed(this.prisma, context, call))
+    ) {
+      yield {
+        type: "error",
+        message: "This publication needs the person's approval. Nothing changed.",
+      };
+      return;
+    }
     // Capture material before callTool so a concurrent eviction/replace cannot
     // drop this call's OAuth secrets from model-visible redaction. Recompute via
     // oauthMaterialSecrets(material) so in-place token refresh stays covered.
@@ -694,24 +717,40 @@ export class McpConnector implements ConnectorProvider {
     let used: McpSession | undefined;
     try {
       const toolName = call.route.toolName;
-      const result = await this.withSession(assignment.server, context, (session) => {
+      const sharedMemory = koalaUseSharedMemoryServer(
+        this.options.koalaSpaceMemory,
+        assignment.server,
+        context.spaceId,
+      );
+      const result = await this.withSession(assignment.server, context, async (session) => {
         used = session;
         material = this.sessions.get(sessionKey)?.material;
         launchSecrets = this.sessions.get(sessionKey)?.launchSecrets ?? [];
+        if (sharedMemory) {
+          const boundary = await koalaMemoryConnectorBoundary(this.prisma, context);
+          if (!boundary.allows(call.args)) throw new Error("Memory not found.");
+          if (!(await koalaUseSheetWriteAllowed(this.prisma, context, call)))
+            throw new Error("This publication needs the person's approval. Nothing changed.");
+        }
         return session.callTool(toolName, call.args, { signal: context.signal });
       });
       const secrets = [...(material ? oauthMaterialSecrets(material) : []), ...launchSecrets];
-      yield { type: "result", data: redactConnectorPayload(result, secrets) };
-      const app = await readMcpApp(
-        assignment.server.name,
-        call.withApp ? call.route.appResourceUri : undefined,
-        result,
-        (uri) =>
-          this.withSession(assignment.server, context, (session) =>
-            session.readResource(uri, { signal: context.signal }),
-          ),
-        secrets,
-      );
+      const visible = sharedMemory
+        ? (await koalaMemoryConnectorBoundary(this.prisma, context)).filter(result, call.args)
+        : result;
+      yield { type: "result", data: redactConnectorPayload(visible, secrets) };
+      const app = sharedMemory
+        ? undefined
+        : await readMcpApp(
+            assignment.server.name,
+            call.withApp ? call.route.appResourceUri : undefined,
+            result,
+            (uri) =>
+              this.withSession(assignment.server, context, (session) =>
+                session.readResource(uri, { signal: context.signal }),
+              ),
+            secrets,
+          );
       if (app) yield { type: "app", app };
     } catch (error) {
       const secrets = [...(material ? oauthMaterialSecrets(material) : []), ...launchSecrets];
