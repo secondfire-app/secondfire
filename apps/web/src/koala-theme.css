@@ -164,9 +164,6 @@
 [data-testid="bot-settings"] :where(button.bg-muted\/50):hover {
   background: var(--koala-step);
 }
-[data-testid="bot-settings"] [data-testid="bot-profile-header"] {
-  padding-top: 8px;
-}
 
 /* --- 5. The foot of the menu -------------------------------------------------------------- */
 [data-testid="sidebar-footer"] [data-testid="user-menu-trigger"] {
@@ -211,7 +208,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-[data-koala-head-key] > button,
 .memory-header > button:where(.memory-navigation, .koala-memory-new) {
   width: 44px;
   height: 44px;
@@ -221,11 +217,9 @@
   backdrop-filter: none;
   color: var(--foreground);
 }
-[data-koala-head-key] > button:hover,
 .memory-header > button:where(.memory-navigation, .koala-memory-new):hover {
   background: var(--koala-step);
 }
-[data-koala-head-key] > button > svg,
 .memory-header > button:where(.memory-navigation, .koala-memory-new) > svg {
   width: 20px;
   height: 20px;
@@ -241,47 +235,6 @@
     line-height: 22px;
     font-weight: 600;
   }
-}
-
-/* --- 7. The agent's panel: tabs in a row, a line under the chosen one --------------------- */
-[data-testid="bot-settings"] [role="tablist"] {
-  display: flex;
-  justify-content: flex-start;
-  gap: 18px;
-  width: auto;
-  height: 44px;
-  margin-inline: -20px;
-  padding: 0 16px;
-  border-radius: 0;
-  background: transparent;
-  border-bottom: 1px solid var(--koala-line);
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-}
-[data-testid="bot-settings"] [role="tablist"]::-webkit-scrollbar {
-  display: none;
-}
-[data-testid="bot-settings"] [role="tablist"] > [role="tab"] {
-  flex: none;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  min-height: 0;
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 500;
-  color: var(--koala-text-2);
-}
-[data-testid="bot-settings"] [role="tablist"] > [role="tab"][aria-selected="true"] {
-  color: var(--foreground);
-  box-shadow: inset 0 -2px 0 var(--primary);
-}
-[data-testid="bot-settings"] [role="tablist"] > [role="tab"]:focus-visible {
-  outline-offset: -2px;
 }
 
 /* --- 8. Empty pages explain ---------------------------------------------------------------- */
@@ -353,33 +306,7 @@
   [data-koala-panel-box] [data-koala-head] {
     margin-inline: -10px;
   }
-  [data-koala-panel-box] [data-testid="bot-settings"] [role="tablist"] {
-    margin-inline: -16px;
-  }
 }
-/* «Chi può usarlo»: a 36px pill in the middle, 16px under the tabs (under the koala on
-   «Avanzate»). */
-.koala-panel-access {
-  display: flex;
-  justify-content: center;
-  padding-top: 16px;
-}
-.koala-panel-access > button,
-[data-testid="bot-profile-header"] > button[data-koala-touch] {
-  height: 36px;
-  margin-top: 0;
-  padding-inline: 14px;
-  gap: 8px;
-  border-color: var(--koala-line);
-  font-size: 14px;
-  line-height: 20px;
-}
-.koala-panel-access > button > svg:first-child,
-[data-testid="bot-profile-header"] > button[data-koala-touch] > svg:first-child {
-  width: 16px;
-  height: 16px;
-}
-
 /* --- 11. Dark theme ----------------------------------------------------------------------- */
 /* The list and the chat are #0e0e0e (second look, 17/11/2026); the menu on a wide screen is a
    page of groups, #0a0a0a; the chosen row #242424. The border stays the original's
@@ -544,12 +471,4 @@
   font-size: 16px;
   line-height: 22px;
   font-weight: 600;
-}
-/* The agent's panel: 16px between the tabs and what a tab shows. */
-[data-testid="bot-settings"] [data-slot="tabs-content"] {
-  padding-top: 16px;
-}
-[data-testid="bot-settings"] [data-slot="tabs-content"] .koala-panel-access {
-  padding-top: 0;
-  padding-bottom: 16px;
 }

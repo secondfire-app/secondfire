@@ -58,6 +58,8 @@ function AccessEntryPill({ className, onClick }: { className: string; onClick: (
       type="button"
       className={`inline-flex h-[26px] items-center gap-1.5 rounded-full border border-border px-2.5 text-body-sm font-medium hover:bg-muted ${className}`}
       data-koala-touch
+      data-koala-card-access=""
+      data-koala-row="card"
       onClick={onClick}
     >
       <Users size={13} />

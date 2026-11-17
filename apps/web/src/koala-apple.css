@@ -1545,3 +1545,230 @@
   width: 16px;
   height: 16px;
 }
+
+/* --- 7. The agent's card ---------------------------------------------------------------------- */
+/* A page of groups: the koala without its tile (128 on a phone, 96 in a wide screen's panel),
+   the name 28 bold, the role 17, the «Edit» pill; then groups of rows. The panel's views are the
+   original's: on the card's home they are a group of rows, and an inner view has a back key. */
+[data-koala-panel-box]:has([data-koala-card-view]) {
+  background: var(--koala-groups);
+}
+[data-koala-card-view] [data-koala-head] {
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+}
+[data-koala-card-view] [data-koala-head-key] > [data-koala-glass="round"] > svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 2;
+}
+[data-koala-card-view] [data-testid="koala-access-entry-bar"] {
+  display: none;
+}
+[data-koala-card-view="inner"] [data-koala-card-rows] {
+  display: none;
+}
+/* An inner view keeps both ways out on the left: back to the card's home, and close. */
+[data-koala-card-view="inner"] [data-koala-head] {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 8px;
+}
+[data-koala-card-keys] {
+  display: flex;
+  gap: 8px;
+}
+[data-koala-card-view="inner"] [data-koala-card-tabs] {
+  padding-top: 12px;
+}
+/* Home: the koala and the name, then the rows, then the rest of what the view holds. */
+[data-koala-card-view="home"] [data-koala-card-tabs] {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+[data-koala-card-view="home"] [data-koala-card-tabs] > [data-slot="tabs-content"],
+[data-koala-card-view="home"] [data-koala-card-home] {
+  display: contents;
+}
+[data-koala-card-view="home"] [data-koala-card-home] > * {
+  order: 3;
+}
+[data-koala-card-view="home"] [data-koala-card-home] > [data-koala-card-head] {
+  order: 1;
+  padding: 0 0 16px;
+}
+[data-koala-card-view="home"] [data-koala-card-previews] {
+  display: none;
+}
+[data-koala-card-head] .koala-segno > rect:first-child {
+  fill: transparent;
+}
+[data-theme="light"] [data-koala-card-head] .koala-segno {
+  filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.13));
+}
+[data-koala-card-name] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+}
+[data-koala-card-name] .koala-head-title {
+  max-width: 100%;
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
+  letter-spacing: -0.022em;
+}
+[data-koala-card-role] {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+  line-height: 22px;
+  color: var(--koala-text-2);
+}
+[data-koala-card-pill] {
+  height: 36px;
+  margin-top: 12px;
+  padding: 0 16px;
+  border-radius: 18px;
+  background: var(--koala-card);
+  color: var(--foreground);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+/* A group of rows: radius 18; a row 52 tall with 17px text and an arrow; a half-point line
+   between rows that starts where the text starts. */
+[data-koala-card-view="home"] [data-koala-card-access],
+[data-koala-card-view="home"] [data-koala-card-fold],
+[data-koala-card-view="home"] [data-koala-card-rows] {
+  width: 100%;
+  border: 0;
+  border-radius: 18px;
+  background: var(--koala-card);
+}
+[data-koala-card-view="home"] [data-koala-card-access],
+[data-koala-card-view="home"] [data-koala-card-fold],
+[data-koala-card-view="home"] [data-koala-card-rows] > [role="tab"] {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 13px;
+  width: 100%;
+  min-height: 52px;
+  height: auto;
+  padding: 8px 14px 8px 16px;
+  color: var(--foreground);
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 400;
+  text-align: start;
+}
+[data-koala-card-view="home"] [data-koala-card-access] {
+  margin-top: 16px;
+}
+[data-koala-card-view="home"] [data-koala-card-access] > svg:first-child {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.8;
+  color: var(--koala-text-2);
+}
+[data-koala-card-view="home"] [data-koala-card-access] > svg:last-child,
+[data-koala-card-view="home"] [data-koala-card-fold] > svg {
+  width: 15px;
+  height: 15px;
+  margin-inline-start: auto;
+  color: var(--koala-text-3);
+}
+[data-koala-card-view="home"] [data-koala-card-rows] {
+  order: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  height: auto;
+  margin: 0 0 18px;
+  padding: 0;
+  overflow: hidden;
+}
+[data-koala-card-view="home"] [data-koala-card-rows] > [role="tab"] {
+  flex: none;
+  flex-direction: row;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  background-image: linear-gradient(var(--koala-hairline), var(--koala-hairline));
+  background-position: 16px 100%;
+  background-size: 100% 1px;
+  background-repeat: no-repeat;
+  box-shadow: none;
+}
+/* The home is the «settings» view itself: its own row is not drawn, and the row before it is
+   the group's last. */
+[data-koala-card-view="home"] [data-koala-card-rows] > [role="tab"][aria-selected="true"] {
+  display: none;
+}
+[data-koala-card-view="home"] [data-koala-card-rows] > [role="tab"]:nth-last-child(2) {
+  background-image: none;
+}
+[data-koala-card-view="home"] [data-koala-card-rows] > [role="tab"]::after {
+  content: "";
+  position: static;
+  inset: auto;
+  background: none;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-inline-start: auto;
+  border-top: 2px solid var(--koala-text-3);
+  border-inline-end: 2px solid var(--koala-text-3);
+  rotate: 45deg;
+  translate: -3px 0;
+  opacity: 0.7;
+}
+[data-koala-card-view="home"] [data-koala-card-rows] > [role="tab"]:active,
+[data-koala-card-view="home"] [data-koala-card-access]:active,
+[data-koala-card-view="home"] [data-koala-card-fold]:active {
+  background-color: var(--koala-row-pressed);
+}
+[data-koala-card-view="home"] [data-koala-card-rows] > [role="tab"]:focus-visible {
+  outline-offset: -3px;
+}
+/* A wide screen is one step down: name 24, role 15, pill 32; groups radius 14, rows 44 tall,
+   text 15; round keys 36. */
+@media (min-width: 768px) {
+  [data-koala-card-view] [data-koala-head-key] > [data-koala-glass="round"] {
+    width: 36px;
+    height: 36px;
+  }
+  [data-koala-card-view] [data-koala-head-key] > [data-koala-glass="round"] > svg {
+    width: 17px;
+    height: 17px;
+  }
+  [data-koala-card-name] .koala-head-title {
+    font-size: 24px;
+    line-height: 30px;
+  }
+  [data-koala-card-role] {
+    font-size: 15px;
+    line-height: 20px;
+  }
+  [data-koala-card-pill] {
+    height: 32px;
+    font-size: 14px;
+  }
+  [data-koala-card-view="home"] [data-koala-card-access],
+  [data-koala-card-view="home"] [data-koala-card-fold],
+  [data-koala-card-view="home"] [data-koala-card-rows] {
+    border-radius: 14px;
+  }
+  [data-koala-card-view="home"] [data-koala-card-access],
+  [data-koala-card-view="home"] [data-koala-card-fold],
+  [data-koala-card-view="home"] [data-koala-card-rows] > [role="tab"] {
+    min-height: 44px;
+    padding-block: 6px;
+    font-size: 15px;
+    line-height: 20px;
+  }
+}

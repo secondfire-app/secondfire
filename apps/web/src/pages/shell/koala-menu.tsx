@@ -21,10 +21,9 @@ import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useOrganizations } from "../../lib/organizations";
-import { useMedia } from "../../lib/pages";
 import { useKoalaChatsContext } from "./koala-chats-data";
 import { useKoalaChatTitle } from "./koala-chats-ui";
-import { KOALA_PRODUCT_NAME, koalaSpaceLabel } from "./koala-look";
+import { KOALA_PRODUCT_NAME, koalaSpaceLabel, useKoalaListPage } from "./koala-look";
 
 /**
  * The person's own chats with one agent. Chats others shared with them, and the ones they may
@@ -39,7 +38,7 @@ const ownChats = (chats: KoalaChatSummary[] | undefined, botId: string) =>
  * address, and the server chooses the person's chat, as it always did.
  */
 export function useKoalaAgentRow() {
-  const phone = useMedia("(max-width: 767px)");
+  const phone = useKoalaListPage();
   return {
     /** 48 on a phone's full-page list; the original's sizes elsewhere. */
     avatar: (mini: boolean, compact: boolean) => (mini ? 40 : compact ? 28 : phone ? 48 : 38),

@@ -57,16 +57,20 @@ async function openAgent(page: Page, botId = fixture.bots.Legale!, threadId?: st
     }
     await expect(page.getByTestId("bot-settings")).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 10000 });
-  // The panel reopens on the last tab used; the name and its pill live in «Avanzate».
-  const advanced = page.getByRole("tab", { name: "Avanzate", exact: true });
-  // The limited-access panel has «Accesso» instead; wait for either complete tab list.
+  // Second look: the panel reopens on the last view used; an inner view has a key back to the
+  // card's home, where the name and «Chi può usarlo» live and the other views are rows.
+  const home = page.getByTestId("bot-profile-header");
+  const back = page.locator("[data-koala-card-back]");
+  // The limited-access panel has its «Accesso» tab instead; wait for either.
   await expect(
-    advanced.or(page.getByRole("tab", { name: "Accesso", exact: true })).first(),
+    home
+      .or(back)
+      .or(page.getByRole("tab", { name: "Accesso", exact: true }))
+      .first(),
   ).toBeVisible();
-  if (await advanced.isVisible()) {
-    await advanced.click();
-    await expect(advanced).toHaveAttribute("aria-selected", "true");
-  }
+  if (await back.isVisible()) await back.click();
+  if (!(await page.getByRole("tab", { name: "Accesso", exact: true }).isVisible()))
+    await expect(home).toBeVisible();
 }
 
 const designs = fixturePath
@@ -200,11 +204,13 @@ for (const width of [393, 1280])
         await openAgent(page);
         await expect(page.getByRole("button", { name: "Chi può usarlo" })).toBeVisible();
         await capture(page, [10], width, dark);
-        // One tap away on the other tabs too, where there is no name to sit under.
+        // Second look: «Chi può usarlo» is the first row of the card's home and nowhere else.
+        // An inner view («Pagine») has a key back to the home.
         await page.getByRole("tab", { name: "Pagine", exact: true }).click();
-        await expect(page.getByTestId("koala-access-entry-bar")).toBeVisible();
+        await expect(page.getByTestId("koala-access-entry-bar")).toBeHidden();
         await extra(page, "pillola-altra-scheda", width, dark);
-        await page.getByTestId("koala-access-entry-bar").getByRole("button").click();
+        await page.locator("[data-koala-card-back]").click();
+        await page.getByRole("button", { name: "Chi può usarlo" }).click();
         await expect(page.getByTestId("koala-access-agent")).toBeVisible();
         await page.getByRole("button", { name: "Indietro", exact: true }).click();
         await page.getByRole("button", { name: "Chi può usarlo" }).click();

@@ -25,11 +25,6 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
   ["apps/web/src/pages/RoutineList.tsx", "bg-muted/50", ".bg-muted\\/50"],
   ["apps/web/src/pages/KnowledgeSection.tsx", "bg-muted/50", ".bg-muted\\/50"],
   ["apps/web/src/pages/ScratchpadSection.tsx", "bg-muted/50", ".bg-muted\\/50"],
-  [
-    "apps/web/src/pages/shell/bot-panel.tsx",
-    'data-testid="bot-profile-header"',
-    '[data-testid="bot-profile-header"]',
-  ],
   // The side panel: the head reaches its edges from the 20px the panel pads with.
   ["apps/web/src/pages/shell/side-panel.tsx", "data-koala-panel-box", "[data-koala-panel-box]"],
   ["apps/web/src/pages/shell/side-panel.tsx", "px-5 py-[17px]", "margin-inline: -12px"],

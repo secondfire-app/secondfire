@@ -295,6 +295,37 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     "data-koala-model-key",
     "[data-koala-model-key]",
   ],
+  // 7. The agent's card.
+  ["apps/web/src/pages/shell/bot-panel.tsx", "data-koala-card-view=", "[data-koala-card-view]"],
+  ["apps/web/src/pages/shell/bot-panel.tsx", "data-koala-card-tabs", "[data-koala-card-tabs]"],
+  ["apps/web/src/pages/shell/bot-panel.tsx", "data-koala-card-rows", "[data-koala-card-rows]"],
+  ["apps/web/src/pages/shell/bot-panel.tsx", "data-koala-card-home", "[data-koala-card-home]"],
+  ["apps/web/src/pages/shell/bot-panel.tsx", "data-koala-card-head", "[data-koala-card-head]"],
+  [
+    "apps/web/src/pages/shell/bot-panel.tsx",
+    "data-koala-card-previews",
+    "[data-koala-card-previews]",
+  ],
+  ["apps/web/src/pages/shell/bot-panel.tsx", "data-koala-card-fold", "[data-koala-card-fold]"],
+  ["apps/web/src/pages/shell/bot-panel.tsx", "<KoalaCardName", "[data-koala-card-name]"],
+  [
+    "apps/web/src/components/koala-access-panel.tsx",
+    "data-koala-card-access",
+    "[data-koala-card-access]",
+  ],
+  [
+    "apps/web/src/components/koala-access-panel.tsx",
+    'data-testid="koala-access-entry-bar"',
+    '[data-testid="koala-access-entry-bar"]',
+  ],
+  ["apps/web/src/pages/shell/side-panel.tsx", "data-koala-panel-box", "[data-koala-panel-box]"],
+  // 7. The original's own names (fragile).
+  [
+    "packages/ui-web/src/components/ui/tabs.tsx",
+    'data-slot="tabs-content"',
+    '[data-slot="tabs-content"]',
+  ],
+  ["packages/ui-web/src/logo-avatar.tsx", "koala-segno", "[data-koala-card-head] .koala-segno"],
   // 13. Movement: the original's own slot names (fragile).
   ["packages/ui-web/src/components/ui/button.tsx", 'data-slot="button"', '[data-slot="button"]'],
   [

@@ -363,9 +363,10 @@ it("uses the Italian agent-tab label for the routines tab, with one head and no 
 
 it("shows the profile and folds the settings away", async () => {
   await render("Billing");
-  // Koala: the name stands once, in the panel's head.
-  expect(container.querySelector("[data-koala-head]")?.textContent).toContain("Ada");
-  expect(container.querySelector('[data-testid="bot-profile-header"]')?.textContent).not.toContain(
+  // Koala, second look: on the card's home the name stands once, under the koala; the head
+  // holds only its keys there.
+  expect(container.querySelector("[data-koala-head]")?.textContent).not.toContain("Ada");
+  expect(container.querySelector('[data-testid="bot-profile-header"]')?.textContent).toContain(
     "Ada",
   );
   expect(container.querySelector('input[aria-label="Name"]')).toBeNull();

@@ -54,6 +54,7 @@ import {
   ToolsGroup,
   VoiceRow,
 } from "./bot-settings-sections";
+import { KoalaCardBack, KoalaCardName, useKoalaCardKoala } from "./koala-card";
 import { KoalaChecksTab, KoalaChecksTabLabel, koalaPanelTabsClass } from "./koala-check-tab";
 import { KoalaHead } from "./koala-look";
 
@@ -554,11 +555,13 @@ function BotManagementSettings({
 
   const email = useQuery(queries.bots.emailAddress.queryOptions({ input: { botId: bot.id } })).data;
   const routineCount = routines?.routines.length ?? 0;
+  const koalaCardKoala = useKoalaCardKoala();
   const headerButtons = (
     <Button
       variant="ghost"
       size="icon-sm"
       className="text-muted-foreground"
+      data-koala-glass="round"
       aria-label={t`Close panel`}
       onClick={onClose}
     >
@@ -576,6 +579,7 @@ function BotManagementSettings({
             variant="ghost"
             size="icon-sm"
             className="text-muted-foreground"
+            data-koala-glass="round"
             aria-label={t`More actions`}
           />
         }
@@ -625,10 +629,29 @@ function BotManagementSettings({
   );
 
   return (
-    <div data-testid="bot-settings">
-      <KoalaHead start={headerButtons} title={nameField} end={moreMenu} />
-      <Tabs value={view} onValueChange={(next) => onViewChange?.(next as BotPanelView)}>
-        <TabsList className={koalaPanelTabsClass(computer)}>
+    <div data-testid="bot-settings" data-koala-card-view={view === "settings" ? "home" : "inner"}>
+      {/* Koala: the card's home (the «settings» view) shows the name under the koala; an inner
+          view shows it in the head, with a key that goes back to the home. */}
+      <KoalaHead
+        start={
+          view === "settings" ? (
+            headerButtons
+          ) : (
+            <span data-koala-card-keys="">
+              <KoalaCardBack onBack={() => onViewChange?.("settings")} />
+              {headerButtons}
+            </span>
+          )
+        }
+        title={view === "settings" ? null : nameField}
+        end={moreMenu}
+      />
+      <Tabs
+        data-koala-card-tabs=""
+        value={view}
+        onValueChange={(next) => onViewChange?.(next as BotPanelView)}
+      >
+        <TabsList data-koala-card-rows="" className={koalaPanelTabsClass(computer)}>
           <TabsTrigger value="computer">
             <Trans>Computer</Trans>
           </TabsTrigger>
@@ -660,9 +683,10 @@ function BotManagementSettings({
           {view === "routines" && routines ? <RoutineList {...routines} /> : null}
           {view === "pages" ? <PagesList botId={bot.id} /> : null}
           {/* Stays mounted so drafts and the open sections survive a visit to a whole list. */}
-          <div hidden={view !== "settings"}>
+          <div data-koala-card-home="" hidden={view !== "settings"}>
             <div
               data-testid="bot-profile-header"
+              data-koala-card-head=""
               className="flex flex-col items-center pb-5 text-center"
             >
               <div className="flex justify-center pb-4">
@@ -672,7 +696,7 @@ function BotManagementSettings({
                   koalaAppearance={koalaAppearance}
                   identity={bot.id}
                   status={bot.status}
-                  size={76}
+                  size={koalaCardKoala}
                   avatarSet={avatarSet}
                   onChange={(newColor, nextAvatarSet, nextAppearance) => {
                     if (nextAppearance)
@@ -686,6 +710,20 @@ function BotManagementSettings({
                   }}
                 />
               </div>
+              {view === "settings" ? (
+                <KoalaCardName
+                  name={nameField}
+                  role={description}
+                  onEdit={() => {
+                    setSettingsOpen(true);
+                    requestAnimationFrame(() =>
+                      document
+                        .getElementById(`${ids}-settings`)
+                        ?.scrollIntoView?.({ block: "start", behavior: "smooth" }),
+                    );
+                  }}
+                />
+              ) : null}
               <KoalaAccessEntry />
               {email && (email.address || claimingEmail) ? (
                 <div data-testid="bot-email" className="mt-2 w-full max-w-sm text-left">
@@ -697,7 +735,7 @@ function BotManagementSettings({
                 </div>
               ) : null}
             </div>
-            <div className="space-y-6">
+            <div data-koala-card-previews="" className="space-y-6">
               {computer ? (
                 <PanelSection label={<Trans>Computer</Trans>}>{computer}</PanelSection>
               ) : null}
@@ -746,6 +784,7 @@ function BotManagementSettings({
                 type="button"
                 aria-expanded={settingsOpen}
                 aria-controls={`${ids}-settings`}
+                data-koala-card-fold=""
                 onClick={() => setSettingsOpen((open) => !open)}
                 className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl bg-muted/50 px-4 text-start text-body text-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
               >
