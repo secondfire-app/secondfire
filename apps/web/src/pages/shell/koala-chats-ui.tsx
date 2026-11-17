@@ -11,6 +11,23 @@ import {
 import { useKoalaChatsContext } from "./koala-chats-data";
 import { KoalaChatSharingSheet } from "./koala-chats-sharing";
 
+/**
+ * A chat's name on screen. One without a title is called by its day («Chat del 17 novembre»), so
+ * it is not mistaken for the «Nuova chat» command. Display only: no title is saved.
+ */
+export function useKoalaChatTitle() {
+  const { t, i18n } = useLingui();
+  return (chat: Pick<KoalaChatSummary, "kind" | "title" | "updatedAt">) => {
+    if (chat.kind === "primary") return t`Agent activity`;
+    if (chat.title) return chat.title;
+    const day = new Date(chat.updatedAt).toLocaleDateString(i18n.locale || "en", {
+      day: "numeric",
+      month: "long",
+    });
+    return t`Chat from ${day}`;
+  };
+}
+
 export function KoalaChatRow({
   chat,
   selected,
@@ -23,7 +40,7 @@ export function KoalaChatRow({
   onRename: () => void;
 }) {
   const { t, i18n } = useLingui();
-  const title = chat.kind === "primary" ? t`Agent activity` : chat.title || t`New chat`;
+  const title = useKoalaChatTitle()(chat);
   return (
     <div
       data-koala-chat-row={chat.threadId}
@@ -202,6 +219,7 @@ export function KoalaRetainedAgents() {
 export function KoalaChatHeading() {
   const state = useKoalaChatsContext();
   const { t } = useLingui();
+  const chatTitle = useKoalaChatTitle();
   if (!state?.chat || state.removed) return null;
   const chat = state.chat;
   return (
@@ -210,7 +228,7 @@ export function KoalaChatHeading() {
       className="absolute inset-x-3 top-[62px] z-10 flex items-center justify-center gap-2 text-body-sm"
     >
       <span className="max-w-[55%] truncate font-medium">
-        {chat.kind === "primary" ? t`Agent activity` : chat.title || t`New chat`}
+        {chatTitle(chat)}
       </span>
       {state.list.data?.multiPerson && chat.kind === "personal" ? (
         <KoalaAccessPill

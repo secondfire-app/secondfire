@@ -34,6 +34,7 @@ import {
 import type { ChatMenuState } from "./chat-context-menu";
 import { ChatMenu } from "./chat-context-menu";
 import { KoalaChatsRows, KoalaRetainedAgents } from "./koala-chats-ui";
+import { koalaAgentsHeading } from "./koala-look";
 import { SavedPersonCallIndicator } from "./koala-person-calls";
 import type { RosterDropAction, RosterDropTarget } from "./roster-drop";
 import type { sidebarGroupsForSpaces } from "./space-sidebar";
@@ -102,7 +103,9 @@ export function SidebarRoster({
   const { t } = useLingui();
   return (
     <>
-      {sidebarGroups.map((group, groupIndex) => {
+      {sidebarGroups.map((savedGroup, groupIndex) => {
+        // Koala: the original's default space name is shown as «Agenti»; the saved name stays.
+        const group = koalaAgentsHeading(savedGroup, spaces, t`Agents`);
         const collapsed = Boolean(group.title) && collapsedSidebarSections.has(group.key);
         const groupBotIds = group.bots.flatMap((item) =>
           item.kind === "bot" ? [item.chat.id] : [],
