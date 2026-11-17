@@ -42,8 +42,24 @@ export async function koalaUseDenyMemoryPublication(
   const origin = await koalaUseOrigin(tx, context, true);
   if (!origin?.chatScoped) return;
   const path = koalaUseMemoryPath(koalaUseMemoryDraftPath(publication), origin);
-  await tx.memoryDocument.updateMany({
-    where: { spaceId: context.spaceId, scope: "bot", botId: origin.botId, path },
-    data: { path: path.replace(/publication-([a-f0-9]{64})\.md$/, "note-$1.md") },
+  const where = { spaceId: context.spaceId, scope: "bot", botId: origin.botId };
+  const draft = await tx.memoryDocument.findFirst({
+    where: { ...where, path },
+    select: { id: true, content: true },
+  });
+  if (!draft) return;
+  const notePath = path.replace(/publication-([a-f0-9]{64})\.md$/, "note-$1.md");
+  const note = await tx.memoryDocument.findFirst({
+    where: { ...where, path: notePath },
+    select: { content: true },
+  });
+  if (note?.content === draft.content) {
+    await tx.memoryDocument.delete({ where: { id: draft.id } });
+    return;
+  }
+  // A repeated denial keeps one copy; an independently edited note must not be overwritten.
+  await tx.memoryDocument.update({
+    where: { id: draft.id },
+    data: { path: note ? `${notePath.slice(0, -3)}-${draft.id}.md` : notePath },
   });
 }

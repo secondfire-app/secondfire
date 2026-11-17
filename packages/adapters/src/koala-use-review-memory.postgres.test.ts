@@ -169,52 +169,55 @@ suite("Koala memory priority, usable paths and resolved drafts", () => {
     expect(docs).toEqual([]);
   });
   it("excludes a pending draft from the prompt, then keeps the fact privately after actual denial", async () => {
-    const proposed = {
-      name: "save_shared_memory",
-      args: { path: "draft-no.md", content: "NO_DRAFT_PRIVATE" },
-    } as unknown as ToolRequest;
-    await worker(() => koalaUsePreparePublication(ctx("M"), proposed));
-    expect(
-      await worker(() => loadAgentMemoryContext(memory, f.id("bot"), context("M"))),
-    ).not.toContain("NO_DRAFT_PRIVATE");
-    const effectId = f.id("deny-effect");
-    const card = buildApprovalAskBlock(effectId, proposed.name, proposed.args, [], {
-      summary: proposed.fleetSummary,
-    });
-    await worker(async () => {
-      await f.db.externalEffect.create({
-        data: {
-          id: effectId,
-          spaceId: f.id("space"),
-          runId: f.runs.M.id,
-          kind: proposed.name,
-          idempotencyKey: effectId,
-          status: "intended",
-          request: proposed.args as never,
-        },
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const proposed = {
+        name: "save_shared_memory",
+        args: { path: "draft-no.md", content: "NO_DRAFT_PRIVATE" },
+      } as unknown as ToolRequest;
+      await worker(() => koalaUsePreparePublication(ctx("M"), proposed));
+      if (attempt === 0)
+        expect(
+          await worker(() => loadAgentMemoryContext(memory, f.id("bot"), context("M"))),
+        ).not.toContain("NO_DRAFT_PRIVATE");
+      const effectId = f.id(`deny-effect-${attempt}`);
+      const card = buildApprovalAskBlock(effectId, proposed.name, proposed.args, [], {
+        summary: proposed.fleetSummary,
       });
-      await f.db.message.create({
-        data: {
-          id: f.id("deny-message"),
+      await worker(async () => {
+        await f.db.externalEffect.create({
+          data: {
+            id: effectId,
+            spaceId: f.id("space"),
+            runId: f.runs.M.id,
+            kind: proposed.name,
+            idempotencyKey: effectId,
+            status: "intended",
+            request: proposed.args as never,
+          },
+        });
+        await f.db.message.create({
+          data: {
+            id: f.id(`deny-message-${attempt}`),
+            threadId: f.id("private"),
+            runId: f.runs.M.id,
+            role: "bot",
+            botId: f.id("bot"),
+            seq: 2 + attempt,
+            blocks: [card] as never,
+          },
+        });
+        await f.db.run.update({ where: { id: f.runs.M.id }, data: { status: "waiting_input" } });
+        const answer = await answerRunInput(f.db, {
+          spaceId: f.id("space"),
           threadId: f.id("private"),
           runId: f.runs.M.id,
-          role: "bot",
-          botId: f.id("bot"),
-          seq: 2,
-          blocks: [card] as never,
-        },
+          messageId: f.id(`deny-message-${attempt}`),
+          answeredByUserId: f.id("M"),
+          answer: "deny",
+        });
+        expect(answer).not.toBeNull();
       });
-      await f.db.run.update({ where: { id: f.runs.M.id }, data: { status: "waiting_input" } });
-      const answer = await answerRunInput(f.db, {
-        spaceId: f.id("space"),
-        threadId: f.id("private"),
-        runId: f.runs.M.id,
-        messageId: f.id("deny-message"),
-        answeredByUserId: f.id("M"),
-        answer: "deny",
-      });
-      expect(answer).not.toBeNull();
-    });
+    }
     const docs = (await read("M")).documents.filter((d) => d.content === "NO_DRAFT_PRIVATE");
     expect(docs).toHaveLength(1);
     expect(docs[0]?.path).not.toContain("publication-");
