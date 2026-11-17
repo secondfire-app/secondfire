@@ -253,10 +253,7 @@ export function modelsRoutes(ctx: RouterContext) {
         if (input.expectedUserId && input.expectedUserId !== context.actor.userId)
           throw new ORPCError("FORBIDDEN");
         const { role, primary, backups, scope } = input;
-        await validateRoleChoices(context.actor, role, [
-          ...(primary ? [primary] : []),
-          ...(backups ?? []),
-        ]);
+        await validateRoleChoices(context.actor, role, { primary, backups }, scope);
         return withImageInput(
           context.actor,
           role,
@@ -277,7 +274,7 @@ export function modelsRoutes(ctx: RouterContext) {
         ),
       ),
       setBackups: authed.models.setBackups.handler(async ({ context, input }) => {
-        await validateRoleChoices(context.actor, "main", input);
+        await validateRoleChoices(context.actor, "main", { backups: input });
         await updateModelRole(
           deps.prisma,
           { userId: context.actor.userId, spaceId: context.actor.spaceId },

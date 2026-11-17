@@ -15,7 +15,14 @@ const secret = (id: string, expires = Date.now() + 60_000) =>
     credential: { type: "oauth", access: `invented-${id}`, refresh: "fake-refresh", expires },
   });
 const row = (id: string) => ({ id, ciphertext: secret(id, 2_000_000_000_000) });
+const emptyRows = { findMany: async () => [] };
 const database = {
+  userModelRoleChoice: emptyRows,
+  spaceModelRoleChoice: emptyRows,
+  userModelPreference: emptyRows,
+  routine: emptyRows,
+  bot: emptyRows,
+  deploymentSettings: { findFirst: async () => null },
   secret: {
     findMany: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) => where.id.in.map(row)),
     findFirst: vi.fn(async ({ where }: { where: { id: string } }) => row(where.id)),
@@ -208,6 +215,21 @@ describe("Grok subscription catalog", () => {
     expect(
       await cache.readXaiSubscription({ ...row("a"), id: "negative" }, store, refresh),
     ).toEqual([first]);
+  });
+
+  it("preserves a saved backup only on its own subscription when xAI retires it", async () => {
+    const cache = new ProviderCatalogCache({ enabled: true, fetch: async () => response([first]) });
+    const prisma = {
+      ...database,
+      userModelRoleChoice: {
+        findMany: async ({ where }: { where: { credential: { secretId: string } } }) =>
+          where.credential.secretId === "a" ? [{ provider: "xai", modelId: future }] : [],
+      },
+    };
+    for (const id of ["a", "b"])
+      expect(
+        await providerLiveListsModel(prisma as never, store, user, id, "xai", future, cache),
+      ).toBe(id === "a");
   });
 
   it("asks the existing refresh path for an expired credential without sending the token", async () => {

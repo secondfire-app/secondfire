@@ -395,15 +395,16 @@ export async function providerLiveListsModel(
     }),
   );
   if (!row) return false;
-  if (provider === "xai") {
-    const ids = await cache.readXaiSubscription(row, secrets);
-    if (ids) return ids.includes(modelId);
-  }
-  const ids = await readSecretCatalog(cache, secrets, provider, row);
+  const subscription =
+    provider === "xai" ? await cache.readXaiSubscription(row, secrets) : undefined;
+  const ids = subscription ?? (await readSecretCatalog(cache, secrets, provider, row));
   if (!ids) return false;
   if (ids.includes(modelId)) return true;
-  const selections = await readOnce(reads, `selections:${userId}`, () =>
-    savedCatalogSelections(prisma, userId),
+  const savedSecret = subscription ? secretId : undefined;
+  const selections = await readOnce(
+    reads,
+    JSON.stringify(["selections", userId, savedSecret]),
+    () => savedCatalogSelections(prisma, userId, savedSecret),
   );
   return selections.has(`${provider}:${modelId}`);
 }
@@ -412,26 +413,44 @@ export async function providerLiveListsModel(
 export async function savedCatalogSelections(
   prisma: PrismaClient,
   userId: string,
+  secretId?: string,
 ): Promise<Set<string>> {
+  const credential = secretId ? { credential: { secretId } } : {};
   const [preferences, bots, routines, accountRoles, spaceRoles, settings] = await Promise.all([
     prisma.userModelPreference.findMany({
-      where: { userId },
+      where: { userId, ...credential },
       select: { modelId: true, credential: { select: { provider: true } } },
     }),
-    prisma.bot.findMany({ where: { userId }, select: { modelProvider: true, modelId: true } }),
-    prisma.routine.findMany({ where: { userId }, select: { modelProvider: true, modelId: true } }),
+    secretId
+      ? []
+      : prisma.bot.findMany({
+          where: { userId, ...credential },
+          select: { modelProvider: true, modelId: true },
+        }),
+    secretId
+      ? []
+      : prisma.routine.findMany({
+          where: { userId, ...credential },
+          select: { modelProvider: true, modelId: true },
+        }),
     prisma.userModelRoleChoice.findMany({
-      where: { userId },
+      where: { userId, ...credential },
       select: { provider: true, modelId: true },
     }),
     // A Space's own models count only while it overrides the account's.
     prisma.spaceModelRoleChoice.findMany({
-      where: { userId, spaceMember: { settingOverrides: { some: { setting: "models" } } } },
+      where: {
+        userId,
+        ...credential,
+        spaceMember: { settingOverrides: { some: { setting: "models" } } },
+      },
       select: { provider: true, modelId: true },
     }),
-    prisma.deploymentSettings.findFirst({
-      select: { defaultModelProvider: true, defaultModelId: true },
-    }),
+    secretId
+      ? null
+      : prisma.deploymentSettings.findFirst({
+          select: { defaultModelProvider: true, defaultModelId: true },
+        }),
   ]);
   return new Set([
     ...preferences.map((p) => `${canonicalPiProviderId(p.credential.provider)}:${p.modelId}`),

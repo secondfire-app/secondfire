@@ -37,17 +37,25 @@ import type {
   ModelRoleChoice,
   ModelRoleSettings,
   ModelRoleView,
+  SettingsScope,
 } from "@rakazo/contracts";
 import {
   appContract,
   canonicalPiProviderId,
   hasLab,
   MODEL_PROVIDER_NOT_ALLOWED_MESSAGE,
+  modelRoleChoiceKey,
   modelSupportsRole,
   OPENAI_COMPATIBLE_PROVIDER_ID,
 } from "@rakazo/contracts";
 import { BRAND_NAME } from "@rakazo/contracts/brand";
-import { createGroupRepos, createRepos, recordSecurityEvent, runAsTenant } from "@rakazo/db";
+import {
+  appliedModelRole,
+  createGroupRepos,
+  createRepos,
+  recordSecurityEvent,
+  runAsTenant,
+} from "@rakazo/db";
 import { createAgentImportServices } from "../agent-import-services.js";
 import { createAgentSkillsService } from "../agent-skills.js";
 import { createBotRemoval } from "../bot-removal.js";
@@ -299,7 +307,7 @@ export function createRouterContext(deps: RouterDeps) {
           })),
         ],
         deps.env.deploymentModelConfigured ? deps.env.defaultProvider : undefined,
-      ),
+      ).filter((entry) => modelSupportsRole(entry, role)),
     );
     return connected.filter((entry) => modelSupportsRole(entry, role));
   };
@@ -365,8 +373,11 @@ export function createRouterContext(deps: RouterDeps) {
   const validateRoleChoices = async (
     actor: Actor,
     role: ModelRole,
-    choices: ModelRoleChoice[],
+    patch: Partial<ModelRoleSettings>,
+    scope?: SettingsScope,
   ): Promise<void> => {
+    const choices = [...(patch.primary ? [patch.primary] : []), ...(patch.backups ?? [])];
+    let savedBackups: Set<string> | undefined;
     if (choices.length === 0) return;
     const catalog = await modelRoleCatalog(actor, role);
     for (const choice of choices) {
@@ -408,9 +419,28 @@ export function createRouterContext(deps: RouterDeps) {
         throw new ORPCError("BAD_REQUEST", { message: "Connect that model provider first" });
       // Another account of the provider listing the model does not make it run on this one;
       // the catalog names the connections that can, as the picker shows.
+      const isGrok = canonicalPiProviderId(choice.provider) === "xai";
+      if (
+        isGrok &&
+        credential &&
+        (!entry || (entry.credentialIds && !entry.credentialIds.includes(credential.id)))
+      ) {
+        // A retired backup may stay on its original connection when another row changes.
+        if (patch.backups?.includes(choice)) {
+          savedBackups ??= new Set(
+            (await appliedModelRole(deps.prisma, actor, role, scope)).backups.map(
+              modelRoleChoiceKey,
+            ),
+          );
+          if (savedBackups.has(modelRoleChoiceKey(choice))) continue;
+        }
+        throw new ORPCError("BAD_REQUEST", {
+          message: "That model is not available for this connection",
+        });
+      }
       if (
         credential &&
-        (choice.credentialId || choice.provider === "xai") &&
+        choice.credentialId &&
         entry?.credentialIds &&
         !entry.credentialIds.includes(credential.id)
       )
