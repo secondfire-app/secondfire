@@ -27,7 +27,28 @@ export async function koalaUseFileWriteLease<T>(
     RETURNING token`,
   );
   if (!acquired.length) throw new Error("The file is being changed. Try again.");
+  let renewal = Promise.resolve();
+  let renewalError: unknown;
+  const timer = setInterval(() => {
+    renewal = renewal
+      .then(async () => {
+        const updated = await koalaUseMetadata(
+          db,
+          () => db.$queryRaw<Array<{ token: string }>>`
+        UPDATE koala_use_file_writes SET "expiresAt"=clock_timestamp()+interval '10 minutes'
+        WHERE id=${lease.id} AND token=${token} AND "expiresAt">clock_timestamp() RETURNING token`,
+        );
+        if (!updated.length) throw new Error("The file write expired. Try again.");
+      })
+      .catch((error: unknown) => {
+        renewalError = error;
+      });
+    return renewal;
+  }, 60_000);
+  timer.unref();
   const assertLease = async (tx: Pick<PrismaClient, "$queryRaw">) => {
+    await renewal;
+    if (renewalError) throw renewalError;
     const [row] = await koalaUseMetadata(
       tx,
       () => tx.$queryRaw<Array<{ valid: boolean }>>`
@@ -38,12 +59,14 @@ export async function koalaUseFileWriteLease<T>(
   try {
     return await action(assertLease);
   } finally {
+    clearInterval(timer);
+    await renewal;
     await koalaUseMetadata(db, () =>
       db.$transaction(async (tx) => {
         await tx.$queryRaw`DELETE FROM koala_use_file_writes WHERE id=${lease.id} AND token=${token}`;
         // A provider can finish after clearing. Its old generation stays hidden and is purged again once.
         if (lease.threadKey !== undefined)
-          await tx.$queryRaw`UPDATE koala_use_file_cleanup SET "purgedAt"=NULL
+          await tx.$queryRaw`UPDATE koala_use_file_cleanup SET "purgedAt"=NULL,revision=revision+1,"nextAttemptAt"=clock_timestamp()
           WHERE "spaceId"=${lease.spaceId} AND "threadKey"=${lease.threadKey} AND generation=${lease.generation ?? 0}`;
       }),
     );

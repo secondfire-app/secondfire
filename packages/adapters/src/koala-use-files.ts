@@ -381,6 +381,32 @@ export async function koalaUseWriteFile(
   const target = await koalaUseFilePath(sandbox, workspace, requested, false, true);
   const key = await computerKey(workspace);
   const id = itemId(key, target.stored);
+  if (
+    !target.origin?.chatScoped &&
+    target.common &&
+    koalaUseEditVersion(workspace.context.runId, "file", id) === undefined
+  ) {
+    const source = sourceArtifactId
+      ? await koalaUseAttachmentOrigin(workspace.prisma, workspace.context, sourceArtifactId)
+      : target.origin;
+    if (source?.chatScoped) throw new Error(KOALA_USE_FILE_NOT_FOUND);
+    await sandbox.writeFile(
+      await workspace.computer(),
+      { path: target.stored, content },
+      workspace.context,
+    );
+    // Common files keep the original concurrent provider writes. Only provenance needs a transaction.
+    await workspace.prisma.$transaction(async (tx) => {
+      await koalaUseRecordOrigin(tx, "file", id, source);
+      await koalaUseMetadata(
+        tx,
+        () => tx.$queryRaw`UPDATE koala_use_origins
+        SET "fileComputerId"=${key},"filePath"=${target.stored},"sourceArtifactId"=COALESCE("sourceArtifactId",${sourceArtifactId ?? null})
+        WHERE kind='file' AND "itemId"=${id}`,
+      );
+    });
+    return;
+  }
   await koalaUseFileWriteLease(
     workspace.prisma,
     {

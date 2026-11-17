@@ -137,10 +137,10 @@ export class ObjectAgentHomeStore extends LocalAgentHomeStore {
     }
   }
 
-  override async koalaRemoveFiles(botId: string, paths: string[], context: AdapterContext) {
+  override async koalaRemoveFiles(botId: string, paths: string[], _context: AdapterContext) {
     await this.hydrate(botId);
-    await super.koalaRemoveFiles(botId, paths, context);
-    await this.revise(botId);
+    const changed = await this.koalaRemoveExistingFiles(botId, paths);
+    if (changed) await this.revise(botId);
   }
 
   override async koalaResolveHomePaths(botId: string, paths: string[], context: AdapterContext) {

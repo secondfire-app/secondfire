@@ -34,6 +34,7 @@ type Folder = {
   botId: string | null;
   botKey: string;
   computerIds: string[];
+  revision: number;
 };
 
 async function removeFromComputer(
@@ -76,11 +77,18 @@ export function koalaUsePurgeFiles(deps: Deps, spaceId?: string) {
   return runAsSystem(
     "purge chat-owned folders already inaccessible after source deletion",
     async () => {
+      // Requeue crashed writers before selecting cleanup work, even if a previous sweep completed.
+      await deps.prisma.$queryRaw`WITH expired AS (
+        DELETE FROM koala_use_file_writes WHERE "expiresAt"<=clock_timestamp()
+          AND (${spaceId ?? null}::text IS NULL OR "spaceId"=${spaceId ?? null})
+        RETURNING "spaceId","threadKey",generation
+      ) UPDATE koala_use_file_cleanup q SET "purgedAt"=NULL,revision=q.revision+1,"nextAttemptAt"=clock_timestamp()
+        WHERE EXISTS (SELECT 1 FROM expired w WHERE w."spaceId"=q."spaceId" AND w."threadKey"=q."threadKey" AND w.generation=q.generation)`;
       const folders = await deps.prisma.$queryRaw<Folder[]>`
-      SELECT * FROM koala_use_file_cleanup q WHERE q."purgedAt" IS NULL
+      SELECT * FROM koala_use_file_cleanup q WHERE q."purgedAt" IS NULL AND q."nextAttemptAt"<=clock_timestamp()
         AND (${spaceId ?? null}::text IS NULL OR q."spaceId"=${spaceId ?? null})
         AND NOT EXISTS (SELECT 1 FROM koala_use_file_writes w WHERE w."spaceId"=q."spaceId" AND w."threadKey"=q."threadKey" AND w.generation=q.generation AND w."expiresAt">clock_timestamp())
-      ORDER BY q."createdAt" LIMIT 100`;
+      ORDER BY q."nextAttemptAt",q."createdAt" LIMIT 100`;
       for (const folder of folders) {
         try {
           const current = folder.botId
@@ -110,19 +118,25 @@ export function koalaUsePurgeFiles(deps: Deps, spaceId?: string) {
           await deps.prisma.$queryRaw`UPDATE koala_use_origins SET "purgedAt"=clock_timestamp()
           WHERE kind='file' AND "spaceId"=${folder.spaceId} AND "removedAt" IS NOT NULL
             AND EXISTS (SELECT 1 FROM unnest(${paths}::text[]) p WHERE "filePath"=p OR strpos("filePath",p||'/')=1)`;
-          await deps.prisma.$queryRaw`UPDATE koala_use_file_cleanup SET "purgedAt"=clock_timestamp()
-          WHERE "spaceId"=${folder.spaceId} AND "threadKey"=${folder.threadKey} AND generation=${folder.generation}
+          await deps.prisma
+            .$queryRaw`UPDATE koala_use_file_cleanup q SET "purgedAt"=clock_timestamp()
+          WHERE "spaceId"=${folder.spaceId} AND "threadKey"=${folder.threadKey} AND generation=${folder.generation} AND revision=${folder.revision}
+            AND NOT EXISTS (SELECT 1 FROM koala_use_file_writes w WHERE w."spaceId"=q."spaceId" AND w."threadKey"=q."threadKey" AND w.generation=q.generation AND w."expiresAt">clock_timestamp())
             AND NOT EXISTS (SELECT 1 FROM bots b WHERE b.id=${folder.botId} AND b."computerId" IS NOT NULL AND NOT (b."computerId"=ANY(${ids}::text[])))`;
         } catch (error) {
           logRetry(error);
+          await deps.prisma.$queryRaw`UPDATE koala_use_file_cleanup SET attempts=attempts+1,
+            "nextAttemptAt"=clock_timestamp()+least(3600,30*power(2,least(attempts,7))) * interval '1 second'
+            WHERE "spaceId"=${folder.spaceId} AND "threadKey"=${folder.threadKey} AND generation=${folder.generation} AND revision=${folder.revision}`;
         }
       }
       // Legacy tombstones and artifact storage are independent of live folder generations.
       const rows = await deps.prisma.$queryRaw<Tombstone[]>`
       SELECT kind,"itemId","spaceId","botId","fileComputerId","filePath","artifactStorageKey","removedAt"
-      FROM koala_use_origins WHERE "removedAt" IS NOT NULL AND "purgedAt" IS NULL AND kind IN ('file','artifact')
+      FROM koala_use_origins o WHERE "nextPurgeAt"<=clock_timestamp() AND "removedAt" IS NOT NULL AND "purgedAt" IS NULL AND kind IN ('file','artifact')
         AND (${spaceId ?? null}::text IS NULL OR "spaceId"=${spaceId ?? null})
-      ORDER BY "removedAt" LIMIT 100`;
+      AND NOT EXISTS (SELECT 1 FROM koala_use_file_writes w WHERE w."spaceId"=o."spaceId" AND w."threadKey"=o."sourceThreadId" AND w."expiresAt">clock_timestamp())
+      ORDER BY "nextPurgeAt","removedAt" LIMIT 100`;
       for (const row of rows) {
         try {
           const context = cleanupContext(row.spaceId, row.botId, `koala-use-cleanup:${row.itemId}`);
@@ -138,6 +152,10 @@ export function koalaUsePurgeFiles(deps: Deps, spaceId?: string) {
           WHERE kind=${row.kind} AND "itemId"=${row.itemId} AND "removedAt"=${row.removedAt}`;
         } catch (error) {
           logRetry(error);
+          await deps.prisma
+            .$queryRaw`UPDATE koala_use_origins SET "purgeAttempts"="purgeAttempts"+1,
+            "nextPurgeAt"=clock_timestamp()+least(3600,30*power(2,least("purgeAttempts",7))) * interval '1 second'
+            WHERE kind=${row.kind} AND "itemId"=${row.itemId} AND "removedAt"=${row.removedAt}`;
         }
       }
     },
@@ -145,7 +163,10 @@ export function koalaUsePurgeFiles(deps: Deps, spaceId?: string) {
 }
 export function koalaUseHomeSweeper(deps: Deps, sweep?: () => Promise<void>) {
   return async () => {
-    await koalaUsePurgeFiles(deps);
-    await sweep?.();
+    try {
+      await koalaUsePurgeFiles(deps);
+    } finally {
+      await sweep?.();
+    }
   };
 }

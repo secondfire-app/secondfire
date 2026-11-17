@@ -176,14 +176,19 @@ export class LocalAgentHomeStore implements AgentHomeStore {
   }
 
   async koalaRemoveFiles(botId: string, paths: string[], _context: AdapterContext) {
-    await this.withBotWrite(botId, async () => {
+    await this.koalaRemoveExistingFiles(botId, paths);
+  }
+
+  protected async koalaRemoveExistingFiles(botId: string, paths: string[]) {
+    return this.withBotWrite(botId, async () => {
       await this.recoverInterruptedCommit(botId);
       const home = this.botDir(botId);
       const root = await realpath(home).catch((error: unknown) => {
         if (isMissing(error)) return null;
         throw error;
       });
-      if (!root) return;
+      if (!root) return false;
+      let changed = false;
       for (const value of paths) {
         if (!value.split("/").includes(".koala-use")) throw new Error("Invalid private file");
         const target = safeJoin(root, value);
@@ -193,10 +198,17 @@ export class LocalAgentHomeStore implements AgentHomeStore {
         });
         if (!parent) continue;
         if (parent !== path.dirname(target)) throw new Error("Invalid private folder");
+        const exists = await lstat(target).catch((error: unknown) => {
+          if (isMissing(error)) return null;
+          throw error;
+        });
+        if (!exists) continue;
+        changed = true;
         await rm(target, { recursive: true, force: true }).catch((error: unknown) => {
           if (!isMissing(error)) throw error;
         });
       }
+      return changed;
     });
   }
 

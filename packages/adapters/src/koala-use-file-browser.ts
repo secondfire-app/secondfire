@@ -241,6 +241,18 @@ export function koalaUseBrowserWrite(
       const id = createHash("sha256")
         .update(JSON.stringify([input.storedComputerId, target.canonical]))
         .digest("hex");
+      if (!target.chat) {
+        await input.sandbox.writeFile(
+          input.computer,
+          { path: target.canonical, content },
+          input.context,
+        );
+        await input.prisma
+          .$queryRaw`INSERT INTO koala_use_origins(kind,"itemId","spaceId","botId","chatScoped","fileComputerId","filePath")
+          VALUES ('file',${id},${input.context.spaceId},${input.botId},false,${input.storedComputerId},${target.canonical})
+          ON CONFLICT(kind,"itemId") DO NOTHING`;
+        return;
+      }
       await koalaUseFileWriteLease(
         input.prisma,
         {
