@@ -257,6 +257,44 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     "data-variant={variant}",
     '[data-variant="destructive"]',
   ],
+  // Corrections after the review of the first group.
+  ["apps/web/src/pages/shell/shell-sidebar.tsx", "data-koala-menu-veil", "[data-koala-menu-veil]"],
+  ["apps/web/src/components/SidebarFooter.tsx", "data-koala-foot-wide", "[data-koala-foot-wide]"],
+  [
+    "apps/web/src/components/SidebarFooter.tsx",
+    'data-koala-menu-key="update"',
+    '[data-koala-menu-key="update"]',
+  ],
+  [
+    "apps/web/src/pages/away-summary/AwaySummaryPage.tsx",
+    'data-koala-away-part="detail"',
+    '[data-koala-away-part="detail"]',
+  ],
+  [
+    "apps/web/src/pages/shell/transcript.tsx",
+    "data-koala-transcript-scroll",
+    "[data-koala-transcript-scroll]",
+  ],
+  [
+    "apps/web/src/pages/shell/transcript.tsx",
+    "data-message-id={message.id}",
+    '[data-message-id^="progress:"]',
+  ],
+  [
+    "apps/web/src/pages/shell/koala-chat-top.tsx",
+    "data-koala-chat-sharing=",
+    "[data-koala-chat-sharing]",
+  ],
+  [
+    "apps/web/src/pages/shell/koala-chat-top.tsx",
+    "data-koala-chat-rename",
+    "[data-koala-chat-rename]",
+  ],
+  [
+    "apps/web/src/pages/shell/koala-composer-model.tsx",
+    "data-koala-model-key",
+    "[data-koala-model-key]",
+  ],
   // 13. Movement: the original's own slot names (fragile).
   ["packages/ui-web/src/components/ui/button.tsx", 'data-slot="button"', '[data-slot="button"]'],
   [
@@ -334,5 +372,31 @@ describe("koala-apple.css", () => {
 
   it("honours «riduci movimento»", () => {
     expect(look).toContain("@media (prefers-reduced-motion: reduce)");
+  });
+});
+
+describe("koala-apple.css, what the review of the first group asked for", () => {
+  /** The text of the rules inside `@media (width >= 480px)` blocks. */
+  const from480 = [...look.matchAll(/@media \(width >= 480px\) \{([\s\S]*?)\n\}\n/g)]
+    .map((block) => block[1])
+    .join("\n");
+  it("keeps the fades and their room to the widths where the controls float", () => {
+    // Below 480px the head and the field are in the page's flow (koala-chat-viewport.css).
+    expect(from480).toContain("[data-koala-transcript]::before");
+    expect(from480).toContain("[data-koala-transcript-scroll]");
+    const outside = look.replace(/@media \(width >= 480px\) \{[\s\S]*?\n\}\n/g, "");
+    expect(outside).not.toContain("[data-koala-transcript]::before");
+    expect(outside).not.toMatch(/\[data-koala-transcript-scroll\] \{/);
+  });
+  it("puts a reaction in a row of its own on a touch screen", () => {
+    const touch = look.match(/@media \(hover: none\) \{([\s\S]*?)\n\}\n/)?.[1] ?? "";
+    expect(touch).toMatch(/\[data-koala-reactions\] \{\s*position: static;/);
+  });
+  it("animates only a reply that is arriving", () => {
+    expect(look).not.toMatch(/\n\[data-koala-frame\] \{\s*transition/);
+    expect(look).toContain('[data-message-id^="progress:"] [data-koala-frame]');
+  });
+  it("hides from the list's foot only what the fork marks", () => {
+    expect(look).not.toContain("[data-koala-menu-foot] > :not(");
   });
 });
