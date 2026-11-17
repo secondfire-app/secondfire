@@ -261,3 +261,9 @@ Sui koala l'owner ha aggiunto: «Cosa ne pensi del mix? Sullo sfondo colorato no
 Parole dell'owner: «D1 l'unica che mi convince se devo fare un confronto con l'originale, lo sfondo non mi piace, gli acccessori nemmeno sono fatti veramente mediocri il primo filmato è fatto abbastanza bene da lavorarci quando abbiamo il koala finito».
 
 Deciso: incrocio D1 (faccette con il solo naso morbido). Niente sfondo colorato. Accessori: l'idea resta, il disegno è bocciato per la seconda volta («mediocri»). I movimenti del primo filmato (faccette) sono una buona base, da riprendere a koala finito. Non ha risposto su: forme corrette contro il «pipistrello», tre orecchie, logo.
+
+## 17/11/2026 — Direzione «come Apple» confermata, con Grok Bot per iPhone come riferimento
+
+Parole dell'owner (con 14 schermate dell'app Grok Bot per iPhone): «Dobbiamo assolutamente prendere la direzione come farebbe Apple ma alcune modifiche il menù degli agenti va modificato molto meglio una cosa tipo grok vedi immagine. In chat nuova userei il koala grande senza sfondo e animato. Anche chat molto meglio come da immagine grok. Ti allego alcune immagini di riferimento».
+
+Deciso: la direzione grafica è «come la farebbe Apple». Da rifare sul modello delle schermate allegate: menu degli agenti e chat. Chat nuova: koala grande, senza sfondo, animato. Le schermate di riferimento stanno in `/Users/matteolavoro/ArtCraft-Progetti/koala-manager/koala-identita-20261117/riferimenti-grok-iphone/` (contengono dati veri dell'owner e nomi di suoi clienti: guardare la forma, non riprodurre i contenuti).
