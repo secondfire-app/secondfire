@@ -667,13 +667,49 @@ describePages("pages", () => {
     const asker = await createBot(app, cookie, "Asker");
     const builder = await createBot(app, cookie, "Builder");
     const args = { title: "Peer report", source: page("Peer report") };
-    await sendAndWait(app, cookie, asker.id, {
-      text: `message the bot named Builder saying call save_page with ${JSON.stringify(args)}`,
-    });
+    // Koala: a personal chat never forwards to another agent's conversation, so the owner asks
+    // in Asker's principal conversation and Builder's work lands in its own principal one.
+    const principal = async (botId: string) =>
+      (
+        await db().thread.findUniqueOrThrow({
+          where: { primaryBotId: botId },
+          select: { id: true },
+        })
+      ).id;
+    const builderThreadId = await principal(builder.id);
+    const text = `message the bot named Builder saying call save_page with ${JSON.stringify(args)}`;
+    // Asked in the owner's personal chat, as the original did: the bot's "Message bot" step is
+    // refused and nothing reaches Builder.
+    await sendAndWait(app, cookie, asker.id, { text });
+    const personal = await rpc<ThreadSnapshot>(app, cookie, "threads/get", { botId: asker.id });
+    expect(
+      personal.messages.flatMap((message) =>
+        message.blocks.flatMap((b) => (b.kind === "steps" ? b.steps : [])),
+      ),
+    ).toEqual([expect.objectContaining({ label: "Message bot", outcomes: { failed: 1 } })]);
+    expect(await db().run.count({ where: { botId: builder.id, trigger: "bot_message" } })).toBe(0);
+    expect(await db().page.count({ where: { title: "Peer report" } })).toBe(0);
+
+    const askerThreadId = await principal(asker.id);
+    await rpc(app, cookie, "threads/send", { botId: asker.id, threadId: askerThreadId, text });
+    await vi.waitFor(
+      async () => {
+        const snap = await rpc<ThreadSnapshot>(app, cookie, "threads/get", {
+          botId: asker.id,
+          threadId: askerThreadId,
+        });
+        if (snap.run && !["completed", "failed", "cancelled"].includes(snap.run.status))
+          throw new Error("timeout waiting for the run");
+      },
+      { timeout: 20_000, interval: 100 },
+    );
     const start = Date.now();
     let blocks: unknown[] = [];
     while (Date.now() - start < 20_000) {
-      const snap = await rpc<ThreadSnapshot>(app, cookie, "threads/get", { botId: builder.id });
+      const snap = await rpc<ThreadSnapshot>(app, cookie, "threads/get", {
+        botId: builder.id,
+        threadId: builderThreadId,
+      });
       blocks = snap.messages.flatMap((message) => message.blocks.filter((b) => b.kind === "page"));
       if (blocks.length) break;
       await new Promise((resolve) => setTimeout(resolve, 100));

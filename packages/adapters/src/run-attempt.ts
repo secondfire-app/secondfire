@@ -24,6 +24,7 @@ import {
   renewComputerExecutionLease,
 } from "./computer-lifecycle.js";
 import type { ExecutorDeps } from "./executor-deps.js";
+import { koalaCancelRunWithoutAccess } from "./koala-access-run-revoked.js";
 import { lateRoutineRunDueAt } from "./routine-lateness.js";
 import type {
   RunComputerUseState,
@@ -65,7 +66,10 @@ export async function findContinuableRun(
     where: { id: runId },
     include: { routine: { select: { name: true } } },
   });
-  if (!run) return;
+  if (!run) {
+    await koalaCancelRunWithoutAccess(deps, runId);
+    return;
+  }
   // Logs and security events raised by this run's tools name its account and space.
   enrichLogContext({
     "run.id": runId,

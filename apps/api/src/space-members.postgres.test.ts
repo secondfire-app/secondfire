@@ -873,6 +873,31 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
     ).resolves.toMatchObject({ status: 404 });
   });
 
+  /** Koala: the owner gives one person full access to an agent, as the access screen does. */
+  async function shareAgent(
+    owner: { actor: Actor },
+    spaceId: string,
+    botId: string,
+    userId: string,
+  ) {
+    const granted = await call(inSpace(owner.actor, spaceId), "koalaAccess/grantSet", {
+      botId,
+      recipient: "user",
+      userId,
+      level: "full",
+    });
+    expect(granted.status).toBe(200);
+  }
+
+  /** Koala: the owner makes a member a company administrator, as the access screen does. */
+  async function makeCompanyAdmin(owner: { actor: Actor }, spaceId: string, userId: string) {
+    const promoted = await call(inSpace(owner.actor, spaceId), "koalaAccess/personRole", {
+      userId,
+      role: "companyAdmin",
+    });
+    expect(promoted.status).toBe(200);
+  }
+
   it("never hands one member's computer control to another", async () => {
     const owner = await person("owner");
     const invitee = await person("invitee");
@@ -910,6 +935,14 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
     });
     const asInvitee = inSpace(invitee.actor, home);
 
+    // Koala: until the owner shares the agent, its computer does not exist for the invitee.
+    for (const procedure of ["computer/status", "computer/takeover", "computer/stop"]) {
+      await expect(call(asInvitee, procedure, { botId: bot.id })).resolves.toMatchObject({
+        status: 404,
+      });
+    }
+    await shareAgent(owner, home, bot.id, invitee.id);
+
     // The invitee is told someone else has control; the holder is not.
     await expect(call(asInvitee, "computer/status", { botId: bot.id })).resolves.toMatchObject({
       status: 200,
@@ -932,6 +965,23 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
         status: 409,
       });
     }
+    // Koala: the same holds for an ordinary member with full access, before any promotion.
+    // Watching is shared; typing into the owner's session is not.
+    const typeAsInvitee = () =>
+      call(asInvitee, "computer/input", { botId: bot.id, kind: "key", payload: { key: "a" } });
+    await expect(typeAsInvitee()).resolves.toMatchObject({ status: 403 });
+    await expect(
+      system.computer.findUniqueOrThrow({ where: { id: computer.id } }),
+    ).resolves.toMatchObject({ controlHolder: "user", controlUserId: owner.id });
+    // A lease from before holders were recorded belongs to the person the computer is kept for.
+    await system.computer.update({ where: { id: computer.id }, data: { controlUserId: null } });
+    await expect(typeAsInvitee()).resolves.toMatchObject({ status: 403 });
+    await system.computer.update({ where: { id: computer.id }, data: { controlUserId: owner.id } });
+    // Koala: teaching an agent belongs to owners and administrators, whatever a member's access.
+    await expect(
+      call(asInvitee, "skills/start", { botId: bot.id, goal: "Book a table" }),
+    ).resolves.toMatchObject({ status: 403 });
+    await makeCompanyAdmin(owner, home, invitee.id);
     // Teaching cannot take the owner's screen either.
     await expect(
       call(asInvitee, "skills/start", { botId: bot.id, goal: "Book a table" }),
@@ -1180,6 +1230,10 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
     await call(invitee.actor, "spaces/invites/accept", { token: await invite(owner, home) });
 
     const ownerBot = await call(inSpace(owner.actor, home), "bots/create", { name: "Planner" });
+    // Koala: an ordinary member does not create agents; a company administrator does.
+    const refused = await call(inSpace(invitee.actor, home), "bots/create", { name: "Shopper" });
+    expect(refused.status).toBe(403);
+    await makeCompanyAdmin(owner, home, invitee.id);
     const inviteeBot = await call(inSpace(invitee.actor, home), "bots/create", { name: "Shopper" });
     expect([ownerBot.status, inviteeBot.status]).toEqual([200, 200]);
     const bots = await system.bot.findMany({
@@ -1404,6 +1458,11 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
       },
     });
     const asInvitee = inSpace(invitee.actor, home);
+    // Koala: the agent's skills are shared only once the agent is.
+    await expect(call(asInvitee, "skills/list", { botId: bot.id })).resolves.toMatchObject({
+      status: 404,
+    });
+    await shareAgent(owner, home, bot.id, invitee.id);
     // The skill is shared, but what its teacher typed is not.
     const listed = await call(asInvitee, "skills/list", { botId: bot.id });
     expect(listed.status).toBe(200);
@@ -1433,6 +1492,14 @@ describePostgres("shared spaces: invites and membership (PostgreSQL)", () => {
       approvalBoundaries: "Ask before paying",
       failureHandling: "Stop and report",
     };
+    // Koala: a member with access reads skills; editing one takes an owner or administrator.
+    await expect(
+      call(asInvitee, "skills/updateDraft", { skillId: draft.id, playbook }),
+    ).resolves.toMatchObject({ status: 403 });
+    await expect(
+      system.taughtSkill.findUniqueOrThrow({ where: { id: draft.id } }),
+    ).resolves.toMatchObject({ userId: owner.id, recording: typed });
+    await makeCompanyAdmin(owner, home, invitee.id);
     const edited = await call(asInvitee, "skills/updateDraft", { skillId: draft.id, playbook });
     expect(edited.status).toBe(200);
     expect((edited.json as { recording: { events: unknown[] } }).recording.events).toEqual([]);

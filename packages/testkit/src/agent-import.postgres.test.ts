@@ -6,6 +6,7 @@ import type { AgentImportPlan, Bot, MemoryDocument } from "@rakazo/contracts";
 import { resolveEncryptionKey } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import { createDb } from "@rakazo/db";
+import { seedKoalaCompanyAdmin } from "@rakazo/db/koala-access-fixtures-test-support";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 // The app's own logger module (the API resolves `@rakazo/logging` to this file).
 import { createLogger, createTestSink, installLogger } from "../../logging/src/index.js";
@@ -1149,6 +1150,14 @@ describeIntegration("agent import", () => {
       where: { slug: "docs", spaceId: shared.id },
     });
 
+    // Koala: an ordinary member neither creates nor imports agents; an administrator does both.
+    await expect(rpc(app, member, "bots/create", { name: "Mine" }, shared.id)).rejects.toThrow(
+      "bots/create 403",
+    );
+    await expect(rpc(app, member, "bots/importPreview", { files }, shared.id)).rejects.toThrow(
+      "bots/importPreview 403",
+    );
+    await seedKoalaCompanyAdmin(db, { spaceId: shared.id, userId: memberActor.userId });
     // Both act in the shared space.
     const memberBot = await rpc<Bot>(app, member, "bots/create", { name: "Mine" }, shared.id);
     expect(

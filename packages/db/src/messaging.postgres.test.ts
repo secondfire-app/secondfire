@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import type { PrismaClient } from "./client.js";
 import { createDb } from "./client.js";
 import { issueMessagingLinkCode, provisionMessagingIdentity } from "./messaging.js";
-import { asSystem, runAsSystem } from "./row-security.js";
+import { asSystem, runAsSystem, runAsTenant } from "./row-security.js";
 
 const databaseUrl = process.env.DATABASE_URL;
 const describePostgres = process.env.VERIFY_DATABASE && databaseUrl ? describe : describe.skip;
@@ -193,15 +193,27 @@ describePostgres("provisionMessagingIdentity (PostgreSQL)", () => {
   });
 
   it("keeps one active link code per user when codes are issued concurrently", async () => {
-    const request = { userId: `linkrace${Date.now()}`, spaceId: "space", botId: "bot" };
+    // Koala: a code is issued inside its person's request, for an agent they can reach.
+    const raceAddress = "+15550004444";
+    const person = await provision(raceAddress);
+    const request = { userId: person.userId, spaceId: person.spaceId, botId: person.botId };
     try {
-      await Promise.all(Array.from({ length: 8 }, () => issueMessagingLinkCode(prisma, request)));
+      await Promise.all(
+        Array.from({ length: 8 }, () =>
+          runAsTenant(request, () => issueMessagingLinkCode(prisma, request)),
+        ),
+      );
       const codes = await asSystem(prisma).messagingLinkCode.findMany({
         where: { userId: request.userId },
       });
       expect(codes).toHaveLength(1);
     } finally {
       await asSystem(prisma).messagingLinkCode.deleteMany({ where: { userId: request.userId } });
+      await asSystem(prisma).messagingIdentity.deleteMany({
+        where: { provider, address: raceAddress },
+      });
+      await asSystem(prisma).organization.deleteMany({ where: { id: person.spaceId } });
+      await asSystem(prisma).user.deleteMany({ where: { id: person.userId } });
     }
   });
 });

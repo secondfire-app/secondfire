@@ -170,7 +170,11 @@ describe.skipIf(!enabled)("group roster versioning under concurrency (PostgreSQL
   });
 
   it("an older roster cannot sweep a member a newer handler has already settled", async () => {
-    const holder = await sideDb.pool.connect();
+    // Koala: channel members sit behind agent access, so the barrier's own connection is a
+    // named system one; with no context it would lock no row and hold nobody.
+    const holder = await runAsSystem("test barrier on a channel member row", () =>
+      sideDb.pool.connect(),
+    );
     const ops: Array<Promise<unknown>> = [];
     const track = (op: Promise<unknown>) => {
       ops.push(
@@ -191,6 +195,11 @@ describe.skipIf(!enabled)("group roster versioning under concurrency (PostgreSQL
       );
       const { rows: own } = await holder.query<{ pid: number }>("SELECT pg_backend_pid() AS pid");
       const deadline = performance.now() + BARRIER_POLL_BUDGET_MS;
+      const { rows: locked } = await holder.query(
+        'SELECT id FROM messaging_channel_members WHERE "channelId" = $1 AND address = $2',
+        [ids.channelId, member],
+      );
+      expect(locked).toHaveLength(1);
 
       const older = track(handle(event("older", [sender], olderAt)));
       const olderPid = await waitUntil(
