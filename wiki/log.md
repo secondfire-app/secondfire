@@ -255,3 +255,9 @@ Parole dell'owner: «Allora a me piace molto il koala a faccette ma non è male 
 Deciso: accessori sì. Da provare: koala a faccette con il naso morbido. Gli accessori vanno ridisegnati finché si capisce che cosa sono. Lo sfondo colorato resta da decidere.
 
 Sui koala l'owner ha aggiunto: «Cosa ne pensi del mix? Sullo sfondo colorato non riesco a decidere fammi capire meglio ok i movimenti e le animazioni vengono dopo. Ti volevo fare notare una cosa a jack il koala come è ora è piaciuto molto ma mi ha detto che a volte non si capisce sembra un pipistrello». Quindi: a Jack il koala piace ma a volte sembra un pipistrello: va corretto nel disegno.
+
+## 17/11/2026 — Koala: D1, niente sfondo colorato, accessori bocciati
+
+Parole dell'owner: «D1 l'unica che mi convince se devo fare un confronto con l'originale, lo sfondo non mi piace, gli acccessori nemmeno sono fatti veramente mediocri il primo filmato è fatto abbastanza bene da lavorarci quando abbiamo il koala finito».
+
+Deciso: incrocio D1 (faccette con il solo naso morbido). Niente sfondo colorato. Accessori: l'idea resta, il disegno è bocciato per la seconda volta («mediocri»). I movimenti del primo filmato (faccette) sono una buona base, da riprendere a koala finito. Non ha risposto su: forme corrette contro il «pipistrello», tre orecchie, logo.
