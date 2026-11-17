@@ -22,6 +22,11 @@
   --unread: #1c1c1c;
 }
 
+/* «Sta lavorando» beside an agent: the second grey, not a colour. */
+.text-status-working {
+  color: var(--koala-text-2);
+}
+
 /* A link in running text: the colour of the text around it (also inside a dark bubble),
    underlined, 3px below. */
 .rk-chat-markdown a {
@@ -402,4 +407,217 @@
   display: flex;
   flex-direction: column;
   padding-bottom: 56px;
+}
+
+/* «Chi può usarlo»: a 36px pill in the middle, 16px under the tabs (under the koala on
+   «Avanzate»). */
+.koala-panel-access {
+  display: flex;
+  justify-content: center;
+  padding-top: 16px;
+}
+.koala-panel-access:empty {
+  display: none;
+}
+.koala-panel-access > button,
+[data-testid="bot-profile-header"] > button[data-koala-touch] {
+  height: 36px;
+  margin-top: 0;
+  padding-inline: 14px;
+  gap: 8px;
+  border-color: var(--koala-line);
+  font-size: 14px;
+  line-height: 20px;
+}
+.koala-panel-access > button > svg:first-child,
+[data-testid="bot-profile-header"] > button[data-koala-touch] > svg:first-child {
+  width: 16px;
+  height: 16px;
+}
+
+/* --- 11. Dark theme ----------------------------------------------------------------------- */
+/* The page and the agent's panel are a step lighter than the menu, so they part from it: page
+   and panel #121212, menu #0a0a0a, the chosen row #242424, border #2a2a2a. */
+:root,
+[data-theme="dark"] {
+  --background: #121212;
+  --sidebar: #0a0a0a;
+  --sidebar-accent: #242424;
+  --border: #2a2a2a;
+  --sidebar-border: #2a2a2a;
+  --overlay: #00000099;
+}
+[data-theme="light"] {
+  --background: #ffffff;
+  --sidebar: #f5f5f5;
+  --sidebar-accent: #e4e4e4;
+  --border: #e3e3e3;
+  --sidebar-border: #e3e3e3;
+  --overlay: #00000073;
+}
+/* A koala has its black tile in light only, for every agent, the chosen one too. */
+[data-theme="dark"] .koala-segno > rect:first-child {
+  fill: transparent;
+}
+/* The open chat under its agent: a bordered row in the «riquadro» colour, 44px, 12px radius. */
+[data-koala-chat-row] {
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+}
+[data-koala-chat-row].bg-muted {
+  background: var(--koala-panel);
+  border-color: var(--koala-line);
+}
+
+/* --- 13. One column on a wide screen ------------------------------------------------------ */
+/* Messages and the line where one writes share a column 760px wide at most, in the middle of
+   the chat, with 24px beside when the zone is narrower. */
+@media (min-width: 768px) {
+  [data-testid="transcript"],
+  .koala-composer:not(.p-0) {
+    padding-inline: max(24px, calc((100% - 760px) / 2));
+  }
+  /* The agent's bubble may take the whole column; a card in the chat stops at 520px. */
+  .justify-start > [data-testid="message-bubble-frame"][class*="max-w-[min("] {
+    max-width: 100%;
+  }
+  [data-testid="koala-email-draft"] {
+    max-width: 520px;
+  }
+}
+/* The bubble of who writes: 82% of the column at most, on the right. On a phone the agent's
+   too; a card there takes the whole width. */
+[data-testid="message-bubble-frame"][class*="max-w-[min("] {
+  max-width: 82%;
+}
+@media (max-width: 767px) {
+  [data-testid="koala-email-draft"] {
+    max-width: none;
+  }
+}
+
+/* --- 4 (added). The line where one writes parts from the page ----------------------------- */
+/* Light: a soft shadow. Dark: the «passaggio» grey, a border, no shadow. */
+.koala-composer [data-testid="composer-bar"] {
+  border-color: var(--koala-line);
+}
+[data-theme="light"] .koala-composer [data-testid="composer-bar"] {
+  background: var(--background);
+  box-shadow: 0 2px 12px rgb(0 0 0 / 0.06);
+}
+[data-theme="dark"] .koala-composer [data-testid="composer-bar"] {
+  background: var(--koala-step);
+  box-shadow: none;
+}
+[data-theme="dark"] .koala-composer [data-testid="composer-bar"] > button.size-8 {
+  background: transparent;
+}
+
+/* --- 10. Pop-up menus and windows all alike ------------------------------------------------ */
+/* The «riquadro» colour, a 1px border, 16px radius (20 for sheets and windows), one shadow; one
+   line between groups; a veil of 45% black behind (60% in dark). */
+[data-slot="popover-content"],
+[data-slot="dropdown-menu-content"],
+[data-slot="dropdown-menu-sub-content"],
+[data-slot="context-menu-content"],
+[data-slot="select-content"] {
+  background: var(--koala-panel);
+  border: 1px solid var(--koala-line);
+  border-radius: 16px;
+  box-shadow: var(--koala-lift);
+}
+[data-slot="dialog-content"] {
+  background: var(--koala-panel);
+  border: 1px solid var(--koala-line);
+  border-radius: 20px;
+  box-shadow: var(--koala-lift);
+}
+[data-slot="sheet-content"] {
+  background: var(--koala-panel);
+  border-color: var(--koala-line);
+}
+[data-slot="dialog-overlay"],
+[data-slot="sheet-overlay"] {
+  background: var(--koala-veil);
+}
+[data-slot="dropdown-menu-item"],
+[data-slot="dropdown-menu-checkbox-item"],
+[data-slot="dropdown-menu-radio-item"],
+[data-slot="dropdown-menu-sub-trigger"],
+[data-slot="context-menu-item"] {
+  border-radius: 10px;
+}
+/* A window's head never runs off the side: what does not fit goes on a second row. */
+[data-slot="dialog-header"] {
+  flex-wrap: wrap;
+  row-gap: 8px;
+  min-width: 0;
+}
+[data-slot="dialog-header"] > * {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 767px) {
+  [data-slot="dialog-header"].px-8,
+  [data-slot="dialog-content"] .px-8 {
+    padding-inline: 16px;
+  }
+}
+/* The account menu: 300px wide, 6px inside; name 14 semibold and e-mail 13 grey on top; rows
+   40px (44 on a phone) with an 18px icon and 14px medium text; one line between groups. */
+[data-slot="popover-content"]:has([data-testid="account-menu-header"]) {
+  width: 300px;
+  padding: 6px;
+}
+[data-testid="account-menu-header"] {
+  margin-bottom: 6px;
+  padding: 8px 10px 12px;
+  border-color: var(--koala-line);
+}
+[data-testid="account-menu-header"] > p:first-child {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+[data-testid="account-menu-header"] > p + p {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--koala-text-2);
+}
+[data-slot="popover-content"]:has([data-testid="account-menu-header"]) > [data-slot="button"] {
+  height: 40px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+[data-slot="popover-content"]:has([data-testid="account-menu-header"])
+  > [data-slot="button"]
+  > svg {
+  width: 18px;
+  height: 18px;
+}
+[data-slot="popover-content"]:has([data-testid="account-menu-header"]) > div.border-t {
+  margin-block: 6px;
+  border-color: var(--koala-line);
+}
+/* A card in the chat (an e-mail draft): the «riquadro» colour with a border; its buttons are
+   secondary buttons on one row. */
+[data-testid="koala-email-draft"] {
+  background: var(--koala-panel);
+  border-color: var(--koala-line);
+}
+[data-testid="koala-email-draft"] :where(button.rounded-full, a.rounded-full) {
+  height: 36px;
+  border: 1px solid var(--koala-line);
+  border-radius: 10px;
+  background: var(--background);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+[data-testid="koala-email-draft"] .flex.flex-wrap {
+  flex-wrap: nowrap;
+  overflow-x: auto;
 }

@@ -268,8 +268,9 @@ export function GeneralSettingsPanels({
             }
             control={
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
+                className="koala-button-secondary h-8 px-3"
                 onClick={() => {
                   setNameDraft(account.label === email ? "" : displayName(name, ""));
                   setNameError(null);

@@ -31,7 +31,7 @@ import {
   TabsTrigger,
 } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronLeft, ChevronRight, MoreHorizontal, Plus, X } from "lucide-react";
+import { ChevronDown, ChevronRight, MoreHorizontal, Plus, X } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { BotEmailAddressField } from "../../components/BotEmailAddressField";
@@ -640,29 +640,15 @@ function BotManagementSettings({
           </TabsTrigger>
         </TabsList>
         <TabsContent value={view} keepMounted>
-          {view === "checks" ? <KoalaChecksTab botId={bot.id} botName={name} /> : null}
-          {view === "computer" ? computer : null}
-          {view === "routines" || view === "pages" ? (
-            <div className="mb-4 flex items-center justify-between">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className="text-muted-foreground"
-                aria-label={t`Back`}
-                onClick={() => onViewChange?.("settings")}
-              >
-                <ChevronLeft className="rtl:rotate-180" />
-              </Button>
-              <div className="text-body-lg font-medium text-foreground">
-                {view === "routines" ? (
-                  <Trans context="Koala agent panel tab">Routines</Trans>
-                ) : (
-                  <Trans>Pages</Trans>
-                )}
-              </div>
-              <span aria-hidden="true" className="size-7" />
+          {/* Koala: «Chi può usarlo» keeps one place, right under the tabs; on «Avanzate» it
+              stands under the koala, where the original draws it. */}
+          {view !== "settings" ? (
+            <div className="koala-panel-access">
+              <KoalaAccessEntry />
             </div>
           ) : null}
+          {view === "checks" ? <KoalaChecksTab botId={bot.id} botName={name} /> : null}
+          {view === "computer" ? computer : null}
           {view === "routines" && routines ? <RoutineList {...routines} /> : null}
           {view === "pages" ? <PagesList botId={bot.id} /> : null}
           {/* Stays mounted so drafts and the open sections survive a visit to a whole list. */}

@@ -221,17 +221,20 @@ export function SidebarFooter({
               </Button>
             ))}
             <div className="my-1 border-t border-border" />
+            {/* Koala: one line between groups, also when there is no invitation row. */}
             {onInvite ? (
-              <Button
-                variant="ghost"
-                className="h-9 w-full justify-start gap-2.5 font-normal"
-                onClick={onInvite}
-              >
-                <UserPlus className="text-muted-foreground" strokeWidth={1.75} />
-                <Trans>Invite friends</Trans>
-              </Button>
+              <>
+                <Button
+                  variant="ghost"
+                  className="h-9 w-full justify-start gap-2.5 font-normal"
+                  onClick={onInvite}
+                >
+                  <UserPlus className="text-muted-foreground" strokeWidth={1.75} />
+                  <Trans>Invite friends</Trans>
+                </Button>
+                <div className="my-1 border-t border-border" />
+              </>
             ) : null}
-            <div className="my-1 border-t border-border" />
             <Button
               variant="ghost"
               className="h-9 w-full justify-start gap-2.5 font-normal"
