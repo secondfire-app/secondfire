@@ -104,6 +104,8 @@ function within<T>(context: DbContext, fn: () => T | PromiseLike<T>): Promise<T>
 
 export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "koala_use_origins",
+  "koala_use_file_cleanup",
+  "koala_use_file_writes",
   ...KOALA_ACCESS_ROW_SECURITY_MODELS,
   "koala_chats",
   "koala_chats_shares",

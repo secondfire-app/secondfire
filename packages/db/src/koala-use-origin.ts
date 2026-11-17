@@ -15,6 +15,7 @@ export type KoalaUseOrigin = {
   sourceRunId: string;
   personal: boolean;
   chatScoped: boolean;
+  fileGeneration?: number;
 };
 type Database = Pick<PrismaClient, "$queryRaw"> | Pick<Prisma.TransactionClient, "$queryRaw">;
 
@@ -33,6 +34,7 @@ export async function koalaUseOrigin(
 
   const [row] = await db.$queryRaw<KoalaUseOrigin[]>`
     SELECT r."spaceId",r."botId",r."threadId" AS "sourceThreadId",r.id AS "sourceRunId",
+      t."historyCompactionGeneration" AS "fileGeneration",
       (r.trigger IN ('user','resume','reaction','follow_up','media','purchase','cloud_agent','call_end','skill')
         AND m.role='user' AND m."threadId"=r."threadId" AND m."authorUserId"=r."userId") IS TRUE AS personal,
       (r.trigger NOT IN ('routine','webhook','messaging','created','tickets','bot_message','spawn','helper','helper_result')

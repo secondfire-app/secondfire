@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import type { AdapterContext, ComputerRef, SandboxProvider } from "@rakazo/adapter-kit";
 import type { ComputerMode } from "@rakazo/contracts";
-import type { KoalaUseOrigin, PrismaClient } from "@rakazo/db";
+import type { KoalaUseOrigin, Prisma, PrismaClient } from "@rakazo/db";
 import {
   koalaUseEditApproved,
   koalaUseEditAudience,
@@ -13,6 +13,8 @@ import {
 } from "@rakazo/db";
 import { normalizeWorkspacePath, resolveBotWorkspacePath } from "./computer-support.js";
 import { koalaUseAttachmentOrigin } from "./koala-use-attachments.js";
+import { koalaUseChatFolder } from "./koala-use-file-folders.js";
+import { koalaUseFileWriteLease } from "./koala-use-file-write.js";
 
 export const KOALA_USE_FILE_NOT_FOUND = "File not found";
 const RESERVED = ".koala-use";
@@ -104,12 +106,7 @@ async function scope(workspace: KoalaUseFileWorkspace, forWrite = false) {
       : null;
   const home = resolveBotWorkspacePath(workspace.computerMode, workspace.botId, "");
   const privateRoot = origin?.personal
-    ? path.posix.join(
-        home,
-        RESERVED,
-        "chats",
-        Buffer.from(origin.sourceThreadId).toString("base64url"),
-      )
+    ? koalaUseChatFolder(home, origin.sourceThreadId, origin.fileGeneration)
     : null;
   if (privateRoot && workspace.prisma) {
     const [access] = await workspace.prisma.$queryRaw<Array<{ allowed: boolean }>>`
@@ -404,20 +401,28 @@ export async function koalaUseWriteFile(
     );
     return;
   }
-  await workspace.prisma.$transaction(
-    async (tx) => {
-      const active = { ...workspace, prisma: tx as PrismaClient };
-      const target = await koalaUseFilePath(sandbox, active, requested, true, true);
-      const key = await computerKey(active);
-      const id = itemId(key, target.stored);
-      // Serialize tool writes and approval replays to the same stored path.
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${id},0))::text /* koala_use_file_lock */`;
+  // Computer wake, path resolution and content hashing may emit events or wait on remote I/O.
+  // None of them may run while a transaction holds the source thread lock.
+  const target = await koalaUseFilePath(sandbox, workspace, requested, false, true);
+  const key = await computerKey(workspace);
+  const id = itemId(key, target.stored);
+  await koalaUseFileWriteLease(
+    workspace.prisma,
+    {
+      id,
+      spaceId: workspace.context.spaceId,
+      botId: workspace.botId,
+      threadKey: target.origin?.sourceThreadId,
+      generation: target.origin?.fileGeneration,
+    },
+    async (assertLease) => {
       const approvedVersion = koalaUseEditVersion(workspace.context.runId!, "file", id);
-      // Common writes without a preview keep the original write-only provider contract.
       const change =
         target.origin?.chatScoped || approvedVersion !== undefined
-          ? await koalaUseFileChange(sandbox, active, requested)
+          ? await koalaUseFileChange(sandbox, workspace, requested)
           : null;
+      if (change && change.target.stored !== target.stored)
+        throw new Error(KOALA_USE_FILE_NOT_FOUND);
       const approved =
         change !== null &&
         koalaUseEditApproved(workspace.context.runId!, "file", id, change.version);
@@ -425,37 +430,46 @@ export async function koalaUseWriteFile(
         throw new Error("The file changed after the preview. Ask again; nothing changed.");
       if (change?.requiresConsent && !approved && !sourceArtifactId)
         throw new Error("This change needs the person's approval. Nothing changed.");
-      const source = sourceArtifactId
-        ? await koalaUseAttachmentOrigin(tx as PrismaClient, workspace.context, sourceArtifactId)
-        : null;
-      if (source?.chatScoped && target.common) throw new Error(KOALA_USE_FILE_NOT_FOUND);
-      if (target.removed)
-        await koalaUseMetadata(
-          tx,
-          () =>
-            tx.$queryRaw`DELETE FROM koala_use_origins WHERE kind='file' AND "itemId"=${id} AND "removedAt" IS NOT NULL`,
+      const validate = async (tx: Prisma.TransactionClient) => {
+        await assertLease(tx);
+        const live = await koalaUseOrigin(tx, workspace.context, true);
+        if (
+          live?.sourceThreadId !== target.origin?.sourceThreadId ||
+          (live?.fileGeneration ?? 0) !== (target.origin?.fileGeneration ?? 0)
+        )
+          throw new Error(KOALA_USE_FILE_NOT_FOUND);
+        const source = sourceArtifactId
+          ? await koalaUseAttachmentOrigin(tx as PrismaClient, workspace.context, sourceArtifactId)
+          : null;
+        if (source?.chatScoped && target.common) throw new Error(KOALA_USE_FILE_NOT_FOUND);
+        return (
+          source ?? (target.common && approved && live ? { ...live, chatScoped: false } : live)
         );
-      await koalaUseRecordOrigin(
-        tx,
-        "file",
-        id,
-        source ??
-          (target.common && approved && target.origin
-            ? { ...target.origin, chatScoped: false }
-            : target.origin),
-      );
-      await koalaUseMetadata(
-        tx,
-        () => tx.$queryRaw`UPDATE koala_use_origins SET "fileComputerId"=${key},"filePath"=${target.stored},
-      "sourceArtifactId"=COALESCE("sourceArtifactId",${sourceArtifactId ?? null}) WHERE kind='file' AND "itemId"=${id}`,
-      );
+      };
+      await workspace.prisma!.$transaction(async (tx) => {
+        await validate(tx);
+      });
       await sandbox.writeFile(
         await workspace.computer(),
         { path: target.stored, content },
         workspace.context,
       );
+      await workspace.prisma!.$transaction(async (tx) => {
+        const source = await validate(tx);
+        if (target.removed)
+          await koalaUseMetadata(
+            tx,
+            () =>
+              tx.$queryRaw`DELETE FROM koala_use_origins WHERE kind='file' AND "itemId"=${id} AND "removedAt" IS NOT NULL`,
+          );
+        await koalaUseRecordOrigin(tx, "file", id, source);
+        await koalaUseMetadata(
+          tx,
+          () => tx.$queryRaw`UPDATE koala_use_origins SET "fileComputerId"=${key},"filePath"=${target.stored},
+        "sourceArtifactId"=COALESCE("sourceArtifactId",${sourceArtifactId ?? null}) WHERE kind='file' AND "itemId"=${id}`,
+        );
+      });
     },
-    { timeout: 30_000 },
   );
 }
 

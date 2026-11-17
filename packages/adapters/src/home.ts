@@ -193,7 +193,7 @@ export class LocalAgentHomeStore implements AgentHomeStore {
         });
         if (!parent) continue;
         if (parent !== path.dirname(target)) throw new Error("Invalid private folder");
-        await unlink(target).catch((error: unknown) => {
+        await rm(target, { recursive: true, force: true }).catch((error: unknown) => {
           if (!isMissing(error)) throw error;
         });
       }

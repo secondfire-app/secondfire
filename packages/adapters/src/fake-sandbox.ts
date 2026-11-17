@@ -211,7 +211,8 @@ export class FakeSandboxProvider implements SandboxProvider {
     for (const value of paths) {
       const normalized = normalizeWorkspacePath(value);
       if (!normalized.split("/").includes(".koala-use")) throw new Error("Invalid private file");
-      box.files.delete(normalized);
+      for (const key of box.files.keys())
+        if (key === normalized || key.startsWith(`${normalized}/`)) box.files.delete(key);
     }
   }
 

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { createRouterClient } from "@orpc/server";
 import type { AdapterContext, ComputerRef } from "@rakazo/adapter-kit";
-import { FakeSandboxProvider, LocalAgentHomeStore } from "@rakazo/adapters";
+import { FakeSandboxProvider, koalaUsePurgeFiles, LocalAgentHomeStore } from "@rakazo/adapters";
 import { createThreadEvents, runAsSystem } from "@rakazo/db";
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -181,6 +181,13 @@ suite("Koala computer file RPCs preserve full-reader boundaries", () => {
     expect(
       await api("M").threads.clear({ botId: fixture.id("bot"), threadId: fixture.id("private") }),
     ).toEqual({ ok: true });
+    // Clearing hides the old generation atomically; the worker drains physical removal afterward.
+    await koalaUsePurgeFiles({
+      prisma: fixture.db,
+      sandbox,
+      home,
+      artifacts: { remove: async () => undefined },
+    } as never);
     await expect(sandbox.readFile(ref, privatePath, context())).rejects.toThrow();
     await expect(home.readFile(fixture.id("home"), privatePath, context())).rejects.toThrow();
     expect(await home.readFile(fixture.id("home"), "legacy.txt", context())).toBe(
@@ -190,15 +197,16 @@ suite("Koala computer file RPCs preserve full-reader boundaries", () => {
       fixture.id("M"),
       ref.id,
     ]);
+    const virtualPath = `@chats/${Buffer.from(fixture.id("private")).toString("base64url")}/secret.txt`;
     expect(
       await api("M").computer.uploadFile({
         botId: fixture.id("bot"),
-        path: privatePath,
+        path: virtualPath,
         contentBase64: Buffer.from("A new file after clearing").toString("base64"),
       }),
     ).toEqual({ ok: true });
     expect(
-      await api("M").computer.readFile({ botId: fixture.id("bot"), path: privatePath }),
+      await api("M").computer.readFile({ botId: fixture.id("bot"), path: virtualPath }),
     ).toHaveProperty("content", "A new file after clearing");
   });
 });

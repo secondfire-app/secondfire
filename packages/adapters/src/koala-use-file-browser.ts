@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import path from "node:path";
 import type {
   AdapterContext,
@@ -8,7 +9,7 @@ import type {
 } from "@rakazo/adapter-kit";
 import type { ComputerMode } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { Prisma, PrismaClient } from "@rakazo/db";
 import { koalaAccessForBot, runAsSystem } from "@rakazo/db";
 import {
   displayBotWorkspacePath,
@@ -16,6 +17,8 @@ import {
   resolveBotWorkspacePath,
   WorkspacePathError,
 } from "./computer-support.js";
+import { koalaUseChatFolder } from "./koala-use-file-folders.js";
+import { koalaUseFileWriteLease } from "./koala-use-file-write.js";
 import type { KoalaUseFileWorkspace } from "./koala-use-files.js";
 import {
   koalaUseFileRemoved,
@@ -24,7 +27,14 @@ import {
   koalaUseResolvePaths,
 } from "./koala-use-files.js";
 
-type Chat = { id: string; title: string; writable: boolean; root: string; virtual: string };
+type Chat = {
+  id: string;
+  title: string;
+  writable: boolean;
+  generation: number;
+  root: string;
+  virtual: string;
+};
 export type KoalaUseFileBrowserEntry = ComputerFileEntry & { name?: string; chatTitle?: string };
 export type KoalaUseFileBrowser = {
   prisma: PrismaClient;
@@ -63,7 +73,7 @@ async function access(input: KoalaUseFileBrowser) {
   if (permission.level === "hidden") throw missing();
   const common = (permission.boundaries as { useFiles?: boolean }).useFiles !== false;
   const rows = await input.prisma.$queryRaw<Array<Omit<Chat, "root" | "virtual">>>`
-    SELECT t.id,COALESCE(c.title,'Agent activity') AS title,a.writable
+    SELECT t.id,COALESCE(c.title,'Agent activity') AS title,a.writable,t."historyCompactionGeneration" AS generation
     FROM threads t JOIN koala_chats_access_rows(${input.context.userId}) a ON a.thread_id=t.id
     LEFT JOIN koala_chats c ON c."threadId"=t.id
     WHERE t."spaceId"=${input.context.spaceId} AND t."botId"=${input.botId} AND a.full_history
@@ -71,7 +81,7 @@ async function access(input: KoalaUseFileBrowser) {
   const home = resolveBotWorkspacePath(input.computerMode, input.botId, "");
   const chats = rows.map((chat) => ({
     ...chat,
-    root: path.posix.join(home, ".koala-use", "chats", Buffer.from(chat.id).toString("base64url")),
+    root: koalaUseChatFolder(home, chat.id, chat.generation),
     virtual: `@chats/${Buffer.from(chat.id).toString("base64url")}`,
   }));
   return { common, chats };
@@ -227,32 +237,43 @@ export function koalaUseBrowserWrite(
     async () => {
       const target = await authorize(input, requested, true);
       if (!input.running) throw missing();
-      await input.prisma.$transaction(
-        async (tx) => {
-          if (target.chat)
-            await tx.$queryRaw`SELECT id FROM threads WHERE id=${target.chat.id} FOR SHARE`;
-          // Re-read after taking the chat lock: deletion and revocation cannot reuse a stale folder grant.
-          const checked = await authorize(
-            { ...input, prisma: tx as PrismaClient },
-            requested,
-            true,
-          );
-          const { createHash } = await import("node:crypto");
-          const id = createHash("sha256")
-            .update(JSON.stringify([input.storedComputerId, checked.canonical]))
-            .digest("hex");
-          await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${id},0))::text`;
-          await tx.$queryRaw`DELETE FROM koala_use_origins WHERE kind='file' AND "itemId"=${id} AND "removedAt" IS NOT NULL`;
-          await tx.$queryRaw`INSERT INTO koala_use_origins(kind,"itemId","spaceId","botId","sourceThreadId","sourceRunId","chatScoped","fileComputerId","filePath")
-        VALUES ('file',${id},${input.context.spaceId},${input.botId},${checked.chat?.id ?? null},NULL,${Boolean(checked.chat)},${input.storedComputerId},${checked.canonical})
-        ON CONFLICT(kind,"itemId") DO NOTHING`;
+      const id = createHash("sha256")
+        .update(JSON.stringify([input.storedComputerId, target.canonical]))
+        .digest("hex");
+      await koalaUseFileWriteLease(
+        input.prisma,
+        {
+          id,
+          spaceId: input.context.spaceId,
+          botId: input.botId,
+          threadKey: target.chat?.id,
+          generation: target.chat?.generation,
+        },
+        async (assertLease) => {
+          const validate = async (tx: Prisma.TransactionClient) => {
+            await assertLease(tx);
+            if (target.chat)
+              await tx.$queryRaw`SELECT id FROM threads WHERE id=${target.chat.id} FOR SHARE`;
+            const live = await access({ ...input, prisma: tx as PrismaClient });
+            if (target.chat) {
+              const chat = live.chats.find((chat) => chat.id === target.chat!.id);
+              if (!chat?.writable || chat.generation !== target.chat.generation) throw missing();
+            } else if (!live.common) throw missing();
+          };
+          await input.prisma.$transaction(validate);
           await input.sandbox.writeFile(
             input.computer,
-            { path: checked.canonical, content },
+            { path: target.canonical, content },
             input.context,
           );
+          await input.prisma.$transaction(async (tx) => {
+            await validate(tx);
+            await tx.$queryRaw`DELETE FROM koala_use_origins WHERE kind='file' AND "itemId"=${id} AND "removedAt" IS NOT NULL`;
+            await tx.$queryRaw`INSERT INTO koala_use_origins(kind,"itemId","spaceId","botId","sourceThreadId","sourceRunId","chatScoped","fileComputerId","filePath")
+            VALUES ('file',${id},${input.context.spaceId},${input.botId},${target.chat?.id ?? null},NULL,${Boolean(target.chat)},${input.storedComputerId},${target.canonical})
+            ON CONFLICT(kind,"itemId") DO NOTHING`;
+          });
         },
-        { timeout: 30_000 },
       );
     },
   );
