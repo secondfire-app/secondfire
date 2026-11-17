@@ -128,34 +128,6 @@ export function koalaLookKey(appearance: KoalaAppearance, color: string | null |
   return `${shown.ears}/${shown.nose}/${shown.fur}/${tint}`;
 }
 
-/**
- * Agents converted from the old shapes can end up identical. Among agents of one company,
- * oldest first, a later twin of an earlier look moves to medium fur when its color allows it;
- * otherwise it stays as it is. Colors never change. Returns the ids that move to medium fur.
- */
-export function koalaConversionTwins(
-  bots: readonly { id: string; koalaAppearance?: unknown; color?: string | null }[],
-): string[] {
-  const seen = new Set<string>();
-  const moved: string[] = [];
-  for (const bot of bots) {
-    const appearance = readKoalaAppearance(bot.koalaAppearance);
-    if (!appearance) continue;
-    const key = koalaLookKey(appearance, bot.color);
-    if (!seen.has(key)) {
-      seen.add(key);
-      continue;
-    }
-    const medium = { ...appearance, fur: "medio" } as const;
-    const mediumKey = koalaLookKey(medium, bot.color);
-    if (appearance.fur === "chiaro" && koalaFurAllowsColor("medio", bot.color)) {
-      if (!seen.has(mediumKey)) moved.push(bot.id);
-      seen.add(mediumKey);
-    }
-  }
-  return moved;
-}
-
 /** Fork policy: legacy renderer branches stay available for upstream merges, but are not mounted. */
 export const KOALA_ONLY_AVATARS = true;
 

@@ -153,35 +153,3 @@ describe("Koala appearance: colors on medium fur", () => {
     expect(contracts.koalaAppearanceForColor(medium, "#2A92FE")).toBe(medium);
   });
 });
-
-describe("Koala appearance: twins after the conversion", () => {
-  it("moves the later twin to medium fur and leaves the earlier one alone", () => {
-    expect(
-      contracts.koalaConversionTwins([
-        { id: "a", koalaAppearance: { ears: "punta", nose: "rombo" }, color: "#2A92FE" },
-        { id: "b", koalaAppearance: { ears: "basse", nose: "esagono" }, color: "#2A92FE" },
-        { id: "c", koalaAppearance: { ears: "basse", nose: "esagono" }, color: "#FF781C" },
-      ]),
-    ).toEqual(["b"]);
-  });
-
-  it("leaves twins equal when the color is not allowed on medium fur", () => {
-    for (const color of ["#94A3B8", "#00C972", "#1CC3B0"])
-      expect(
-        contracts.koalaConversionTwins([
-          { id: "a", koalaAppearance: { ears: "punta", nose: "rombo" }, color },
-          { id: "b", koalaAppearance: { ears: "basse", nose: "esagono" }, color },
-        ]),
-      ).toEqual([]);
-  });
-
-  it("moves only one of three twins: a third one has nowhere left to go", () => {
-    expect(
-      contracts.koalaConversionTwins([
-        { id: "a", koalaAppearance: { ears: "punta", nose: "rombo" }, color: "#2A92FE" },
-        { id: "b", koalaAppearance: { ears: "basse", nose: "esagono" }, color: "#2A92FE" },
-        { id: "c", koalaAppearance: { ears: "punta", nose: "esagono" }, color: "#2A92FE" },
-      ]),
-    ).toEqual(["b"]);
-  });
-});

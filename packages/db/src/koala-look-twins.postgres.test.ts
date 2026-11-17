@@ -1,245 +1,239 @@
 import { readFile } from "node:fs/promises";
-import { isDeepStrictEqual } from "node:util";
-import { koalaConversionTwins } from "@rakazo/contracts";
-import type { PoolClient } from "pg";
-import { Pool } from "pg";
-import { describe, expect, it } from "vitest";
+import { Client } from "pg";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createDb } from "./client.js";
+import { provisionMessagingIdentity } from "./messaging.js";
+import { createRepos } from "./repos.js";
+import { asSystem, runAsSystem, runAsTenant } from "./row-security.js";
+import { createSpaceForMember } from "./spaces.js";
 
+// The migration switches a trigger off, which only the owner of the tables may do.
 const describePostgres =
-  process.env.VERIFY_DATABASE && process.env.DATABASE_URL ? describe : describe.skip;
-// The test owns the transaction (everything is rolled back), so the file's own BEGIN and
-// COMMIT are left out; every statement between them runs as it is.
-const migration = async () =>
-  (
-    await readFile(
-      new URL(
-        "../prisma/migrations/29990119100000_koala_look_twins/migration.sql",
-        import.meta.url,
-      ),
-      "utf8",
-    )
-  )
-    .replace(/^BEGIN;$/m, "")
-    .replace(/^COMMIT;$/m, "");
-const PHOTO = "data:image/png;base64,abc";
-type Row = {
+  process.env.VERIFY_DATABASE && process.env.DATABASE_URL && process.env.DATABASE_MIGRATION_URL
+    ? describe
+    : describe.skip;
+const MIGRATION = new URL(
+  "../prisma/migrations/29990119100000_koala_look_twins/migration.sql",
+  import.meta.url,
+);
+const PHOTO = "data:image/png;base64,iVBORw0KGgo=";
+type Company = { userId: string; spaceId: string; address: string };
+type Saved = {
   id: string;
-  spaceId: string;
-  createdAt: string;
-  color: string;
   name: string;
+  spaceId: string;
+  color: string;
+  createdAt: Date;
+  updatedAt: Date;
+  archivedAt: Date | null;
   koalaAppearance: unknown;
 };
 
-/** Invented rows in temporary tables that hide the real ones for this transaction only. */
-async function withAgents(
-  rows: Row[],
-  run: (apply: () => Promise<Row[]>, client: PoolClient) => Promise<void>,
-) {
-  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    await client.query(
-      `CREATE TEMP TABLE spaces (id TEXT PRIMARY KEY, "organizationId" TEXT) ON COMMIT DROP`,
+/**
+ * The migration on the real `bots` table, with its triggers and row security, run the way
+ * `prisma migrate deploy` runs it: the whole file, as one script, by the owner of the tables.
+ */
+describePostgres("Koala twins after the conversion (migration on the real tables)", () => {
+  let db: ReturnType<typeof createDb>;
+  let rossi: Company;
+  let bianchi: Company;
+  let warehouse: string;
+  const names = new Map<string, string>();
+  const company = async (): Promise<Company> => {
+    const address = `+1556${Math.floor(Math.random() * 9000000 + 1000000)}`;
+    const owner = await runAsSystem("Koala invented fixture", () =>
+      provisionMessagingIdentity(db.prisma, { provider: "sendblue", address }),
     );
-    await client.query(
-      `CREATE TEMP TABLE bots (id TEXT PRIMARY KEY, "spaceId" TEXT, "createdAt" TIMESTAMPTZ, color TEXT, name TEXT, "koalaAppearance" JSONB) ON COMMIT DROP`,
+    return { ...owner, address };
+  };
+  const actor = (who: Company, spaceId = who.spaceId) => ({
+    userId: who.userId,
+    spaceId,
+    email: "koala@example.test",
+    isDeploymentOwner: false,
+  });
+  /** An agent created as the product creates it, then saved the way an older version saved it. */
+  const agent = async (
+    who: Company,
+    name: string,
+    day: number,
+    color: string,
+    koalaAppearance: unknown,
+    spaceId = who.spaceId,
+  ) => {
+    const bot = await runAsTenant({ userId: who.userId, spaceId }, () =>
+      createRepos(db.prisma).createBot(actor(who, spaceId), {
+        name,
+        description: "",
+        instructions: "",
+        notifyOnFinish: true,
+      }),
     );
-    // The real agent guard, as on the real table: it refuses the update unless switched off.
-    await client.query(
-      "CREATE TRIGGER koala_access_guard_bot_update BEFORE UPDATE ON pg_temp.bots FOR EACH ROW EXECUTE FUNCTION public.koala_access_guard_bot_update()",
-    );
-    await client.query(
-      `INSERT INTO spaces VALUES ('s1', 'rossi'), ('s2', 'rossi'), ('s3', 'bianchi')`,
-    );
-    for (const row of rows)
-      await client.query(`INSERT INTO bots VALUES ($1, $2, $3, $4, $5, $6)`, [
-        row.id,
-        row.spaceId,
-        row.createdAt,
-        row.color,
-        row.name,
-        row.koalaAppearance === null ? null : JSON.stringify(row.koalaAppearance),
-      ]);
-    const sql = await migration();
-    await run(async () => {
-      await client.query(sql);
-      const result = await client.query(
-        `SELECT id, "spaceId", to_char("createdAt" AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS "createdAt", color, name, "koalaAppearance" FROM bots ORDER BY id`,
-      );
-      return result.rows as Row[];
-    }, client);
-  } finally {
-    await client.query("ROLLBACK");
-    client.release();
-    await pool.end();
-  }
-}
-const agent = (
-  id: string,
-  createdAt: string,
-  color: string,
-  koalaAppearance: unknown,
-  spaceId = "s1",
-): Row => ({ id, spaceId, createdAt, color, name: `Agente ${id}`, koalaAppearance });
-// JSONB keeps its own key order, so rows are compared by value, not by their text.
-const changed = (before: Row[], after: Row[]) =>
-  after.filter((row, index) => !isDeepStrictEqual(row, before[index]));
-
-describePostgres("Koala twins after the conversion (migration)", () => {
-  it("moves the later twin to medium fur, adding only that key", async () => {
-    const rows = [
-      agent("a", "2026-11-01", "#FF781C", { ears: "punta", nose: "esagono" }),
-      agent("b", "2026-11-02", "#FF781C", { ears: "basse", nose: "rombo" }),
-      agent("c", "2026-11-03", "#2A92FE", { ears: "basse", nose: "rombo" }),
-    ];
-    await withAgents(rows, async (apply) => {
-      const after = await apply();
-      expect(changed(rows, after)).toEqual([
-        { ...rows[1]!, koalaAppearance: { ears: "basse", nose: "rombo", fur: "medio" } },
-      ]);
-      // The pure rule the product uses gives the same answer.
-      expect(koalaConversionTwins(rows)).toEqual(["b"]);
+    await asSystem(db.prisma, "Koala fixture in the old format").bot.update({
+      where: { id: bot.id },
+      data: {
+        color,
+        koalaAppearance: koalaAppearance === null ? undefined : (koalaAppearance as never),
+        createdAt: new Date(Date.UTC(2026, 10, day)),
+      },
     });
-  });
-
-  it("breaks a tie on the creation time by id", async () => {
-    const rows = [
-      agent("z", "2026-11-01", "#A97EFE", { ears: "grandi", nose: "scudo" }),
-      agent("y", "2026-11-01", "#A97EFE", { ears: "grandi", nose: "scudo" }),
-    ];
-    await withAgents(rows, async (apply) => {
-      const after = await apply();
-      expect(after.find((row) => row.id === "y")!.koalaAppearance).toEqual(
-        rows[1]!.koalaAppearance,
-      );
-      expect(after.find((row) => row.id === "z")!.koalaAppearance).toEqual({
-        ears: "grandi",
-        nose: "scudo",
-        fur: "medio",
-      });
+    if (koalaAppearance === null)
+      await asSystem(db.prisma, "Koala fixture without a look").$executeRaw`
+        UPDATE bots SET "koalaAppearance" = NULL WHERE id = ${bot.id}`;
+    names.set(bot.id, name);
+    return bot.id;
+  };
+  const rows = async (): Promise<Map<string, Saved>> => {
+    const found = await asSystem(db.prisma, "Koala fixture check").bot.findMany({
+      where: { id: { in: [...names.keys()] } },
+      select: {
+        id: true,
+        name: true,
+        spaceId: true,
+        color: true,
+        createdAt: true,
+        updatedAt: true,
+        archivedAt: true,
+        koalaAppearance: true,
+      },
     });
-  });
-
-  it.each(["#94A3B8", "#00C972", "#1CC3B0", "#64748B", "#10b981::shape_3"])(
-    "leaves twins equal when the color %s is not allowed on medium fur",
-    async (color) => {
-      const rows = [
-        agent("a", "2026-11-01", color, { ears: "punta", nose: "rombo" }),
-        agent("b", "2026-11-02", color, { ears: "basse", nose: "esagono" }),
-      ];
-      await withAgents(rows, async (apply) => {
-        expect(changed(rows, await apply())).toEqual([]);
-        expect(koalaConversionTwins(rows)).toEqual([]);
-      });
-    },
-  );
-
-  it("of three twins leaves one light, moves one to medium and leaves the third as it is", async () => {
-    const rows = [
-      agent("a", "2026-11-01", "#2A92FE", { ears: "punta", nose: "rombo" }),
-      agent("b", "2026-11-02", "#2A92FE", { ears: "basse", nose: "esagono" }),
-      agent("c", "2026-11-03", "#2A92FE", { ears: "punta", nose: "esagono" }),
-    ];
-    await withAgents(rows, async (apply) => {
-      const after = await apply();
-      expect(after.map((row) => row.koalaAppearance)).toEqual([
-        { ears: "punta", nose: "rombo" },
-        { ears: "basse", nose: "esagono", fur: "medio" },
-        { ears: "punta", nose: "esagono" },
-      ]);
-      expect(koalaConversionTwins(rows)).toEqual(["b"]);
-    });
-  });
-
-  it("changes nothing when it runs a second time", async () => {
-    const rows = [
-      agent("a", "2026-11-01", "#2A92FE", { ears: "punta", nose: "rombo" }),
-      agent("b", "2026-11-02", "#2A92FE", { ears: "basse", nose: "esagono" }),
-      agent("c", "2026-11-03", "#2A92FE", { ears: "punta", nose: "esagono" }),
-      agent("d", "2026-11-04", "#FF3E51", { ears: "classiche", nose: "classico" }),
-      agent("e", "2026-11-05", "#FF3E51", { ears: "classiche", nose: "classico" }),
-    ];
-    await withAgents(rows, async (apply) => {
-      const once = await apply();
-      expect(changed(rows, once).map((row) => row.id)).toEqual(["b", "e"]);
-      expect(changed(once, await apply())).toEqual([]);
-      expect(changed(once, await apply())).toEqual([]);
-    });
-  });
-
-  it("compares inside one company only, across its spaces, and never another company", async () => {
-    const rows = [
-      agent("a", "2026-11-01", "#2A92FE", { ears: "punta", nose: "rombo" }, "s1"),
-      agent("b", "2026-11-02", "#2A92FE", { ears: "punta", nose: "rombo" }, "s3"),
-      agent("c", "2026-11-03", "#2A92FE", { ears: "punta", nose: "rombo" }, "s2"),
-    ];
-    await withAgents(rows, async (apply) => {
-      expect(changed(rows, await apply()).map((row) => row.id)).toEqual(["c"]);
-    });
-  });
-
-  it("never changes a row that already has a fur, a photo, an empty or an unreadable value", async () => {
-    const rows = [
-      agent("a", "2026-11-01", "#2A92FE", { ears: "piegate", nose: "classico", fur: "chiaro" }),
-      agent("b", "2026-11-02", "#2A92FE", { ears: "piegate", nose: "classico", fur: "chiaro" }),
-      agent("c", "2026-11-03", PHOTO, { ears: "punta", nose: "rombo" }),
-      agent("d", "2026-11-04", PHOTO, { ears: "punta", nose: "rombo" }),
-      agent("e", "2026-11-05", "#FF781C", null),
-      agent("f", "2026-11-06", "#FF781C", null),
-      agent("g", "2026-11-07", "#FFAF38", { ears: "round" }),
-      agent("h", "2026-11-08", "#FFAF38", { ears: "round" }),
-      agent("i", "2026-11-09", "#FFAF38", "punta/rombo"),
-    ];
-    await withAgents(rows, async (apply) => {
-      expect(changed(rows, await apply())).toEqual([]);
-    });
-  });
-
-  it("does not give a second agent a medium look that is already worn", async () => {
-    const rows = [
-      agent("a", "2026-11-01", "#2A92FE", { ears: "piegate", nose: "classico", fur: "medio" }),
-      agent("b", "2026-11-02", "#2A92FE", { ears: "punta", nose: "rombo" }),
-      agent("c", "2026-11-03", "#2A92FE", { ears: "basse", nose: "esagono" }),
-    ];
-    await withAgents(rows, async (apply) => {
-      expect(changed(rows, await apply())).toEqual([]);
-    });
-  });
-
-  it("keeps the color, in its earlier value too, and counts it as the palette color", async () => {
-    const rows = [
-      agent("a", "2026-11-01", "#3B82F6", { ears: "punta", nose: "rombo" }),
-      agent("b", "2026-11-02", "#2a92fe::shape_2", { ears: "basse", nose: "esagono" }),
-    ];
-    await withAgents(rows, async (apply) => {
-      const after = await apply();
-      expect(after.map((row) => row.color)).toEqual(["#3B82F6", "#2a92fe::shape_2"]);
-      expect(after[1]!.koalaAppearance).toEqual({ ears: "basse", nose: "esagono", fur: "medio" });
-    });
-  });
-
-  it("passes the agent guard only while it runs, and leaves the guard on", async () => {
-    const rows = [
-      agent("a", "2026-11-01", "#FF781C", { ears: "punta", nose: "esagono" }),
-      agent("b", "2026-11-02", "#FF781C", { ears: "basse", nose: "rombo" }),
-    ];
-    await withAgents(rows, async (apply, client) => {
-      expect(changed(rows, await apply()).map((row) => row.id)).toEqual(["b"]);
+    return new Map(found.map((row) => [row.name, row as Saved]));
+  };
+  const migrate = async () => {
+    const client = new Client({ connectionString: process.env.DATABASE_MIGRATION_URL });
+    await client.connect();
+    try {
+      await client.query(await readFile(MIGRATION, "utf8"));
       const guard = await client.query(
-        "SELECT tgenabled FROM pg_trigger WHERE tgrelid = 'pg_temp.bots'::regclass AND tgname = 'koala_access_guard_bot_update'",
+        "SELECT tgenabled FROM pg_trigger WHERE tgrelid = 'bots'::regclass AND tgname = 'koala_access_guard_bot_update'",
       );
-      expect(guard.rows).toEqual([{ tgenabled: "O" }]);
-      await expect(client.query("UPDATE bots SET name = 'Altro' WHERE id = 'a'")).rejects.toThrow(
-        "Only the owner and company administrators can manage agents",
-      );
+      return guard.rows[0]?.tgenabled as string | undefined;
+    } finally {
+      await client.end();
+    }
+  };
+  /** The names of the agents whose saved look changed, and how. */
+  const changes = (before: Map<string, Saved>, after: Map<string, Saved>) =>
+    Object.fromEntries(
+      [...after.values()]
+        .filter(
+          (row) =>
+            JSON.stringify(row.koalaAppearance) !==
+            JSON.stringify(before.get(row.name)!.koalaAppearance),
+        )
+        .map((row) => [row.name, row.koalaAppearance]),
+    );
+
+  beforeEach(async () => {
+    db = createDb(process.env.DATABASE_URL!);
+    names.clear();
+    rossi = await company();
+    bianchi = await company();
+    // As the product does: a new space is seeded as system (apps/api/src/routes/spaces.ts).
+    warehouse = await runAsSystem("Koala fixture: a second space", async () => {
+      const space = await createSpaceForMember(db.prisma, {
+        currentSpaceId: rossi.spaceId,
+        userId: rossi.userId,
+        name: "Magazzino",
+      });
+      return space.id;
+    });
+    // The agents each space starts with wear a color no case below uses.
+    await asSystem(db.prisma, "Koala fixture").bot.updateMany({
+      where: { spaceId: { in: [rossi.spaceId, warehouse, bianchi.spaceId] } },
+      data: { color: "#FFFFFF" },
     });
   });
+  afterEach(async () => {
+    if (!db) return;
+    const system = asSystem(db.prisma, "Koala fixture cleanup");
+    for (const who of [rossi, bianchi].filter(Boolean)) {
+      await system.messagingIdentity.deleteMany({
+        where: { provider: "sendblue", address: who.address },
+      });
+      await system.organization.deleteMany({ where: { id: who.spaceId } });
+      await system.user.deleteMany({ where: { id: who.userId } });
+    }
+    await db.prisma.$disconnect();
+    await db.pool.end();
+  });
 
-  it("holds on a database with no agents", async () => {
-    await withAgents([], async (apply) => {
-      expect(await apply()).toEqual([]);
+  it("adds only medium fur, to the later twin of each company, and changes nothing else", async () => {
+    const old = (ears: string, nose: string) => ({ ears, nose });
+    // Converted twins: Vendite is read as Piegate and classic like Acquisti.
+    await agent(rossi, "Vendite", 1, "#FF781C", old("punta", "esagono"));
+    await agent(rossi, "Acquisti", 2, "#FF781C", old("basse", "rombo"));
+    // Twins in a color medium fur does not take (the second in gray's earlier value).
+    await agent(rossi, "Grigio 1", 1, "#94A3B8", old("punta", "rombo"));
+    await agent(rossi, "Grigio 2", 2, "#64748B", old("basse", "esagono"));
+    // Three twins: one stays light, one goes medium, the third stays as it is.
+    await agent(rossi, "Blu 1", 1, "#2A92FE", old("punta", "rombo"));
+    await agent(rossi, "Blu 2", 2, "#2A92FE", old("basse", "esagono"));
+    await agent(rossi, "Blu 3", 3, "#2A92FE", old("punta", "esagono"));
+    // The medium look is already worn, by a later agent: nobody moves.
+    await agent(rossi, "Viola 1", 1, "#A97EFE", {
+      ears: "piegate",
+      nose: "classico",
+      fur: "chiaro",
     });
+    await agent(rossi, "Viola 2", 2, "#A97EFE", old("punta", "rombo"));
+    await agent(rossi, "Viola 3", 3, "#A97EFE", {
+      ears: "piegate",
+      nose: "classico",
+      fur: "medio",
+    });
+    // Twins in two spaces of the same company.
+    await agent(rossi, "Rosso qui", 1, "#FF3E51", old("grandi", "scudo"));
+    await agent(rossi, "Rosso in magazzino", 2, "#FF3E51", old("grandi", "triangolo"), warehouse);
+    // Brown in its earlier value, and brown saved with a figure of the original's set.
+    await agent(rossi, "Marrone", 1, "#8D6E63", old("piccole", "largo"));
+    await agent(rossi, "Marrone figura", 2, "#a27952::shape_2", old("piccole", "largo"));
+    // Already saved with a fur: never changed.
+    await agent(rossi, "Giallo 1", 1, "#FFAF38", {
+      ears: "piegate",
+      nose: "classico",
+      fur: "chiaro",
+    });
+    await agent(rossi, "Giallo 2", 2, "#FFAF38", {
+      ears: "piegate",
+      nose: "classico",
+      fur: "chiaro",
+    });
+    // Photos are left out.
+    await agent(rossi, "Foto 1", 1, PHOTO, old("punta", "rombo"));
+    await agent(rossi, "Foto 2", 2, PHOTO, old("punta", "rombo"));
+    // Values that cannot be read are left alone.
+    await agent(rossi, "Rosa 1", 1, "#FF5EB1", { ears: "round" });
+    await agent(rossi, "Rosa 2", 2, "#FF5EB1", { ears: "round" });
+    await agent(rossi, "Rosa 3", 3, "#FF5EB1", "punta/rombo");
+    await agent(rossi, "Rosa 4", 4, "#FF5EB1", null);
+    // Another company: the same look as Acquisti, but its only one.
+    await agent(bianchi, "Acquisti altrove", 5, "#FF781C", old("punta", "esagono"));
+
+    const before = await rows();
+    expect(await migrate()).toBe("O");
+    const after = await rows();
+    expect(changes(before, after)).toEqual({
+      Acquisti: { ears: "basse", nose: "rombo", fur: "medio" },
+      "Blu 2": { ears: "basse", nose: "esagono", fur: "medio" },
+      "Rosso in magazzino": { ears: "grandi", nose: "triangolo", fur: "medio" },
+      "Marrone figura": { ears: "piccole", nose: "largo", fur: "medio" },
+    });
+    // Color, space, dates and every other column stay as they were.
+    for (const [name, row] of after) {
+      const { koalaAppearance: _now, ...rest } = row;
+      const { koalaAppearance: _then, ...was } = before.get(name)!;
+      expect(rest).toEqual(was);
+    }
+
+    // A second run changes nothing, and the guard is on again after each run.
+    expect(await migrate()).toBe("O");
+    expect(changes(after, await rows())).toEqual({});
+  });
+
+  it("holds when no agent needs it", async () => {
+    const before = await rows();
+    expect(await migrate()).toBe("O");
+    expect(changes(before, await rows())).toEqual({});
   });
 });
