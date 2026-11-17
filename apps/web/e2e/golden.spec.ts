@@ -67,7 +67,8 @@ test("takeover, routine, plugins, and export are reachable", async ({ page }, te
     .toBe("waiting_takeover");
   // Reopen the bot panel so Open sees a refreshed computer status.
   const sidePanel = page.getByTestId("side-panel");
-  const pill = page.getByTestId("bot-settings-trigger");
+  // Koala: the capsule opens a menu; on a wide screen the panel has its own key.
+  const pill = page.getByTestId("koala-panel-key");
   if ((await pill.getAttribute("aria-expanded")) === "true") {
     await pill.click();
     await expect(sidePanel).toHaveAttribute("data-panel", "closed");

@@ -8,7 +8,8 @@ test("bot settings edit and persist the Koala appearance", async ({ page }, test
   await page.goto("/app");
   await page.waitForURL(/\/app\/[^/]+$/);
 
-  await page.getByTestId("bot-settings-trigger").click();
+  // Koala: the capsule opens a menu; on a wide screen the panel has its own key.
+  await page.getByTestId("koala-panel-key").click();
   const settings = page.getByTestId("bot-settings");
   await expect(settings).toBeVisible();
 

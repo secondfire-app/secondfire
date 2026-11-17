@@ -387,7 +387,8 @@ async function measureInteractions(app: ElectronApplication, page: Page) {
   const settingsBefore = await cdpMetrics(session);
   const settings = await page.evaluate(async () => {
     const button = document.querySelector<HTMLButtonElement>(
-      '[data-testid="bot-settings-trigger"]',
+      // Koala: the capsule opens a menu; on a wide screen the panel has its own key.
+      '[data-testid="koala-panel-key"]',
     );
     const panel = document.querySelector<HTMLElement>('[data-testid="side-panel"]');
     if (!button || !panel) throw new Error("Settings benchmark controls are missing");

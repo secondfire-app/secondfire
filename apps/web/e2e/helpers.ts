@@ -127,21 +127,28 @@ export async function openIntegrationsAdd(page: Page, item: string) {
  * pages), leaving an open routine editor or one of the panel's whole lists.
  */
 export async function openBotPanel(page: Page) {
+  // Koala: the header pill opens a menu (new chat, the agent's chats, the panel). On a wide
+  // screen the panel has its own key, which says whether the panel is open as the pill did; on
+  // a phone the panel is the menu's last row.
+  const key = page.getByTestId("koala-panel-key");
   const pill = page.getByTestId("bot-settings-trigger");
   const profile = page.getByTestId("bot-settings").getByTestId("bot-profile-header");
   // A reloaded page restores its saved panel a moment after it draws, so a single pass can
   // race that restore; the sequence is retried until the panel shows.
   await expect(async () => {
     if (!(await profile.isVisible())) {
-      // The pill closes whatever else the sidebar shows, such as a restored routine editor.
-      if ((await pill.getAttribute("aria-expanded")) === "true") {
-        await pill.click();
-        await expect(pill).toHaveAttribute("aria-expanded", "false", { timeout: 2_000 });
+      if (await key.isVisible()) {
+        // The key closes whatever else the sidebar shows, such as a restored routine editor.
+        if ((await key.getAttribute("aria-expanded")) === "true") {
+          await key.click();
+          await expect(key).toHaveAttribute("aria-expanded", "false", { timeout: 2_000 });
+        }
+        await key.click();
+      } else {
+        const row = page.locator('[data-koala-menu-action="panel"]');
+        if (!(await row.isVisible())) await pill.click();
+        await row.click();
       }
-      await pill.click();
-      // Koala: the pill opens a menu (new chat, the agent's chats, the panel); the panel is a row.
-      const row = page.locator('[data-koala-menu-action="panel"]');
-      if (await row.isVisible().catch(() => false)) await row.click();
     }
     await expect(profile).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 20_000 });
