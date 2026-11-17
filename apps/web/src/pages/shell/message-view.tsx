@@ -21,6 +21,7 @@ import { CollaborationMarker } from "../../components/ai/CollaborationMarker";
 import { CloudAgentCard } from "../../components/CloudAgentCard";
 import { ComputerCard } from "../../components/ComputerCard";
 import { isKoalaEmailDraft, KoalaEmailDraftCard } from "../../components/koala-access-email";
+import { KoalaAskHead, koalaAskMarks } from "../../components/koala-ask";
 import { McpAppCard } from "../../components/McpAppCard";
 import { PageBlockCard } from "../../components/pages/PageBlockCard";
 import { SubagentCard } from "../../components/SubagentCard";
@@ -672,7 +673,8 @@ export const MessageView = memo(function MessageView({
           }
           if (block.kind === "ask") {
             return (
-              <div key={i} className="relative w-full min-w-0">
+              <div key={i} className="relative w-full min-w-0" {...koalaAskMarks(block)}>
+                <KoalaAskHead block={block} botId={message.botId ?? undefined} bot={speakerBot} />
                 <AskCard
                   block={block}
                   answerIsSeparate={separateAnswers?.has(block)}

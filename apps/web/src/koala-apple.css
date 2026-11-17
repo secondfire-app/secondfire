@@ -969,3 +969,227 @@
     scale: 1 1.012;
   }
 }
+
+/* --- 4. Cards in the chat: a draft, a request for a yes ------------------------------------- */
+/* A draft: a large bubble of the agent's, radius 22. At its head what it is (13 semibold with a
+   sign); inside, the text in a box of the page's colour, radius 16; below, two capsules 44 tall,
+   equally wide. 520 wide on a wide screen. */
+[data-koala-draft-frame] {
+  width: 100%;
+}
+[data-koala-draft] {
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--koala-bubble);
+  color: var(--foreground);
+}
+@media (min-width: 768px) {
+  [data-koala-draft-frame] {
+    max-width: 520px;
+  }
+}
+[data-koala-draft-head] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px 10px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--koala-text-2);
+}
+[data-koala-draft-head] > svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2;
+}
+[data-koala-draft-text] {
+  margin: 0 8px 8px;
+  padding: 12px 14px 14px;
+  border-radius: 16px;
+  background: var(--background);
+}
+[data-koala-draft-text] > h3 {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+[data-koala-draft-to] {
+  padding: 1px 0 8px;
+  font-size: 14px;
+  line-height: 19px;
+  color: var(--koala-text-2);
+  overflow-wrap: anywhere;
+}
+[data-koala-draft-body] {
+  max-height: 208px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  line-height: 22px;
+}
+[data-koala-draft-actions] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 0 8px 8px;
+}
+[data-koala-draft-actions] > * {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 16px;
+  line-height: 21px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+[data-koala-draft-actions] > * > svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-koala-draft-actions] > *:hover {
+    background: var(--koala-row-pressed);
+  }
+}
+[data-koala-draft-alert],
+[data-koala-draft-note] {
+  padding: 8px 16px 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--koala-text-2);
+}
+[data-koala-draft-alert] {
+  padding-bottom: 12px;
+}
+[data-koala-draft-note] > button {
+  color: var(--foreground);
+  font-weight: 500;
+}
+@media (min-width: 768px) {
+  [data-koala-draft-text] > h3,
+  [data-koala-draft-body],
+  [data-koala-draft-actions] > * {
+    font-size: 15px;
+    line-height: 21px;
+  }
+}
+/* A request for a yes: a large bubble of the agent's. The agent's koala (44, its head leaning)
+   with «<agent> asks for your yes» 13 and the question 20 bold; what it will do in boxes of the
+   page's colour; two capsules 48 tall, equally wide, the no beside the yes and only the yes
+   solid; anything else the request offers on a row of its own, 14. */
+[data-koala-ask="approval"] {
+  max-width: 520px;
+}
+[data-koala-ask="approval"] [data-koala-ask-card] {
+  max-width: none;
+  padding: 14px 8px 8px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--koala-bubble);
+  box-shadow: none;
+}
+[data-koala-ask-head] {
+  position: absolute;
+  z-index: 1;
+  top: 14px;
+  inset-inline: 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  pointer-events: none;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--koala-text-2);
+}
+[data-koala-ask-head] > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.koala-ask-koala {
+  rotate: -6deg;
+}
+[data-koala-ask="approval"]:has([data-koala-ask-head]) [data-koala-ask-question] {
+  min-height: 62px;
+  padding: 19px 8px 12px 64px;
+}
+[data-koala-ask="approval"] [data-koala-ask-question] {
+  padding: 0 8px 12px;
+  font-size: 20px;
+  line-height: 25px;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+}
+[data-koala-ask="approval"] [data-koala-ask-fact] {
+  margin-top: 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--background);
+  font-size: 16px;
+  line-height: 22px;
+}
+[data-koala-ask="approval"] [data-koala-ask-fact] + [data-koala-ask-fact] {
+  margin-top: 8px;
+}
+[data-koala-ask="approval"] [data-koala-ask-actions] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+[data-koala-ask="approval"] [data-koala-ask-action] {
+  justify-content: center;
+  min-height: 48px;
+  padding: 4px 14px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 16px;
+  line-height: 21px;
+  font-weight: 600;
+  text-align: center;
+}
+[data-koala-ask="approval"] [data-koala-ask-action="allow"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+[data-koala-ask="approval"]
+  [data-koala-ask-action]:not([data-koala-ask-action="allow"], [data-koala-ask-action="deny"]) {
+  grid-column: 1 / -1;
+  min-height: 44px;
+  background: transparent;
+  color: var(--koala-text-2);
+  font-size: 14px;
+  line-height: 19px;
+  font-weight: 400;
+}
+/* A request with one answer only keeps it across the card. */
+[data-koala-ask="approval"] [data-koala-ask-action]:only-child {
+  grid-column: 1 / -1;
+}
+[data-koala-ask="approval"] [data-koala-ask-state] {
+  margin-top: 0;
+  padding: 10px 8px 6px;
+  font-size: 14px;
+}
+@media (min-width: 768px) {
+  [data-koala-ask="approval"] [data-koala-ask-fact],
+  [data-koala-ask="approval"] [data-koala-ask-action] {
+    font-size: 15px;
+    line-height: 21px;
+  }
+}

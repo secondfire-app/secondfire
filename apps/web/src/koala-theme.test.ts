@@ -97,8 +97,6 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     '[data-testid="message-bot-bubble"]',
   ],
   // The fork's own draft card and Memoria.
-  ["apps/web/src/components/koala-access-email.tsx", "rounded-full", "button.rounded-full"],
-  ["apps/web/src/components/koala-access-email.tsx", "flex flex-wrap", ".flex.flex-wrap"],
   ["apps/web/src/pages/memory/MemoryPage.tsx", "memory-navigation", ".memory-navigation"],
   [
     "apps/web/src/pages/memory/MemoryPage.tsx",

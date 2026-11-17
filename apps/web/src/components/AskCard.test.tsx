@@ -468,9 +468,10 @@ it("offers Always allow only when the approval card does", async () => {
   };
   const labels = () => [...container.querySelectorAll("button")].map((item) => item.textContent);
   await render(card);
-  expect(labels()).toEqual(["Allow once", "Always allow this tool", "Deny"]);
+  // Koala: the no is drawn before the yes, and anything else after them.
+  expect(labels()).toEqual(["Deny", "Allow once", "Always allow this tool"]);
   await render({ ...card, actions: card.actions!.filter((action) => action.id !== "always") });
-  expect(labels()).toEqual(["Allow once", "Deny"]);
+  expect(labels()).toEqual(["Deny", "Allow once"]);
 });
 
 it.each(["Allow in this space", "Allow for this chat"])(
@@ -538,8 +539,8 @@ it("shows what a sign-in approval types besides the login, above its two answers
     "This types the login's authenticator code.",
   );
   expect([...container.querySelectorAll("button")].map((item) => item.textContent)).toEqual([
-    "Allow once",
     "Deny",
+    "Allow once",
   ]);
 });
 

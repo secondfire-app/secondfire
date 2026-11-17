@@ -442,14 +442,6 @@
   [data-koala-frame][data-koala-card] [data-testid="message-bot-bubble"] {
     max-width: 82cqi;
   }
-  [data-testid="koala-email-draft"] {
-    max-width: none;
-  }
-}
-@media (min-width: 768px) {
-  [data-testid="koala-email-draft"] {
-    max-width: 520px;
-  }
 }
 /* With a mouse, the keys that appear beside a bubble (react, reply, more) need their 6rem: no
    frame grows into it, or the keys would be cut at the column's edge. */
@@ -523,26 +515,6 @@
   margin-block: 6px;
   border-color: var(--koala-line);
 }
-/* A card in the chat (an e-mail draft): the «riquadro» colour with a border; its buttons are
-   secondary buttons on one row. */
-[data-testid="koala-email-draft"] {
-  background: var(--koala-panel);
-  border-color: var(--koala-line);
-}
-[data-testid="koala-email-draft"] :where(button.rounded-full, a.rounded-full) {
-  height: 36px;
-  border: 1px solid var(--koala-line);
-  border-radius: 10px;
-  background: var(--background);
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 500;
-}
-[data-testid="koala-email-draft"] .flex.flex-wrap {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-}
-
 /* --- 12. Memoria: «Nuovo foglio» at the top right ------------------------------------------ */
 .memory-header > .koala-memory-new {
   margin-inline-start: auto;

@@ -193,6 +193,35 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     '[data-parte="orecchio-destro"]',
   ],
   ["packages/ui-web/src/bot-avatar.tsx", "className={className}", ".koala-greeting-koala"],
+  // 4. Cards in the chat.
+  ["apps/web/src/components/koala-access-email.tsx", "data-koala-draft", "[data-koala-draft]"],
+  [
+    "apps/web/src/components/koala-access-email.tsx",
+    "data-koala-draft-actions",
+    "[data-koala-draft-actions]",
+  ],
+  [
+    "apps/web/src/pages/shell/message-view.tsx",
+    "koalaAskMarks(block)",
+    '[data-koala-ask="approval"]',
+  ],
+  ["apps/web/src/pages/shell/message-view.tsx", "<KoalaAskHead", "[data-koala-ask-head]"],
+  ["apps/web/src/components/AskCard.tsx", "data-koala-ask-card", "[data-koala-ask-card]"],
+  ["apps/web/src/components/AskCard.tsx", "data-koala-ask-question", "[data-koala-ask-question]"],
+  ["apps/web/src/components/AskCard.tsx", "data-koala-ask-fact", "[data-koala-ask-fact]"],
+  ["apps/web/src/components/AskCard.tsx", "data-koala-ask-actions", "[data-koala-ask-actions]"],
+  [
+    "apps/web/src/components/AskCard.tsx",
+    "data-koala-ask-action={action.id}",
+    '[data-koala-ask-action="allow"]',
+  ],
+  [
+    "apps/web/src/components/AskCard.tsx",
+    "koalaAskOrder(displayActions)",
+    '[data-koala-ask-action="deny"]',
+  ],
+  ["apps/web/src/components/AskCard.tsx", 'if (id === "deny")', '[data-koala-ask-action="deny"]'],
+  ["apps/web/src/components/AskCard.tsx", "data-koala-ask-state", "[data-koala-ask-state]"],
   // 13. Movement: the original's own slot names (fragile).
   ["packages/ui-web/src/components/ui/button.tsx", 'data-slot="button"', '[data-slot="button"]'],
   [

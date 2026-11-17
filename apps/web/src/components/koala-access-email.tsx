@@ -54,27 +54,28 @@ export function KoalaEmailDraftView({
   const [failed, setFailed] = useState(false);
   const href = `mailto:${draft.to.map(encodeURIComponent).join(",")}?subject=${encodeURIComponent(draft.subject)}&body=${encodeURIComponent(draft.body)}`;
   return (
-    <section
-      data-testid="koala-email-draft"
-      className="w-full max-w-lg overflow-hidden rounded-[14px] border border-border bg-popover text-foreground"
-    >
-      <div className="space-y-3 p-4">
-        <div>
-          <h3 className="text-body font-semibold">{draft.subject}</h3>
-          <p className="mt-1 text-body-sm text-muted-foreground">
-            <Trans>Draft, not sent</Trans>
-          </p>
-        </div>
-        {draft.to.length ? (
-          <p className="break-words text-body-sm text-muted-foreground">{draft.to.join(", ")}</p>
-        ) : null}
-        <p className="max-h-52 overflow-auto whitespace-pre-wrap break-words text-body leading-relaxed">
-          {draft.body}
+    <div data-koala-draft-frame>
+      <section data-testid="koala-email-draft" data-koala-draft>
+        {/* What it is, at the head of the card. */}
+        <p data-koala-draft-head>
+          <Mail aria-hidden="true" />
+          <Trans>Draft, not sent</Trans>
         </p>
-        <div className="flex flex-wrap gap-2">
+        {/* The text, in a box of the page's colour. */}
+        <div data-koala-draft-text>
+          <h3>{draft.subject}</h3>
+          {draft.to.length ? (
+            <p data-koala-draft-to>
+              <Trans>To:</Trans> {draft.to.join(", ")}
+            </p>
+          ) : null}
+          <p data-koala-draft-body>{draft.body}</p>
+        </div>
+        {/* Two capsules, equally wide. */}
+        <div data-koala-draft-actions>
           <Button
             variant="outline"
-            className="rounded-full"
+            data-koala-press
             onClick={() => {
               setFailed(false);
               void Promise.resolve()
@@ -83,33 +84,28 @@ export function KoalaEmailDraftView({
                 .catch(() => setFailed(true));
             }}
           >
-            <Copy size={14} />
+            <Copy aria-hidden="true" />
             {copied ? <Trans>Copied</Trans> : <Trans>Copy</Trans>}
           </Button>
-          <a
-            href={href}
-            className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-border px-3 py-1.5 text-body-sm font-medium hover:bg-muted"
-          >
-            <Mail size={14} />
+          <a href={href} data-koala-press>
+            <Mail aria-hidden="true" />
             <Trans>Open in mail</Trans>
           </a>
         </div>
         {failed ? (
-          <p role="alert" className="text-body-sm text-muted-foreground">
+          <p role="alert" data-koala-draft-alert>
             <Trans>Could not copy. Select the draft text and copy it.</Trans>
           </p>
         ) : null}
-      </div>
+      </section>
       {emailBlocked ? (
-        <div className="space-y-1 border-t border-border px-4 py-3 text-body-sm">
-          <p className="text-muted-foreground">
-            <Trans>{draft.botName} does not send email for you.</Trans>
-          </p>
-          <button type="button" onClick={onAccess} className="underline underline-offset-4">
+        <p data-koala-draft-note>
+          <Trans>{draft.botName} does not send email for you.</Trans>{" "}
+          <button type="button" onClick={onAccess}>
             <Trans>What it does for me</Trans>
           </button>
-        </div>
+        </p>
       ) : null}
-    </section>
+    </div>
   );
 }
