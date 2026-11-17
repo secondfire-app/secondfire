@@ -1565,7 +1565,7 @@ msgstr "agent/new-sheet.md"
 
 #: apps/web/src/pages/shell/koala-person-call-view.tsx
 msgid "Agents"
-msgstr "Agents"
+msgstr "에이전트"
 
 #: apps/web/src/pages/shell/koala-person-call-view.tsx
 msgid "Agents and more"
@@ -14821,3 +14821,19 @@ msgstr "확대"
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Zoom out"
 msgstr "축소"
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "Chat from {day}"
+msgstr "{day} 채팅"
+
+#: apps/web/src/pages/ActivityList.tsx
+msgid "Here you find what the agents do while you are away."
+msgstr "자리를 비운 동안 에이전트가 한 일을 여기에서 확인할 수 있습니다."
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "Hi {firstName}"
+msgstr "안녕하세요, {firstName} 님"
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "What do you ask {agentName}?"
+msgstr "{agentName}에게 무엇을 요청하시겠어요?"
