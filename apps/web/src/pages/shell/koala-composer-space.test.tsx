@@ -150,8 +150,10 @@ async function render(running: boolean) {
 }
 it.each([
   { width: 479, running: false, display: "full" },
-  { width: 393, running: false, display: "icon" },
-  { width: 375, running: true, display: "icon" },
+  // Koala: on a phone the model is written in words (104px at most) or moves to the «+» menu;
+  // there is no icon-only state.
+  { width: 393, running: false, display: "full" },
+  { width: 375, running: true, display: "menu" },
   { width: 360, running: true, display: "menu" },
 ])(
   "reserves text, send/stop and microphone before the model: %j",
@@ -179,3 +181,61 @@ it.each([
     }
   },
 );
+
+it("graphic review: without a subscription the invitation is a line above the field", async () => {
+  viewport = 393;
+  const onOpenSettings = vi.fn();
+  await act(async () =>
+    root.render(
+      <Composer
+        artifactTarget={{ botId: "invented" }}
+        activeName="Legale"
+        running={false}
+        pendingAttachments={[]}
+        attachmentNotice={null}
+        sendError={null}
+        runError={null}
+        runErrorId={null}
+        onOpenModels={() => {}}
+        onOpenConnections={() => {}}
+        onOpenBilling={() => {}}
+        onRunErrorPresented={() => {}}
+        onDismissError={() => {}}
+        sending={false}
+        fileInputRef={createRef()}
+        onAttachmentPick={() => false}
+        onRemoveAttachment={() => {}}
+        onSend={async () => true}
+        onStop={async () => {}}
+        draftKey="notice-test"
+        enterToSend
+        modelPicker={
+          <ComposerModelPickerView
+            value={{
+              choice: null,
+              effective: null,
+              defaultModel: null,
+              defaultFromAgent: false,
+              connections: [],
+              noticeId: null,
+              unavailableModel: null,
+            }}
+            group={false}
+            onChoose={() => {}}
+            onAcknowledge={() => {}}
+            onOpenSettings={onOpenSettings}
+          />
+        }
+      />,
+    ),
+  );
+  const slot = container.querySelector("[data-koala-composer-notice-slot]")!;
+  // The line sits right above the field, and the field has no «Connect» key of its own.
+  expect(slot.nextElementSibling?.getAttribute("data-testid")).toBe("composer-bar");
+  expect(slot.textContent).toContain("No subscription connected");
+  expect(container.querySelector('[data-testid="composer-bar"] [data-koala-model]')).toBeNull();
+  const connect = slot.querySelector<HTMLButtonElement>('[aria-label="Connect a subscription"]')!;
+  expect(connect.textContent).toBe("Connect");
+  await act(async () => connect.click());
+  expect(onOpenSettings).toHaveBeenCalledOnce();
+});

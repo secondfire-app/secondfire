@@ -674,7 +674,8 @@
   max-width: 360px;
   font-size: 13px;
   line-height: 18px;
-  color: var(--koala-text-3);
+  /* The second grey, not the third: 13px text needs 4.5:1. */
+  color: var(--koala-text-2);
 }
 /* On a phone the field's parts stand closer, so the invitation to write keeps its room beside
    the model's name. */

@@ -336,7 +336,7 @@ it.each(["computer", "checks"] as const)(
   },
 );
 
-it("uses the Italian agent-tab label for both the routines tab and its heading", async () => {
+it("uses the Italian agent-tab label for the routines tab, with one head and no second row", async () => {
   i18n.load("it", italianMessages as Messages);
   i18n.activate("it");
   await act(async () => {
@@ -356,13 +356,16 @@ it("uses the Italian agent-tab label for both the routines tab and its heading",
   expect(container.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe(
     "Attività",
   );
-  const heading = container.querySelector('[role="tabpanel"] .font-medium');
-  expect(heading?.textContent).toBe("Attività");
+  // Koala: the tab names the view; there is no second row with a back arrow and a title.
+  expect(container.querySelector('[role="tabpanel"] [aria-label="Indietro"]')).toBeNull();
+  expect(container.querySelectorAll("[data-koala-head]")).toHaveLength(1);
 });
 
 it("shows the profile and folds the settings away", async () => {
   await render("Billing");
-  expect(container.querySelector('[data-testid="bot-profile-header"]')?.textContent).toContain(
+  // Koala: the name stands once, in the panel's head.
+  expect(container.querySelector("[data-koala-head]")?.textContent).toContain("Ada");
+  expect(container.querySelector('[data-testid="bot-profile-header"]')?.textContent).not.toContain(
     "Ada",
   );
   expect(container.querySelector('input[aria-label="Name"]')).toBeNull();

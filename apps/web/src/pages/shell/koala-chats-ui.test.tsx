@@ -272,6 +272,70 @@ describe("chat list and sharing", () => {
     await act(async () => root.render(<KoalaChatRemoved />));
     expect(host.textContent).toContain("You can no longer see this chat");
   });
+  it("graphic review: names an untitled chat by its day and never calls it «New chat»", async () => {
+    const untitled = { ...chat, title: "", updatedAt: "2026-11-17T10:00:00Z" };
+    context.state = { chat: untitled, list: { data: { multiPerson: false } }, setSheet: vi.fn() };
+    await act(async () =>
+      root.render(
+        <>
+          <KoalaChatRow chat={untitled} selected onSelect={() => {}} onRename={() => {}} />
+          <KoalaChatHeading />
+        </>,
+      ),
+    );
+    expect(host.querySelector("[data-koala-chat-row] span.truncate")?.textContent).toBe(
+      "Chat from November 17",
+    );
+    expect(host.querySelector("[data-koala-chat-title]")?.textContent).toContain(
+      "Chat from November 17",
+    );
+    expect(host.querySelector('[aria-label="Rename Chat from November 17"]')).not.toBeNull();
+    expect(host.textContent).not.toContain("New chat");
+  });
+  it("graphic review: a new chat greets with the agent's koala, the first name and one question", async () => {
+    const bot = { id: "legal", name: "Legale", color: "#2A92FE", avatarSet: "organic" } as never;
+    // The koala checks the reduced-motion setting.
+    window.matchMedia = vi.fn(
+      () =>
+        ({
+          matches: false,
+          addEventListener() {},
+          removeEventListener() {},
+        }) as unknown as MediaQueryList,
+    );
+    context.state = {
+      chat,
+      list: { data: { multiPerson: false, privacy: { policy: "owner", readers: [] } } },
+    };
+    await act(async () =>
+      root.render(<KoalaChatTranscriptNotice empty greeting={{ bot, person: "Marta Bianchi" }} />),
+    );
+    const greeting = host.querySelector("[data-koala-empty-chat]")!;
+    expect(greeting.querySelector(".koala-greeting-title")?.textContent).toBe("Hi Marta");
+    expect(greeting.querySelector(".koala-greeting-question")?.textContent).toBe(
+      "What do you ask Legale?",
+    );
+    // Who can read the chat is still written.
+    expect(greeting.textContent).toContain("The owner can also read it.");
+    await act(async () =>
+      root.render(<KoalaChatTranscriptNotice empty greeting={{ bot, person: null }} />),
+    );
+    expect(host.querySelector(".koala-greeting-title")?.textContent).toBe(
+      "What do you ask Legale?",
+    );
+    expect(host.querySelector(".koala-greeting-question")).toBeNull();
+  });
+  it("graphic review: an empty agent-activity chat is an empty page; with messages it is a line", async () => {
+    const primary = { ...chat, kind: "primary" as const, owned: false };
+    context.state = { chat: primary, list: { data: { multiPerson: true } } };
+    await act(async () => root.render(<KoalaChatTranscriptNotice empty />));
+    const page = host.querySelector("[data-koala-empty-page]")!;
+    expect(page.querySelector(".koala-empty-title")?.textContent).toBe("Agent activity");
+    expect(page.getAttribute("role")).toBe("status");
+    await act(async () => root.render(<KoalaChatTranscriptNotice />));
+    expect(host.querySelector("[data-koala-empty-page]")).toBeNull();
+    expect(host.textContent).toContain("can read agent activity");
+  });
   it("hides cached chat details and writing advice immediately after revocation", async () => {
     context.state = {
       chat: { ...chat, shared: true },
