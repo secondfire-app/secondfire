@@ -325,8 +325,9 @@ describePostgres("spending limit (PostgreSQL)", () => {
         botName: "Shopper",
         createdAt: "2026-11-01T10:00:00.000Z",
       },
-      // A bot in another of the user's Spaces keeps its name; one in a Space the user is not in does not.
-      expect.objectContaining({ amount: 200, botName: "Elsewhere" }),
+      // Koala: every payment of the user is listed, but a bot is named only while the reader
+      // sees it in the open company: not one in another Space, nor one in a Space they left.
+      expect.objectContaining({ amount: 200, botName: null }),
       expect.objectContaining({ amount: 100, botName: null }),
     ]);
     expect(await runAsTenant(stranger, () => recentPayments(prisma, actor.userId))).toEqual([]);

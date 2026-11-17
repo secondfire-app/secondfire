@@ -1,9 +1,19 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { createDb } from "./client.js";
-import { seedKoalaCompanyMember } from "./koala-access-fixtures.test-support.js";
+import {
+  seedKoalaAgentGrant,
+  seedKoalaCompanyAdmin,
+  seedKoalaCompanyMember,
+} from "./koala-access-fixtures.test-support.js";
 import { asSystem, runAsTenant } from "./row-security.js";
-import { checkPayment, recordPayment, saveSpendingLimit, spendingStatus } from "./spending.js";
+import {
+  checkPayment,
+  recentPayments,
+  recordPayment,
+  saveSpendingLimit,
+  spendingStatus,
+} from "./spending.js";
 
 const databaseUrl = process.env.DATABASE_URL;
 const describePostgres = process.env.VERIFY_DATABASE && databaseUrl ? describe : describe.skip;
@@ -95,6 +105,57 @@ describePostgres("Koala spending limit under agent access (PostgreSQL runtime ro
     ).toBe(0);
     expect(await h.spent(h.first)).toBe(700);
     expect(await h.pay(h.second, 400)).toMatchObject({ refused: "over_limit", spent: 700 });
+  });
+
+  it("lists all of a person's payments to them alone, naming only agents they see here", async () => {
+    const h = await payer();
+    const gone = await h.agent(h.id);
+    expect(await h.pay(h.first, 100)).toBeNull();
+    expect(await h.pay(gone, 200)).toBeNull();
+    expect(await h.pay(h.second, 300)).toBeNull();
+    await h.system.bot.delete({ where: { id: gone.botId } });
+    const listed = (tenant: { spaceId: string; userId: string }) =>
+      runAsTenant(tenant, async () =>
+        (await recentPayments(h.prisma, h.id))
+          .map((row) => [row.amount, row.botName])
+          .sort((a, b) => Number(a[0]) - Number(b[0])),
+      );
+    expect(await listed(h.first)).toEqual([
+      [100, "Buyer"],
+      [200, null],
+      [300, null],
+    ]);
+    expect(await listed(h.second)).toEqual([
+      [100, null],
+      [200, null],
+      [300, "Buyer"],
+    ]);
+
+    // An administrator and a colleague who both see the agent read none of the payer's rows.
+    for (const role of ["admin", "colleague"] as const) {
+      const id = randomUUID();
+      users.push(id);
+      await h.system.user.create({
+        data: { id, name: role, email: `${id}@example.test`, emailVerified: true },
+      });
+      await seedKoalaCompanyMember(h.prisma, {
+        spaceId: h.id,
+        organizationId: h.id,
+        userId: id,
+        role: "member",
+      });
+      if (role === "admin") await seedKoalaCompanyAdmin(h.prisma, { spaceId: h.id, userId: id });
+      else await seedKoalaAgentGrant(h.prisma, { spaceId: h.id, botId: h.first.botId });
+      const other = { spaceId: h.id, userId: id };
+      expect(
+        await runAsTenant(other, () => h.prisma.bot.count({ where: { id: h.first.botId } })),
+      ).toBe(1);
+      expect(await runAsTenant(other, () => recentPayments(h.prisma, h.id))).toEqual([]);
+      expect(
+        await runAsTenant(other, () => h.prisma.payment.count({ where: { userId: h.id } })),
+      ).toBe(0);
+      expect(await h.spent(other)).toBe(0);
+    }
   });
 
   it("never counts another person's payments", async () => {

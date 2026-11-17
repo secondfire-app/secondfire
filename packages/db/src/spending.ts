@@ -9,8 +9,7 @@ import { spendingPeriodStart } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
 import type { PrismaClient } from "./client.js";
 import { Prisma } from "./client.js";
-import { koalaCountWholeSpending } from "./koala-access-spending.js";
-import { runAsSystem } from "./row-security.js";
+import { koalaReadOwnPayments } from "./koala-access-spending.js";
 
 type SpendingClient = Pick<
   PrismaClient,
@@ -78,11 +77,14 @@ async function spentIn(
 ): Promise<number> {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { timezone: true } });
   const since = spendingPeriodStart(limit.period, limit.startsAt, user?.timezone, now);
-  const { _sum } = await koalaCountWholeSpending(tx, () =>
-    prisma.payment.aggregate({
-      _sum: { amount: true },
-      where: { userId, currency: limit.currency, releasedAt: null, createdAt: { gte: since } },
-    }),
+  const { _sum } = await koalaReadOwnPayments(
+    userId,
+    () =>
+      prisma.payment.aggregate({
+        _sum: { amount: true },
+        where: { userId, currency: limit.currency, releasedAt: null, createdAt: { gte: since } },
+      }),
+    tx,
   );
   return _sum.amount ?? 0;
 }
@@ -228,29 +230,28 @@ async function canPay(
 }
 
 /**
- * The latest payments that count, newest first, each with its bot's name while the bot is in a Space the
- * user belongs to. Payments are the user's across Spaces, so names are read across the user's Spaces too.
+ * The latest payments that count, newest first. Payments are the user's across Spaces, so all of
+ * theirs are listed; Koala names the bot only while the reader can see it in the open company.
  */
 export async function recentPayments(
   prisma: Pick<PrismaClient, "payment" | "bot">,
   userId: string,
   take = 50,
 ): Promise<SpendingPayment[]> {
-  const rows = await prisma.payment.findMany({
-    where: { userId, releasedAt: null },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    take,
-    select: { id: true, site: true, amount: true, currency: true, botId: true, createdAt: true },
-  });
-  const bots = await runAsSystem("payment bot names in the user's Spaces", () =>
-    prisma.bot.findMany({
-      where: {
-        id: { in: [...new Set(rows.map((row) => row.botId))] },
-        space: { memberships: { some: { userId } } },
-      },
-      select: { id: true, name: true },
+  const rows = await koalaReadOwnPayments(userId, () =>
+    prisma.payment.findMany({
+      where: { userId, releasedAt: null },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take,
+      select: { id: true, site: true, amount: true, currency: true, botId: true, createdAt: true },
     }),
   );
+  // Koala: a name only for an agent the reader sees today in the open company. A missing
+  // name says nothing about why: deleted, no longer shared, or another company's.
+  const bots = await prisma.bot.findMany({
+    where: { id: { in: [...new Set(rows.map((row) => row.botId))] } },
+    select: { id: true, name: true },
+  });
   const names = new Map(bots.map((bot) => [bot.id, bot.name]));
   return rows.map(({ botId, createdAt, ...row }) => ({
     ...row,
