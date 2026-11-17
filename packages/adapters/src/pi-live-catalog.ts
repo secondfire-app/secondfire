@@ -90,10 +90,11 @@ export function liveCatalogEntry(
     label: catalogModelLabel(id),
     live: true,
     reasoning: model.reasoning,
-    // Only a model set to think gets levels, borrowed from its closest listed sibling.
-    thinkingLevels: settings.reasoning
-      ? (getSupportedThinkingLevels(model) as ThinkingLevel[])
-      : ["off"],
+    // A dated Grok variant can inherit the supported effort levels of its known family.
+    thinkingLevels:
+      settings.reasoning || (provider === "xai" && model.reasoning)
+        ? (getSupportedThinkingLevels(model) as ThinkingLevel[])
+        : ["off"],
     images: model.input.includes("image"),
     contextWindow: model.contextWindow,
     maxTokens: model.maxTokens,
