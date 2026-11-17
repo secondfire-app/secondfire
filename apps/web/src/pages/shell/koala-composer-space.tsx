@@ -18,6 +18,9 @@ const ComposerSpace = createContext<{
   compact: boolean;
   modelTrigger: RefObject<HTMLButtonElement | null>;
   attach: RefObject<HTMLButtonElement | null>;
+  /** Where the line above the field is drawn (KoalaComposerNoticeSlot), once it is on screen. */
+  noticeSlot: HTMLDivElement | null;
+  setNoticeSlot: (slot: HTMLDivElement | null) => void;
 } | null>(null);
 export const useKoalaComposerSpace = () => useContext(ComposerSpace);
 
@@ -38,6 +41,7 @@ export function KoalaComposerSpace({
   const compact = useMedia("(max-width: 479px)");
   const modelTrigger = useRef<HTMLButtonElement>(null);
   const [display, setDisplay] = useState<ModelDisplay>(compact ? "icon" : "full");
+  const [noticeSlot, setNoticeSlot] = useState<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     const element = bar.current;
     const controls = actions.current;
@@ -88,12 +92,23 @@ export function KoalaComposerSpace({
     };
   }, [compact, bar, actions, attach]);
   return (
-    <ComposerSpace.Provider value={{ display, compact, modelTrigger, attach }}>
+    <ComposerSpace.Provider
+      value={{ display, compact, modelTrigger, attach, noticeSlot, setNoticeSlot }}
+    >
       <fieldset {...props} className={`koala-composer ${className ?? ""}`}>
         {children}
       </fieldset>
     </ComposerSpace.Provider>
   );
+}
+
+/**
+ * The place right above the field for one line of notice. Today only «Nessun abbonamento
+ * collegato», which the model picker draws here while no subscription is connected.
+ */
+export function KoalaComposerNoticeSlot() {
+  const space = useKoalaComposerSpace();
+  return <div ref={space?.setNoticeSlot} data-koala-composer-notice-slot />;
 }
 
 /** The attachment button gains a model entry only when that control no longer fits beside text. */

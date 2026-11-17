@@ -19,6 +19,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronDown, Plus, SlidersHorizontal } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { thinkingLevelLabel } from "../../lib/model-catalog";
 import { useMedia } from "../../lib/pages";
 import { useQueryUserId, useSpaceQueries } from "../../lib/query";
@@ -228,6 +229,23 @@ export function ComposerModelPickerView({
       )}
     </button>
   );
+  // Without a subscription the field keeps only its own keys: the invitation is a line above
+  // it, there only while the subscription is missing, and its button goes straight to settings.
+  if (showConnect && space?.noticeSlot)
+    return createPortal(
+      <div data-koala-composer-notice className="koala-composer-notice">
+        <span className="min-w-0 truncate">{t`No subscription connected`}</span>
+        <Button
+          variant="outline"
+          aria-label={t`Connect a subscription`}
+          onClick={onOpenSettings}
+          className="koala-button-secondary h-8 shrink-0 px-3"
+        >
+          {narrow ? t`Connect` : t`Connect a subscription`}
+        </Button>
+      </div>,
+      space.noticeSlot,
+    );
   const choose = (model: ChatModelOption) =>
     onChoose({
       provider: model.provider,
