@@ -14,6 +14,21 @@ suite("Koala review: lifetime and automatic history", () => {
   afterEach(async () => {
     await f?.cleanup();
   });
+  it.each(["space", "organization"] as const)(
+    "does not enqueue into a deleted %s",
+    async (model) => {
+      f = await createKoalaUseFixture();
+      await worker(async () => {
+        await createTicket(
+          { prisma: f.db },
+          { ...f.runs.M, runId: f.runs.M.id, title: "Private deletion fixture" },
+        );
+        if (model === "space") await f.db.space.delete({ where: { id: f.id("space") } });
+        else await f.db.organization.delete({ where: { id: f.id("space") } });
+      });
+    },
+    120_000,
+  );
   it("never makes a private ticket common when its agent is deleted", async () => {
     f = await createKoalaUseFixture();
     await worker(async () => {
