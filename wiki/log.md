@@ -253,3 +253,5 @@ L'owner ha aggiunto: «Anche per la web app oltre all'ultima revisione grafica v
 Parole dell'owner: «Allora a me piace molto il koala a faccette ma non è male anche quello morbido e se facessimo un mix koala a faccette e naso morbido? L'idea degli accessori è grandiosa ma vanno creati molto meglio alcuni non si capisce manco cosa sono».
 
 Deciso: accessori sì. Da provare: koala a faccette con il naso morbido. Gli accessori vanno ridisegnati finché si capisce che cosa sono. Lo sfondo colorato resta da decidere.
+
+Sui koala l'owner ha aggiunto: «Cosa ne pensi del mix? Sullo sfondo colorato non riesco a decidere fammi capire meglio ok i movimenti e le animazioni vengono dopo. Ti volevo fare notare una cosa a jack il koala come è ora è piaciuto molto ma mi ha detto che a volte non si capisce sembra un pipistrello». Quindi: a Jack il koala piace ma a volte sembra un pipistrello: va corretto nel disegno.
