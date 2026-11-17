@@ -3,7 +3,12 @@ import { getSupportedThinkingLevels } from "@earendil-works/pi-ai";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import type { SecretStore } from "@rakazo/adapter-kit";
 import type { ModelSettings, ThinkingLevel } from "@rakazo/contracts";
-import { canonicalPiProviderId } from "@rakazo/contracts";
+import {
+  assertHeaderSafeApiKey,
+  assertNoClaudeSubscriptionToken,
+  canonicalPiProviderId,
+} from "@rakazo/contracts";
+import { cancelResponseBody, readBoundedJsonResponse } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { isModelProviderAllowed } from "./model-provider-policy.js";
 import { parseModelSecret } from "./model-secret.js";
@@ -85,10 +90,11 @@ export function liveCatalogEntry(
     label: catalogModelLabel(id),
     live: true,
     reasoning: model.reasoning,
-    // Only a model set to think gets levels, borrowed from its closest listed sibling.
-    thinkingLevels: settings.reasoning
-      ? (getSupportedThinkingLevels(model) as ThinkingLevel[])
-      : ["off"],
+    // A dated Grok variant can inherit the supported effort levels of its known family.
+    thinkingLevels:
+      settings.reasoning || (provider === "xai" && model.reasoning)
+        ? (getSupportedThinkingLevels(model) as ThinkingLevel[])
+        : ["off"],
     images: model.input.includes("image"),
     contextWindow: model.contextWindow,
     maxTokens: model.maxTokens,
@@ -162,6 +168,7 @@ export class ProviderCatalogCache {
   private readonly cache: LiveCatalogCache<string>;
   private readonly probe: typeof probeCatalogProviderModels;
   private readonly enabledOverride: boolean | undefined;
+  private readonly fetch?: typeof fetch;
   get enabled(): boolean {
     return this.enabledOverride ?? liveModelCatalogEnabled();
   }
@@ -169,6 +176,7 @@ export class ProviderCatalogCache {
     options: {
       enabled?: boolean;
       probe?: typeof probeCatalogProviderModels;
+      fetch?: typeof fetch;
       now?: () => number;
       ttlMs?: number;
       failureTtlMs?: number;
@@ -178,6 +186,7 @@ export class ProviderCatalogCache {
     } = {},
   ) {
     this.enabledOverride = options.enabled;
+    this.fetch = options.fetch;
     this.probe = options.probe ?? probeCatalogProviderModels;
     this.cache = new LiveCatalogCache({
       now: options.now,
@@ -189,8 +198,82 @@ export class ProviderCatalogCache {
       maxEntries: options.maxEntries ?? 256,
     });
   }
-  invalidate(provider: string): void {
-    this.cache.invalidate(`${provider}:`);
+  invalidate(provider: string, secretId: string): void {
+    this.cache.invalidate(`${JSON.stringify([canonicalPiProviderId(provider), secretId])}:`);
+  }
+  /** The xAI account itself supplies the language-model ids, including newly released ids. */
+  readXaiSubscription(
+    row: { id: string; ciphertext: string },
+    secrets: Pick<SecretStore, "load">,
+    onExpired?: (secretId: string, rejectedCiphertext?: string) => void,
+  ): Promise<string[] | undefined> {
+    if (!this.enabled || !isModelProviderAllowed("xai", "oauth")) return Promise.resolve(undefined);
+    const version = createHash("sha256").update(row.ciphertext).digest("hex");
+    return this.cache.read(
+      `${JSON.stringify(["xai", row.id])}:oauth`,
+      async (signal, fresh) => {
+        const secret = parseModelSecret(await secrets.load(row.ciphertext, row.id));
+        if (secret.kind !== "oauth" || secret.reconnectRequired)
+          return { attempted: false, remember: true };
+        if (secret.credential.expires <= Date.now()) {
+          onExpired?.(row.id);
+          return { attempted: false, remember: Boolean(onExpired), forget: true };
+        }
+        const token = secret.credential.access;
+        if (!token) return { attempted: false, remember: true };
+        assertHeaderSafeApiKey(token);
+        assertNoClaudeSubscriptionToken(token);
+        if (fresh) return { attempted: true, models: fresh };
+        signal.throwIfAborted();
+        const response = await (this.fetch ?? globalThis.fetch)(
+          "https://api.x.ai/v1/language-models",
+          {
+            headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+            redirect: "error",
+            signal,
+          },
+        );
+        if (!response.ok) {
+          cancelResponseBody(response);
+          if (response.status === 401 || response.status === 403) {
+            if (response.status === 401) {
+              signal.throwIfAborted();
+              onExpired?.(row.id, row.ciphertext);
+              return { attempted: false, remember: Boolean(onExpired), forget: true };
+            }
+            return { attempted: false, remember: true };
+          }
+          return { attempted: true, models: undefined };
+        }
+        const data = await readBoundedJsonResponse<{ models?: unknown }>(
+          response,
+          512 * 1024,
+          signal,
+        );
+        if (!Array.isArray(data?.models) || data.models.length > 1024)
+          return { attempted: true, models: undefined };
+        const ids = new Set<string>();
+        for (const model of data.models) {
+          if (
+            typeof model?.id !== "string" ||
+            (model.aliases !== undefined && !Array.isArray(model.aliases))
+          )
+            return { attempted: true, models: undefined };
+          for (const id of [model.id, ...(model.aliases ?? [])]) {
+            if (typeof id !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,255}$/.test(id))
+              return { attempted: true, models: undefined };
+            if (isChatModelId(id) && isChatModelId(model.id)) ids.add(id);
+            if (ids.size > 1024) return { attempted: true, models: undefined };
+          }
+        }
+        const known = listPiCatalog().some(
+          (entry) => entry.provider === "xai" && ids.has(entry.id),
+        );
+        return { attempted: true, models: [...ids].sort(), needsConfirmation: !known };
+      },
+      undefined,
+      version,
+    );
   }
   read(credential: ProviderCatalogCredential, waitMs?: number): Promise<string[] | undefined> {
     if (
@@ -200,7 +283,7 @@ export class ProviderCatalogCache {
     )
       return Promise.resolve(undefined);
     return this.cache.read(
-      `${credential.provider}:${credential.secretId}:${credential.version}`,
+      `${JSON.stringify([credential.provider, credential.secretId])}:key:${credential.version}`,
       async (signal) => {
         const apiKey = await credential.apiKey();
         if (!apiKey || signal.aborted) return { attempted: true, models: undefined };
@@ -321,11 +404,16 @@ export async function providerLiveListsModel(
     }),
   );
   if (!row) return false;
-  const ids = await readSecretCatalog(cache, secrets, provider, row);
+  const subscription =
+    provider === "xai" ? await cache.readXaiSubscription(row, secrets) : undefined;
+  const ids = subscription ?? (await readSecretCatalog(cache, secrets, provider, row));
   if (!ids) return false;
   if (ids.includes(modelId)) return true;
-  const selections = await readOnce(reads, `selections:${userId}`, () =>
-    savedCatalogSelections(prisma, userId),
+  const savedSecret = subscription ? secretId : undefined;
+  const selections = await readOnce(
+    reads,
+    JSON.stringify(["selections", userId, savedSecret]),
+    () => savedCatalogSelections(prisma, userId, savedSecret),
   );
   return selections.has(`${provider}:${modelId}`);
 }
@@ -334,26 +422,44 @@ export async function providerLiveListsModel(
 export async function savedCatalogSelections(
   prisma: PrismaClient,
   userId: string,
+  secretId?: string,
 ): Promise<Set<string>> {
+  const credential = secretId ? { credential: { secretId } } : {};
   const [preferences, bots, routines, accountRoles, spaceRoles, settings] = await Promise.all([
     prisma.userModelPreference.findMany({
-      where: { userId },
+      where: { userId, ...credential },
       select: { modelId: true, credential: { select: { provider: true } } },
     }),
-    prisma.bot.findMany({ where: { userId }, select: { modelProvider: true, modelId: true } }),
-    prisma.routine.findMany({ where: { userId }, select: { modelProvider: true, modelId: true } }),
+    secretId
+      ? []
+      : prisma.bot.findMany({
+          where: { userId, ...credential },
+          select: { modelProvider: true, modelId: true },
+        }),
+    secretId
+      ? []
+      : prisma.routine.findMany({
+          where: { userId, ...credential },
+          select: { modelProvider: true, modelId: true },
+        }),
     prisma.userModelRoleChoice.findMany({
-      where: { userId },
+      where: { userId, ...credential },
       select: { provider: true, modelId: true },
     }),
     // A Space's own models count only while it overrides the account's.
     prisma.spaceModelRoleChoice.findMany({
-      where: { userId, spaceMember: { settingOverrides: { some: { setting: "models" } } } },
+      where: {
+        userId,
+        ...credential,
+        spaceMember: { settingOverrides: { some: { setting: "models" } } },
+      },
       select: { provider: true, modelId: true },
     }),
-    prisma.deploymentSettings.findFirst({
-      select: { defaultModelProvider: true, defaultModelId: true },
-    }),
+    secretId
+      ? null
+      : prisma.deploymentSettings.findFirst({
+          select: { defaultModelProvider: true, defaultModelId: true },
+        }),
   ]);
   return new Set([
     ...preferences.map((p) => `${canonicalPiProviderId(p.credential.provider)}:${p.modelId}`),

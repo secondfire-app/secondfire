@@ -1,3 +1,4 @@
+import type { Models } from "@earendil-works/pi-ai";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { builtinAgentTools } from "./builtin.tool-definition.js";
 import { CLAUDE_CODE_PROVIDER_ID } from "./cli-models/claude-code/provider.js";
@@ -15,6 +16,7 @@ import { listAvailablePiCatalog } from "./pi-catalog-availability.js";
 import type { CodexCatalogSpaceAuth } from "./pi-codex-catalog.js";
 import { applyCodexLiveCatalog, parseCodexCatalog } from "./pi-codex-catalog.js";
 import { liveCatalogEntry } from "./pi-live-catalog.js";
+import { liveModelSibling } from "./pi-live-model.js";
 import { CHATGPT_OAUTH_PROVIDER } from "./pi-oauth.js";
 import { resolveRuntimeModel } from "./pi-runtime-models.js";
 
@@ -61,6 +63,41 @@ describe("model vision gating for computer tools", () => {
       modelAcceptsImageInput(provider, id),
     );
     expect(tools.some((tool) => tool.name === "computer_observe")).toBe(images);
+  });
+
+  it("keeps the newest known Grok family variant's capabilities in listing and execution", () => {
+    const provider = "xai";
+    const family = "grok-4.3";
+    const id = family + "-2099-12-31";
+    const known = resolveRuntimeModel({ provider, id: family }).model!;
+    const listed = liveCatalogEntry(provider, id);
+    expect(listed).toMatchObject({ reasoning: true, images: true, maxTokens: known.maxTokens });
+    expect(listed?.thinkingLevels).toContain("high");
+    expect(resolveRuntimeModel({ provider, id }).model).toMatchObject({
+      id,
+      input: known.input,
+      thinkingLevelMap: known.thinkingLevelMap,
+    });
+    const newer = { ...known, id: family + "-2099-11-20", maxTokens: 2700 };
+    const older = { ...known, id: family + "-2099-10-20", maxTokens: 900 };
+    const registry = {
+      getProvider: () => ({ getModels: () => [older, newer] }),
+    } as unknown as Models;
+    expect(liveModelSibling(registry, provider, id)?.maxTokens).toBe(2700);
+  });
+
+  it("uses conservative limits for a Grok family whose capabilities are unknown", () => {
+    const provider = "xai";
+    const id = "grok-unrelated-fixture";
+    const entry = liveCatalogEntry(provider, id);
+    expect(entry).toMatchObject({ reasoning: false, images: false, thinkingLevels: ["off"] });
+    expect(entry!.maxTokens).toBeLessThanOrEqual(4096);
+    expect(entry!.contextWindow).toBeLessThanOrEqual(16384);
+    expect(resolveRuntimeModel({ provider, id }).model).toMatchObject({
+      maxTokens: entry!.maxTokens,
+      input: ["text"],
+      reasoning: false,
+    });
   });
 
   it("resolves the scripted placeholder like Pi before checking vision", () => {

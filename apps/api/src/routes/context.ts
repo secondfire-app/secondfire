@@ -1,4 +1,5 @@
 import { implement, ORPCError } from "@orpc/server";
+import type { SecretStore } from "@rakazo/adapter-kit";
 import {
   allowedModelProviderCatalog,
   applyCodexLiveCatalog,
@@ -28,25 +29,33 @@ import {
   validateConnectedModelChoice,
   validateStoredModelAuth,
   withLiveModelSettings,
+  withXaiSubscriptionModels,
 } from "@rakazo/adapters";
 import type {
   Actor,
   ModelCatalogEntry,
   ModelRole,
-  ModelRoleChoice,
   ModelRoleSettings,
   ModelRoleView,
+  SettingsScope,
 } from "@rakazo/contracts";
 import {
   appContract,
   canonicalPiProviderId,
   hasLab,
   MODEL_PROVIDER_NOT_ALLOWED_MESSAGE,
+  modelRoleChoiceKey,
   modelSupportsRole,
   OPENAI_COMPATIBLE_PROVIDER_ID,
 } from "@rakazo/contracts";
 import { BRAND_NAME } from "@rakazo/contracts/brand";
-import { createGroupRepos, createRepos, recordSecurityEvent, runAsTenant } from "@rakazo/db";
+import {
+  appliedModelRole,
+  createGroupRepos,
+  createRepos,
+  recordSecurityEvent,
+  runAsTenant,
+} from "@rakazo/db";
 import { createAgentImportServices } from "../agent-import-services.js";
 import { createAgentSkillsService } from "../agent-skills.js";
 import { createBotRemoval } from "../bot-removal.js";
@@ -151,23 +160,23 @@ export function createRouterContext(deps: RouterDeps) {
   });
   // The scripted fixture only exists to drive the scripted runtime; a real runtime
   // cannot execute it, so it stays out of the user-facing catalog otherwise.
-  const chatCatalog = async (actor: Actor) => {
-    const catalog = await catalogForSpace(actor);
+  const chatCatalog = async (actor: Actor, secrets: Pick<SecretStore, "load"> = deps.secrets) => {
+    const catalog = await catalogForSpace(actor, secrets);
     return allowedModelProviderCatalog(
       deps.env.agentRuntime === "scripted" ? [...catalog, scriptedCatalogEntry] : catalog,
       deps.env.deploymentModelConfigured ? deps.env.defaultProvider : undefined,
     );
   };
-  const catalogForSpace = async (actor: Actor) => {
+  const catalogForSpace = async (actor: Actor, secrets: Pick<SecretStore, "load">) => {
     const auth = await modelCredentialAuthKindsForSpace(
       deps.prisma,
-      deps.secrets,
+      secrets,
       actor,
       deps.billing?.modelCreditsEnabled ? deps.env.defaultProvider : undefined,
     );
     const available = listAvailablePiCatalog(auth.byProvider, auth.byModel);
     const [live, providerLive] = await Promise.all([
-      codexLiveCatalogsForSpace(deps.prisma, deps.secrets, actor, auth, codexCatalog, {
+      codexLiveCatalogsForSpace(deps.prisma, secrets, actor, auth, codexCatalog, {
         // An expired bearer yields no catalog this round; kick the runtime's
         // locked refresh so the next read can see the account's real list.
         onExpiredToken: (secretId) =>
@@ -175,7 +184,7 @@ export function createRouterContext(deps: RouterDeps) {
       }),
       providerLiveCatalogsForSpace(
         deps.prisma,
-        deps.secrets,
+        secrets,
         actor,
         auth,
         deps.providerCatalog ?? providerCatalogCache,
@@ -281,13 +290,33 @@ export function createRouterContext(deps: RouterDeps) {
       return view;
     }
   };
-  const modelRoleCatalog = async (actor: Actor, role: ModelRole): Promise<ModelCatalogEntry[]> => {
-    const catalog = await chatCatalog(actor);
+  const catalogSecretReader = (): Pick<SecretStore, "load"> => {
+    // Catalog assembly first reads the connection kind, then consults its catalog.
+    // Reuse that exact secret copy for this request, including concurrent provider reads.
+    const copies = new Map<string, { ref: string; value: Promise<string> }>();
+    return {
+      load(ref, context) {
+        if (typeof context !== "string") return deps.secrets.load(ref, context);
+        const prior = copies.get(context);
+        if (prior?.ref === ref) return prior.value;
+        const value = deps.secrets.load(ref, context);
+        copies.set(context, { ref, value });
+        return value;
+      },
+    };
+  };
+  const modelRoleCatalog = async (
+    actor: Actor,
+    role?: ModelRole,
+    secrets = catalogSecretReader(),
+  ): Promise<ModelCatalogEntry[]> => {
+    const catalog = await chatCatalog(actor, secrets);
+    if (!role) return withServingConnections(actor, catalog, secrets);
     const decisions = role === "approval" ? decisionModelCatalog() : [];
     const managedProviders = new Set(
       catalog.filter((entry) => "managed" in entry && entry.managed).map((entry) => entry.provider),
     );
-    return withServingConnections(
+    const connected = await withServingConnections(
       actor,
       allowedModelProviderCatalog(
         [
@@ -299,7 +328,9 @@ export function createRouterContext(deps: RouterDeps) {
         ],
         deps.env.deploymentModelConfigured ? deps.env.defaultProvider : undefined,
       ).filter((entry) => modelSupportsRole(entry, role)),
+      secrets,
     );
+    return connected.filter((entry) => modelSupportsRole(entry, role));
   };
   /**
    * The space's catalog merges what any of a provider's connections can run. Where two
@@ -309,19 +340,20 @@ export function createRouterContext(deps: RouterDeps) {
   const withServingConnections = async (
     actor: Actor,
     catalog: ModelCatalogEntry[],
+    secrets: Pick<SecretStore, "load">,
   ): Promise<ModelCatalogEntry[]> => {
     const connections = await deps.prisma.userModelCredential.findMany({
       where: { userId: actor.userId },
       select: { id: true, provider: true, secretId: true },
     });
     // Every entry checks the same connections, so their rows are read once for the whole list.
-    const requestServingDeps = { ...servingDeps, reads: new Map() };
+    const requestServingDeps = { ...servingDeps, secretStore: secrets, reads: new Map() };
     const byProvider = new Map<string, typeof connections>();
     for (const connection of connections) {
       const provider = canonicalPiProviderId(connection.provider);
       byProvider.set(provider, [...(byProvider.get(provider) ?? []), connection]);
     }
-    return Promise.all(
+    const scoped = await Promise.all(
       catalog.map(async (entry) => {
         const owners = byProvider.get(canonicalPiProviderId(entry.provider)) ?? [];
         // Funded models run on the deployment's key, whichever connection is chosen, and
@@ -348,14 +380,34 @@ export function createRouterContext(deps: RouterDeps) {
         return serving.length === owners.length ? entry : { ...entry, credentialIds: serving };
       }),
     );
+    return withXaiSubscriptionModels(
+      deps.prisma,
+      secrets,
+      actor.userId,
+      connections,
+      scoped,
+      deps.providerCatalog ?? providerCatalogCache,
+      (secretId, ciphertext) => {
+        const owner =
+          ciphertext && connections.find((connection) => connection.secretId === secretId);
+        if (owner && ciphertext) {
+          kickModelCredentialRefresh(deps.prisma, deps.secrets, actor, secretId, "xai", {
+            rejected: { credentialId: owner.id, ciphertext },
+          });
+        } else refreshExpiredCredential(actor, secretId, "xai");
+      },
+    );
   };
   const servingDeps = { prisma: deps.prisma, secretStore: deps.secrets, codexCatalog };
   /** The connection serving each choice (null when deployment-managed), the one runs use. */
   const validateRoleChoices = async (
     actor: Actor,
     role: ModelRole,
-    choices: ModelRoleChoice[],
+    patch: Partial<ModelRoleSettings>,
+    scope?: SettingsScope,
   ): Promise<void> => {
+    const choices = [...(patch.primary ? [patch.primary] : []), ...(patch.backups ?? [])];
+    let savedBackups: Set<string> | undefined;
     if (choices.length === 0) return;
     const catalog = await modelRoleCatalog(actor, role);
     for (const choice of choices) {
@@ -397,11 +449,30 @@ export function createRouterContext(deps: RouterDeps) {
         throw new ORPCError("BAD_REQUEST", { message: "Connect that model provider first" });
       // Another account of the provider listing the model does not make it run on this one;
       // the catalog names the connections that can, as the picker shows.
+      const isGrok = canonicalPiProviderId(choice.provider) === "xai";
+      if (
+        isGrok &&
+        credential &&
+        (!entry || (entry.credentialIds && !entry.credentialIds.includes(credential.id)))
+      ) {
+        // A retired backup may stay on its original connection when another row changes.
+        if (patch.backups?.includes(choice)) {
+          savedBackups ??= new Set(
+            (await appliedModelRole(deps.prisma, actor, role, scope)).backups.map(
+              modelRoleChoiceKey,
+            ),
+          );
+          if (savedBackups.has(modelRoleChoiceKey(choice))) continue;
+        }
+        throw new ORPCError("BAD_REQUEST", {
+          message: "That model is not available for this connection",
+        });
+      }
       if (
         credential &&
         choice.credentialId &&
         entry?.credentialIds &&
-        !entry.credentialIds.includes(choice.credentialId)
+        !entry.credentialIds.includes(credential.id)
       )
         throw new ORPCError("BAD_REQUEST", {
           message: "That model is not available for this connection",
@@ -516,11 +587,10 @@ export function createRouterContext(deps: RouterDeps) {
     botModelValidation,
     removeBot,
     agentImportServices,
-    chatCatalog,
-    withServingConnections,
     withDeploymentDefault,
     withImageInput,
     modelRoleCatalog,
+    catalogSecretReader,
     validateRoleChoices,
     groupRepos,
     taughtSkills,

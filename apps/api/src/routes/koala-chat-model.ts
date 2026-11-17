@@ -25,9 +25,9 @@ import type { RouterContext } from "./context.js";
 
 export function chatModelRoutes(ctx: RouterContext) {
   const { deps, authed, modelRoleCatalog } = ctx;
-  const modelDeps = { prisma: deps.prisma, secretStore: deps.secrets };
-  const menuFor = async (actor: Actor) => {
-    const catalog = await modelRoleCatalog(actor, "main");
+  const requestModelDeps = () => ({ prisma: deps.prisma, secretStore: ctx.catalogSecretReader() });
+  const menuFor = async (actor: Actor, modelDeps: ReturnType<typeof requestModelDeps>) => {
+    const catalog = await modelRoleCatalog(actor, "main", modelDeps.secretStore);
     return { catalog, ...(await loadChatModelConnections({ ...modelDeps, catalog }, actor)) };
   };
   async function targetFor(actor: Actor, target: ChatModelTarget, expectedUserId?: string) {
@@ -65,8 +65,9 @@ export function chatModelRoutes(ctx: RouterContext) {
       get: authed.chatModels.get.handler(async ({ context, input }): Promise<ChatModelView> => {
         const actor = context.actor;
         const bot = await targetFor(actor, input.target, input.expectedUserId);
+        const modelDeps = requestModelDeps();
         const [{ catalog, connections, states }, main, settings] = await Promise.all([
-          menuFor(actor),
+          menuFor(actor, modelDeps),
           resolveMemberMainModel(modelDeps, actor),
           deps.prisma.deploymentSettings.findUnique({ where: { id: "default" } }),
         ]);
@@ -165,7 +166,8 @@ export function chatModelRoutes(ctx: RouterContext) {
         } else {
           let choice: ChatModelOption;
           try {
-            const { states } = await menuFor(actor);
+            const modelDeps = requestModelDeps();
+            const { states } = await menuFor(actor, modelDeps);
             choice = await validateChatModelChoice(modelDeps, actor, input.choice, states);
           } catch (error) {
             if (error instanceof ChatModelUnavailableError)

@@ -17,6 +17,7 @@ const owner: Actor = {
 function setup(
   options: {
     actor?: Actor;
+    grok?: boolean;
     credits?: boolean;
     deployment?: { provider: string; model: string };
     routerFactory?: typeof createRouter;
@@ -30,7 +31,7 @@ function setup(
   const credential = {
     id: "credential-one",
     userId: owner.userId,
-    provider: options.compatible ? "openai-compatible" : "openrouter",
+    provider: options.grok ? "xai" : options.compatible ? "openai-compatible" : "openrouter",
     label: "fixture",
     secretId: "secret-one",
     createdAt: new Date(0),
@@ -147,24 +148,48 @@ function setup(
     $transaction: vi.fn(async (work: (client: typeof tx) => Promise<unknown>) => work(tx)),
   } as unknown as PrismaClient;
   Object.assign(tx, {
+    secret: prisma.secret,
     userModelPreference: prisma.userModelPreference,
     userModelCredential: prisma.userModelCredential,
   });
   const deps = {
+    providerCatalog: options.grok
+      ? new adapters.ProviderCatalogCache({
+          enabled: true,
+          probe: async () =>
+            listPiCatalog()
+              .filter((entry) => entry.provider === "xai")
+              .map((entry) => entry.id),
+          fetch: async () =>
+            Response.json({
+              models: [{ id: listPiCatalog().find((entry) => entry.provider === "xai")!.id }],
+            }),
+        })
+      : undefined,
     billing: options.credits ? { modelCreditsEnabled: true } : undefined,
     prisma,
     secrets: {
       // A fixture ciphertext that is already a stored secret decrypts to itself.
       load: vi.fn((ciphertext: string) =>
-        ciphertext.startsWith("{")
-          ? ciphertext
-          : options.compatible
-            ? serializeModelSecret({
-                kind: "openai_compatible",
-                baseUrl: "http://127.0.0.1:11434/v1",
-                enabledModelIds: options.compatible.enabledModelIds,
-              })
-            : "fake-api-key-for-offline-tests",
+        options.grok
+          ? JSON.stringify({
+              kind: "oauth",
+              credential: {
+                type: "oauth",
+                access: "invented",
+                refresh: "invented-refresh",
+                expires: 2_000_000_000_000,
+              },
+            })
+          : ciphertext.startsWith("{")
+            ? ciphertext
+            : options.compatible
+              ? serializeModelSecret({
+                  kind: "openai_compatible",
+                  baseUrl: "http://127.0.0.1:11434/v1",
+                  enabledModelIds: options.compatible.enabledModelIds,
+                })
+              : "fake-api-key-for-offline-tests",
       ),
     },
     env: {
@@ -204,7 +229,15 @@ function setup(
         modelId,
         position: Number(position) - 1,
       }));
-  return { rows, roles, prisma, userModelRoleChoice, spaceModelRoleChoice, call };
+  return {
+    rows,
+    roles,
+    prisma,
+    secrets: deps.secrets,
+    userModelRoleChoice,
+    spaceModelRoleChoice,
+    call,
+  };
 }
 
 const availableModel = listPiCatalog().find(
@@ -735,6 +768,63 @@ describe("role-based model settings API", () => {
       lists.mockRestore();
     }
   });
+  it.each(["models/list", "models/forRole"])(
+    "decrypts each Grok connection once per catalog request for %s",
+    async (procedure) => {
+      const { call, secrets } = setup({ grok: true });
+      expect(
+        (await call(procedure, procedure === "models/list" ? {} : { role: "main" })).response
+          .status,
+      ).toBe(200);
+      expect(secrets.load).toHaveBeenCalledTimes(1);
+      const keyAccount = setup({ grok: true });
+      vi.mocked(keyAccount.secrets.load).mockResolvedValue("invented-api-key");
+      expect(
+        (await keyAccount.call(procedure, procedure === "models/list" ? {} : { role: "main" }))
+          .response.status,
+      ).toBe(200);
+      expect(keyAccount.secrets.load).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("checks the same Grok account list when an older client saves its default", async () => {
+    const [offered, retired] = listPiCatalog().filter((entry) => entry.provider === "xai");
+    const { call, prisma } = setup({ grok: true });
+    const save = async (modelId: string) =>
+      (await call("models/setDefault", { provider: "xai", modelId })).response.status;
+    expect(await save(offered!.id)).toBe(200);
+    expect(await save(retired!.id)).toBe(400);
+    expect(prisma.userModelPreference.upsert).toHaveBeenCalledTimes(1);
+  });
+
+  it("changes the primary with its retired Grok backup, but refuses a retired model as a new choice", async () => {
+    const grok = listPiCatalog().filter((entry) => entry.provider === "xai");
+    const backup = {
+      provider: "xai",
+      modelId: "grok-retired-in-fixture",
+      credentialId: "credential-one",
+    };
+    const primary = { provider: "xai", modelId: grok[0]!.id, credentialId: "credential-one" };
+    const { call } = setup({
+      grok: true,
+      existing: [{ ...backup, userId: owner.userId, position: 0 }],
+    });
+    expect(
+      (await call("models/setRole", { role: "main", primary, backups: [backup] })).response.status,
+    ).toBe(200);
+    expect((await call("models/setRole", { role: "main", primary: backup })).response.status).toBe(
+      400,
+    );
+    expect(
+      (
+        await call("models/setRole", {
+          role: "main",
+          primary: { ...primary, modelId: grok[1]!.id },
+        })
+      ).response.status,
+    ).toBe(400);
+  });
+
   it("keeps the main model's effort when a list save repeats its primary", async () => {
     const { call, prisma, roles } = setup();
     const [thinking, other] = listPiCatalog().filter(

@@ -28,7 +28,6 @@ import type { Actor, ModelCredential, ThinkingLevel } from "@rakazo/contracts";
 import {
   backupChoiceKey,
   ConnectionSetupError,
-  canonicalPiProviderId,
   OPENAI_COMPATIBLE_PROVIDER_ID,
   usableModelId,
 } from "@rakazo/contracts";
@@ -101,8 +100,6 @@ export function modelsRoutes(ctx: RouterContext) {
     codexCatalog,
     connectModelCredential,
     refreshExpiredCredential,
-    chatCatalog,
-    withServingConnections,
     withDeploymentDefault,
     withImageInput,
     modelRoleCatalog,
@@ -153,9 +150,7 @@ export function modelsRoutes(ctx: RouterContext) {
     };
   return {
     models: {
-      list: authed.models.list.handler(async ({ context }) =>
-        withServingConnections(context.actor, await chatCatalog(context.actor)),
-      ),
+      list: authed.models.list.handler(async ({ context }) => modelRoleCatalog(context.actor)),
       credentials: authed.models.credentials.handler(async ({ context }) => {
         const [rows, main] = await Promise.all([
           deps.prisma.userModelCredential.findMany({
@@ -254,10 +249,7 @@ export function modelsRoutes(ctx: RouterContext) {
         if (input.expectedUserId && input.expectedUserId !== context.actor.userId)
           throw new ORPCError("FORBIDDEN");
         const { role, primary, backups, scope } = input;
-        await validateRoleChoices(context.actor, role, [
-          ...(primary ? [primary] : []),
-          ...(backups ?? []),
-        ]);
+        await validateRoleChoices(context.actor, role, { primary, backups }, scope);
         return withImageInput(
           context.actor,
           role,
@@ -278,7 +270,7 @@ export function modelsRoutes(ctx: RouterContext) {
         ),
       ),
       setBackups: authed.models.setBackups.handler(async ({ context, input }) => {
-        await validateRoleChoices(context.actor, "main", input);
+        await validateRoleChoices(context.actor, "main", { backups: input });
         await updateModelRole(
           deps.prisma,
           { userId: context.actor.userId, spaceId: context.actor.spaceId },
@@ -532,6 +524,7 @@ export function modelsRoutes(ctx: RouterContext) {
                       input.modelId,
                       codexCatalog,
                       {
+                        xaiCatalog: deps.providerCatalog ?? providerCatalogCache,
                         onExpiredToken: () =>
                           refreshExpiredCredential(
                             context.actor,
@@ -675,7 +668,7 @@ export function modelsRoutes(ctx: RouterContext) {
           provider: input.provider,
           credentialId: input.credentialId,
         });
-        await withTransactionRetry(() =>
+        const removed = await withTransactionRetry(() =>
           deps.prisma.$transaction(
             async (tx) => {
               const provider = modelCredentialProviderFilter(input.provider);
@@ -686,7 +679,7 @@ export function modelsRoutes(ctx: RouterContext) {
               const existing = input.credentialId
                 ? connections.filter((row) => row.id === input.credentialId)
                 : connections;
-              if (input.credentialId && existing.length === 0) return;
+              if (input.credentialId && existing.length === 0) return [];
               const ids = existing.map((row) => row.id);
               const lastConnection = existing.length === connections.length;
               const roleRows = {
@@ -709,7 +702,7 @@ export function modelsRoutes(ctx: RouterContext) {
                   await tx.spaceModelRoleChoice.deleteMany({ where: roleRows });
                 },
               );
-              if (existing.length === 0) return;
+              if (existing.length === 0) return [];
               // Credentials are account-wide, so disconnecting removes them from every Space.
               await tx.userModelCredential.deleteMany({
                 where: { userId: context.actor.userId, id: { in: ids } },
@@ -721,13 +714,13 @@ export function modelsRoutes(ctx: RouterContext) {
                   secretId: row.secretId,
                 });
               }
+              return existing.map((row) => row.secretId);
             },
             { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
           ),
         );
-        (deps.providerCatalog ?? providerCatalogCache).invalidate(
-          canonicalPiProviderId(input.provider),
-        );
+        for (const secretId of removed)
+          (deps.providerCatalog ?? providerCatalogCache).invalidate(input.provider, secretId);
         return { ok: true as const };
       }),
     },
