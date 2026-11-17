@@ -22,7 +22,11 @@ import {
   useKoalaAccessAgent,
   useKoalaAccessCompany,
 } from "./koala-access-data";
-import { koalaTakeAccessViewRequest, useKoalaAccessPanelLink } from "./koala-access-email";
+import {
+  koalaTakeAccessViewRequest,
+  useKoalaAccessPanelLink,
+  useKoalaAccessViewRequest,
+} from "./koala-access-email";
 import { KoalaAccessOpenContext, KoalaAccessValueContext } from "./koala-access-row";
 import { KOALA_ACCESS_NOTE, KoalaAccessPill } from "./koala-access-ui";
 
@@ -242,6 +246,8 @@ export function KoalaAccessMemberPanel({
   const [chosen, setChosen] = useState<string | null>(() =>
     koalaTakeAccessViewRequest(bot.id) ? "access" : initialView,
   );
+  // Already open, the card follows a later «What it does for me» too.
+  useKoalaAccessViewRequest(bot.id, () => setChosen("access"));
   const [exportError, setExportError] = useState(false);
   const koala = useKoalaCardKoala();
   const full = access.level === "full";

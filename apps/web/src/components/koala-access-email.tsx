@@ -13,18 +13,40 @@ export function isKoalaEmailDraft(
 
 /** The agent whose «What it does for me» was asked for last, until its panel shows it. */
 let accessViewRequest: { botId: string; at: number } | null = null;
+const accessViewListeners = new Set<() => void>();
+
+/** «What it does for me» on an agent: its card goes to the access view. */
+export function koalaRequestAccessView(botId: string) {
+  accessViewRequest = { botId, at: Date.now() };
+  for (const listener of accessViewListeners) listener();
+}
 
 /**
  * Second look: the agent's card of a member opens at its home, except after «What it does for
  * me», which opens it on the access view. The link may open the panel before the panel exists,
- * so the request waits here; the panel takes it once.
+ * so the request waits here; the card takes it once, when it opens or, already open, when the
+ * request comes. A request waits a minute at most: it is for the panel the link opens now.
  */
 export function koalaTakeAccessViewRequest(botId: string): boolean {
   const request = accessViewRequest;
-  // A request is for the panel that the link opens now, not for one opened much later.
-  if (!request || request.botId !== botId || Date.now() - request.at > 5000) return false;
+  if (!request || request.botId !== botId || Date.now() - request.at > 60_000) return false;
   accessViewRequest = null;
   return true;
+}
+
+/** Calls `onRequest` when «What it does for me» is asked for this agent while its card is open. */
+export function useKoalaAccessViewRequest(botId: string, onRequest: () => void) {
+  const current = useRef(onRequest);
+  current.current = onRequest;
+  useEffect(() => {
+    const listener = () => {
+      if (koalaTakeAccessViewRequest(botId)) current.current();
+    };
+    accessViewListeners.add(listener);
+    return () => {
+      accessViewListeners.delete(listener);
+    };
+  }, [botId]);
 }
 
 export function useKoalaAccessPanelLink(open: (botId: string) => void) {
@@ -51,7 +73,7 @@ export function KoalaEmailDraftCard({ draft, botId }: { draft: KoalaEmailDraft; 
       draft={draft}
       emailBlocked={emailBlocked}
       onAccess={() => {
-        accessViewRequest = { botId, at: Date.now() };
+        koalaRequestAccessView(botId);
         window.dispatchEvent(new CustomEvent("koala-access:open-panel", { detail: botId }));
       }}
     />

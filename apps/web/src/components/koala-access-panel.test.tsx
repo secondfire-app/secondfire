@@ -5,6 +5,7 @@ import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { koalaRequestAccessView } from "./koala-access-email";
 import { KoalaAccessMemberPanel } from "./koala-access-panel";
 
 // The checks' row label reads the agent's checks; here only its name matters.
@@ -139,6 +140,16 @@ describe("Koala limited member screens 17, 28", () => {
     expect(host.textContent).toContain("Limited access");
     await act(async () => host.querySelector<HTMLButtonElement>("[data-koala-card-back]")!.click());
     expect(tabs()).toEqual(["access", "routines", "pages", "checks"]);
+  });
+  it("goes to the access view when «What it does for me» is asked with the card already open", async () => {
+    await render();
+    expect(host.textContent).not.toContain("send the draft yourself");
+    await act(async () => koalaRequestAccessView(bot.id));
+    expect(host.textContent).toContain("send the draft yourself");
+    // Another agent's request leaves this card where it is.
+    await act(async () => host.querySelector<HTMLButtonElement>("[data-koala-card-back]")!.click());
+    await act(async () => koalaRequestAccessView("another-agent"));
+    expect(host.textContent).not.toContain("send the draft yourself");
   });
   it("keeps the Close panel button usable on every member tab", async () => {
     await render();
