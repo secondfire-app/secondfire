@@ -18,7 +18,15 @@ import {
   SPACE_RULES_WRITE_ERROR,
 } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
-import { Prisma, spaceRulesDocumentId, withTransactionRetry } from "@rakazo/db";
+import {
+  koalaUseMemoryPath,
+  koalaUseOrigin,
+  koalaUseRecordOrigin,
+  Prisma,
+  spaceRulesDocumentId,
+  withTransactionRetry,
+} from "@rakazo/db";
+import { koalaUseMemoryRead } from "./koala-use-memory.js";
 
 /** Memory is the Space's: every member's runs read and write the same documents. */
 export class MarkdownMemoryStore implements MemoryStore {
@@ -47,7 +55,7 @@ export class MarkdownMemoryStore implements MemoryStore {
           : request.botId
             ? { botId: request.botId }
             : {}),
-        ...(request.path ? { path: request.path } : {}),
+        ...(await koalaUseMemoryRead(this.prisma, context, request)),
       },
       orderBy: [{ updatedAt: "desc" }, { path: "asc" }],
     });
@@ -71,6 +79,7 @@ export class MarkdownMemoryStore implements MemoryStore {
         spaceId: context.spaceId,
         ...(request.scope === "all" ? {} : { scope: request.scope }),
         ...(request.botId ? { botId: request.botId } : {}),
+        ...(await koalaUseMemoryRead(this.prisma, context)),
       },
     });
     const q = request.query.toLowerCase();
@@ -96,6 +105,8 @@ export class MarkdownMemoryStore implements MemoryStore {
     return withTransactionRetry(() =>
       this.prisma.$transaction(
         async (tx) => {
+          const origin = await koalaUseOrigin(tx, context, true);
+          const path = koalaUseMemoryPath(request.path, origin);
           if (rules) {
             const member = await tx.spaceMember.findUnique({
               where: { spaceId_userId: { spaceId: context.spaceId, userId: context.userId } },
@@ -107,7 +118,7 @@ export class MarkdownMemoryStore implements MemoryStore {
               spaceId: context.spaceId,
               scope: request.scope,
               botId: request.botId ?? null,
-              path: request.path,
+              path,
             },
           });
           if (request.expectedRevision !== undefined) {
@@ -126,10 +137,11 @@ export class MarkdownMemoryStore implements MemoryStore {
                   userId: context.userId,
                   botId: request.botId,
                   scope: request.scope,
-                  path: request.path,
+                  path,
                   content: request.content,
                 },
               });
+          await koalaUseRecordOrigin(tx, "memory", doc.id, origin);
           await tx.memoryRevision.create({
             data: {
               documentId: doc.id,
@@ -162,6 +174,7 @@ export class MarkdownMemoryStore implements MemoryStore {
         scope: request.scope,
         botId: request.botId ?? null,
         path: request.path,
+        ...(await koalaUseMemoryRead(this.prisma, context, request)),
       },
     });
     return { removed: count > 0 };

@@ -12,6 +12,24 @@ export function withKoalaFullAccessFixture<T extends object>(client: T): T {
   const raw = Reflect.get(client, "$queryRaw");
   const query = (sql: TemplateStringsArray, ...values: unknown[]) => {
     const text = Array.isArray(sql) ? sql.join("?") : "";
+    // Existing non-permission fixtures model a common primary conversation.
+    if (text.includes('AS "sourceThreadId"') && text.includes("FROM runs r JOIN threads t")) {
+      return Promise.resolve([
+        {
+          spaceId: values[1],
+          botId: values[3] ?? "bot-1",
+          sourceThreadId: "primary-thread",
+          sourceRunId: values[0],
+          personal: false,
+          chatScoped: false,
+        },
+      ]);
+    }
+    if (text.includes("koala_use_lock_origin")) return Promise.resolve([]);
+    if (text.includes("SELECT koala_use_thread_private"))
+      return Promise.resolve([{ private: false }]);
+    if (text.includes("koala_use_hidden_items") || text.includes("INSERT INTO koala_use_origins"))
+      return Promise.resolve([]);
     if (
       text.includes("koala_effective_bot_access(b.id") ||
       text.includes("SELECT b.id, a.access FROM koala_effective_bot_access_rows")

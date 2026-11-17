@@ -4,6 +4,7 @@
   "license": "Apache-2.0",
   "type": "module",
   "exports": {
+    "./koala-use-test-support": "./src/koala-use.test-support.ts",
     "./koala-access-test-support": "./src/koala-access.test-support.ts",
     ".": {
       "types": "./src/index.ts",
