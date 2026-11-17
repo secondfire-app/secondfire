@@ -8,6 +8,7 @@ import { koalaUseOrigin, readHistory, searchHistory } from "@rakazo/db";
 import { sharedMemorySaveError } from "./builtin.tool-definition.js";
 import { redactConnectorPayload } from "./connector-safety.js";
 import { MAX_RECALLED_MEMORIES } from "./history-compaction.prompt.js";
+import { koalaUseSemanticReadAllowed } from "./koala-use-semantic.js";
 import { editMemory } from "./memory-tools.js";
 import type { RunContext } from "./run-context.js";
 import { markReadOutsideContent } from "./run-context.js";
@@ -166,6 +167,8 @@ export const memoryTools: ToolHandlers = {
   async recall_memory(ctx, call) {
     const { bot, thread, context } = ctx;
     const { args } = call;
+    if (!(await koalaUseSemanticReadAllowed(ctx.deps.prisma, context, ctx.memory.semantic!)))
+      return { ok: true, value: [] };
     const response = await ctx.memory.semantic!.recall(
       {
         query: String(args.query ?? ""),
@@ -190,6 +193,11 @@ export const memoryTools: ToolHandlers = {
     if (!ctx.memory.semantic?.reflect) {
       return { error: "This memory provider cannot answer questions from memory." };
     }
+    if (!(await koalaUseSemanticReadAllowed(ctx.deps.prisma, context, ctx.memory.semantic)))
+      return {
+        error:
+          "This provider cannot safely reflect on a private question. Use the chat's local memories.",
+      };
     const response = await ctx.memory.semantic.reflect(
       { query: String(args.query ?? ""), botId: bot.id },
       context,
@@ -221,6 +229,12 @@ export const memoryTools: ToolHandlers = {
     );
   },
   async forget_memory(ctx, call) {
+    if ((await koalaUseOrigin(ctx.deps.prisma, ctx.context))?.chatScoped) {
+      return call.finish({
+        error:
+          'Nothing changed. Tell the person to forget common memory from "Agent activity" or a chat shared with the whole company; a private forgetting reason must stay in this chat.',
+      });
+    }
     const { bot, context } = ctx;
     const { args } = call;
     if (!ctx.memory.semantic?.forget) {

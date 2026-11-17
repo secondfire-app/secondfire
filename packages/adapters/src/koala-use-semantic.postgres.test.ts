@@ -2,7 +2,7 @@ import type { AdapterContext, SemanticMemoryProvider } from "@rakazo/adapter-kit
 import { runAsSystem } from "@rakazo/db";
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { MarkdownMemoryStore } from "@rakazo/memory";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { retainRunConversation } from "./conversation-memory.js";
 import { compactHistory } from "./history-compaction.js";
 import { loadRunMemoryContext } from "./memory-context.js";
@@ -160,5 +160,72 @@ suite("Koala semantic isolation with a provider double and restricted PostgreSQL
     );
     expect(thread.historyCompactedUpToSeq).not.toBeNull();
     expect(stored).toEqual([]);
+  });
+  it("refuses a private forgetting reason without calling the common provider", async () => {
+    const forget = vi.fn(async () => ({ ok: true as const, value: undefined }));
+    const run = fixture.runs.M;
+    const result = await work(() =>
+      memoryTools.forget_memory!(
+        {
+          deps: { prisma: fixture.db },
+          run,
+          runId: run.id,
+          bot: { id: run.botId },
+          thread: { id: run.threadId },
+          context: context("M"),
+          memory: { semantic: { ...provider, forget }, scope: "shared" },
+        } as unknown as RunContext,
+        {
+          args: { id: "invented-fact", reason: PRIVATE },
+          finish: async (value: unknown) => value,
+        } as unknown as ToolCall,
+      ),
+    );
+    expect(result).toHaveProperty("error", expect.stringContaining("Agent activity"));
+    expect(forget).not.toHaveBeenCalled();
+  });
+
+  it("never sends a private question to a provider whose chat-based recall may write it", async () => {
+    const retained: string[] = [];
+    const unsafe: SemanticMemoryProvider = {
+      ...provider,
+      describe: () => ({ ...provider.describe(), id: "honcho" }),
+      recall: async (request) => {
+        const value = retained.map((memory) => ({ memory, score: 1 }));
+        retained.push(request.query);
+        return { ok: true, value };
+      },
+    };
+    const makeContext = (key: "M" | "automatic") => {
+      const run = fixture.runs[key];
+      return {
+        deps: { prisma: fixture.db },
+        run,
+        runId: run.id,
+        bot: { id: run.botId },
+        thread: { id: run.threadId },
+        context: {
+          ...run,
+          runId: run.id,
+          traceId: "test",
+          operationId: "test",
+          signal: new AbortController().signal,
+        },
+        memory: { semantic: unsafe, scope: "shared" },
+      } as unknown as RunContext;
+    };
+    const call = {
+      args: { query: PRIVATE },
+      finish: async (value: unknown) => value,
+    } as unknown as ToolCall;
+    expect(await work(() => memoryTools.recall_memory!(makeContext("M"), call))).toEqual({
+      ok: true,
+      value: [],
+    });
+    expect(retained).toEqual([]);
+    expect(await work(() => memoryTools.recall_memory!(makeContext("automatic"), call))).toEqual({
+      ok: true,
+      value: [],
+    });
   });
 });

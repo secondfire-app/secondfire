@@ -14,6 +14,7 @@ import {
   loadThreadSpeakers,
   neutralizeSpeakerLabels,
 } from "./history-speakers.js";
+import { koalaUseSemanticReadAllowed } from "./koala-use-semantic.js";
 import { loadRunMemoryContext } from "./memory-context.js";
 import { messageToAgentHistorySegments, messageToAgentHistoryText } from "./reply-context.js";
 import type { ConnectedRun, RunRecords } from "./run-assembly-records.js";
@@ -195,6 +196,7 @@ export async function loadTurnContext(
     semanticMemory &&
     memoryScope &&
     capabilities?.recallOnRequestOnly !== true &&
+    (await koalaUseSemanticReadAllowed(deps.prisma, context, semanticMemory)) &&
     (compacted || recallsEachRun)
       ? semanticMemory.recall(
           {
