@@ -1566,7 +1566,7 @@ msgstr "agent/new-sheet.md"
 
 #: apps/web/src/pages/shell/koala-person-call-view.tsx
 msgid "Agents"
-msgstr "Agents"
+msgstr "代理"
 
 #: apps/web/src/pages/shell/koala-person-call-view.tsx
 msgid "Agents and more"
@@ -14953,3 +14953,19 @@ msgstr "放大"
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Zoom out"
 msgstr "縮小"
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "Chat, {day}"
+msgstr "聊天，{day}"
+
+#: apps/web/src/pages/ActivityList.tsx
+msgid "Here you find what the agents do while you are away."
+msgstr "你不在時代理所做的事情會顯示在這裡。"
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "Hi {firstName}"
+msgstr "你好，{firstName}"
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "What do you ask {agentName}?"
+msgstr "你想請{agentName}做什麼？"

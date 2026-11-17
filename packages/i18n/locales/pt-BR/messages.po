@@ -1565,7 +1565,7 @@ msgstr "agente/nova-folha.md"
 
 #: apps/web/src/pages/shell/koala-person-call-view.tsx
 msgid "Agents"
-msgstr "Agents"
+msgstr "Agentes"
 
 #: apps/web/src/pages/shell/koala-person-call-view.tsx
 msgid "Agents and more"
@@ -14952,3 +14952,19 @@ msgstr "Aproximar"
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Zoom out"
 msgstr "Afastar"
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "Chat, {day}"
+msgstr "Chat, {day}"
+
+#: apps/web/src/pages/ActivityList.tsx
+msgid "Here you find what the agents do while you are away."
+msgstr "Aqui você encontra o que os agentes fazem enquanto você está ausente."
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "Hi {firstName}"
+msgstr "Olá, {firstName}"
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "What do you ask {agentName}?"
+msgstr "O que você quer pedir a {agentName}?"

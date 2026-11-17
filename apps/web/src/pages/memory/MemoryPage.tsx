@@ -337,6 +337,19 @@ export function MemoryPage({
             <Plural value={count} one="# sheet" other="# sheets" />
           </span>
         )}
+        {/* Koala: «Nuovo foglio» sits at the top right of the page, not under the list. */}
+        {count && !showingMap && !(mobile && (selected || draft)) ? (
+          <button
+            type="button"
+            className="koala-memory-new"
+            data-koala-touch
+            aria-label={t`New sheet`}
+            disabled={Boolean(draft)}
+            onClick={create}
+          >
+            <Plus size={20} />
+          </button>
+        ) : null}
       </header>
       {skipped ? (
         <p className="memory-skipped" role="status">

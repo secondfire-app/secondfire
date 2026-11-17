@@ -17,7 +17,7 @@ import {
   Spinner,
 } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown } from "lucide-react";
+import { Bell, ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { useId, useMemo, useState } from "react";
 import type { ActivityListFilters } from "../lib/activity-list-filters";
@@ -30,6 +30,7 @@ import {
 } from "../lib/activity-list-filters";
 import { useSpaceQueries } from "../lib/query";
 import { formatRelativeTime } from "../lib/relative-time";
+import { KoalaEmptyPage } from "./shell/koala-look";
 
 export function statusTone(status: RunActivityRow["status"]): string {
   if (status === "failed") return "text-destructive";
@@ -153,9 +154,13 @@ export function ActivityList({
           <Trans>No runs match these filters.</Trans>
         </p>
       ) : !error && !hasAnyRuns && unreadCount === 0 ? (
-        <p className="px-2.5 py-2 text-body-sm text-muted-foreground/80" role="status">
-          <Trans context="Koala activity bell">No runs yet</Trans>
-        </p>
+        // Koala: the empty list says what it is for, in the middle of the menu.
+        <KoalaEmptyPage
+          icon={<Bell />}
+          title={<Trans context="Koala activity bell">No runs yet</Trans>}
+        >
+          <Trans>Here you find what the agents do while you are away.</Trans>
+        </KoalaEmptyPage>
       ) : null}
 
       {sections.attention.length > 0 ? (

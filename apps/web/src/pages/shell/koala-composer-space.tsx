@@ -12,12 +12,19 @@ import { createContext, useContext, useLayoutEffect, useRef, useState } from "re
 import { useMedia } from "../../lib/pages";
 import "./koala-composer-space.css";
 
-type ModelDisplay = "full" | "icon" | "menu";
+type ModelDisplay = "full" | "menu";
+/** The widest the model's name is drawn in the field on a phone (design of 15/11/2026). */
+export const KOALA_MODEL_NARROW_WIDTH = 104;
+/** What the message field keeps for itself on a phone (also in koala-composer-space.css). */
+const KOALA_FIELD_NARROW_WIDTH = 96;
 const ComposerSpace = createContext<{
   display: ModelDisplay;
   compact: boolean;
   modelTrigger: RefObject<HTMLButtonElement | null>;
   attach: RefObject<HTMLButtonElement | null>;
+  /** Where the line above the field is drawn (KoalaComposerNoticeSlot), once it is on screen. */
+  noticeSlot: HTMLDivElement | null;
+  setNoticeSlot: (slot: HTMLDivElement | null) => void;
 } | null>(null);
 export const useKoalaComposerSpace = () => useContext(ComposerSpace);
 
@@ -37,7 +44,8 @@ export function KoalaComposerSpace({
 }) {
   const compact = useMedia("(max-width: 479px)");
   const modelTrigger = useRef<HTMLButtonElement>(null);
-  const [display, setDisplay] = useState<ModelDisplay>(compact ? "icon" : "full");
+  const [display, setDisplay] = useState<ModelDisplay>("full");
+  const [noticeSlot, setNoticeSlot] = useState<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     const element = bar.current;
     const controls = actions.current;
@@ -61,13 +69,15 @@ export function KoalaComposerSpace({
         (Number.parseFloat(style.paddingRight) || 0) -
         (attach.current?.getBoundingClientRect().width ?? 32) -
         2 * (Number.parseFloat(style.columnGap) || 0) -
-        120 -
+        KOALA_FIELD_NARROW_WIDTH -
         otherControls -
         gap;
       // The full trigger adds 18px padding, a 12px chevron and a 6px gap to its label.
       const labelWidth = model.querySelector<HTMLElement>("[data-model-name]")?.scrollWidth;
       const fullWidth = labelWidth ? labelWidth + 36 : Number.POSITIVE_INFINITY;
-      setDisplay(available >= fullWidth ? "full" : available >= 32 ? "icon" : "menu");
+      // On a phone the model is always written in words, 104px wide at most (the name is cut
+      // after that); when even that does not fit, it moves into the «+» menu.
+      setDisplay(available >= Math.min(fullWidth, KOALA_MODEL_NARROW_WIDTH) ? "full" : "menu");
     };
     measure();
     const resize = new ResizeObserver(measure);
@@ -88,12 +98,23 @@ export function KoalaComposerSpace({
     };
   }, [compact, bar, actions, attach]);
   return (
-    <ComposerSpace.Provider value={{ display, compact, modelTrigger, attach }}>
+    <ComposerSpace.Provider
+      value={{ display, compact, modelTrigger, attach, noticeSlot, setNoticeSlot }}
+    >
       <fieldset {...props} className={`koala-composer ${className ?? ""}`}>
         {children}
       </fieldset>
     </ComposerSpace.Provider>
   );
+}
+
+/**
+ * The place right above the field for one line of notice. Today only «Nessun abbonamento
+ * collegato», which the model picker draws here while no subscription is connected.
+ */
+export function KoalaComposerNoticeSlot() {
+  const space = useKoalaComposerSpace();
+  return <div ref={space?.setNoticeSlot} data-koala-composer-notice-slot />;
 }
 
 /** The attachment button gains a model entry only when that control no longer fits beside text. */

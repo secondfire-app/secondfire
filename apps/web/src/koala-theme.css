@@ -1,0 +1,766 @@
+/*
+ * Koala: the look approved on 17/11/2026 (graphic review). Everything here overrides the shared
+ * palette and components from outside, so the original files stay as they are and a nightly
+ * update of them merges without conflicts. Values: greys and one accent, «pieno» (the primary
+ * colour: near-black in light, near-white in dark). No blue anywhere: an agent's own colour is
+ * identity (the koala's nose, the dot in Memoria) and is never used for state.
+ */
+
+/* --- 1. No blue ------------------------------------------------------------------------- */
+/* Dark first, as in the shared palette: the light block must come after `:root`. */
+:root,
+[data-theme="dark"] {
+  --ring: #f5f5f5;
+  --link: #f5f5f5;
+  --status-working: #f5f5f5;
+  --unread: #f5f5f5;
+}
+[data-theme="light"] {
+  --ring: #1c1c1c;
+  --link: #1c1c1c;
+  --status-working: #1c1c1c;
+  --unread: #1c1c1c;
+}
+
+/* «Sta lavorando» beside an agent: the second grey, not a colour. */
+.text-status-working {
+  color: var(--koala-text-2);
+}
+
+/* A link in running text: the colour of the text around it (also inside a dark bubble),
+   underlined, 3px below. */
+.rk-chat-markdown a {
+  color: inherit;
+  text-decoration-color: currentColor;
+  text-underline-offset: 3px;
+}
+
+/* Keyboard focus: a 2px «pieno» outline, no halo. Fields are handled below; rows of a menu show
+   their own highlight. */
+:where(
+  button,
+  a[href],
+  summary,
+  [role="tab"],
+  [role="switch"],
+  [role="checkbox"],
+  [role="radio"]
+):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  --tw-ring-shadow: 0 0 #0000;
+}
+
+/* The active field: a 2px «pieno» border (the 1px border plus 1px drawn outside), no halo. */
+:where(
+  [data-slot="input"],
+  [data-slot="textarea"],
+  [data-slot="native-select"],
+  [data-slot="select-trigger"]
+):focus-visible:not([aria-invalid="true"]),
+[data-slot="input-group"]:has([data-slot="input-group-control"]:focus-visible):not(
+  :has([aria-invalid="true"])
+) {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 1px var(--ring);
+  outline: none;
+}
+
+/* --- The fork's own greys (regole.txt): names used by the rules below --------------------- */
+:root,
+[data-theme="dark"] {
+  --koala-selected: #242424; /* the chosen row, a key that is on */
+  --koala-step: #1c1c1c; /* hover, the notice above the composer, the composer itself */
+  --koala-line: #2a2a2a; /* border */
+  --koala-panel: #161616; /* a box, a pop-up, a window */
+  --koala-text-2: #a3a3a3;
+  --koala-text-3: #7a7a7a;
+}
+[data-theme="light"] {
+  --koala-selected: #e4e4e4;
+  --koala-step: #f2f2f2;
+  --koala-line: #e3e3e3;
+  --koala-panel: #ffffff;
+  --koala-text-2: #5c5c5c;
+  --koala-text-3: #8a8a8a;
+}
+
+/* --- 3. The product's name at the top of the menu ------------------------------------------ */
+/* Phone: koala 26 and the name. Wide: the koala alone, 28, 20px from the left edge. */
+/* The head is 56px tall like the others: 44px keys on a phone, 36px on a wide screen. */
+[data-koala-menu-head]:has([data-koala-product]) {
+  padding: 6px 8px 6px 16px;
+}
+@media (min-width: 768px) {
+  [data-koala-menu-head]:has([data-koala-product]) {
+    padding: 10px 14px 10px 20px;
+  }
+}
+/* The logo's koala has its black tile in light only (the same rule as the agents' koalas). */
+[data-theme="dark"] .koala-mark > rect:first-child {
+  fill: transparent;
+}
+/* The menu's keys: 20px icons with a 1.6 stroke; on a phone each is a 44px target. A key that
+   is on (bell, search) takes the «chosen row» grey with a 12px radius; its icon keeps its shape. */
+[data-koala-menu-head] > div:last-child button {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  color: var(--foreground);
+}
+[data-koala-menu-head] > div:last-child button > svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.6;
+  fill: none;
+}
+[data-koala-menu-head] > div:last-child button:where([aria-pressed="true"], [data-popup-open]) {
+  background: var(--koala-selected);
+}
+@media (max-width: 767px) {
+  [data-koala-menu-head] > div:last-child button {
+    width: 44px;
+    height: 44px;
+  }
+  [data-koala-menu-head] > div:last-child {
+    gap: 0;
+  }
+}
+
+/* --- 9. Buttons: never grey on grey ------------------------------------------------------- */
+/* The secondary button: page background, 1px border, 10px radius, 14px medium. Marked by the
+   fork where a screen had a grey button without a border. */
+.koala-button-secondary {
+  background: var(--background);
+  border: 1px solid var(--koala-line);
+  border-radius: 10px;
+  color: var(--foreground);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+.koala-button-secondary:hover {
+  background: var(--koala-step);
+  border-color: var(--koala-line);
+}
+/* The shared secondary button, wherever a screen uses it: a border and the page's colour
+   instead of a grey fill. */
+[data-slot="button"].bg-secondary {
+  background: var(--background);
+  border-color: var(--koala-line);
+  color: var(--foreground);
+}
+[data-slot="button"].bg-secondary:hover {
+  background: var(--koala-step);
+}
+/* A box: the «riquadro» colour, a 1px border, 14px radius. The shared card, and the grey rows
+   of the agent's panel (computer, routines, settings). */
+/* The shared card already draws its own 1px outline: only its colour changes. */
+[data-slot="card"] {
+  background: var(--koala-panel);
+}
+[data-testid="bot-settings"] :where(.bg-muted\/50) {
+  background: var(--koala-panel);
+  border: 1px solid var(--koala-line);
+  border-radius: 14px;
+}
+[data-testid="bot-settings"] :where(.bg-muted\/50) {
+  min-height: 56px;
+}
+[data-testid="bot-settings"] :where(button.bg-muted\/50):hover {
+  background: var(--koala-step);
+}
+[data-testid="bot-settings"] [data-testid="bot-profile-header"] {
+  padding-top: 8px;
+}
+
+/* --- 5. The foot of the menu -------------------------------------------------------------- */
+[data-testid="sidebar-footer"] [data-testid="user-menu-trigger"] {
+  border-color: transparent;
+  background: var(--koala-selected);
+}
+/* On a phone the account key answers over 44px: a clear 4px rim around its 36px disc. */
+@media (pointer: coarse) and (max-width: 767px) {
+  [data-testid="sidebar-footer"] [data-testid="user-menu-trigger"] {
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    margin: -4px;
+    border: 4px solid transparent;
+    background-clip: padding-box;
+  }
+}
+
+/* --- 6. One head for the chat, Memoria and the agent's panel ----------------------------- */
+/* 56px tall; keys 44×44 without a circle, icon 20 with a 1.6 stroke; the title in the middle,
+   16px semibold. */
+[data-koala-head] {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  height: 56px;
+}
+/* Inside the side panel the head reaches the panel's edges (koala-look.tsx marks the panel's
+   scrolling box, whose padding the fork sets here): the keys sit 8px from the edge. */
+[data-koala-panel-box]:has([data-koala-head]) {
+  padding-top: 0;
+}
+[data-koala-panel-box] [data-koala-head] {
+  margin-inline: -12px;
+}
+[data-koala-head-key] {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+}
+[data-koala-head-title] {
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  text-align: center;
+}
+.koala-head-title {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-koala-head-key] > button,
+[data-koala-chat-header] > div > button,
+.memory-header > button:where(.memory-navigation, .koala-memory-new) {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border-color: transparent;
+  background: transparent;
+  backdrop-filter: none;
+  color: var(--foreground);
+}
+/* The chat's head floats over the messages: its keys keep the page's colour under the icon, so
+   a message scrolling below does not show through. */
+[data-koala-chat-header] > div > button {
+  background: var(--background);
+}
+[data-koala-head-key] > button:hover,
+[data-koala-chat-header] > div > button:hover,
+.memory-header > button:where(.memory-navigation, .koala-memory-new):hover {
+  background: var(--koala-step);
+}
+[data-koala-head-key] > button > svg,
+[data-koala-chat-header] > div > button > svg,
+.memory-header > button:where(.memory-navigation, .koala-memory-new) > svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.6;
+}
+/* The chat's head: the same 56px; the agent's name is a bordered pill on the page's colour. */
+[data-koala-chat-header] {
+  padding-block: 6px;
+  padding-inline: 6px;
+  min-height: 56px;
+}
+@media (min-width: 768px) {
+  [data-koala-chat-header] {
+    padding-inline: 16px;
+  }
+}
+[data-koala-chat-header] [data-testid="bot-settings-trigger"] {
+  background: var(--background);
+  border-color: var(--koala-line);
+  backdrop-filter: none;
+  height: 40px;
+  padding-inline: 6px 10px;
+}
+[data-koala-chat-header] [data-testid="bot-settings-trigger"]:hover {
+  background: var(--koala-step);
+}
+[data-koala-chat-header] [data-testid="bot-settings-trigger"] span > span {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.koala-head-arrow {
+  width: 14px;
+  height: 14px;
+  color: var(--koala-text-3);
+}
+/* Memoria: its head already is 56px on a phone; the title takes the same 16px semibold. */
+@media (max-width: 767px) {
+  .memory-header {
+    padding-inline: 6px;
+  }
+  .memory-header h1 {
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 600;
+  }
+}
+
+/* --- 7. The agent's panel: tabs in a row, a line under the chosen one --------------------- */
+[data-testid="bot-settings"] [role="tablist"] {
+  display: flex;
+  justify-content: flex-start;
+  gap: 18px;
+  width: auto;
+  height: 44px;
+  margin-inline: -20px;
+  padding: 0 16px;
+  border-radius: 0;
+  background: transparent;
+  border-bottom: 1px solid var(--koala-line);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+[data-testid="bot-settings"] [role="tablist"]::-webkit-scrollbar {
+  display: none;
+}
+[data-testid="bot-settings"] [role="tablist"] > [role="tab"] {
+  flex: none;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  min-height: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--koala-text-2);
+}
+[data-testid="bot-settings"] [role="tablist"] > [role="tab"][aria-selected="true"] {
+  color: var(--foreground);
+  box-shadow: inset 0 -2px 0 var(--primary);
+}
+[data-testid="bot-settings"] [role="tablist"] > [role="tab"]:focus-visible {
+  outline-offset: -2px;
+}
+
+/* --- 4. The line where one writes --------------------------------------------------------- */
+/* The notice above it: 44px tall, 12px radius, the «passaggio» grey. */
+.koala-composer-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 44px;
+  margin-bottom: 8px;
+  padding: 0 6px 0 14px;
+  border-radius: 12px;
+  background: var(--koala-step);
+  color: var(--koala-text-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+/* The field: 52px tall with a 26px radius; its round keys are all 36px. */
+.koala-composer [data-testid="composer-bar"].bg-background[data-expanded="false"] {
+  padding-block: 7px;
+}
+/* The field docked under an open page keeps the original's sizes: the page reserves a fixed
+   space for it. */
+.koala-composer:not(.p-0) [data-testid="composer-bar"] button.size-8 {
+  width: 36px;
+  height: 36px;
+}
+/* «+»: a grey disc without a border. */
+.koala-composer [data-testid="composer-bar"] > button.size-8 {
+  border-color: transparent;
+  background: var(--koala-step);
+  color: var(--foreground);
+}
+/* The microphone at rest: the icon alone, no ring. */
+.koala-composer [data-testid="composer-bar"] button.size-8.touch-none:not(.bg-destructive-fill) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--foreground);
+}
+.koala-composer:not(.p-0) [data-testid="composer-bar"] button.size-8 > svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.8;
+}
+
+/* --- 8. Empty pages explain ---------------------------------------------------------------- */
+/* In the middle of the zone: a 48px sign with a border and a 14px radius, a 16px semibold title,
+   one 14/20 sentence in the second grey; 40px beside on a phone, 460px at most on a wide screen. */
+.koala-empty-page {
+  flex: 1;
+  margin-block: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px 40px;
+  min-height: 220px;
+}
+.koala-empty-sign {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 16px;
+  border: 1px solid var(--koala-line);
+  border-radius: 14px;
+  background: var(--koala-panel);
+  color: var(--koala-text-2);
+}
+.koala-empty-sign > svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.6;
+}
+.koala-empty-title {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+.koala-empty-text {
+  margin-top: 6px;
+  max-width: 460px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--koala-text-2);
+}
+/* In the menu the zone is narrow: 24px beside is enough. */
+[data-testid="bots-sidebar"] .koala-empty-page {
+  padding-inline: 24px;
+}
+/* The bell's list fills the menu when it only holds the empty page, so the page sits in the
+   middle of it. */
+[data-testid="activity-list"]:has(> .koala-empty-page) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 56px;
+}
+
+/* On a phone the panel takes the whole width, without the line on its left, and what it shows
+   starts 16px from the edge. The line on the left belongs to a wide screen. */
+@media (max-width: 767px) {
+  [data-testid="side-panel"]:has([data-koala-panel-box]) {
+    max-width: none;
+    border-inline-start-width: 0;
+  }
+  [data-koala-panel-box]:has([data-koala-head]) {
+    padding-inline: 16px;
+  }
+  [data-koala-panel-box] [data-koala-head] {
+    margin-inline: -10px;
+  }
+  [data-koala-panel-box] [data-testid="bot-settings"] [role="tablist"] {
+    margin-inline: -16px;
+  }
+}
+/* «Chi può usarlo»: a 36px pill in the middle, 16px under the tabs (under the koala on
+   «Avanzate»). */
+.koala-panel-access {
+  display: flex;
+  justify-content: center;
+  padding-top: 16px;
+}
+.koala-panel-access > button,
+[data-testid="bot-profile-header"] > button[data-koala-touch] {
+  height: 36px;
+  margin-top: 0;
+  padding-inline: 14px;
+  gap: 8px;
+  border-color: var(--koala-line);
+  font-size: 14px;
+  line-height: 20px;
+}
+.koala-panel-access > button > svg:first-child,
+[data-testid="bot-profile-header"] > button[data-koala-touch] > svg:first-child {
+  width: 16px;
+  height: 16px;
+}
+
+/* --- 11. Dark theme ----------------------------------------------------------------------- */
+/* The page and the agent's panel are a step lighter than the menu, so they part from it: page
+   and panel #121212, menu #0a0a0a, the chosen row #242424. The border stays the original's
+   translucent one (it reads #2a2a2a on the page and stays visible on a grey box, where an
+   opaque #2a2a2a would vanish); the menu's own line is brought to the same #2a2a2a / #e3e3e3.
+   A pop-up takes the «riquadro» colour; the veil is 45% black, 60% in dark. */
+:root,
+[data-theme="dark"] {
+  --background: #121212;
+  --sidebar: #0a0a0a;
+  --sidebar-accent: #242424;
+  --sidebar-border: #f5f5f521;
+  --popover: #161616;
+  --overlay: #00000099;
+}
+[data-theme="light"] {
+  --background: #ffffff;
+  --sidebar: #f5f5f5;
+  --sidebar-accent: #e4e4e4;
+  --sidebar-border: #1c1c1c14;
+  --popover: #ffffff;
+  --overlay: #00000073;
+}
+/* A koala has its black tile in light only, for every agent, the chosen one too. */
+[data-theme="dark"] .koala-segno > rect:first-child {
+  fill: transparent;
+}
+/* The open chat under its agent: a bordered row in the «riquadro» colour, 44px, 12px radius. */
+[data-koala-chat-row] {
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+}
+[data-koala-chat-row][data-koala-chosen] {
+  background: var(--koala-panel);
+  border-color: var(--koala-line);
+}
+
+/* --- 13. One column on a wide screen ------------------------------------------------------ */
+/* Messages and the line where one writes share a column 760px wide at most, in the middle of
+   the chat, with 24px beside when the zone is narrower. */
+@media (min-width: 768px) {
+  [data-testid="transcript"],
+  .koala-composer:not(.p-0) {
+    padding-inline: max(24px, calc((100% - 760px) / 2));
+  }
+}
+/* A bubble's frame (transcript.tsx marks it): the bubble of who writes takes 82% of the column
+   at most, on the right; the agent's 82% on a phone and the whole column on a wide screen. */
+[data-koala-frame] {
+  max-width: 82%;
+}
+@media (min-width: 768px) {
+  [data-koala-frame="agent"] {
+    max-width: 100%;
+  }
+}
+/* A frame that holds a card (a draft, a page, a computer, an app to connect) takes the whole
+   column; the text bubble inside it keeps its 82% on a phone. */
+[data-koala-frame][data-koala-card] {
+  max-width: 100%;
+  container-type: inline-size;
+}
+@media (max-width: 767px) {
+  [data-koala-frame][data-koala-card] [data-testid="message-bot-bubble"] {
+    max-width: 82cqi;
+  }
+  [data-testid="koala-email-draft"] {
+    max-width: none;
+  }
+}
+@media (min-width: 768px) {
+  [data-testid="koala-email-draft"] {
+    max-width: 520px;
+  }
+}
+/* With a mouse, the keys that appear beside a bubble (react, reply, more) need their 6rem: no
+   frame grows into it, or the keys would be cut at the column's edge. */
+@media (hover: hover) and (pointer: fine) {
+  [data-koala-frame="user"] {
+    max-width: min(82%, calc(100% - 6rem));
+  }
+  [data-koala-frame="agent"],
+  [data-koala-frame][data-koala-card] {
+    max-width: calc(100% - 6rem);
+  }
+}
+
+/* --- 4 (added). The line where one writes parts from the page ----------------------------- */
+/* Light: a soft shadow. Dark: the «passaggio» grey, a border, no shadow. */
+.koala-composer [data-testid="composer-bar"] {
+  border-color: var(--koala-line);
+}
+[data-theme="light"] .koala-composer [data-testid="composer-bar"] {
+  background: var(--background);
+  box-shadow: 0 2px 12px rgb(0 0 0 / 0.06);
+}
+[data-theme="dark"] .koala-composer [data-testid="composer-bar"] {
+  background: var(--koala-step);
+  box-shadow: none;
+}
+[data-theme="dark"] .koala-composer [data-testid="composer-bar"] > button.size-8 {
+  background: transparent;
+}
+/* While one writes: a 2px «pieno» border (the 1px border plus 1px drawn outside), no halo. */
+.koala-composer [data-testid="composer-bar"]:has(textarea:focus) {
+  border-color: var(--ring);
+}
+[data-theme="light"] .koala-composer [data-testid="composer-bar"]:has(textarea:focus) {
+  box-shadow:
+    0 0 0 1px var(--ring),
+    0 2px 12px rgb(0 0 0 / 0.06);
+}
+[data-theme="dark"] .koala-composer [data-testid="composer-bar"]:has(textarea:focus) {
+  box-shadow: 0 0 0 1px var(--ring);
+}
+
+/* --- 10. Pop-up menus and windows all alike ------------------------------------------------ */
+/* Their colour, veil and radius come from the palette above and from the shared components'
+   own classes (pop-ups: 16px radius, set in packages/ui-web), never from a rule here on every
+   window: a rule outside the layers would beat the classes of each single window (an enlarged
+   picture, a full-screen page, a sheet rising from the bottom). */
+@layer components {
+  /* A window's head never runs off the side: what does not fit goes on a second row. A window
+     that sets its own wrapping keeps it. */
+  [data-slot="dialog-header"] {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    min-width: 0;
+  }
+  [data-slot="dialog-header"] > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+/* «Collegamenti» asked for the grey of a box on a grey veil: it takes the window's colour. */
+[data-slot="dialog-content"][data-koala-window="plain"] {
+  background: var(--dialog);
+}
+/* The account menu: 300px wide, 6px inside; name 14 semibold and e-mail 13 grey on top; rows
+   40px (44 on a phone) with an 18px icon and 14px medium text; one line between groups. */
+[data-slot="popover-content"]:has([data-testid="account-menu-header"]) {
+  width: 300px;
+  padding: 6px;
+}
+[data-testid="account-menu-header"] {
+  margin-bottom: 6px;
+  padding: 8px 10px 12px;
+  border-color: var(--koala-line);
+}
+[data-testid="account-menu-header"] > p:first-child {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+[data-testid="account-menu-header"] > p + p {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--koala-text-2);
+}
+[data-slot="popover-content"]:has([data-testid="account-menu-header"]) > [data-slot="button"] {
+  height: 40px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+[data-slot="popover-content"]:has([data-testid="account-menu-header"])
+  > [data-slot="button"]
+  > svg {
+  width: 18px;
+  height: 18px;
+}
+[data-slot="popover-content"]:has([data-testid="account-menu-header"]) > [data-koala-menu-line] {
+  margin-block: 6px;
+  border-color: var(--koala-line);
+}
+/* A card in the chat (an e-mail draft): the «riquadro» colour with a border; its buttons are
+   secondary buttons on one row. */
+[data-testid="koala-email-draft"] {
+  background: var(--koala-panel);
+  border-color: var(--koala-line);
+}
+[data-testid="koala-email-draft"] :where(button.rounded-full, a.rounded-full) {
+  height: 36px;
+  border: 1px solid var(--koala-line);
+  border-radius: 10px;
+  background: var(--background);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+[data-testid="koala-email-draft"] .flex.flex-wrap {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+
+/* --- 12. Memoria: «Nuovo foglio» at the top right ------------------------------------------ */
+.memory-header > .koala-memory-new {
+  margin-inline-start: auto;
+  display: grid;
+  place-items: center;
+}
+@media (min-width: 768px) {
+  .memory-header > .memory-count + .koala-memory-new {
+    margin-inline-start: 4px;
+  }
+}
+.memory-tree > .memory-new {
+  display: none;
+}
+
+/* --- 8 (added). A new chat greets ---------------------------------------------------------- */
+/* In the middle of the zone: the agent's koala 64, 18px below «Ciao <nome>» 24/30 semibold,
+   4px below the question 16/22 in the second grey; 32px beside. The field stays at the bottom. */
+.koala-greeting {
+  margin-block: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 48px 32px;
+}
+.koala-greeting-title {
+  margin-top: 18px;
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--foreground);
+}
+.koala-greeting-question {
+  margin-top: 4px;
+  font-size: 16px;
+  line-height: 22px;
+  color: var(--koala-text-2);
+}
+.koala-greeting-note {
+  margin-top: 12px;
+  max-width: 360px;
+  font-size: 13px;
+  line-height: 18px;
+  /* The second grey, not the third: 13px text needs 4.5:1. */
+  color: var(--koala-text-2);
+}
+/* On a phone the field's parts stand closer, so the invitation to write keeps its room beside
+   the model's name. */
+@media (max-width: 479px) {
+  .koala-composer [data-testid="composer-bar"].bg-background[data-expanded="false"] {
+    column-gap: 8px;
+    padding-inline: 8px;
+  }
+}
+
+/* The shared empty state (a list with nothing in it yet) follows the same rule as the fork's
+   empty pages: a bordered 48px sign, a 16px semibold title. */
+[data-slot="empty-icon"] {
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--koala-line);
+  border-radius: 14px;
+  background: var(--koala-panel);
+  color: var(--koala-text-2);
+}
+[data-slot="empty-title"] {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+/* The agent's panel: 16px between the tabs and what a tab shows. */
+[data-testid="bot-settings"] [data-slot="tabs-content"] {
+  padding-top: 16px;
+}
+[data-testid="bot-settings"] [data-slot="tabs-content"] .koala-panel-access {
+  padding-top: 0;
+  padding-bottom: 16px;
+}
+/* With the line about a model that is gone the notice grows to two lines. */
+.koala-composer-notice[data-koala-notice-lines="2"] {
+  height: auto;
+  min-height: 44px;
+  padding-block: 6px;
+}

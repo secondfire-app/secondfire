@@ -79,7 +79,10 @@ export function ShellSidePanel({
   return (
     <ResizableSidePanel open={open} panel={panel ?? "closed"}>
       {open ? (
-        <div className="rk-scroll h-full w-full overflow-y-auto px-5 py-[17px]">
+        <div
+          data-koala-panel-box
+          className="rk-scroll h-full w-full overflow-y-auto px-5 py-[17px]"
+        >
           {!(botView && active) &&
           panel !== "routine" &&
           panel !== "create-group" &&

@@ -7,6 +7,7 @@ import { createContext, Suspense, useContext, useState } from "react";
 import { lazyComponent } from "../lib/preload-recovery";
 import { RoutineList } from "../pages/RoutineList";
 import { KoalaChecksTab, koalaComputersOff } from "../pages/shell/koala-check-tab";
+import { KoalaHead } from "../pages/shell/koala-look";
 import { KoalaAccessAgentView } from "./koala-access-agent";
 import { koalaBoundaryFacts } from "./koala-access-boundaries";
 import {
@@ -38,9 +39,16 @@ type PanelProps = {
 };
 
 /** A small upstream hook mounts this beneath the name, only in shared companies managed by the viewer. */
-export function KoalaAccessEntry() {
+export function KoalaAccessEntry({ bar = false }: { bar?: boolean }) {
   const open = useContext(AccessPanelContext);
   if (!open) return null;
+  // On the tabs without the koala the pill has its own row, right under the tabs.
+  if (bar)
+    return (
+      <div data-testid="koala-access-entry-bar" className="koala-panel-access">
+        <AccessEntryPill className="" onClick={open} />
+      </div>
+    );
   return <AccessEntryPill className="mt-2.5" onClick={open} />;
 }
 
@@ -74,17 +82,8 @@ export function koalaAccessBotSettings<P extends PanelProps>(Original: Component
     if (!company.data || !agent.data || agent.isError || company.isError)
       return (
         <div data-testid="bot-settings">
-          <div className="flex justify-end">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t`Close panel`}
-              onClick={props.onClose}
-            >
-              <X size={16} />
-            </Button>
-          </div>
-          <p className="text-body-sm text-muted-foreground" role="status">
+          <PanelHead name={props.bot.name} onClose={props.onClose} />
+          <p className="pt-4 text-body-sm text-muted-foreground" role="status">
             {agent.isError || company.isError ? (
               <Trans>This agent is unavailable. Close the panel and reopen it to try again.</Trans>
             ) : (
@@ -120,7 +119,7 @@ export function koalaAccessBotSettings<P extends PanelProps>(Original: Component
     if (sharing && company.data.me.shared)
       return (
         <div data-testid="bot-settings">
-          <PanelClose onClose={props.onClose} />
+          <PanelHead name={props.bot.name} onClose={props.onClose} />
           <AgentIdentity bot={props.bot} />
           <KoalaAccessAgentView
             bot={props.bot}
@@ -138,32 +137,32 @@ export function koalaAccessBotSettings<P extends PanelProps>(Original: Component
       props.view === "computer" && koalaComputersOff(props.computer) ? "settings" : props.view;
     return (
       <AccessPanelContext.Provider value={shared ? () => setSharing(true) : null}>
-        {/* The other tabs have no name to sit under: the same pill stays one tap away above them. */}
-        {shared && (view ?? "settings") !== "settings" ? (
-          <div data-testid="koala-access-entry-bar" className="mb-3 flex justify-center">
-            <AccessEntryPill className="" onClick={() => setSharing(true)} />
-          </div>
-        ) : null}
+        {/* One pill only: the panel draws it under its tabs (`KoalaAccessEntry bar`), or under
+            the koala on the tab that shows it. */}
         <Original {...props} view={view} />
       </AccessPanelContext.Provider>
     );
   };
 }
 
-function PanelClose({ onClose }: { onClose?: () => void }) {
+/** The panel's head, the same in every view: close on the left, the agent's name in the middle. */
+function PanelHead({ name, onClose }: { name: string; onClose?: () => void }) {
   const { t } = useLingui();
   return (
-    <div className="mb-2 flex justify-end">
-      <Button variant="ghost" size="icon-sm" aria-label={t`Close panel`} onClick={onClose}>
-        <X size={16} />
-      </Button>
-    </div>
+    <KoalaHead
+      start={
+        <Button variant="ghost" size="icon-sm" aria-label={t`Close panel`} onClick={onClose}>
+          <X size={16} />
+        </Button>
+      }
+      title={<h2 className="koala-head-title">{name}</h2>}
+    />
   );
 }
 
 function AgentIdentity({ bot, limited = false }: { bot: Bot; limited?: boolean }) {
   return (
-    <div className="flex flex-col items-center gap-3 pb-5 text-center">
+    <div className="flex flex-col items-center gap-3 pt-4 pb-5 text-center">
       <BotAvatar
         avatarSet={bot.avatarSet}
         koalaAppearance={bot.koalaAppearance}
@@ -172,7 +171,6 @@ function AgentIdentity({ bot, limited = false }: { bot: Bot; limited?: boolean }
         status={bot.status}
         size={64}
       />
-      <h2 className="text-heading2 font-semibold">{bot.name}</h2>
       {limited ? (
         <KoalaAccessPill>
           <Trans>Limited access</Trans>
@@ -219,13 +217,10 @@ export function KoalaAccessMemberPanel({
   const tab = tabs.some((item) => item.id === chosen) ? chosen : tabs[0]?.id;
   return (
     <div data-testid="bot-settings">
-      <PanelClose onClose={onClose} />
-      <AgentIdentity bot={bot} limited={!full} />
-      <div
-        role="tablist"
-        aria-label={t`Agent panel`}
-        className="mb-5 flex gap-1 overflow-x-auto rounded-lg bg-muted p-1"
-      >
+      <PanelHead name={bot.name} onClose={onClose} />
+      {/* The tabs come right under the head, as in the panel of who manages the agent; their
+          look is in koala-theme.css. */}
+      <div role="tablist" aria-label={t`Agent panel`} className="mb-4 flex">
         {tabs.map((item) => (
           <button
             type="button"
@@ -233,13 +228,15 @@ export function KoalaAccessMemberPanel({
             data-access-tab={item.id}
             key={item.id}
             aria-selected={tab === item.id}
-            className={`min-h-[34px] flex-1 rounded-md px-2 text-body-sm font-medium focus-visible:outline-ring ${tab === item.id ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"}`}
+            className="hover:text-foreground"
             onClick={() => setChosen(item.id)}
           >
             {item.label}
           </button>
         ))}
       </div>
+      {/* The koala (and «Accesso limitato») heads the first tab only, as on «Avanzate». */}
+      {tab === tabs[0]?.id ? <AgentIdentity bot={bot} limited={!full} /> : null}
       <Suspense
         fallback={
           <p role="status" className="text-body-sm text-muted-foreground">

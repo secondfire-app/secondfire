@@ -7,6 +7,7 @@ import { desktopBridge } from "../../lib/desktop";
 import type { Panel } from "../../lib/right-panel-state";
 import { WindowChrome } from "../WindowChrome";
 import { BotCreatePicker } from "./bot-picker";
+import { KoalaProductMark } from "./koala-look";
 
 export function SidebarHeader({
   mini = false,
@@ -44,9 +45,19 @@ export function SidebarHeader({
   const toggleLabel = mini ? t`Show bots` : t`Minimize bots`;
   return (
     <div
+      data-koala-menu-head
       className={`app-drag flex items-center ${mini ? `flex-col gap-2 px-0 pb-2 ${hasWindowChrome ? "pt-4" : "pt-2"}` : "justify-between px-[18px] pb-3 pt-4"}`}
     >
-      {!mini || hasWindowChrome ? <WindowChrome /> : null}
+      {/* Koala: the product's mark stands where the web left an empty space; the desktop
+          window keeps its controls before it. */}
+      {hasWindowChrome ? (
+        <span className="flex items-center gap-2">
+          <WindowChrome />
+          {mini ? null : <KoalaProductMark />}
+        </span>
+      ) : mini ? null : (
+        <KoalaProductMark />
+      )}
       <div className={`relative flex items-center ${mini ? "flex-col gap-0.5" : "gap-1"}`}>
         {onSearch ? (
           <IconTooltip label={t`Search`}>
