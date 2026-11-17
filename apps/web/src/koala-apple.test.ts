@@ -328,7 +328,7 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
   [
     "apps/web/src/pages/ResizableSidePanel.tsx",
     '"--panel-width": `${width}px`',
-    "--panel-width: 380px !important",
+    "--panel-width: min(380px",
   ],
   [
     "apps/web/src/components/koala-access-panel.tsx",
@@ -806,5 +806,16 @@ describe("koala-apple.css, the Mac app", () => {
     expect(look).toMatch(
       /\[data-collapsed="true"\]\s*\[data-koala-menu-key="collapse"\] \{[^}]*top: 14px;[^}]*left: 84px;/,
     );
+  });
+});
+
+describe("koala-apple.css, the card's panel on a wide screen", () => {
+  it("is 380 wide only where the chat keeps its own 320", () => {
+    const rule = look.slice(
+      look.indexOf('[data-testid="side-panel"]:has([data-koala-card-view]) {'),
+    );
+    const body = rule.slice(0, rule.indexOf("}"));
+    expect(body).toMatch(/--panel-width: min\(\s*380px/);
+    expect(body).toContain("320px");
   });
 });

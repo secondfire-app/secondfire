@@ -1762,10 +1762,14 @@ button[data-koala-card-row]:focus-visible {
 }
 /* On a wide screen the card is a panel 380 wide on the right, not a page: its width does not
    follow the width the person last dragged other panels to (the panel sets that inline), and
-   it has no handle to drag. */
+   it has no handle to drag. Where the window is narrow it gives way, as the panel itself does,
+   so the chat keeps its 320 (MIN_CHAT_WIDTH in ResizableSidePanel.tsx); never under 320. */
 @media (min-width: 768px) {
   [data-testid="side-panel"]:has([data-koala-card-view]) {
-    --panel-width: 380px !important;
+    --panel-width: min(
+      380px,
+      max(320px, calc(100vw - var(--sidebar-width, 0px) - 320px))
+    ) !important;
   }
   [data-testid="side-panel"]:has([data-koala-card-view]) hr[aria-orientation="vertical"] {
     display: none;
