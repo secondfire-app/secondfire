@@ -4,7 +4,7 @@ import type { SandboxProvider } from "@rakazo/adapter-kit";
  * Real path rejection is exercised separately with PostgreSQL and actual files and symlinks.
  */
 export function withKoalaFileFixture(sandbox: SandboxProvider): SandboxProvider {
-  if (!sandbox.koalaResolveWorkspacePaths)
+  if (sandbox && !sandbox.koalaResolveWorkspacePaths)
     sandbox.koalaResolveWorkspacePaths = async (_computer, paths) => paths;
   return sandbox;
 }
