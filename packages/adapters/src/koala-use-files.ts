@@ -146,21 +146,33 @@ export async function koalaUseFileVisible(
   stored: string,
   origin: KoalaUseOrigin | null,
 ) {
-  if (!workspace.prisma || (!workspace.context.runId && !workspace.human)) return true;
+  return !(await koalaUseHiddenFiles(workspace, [stored], origin)).has(stored);
+}
+
+/** One origin query for the whole listing, including attachment visibility and tombstones. */
+export async function koalaUseHiddenFiles(
+  workspace: KoalaUseFileWorkspace,
+  paths: string[],
+  origin: KoalaUseOrigin | null,
+) {
+  if (!paths.length || !workspace.prisma || (!workspace.context.runId && !workspace.human))
+    return new Set<string>();
   const key = await computerKey(workspace);
-  const [row] = await koalaUseMetadata(
+  const ids = paths.map((stored) => itemId(key, stored));
+  const rows = await koalaUseMetadata(
     workspace.prisma!,
-    () => workspace.prisma!.$queryRaw<Array<{ allowed: boolean }>>`
-    SELECT o."removedAt" IS NULL
+    () => workspace.prisma!.$queryRaw<Array<{ id: string; allowed: boolean }>>`
+    SELECT o."itemId" AS id,o."removedAt" IS NULL
       AND (NOT o."chatScoped" OR (${origin?.personal ?? workspace.human === true}
         AND o."sourceThreadId" IN (SELECT koala_use_full_threads(${workspace.context.userId}))))
       AND (o."sourceArtifactId" IS NULL OR EXISTS (
         SELECT 1 FROM artifacts a WHERE a.id=o."sourceArtifactId"
           AND a.id NOT IN (SELECT koala_use_hidden_items('artifact',${workspace.context.spaceId},${workspace.context.userId},${origin?.personal ?? workspace.human === true}))
       )) AS allowed
-    FROM koala_use_origins o WHERE o.kind='file' AND o."itemId"=${itemId(key, stored)} AND o."spaceId"=${workspace.context.spaceId}`,
+    FROM koala_use_origins o WHERE o.kind='file' AND o."itemId"=ANY(${ids}::text[]) AND o."spaceId"=${workspace.context.spaceId}`,
   );
-  return !row || row.allowed === true;
+  const denied = new Set(rows.filter((row) => row.allowed !== true).map((row) => row.id));
+  return new Set(paths.filter((_stored, index) => denied.has(ids[index]!)));
 }
 
 export async function koalaUseFileRemoved(workspace: KoalaUseFileWorkspace, stored: string) {
@@ -356,13 +368,14 @@ export async function koalaUseListFiles(
     candidates.map((entry) => entry.path),
   );
   const filtered = [];
+  const hidden = await koalaUseHiddenFiles(
+    workspace,
+    canonical.filter((value): value is string => value !== null),
+    target.origin,
+  );
   for (const [index, entry] of candidates.entries()) {
     const resolvedPath = canonical[index] ?? null;
-    if (
-      !allowedCanonical(resolvedPath, target.privateRoot) ||
-      !(await koalaUseFileVisible(workspace, resolvedPath!, target.origin))
-    )
-      continue;
+    if (!allowedCanonical(resolvedPath, target.privateRoot) || hidden.has(resolvedPath!)) continue;
     const relative = path.posix.relative(target.stored, entry.path);
     if (relative.startsWith("..")) continue;
     filtered.push({

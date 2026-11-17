@@ -20,6 +20,7 @@ import type { KoalaUseFileWorkspace } from "./koala-use-files.js";
 import {
   koalaUseFileRemoved,
   koalaUseFileVisible,
+  koalaUseHiddenFiles,
   koalaUseResolvePaths,
 } from "./koala-use-files.js";
 
@@ -90,8 +91,13 @@ async function resolve(input: KoalaUseFileBrowser, paths: string[]) {
   if (!input.home.koalaResolveHomePaths) throw missing();
   return input.home.koalaResolveHomePaths(input.homeKey, paths, input.context);
 }
-async function authorize(input: KoalaUseFileBrowser, requested: string, write = false) {
-  const scope = await access(input);
+async function authorize(
+  input: KoalaUseFileBrowser,
+  requested: string,
+  write = false,
+  preparedScope?: Awaited<ReturnType<typeof access>>,
+) {
+  const scope = preparedScope ?? (await access(input));
   const clean = cleanPath(requested);
   const virtual = scope.chats.find((chat) => within(clean, chat.virtual));
   if (clean.startsWith("@chats/") && !virtual) throw missing();
@@ -144,25 +150,41 @@ export function koalaUseBrowserList(input: KoalaUseFileBrowser, requested: strin
           }))
         : [];
       if (root && (!scope.common || clean === "@chats")) return virtual;
-      const target = await authorize(input, requested);
+      const target = await authorize(input, requested, false, scope);
       const entries = await (input.running
         ? input.sandbox.listFiles(input.computer, target.canonical, input.context)
         : input.home.list(input.homeKey, target.canonical, input.context)
       ).catch(() => []);
       const visible: KoalaUseFileBrowserEntry[] = [];
-      for (const entry of entries) {
+      const candidates = entries.filter(
+        (entry) => path.posix.basename(entry.path) !== ".koala-use",
+      );
+      const canonical = await resolve(
+        input,
+        candidates.map((entry) => entry.path),
+      );
+      const hidden = await koalaUseHiddenFiles(
+        workspace(input),
+        canonical.filter((value): value is string => value !== null),
+        null,
+      );
+      for (const [index, entry] of candidates.entries()) {
         // Physical private compartments are represented only by named, authorized virtual folders.
-        if (path.posix.basename(entry.path) === ".koala-use") continue;
+        const resolved = canonical[index];
+        if (resolved === null || resolved === undefined || hidden.has(resolved)) continue;
         try {
-          const checked = await authorize(input, entry.path);
-          visible.push({
-            ...entry,
-            ...(entry.kind === "dir" ? { size: 0 } : {}),
-            path: publicPath(input, checked.canonical, scope.chats, requested),
-          });
-        } catch (error) {
-          if (!(error instanceof ClientError)) throw error;
+          cleanPath(resolved);
+        } catch {
+          continue;
         }
+        const chat = scope.chats.find((chat) => within(resolved, chat.root));
+        if (resolved.split("/").includes(".koala-use") && !chat) continue;
+        if (!chat && !scope.common) continue;
+        visible.push({
+          ...entry,
+          ...(entry.kind === "dir" ? { size: 0 } : {}),
+          path: publicPath(input, resolved, scope.chats, requested),
+        });
       }
       return [...visible, ...virtual];
     },
