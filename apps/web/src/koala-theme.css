@@ -347,3 +347,59 @@
   height: 18px;
   stroke-width: 1.8;
 }
+
+/* --- 8. Empty pages explain ---------------------------------------------------------------- */
+/* In the middle of the zone: a 48px sign with a border and a 14px radius, a 16px semibold title,
+   one 14/20 sentence in the second grey; 40px beside on a phone, 460px at most on a wide screen. */
+.koala-empty-page {
+  flex: 1;
+  margin-block: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px 40px;
+  min-height: 220px;
+}
+.koala-empty-sign {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 16px;
+  border: 1px solid var(--koala-line);
+  border-radius: 14px;
+  background: var(--koala-panel);
+  color: var(--koala-text-2);
+}
+.koala-empty-sign > svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.6;
+}
+.koala-empty-title {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+.koala-empty-text {
+  margin-top: 6px;
+  max-width: 460px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--koala-text-2);
+}
+/* In the menu the zone is narrow: 24px beside is enough. */
+[data-testid="bots-sidebar"] .koala-empty-page {
+  padding-inline: 24px;
+}
+/* The bell's list fills the menu when it only holds the empty page, so the page sits in the
+   middle of it. */
+[data-testid="activity-list"]:has(> .koala-empty-page) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 56px;
+}

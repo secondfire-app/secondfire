@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { KoalaChatSummary } from "@rakazo/contracts";
 import { Button, LogoAvatar } from "@rakazo/ui-web";
-import { Lock, MoreHorizontal, Plus, Users } from "lucide-react";
+import { List, Lock, MoreHorizontal, Plus, Users } from "lucide-react";
 import { useState } from "react";
 import {
   KoalaAccessDialog,
@@ -10,6 +10,7 @@ import {
 } from "../../components/koala-access-ui";
 import { useKoalaChatsContext } from "./koala-chats-data";
 import { KoalaChatSharingSheet } from "./koala-chats-sharing";
+import { KoalaEmptyPage } from "./koala-look";
 
 /**
  * A chat's name on screen. One without a title is called by its day («Chat del 17 novembre»), so
@@ -249,15 +250,24 @@ export function KoalaChatTranscriptNotice({ empty = false }: { empty?: boolean }
   const state = useKoalaChatsContext();
   if (!state?.chat || state.removed) return null;
   const privacy = state.list.data?.privacy;
-  if (state.chat.kind === "primary")
-    return (
+  if (state.chat.kind === "primary") {
+    const readers = (
+      <Trans>
+        People with full access, the owner and administrators can read agent activity. People with
+        limited access can read it only when their access includes activity.
+      </Trans>
+    );
+    // With nothing in it yet, the page says what it is, in the middle.
+    return empty ? (
+      <KoalaEmptyPage icon={<List />} title={<Trans>Agent activity</Trans>}>
+        {readers}
+      </KoalaEmptyPage>
+    ) : (
       <p className="mx-auto max-w-xl pb-3 text-center text-body-sm text-muted-foreground">
-        <Trans>
-          People with full access, the owner and administrators can read agent activity. People with
-          limited access can read it only when their access includes activity.
-        </Trans>
+        {readers}
       </p>
     );
+  }
   if (empty && state.chat.owned && !state.chat.shared)
     return (
       <div

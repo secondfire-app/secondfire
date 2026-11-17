@@ -72,3 +72,28 @@ export function KoalaHead({
     </div>
   );
 }
+
+/**
+ * An empty page says what it is for: a sign, a title and one sentence, in the middle of its zone.
+ */
+export function KoalaEmptyPage({
+  icon,
+  title,
+  children,
+  testId,
+}: {
+  icon: ReactNode;
+  title: ReactNode;
+  children: ReactNode;
+  testId?: string;
+}) {
+  return (
+    <div data-koala-empty-page data-testid={testId} role="status" className="koala-empty-page">
+      <span aria-hidden="true" className="koala-empty-sign">
+        {icon}
+      </span>
+      <p className="koala-empty-title">{title}</p>
+      <p className="koala-empty-text">{children}</p>
+    </div>
+  );
+}
