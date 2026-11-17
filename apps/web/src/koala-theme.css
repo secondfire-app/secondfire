@@ -129,3 +129,26 @@
     gap: 0;
   }
 }
+
+/* --- 9. Buttons: never grey on grey ------------------------------------------------------- */
+/* The secondary button: page background, 1px border, 10px radius, 14px medium. Marked by the
+   fork where a screen had a grey button without a border. */
+.koala-button-secondary {
+  background: var(--background);
+  border: 1px solid var(--koala-line);
+  border-radius: 10px;
+  color: var(--foreground);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+.koala-button-secondary:hover {
+  background: var(--koala-step);
+  border-color: var(--koala-line);
+}
+
+/* --- 5. The foot of the menu -------------------------------------------------------------- */
+[data-testid="sidebar-footer"] [data-testid="user-menu-trigger"] {
+  border-color: transparent;
+  background: var(--koala-selected);
+}

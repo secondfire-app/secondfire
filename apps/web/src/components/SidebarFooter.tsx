@@ -1,7 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { NavLink } from "@rakazo/contracts";
 import {
-  AppMarkStack,
   Button,
   buttonVariants,
   Popover,
@@ -23,7 +22,7 @@ import {
   UserRound,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { Organization } from "../lib/organizations";
 import { useSidebarUpdate } from "./DesktopUpdates";
 import { IconTooltip } from "./IconTooltip";
@@ -68,7 +67,6 @@ export function SidebarFooter({
   name,
   initials,
   image,
-  logos = [],
   email,
   open,
   onOpenChange,
@@ -93,33 +91,14 @@ export function SidebarFooter({
   const { t } = useLingui();
   const update = useSidebarUpdate();
   const [failedImage, setFailedImage] = useState<string | null>(null);
-  const pillRef = useRef<HTMLButtonElement>(null);
-  const labelRef = useRef<HTMLSpanElement>(null);
-  const [markCount, setMarkCount] = useState(3);
-  useLayoutEffect(() => {
-    const pill = pillRef.current;
-    const label = labelRef.current;
-    if (!pill || !label || typeof ResizeObserver === "undefined") return;
-    const measure = () => {
-      const style = getComputedStyle(pill);
-      const available =
-        pill.clientWidth -
-        Number.parseFloat(style.paddingLeft) -
-        Number.parseFloat(style.paddingRight) -
-        label.scrollWidth -
-        Number.parseFloat(style.columnGap);
-      setMarkCount(sidebarMarkCount(available));
-    };
-    const observer = new ResizeObserver(measure);
-    observer.observe(pill);
-    observer.observe(label);
-    measure();
-    return () => observer.disconnect();
-  }, [mini]);
+  // Koala: beside the account key stand the person's name and the company's; a company still
+  // called by the original's default name is not shown.
+  const company = organizations.find((item) => item.id === activeOrganizationId)?.name;
+  const companyName = company && company !== "Personal" ? company : null;
   return (
     <div
       data-testid="sidebar-footer"
-      className={`flex shrink-0 items-center gap-2 bg-transparent ${mini ? "flex-col px-1 py-2" : "px-2.5 py-3"}`}
+      className={`flex shrink-0 items-center gap-2.5 bg-transparent ${mini ? "flex-col px-1 py-2" : "border-t border-sidebar-border px-3 py-2.5"}`}
     >
       <Popover open={open} onOpenChange={onOpenChange}>
         <PopoverTrigger
@@ -277,17 +256,23 @@ export function SidebarFooter({
         ) : null}
       </Popover>
       {!mini ? (
-        <Button
-          variant="outline"
-          ref={pillRef}
-          onClick={onIntegrations}
-          className="h-9 min-w-0 flex-1 justify-between bg-sidebar-accent hover:border-foreground/30 hover:bg-sidebar-accent dark:hover:bg-sidebar-accent"
-        >
-          <span ref={labelRef} className="min-w-0 truncate">
-            <Trans>Connect apps</Trans>
+        <>
+          <span data-koala-account className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate text-body font-medium text-foreground">{name}</span>
+            {companyName ? (
+              <span className="truncate text-body-sm text-muted-foreground">{companyName}</span>
+            ) : null}
           </span>
-          <AppMarkStack marks={logos.slice(0, markCount)} ringClassName="ring-sidebar-accent" />
-        </Button>
+          {/* Koala: a button, not a pill that reads as a field. */}
+          <Button
+            variant="outline"
+            onClick={onIntegrations}
+            className="koala-button-secondary h-9 shrink-0 gap-2 px-3"
+          >
+            <Plug strokeWidth={1.6} aria-hidden="true" />
+            <Trans>Connect apps</Trans>
+          </Button>
+        </>
       ) : null}
       {update.available ? (
         <IconTooltip label={t`Install update`}>
