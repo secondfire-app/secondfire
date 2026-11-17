@@ -25,6 +25,10 @@ export function withKoalaFullAccessFixture<T extends object>(client: T): T {
         },
       ]);
     }
+    if (text.includes("koala_use_file_computer")) return Promise.resolve([{ id: values[0] }]);
+    if (text.includes("FROM koala_use_origins o") || text.includes("UPDATE koala_use_origins"))
+      return Promise.resolve([]);
+    if (text.includes("koala_use_file_lock")) return Promise.resolve([]);
     if (text.includes("koala_use_lock_origin")) return Promise.resolve([]);
     if (text.includes("SELECT koala_use_thread_private"))
       return Promise.resolve([{ private: false }]);

@@ -15,8 +15,10 @@ import {
 import { startBackgroundHelper } from "./background-helpers.js";
 import { messageBot } from "./bot-messages.js";
 import { endCallFromTool, requestUserCall } from "./call-request.js";
-import { normalizeWorkspacePath, resolveBotWorkspacePath } from "./computer-support.js";
+import { normalizeWorkspacePath } from "./computer-support.js";
 import { handoffToGroupBot } from "./group-handoff.js";
+import { koalaUseRunFiles } from "./koala-use-file-consent.js";
+import { koalaUseFilePath } from "./koala-use-files.js";
 import type { RunContext } from "./run-context.js";
 import {
   canPostLongTaskHeadsUp,
@@ -138,9 +140,17 @@ async function sharedFiles(
   for (const path of paths) {
     let stored: string;
     try {
-      stored = normalizeWorkspacePath(resolveBotWorkspacePath(ctx.computer.mode, ctx.bot.id, path));
+      stored = normalizeWorkspacePath(
+        (
+          await koalaUseFilePath(
+            ctx.deps.sandbox,
+            { ...koalaUseRunFiles(ctx), computer: async () => computer },
+            path,
+          )
+        ).stored,
+      );
     } catch {
-      return { error: `${path}: path is outside the computer. Nothing was sent.` };
+      return { error: `${path}: not found. Nothing was sent.` };
     }
     const parent = posix.dirname(stored);
     // A folder that does not exist fails to list on real computers too, so a listing error

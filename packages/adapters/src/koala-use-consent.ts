@@ -1,4 +1,5 @@
 import { koalaUseApplyEdit, koalaUsePrepareEdit } from "./koala-use-edits.js";
+import { koalaUseApplyFile, koalaUsePrepareFile } from "./koala-use-file-consent.js";
 import { koalaUseApplyPromotion, koalaUsePreparePromotion } from "./koala-use-promotion.js";
 import { koalaUsePreparePublication, koalaUsePublish } from "./koala-use-publication.js";
 import type { RunContext } from "./run-context.js";
@@ -7,6 +8,7 @@ import type { ToolRequest } from "./run-tool-request.js";
 
 export async function koalaUsePrepareConsent(ctx: RunContext, request: ToolRequest) {
   return (
+    (await koalaUsePrepareFile(ctx, request)) ??
     (await koalaUsePreparePromotion(ctx, request)) ??
     (await koalaUsePrepareEdit(ctx, request)) ??
     koalaUsePreparePublication(ctx, request)
@@ -19,6 +21,7 @@ export function koalaUseConsentedCall(
   call: ToolCall,
   execute: () => Promise<unknown>,
 ) {
+  if (request.koalaUseConsent === "file") return koalaUseApplyFile(ctx, request, call, execute);
   if (request.name === "koala_make_common") return koalaUseApplyPromotion(ctx, request, call);
   if (request.koalaUseConsent === "memory") return koalaUsePublish(ctx, request, call);
   if (request.koalaUseConsent === "edit") return koalaUseApplyEdit(ctx, request, call, execute);

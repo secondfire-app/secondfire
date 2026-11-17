@@ -1,6 +1,11 @@
 import { ORPCError } from "@orpc/server";
 import { createAdapterContext, runJobKey } from "@rakazo/adapter-kit";
-import { getActiveTeachingSession, settleCallRequest, wakeRun } from "@rakazo/adapters";
+import {
+  getActiveTeachingSession,
+  koalaUsePurgeFiles,
+  settleCallRequest,
+  wakeRun,
+} from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import {
   AttachmentValidationError,
@@ -359,6 +364,7 @@ export function threadsRoutes(ctx: RouterContext) {
           ),
         );
         await purgeClearedThreadMemory(deps, context.actor, target, historyCompactionGeneration);
+        await koalaUsePurgeFiles(deps, context.actor.spaceId);
         return { ok: true as const };
       }),
       followUp: authed.threads.followUp.handler(async ({ context, input }) => {

@@ -27,6 +27,7 @@ import {
   koalaRunConnectorAllowed,
   koalaRunDisabledTools,
 } from "./koala-access-execution.js";
+import { koalaUseFileInstructions } from "./koala-use-files.js";
 import { selectConfiguredModel } from "./model-roles.js";
 import {
   findConnectedModelCredential,
@@ -808,8 +809,12 @@ export async function loadComputerInstructions(
   ]
     .filter(Boolean)
     .join(" ");
-  const workspaceInstruction =
-    computerMode === "team" ? teamWorkspaceInstruction(bot.id) : PRIVATE_WORKSPACE_INSTRUCTION;
+  const workspaceInstruction = [
+    computerMode === "team" ? teamWorkspaceInstruction(bot.id) : PRIVATE_WORKSPACE_INSTRUCTION,
+    await koalaUseFileInstructions(deps.prisma, context),
+  ]
+    .filter(Boolean)
+    .join(" ");
   return { hostEnvironment, computerInstruction, workspaceInstruction };
 }
 

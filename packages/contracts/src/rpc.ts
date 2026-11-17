@@ -912,11 +912,17 @@ export const appContract = {
         }),
       )
       .output(z.object({ ok: z.literal(true) })),
-    files: oc
-      .input(z.object({ botId: Id, path: z.string().default("/") }))
-      .output(
-        z.array(z.object({ path: z.string(), kind: z.enum(["file", "dir"]), size: z.number() })),
+    files: oc.input(z.object({ botId: Id, path: z.string().default("/") })).output(
+      z.array(
+        z.object({
+          path: z.string(),
+          kind: z.enum(["file", "dir"]),
+          size: z.number(),
+          name: z.string().optional(),
+          chatTitle: z.string().optional(),
+        }),
       ),
+    ),
     readFile: oc
       .input(z.object({ botId: Id, path: z.string() }))
       .output(z.object({ path: z.string(), content: z.string() })),

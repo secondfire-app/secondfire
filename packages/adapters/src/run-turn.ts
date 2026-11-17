@@ -39,13 +39,13 @@ import { returnHelperOutcome } from "./background-helpers.js";
 import { returnBotMessageOutcome } from "./bot-messages.js";
 import { scheduleComputerSleep } from "./computer-idle.js";
 import { holdComputerExecutionLeaseForTakeover } from "./computer-lifecycle.js";
-import { resolveBotWorkspacePath } from "./computer-support.js";
 import { answeredSteeringMessageIds, retainsConversationTurn } from "./conversation-memory.js";
 import {
   COMPACTION_BATCH_SIZE,
   HISTORY_WINDOW_SIZE,
   shouldEnqueueCompaction,
 } from "./history-compaction.js";
+import { koalaUseWriteFile } from "./koala-use-files.js";
 import { connectorStepNames } from "./pi-runtime-tools.js";
 import { rejectedRequestsOf } from "./provider-request-shape.js";
 import {
@@ -841,13 +841,17 @@ export async function completeRun(ctx: RunContext) {
   for (const turn of isStrategicInitiativeRun(run) ? [] : (ctx.script ?? [])) {
     for (const file of turn.files ?? []) {
       ctx.computer.checkpoint.markDirty();
-      await deps.sandbox.writeFile(
-        await ctx.computer.get("script"),
+      await koalaUseWriteFile(
+        deps.sandbox,
         {
-          path: resolveBotWorkspacePath(ctx.computer.mode, bot.id, file.path),
-          content: new TextEncoder().encode(file.content),
+          prisma: deps.prisma,
+          botId: bot.id,
+          computerMode: ctx.computer.mode,
+          computer: () => ctx.computer.get("script"),
+          context,
         },
-        context,
+        file.path,
+        new TextEncoder().encode(file.content),
       );
     }
     for (const mem of turn.memory ?? []) {

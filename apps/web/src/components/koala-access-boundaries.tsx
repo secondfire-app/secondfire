@@ -244,7 +244,14 @@ export function KoalaAccessBoundariesEditor({
               checked={boundaries.computer}
               onChange={(checked) => update("computer", checked)}
               description={
-                <Trans>Through the computer it can also send email and modify files.</Trans>
+                <>
+                  <Trans>Through the computer it can also send email and modify files.</Trans>
+                  <span className="mt-1 block">
+                    <Trans>
+                      The computer is shared. Shell commands and apps can access other chats' files.
+                    </Trans>
+                  </span>
+                </>
               }
             >
               <Trans>Use the computer</Trans>

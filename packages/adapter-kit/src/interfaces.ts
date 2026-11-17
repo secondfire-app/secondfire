@@ -223,6 +223,18 @@ export interface SandboxProvider {
     request: ComputerActionRequest,
     context: AdapterContext,
   ): Promise<ComputerActionResult>;
+  /** Koala fork: remove exact private paths without following a linked parent. */
+  koalaRemoveWorkspaceFiles?(
+    computer: ComputerRef,
+    paths: string[],
+    context: AdapterContext,
+  ): Promise<void>;
+  /** Koala fork: canonical workspace-relative paths; null means outside the workspace. */
+  koalaResolveWorkspacePaths?(
+    computer: ComputerRef,
+    paths: string[],
+    context: AdapterContext,
+  ): Promise<Array<string | null>>;
   listFiles(
     computer: ComputerRef,
     path: string,
@@ -440,6 +452,14 @@ export interface JobWorkerHost {
 }
 
 export interface AgentHomeStore {
+  /** Koala fork: remove exact private paths from the persisted home. */
+  koalaRemoveFiles?(homeKey: string, paths: string[], context: AdapterContext): Promise<void>;
+  /** Koala fork: resolve persisted paths before applying private-folder boundaries. */
+  koalaResolveHomePaths?(
+    homeKey: string,
+    paths: string[],
+    context: AdapterContext,
+  ): Promise<Array<string | null>>;
   describe(): AdapterDescriptor<{ revisions: boolean }>;
   checkout(botId: string, dest: string, context: AdapterContext): Promise<string>;
   commit(botId: string, src: string, context: AdapterContext): Promise<string>;

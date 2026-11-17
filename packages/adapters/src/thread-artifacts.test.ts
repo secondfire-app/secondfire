@@ -7,6 +7,7 @@ import type {
 import type { MessageBlock } from "@rakazo/contracts";
 import { ATTACHMENT_MAX_COUNT } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
+import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { describe, expect, it, vi } from "vitest";
 import {
   attachWorkspaceFileToThread,
@@ -312,11 +313,19 @@ describe("current-turn thread files", () => {
         },
       ];
 
+      const prisma = withKoalaFullAccessFixture({
+        artifact: { findMany },
+        $transaction: async (work: (client: PrismaClient) => Promise<unknown>) =>
+          work(prisma as unknown as PrismaClient),
+      });
       const files = await materializeCurrentTurnFiles(
         {
-          prisma: { artifact: { findMany } } as unknown as PrismaClient,
+          prisma: prisma as unknown as PrismaClient,
           artifacts: { get } as unknown as ArtifactStore,
-          sandbox: { writeFile } as unknown as SandboxProvider,
+          sandbox: {
+            writeFile,
+            koalaResolveWorkspacePaths: async (_computer: ComputerRef, paths: string[]) => paths,
+          } as unknown as SandboxProvider,
         },
         blocks,
         { context, computer: async () => computer, computerMode: "team", markWorkspaceDirty },
