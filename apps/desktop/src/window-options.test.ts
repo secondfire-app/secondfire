@@ -96,12 +96,12 @@ describe("warm window lifetime", () => {
 
 describe("development icon", () => {
   it("uses the squircle asset on macOS because the dock draws the file unmasked", () => {
-    expect(developmentIconFile("darwin")).toBe("icon-macos.png");
+    expect(developmentIconFile("darwin")).toBe("koala-icon-macos.png");
   });
 
   it("keeps the full-bleed icon elsewhere", () => {
     for (const platform of ["win32", "linux"] as const) {
-      expect(developmentIconFile(platform)).toBe("icon.png");
+      expect(developmentIconFile(platform)).toBe("koala-icon.png");
     }
   });
 });

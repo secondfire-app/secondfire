@@ -159,7 +159,18 @@ await emit(
   ),
 );
 
-// 5. The phone app. iPhone and iPad crop a full square themselves.
+// 4b. Windows and Linux: the rounded tile on a transparent square, and the development window.
+await emit(
+  "apps/desktop/assets/koala-icon.ico",
+  ico(
+    await Promise.all(
+      [16, 24, 32, 48, 64, 128, 256].map(async (side) => ({ side, data: await png(logo(side)) })),
+    ),
+  ),
+);
+await emit("apps/desktop/assets/koala-icon.png", await png(logo(512)));
+
+// 5. The phone app. iPhone and iPad crop a full square themselves (app.json: ios.icon).
 await emit("apps/mobile/assets/icon.png", await png(logo(1024, { fill: true }), true));
 await emit(
   "apps/mobile/assets/icon-background.png",
