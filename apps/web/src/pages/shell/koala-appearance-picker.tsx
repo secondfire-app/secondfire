@@ -83,11 +83,11 @@ export function BotLookPicker({
           </fieldset>
         </>
       ) : null}
-      <fieldset>
+      <fieldset data-koala-colors="">
         <legend className="mb-3 text-body font-semibold">
           <Trans>Color</Trans>
         </legend>
-        <div className="flex flex-wrap gap-[10px]">
+        <div data-koala-swatches="" className="flex flex-wrap gap-[10px]">
           {BOT_COLOR_LIST.map((option) => (
             <button
               key={option.id}
@@ -97,6 +97,7 @@ export function BotLookPicker({
                 !photoSelected && !photo && color.toLowerCase() === option.hex.toLowerCase()
               }
               onClick={() => onChange(option.hex)}
+              data-koala-swatch=""
               className="size-[26px] rounded-full border border-black/15 outline-offset-[2.5px] aria-pressed:outline-[1.5px] aria-pressed:outline-foreground focus-visible:ring-2 focus-visible:ring-ring"
               style={{ backgroundColor: option.hex }}
             />

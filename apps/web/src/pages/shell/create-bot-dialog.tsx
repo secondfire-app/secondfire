@@ -20,6 +20,7 @@ import {
 import { useRef, useState } from "react";
 import { errorText } from "../../lib/user-error";
 import { BotLookPicker } from "./avatar-studio-popover";
+import { KoalaSheetClose, useKoalaNewAgentKoala } from "./koala-sheet";
 
 export interface CreateBotDialogInput {
   name: string;
@@ -49,6 +50,8 @@ export function CreateBotDialog({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const trimmed = name.trim();
+  // Koala: the koala's size in the sheet of the second look.
+  const koalaSize = useKoalaNewAgentKoala();
 
   async function create() {
     if (!trimmed || submitting) return;
@@ -75,6 +78,7 @@ export function CreateBotDialog({
         initialFocus={nameRef}
         className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md"
         data-testid="create-bot-dialog"
+        data-koala-new-agent=""
       >
         <form
           className="contents"
@@ -84,14 +88,20 @@ export function CreateBotDialog({
           }}
         >
           <DialogHeader>
+            <KoalaSheetClose disabled={submitting} />
             <DialogTitle className="text-center">
               <Trans>New bot</Trans>
             </DialogTitle>
           </DialogHeader>
-          <div className="flex justify-center py-2">
-            <BotAvatar color={look.color} identity={identity} size={96} avatarSet={avatarSet} />
+          <div data-koala-new-agent-koala="" className="flex justify-center py-2">
+            <BotAvatar
+              color={look.color}
+              identity={identity}
+              size={koalaSize}
+              avatarSet={avatarSet}
+            />
           </div>
-          <p className="text-center text-label text-muted-foreground">
+          <p data-koala-new-agent-note="" className="text-center text-label text-muted-foreground">
             <Trans>
               Ears and nose are assigned when you create the agent; you can change them in
               Appearance.
@@ -104,6 +114,7 @@ export function CreateBotDialog({
             value={name}
             maxLength={BOT_NAME_MAX_LENGTH}
             onChange={(event) => setName(event.target.value)}
+            data-koala-new-agent-name=""
             className="text-center"
           />
           {error ? (
@@ -124,11 +135,17 @@ export function CreateBotDialog({
               setLook((current) => ({ ...current, color, identity: picked ?? current.identity }));
             }}
           />
-          <DialogFooter>
-            <Button type="button" variant="outline" disabled={submitting} onClick={onCancel}>
+          <DialogFooter data-koala-new-agent-actions="">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={submitting}
+              onClick={onCancel}
+              data-koala-new-agent-cancel=""
+            >
               <Trans>Cancel</Trans>
             </Button>
-            <Button type="submit" disabled={!trimmed || submitting}>
+            <Button type="submit" disabled={!trimmed || submitting} data-koala-new-agent-create="">
               <Trans>Create</Trans>
             </Button>
           </DialogFooter>

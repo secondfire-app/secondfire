@@ -1935,3 +1935,132 @@ button[data-koala-card-row]:focus-visible {
     border-bottom: 0;
   }
 }
+
+/* --- 9. A new agent: a sheet from the bottom ---------------------------------------------- */
+/* The window is the original's (create-bot-dialog.tsx), with the same name, colour and note
+   («ears and nose are assigned by themselves»): no choice of the koala's shape here. A round X at
+   the top left, the title in the middle; the koala without its tile; the name in a field 54 tall;
+   eleven colours of 34; «Create» a wide capsule at the bottom, grey until there is a name. On a
+   phone it rises from the bottom; on a wide screen it is a window 460 wide (item 12). */
+[data-koala-new-agent] {
+  background: var(--koala-groups);
+  gap: 16px;
+}
+[data-koala-new-agent] [data-slot="dialog-header"] {
+  position: relative;
+  justify-content: center;
+  min-height: 44px;
+}
+[data-koala-new-agent] [data-slot="dialog-title"] {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+[data-koala-sheet-close] {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+}
+[data-koala-new-agent-koala] .koala-segno > rect:first-child {
+  fill: transparent;
+}
+[data-theme="light"] [data-koala-new-agent-koala] .koala-segno {
+  filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.13));
+}
+[data-koala-new-agent-note] {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--koala-text-2);
+}
+[data-koala-new-agent-name] {
+  height: 54px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--koala-card);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+  box-shadow: none;
+}
+[data-koala-new-agent-name]:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+[data-koala-new-agent] [data-koala-colors] legend {
+  margin-bottom: 7px;
+  padding-inline: 16px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--koala-text-2);
+}
+[data-koala-new-agent] [data-koala-swatches] {
+  gap: 12px;
+  padding-inline: 4px;
+}
+[data-koala-new-agent] [data-koala-swatch] {
+  width: 34px;
+  height: 34px;
+}
+[data-koala-new-agent] [data-koala-swatch][aria-pressed="true"] {
+  outline: 2.5px solid var(--foreground);
+  outline-offset: 2.5px;
+}
+/* The X does what «Cancel» did; «Create» is the one wide capsule. */
+[data-koala-new-agent-cancel] {
+  display: none;
+}
+[data-koala-new-agent-actions] {
+  margin: auto 0 0;
+  padding: 8px 0 0;
+  border: 0;
+  background: transparent;
+}
+[data-koala-new-agent-create] {
+  width: 100%;
+  height: 52px;
+  border-radius: 26px;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+[data-koala-new-agent-create]:disabled {
+  opacity: 1;
+  background: var(--koala-row-pressed);
+  color: var(--koala-text-3);
+}
+@media (max-width: 767px) {
+  [data-koala-new-agent] {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    translate: none;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: none;
+    height: calc(100dvh - 44px - env(safe-area-inset-top));
+    max-height: none;
+    padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
+    border: 0;
+    border-radius: 30px 30px 0 0;
+    box-shadow: var(--koala-sheet-shadow);
+    --tw-enter-scale: 1;
+    --tw-exit-scale: 1;
+    --tw-enter-translate-y: 100%;
+    --tw-exit-translate-y: 100%;
+    animation-duration: var(--koala-t-sheet);
+    animation-timing-function: var(--koala-ease);
+  }
+  [data-koala-new-agent][data-closed] {
+    animation-duration: 245ms;
+    animation-timing-function: var(--koala-ease-out);
+  }
+}
+@media (min-width: 768px) {
+  [data-koala-new-agent] {
+    max-width: 460px;
+    border-radius: 26px;
+    padding: 20px 24px 24px;
+  }
+}

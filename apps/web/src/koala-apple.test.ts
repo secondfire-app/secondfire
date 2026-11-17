@@ -366,6 +366,53 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     'data-testid="settings-header"',
     '[data-testid="settings-header"]',
   ],
+  // 9. A new agent.
+  [
+    "apps/web/src/pages/shell/create-bot-dialog.tsx",
+    "data-koala-new-agent=",
+    "[data-koala-new-agent]",
+  ],
+  [
+    "apps/web/src/pages/shell/create-bot-dialog.tsx",
+    "<KoalaSheetClose",
+    "[data-koala-sheet-close]",
+  ],
+  [
+    "apps/web/src/pages/shell/create-bot-dialog.tsx",
+    "data-koala-new-agent-koala",
+    "[data-koala-new-agent-koala]",
+  ],
+  [
+    "apps/web/src/pages/shell/create-bot-dialog.tsx",
+    "data-koala-new-agent-name",
+    "[data-koala-new-agent-name]",
+  ],
+  [
+    "apps/web/src/pages/shell/create-bot-dialog.tsx",
+    "data-koala-new-agent-cancel",
+    "[data-koala-new-agent-cancel]",
+  ],
+  [
+    "apps/web/src/pages/shell/create-bot-dialog.tsx",
+    "data-koala-new-agent-create",
+    "[data-koala-new-agent-create]",
+  ],
+  [
+    "apps/web/src/pages/shell/koala-appearance-picker.tsx",
+    "data-koala-swatch=",
+    "[data-koala-swatch]",
+  ],
+  // 9. The original's own names (fragile).
+  [
+    "packages/ui-web/src/components/ui/dialog.tsx",
+    'data-slot="dialog-title"',
+    '[data-slot="dialog-title"]',
+  ],
+  [
+    "packages/ui-web/src/components/ui/dialog.tsx",
+    'data-slot="dialog-header"',
+    '[data-slot="dialog-header"]',
+  ],
   // 13. Movement: the original's own slot names (fragile).
   ["packages/ui-web/src/components/ui/button.tsx", 'data-slot="button"', '[data-slot="button"]'],
   [
