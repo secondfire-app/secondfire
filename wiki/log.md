@@ -219,3 +219,9 @@ Parole dell'owner: «Ma da grok hai confrontato solo una schermata non sei andat
 Ha ragione: senza accesso si vedeva solo la pagina d'inizio. Chi guida cerca il modo di vedere le altre schermate (conversazione, menu, impostazioni) e rifà il confronto.
 
 Sul confronto con Grok l'owner ha chiarito che intende l'app «Grok Bot» installata sul Mac («Beh puoi usare il Mac c'è già installata l'app») e, alla richiesta di poterla chiudere e riaprire per fotografarla da dentro, ha risposto: «Ti do il permesso». Dentro l'app: solo aprire le schermate e fotografarle; niente lettura delle conversazioni, niente cambi di impostazioni, niente messaggi.
+
+## 17/11/2026 — Fumetto: scelta B; confronto con Grok Bot da allargare alle funzioni
+
+Parole dell'owner: «Scelgo la b però voglio che fai un confronto più importante e più valutazioni anche delle funzioni».
+
+Deciso: il fumetto di chi scrive resta nel colore dell'agente. Richiesto: un confronto più ampio fra Koala e Grok Bot, che valuti anche le funzioni e non solo l'aspetto.
