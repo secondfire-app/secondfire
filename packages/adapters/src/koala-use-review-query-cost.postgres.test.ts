@@ -101,11 +101,16 @@ suite("Koala read predicates stay bounded as hidden deposits grow", () => {
     ).toEqual([]);
   });
   it("does not reveal another chat's readers through the internal SQL helper", async () => {
-    const rows = await runAsTenant(
-      { spaceId: f.id("space"), userId: f.id("N") },
+    await expect(
+      runAsTenant(
+        { spaceId: f.id("space"), userId: f.id("N") },
+        () => db.$queryRaw`SELECT * FROM koala_use_chat_readers(ARRAY[${f.id("private")}]::text[])`,
+      ),
+    ).rejects.toThrow("Signed system context required");
+    const rows = await worker(
       () => db.$queryRaw`SELECT * FROM koala_use_chat_readers(ARRAY[${f.id("private")}]::text[])`,
     );
-    expect(rows).toEqual([]);
+    expect(rows).toEqual([{ thread_id: f.id("private"), user_id: f.id("M") }]);
   });
   it("filters requested private IDs even when the tenant cannot see their origin rows", async () => {
     const ids = await runAsTenant({ spaceId: f.id("space"), userId: f.id("N") }, () =>
