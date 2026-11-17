@@ -1,0 +1,107 @@
+import { randomUUID } from "node:crypto";
+import { afterAll, describe, expect, it } from "vitest";
+import { createDb } from "./client.js";
+import { seedKoalaCompanyMember } from "./koala-access-fixtures.test-support.js";
+import { asSystem, runAsTenant } from "./row-security.js";
+import { checkPayment, recordPayment, saveSpendingLimit, spendingStatus } from "./spending.js";
+
+const databaseUrl = process.env.DATABASE_URL;
+const describePostgres = process.env.VERIFY_DATABASE && databaseUrl ? describe : describe.skip;
+
+// Invented data. The limit belongs to the person across their companies: hiding an agent's
+// rows from a reader must never make room for more spending.
+describePostgres("Koala spending limit under agent access (PostgreSQL runtime role)", () => {
+  const db = databaseUrl ? createDb(databaseUrl, { poolMax: 6 }) : undefined;
+  const users: string[] = [];
+  afterAll(async () => {
+    if (!db) return;
+    const system = asSystem(db.prisma);
+    await system.organization.deleteMany({ where: { id: { in: users } } });
+    await system.user.deleteMany({ where: { id: { in: users } } });
+    await db.prisma.$disconnect();
+    await db.pool.end();
+  });
+
+  async function payer() {
+    const prisma = db!.prisma;
+    const system = asSystem(prisma);
+    const id = randomUUID();
+    const second = randomUUID();
+    users.push(id);
+    await system.user.create({
+      data: { id, name: "Payer", email: `${id}@example.test`, emailVerified: true },
+    });
+    await system.organization.create({
+      data: { id, name: "Payer", slug: id, createdAt: new Date() },
+    });
+    await system.space.create({ data: { id, organizationId: id, name: "First", isDefault: true } });
+    await system.space.create({ data: { id: second, organizationId: id, name: "Second" } });
+    for (const spaceId of [id, second])
+      await seedKoalaCompanyMember(prisma, { spaceId, organizationId: id, userId: id });
+    const agent = async (spaceId: string) => {
+      const bot = await system.bot.create({
+        data: { spaceId, userId: id, name: "Buyer", color: "#000000" },
+      });
+      const thread = await system.thread.create({ data: { spaceId, userId: id, botId: bot.id } });
+      return { userId: id, spaceId, botId: bot.id, threadId: thread.id };
+    };
+    const pay = (target: Awaited<ReturnType<typeof agent>>, amount: number) =>
+      runAsTenant(target, () =>
+        recordPayment(prisma, {
+          operationKey: randomUUID(),
+          ...target,
+          site: "shop.example.test",
+          amount,
+          currency: "usd",
+        }),
+      );
+    const first = await agent(id);
+    await runAsTenant(first, () =>
+      saveSpendingLimit(prisma, id, { amount: 1_000, currency: "usd", period: "none" }),
+    );
+    const spent = (tenant: { spaceId: string; userId: string }) =>
+      runAsTenant(tenant, async () => (await spendingStatus(prisma, id)).spent);
+    return { id, prisma, system, first, second: await agent(second), agent, pay, spent };
+  }
+
+  it("counts one person's payments in every company against their one limit", async () => {
+    const h = await payer();
+    expect(await h.pay(h.first, 700)).toBeNull();
+    expect(await h.pay(h.second, 600)).toMatchObject({ refused: "over_limit", spent: 700 });
+    expect(await h.pay(h.second, 300)).toBeNull();
+    expect(await h.spent(h.first)).toBe(1_000);
+    expect(await h.spent(h.second)).toBe(1_000);
+    expect(
+      await runAsTenant(h.second, () =>
+        checkPayment(h.prisma, { userId: h.id, amount: 1, currency: "usd" }),
+      ),
+    ).toMatchObject({ refused: "over_limit", spent: 1_000 });
+  });
+
+  it("keeps counting what an agent spent after it is deleted or hidden from the payer", async () => {
+    const h = await payer();
+    const deleted = await h.agent(h.id);
+    expect(await h.pay(h.first, 400)).toBeNull();
+    expect(await h.pay(deleted, 300)).toBeNull();
+    await h.system.bot.delete({ where: { id: deleted.botId } });
+    expect(await h.spent(h.first)).toBe(700);
+    // The payer becomes an ordinary member with no grant: the agent and its rows are hidden.
+    await h.system.spaceMember.update({
+      where: { spaceId_userId: { spaceId: h.id, userId: h.id } },
+      data: { role: "member" },
+    });
+    expect(
+      await runAsTenant(h.first, () => h.prisma.payment.count({ where: { userId: h.id } })),
+    ).toBe(0);
+    expect(await h.spent(h.first)).toBe(700);
+    expect(await h.pay(h.second, 400)).toMatchObject({ refused: "over_limit", spent: 700 });
+  });
+
+  it("never counts another person's payments", async () => {
+    const h = await payer();
+    const other = await payer();
+    expect(await other.pay(other.first, 900)).toBeNull();
+    expect(await h.spent(h.first)).toBe(0);
+    expect(await h.pay(h.first, 900)).toBeNull();
+  });
+});

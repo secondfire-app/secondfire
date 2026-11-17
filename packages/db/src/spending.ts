@@ -9,6 +9,7 @@ import { spendingPeriodStart } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
 import type { PrismaClient } from "./client.js";
 import { Prisma } from "./client.js";
+import { koalaCountWholeSpending } from "./koala-access-spending.js";
 import { runAsSystem } from "./row-security.js";
 
 type SpendingClient = Pick<
@@ -73,13 +74,16 @@ async function spentIn(
   userId: string,
   limit: StoredSpendingLimit,
   now: Date,
+  tx?: Pick<SpendingTx, "$queryRaw">,
 ): Promise<number> {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { timezone: true } });
   const since = spendingPeriodStart(limit.period, limit.startsAt, user?.timezone, now);
-  const { _sum } = await prisma.payment.aggregate({
-    _sum: { amount: true },
-    where: { userId, currency: limit.currency, releasedAt: null, createdAt: { gte: since } },
-  });
+  const { _sum } = await koalaCountWholeSpending(tx, () =>
+    prisma.payment.aggregate({
+      _sum: { amount: true },
+      where: { userId, currency: limit.currency, releasedAt: null, createdAt: { gte: since } },
+    }),
+  );
   return _sum.amount ?? 0;
 }
 
@@ -128,7 +132,11 @@ export async function recordPayment(
     });
     if (existing && !existing.releasedAt) return null;
     const limit = await loadSpendingLimit(tx, input.userId);
-    const refusal = judge(limit, limit ? await spentIn(tx, input.userId, limit, now) : 0, input);
+    const refusal = judge(
+      limit,
+      limit ? await spentIn(tx, input.userId, limit, now, tx) : 0,
+      input,
+    );
     if (refusal || input.amount === null || input.currency === null) return refusal;
     const data = {
       userId: input.userId,
