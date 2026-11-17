@@ -76,9 +76,7 @@ function builtinParameters(tool: ConnectorTool) {
       }),
     });
   }
-  if (tool.name === "remember") {
-    return Type.Object({ content: Type.String(), old_text: Type.Optional(Type.String()) });
-  }
+  if (tool.name === "remember") return jsonSchemaParameters(tool.inputSchema);
   if (tool.name === "shell" || tool.name === "user_computer_shell") {
     return Type.Object({
       command: Type.String(),

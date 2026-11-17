@@ -303,6 +303,8 @@ export interface SandboxCapabilities {
 }
 
 export interface ConnectorTool {
+  /** Koala fork: trusted routing metadata for the installation's common memory sheets. */
+  koalaSharedMemory?: boolean;
   name: string;
   description: string;
   inputSchema: Record<string, unknown>;
@@ -391,6 +393,7 @@ export interface MemorySnapshot {
     content: string;
     revision: number;
     updatedAt?: string;
+    koalaUse?: { label: string; priority: number; pending: boolean };
   }>;
 }
 

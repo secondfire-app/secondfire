@@ -31,6 +31,7 @@ import { z } from "zod";
 import { allowPrivateHttpSecretOrigins } from "./bot-secrets.js";
 import { BROWSER_ACT_KINDS } from "./browser-tools.js";
 import { koalaEmailDraftDefinition } from "./koala-access-email-definition.js";
+import { koalaUsePromotionDefinition } from "./koala-use-definition.js";
 import { SCHEDULE_TIMING_FIELDS } from "./schedule-tools.js";
 import { SCRATCHPAD_NOTES_MAX_LENGTH, SCRATCHPAD_TITLE_MAX_LENGTH } from "./scratchpad-tools.js";
 import { messageUserMaxLength } from "./user-progress.js";
@@ -253,6 +254,7 @@ const fleetGroupTargetProperties = {
 
 export const builtinAgentTools: ConnectorTool[] = [
   koalaEmailDraftDefinition,
+  koalaUsePromotionDefinition,
   {
     name: "generate_image",
     description:
@@ -767,10 +769,23 @@ export const builtinAgentTools: ConnectorTool[] = [
   },
   {
     name: "remember",
-    description: `Save one short new fact to your memory, one call per fact. To change or drop a fact, pass old_text from its entry with new or empty content. Holds ${BOT_MEMORY_MAX_BYTES / 1024} KB.`,
+    description: `Save fact (${BOT_MEMORY_MAX_BYTES / 1024} KB). old_text edits/deletes; read_only opens path (content=""). Default chat/bot; make_common asks.`,
     inputSchema: {
       type: "object",
       properties: {
+        path: {
+          type: "string",
+        },
+        scope: {
+          type: "string",
+          enum: ["bot", "user"],
+        },
+        read_only: {
+          type: "boolean",
+        },
+        make_common: {
+          type: "boolean",
+        },
         content: { type: "string" },
         old_text: { type: "string" },
       },

@@ -4,10 +4,12 @@ import type { ComputerMode } from "@rakazo/contracts";
 import { ATTACHMENT_MAX_BYTES } from "@rakazo/contracts";
 import { redactSecrets } from "@rakazo/core";
 import { PLOT_TOOL_GUIDE, searchChartCatalog } from "@rakazo/core/plot-catalog";
+import type { PrismaClient } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { JSDOM } from "jsdom";
-import { displayBotWorkspacePath, resolveBotWorkspacePath } from "./computer-support.js";
+import { displayBotWorkspacePath } from "./computer-support.js";
 import type { ExecutorDeps } from "./executor-deps.js";
+import { koalaUseListFiles, koalaUseReadFile, koalaUseWriteFile } from "./koala-use-files.js";
 import { TOOL_RESULT_TEXT_LIMIT } from "./pi-runtime-limits.js";
 import type { PlotSpec } from "./plot-tool.js";
 import {
@@ -20,6 +22,7 @@ import { publishMessage } from "./run-messages.js";
 import { attachWorkspaceFileToThread } from "./thread-artifacts.js";
 /** The bot workspace a run reaches on its computer. */
 export type RunWorkspace = {
+  prisma?: PrismaClient;
   botId: string;
   computerMode: ComputerMode;
   computer: () => Promise<ComputerRef>;
@@ -158,20 +161,18 @@ export async function listFilesFromTool(
   workspace: RunWorkspace,
   args: Record<string, unknown>,
 ) {
-  const { botId, computerMode, computer, context, runSecrets } = workspace;
+  const { botId, computerMode, context, runSecrets } = workspace;
   const requestedPath = String(args.path ?? "");
-  const entries = await sandbox.listFiles(
-    await computer(),
-    resolveBotWorkspacePath(computerMode, botId, requestedPath),
-    context,
-  );
+  const entries = await koalaUseListFiles(sandbox, workspace, requestedPath);
   return {
     path: requestedPath,
     entries: entries.map((entry) => ({
       ...entry,
       // A file name can carry a value an earlier command or page wrote.
       path: redactSecrets(
-        displayBotWorkspacePath(computerMode, botId, requestedPath, entry.path),
+        workspace.prisma && context.runId
+          ? entry.path
+          : displayBotWorkspacePath(computerMode, botId, requestedPath, entry.path),
         runSecrets,
       ),
     })),
@@ -183,12 +184,11 @@ export async function readFileFromTool(
   workspace: RunWorkspace,
   args: Record<string, unknown>,
 ) {
-  const { botId, computerMode, computer, context, runSecrets } = workspace;
+  const { runSecrets } = workspace;
   const filePath = String(args.path ?? "");
-  const storedPath = resolveBotWorkspacePath(computerMode, botId, filePath);
   let bytes: Uint8Array;
   try {
-    bytes = await sandbox.readFile(await computer(), storedPath, context, {
+    bytes = await koalaUseReadFile(sandbox, workspace, filePath, {
       maxBytes: MAX_MODEL_FILE_BYTES,
     });
   } catch (error) {
@@ -237,7 +237,7 @@ export async function renderPlotFromTool(
   workspace: RunWorkspace,
   finish: (result: unknown) => Promise<unknown>,
 ) {
-  const { botId, computerMode, computer, context, runSecrets } = workspace;
+  const { botId, runSecrets } = workspace;
   if (args.charts !== undefined) {
     const query = typeof args.charts === "string" ? args.charts : undefined;
     return {
@@ -256,12 +256,9 @@ export async function renderPlotFromTool(
     const dataPath =
       typeof args.data_path === "string" && args.data_path ? args.data_path : undefined;
     if (!rows && dataPath) {
-      const bytes = await deps.sandbox.readFile(
-        await computer(),
-        resolveBotWorkspacePath(computerMode, botId, dataPath),
-        context,
-        { maxBytes: deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES },
-      );
+      const bytes = await koalaUseReadFile(deps.sandbox, workspace, dataPath, {
+        maxBytes: deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES,
+      });
       checkingSpec = true;
       rows = parsePlotData(dataPath, new TextDecoder().decode(bytes));
     }
@@ -273,14 +270,7 @@ export async function renderPlotFromTool(
     const outPath =
       typeof args.path === "string" && args.path ? args.path : `charts/plot-${Date.now()}.png`;
     workspace.markDirty();
-    await deps.sandbox.writeFile(
-      await computer(),
-      {
-        path: resolveBotWorkspacePath(computerMode, botId, outPath),
-        content: png,
-      },
-      context,
-    );
+    await koalaUseWriteFile(deps.sandbox, workspace, outPath, png);
     let attached = false;
     const chartName = outPath.split("/").pop() ?? "chart";
     const chartRows = rows ?? (args.spec as { data?: unknown[] }).data ?? [];

@@ -165,6 +165,7 @@ export function createConnectorRuntime(
     secrets,
     {
       stdioEnabled: env.mcpStdioEnabled,
+      koalaSpaceMemory: env.spaceMemory,
       allowedCommands: env.mcpStdioAllowedCommands,
       ...env.mcpStdio,
       network,

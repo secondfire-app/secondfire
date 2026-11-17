@@ -1,11 +1,13 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { isIdentityConfirmationRequired } from "@rakazo/contracts";
+import type { KoalaUseArchiveSkipped } from "@rakazo/contracts";
+import { isIdentityConfirmationRequired, KoalaUseArchiveSkippedSchema } from "@rakazo/contracts";
 import { Button, Spinner } from "@rakazo/ui-web";
 import { useRef, useState } from "react";
 import { recheckSessionOnUnauthorized, rpc } from "../lib/rpc";
 import { errorText } from "../lib/user-error";
 import { SuccessPop } from "./ai/primitives";
 import { useIdentityConfirmation } from "./ConfirmIdentityDialog";
+import { KoalaUseImportResult } from "./koala-use-import-result";
 import { SettingsRow } from "./SettingsRows";
 
 export function AccountDataSettings({
@@ -20,12 +22,14 @@ export function AccountDataSettings({
   const fileInput = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<"export" | "import" | null>(null);
   const [imported, setImported] = useState(false);
+  const [skipped, setSkipped] = useState<KoalaUseArchiveSkipped>([]);
   const [error, setError] = useState<string | null>(null);
 
   async function exportData() {
     if (pending) return;
     setPending("export");
     setImported(false);
+    setSkipped([]);
     setError(null);
     try {
       const { token } = await withIdentityConfirmation(() => rpc.export.accountToken());
@@ -45,6 +49,7 @@ export function AccountDataSettings({
     if (pending) return;
     setPending("import");
     setImported(false);
+    setSkipped([]);
     setError(null);
     try {
       const response = await fetch("/api/account/import", {
@@ -61,6 +66,9 @@ export function AccountDataSettings({
         setError(typeof body?.error === "string" ? body.error : t`Could not continue`);
         return;
       }
+      const body = await response.json().catch(() => null);
+      const result = KoalaUseArchiveSkippedSchema.safeParse(body?.koalaUseSkipped);
+      setSkipped(result.success ? result.data : []);
       await onImported?.().catch(() => undefined);
       setImported(true);
     } catch {
@@ -116,6 +124,7 @@ export function AccountDataSettings({
           </>
         }
       >
+        <KoalaUseImportResult skipped={skipped} />
         {error ? (
           <p role="alert" className="mt-2 text-body-sm text-destructive">
             {error}

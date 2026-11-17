@@ -396,10 +396,11 @@ describe("agent access screens after the comparison (15, 60)", () => {
 
 describe("the access pill is one tap away on every tab of the agent panel", () => {
   const Panel = koalaAccessBotSettings(
-    (_props: { bot: Bot; view?: string; onExport: () => Promise<void> }) => (
+    // As the agent's panel does: the pill in its own row under the tabs, or under the koala.
+    (props: { bot: Bot; view?: string; onExport: () => Promise<void> }) => (
       <>
         <p>Management controls</p>
-        <KoalaAccessEntry />
+        <KoalaAccessEntry bar={props.view !== "settings"} />
       </>
     ),
   );
@@ -408,10 +409,11 @@ describe("the access pill is one tap away on every tab of the agent panel", () =
       button.textContent?.includes("Who can use it"),
     );
   it.each(["computer", "routines", "pages", "checks"])(
-    "shows the pill above the %s tab and opens the list in one tap",
+    "shows one pill under the tabs of the %s tab and opens the list in one tap",
     async (view) => {
       await show(<Panel bot={bot} view={view} onExport={async () => {}} />);
       expect(host.querySelector('[data-testid="koala-access-entry-bar"]')).not.toBeNull();
+      expect(pills()).toHaveLength(1);
       await act(async () => pills()[0]!.click());
       expect(host.querySelector('[data-testid="koala-access-agent"]')).not.toBeNull();
     },

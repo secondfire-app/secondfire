@@ -84,6 +84,9 @@ interface Harness {
   resolveSave: (result: DesktopSetupResult) => void;
 }
 
+/** Koala fork: what the next mount's first `state` answer adds to the usual one. */
+let firstState: Partial<DesktopSetupState> = {};
+
 function mount(saved: DesktopSetup | null, locale = ENGLISH, platform = "linux"): Harness {
   document.body.innerHTML = setupBody ?? "";
   const checkCalls: Array<Deferred<DesktopReachability>> = [];
@@ -140,7 +143,12 @@ function mount(saved: DesktopSetup | null, locale = ENGLISH, platform = "linux")
   new Function(setupScript)();
 
   const initState = stateCalls.shift();
-  initState?.resolve({ defaultLocalUrl: DEFAULT_LOCAL_URL, cloudUrl: CLOUD_URL, saved });
+  initState?.resolve({
+    defaultLocalUrl: DEFAULT_LOCAL_URL,
+    cloudUrl: CLOUD_URL,
+    saved,
+    ...firstState,
+  });
   return {
     nextCheck: () => {
       const call = checkCalls.shift();
@@ -184,6 +192,34 @@ describe("setup", () => {
     vi.useRealTimers();
     document.body.innerHTML = "";
     delete (window as { rakazoSetup?: RakazoSetup }).rakazoSetup;
+    firstState = {};
+  });
+
+  it("offers only the server choice when the build offers neither Cloud nor This computer", async () => {
+    firstState = { cloudUrl: "", localStack: false };
+    const ui = await boot(null);
+
+    const shown = [...document.querySelectorAll<HTMLInputElement>('input[name="mode"]')].filter(
+      (input) => !input.closest("label")?.hidden,
+    );
+    expect(shown.map((input) => input.value)).toEqual(["existing"]);
+    expect(element<HTMLInputElement>("mode-new").disabled).toBe(true);
+    expect(element<HTMLInputElement>("mode-existing").checked).toBe(true);
+    expect(element("panel-existing").hidden).toBe(false);
+    expect(element("panel-new").hidden).toBe(true);
+    expect(document.activeElement).toBe(element("server-url"));
+
+    element<HTMLInputElement>("server-url").value = "one.example";
+    element<HTMLFormElement>("setup").requestSubmit();
+    await flush();
+    expect(ui.saves).toEqual([{ mode: "existing", serverUrl: "one.example", headers: {} }]);
+    expect(ui.starts()).toBe(0);
+  });
+
+  it("keeps This computer when the answer does not say whether it is offered", async () => {
+    await boot(null);
+    expect(element<HTMLInputElement>("mode-new").closest("label")?.hidden).toBe(false);
+    expect(element<HTMLInputElement>("mode-new").disabled).toBe(false);
   });
 
   it("keeps an address edited while the connection check is pending", async () => {

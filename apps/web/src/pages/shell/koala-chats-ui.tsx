@@ -1,15 +1,41 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { KoalaChatSummary } from "@rakazo/contracts";
-import { Button, LogoAvatar } from "@rakazo/ui-web";
-import { Lock, MoreHorizontal, Plus, Users } from "lucide-react";
+import type { Bot, KoalaChatSummary } from "@rakazo/contracts";
+import { displayName } from "@rakazo/core";
+import { BotAvatar, Button, LogoAvatar } from "@rakazo/ui-web";
+import { List, Lock, MoreHorizontal, Plus, Users } from "lucide-react";
 import { useState } from "react";
 import {
   KoalaAccessDialog,
   KoalaAccessPill,
   useKoalaAccessMutation,
 } from "../../components/koala-access-ui";
+import { koalaUseArchiveTitle } from "../../components/koala-use-archive-title";
 import { useKoalaChatsContext } from "./koala-chats-data";
 import { KoalaChatSharingSheet } from "./koala-chats-sharing";
+import { KoalaEmptyPage } from "./koala-look";
+
+/** True when the chat has no title of its own, so its name on screen is its day. */
+export const koalaChatNamedByDay = (chat: Pick<KoalaChatSummary, "kind" | "title">) =>
+  chat.kind !== "primary" && !chat.title;
+
+/**
+ * A chat's name on screen. One without a title is called by the day it was opened
+ * («Chat, 17 novembre»), so it is not mistaken for the «Nuova chat» command and keeps its name
+ * when it is updated. Display only: no title is saved.
+ */
+export function useKoalaChatTitle() {
+  const { t, i18n } = useLingui();
+  return (chat: Pick<KoalaChatSummary, "kind" | "title" | "updatedAt" | "createdAt">) => {
+    if (chat.kind === "primary") return t`Agent activity`;
+    const titled = koalaUseArchiveTitle(chat.title, i18n);
+    if (titled) return titled;
+    const day = new Date(chat.createdAt ?? chat.updatedAt).toLocaleDateString(i18n.locale || "en", {
+      day: "numeric",
+      month: "long",
+    });
+    return t`Chat, ${day}`;
+  };
+}
 
 export function KoalaChatRow({
   chat,
@@ -23,11 +49,12 @@ export function KoalaChatRow({
   onRename: () => void;
 }) {
   const { t, i18n } = useLingui();
-  const title = chat.kind === "primary" ? t`Agent activity` : chat.title || t`New chat`;
+  const title = useKoalaChatTitle()(chat);
   return (
     <div
       data-koala-chat-row={chat.threadId}
       data-koala-touch-rows
+      data-koala-chosen={selected ? "" : undefined}
       className={`group/chat flex min-h-[42px] items-center gap-1 rounded-lg ps-[60px] pe-3 md:min-h-9 ${selected ? "bg-muted font-medium text-foreground" : "text-muted-foreground"}`}
     >
       <button
@@ -57,7 +84,8 @@ export function KoalaChatRow({
             aria-label={t`Unread`}
             className="ms-auto size-2 shrink-0 rounded-full bg-unread"
           />
-        ) : (
+        ) : koalaChatNamedByDay(chat) ? null : (
+          // A chat named by its day does not repeat the day on the right.
           <time
             className="ms-auto shrink-0 text-label text-muted-foreground"
             dateTime={chat.updatedAt}
@@ -202,6 +230,7 @@ export function KoalaRetainedAgents() {
 export function KoalaChatHeading() {
   const state = useKoalaChatsContext();
   const { t } = useLingui();
+  const chatTitle = useKoalaChatTitle();
   if (!state?.chat || state.removed) return null;
   const chat = state.chat;
   return (
@@ -209,9 +238,7 @@ export function KoalaChatHeading() {
       data-koala-chat-title
       className="absolute inset-x-3 top-[62px] z-10 flex items-center justify-center gap-2 text-body-sm"
     >
-      <span className="max-w-[55%] truncate font-medium">
-        {chat.kind === "primary" ? t`Agent activity` : chat.title || t`New chat`}
-      </span>
+      <span className="max-w-[55%] truncate font-medium">{chatTitle(chat)}</span>
       {state.list.data?.multiPerson && chat.kind === "personal" ? (
         <KoalaAccessPill
           onClick={() => state.setSheet(true)}
@@ -229,39 +256,109 @@ export function KoalaChatHeading() {
   );
 }
 
-export function KoalaChatTranscriptNotice({ empty = false }: { empty?: boolean }) {
+/** Who greets whom in a new chat: the agent (its koala and name) and the person's name. */
+export type KoalaChatGreeting = {
+  bot: Pick<Bot, "id" | "name" | "color" | "avatarSet" | "koalaAppearance">;
+  person?: { name?: string | null; email?: string | null } | null;
+};
+
+/**
+ * The first name a new chat greets with, or nothing when the account has no real name: a name
+ * that is the e-mail address, its first part or a code would read «Ciao marta.bianchi@…».
+ */
+export function koalaGreetingName(person: KoalaChatGreeting["person"]): string | undefined {
+  const name = displayName(person?.name, "");
+  const email = person?.email?.trim().toLowerCase() ?? "";
+  const comparable = name.toLowerCase();
+  if (!name || name.includes("@")) return undefined;
+  if (email && (comparable === email || comparable === email.split("@")[0])) return undefined;
+  return name.split(/\s+/)[0];
+}
+
+export function KoalaChatTranscriptNotice({
+  empty = false,
+  greeting,
+}: {
+  empty?: boolean;
+  greeting?: KoalaChatGreeting;
+}) {
   const state = useKoalaChatsContext();
   if (!state?.chat || state.removed) return null;
   const privacy = state.list.data?.privacy;
-  if (state.chat.kind === "primary")
-    return (
+  if (state.chat.kind === "primary") {
+    const readers = (
+      <Trans>
+        People with full access, the owner and administrators can read agent activity. People with
+        limited access can read it only when their access includes activity.
+      </Trans>
+    );
+    // With nothing in it yet, the page says what it is, in the middle.
+    return empty ? (
+      <KoalaEmptyPage icon={<List />} title={<Trans>Agent activity</Trans>}>
+        {readers}
+      </KoalaEmptyPage>
+    ) : (
       <p className="mx-auto max-w-xl pb-3 text-center text-body-sm text-muted-foreground">
-        <Trans>
-          People with full access, the owner and administrators can read agent activity. People with
-          limited access can read it only when their access includes activity.
-        </Trans>
+        {readers}
       </p>
     );
-  if (empty && state.chat.owned && !state.chat.shared)
+  }
+  if (empty && state.chat.owned && !state.chat.shared) {
+    const privacyLine = (
+      <>
+        <Trans>It is private: you open it and you read it.</Trans>{" "}
+        {privacy?.policy === "owner" ? (
+          <Trans>The owner can also read it.</Trans>
+        ) : privacy?.policy === "owner_and_admins" ? (
+          <Trans>The owner and administrators can also read it.</Trans>
+        ) : null}{" "}
+        {state.list.data?.multiPerson ? (
+          <Trans>You can then share it with teams and people.</Trans>
+        ) : null}
+      </>
+    );
+    // A new chat greets: the agent's koala, the person's name, one question. Who can read the
+    // chat stays written under it.
+    if (greeting) {
+      const firstName = koalaGreetingName(greeting.person);
+      const agentName = greeting.bot.name;
+      return (
+        <div className="koala-greeting" data-koala-empty-chat>
+          <BotAvatar
+            avatarSet={greeting.bot.avatarSet}
+            koalaAppearance={greeting.bot.koalaAppearance}
+            color={greeting.bot.color}
+            identity={greeting.bot.id}
+            size={64}
+          />
+          {firstName ? (
+            <>
+              <p className="koala-greeting-title">
+                <Trans>Hi {firstName}</Trans>
+              </p>
+              <p className="koala-greeting-question">
+                <Trans>What do you ask {agentName}?</Trans>
+              </p>
+            </>
+          ) : (
+            <p className="koala-greeting-title">
+              <Trans>What do you ask {agentName}?</Trans>
+            </p>
+          )}
+          <p className="koala-greeting-note">{privacyLine}</p>
+        </div>
+      );
+    }
     return (
       <div
         className="my-auto flex flex-col items-center gap-5 py-12 text-center"
         data-koala-empty-chat
       >
         <LogoAvatar size={56} motion={false} />
-        <p className="max-w-sm text-body text-muted-foreground">
-          <Trans>It is private: you open it and you read it.</Trans>{" "}
-          {privacy?.policy === "owner" ? (
-            <Trans>The owner can also read it.</Trans>
-          ) : privacy?.policy === "owner_and_admins" ? (
-            <Trans>The owner and administrators can also read it.</Trans>
-          ) : null}{" "}
-          {state.list.data?.multiPerson ? (
-            <Trans>You can then share it with teams and people.</Trans>
-          ) : null}
-        </p>
+        <p className="max-w-sm text-body text-muted-foreground">{privacyLine}</p>
       </div>
     );
+  }
   return (
     <div className="space-y-3 pb-3 text-center text-body-sm text-muted-foreground">
       {!state.chat.shared && state.list.data?.multiPerson && privacy ? (

@@ -158,6 +158,7 @@ export const BoardEventSchema = z.object({
   spaceId: Id,
   boardId: Id.optional(),
   ticketId: Id.optional(),
+  commentId: Id.optional(),
   createdAt: z.string(),
 });
 export type BoardEvent = z.infer<typeof BoardEventSchema>;

@@ -8,6 +8,7 @@ import { historyCompactJob } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
 import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
+import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { createLogger, createTestSink, installLogger, wrapJobPayload } from "@rakazo/logging";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -438,7 +439,7 @@ function compactionHarness(
   };
   const jobs = { enqueue: vi.fn(async () => undefined) };
   const deps = {
-    prisma: prisma as unknown as PrismaClient,
+    prisma: withKoalaFullAccessFixture(prisma) as unknown as PrismaClient,
     runtime: runtime as unknown as AgentRuntime,
     jobs: jobs as unknown as JobPublisher,
     memoryProviders,

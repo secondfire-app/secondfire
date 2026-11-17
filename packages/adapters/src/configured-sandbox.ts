@@ -24,6 +24,10 @@ import {
 } from "./computer-provider-registry.js";
 import { manageComputerWorkspaceDirectories } from "./computer-workspace.js";
 import { credentialDigest } from "./credential-digest.js";
+import {
+  koalaUseRemoveProviderFiles,
+  koalaUseResolveProviderPaths,
+} from "./koala-use-provider-paths.js";
 import { sandboxNotFoundError } from "./sandbox-errors.js";
 import { createSandboxProvider } from "./sandbox-factory.js";
 
@@ -361,6 +365,25 @@ export class ConfiguredSandbox implements SandboxProvider {
 
   async hasMountedHome(computer: ComputerRef, context: AdapterContext) {
     return (await this.route(computer)).hasMountedHome?.(computer, context) ?? false;
+  }
+
+  async koalaRemoveWorkspaceFiles(computer: ComputerRef, paths: string[], context: AdapterContext) {
+    return koalaUseRemoveProviderFiles(await this.route(computer), computer, paths, context);
+  }
+
+  async koalaResolveWorkspacePaths(
+    computer: ComputerRef,
+    paths: string[],
+    context: AdapterContext,
+    options?: { common?: boolean },
+  ) {
+    return koalaUseResolveProviderPaths(
+      await this.route(computer),
+      computer,
+      paths,
+      context,
+      options,
+    );
   }
 
   async environment(computer: ComputerRef, context: AdapterContext) {

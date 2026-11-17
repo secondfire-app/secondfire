@@ -11,8 +11,13 @@ import {
   allocateTicketNumber,
   ensureBoard,
   findTicket,
+  KOALA_USE_PRIVATE_ASSIGNMENT,
   koalaTicketAssignee,
   koalaTicketWhere,
+  koalaUseEditAudience,
+  koalaUseOrigin,
+  koalaUseRecordOrigin,
+  koalaUseTicketTransaction,
   listTicketComments,
   toTicketCommentDto,
   toTicketDto,
@@ -91,6 +96,7 @@ export async function listBoardTickets(
   input: {
     spaceId: string;
     userId?: string;
+    runId?: string;
     status?: string;
     assigneeBotId?: string;
     cursor?: string;
@@ -143,16 +149,30 @@ export async function listBoardTickets(
 
 export async function getTicket(
   deps: TicketToolDeps,
-  input: { spaceId: string; userId?: string; ref: string },
+  input: { spaceId: string; userId?: string; runId?: string; ref: string },
 ) {
   const ref = input.ref.trim();
   if (!ref) return { error: "ref is required." };
   const board = await ensureBoard(deps.prisma, input.spaceId);
   const row =
-    (await findTicket(deps.prisma, input.spaceId, board, { ref, userId: input.userId })) ??
-    (await findTicket(deps.prisma, input.spaceId, board, { id: ref, userId: input.userId }));
+    (await findTicket(deps.prisma, input.spaceId, board, {
+      ref,
+      userId: input.userId,
+      runId: input.runId,
+    })) ??
+    (await findTicket(deps.prisma, input.spaceId, board, {
+      id: ref,
+      userId: input.userId,
+      runId: input.runId,
+    }));
   if (!row) return { error: `Ticket ${ref} not found.` };
-  const comments = await listTicketComments(deps.prisma, input.spaceId, row.id, input.userId);
+  const comments = await listTicketComments(
+    deps.prisma,
+    input.spaceId,
+    row.id,
+    input.userId,
+    input.runId,
+  );
   return {
     ticket: toTicketDto(row, board.ticketPrefix),
     comments: comments.map(toTicketCommentDto),
@@ -165,6 +185,7 @@ export async function createTicket(
     spaceId: string;
     botId?: string;
     userId: string;
+    runId?: string;
     title: string;
     description?: string;
     priority?: string;
@@ -180,8 +201,10 @@ export async function createTicket(
   if (!(await ownBotInSpace(deps, input, data.assigneeBotId))) return { error: "Unknown bot." };
   const board = await ensureBoard(deps.prisma, input.spaceId);
   const row = await deps.prisma.$transaction(async (tx) => {
+    const origin = await koalaUseOrigin(tx, input, true);
+    if (origin?.chatScoped && data.assigneeBotId !== input.botId) return null;
     const number = await allocateTicketNumber(tx, board.id);
-    return tx.ticket.create({
+    const row = await tx.ticket.create({
       data: {
         boardId: board.id,
         spaceId: input.spaceId,
@@ -194,7 +217,10 @@ export async function createTicket(
         createdByUserId: input.userId,
       },
     });
+    await koalaUseRecordOrigin(tx, "ticket", row.id, origin);
+    return row;
   });
+  if (!row) return { error: KOALA_USE_PRIVATE_ASSIGNMENT };
   await deps.onTicketChange?.({
     spaceId: input.spaceId,
     userId: input.userId,
@@ -212,6 +238,7 @@ export async function updateTicket(
     spaceId: string;
     botId?: string;
     userId: string;
+    runId?: string;
     id: string;
     title?: string;
     description?: string | null;
@@ -226,7 +253,11 @@ export async function updateTicket(
   if (data.assigneeBotId && !(await ownBotInSpace(deps, input, data.assigneeBotId)))
     return { error: "Unknown bot." };
   const board = await ensureBoard(deps.prisma, input.spaceId);
-  const result = await deps.prisma.$transaction(async (tx) => {
+  const transact = koalaUseTicketTransaction(deps.prisma, data.id, {
+    ...input,
+    nextAssigneeBotId: data.assigneeBotId,
+  });
+  const result = await transact(async (tx) => {
     await tx.$queryRaw`SELECT id FROM tickets WHERE id = ${data.id} AND "spaceId" = ${input.spaceId} FOR UPDATE`;
     const current = await tx.ticket.findFirst({
       where: {
@@ -260,6 +291,7 @@ export async function updateTicket(
     };
   });
   if (!result) return { error: "Ticket not found." };
+  if ("error" in result) return result;
   await deps.onTicketChange?.({
     spaceId: input.spaceId,
     userId: input.userId,
@@ -277,6 +309,7 @@ export async function commentTicket(
     spaceId: string;
     botId?: string;
     userId?: string;
+    runId?: string;
     id: string;
     body: string;
   },
@@ -287,9 +320,14 @@ export async function commentTicket(
   const ticket = await findTicket(deps.prisma, input.spaceId, board, {
     id: input.id,
     userId: input.userId,
+    runId: input.runId,
   });
   if (!ticket) return { error: "Ticket not found." };
   const row = await deps.prisma.$transaction(async (tx) => {
+    if (input.runId && !input.userId) throw new Error("Resource not found");
+    const origin = input.runId
+      ? await koalaUseOrigin(tx, { ...input, userId: input.userId! }, true)
+      : null;
     const comment = await tx.ticketComment.create({
       include: { authorBot: { select: { name: true } }, authorUser: { select: { name: true } } },
       data: {
@@ -300,7 +338,29 @@ export async function commentTicket(
         body: parsed.data.body,
       },
     });
-    await tx.ticket.update({ where: { id: ticket.id }, data: { updatedAt: new Date() } });
+    const widerParent =
+      origin?.chatScoped &&
+      input.userId &&
+      (
+        await koalaUseEditAudience(
+          tx,
+          { ...input, userId: input.userId },
+          {
+            kind: "ticket",
+            id: ticket.id,
+            botIds: [
+              ...new Set(
+                [ticket.assigneeBotId, ticket.createdByBotId].filter((id): id is string =>
+                  Boolean(id),
+                ),
+              ),
+            ],
+          },
+        )
+      ).requiresConsent;
+    if (!widerParent)
+      await tx.ticket.update({ where: { id: ticket.id }, data: { updatedAt: new Date() } });
+    await koalaUseRecordOrigin(tx, "comment", comment.id, origin);
     return comment;
   });
   await deps.onTicketChange?.({
@@ -308,6 +368,7 @@ export async function commentTicket(
     userId: input.userId,
     boardId: board.id,
     ticketId: ticket.id,
+    commentId: row.id,
     assigneeBotId: ticket.assigneeBotId,
     wakeAssignee: false,
   });

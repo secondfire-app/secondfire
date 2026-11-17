@@ -150,8 +150,10 @@ async function render(running: boolean) {
 }
 it.each([
   { width: 479, running: false, display: "full" },
-  { width: 393, running: false, display: "icon" },
-  { width: 375, running: true, display: "icon" },
+  // Koala: on a phone the model is written in words (104px at most) or moves to the «+» menu;
+  // there is no icon-only state.
+  { width: 393, running: false, display: "full" },
+  { width: 375, running: true, display: "menu" },
   { width: 360, running: true, display: "menu" },
 ])(
   "reserves text, send/stop and microphone before the model: %j",
@@ -179,3 +181,81 @@ it.each([
     }
   },
 );
+
+it("graphic review: without a subscription the invitation is a line above the field", async () => {
+  viewport = 393;
+  const onOpenSettings = vi.fn();
+  const onAcknowledge = vi.fn();
+  const onOpen = vi.fn();
+  const show = (unavailableModel: string | null, noticeId: string | null) =>
+    act(async () =>
+      root.render(
+        <Composer
+          artifactTarget={{ botId: "invented" }}
+          activeName="Legale"
+          running={false}
+          pendingAttachments={[]}
+          attachmentNotice={null}
+          sendError={null}
+          runError={null}
+          runErrorId={null}
+          onOpenModels={() => {}}
+          onOpenConnections={() => {}}
+          onOpenBilling={() => {}}
+          onRunErrorPresented={() => {}}
+          onDismissError={() => {}}
+          sending={false}
+          fileInputRef={createRef()}
+          onAttachmentPick={() => false}
+          onRemoveAttachment={() => {}}
+          onSend={async () => true}
+          onStop={async () => {}}
+          draftKey="notice-test"
+          enterToSend
+          modelPicker={
+            <ComposerModelPickerView
+              value={{
+                choice: null,
+                effective: null,
+                defaultModel: null,
+                defaultFromAgent: false,
+                connections: [],
+                noticeId,
+                unavailableModel,
+              }}
+              group={false}
+              onChoose={() => {}}
+              onAcknowledge={onAcknowledge}
+              onOpenSettings={onOpenSettings}
+              onOpen={onOpen}
+            />
+          }
+        />,
+      ),
+    );
+  await show(null, null);
+  const slot = container.querySelector("[data-koala-composer-notice-slot]")!;
+  // The line sits right above the field, and the field has no «Connect» key of its own.
+  expect(slot.nextElementSibling?.getAttribute("data-testid")).toBe("composer-bar");
+  expect(slot.textContent).toContain("No subscription connected");
+  expect(container.querySelector('[data-testid="composer-bar"] [data-koala-model]')).toBeNull();
+  // As the menu did when it opened: fresh data once, when the line appears.
+  expect(onOpen).toHaveBeenCalledOnce();
+  const connect = () =>
+    slot.querySelector<HTMLButtonElement>('[aria-label="Connect a subscription"]')!;
+  expect(connect().textContent).toBe("Connect");
+  expect(connect().hasAttribute("data-koala-touch")).toBe(true);
+  await act(async () => connect().click());
+  expect(onOpenSettings).toHaveBeenCalledOnce();
+  expect(onAcknowledge).not.toHaveBeenCalled();
+  // A chosen model that is gone: the line says so once, and closing it confirms it was read.
+  await show("Sonnet 4.6", "notice-1");
+  expect(slot.querySelector('[role="status"]')?.textContent).toBe(
+    "Sonnet 4.6 is no longer available: you now use the default.",
+  );
+  await act(async () => slot.querySelector<HTMLButtonElement>('[aria-label="Dismiss"]')!.click());
+  expect(onAcknowledge).toHaveBeenCalledExactlyOnceWith("notice-1");
+  // Going to connect confirms it too.
+  await act(async () => connect().click());
+  expect(onAcknowledge).toHaveBeenCalledTimes(2);
+});

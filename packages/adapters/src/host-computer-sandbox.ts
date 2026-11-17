@@ -171,6 +171,15 @@ export class HostComputerSandbox implements SandboxProvider {
       context,
     );
   }
+  koalaResolveWorkspacePaths(computer: ComputerRef, paths: string[], context: AdapterContext) {
+    return this.one<Array<string | null>>(
+      { method: "koalaResolveWorkspacePaths", botId: computer.botId, paths },
+      context,
+    );
+  }
+  async koalaRemoveWorkspaceFiles(computer: ComputerRef, paths: string[], context: AdapterContext) {
+    await this.one({ method: "koalaRemoveWorkspaceFiles", botId: computer.botId, paths }, context);
+  }
   async readFile(
     computer: ComputerRef,
     path: string,

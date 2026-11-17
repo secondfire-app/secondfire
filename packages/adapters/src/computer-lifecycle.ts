@@ -54,6 +54,7 @@ import {
 } from "./computer-workspace.js";
 import { resolveAgentHomePath } from "./home.js";
 import { ObjectAgentHomeStore } from "./home-object-store.js";
+import { koalaUseReclaimExecutionLease } from "./koala-use-computer-lease.js";
 import { sandboxAllowanceUsedUp } from "./sandbox-allowance.js";
 import {
   isSandboxDamagedError,
@@ -930,19 +931,21 @@ export async function acquireComputerExecutionLease(
       if (ownsRun) await lockOwnedRun(tx, input);
       const now = new Date();
       const expiresAt = new Date(now.getTime() + EXECUTION_LEASE_MS);
-      const [reclaimed] = await tx.computerExecutionLease.updateManyAndReturn({
-        where: {
-          computerId: input.computerId,
-          botId: input.botId,
-          OR: [{ expiresAt: { lt: now } }, ...(ownsRun ? [{ runId: input.runId }] : [])],
-        },
-        data: {
-          runId: input.runId,
-          expiresAt,
-          fence: { increment: 1 },
-        },
-        select: { fence: true },
-      });
+      const [reclaimed] = await koalaUseReclaimExecutionLease(tx, input, () =>
+        tx.computerExecutionLease.updateManyAndReturn({
+          where: {
+            computerId: input.computerId,
+            botId: input.botId,
+            OR: [{ expiresAt: { lt: now } }, ...(ownsRun ? [{ runId: input.runId }] : [])],
+          },
+          data: {
+            runId: input.runId,
+            expiresAt,
+            fence: { increment: 1 },
+          },
+          select: { fence: true },
+        }),
+      );
       if (reclaimed) {
         return validateAcquiredComputerLease(tx, {
           computerId: input.computerId,

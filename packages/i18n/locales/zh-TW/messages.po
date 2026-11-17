@@ -1566,7 +1566,7 @@ msgstr "agent/new-sheet.md"
 
 #: apps/web/src/pages/shell/koala-person-call-view.tsx
 msgid "Agents"
-msgstr "Agents"
+msgstr "代理"
 
 #: apps/web/src/pages/shell/koala-person-call-view.tsx
 msgid "Agents and more"
@@ -2081,6 +2081,10 @@ msgstr "Attach file"
 msgid "Attachment"
 msgstr "附件"
 
+#: apps/web/src/components/koala-use-import-result.tsx
+msgid "Attachments"
+msgstr "附件"
+
 #: apps/mobile/components/add-custom-integration.tsx
 #: apps/web/src/pages/plugins/source-form.tsx
 msgid "Authentication"
@@ -2176,6 +2180,7 @@ msgstr "Awake"
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
 #: apps/web/src/components/koala-access-agent.tsx
+#: apps/web/src/components/koala-use-files.tsx
 #: apps/web/src/components/SettingsPageHeader.tsx
 #: apps/web/src/pages/AdminAccessPage.tsx
 #: apps/web/src/pages/AdminPluginsPage.tsx
@@ -2208,6 +2213,10 @@ msgstr "Back to chats"
 #: apps/web/src/pages/consultant/ConsultantShell.tsx
 msgid "Back to documents"
 msgstr "返回文件"
+
+#: apps/web/src/components/koala-use-files.tsx
+msgid "Back to files"
+msgstr "返回檔案"
 
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/Auth.tsx
@@ -2776,6 +2785,7 @@ msgstr "正在修改…"
 msgid "Chart failed to render: {error}"
 msgstr "圖表渲染失敗：{error}"
 
+#: apps/web/src/components/koala-use-files.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 msgid "Chat"
 msgstr "聊天"
@@ -3082,6 +3092,10 @@ msgstr "關閉聊天整理"
 msgid "Close computer"
 msgstr "關閉電腦"
 
+#: apps/web/src/components/koala-use-files.tsx
+msgid "Close files"
+msgstr "關閉檔案"
+
 #: apps/mobile/components/image-artifact-viewer.tsx
 msgid "Close image"
 msgstr "關閉圖片"
@@ -3253,6 +3267,10 @@ msgstr "留言"
 #: apps/web/src/pages/consultant/ConsultantViews.tsx
 msgid "Comment options"
 msgstr "留言選項"
+
+#: apps/web/src/components/koala-use-origin.tsx
+msgid "Common"
+msgstr "共用"
 
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/pages/plugins/use-catalog-browse.ts
@@ -3879,6 +3897,10 @@ msgstr "無法檢查已儲存的憑證。"
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "Could not check teaching status. Refresh the view to continue."
 msgstr "無法檢查教學狀態，請重新整理畫面以繼續。"
+
+#: apps/web/src/components/koala-use-clear.tsx
+msgid "Could not check this chat's saved items. Close this window and try again."
+msgstr "無法檢查此聊天儲存的內容。請關閉此視窗後重試。"
 
 #: apps/web/src/components/koala-access-teams.tsx
 msgid "Could not check which agents this person would lose. Close and try again."
@@ -4927,6 +4949,10 @@ msgstr "無法更新預設記憶範圍"
 msgid "Could not update wallet"
 msgstr "無法更新錢包"
 
+#: apps/web/src/components/koala-use-files.tsx
+msgid "Could not upload this file"
+msgstr "無法上傳此檔案"
+
 #: apps/web/src/components/ComputersUnavailableHint.tsx
 msgid "Could not verify computer setup ({failureMessage}). Fix the connection, then check again."
 msgstr "無法驗證電腦設定（{failureMessage}）。請修復連線後再次檢查。"
@@ -5459,6 +5485,10 @@ msgstr "刪除此檢查？"
 msgid "Delete this routine?"
 msgstr "要刪除此例行任務嗎？"
 
+#: apps/web/src/components/koala-use-consent.tsx
+msgid "Delete this shared item?"
+msgstr "刪除此共用項目？"
+
 #: apps/mobile/app/(settings)/space.tsx
 #: apps/web/src/pages/SpaceSettingOverrides.tsx
 msgid "Delete this Space's credentials?"
@@ -5796,6 +5826,7 @@ msgstr "向下"
 msgid "Downgrade at renewal"
 msgstr "下次續訂時降級"
 
+#: apps/web/src/components/koala-use-files.tsx
 #: apps/web/src/pages/Artifacts.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
 msgid "Download"
@@ -6146,6 +6177,10 @@ msgstr "這裡的每個人都能看到這個空間的聊天、機器人和記憶
 msgid "Everyone in the company"
 msgstr "Everyone in the company"
 
+#: apps/web/src/components/koala-use-consent.tsx
+msgid "Everyone in the company will see it."
+msgstr "公司所有人都能看到。"
+
 #: apps/mobile/app/(settings)/messaging.tsx
 msgid "Everyone in this bot's space can read the chats it gets from {app}."
 msgstr "此機器人空間中的每個人都能閱讀它從 {app} 收到的聊天。"
@@ -6157,6 +6192,10 @@ msgstr "此機器人所在空間的每個人都能閱讀它從 {linkApp} 收到�
 #: apps/web/src/pages/shell/koala-composer-mentions.ts
 msgid "Everyone in this group"
 msgstr "Everyone in this group"
+
+#: apps/web/src/components/koala-use-consent.tsx
+msgid "Everyone who uses {name} will see it."
+msgstr "所有使用{name}的人都能看到。"
 
 #. placeholder {0}: first.name
 #: apps/web/src/components/ModelCredits.tsx
@@ -6303,6 +6342,18 @@ msgstr "要比較的欄位（選填）"
 #: apps/web/src/pages/McpServerForm.tsx
 #: apps/web/src/pages/SpaceSearch.tsx
 msgid "File"
+msgstr "檔案"
+
+#: apps/web/src/components/koala-use-files.tsx
+msgid "File not found"
+msgstr "找不到檔案"
+
+#: apps/web/src/components/koala-use-files.tsx
+msgid "File not found or cannot be previewed"
+msgstr "找不到檔案或無法預覽"
+
+#: apps/web/src/components/koala-use-files.tsx
+msgid "Files"
 msgstr "檔案"
 
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
@@ -6995,6 +7046,10 @@ msgstr "匯入 CSV"
 msgid "Import data"
 msgstr "匯入資料"
 
+#: apps/web/src/components/koala-use-archive-title.ts
+msgid "Imported private archive"
+msgstr "匯入的私人封存"
+
 #: apps/mobile/lib/board.ts
 #: apps/web/src/lib/ticket-status.ts
 msgid "In progress"
@@ -7595,6 +7650,7 @@ msgstr "載入中..."
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
 #: apps/web/src/components/koala-access-panel.tsx
+#: apps/web/src/components/koala-use-files.tsx
 #: apps/web/src/components/PageLoading.tsx
 #: apps/web/src/components/SpaceMembersSettings.tsx
 #: apps/web/src/pages/AdminAccessPage.tsx
@@ -7691,9 +7747,34 @@ msgstr "主模型"
 msgid "Make {0} a company administrator"
 msgstr "Make {0} a company administrator"
 
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Make common"
+msgstr "設為共用"
+
 #: apps/web/src/components/koala-access-company.tsx
 msgid "Make company administrator"
 msgstr "Make company administrator"
+
+#: apps/web/src/components/koala-use-consent.tsx
+msgid "Make this file common?"
+msgstr "將此檔案設為共用？"
+
+#: apps/web/src/components/koala-use-consent.tsx
+msgid "Make this memory common?"
+msgstr "將此記憶設為共用？"
+
+#: apps/web/src/components/koala-use-consent.tsx
+msgid "Make this memory sheet common?"
+msgstr "將此記憶表設為共用？"
+
+#: apps/web/src/components/koala-use-consent.tsx
+msgid "Make this saved item common?"
+msgstr "將此儲存的項目設為共用？"
+
+#: apps/web/src/components/koala-use-consent.tsx
+msgid "Make this ticket and comment common?"
+msgstr "將此工單和留言設為共用？"
 
 #: apps/web/src/pages/BillingSettingsPanel.tsx
 #: apps/web/src/pages/SettingsOverlay.tsx
@@ -7852,6 +7933,10 @@ msgstr "成員（{0}）"
 msgid "Members ({count})"
 msgstr "成員 ({count})"
 
+#: apps/web/src/components/koala-use-clear.tsx
+msgid "Memories, notes, tickets and files belonging to this chat will be deleted. Items made common will remain."
+msgstr "此聊天的記憶、筆記、工單和檔案將被刪除。已設為共用的內容會保留。"
+
 #: apps/web/src/components/koala-access-boundaries.tsx
 msgid "memory"
 msgstr "memory"
@@ -7872,6 +7957,10 @@ msgstr "記憶"
 #: apps/web/src/pages/shell/agent-import-plan.tsx
 msgid "Memory {position}"
 msgstr "記憶 {position}"
+
+#: apps/web/src/components/koala-use-import-result.tsx
+msgid "Memory documents"
+msgstr "記憶文件"
 
 #: apps/web/src/pages/shell/agent-import-plan.tsx
 msgid "Memory for {title}"
@@ -8553,6 +8642,10 @@ msgstr "尚未共用任何文件"
 msgid "no effort"
 msgstr "無思考強度選項"
 
+#: apps/web/src/components/koala-use-files.tsx
+msgid "No files here"
+msgstr "這裡沒有檔案"
+
 #: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
 msgid "No history before November 16."
 msgstr "11月16日之前沒有歷史紀錄。"
@@ -8952,6 +9045,10 @@ msgstr "OAuth 客戶端金鑰（選填）"
 #: apps/web/src/pages/McpOAuthCallback.tsx
 msgid "OAuth connection failed"
 msgstr "OAuth 連線失敗"
+
+#: apps/web/src/components/koala-use-origin.tsx
+msgid "Of this chat"
+msgstr "屬於此聊天"
 
 #: apps/mobile/app/(settings)/computers.tsx
 #: apps/web/src/components/ComputerDeviceSettings.tsx
@@ -9552,6 +9649,11 @@ msgstr "待處理"
 #: apps/web/src/pages/shell/koala-person-call-view.tsx
 msgid "People"
 msgstr "People"
+
+#. placeholder {0}: audience.name
+#: apps/web/src/components/koala-use-consent.tsx
+msgid "People who read the chat {0} will see it."
+msgstr "能閱讀聊天{0}的人都能看到。"
 
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "People with full access, the owner and administrators can read agent activity. People with limited access can read it only when their access includes activity."
@@ -11097,6 +11199,10 @@ msgctxt "Koala tool name"
 msgid "Scratchpad complete"
 msgstr "Scratchpad complete"
 
+#: apps/web/src/components/koala-use-import-result.tsx
+msgid "Scratchpad items"
+msgstr "便箋"
+
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
 msgid "Scratchpad list"
@@ -12638,6 +12744,10 @@ msgstr "The closest access to the person applies: personal access, then team acc
 msgid "The closest access to the person applies: personal access, then team access. Anyone outside this list does not see {0}."
 msgstr "The closest access to the person applies: personal access, then team access. Anyone outside this list does not see {0}."
 
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "The computer is shared. Shell commands and apps can access other chats' files."
+msgstr "電腦由多人共用。Shell 指令和應用程式可以存取其他聊天的檔案。"
+
 #: apps/web/src/pages/settings-nav.ts
 msgid "The computer your bots work on."
 msgstr "你的機器人工作用的電腦。"
@@ -12815,6 +12925,10 @@ msgstr "這些檔案太大，無法匯入。"
 #: apps/web/src/lib/agent-import-errors.ts
 msgid "These files or choices no longer match. Choose the files again."
 msgstr "這些檔案或選項已不再相符。請重新選擇檔案。"
+
+#: apps/web/src/components/koala-use-import-result.tsx
+msgid "These private items were not imported because their agent is missing from the archive:"
+msgstr "由於封存中缺少對應的智慧體，下列私人項目未被匯入："
 
 #: apps/mobile/app/(settings)/memory-note.tsx
 #: apps/mobile/app/(settings)/memory.tsx
@@ -13042,6 +13156,10 @@ msgstr "This is the company rule for private chats. Only the owner can change it
 msgid "This item is blocked for bots. Allow it in the Vault, or dismiss the request."
 msgstr "此項目已對機器人封鎖。請在保管庫中允許，或忽略此請求。"
 
+#: apps/web/src/components/koala-use-consent.tsx
+msgid "This item will be deleted."
+msgstr "此項目將被刪除。"
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
 msgid "This limits only this Space's bots. Your other Spaces choose for their own."
@@ -13220,6 +13338,10 @@ msgctxt "Koala tool name"
 msgid "Ticket comment"
 msgstr "Ticket comment"
 
+#: apps/web/src/components/koala-use-import-result.tsx
+msgid "Ticket comments"
+msgstr "工單留言"
+
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
 msgid "Ticket create"
@@ -13234,6 +13356,10 @@ msgstr "Ticket get"
 msgctxt "Koala tool name"
 msgid "Ticket update"
 msgstr "Ticket update"
+
+#: apps/web/src/components/koala-use-import-result.tsx
+msgid "Tickets"
+msgstr "工單"
 
 #: apps/mobile/components/routine-schedule-editor.tsx
 #: apps/web/src/pages/RoutineSchedule.tsx
@@ -13707,6 +13833,10 @@ msgstr "更新進度"
 msgid "Update required"
 msgstr "需要更新"
 
+#: apps/web/src/components/koala-use-consent.tsx
+msgid "Update this shared item?"
+msgstr "更新此共用項目？"
+
 #: apps/mobile/app/(settings)/vault.tsx
 #: apps/mobile/lib/api.ts
 #: apps/web/src/components/VaultSettings.tsx
@@ -13756,6 +13886,7 @@ msgstr "升級"
 msgid "Upgrade now"
 msgstr "立即升級"
 
+#: apps/web/src/components/koala-use-files.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
 msgid "Upload"
 msgstr "上傳"
@@ -14822,3 +14953,19 @@ msgstr "放大"
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Zoom out"
 msgstr "縮小"
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "Chat, {day}"
+msgstr "聊天，{day}"
+
+#: apps/web/src/pages/ActivityList.tsx
+msgid "Here you find what the agents do while you are away."
+msgstr "你不在時代理所做的事情會顯示在這裡。"
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "Hi {firstName}"
+msgstr "你好，{firstName}"
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "What do you ask {agentName}?"
+msgstr "你想請{agentName}做什麼？"

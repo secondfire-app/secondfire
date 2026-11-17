@@ -34,6 +34,7 @@ import { notifyCommittedEvent, notifyRealtime } from "./event-stream.js";
 import type { FinalizeRunResult } from "./events.js";
 import { appendEventInTransaction, transientRunEventsWhere } from "./events.js";
 import { JsonObject, readJsonColumn } from "./json-column.js";
+import { koalaUseDenyMemoryPublication } from "./koala-use-memory-drafts.js";
 import { readMessageBlocks } from "./message-blocks.js";
 import { createThreadMessageInTransaction, loadMessageAuthor } from "./messages.js";
 import { deleteRunSecretsInTransaction } from "./run-secrets.js";
@@ -392,6 +393,20 @@ async function commitAnswerRunInput(
       where: { id: approvalEffect!.id },
       data: { status: allowed ? "approved" : "denied" },
     });
+    if (
+      !allowed &&
+      ["remember", "save_shared_memory", "save_memory"].includes(approvalEffect!.kind)
+    )
+      await koalaUseDenyMemoryPublication(
+        tx,
+        {
+          spaceId: input.spaceId,
+          userId: run.userId,
+          botId: run.botId,
+          runId: input.runId,
+        },
+        approvalEffect!.request,
+      );
     // "Always" on a card for a request to a site allows that site, never every site the tool can
     // reach, and on a batch allows each action in it, never every action the batch tool can run.
     const site = alwaysAllowedSite(approvalEffect!);

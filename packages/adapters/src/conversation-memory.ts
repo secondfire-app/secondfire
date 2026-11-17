@@ -10,6 +10,7 @@ import type { PrismaClient } from "@rakazo/db";
 import {
   effectiveMemoryScope,
   isPartialReplyClientNonce,
+  koalaUseOrigin,
   loadMessageAuthor,
   loadMessageAuthors,
   partialReplyClientNonce,
@@ -198,6 +199,7 @@ export async function retainRunConversation(
     },
   });
   if (!run?.sourceMessageId) return done;
+  if ((await koalaUseOrigin(deps.prisma, { ...run, runId: run.id }))?.chatScoped) return done;
   const thread = await deps.prisma.thread.findUnique({
     where: { id: run.threadId },
     select: { botId: true, groupId: true, spaceId: true, historyCompactionGeneration: true },

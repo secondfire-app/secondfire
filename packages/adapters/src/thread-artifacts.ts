@@ -30,7 +30,8 @@ import {
   withTransactionRetry,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
-import { resolveBotWorkspacePath } from "./computer-support.js";
+import { koalaUseAttachmentIds, koalaUseAttachmentPath } from "./koala-use-attachments.js";
+import { koalaUseReadFile, koalaUseWriteFile } from "./koala-use-files.js";
 
 export type MaterializedThreadFile = {
   name: string;
@@ -144,7 +145,13 @@ async function attachedArtifacts(
 ) {
   const rows = await prisma.artifact.findMany({
     where: {
-      id: { in: blocks.map((block) => block.artifactId) },
+      id: {
+        in: await koalaUseAttachmentIds(
+          prisma,
+          context,
+          blocks.map((block) => block.artifactId),
+        ),
+      },
       spaceId: context.spaceId,
     },
   });
@@ -171,16 +178,20 @@ export async function listCurrentTurnFiles(
   const attached = attachmentBlocks(blocks);
   if (!attached.length) return [];
   const byId = await attachedArtifacts(deps.prisma, attached, context);
-  return attached.map((block) => {
-    const row = byId.get(block.artifactId);
-    if (!row) throw new Error(`Attached file is unavailable: ${block.name}`);
-    if (row.size > (deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES)) {
-      throw new Error(
-        `Attached file exceeds the ${attachmentSizeLabel(deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES)} limit: ${row.name}`,
-      );
-    }
-    return threadFileMetadata(row);
-  });
+  return Promise.all(
+    attached.map(async (block) => {
+      const row = byId.get(block.artifactId);
+      if (!row) throw new Error(`Attached file is unavailable: ${block.name}`);
+      if (row.size > (deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES)) {
+        throw new Error(
+          `Attached file exceeds the ${attachmentSizeLabel(deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES)} limit: ${row.name}`,
+        );
+      }
+      const metadata = threadFileMetadata(row);
+      metadata.path = await koalaUseAttachmentPath(deps.prisma, context, row.id, metadata.path);
+      return metadata;
+    }),
+  );
 }
 
 export async function materializeCurrentTurnFiles(
@@ -219,13 +230,10 @@ async function materializeThreadFiles(
     const row = byId.get(block.artifactId);
     if (!row) throw new Error(`Attached file is unavailable: ${block.name}`);
     const metadata = threadFileMetadata(row);
-    const workspacePath = resolveBotWorkspacePath(
-      input.computerMode,
-      input.context.botId,
-      metadata.path,
-    );
+    metadata.path = await koalaUseAttachmentPath(deps.prisma, input.context, row.id, metadata.path);
+    const workspace = { ...input, prisma: deps.prisma, botId: input.context.botId };
     const exists = preserveExisting
-      ? await deps.sandbox.readFile(await input.computer(), workspacePath, input.context).then(
+      ? await koalaUseReadFile(deps.sandbox, workspace, metadata.path).then(
           () => true,
           () => false,
         )
@@ -238,11 +246,7 @@ async function materializeThreadFiles(
         );
       }
       input.markWorkspaceDirty?.();
-      await deps.sandbox.writeFile(
-        await input.computer(),
-        { path: workspacePath, content: bytes },
-        input.context,
-      );
+      await koalaUseWriteFile(deps.sandbox, workspace, metadata.path, bytes, row.id);
     }
     materialized.push(metadata);
   }

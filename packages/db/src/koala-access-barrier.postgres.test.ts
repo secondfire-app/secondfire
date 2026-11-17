@@ -547,13 +547,22 @@ suite("Koala hidden-agent database barrier", () => {
   });
   it("allows every restrictive barrier bypass only through the signed key helper", async () => {
     const policies = await owner.query(
-      `SELECT permissive,qual,with_check FROM pg_policies WHERE schemaname='public' AND policyname IN ('koala_access_visibility','koala_access_notices_own','koala_access_manager_update','koala_access_manager_delete')`,
+      `SELECT tablename,permissive,qual,with_check FROM pg_policies WHERE schemaname='public' AND policyname IN ('koala_access_visibility','koala_access_notices_own','koala_access_manager_update','koala_access_manager_delete')`,
     );
     expect(policies.rows.length).toBeGreaterThan(40);
     for (const policy of policies.rows) {
       expect(policy.permissive).toBe("RESTRICTIVE");
       for (const predicate of [policy.qual, policy.with_check].filter(Boolean)) {
-        expect(predicate).toMatch(/^\(\( SELECT app_rls_bypass\(\) AS app_rls_bypass\) OR /);
+        if (
+          ["koala_use_file_cleanup", "koala_use_file_writes", "koala_use_wake_origins"].includes(
+            policy.tablename,
+          )
+        ) {
+          // Internal lifecycle tables have no tenant branch at all.
+          expect(predicate).toBe("( SELECT app_rls_bypass() AS app_rls_bypass)");
+        } else {
+          expect(predicate).toMatch(/^\(\( SELECT app_rls_bypass\(\) AS app_rls_bypass\) OR /);
+        }
         expect(predicate.match(/rls_/g)).toHaveLength(2);
         expect(predicate).not.toContain("app.rls_bypass");
       }

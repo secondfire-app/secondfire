@@ -2080,6 +2080,10 @@ msgstr "Allegare un file alla chat"
 msgid "Attachment"
 msgstr "Allegato"
 
+#: apps/web/src/components/koala-use-import-result.tsx
+msgid "Attachments"
+msgstr "Allegati"
+
 #: apps/mobile/components/add-custom-integration.tsx
 #: apps/web/src/pages/plugins/source-form.tsx
 msgid "Authentication"
@@ -2175,6 +2179,7 @@ msgstr "Attivo"
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
 #: apps/web/src/components/koala-access-agent.tsx
+#: apps/web/src/components/koala-use-files.tsx
 #: apps/web/src/components/SettingsPageHeader.tsx
 #: apps/web/src/pages/AdminAccessPage.tsx
 #: apps/web/src/pages/AdminPluginsPage.tsx
@@ -2207,6 +2212,10 @@ msgstr "Torna alle chat"
 #: apps/web/src/pages/consultant/ConsultantShell.tsx
 msgid "Back to documents"
 msgstr "Torna ai documenti"
+
+#: apps/web/src/components/koala-use-files.tsx
+msgid "Back to files"
+msgstr "Torna ai file"
 
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/Auth.tsx
@@ -2775,6 +2784,7 @@ msgstr "Modifica…"
 msgid "Chart failed to render: {error}"
 msgstr "Impossibile mostrare il grafico: {error}"
 
+#: apps/web/src/components/koala-use-files.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 msgid "Chat"
 msgstr "Chat"
@@ -3081,6 +3091,10 @@ msgstr "Chiudi organizzazione delle chat"
 msgid "Close computer"
 msgstr "Chiudi computer"
 
+#: apps/web/src/components/koala-use-files.tsx
+msgid "Close files"
+msgstr "Chiudi i file"
+
 #: apps/mobile/components/image-artifact-viewer.tsx
 msgid "Close image"
 msgstr "Chiudi immagine"
@@ -3252,6 +3266,10 @@ msgstr "Commento"
 #: apps/web/src/pages/consultant/ConsultantViews.tsx
 msgid "Comment options"
 msgstr "Opzioni commento"
+
+#: apps/web/src/components/koala-use-origin.tsx
+msgid "Common"
+msgstr "Comune"
 
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/pages/plugins/use-catalog-browse.ts
@@ -3878,6 +3896,10 @@ msgstr "Impossibile verificare le credenziali salvate."
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "Could not check teaching status. Refresh the view to continue."
 msgstr "Impossibile verificare lo stato dell'insegnamento. Aggiorna la vista per continuare."
+
+#: apps/web/src/components/koala-use-clear.tsx
+msgid "Could not check this chat's saved items. Close this window and try again."
+msgstr "Non è stato possibile controllare gli elementi salvati di questa chat. Chiudi questa finestra e riprova."
 
 #: apps/web/src/components/koala-access-teams.tsx
 msgid "Could not check which agents this person would lose. Close and try again."
@@ -4926,6 +4948,10 @@ msgstr "Impossibile aggiornare l'ambito predefinito della memoria"
 msgid "Could not update wallet"
 msgstr "Impossibile aggiornare il portafoglio"
 
+#: apps/web/src/components/koala-use-files.tsx
+msgid "Could not upload this file"
+msgstr "Non è stato possibile caricare questo file"
+
 #: apps/web/src/components/ComputersUnavailableHint.tsx
 msgid "Could not verify computer setup ({failureMessage}). Fix the connection, then check again."
 msgstr "Impossibile verificare la configurazione del computer ({failureMessage}). Correggi il collegamento e ricontrolla."
@@ -5458,6 +5484,10 @@ msgstr "Eliminare questo controllo?"
 msgid "Delete this routine?"
 msgstr "Vuoi eliminare questa attività programmata?"
 
+#: apps/web/src/components/koala-use-consent.tsx
+msgid "Delete this shared item?"
+msgstr "Eliminare questo elemento condiviso?"
+
 #: apps/mobile/app/(settings)/space.tsx
 #: apps/web/src/pages/SpaceSettingOverrides.tsx
 msgid "Delete this Space's credentials?"
@@ -5795,6 +5825,7 @@ msgstr "Giù"
 msgid "Downgrade at renewal"
 msgstr "Passa al piano inferiore al rinnovo"
 
+#: apps/web/src/components/koala-use-files.tsx
 #: apps/web/src/pages/Artifacts.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
 msgid "Download"
@@ -6145,6 +6176,10 @@ msgstr "Tutti qui vedono chat, agenti e memoria"
 msgid "Everyone in the company"
 msgstr "Tutta l’azienda"
 
+#: apps/web/src/components/koala-use-consent.tsx
+msgid "Everyone in the company will see it."
+msgstr "Lo vedrà tutta l’azienda."
+
 #: apps/mobile/app/(settings)/messaging.tsx
 msgid "Everyone in this bot's space can read the chats it gets from {app}."
 msgstr "Tutti nello spazio di questo agente possono leggere le chat che riceve da {app}."
@@ -6156,6 +6191,10 @@ msgstr "Tutti nello spazio di questo agente possono leggere le chat che riceve d
 #: apps/web/src/pages/shell/koala-composer-mentions.ts
 msgid "Everyone in this group"
 msgstr "Tutti in questo gruppo"
+
+#: apps/web/src/components/koala-use-consent.tsx
+msgid "Everyone who uses {name} will see it."
+msgstr "Lo vedranno tutti quelli che usano {name}."
 
 #. placeholder {0}: first.name
 #: apps/web/src/components/ModelCredits.tsx
@@ -6302,6 +6341,18 @@ msgstr "Campi da confrontare (facoltativi)"
 #: apps/web/src/pages/McpServerForm.tsx
 #: apps/web/src/pages/SpaceSearch.tsx
 msgid "File"
+msgstr "File"
+
+#: apps/web/src/components/koala-use-files.tsx
+msgid "File not found"
+msgstr "File non trovato"
+
+#: apps/web/src/components/koala-use-files.tsx
+msgid "File not found or cannot be previewed"
+msgstr "File non trovato o anteprima non disponibile"
+
+#: apps/web/src/components/koala-use-files.tsx
+msgid "Files"
 msgstr "File"
 
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
@@ -6994,6 +7045,10 @@ msgstr "Importa CSV"
 msgid "Import data"
 msgstr "Importa dati"
 
+#: apps/web/src/components/koala-use-archive-title.ts
+msgid "Imported private archive"
+msgstr "Archivio privato importato"
+
 #: apps/mobile/lib/board.ts
 #: apps/web/src/lib/ticket-status.ts
 msgid "In progress"
@@ -7594,6 +7649,7 @@ msgstr "Caricamento..."
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/integrations/skills-dialog.tsx
 #: apps/web/src/components/koala-access-panel.tsx
+#: apps/web/src/components/koala-use-files.tsx
 #: apps/web/src/components/PageLoading.tsx
 #: apps/web/src/components/SpaceMembersSettings.tsx
 #: apps/web/src/pages/AdminAccessPage.tsx
@@ -7690,9 +7746,34 @@ msgstr "Modello principale"
 msgid "Make {0} a company administrator"
 msgstr "Rendi amministratore {0}"
 
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Make common"
+msgstr "Rendi comune"
+
 #: apps/web/src/components/koala-access-company.tsx
 msgid "Make company administrator"
 msgstr "Rendi amministratore"
+
+#: apps/web/src/components/koala-use-consent.tsx
+msgid "Make this file common?"
+msgstr "Rendere comune questo file?"
+
+#: apps/web/src/components/koala-use-consent.tsx
+msgid "Make this memory common?"
+msgstr "Rendere comune questo ricordo?"
+
+#: apps/web/src/components/koala-use-consent.tsx
+msgid "Make this memory sheet common?"
+msgstr "Rendere comune questo foglio di Memoria?"
+
+#: apps/web/src/components/koala-use-consent.tsx
+msgid "Make this saved item common?"
+msgstr "Rendere comune questo elemento salvato?"
+
+#: apps/web/src/components/koala-use-consent.tsx
+msgid "Make this ticket and comment common?"
+msgstr "Rendere comuni questo ticket e questo commento?"
 
 #: apps/web/src/pages/BillingSettingsPanel.tsx
 #: apps/web/src/pages/SettingsOverlay.tsx
@@ -7851,6 +7932,10 @@ msgstr "Membri ({0})"
 msgid "Members ({count})"
 msgstr "Membri ({count})"
 
+#: apps/web/src/components/koala-use-clear.tsx
+msgid "Memories, notes, tickets and files belonging to this chat will be deleted. Items made common will remain."
+msgstr "I ricordi, gli appunti, i ticket e i file di questa chat saranno eliminati. Gli elementi resi comuni resteranno."
+
 #: apps/web/src/components/koala-access-boundaries.tsx
 msgid "memory"
 msgstr "memoria"
@@ -7871,6 +7956,10 @@ msgstr "Memoria"
 #: apps/web/src/pages/shell/agent-import-plan.tsx
 msgid "Memory {position}"
 msgstr "Memoria {position}"
+
+#: apps/web/src/components/koala-use-import-result.tsx
+msgid "Memory documents"
+msgstr "Documenti di memoria"
 
 #: apps/web/src/pages/shell/agent-import-plan.tsx
 msgid "Memory for {title}"
@@ -8552,6 +8641,10 @@ msgstr "Nessun documento condiviso per ora"
 msgid "no effort"
 msgstr "senza effort"
 
+#: apps/web/src/components/koala-use-files.tsx
+msgid "No files here"
+msgstr "Nessun file qui"
+
 #: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
 msgid "No history before November 16."
 msgstr "Nessuna storia prima del 16 novembre."
@@ -8951,6 +9044,10 @@ msgstr "Segreto client OAuth (facoltativo)"
 #: apps/web/src/pages/McpOAuthCallback.tsx
 msgid "OAuth connection failed"
 msgstr "Collegamento OAuth non riuscito"
+
+#: apps/web/src/components/koala-use-origin.tsx
+msgid "Of this chat"
+msgstr "Di questa chat"
 
 #: apps/mobile/app/(settings)/computers.tsx
 #: apps/web/src/components/ComputerDeviceSettings.tsx
@@ -9551,6 +9648,11 @@ msgstr "In attesa"
 #: apps/web/src/pages/shell/koala-person-call-view.tsx
 msgid "People"
 msgstr "Persone"
+
+#. placeholder {0}: audience.name
+#: apps/web/src/components/koala-use-consent.tsx
+msgid "People who read the chat {0} will see it."
+msgstr "Lo vedranno quelli che leggono la chat {0}."
 
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "People with full access, the owner and administrators can read agent activity. People with limited access can read it only when their access includes activity."
@@ -11096,6 +11198,10 @@ msgctxt "Koala tool name"
 msgid "Scratchpad complete"
 msgstr "Segnare un appunto come fatto"
 
+#: apps/web/src/components/koala-use-import-result.tsx
+msgid "Scratchpad items"
+msgstr "Appunti"
+
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
 msgid "Scratchpad list"
@@ -11197,7 +11303,7 @@ msgstr "Cerca persone"
 
 #: apps/web/src/pages/shell/shell-sidebar.tsx
 msgid "Search runs"
-msgstr "Cerca esecuzioni"
+msgstr "Cerca nelle attività"
 
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "Search sheets"
@@ -12637,6 +12743,10 @@ msgstr "Vale l’accesso più vicino alla persona: il suo, poi quello del team, 
 msgid "The closest access to the person applies: personal access, then team access. Anyone outside this list does not see {0}."
 msgstr "Vale l’accesso più vicino alla persona: il suo, poi quello del team. Chi non è in questo elenco non vede {0}."
 
+#: apps/web/src/components/koala-access-boundaries.tsx
+msgid "The computer is shared. Shell commands and apps can access other chats' files."
+msgstr "Il computer è condiviso. I comandi della shell e le app possono accedere ai file delle altre chat."
+
 #: apps/web/src/pages/settings-nav.ts
 msgid "The computer your bots work on."
 msgstr "Il computer su cui lavorano i tuoi agenti."
@@ -12814,6 +12924,10 @@ msgstr "Questi file sono troppo grandi da importare."
 #: apps/web/src/lib/agent-import-errors.ts
 msgid "These files or choices no longer match. Choose the files again."
 msgstr "Questi file o queste scelte non corrispondono più. Scegli di nuovo i file."
+
+#: apps/web/src/components/koala-use-import-result.tsx
+msgid "These private items were not imported because their agent is missing from the archive:"
+msgstr "Questi elementi privati non sono stati importati perché il loro agente manca nell’archivio:"
 
 #: apps/mobile/app/(settings)/memory-note.tsx
 #: apps/mobile/app/(settings)/memory.tsx
@@ -13041,6 +13155,10 @@ msgstr "Questa è la regola dell’azienda per le chat private. Solo il titolare
 msgid "This item is blocked for bots. Allow it in the Vault, or dismiss the request."
 msgstr "Questo elemento è bloccato per gli agenti. Consentilo nella cassaforte oppure rifiuta la richiesta."
 
+#: apps/web/src/components/koala-use-consent.tsx
+msgid "This item will be deleted."
+msgstr "Questo elemento sarà eliminato."
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
 msgid "This limits only this Space's bots. Your other Spaces choose for their own."
@@ -13219,6 +13337,10 @@ msgctxt "Koala tool name"
 msgid "Ticket comment"
 msgstr "Commentare una scheda della bacheca"
 
+#: apps/web/src/components/koala-use-import-result.tsx
+msgid "Ticket comments"
+msgstr "Commenti ai ticket"
+
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
 msgid "Ticket create"
@@ -13233,6 +13355,10 @@ msgstr "Leggere una scheda della bacheca"
 msgctxt "Koala tool name"
 msgid "Ticket update"
 msgstr "Modificare una scheda della bacheca"
+
+#: apps/web/src/components/koala-use-import-result.tsx
+msgid "Tickets"
+msgstr "Ticket"
 
 #: apps/mobile/components/routine-schedule-editor.tsx
 #: apps/web/src/pages/RoutineSchedule.tsx
@@ -13706,6 +13832,10 @@ msgstr "Avanzamento dell'aggiornamento"
 msgid "Update required"
 msgstr "Aggiornamento richiesto"
 
+#: apps/web/src/components/koala-use-consent.tsx
+msgid "Update this shared item?"
+msgstr "Modificare questo elemento condiviso?"
+
 #: apps/mobile/app/(settings)/vault.tsx
 #: apps/mobile/lib/api.ts
 #: apps/web/src/components/VaultSettings.tsx
@@ -13755,6 +13885,7 @@ msgstr "Passa al piano superiore"
 msgid "Upgrade now"
 msgstr "Passa ora al piano superiore"
 
+#: apps/web/src/components/koala-use-files.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
 msgid "Upload"
 msgstr "Carica"
@@ -14821,3 +14952,19 @@ msgstr "Avvicina"
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Zoom out"
 msgstr "Allontana"
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "Chat, {day}"
+msgstr "Chat, {day}"
+
+#: apps/web/src/pages/ActivityList.tsx
+msgid "Here you find what the agents do while you are away."
+msgstr "Qui trovi ciò che gli agenti fanno mentre non ci sei."
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "Hi {firstName}"
+msgstr "Ciao {firstName}"
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "What do you ask {agentName}?"
+msgstr "Che cosa chiedi a {agentName}?"

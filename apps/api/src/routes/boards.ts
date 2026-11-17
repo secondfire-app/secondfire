@@ -8,6 +8,7 @@ import {
   findTicket,
   IsolationError,
   koalaTicketWhere,
+  koalaUseBoardEventVisible,
   listBoards,
   listTicketComments,
   toBoardDto,
@@ -99,6 +100,11 @@ export function boardsRoutes(ctx: RouterContext) {
           deps.boardEvents.follow(spaceId, signal),
         );
         for await (const next of events) {
+          if (
+            next !== HEARTBEAT &&
+            !(await koalaUseBoardEventVisible(deps.prisma, context.actor, next))
+          )
+            continue;
           yield next === HEARTBEAT ? { spaceId, createdAt: new Date().toISOString() } : next;
         }
       }),

@@ -32,6 +32,10 @@ import {
   workspacePath,
 } from "./computer-support.js";
 import { PortableFileBatcher } from "./computer-workspace.js";
+import {
+  koalaUseRemoveCommandFiles,
+  koalaUseResolveCommandPaths,
+} from "./koala-use-provider-paths.js";
 import { LinuxDesktop, onBotScreen, PREPARE_LINUX_DESKTOP } from "./linux-desktop.js";
 import { installPageBrowserCommand, privatePageInput } from "./page-browser-install.js";
 import { deleteUnreferencedMachine, recordUnreferencedMachine } from "./sandbox-cleanup.js";
@@ -369,6 +373,32 @@ export class DaytonaSandboxProvider implements SandboxProvider {
     context: AdapterContext,
   ): Promise<PageBrowserResult> {
     return this.desktops.pageBrowser(computer, request, context);
+  }
+
+  async koalaRemoveWorkspaceFiles(computer: ComputerRef, paths: string[], context: AdapterContext) {
+    return koalaUseRemoveCommandFiles(
+      this,
+      computer,
+      paths,
+      context,
+      await this.workspaceRoot(await this.box(computer)),
+    );
+  }
+
+  async koalaResolveWorkspacePaths(
+    computer: ComputerRef,
+    paths: string[],
+    context: AdapterContext,
+    options?: { common?: boolean },
+  ) {
+    return koalaUseResolveCommandPaths(
+      this,
+      computer,
+      paths,
+      context,
+      options,
+      await this.workspaceRoot(await this.box(computer)),
+    );
   }
 
   async listFiles(

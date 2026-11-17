@@ -34,7 +34,7 @@ export async function createKoalaChatsTestDatabase(
       try {
         cpSync(fileURLToPath(new URL("../prisma/migrations", import.meta.url)), oldMigrations, {
           recursive: true,
-          filter: (source) => !source.includes("29990117"),
+          filter: (source) => !/2999011[78]/.test(source),
         });
         await deployMigrations({
           migrationUrl: owned.toString(),

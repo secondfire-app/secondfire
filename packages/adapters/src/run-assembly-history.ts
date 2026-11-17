@@ -2,6 +2,7 @@ import { botMessageAllowsSilence, userTurnMessageForRun } from "@rakazo/core";
 import {
   isPartialReplyClientNonce,
   koalaRecordChatFeatures,
+  koalaUseOperation,
   storedMessageBlocks,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -14,6 +15,7 @@ import {
   loadThreadSpeakers,
   neutralizeSpeakerLabels,
 } from "./history-speakers.js";
+import { koalaUseSemanticReadAllowed } from "./koala-use-semantic.js";
 import { loadRunMemoryContext } from "./memory-context.js";
 import { messageToAgentHistorySegments, messageToAgentHistoryText } from "./reply-context.js";
 import type { ConnectedRun, RunRecords } from "./run-assembly-records.js";
@@ -108,6 +110,13 @@ export async function loadTurnContext(
   hold: RunHold,
   parts: { records: RunRecords; connected: ConnectedRun; thread: ThreadHistory },
 ) {
+  return koalaUseOperation(() => loadTurnContextForOperation(hold, parts));
+}
+
+async function loadTurnContextForOperation(
+  hold: RunHold,
+  parts: { records: RunRecords; connected: ConnectedRun; thread: ThreadHistory },
+) {
   const { deps, run, runId } = hold;
   const {
     bot,
@@ -195,6 +204,7 @@ export async function loadTurnContext(
     semanticMemory &&
     memoryScope &&
     capabilities?.recallOnRequestOnly !== true &&
+    (await koalaUseSemanticReadAllowed(deps.prisma, context, semanticMemory)) &&
     (compacted || recallsEachRun)
       ? semanticMemory.recall(
           {
@@ -216,12 +226,16 @@ export async function loadTurnContext(
       nonOwnerChatRun
         ? Promise.resolve("")
         : loadAgentScratchpadContext(deps, {
+            userId: run.userId,
+            runId: run.id,
             spaceId: run.spaceId,
             botId: bot.id,
           }),
       nonOwnerChatRun || !ticketBoardEnabled
         ? Promise.resolve(undefined)
         : loadAgentTicketContext(deps, {
+            userId: run.userId,
+            runId: run.id,
             spaceId: run.spaceId,
             text: task.prompt,
           }),

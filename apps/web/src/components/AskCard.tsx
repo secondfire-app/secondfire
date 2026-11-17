@@ -150,6 +150,7 @@ function PromptAskCard({
   rpc = selectedSpaceRpc,
 }: AskCardProps) {
   const { t } = useLingui();
+  const useConsent = useKoalaUseConsent(block.useConsent);
   const [editing, setEditing] = useState(false);
   const [answer, setAnswer] = useState(block.instructionUpdate?.after ?? "");
   const [acceptedAnswer, setAcceptedAnswer] = useState<string>();
@@ -264,11 +265,15 @@ function PromptAskCard({
         {block.instructionUpdate ? (
           <Trans>Update instructions?</Trans>
         ) : (
-          (koalaApprovalSummaryTitle(block.approvalSummary) ?? (
+          (useConsent?.title ??
+          koalaApprovalSummaryTitle(block.approvalSummary) ?? (
             <ChatMarkdown>{block.text}</ChatMarkdown>
           ))
         )}
       </div>
+      {useConsent ? (
+        <p className="mt-3 whitespace-pre-wrap break-words text-body-lg">{useConsent.audience}</p>
+      ) : null}
       {koalaApprovalSummaryText(block.approvalSummary) ? (
         <p
           data-testid="koala-approval-summary"
@@ -279,16 +284,16 @@ function PromptAskCard({
       ) : null}
       {block.receipt ? (
         <AskReceiptView receipt={block.receipt} />
-      ) : block.detail ? (
+      ) : useConsent || block.detail ? (
         <pre
           data-testid="ask-detail"
           className={
-            block.detailFormat === "text"
+            useConsent || block.detailFormat === "text"
               ? "mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-words font-sans text-body-lg leading-[1.5] text-foreground"
               : "mt-2.5 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-background px-3 py-2 font-mono text-body-sm leading-[1.6] text-foreground"
           }
         >
-          {block.detail}
+          {useConsent?.detail ?? block.detail}
         </pre>
       ) : null}
       {block.instructionUpdate && editing && canAnswer && !answered ? (
@@ -395,3 +400,5 @@ function PromptAskCard({
     </BuiCard>
   );
 }
+
+import { useKoalaUseConsent } from "./koala-use-consent";

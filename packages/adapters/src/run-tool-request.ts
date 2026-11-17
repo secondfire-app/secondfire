@@ -81,6 +81,8 @@ export interface ToolRequest {
   fleetSummary: FleetCardSummary | undefined;
   /** Gated like a consequential action, even when the tool alone is not. */
   heldForApproval: boolean;
+  /** Koala: publishing chat-owned content always requires one explicit human answer. */
+  koalaUseConsent?: "memory" | "edit" | "record" | "file" | "sheet";
   /** This page tool call completes a purchase, which a person approves each time. */
   purchase: PurchaseApproval | undefined;
   /** This page tool call types a saved card into a checkout, which a person approves each time. */

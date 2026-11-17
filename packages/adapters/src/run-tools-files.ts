@@ -7,9 +7,9 @@ import {
 } from "@rakazo/core";
 import type { Artifact, Prisma } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
-import { resolveBotWorkspacePath } from "./computer-support.js";
 import { desktopGuardApplies, desktopProtectionGuardMessage } from "./desktop-command-guard.js";
 import { protectedActivateScriptWriteRefusal } from "./desktop-guard-words.js";
+import { koalaUseReadFile, koalaUseWriteFile } from "./koala-use-files.js";
 import { generateMediaFromTool } from "./media-generation-tools.js";
 import { mediaDelivery, scheduleMediaPoll } from "./media-video-poll.js";
 import type { RunContext } from "./run-context.js";
@@ -25,6 +25,7 @@ export type AttachmentBlock = Extract<MessageBlock, { kind: "image" | "file" }>;
 
 function runWorkspace(ctx: RunContext, call: ToolCall): RunWorkspace {
   return {
+    prisma: ctx.deps.prisma,
     botId: ctx.bot.id,
     computerMode: ctx.computer.mode,
     computer: () => ctx.computer.get("tool", call.name),
@@ -93,8 +94,8 @@ export const fileTools: ToolHandlers = {
     return readFileFromTool(deps.sandbox, workspace, args);
   },
   async write_file(ctx, call) {
-    const { deps, bot, context } = ctx;
-    const { name, args } = call;
+    const { deps } = ctx;
+    const { args } = call;
     const filePath = String(args.path ?? "notes/result.txt");
     if (desktopGuardApplies(ctx.computer)) {
       const activateRefusal = protectedActivateScriptWriteRefusal(filePath);
@@ -105,11 +106,7 @@ export const fileTools: ToolHandlers = {
     const content = new TextEncoder().encode(textContentArg(args.content, ""));
     ctx.computer.checkpoint.markDirty();
     try {
-      await deps.sandbox.writeFile(
-        await ctx.computer.get("tool", name),
-        { path: resolveBotWorkspacePath(ctx.computer.mode, bot.id, filePath), content },
-        context,
-      );
+      await koalaUseWriteFile(deps.sandbox, runWorkspace(ctx, call), filePath, content);
     } catch (error) {
       await recordComputerAction(ctx, call, "write_file", filePath, {
         error: error instanceof Error ? error.message : "could not write file",
@@ -187,16 +184,13 @@ export async function readWorkspaceFile(
   call: ToolCall,
   filePath: string,
 ): Promise<{ error: string } | { bytes: Uint8Array }> {
-  const { deps, bot, context } = ctx;
+  const { deps } = ctx;
   if (!deps.artifacts) return { error: "artifact storage unavailable" };
   let bytes: Uint8Array;
   try {
-    bytes = await deps.sandbox.readFile(
-      await ctx.computer.get("tool", call.name),
-      resolveBotWorkspacePath(ctx.computer.mode, bot.id, filePath),
-      context,
-      { maxBytes: deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES },
-    );
+    bytes = await koalaUseReadFile(deps.sandbox, runWorkspace(ctx, call), filePath, {
+      maxBytes: deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES,
+    });
   } catch {
     return { error: "file not found or unreadable" };
   }

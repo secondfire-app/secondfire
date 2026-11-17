@@ -38,6 +38,7 @@ import {
 } from "./event-stream.js";
 import { followKoalaAccessRosterChanges as followRosterChanges } from "./koala-access-roster.js";
 import { koalaChatHelperThreads } from "./koala-chats-clear.js";
+import { koalaUseClearThread } from "./koala-use-cleanup.js";
 import { readMessageBlocks } from "./message-blocks.js";
 import type { RunLease } from "./messages.js";
 import {
@@ -297,6 +298,7 @@ export async function clearThread(
       select: { nextMessageSeq: true, historyCompactionGeneration: true, userId: true },
     });
     await clearThreadReads(tx, input.threadId);
+    await koalaUseClearThread(tx, input.threadId);
     const activeRuns = await tx.run.findMany({
       where: {
         spaceId: input.spaceId,

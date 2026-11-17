@@ -4,6 +4,7 @@ import type { Bot, ComputerReleaseReason, ComputerStatus, TaughtSkill } from "@r
 import { BotAvatar, Button } from "@rakazo/ui-web";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
+import { KoalaUseFilesControl } from "../../components/koala-use-files";
 import { TeachCaptureOverlay } from "../../components/teach/TeachCaptureOverlay";
 import { TeachComputerOverlayControl } from "../../components/teach/TeachComputerOverlay";
 import { TeachRecordingChrome, TeachStopButton } from "../../components/teach/TeachRecordingChrome";
@@ -120,6 +121,14 @@ export function ComputerOverlay({
             ) : null}
           </div>
           <div className="flex items-center gap-3">
+            {!recordingSkill && (
+              <KoalaUseFilesControl
+                botId={bot.id}
+                shared={computer?.shared === true}
+                running={computer?.state === "running"}
+                hasControl={hasControl}
+              />
+            )}
             {composerRunning ? (
               <Button
                 type="button"

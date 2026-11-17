@@ -201,6 +201,29 @@ export class FakeSandboxProvider implements SandboxProvider {
     };
   }
 
+  /** Fake storage has no symbolic links; real providers resolve inside their workspace. */
+  async koalaRemoveWorkspaceFiles(
+    computer: ComputerRef,
+    paths: string[],
+    _context: AdapterContext,
+  ) {
+    const box = this.requiredBox(computer);
+    for (const value of paths) {
+      const normalized = normalizeWorkspacePath(value);
+      if (!normalized.split("/").includes(".koala-use")) throw new Error("Invalid private file");
+      for (const key of box.files.keys())
+        if (key === normalized || key.startsWith(`${normalized}/`)) box.files.delete(key);
+    }
+  }
+
+  async koalaResolveWorkspacePaths(
+    _computer: ComputerRef,
+    paths: string[],
+    _context: AdapterContext,
+  ): Promise<Array<string | null>> {
+    return paths.map((value) => normalizeWorkspacePath(value));
+  }
+
   async listFiles(
     computer: ComputerRef,
     directory: string,

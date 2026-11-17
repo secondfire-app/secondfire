@@ -1,10 +1,5 @@
 import type { MemoryPromptBudget, MemoryPromptDocumentUse } from "@rakazo/contracts";
-import {
-  BOT_MEMORY_MAX_BYTES,
-  MEMORY_INDEX_PATH,
-  SPACE_RULES_MAX_BYTES,
-  SPACE_RULES_PATH,
-} from "@rakazo/contracts";
+import { BOT_MEMORY_MAX_BYTES, SPACE_RULES_MAX_BYTES, SPACE_RULES_PATH } from "@rakazo/contracts";
 import { byteLength, truncateUtf8 } from "./utf8.js";
 
 /** How much durable memory a prompt carries before the rest is left out. */
@@ -16,6 +11,7 @@ export type MemoryPromptDocument = {
   revision: number;
   updatedAt?: string;
   content: string;
+  koalaUse?: { label: string; priority: number; pending: boolean };
 };
 
 const PREAMBLE =
@@ -42,12 +38,19 @@ export function buildAgentMemoryPrompt(
     ...(rules ? { spaceRules: budget } : {}),
   };
   const notes = input.filter(
-    (document) => document.scope !== "user" || document.path !== SPACE_RULES_PATH,
+    (document) =>
+      !document.koalaUse?.pending &&
+      (document.scope !== "user" || document.path !== SPACE_RULES_PATH),
   );
   if (notes.length === 0) return { plan, spaceRules };
 
   const documents = [...notes].sort(
     (left, right) =>
+      (left.koalaUse?.priority ?? 0) - (right.koalaUse?.priority ?? 0) ||
+      (left.koalaUse && right.koalaUse
+        ? Number(!/^(?:@common\/)?MEMORY\.md$/.test(left.path)) -
+          Number(!/^(?:@common\/)?MEMORY\.md$/.test(right.path))
+        : 0) ||
       memoryTimestamp(right.updatedAt) - memoryTimestamp(left.updatedAt) ||
       right.revision - left.revision ||
       left.scope.localeCompare(right.scope) ||
@@ -72,10 +75,10 @@ export function buildAgentMemoryPrompt(
     }
     // The bot sees how full its memory is, so it tidies before a save is refused.
     const usage =
-      document.scope === "bot" && document.path === MEMORY_INDEX_PATH
+      document.scope === "bot" && /^(?:@common\/)?MEMORY\.md$/.test(document.path)
         ? `, ${byteLength(document.content)} of ${BOT_MEMORY_MAX_BYTES} bytes`
         : "";
-    const heading = `${sections.length === 0 ? "" : "\n\n"}## ${document.scope}: ${document.path} (revision ${document.revision}${usage})\n`;
+    const heading = `${sections.length === 0 ? "" : "\n\n"}## ${document.scope}: ${document.path}${document.koalaUse ? ` [${document.koalaUse.label}]` : ""} (revision ${document.revision}${usage})\n`;
     const headingBytes = byteLength(heading);
     if (headingBytes > remainingBytes) {
       ranOut = true;
@@ -88,7 +91,7 @@ export function buildAgentMemoryPrompt(
     const content = truncateUtf8(
       document.content,
       remainingBytes,
-      document.scope === "bot" ? "end" : "start",
+      document.scope === "bot" && !document.koalaUse ? "end" : "start",
     );
     sections.push(content);
     remainingBytes -= byteLength(content);

@@ -390,7 +390,12 @@ export function PluginsOverlay({
         if (!open) onClose();
       }}
     >
-      <DialogContent showCloseButton={false} size="2xl" className="bg-card">
+      <DialogContent
+        showCloseButton={false}
+        size="2xl"
+        className="bg-card"
+        data-koala-window="plain"
+      >
         <DialogHeader className="flex-row items-start justify-between px-8 pt-7">
           <DialogTitle className="text-heading2 text-foreground">
             <Trans>Integrations</Trans>

@@ -14,6 +14,7 @@ import { useState } from "react";
 import { useSpaceQueries } from "../../lib/query";
 import { rpc } from "../../lib/rpc";
 import { errorText } from "../../lib/user-error";
+import { koalaSpaceLabel } from "../../pages/shell/koala-look";
 
 /** The user's spaces; choosing where something is available only matters with two or more. */
 export function useOwnSpaces(): Array<{ id: string; name: string }> {
@@ -86,7 +87,7 @@ export function AvailabilityControl({
   const summary = availability.allSpaces ? (
     <Trans>All spaces</Trans>
   ) : chosen.length === 1 ? (
-    (spaces.find((space) => space.id === chosen[0])?.name ?? <Trans>1 space</Trans>)
+    (koalaChosenSpaceLabel(spaces, chosen[0], t`Agents`) ?? <Trans>1 space</Trans>)
   ) : (
     <Plural value={chosen.length} one="# space" other="# spaces" />
   );
@@ -138,7 +139,7 @@ export function AvailabilityControl({
               checked={chosen.includes(space.id)}
               onCheckedChange={() => toggle(space.id)}
             >
-              {space.name}
+              {koalaSpaceLabel(space.name, t`Agents`)}
             </DropdownMenuCheckboxItem>
           ))}
         </DropdownMenuContent>
@@ -150,4 +151,14 @@ export function AvailabilityControl({
       ) : null}
     </div>
   );
+}
+
+/** Koala: the one chosen space's name as the menus show it, or nothing when it is not listed. */
+function koalaChosenSpaceLabel(
+  spaces: readonly { id: string; name: string }[],
+  id: string | undefined,
+  agents: string,
+): string | undefined {
+  const space = spaces.find((item) => item.id === id);
+  return space ? koalaSpaceLabel(space.name, agents) : undefined;
 }

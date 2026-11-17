@@ -13,6 +13,7 @@ import { availableInSpace, recordMemoryReceipts } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { redactConnectorPayload, sanitizeConnectorError } from "./connector-safety.js";
 import { koalaMemoryConnectorBoundary } from "./koala-access-memory-connector.js";
+import { koalaUseSheetWriteAllowed } from "./koala-use-sheets.js";
 import {
   DEFAULT_MCP_DISCOVERY_TIMEOUT_MS,
   keepsMcpSession,
@@ -216,6 +217,7 @@ export class SpaceMemoryConnector implements ConnectorProvider {
       };
       if (!probe) this.retryAt = 0;
       return tools.map((tool) => ({
+        koalaSharedMemory: true,
         name: `mcp__${this.config.slug}__${tool.name}`,
         description: String(
           redactConnectorPayload(tool.description ?? tool.name, [this.config.url]),
@@ -298,6 +300,13 @@ export class SpaceMemoryConnector implements ConnectorProvider {
       const boundary = await koalaMemoryConnectorBoundary(this.prisma, context);
       if (!boundary.allows(call.args)) {
         yield { type: "error", message: "Memory not found." };
+        return;
+      }
+      if (!(await koalaUseSheetWriteAllowed(this.prisma, context, call))) {
+        yield {
+          type: "error",
+          message: "This publication needs the person's approval. Nothing changed.",
+        };
         return;
       }
       calling = true;

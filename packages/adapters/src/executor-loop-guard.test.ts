@@ -304,6 +304,8 @@ async function runLoop(
   );
   const sandbox = {
     describe: () => ({ id: "e2b", capabilities: { graphical: true } }),
+    // Koala: this in-memory provider fixture has no links.
+    koalaResolveWorkspacePaths: async (_computer: unknown, paths: string[]) => paths,
     act,
     listFiles,
     writeFile: vi.fn(async () => undefined),

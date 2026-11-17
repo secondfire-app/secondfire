@@ -85,6 +85,8 @@ export const taskTools: ToolHandlers = {
     const { deps, run, bot } = ctx;
     const { args } = call;
     return listScratchpadItemsFromTool(deps, {
+      runId: run.id,
+      userId: run.userId,
       spaceId: run.spaceId,
       botId: bot.id,
       includeDone: Boolean(args.includeDone),
@@ -94,6 +96,7 @@ export const taskTools: ToolHandlers = {
     const { deps, run, bot } = ctx;
     const { args } = call;
     const created = await addScratchpadItemFromTool(deps, {
+      runId: run.id,
       spaceId: run.spaceId,
       botId: bot.id,
       userId: run.userId,
@@ -107,6 +110,7 @@ export const taskTools: ToolHandlers = {
     const { deps, run, bot } = ctx;
     const { args } = call;
     const updated = await updateScratchpadItemFromTool(deps, {
+      runId: run.id,
       spaceId: run.spaceId,
       botId: bot.id,
       userId: run.userId,
@@ -121,6 +125,7 @@ export const taskTools: ToolHandlers = {
     const { deps, run, bot } = ctx;
     const { args } = call;
     const completed = await completeScratchpadItemFromTool(deps, {
+      runId: run.id,
       spaceId: run.spaceId,
       botId: bot.id,
       userId: run.userId,
@@ -132,6 +137,7 @@ export const taskTools: ToolHandlers = {
     const { deps, run, bot } = ctx;
     const { args } = call;
     const removed = await removeScratchpadItemFromTool(deps, {
+      runId: run.id,
       spaceId: run.spaceId,
       botId: bot.id,
       userId: run.userId,
@@ -144,6 +150,7 @@ export const taskTools: ToolHandlers = {
     const { args } = call;
     return call.finish(
       await listBoardTickets(deps, {
+        runId: run.id,
         spaceId: run.spaceId,
         userId: run.userId,
         status: args.status !== undefined ? String(args.status) : undefined,
@@ -157,6 +164,7 @@ export const taskTools: ToolHandlers = {
     const { args } = call;
     return call.finish(
       await getTicket(deps, {
+        runId: run.id,
         spaceId: run.spaceId,
         userId: run.userId,
         ref: String(args.ref ?? ""),
@@ -168,6 +176,7 @@ export const taskTools: ToolHandlers = {
     const { args } = call;
     return call.finish(
       await createTicket(deps, {
+        runId: run.id,
         spaceId: run.spaceId,
         botId: bot.id,
         userId: run.userId,
@@ -183,6 +192,7 @@ export const taskTools: ToolHandlers = {
     const { args } = call;
     return call.finish(
       await updateTicket(deps, {
+        runId: run.id,
         spaceId: run.spaceId,
         botId: bot.id,
         userId: run.userId,
@@ -200,6 +210,7 @@ export const taskTools: ToolHandlers = {
     const { args } = call;
     return call.finish(
       await commentTicket(deps, {
+        runId: run.id,
         spaceId: run.spaceId,
         botId: bot.id,
         userId: run.userId,

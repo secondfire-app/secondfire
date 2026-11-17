@@ -21,6 +21,7 @@ import {
   isUniqueViolation,
   koalaRequireChatClear,
   koalaRequireWritableThread,
+  koalaUseRecordWakeSource,
   loadMessageAuthor,
   lockSpaceGroup,
   THREAD_LOCK_TRANSACTION_OPTIONS,
@@ -359,6 +360,7 @@ export function threadsRoutes(ctx: RouterContext) {
           ),
         );
         await purgeClearedThreadMemory(deps, context.actor, target, historyCompactionGeneration);
+        // Koala: clearThread queues private folder removal atomically; the worker drains it.
         return { ok: true as const };
       }),
       followUp: authed.threads.followUp.handler(async ({ context, input }) => {
@@ -545,7 +547,9 @@ export function threadsRoutes(ctx: RouterContext) {
                 threadId,
                 role: "user",
                 clientNonce: { startsWith: `${CALL_CLIENT_NONCE_PREFIX}${input.callId}:` },
+                authorUserId: context.actor.userId,
               },
+              orderBy: [{ seq: "asc" }, { id: "asc" }],
               select: { id: true },
             });
             if (!userUtterance) return null;
@@ -588,6 +592,12 @@ export function threadsRoutes(ctx: RouterContext) {
               },
               select: { id: true },
             });
+            await koalaUseRecordWakeSource(
+              tx,
+              run.id,
+              { ...context.actor, botId, threadId },
+              { messageId: userUtterance.id },
+            );
             const ended = await appendEventInTransaction(tx, {
               spaceId: context.actor.spaceId,
               threadId,

@@ -233,7 +233,8 @@ function MemoryDocumentList({
                     className="min-w-0 truncate text-body font-normal text-foreground"
                     dir="auto"
                   >
-                    {isSpaceRulesDocument(doc) ? t`Space rules` : doc.path}
+                    {isSpaceRulesDocument(doc) ? t`Space rules` : koalaUseMemoryLabel(doc)}
+                    <KoalaUseOrigin origin={doc.useOrigin} />
                   </span>
                 </Button>
                 <Tooltip>
@@ -606,3 +607,5 @@ export function AgentSkills() {
     </div>
   );
 }
+
+import { KoalaUseOrigin, koalaUseMemoryLabel } from "../components/koala-use-origin";

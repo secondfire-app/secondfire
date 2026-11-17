@@ -1,10 +1,13 @@
 import type { AgentToolExecutionObserver } from "@rakazo/adapter-kit";
 import { BACKGROUND_HELPER_TRIGGER, toolResultTaintsRun } from "@rakazo/core";
+import { koalaUseOperation } from "@rakazo/db";
 import { isTerminatingReplyResult } from "./approval-effect.js";
 import { koalaEmailDraftTools } from "./koala-access-email.js";
 import { koalaBeforeTool, koalaResolvedTool } from "./koala-access-execution.js";
 import { koalaCompanyToolRefusal } from "./koala-access-tools.js";
 import { koalaRecordChatTool } from "./koala-chats-provenance.js";
+import { koalaUseConsentedCall, koalaUsePrepareConsent } from "./koala-use-consent.js";
+import { koalaUsePromotionTools } from "./koala-use-promotion.js";
 import { IMAGE_RETURNING_COMPUTER_TOOLS } from "./model-vision.js";
 import { MODEL_CANNOT_SEE_MESSAGE } from "./model-vision.prompt.js";
 import type { RunContext } from "./run-context.js";
@@ -46,6 +49,7 @@ import { argumentGiven } from "./update-bot-patch.js";
 
 const TOOL_HANDLERS = new Map<string, ToolHandler>([
   ...Object.entries(koalaEmailDraftTools),
+  ...Object.entries(koalaUsePromotionTools),
   ...Object.entries(computerTools),
   ...Object.entries(fileTools),
   ...Object.entries(pageTools),
@@ -90,7 +94,7 @@ export async function applyTool(
     const { bot_id: _self, ...own } = args;
     args = own;
   }
-  return dispatchTool(ctx, name, args, executionId, observer);
+  return koalaUseOperation(() => dispatchTool(ctx, name, args, executionId, observer));
 }
 
 async function dispatchTool(
@@ -187,6 +191,8 @@ async function dispatchTool(
   }
   const refused = await prepareToolRequest(ctx, request);
   if (refused) return refuse(refused, request.name);
+  const publicationRefusal = await koalaUsePrepareConsent(ctx, request);
+  if (publicationRefusal) return refuse(publicationRefusal, request.name);
   noteComputerTaskStep(ctx.state.reply, request.name);
   const gate = await gateToolCall(ctx, request, observer);
   if ("result" in gate) {
@@ -200,7 +206,9 @@ async function dispatchTool(
   // was denied, never did. A call that failed partway still counts.
   const runHandler = async () => {
     try {
-      const result = await toolHandler(gate.call.name)(ctx, gate.call);
+      const result = await koalaUseConsentedCall(ctx, request, gate.call, () =>
+        toolHandler(gate.call.name)(ctx, gate.call),
+      );
       if (!isToolError(result))
         await koalaRecordChatTool(
           ctx,

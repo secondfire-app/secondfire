@@ -54,7 +54,7 @@ export async function findTicket(
   prisma: PrismaClient,
   spaceId: string,
   board: { id: string; ticketPrefix: string },
-  input: { id?: string; ref?: string; userId?: string },
+  input: { id?: string; ref?: string; userId?: string; runId?: string },
 ): Promise<TicketRow | null> {
   if (input.id) {
     return prisma.ticket.findFirst({
@@ -62,7 +62,9 @@ export async function findTicket(
         id: input.id,
         spaceId,
         boardId: board.id,
-        ...(input.userId ? await koalaTicketWhere(prisma, { spaceId, userId: input.userId }) : {}),
+        ...(input.userId
+          ? await koalaTicketWhere(prisma, { spaceId, userId: input.userId, runId: input.runId })
+          : {}),
       },
     });
   }
@@ -73,7 +75,9 @@ export async function findTicket(
       number: parsed.number,
       spaceId,
       boardId: board.id,
-      ...(input.userId ? await koalaTicketWhere(prisma, { spaceId, userId: input.userId }) : {}),
+      ...(input.userId
+        ? await koalaTicketWhere(prisma, { spaceId, userId: input.userId, runId: input.runId })
+        : {}),
     },
   });
 }
@@ -126,12 +130,13 @@ export async function listTicketComments(
   spaceId: string,
   ticketId: string,
   userId?: string,
+  runId?: string,
 ) {
   return prisma.ticketComment.findMany({
     where: {
       ticketId,
       spaceId,
-      ...(userId ? await koalaTicketCommentWhere(prisma, { spaceId, userId }) : {}),
+      ...(userId ? await koalaTicketCommentWhere(prisma, { spaceId, userId, runId }) : {}),
     },
     include: { authorBot: { select: { name: true } }, authorUser: { select: { name: true } } },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],

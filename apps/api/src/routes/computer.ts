@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { ORPCError } from "@orpc/server";
-import type { SandboxProvider } from "@rakazo/adapter-kit";
 import { computerControlExpireJobKey, SandboxFileTooLargeError } from "@rakazo/adapter-kit";
 import {
   applyTeachingDesktopInput,
@@ -9,7 +8,6 @@ import {
   computerUpdateView,
   controlLeaseExpiresAt,
   diskUsedPercent,
-  displayBotWorkspacePath,
   endTeachingWithLease,
   ensureComputerWorkspaceLayout,
   isComputerScreenUnavailable,
@@ -18,16 +16,13 @@ import {
   queueComputerUpdate,
   rateLimitEnds,
   releaseComputerExecutionLease,
-  resolveBotUploadPath,
   resolveBotWorkspaceCwd,
-  resolveBotWorkspacePath,
   sandboxKindCapabilities,
   scheduleComputerSleep,
   screenLeaseIdForRun,
   sleepDeferReason,
   toComputerRef,
   touchRunningComputer,
-  WorkspacePathError,
 } from "@rakazo/adapters";
 import {
   attachmentMaxBytes,
@@ -70,6 +65,7 @@ import {
 } from "../computer-control.js";
 import { scrollPoint } from "../computer-input.js";
 import { koalaComputerScreenControl } from "../koala-access-computer.js";
+import { koalaUseComputerFiles } from "../koala-use-computer-files.js";
 import type { RouterContext } from "./context.js";
 import { computerContext } from "./shared.js";
 
@@ -449,71 +445,52 @@ export function computerRoutes(ctx: RouterContext) {
         const computer = bot.computer;
         const computerMode = parseComputerMode(computer.scope);
         const ctx = computerContext(context.actor, bot.id, "files");
-        const storedPath = resolveBotWorkspacePath(computerMode, bot.id, input.path);
-        let entries: Awaited<ReturnType<SandboxProvider["listFiles"]>>;
         if (computer.state === "running" && computer.providerRef) {
           await deps.prisma.computer.updateMany({
             where: { id: computer.id, state: "running" },
             data: { updatedAt: new Date() },
           });
           scheduleComputerSleep(deps.jobs, computer.id);
-          const ref = toComputerRef(computer);
-          await ensureComputerWorkspaceLayout(deps.sandbox, ref, computerMode, bot.id, ctx);
-          entries = await deps.sandbox.listFiles(ref, storedPath, ctx);
-        } else {
-          entries = await deps.home.list(computer.homeKey, storedPath, ctx);
+          await ensureComputerWorkspaceLayout(
+            deps.sandbox,
+            toComputerRef(computer),
+            computerMode,
+            bot.id,
+            ctx,
+          );
         }
-        return entries.map((entry) => ({
-          ...entry,
-          path: displayBotWorkspacePath(computerMode, bot.id, input.path, entry.path),
-        }));
+        return koalaUseComputerFiles(deps, context.actor, bot).list(input.path);
       }),
       readFile: authed.computer.readFile.handler(async ({ context, input }) => {
         const bot = await repos.getBot(context.actor, input.botId);
         if (!bot.computer) throw new IsolationError();
-        const computerMode = parseComputerMode(bot.computer.scope);
-        const ctx = computerContext(context.actor, bot.id, "read");
-        const storedPath = resolveBotWorkspacePath(computerMode, bot.id, input.path);
-        let content: string;
         if (bot.computer.state === "running" && bot.computer.providerRef) {
           await deps.prisma.computer.updateMany({
             where: { id: bot.computer.id, state: "running" },
             data: { updatedAt: new Date() },
           });
           scheduleComputerSleep(deps.jobs, bot.computer.id);
-          const bytes = await deps.sandbox
-            .readFile(toComputerRef(bot.computer), storedPath, ctx, {
-              maxBytes: MAX_COMPUTER_TEXT_FILE_BYTES,
-            })
-            .catch((error: unknown) => {
-              if (error instanceof SandboxFileTooLargeError) {
-                throw new ClientError("BAD_REQUEST", "file is too large to preview");
-              }
-              throw error;
-            });
-          try {
-            content = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-          } catch (error) {
-            if (!(error instanceof TypeError)) throw error;
-            throw new ClientError("BAD_REQUEST", "file is not a text file");
-          }
-        } else {
-          try {
-            content = await deps.home.readFile(bot.computer.homeKey, storedPath, ctx, {
-              maxBytes: MAX_COMPUTER_TEXT_FILE_BYTES,
-            });
-          } catch (error) {
-            if (error instanceof Error && error.message.startsWith("agent home file exceeds ")) {
-              throw new ClientError("BAD_REQUEST", "file is too large to preview");
-            }
-            // The file browser can ask for a file deleted since it last listed.
-            if (error instanceof Error && "code" in error && error.code === "ENOENT") {
-              throw new ClientError("NOT_FOUND", "file not found");
-            }
-            throw error;
-          }
         }
-        return { path: input.path, content };
+        const bytes = await koalaUseComputerFiles(deps, context.actor, bot)
+          .read(input.path, MAX_COMPUTER_TEXT_FILE_BYTES)
+          .catch((error: unknown) => {
+            if (
+              error instanceof SandboxFileTooLargeError ||
+              (error instanceof Error && error.message.startsWith("agent home file exceeds "))
+            )
+              throw new ClientError("BAD_REQUEST", "file is too large to preview");
+            throw error;
+          });
+        try {
+          return {
+            path: input.path,
+            content: new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+          };
+        } catch (error) {
+          if (error instanceof TypeError)
+            throw new ClientError("BAD_REQUEST", "file is not a text file");
+          throw error;
+        }
       }),
       downloadFile: authed.computer.downloadFile.handler(async ({ context, input }) => {
         const bot = await repos.getBot(context.actor, input.botId);
@@ -524,18 +501,8 @@ export function computerRoutes(ctx: RouterContext) {
           throw new ORPCError("CONFLICT", { message: "Start the computer first." });
         }
         await keepComputerAwake(deps, computer.id);
-        const storedPath = resolveBotWorkspacePath(
-          parseComputerMode(computer.scope),
-          bot.id,
-          input.path,
-        );
-        const bytes = await deps.sandbox
-          .readFile(
-            toComputerRef(computer),
-            storedPath,
-            computerContext(context.actor, bot.id, "download"),
-            { maxBytes: attachmentMaxBytes(deps.env) },
-          )
+        const bytes = await koalaUseComputerFiles(deps, context.actor, bot)
+          .read(input.path, attachmentMaxBytes(deps.env))
           .catch((error: unknown) => {
             if (error instanceof SandboxFileTooLargeError) {
               throw new ClientError(
@@ -573,20 +540,7 @@ export function computerRoutes(ctx: RouterContext) {
           });
         }
         await keepComputerAwake(deps, computer.id);
-        let storedPath: string;
-        try {
-          storedPath = resolveBotUploadPath(parseComputerMode(computer.scope), bot.id, input.path);
-        } catch (error) {
-          // This path is the caller's own, so leaving the workspace is theirs to fix.
-          if (error instanceof WorkspacePathError)
-            throw new ClientError("BAD_REQUEST", error.message);
-          throw error;
-        }
-        await deps.sandbox.writeFile(
-          toComputerRef(computer),
-          { path: storedPath, content },
-          computerContext(context.actor, bot.id, "upload"),
-        );
+        await koalaUseComputerFiles(deps, context.actor, bot).write(input.path, content);
         return { ok: true as const };
       }),
       commands: authed.computer.commands.handler(async ({ context, input }) => {

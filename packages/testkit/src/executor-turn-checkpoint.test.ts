@@ -321,6 +321,8 @@ function fixture(
     },
     sandbox: {
       describe: () => ({ id: "fake", capabilities: { graphical: true } }),
+      // Koala: this in-memory provider fixture has no links.
+      koalaResolveWorkspacePaths: async (_computer: unknown, paths: string[]) => paths,
       readFile: reads,
       writeFile: writes,
       async *exportWorkspace() {},

@@ -17,8 +17,9 @@ import {
   SheetTrigger,
 } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronDown, Plus, SlidersHorizontal } from "lucide-react";
+import { Check, ChevronDown, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { thinkingLevelLabel } from "../../lib/model-catalog";
 import { useMedia } from "../../lib/pages";
 import { useQueryUserId, useSpaceQueries } from "../../lib/query";
@@ -175,17 +176,10 @@ export function ComposerModelPickerView({
       type="button"
       ref={space?.modelTrigger}
       data-koala-model
+      data-koala-touch
       data-model-display={display}
       hidden={display === "menu"}
-      style={
-        display === "menu"
-          ? { display: "none" }
-          : space?.compact
-            ? display === "icon"
-              ? { width: 32, padding: 0, justifyContent: "center" }
-              : { maxWidth: "none" }
-            : undefined
-      }
+      style={display === "menu" ? { display: "none" } : undefined}
       aria-label={
         showConnect
           ? t`Connect a subscription`
@@ -201,14 +195,7 @@ export function ComposerModelPickerView({
       }
       className={`flex h-8 max-w-[104px] shrink-0 items-center gap-1.5 rounded-2xl py-0 pl-2.5 pr-2 text-body-sm hover:bg-accent data-popup-open:bg-accent sm:max-w-[220px] text-foreground ${showConnect ? "border border-border" : "border-0"}`}
     >
-      {display === "icon" ? (
-        <>
-          <SlidersHorizontal size={16} />
-          <span data-model-name className="sr-only">
-            {showConnect ? t`Connect a subscription` : name}
-          </span>
-        </>
-      ) : showConnect ? (
+      {showConnect ? (
         <>
           <Plus size={12} className="shrink-0" />
           <span data-model-name>{narrow ? t`Connect` : t`Connect a subscription`}</span>
@@ -228,6 +215,57 @@ export function ComposerModelPickerView({
       )}
     </button>
   );
+  // Without a subscription the field keeps only its own keys: the invitation is a line above
+  // it, there only while the subscription is missing, and its button goes straight to settings.
+  // The line does what the menu did there: it asks for fresh data when it appears, and it shows
+  // once that a chosen model is gone, until the person closes that or goes to connect.
+  const notice = showConnect ? (space?.noticeSlot ?? null) : null;
+  const goneModel = notice ? (value?.unavailableModel ?? null) : null;
+  const goneNotice = notice ? (value?.noticeId ?? null) : null;
+  const opened = useRef(onOpen);
+  opened.current = onOpen;
+  useEffect(() => {
+    if (notice) opened.current?.();
+  }, [notice]);
+  if (notice)
+    return createPortal(
+      <div
+        data-koala-composer-notice
+        className="koala-composer-notice"
+        data-koala-notice-lines={goneModel ? "2" : undefined}
+      >
+        <span className="min-w-0">
+          {goneModel ? <KoalaGoneModelLine unavailableModel={goneModel} /> : null}
+          <span className="block truncate">{t`No subscription connected`}</span>
+        </span>
+        <span className="flex shrink-0 items-center gap-1">
+          {goneModel && goneNotice ? (
+            <Button
+              variant="ghost"
+              size="icon"
+              data-koala-touch
+              aria-label={t`Dismiss`}
+              onClick={() => onAcknowledge(goneNotice)}
+            >
+              <X aria-hidden="true" />
+            </Button>
+          ) : null}
+          <Button
+            variant="outline"
+            data-koala-touch
+            aria-label={t`Connect a subscription`}
+            onClick={() => {
+              if (goneNotice) onAcknowledge(goneNotice);
+              onOpenSettings();
+            }}
+            className="koala-button-secondary h-8 shrink-0 px-3"
+          >
+            {narrow ? t`Connect` : t`Connect a subscription`}
+          </Button>
+        </span>
+      </div>,
+      notice,
+    );
   const choose = (model: ChatModelOption) =>
     onChoose({
       provider: model.provider,
@@ -469,5 +507,15 @@ export function ComposerModelPickerView({
         {contents}
       </PopoverContent>
     </Popover>
+  );
+}
+
+/** The same sentence the menu shows once when a chosen model is gone, on the line above the field. */
+function KoalaGoneModelLine({ unavailableModel }: { unavailableModel: string }) {
+  const { t } = useLingui();
+  return (
+    <span className="block" role="status">
+      {t`${unavailableModel} is no longer available: you now use the default.`}
+    </span>
   );
 }

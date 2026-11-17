@@ -169,3 +169,21 @@ it("shows the server's message when the import is rejected", async () => {
   expect(onImported).not.toHaveBeenCalled();
   expect(button("Import").disabled).toBe(false);
 });
+
+it("reports private records skipped because their agent is missing", async () => {
+  fetchMock.mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        spaces: [],
+        koalaUseSkipped: [{ kind: "memory", count: 2, reason: "agent_missing" }],
+      }),
+      { status: 200 },
+    ),
+  );
+  await render();
+  await chooseFile(new File(["zip"], "invented.zip"));
+  expect(container.textContent).toContain(
+    "These private items were not imported because their agent is missing from the archive:",
+  );
+  expect(container.textContent).toContain("Memory documents: 2");
+});

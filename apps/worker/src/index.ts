@@ -41,6 +41,7 @@ import {
   InMemoryJobQueue,
   installedMessaging,
   isMessagingSurfaceEnabled,
+  koalaUseHomeSweeper,
   machineCleanupRecords,
   messagingEnvFromProcess,
   messagingPlatformsFromEnv,
@@ -290,7 +291,10 @@ async function main() {
         : createRoutineRetryNoticeReconciler(pool, (runId) =>
             executor.notifyRoutineRetryAttemptsExhausted(runId),
           ),
-      reconcileHomeStorage: homeStorageSweeper(home),
+      reconcileHomeStorage: koalaUseHomeSweeper(
+        { prisma, home, sandbox, artifacts },
+        homeStorageSweeper(home),
+      ),
       reconcileDeadJobs: inMemoryJobs ? undefined : createDeadJobPruner(pool),
     },
     { messagingDelivery, teamChat },

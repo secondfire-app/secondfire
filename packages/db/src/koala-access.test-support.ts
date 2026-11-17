@@ -10,8 +10,51 @@ export function withKoalaFullAccessFixture<T extends object>(client: T): T {
   const existing = configured.get(client);
   if (existing) return existing as T;
   const raw = Reflect.get(client, "$queryRaw");
+  const fileLeases = new Map<unknown, unknown>();
   const query = (sql: TemplateStringsArray, ...values: unknown[]) => {
     const text = Array.isArray(sql) ? sql.join("?") : "";
+    // Existing non-permission fixtures model a common primary conversation.
+    if (text.includes("koala_use_metadata_context")) return Promise.resolve([{ enabled: true }]);
+    if (text.includes("JOIN koala_chats_access_rows") && text.includes("a.full_history"))
+      return Promise.resolve([]);
+    if (text.includes('AS "sourceThreadId"') && text.includes("FROM runs r JOIN threads t")) {
+      return Promise.resolve([
+        {
+          spaceId: values[1],
+          botId: values[3] ?? "bot-1",
+          sourceThreadId: "primary-thread",
+          sourceRunId: values[0],
+          personal: false,
+          chatScoped: false,
+        },
+      ]);
+    }
+    if (text.includes("INSERT INTO koala_use_file_writes")) {
+      if (fileLeases.has(values[0])) return Promise.resolve([]);
+      fileLeases.set(values[0], values[5]);
+      return Promise.resolve([{ token: values[5] }]);
+    }
+    if (text.includes("AS valid FROM koala_use_file_writes"))
+      return Promise.resolve([{ valid: fileLeases.get(values[1]) === values[0] }]);
+    if (text.includes("DELETE FROM koala_use_file_writes")) {
+      if (fileLeases.get(values[0]) === values[1]) fileLeases.delete(values[0]);
+      return Promise.resolve([]);
+    }
+    if (text.includes("UPDATE koala_use_file_cleanup")) return Promise.resolve([]);
+    if (text.includes("SELECT requested.id FROM unnest"))
+      return Promise.resolve((values[0] as string[]).map((id) => ({ id })));
+    if (text.includes("koala_use_file_computer")) return Promise.resolve([{ id: values[0] }]);
+    if (text.includes("count(*)>1 AS shared FROM space_members"))
+      return Promise.resolve([{ shared: false }]);
+    if (text.includes("FROM koala_use_origins o") || text.includes("UPDATE koala_use_origins"))
+      return Promise.resolve([]);
+    if (text.includes("koala_use_file_lock") || text.includes("DELETE FROM koala_use_origins"))
+      return Promise.resolve([]);
+    if (text.includes("koala_use_lock_origin")) return Promise.resolve([]);
+    if (text.includes("SELECT koala_use_thread_private"))
+      return Promise.resolve([{ private: false }]);
+    if (text.includes("koala_use_hidden_items") || text.includes("INSERT INTO koala_use_origins"))
+      return Promise.resolve([]);
     if (
       text.includes("koala_effective_bot_access(b.id") ||
       text.includes("SELECT b.id, a.access FROM koala_effective_bot_access_rows")
@@ -77,5 +120,20 @@ export function withKoalaFullAccessFixture<T extends object>(client: T): T {
           },
         });
   configured.set(client, result);
+  if (typeof Reflect.get(client, "$executeRaw") !== "function") {
+    Reflect.set(client, "$executeRaw", async (sql: TemplateStringsArray) => {
+      if (sql.join("?").includes("INSERT INTO koala_chats_run_features")) return 0;
+      throw new Error("Unit fixture has no handler for this SQL mutation");
+    });
+  }
+  const transaction = Reflect.get(client, "$transaction");
+  if (typeof transaction === "function") {
+    const wrapped = (work: unknown, ...options: unknown[]) =>
+      Reflect.apply(transaction, client, [
+        typeof work === "function" ? (tx: object) => work(withKoalaFullAccessFixture(tx)) : work,
+        ...options,
+      ]);
+    Reflect.set(client, "$transaction", Object.assign(wrapped, transaction));
+  } else Reflect.set(client, "$transaction", async (work: (tx: T) => unknown) => work(result));
   return result;
 }

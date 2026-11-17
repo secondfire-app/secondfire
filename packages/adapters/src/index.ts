@@ -149,6 +149,8 @@ export * from "./koala-check-judge.js";
 export * from "./koala-check-model.js";
 export * from "./koala-check-trial.js";
 export * from "./koala-checks-service.js";
+export * from "./koala-use-file-browser.js";
+export * from "./koala-use-file-cleanup.js";
 export * from "./kubernetes-sandbox.js";
 export * from "./labs-env.js";
 export * from "./machine-cleanup.js";

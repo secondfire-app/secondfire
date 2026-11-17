@@ -391,7 +391,14 @@ function toAgentTool(
       if (tool.name === "remember") {
         return {
           content: String(raw.content ?? ""),
+          ...(typeof raw.path === "string" &&
+          /^(?:@chats\/|@common\/|koala-use\/)/.test(raw.path.trim())
+            ? { path: raw.path.trim() }
+            : {}),
+          ...(raw.scope === "bot" || raw.scope === "user" ? { scope: raw.scope } : {}),
+          ...(typeof raw.read_only === "boolean" ? { read_only: raw.read_only } : {}),
           ...(typeof raw.old_text === "string" && raw.old_text ? { old_text: raw.old_text } : {}),
+          ...(typeof raw.make_common === "boolean" ? { make_common: raw.make_common } : {}),
         };
       }
       if (tool.name === "request_takeover") {

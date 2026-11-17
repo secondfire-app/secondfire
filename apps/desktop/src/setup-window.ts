@@ -9,7 +9,12 @@ import { desktop } from "./desktop-state.js";
 import { dockerDownloadUrl, isDesktopSetupLink } from "./docker-cli.js";
 import { desktopDirection, desktopLocale, desktopMessages, t } from "./i18n.js";
 import { handleIpc } from "./ipc.js";
-import { managedLocalOpenUrl, parseSetupInput, RAKAZO_CLOUD_URL } from "./setup-config.js";
+import {
+  LOCAL_STACK_OFFERED,
+  managedLocalOpenUrl,
+  parseSetupInput,
+  RAKAZO_CLOUD_URL,
+} from "./setup-config.js";
 import { writeSetup } from "./setup-store.js";
 import { setupWindowOptions } from "./window-options.js";
 
@@ -129,6 +134,7 @@ export function registerSetupIpc({
   handleIpc("desktop.setup.state", () => ({
     defaultLocalUrl: desktop.localStack.webUrl(),
     cloudUrl: RAKAZO_CLOUD_URL,
+    localStack: LOCAL_STACK_OFFERED,
     saved: desktop.currentSetup,
     error: desktop.setupError ?? undefined,
   }));

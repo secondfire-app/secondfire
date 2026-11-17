@@ -209,6 +209,8 @@ export interface DesktopSetupState {
   defaultLocalUrl: string;
   /** Hosted Rakazo origin, saved as an `existing` server when chosen. */
   cloudUrl: string;
+  /** Koala fork: `false` leaves This computer out of setup; absent means it is offered. */
+  localStack?: boolean;
   saved: DesktopSetup | null;
   /** Present when a saved or newly selected server could not be reopened. */
   error?: string;

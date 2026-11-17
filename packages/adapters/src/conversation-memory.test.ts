@@ -6,6 +6,7 @@ import type {
 } from "@rakazo/adapter-kit";
 import { memoryRetainTurnJob } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
+import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { describe, expect, it, vi } from "vitest";
 import {
   abandonRetainedConversation,
@@ -277,7 +278,7 @@ function harness(
       cancel: vi.fn(),
       close: vi.fn(),
     },
-    prisma: prisma as unknown as PrismaClient,
+    prisma: withKoalaFullAccessFixture(prisma) as unknown as PrismaClient,
     memoryProviders: {
       resolve: vi.fn(async () => ({
         provider,

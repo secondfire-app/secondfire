@@ -16,10 +16,14 @@ import { runAsSystem } from "./row-security.js";
 import { IsolationError } from "./scope.js";
 
 type Tx = Prisma.TransactionClient;
-type ChatRow = Omit<KoalaChatSummary, "updatedAt"> & { updatedAt: Date };
+type ChatRow = Omit<KoalaChatSummary, "updatedAt" | "createdAt"> & {
+  updatedAt: Date;
+  createdAt: Date;
+};
 const summary = (row: ChatRow): KoalaChatSummary => ({
   ...row,
   updatedAt: row.updatedAt.toISOString(),
+  createdAt: row.createdAt.toISOString(),
 });
 const recipientKey = (row: KoalaChatRecipient) => `${row.kind}:${row.id}`;
 const keys = (rows: KoalaChatRecipient[]) => [...new Set(rows.map(recipientKey))].sort();
@@ -38,11 +42,13 @@ export function createKoalaChatsService(prisma: PrismaClient) {
     );
   const loadRows = (tx: Tx, scope: KoalaAccessScope, threadId?: string, botId?: string) =>
     tx.$queryRaw<ChatRow[]>`
-      SELECT c."threadId",c."botId",c."ownerUserId",c."ownerName",c.kind,c."isLegacy",c.version,c."updatedAt",
+      SELECT c."threadId",c."botId",c."ownerUserId",c."ownerName",c.kind,c."isLegacy",c.version,c."updatedAt",c."createdAt",
         CASE WHEN a.full_history THEN c.title ELSE '' END AS title,
         c."ownerUserId"=${scope.userId} AND c.kind='personal' AS owned,
         EXISTS(SELECT 1 FROM koala_chats_shares s WHERE s."threadId"=c."threadId") AS shared,
-        NOT a.full_history AS oversight,NOT a.writable AS "readOnly",(COALESCE(r.unread,false) AND a.full_history) AS unread
+        NOT a.full_history AS oversight,NOT a.writable AS "readOnly",(COALESCE(r.unread,false) AND a.full_history) AS unread,
+        (a.full_history AND EXISTS(SELECT 1 FROM koala_use_origins o WHERE o."sourceThreadId"=c."threadId"
+          AND o."chatScoped" AND o."removedAt" IS NULL)) AS "hasPrivateData"
       FROM koala_chats c JOIN koala_chats_access_rows(${scope.userId}) a ON a.thread_id=c."threadId"
       LEFT JOIN thread_reads r ON r."threadId"=c."threadId" AND r."userId"=${scope.userId}
       WHERE c."spaceId"=${scope.spaceId}

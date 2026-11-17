@@ -47,6 +47,11 @@ export const hostComputerRequest = z.discriminatedUnion("method", [
   z.object({ ...base, method: z.literal("workspaceDirectories"), directories }),
   z.object({
     ...base,
+    method: z.enum(["koalaResolveWorkspacePaths", "koalaRemoveWorkspaceFiles"]),
+    paths: z.array(z.string().max(4096)).max(10_000),
+  }),
+  z.object({
+    ...base,
     method: z.literal("cancelRunWork"),
     targetRunId: z.string().min(1).max(256),
   }),

@@ -6,6 +6,7 @@ import type {
 } from "@rakazo/adapter-kit";
 import { mediaPollJob } from "@rakazo/adapter-kit";
 import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
+import { koalaUseRecordWakeSource } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { generateMediaFromTool, MEDIA_JOB_KIND } from "./media-generation-tools.js";
 import { persistMessageInTransaction } from "./run-messages.js";
@@ -325,6 +326,7 @@ async function queueWake(
       clientNonce,
     },
   });
+  await koalaUseRecordWakeSource(tx, wake.id, run, { runId: run.id });
   return wake.id;
 }
 

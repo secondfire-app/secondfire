@@ -175,6 +175,74 @@ export class LocalAgentHomeStore implements AgentHomeStore {
     yield* walkFiles(root, root, skipHidden);
   }
 
+  async koalaRemoveFiles(botId: string, paths: string[], _context: AdapterContext) {
+    await this.koalaRemoveExistingFiles(botId, paths);
+  }
+
+  protected async koalaRemoveExistingFiles(botId: string, paths: string[]) {
+    return this.withBotWrite(botId, async () => {
+      await this.recoverInterruptedCommit(botId);
+      const home = this.botDir(botId);
+      const root = await realpath(home).catch((error: unknown) => {
+        if (isMissing(error)) return null;
+        throw error;
+      });
+      if (!root) return false;
+      let changed = false;
+      for (const value of paths) {
+        if (!value.split("/").includes(".koala-use")) throw new Error("Invalid private file");
+        const target = safeJoin(root, value);
+        const parent = await realpath(path.dirname(target)).catch((error: unknown) => {
+          if (isMissing(error)) return null;
+          throw error;
+        });
+        if (!parent) continue;
+        if (parent !== path.dirname(target)) throw new Error("Invalid private folder");
+        const exists = await lstat(target).catch((error: unknown) => {
+          if (isMissing(error)) return null;
+          throw error;
+        });
+        if (!exists) continue;
+        changed = true;
+        await rm(target, { recursive: true, force: true }).catch((error: unknown) => {
+          if (!isMissing(error)) throw error;
+        });
+      }
+      return changed;
+    });
+  }
+
+  async koalaResolveHomePaths(botId: string, paths: string[], _context: AdapterContext) {
+    await this.waitForBotWrite(botId);
+    await this.recoverInterruptedCommit(botId);
+    const home = this.botDir(botId);
+    await mkdir(home, { recursive: true });
+    const root = await realpath(home);
+    return Promise.all(
+      paths.map(async (value) => {
+        try {
+          let candidate = safeJoin(root, value);
+          const suffix: string[] = [];
+          for (;;) {
+            try {
+              candidate = path.join(await realpath(candidate), ...suffix);
+              break;
+            } catch (error) {
+              if (!isMissing(error) || candidate === root) return null;
+              suffix.unshift(path.basename(candidate));
+              candidate = path.dirname(candidate);
+            }
+          }
+          return isContained(root, candidate)
+            ? path.relative(root, candidate).split(path.sep).join("/")
+            : null;
+        } catch {
+          return null;
+        }
+      }),
+    );
+  }
+
   async readFile(
     botId: string,
     filePath: string,

@@ -63,6 +63,7 @@ import {
 import {
   KoalaComposerAttach,
   KoalaComposerField,
+  KoalaComposerNoticeSlot,
   KoalaComposerSpace,
 } from "./koala-composer-space";
 import { MentionPeopleFailed } from "./koala-person-call-view";
@@ -741,6 +742,7 @@ const ComposerBody = memo(function Composer({
           onAction={runSlashAction}
         />
       ) : null}
+      <KoalaComposerNoticeSlot />
       <div
         ref={composerBarRef}
         data-testid="composer-bar"

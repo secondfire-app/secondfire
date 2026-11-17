@@ -1,5 +1,6 @@
 import type { AdapterContext } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
+import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 
 export const MEMORY_URL = "http://127.0.0.1:18763/mcp";
 export const MEMORY_CONFIG = { spaceId: "space-a", url: MEMORY_URL, slug: "memoria-koala" };
@@ -142,7 +143,7 @@ function matchesServer(row: PersonalMemoryServer, where: ServerFilter): boolean 
   );
 }
 export function memoryPrisma(rows: PersonalMemoryServer[] = []) {
-  return {
+  return withKoalaFullAccessFixture({
     $queryRaw: async () => [{ allowed: true, denied: [] }],
     mcpServer: {
       findMany: async ({ where }: { where: ServerFilter }) =>
@@ -172,5 +173,5 @@ export function memoryPrisma(rows: PersonalMemoryServer[] = []) {
               })),
           ),
     },
-  } as unknown as PrismaClient;
+  } as unknown as PrismaClient);
 }

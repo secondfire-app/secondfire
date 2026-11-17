@@ -8,6 +8,7 @@ export type TicketChange = {
   spaceId: string;
   boardId: string;
   ticketId: string;
+  commentId?: string;
   assigneeBotId: string | null;
   wakeAssignee: boolean;
 };
@@ -24,12 +25,14 @@ export function createTicketChangeNotifier(deps: {
       .notify(change.spaceId, {
         boardId: change.boardId,
         ticketId: change.ticketId,
+        ...(change.commentId ? { commentId: change.commentId } : {}),
       })
       .catch(() => undefined);
     if (change.wakeAssignee && change.assigneeBotId) {
       await wakeTicketAssignee(deps, {
         spaceId: change.spaceId,
         ticketId: change.ticketId,
+        ...(change.commentId ? { commentId: change.commentId } : {}),
         botId: change.assigneeBotId,
         userId: change.userId,
       });

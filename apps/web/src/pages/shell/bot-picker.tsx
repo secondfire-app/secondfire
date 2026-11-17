@@ -9,7 +9,7 @@ import {
   CommandList,
   CommandSeparator,
 } from "@rakazo/ui-web";
-import { Info, Lock, Plus, Users } from "lucide-react";
+import { Info, Lock, Plus, Search, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { IconTooltip } from "../../components/IconTooltip";
 import { KoalaAccessCreationCommand } from "../../components/koala-access-create";
@@ -46,9 +46,13 @@ export function BotCreatePicker({
         className="h-auto max-h-(--available-height) rounded-none border-0 bg-transparent p-0"
       >
         <label className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
-          <span className="shrink-0 text-body-sm text-muted-foreground">
-            <Trans>To:</Trans>
-          </span>
+          {/* Koala: a lens instead of the original's «To:». */}
+          <Search
+            size={16}
+            strokeWidth={1.6}
+            aria-hidden="true"
+            className="shrink-0 text-muted-foreground"
+          />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
