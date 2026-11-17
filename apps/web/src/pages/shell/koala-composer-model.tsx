@@ -8,8 +8,8 @@ import type {
 } from "@rakazo/contracts";
 import { Button, Popover, PopoverContent, Sheet, SheetContent, SheetTitle } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Check, SlidersHorizontal, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { thinkingLevelLabel } from "../../lib/model-catalog";
 import { useMedia } from "../../lib/pages";
@@ -171,16 +171,45 @@ export function ComposerModelPickerView({
   const [openFromDoor] = useState(() => () => openChoice.current());
   const effortLabel =
     showEffort && selected?.thinkingLevel ? thinkingLevelLabel(selected.thinkingLevel) : null;
-  const ready = value !== null;
+  // The door is there from the first drawing, also while the models load and when loading them
+  // failed: the choice then says so, and opening it asks again.
+  const doorModel = showConnect || !selected ? "" : name;
   useEffect(() => {
-    if (!ready) return;
     setKoalaModelDoor({
-      model: showConnect ? "" : name,
+      model: doorModel,
       effort: showConnect ? null : effortLabel,
       connect: showConnect,
       open: openFromDoor,
     });
-  }, [ready, name, effortLabel, showConnect, openFromDoor]);
+  }, [doorModel, effortLabel, showConnect, openFromDoor]);
+  // Under an open page the chat's head is covered and the field is docked below the page: there
+  // the field carries a key of its own for the choice.
+  const probe = useRef<HTMLSpanElement>(null);
+  const dockedKey = useRef<HTMLButtonElement>(null);
+  const [docked, setDocked] = useState(false);
+  useLayoutEffect(() => {
+    setDocked(Boolean(probe.current?.closest('[data-koala-composer-bar="docked"]')));
+  });
+  const dockedChoice = (
+    <>
+      <span ref={probe} hidden />
+      {docked ? (
+        <button
+          type="button"
+          ref={dockedKey}
+          data-koala-model-key=""
+          data-koala-touch
+          aria-label={[t`Model and effort`, doorModel, showConnect ? null : effortLabel]
+            .filter(Boolean)
+            .join(": ")}
+          onClick={() => changeOpen(true)}
+        >
+          <SlidersHorizontal aria-hidden="true" />
+        </button>
+      ) : null}
+    </>
+  );
+  const hangsFrom = docked ? dockedKey.current : anchor;
   useEffect(() => () => setKoalaModelDoor(null), []);
   // Without a subscription the field keeps only its own keys: the invitation is a line above
   // it, there only while the subscription is missing, and its button goes straight to settings.
@@ -427,11 +456,12 @@ export function ComposerModelPickerView({
     return (
       <>
         {noticeLine}
+        {dockedChoice}
         <Sheet open={open} onOpenChange={changeOpen}>
           <SheetContent
             side="bottom"
             data-koala-model-choice
-            finalFocus={() => anchor ?? true}
+            finalFocus={() => hangsFrom ?? true}
             initialFocus={() =>
               list.current?.querySelector<HTMLElement>('[aria-selected="true"]') ?? true
             }
@@ -461,12 +491,13 @@ export function ComposerModelPickerView({
   return (
     <>
       {noticeLine}
+      {dockedChoice}
       <Popover open={open} onOpenChange={changeOpen}>
         <PopoverContent
-          anchor={anchor}
-          side="bottom"
+          anchor={hangsFrom}
+          side={docked ? "top" : "bottom"}
           data-koala-model-choice
-          finalFocus={() => anchor ?? true}
+          finalFocus={() => hangsFrom ?? true}
           initialFocus={() =>
             list.current?.querySelector<HTMLElement>('[aria-selected="true"]') ?? true
           }
