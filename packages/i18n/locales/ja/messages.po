@@ -2211,7 +2211,7 @@ msgstr ""
 
 #: apps/web/src/components/koala-use-files.tsx
 msgid "Back to files"
-msgstr ""
+msgstr "ファイルに戻る"
 
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/Auth.tsx
@@ -3089,7 +3089,7 @@ msgstr "コンピューターを閉じる"
 
 #: apps/web/src/components/koala-use-files.tsx
 msgid "Close files"
-msgstr ""
+msgstr "ファイルを閉じる"
 
 #: apps/mobile/components/image-artifact-viewer.tsx
 msgid "Close image"
@@ -3265,7 +3265,7 @@ msgstr ""
 
 #: apps/web/src/components/koala-use-origin.tsx
 msgid "Common"
-msgstr ""
+msgstr "共通"
 
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/pages/plugins/use-catalog-browse.ts
@@ -3895,7 +3895,7 @@ msgstr "ティーチングの状態を確認できませんでした。表示を
 
 #: apps/web/src/components/koala-use-clear.tsx
 msgid "Could not check this chat's saved items. Close this window and try again."
-msgstr ""
+msgstr "このチャットに保存された項目を確認できませんでした。このウィンドウを閉じて、もう一度お試しください。"
 
 #: apps/web/src/components/koala-access-teams.tsx
 msgid "Could not check which agents this person would lose. Close and try again."
@@ -4946,7 +4946,7 @@ msgstr "ウォレットを更新できませんでした"
 
 #: apps/web/src/components/koala-use-files.tsx
 msgid "Could not upload this file"
-msgstr ""
+msgstr "このファイルをアップロードできませんでした"
 
 #: apps/web/src/components/ComputersUnavailableHint.tsx
 msgid "Could not verify computer setup ({failureMessage}). Fix the connection, then check again."
@@ -5482,7 +5482,7 @@ msgstr "このルーティンを削除しますか？"
 
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "Delete this shared item?"
-msgstr ""
+msgstr "この共有項目を削除しますか？"
 
 #: apps/mobile/app/(settings)/space.tsx
 #: apps/web/src/pages/SpaceSettingOverrides.tsx
@@ -6174,7 +6174,7 @@ msgstr "Everyone in the company"
 
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "Everyone in the company will see it."
-msgstr ""
+msgstr "会社の全員に公開されます。"
 
 #: apps/mobile/app/(settings)/messaging.tsx
 msgid "Everyone in this bot's space can read the chats it gets from {app}."
@@ -6190,7 +6190,7 @@ msgstr "Everyone in this group"
 
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "Everyone who uses {name} will see it."
-msgstr ""
+msgstr "{name}を使う全員に公開されます。"
 
 #. placeholder {0}: first.name
 #: apps/web/src/components/ModelCredits.tsx
@@ -6341,15 +6341,15 @@ msgstr "ファイル"
 
 #: apps/web/src/components/koala-use-files.tsx
 msgid "File not found"
-msgstr ""
+msgstr "ファイルが見つかりません"
 
 #: apps/web/src/components/koala-use-files.tsx
 msgid "File not found or cannot be previewed"
-msgstr ""
+msgstr "ファイルが見つからないか、プレビューできません"
 
 #: apps/web/src/components/koala-use-files.tsx
 msgid "Files"
-msgstr ""
+msgstr "ファイル"
 
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
 msgid "Files changed"
@@ -7741,7 +7741,7 @@ msgstr "Make {0} a company administrator"
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
 msgid "Make common"
-msgstr ""
+msgstr "共通にする"
 
 #: apps/web/src/components/koala-access-company.tsx
 msgid "Make company administrator"
@@ -7749,23 +7749,23 @@ msgstr "Make company administrator"
 
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "Make this file common?"
-msgstr ""
+msgstr "このファイルを共通にしますか？"
 
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "Make this memory common?"
-msgstr ""
+msgstr "この記憶を共通にしますか？"
 
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "Make this memory sheet common?"
-msgstr ""
+msgstr "この記憶シートを共通にしますか？"
 
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "Make this saved item common?"
-msgstr ""
+msgstr "この保存済み項目を共通にしますか？"
 
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "Make this ticket and comment common?"
-msgstr ""
+msgstr "このチケットとコメントを共通にしますか？"
 
 #: apps/web/src/pages/BillingSettingsPanel.tsx
 #: apps/web/src/pages/SettingsOverlay.tsx
@@ -7926,7 +7926,7 @@ msgstr "メンバー（{count}）"
 
 #: apps/web/src/components/koala-use-clear.tsx
 msgid "Memories, notes, tickets and files belonging to this chat will be deleted. Items made common will remain."
-msgstr ""
+msgstr "このチャットの記憶、メモ、チケット、ファイルは削除されます。共通にした項目は残ります。"
 
 #: apps/web/src/components/koala-access-boundaries.tsx
 msgid "memory"
@@ -8631,7 +8631,7 @@ msgstr "思考レベルなし"
 
 #: apps/web/src/components/koala-use-files.tsx
 msgid "No files here"
-msgstr ""
+msgstr "ファイルはありません"
 
 #: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
 msgid "No history before November 16."
@@ -9035,7 +9035,7 @@ msgstr "OAuth接続に失敗しました"
 
 #: apps/web/src/components/koala-use-origin.tsx
 msgid "Of this chat"
-msgstr ""
+msgstr "このチャットのもの"
 
 #: apps/mobile/app/(settings)/computers.tsx
 #: apps/web/src/components/ComputerDeviceSettings.tsx
@@ -9640,7 +9640,7 @@ msgstr "People"
 #. placeholder {0}: audience.name
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "People who read the chat {0} will see it."
-msgstr ""
+msgstr "チャット{0}を読める人に公開されます。"
 
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "People with full access, the owner and administrators can read agent activity. People with limited access can read it only when their access includes activity."
@@ -12729,7 +12729,7 @@ msgstr "The closest access to the person applies: personal access, then team acc
 
 #: apps/web/src/components/koala-access-boundaries.tsx
 msgid "The computer is shared. Shell commands and apps can access other chats' files."
-msgstr ""
+msgstr "コンピューターは共有されています。シェルコマンドやアプリは他のチャットのファイルにアクセスできます。"
 
 #: apps/web/src/pages/settings-nav.ts
 msgid "The computer your bots work on."
@@ -13137,7 +13137,7 @@ msgstr "この項目はボットに対してブロックされています。保
 
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "This item will be deleted."
-msgstr ""
+msgstr "この項目は削除されます。"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -13806,7 +13806,7 @@ msgstr "アップデートが必要です"
 
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "Update this shared item?"
-msgstr ""
+msgstr "この共有項目を更新しますか？"
 
 #: apps/mobile/app/(settings)/vault.tsx
 #: apps/mobile/lib/api.ts

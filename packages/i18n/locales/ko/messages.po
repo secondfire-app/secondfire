@@ -2211,7 +2211,7 @@ msgstr ""
 
 #: apps/web/src/components/koala-use-files.tsx
 msgid "Back to files"
-msgstr ""
+msgstr "파일로 돌아가기"
 
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/Auth.tsx
@@ -3089,7 +3089,7 @@ msgstr "컴퓨터 닫기"
 
 #: apps/web/src/components/koala-use-files.tsx
 msgid "Close files"
-msgstr ""
+msgstr "파일 닫기"
 
 #: apps/mobile/components/image-artifact-viewer.tsx
 msgid "Close image"
@@ -3265,7 +3265,7 @@ msgstr ""
 
 #: apps/web/src/components/koala-use-origin.tsx
 msgid "Common"
-msgstr ""
+msgstr "공통"
 
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/pages/plugins/use-catalog-browse.ts
@@ -3895,7 +3895,7 @@ msgstr "가르치기 상태를 확인하지 못했습니다. 화면을 새로고
 
 #: apps/web/src/components/koala-use-clear.tsx
 msgid "Could not check this chat's saved items. Close this window and try again."
-msgstr ""
+msgstr "이 채팅에 저장된 항목을 확인하지 못했습니다. 창을 닫고 다시 시도하세요."
 
 #: apps/web/src/components/koala-access-teams.tsx
 msgid "Could not check which agents this person would lose. Close and try again."
@@ -4946,7 +4946,7 @@ msgstr "지갑을 업데이트하지 못했습니다"
 
 #: apps/web/src/components/koala-use-files.tsx
 msgid "Could not upload this file"
-msgstr ""
+msgstr "이 파일을 업로드하지 못했습니다"
 
 #: apps/web/src/components/ComputersUnavailableHint.tsx
 msgid "Could not verify computer setup ({failureMessage}). Fix the connection, then check again."
@@ -5482,7 +5482,7 @@ msgstr "이 자동 실행을 삭제할까요?"
 
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "Delete this shared item?"
-msgstr ""
+msgstr "이 공유 항목을 삭제할까요?"
 
 #: apps/mobile/app/(settings)/space.tsx
 #: apps/web/src/pages/SpaceSettingOverrides.tsx
@@ -6174,7 +6174,7 @@ msgstr "Everyone in the company"
 
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "Everyone in the company will see it."
-msgstr ""
+msgstr "회사 전체가 볼 수 있습니다."
 
 #: apps/mobile/app/(settings)/messaging.tsx
 msgid "Everyone in this bot's space can read the chats it gets from {app}."
@@ -6190,7 +6190,7 @@ msgstr "Everyone in this group"
 
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "Everyone who uses {name} will see it."
-msgstr ""
+msgstr "{name}을 사용하는 모든 사람이 볼 수 있습니다."
 
 #. placeholder {0}: first.name
 #: apps/web/src/components/ModelCredits.tsx
@@ -6341,15 +6341,15 @@ msgstr "파일"
 
 #: apps/web/src/components/koala-use-files.tsx
 msgid "File not found"
-msgstr ""
+msgstr "파일을 찾을 수 없습니다"
 
 #: apps/web/src/components/koala-use-files.tsx
 msgid "File not found or cannot be previewed"
-msgstr ""
+msgstr "파일을 찾을 수 없거나 미리 볼 수 없습니다"
 
 #: apps/web/src/components/koala-use-files.tsx
 msgid "Files"
-msgstr ""
+msgstr "파일"
 
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
 msgid "Files changed"
@@ -7741,7 +7741,7 @@ msgstr "Make {0} a company administrator"
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
 msgid "Make common"
-msgstr ""
+msgstr "공통으로 전환"
 
 #: apps/web/src/components/koala-access-company.tsx
 msgid "Make company administrator"
@@ -7749,23 +7749,23 @@ msgstr "Make company administrator"
 
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "Make this file common?"
-msgstr ""
+msgstr "이 파일을 공통으로 전환할까요?"
 
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "Make this memory common?"
-msgstr ""
+msgstr "이 기억을 공통으로 전환할까요?"
 
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "Make this memory sheet common?"
-msgstr ""
+msgstr "이 기억 시트를 공통으로 전환할까요?"
 
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "Make this saved item common?"
-msgstr ""
+msgstr "이 저장된 항목을 공통으로 전환할까요?"
 
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "Make this ticket and comment common?"
-msgstr ""
+msgstr "이 티켓과 댓글을 공통으로 전환할까요?"
 
 #: apps/web/src/pages/BillingSettingsPanel.tsx
 #: apps/web/src/pages/SettingsOverlay.tsx
@@ -7926,7 +7926,7 @@ msgstr "멤버 ({count})"
 
 #: apps/web/src/components/koala-use-clear.tsx
 msgid "Memories, notes, tickets and files belonging to this chat will be deleted. Items made common will remain."
-msgstr ""
+msgstr "이 채팅의 기억, 메모, 티켓, 파일이 삭제됩니다. 공통으로 전환한 항목은 유지됩니다."
 
 #: apps/web/src/components/koala-access-boundaries.tsx
 msgid "memory"
@@ -8631,7 +8631,7 @@ msgstr "추론 수준 없음"
 
 #: apps/web/src/components/koala-use-files.tsx
 msgid "No files here"
-msgstr ""
+msgstr "파일이 없습니다"
 
 #: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
 msgid "No history before November 16."
@@ -9035,7 +9035,7 @@ msgstr "OAuth 연결 실패"
 
 #: apps/web/src/components/koala-use-origin.tsx
 msgid "Of this chat"
-msgstr ""
+msgstr "이 채팅의 항목"
 
 #: apps/mobile/app/(settings)/computers.tsx
 #: apps/web/src/components/ComputerDeviceSettings.tsx
@@ -9640,7 +9640,7 @@ msgstr "People"
 #. placeholder {0}: audience.name
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "People who read the chat {0} will see it."
-msgstr ""
+msgstr "채팅 {0}을 읽을 수 있는 사람이 볼 수 있습니다."
 
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "People with full access, the owner and administrators can read agent activity. People with limited access can read it only when their access includes activity."
@@ -12729,7 +12729,7 @@ msgstr "The closest access to the person applies: personal access, then team acc
 
 #: apps/web/src/components/koala-access-boundaries.tsx
 msgid "The computer is shared. Shell commands and apps can access other chats' files."
-msgstr ""
+msgstr "컴퓨터는 공유됩니다. 셸 명령과 앱은 다른 채팅의 파일에 접근할 수 있습니다."
 
 #: apps/web/src/pages/settings-nav.ts
 msgid "The computer your bots work on."
@@ -13137,7 +13137,7 @@ msgstr "이 항목은 봇에게 차단되어 있습니다. 보관함에서 허�
 
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "This item will be deleted."
-msgstr ""
+msgstr "이 항목이 삭제됩니다."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -13806,7 +13806,7 @@ msgstr "업데이트가 필요합니다"
 
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "Update this shared item?"
-msgstr ""
+msgstr "이 공유 항목을 업데이트할까요?"
 
 #: apps/mobile/app/(settings)/vault.tsx
 #: apps/mobile/lib/api.ts

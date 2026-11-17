@@ -2211,7 +2211,7 @@ msgstr ""
 
 #: apps/web/src/components/koala-use-files.tsx
 msgid "Back to files"
-msgstr ""
+msgstr "Terug naar bestanden"
 
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/Auth.tsx
@@ -3089,7 +3089,7 @@ msgstr "Computer sluiten"
 
 #: apps/web/src/components/koala-use-files.tsx
 msgid "Close files"
-msgstr ""
+msgstr "Bestanden sluiten"
 
 #: apps/mobile/components/image-artifact-viewer.tsx
 msgid "Close image"
@@ -3265,7 +3265,7 @@ msgstr ""
 
 #: apps/web/src/components/koala-use-origin.tsx
 msgid "Common"
-msgstr ""
+msgstr "Gemeenschappelijk"
 
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/pages/plugins/use-catalog-browse.ts
@@ -3895,7 +3895,7 @@ msgstr "De onderwijsstatus kon niet worden gecontroleerd. Vernieuw het scherm om
 
 #: apps/web/src/components/koala-use-clear.tsx
 msgid "Could not check this chat's saved items. Close this window and try again."
-msgstr ""
+msgstr "De opgeslagen items van deze chat konden niet worden gecontroleerd. Sluit dit venster en probeer het opnieuw."
 
 #: apps/web/src/components/koala-access-teams.tsx
 msgid "Could not check which agents this person would lose. Close and try again."
@@ -4946,7 +4946,7 @@ msgstr "Kan wallet niet bijwerken"
 
 #: apps/web/src/components/koala-use-files.tsx
 msgid "Could not upload this file"
-msgstr ""
+msgstr "Dit bestand kon niet worden geüpload"
 
 #: apps/web/src/components/ComputersUnavailableHint.tsx
 msgid "Could not verify computer setup ({failureMessage}). Fix the connection, then check again."
@@ -5482,7 +5482,7 @@ msgstr "Deze routine verwijderen?"
 
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "Delete this shared item?"
-msgstr ""
+msgstr "Dit gedeelde item verwijderen?"
 
 #: apps/mobile/app/(settings)/space.tsx
 #: apps/web/src/pages/SpaceSettingOverrides.tsx
@@ -6174,7 +6174,7 @@ msgstr "Everyone in the company"
 
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "Everyone in the company will see it."
-msgstr ""
+msgstr "Iedereen in het bedrijf kan het zien."
 
 #: apps/mobile/app/(settings)/messaging.tsx
 msgid "Everyone in this bot's space can read the chats it gets from {app}."
@@ -6190,7 +6190,7 @@ msgstr "Everyone in this group"
 
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "Everyone who uses {name} will see it."
-msgstr ""
+msgstr "Iedereen die {name} gebruikt, kan het zien."
 
 #. placeholder {0}: first.name
 #: apps/web/src/components/ModelCredits.tsx
@@ -6341,15 +6341,15 @@ msgstr "Bestand"
 
 #: apps/web/src/components/koala-use-files.tsx
 msgid "File not found"
-msgstr ""
+msgstr "Bestand niet gevonden"
 
 #: apps/web/src/components/koala-use-files.tsx
 msgid "File not found or cannot be previewed"
-msgstr ""
+msgstr "Bestand niet gevonden of voorbeeld niet beschikbaar"
 
 #: apps/web/src/components/koala-use-files.tsx
 msgid "Files"
-msgstr ""
+msgstr "Bestanden"
 
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
 msgid "Files changed"
@@ -7741,7 +7741,7 @@ msgstr "Make {0} a company administrator"
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
 msgid "Make common"
-msgstr ""
+msgstr "Gemeenschappelijk maken"
 
 #: apps/web/src/components/koala-access-company.tsx
 msgid "Make company administrator"
@@ -7749,23 +7749,23 @@ msgstr "Make company administrator"
 
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "Make this file common?"
-msgstr ""
+msgstr "Dit bestand gemeenschappelijk maken?"
 
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "Make this memory common?"
-msgstr ""
+msgstr "Deze herinnering gemeenschappelijk maken?"
 
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "Make this memory sheet common?"
-msgstr ""
+msgstr "Dit geheugenblad gemeenschappelijk maken?"
 
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "Make this saved item common?"
-msgstr ""
+msgstr "Dit opgeslagen item gemeenschappelijk maken?"
 
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "Make this ticket and comment common?"
-msgstr ""
+msgstr "Dit ticket en deze reactie gemeenschappelijk maken?"
 
 #: apps/web/src/pages/BillingSettingsPanel.tsx
 #: apps/web/src/pages/SettingsOverlay.tsx
@@ -7926,7 +7926,7 @@ msgstr "Leden ({count})"
 
 #: apps/web/src/components/koala-use-clear.tsx
 msgid "Memories, notes, tickets and files belonging to this chat will be deleted. Items made common will remain."
-msgstr ""
+msgstr "Herinneringen, notities, tickets en bestanden van deze chat worden verwijderd. Items die gemeenschappelijk zijn gemaakt, blijven behouden."
 
 #: apps/web/src/components/koala-access-boundaries.tsx
 msgid "memory"
@@ -8631,7 +8631,7 @@ msgstr "geen denkniveau"
 
 #: apps/web/src/components/koala-use-files.tsx
 msgid "No files here"
-msgstr ""
+msgstr "Hier zijn geen bestanden"
 
 #: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
 msgid "No history before November 16."
@@ -9035,7 +9035,7 @@ msgstr "OAuth-verbinding mislukt"
 
 #: apps/web/src/components/koala-use-origin.tsx
 msgid "Of this chat"
-msgstr ""
+msgstr "Van deze chat"
 
 #: apps/mobile/app/(settings)/computers.tsx
 #: apps/web/src/components/ComputerDeviceSettings.tsx
@@ -9640,7 +9640,7 @@ msgstr "People"
 #. placeholder {0}: audience.name
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "People who read the chat {0} will see it."
-msgstr ""
+msgstr "Wie de chat {0} kan lezen, kan het zien."
 
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "People with full access, the owner and administrators can read agent activity. People with limited access can read it only when their access includes activity."
@@ -12729,7 +12729,7 @@ msgstr "The closest access to the person applies: personal access, then team acc
 
 #: apps/web/src/components/koala-access-boundaries.tsx
 msgid "The computer is shared. Shell commands and apps can access other chats' files."
-msgstr ""
+msgstr "De computer wordt gedeeld. Shellopdrachten en apps kunnen bestanden van andere chats openen."
 
 #: apps/web/src/pages/settings-nav.ts
 msgid "The computer your bots work on."
@@ -13137,7 +13137,7 @@ msgstr "Dit item is geblokkeerd voor bots. Sta het toe in de kluis of sluit het 
 
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "This item will be deleted."
-msgstr ""
+msgstr "Dit item wordt verwijderd."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -13806,7 +13806,7 @@ msgstr "Update vereist"
 
 #: apps/web/src/components/koala-use-consent.tsx
 msgid "Update this shared item?"
-msgstr ""
+msgstr "Dit gedeelde item bijwerken?"
 
 #: apps/mobile/app/(settings)/vault.tsx
 #: apps/mobile/lib/api.ts
