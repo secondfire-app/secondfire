@@ -161,9 +161,11 @@ suite("Koala review: archive privacy provenance", () => {
     const result = await importRecords(records);
     const spaceId = result.spaces[0]!.id;
     await runAsSystem("inspect imported privacy", async () => {
-      const doc = await f.db.memoryDocument.findFirstOrThrow({
-        where: { spaceId, content: "Private fact from another person's chat" },
-      });
+      // Content is encrypted at rest; compare the decrypted result, never SQL ciphertext.
+      const doc = (await f.db.memoryDocument.findMany({ where: { spaceId } })).find(
+        (row) => row.content === "Private fact from another person's chat",
+      )!;
+      expect(doc).toBeDefined();
       const origin = await f.owner.query(
         'SELECT o."chatScoped",o."sourceThreadId",c.title,c."ownerUserId" FROM koala_use_origins o JOIN koala_chats c ON c."threadId"=o."sourceThreadId" WHERE o.kind=\'memory\' AND o."itemId"=$1',
         [doc.id],
@@ -282,14 +284,12 @@ suite("Koala review: archive privacy provenance", () => {
       { kind: "memory", count: 1, reason: "agent_missing" },
     ]);
     await runAsSystem("inspect skipped private item", async () => {
+      const documents = await f.db.memoryDocument.findMany({
+        where: { spaceId: result.spaces[0]!.id },
+      });
       expect(
-        await f.db.memoryDocument.count({
-          where: {
-            spaceId: result.spaces[0]!.id,
-            content: "Private fact from another person's chat",
-          },
-        }),
-      ).toBe(0);
+        documents.some((row) => row.content === "Private fact from another person's chat"),
+      ).toBe(false);
     });
   });
   it("can export a private record whose source chat is not in the archive", () => {
