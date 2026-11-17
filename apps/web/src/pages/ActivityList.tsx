@@ -30,6 +30,7 @@ import {
 } from "../lib/activity-list-filters";
 import { useSpaceQueries } from "../lib/query";
 import { formatRelativeTime } from "../lib/relative-time";
+import { koalaActivityDays, useKoalaActivityKoala } from "./koala-activity";
 import { KoalaEmptyPage } from "./shell/koala-look";
 
 export function statusTone(status: RunActivityRow["status"]): string {
@@ -71,6 +72,8 @@ export function ActivityList({
   filtersId,
 }: ActivityListProps) {
   const { t } = useLingui();
+  // Koala: the rows' koala, as in the list of agents.
+  const koalaSize = useKoalaActivityKoala();
   const queries = useSpaceQueries();
   const live = { refetchOnWindowFocus: "always" } as const;
   const active = useQuery(queries.runs.list.queryOptions({ input: { filter: "active" }, ...live }));
@@ -115,6 +118,7 @@ export function ActivityList({
     count,
     open: defaultOpen !== toggledSections.has(`activity:${key}`),
     onToggle: () => onToggleSection(`activity:${key}`),
+    koala: key,
   });
   const runRows = (runs: RunActivityRow[], detailed = false) =>
     runs.map((run) => (
@@ -180,7 +184,7 @@ export function ActivityList({
           {sections.unreadGroups.map((group) => (
             <ChatRow
               key={group.id}
-              avatar={<GroupAvatar members={group.members} size={28} />}
+              avatar={<GroupAvatar members={group.members} size={koalaSize} />}
               name={group.name}
               preview={group.preview}
               updatedAt={group.updatedAt}
@@ -196,7 +200,7 @@ export function ActivityList({
                   color={bot.color}
                   avatarSet={bot.avatarSet}
                   koalaAppearance={bot.koalaAppearance}
-                  size={28}
+                  size={koalaSize}
                 />
               }
               name={bot.name}
@@ -209,7 +213,13 @@ export function ActivityList({
       ) : null}
       {recentRows.length > 0 ? (
         <ActivitySection {...section("recent", t`Recent`, recentRows.length, true)}>
-          {runRows(recentRows, true)}
+          {/* Koala: the recent runs under small day titles. */}
+          {koalaActivityDays(recentRows).map((day) => (
+            <div key={day.key} data-koala-activity-day="">
+              <p data-koala-activity-day-title="">{day.title}</p>
+              {runRows(day.rows, true)}
+            </div>
+          ))}
         </ActivitySection>
       ) : null}
     </div>
@@ -396,19 +406,25 @@ function ActivitySection({
   count,
   open,
   onToggle,
+  koala,
   children,
 }: {
   title: string;
   count: number;
   open: boolean;
   onToggle: () => void;
+  /** Koala: which section this is, for the second look's dot. */
+  koala?: string;
   children: ReactNode;
 }) {
   return (
-    <section aria-label={title}>
+    <section aria-label={title} data-koala-activity-section={koala}>
       <Collapsible open={open} onOpenChange={onToggle}>
         <SectionHeading variant="label">
-          <CollapsibleTrigger className="flex w-full items-center gap-2 rounded-lg px-2.5 pb-1 pt-1.5 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring">
+          <CollapsibleTrigger
+            data-koala-activity-title=""
+            className="flex w-full items-center gap-2 rounded-lg px-2.5 pb-1 pt-1.5 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+          >
             <span className="min-w-0 flex-1 truncate text-start">{title}</span>
             <span className="tabular-nums">{count}</span>
             <ChevronDown
@@ -442,11 +458,13 @@ function ActivityRow({
   const label = statusLabel(run.status);
   const activityLabel = t`${title}, ${label}`;
   const preview = activityPreview(run);
+  const koalaSize = useKoalaActivityKoala();
   return (
     <button
       type="button"
       aria-label={activityLabel}
       onClick={onOpen}
+      data-koala-activity-row=""
       className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-start hover:bg-accent"
     >
       <BotAvatar
@@ -455,30 +473,41 @@ function ActivityRow({
         avatarSet={bot?.avatarSet}
         koalaAppearance={bot?.koalaAppearance}
         status={run.status}
-        size={28}
+        size={koalaSize}
       />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="flex min-w-0 gap-2 text-body font-medium">
+      <div data-koala-activity-text="" className="min-w-0 flex-1">
+        <div data-koala-activity-line="" className="flex items-baseline justify-between gap-2">
+          <span data-koala-activity-who="" className="flex min-w-0 gap-2 text-body font-medium">
             <span className="truncate text-foreground">{run.botName}</span>
             {run.groupName ? (
               <span className="truncate text-muted-foreground">{run.groupName}</span>
             ) : null}
           </span>
           {detailed ? (
-            <span className="shrink-0 text-label text-muted-foreground/80">
+            <span
+              data-koala-activity-when=""
+              className="shrink-0 text-label text-muted-foreground/80"
+            >
               {formatRelativeTime(run.updatedAt)}
             </span>
           ) : null}
         </div>
-        <div className="flex items-baseline gap-2">
+        <div data-koala-activity-line="" className="flex items-baseline gap-2">
           {preview ? (
-            <span className="min-w-0 flex-1 truncate text-body-sm text-muted-foreground">
+            <span
+              data-koala-activity-what=""
+              className="min-w-0 flex-1 truncate text-body-sm text-muted-foreground"
+            >
               {preview}
             </span>
           ) : null}
           {detailed ? (
-            <span className={`ms-auto shrink-0 text-label ${statusTone(run.status)}`}>{label}</span>
+            <span
+              data-koala-activity-state=""
+              className={`ms-auto shrink-0 text-label ${statusTone(run.status)}`}
+            >
+              {label}
+            </span>
           ) : null}
         </div>
       </div>
@@ -503,18 +532,29 @@ function ChatRow({
     <button
       type="button"
       onClick={onOpen}
+      data-koala-activity-row=""
       className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-start hover:bg-accent"
     >
       {avatar}
-      <div className="min-w-0 flex-1">
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="truncate text-body font-medium text-foreground">{name}</span>
-          <span className="shrink-0 text-label text-muted-foreground/80">
+      <div data-koala-activity-text="" className="min-w-0 flex-1">
+        <div data-koala-activity-line="" className="flex items-baseline justify-between gap-2">
+          <span
+            data-koala-activity-who=""
+            className="truncate text-body font-medium text-foreground"
+          >
+            {name}
+          </span>
+          <span
+            data-koala-activity-when=""
+            className="shrink-0 text-label text-muted-foreground/80"
+          >
             {formatRelativeTime(updatedAt)}
           </span>
         </div>
         {preview ? (
-          <div className="truncate text-body-sm text-muted-foreground">{preview}</div>
+          <div data-koala-activity-what="" className="truncate text-body-sm text-muted-foreground">
+            {preview}
+          </div>
         ) : null}
       </div>
     </button>

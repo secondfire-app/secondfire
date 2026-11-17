@@ -8376,7 +8376,7 @@ msgstr "Serve un ID client OAuth"
 #: apps/mobile/components/unread-jump-overlay.tsx
 #: apps/web/src/pages/ActivityList.tsx
 msgid "Needs attention"
-msgstr "Richiede attenzione"
+msgstr "Aspettano te"
 
 #: apps/mobile/lib/activity.ts
 #: apps/web/src/pages/ActivityList.tsx

@@ -489,6 +489,78 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     '[data-testid="integration-categories"]',
   ],
   ["packages/ui-web/src/components/ui/button.tsx", 'data-slot="button"', '[data-slot="button"]'],
+  // 11. Activity and Memory.
+  [
+    "apps/web/src/pages/ActivityList.tsx",
+    "data-koala-activity-section",
+    '[data-koala-activity-section="attention"]',
+  ],
+  [
+    "apps/web/src/pages/ActivityList.tsx",
+    "data-koala-activity-title",
+    "[data-koala-activity-title]",
+  ],
+  [
+    "apps/web/src/pages/ActivityList.tsx",
+    "data-koala-activity-day-title",
+    "[data-koala-activity-day-title]",
+  ],
+  ["apps/web/src/pages/ActivityList.tsx", "data-koala-activity-row", "[data-koala-activity-row]"],
+  ["apps/web/src/pages/ActivityList.tsx", "data-koala-activity-text", "[data-koala-activity-text]"],
+  ["apps/web/src/pages/ActivityList.tsx", "data-koala-activity-line", "[data-koala-activity-line]"],
+  ["apps/web/src/pages/ActivityList.tsx", "data-koala-activity-what", "[data-koala-activity-what]"],
+  ["apps/web/src/pages/ActivityList.tsx", "data-koala-activity-who", "[data-koala-activity-who]"],
+  ["apps/web/src/pages/ActivityList.tsx", "data-koala-activity-when", "[data-koala-activity-when]"],
+  [
+    "apps/web/src/pages/ActivityList.tsx",
+    "data-koala-activity-state",
+    "[data-koala-activity-state]",
+  ],
+  [
+    "apps/web/src/pages/memory/MemoryPage.tsx",
+    "data-koala-memory=",
+    'section[data-koala-memory="list"]',
+  ],
+  [
+    "apps/web/src/pages/memory/MemoryPage.tsx",
+    "data-koala-memory-head",
+    "[data-koala-memory-head]",
+  ],
+  [
+    "apps/web/src/pages/memory/MemoryPage.tsx",
+    "data-koala-memory-title",
+    "[data-koala-memory-title]",
+  ],
+  [
+    "apps/web/src/pages/memory/MemoryPage.tsx",
+    "data-koala-memory-tabs",
+    "[data-koala-memory-tabs]",
+  ],
+  [
+    "apps/web/src/pages/memory/MemoryPage.tsx",
+    "data-koala-memory-search",
+    "[data-koala-memory-search]",
+  ],
+  [
+    "apps/web/src/pages/memory/MemoryPage.tsx",
+    "data-koala-memory-group",
+    "[data-koala-memory-group]",
+  ],
+  [
+    "apps/web/src/pages/memory/MemoryPage.tsx",
+    "data-koala-memory-folder",
+    "[data-koala-memory-folder]",
+  ],
+  [
+    "apps/web/src/pages/memory/MemoryPage.tsx",
+    "data-koala-memory-sheet",
+    "[data-koala-memory-sheet]",
+  ],
+  [
+    "apps/web/src/components/koala-use-origin.tsx",
+    "data-koala-use-origin",
+    "[data-koala-use-origin]",
+  ],
   // 13. Movement: the original's own slot names (fragile).
   ["packages/ui-web/src/components/ui/button.tsx", 'data-slot="button"', '[data-slot="button"]'],
   [

@@ -2362,3 +2362,290 @@ button[data-koala-card-row]:focus-visible {
     line-height: 18px;
   }
 }
+
+/* --- 11. Activity and Memory with the same pieces ------------------------------------------ */
+/* Activity (ActivityList.tsx, original, sheet 46): the rows of the list of agents — the koala,
+   what was done in strong letters, who did it under it, the time on the right and the dot of
+   what waits — and small grey titles 13; the recent runs under «Today», «Yesterday», the date.
+   The list stays whole: every section, filter and state of the product is still there. */
+[data-koala-activity-title] {
+  min-height: 32px;
+  padding: 14px 10px 4px;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--koala-text-2);
+}
+[data-koala-activity-title] > svg {
+  width: 12px;
+  height: 12px;
+}
+[data-koala-activity-day-title] {
+  margin: 0;
+  padding: 10px 10px 2px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--koala-text-2);
+}
+[data-koala-activity-row] {
+  min-height: 70px;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 16px;
+}
+[data-koala-activity-text] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "what when"
+    "who state";
+  align-items: baseline;
+  column-gap: 10px;
+  row-gap: 2px;
+}
+[data-koala-activity-text]:not(:has([data-koala-activity-what])) {
+  grid-template-areas:
+    "who when"
+    "state state";
+}
+[data-koala-activity-line] {
+  display: contents;
+}
+[data-koala-activity-what] {
+  grid-area: what;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+[data-koala-activity-who] {
+  grid-area: who;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 400;
+  color: var(--koala-text-2);
+}
+[data-koala-activity-who] > * {
+  color: inherit;
+}
+[data-koala-activity-text]:not(:has([data-koala-activity-what])) [data-koala-activity-who] {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+[data-koala-activity-when] {
+  grid-area: when;
+  justify-self: end;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--koala-text-2);
+}
+[data-koala-activity-state] {
+  grid-area: state;
+  justify-self: end;
+  font-size: 13px;
+  line-height: 18px;
+}
+/* What waits for the person, and the chats not yet read, carry the dot. */
+[data-koala-activity-section="attention"] [data-koala-activity-row]::after,
+[data-koala-activity-section="unread"] [data-koala-activity-row]::after {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--foreground);
+}
+
+/* Memory (MemoryPage.tsx, original, sheet 47), on a phone: the round back key on the left,
+   «Sheets» and «Map» in a glass capsule in the middle, «+» round on the right (the title stays
+   for screen readers); each agent's sheets in a white group under a small title with its dot
+   and count; the search a glass capsule at the bottom, where the thumb is. The rules are
+   heavier than memory.css's own, which the page loads after this file. */
+@media (max-width: 767px) {
+  section[data-koala-memory="list"] {
+    background: var(--koala-groups);
+  }
+  [data-koala-memory="list"] [data-koala-memory-head],
+  [data-koala-memory="map"] [data-koala-memory-head] {
+    height: 68px;
+    padding: 12px 16px;
+    border-bottom: 0;
+    background: transparent;
+  }
+  [data-koala-memory="list"] [data-koala-memory-title],
+  [data-koala-memory="map"] [data-koala-memory-title] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  [data-koala-memory] [data-koala-memory-tabs] {
+    position: absolute;
+    inset: 12px auto auto 50%;
+    translate: -50% 0;
+    transform: none;
+    display: flex;
+    gap: 2px;
+    height: 44px;
+    padding: 4px;
+    border: 0;
+    border-radius: 22px;
+    background: var(--koala-glass-solid);
+    box-shadow:
+      var(--koala-glass-shadow),
+      inset 0 0 0 0.5px var(--koala-glass-border);
+  }
+  [data-koala-memory] [data-koala-memory-tabs] button {
+    flex: none;
+    height: 36px;
+    padding: 0 18px;
+    border-radius: 18px;
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 600;
+    color: var(--foreground);
+  }
+  [data-koala-memory] [data-koala-memory-tabs] button[aria-pressed="true"]:not(:disabled) {
+    background: var(--foreground);
+    color: var(--background);
+    box-shadow: none;
+  }
+  [data-koala-memory] [data-koala-memory-head] > [data-koala-glass="round"] {
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+    background: var(--koala-glass-solid);
+    box-shadow:
+      var(--koala-glass-shadow),
+      inset 0 0 0 0.5px var(--koala-glass-border);
+  }
+  [data-koala-memory="list"] :has(> [data-koala-memory-search]) {
+    padding: 0 16px calc(92px + env(safe-area-inset-bottom));
+  }
+  [data-koala-memory] [data-koala-memory-search] {
+    position: fixed;
+    z-index: 5;
+    inset-inline: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  [data-koala-memory] [data-koala-memory-search] > svg {
+    z-index: 1;
+    left: 17px;
+    width: 18px;
+    height: 18px;
+    color: var(--koala-text-2);
+  }
+  [data-koala-memory] [data-koala-memory-search] > input {
+    height: 50px;
+    padding: 0 18px 0 44px;
+    border: 0;
+    border-radius: 25px;
+    background: var(--koala-glass-solid);
+    box-shadow:
+      var(--koala-glass-shadow),
+      inset 0 0 0 0.5px var(--koala-glass-border);
+    font-size: 17px;
+  }
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    [data-koala-memory] [data-koala-memory-tabs],
+    [data-koala-memory] [data-koala-memory-head] > [data-koala-glass="round"],
+    [data-koala-memory] [data-koala-memory-search] > input {
+      background: var(--koala-glass);
+      -webkit-backdrop-filter: blur(22px) saturate(1.7);
+      backdrop-filter: blur(22px) saturate(1.7);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    [data-koala-memory] [data-koala-memory-tabs],
+    [data-koala-memory] [data-koala-memory-head] > [data-koala-glass="round"],
+    [data-koala-memory] [data-koala-memory-search] > input {
+      background: var(--koala-glass-solid);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+  [data-koala-memory] [data-koala-memory-folder] {
+    height: 36px;
+    margin-top: 14px;
+    padding: 0 16px;
+    gap: 8px;
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 400;
+    color: var(--koala-text-2);
+  }
+  [data-koala-memory] [data-koala-memory-folder] small {
+    font-size: 15px;
+    color: var(--koala-text-2);
+  }
+  [data-koala-memory] [data-koala-memory-folder] > svg {
+    order: 2;
+    color: var(--koala-text-3);
+  }
+  [data-koala-memory] [data-koala-memory-group] [data-koala-memory-sheet] {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: auto;
+    min-height: 52px;
+    padding: 15px 44px 15px 16px;
+    border-radius: 0;
+    background: var(--koala-card);
+    font-size: 17px;
+    line-height: 22px;
+    text-align: start;
+  }
+  [data-koala-memory] [data-koala-memory-folder] + [data-koala-memory-sheet] {
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
+  }
+  [data-koala-memory] [data-koala-memory-group] [data-koala-memory-sheet]:last-child {
+    border-bottom-left-radius: 16px;
+    border-bottom-right-radius: 16px;
+  }
+  [data-koala-memory] [data-koala-memory-sheet] + [data-koala-memory-sheet]::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    inset-inline: 16px 0;
+    height: 0.5px;
+    background: var(--koala-line);
+  }
+  [data-koala-memory] [data-koala-memory-group] [data-koala-memory-sheet]::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    inset-inline-end: 16px;
+    width: 8px;
+    height: 13px;
+    translate: 0 -50%;
+    background: var(--koala-text-3);
+    -webkit-mask:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 13' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 5 5-5 5'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    mask:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 13' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 5 5-5 5'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+  [data-koala-memory] [data-koala-memory-group] [data-koala-memory-sheet]:active {
+    background: var(--koala-row-pressed);
+  }
+  [data-koala-memory] [data-koala-memory-sheet] [data-koala-use-origin] {
+    margin-top: 2px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--koala-text-2);
+  }
+}

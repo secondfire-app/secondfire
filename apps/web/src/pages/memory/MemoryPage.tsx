@@ -5,7 +5,16 @@ import { MEMORY_SHEET_MAX_BYTES } from "@rakazo/contracts";
 import { resolveMemoryLink } from "@rakazo/core";
 import { LogoAvatar } from "@rakazo/ui-web";
 import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
-import { ArrowLeft, ChevronDown, ChevronRight, Menu, Pencil, Plus, Search, X } from "lucide-react";
+import {
+  ArrowLeft,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Pencil,
+  Plus,
+  Search,
+  X,
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useKoalaAccessMemoryRefresh } from "../../components/koala-access-live";
 import { KoalaUseOrigin } from "../../components/koala-use-origin";
@@ -285,8 +294,9 @@ export function MemoryPage({
     <section
       className={`memory-page ${selected || draft ? "has-sheet" : ""} ${showingMap ? "showing-map" : ""}`}
       aria-label={t`Memory`}
+      data-koala-memory={showingMap ? "map" : selected || draft ? "sheet" : "list"}
     >
-      <header className="memory-header">
+      <header className="memory-header" data-koala-memory-head="">
         {mobile && !showingMap && (selected || draft) ? (
           <button
             type="button"
@@ -303,16 +313,18 @@ export function MemoryPage({
             type="button"
             className="memory-navigation"
             data-koala-touch
+            data-koala-glass="round"
             aria-label={t`Open navigation`}
             onClick={onOpenNavigation}
           >
-            <Menu size={20} />
+            {/* Koala: on a phone the list of agents is a whole page; this key goes back to it. */}
+            <ChevronLeft size={20} />
           </button>
         )}
-        <h1>
+        <h1 data-koala-memory-title="">
           <Trans>Memory</Trans>
         </h1>
-        <fieldset className="memory-tabs" aria-label={t`Memory view`}>
+        <fieldset className="memory-tabs" aria-label={t`Memory view`} data-koala-memory-tabs="">
           <button
             type="button"
             aria-pressed={!showingMap}
@@ -343,6 +355,7 @@ export function MemoryPage({
             type="button"
             className="koala-memory-new"
             data-koala-touch
+            data-koala-glass="round"
             aria-label={t`New sheet`}
             disabled={Boolean(draft)}
             onClick={create}
@@ -406,7 +419,7 @@ export function MemoryPage({
             />
           ) : (
             <aside className="memory-tree" aria-label={t`Sheets`}>
-              <div className="memory-search-field">
+              <div className="memory-search-field" data-koala-memory-search="">
                 <Search size={16} aria-hidden="true" />
                 <input
                   className="memory-search"
@@ -424,10 +437,11 @@ export function MemoryPage({
                 </p>
               ) : null}
               {groups.map((group) => (
-                <div key={group.folder}>
+                <div key={group.folder} data-koala-memory-group="">
                   <button
                     type="button"
                     className="memory-folder"
+                    data-koala-memory-folder=""
                     aria-expanded={!closed.has(group.folder) || Boolean(query)}
                     onClick={() =>
                       setClosed((previous) => {
@@ -453,6 +467,7 @@ export function MemoryPage({
                           type="button"
                           key={sheet.path}
                           className="memory-tree-sheet"
+                          data-koala-memory-sheet=""
                           aria-current={selected === sheet.path ? "page" : undefined}
                           disabled={Boolean(draft)}
                           onClick={() => select(sheet.path)}
