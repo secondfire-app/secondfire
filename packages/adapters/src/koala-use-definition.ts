@@ -1,4 +1,5 @@
 import type { ConnectorTool } from "@rakazo/adapter-kit";
+import { BOT_MEMORY_MAX_BYTES } from "@rakazo/contracts";
 
 /** Clone only the changed definition: the global registry also serves other companies. */
 export function koalaUseCompanyDefinitions(tools: ConnectorTool[], shared = true) {
@@ -8,8 +9,12 @@ export function koalaUseCompanyDefinitions(tools: ConnectorTool[], shared = true
     .map((tool) => {
       if (tool.name !== "remember") return tool;
       const schema = tool.inputSchema as { properties: Record<string, unknown> };
-      const { make_common: _removed, ...properties } = schema.properties;
-      return { ...tool, inputSchema: { ...schema, properties } };
+      const { content, old_text } = schema.properties;
+      return {
+        ...tool,
+        description: `Save one short new fact to your memory, one call per fact. To change or drop a fact, pass old_text from its entry with new or empty content. Holds ${BOT_MEMORY_MAX_BYTES / 1024} KB.`,
+        inputSchema: { ...schema, properties: { content, old_text } },
+      };
     });
 }
 
