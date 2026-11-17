@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { BotAvatarSet } from "@rakazo/contracts";
-import { BOT_NAME_MAX_LENGTH } from "@rakazo/contracts";
+import type { BotAvatarSet, KoalaAppearance, KoalaRosterLook } from "@rakazo/contracts";
+import { BOT_NAME_MAX_LENGTH, chooseKoalaAppearance, koalaCreationLook } from "@rakazo/contracts";
 import {
   newBotLook,
   newBotLookInput,
@@ -20,6 +20,7 @@ import {
 import { useRef, useState } from "react";
 import { errorText } from "../../lib/user-error";
 import { BotLookPicker } from "./avatar-studio-popover";
+import { KoalaSurpriseButton } from "./koala-appearance-picker";
 import { KoalaSheetClose, useKoalaNewAgentKoala } from "./koala-sheet";
 
 export interface CreateBotDialogInput {
@@ -29,14 +30,21 @@ export interface CreateBotDialogInput {
   id?: string;
   /** The organic family the preview drew; omitted when a studio shape is picked. */
   avatarFamily?: number;
+  /** Koala fork: the look the person chose (rows of the choice); the server keeps it. */
+  koalaAppearance?: KoalaAppearance;
+  /** Koala fork: the look the dialog only showed; the server keeps it if it is still free. */
+  koalaAppearanceProposal?: KoalaAppearance;
 }
 
 /** Mounted only while open; the parent unmounts it from `onCancel` or after `onCreate`. */
 export function CreateBotDialog({
   avatarSet,
+  roster = [],
   onCancel,
   onCreate,
 }: {
+  /** Koala fork: the looks already worn in the company, so the proposal is one nobody has. */
+  roster?: readonly KoalaRosterLook[];
   /** The account's set: the server gives it to the new bot, so the preview draws it too. */
   avatarSet: BotAvatarSet;
   onCancel: () => void;
@@ -47,6 +55,11 @@ export function CreateBotDialog({
   const [name, setName] = useState("");
   const [look, setLook] = useState(newBotLook);
   const identity = newBotPreviewIdentity(avatarSet, look);
+  // Koala fork: the dialog proposes a free look; the person can change it or ask for another.
+  const [koalaAppearance, setKoalaAppearance] = useState(() =>
+    chooseKoalaAppearance(roster, look.color, Math.random),
+  );
+  const [chosen, setChosen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const trimmed = name.trim();
@@ -58,7 +71,11 @@ export function CreateBotDialog({
     setError(null);
     setSubmitting(true);
     try {
-      await onCreate({ name: trimmed, ...newBotLookInput(avatarSet, look) });
+      await onCreate({
+        name: trimmed,
+        ...newBotLookInput(avatarSet, look),
+        ...koalaCreationLook(koalaAppearance, chosen),
+      });
     } catch (err) {
       setError(errorText(err, t`Could not create bot`));
       setSubmitting(false);
@@ -99,14 +116,21 @@ export function CreateBotDialog({
               identity={identity}
               size={koalaSize}
               avatarSet={avatarSet}
+              koalaAppearance={koalaAppearance}
+              activity="idle"
             />
           </div>
-          <p data-koala-new-agent-note="" className="text-center text-label text-muted-foreground">
-            <Trans>
-              Ears and nose are assigned when you create the agent; you can change them in
-              Appearance.
-            </Trans>
-          </p>
+          <div data-koala-new-agent-surprise="" className="flex justify-center">
+            <KoalaSurpriseButton
+              roster={roster}
+              disabled={submitting}
+              onPick={(surprise) => {
+                setLook((current) => ({ ...current, color: surprise.color }));
+                setKoalaAppearance(surprise.koalaAppearance);
+                setChosen(false);
+              }}
+            />
+          </div>
           <Input
             ref={nameRef}
             aria-label={t`Name`}
@@ -131,8 +155,18 @@ export function CreateBotDialog({
             identity={identity}
             organicIdentities={ORGANIC_PREVIEW_IDENTITIES}
             avatarSet={avatarSet}
+            koalaAppearance={koalaAppearance}
+            onAppearanceChange={(appearance) => {
+              setKoalaAppearance(appearance);
+              setChosen(true);
+            }}
             onChange={(color, picked) => {
               setLook((current) => ({ ...current, color, identity: picked ?? current.identity }));
+              // A shown look that no longer fits the new color is replaced by one that does.
+              if (!chosen)
+                setKoalaAppearance((current) =>
+                  chooseKoalaAppearance(roster, color, Math.random, current),
+                );
             }}
           />
           <DialogFooter data-koala-new-agent-actions="">

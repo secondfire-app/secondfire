@@ -1462,11 +1462,6 @@ msgstr "Agregar disparador"
 msgid "Add workspace"
 msgstr "Añadir espacio de trabajo"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
-msgid "Added"
-msgstr "Agregado"
-
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/app/(settings)/skills.tsx
@@ -1625,11 +1620,6 @@ msgstr "Todos los estados"
 #: apps/web/src/pages/Artifacts.tsx
 msgid "All time"
 msgstr "Todo el tiempo"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
-msgid "Allow"
-msgstr "Permitir"
 
 #: apps/mobile/lib/ai-consent.ts
 #: apps/web/src/components/ApprovalRulesSettings.tsx
@@ -2272,11 +2262,6 @@ msgstr "Dirección de facturación"
 msgid "Billing period"
 msgstr "Periodo de facturación"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
-msgid "Block"
-msgstr "Bloquear"
-
 #: apps/web/src/components/ApprovalRulesSettings.tsx
 msgid "Block"
 msgstr "Bloquear"
@@ -2317,29 +2302,6 @@ msgstr "Iniciando escritorio en vivo…"
 #: apps/web/src/pages/shell/message-view.tsx
 msgid "bot"
 msgstr "bot"
-
-#: apps/mobile/app/(settings)/messaging.tsx
-#: apps/mobile/app/bot-profile.tsx
-#: apps/mobile/app/computer.tsx
-#: apps/mobile/app/peer-chat.tsx
-#: apps/mobile/app/routine.tsx
-#: apps/mobile/components/chat-header-title.tsx
-#: apps/mobile/components/thread/message-bubble.tsx
-#: apps/mobile/components/thread/thread-rows.tsx
-#: apps/mobile/components/thread/thread-screen.tsx
-#: apps/mobile/components/voice-player-bar.tsx
-#: apps/mobile/lib/identity-display.ts
-#: apps/mobile/lib/search-sheet.ts
-#: apps/mobile/lib/thread-voice.ts
-#: apps/web/src/lib/identity-display.ts
-#: apps/web/src/pages/IntegrationSetup.tsx
-#: apps/web/src/pages/MessagingSettingsPanel.tsx
-#: apps/web/src/pages/Shell.tsx
-#: apps/web/src/pages/shell/avatar-studio-popover.tsx
-#: apps/web/src/pages/shell/message-view.tsx
-#: apps/web/src/pages/SpaceSearch.tsx
-msgid "Bot"
-msgstr "Bot"
 
 #. js-lingui-explicit-id
 #: apps/web/src/lib/browser-notifications.ts
@@ -2936,10 +2898,6 @@ msgstr "Elige una hoja para leerla."
 msgid "Choose backup"
 msgstr "Elegir copia de seguridad"
 
-#: apps/web/src/pages/shell/koala-appearance-editor.tsx
-msgid "Choose ears, nose and color for your agent."
-msgstr ""
-
 #: apps/web/src/pages/shell/agent-import.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
 #: apps/web/src/pages/shell/koala-appearance-editor.tsx
@@ -2963,11 +2921,6 @@ msgstr "Choose the boundaries first."
 msgid "Choose the team leader"
 msgstr "Choose the team leader"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
-msgid "Chosen bots"
-msgstr "Bots elegidos"
-
 #: apps/mobile/components/vault-item-editor.tsx
 msgid "Chosen bots"
 msgstr "Bots elegidos"
@@ -2990,11 +2943,6 @@ msgstr "Reservar {address}"
 msgctxt "Koala tool name"
 msgid "Claim email address"
 msgstr "Claim email address"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala ears"
-msgid "Classic ears"
-msgstr ""
 
 #: packages/i18n/src/koala-appearance.ts
 msgctxt "Koala nose"
@@ -4239,11 +4187,6 @@ msgstr "No se pudo cargar el bot"
 #: apps/mobile/lib/use-home-inbox.ts
 msgid "Could not load bots"
 msgstr "No se pudieron cargar los bots"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
-msgid "Could not load bots. Reload to try again."
-msgstr "No se pudieron cargar los bots. Recarga para volver a intentarlo."
 
 #: apps/web/src/pages/IntegrationSetup.tsx
 msgid "Could not load bots. Reload to try again."
@@ -5578,11 +5521,6 @@ msgstr "Voz del dispositivo"
 msgid "Diagram"
 msgstr "Diagrama"
 
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala nose"
-msgid "Diamond"
-msgstr ""
-
 #: apps/mobile/components/thread-composer.tsx
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Dictate"
@@ -5888,11 +5826,6 @@ msgstr "Cada nombre solo se puede usar una vez."
 #: apps/mobile/components/koala-appearance-picker.tsx
 #: apps/web/src/pages/shell/koala-appearance-picker.tsx
 msgid "Ears"
-msgstr ""
-
-#: apps/mobile/app/new-bot.tsx
-#: apps/web/src/pages/shell/create-bot-dialog.tsx
-msgid "Ears and nose are assigned when you create the agent; you can change them in Appearance."
 msgstr ""
 
 #: apps/mobile/app/(settings)/vault.tsx
@@ -6284,10 +6217,6 @@ msgstr ""
 #: apps/web/src/pages/MessagingSettingsPanel.tsx
 msgid "External conversation"
 msgstr "Conversación externa"
-
-#: apps/mobile/lib/thinking-level.ts
-msgid "Extra high"
-msgstr "Extra alto"
 
 #. js-lingui-explicit-id
 #: apps/web/src/lib/model-catalog.ts
@@ -6837,11 +6766,6 @@ msgstr "Hola, soy {bot}."
 msgid "Here, {agentName} worked with your access. {names} will read these answers, even if {agentName} would not give them those answers."
 msgstr "Here, {agentName} worked with your access. {names} will read these answers, even if {agentName} would not give them those answers."
 
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala nose"
-msgid "Hexagon"
-msgstr ""
-
 #: apps/mobile/app/bot-settings.tsx
 msgid "Hi, I'm {name}."
 msgstr "Hola, soy {name}."
@@ -6890,12 +6814,6 @@ msgstr "Ocultar contraseña"
 #: apps/web/src/components/call/VoiceChatCard.tsx
 msgid "Hide transcript"
 msgstr "Ocultar la transcripción"
-
-#: apps/mobile/lib/thinking-level.ts
-#: apps/web/src/components/ProviderSettingsForm.tsx
-#: apps/web/src/lib/ticket-priority.ts
-msgid "High"
-msgstr "Alto"
 
 #. js-lingui-explicit-id
 #: apps/web/src/lib/model-catalog.ts
@@ -7008,11 +6926,6 @@ msgstr "Ignorar"
 #: apps/mobile/components/thread/message-bubble.tsx
 msgid "Image"
 msgstr "Imagen"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/run-error.ts
-msgid "Image input is not configured for this model."
-msgstr "La entrada de imágenes no está configurada para este modelo."
 
 #: apps/mobile/lib/user-error.ts
 #: apps/web/src/lib/user-error.ts
@@ -7371,11 +7284,6 @@ msgstr ""
 msgid "Language"
 msgstr "Idioma"
 
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala ears"
-msgid "Large ears"
-msgstr ""
-
 #: apps/web/src/pages/shell/composer.tsx
 msgid "Large paste"
 msgstr "Pegado grande"
@@ -7715,21 +7623,10 @@ msgstr "Mantén pulsado para fijar, mover o silenciar notificaciones"
 msgid "Looks like it contains a key"
 msgstr "Parece contener una clave"
 
-#: apps/mobile/lib/thinking-level.ts
-#: apps/web/src/components/ProviderSettingsForm.tsx
-#: apps/web/src/lib/ticket-priority.ts
-msgid "Low"
-msgstr "Bajo"
-
 #. js-lingui-explicit-id
 #: apps/web/src/lib/model-catalog.ts
 msgid "Low"
 msgstr "Bajo"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala ears"
-msgid "Low ears"
-msgstr ""
 
 #: apps/mobile/app/artifacts.tsx
 #: apps/web/src/pages/Artifacts.tsx
@@ -7855,10 +7752,6 @@ msgstr "Tabla Markdown"
 msgid "Marketing"
 msgstr "Marketing"
 
-#: apps/mobile/lib/thinking-level.ts
-msgid "Max"
-msgstr "Máx."
-
 #. js-lingui-explicit-id
 #: apps/web/src/lib/model-catalog.ts
 msgid "Max"
@@ -7898,11 +7791,6 @@ msgstr "Servidor MCP"
 #: apps/web/src/pages/shell/agent-import-plan.tsx
 msgid "MCP servers"
 msgstr "Servidores MCP"
-
-#: apps/mobile/lib/thinking-level.ts
-#: apps/web/src/components/ProviderSettingsForm.tsx
-msgid "Medium"
-msgstr "Medio"
 
 #. js-lingui-explicit-id
 #: apps/web/src/lib/model-catalog.ts
@@ -7998,14 +7886,6 @@ msgstr "Menciona funciones de OpenClaw"
 msgid "Mentions: {mentions}"
 msgstr "Menciona: {mentions}"
 
-#: apps/mobile/lib/search-sheet.ts
-#: apps/mobile/lib/thread-message-text.ts
-#: apps/web/src/pages/shell/chat-shared.ts
-#: apps/web/src/pages/shell/composer.tsx
-#: apps/web/src/pages/SpaceSearch.tsx
-msgid "Message"
-msgstr "Mensaje"
-
 #. js-lingui-explicit-id
 #: apps/web/src/lib/browser-notifications.ts
 msgid "Message"
@@ -8086,10 +7966,6 @@ msgstr "Mensajería"
 #: apps/web/src/lib/dictation.ts
 msgid "Microphone failed"
 msgstr "Falló el micrófono"
-
-#: apps/mobile/lib/thinking-level.ts
-msgid "Minimal"
-msgstr "Mínimo"
 
 #. js-lingui-explicit-id
 #: apps/web/src/lib/model-catalog.ts
@@ -8614,11 +8490,6 @@ msgstr "Sin autenticación"
 #: apps/web/src/pages/plugins/source-form.tsx
 msgid "No authentication"
 msgstr "Sin autenticación"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
-msgid "No bots"
-msgstr "Ningún bot"
 
 #: apps/web/src/components/integrations/agent-access.tsx
 msgid "No bots"
@@ -9809,11 +9680,6 @@ msgstr "Envíos de plugins"
 #: apps/web/src/components/integrations/skills-dialog.tsx
 msgid "Plugins"
 msgstr "Plugins"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala ears"
-msgid "Pointed"
-msgstr ""
 
 #: apps/web/src/pages/routine-editor/trigger-cards.tsx
 msgid "Post a chat message when a check finds no changes. The routine won't run."
@@ -11696,11 +11562,6 @@ msgctxt "Koala tool name"
 msgid "Shell"
 msgstr "Shell"
 
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala nose"
-msgid "Shield"
-msgstr ""
-
 #: apps/mobile/components/vault-item-sheet.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/components/VaultSettings.tsx
@@ -12067,11 +11928,6 @@ msgid "Slide up to lock"
 msgstr "Desliza hacia arriba para bloquear"
 
 #: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala ears"
-msgid "Small ears"
-msgstr ""
-
-#: packages/i18n/src/koala-appearance.ts
 msgctxt "Koala nose"
 msgid "Small nose"
 msgstr ""
@@ -12110,11 +11966,6 @@ msgstr "Otra persona está guardando esta hoja. Inténtalo de nuevo."
 #: apps/mobile/app/computer.tsx
 msgid "Something went wrong while it was starting. Try again in a moment."
 msgstr "Algo salió mal mientras se iniciaba. Vuelve a intentarlo en un momento."
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/run-error.ts
-msgid "Something went wrong. Try again."
-msgstr "Algo salió mal. Inténtalo de nuevo."
 
 #: apps/mobile/app/(settings)/approval-rule-add.tsx
 #: apps/mobile/app/(settings)/approvals.tsx
@@ -13167,11 +13018,6 @@ msgstr "Esto limita solo a los bots de este Espacio. Tus otros Espacios eligen p
 #: apps/web/src/pages/HostComputerPrompt.tsx
 msgid "this Mac"
 msgstr "esta Mac"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/run-error.ts
-msgid "This model cannot read images. Choose a model that supports images."
-msgstr "Este modelo no puede leer imágenes. Elige un modelo que admita imágenes."
 
 #: apps/mobile/lib/user-error.ts
 #: apps/web/src/lib/user-error.ts
@@ -15029,3 +14875,89 @@ msgstr "En supervisión"
 msgctxt "Koala activity section"
 msgid "Needs attention"
 msgstr "Requiere atención"
+
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
+msgid "Choose ears, nose, fur and color for your agent."
+msgstr "Elige orejas, nariz, pelaje y color para tu agente."
+
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Color: {name}"
+msgstr "Color: {name}"
+
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Colors turned off are not available on medium fur."
+msgstr "Los colores apagados no están disponibles con pelaje medio."
+
+#. placeholder {0}: labels.ears[ears]
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Ears: {0}"
+msgstr "Orejas: {0}"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Folded"
+msgstr "Dobladas"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Fringed"
+msgstr "Con flequillo"
+
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Fur"
+msgstr "Pelaje"
+
+#. placeholder {0}: labels.furs[fur]
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Fur: {0}"
+msgstr "Pelaje: {0}"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala fur"
+msgid "Light"
+msgstr "Claro"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala fur"
+msgid "Medium"
+msgstr "Medio"
+
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Medium fur is not available with this color, so the fur is light again."
+msgstr "El pelaje medio no está disponible con este color, así que el pelaje vuelve a ser claro."
+
+#. placeholder {0}: labels.noses[nose]
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Nose: {0}"
+msgstr "Nariz: {0}"
+
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Not available on medium fur"
+msgstr "No disponible con pelaje medio"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Round"
+msgstr "Redondas"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Small and high"
+msgstr "Pequeñas y altas"
+
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Surprise me"
+msgstr "Sorpréndeme"
+
+#: apps/mobile/app/new-bot.tsx
+msgid "The koala is assigned when the agent is created."
+msgstr "El koala se asigna al crear el agente."

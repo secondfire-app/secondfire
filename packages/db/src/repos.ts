@@ -13,7 +13,6 @@ import {
   disabledBuiltinToolSet,
   InstructionVersionSchema,
   initialBotMemory,
-  koalaAppearanceForIndex,
   readKoalaAppearance,
   resolveBotAvatarSet,
 } from "@rakazo/contracts";
@@ -31,6 +30,7 @@ import {
 import { requireKoalaBotAccess, requireKoalaCompanyManager } from "./koala-access.js";
 import { koalaGuardSectionDelete } from "./koala-access-layout.js";
 import { koalaVisibleBots } from "./koala-access-visibility.js";
+import { koalaAppearanceForNewBot } from "./koala-appearance-choice.js";
 import { koalaChatRoster } from "./koala-chats-roster.js";
 import { createThreadMessageInTransaction } from "./messages.js";
 import { withNewestThreadMessages } from "./preview-messages.js";
@@ -481,6 +481,8 @@ export function createRepos(
         color?: string;
         avatarSet?: BotAvatarSet;
         koalaAppearance?: KoalaAppearance;
+        /** Koala fork: the look a creation sheet showed; kept only if nobody took it meanwhile. */
+        koalaAppearanceProposal?: KoalaAppearance;
         /** Copy a pin as is (duplicates); otherwise a set other than the default pins the bot. */
         avatarSetPinned?: boolean;
         avatarFamily?: number;
@@ -536,7 +538,7 @@ export function createRepos(
           : prisma.$transaction(run);
       const insertBot = () =>
         inTransaction(async (tx) => {
-          await lockSpaceForContentCreation(tx, {
+          const { organizationId } = await lockSpaceForContentCreation(tx, {
             spaceId: actor.spaceId,
             userId: actor.userId,
           });
@@ -544,11 +546,6 @@ export function createRepos(
             where: { spaceId: actor.spaceId },
             _max: { position: true },
           });
-          // One snapshot avoids counting a deletion twice if it commits between two reads.
-          const [history] = await tx.$queryRaw<{ createdCount: bigint }[]>`
-            SELECT (SELECT COUNT(*) FROM bots WHERE "spaceId" = ${actor.spaceId})
-                 + (SELECT COUNT(*) FROM bot_deletions WHERE "spaceId" = ${actor.spaceId})
-              AS "createdCount"`;
           // Koala is the only new portrait; keep the legacy owner pin metadata compatible.
           // Held until this bot commits, so a concurrent default change restyles it afterwards.
           const [owner] = await tx.$queryRaw<{ botAvatarSet: string }[]>`
@@ -600,8 +597,13 @@ export function createRepos(
               replyMode: input.replyMode,
               color: avatar.color,
               avatarSet,
-              koalaAppearance:
-                input.koalaAppearance ?? koalaAppearanceForIndex(Number(history!.createdCount)),
+              koalaAppearance: await koalaAppearanceForNewBot(
+                tx,
+                organizationId,
+                avatar.color,
+                input.koalaAppearance,
+                input.koalaAppearanceProposal,
+              ),
               avatarSetPinned: input.avatarSetPinned ?? avatarSet !== defaultSet,
               position: (positions._max.position ?? -1) + 1,
               parentBotId: input.parentBotId ?? null,

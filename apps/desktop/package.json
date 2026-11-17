@@ -131,7 +131,7 @@
       "artifactName": "${productName}-Setup-${version}.${ext}"
     },
     "win": {
-      "icon": "assets/icon.ico",
+      "icon": "assets/koala-icon.ico",
       "target": [
         "nsis"
       ],
@@ -139,7 +139,7 @@
     },
     "linux": {
       "executableName": "rakazo",
-      "icon": "assets/icon.png",
+      "icon": "assets/koala-icon.png",
       "target": [
         "AppImage"
       ]

@@ -102,6 +102,7 @@ import { KoalaCheckProvider, useKoalaCheckScope } from "./shell/koala-check-scop
 import { usePersonComposerMentions as useComposerMentions } from "./shell/koala-composer-mentions";
 import { ComposerModelPicker } from "./shell/koala-composer-model";
 import { PersonCallsProvider, usePersonCallsData } from "./shell/koala-person-calls";
+import { KoalaRosterProvider } from "./shell/koala-roster";
 import { ShellDialogs, useShellDialogs } from "./shell/shell-dialogs";
 import { AppOverlays, SettingsOverlays } from "./shell/shell-overlays";
 import { cycleBotId, isApplePlatform, useShellShortcuts } from "./shell/shell-shortcuts";
@@ -1626,7 +1627,9 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
         {initialBotsLoaded || initialLoadFailed ? (
           <PersonCallsProvider value={personCalls}>
             <PagesProvider value={pages}>
-              <KoalaCheckProvider value={koalaChecks}>{shell}</KoalaCheckProvider>
+              <KoalaCheckProvider value={koalaChecks}>
+                <KoalaRosterProvider value={bots}>{shell}</KoalaRosterProvider>
+              </KoalaCheckProvider>
             </PagesProvider>
           </PersonCallsProvider>
         ) : (

@@ -105,5 +105,6 @@ it("returns the saved pair with incoming calls", async () => {
   } as unknown as PrismaClient;
   const calls = await loadUserIncomingCalls(prisma, "owner");
   expect(calls).toHaveLength(1);
-  expect(calls[0]!.koalaAppearance).toEqual(bot.koalaAppearance);
+  // Saved in the old format, read as today's shapes.
+  expect(calls[0]!.koalaAppearance).toEqual({ ears: "piegate", nose: "classico", fur: "chiaro" });
 });

@@ -90,19 +90,19 @@ it("uses the saved agent identity even after a rename or with duplicate names", 
           {
             ...context.bots[0]!,
             id: "another-bot",
-            koalaAppearance: { ears: "classiche", nose: "classico" },
+            koalaAppearance: { ears: "classiche", nose: "classico", fur: "chiaro" },
           },
           {
             ...context.bots[0]!,
             name: "Renamed",
-            koalaAppearance: { ears: "punta", nose: "rombo" },
+            koalaAppearance: { ears: "piegate", nose: "largo", fur: "medio" },
           },
         ],
       }}
     />,
   );
-  expect(container.querySelector("[data-ears]")?.getAttribute("data-ears")).toBe("punta");
-  expect(container.querySelector("[data-nose]")?.getAttribute("data-nose")).toBe("rombo");
+  expect(container.querySelector("[data-ears]")?.getAttribute("data-ears")).toBe("piegate");
+  expect(container.querySelector("[data-nose]")?.getAttribute("data-nose")).toBe("largo");
 });
 it("shows five receipts, then all twenty, and can collapse them", async () => {
   const container = await render(

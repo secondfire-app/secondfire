@@ -355,6 +355,10 @@ describe("chat list and sharing", () => {
       ),
     );
     const greeting = host.querySelector("[data-koala-empty-chat]")!;
+    // The definitive koala greets in its own «saluta» state (koala-face.tsx's interface).
+    expect(greeting.querySelector(".koala-greeting-koala")?.getAttribute("data-stato")).toBe(
+      "saluta",
+    );
     expect(greeting.querySelector(".koala-greeting-title")?.textContent).toBe("Hi Marta");
     expect(greeting.querySelector(".koala-greeting-question")?.textContent).toBe(
       "What do you ask Legale?",

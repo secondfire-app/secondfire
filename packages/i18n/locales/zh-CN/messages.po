@@ -1462,11 +1462,6 @@ msgstr "添加触发器"
 msgid "Add workspace"
 msgstr "添加工作区"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
-msgid "Added"
-msgstr "已添加"
-
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/app/(settings)/skills.tsx
@@ -1625,11 +1620,6 @@ msgstr "全部状态"
 #: apps/web/src/pages/Artifacts.tsx
 msgid "All time"
 msgstr "全部时间"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
-msgid "Allow"
-msgstr "允许"
 
 #: apps/mobile/lib/ai-consent.ts
 #: apps/web/src/components/ApprovalRulesSettings.tsx
@@ -2272,11 +2262,6 @@ msgstr "账单地址"
 msgid "Billing period"
 msgstr "账单周期"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
-msgid "Block"
-msgstr "阻止"
-
 #: apps/web/src/components/ApprovalRulesSettings.tsx
 msgid "Block"
 msgstr "阻止"
@@ -2316,29 +2301,6 @@ msgstr "正在启动实时桌面…"
 #: apps/mobile/components/thread/message-bubble.tsx
 #: apps/web/src/pages/shell/message-view.tsx
 msgid "bot"
-msgstr "Bot"
-
-#: apps/mobile/app/(settings)/messaging.tsx
-#: apps/mobile/app/bot-profile.tsx
-#: apps/mobile/app/computer.tsx
-#: apps/mobile/app/peer-chat.tsx
-#: apps/mobile/app/routine.tsx
-#: apps/mobile/components/chat-header-title.tsx
-#: apps/mobile/components/thread/message-bubble.tsx
-#: apps/mobile/components/thread/thread-rows.tsx
-#: apps/mobile/components/thread/thread-screen.tsx
-#: apps/mobile/components/voice-player-bar.tsx
-#: apps/mobile/lib/identity-display.ts
-#: apps/mobile/lib/search-sheet.ts
-#: apps/mobile/lib/thread-voice.ts
-#: apps/web/src/lib/identity-display.ts
-#: apps/web/src/pages/IntegrationSetup.tsx
-#: apps/web/src/pages/MessagingSettingsPanel.tsx
-#: apps/web/src/pages/Shell.tsx
-#: apps/web/src/pages/shell/avatar-studio-popover.tsx
-#: apps/web/src/pages/shell/message-view.tsx
-#: apps/web/src/pages/SpaceSearch.tsx
-msgid "Bot"
 msgstr "Bot"
 
 #. js-lingui-explicit-id
@@ -2936,10 +2898,6 @@ msgstr "选择一个文档进行阅读。"
 msgid "Choose backup"
 msgstr "选择备份"
 
-#: apps/web/src/pages/shell/koala-appearance-editor.tsx
-msgid "Choose ears, nose and color for your agent."
-msgstr "选择智能体的耳朵、鼻子和颜色。"
-
 #: apps/web/src/pages/shell/agent-import.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
 #: apps/web/src/pages/shell/koala-appearance-editor.tsx
@@ -2963,11 +2921,6 @@ msgstr "Choose the boundaries first."
 msgid "Choose the team leader"
 msgstr "Choose the team leader"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
-msgid "Chosen bots"
-msgstr "指定的 Bot"
-
 #: apps/mobile/components/vault-item-editor.tsx
 msgid "Chosen bots"
 msgstr "指定的 Bot"
@@ -2990,11 +2943,6 @@ msgstr "认领 {address}"
 msgctxt "Koala tool name"
 msgid "Claim email address"
 msgstr "Claim email address"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala ears"
-msgid "Classic ears"
-msgstr "经典"
 
 #: packages/i18n/src/koala-appearance.ts
 msgctxt "Koala nose"
@@ -4239,11 +4187,6 @@ msgstr "无法加载 Bot"
 #: apps/mobile/lib/use-home-inbox.ts
 msgid "Could not load bots"
 msgstr "无法加载 Bot 列表"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
-msgid "Could not load bots. Reload to try again."
-msgstr "无法加载 Bot。请重新加载后重试。"
 
 #: apps/web/src/pages/IntegrationSetup.tsx
 msgid "Could not load bots. Reload to try again."
@@ -5578,11 +5521,6 @@ msgstr "设备语音"
 msgid "Diagram"
 msgstr "图表"
 
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala nose"
-msgid "Diamond"
-msgstr "菱形"
-
 #: apps/mobile/components/thread-composer.tsx
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Dictate"
@@ -5889,11 +5827,6 @@ msgstr "每个名称只能使用一次。"
 #: apps/web/src/pages/shell/koala-appearance-picker.tsx
 msgid "Ears"
 msgstr "耳朵"
-
-#: apps/mobile/app/new-bot.tsx
-#: apps/web/src/pages/shell/create-bot-dialog.tsx
-msgid "Ears and nose are assigned when you create the agent; you can change them in Appearance."
-msgstr "创建智能体时分配耳朵和鼻子，之后可在外观中更改。"
 
 #: apps/mobile/app/(settings)/vault.tsx
 #: apps/mobile/app/bot-profile.tsx
@@ -6284,10 +6217,6 @@ msgstr "外部顾问"
 #: apps/web/src/pages/MessagingSettingsPanel.tsx
 msgid "External conversation"
 msgstr "外部对话"
-
-#: apps/mobile/lib/thinking-level.ts
-msgid "Extra high"
-msgstr "极高"
 
 #. js-lingui-explicit-id
 #: apps/web/src/lib/model-catalog.ts
@@ -6837,11 +6766,6 @@ msgstr "你好，我是 {bot}。"
 msgid "Here, {agentName} worked with your access. {names} will read these answers, even if {agentName} would not give them those answers."
 msgstr "Here, {agentName} worked with your access. {names} will read these answers, even if {agentName} would not give them those answers."
 
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala nose"
-msgid "Hexagon"
-msgstr "六边形"
-
 #: apps/mobile/app/bot-settings.tsx
 msgid "Hi, I'm {name}."
 msgstr "你好，我是 {name}。"
@@ -6890,12 +6814,6 @@ msgstr "隐藏密码"
 #: apps/web/src/components/call/VoiceChatCard.tsx
 msgid "Hide transcript"
 msgstr "隐藏文字记录"
-
-#: apps/mobile/lib/thinking-level.ts
-#: apps/web/src/components/ProviderSettingsForm.tsx
-#: apps/web/src/lib/ticket-priority.ts
-msgid "High"
-msgstr "高"
 
 #. js-lingui-explicit-id
 #: apps/web/src/lib/model-catalog.ts
@@ -7008,11 +6926,6 @@ msgstr "忽略"
 #: apps/mobile/components/thread/message-bubble.tsx
 msgid "Image"
 msgstr "图片"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/run-error.ts
-msgid "Image input is not configured for this model."
-msgstr "此模型尚未配置图片输入。"
 
 #: apps/mobile/lib/user-error.ts
 #: apps/web/src/lib/user-error.ts
@@ -7371,11 +7284,6 @@ msgstr "实验功能"
 msgid "Language"
 msgstr "语言"
 
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala ears"
-msgid "Large ears"
-msgstr "大耳"
-
 #: apps/web/src/pages/shell/composer.tsx
 msgid "Large paste"
 msgstr "大段粘贴"
@@ -7715,21 +7623,10 @@ msgstr "长按可置顶、移动或静音通知"
 msgid "Looks like it contains a key"
 msgstr "似乎包含密钥"
 
-#: apps/mobile/lib/thinking-level.ts
-#: apps/web/src/components/ProviderSettingsForm.tsx
-#: apps/web/src/lib/ticket-priority.ts
-msgid "Low"
-msgstr "低"
-
 #. js-lingui-explicit-id
 #: apps/web/src/lib/model-catalog.ts
 msgid "Low"
 msgstr "低"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala ears"
-msgid "Low ears"
-msgstr "低耳"
 
 #: apps/mobile/app/artifacts.tsx
 #: apps/web/src/pages/Artifacts.tsx
@@ -7855,10 +7752,6 @@ msgstr "Markdown 表格"
 msgid "Marketing"
 msgstr "营销"
 
-#: apps/mobile/lib/thinking-level.ts
-msgid "Max"
-msgstr "最大"
-
 #. js-lingui-explicit-id
 #: apps/web/src/lib/model-catalog.ts
 msgid "Max"
@@ -7898,11 +7791,6 @@ msgstr "MCP 服务器"
 #: apps/web/src/pages/shell/agent-import-plan.tsx
 msgid "MCP servers"
 msgstr "MCP 服务器"
-
-#: apps/mobile/lib/thinking-level.ts
-#: apps/web/src/components/ProviderSettingsForm.tsx
-msgid "Medium"
-msgstr "中"
 
 #. js-lingui-explicit-id
 #: apps/web/src/lib/model-catalog.ts
@@ -7998,14 +7886,6 @@ msgstr "提到了 OpenClaw 功能"
 msgid "Mentions: {mentions}"
 msgstr "提到：{mentions}"
 
-#: apps/mobile/lib/search-sheet.ts
-#: apps/mobile/lib/thread-message-text.ts
-#: apps/web/src/pages/shell/chat-shared.ts
-#: apps/web/src/pages/shell/composer.tsx
-#: apps/web/src/pages/SpaceSearch.tsx
-msgid "Message"
-msgstr "消息"
-
 #. js-lingui-explicit-id
 #: apps/web/src/lib/browser-notifications.ts
 msgid "Message"
@@ -8086,10 +7966,6 @@ msgstr "消息"
 #: apps/web/src/lib/dictation.ts
 msgid "Microphone failed"
 msgstr "麦克风失败"
-
-#: apps/mobile/lib/thinking-level.ts
-msgid "Minimal"
-msgstr "最低"
 
 #. js-lingui-explicit-id
 #: apps/web/src/lib/model-catalog.ts
@@ -8614,11 +8490,6 @@ msgstr "无需身份验证"
 #: apps/web/src/pages/plugins/source-form.tsx
 msgid "No authentication"
 msgstr "无认证"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
-msgid "No bots"
-msgstr "没有 Bot"
 
 #: apps/web/src/components/integrations/agent-access.tsx
 msgid "No bots"
@@ -9809,11 +9680,6 @@ msgstr "插件提交"
 #: apps/web/src/components/integrations/skills-dialog.tsx
 msgid "Plugins"
 msgstr "插件"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala ears"
-msgid "Pointed"
-msgstr "尖耳"
 
 #: apps/web/src/pages/routine-editor/trigger-cards.tsx
 msgid "Post a chat message when a check finds no changes. The routine won't run."
@@ -11696,11 +11562,6 @@ msgctxt "Koala tool name"
 msgid "Shell"
 msgstr "Shell"
 
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala nose"
-msgid "Shield"
-msgstr "盾形"
-
 #: apps/mobile/components/vault-item-sheet.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/components/VaultSettings.tsx
@@ -12067,11 +11928,6 @@ msgid "Slide up to lock"
 msgstr "上滑锁定"
 
 #: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala ears"
-msgid "Small ears"
-msgstr "小耳"
-
-#: packages/i18n/src/koala-appearance.ts
 msgctxt "Koala nose"
 msgid "Small nose"
 msgstr "小鼻"
@@ -12110,11 +11966,6 @@ msgstr "其他人正在保存此笔记，请重试。"
 #: apps/mobile/app/computer.tsx
 msgid "Something went wrong while it was starting. Try again in a moment."
 msgstr "启动时出了点问题。请稍后重试。"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/run-error.ts
-msgid "Something went wrong. Try again."
-msgstr "出了点问题。请重试。"
 
 #: apps/mobile/app/(settings)/approval-rule-add.tsx
 #: apps/mobile/app/(settings)/approvals.tsx
@@ -13167,11 +13018,6 @@ msgstr "此设置只限制此空间的 Bot。你的其他空间各自决定。"
 #: apps/web/src/pages/HostComputerPrompt.tsx
 msgid "this Mac"
 msgstr "这台 Mac"
-
-#. js-lingui-explicit-id
-#: packages/i18n/src/run-error.ts
-msgid "This model cannot read images. Choose a model that supports images."
-msgstr "此模型无法读取图片。请选择支持图片的模型。"
 
 #: apps/mobile/lib/user-error.ts
 #: apps/web/src/lib/user-error.ts
@@ -15029,3 +14875,89 @@ msgstr "监督中"
 msgctxt "Koala activity section"
 msgid "Needs attention"
 msgstr "需要处理"
+
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
+msgid "Choose ears, nose, fur and color for your agent."
+msgstr "选择智能体的耳朵、鼻子、毛色和颜色。"
+
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Color: {name}"
+msgstr "颜色：{name}"
+
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Colors turned off are not available on medium fur."
+msgstr "灰显的颜色在中等毛色下不可用。"
+
+#. placeholder {0}: labels.ears[ears]
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Ears: {0}"
+msgstr "耳朵：{0}"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Folded"
+msgstr "折耳"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Fringed"
+msgstr "毛边耳"
+
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Fur"
+msgstr "毛色"
+
+#. placeholder {0}: labels.furs[fur]
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Fur: {0}"
+msgstr "毛色：{0}"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala fur"
+msgid "Light"
+msgstr "浅色"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala fur"
+msgid "Medium"
+msgstr "中等"
+
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Medium fur is not available with this color, so the fur is light again."
+msgstr "此颜色不支持中等毛色，毛色已恢复为浅色。"
+
+#. placeholder {0}: labels.noses[nose]
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Nose: {0}"
+msgstr "鼻子：{0}"
+
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Not available on medium fur"
+msgstr "中等毛色下不可用"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Round"
+msgstr "圆耳"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Small and high"
+msgstr "又小又高"
+
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Surprise me"
+msgstr "随机一个"
+
+#: apps/mobile/app/new-bot.tsx
+msgid "The koala is assigned when the agent is created."
+msgstr "考拉会在创建智能体时分配。"

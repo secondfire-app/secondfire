@@ -80,11 +80,14 @@ vi.mock("react-native-svg", () => {
     createElement("div", { "data-fill": fill }, children);
   return {
     default: element,
+    Defs: element,
     Ellipse: element,
     G: element,
+    LinearGradient: element,
     Path: element,
     Polygon: element,
     Rect: element,
+    Stop: element,
   };
 });
 vi.mock("react-native", () => ({

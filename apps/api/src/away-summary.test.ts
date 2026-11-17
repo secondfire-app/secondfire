@@ -38,7 +38,8 @@ it("returns real one-line text, agent appearance and an exact message target", (
     botId: "agent",
     botName: "Legale",
     color: "#2A92FE",
-    koalaAppearance: { ears: "punta", nose: "rombo" },
+    // Saved in the old format, read as today's shapes.
+    koalaAppearance: { ears: "piegate", nose: "classico", fur: "chiaro" },
     task: { kind: "request", text: "Controllo contratti" },
     preview: "Ho controllato il contratto: [redacted].",
     group: "done",

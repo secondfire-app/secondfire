@@ -156,7 +156,7 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     'data-slot="input-group-addon"',
     '[data-slot="input-group-addon"]',
   ],
-  // 5. A new chat greets: today's koala and its parts (the original's drawing, fragile).
+  // 5. A new chat greets: the definitive koala in its «saluta» state (koala-face.tsx).
   [
     "apps/web/src/pages/shell/koala-chats-ui.tsx",
     'className="koala-greeting-koala"',
@@ -171,26 +171,6 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     "apps/web/src/pages/shell/koala-chat-viewport.tsx",
     "data-koala-chat-viewport",
     "[data-koala-chat-viewport]",
-  ],
-  [
-    "packages/ui-web/src/logo-avatar.tsx",
-    '<rect width="56" height="56" rx="12"',
-    ".koala-greeting-koala > rect:first-child",
-  ],
-  [
-    "packages/ui-web/src/logo-avatar.tsx",
-    "data-motion={canMove && !reducedMotion}",
-    '[data-motion="true"]',
-  ],
-  [
-    "packages/ui-web/src/logo-avatar-body.tsx",
-    "data-parte={part.name}",
-    '[data-parte="orecchio-destro"]',
-  ],
-  [
-    "packages/ui-web/src/logo-avatar.css",
-    '[data-parte="orecchio-destro"]',
-    '[data-parte="orecchio-destro"]',
   ],
   ["packages/ui-web/src/bot-avatar.tsx", "className={className}", ".koala-greeting-koala"],
   // 4. Cards in the chat.
@@ -338,7 +318,13 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     'data-slot="tabs-content"',
     '[data-slot="tabs-content"]',
   ],
-  ["packages/ui-web/src/logo-avatar.tsx", "koala-segno", "[data-koala-card-head] .koala-segno"],
+  // The drawing's documented interface (koala-face.tsx): the tile, the large size.
+  [
+    "packages/ui-web/src/koala-face.tsx",
+    "`rect:first-child`",
+    "[data-koala-card-head] .koala-face",
+  ],
+  ["packages/ui-web/src/koala-face.tsx", "`data-grande`", ":not([data-grande])"],
   // 8. Settings on a phone.
   [
     "apps/web/src/pages/SettingsOverlay.tsx",
@@ -392,11 +378,6 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     "apps/web/src/pages/shell/create-bot-dialog.tsx",
     "data-koala-new-agent-create",
     "[data-koala-new-agent-create]",
-  ],
-  [
-    "apps/web/src/pages/shell/koala-appearance-picker.tsx",
-    "data-koala-swatch=",
-    "[data-koala-swatch]",
   ],
   // 9. The original's own names (fragile).
   [

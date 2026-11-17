@@ -84,11 +84,14 @@ vi.mock("react-native-svg", () => {
   const element = ({ children }: { children?: ReactNode }) => createElement("div", null, children);
   return {
     default: element,
+    Defs: element,
     Ellipse: element,
     G: element,
+    LinearGradient: element,
     Path: element,
     Polygon: element,
     Rect: element,
+    Stop: element,
   };
 });
 vi.mock("react-native", () => ({

@@ -49,7 +49,8 @@ export function browserWindowOptions(platform: NodeJS.Platform, workArea: WorkAr
  * so it needs the squircle-with-margins asset; packaged builds already use icon.icns.
  */
 export function developmentIconFile(platform: NodeJS.Platform) {
-  return platform === "darwin" ? "icon-macos.png" : "icon.png";
+  // Koala fork: the koala, drawn by scripts/koala-icons.mts.
+  return platform === "darwin" ? "koala-icon-macos.png" : "koala-icon.png";
 }
 
 /** The first-run setup window is smaller and keeps the same platform chrome. */

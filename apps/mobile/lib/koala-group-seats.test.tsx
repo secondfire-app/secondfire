@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { koalaLogoParts } from "@rakazo/core";
+import { koalaDrawing, koalaFacetPaths } from "@rakazo/core";
 import type { ReactNode } from "react";
 import { act, createElement, useRef } from "react";
 import type { Root } from "react-dom/client";
@@ -38,10 +38,12 @@ vi.mock("react-native-svg", () => {
     Ellipse: element("Ellipse"),
     G: element("G"),
     Image: element("Image"),
+    LinearGradient: element("LinearGradient"),
     Mask: element("Mask"),
     Path: element("Path"),
     Polygon: element("Polygon"),
     Rect: element("Rect"),
+    Stop: element("Stop"),
     Text: element("Text"),
   };
 });
@@ -74,28 +76,43 @@ afterEach(() => {
 });
 
 describe("Koala group seats", () => {
-  it.each(["#94A3B8", "#94A3B8::shape_3"])("uses the saved Koala parts for %s", (color) => {
-    const pair = { ears: "punta", nose: "rombo" } as const;
-    act(() =>
-      root.render(<GroupSeats members={[{ botId: "one", color, koalaAppearance: pair }]} />),
+  const facets = (appearance: Parameters<typeof koalaDrawing>[0], color: string) => {
+    const drawing = koalaDrawing(appearance, color, 56);
+    return [drawing.leftEar, drawing.rightEar, drawing.head].flatMap((part) =>
+      koalaFacetPaths(part).map((path) => path.d),
     );
-    const parts = koalaLogoParts(pair);
+  };
+  const drawn = (node: Element) =>
+    [...node.querySelectorAll("svg-path")]
+      .map((path) => path.getAttribute("data-d"))
+      .filter((d) => d?.endsWith("Z") && !d.includes("C"));
+  it.each(["#94A3B8", "#94A3B8::shape_3"])("uses the saved Koala parts for %s", (color) => {
+    const look = { ears: "ciuffo", nose: "largo", fur: "chiaro" } as const;
+    act(() =>
+      root.render(<GroupSeats members={[{ botId: "one", color, koalaAppearance: look }]} />),
+    );
+    expect(drawn(container)).toEqual(facets(look, "#94A3B8"));
     expect(
-      Array.from(container.querySelectorAll("svg-polygon"), (p) => p.getAttribute("data-points")),
-    ).toEqual(parts.flatMap((part) => part.polygons.map((polygon) => polygon.points)));
-    expect(
-      container.querySelector('[data-testid="naso"] svg-polygon')?.getAttribute("data-fill"),
-    ).toBe("#64748B");
+      container.querySelector('[data-testid="naso"] svg-path')?.getAttribute("data-fill"),
+    ).toBe("url(#koala-naso-B4BFCD-7C899B)");
     expect(
       container
-        .querySelector('[data-testid="occhio-sinistro"] svg-polygon')
+        .querySelector('[data-testid="occhio-sinistro"] svg-rect')
         ?.getAttribute("data-fill"),
     ).toBe("#0B0B0B");
   });
-  it("keeps each of two seats' own pair and nose color", () => {
+  it("keeps each of two seats' own look and nose color", () => {
     const members = [
-      { botId: "one", color: "#94A3B8", koalaAppearance: { ears: "punta", nose: "rombo" } },
-      { botId: "two", color: "#FFAF38", koalaAppearance: { ears: "basse", nose: "scudo" } },
+      {
+        botId: "one",
+        color: "#94A3B8",
+        koalaAppearance: { ears: "piegate", nose: "classico", fur: "chiaro" },
+      },
+      {
+        botId: "two",
+        color: "#FFAF38",
+        koalaAppearance: { ears: "alte", nose: "triangolo", fur: "medio" },
+      },
     ] as const;
     act(() => root.render(<GroupSeats members={members} />));
     const seats = [...container.querySelector("svg-svg")!.children].filter(
@@ -103,18 +120,10 @@ describe("Koala group seats", () => {
     );
     expect(seats).toHaveLength(2);
     for (const [index, member] of members.entries()) {
+      expect(drawn(seats[index]!)).toEqual(facets(member.koalaAppearance, member.color));
       expect(
-        [...seats[index]!.querySelectorAll("svg-polygon")].map((el) =>
-          el.getAttribute("data-points"),
-        ),
-      ).toEqual(
-        koalaLogoParts(member.koalaAppearance).flatMap((part) =>
-          part.polygons.map((polygon) => polygon.points),
-        ),
-      );
-      expect(
-        seats[index]!.querySelector('[data-testid="naso"] svg-polygon')?.getAttribute("data-fill"),
-      ).toBe(["#64748B", "#FFAF38"][index]);
+        seats[index]!.querySelector('[data-testid="naso"] svg-path')?.getAttribute("data-fill"),
+      ).toBe(["url(#koala-naso-B4BFCD-7C899B)", "url(#koala-naso-FFC774-D6932F)"][index]);
     }
   });
   it.each(["", "not-a-color", "#zzzzzz", "#zzzzzz::shape_2"])(
@@ -146,7 +155,7 @@ describe("Koala group seats", () => {
         (el) => el.tagName === "SVG-G",
       );
       const nose = (node: Element) =>
-        node.querySelector('[data-testid="naso"] svg-polygon')!.getAttribute("data-fill");
+        node.querySelector('[data-testid="naso"] svg-path')!.getAttribute("data-fill");
       for (const [index, member] of members.entries()) {
         expect(nose(seats[index]!)).toBe(
           nose(container.querySelector(`[data-normal="${member.botId}"]`)!),
@@ -160,6 +169,6 @@ describe("Koala group seats", () => {
     expect(container.querySelector("svg-image")?.getAttribute("data-href")).toBe(
       JSON.stringify({ uri: photo }),
     );
-    expect(container.querySelector("svg-polygon")).toBeNull();
+    expect(container.querySelector('[data-testid="naso"]')).toBeNull();
   });
 });

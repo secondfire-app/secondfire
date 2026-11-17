@@ -335,6 +335,8 @@ function KoalaChatNoticeBody({
             color={greeting.bot.color}
             identity={greeting.bot.id}
             size={148}
+            // The definitive koala greets: body, right ear and smiling eyes, once.
+            state="saluta"
             className="koala-greeting-koala"
           />
           {firstName ? (
