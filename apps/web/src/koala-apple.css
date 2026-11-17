@@ -3052,3 +3052,22 @@ button[data-koala-card-row]:focus-visible {
       0 24px 70px rgb(0 0 0 / 0.6);
   }
 }
+
+/* --- «Riduci movimento» for the sheets from the bottom (review of groups 2-3, point 5) ------- */
+/* Settings, a new agent and connections rise from the bottom on a phone. Asked for less movement,
+   they only fade, in 150ms; they do not slide. This comes after their own rules, so it wins. */
+@media (prefers-reduced-motion: reduce) {
+  [data-koala-settings],
+  [data-koala-settings][data-closed],
+  [data-koala-new-agent],
+  [data-koala-new-agent][data-closed],
+  [data-koala-connections][data-koala-window],
+  [data-koala-connections][data-koala-window][data-closed] {
+    --tw-enter-translate-y: 0;
+    --tw-exit-translate-y: 0;
+    --tw-enter-scale: 1;
+    --tw-exit-scale: 1;
+    animation-duration: 150ms;
+    animation-timing-function: linear;
+  }
+}

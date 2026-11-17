@@ -751,3 +751,25 @@ describe("koala-apple.css, what the review of groups 2 and 3 asked for", () => {
     expect(look).toMatch(/:hover > \[data-koala-row-key\] \{[^}]*pointer-events: auto/);
   });
 });
+
+describe("koala-apple.css, the sheets from the bottom and «riduci movimento»", () => {
+  it("lets the sheets of settings, a new agent and connections only fade when asked", () => {
+    const reduced = [
+      ...look.matchAll(/@media \(prefers-reduced-motion: reduce\)[^{]*\{([\s\S]*?)\n\}/g),
+    ]
+      .map((match) => match[1])
+      .join("\n");
+    for (const sheet of [
+      "[data-koala-settings]",
+      "[data-koala-new-agent]",
+      "[data-koala-connections][data-koala-window]",
+    ]) {
+      expect(reduced, sheet).toContain(sheet);
+    }
+    expect(reduced).toMatch(/--tw-enter-translate-y: 0;[\s\S]*--tw-exit-translate-y: 0;/);
+    // The rule must come after the sheets' own slide, so it wins.
+    expect(look.lastIndexOf("--tw-enter-translate-y: 100%")).toBeLessThan(
+      look.lastIndexOf("@media (prefers-reduced-motion: reduce)"),
+    );
+  });
+});
