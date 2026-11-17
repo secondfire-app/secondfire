@@ -287,3 +287,5 @@ Deciso da Jack: niente tasto né chat «Assistenza» nel prodotto; richieste di 
 Nella copia dell'owner, con salvataggio completo e a Koala non in uso: ciò che un agente impara in una chat privata resta di quella chat e diventa comune solo con il sì della persona; nuova veste grafica (13 punti); ramo dell'app per Mac. Fork `905e2d0a8`, copia dell'owner `b75b93739`.
 
 L'owner ha poi chiesto: «Voglio che prepari una relazione per jack anche delle decisioni prese sui koala e fare vedere un prima e dopo stessa cosa per l'app mobile e desktop prima e dopo».
+
+L'owner sulla relazione per Jack: «Voglio dare a jack una relazione completa. Prima fammi vedere tutte le versioni finali le confermo e glielo riprepari». Quindi: prima una pagina con tutte le versioni finali (koala e schermate, telefono e computer) da confermare una per una; poi la relazione completa per Jack, rifatta sulle versioni confermate.
