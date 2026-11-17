@@ -14992,3 +14992,25 @@ msgstr "Todos los chats"
 #: apps/web/src/components/koala-ask.tsx
 msgid "Asks for your yes"
 msgstr "Pide tu sí"
+
+#. placeholder {0}: grants.length
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "{0, plural, one {# team or person} other {# teams and people}}"
+msgstr "{0, plural, one {# equipo o persona} many {# equipos y personas} other {# equipos y personas}}"
+
+#: apps/web/src/pages/shell/koala-card.tsx
+msgid "{routinesActive, plural, one {# active} other {# active}}"
+msgstr "{routinesActive, plural, one {# activa} many {# activas} other {# activas}}"
+
+#: apps/web/src/pages/shell/koala-card.tsx
+msgid "How it works"
+msgstr "Cómo trabaja"
+
+#: apps/web/src/pages/shell/koala-card.tsx
+msgctxt "routines"
+msgid "None"
+msgstr "Ninguna"
+
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "Owner and administrators"
+msgstr "Propietario y administradores"

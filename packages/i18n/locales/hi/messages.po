@@ -14992,3 +14992,25 @@ msgstr "सभी चैट"
 #: apps/web/src/components/koala-ask.tsx
 msgid "Asks for your yes"
 msgstr "आपकी हाँ माँग रहा है"
+
+#. placeholder {0}: grants.length
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "{0, plural, one {# team or person} other {# teams and people}}"
+msgstr "{0, plural, one {# टीम या व्यक्ति} other {# टीमें और लोग}}"
+
+#: apps/web/src/pages/shell/koala-card.tsx
+msgid "{routinesActive, plural, one {# active} other {# active}}"
+msgstr "{routinesActive, plural, one {# सक्रिय} other {# सक्रिय}}"
+
+#: apps/web/src/pages/shell/koala-card.tsx
+msgid "How it works"
+msgstr "यह कैसे काम करता है"
+
+#: apps/web/src/pages/shell/koala-card.tsx
+msgctxt "routines"
+msgid "None"
+msgstr "कोई नहीं"
+
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "Owner and administrators"
+msgstr "मालिक और प्रशासक"

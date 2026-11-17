@@ -14992,3 +14992,25 @@ msgstr "Wszystkie czaty"
 #: apps/web/src/components/koala-ask.tsx
 msgid "Asks for your yes"
 msgstr "Prosi o Twoją zgodę"
+
+#. placeholder {0}: grants.length
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "{0, plural, one {# team or person} other {# teams and people}}"
+msgstr "{0, plural, one {# zespół lub osoba} few {# zespoły i osoby} many {# zespołów i osób} other {# zespołu i osoby}}"
+
+#: apps/web/src/pages/shell/koala-card.tsx
+msgid "{routinesActive, plural, one {# active} other {# active}}"
+msgstr "{routinesActive, plural, one {# aktywne} few {# aktywne} many {# aktywnych} other {# aktywnego}}"
+
+#: apps/web/src/pages/shell/koala-card.tsx
+msgid "How it works"
+msgstr "Jak pracuje"
+
+#: apps/web/src/pages/shell/koala-card.tsx
+msgctxt "routines"
+msgid "None"
+msgstr "Brak"
+
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "Owner and administrators"
+msgstr "Właściciel i administratorzy"

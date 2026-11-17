@@ -14992,3 +14992,25 @@ msgstr "모든 채팅"
 #: apps/web/src/components/koala-ask.tsx
 msgid "Asks for your yes"
 msgstr "승인을 요청합니다"
+
+#. placeholder {0}: grants.length
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "{0, plural, one {# team or person} other {# teams and people}}"
+msgstr "{0, plural, other {팀과 사람 #}}"
+
+#: apps/web/src/pages/shell/koala-card.tsx
+msgid "{routinesActive, plural, one {# active} other {# active}}"
+msgstr "{routinesActive, plural, other {#개 활성}}"
+
+#: apps/web/src/pages/shell/koala-card.tsx
+msgid "How it works"
+msgstr "작동 방식"
+
+#: apps/web/src/pages/shell/koala-card.tsx
+msgctxt "routines"
+msgid "None"
+msgstr "없음"
+
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "Owner and administrators"
+msgstr "소유자 및 관리자"

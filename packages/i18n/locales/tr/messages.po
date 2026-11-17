@@ -14992,3 +14992,25 @@ msgstr "Tüm sohbetler"
 #: apps/web/src/components/koala-ask.tsx
 msgid "Asks for your yes"
 msgstr "Onayınızı istiyor"
+
+#. placeholder {0}: grants.length
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "{0, plural, one {# team or person} other {# teams and people}}"
+msgstr "{0, plural, one {# ekip veya kişi} other {# ekip ve kişi}}"
+
+#: apps/web/src/pages/shell/koala-card.tsx
+msgid "{routinesActive, plural, one {# active} other {# active}}"
+msgstr "{routinesActive, plural, one {# etkin} other {# etkin}}"
+
+#: apps/web/src/pages/shell/koala-card.tsx
+msgid "How it works"
+msgstr "Nasıl çalışır"
+
+#: apps/web/src/pages/shell/koala-card.tsx
+msgctxt "routines"
+msgid "None"
+msgstr "Yok"
+
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "Owner and administrators"
+msgstr "Sahip ve yöneticiler"

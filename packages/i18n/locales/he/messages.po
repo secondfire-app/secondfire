@@ -14992,3 +14992,25 @@ msgstr "כל הצ׳אטים"
 #: apps/web/src/components/koala-ask.tsx
 msgid "Asks for your yes"
 msgstr "מבקש את אישורך"
+
+#. placeholder {0}: grants.length
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "{0, plural, one {# team or person} other {# teams and people}}"
+msgstr "{0, plural, one {צוות או אדם #} two {# צוותים ואנשים} other {# צוותים ואנשים}}"
+
+#: apps/web/src/pages/shell/koala-card.tsx
+msgid "{routinesActive, plural, one {# active} other {# active}}"
+msgstr "{routinesActive, plural, one {פעילה #} two {# פעילות} other {# פעילות}}"
+
+#: apps/web/src/pages/shell/koala-card.tsx
+msgid "How it works"
+msgstr "איך הוא עובד"
+
+#: apps/web/src/pages/shell/koala-card.tsx
+msgctxt "routines"
+msgid "None"
+msgstr "אין"
+
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "Owner and administrators"
+msgstr "הבעלים והמנהלים"
