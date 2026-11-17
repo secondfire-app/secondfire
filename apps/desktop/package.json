@@ -107,6 +107,7 @@
     },
     "dmg": {
       "title": "${productName}",
+      "background": "assets/koala-dmg-background.png",
       "iconSize": 100,
       "window": {
         "width": 660,

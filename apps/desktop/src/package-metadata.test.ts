@@ -10,6 +10,7 @@ const packageJson = JSON.parse(
     productName?: string;
     appId?: string;
     copyright?: string;
+    dmg?: { background?: string };
     mac?: {
       icon?: string;
       extendInfo?: Record<string, string>;
@@ -28,6 +29,7 @@ describe("desktop package metadata", () => {
     expect(packageJson.build?.appId).toBe("com.koalamanager.desktop");
     expect(packageJson.build?.mac?.icon).toBe("assets/koala-icon-macos.png");
     expect(packageJson.build?.copyright).not.toMatch(/rakazo/i);
+    expect(packageJson.build?.dmg?.background).toBe("assets/koala-dmg-background.png");
     const speech = readFileSync(
       path.resolve(import.meta.dirname, "../native/speech/Info.plist"),
       "utf8",
