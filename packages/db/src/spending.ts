@@ -9,7 +9,7 @@ import { spendingPeriodStart } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
 import type { PrismaClient } from "./client.js";
 import { Prisma } from "./client.js";
-import { koalaReadOwnPayments } from "./koala-access-spending.js";
+import { koalaReadOwnPayments, koalaSumForSpendingLimit } from "./koala-access-spending.js";
 
 type SpendingClient = Pick<
   PrismaClient,
@@ -73,19 +73,19 @@ async function spentIn(
   userId: string,
   limit: StoredSpendingLimit,
   now: Date,
-  tx?: Pick<SpendingTx, "$queryRaw">,
+  // Koala: set on the paths that enforce the limit, with their transaction when they have one.
+  enforcing?: { tx?: Pick<SpendingTx, "$queryRaw"> },
 ): Promise<number> {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { timezone: true } });
   const since = spendingPeriodStart(limit.period, limit.startsAt, user?.timezone, now);
-  const { _sum } = await koalaReadOwnPayments(
-    userId,
-    () =>
-      prisma.payment.aggregate({
-        _sum: { amount: true },
-        where: { userId, currency: limit.currency, releasedAt: null, createdAt: { gte: since } },
-      }),
-    tx,
-  );
+  const sum = () =>
+    prisma.payment.aggregate({
+      _sum: { amount: true },
+      where: { userId, currency: limit.currency, releasedAt: null, createdAt: { gte: since } },
+    });
+  const { _sum } = await (enforcing
+    ? koalaSumForSpendingLimit(sum, enforcing.tx)
+    : koalaReadOwnPayments(userId, sum));
   return _sum.amount ?? 0;
 }
 
@@ -111,7 +111,7 @@ export async function checkPayment(
   now = new Date(),
 ): Promise<PaymentRefusal | null> {
   const limit = await loadSpendingLimit(prisma, input.userId);
-  return judge(limit, limit ? await spentIn(prisma, input.userId, limit, now) : 0, input);
+  return judge(limit, limit ? await spentIn(prisma, input.userId, limit, now, {}) : 0, input);
 }
 
 /**
@@ -136,7 +136,7 @@ export async function recordPayment(
     const limit = await loadSpendingLimit(tx, input.userId);
     const refusal = judge(
       limit,
-      limit ? await spentIn(tx, input.userId, limit, now, tx) : 0,
+      limit ? await spentIn(tx, input.userId, limit, now, { tx }) : 0,
       input,
     );
     if (refusal || input.amount === null || input.currency === null) return refusal;
@@ -224,7 +224,9 @@ async function canPay(
       where: { userId, status: "connected" },
       select: { id: true },
     }),
-    prisma.payment.findFirst({ where: { userId, releasedAt: null }, select: { id: true } }),
+    koalaReadOwnPayments(userId, () =>
+      prisma.payment.findFirst({ where: { userId, releasedAt: null }, select: { id: true } }),
+    ),
   ]);
   return Boolean(card || wallet || paid);
 }

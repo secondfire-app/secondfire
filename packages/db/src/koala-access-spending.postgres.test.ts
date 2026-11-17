@@ -6,7 +6,7 @@ import {
   seedKoalaCompanyAdmin,
   seedKoalaCompanyMember,
 } from "./koala-access-fixtures.test-support.js";
-import { asSystem, runAsTenant } from "./row-security.js";
+import { asSystem, runAsSystem, runAsTenant } from "./row-security.js";
 import {
   checkPayment,
   recentPayments,
@@ -47,7 +47,12 @@ describePostgres("Koala spending limit under agent access (PostgreSQL runtime ro
     await system.space.create({ data: { id, organizationId: id, name: "First", isDefault: true } });
     await system.space.create({ data: { id: second, organizationId: id, name: "Second" } });
     for (const spaceId of [id, second])
-      await seedKoalaCompanyMember(prisma, { spaceId, organizationId: id, userId: id });
+      await seedKoalaCompanyMember(prisma, {
+        spaceId,
+        organizationId: id,
+        userId: id,
+        role: "owner",
+      });
     const agent = async (spaceId: string) => {
       const bot = await system.bot.create({
         data: { spaceId, userId: id, name: "Buyer", color: "#000000" },
@@ -156,6 +161,39 @@ describePostgres("Koala spending limit under agent access (PostgreSQL runtime ro
       ).toBe(0);
       expect(await h.spent(other)).toBe(0);
     }
+  });
+
+  it("still shows the limit setting to a person whose only payments are a hidden agent's", async () => {
+    const h = await payer();
+    await runAsTenant(h.first, () => saveSpendingLimit(h.prisma, h.id, null));
+    expect(await runAsTenant(h.first, () => spendingStatus(h.prisma, h.id))).toMatchObject({
+      limit: null,
+      shown: false,
+    });
+    expect(await h.pay(h.first, 100)).toBeNull();
+    await h.system.spaceMember.update({
+      where: { spaceId_userId: { spaceId: h.id, userId: h.id } },
+      data: { role: "member" },
+    });
+    expect(
+      await runAsTenant(h.first, () => h.prisma.payment.count({ where: { userId: h.id } })),
+    ).toBe(0);
+    expect(await runAsTenant(h.first, () => recentPayments(h.prisma, h.id))).toHaveLength(1);
+    expect(await runAsTenant(h.first, () => spendingStatus(h.prisma, h.id))).toMatchObject({
+      limit: null,
+      shown: true,
+    });
+  });
+
+  it("enforces the limit for a job that pays on the person's behalf", async () => {
+    const h = await payer();
+    expect(await h.pay(h.first, 700)).toBeNull();
+    const more = { operationKey: randomUUID(), ...h.second, site: "shop.example.test" };
+    expect(
+      await runAsSystem("test: a system job paying for the person", () =>
+        recordPayment(h.prisma, { ...more, amount: 400, currency: "usd" }),
+      ),
+    ).toMatchObject({ refused: "over_limit", spent: 700 });
   });
 
   it("never counts another person's payments", async () => {

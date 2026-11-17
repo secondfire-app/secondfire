@@ -47,7 +47,7 @@ describePostgres("spending limit (PostgreSQL)", () => {
       data: { id, organizationId: id, name: "Spender", isDefault: true },
     });
     // Koala: a payment names a real agent and chat that its payer can reach.
-    await seedKoalaCompanyMember(db!.prisma, { spaceId: id, userId: id });
+    await seedKoalaCompanyMember(db!.prisma, { spaceId: id, userId: id, role: "owner" });
     const bot = await prisma.bot.create({
       data: { spaceId: id, userId: id, name: "Buyer", color: "#000000" },
     });
@@ -331,6 +331,21 @@ describePostgres("spending limit (PostgreSQL)", () => {
       expect.objectContaining({ amount: 100, botName: null }),
     ]);
     expect(await runAsTenant(stranger, () => recentPayments(prisma, actor.userId))).toEqual([]);
+    // Koala: a limit counts the same set, the other organization's Space the user left included.
+    await as(() =>
+      saveSpendingLimit(prisma, actor.userId, { amount: 5_000, currency: "usd", period: "none" }),
+    );
+    // The limit has stood since before the oldest payment above.
+    await system.spendingLimit.update({
+      where: { userId: actor.userId },
+      data: { startsAt: new Date("2026-10-01T00:00:00Z") },
+    });
+    expect((await as(() => spendingStatus(prisma, actor.userId))).spent).toBe(1_100);
+    expect(
+      await as(() =>
+        checkPayment(prisma, { userId: actor.userId, amount: 3_901, currency: "usd" }),
+      ),
+    ).toMatchObject({ refused: "over_limit", spent: 1_100 });
   });
 
   it("keeps one user's limit and payments from another", async () => {
