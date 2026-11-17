@@ -23,15 +23,17 @@ import {
   Check,
   Cpu,
   Gauge,
+  Lock,
   MoreHorizontal,
   PanelRight,
   Pencil,
   Plus,
   Share,
   Users,
+  X,
 } from "lucide-react";
 import type { ReactElement } from "react";
-import { cloneElement, useState } from "react";
+import { cloneElement, useEffect, useState } from "react";
 import { useKoalaAccessMutation } from "../../components/koala-access-ui";
 import { setKoalaModelAnchor, useKoalaModelDoor } from "./koala-chat-model-door";
 import { useKoalaChatsContext } from "./koala-chats-data";
@@ -55,10 +57,13 @@ export function KoalaChatMenuRow({
   chat,
   open,
   onSelect,
+  onRename,
 }: {
   chat: KoalaChatSummary;
   open: boolean;
   onSelect: () => void;
+  /** Given for a chat the person may rename: a second target on the row opens the renaming. */
+  onRename?: () => void;
 }) {
   const { t, i18n } = useLingui();
   const title = useKoalaChatTitle()(chat);
@@ -81,7 +86,70 @@ export function KoalaChatMenuRow({
           })}
         </time>
       )}
+      {onRename ? (
+        <button
+          type="button"
+          data-koala-chat-rename=""
+          aria-label={t`Rename ${title}`}
+          onClick={(event) => {
+            event.stopPropagation();
+            onRename();
+          }}
+          onKeyDown={(event) => event.stopPropagation()}
+        >
+          <Pencil aria-hidden="true" />
+        </button>
+      ) : null}
     </DropdownMenuItem>
+  );
+}
+
+/** What went wrong at the top of the chat: it can be closed, and leaves by itself after 8s. */
+function KoalaChatTopError({ message }: { message: string | null }) {
+  const { t } = useLingui();
+  const [shown, setShown] = useState<string | null>(null);
+  useEffect(() => {
+    setShown(message);
+    if (!message) return;
+    const timer = window.setTimeout(() => setShown(null), 8000);
+    return () => window.clearTimeout(timer);
+  }, [message]);
+  if (!shown) return null;
+  return (
+    <p role="alert" data-koala-chat-top-error>
+      <span>{shown}</span>
+      <button type="button" aria-label={t`Dismiss`} onClick={() => setShown(null)}>
+        <X aria-hidden="true" />
+      </button>
+    </p>
+  );
+}
+
+/**
+ * Whether the open chat is private or shared: a small pill that stays under the capsule, so who
+ * writes always sees it. A tap opens the sharing, as the pill beside the chat's name did.
+ */
+export function KoalaChatSharingPill() {
+  const state = useKoalaChatsContext();
+  const { t } = useLingui();
+  const chat = state?.removed ? undefined : state?.chat;
+  if (!state || !chat || chat.kind !== "personal" || !state.list.data?.multiPerson) return null;
+  return (
+    <button
+      type="button"
+      data-koala-chat-sharing={chat.shared ? "shared" : "private"}
+      data-koala-press=""
+      aria-label={chat.owned ? t`Share this chat` : t`Who can read this chat`}
+      onClick={() => state.setSheet(true)}
+      className="app-no-drag"
+    >
+      {chat.shared ? <Users aria-hidden="true" /> : <Lock aria-hidden="true" />}
+      <span>
+        {chat.shared
+          ? t({ message: "Shared", context: "chat" })
+          : t({ message: "Private", context: "chat" })}
+      </span>
+    </button>
   );
 }
 
@@ -104,6 +172,8 @@ export function KoalaChatNameMenu({
   const state = useKoalaChatsContext();
   const { t } = useLingui();
   const mutation = useKoalaAccessMutation();
+  const [open, setOpen] = useState(false);
+  const [renaming, setRenaming] = useState<KoalaChatSummary | null>(null);
   const agent = bot ? state?.list.data?.agents.find((entry) => entry.id === bot.id) : undefined;
   if (inGroup || !bot || !state || state.removed || !agent) return children;
   const { own, shared } = koalaAgentChats(state.list.data?.chats, bot.id);
@@ -114,13 +184,22 @@ export function KoalaChatNameMenu({
       chat={chat}
       open={state.threadId === chat.threadId}
       onSelect={() => state.select(chat)}
+      onRename={
+        chat.kind === "personal" && chat.owned && !chat.readOnly
+          ? () => {
+              setOpen(false);
+              setRenaming(chat);
+            }
+          : undefined
+      }
     />
   );
   return (
     <>
-      <DropdownMenu>
+      <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger
-          render={cloneElement(children, { onClick: undefined, "aria-expanded": undefined })}
+          // The capsule says whether its own menu is open (it no longer speaks for the panel).
+          render={cloneElement(children, { onClick: undefined, "aria-expanded": open })}
         />
         <DropdownMenuContent
           data-koala-glass-menu="chats"
@@ -164,18 +243,17 @@ export function KoalaChatNameMenu({
           ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
-      {mutation.error ? (
-        <p role="alert" data-koala-chat-top-error>
-          {mutation.error}
-        </p>
-      ) : null}
+      <KoalaChatSharingPill />
+      <KoalaChatTopError message={mutation.error} />
+      {renaming ? <KoalaChatRename chat={renaming} onClose={() => setRenaming(null)} /> : null}
     </>
   );
 }
 
 /**
- * The keys at the top right of a chat: on a wide screen the one that opens the panel (on a phone
- * the panel is in the capsule's menu), then «…».
+ * The keys at the top right of a chat: «New chat» (one touch, on a phone and on a wide screen),
+ * on a wide screen the one that opens the panel (on a phone the panel is in the capsule's menu),
+ * then «…».
  */
 export function KoalaChatEndKeys({
   inGroup,
@@ -189,20 +267,39 @@ export function KoalaChatEndKeys({
   const state = useKoalaChatsContext();
   const door = useKoalaModelDoor();
   const { t } = useLingui();
+  const mutation = useKoalaAccessMutation();
   const [renaming, setRenaming] = useState<KoalaChatSummary | null>(null);
   const chat = inGroup || state?.removed ? undefined : state?.chat;
   const personal = chat?.kind === "personal";
   const canShare = Boolean(personal && state?.list.data?.multiPerson);
   const canRename = Boolean(personal && chat?.owned && !chat?.readOnly);
   const hasMenu = Boolean(door) || canShare || canRename;
+  const botId = inGroup || state?.removed ? undefined : state?.botId;
+  const canCreate = Boolean(
+    botId && state?.list.data?.agents.find((entry) => entry.id === botId)?.canCreate,
+  );
   return (
     <>
+      {state && botId && canCreate ? (
+        <Button
+          variant="floating"
+          size="icon-lg"
+          data-koala-glass="round"
+          data-testid="koala-new-chat"
+          aria-label={t`New chat`}
+          disabled={mutation.busy}
+          onClick={() => void mutation.run(() => state.create(botId))}
+          className="app-no-drag"
+        >
+          <Plus aria-hidden="true" />
+        </Button>
+      ) : null}
       <Button
         variant="floating"
         size="icon-lg"
         data-koala-glass="round"
         data-testid="koala-panel-key"
-        aria-label={t`Agent panel`}
+        aria-label={inGroup ? t`Group settings` : t`Agent panel`}
         aria-expanded={panelOpen}
         onClick={onTogglePanel}
         className="app-no-drag hidden md:inline-flex"
@@ -267,6 +364,7 @@ export function KoalaChatEndKeys({
           </DropdownMenuContent>
         </DropdownMenu>
       ) : null}
+      <KoalaChatTopError message={mutation.error} />
       {renaming ? <KoalaChatRename chat={renaming} onClose={() => setRenaming(null)} /> : null}
     </>
   );

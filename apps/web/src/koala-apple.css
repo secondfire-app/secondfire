@@ -1424,3 +1424,124 @@
     color: inherit;
   }
 }
+
+/* --- Corrections after the review of the first group ---------------------------------------- */
+/* Whether the chat is private or shared: a small glass pill fixed under the capsule. */
+[data-koala-chat-sharing] {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  translate: -50% 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 13px;
+  background: var(--koala-glass-solid);
+  box-shadow:
+    var(--koala-glass-shadow),
+    inset 0 0 0 0.5px var(--koala-glass-border);
+  color: var(--foreground);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+[data-koala-chat-sharing] > svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.2;
+}
+/* A finger still gets 44px: the area that answers reaches above and below the pill. */
+[data-koala-chat-sharing]::before {
+  content: "";
+  position: absolute;
+  inset: -9px -4px;
+}
+@media (width < 480px) {
+  /* The head is in the flow there: it keeps the pill's room under the capsule. */
+  [data-koala-chat-header]:has([data-koala-chat-sharing]) {
+    padding-bottom: 38px;
+  }
+  [data-koala-chat-header] {
+    padding-bottom: 8px;
+  }
+}
+/* The error at the top of the chat can be closed. */
+[data-koala-chat-top-error] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: start;
+}
+[data-koala-chat-top-error] > span {
+  flex: 1;
+  min-width: 0;
+}
+[data-koala-chat-top-error] > button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 16px;
+}
+[data-koala-chat-top-error] > button > svg {
+  width: 16px;
+  height: 16px;
+}
+/* Renaming a chat that is not open: a second target at the end of its row in the menu. */
+[data-koala-chat-rename] {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-inline: 4px -8px;
+  border-radius: 18px;
+  color: var(--koala-text-2);
+}
+[data-koala-chat-rename]:hover,
+[data-koala-chat-rename]:focus-visible {
+  background: var(--koala-row-pressed);
+  color: var(--foreground);
+}
+[data-koala-chat-rename] > svg {
+  width: 16px;
+  height: 16px;
+}
+/* The field docked under an open page keeps the first look: a border, a soft shadow in light,
+   the «passaggio» grey in dark, a 2px «pieno» border while one writes. It carries the key that
+   opens the model choice, because the chat's head is covered there. */
+[data-koala-composer-bar="docked"] {
+  border-color: var(--koala-line);
+}
+[data-theme="light"] [data-koala-composer-bar="docked"] {
+  background: var(--background);
+  box-shadow: 0 2px 12px rgb(0 0 0 / 0.06);
+}
+[data-theme="dark"] [data-koala-composer-bar="docked"] {
+  background: var(--koala-step);
+  box-shadow: none;
+}
+[data-koala-composer-bar="docked"]:has(textarea:focus) {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 1px var(--ring);
+}
+[data-koala-model-key] {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 16px;
+  color: var(--foreground);
+}
+[data-koala-model-key]:hover {
+  background: var(--koala-row-pressed);
+}
+[data-koala-model-key] > svg {
+  width: 16px;
+  height: 16px;
+}

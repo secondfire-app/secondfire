@@ -18,7 +18,7 @@ import {
 } from "@rakazo/ui-web";
 import { Check, ChevronDown, MessageCircle, MoreHorizontal, Plus } from "lucide-react";
 import type { ReactNode } from "react";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useOrganizations } from "../../lib/organizations";
 import { useMedia } from "../../lib/pages";
@@ -79,20 +79,34 @@ export function KoalaChatCount({ botId }: { botId: string }) {
 export function KoalaCompanyCapsule() {
   const { t } = useLingui();
   const { organizations, activeOrganizationId } = useOrganizations();
+  const capsule = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
   const company = organizations.find((item) => item.id === activeOrganizationId)?.name;
   const name = company ? koalaSpaceLabel(company, t`Agents`) : KOALA_PRODUCT_NAME;
   return (
     <button
       type="button"
+      ref={capsule}
       data-koala-glass="capsule"
       data-koala-company
       data-koala-press
-      aria-haspopup="dialog"
+      aria-expanded={open}
       aria-label={t`Account and settings of ${name}`}
-      onClick={() =>
-        // The account menu hangs from its own key (SidebarFooter.tsx); the capsule opens it there.
-        document.querySelector<HTMLElement>('[data-koala-menu-key="account"]')?.click()
-      }
+      onClick={() => {
+        // The account menu hangs from its own key (SidebarFooter.tsx); the capsule opens it there,
+        // says while it is open, and takes the focus back when it closes.
+        const key = document.querySelector<HTMLElement>('[data-koala-menu-key="account"]');
+        if (!key) return;
+        key.click();
+        const watch = new MutationObserver(() => {
+          const now = key.getAttribute("aria-expanded") === "true";
+          setOpen(now);
+          if (now) return;
+          watch.disconnect();
+          capsule.current?.focus();
+        });
+        watch.observe(key, { attributes: true, attributeFilter: ["aria-expanded"] });
+      }}
       className="app-no-drag"
     >
       <LogoAvatar size={28} motion={false} className="koala-mark" />

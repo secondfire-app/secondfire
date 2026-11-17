@@ -4,11 +4,7 @@ import { displayName } from "@rakazo/core";
 import { BotAvatar, Button, LogoAvatar } from "@rakazo/ui-web";
 import { List, Lock, MoreHorizontal, Plus, Users } from "lucide-react";
 import { useState } from "react";
-import {
-  KoalaAccessDialog,
-  KoalaAccessPill,
-  useKoalaAccessMutation,
-} from "../../components/koala-access-ui";
+import { KoalaAccessDialog, useKoalaAccessMutation } from "../../components/koala-access-ui";
 import { koalaUseArchiveTitle } from "../../components/koala-use-archive-title";
 import { useKoalaChatsContext } from "./koala-chats-data";
 import { KoalaChatSharingSheet } from "./koala-chats-sharing";
@@ -239,31 +235,16 @@ export function KoalaRetainedAgents() {
 }
 
 /**
- * The chat's name, small, at the top of its messages (it scrolls away with them), with who can
- * read it beside it where the company has several people.
+ * The chat's name, small, at the top of its messages (it scrolls away with them). Whether the
+ * chat is private or shared stays fixed under the capsule (KoalaChatSharingPill).
  */
 export function KoalaChatHeading() {
   const state = useKoalaChatsContext();
-  const { t } = useLingui();
   const chatTitle = useKoalaChatTitle();
   if (!state?.chat || state.removed) return null;
-  const chat = state.chat;
   return (
     <div data-koala-chat-title>
-      <span data-koala-chat-title-name>{chatTitle(chat)}</span>
-      {state.list.data?.multiPerson && chat.kind === "personal" ? (
-        <KoalaAccessPill
-          onClick={() => state.setSheet(true)}
-          label={chat.owned ? t`Share this chat` : t`Who can read this chat`}
-        >
-          {chat.shared ? <Users size={13} /> : <Lock size={13} />}
-          <span>
-            {chat.shared
-              ? t({ message: "Shared", context: "chat" })
-              : t({ message: "Private", context: "chat" })}
-          </span>
-        </KoalaAccessPill>
-      ) : null}
+      <span data-koala-chat-title-name>{chatTitle(state.chat)}</span>
     </div>
   );
 }

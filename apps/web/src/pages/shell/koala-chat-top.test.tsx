@@ -119,6 +119,23 @@ describe("the capsule with the agent's name", () => {
     const open = document.querySelector('[data-koala-chat-choice="mine"]')!;
     expect(open.getAttribute("aria-current")).toBe("page");
     expect(open.querySelector("[data-koala-menu-tick]")).not.toBeNull();
+    // The capsule says that its own menu is open.
+    expect(host.querySelector('[data-testid="capsule"]')?.getAttribute("aria-expanded")).toBe(
+      "true",
+    );
+    // A chat of the person's own that is not open can be renamed from its row; the agent's
+    // activity and a colleague's chat cannot.
+    expect(
+      document.querySelector('[data-koala-chat-choice="activity"] [data-koala-chat-rename]'),
+    ).toBeNull();
+    expect(
+      document.querySelector('[data-koala-chat-choice="theirs"] [data-koala-chat-rename]'),
+    ).toBeNull();
+    expect(
+      document
+        .querySelector('[data-koala-chat-choice="mine"] [data-koala-chat-rename]')
+        ?.getAttribute("aria-label"),
+    ).toBe("Rename Invented contract");
     await press(document.querySelector('[data-koala-chat-choice="activity"]'));
     expect(select).toHaveBeenCalledWith(activity);
   });
@@ -187,6 +204,52 @@ describe("the «…» key", () => {
     };
     await act(async () => root.render(keys()));
     expect(host.querySelector('[data-testid="koala-chat-more"]')).toBeNull();
+  });
+  it("keeps «New chat» one touch away, beside the capsule", async () => {
+    const create = vi.fn(async () => {});
+    context.state = {
+      botId: "legal",
+      chat: mine,
+      removed: false,
+      create,
+      setSheet: vi.fn(),
+      list: {
+        data: { multiPerson: false, agents: [{ id: "legal", name: "Legale", canCreate: true }] },
+      },
+    };
+    await act(async () => root.render(keys()));
+    const key = host.querySelector<HTMLButtonElement>('[data-testid="koala-new-chat"]')!;
+    expect(key.getAttribute("aria-label")).toBe("New chat");
+    await press(key);
+    expect(create).toHaveBeenCalledExactlyOnceWith("legal");
+    // An agent the person lost, and a group, offer no new chat.
+    context.state = {
+      botId: "legal",
+      chat: mine,
+      removed: false,
+      create,
+      list: { data: { agents: [{ id: "legal", name: "Legale", canCreate: false }] } },
+    };
+    await act(async () => root.render(keys()));
+    expect(host.querySelector('[data-testid="koala-new-chat"]')).toBeNull();
+  });
+  it("opens the choice while the models load or failed to load, so it can say so", async () => {
+    // The door is published without a model: the row is there, without a value.
+    const open = vi.fn();
+    await act(async () => root.render(keys()));
+    await act(async () => setKoalaModelDoor({ model: "", effort: null, connect: false, open }));
+    await press(host.querySelector('[data-testid="koala-chat-more"]'));
+    expect(rows()).toEqual(["Model"]);
+    await press(document.querySelector('[data-koala-menu-action="model"]'));
+    expect(open).toHaveBeenCalledOnce();
+  });
+  it("names the panel key after the group in a group", async () => {
+    await act(async () =>
+      root.render(<KoalaChatEndKeys inGroup panelOpen onTogglePanel={() => {}} />),
+    );
+    const panel = host.querySelector<HTMLElement>('[data-testid="koala-panel-key"]')!;
+    expect(panel.getAttribute("aria-label")).toBe("Group settings");
+    expect(panel.getAttribute("aria-expanded")).toBe("true");
   });
   it("keeps the panel one key away on a wide screen", async () => {
     const toggle = vi.fn();
