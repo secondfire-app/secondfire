@@ -301,3 +301,9 @@ Sulle orecchie nuove l'owner: «Teniamo già un buon risultato con quelle attual
 ## 17/11/2026 — Koala definitivo deciso
 
 Sul pelo l'owner: «Due toni». Il koala definitivo è: a faccette, naso morbido, forme corrette contro il «pipistrello»; quattro orecchie (Tonde, Piegate, Con la frangia, Piccole e alte); cinque nasi (classico, largo, lungo, triangolo, piccolo); undici colori di naso; due toni di pelo (chiaro e medio; sul medio non si usano grigio, verde, acqua); niente sfondo colorato; accessori da parte; logo corretto; movimenti come base. Tutte le schermate «come Apple» su telefono e computer confermate.
+
+## 17/11/2026 — Proposta dell'owner: pulizia giornaliera della memoria
+
+Parole dell'owner: «Propongo di introdurre una funzionalità di "pulizia" della memoria / collegamenti intendo che una volta a al giorno controlli che siano installate correttamente dai modelli utilizzati e che la mantengano pulita ed eventualmente fare notare incongruenze ed insegnare come non sbagliare più non so se mi sono spiegato e se è fattibile».
+
+Richiesto: un controllo giornaliero della memoria e dei collegamenti, che verifichi che i modelli li scrivano bene, li tenga puliti, segnali le incongruenze e insegni agli agenti a non ripetere l'errore. In programma, da confermare nei dettagli.
