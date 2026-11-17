@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "./client.js";
 import { withKoalaFullAccessFixture } from "./koala-access.test-support.js";
 import { createRepos as upstreamCreateRepos } from "./repos.js";
+import { runAsSystem } from "./row-security.js";
 
 const createRepos: typeof upstreamCreateRepos = (prisma, ...options) =>
   upstreamCreateRepos(withKoalaFullAccessFixture(prisma), ...options);
@@ -522,7 +523,11 @@ describe("createRepos.listSpaceBotsForSpaces", () => {
         ]),
     } as unknown as PrismaClient);
 
-    await expect(repos.listSpaceBotsForSpaces(["ws-2"], "user-1")).resolves.toEqual([
+    await expect(
+      runAsSystem("load the authorized cross-space sidebar", () =>
+        repos.listSpaceBotsForSpaces(["ws-2"], "user-1"),
+      ),
+    ).resolves.toEqual([
       {
         id: "bot-2",
         spaceId: "ws-2",
