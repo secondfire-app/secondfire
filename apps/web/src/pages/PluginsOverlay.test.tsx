@@ -286,7 +286,7 @@ it("opens both Unicode fallback screenshot targets through browse and manage", a
     [...apps.querySelectorAll(".place-items-center")].some((el) => el.textContent === "𠮷"),
   ).toBe(true);
   const added = [...apps.querySelectorAll("button")].find(
-    (button) => button.textContent === "Added",
+    (button) => button.textContent === "Connected",
   )!;
   await act(async () => added.click());
   expect(

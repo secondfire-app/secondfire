@@ -413,6 +413,82 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     'data-slot="dialog-header"',
     '[data-slot="dialog-header"]',
   ],
+  // 10. Connections.
+  ["apps/web/src/pages/PluginsOverlay.tsx", "data-koala-connections=", "[data-koala-connections]"],
+  [
+    "apps/web/src/pages/PluginsOverlay.tsx",
+    "data-koala-connections-actions",
+    "[data-koala-connections-actions]",
+  ],
+  [
+    "apps/web/src/pages/PluginsOverlay.tsx",
+    "data-koala-connections-count",
+    "[data-koala-connections-count]",
+  ],
+  [
+    "apps/web/src/pages/PluginsOverlay.tsx",
+    "data-koala-connections-templates",
+    "[data-koala-connections-templates]",
+  ],
+  [
+    "apps/web/src/pages/PluginsOverlay.tsx",
+    "data-koala-connections-tools",
+    "[data-koala-connections-tools]",
+  ],
+  [
+    "apps/web/src/pages/PluginsOverlay.tsx",
+    "data-koala-connections-search",
+    "[data-koala-connections-search]",
+  ],
+  [
+    "apps/web/src/pages/PluginsOverlay.tsx",
+    "data-koala-connections-list",
+    "[data-koala-connections-list]",
+  ],
+  [
+    "apps/web/src/pages/PluginsOverlay.tsx",
+    "data-koala-sheet-close",
+    "[data-koala-connections] [data-koala-sheet-close]",
+  ],
+  [
+    "apps/web/src/pages/plugins/add-menu.tsx",
+    "data-koala-connections-add",
+    "[data-koala-connections-add]",
+  ],
+  ["apps/web/src/pages/plugins/parts.tsx", "data-koala-tile=", "[data-koala-tile]"],
+  [
+    "apps/web/src/pages/plugins/parts.tsx",
+    "data-koala-tile-icon",
+    "[data-koala-tile] [data-koala-tile-icon]",
+  ],
+  [
+    "apps/web/src/pages/plugins/parts.tsx",
+    "data-koala-tile-name",
+    "[data-koala-tile] [data-koala-tile-name]",
+  ],
+  ["apps/web/src/pages/plugins/parts.tsx", "data-koala-tile-action", "[data-koala-tile-action]"],
+  [
+    "apps/web/src/components/integrations/plugin-marketplace.tsx",
+    "data-koala-tile=",
+    "[data-koala-tile]",
+  ],
+  [
+    "apps/web/src/components/integrations/plugin-marketplace.tsx",
+    "data-koala-tile-note",
+    "[data-koala-tile] [data-koala-tile-note]",
+  ],
+  [
+    "apps/web/src/components/integrations/plugin-marketplace.tsx",
+    "data-koala-tile-action",
+    "[data-koala-tile-action]",
+  ],
+  // 10. The original's own names (fragile).
+  [
+    "apps/web/src/pages/PluginsOverlay.tsx",
+    'data-testid="integration-categories"',
+    '[data-testid="integration-categories"]',
+  ],
+  ["packages/ui-web/src/components/ui/button.tsx", 'data-slot="button"', '[data-slot="button"]'],
   // 13. Movement: the original's own slot names (fragile).
   ["packages/ui-web/src/components/ui/button.tsx", 'data-slot="button"', '[data-slot="button"]'],
   [

@@ -45,7 +45,7 @@ test("Integrations installs a plugin, completes real broker OAuth against a fake
   const row = dialog.getByTestId("plugin-results").getByTestId("plugin-row");
   await expect(row).toHaveCount(1);
   await captureScreenshot(page, testInfo, "integrations-plugin-search");
-  await row.getByRole("button", { name: "Add", exact: true }).click();
+  await row.getByRole("button", { name: "Connect", exact: true }).click();
   await expect(dialog.getByRole("heading", { name: "Planning Notes", exact: true })).toBeVisible();
   await expect(
     dialog.getByText("https://marketplace-tools.example.test/mcp", { exact: true }),
@@ -339,7 +339,7 @@ test("integration fallback icons preserve non-BMP initials", async ({ page }, te
   await connected.click();
   const tile = dialog.getByTestId("connected-apps");
   await expect(tile.getByText("𠮷", { exact: true })).toBeVisible();
-  await tile.getByRole("button", { name: "Added", exact: true }).click();
+  await tile.getByRole("button", { name: "Connected", exact: true }).click();
   await expect(
     dialog.getByTestId("connection-detail").getByText("𠮷", { exact: true }),
   ).toBeVisible();

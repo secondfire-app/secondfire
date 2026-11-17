@@ -395,16 +395,18 @@ export function PluginsOverlay({
         size="2xl"
         className="bg-card"
         data-koala-window="plain"
+        data-koala-connections=""
       >
         <DialogHeader className="flex-row items-start justify-between px-8 pt-7">
           <DialogTitle className="text-heading2 text-foreground">
             <Trans>Integrations</Trans>
           </DialogTitle>
-          <div className="flex items-center gap-2">
+          <div data-koala-connections-actions="" className="flex items-center gap-2">
             {browsing && appCount > 0 ? (
               <Button
                 variant="ghost"
                 className="-my-1 h-9 gap-2.5 px-2.5 text-body text-muted-foreground"
+                data-koala-connections-count=""
                 onClick={() => setView("manage")}
               >
                 <span aria-hidden className="flex -space-x-1.5">
@@ -433,6 +435,7 @@ export function PluginsOverlay({
                 variant="ghost"
                 className="-my-1 h-9 gap-2 px-2.5 text-body text-muted-foreground"
                 data-testid="open-bot-templates"
+                data-koala-connections-templates=""
                 onClick={onOpenTemplates}
               >
                 <LayoutTemplate />
@@ -453,7 +456,15 @@ export function PluginsOverlay({
               />
             ) : null}
             <DialogClose
-              render={<Button variant="ghost" size="icon-sm" aria-label={t`Close integrations`} />}
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t`Close integrations`}
+                  data-koala-glass="round"
+                  data-koala-sheet-close=""
+                />
+              }
             >
               <X />
             </DialogClose>
@@ -461,8 +472,9 @@ export function PluginsOverlay({
         </DialogHeader>
 
         {browsing ? (
-          <div className="space-y-4 px-8 pt-4">
+          <div data-koala-connections-tools="" className="space-y-4 px-8 pt-4">
             <Input
+              data-koala-connections-search=""
               disabled={loading}
               value={query}
               onChange={(event) => {
@@ -545,6 +557,7 @@ export function PluginsOverlay({
 
         <div
           id="integration-list"
+          data-koala-connections-list=""
           hidden={loading}
           className="rk-scroll flex-1 overflow-y-auto px-8 py-6"
         >

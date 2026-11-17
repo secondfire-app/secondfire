@@ -75,10 +75,12 @@ export function PluginLogo({
       loading="lazy"
       decoding="async"
       onError={() => (useLogo ? setLogoFailed(true) : favicon.unusable())}
+      data-koala-tile-icon=""
       className={`${box} shrink-0 border border-border/60 bg-favicon-plate object-contain p-1.5`}
     />
   ) : (
     <div
+      data-koala-tile-icon=""
       className={`${box} grid shrink-0 place-items-center border border-border/60 bg-favicon-plate font-semibold text-foreground`}
     >
       {Array.from(name)[0]?.toUpperCase()}
@@ -112,18 +114,34 @@ export function PluginRow({
   onOpen: () => void;
 }) {
   return (
-    <div data-testid="plugin-row" className={`${ROW_SHELL} ${ROW_HOVER}`}>
+    <div data-testid="plugin-row" data-koala-tile="" className={`${ROW_SHELL} ${ROW_HOVER}`}>
       <button type="button" onClick={onOpen} className={ROW_BUTTON}>
         <PluginLogo name={name} logo={logo} site={site} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-body-lg font-medium text-foreground">{name}</span>
+          <span
+            data-koala-tile-name=""
+            className="block truncate text-body-lg font-medium text-foreground"
+          >
+            {name}
+          </span>
           {description ? (
-            <span className="block truncate text-body-sm text-muted-foreground">{description}</span>
+            <span
+              data-koala-tile-note=""
+              className="block truncate text-body-sm text-muted-foreground"
+            >
+              {description}
+            </span>
           ) : null}
         </span>
       </button>
-      <Button type="button" variant="secondary" size="sm" onClick={onOpen}>
-        {installed ? <Trans>Added</Trans> : <Trans>Add</Trans>}
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        onClick={onOpen}
+        data-koala-tile-action=""
+      >
+        {installed ? <Trans>Connected</Trans> : <Trans>Connect</Trans>}
       </Button>
     </div>
   );
