@@ -112,7 +112,7 @@ describe("CreateBotDialog", () => {
       .fn(async (_input: CreateBotDialogInput) => undefined)
       .mockRejectedValueOnce(new Error("Try again"));
     await render(onCreate, "rakazo");
-    await click(button("Green"));
+    await click(button("Color: Green"));
     await typeName("Scout");
     await click(button("Create"));
     expect(onCreate.mock.lastCall?.[0]).toMatchObject({ color: "#00C972" });
@@ -120,16 +120,54 @@ describe("CreateBotDialog", () => {
     expect(onCreate.mock.lastCall?.[0]).toMatchObject({ color: "#00C972" });
   });
 
-  it("offers colors and assigns the pair on the server without asking for a shape", async () => {
+  it("proposes a look, lets the person change it, and creates the koala it shows", async () => {
     const onCreate = vi.fn(async (_input: CreateBotDialogInput) => undefined);
     await render(onCreate);
-    await click(button("Orange"));
+    await click(button("Color: Orange"));
     expect(document.querySelector('[aria-label="Shape 2"]')).toBeNull();
+    await click(button("Ears: Fringed"));
+    await click(button("Nose: Long"));
+    await click(button("Fur: Medium"));
+    const large = document.querySelector('svg[width="112"]')!;
+    expect(large.getAttribute("data-ears")).toBe("ciuffo");
+    expect(large.getAttribute("data-nose")).toBe("lungo");
+    expect(large.getAttribute("data-fur")).toBe("medio");
     await typeName("Scout");
     await click(button("Create"));
-    expect(onCreate.mock.lastCall?.[0]).toMatchObject({ name: "Scout", color: "#FF781C" });
-    expect(onCreate.mock.lastCall?.[0]).not.toHaveProperty("koalaAppearance");
+    expect(onCreate.mock.lastCall?.[0]).toMatchObject({
+      name: "Scout",
+      color: "#FF781C",
+      koalaAppearance: { ears: "ciuffo", nose: "lungo", fur: "medio" },
+    });
     expect(onCreate.mock.lastCall?.[0]).not.toHaveProperty("avatarFamily");
+  });
+
+  it("creates the proposed koala when the person chooses nothing", async () => {
+    const onCreate = vi.fn(async (_input: CreateBotDialogInput) => undefined);
+    await render(onCreate);
+    const large = document.querySelector('svg[width="112"]')!;
+    await typeName("Scout");
+    await click(button("Create"));
+    expect(onCreate.mock.lastCall?.[0].koalaAppearance).toEqual({
+      ears: large.getAttribute("data-ears"),
+      nose: large.getAttribute("data-nose"),
+      fur: "chiaro",
+    });
+  });
+
+  it("«A sorpresa» changes look and color together, and that is what gets created", async () => {
+    const onCreate = vi.fn(async (_input: CreateBotDialogInput) => undefined);
+    await render(onCreate);
+    await click(button("Surprise me"));
+    const large = document.querySelector('svg[width="112"]')!;
+    await typeName("Scout");
+    await click(button("Create"));
+    const input = onCreate.mock.lastCall![0];
+    expect(input.color?.toUpperCase()).toBe(large.getAttribute("data-color")?.toUpperCase());
+    expect(input.koalaAppearance).toMatchObject({
+      ears: large.getAttribute("data-ears"),
+      nose: large.getAttribute("data-nose"),
+    });
   });
 
   it("shows the error and stays open when creating fails", async () => {

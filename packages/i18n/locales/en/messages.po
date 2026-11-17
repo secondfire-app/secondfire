@@ -1563,7 +1563,11 @@ msgstr "Agent panel"
 msgid "agent/new-sheet.md"
 msgstr "agent/new-sheet.md"
 
+#: apps/web/src/components/integrations/space-availability.tsx
+#: apps/web/src/components/SidebarFooter.tsx
+#: apps/web/src/pages/SettingsOverlay.tsx
 #: apps/web/src/pages/shell/koala-person-call-view.tsx
+#: apps/web/src/pages/shell/sidebar-roster.tsx
 msgid "Agents"
 msgstr "Agents"
 
@@ -2193,7 +2197,6 @@ msgstr "Awake"
 #: apps/web/src/pages/RoutineEditor.tsx
 #: apps/web/src/pages/SettingsOverlay.tsx
 #: apps/web/src/pages/shell/agent-import.tsx
-#: apps/web/src/pages/shell/bot-panel.tsx
 msgid "Back"
 msgstr "Back"
 
@@ -2821,6 +2824,10 @@ msgstr "Chat with your bot from Slack."
 msgid "Chat with your bots from other apps."
 msgstr "Chat with your bots from other apps."
 
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "Chat, {day}"
+msgstr "Chat, {day}"
+
 #: apps/web/src/lib/localized-provider-hint.ts
 msgid "ChatGPT subscription"
 msgstr "ChatGPT subscription"
@@ -2937,8 +2944,8 @@ msgid "Choose backup"
 msgstr "Choose backup"
 
 #: apps/web/src/pages/shell/koala-appearance-editor.tsx
-msgid "Choose ears, nose and color for your agent."
-msgstr "Choose ears, nose and color for your agent."
+msgid "Choose ears, nose, fur and color for your agent."
+msgstr "Choose ears, nose, fur and color for your agent."
 
 #: apps/web/src/pages/shell/agent-import.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
@@ -2990,11 +2997,6 @@ msgstr "Claim {address}"
 msgctxt "Koala tool name"
 msgid "Claim email address"
 msgstr "Claim email address"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala ears"
-msgid "Classic ears"
-msgstr "Classic ears"
 
 #: packages/i18n/src/koala-appearance.ts
 msgctxt "Koala nose"
@@ -3230,6 +3232,11 @@ msgstr "Color {color}"
 #: apps/mobile/components/bot-look-picker.tsx
 msgid "Color {number}"
 msgstr "Color {number}"
+
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Color: {name}"
+msgstr "Color: {name}"
 
 #: apps/web/src/components/markdown-copy.tsx
 msgid "column {index}"
@@ -5578,11 +5585,6 @@ msgstr "Device voice"
 msgid "Diagram"
 msgstr "Diagram"
 
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala nose"
-msgid "Diamond"
-msgstr "Diamond"
-
 #: apps/mobile/components/thread-composer.tsx
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Dictate"
@@ -5696,6 +5698,7 @@ msgstr "Disconnecting…"
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 #: apps/web/src/pages/shell/computer-panel.tsx
+#: apps/web/src/pages/shell/koala-composer-model.tsx
 #: apps/web/src/pages/shell/message-cards.tsx
 msgid "Dismiss"
 msgstr "Dismiss"
@@ -5890,10 +5893,11 @@ msgstr "Each name can be used once."
 msgid "Ears"
 msgstr "Ears"
 
-#: apps/mobile/app/new-bot.tsx
-#: apps/web/src/pages/shell/create-bot-dialog.tsx
-msgid "Ears and nose are assigned when you create the agent; you can change them in Appearance."
-msgstr "Ears and nose are assigned when you create the agent; you can change them in Appearance."
+#. placeholder {0}: labels.ears[ears]
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Ears: {0}"
+msgstr "Ears: {0}"
 
 #: apps/mobile/app/(settings)/vault.tsx
 #: apps/mobile/app/bot-profile.tsx
@@ -6468,6 +6472,11 @@ msgstr "Firm"
 msgid "Focus message"
 msgstr "Focus message"
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Folded"
+msgstr "Folded"
+
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "Folder and sheet filename"
 msgstr "Folder and sheet filename"
@@ -6561,6 +6570,11 @@ msgstr "Free until {date}"
 msgid "Friday"
 msgstr "Friday"
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Fringed"
+msgstr "Fringed"
+
 #: apps/web/src/pages/ActivityList.tsx
 #: apps/web/src/pages/consultant/ConsultantShell.tsx
 msgid "From"
@@ -6607,6 +6621,17 @@ msgstr "Full name"
 #: apps/web/src/pages/WindowChrome.tsx
 msgid "Fullscreen"
 msgstr "Fullscreen"
+
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Fur"
+msgstr "Fur"
+
+#. placeholder {0}: labels.furs[fur]
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Fur: {0}"
+msgstr "Fur: {0}"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
@@ -6833,14 +6858,17 @@ msgstr "Hello {name}, {bot} here."
 msgid "Hello, {bot} here."
 msgstr "Hello, {bot} here."
 
+#: apps/web/src/pages/ActivityList.tsx
+msgid "Here you find what the agents do while you are away."
+msgstr "Here you find what the agents do while you are away."
+
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
 msgid "Here, {agentName} worked with your access. {names} will read these answers, even if {agentName} would not give them those answers."
 msgstr "Here, {agentName} worked with your access. {names} will read these answers, even if {agentName} would not give them those answers."
 
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala nose"
-msgid "Hexagon"
-msgstr "Hexagon"
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "Hi {firstName}"
+msgstr "Hi {firstName}"
 
 #: apps/mobile/app/bot-settings.tsx
 msgid "Hi, I'm {name}."
@@ -7371,11 +7399,6 @@ msgstr "Labs"
 msgid "Language"
 msgstr "Language"
 
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala ears"
-msgid "Large ears"
-msgstr "Large ears"
-
 #: apps/web/src/pages/shell/composer.tsx
 msgid "Large paste"
 msgstr "Large paste"
@@ -7474,6 +7497,11 @@ msgstr "Let bots use this computer"
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/shell/use-palette-actions.ts
+msgid "Light"
+msgstr "Light"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala fur"
 msgid "Light"
 msgstr "Light"
 
@@ -7726,11 +7754,6 @@ msgstr "Low"
 msgid "Low"
 msgstr "Low"
 
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala ears"
-msgid "Low ears"
-msgstr "Low ears"
-
 #: apps/mobile/app/artifacts.tsx
 #: apps/web/src/pages/Artifacts.tsx
 msgid "Made by bots"
@@ -7908,6 +7931,16 @@ msgstr "Medium"
 #: apps/web/src/lib/model-catalog.ts
 msgid "Medium"
 msgstr "Medium"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala fur"
+msgid "Medium"
+msgstr "Medium"
+
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Medium fur is not available with this color, so the fur is light again."
+msgstr "Medium fur is not available with this color, so the fur is light again."
 
 #: apps/mobile/lib/identity-display.ts
 #: apps/web/src/components/koala-access-company.tsx
@@ -8886,6 +8919,12 @@ msgstr "Normal"
 msgid "Nose"
 msgstr "Nose"
 
+#. placeholder {0}: labels.noses[nose]
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Nose: {0}"
+msgstr "Nose: {0}"
+
 #: apps/web/src/pages/shell/agent-import-plan.tsx
 msgid "Not a valid skill"
 msgstr "Not a valid skill"
@@ -8898,6 +8937,11 @@ msgstr "Not added: {0}"
 #: apps/mobile/app/(settings)/plugin.tsx
 msgid "Not added: {list}"
 msgstr "Not added: {list}"
+
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Not available on medium fur"
+msgstr "Not available on medium fur"
 
 #: apps/web/src/components/McpServerHealthLine.tsx
 msgid "Not checked yet"
@@ -9809,11 +9853,6 @@ msgstr "Plugin submissions"
 #: apps/web/src/components/integrations/skills-dialog.tsx
 msgid "Plugins"
 msgstr "Plugins"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala ears"
-msgid "Pointed"
-msgstr "Pointed"
 
 #: apps/web/src/pages/routine-editor/trigger-cards.tsx
 msgid "Post a chat message when a check finds no changes. The routine won't run."
@@ -10830,6 +10869,11 @@ msgstr "Root filesystem"
 msgid "Rotate key"
 msgstr "Rotate key"
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Round"
+msgstr "Round"
+
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/routine.tsx
 #: apps/mobile/lib/identity-display.ts
@@ -11696,11 +11740,6 @@ msgctxt "Koala tool name"
 msgid "Shell"
 msgstr "Shell"
 
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala nose"
-msgid "Shield"
-msgstr "Shield"
-
 #: apps/mobile/components/vault-item-sheet.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/components/VaultSettings.tsx
@@ -12068,8 +12107,8 @@ msgstr "Slide up to lock"
 
 #: packages/i18n/src/koala-appearance.ts
 msgctxt "Koala ears"
-msgid "Small ears"
-msgstr "Small ears"
+msgid "Small and high"
+msgstr "Small and high"
 
 #: packages/i18n/src/koala-appearance.ts
 msgctxt "Koala nose"
@@ -12452,6 +12491,11 @@ msgstr "Supports images"
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Supports thinking"
 msgstr "Supports thinking"
+
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Surprise me"
+msgstr "Surprise me"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/mobile/components/space-bots-model.tsx
@@ -13398,7 +13442,6 @@ msgid "To do"
 msgstr "To do"
 
 #: apps/mobile/components/bot-chip-picker.tsx
-#: apps/web/src/pages/shell/bot-picker.tsx
 msgid "To:"
 msgstr "To:"
 
@@ -14321,6 +14364,10 @@ msgstr "What about its memories?"
 msgid "What can this space use?"
 msgstr "What can this space use?"
 
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "What do you ask {agentName}?"
+msgstr "What do you ask {agentName}?"
+
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/web/src/components/SignupSurvey.tsx
 msgid "What do you most want Rakazo to help with?"
@@ -14952,19 +14999,3 @@ msgstr "Zoom in"
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Zoom out"
 msgstr "Zoom out"
-
-#: apps/web/src/pages/shell/koala-chats-ui.tsx
-msgid "Chat, {day}"
-msgstr "Chat, {day}"
-
-#: apps/web/src/pages/ActivityList.tsx
-msgid "Here you find what the agents do while you are away."
-msgstr "Here you find what the agents do while you are away."
-
-#: apps/web/src/pages/shell/koala-chats-ui.tsx
-msgid "Hi {firstName}"
-msgstr "Hi {firstName}"
-
-#: apps/web/src/pages/shell/koala-chats-ui.tsx
-msgid "What do you ask {agentName}?"
-msgstr "What do you ask {agentName}?"

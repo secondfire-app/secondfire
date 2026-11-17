@@ -1563,7 +1563,11 @@ msgstr "Agent panel"
 msgid "agent/new-sheet.md"
 msgstr "agent/new-sheet.md"
 
+#: apps/web/src/components/integrations/space-availability.tsx
+#: apps/web/src/components/SidebarFooter.tsx
+#: apps/web/src/pages/SettingsOverlay.tsx
 #: apps/web/src/pages/shell/koala-person-call-view.tsx
+#: apps/web/src/pages/shell/sidebar-roster.tsx
 msgid "Agents"
 msgstr "エージェント"
 
@@ -2193,7 +2197,6 @@ msgstr "Awake"
 #: apps/web/src/pages/RoutineEditor.tsx
 #: apps/web/src/pages/SettingsOverlay.tsx
 #: apps/web/src/pages/shell/agent-import.tsx
-#: apps/web/src/pages/shell/bot-panel.tsx
 msgid "Back"
 msgstr "戻る"
 
@@ -2821,6 +2824,10 @@ msgstr "Slackからボットとチャットできます。"
 msgid "Chat with your bots from other apps."
 msgstr "他のアプリからボットとチャットします。"
 
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "Chat, {day}"
+msgstr "チャット、{day}"
+
 #: apps/web/src/lib/localized-provider-hint.ts
 msgid "ChatGPT subscription"
 msgstr "ChatGPTサブスクリプション"
@@ -2937,8 +2944,8 @@ msgid "Choose backup"
 msgstr "バックアップを選択"
 
 #: apps/web/src/pages/shell/koala-appearance-editor.tsx
-msgid "Choose ears, nose and color for your agent."
-msgstr ""
+msgid "Choose ears, nose, fur and color for your agent."
+msgstr "エージェントの耳、鼻、毛、色を選んでください。"
 
 #: apps/web/src/pages/shell/agent-import.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
@@ -2990,11 +2997,6 @@ msgstr "{address} を取得"
 msgctxt "Koala tool name"
 msgid "Claim email address"
 msgstr "Claim email address"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala ears"
-msgid "Classic ears"
-msgstr ""
 
 #: packages/i18n/src/koala-appearance.ts
 msgctxt "Koala nose"
@@ -3230,6 +3232,11 @@ msgstr "色 {color}"
 #: apps/mobile/components/bot-look-picker.tsx
 msgid "Color {number}"
 msgstr "色{number}"
+
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Color: {name}"
+msgstr "色: {name}"
 
 #: apps/web/src/components/markdown-copy.tsx
 msgid "column {index}"
@@ -5578,11 +5585,6 @@ msgstr "端末の音声"
 msgid "Diagram"
 msgstr "図"
 
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala nose"
-msgid "Diamond"
-msgstr ""
-
 #: apps/mobile/components/thread-composer.tsx
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 msgid "Dictate"
@@ -5696,6 +5698,7 @@ msgstr "切断中…"
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 #: apps/web/src/pages/shell/computer-panel.tsx
+#: apps/web/src/pages/shell/koala-composer-model.tsx
 #: apps/web/src/pages/shell/message-cards.tsx
 msgid "Dismiss"
 msgstr "閉じる"
@@ -5890,10 +5893,11 @@ msgstr "各名前は一度だけ使用できます。"
 msgid "Ears"
 msgstr ""
 
-#: apps/mobile/app/new-bot.tsx
-#: apps/web/src/pages/shell/create-bot-dialog.tsx
-msgid "Ears and nose are assigned when you create the agent; you can change them in Appearance."
-msgstr ""
+#. placeholder {0}: labels.ears[ears]
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Ears: {0}"
+msgstr "耳: {0}"
 
 #: apps/mobile/app/(settings)/vault.tsx
 #: apps/mobile/app/bot-profile.tsx
@@ -6468,6 +6472,11 @@ msgstr ""
 msgid "Focus message"
 msgstr "メッセージ欄に移動"
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Folded"
+msgstr "折れ耳"
+
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "Folder and sheet filename"
 msgstr "フォルダーとシートのファイル名"
@@ -6561,6 +6570,11 @@ msgstr "{date}まで無料"
 msgid "Friday"
 msgstr "金曜日"
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Fringed"
+msgstr "ふさふさの耳"
+
 #: apps/web/src/pages/ActivityList.tsx
 #: apps/web/src/pages/consultant/ConsultantShell.tsx
 msgid "From"
@@ -6607,6 +6621,17 @@ msgstr "氏名"
 #: apps/web/src/pages/WindowChrome.tsx
 msgid "Fullscreen"
 msgstr "フルスクリーン"
+
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Fur"
+msgstr "毛"
+
+#. placeholder {0}: labels.furs[fur]
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Fur: {0}"
+msgstr "毛: {0}"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
@@ -6833,14 +6858,17 @@ msgstr "こんにちは、{name}さん。{bot}です。"
 msgid "Hello, {bot} here."
 msgstr "こんにちは、{bot}です。"
 
+#: apps/web/src/pages/ActivityList.tsx
+msgid "Here you find what the agents do while you are away."
+msgstr "不在の間にエージェントが行ったことがここに表示されます。"
+
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
 msgid "Here, {agentName} worked with your access. {names} will read these answers, even if {agentName} would not give them those answers."
 msgstr "Here, {agentName} worked with your access. {names} will read these answers, even if {agentName} would not give them those answers."
 
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala nose"
-msgid "Hexagon"
-msgstr ""
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "Hi {firstName}"
+msgstr "こんにちは、{firstName}さん"
 
 #: apps/mobile/app/bot-settings.tsx
 msgid "Hi, I'm {name}."
@@ -7371,11 +7399,6 @@ msgstr ""
 msgid "Language"
 msgstr "言語"
 
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala ears"
-msgid "Large ears"
-msgstr ""
-
 #: apps/web/src/pages/shell/composer.tsx
 msgid "Large paste"
 msgstr "長いテキストの貼り付け"
@@ -7476,6 +7499,11 @@ msgstr "ボットにこのコンピューターの使用を許可"
 #: apps/web/src/pages/shell/use-palette-actions.ts
 msgid "Light"
 msgstr "ライト"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala fur"
+msgid "Light"
+msgstr "明るい"
 
 #: apps/mobile/components/run-error-sheet.tsx
 msgid "Limit"
@@ -7726,11 +7754,6 @@ msgstr "低"
 msgid "Low"
 msgstr "低"
 
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala ears"
-msgid "Low ears"
-msgstr ""
-
 #: apps/mobile/app/artifacts.tsx
 #: apps/web/src/pages/Artifacts.tsx
 msgid "Made by bots"
@@ -7908,6 +7931,16 @@ msgstr "中"
 #: apps/web/src/lib/model-catalog.ts
 msgid "Medium"
 msgstr "中"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala fur"
+msgid "Medium"
+msgstr "中間"
+
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Medium fur is not available with this color, so the fur is light again."
+msgstr "この色では中間の毛を選べないため、毛は明るい色に戻りました。"
 
 #: apps/mobile/lib/identity-display.ts
 #: apps/web/src/components/koala-access-company.tsx
@@ -8886,6 +8919,12 @@ msgstr "通常"
 msgid "Nose"
 msgstr ""
 
+#. placeholder {0}: labels.noses[nose]
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Nose: {0}"
+msgstr "鼻: {0}"
+
 #: apps/web/src/pages/shell/agent-import-plan.tsx
 msgid "Not a valid skill"
 msgstr "有効なスキルではありません"
@@ -8898,6 +8937,11 @@ msgstr "追加されませんでした: {0}"
 #: apps/mobile/app/(settings)/plugin.tsx
 msgid "Not added: {list}"
 msgstr "追加されなかったもの: {list}"
+
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Not available on medium fur"
+msgstr "中間の毛では選べません"
 
 #: apps/web/src/components/McpServerHealthLine.tsx
 msgid "Not checked yet"
@@ -9809,11 +9853,6 @@ msgstr "プラグインの申請"
 #: apps/web/src/components/integrations/skills-dialog.tsx
 msgid "Plugins"
 msgstr "プラグイン"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala ears"
-msgid "Pointed"
-msgstr ""
 
 #: apps/web/src/pages/routine-editor/trigger-cards.tsx
 msgid "Post a chat message when a check finds no changes. The routine won't run."
@@ -10830,6 +10869,11 @@ msgstr "ルートファイルシステム"
 msgid "Rotate key"
 msgstr "キーをローテーション"
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Round"
+msgstr "丸い耳"
+
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/routine.tsx
 #: apps/mobile/lib/identity-display.ts
@@ -11696,11 +11740,6 @@ msgctxt "Koala tool name"
 msgid "Shell"
 msgstr "Shell"
 
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala nose"
-msgid "Shield"
-msgstr ""
-
 #: apps/mobile/components/vault-item-sheet.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
 #: apps/web/src/components/VaultSettings.tsx
@@ -12068,8 +12107,8 @@ msgstr "上にスライドしてロック"
 
 #: packages/i18n/src/koala-appearance.ts
 msgctxt "Koala ears"
-msgid "Small ears"
-msgstr ""
+msgid "Small and high"
+msgstr "小さくて高い耳"
 
 #: packages/i18n/src/koala-appearance.ts
 msgctxt "Koala nose"
@@ -12452,6 +12491,11 @@ msgstr "画像に対応"
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Supports thinking"
 msgstr "思考に対応"
+
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Surprise me"
+msgstr "おまかせ"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/mobile/components/space-bots-model.tsx
@@ -13398,7 +13442,6 @@ msgid "To do"
 msgstr "未着手"
 
 #: apps/mobile/components/bot-chip-picker.tsx
-#: apps/web/src/pages/shell/bot-picker.tsx
 msgid "To:"
 msgstr "宛先:"
 
@@ -14321,6 +14364,10 @@ msgstr "メモリはどうしますか？"
 msgid "What can this space use?"
 msgstr "このスペースで何を使えますか？"
 
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "What do you ask {agentName}?"
+msgstr "{agentName}に何を頼みますか？"
+
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/web/src/components/SignupSurvey.tsx
 msgid "What do you most want Rakazo to help with?"
@@ -14952,19 +14999,3 @@ msgstr "拡大"
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Zoom out"
 msgstr "縮小"
-
-#: apps/web/src/pages/shell/koala-chats-ui.tsx
-msgid "Chat, {day}"
-msgstr "チャット、{day}"
-
-#: apps/web/src/pages/ActivityList.tsx
-msgid "Here you find what the agents do while you are away."
-msgstr "不在の間にエージェントが行ったことがここに表示されます。"
-
-#: apps/web/src/pages/shell/koala-chats-ui.tsx
-msgid "Hi {firstName}"
-msgstr "こんにちは、{firstName}さん"
-
-#: apps/web/src/pages/shell/koala-chats-ui.tsx
-msgid "What do you ask {agentName}?"
-msgstr "{agentName}に何を頼みますか？"

@@ -392,7 +392,7 @@ describe("Koala appearance on mobile", () => {
     expect(container.textContent).toContain("Nose");
     expect(container.querySelector('[data-menu="Icon set"]')).toBeNull();
     await act(async () =>
-      container.querySelector<HTMLButtonElement>('[aria-label="Pointed"]')!.click(),
+      container.querySelector<HTMLButtonElement>('[aria-label="Ears: Folded"]')!.click(),
     );
     await act(async () =>
       [...container.querySelectorAll("button")]
@@ -409,10 +409,10 @@ describe("Koala appearance on mobile", () => {
       container.querySelector<HTMLButtonElement>('[aria-label="Edit avatar"]')!.click(),
     );
     await act(async () =>
-      container.querySelector<HTMLButtonElement>('[aria-label="Pointed"]')!.click(),
+      container.querySelector<HTMLButtonElement>('[aria-label="Ears: Folded"]')!.click(),
     );
     await act(async () =>
-      container.querySelector<HTMLButtonElement>('[aria-label="Diamond"]')!.click(),
+      container.querySelector<HTMLButtonElement>('[aria-label="Nose: Wide"]')!.click(),
     );
     mocks.rpc.mockResolvedValueOnce({});
     await act(async () =>
@@ -424,7 +424,7 @@ describe("Koala appearance on mobile", () => {
     expect(mocks.rpc).toHaveBeenCalledWith("bots/update", {
       botId: "bot-fixture",
       color: expect.any(String),
-      koalaAppearance: { ears: "punta", nose: "rombo" },
+      koalaAppearance: { ears: "piegate", nose: "largo", fur: "chiaro" },
     });
     expect(container.textContent).not.toContain("Ears");
   });
@@ -436,7 +436,7 @@ describe("Koala appearance on mobile", () => {
       container.querySelector<HTMLButtonElement>('[aria-label="Edit avatar"]')!.click(),
     );
     await act(async () =>
-      container.querySelector<HTMLButtonElement>('[aria-label="Pointed"]')!.click(),
+      container.querySelector<HTMLButtonElement>('[aria-label="Ears: Folded"]')!.click(),
     );
     await act(async () =>
       [...container.querySelectorAll("button")]
@@ -447,7 +447,7 @@ describe("Koala appearance on mobile", () => {
       "bots/update",
       expect.objectContaining({
         color: mocks.color,
-        koalaAppearance: { ears: "punta", nose: "classico" },
+        koalaAppearance: { ears: "piegate", nose: "classico", fur: "chiaro" },
       }),
     );
   });
@@ -483,14 +483,14 @@ describe("Koala appearance on mobile", () => {
     await act(async () =>
       container.querySelector<HTMLButtonElement>('[aria-label="Edit avatar"]')!.click(),
     );
-    const gray = () => container.querySelector<HTMLButtonElement>('[aria-label="Gray"]')!;
-    const blue = container.querySelector('[aria-label="Blue"]')!;
+    const gray = () => container.querySelector<HTMLButtonElement>('[aria-label="Color: Gray"]')!;
+    const blue = container.querySelector('[aria-label="Color: Blue"]')!;
     expect(blue.getAttribute("aria-checked")).toBe("false");
     await act(async () => gray().click());
     expect(gray().getAttribute("aria-checked")).toBe("false");
     expect(
       [...container.querySelectorAll("span")].some(
-        (el) => el.textContent === "Classic ears, classic nose",
+        (el) => el.textContent === "Round, classic nose, light",
       ),
     ).toBe(true);
     await act(async () =>
@@ -499,7 +499,55 @@ describe("Koala appearance on mobile", () => {
         .click(),
     );
     expect(gray().getAttribute("aria-checked")).toBe("true");
-    expect(container.textContent).toContain("Classic ears, classic nose, gray");
+    expect(container.textContent).toContain("Round, classic nose, light, gray");
+  });
+  it("returns to light fur, with a line, when the color does not allow medium fur", async () => {
+    mocks.color = "#00C972";
+    await render();
+    await act(async () =>
+      container.querySelector<HTMLButtonElement>('[aria-label="Edit avatar"]')!.click(),
+    );
+    await act(async () =>
+      container.querySelector<HTMLButtonElement>('[aria-label="Fur: Medium"]')!.click(),
+    );
+    expect(container.textContent).toContain(
+      "Medium fur is not available with this color, so the fur is light again.",
+    );
+    mocks.rpc.mockResolvedValueOnce({});
+    await act(async () =>
+      [...container.querySelectorAll("button")]
+        .filter((button) => button.textContent === "Save")
+        .at(-1)!
+        .click(),
+    );
+    expect(mocks.rpc).toHaveBeenCalledWith("bots/update", {
+      botId: "bot-fixture",
+      color: "#00C972",
+      koalaAppearance: { ears: "classiche", nose: "classico", fur: "chiaro" },
+    });
+  });
+  it("saves medium fur for a color that allows it", async () => {
+    mocks.color = "#2A92FE";
+    await render();
+    await act(async () =>
+      container.querySelector<HTMLButtonElement>('[aria-label="Edit avatar"]')!.click(),
+    );
+    await act(async () =>
+      container.querySelector<HTMLButtonElement>('[aria-label="Fur: Medium"]')!.click(),
+    );
+    expect(container.textContent).not.toContain("Medium fur is not available");
+    mocks.rpc.mockResolvedValueOnce({});
+    await act(async () =>
+      [...container.querySelectorAll("button")]
+        .filter((button) => button.textContent === "Save")
+        .at(-1)!
+        .click(),
+    );
+    expect(mocks.rpc).toHaveBeenCalledWith("bots/update", {
+      botId: "bot-fixture",
+      color: "#2A92FE",
+      koalaAppearance: { ears: "classiche", nose: "classico", fur: "medio" },
+    });
   });
   it("does not label a custom nose color as blue", async () => {
     mocks.color = "#123456";
@@ -507,7 +555,7 @@ describe("Koala appearance on mobile", () => {
     await act(async () =>
       container.querySelector<HTMLButtonElement>('[aria-label="Edit avatar"]')!.click(),
     );
-    expect(container.textContent).not.toContain("Classic ears, classic nose, blue");
+    expect(container.textContent).not.toContain("Round, classic nose, light, blue");
   });
 });
 

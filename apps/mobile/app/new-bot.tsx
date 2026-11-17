@@ -1,6 +1,11 @@
 import { useLingui } from "@lingui/react/macro";
-import type { BotAvatarSet } from "@rakazo/contracts";
-import { BOT_NAME_MAX_LENGTH, resolveBotAvatarSet } from "@rakazo/contracts";
+import type { BotAvatarSet, KoalaAppearance, KoalaRosterLook } from "@rakazo/contracts";
+import {
+  BOT_NAME_MAX_LENGTH,
+  chooseKoalaAppearance,
+  resolveBotAvatarSet,
+  surpriseKoalaLook,
+} from "@rakazo/contracts";
 import {
   botLookState,
   newBotLook,
@@ -34,6 +39,27 @@ export default function NewBot() {
   const [avatarSet, setAvatarSet] = useState(() => resolveBotAvatarSet(params.avatarSet));
   const [name, setName] = useState("");
   const [look, setLook] = useState(newBotLook);
+  // Koala fork: a free look is proposed once the company's agents are known; until then, and
+  // if they cannot be read, the server assigns one.
+  const [roster, setRoster] = useState<readonly KoalaRosterLook[]>([]);
+  const [koalaAppearance, setKoalaAppearance] = useState<KoalaAppearance>();
+  const firstColor = useRef(look.color);
+  useEffect(() => {
+    let live = true;
+    if (params.spaceId) return;
+    void rpc("bots/list")
+      .then((bots) => {
+        if (!live) return;
+        setRoster(bots);
+        setKoalaAppearance(
+          (current) => current ?? chooseKoalaAppearance(bots, firstColor.current, Math.random),
+        );
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [params.spaceId]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const creating = useRef(false);
@@ -82,7 +108,7 @@ export default function NewBot() {
       // That check is asking for a model and closing the screen.
       if (await modelCheck.current) return;
       const outcome = await createInboxBot({
-        input: { name: trimmed, ...newBotLookInput(avatarSet, look) },
+        input: { name: trimmed, ...newBotLookInput(avatarSet, look), koalaAppearance },
         openChat: (href) => {
           if (gone.current) return;
           router.dismiss();
@@ -117,10 +143,13 @@ export default function NewBot() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={{ alignItems: "center", marginTop: 8, marginBottom: 24 }}>
-          <BotAvatar color={look.color} identity={identity} avatarSet={avatarSet} size={96} />
-          <Text
-            style={{ color: tokens.mutedForeground, textAlign: "center", marginTop: 12 }}
-          >{t`Ears and nose are assigned when you create the agent; you can change them in Appearance.`}</Text>
+          <BotAvatar
+            color={look.color}
+            identity={identity}
+            avatarSet={avatarSet}
+            koalaAppearance={koalaAppearance}
+            size={112}
+          />
         </View>
         <TextInput
           autoFocus
@@ -153,6 +182,13 @@ export default function NewBot() {
             organicIdentities={ORGANIC_PREVIEW_IDENTITIES}
             avatarSet={avatarSet}
             disabled={pending}
+            koalaAppearance={koalaAppearance}
+            onAppearanceChange={setKoalaAppearance}
+            onSurprise={() => {
+              const surprise = surpriseKoalaLook(roster, Math.random);
+              setLook((current) => ({ ...current, color: surprise.color }));
+              setKoalaAppearance(surprise.koalaAppearance);
+            }}
             onChange={(color, picked) => {
               setLook((current) => ({ ...current, color, identity: picked ?? current.identity }));
             }}
