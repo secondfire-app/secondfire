@@ -561,6 +561,11 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     "data-koala-menu-connect",
     "[data-koala-menu-foot]",
   ],
+  [
+    "apps/web/src/pages/shell/bot-panel.tsx",
+    "data-koala-card-computer-off",
+    "[data-koala-card-computer-off]",
+  ],
   // Mac: the chat head's start (review of groups 2-3, point 7).
   [
     "apps/web/src/pages/shell/chat-header.tsx",

@@ -2688,7 +2688,9 @@ button[data-koala-card-row]:focus-visible {
     inset-inline-end: 14px;
   }
   /* The key that folds the column: not in the reference, still the product's. It stands left
-     of «+», smaller, and shows while the pointer is on the column or the key has the focus. */
+     of «+», smaller. With a mouse it shows while the pointer is on the column (it is then under
+     the pointer before it is reached) or with the keyboard's focus; on a touch screen, which
+     has no pointer to show it, it is always seen. */
   [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
     [data-koala-menu-key="collapse"] {
     top: 18px;
@@ -2696,16 +2698,17 @@ button[data-koala-card-row]:focus-visible {
     width: 36px;
     height: 36px;
     border-radius: 18px;
-    opacity: 0;
-    pointer-events: none;
     transition: opacity var(--koala-t-small) var(--koala-ease);
   }
-  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]):hover
-    [data-koala-menu-key="collapse"],
-  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
-    [data-koala-menu-key="collapse"]:focus-visible {
-    opacity: 1;
-    pointer-events: auto;
+  @media (hover: hover) and (pointer: fine) {
+    [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+      [data-koala-menu-key="collapse"]:not(:focus-visible) {
+      opacity: 0;
+    }
+    [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]):hover
+      [data-koala-menu-key="collapse"] {
+      opacity: 1;
+    }
   }
   [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
     [data-koala-menu-key="account"] {
@@ -3104,4 +3107,10 @@ html[data-koala-mac][dir="rtl"]:not([data-koala-full-screen]) [data-koala-chat-h
     [data-koala-chat-header-start] {
     -webkit-app-region: no-drag;
   }
+}
+
+/* With computers off on the server, the original's notice stays under the card's rows. */
+[data-koala-card-computer-off] {
+  margin-top: 18px;
+  padding-inline: 4px;
 }

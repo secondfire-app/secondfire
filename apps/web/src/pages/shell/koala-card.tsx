@@ -79,6 +79,12 @@ export function koalaCardComputerState(
   return null;
 }
 
+/**
+ * The panel's previews of the computer and the routines (the original's home) are not drawn:
+ * the card's rows open the whole views instead. Kept as a switch so the original's code stays.
+ */
+export const KOALA_CARD_PREVIEWS = false;
+
 /** The koala at the top of the card: 128 on a phone, 96 in the panel of a wide screen. */
 export function useKoalaCardKoala(): number {
   return useKoalaListPage() ? 128 : 96;

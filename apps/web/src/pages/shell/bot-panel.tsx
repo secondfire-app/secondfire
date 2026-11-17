@@ -54,7 +54,13 @@ import {
   ToolsGroup,
   VoiceRow,
 } from "./bot-settings-sections";
-import { KoalaCardBack, KoalaCardName, KoalaCardRows, useKoalaCardKoala } from "./koala-card";
+import {
+  KOALA_CARD_PREVIEWS,
+  KoalaCardBack,
+  KoalaCardName,
+  KoalaCardRows,
+  useKoalaCardKoala,
+} from "./koala-card";
 import { useKoalaCardHome } from "./koala-card-home";
 import {
   KoalaChecksTab,
@@ -771,45 +777,56 @@ function BotManagementSettings({
                 onLeave={() => onClose?.()}
               />
             ) : null}
-            <div data-koala-card-previews="" className="space-y-6">
-              {computer ? (
+            {/* Koala: with computers off on the server the card has no Computer row; the
+                original's notice (and its «Check again») stays in the card, where the panel
+                drew it. */}
+            {computer && koalaComputersOff(computer) ? (
+              <div data-koala-card-computer-off="">
                 <PanelSection label={<Trans>Computer</Trans>}>{computer}</PanelSection>
-              ) : null}
-              {routines ? (
-                <PanelSection
-                  label={
-                    routineCount > ROUTINE_PREVIEW_COUNT ? (
-                      <button
-                        type="button"
-                        onClick={() => onViewChange?.("routines")}
-                        className="flex items-center gap-1 rounded-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                      >
+              </div>
+            ) : null}
+            {/* Koala: the card's rows open the whole views; the previews are not drawn. */}
+            {KOALA_CARD_PREVIEWS ? (
+              <div data-koala-card-previews="" className="space-y-6">
+                {computer ? (
+                  <PanelSection label={<Trans>Computer</Trans>}>{computer}</PanelSection>
+                ) : null}
+                {routines ? (
+                  <PanelSection
+                    label={
+                      routineCount > ROUTINE_PREVIEW_COUNT ? (
+                        <button
+                          type="button"
+                          onClick={() => onViewChange?.("routines")}
+                          className="flex items-center gap-1 rounded-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          <Trans>Routines</Trans>
+                          <ChevronRight aria-hidden="true" className="size-3.5 rtl:rotate-180" />
+                        </button>
+                      ) : (
                         <Trans>Routines</Trans>
-                        <ChevronRight aria-hidden="true" className="size-3.5 rtl:rotate-180" />
-                      </button>
-                    ) : (
-                      <Trans>Routines</Trans>
-                    )
-                  }
-                  action={
-                    routineCount > 0 ? (
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
-                        data-testid="routine-create-button"
-                        aria-label={t`Create routine`}
-                        onClick={routines.onCreate}
-                      >
-                        <Plus className="size-4" />
-                      </Button>
-                    ) : null
-                  }
-                >
-                  <RoutineList {...routines} preview />
-                </PanelSection>
-              ) : null}
-              <PagesList botId={bot.id} preview={{ onOpenAll: () => onViewChange?.("pages") }} />
-            </div>
+                      )
+                    }
+                    action={
+                      routineCount > 0 ? (
+                        <Button
+                          variant="ghost"
+                          size="icon-xs"
+                          data-testid="routine-create-button"
+                          aria-label={t`Create routine`}
+                          onClick={routines.onCreate}
+                        >
+                          <Plus className="size-4" />
+                        </Button>
+                      ) : null
+                    }
+                  >
+                    <RoutineList {...routines} preview />
+                  </PanelSection>
+                ) : null}
+                <PagesList botId={bot.id} preview={{ onOpenAll: () => onViewChange?.("pages") }} />
+              </div>
+            ) : null}
             <ErrorBoundary fallback={<SectionLoadFailed />}>
               <Suspense fallback={null}>
                 <ScratchpadSection botId={bot.id} />
