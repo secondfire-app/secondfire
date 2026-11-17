@@ -5,10 +5,11 @@ import {
   koalaUseEditAudience,
   koalaUseEditVersion,
   koalaUseExplicitMemoryPath,
-  koalaUseHiddenItems,
   koalaUseMemoryHandle,
   koalaUseMemoryPath,
   koalaUseOrigin,
+  koalaUseRecordWhere,
+  koalaUseVisibleIds,
 } from "@rakazo/db";
 
 /** Worker reads bypass RLS, so apply the same origin rule explicitly before loading content. */
@@ -21,7 +22,7 @@ export async function koalaUseMemoryRead(
   if (!context.runId) return request?.path ? { path: request.path } : {};
   const origin = request?.path ? await koalaUseOrigin(db, context) : null;
   return {
-    AND: [{ id: { notIn: await koalaUseHiddenItems(db, "memory", context) } }],
+    ...(await koalaUseRecordWhere(db, "memory", context)),
     ...(request?.path ? { path: koalaUseMemoryPath(request.path, origin) } : {}),
   };
 }
@@ -34,6 +35,7 @@ export async function koalaUseMemoryView<T extends { id: string; path: string }>
 ): Promise<Array<T & { koalaUse?: { label: string; priority: number; pending: boolean } }>> {
   if (!context.runId || !documents.length) return documents;
   const origin = await koalaUseOrigin(db, context);
+  if (origin?.solo && !origin.hasPrivateData) return documents;
   const rows = await db.$queryRaw<Array<{ id: string; threadId: string; title: string | null }>>`
     SELECT o."itemId" AS id, o."sourceThreadId" AS "threadId", c.title
     FROM koala_use_origins o LEFT JOIN koala_chats c ON c."threadId"=o."sourceThreadId"
@@ -68,7 +70,10 @@ export async function koalaUseMemoryEdit(
   existing: { id: string; botId: string | null; updatedAt: Date } | null,
 ) {
   if (!context.runId || koalaUseExplicitMemoryPath(path) === undefined) return;
-  if (!existing || (await koalaUseHiddenItems(db, "memory", context)).includes(existing.id))
+  if (
+    !existing ||
+    !(await koalaUseVisibleIds(db, "memory", context, [existing.id])).includes(existing.id)
+  )
     throw new Error("Resource not found");
   const audience = await koalaUseEditAudience(db, context, {
     kind: "memory",

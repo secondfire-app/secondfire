@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from "./client.js";
-import { koalaUseHiddenItems, koalaUseOrigin, koalaUseRecordOrigin } from "./koala-use-origin.js";
+import { koalaUseOperationMemo } from "./koala-use-operation.js";
+import { koalaUseOrigin, koalaUseRecordOrigin } from "./koala-use-origin.js";
 
 export type KoalaUseRecordScope = {
   spaceId: string;
@@ -11,12 +12,37 @@ export type KoalaUseRecordScope = {
 /** Tenant screens use RLS; a worker's signed system connection needs an explicit predicate. */
 export async function koalaUseRecordWhere(
   db: Pick<PrismaClient, "$queryRaw">,
-  kind: string,
+  _kind: string,
   input: KoalaUseRecordScope,
 ) {
   if (!input.runId) return {};
   if (!input.userId) throw new Error("Resource not found");
-  return { id: { notIn: await koalaUseHiddenItems(db, kind, { ...input, userId: input.userId }) } };
+  const context = { ...input, userId: input.userId };
+  const origin = await koalaUseOrigin(db, context);
+  const threads =
+    origin?.personal && (!origin.solo || origin.hasPrivateData)
+      ? await koalaUseOperationMemo(db, `readers:${input.spaceId}:${input.userId}`, async () => {
+          const rows = await db.$queryRaw<
+            Array<{ id: string }>
+          >`SELECT koala_use_full_threads(${input.userId}) AS id`;
+          return rows.map((row) => row.id);
+        })
+      : [];
+  // Prisma translates these inverse relations to SQL EXISTS / NOT EXISTS subqueries.
+  // An absent row remains common; a private row with a deleted source stays hidden.
+  return {
+    AND: [
+      {
+        OR: [
+          { koalaUseOrigin: { is: null } },
+          { koalaUseOrigin: { is: { chatScoped: false } } },
+          ...(threads.length
+            ? [{ koalaUseOrigin: { is: { chatScoped: true, sourceThreadId: { in: threads } } } }]
+            : []),
+        ],
+      },
+    ],
+  };
 }
 
 /** Resource and provenance become visible together or roll back together. */

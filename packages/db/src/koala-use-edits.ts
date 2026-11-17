@@ -82,15 +82,17 @@ export async function koalaUseEditAudience(
   const [result] = await koalaUseMetadata(
     db,
     () => db.$queryRaw<Array<{ wider: boolean }>>`
-    SELECT EXISTS (
+    WITH readers AS MATERIALIZED (
+      SELECT * FROM koala_use_chat_readers(ARRAY[${sourceThreadId},${current.sourceThreadId}]::text[])
+    ) SELECT EXISTS (
       SELECT 1 FROM space_members m WHERE m."spaceId"=${context.spaceId}
         AND (CASE WHEN ${sourceThreadId}::text IS NOT NULL
-          THEN ${sourceThreadId} IN (SELECT koala_use_full_threads(m."userId"))
+          THEN EXISTS (SELECT 1 FROM readers r WHERE r.thread_id=${sourceThreadId} AND r.user_id=m."userId")
           ELSE ((SELECT count(*) FROM koala_effective_bot_access_rows(m."userId",${item.botIds}::text[],false)
             WHERE access->>'level'<>'hidden')=cardinality(${item.botIds}::text[])
             OR (SELECT count(*) FROM koala_effective_bot_access_rows(m."userId",${item.nextBotIds ?? item.botIds}::text[],false)
             WHERE access->>'level'<>'hidden')=cardinality(${item.nextBotIds ?? item.botIds}::text[])) END)
-        AND NOT (${current.sourceThreadId} IN (SELECT koala_use_full_threads(m."userId")))
+        AND NOT EXISTS (SELECT 1 FROM readers r WHERE r.thread_id=${current.sourceThreadId} AND r.user_id=m."userId")
     ) AS wider`,
   );
   return { ...audience, requiresConsent: result?.wider !== false };

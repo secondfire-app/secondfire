@@ -1653,6 +1653,7 @@ model BotEmailSend {
 }
 
 model ScratchpadItem {
+  koalaUseOrigin KoalaUseResourceOrigin?
   id        String   @id @default(cuid())
   spaceId   String
   space     Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
@@ -1788,6 +1789,7 @@ model CapabilityInstall {
 }
 
 model MemoryDocument {
+  koalaUseOrigin KoalaUseResourceOrigin?
   id        String           @id @default(cuid())
   spaceId   String
   space     Space            @relation(fields: [spaceId], references: [id], onDelete: Cascade)
@@ -2566,6 +2568,7 @@ model Board {
 }
 
 model Ticket {
+  koalaUseOrigin KoalaUseResourceOrigin?
   id              String    @id @default(cuid())
   boardId         String
   board           Board     @relation(fields: [boardId], references: [id], onDelete: Cascade)
@@ -2594,6 +2597,7 @@ model Ticket {
 }
 
 model TicketComment {
+  koalaUseOrigin KoalaUseResourceOrigin?
   id           String   @id @default(cuid())
   ticketId     String
   ticket       Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
@@ -3031,4 +3035,26 @@ model MemoryReceipt {
   createdAt DateTime @default(now())
   // koala_memory_receipts_lookup_idx is raw SQL: Prisma cannot express lower(path).
   @@map("koala_memory_receipts")
+}
+
+/// Koala fork: provenance relations used only for indexed database read predicates.
+model KoalaUseResourceOrigin {
+  kind String
+  itemId String
+  spaceId String
+  botId String?
+  sourceThreadId String?
+  sourceRunId String?
+  chatScoped Boolean
+  createdAt DateTime @default(now())
+  memoryId String? @unique
+  memory MemoryDocument? @relation(fields: [memoryId], references: [id], onDelete: Cascade)
+  scratchpadId String? @unique
+  scratchpad ScratchpadItem? @relation(fields: [scratchpadId], references: [id], onDelete: Cascade)
+  ticketId String? @unique
+  ticket Ticket? @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  commentId String? @unique
+  comment TicketComment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  @@id([kind, itemId])
+  @@map("koala_use_origins")
 }

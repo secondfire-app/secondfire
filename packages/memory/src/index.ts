@@ -20,6 +20,7 @@ import {
 import type { PrismaClient } from "@rakazo/db";
 import {
   koalaUseMemoryPath,
+  koalaUseOperation,
   koalaUseOrigin,
   koalaUseRecordOrigin,
   Prisma,
@@ -42,6 +43,13 @@ export class MarkdownMemoryStore implements MemoryStore {
   }
 
   async read(request: MemoryReadRequest, context: AdapterContext): Promise<MemorySnapshot> {
+    return koalaUseOperation(() => this.readDocuments(request, context));
+  }
+
+  private async readDocuments(
+    request: MemoryReadRequest,
+    context: AdapterContext,
+  ): Promise<MemorySnapshot> {
     const documents = await this.prisma.memoryDocument.findMany({
       where: {
         spaceId: context.spaceId,

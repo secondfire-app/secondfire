@@ -10,6 +10,7 @@ export function withKoalaFullAccessFixture<T extends object>(client: T): T {
   const existing = configured.get(client);
   if (existing) return existing as T;
   const raw = Reflect.get(client, "$queryRaw");
+  const fileLeases = new Map<unknown, unknown>();
   const query = (sql: TemplateStringsArray, ...values: unknown[]) => {
     const text = Array.isArray(sql) ? sql.join("?") : "";
     // Existing non-permission fixtures model a common primary conversation.
@@ -28,6 +29,20 @@ export function withKoalaFullAccessFixture<T extends object>(client: T): T {
         },
       ]);
     }
+    if (text.includes("INSERT INTO koala_use_file_writes")) {
+      if (fileLeases.has(values[0])) return Promise.resolve([]);
+      fileLeases.set(values[0], values[5]);
+      return Promise.resolve([{ token: values[5] }]);
+    }
+    if (text.includes("AS valid FROM koala_use_file_writes"))
+      return Promise.resolve([{ valid: fileLeases.get(values[1]) === values[0] }]);
+    if (text.includes("DELETE FROM koala_use_file_writes")) {
+      if (fileLeases.get(values[0]) === values[1]) fileLeases.delete(values[0]);
+      return Promise.resolve([]);
+    }
+    if (text.includes("UPDATE koala_use_file_cleanup")) return Promise.resolve([]);
+    if (text.includes("SELECT requested.id FROM unnest"))
+      return Promise.resolve((values[0] as string[]).map((id) => ({ id })));
     if (text.includes("koala_use_file_computer")) return Promise.resolve([{ id: values[0] }]);
     if (text.includes("count(*)>1 AS shared FROM space_members"))
       return Promise.resolve([{ shared: false }]);

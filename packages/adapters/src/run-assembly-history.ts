@@ -2,6 +2,7 @@ import { botMessageAllowsSilence, userTurnMessageForRun } from "@rakazo/core";
 import {
   isPartialReplyClientNonce,
   koalaRecordChatFeatures,
+  koalaUseOperation,
   storedMessageBlocks,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -106,6 +107,13 @@ export async function readThreadHistory(hold: RunHold, parts: { records: RunReco
 export type ThreadHistory = Awaited<ReturnType<typeof readThreadHistory>>;
 
 export async function loadTurnContext(
+  hold: RunHold,
+  parts: { records: RunRecords; connected: ConnectedRun; thread: ThreadHistory },
+) {
+  return koalaUseOperation(() => loadTurnContextForOperation(hold, parts));
+}
+
+async function loadTurnContextForOperation(
   hold: RunHold,
   parts: { records: RunRecords; connected: ConnectedRun; thread: ThreadHistory },
 ) {

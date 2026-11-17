@@ -2,6 +2,7 @@ import type { Prisma, PrismaClient } from "./client.js";
 import { koalaUseIsApprovedCommon } from "./koala-use-common.js";
 import { koalaUseExplicitMemoryPath } from "./koala-use-memory-paths.js";
 import { koalaUseMetadata } from "./koala-use-metadata.js";
+import { koalaUseOperationMemo } from "./koala-use-operation.js";
 
 export type KoalaUseContext = {
   spaceId: string;
@@ -17,6 +18,8 @@ export type KoalaUseOrigin = {
   personal: boolean;
   chatScoped: boolean;
   fileGeneration?: number;
+  solo?: boolean;
+  hasPrivateData?: boolean;
 };
 type Database = Pick<PrismaClient, "$queryRaw"> | Pick<Prisma.TransactionClient, "$queryRaw">;
 
@@ -33,9 +36,14 @@ export async function koalaUseOrigin(
     WHERE r.id=${context.runId} AND r."spaceId"=${context.spaceId} AND r."userId"=${context.userId}
     FOR SHARE OF t`;
 
-  const [row] = await db.$queryRaw<KoalaUseOrigin[]>`
+  const [row] = await koalaUseOperationMemo(
+    db,
+    `origin:${context.spaceId}:${context.userId}:${context.runId}`,
+    () => db.$queryRaw<KoalaUseOrigin[]>`
     SELECT r."spaceId",r."botId",r."threadId" AS "sourceThreadId",r.id AS "sourceRunId",
       t."historyCompactionGeneration" AS "fileGeneration",
+      (SELECT count(*)=1 FROM space_members sm WHERE sm."spaceId"=r."spaceId") AS solo,
+      EXISTS (SELECT 1 FROM koala_use_origins o WHERE o."spaceId"=r."spaceId" AND o."chatScoped") AS "hasPrivateData",
       (r.trigger IN ('user','resume','reaction','follow_up','media','purchase','cloud_agent','call_end','skill')
         AND m.role='user' AND m."threadId"=r."threadId" AND m."authorUserId"=r."userId") IS TRUE AS personal,
       (r.trigger NOT IN ('routine','webhook','messaging','created','tickets','bot_message','spawn','helper','helper_result')
@@ -43,8 +51,10 @@ export async function koalaUseOrigin(
     FROM runs r JOIN threads t ON t.id=r."threadId"
     LEFT JOIN messages m ON m.id=r."sourceMessageId"
     WHERE r.id=${context.runId} AND r."spaceId"=${context.spaceId} AND r."userId"=${context.userId}
-      AND (${context.botId ?? null}::text IS NULL OR r."botId"=${context.botId ?? null})`;
-  if (!row) throw new Error("Resource not found");
+      AND (${context.botId ?? null}::text IS NULL OR r."botId"=${context.botId ?? null})`,
+    !forWrite,
+  );
+  if (!row || (context.botId && row.botId !== context.botId)) throw new Error("Resource not found");
   if (forWrite && row.chatScoped) {
     // A cleared source message revokes a stale writer after the thread lock is acquired.
     if (!row.personal) throw new Error("Resource not found");
@@ -63,12 +73,22 @@ export async function koalaUsePrivateThread(db: Database, threadId: string) {
   return row?.private !== false;
 }
 
-/** Absence of an origin is intentionally common for data installed before this migration. */
-export async function koalaUseHiddenItems(db: Database, kind: string, context: KoalaUseContext) {
+/** Filter only requested IDs in SQL, without downloading a space's hidden resource identifiers. */
+export async function koalaUseVisibleIds(
+  db: Database,
+  kind: string,
+  context: KoalaUseContext,
+  ids: string[],
+) {
+  if (!ids.length) return [];
   const origin = await koalaUseOrigin(db, context);
-  const hidden = await db.$queryRaw<Array<{ id: string }>>`
-    SELECT koala_use_hidden_items(${kind},${context.spaceId},${context.userId},${origin?.personal ?? !context.runId}) AS id`;
-  return hidden.map((row) => row.id);
+  const visible = await db.$queryRaw<Array<{ id: string }>>`
+    SELECT requested.id FROM unnest(${ids}::text[]) requested(id)
+    WHERE NOT EXISTS (SELECT 1 FROM koala_use_origins o
+      WHERE o.kind=${kind} AND o."itemId"=requested.id AND o."spaceId"=${context.spaceId} AND o."chatScoped"
+        AND (NOT ${origin?.personal ?? !context.runId} OR o."sourceThreadId" IS NULL
+          OR o."sourceThreadId" NOT IN (SELECT koala_use_full_threads(${context.userId}))))`;
+  return visible.map((row) => row.id);
 }
 
 /** Call in the same transaction that creates the resource; its original ownership never drifts. */

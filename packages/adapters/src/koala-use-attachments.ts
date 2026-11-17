@@ -1,6 +1,6 @@
 import type { AdapterContext } from "@rakazo/adapter-kit";
 import type { KoalaUseOrigin, PrismaClient } from "@rakazo/db";
-import { koalaUseHiddenItems, koalaUseMetadata, koalaUseOrigin } from "@rakazo/db";
+import { koalaUseMetadata, koalaUseOrigin, koalaUseVisibleIds } from "@rakazo/db";
 
 /** The worker runs as system, so attachment queries need their own current-reader filter. */
 export async function koalaUseAttachmentIds(
@@ -9,8 +9,7 @@ export async function koalaUseAttachmentIds(
   ids: string[],
 ) {
   if (!context.runId) return ids;
-  const hidden = new Set(await koalaUseHiddenItems(db, "artifact", context));
-  return ids.filter((id) => !hidden.has(id));
+  return koalaUseVisibleIds(db, "artifact", context, ids);
 }
 export async function koalaUseAttachmentOrigin(
   db: PrismaClient,

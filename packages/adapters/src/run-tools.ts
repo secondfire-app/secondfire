@@ -1,5 +1,6 @@
 import type { AgentToolExecutionObserver } from "@rakazo/adapter-kit";
 import { BACKGROUND_HELPER_TRIGGER, toolResultTaintsRun } from "@rakazo/core";
+import { koalaUseOperation } from "@rakazo/db";
 import { isTerminatingReplyResult } from "./approval-effect.js";
 import { koalaEmailDraftTools } from "./koala-access-email.js";
 import { koalaBeforeTool, koalaResolvedTool } from "./koala-access-execution.js";
@@ -93,7 +94,7 @@ export async function applyTool(
     const { bot_id: _self, ...own } = args;
     args = own;
   }
-  return dispatchTool(ctx, name, args, executionId, observer);
+  return koalaUseOperation(() => dispatchTool(ctx, name, args, executionId, observer));
 }
 
 async function dispatchTool(
