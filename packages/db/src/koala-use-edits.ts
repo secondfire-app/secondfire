@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { Prisma, PrismaClient } from "./client.js";
+import { koalaUseMetadata } from "./koala-use-metadata.js";
 import type { KoalaUseContext } from "./koala-use-origin.js";
 import { koalaUseOrigin } from "./koala-use-origin.js";
 
@@ -52,18 +53,21 @@ export async function koalaUseEditAudience(
   item: { kind: string; id: string; botIds: string[]; nextBotIds?: string[] },
 ): Promise<KoalaUseEditAudience> {
   const current = await koalaUseOrigin(db, context);
-  const [source] = await db.$queryRaw<
-    Array<{
-      chatScoped: boolean;
-      sourceThreadId: string | null;
-      title: string | null;
-      readable: boolean;
-    }>
-  >`
+  const [source] = await koalaUseMetadata(
+    db,
+    () => db.$queryRaw<
+      Array<{
+        chatScoped: boolean;
+        sourceThreadId: string | null;
+        title: string | null;
+        readable: boolean;
+      }>
+    >`
     SELECT o."chatScoped",o."sourceThreadId",c.title,
       o."sourceThreadId" IN (SELECT koala_use_full_threads(${context.userId})) AS readable
     FROM koala_use_origins o LEFT JOIN koala_chats c ON c."threadId"=o."sourceThreadId"
-    WHERE o.kind=${item.kind} AND o."itemId"=${item.id} AND o."spaceId"=${context.spaceId}`;
+    WHERE o.kind=${item.kind} AND o."itemId"=${item.id} AND o."spaceId"=${context.spaceId}`,
+  );
   if (source?.chatScoped && (!current?.personal || source.readable !== true))
     throw new Error("Resource not found");
   const sourceThreadId = source?.chatScoped ? source.sourceThreadId : null;
@@ -73,7 +77,9 @@ export async function koalaUseEditAudience(
     title: source?.chatScoped ? source.title : null,
   };
   if (!current?.chatScoped) return { ...audience, requiresConsent: false };
-  const [result] = await db.$queryRaw<Array<{ wider: boolean }>>`
+  const [result] = await koalaUseMetadata(
+    db,
+    () => db.$queryRaw<Array<{ wider: boolean }>>`
     SELECT EXISTS (
       SELECT 1 FROM space_members m WHERE m."spaceId"=${context.spaceId}
         AND (CASE WHEN ${sourceThreadId}::text IS NOT NULL
@@ -83,7 +89,8 @@ export async function koalaUseEditAudience(
             OR (SELECT count(*) FROM koala_effective_bot_access_rows(m."userId",${item.nextBotIds ?? item.botIds}::text[],false)
             WHERE access->>'level'<>'hidden')=cardinality(${item.nextBotIds ?? item.botIds}::text[])) END)
         AND NOT (${current.sourceThreadId} IN (SELECT koala_use_full_threads(m."userId")))
-    ) AS wider`;
+    ) AS wider`,
+  );
   return { ...audience, requiresConsent: result?.wider !== false };
 }
 

@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from "./client.js";
 import { koalaUseIsApprovedCommon } from "./koala-use-common.js";
+import { koalaUseMetadata } from "./koala-use-metadata.js";
 
 export type KoalaUseContext = {
   spaceId: string;
@@ -75,10 +76,13 @@ export async function koalaUseRecordOrigin(
   origin: KoalaUseOrigin | null,
 ) {
   if (!origin) return;
-  await db.$queryRaw`
+  await koalaUseMetadata(
+    db,
+    () => db.$queryRaw`
     INSERT INTO koala_use_origins (kind,"itemId","spaceId","botId","sourceThreadId","sourceRunId","chatScoped")
     VALUES (${kind},${itemId},${origin.spaceId},${origin.botId},${origin.sourceThreadId},${origin.sourceRunId},${origin.chatScoped})
-    ON CONFLICT (kind,"itemId") DO NOTHING`;
+    ON CONFLICT (kind,"itemId") DO NOTHING`,
+  );
 }
 
 /** A reserved path separates documents without changing the original table's unique key. */

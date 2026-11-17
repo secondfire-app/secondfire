@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { Prisma, PrismaClient } from "./client.js";
 import { koalaTicketCommentWhere, koalaTicketWhere } from "./koala-access-tickets.js";
 import { KOALA_USE_EDIT_CONSENT_REQUIRED, koalaUseEditApproved } from "./koala-use-edits.js";
+import { koalaUseMetadata } from "./koala-use-metadata.js";
 import type { KoalaUseContext } from "./koala-use-origin.js";
 import { koalaUseOrigin } from "./koala-use-origin.js";
 import { koalaUseRecordWhere } from "./koala-use-records.js";
@@ -19,9 +20,12 @@ export type KoalaUsePromotion = {
 };
 
 async function origin(db: Database, context: KoalaUseContext, kind: string, id: string) {
-  const [row] = await db.$queryRaw<Array<{ chatScoped: boolean; name: string | null }>>`
+  const [row] = await koalaUseMetadata(
+    db,
+    () => db.$queryRaw<Array<{ chatScoped: boolean; name: string | null }>>`
     SELECT o."chatScoped",b.name FROM koala_use_origins o LEFT JOIN bots b ON b.id=o."botId"
-    WHERE o.kind=${kind} AND o."itemId"=${id} AND o."spaceId"=${context.spaceId}`;
+    WHERE o.kind=${kind} AND o."itemId"=${id} AND o."spaceId"=${context.spaceId}`,
+  );
   return row;
 }
 
@@ -133,11 +137,17 @@ export async function koalaUsePromote(
     )
       throw new Error(KOALA_USE_EDIT_CONSENT_REQUIRED);
     if (!live.alreadyCommon) {
-      await tx.$queryRaw`UPDATE koala_use_origins SET "chatScoped"=false
-        WHERE kind=${preview.kind} AND "itemId"=${preview.id} AND "spaceId"=${context.spaceId}`;
+      await koalaUseMetadata(
+        tx,
+        () => tx.$queryRaw`UPDATE koala_use_origins SET "chatScoped"=false
+        WHERE kind=${preview.kind} AND "itemId"=${preview.id} AND "spaceId"=${context.spaceId}`,
+      );
       if (live.parentId)
-        await tx.$queryRaw`UPDATE koala_use_origins SET "chatScoped"=false
-        WHERE kind='ticket' AND "itemId"=${live.parentId} AND "spaceId"=${context.spaceId}`;
+        await koalaUseMetadata(
+          tx,
+          () => tx.$queryRaw`UPDATE koala_use_origins SET "chatScoped"=false
+        WHERE kind='ticket' AND "itemId"=${live.parentId} AND "spaceId"=${context.spaceId}`,
+        );
     }
     return { ok: true, kind: live.kind, id: live.id, common: true };
   });

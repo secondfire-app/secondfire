@@ -11,7 +11,7 @@ export async function createKoalaUseFixture() {
   const app = new Client({ connectionString: database.runtimeUrl });
   await owner.connect();
   await app.connect();
-  const runtime = createDb(database.runtimeUrl, { encryptContent: false });
+  const runtime = createDb(database.runtimeUrl);
   const db = runtime.prisma;
   const prefix = `use-${randomUUID()}`;
   const id = (key: string) => `${prefix}-${key}`;
