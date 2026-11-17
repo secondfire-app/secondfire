@@ -78,14 +78,14 @@ export const IT_MESSAGES: Record<string, string> = {
   "Set up Rakazo": "Configura Rakazo",
   "Quit Rakazo": "Esci da Rakazo",
   "Welcome to Rakazo": "Benvenuto in Rakazo",
-  "Choose where Rakazo runs.": "Scegli dove eseguire Rakazo.",
+  "Choose where Rakazo runs.": "Collega questa app al tuo Rakazo.",
   Instance: "Istanza",
   "This computer": "Questo computer",
-  "Existing instance": "Istanza esistente",
+  "Existing instance": "Collegati a un server",
   "Technical details": "Dettagli tecnici",
   "Setup progress": "Avanzamento della configurazione",
   "Server address": "Indirizzo del server",
-  Headers: "Intestazioni",
+  Headers: "Intestazioni (solo se richieste)",
   "Name: value": "Nome: valore",
   "Check connection": "Controlla collegamento",
   Continue: "Continua",
@@ -196,7 +196,7 @@ export const IT_MESSAGES: Record<string, string> = {
   "Nothing to install.": "Nulla da installare.",
   "Your data stays on this computer.": "I tuoi dati restano su questo computer.",
   "Connect to a server you or your team already run.":
-    "Collegati a un server già gestito da te o dal tuo gruppo.",
+    "Scrivi qui sotto l'indirizzo di Rakazo, per esempio quello che usi dal telefono.",
   "Rakazo needs Docker Desktop to run on this computer.":
     "Rakazo richiede Docker Desktop per funzionare su questo computer.",
   "Rakazo needs Docker to run on this computer.":

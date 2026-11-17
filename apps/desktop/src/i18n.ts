@@ -1,4 +1,4 @@
-import { withBrandName } from "@rakazo/contracts/brand";
+import { BRAND_FULL_NAME, withBrandName } from "@rakazo/contracts/brand";
 import type { TextDirection } from "@rakazo/core";
 import { matchUiLocale, textDirectionForLocale, translate } from "@rakazo/core";
 import { registerTestLocaleReset } from "@rakazo/core/test-locale";
@@ -38,6 +38,21 @@ export const CATALOGS = withBrandName({
 } as const satisfies Record<string, Readonly<Record<string, string>>>);
 export type DesktopLocale = "en" | keyof typeof CATALOGS;
 const DESKTOP_LOCALES = ["en", ...Object.keys(CATALOGS)] as DesktopLocale[];
+/** Koala fork: what the setup page shows as it is in every language, under our name. */
+export const SETUP_BRAND_MESSAGES: Readonly<Record<string, string>> = {
+  Rakazo: BRAND_FULL_NAME,
+  "https://rakazo.example.com": "https://koala.example.com",
+};
+/** Koala fork: English is the source text, so its catalog is that text under our name. */
+const EN_MESSAGES: Readonly<Record<string, string>> = withBrandName(
+  Object.fromEntries(Object.keys(IT_MESSAGES).map((message) => [message, message])),
+);
+const MESSAGES = Object.fromEntries(
+  DESKTOP_LOCALES.map((locale) => [
+    locale,
+    { ...(locale === "en" ? EN_MESSAGES : CATALOGS[locale]), ...SETUP_BRAND_MESSAGES },
+  ]),
+) as Record<DesktopLocale, Readonly<Record<string, string>>>;
 const LANGUAGE_TAG = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,3}$/;
 
 let activeLocale: DesktopLocale = "it";
@@ -54,9 +69,9 @@ export function desktopLocale(): DesktopLocale {
   return activeLocale;
 }
 
-/** The active translations, keyed by the English text; empty for English. */
+/** The active translations, keyed by the English text; English only swaps in our name. */
 export function desktopMessages(): Readonly<Record<string, string>> {
-  return activeLocale === "en" ? {} : CATALOGS[activeLocale];
+  return MESSAGES[activeLocale];
 }
 
 export function desktopDirection(): TextDirection {

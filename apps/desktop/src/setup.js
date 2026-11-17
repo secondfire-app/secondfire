@@ -511,6 +511,13 @@
         cloud.closest("label").hidden = true;
         document.getElementById("mode-existing").checked = true;
       }
+      // Koala fork: a build that does not offer This computer shows only the server choice.
+      if (state.localStack === false) {
+        const local = document.getElementById("mode-new");
+        local.disabled = true;
+        local.closest("label").hidden = true;
+        if (selectedMode() === "new") document.getElementById("mode-existing").checked = true;
+      }
       if (state.saved !== null) {
         const savedCloud = state.saved.mode === "existing" && state.saved.serverUrl === cloudUrl;
         const mode = savedCloud ? "cloud" : state.saved.mode;
