@@ -39,15 +39,16 @@ export function KoalaCardBack({ onBack }: { onBack: () => void }) {
  */
 export function KoalaCardName({
   name,
-  role,
+  duty,
   onEdit,
 }: {
   name: ReactNode;
-  role: string | null | undefined;
+  /** The agent's description, shown as its role in one line. */
+  duty: string | null | undefined;
   onEdit: () => void;
 }) {
   const { t } = useLingui();
-  const line = role?.trim();
+  const line = duty?.trim();
   return (
     <div data-koala-card-name="">
       {name}

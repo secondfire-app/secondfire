@@ -713,7 +713,7 @@ function BotManagementSettings({
               {view === "settings" ? (
                 <KoalaCardName
                   name={nameField}
-                  role={description}
+                  duty={description}
                   onEdit={() => {
                     setSettingsOpen(true);
                     requestAnimationFrame(() =>

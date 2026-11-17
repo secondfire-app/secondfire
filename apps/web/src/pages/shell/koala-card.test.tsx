@@ -34,14 +34,14 @@ describe("the agent's card", () => {
     const edit = vi.fn();
     await act(async () =>
       root.render(
-        <KoalaCardName name={<b>Legale</b>} role="  Contratti e scadenze " onEdit={edit} />,
+        <KoalaCardName name={<b>Legale</b>} duty="  Contratti e scadenze " onEdit={edit} />,
       ),
     );
     expect(host.querySelector("[data-koala-card-role]")?.textContent).toBe("Contratti e scadenze");
     await act(async () => host.querySelector<HTMLButtonElement>("[data-koala-card-pill]")!.click());
     expect(edit).toHaveBeenCalledOnce();
     await act(async () =>
-      root.render(<KoalaCardName name={<b>Legale</b>} role="" onEdit={edit} />),
+      root.render(<KoalaCardName name={<b>Legale</b>} duty="" onEdit={edit} />),
     );
     expect(host.querySelector("[data-koala-card-role]")).toBeNull();
   });
