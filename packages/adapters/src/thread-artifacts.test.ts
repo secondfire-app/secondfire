@@ -98,7 +98,10 @@ describe("current-turn thread files", () => {
       {
         prisma: {} as PrismaClient,
         artifacts: {} as ArtifactStore,
-        sandbox: {} as SandboxProvider,
+        sandbox: {
+          // Koala: the in-memory fixture has no links.
+          koalaResolveWorkspacePaths: async (_computer: unknown, paths: string[]) => paths,
+        } as unknown as SandboxProvider,
       },
       [{ kind: "text", text: "Sweep the inbox" }],
       {
@@ -135,7 +138,11 @@ describe("current-turn thread files", () => {
         },
       } as unknown as PrismaClient,
       artifacts: { get: vi.fn().mockResolvedValue(bytes) } as unknown as ArtifactStore,
-      sandbox: { writeFile } as unknown as SandboxProvider,
+      sandbox: {
+        // Koala: the in-memory fixture has no links.
+        koalaResolveWorkspacePaths: async (_computer: unknown, paths: string[]) => paths,
+        writeFile,
+      } as unknown as SandboxProvider,
       maxUploadSizeBytes: 12 * 1024 * 1024,
     };
     const blocks: MessageBlock[] = [
@@ -323,8 +330,9 @@ describe("current-turn thread files", () => {
           prisma: prisma as unknown as PrismaClient,
           artifacts: { get } as unknown as ArtifactStore,
           sandbox: {
+            // Koala: the in-memory fixture has no links.
+            koalaResolveWorkspacePaths: async (_computer: unknown, paths: string[]) => paths,
             writeFile,
-            koalaResolveWorkspacePaths: async (_computer: ComputerRef, paths: string[]) => paths,
           } as unknown as SandboxProvider,
         },
         blocks,
@@ -375,7 +383,11 @@ describe("current-turn thread files", () => {
       {
         prisma: { artifact: { findMany } } as unknown as PrismaClient,
         artifacts: { get } as unknown as ArtifactStore,
-        sandbox: { writeFile } as unknown as SandboxProvider,
+        sandbox: {
+          // Koala: the in-memory fixture has no links.
+          koalaResolveWorkspacePaths: async (_computer: unknown, paths: string[]) => paths,
+          writeFile,
+        } as unknown as SandboxProvider,
       },
       [
         {
@@ -441,7 +453,12 @@ describe("recent thread files", () => {
             },
           } as unknown as PrismaClient,
           artifacts: { get } as unknown as ArtifactStore,
-          sandbox: { readFile, writeFile } as unknown as SandboxProvider,
+          sandbox: {
+            // Koala: the in-memory fixture has no links.
+            koalaResolveWorkspacePaths: async (_computer: unknown, paths: string[]) => paths,
+            readFile,
+            writeFile,
+          } as unknown as SandboxProvider,
         },
         [{ id: "earlier", role: "user" }],
         [{ id: "earlier", blocks: [block] }],
@@ -504,7 +521,12 @@ describe("recent thread files", () => {
       {
         prisma: { artifact: { findMany } } as unknown as PrismaClient,
         artifacts: { get } as unknown as ArtifactStore,
-        sandbox: { readFile, writeFile } as unknown as SandboxProvider,
+        sandbox: {
+          // Koala: the in-memory fixture has no links.
+          koalaResolveWorkspacePaths: async (_computer: unknown, paths: string[]) => paths,
+          readFile,
+          writeFile,
+        } as unknown as SandboxProvider,
       },
       ["outside", "old", "middle", "new", "current"].map((id) => ({ id, role: "user" })),
       [
@@ -579,6 +601,8 @@ describe("recent thread files", () => {
           get: vi.fn().mockResolvedValue(new Uint8Array([1, 2, 3])),
         } as unknown as ArtifactStore,
         sandbox: {
+          // Koala: the in-memory fixture has no links.
+          koalaResolveWorkspacePaths: async (_computer: unknown, paths: string[]) => paths,
           writeFile,
           readFile: vi.fn().mockRejectedValue(new Error("missing")),
         } as unknown as SandboxProvider,
@@ -645,6 +669,8 @@ describe("files listed by history tools", () => {
       } as unknown as PrismaClient,
       artifacts: { get: vi.fn().mockResolvedValue(new Uint8Array(5)) } as unknown as ArtifactStore,
       sandbox: {
+        // Koala: the in-memory fixture has no links.
+        koalaResolveWorkspacePaths: async (_computer: unknown, paths: string[]) => paths,
         readFile: vi.fn().mockRejectedValue(new Error("missing")),
         writeFile,
       } as unknown as SandboxProvider,

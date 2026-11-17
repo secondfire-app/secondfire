@@ -13,6 +13,9 @@ export function withKoalaFullAccessFixture<T extends object>(client: T): T {
   const query = (sql: TemplateStringsArray, ...values: unknown[]) => {
     const text = Array.isArray(sql) ? sql.join("?") : "";
     // Existing non-permission fixtures model a common primary conversation.
+    if (text.includes("koala_use_metadata_context")) return Promise.resolve([{ enabled: true }]);
+    if (text.includes("JOIN koala_chats_access_rows") && text.includes("a.full_history"))
+      return Promise.resolve([]);
     if (text.includes('AS "sourceThreadId"') && text.includes("FROM runs r JOIN threads t")) {
       return Promise.resolve([
         {
@@ -30,7 +33,8 @@ export function withKoalaFullAccessFixture<T extends object>(client: T): T {
       return Promise.resolve([{ shared: false }]);
     if (text.includes("FROM koala_use_origins o") || text.includes("UPDATE koala_use_origins"))
       return Promise.resolve([]);
-    if (text.includes("koala_use_file_lock")) return Promise.resolve([]);
+    if (text.includes("koala_use_file_lock") || text.includes("DELETE FROM koala_use_origins"))
+      return Promise.resolve([]);
     if (text.includes("koala_use_lock_origin")) return Promise.resolve([]);
     if (text.includes("SELECT koala_use_thread_private"))
       return Promise.resolve([{ private: false }]);
@@ -101,5 +105,20 @@ export function withKoalaFullAccessFixture<T extends object>(client: T): T {
           },
         });
   configured.set(client, result);
+  if (typeof Reflect.get(client, "$executeRaw") !== "function") {
+    Reflect.set(client, "$executeRaw", async (sql: TemplateStringsArray) => {
+      if (sql.join("?").includes("INSERT INTO koala_chats_run_features")) return 0;
+      throw new Error("Unit fixture has no handler for this SQL mutation");
+    });
+  }
+  const transaction = Reflect.get(client, "$transaction");
+  if (typeof transaction === "function") {
+    const wrapped = (work: unknown, ...options: unknown[]) =>
+      Reflect.apply(transaction, client, [
+        typeof work === "function" ? (tx: object) => work(withKoalaFullAccessFixture(tx)) : work,
+        ...options,
+      ]);
+    Reflect.set(client, "$transaction", Object.assign(wrapped, transaction));
+  } else Reflect.set(client, "$transaction", async (work: (tx: T) => unknown) => work(result));
   return result;
 }

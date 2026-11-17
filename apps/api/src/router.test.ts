@@ -5314,6 +5314,8 @@ describe("computer terminal and file transfer", () => {
         yield { type: "exit" as const, code: 0 };
       }),
       listFiles: vi.fn().mockResolvedValue([]),
+      // Koala: this in-memory provider double has no links or executable filesystem.
+      koalaResolveWorkspacePaths: async (_computer: unknown, paths: string[]) => paths,
       connectTerminal: vi.fn().mockResolvedValue({
         url: "https://screen.example/vnc.html?path=websockify%3Ftoken%3Dterminal-1",
       }),
@@ -5322,6 +5324,8 @@ describe("computer terminal and file transfer", () => {
     };
     const prisma = {
       spaceMember: { count: vi.fn(async () => 1) },
+      $transaction: async (work: (tx: PrismaClient) => Promise<unknown>) => work(prisma),
+      $queryRaw: async () => [],
       bot: {
         findFirst: vi.fn().mockResolvedValue({
           id: "bot-1",

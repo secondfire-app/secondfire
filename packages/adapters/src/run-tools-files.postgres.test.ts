@@ -91,7 +91,11 @@ postgres("attach_file (PostgreSQL)", () => {
       {
         prisma: client,
         artifacts: new LocalArtifactStore(root),
-        sandbox: { readFile: async () => bytes },
+        sandbox: {
+          readFile: async () => bytes,
+          // Koala: this in-memory file double has no links or provider shell.
+          koalaResolveWorkspacePaths: async (_computer: unknown, paths: string[]) => paths,
+        },
         events: createThreadEvents(prisma),
       } as unknown as ExecutorDeps,
       run.id,

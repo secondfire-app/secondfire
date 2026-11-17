@@ -1,4 +1,5 @@
 import type { AgentRuntimeEvent } from "@rakazo/adapter-kit";
+import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { describe, expect, it, vi } from "vitest";
 import type { RunContext } from "./run-context.js";
 import { createReplyState } from "./run-progress.js";
@@ -46,7 +47,9 @@ async function context(
     clientNonce: "strategic-initiative:bot-1:1",
   };
   const reply = await createReplyState(deps as never, run as never, []);
+  withKoalaFullAccessFixture(deps.prisma);
   const ctx = {
+    context: { ...run, runId: run.id },
     deps,
     run,
     runId: run.id,

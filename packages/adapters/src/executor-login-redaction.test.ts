@@ -238,8 +238,16 @@ async function runAfterFill(
     }),
     readFile: vi.fn(async () => new TextEncoder().encode(printed)),
     listFiles: vi.fn(async () => [
-      { path: `notes/${USERNAME}.txt`, kind: "file", size: 1 },
-      { path: `notes/${encodeURIComponent(PASSWORD)}.txt`, kind: "file", size: 1 },
+      {
+        path: `${options.teamVault ? "bots/bot-2/" : ""}notes/${USERNAME}.txt`,
+        kind: "file",
+        size: 1,
+      },
+      {
+        path: `${options.teamVault ? "bots/bot-2/" : ""}notes/${encodeURIComponent(PASSWORD)}.txt`,
+        kind: "file",
+        size: 1,
+      },
     ]),
     observe: vi.fn(async () => ({
       frameId: "frame-1",
