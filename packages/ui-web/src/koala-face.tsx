@@ -1,3 +1,32 @@
+/**
+ * The koala's drawing — INTERFACE. Other code builds on these names (the look's styles, the
+ * greeting of a new chat, tests): keep them stable, and change this list with them.
+ * koala-face.test.tsx checks that every name below is drawn and documented.
+ *
+ * Root `<svg>` (viewBox `-4.667 -4.667 65.333 65.333`: the 56-unit grid inside its tile;
+ * transforms are in grid units, with `transform-box: view-box`):
+ *   class `koala-face koala-segno rakazo-logo-avatar`, plus the caller's `className`
+ *   `data-stato`   one of the eleven states (KOALA_STATES in @rakazo/core): riposo, ascolta,
+ *                  pensa, lavora, scrive, finito, permesso, errore, dorme, saluta, festeggia
+ *   `data-motion`  "true" while it may move; "false" shows the state's still pose
+ *   `data-paused`  "true" off screen or in a hidden tab
+ *   `data-piccolo` below 24 px (nothing moves) · `data-respira` from 64 px (breathes at rest)
+ *   `data-grande`  from 112 px (no tile, a shadow in the light theme)
+ *   `data-ears` `data-nose` `data-fur` `data-color` the look as drawn, `data-activity`
+ *   `data-working`, `role="img"` + `aria-label` when it is the only name, else `aria-hidden`
+ * Children, in order:
+ *   `rect:first-child`  the dark tile, when there is one (the theme hides it in dark mode)
+ *   `g.koala-corpo`     the whole face (pivot 28 46), containing:
+ *     `g.koala-ol[data-parte="orecchio-sinistro"]`  left ear (pivot 12.75 25)
+ *     `g.koala-od[data-parte="orecchio-destro"]`    right ear (pivot 43.25 25)
+ *     `g[data-parte="testa"]`, `g[data-parte="naso"]`
+ *     `g.koala-occhio[data-parte="occhio-sinistro"]`, `g.koala-occhio[data-parte="occhio-destro"]`
+ *       each with `rect.koala-quadro` (the square eye) and, in smiling states,
+ *       `path.koala-sorriso` (the arc)
+ *   `path.koala-z` (dorme) and `circle.koala-puntino` with `--koala-angolo` (festeggia)
+ * Props: `state` picks the movement (BotAvatar and LogoAvatar pass `state`, `label` and
+ * `className` through); `moving`, `paused`, `tile`, `label`, `activity`, `svgRef`.
+ */
 import type { KoalaAppearance } from "@rakazo/contracts";
 import type { KoalaFacet, KoalaState } from "@rakazo/core";
 import {
