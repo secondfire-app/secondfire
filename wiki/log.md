@@ -179,3 +179,4 @@ Chi guida ha letto la frase come «agente privato di chi lo crea» e ha proposto
 - 16/11/2026 (sera) — Owner: «Ho notato un piccolo bug se chiamo un membro del team dalla chat la persona non si legge. Inoltre volevo chiederti se lanci un agente che valuti l'usabilità e il design da mobile.»
 - 17/11/2026 — Owner, sul disco pieno: «Svuota librerie condivise non usate». E sul riassunto delle decisioni su condivisione e scalabilità girato a Jack: «jack mi ha risposto Questo messaggio ai miei occhi incomprensibile non ho capito neanche cosa voglia dire». Il riassunto va riscritto in parole di tutti i giorni, con un esempio.
 - 17/11/2026 — Accessi tappa 2 (chat proprie private e condivisibili, chat principale come attività dell'agente) costruita, rivista, corretta, unita alle rifiniture, verificata, pubblicata nel fork a `286be6cbd` e installata nella copia owner.
+- 17/11/2026 — Owner, dopo l'installazione della tappa 2: «Prosegui pure con tutto quello in coda».
