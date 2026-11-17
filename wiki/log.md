@@ -295,3 +295,5 @@ L'owner sulla relazione per Jack: «Voglio dare a jack una relazione completa. P
 Parole dell'owner sulle 28 versioni finali: «Va tutto bene ma dobbiamo rifare le orecchie per differenziarli un po' sembrano 3 uguli».
 
 Deciso: confermate tutte le versioni finali (koala a faccette con naso morbido e forme corrette, logo corretto, cinque nasi, movimenti come base, tutte le schermate su telefono e computer). Da rifare: le tre orecchie, perché si somigliano troppo; servono orecchie più diverse fra loro che restino koala.
+
+Sulle orecchie nuove l'owner: «Teniamo già un buon risultato con quelle attuali proviamo però anche il pelo». Deciso: le quattro orecchie (Tonde, Piegate, Con la frangia, Piccole e alte) sono confermate; da provare in più il tono del pelo come secondo tratto distintivo.
