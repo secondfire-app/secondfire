@@ -621,3 +621,18 @@
   flex-wrap: nowrap;
   overflow-x: auto;
 }
+
+/* --- 12. Memoria: «Nuovo foglio» at the top right ------------------------------------------ */
+.memory-header > .koala-memory-new {
+  margin-inline-start: auto;
+  display: grid;
+  place-items: center;
+}
+@media (min-width: 768px) {
+  .memory-header > .memory-count + .koala-memory-new {
+    margin-inline-start: 4px;
+  }
+}
+.memory-tree > .memory-new {
+  display: none;
+}
