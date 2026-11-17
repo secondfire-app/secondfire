@@ -819,3 +819,15 @@ describe("koala-apple.css, the card's panel on a wide screen", () => {
     expect(body).toContain("320px");
   });
 });
+
+describe("koala-apple.css, Memoria's search in a right-to-left language", () => {
+  it("places the lens and the text from the start of the line, not from the left", () => {
+    const lens = look.slice(look.indexOf("[data-koala-memory] [data-koala-memory-search] > svg {"));
+    const field = look.slice(
+      look.indexOf("[data-koala-memory] [data-koala-memory-search] > input {"),
+    );
+    expect(lens.slice(0, lens.indexOf("}"))).toContain("inset-inline-start: 17px");
+    expect(lens.slice(0, lens.indexOf("}"))).not.toMatch(/\n\s*left: 17px/);
+    expect(field.slice(0, field.indexOf("}"))).toContain("padding-inline: 44px 18px");
+  });
+});

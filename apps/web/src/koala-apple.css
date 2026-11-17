@@ -2550,14 +2550,17 @@ button[data-koala-card-row]:focus-visible {
   }
   [data-koala-memory] [data-koala-memory-search] > svg {
     z-index: 1;
-    left: 17px;
+    /* From the start of the line (right to left too): the original's left is undone. */
+    left: auto;
+    inset-inline-start: 17px;
     width: 18px;
     height: 18px;
     color: var(--koala-text-2);
   }
   [data-koala-memory] [data-koala-memory-search] > input {
     height: 50px;
-    padding: 0 18px 0 44px;
+    padding-block: 0;
+    padding-inline: 44px 18px;
     border: 0;
     border-radius: 25px;
     background: var(--koala-glass-solid);
