@@ -146,8 +146,17 @@ export class KoalaUseArchiveImport {
   }
   async finishArtifacts(db: PrismaClient, space: Space) {
     for (const row of this.state(space).artifacts) {
-      if (await db.artifact.findUnique({ where: { id: row.id }, select: { id: true } }))
+      if (await db.artifact.findUnique({ where: { id: row.id }, select: { id: true } })) {
         await this.origin(db, space, "artifact", row.id, row.botId, row.threadId);
+        // Screen downloads use the chat attachment policy as well as worker provenance.
+        // An orphan attachment has no imported message that could establish this binding.
+        await runAsSystem(
+          "bind an imported private attachment to its destination chat",
+          () => db.$executeRaw`
+          INSERT INTO koala_chats_artifacts ("threadId","artifactId") VALUES (${row.threadId},${row.id})
+          ON CONFLICT ("artifactId","threadId") DO NOTHING`,
+        );
+      }
     }
   }
 }

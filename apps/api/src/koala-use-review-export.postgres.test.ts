@@ -95,6 +95,19 @@ suite("Koala review: archive privacy provenance", () => {
         },
         { ...context, runId: run.id },
       );
+      await f.db.artifact.create({
+        data: {
+          spaceId: scope.spaceId,
+          userId: scope.userId,
+          botId: scope.botId,
+          runId: run.id,
+          name: "Private archived attachment.txt",
+          mimeType: "text/plain",
+          size: 20,
+          hash: "invented-private-archive",
+          storageKey: "invented-private-archive",
+        },
+      });
       const source = await readAccountExport(f.db, f.id("T"));
       records = [];
       for await (const record of source.spaces
@@ -112,7 +125,10 @@ suite("Koala review: archive privacy provenance", () => {
     return importAccount(
       {
         prisma: f.db,
-        artifacts: noop as ArtifactStore,
+        artifacts: {
+          put: async () => ({ id: "invented-imported-attachment", hash: "invented" }),
+          remove: async () => undefined,
+        } as unknown as ArtifactStore,
         home: new LocalAgentHomeStore(directory),
         sandbox: noop as SandboxProvider,
         jobs: noop as JobPublisher,
@@ -129,7 +145,13 @@ suite("Koala review: archive privacy provenance", () => {
       chunked(
         buildArchive(
           exportFiles(manifestFor([{ id: f.id("space"), name: "Invented imported archive" }]), [
-            { id: f.id("space"), records: rows as AccountExportRecord[] },
+            {
+              id: f.id("space"),
+              records: rows as AccountExportRecord[],
+              artifacts: rows
+                .filter((row) => row.type === "artifact")
+                .map((row) => [String(row.id), "Invented private attachment"]),
+            },
           ]),
         ),
       ),
@@ -168,6 +190,14 @@ suite("Koala review: archive privacy provenance", () => {
       expect(
         await runAsTenant({ spaceId, userId: f.id("N") }, () =>
           f.db.memoryDocument.findUnique({ where: { id: doc.id } }),
+        ),
+      ).toBeNull();
+      const attachment = await f.db.artifact.findFirstOrThrow({
+        where: { spaceId, name: "Private archived attachment.txt" },
+      });
+      expect(
+        await runAsTenant({ spaceId, userId: f.id("N") }, () =>
+          f.db.artifact.findUnique({ where: { id: attachment.id } }),
         ),
       ).toBeNull();
       const nChat = await createKoalaChatsService(f.db).create(
