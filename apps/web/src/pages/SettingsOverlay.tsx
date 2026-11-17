@@ -26,6 +26,11 @@ import {
   UsageSettingsPanel,
 } from "./AccountSettingsOverlay";
 import { BillingSettingsPanel } from "./BillingSettingsPanel";
+import {
+  KoalaSettingsBack,
+  KoalaSettingsList,
+  useKoalaSettingsSheet,
+} from "./koala-settings-sheet";
 import { LabsSettingsPanel } from "./LabsSettingsPanel";
 import { MemorySettingsOverlay } from "./MemorySettingsOverlay";
 import { MessagingSettingsPanel } from "./MessagingSettingsPanel";
@@ -175,6 +180,8 @@ export function SettingsOverlay({
     }
   }, [section, onUsageOpen]);
 
+  // Koala: on a phone the settings are a sheet with one list of the sections.
+  const koalaSheet = useKoalaSettingsSheet(requestedSection);
   const navItems = useSettingsNavItems({
     messaging: messagingEnabled,
     wallet: Boolean(paymentWalletProvider),
@@ -279,12 +286,26 @@ export function SettingsOverlay({
         ref={panelRef}
         data-testid="user-settings"
         data-settings-section={section}
+        data-koala-settings={koalaSheet.mark}
         showCloseButton={false}
         initialFocus={() =>
           section === "usage" ? (usageRef.current ?? panelRef.current) : panelRef.current
         }
         className="flex h-[min(760px,calc(100%-2rem))] max-h-[calc(100%-2rem)] w-[min(1080px,calc(100%-2rem))] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-h-[calc(100%-5rem)] sm:max-w-[1080px]"
       >
+        {koalaSheet.list ? (
+          <KoalaSettingsList
+            items={navItems}
+            name={name}
+            email={email}
+            disabled={panelBusy}
+            closeLabel={closeLabel}
+            onOpen={(id) => {
+              koalaSheet.enter();
+              onSectionChange(id as SettingsSection);
+            }}
+          />
+        ) : null}
         <div className="flex min-h-0 flex-1 flex-col md:flex-row">
           <div className="flex shrink-0 items-center gap-1 border-b border-border px-3 md:contents">
             {/* Reserve arrow space so showing controls does not change the overflow measurement. */}
@@ -346,6 +367,9 @@ export function SettingsOverlay({
               className="flex shrink-0 items-start justify-between gap-4 border-b border-border px-6 pb-5 pt-6 sm:px-8 sm:pt-7"
             >
               <div className="flex min-w-0 items-center gap-2">
+                {koalaSheet.phone && section !== "space" ? (
+                  <KoalaSettingsBack disabled={panelBusy} onBack={koalaSheet.back} />
+                ) : null}
                 {section === "space" ? (
                   <Button
                     variant="ghost"

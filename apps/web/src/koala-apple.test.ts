@@ -343,6 +343,29 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     '[data-slot="tabs-content"]',
   ],
   ["packages/ui-web/src/logo-avatar.tsx", "koala-segno", "[data-koala-card-head] .koala-segno"],
+  // 8. Settings on a phone.
+  [
+    "apps/web/src/pages/SettingsOverlay.tsx",
+    "data-koala-settings={koalaSheet.mark}",
+    "[data-koala-settings]",
+  ],
+  ["apps/web/src/pages/SettingsOverlay.tsx", "<KoalaSettingsList", "[data-koala-settings-list]"],
+  [
+    "apps/web/src/pages/SettingsOverlay.tsx",
+    "<KoalaSettingsBack",
+    '[data-koala-settings="section"]',
+  ],
+  // 8. The original's own names (fragile).
+  [
+    "apps/web/src/pages/SettingsOverlay.tsx",
+    'data-testid="settings-nav"',
+    '[data-testid="settings-nav"]',
+  ],
+  [
+    "apps/web/src/pages/SettingsOverlay.tsx",
+    'data-testid="settings-header"',
+    '[data-testid="settings-header"]',
+  ],
   // 13. Movement: the original's own slot names (fragile).
   ["packages/ui-web/src/components/ui/button.tsx", 'data-slot="button"', '[data-slot="button"]'],
   [

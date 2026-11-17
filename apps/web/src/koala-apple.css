@@ -1822,3 +1822,116 @@ button[data-koala-card-row]:focus-visible {
 [data-koala-mac] [data-koala-chat-header] :where(button, a, [role="button"]) {
   -webkit-app-region: no-drag;
 }
+
+/* --- 8. Settings on a phone: a sheet from the bottom, one list of the sections -------------- */
+/* The window is the original's (SettingsOverlay.tsx); on a phone the fork marks it and draws it
+   as a sheet: full width, 44px of the page left visible above it, corners of 30 at the top, the
+   grey of the pages of groups. It rises from the bottom in 350ms. A wide screen is untouched. */
+@media (max-width: 767px) {
+  [data-koala-settings] {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    translate: none;
+    width: 100%;
+    max-width: none;
+    height: calc(100dvh - 44px - env(safe-area-inset-top));
+    max-height: none;
+    padding-bottom: env(safe-area-inset-bottom);
+    border: 0;
+    border-radius: 30px 30px 0 0;
+    background: var(--koala-groups);
+    box-shadow: var(--koala-sheet-shadow);
+    --tw-enter-scale: 1;
+    --tw-exit-scale: 1;
+    --tw-enter-translate-y: 100%;
+    --tw-exit-translate-y: 100%;
+    animation-duration: var(--koala-t-sheet);
+    animation-timing-function: var(--koala-ease);
+  }
+  [data-koala-settings][data-closed] {
+    animation-duration: 245ms;
+    animation-timing-function: var(--koala-ease-out);
+  }
+  /* The list: the original's body is not drawn behind it. */
+  [data-koala-settings="list"] > :not([data-koala-settings-list]) {
+    display: none;
+  }
+  [data-koala-settings-list] {
+    min-height: 0;
+    flex: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 14px 16px 24px;
+  }
+  [data-koala-settings-head] {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 44px;
+    margin-bottom: 14px;
+  }
+  [data-koala-settings-title] {
+    position: absolute;
+    left: 50%;
+    translate: -50% 0;
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 600;
+  }
+  [data-koala-settings-group] + [data-koala-settings-group] {
+    margin-top: 0;
+  }
+  [data-koala-settings-group]:first-of-type [data-koala-card-group] {
+    margin-bottom: 0;
+  }
+  [data-koala-settings-group] [data-koala-card-row] > svg:first-child {
+    width: 22px;
+    height: 22px;
+  }
+  [data-koala-settings-person] {
+    min-height: 68px;
+  }
+  [data-koala-settings-initial] {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 20px;
+    background: var(--koala-soft);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  [data-koala-settings-person] [data-koala-card-row-label] {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  [data-koala-settings-person] [data-koala-card-row-label] > b {
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  [data-koala-settings-person] [data-koala-card-row-label] > small {
+    font-size: 14px;
+    line-height: 19px;
+    color: var(--koala-text-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* A section: the strip of the sections is not drawn; the back key returns to the list. */
+  [data-koala-settings="section"] div:has(> [data-testid="settings-nav"]) {
+    display: none;
+  }
+  [data-koala-settings="section"] [data-testid="settings-header"] {
+    align-items: center;
+    padding: 14px 16px 12px;
+    border-bottom: 0;
+  }
+}
