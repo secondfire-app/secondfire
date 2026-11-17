@@ -11,7 +11,7 @@ import {
   koalaUseOrigin,
   koalaUseRecordOrigin,
 } from "@rakazo/db";
-import { resolveBotWorkspacePath } from "./computer-support.js";
+import { normalizeWorkspacePath, resolveBotWorkspacePath } from "./computer-support.js";
 import { koalaUseAttachmentOrigin } from "./koala-use-attachments.js";
 
 export const KOALA_USE_FILE_NOT_FOUND = "File not found";
@@ -87,6 +87,15 @@ function safeRelative(value: string, internal = false) {
   if (segments.includes("..") || (!internal && segments.includes(RESERVED)))
     throw new Error(KOALA_USE_FILE_NOT_FOUND);
   return segments.filter((segment) => segment && segment !== ".").join("/");
+}
+function normalizeRequested(workspace: KoalaUseFileWorkspace, requested: string) {
+  try {
+    return safeRelative(
+      normalizeWorkspacePath(resolveBotWorkspacePath("dedicated", workspace.botId, requested)),
+    );
+  } catch {
+    throw new Error(KOALA_USE_FILE_NOT_FOUND);
+  }
 }
 async function scope(workspace: KoalaUseFileWorkspace, forWrite = false) {
   const origin =
@@ -183,7 +192,8 @@ export async function koalaUseFilePath(
       removed: false,
     };
   const current = await scope(workspace, write);
-  const clean = safeRelative(requested);
+  // Preserve the original home/absolute/backslash aliases before checking reserved folders.
+  const clean = normalizeRequested(workspace, requested);
   const explicitCommon = clean === "common" || clean.startsWith("common/");
   const explicitChat = clean === "chat" || clean.startsWith("chat/");
   if (explicitChat && !current.privateRoot) throw new Error(KOALA_USE_FILE_NOT_FOUND);
@@ -191,7 +201,13 @@ export async function koalaUseFilePath(
   const stored =
     current.privateRoot && (explicitChat || (current.origin?.chatScoped && !explicitCommon))
       ? path.posix.join(current.privateRoot, relative)
-      : resolveBotWorkspacePath(workspace.computerMode, workspace.botId, relative);
+      : normalizeWorkspacePath(
+          resolveBotWorkspacePath(
+            workspace.computerMode,
+            workspace.botId,
+            explicitCommon || explicitChat ? relative : requested,
+          ),
+        );
   const [canonical] = await koalaUseResolvePaths(sandbox, workspace, [stored]);
   if (!allowedCanonical(canonical ?? null, current.privateRoot))
     throw new Error(KOALA_USE_FILE_NOT_FOUND);
