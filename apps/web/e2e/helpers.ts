@@ -154,6 +154,29 @@ export async function openBotPanel(page: Page) {
   }).toPass({ timeout: 20_000 });
 }
 
+/** Koala, second look: the agent's card opens the whole list of routines from its row. */
+export async function openBotRoutines(page: Page) {
+  await openBotPanel(page);
+  await page.locator('[data-koala-card-row="routines"]').click();
+  await expect(page.getByTestId("routine-create-button")).toBeVisible();
+}
+
+/** Koala, second look: shows the whole list of routines, from the card's row when it is home. */
+export async function showRoutineList(page: Page) {
+  const create = page.getByTestId("routine-create-button");
+  if (!(await create.isVisible())) await page.locator('[data-koala-card-row="routines"]').click();
+  await expect(create).toBeVisible();
+}
+
+/**
+ * Koala, second look: «Connect apps» is a row of the account menu, which the company's capsule
+ * opens (the list has no foot any more).
+ */
+export async function openConnectApps(page: Page) {
+  await page.locator("[data-koala-company]").first().click();
+  await page.locator("[data-koala-menu-connect]").click();
+}
+
 /** Opens the bot panel and unfolds its Settings (model, switches, instructions, memory). */
 export async function openBotSettings(page: Page) {
   await openBotPanel(page);

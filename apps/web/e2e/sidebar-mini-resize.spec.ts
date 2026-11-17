@@ -88,7 +88,8 @@ test("sidebar rail keeps chats interactive and remembers a dragged width", async
   await page.getByTestId("minimize-bots-sidebar").click();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Open navigation" }).click();
-  await expect(sidebar).toHaveCSS("width", "316px");
+  // Koala, second look: on a phone the list of agents is the whole page.
+  await expect(sidebar).toHaveCSS("width", "390px");
   await expect(sidebar.getByTestId("sidebar-search-trigger")).toBeVisible();
   await expect(sidebar.getByRole("textbox", { name: "Search", exact: true })).toHaveCount(0);
   await expect(row.locator("[data-roster-bot-name]")).toBeVisible();

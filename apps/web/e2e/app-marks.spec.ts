@@ -7,6 +7,10 @@ const apps = ["gmail", "notion", "github"];
 const catalogApps = ["gmail", "obscure-app", "notion", "github"];
 test.use({ deviceScaleFactor: 3 });
 
+// Koala: «Connect apps» is a plain row without app marks since the first look (SidebarFooter
+// test), and a row of the account menu since the second; the marks this test draws are gone.
+test.skip(true, "Koala: «Connect apps» carries no app marks (first look, owner's decision)");
+
 for (const theme of ["light", "dark"]) {
   test(`familiar app suggestions share a plate and separating ring in ${theme}`, async ({
     page,
