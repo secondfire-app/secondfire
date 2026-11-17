@@ -66,20 +66,26 @@ export async function koalaUsePrepareFile(ctx: RunContext, request: ToolRequest)
   request.effectRequest = request.args;
   request.heldForApproval = true;
   request.koalaUseConsent = "file";
+  // Team computers expose common paths through shared/ and bots/ to other agents too.
+  const company = edit.common && ctx.computer.mode === "team";
   request.fleetSummary = {
     useConsent: {
       operation: edit.common ? "publish" : "edit",
       subject: "file",
-      audience: edit.common
-        ? { kind: "agents", names: [ctx.bot.name] }
-        : { kind: "chat", name: edit.title ?? "" },
+      audience: company
+        ? { kind: "company" }
+        : edit.common
+          ? { kind: "agents", names: [ctx.bot.name] }
+          : { kind: "chat", name: edit.title ?? "" },
       preview: [edit.path, edit.content],
     },
     title: edit.common ? "Make this file common?" : "Update this shared file?",
     lines: [
-      edit.common
-        ? `Everyone who uses ${ctx.bot.name} will see it.`
-        : `People who read the chat ${edit.title ?? "Chat"} will see it.`,
+      company
+        ? "Everyone in the company will see it."
+        : edit.common
+          ? `Everyone who uses ${ctx.bot.name} will see it.`
+          : `People who read the chat ${edit.title ?? "Chat"} will see it.`,
       edit.path,
       edit.content,
     ],

@@ -268,6 +268,21 @@ suite("Koala file isolation on restricted PostgreSQL and real resolved paths", (
       "Exact new common file text",
     );
   });
+  it.each(["common/shared/audience.txt", "common/agent-audience.txt"])(
+    "discloses the company audience for a team-computer publication at %s",
+    async (filePath) => {
+      const run = ctx("M");
+      run.computer.mode = "team";
+      const request = {
+        name: "write_file",
+        args: { path: filePath, content: "Exact company-visible file text" },
+      } as unknown as ToolRequest;
+      await worker(() => koalaUsePrepareConsent(run, request));
+      expect(request.koalaUseConsent).toBe("file");
+      expect(request.fleetSummary?.useConsent?.audience).toEqual({ kind: "company" });
+      expect(request.fleetSummary?.lines).toContain("Everyone in the company will see it.");
+    },
+  );
   it("copies an attachment into its chat instead of the common agent home", async () => {
     const artifact = await worker(() =>
       fixture.db.artifact.create({
