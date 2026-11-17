@@ -197,3 +197,9 @@ Parole dell'owner: «Immagino che dobbiamo avere il nostro server koala non deve
 Deciso dall'owner: Koala gira su un nostro server; si parte con un server unico per tutti i clienti (aziende separate dentro), server dedicato come opzione a pagamento; assistenza a due livelli (salute sempre visibile a noi senza contenuti; contenuti solo con il sì del cliente, a tempo, con registro); in più un canale «Assistenza» dentro Koala per parlare cliente e noi nei due sensi.
 
 Non deciso: l'acquisto del server (spesa: serve un sì su una cifra precisa). Restano aperte le tre domande per Jack (contratto, chat dei dipendenti, emergenza).
+
+## 17/11/2026 — L'owner chiede dov'è la revisione grafica
+
+Parole dell'owner: «Ti avevo chiesto anche una revisione grafica non mi hai portato nessun risultato da valutare».
+
+Nel diario e nella conversazione di questa chat non c'è una richiesta di revisione grafica generale: ci sono solo disegni di Leonardo per singole pagine. Chi guida la tratta come richiesta valida da oggi: catture di tutto il prodotto su telefono e schermo largo, revisione di Leonardo, risultato portato all'owner da valutare.
