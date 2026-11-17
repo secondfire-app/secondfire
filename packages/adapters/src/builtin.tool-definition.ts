@@ -775,7 +775,7 @@ export const builtinAgentTools: ConnectorTool[] = [
       properties: {
         make_common: {
           type: "boolean",
-          description: "Ask the person to share this fact with everyone who uses this agent.",
+          description: "Ask permission to share with all agent users.",
         },
         content: { type: "string" },
         old_text: { type: "string" },

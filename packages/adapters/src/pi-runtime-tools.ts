@@ -392,6 +392,7 @@ function toAgentTool(
         return {
           content: String(raw.content ?? ""),
           ...(typeof raw.old_text === "string" && raw.old_text ? { old_text: raw.old_text } : {}),
+          ...(typeof raw.make_common === "boolean" ? { make_common: raw.make_common } : {}),
         };
       }
       if (tool.name === "request_takeover") {
