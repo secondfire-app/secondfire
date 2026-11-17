@@ -247,3 +247,9 @@ Richiesto: (1) a Leonardo varianti più approfondite dei koala: grafica, persona
 Sull'app l'owner ha aggiunto: «Molte app su Mac basta scaricare il .dmg dal sito non dall'app store inoltre mi hanno detto che per l'app iOS "Sì, potete testarla gratis in due usando ciascuno il proprio account Apple gratuito e installando l'app direttamente sui rispettivi iPhone tramite Xcode."» Quindi: vuole anche l'app per iPhone in prova gratuita, per sé e per Jack.
 
 L'owner ha aggiunto: «Anche per la web app oltre all'ultima revisione grafica voglio un confronto su come farebbe Apple». Quindi: per la web app, schermata per schermata, com'è dopo la revisione e come la farebbe Apple.
+
+## 17/11/2026 — Koala: faccette con naso morbido, accessori da rifare meglio
+
+Parole dell'owner: «Allora a me piace molto il koala a faccette ma non è male anche quello morbido e se facessimo un mix koala a faccette e naso morbido? L'idea degli accessori è grandiosa ma vanno creati molto meglio alcuni non si capisce manco cosa sono».
+
+Deciso: accessori sì. Da provare: koala a faccette con il naso morbido. Gli accessori vanno ridisegnati finché si capisce che cosa sono. Lo sfondo colorato resta da decidere.
