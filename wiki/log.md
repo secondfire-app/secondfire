@@ -237,3 +237,9 @@ Richiesto: (1) ogni funzione in cui Grok Bot è più forte, spiegata e con il mo
 Parole dell'owner: «Puoi riscrivere la lista in un modo migliore usando anche un vocabolario e modi di dire Italiani e non tradotti dall'inglese e con esempio pratico e aggiungenti la fattibilità e come si può implementare. L'obiettivo è girarla anche a jack in modo che io possa discuterne con lui aggiungerei anche cosa fa già koala tutte le funzioni. Voglio che pensi molto in grande jack ci tiene particolarmente all'identita dei dipendenti "virtuali" deve essere uno strumento che una pmi pagherebbe tanto di più che il classico Claude, gpt etc etc deve effettivamente avere un valore aggiunto importante anche il discorso che ogni agente può avere il proprio pc o comandare quello di un utente e magari poter installare il sistema operativo più adatto a loro pensando anche di utilizzare il loro programmi e sicuramente alcuni non saranno dotati di un collegamento».
 
 Indicazioni di prodotto da tenere: Jack tiene all'identità dei «dipendenti virtuali»; Koala deve valere per una PMI molto più di un assistente generico; ogni agente con il suo computer o alla guida di quello di una persona, con il sistema operativo adatto, per usare anche i programmi dell'azienda che non hanno un collegamento.
+
+## 17/11/2026 — Koala più curati e app per Mac
+
+Parole dell'owner: «Perfetto intanto che discuto con jack sulle nuove funzioni puoi preparare creare varianti per andare ancora più nel dettaglio sui koala lato grafico, personalizzazioni , movimenti, gif, etc etc voglio che dia l'idea anche l'app in sé che l'abbia disegnata Apple. Inoltre puoi creare intanto l'app da scaricare su Mac ?»
+
+Richiesto: (1) a Leonardo varianti più approfondite dei koala: grafica, personalizzazioni, movimenti, animazioni; e un livello di cura dell'app «come se l'avesse disegnata Apple»; (2) l'app di Koala da scaricare sul Mac.
