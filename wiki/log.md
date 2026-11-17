@@ -243,3 +243,5 @@ Indicazioni di prodotto da tenere: Jack tiene all'identità dei «dipendenti vir
 Parole dell'owner: «Perfetto intanto che discuto con jack sulle nuove funzioni puoi preparare creare varianti per andare ancora più nel dettaglio sui koala lato grafico, personalizzazioni , movimenti, gif, etc etc voglio che dia l'idea anche l'app in sé che l'abbia disegnata Apple. Inoltre puoi creare intanto l'app da scaricare su Mac ?»
 
 Richiesto: (1) a Leonardo varianti più approfondite dei koala: grafica, personalizzazioni, movimenti, animazioni; e un livello di cura dell'app «come se l'avesse disegnata Apple»; (2) l'app di Koala da scaricare sul Mac.
+
+Sull'app l'owner ha aggiunto: «Molte app su Mac basta scaricare il .dmg dal sito non dall'app store inoltre mi hanno detto che per l'app iOS "Sì, potete testarla gratis in due usando ciascuno il proprio account Apple gratuito e installando l'app direttamente sui rispettivi iPhone tramite Xcode."» Quindi: vuole anche l'app per iPhone in prova gratuita, per sé e per Jack.
