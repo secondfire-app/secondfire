@@ -205,8 +205,8 @@ for (const width of [393, 1280])
         await expect(page.getByRole("button", { name: "Chi può usarlo" })).toBeVisible();
         await capture(page, [10], width, dark);
         // Second look: «Chi può usarlo» is the first row of the card's home and nowhere else.
-        // An inner view («Pagine») has a key back to the home.
-        await page.getByRole("tab", { name: "Pagine", exact: true }).click();
+        // The card's rows open the panel's views; an inner view («Pagine») has a key back.
+        await page.locator('[data-koala-card-row="pages"]').click();
         await expect(page.getByTestId("koala-access-entry-bar")).toBeHidden();
         await extra(page, "pillola-altra-scheda", width, dark);
         await page.locator("[data-koala-card-back]").click();

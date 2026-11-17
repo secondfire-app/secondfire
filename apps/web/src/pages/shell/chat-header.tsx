@@ -61,7 +61,12 @@ export function ChatHeader({
         </Button>
       </div>
       {/* Koala: the capsule opens «Nuova chat», the agent's chats and the panel. */}
-      <KoalaChatNameMenu inGroup={inGroup} bot={active} onOpenPanel={onTogglePanel}>
+      <KoalaChatNameMenu
+        inGroup={inGroup}
+        bot={active}
+        panelOpen={panelOpen}
+        onOpenPanel={onTogglePanel}
+      >
         <Button
           variant="floating"
           data-testid="bot-settings-trigger"

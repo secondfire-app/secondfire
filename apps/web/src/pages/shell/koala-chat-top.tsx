@@ -35,6 +35,7 @@ import {
 import type { ReactElement } from "react";
 import { cloneElement, useEffect, useState } from "react";
 import { useKoalaAccessMutation } from "../../components/koala-access-ui";
+import { koalaOpenCardHome } from "./koala-card-home";
 import { setKoalaModelAnchor, useKoalaModelDoor } from "./koala-chat-model-door";
 import { useKoalaChatsContext } from "./koala-chats-data";
 import { KoalaChatRename, koalaChatNamedByDay, useKoalaChatTitle } from "./koala-chats-ui";
@@ -161,11 +162,14 @@ export function KoalaChatSharingPill() {
 export function KoalaChatNameMenu({
   inGroup,
   bot,
+  panelOpen = false,
   onOpenPanel,
   children,
 }: {
   inGroup: boolean;
   bot: Pick<Bot, "id" | "name"> | undefined;
+  /** With the panel open the row only brings the card back to its home. */
+  panelOpen?: boolean;
   onOpenPanel: () => void;
   children: ReactElement<{ onClick?: unknown; "aria-expanded"?: unknown }>;
 }) {
@@ -235,7 +239,13 @@ export function KoalaChatNameMenu({
           {agent.canCreate ? (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuItem data-koala-menu-action="panel" onClick={onOpenPanel}>
+              <DropdownMenuItem
+                data-koala-menu-action="panel"
+                onClick={() => {
+                  koalaOpenCardHome();
+                  if (!panelOpen) onOpenPanel();
+                }}
+              >
                 <Users aria-hidden="true" />
                 {t`Agent panel`}
               </DropdownMenuItem>
@@ -301,7 +311,10 @@ export function KoalaChatEndKeys({
         data-testid="koala-panel-key"
         aria-label={inGroup ? t`Group settings` : t`Agent panel`}
         aria-expanded={panelOpen}
-        onClick={onTogglePanel}
+        onClick={() => {
+          if (!panelOpen && !inGroup) koalaOpenCardHome();
+          onTogglePanel();
+        }}
         className="app-no-drag hidden md:inline-flex"
       >
         <PanelRight aria-hidden="true" />

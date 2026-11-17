@@ -1,3 +1,4 @@
+import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot, KoalaEffectiveAccess } from "@rakazo/contracts";
 import { BotAvatar, Button } from "@rakazo/ui-web";
@@ -28,6 +29,19 @@ const PagesList = lazyComponent(() =>
   import("./pages/PagesList").then((module) => module.PagesList),
 );
 const AccessPanelContext = createContext<(() => void) | null>(null);
+/** Who can use the agent, in a few words, for the card's first row; null when there is no short answer. */
+const AccessValueContext = createContext<string | null>(null);
+
+/**
+ * The card's first row, «Who can use it»: how to open it and the value to show on its right.
+ * Null where the entry is not offered today (one person alone, or a viewer who does not manage
+ * the agent).
+ */
+export function useKoalaAccessRow(): { open: () => void; value: string | null } | null {
+  const open = useContext(AccessPanelContext);
+  const value = useContext(AccessValueContext);
+  return open ? { open, value } : null;
+}
 type PanelProps = {
   bot: Bot;
   /** The tab of the management panel; the pill under the name lives only in "settings". */
@@ -58,8 +72,6 @@ function AccessEntryPill({ className, onClick }: { className: string; onClick: (
       type="button"
       className={`inline-flex h-[26px] items-center gap-1.5 rounded-full border border-border px-2.5 text-body-sm font-medium hover:bg-muted ${className}`}
       data-koala-touch
-      data-koala-card-access=""
-      data-koala-row="card"
       onClick={onClick}
     >
       <Users size={13} />
@@ -137,12 +149,28 @@ export function koalaAccessBotSettings<P extends PanelProps>(Original: Component
     // left on it reopens on the profile instead.
     const view =
       props.view === "computer" && koalaComputersOff(props.computer) ? "settings" : props.view;
+    // The value on the row's right, from the grants the manager already reads in the access
+    // view: the whole company, the one team or person, how many teams and people, or nobody
+    // beyond the owner and the administrators.
+    const grants = agent.data.grants;
+    const only = grants.length === 1 ? grants[0] : undefined;
+    const accessValue = grants.some((grant) => grant.recipient === "everyone")
+      ? t`Everyone in the company`
+      : !grants.length
+        ? t`Owner and administrators`
+        : only?.recipient === "team"
+          ? (company.data.teams.find((team) => team.id === only.teamId)?.name ?? null)
+          : only?.recipient === "user"
+            ? (company.data.people.find((person) => person.userId === only.userId)?.name ?? null)
+            : plural(grants.length, { one: "# team or person", other: "# teams and people" });
     return (
-      <AccessPanelContext.Provider value={shared ? () => setSharing(true) : null}>
-        {/* One pill only: the panel draws it under its tabs (`KoalaAccessEntry bar`), or under
+      <AccessValueContext.Provider value={shared ? accessValue : null}>
+        <AccessPanelContext.Provider value={shared ? () => setSharing(true) : null}>
+          {/* One pill only: the panel draws it under its tabs (`KoalaAccessEntry bar`), or under
             the koala on the tab that shows it. */}
-        <Original {...props} view={view} />
-      </AccessPanelContext.Provider>
+          <Original {...props} view={view} />
+        </AccessPanelContext.Provider>
+      </AccessValueContext.Provider>
     );
   };
 }

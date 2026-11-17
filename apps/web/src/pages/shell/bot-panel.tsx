@@ -54,8 +54,14 @@ import {
   ToolsGroup,
   VoiceRow,
 } from "./bot-settings-sections";
-import { KoalaCardBack, KoalaCardName, useKoalaCardKoala } from "./koala-card";
-import { KoalaChecksTab, KoalaChecksTabLabel, koalaPanelTabsClass } from "./koala-check-tab";
+import { KoalaCardBack, KoalaCardName, KoalaCardRows, useKoalaCardKoala } from "./koala-card";
+import { useKoalaCardHome } from "./koala-card-home";
+import {
+  KoalaChecksTab,
+  KoalaChecksTabLabel,
+  koalaComputersOff,
+  koalaPanelTabsClass,
+} from "./koala-check-tab";
 import { KoalaHead } from "./koala-look";
 
 const ScratchpadSection = lazyComponent(() =>
@@ -556,6 +562,7 @@ function BotManagementSettings({
   const email = useQuery(queries.bots.emailAddress.queryOptions({ input: { botId: bot.id } })).data;
   const routineCount = routines?.routines.length ?? 0;
   const koalaCardKoala = useKoalaCardKoala();
+  useKoalaCardHome(view, onViewChange);
   const headerButtons = (
     <Button
       variant="ghost"
@@ -714,6 +721,7 @@ function BotManagementSettings({
                 <KoalaCardName
                   name={nameField}
                   duty={description}
+                  status={bot.status}
                   onEdit={() => {
                     setSettingsOpen(true);
                     requestAnimationFrame(() =>
@@ -724,7 +732,6 @@ function BotManagementSettings({
                   }}
                 />
               ) : null}
-              <KoalaAccessEntry />
               {email && (email.address || claimingEmail) ? (
                 <div data-testid="bot-email" className="mt-2 w-full max-w-sm text-left">
                   <BotEmailAddressField
@@ -735,6 +742,30 @@ function BotManagementSettings({
                 </div>
               ) : null}
             </div>
+            {/* Koala: the card's groups of rows. Each row opens what the panel already has. */}
+            {view === "settings" ? (
+              <KoalaCardRows
+                bot={bot}
+                computer={computer && !koalaComputersOff(computer) ? computer : null}
+                routinesActive={
+                  routines
+                    ? routines.routines.filter((routine) => routine.active).length
+                    : undefined
+                }
+                checksLabel={<KoalaChecksTabLabel botId={bot.id} />}
+                notify={notifyOnFinish}
+                onNotify={(checked) => {
+                  setNotifyOnFinish(checked);
+                  void enqueueSave({ notifyOnFinish: checked });
+                }}
+                onView={(next) => onViewChange?.(next)}
+                onModel={() => {
+                  modelFocusPending.current = true;
+                  setSettingsOpen(true);
+                }}
+                onLeave={() => onClose?.()}
+              />
+            ) : null}
             <div data-koala-card-previews="" className="space-y-6">
               {computer ? (
                 <PanelSection label={<Trans>Computer</Trans>}>{computer}</PanelSection>

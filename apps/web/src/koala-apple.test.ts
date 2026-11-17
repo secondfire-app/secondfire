@@ -308,10 +308,27 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
   ],
   ["apps/web/src/pages/shell/bot-panel.tsx", "data-koala-card-fold", "[data-koala-card-fold]"],
   ["apps/web/src/pages/shell/bot-panel.tsx", "<KoalaCardName", "[data-koala-card-name]"],
+  ["apps/web/src/pages/shell/bot-panel.tsx", "<KoalaCardRows", "[data-koala-card-row]"],
   [
-    "apps/web/src/components/koala-access-panel.tsx",
-    "data-koala-card-access",
-    "[data-koala-card-access]",
+    "apps/web/src/pages/shell/bot-panel.tsx",
+    "useKoalaCardHome(view, onViewChange)",
+    "[data-koala-card-view]",
+  ],
+  ["apps/web/src/pages/shell/koala-card.tsx", "data-koala-card-group", "[data-koala-card-group]"],
+  [
+    "apps/web/src/pages/shell/koala-card.tsx",
+    'data-koala-card-pill="state"',
+    '[data-koala-card-pill="state"]',
+  ],
+  [
+    "apps/web/src/pages/ResizableSidePanel.tsx",
+    'aria-orientation="vertical"',
+    'hr[aria-orientation="vertical"]',
+  ],
+  [
+    "apps/web/src/pages/ResizableSidePanel.tsx",
+    '"--panel-width": `${width}px`',
+    "--panel-width: 380px !important",
   ],
   [
     "apps/web/src/components/koala-access-panel.tsx",
