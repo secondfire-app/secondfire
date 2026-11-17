@@ -2,6 +2,7 @@
 @import "@rakazo/ui-web/styles.css";
 @import "./koala-phone.css";
 @import "./koala-theme.css";
+@import "./koala-apple.css";
 
 @source "../../packages/ui-web/src/**/*.{ts,tsx}";
 @source "./src/**/*.{ts,tsx}";

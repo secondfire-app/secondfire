@@ -291,6 +291,7 @@ export const MessageView = memo(function MessageView({
           <div className="flex w-fit max-w-full justify-start [@media(hover:none)]:w-full">
             <div
               data-testid="message-bot-bubble"
+              data-koala-bubble="agent"
               className="max-w-full space-y-2.5 rounded-2xl bg-muted px-[18px] py-3 text-body-lg text-foreground"
               dir="auto"
             >
@@ -456,6 +457,7 @@ export const MessageView = memo(function MessageView({
               >
                 <div
                   data-testid="message-bot-bubble"
+                  data-koala-bubble="agent"
                   className="max-w-full rounded-2xl bg-muted px-[18px] py-3 text-body-lg text-foreground"
                   dir="auto"
                 >
@@ -596,6 +598,7 @@ export const MessageView = memo(function MessageView({
               >
                 <div
                   data-testid="message-user-bubble"
+                  data-koala-bubble="user"
                   data-quote-message-id={quoteMessageId}
                   className={cn(
                     "max-w-full whitespace-pre-wrap wrap-anywhere rounded-2xl px-[18px] py-3 text-body-lg",
@@ -624,6 +627,7 @@ export const MessageView = memo(function MessageView({
               >
                 <div
                   data-testid="message-bot-bubble"
+                  data-koala-bubble="agent"
                   className="max-w-full rounded-2xl bg-muted px-[18px] py-3 text-body-lg text-foreground"
                   dir="auto"
                 >

@@ -12,7 +12,7 @@ describe("index.html theme bootstrap", () => {
   const script = read("../../public/theme.js");
 
   it("uses the web background tokens for theme-color", () => {
-    // Koala: in dark the page is the fork's #121212 (koala-theme.css), a step lighter than the
+    // Koala: in dark the page is the fork's #0e0e0e (koala-theme.css), a step lighter than the
     // original's; the phone's bar takes the page's colour, so it is pinned to that file.
     const koalaDark = read("../koala-theme.css").match(
       /\[data-theme="dark"\] \{\s*--background: (#[0-9a-f]{6});/,

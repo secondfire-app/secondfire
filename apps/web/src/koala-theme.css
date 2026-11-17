@@ -482,14 +482,14 @@
 }
 
 /* --- 11. Dark theme ----------------------------------------------------------------------- */
-/* The page and the agent's panel are a step lighter than the menu, so they part from it: page
-   and panel #121212, menu #0a0a0a, the chosen row #242424. The border stays the original's
+/* The list and the chat are #0e0e0e (second look, 17/11/2026); the menu on a wide screen is a
+   page of groups, #0a0a0a; the chosen row #242424. The border stays the original's
    translucent one (it reads #2a2a2a on the page and stays visible on a grey box, where an
    opaque #2a2a2a would vanish); the menu's own line is brought to the same #2a2a2a / #e3e3e3.
    A pop-up takes the «riquadro» colour; the veil is 45% black, 60% in dark. */
 :root,
 [data-theme="dark"] {
-  --background: #121212;
+  --background: #0e0e0e;
   --sidebar: #0a0a0a;
   --sidebar-accent: #242424;
   --sidebar-border: #f5f5f521;
@@ -528,15 +528,10 @@
     padding-inline: max(24px, calc((100% - 760px) / 2));
   }
 }
-/* A bubble's frame (transcript.tsx marks it): the bubble of who writes takes 82% of the column
-   at most, on the right; the agent's 82% on a phone and the whole column on a wide screen. */
+/* A bubble's frame (transcript.tsx marks it): a bubble takes 82% of the column at most on a
+   phone; koala-apple.css sets 72% on a wide screen. */
 [data-koala-frame] {
   max-width: 82%;
-}
-@media (min-width: 768px) {
-  [data-koala-frame="agent"] {
-    max-width: 100%;
-  }
 }
 /* A frame that holds a card (a draft, a page, a computer, an app to connect) takes the whole
    column; the text bubble inside it keeps its 82% on a phone. */

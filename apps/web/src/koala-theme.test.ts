@@ -164,9 +164,9 @@ describe("koala-theme.css", () => {
     );
   });
 
-  it("keeps the dark page a step lighter than the menu, with the original's translucent border", () => {
+  it("keeps the dark page apart from the menu, with the original's translucent border", () => {
     expect(theme).toMatch(
-      /\[data-theme="dark"\] \{\s*--background: #121212;\s*--sidebar: #0a0a0a;/,
+      /\[data-theme="dark"\] \{\s*--background: #0e0e0e;\s*--sidebar: #0a0a0a;/,
     );
     expect(theme).not.toMatch(/--border:/);
   });

@@ -1,0 +1,115 @@
+/*
+ * Koala: the second look, approved on 17/11/2026 («come la farebbe Apple», sheets 40-60).
+ * It loads after koala-theme.css and builds on it.
+ *
+ * How the rules are kept from breaking the original's screens:
+ * - a rule that restyles one piece hangs on an attribute the fork puts in the component
+ *   (`data-koala-*`), never on a class of the original;
+ * - a rule that touches every button, row or window sits in `@layer components` behind
+ *   `:where()`, so the classes of a single component still win.
+ */
+
+/* --- The pieces of the language ---------------------------------------------------------- */
+/* Dark first, as in the shared palette: the light block must come after `:root`. */
+:root,
+[data-theme="dark"] {
+  /* Grounds: list and chat; pages of groups; a group; the agent's bubble. */
+  --koala-list: #0e0e0e;
+  --koala-groups: #0a0a0a;
+  --koala-card: #1c1c1e;
+  --koala-bubble: #1f1f21;
+  --koala-row-pressed: #2a2a2d;
+  --koala-soft: #242426;
+  --koala-hairline: rgb(255 255 255 / 0.12);
+  /* Glass: the fill, its inner half-point border, its shadow, and the colour content fades to. */
+  --koala-glass: rgb(52 52 56 / 0.62);
+  --koala-glass-solid: #343438;
+  --koala-glass-border: rgb(255 255 255 / 0.1);
+  --koala-glass-shadow: 0 6px 22px rgb(0 0 0 / 0.5);
+  --koala-fade: 14 14 14;
+  --koala-sheet-shadow: 0 10px 40px rgb(0 0 0 / 0.6);
+}
+[data-theme="light"] {
+  --koala-list: #ffffff;
+  --koala-groups: #f2f2f4;
+  --koala-card: #ffffff;
+  --koala-bubble: #f0f0f2;
+  --koala-row-pressed: #e9e9ec;
+  --koala-soft: #efeff1;
+  --koala-hairline: rgb(0 0 0 / 0.1);
+  --koala-glass: rgb(255 255 255 / 0.72);
+  --koala-glass-solid: #ffffff;
+  --koala-glass-border: rgb(0 0 0 / 0.07);
+  --koala-glass-shadow: 0 6px 22px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.06);
+  --koala-fade: 255 255 255;
+  --koala-sheet-shadow: 0 10px 40px rgb(0 0 0 / 0.14), 0 1px 3px rgb(0 0 0 / 0.06);
+}
+:root {
+  /* Movement (principi.txt): three curves, five durations. */
+  --koala-ease: cubic-bezier(0.2, 0, 0, 1);
+  --koala-ease-out: cubic-bezier(0.4, 0, 1, 1);
+  --koala-spring: cubic-bezier(0.2, 1.2, 0.3, 1);
+  --koala-t-touch: 120ms;
+  --koala-t-small: 200ms;
+  --koala-t-drawer: 300ms;
+  --koala-t-sheet: 350ms;
+  --koala-t-spring: 420ms;
+}
+
+/* --- 3. Large bubbles -------------------------------------------------------------------- */
+/* Text 17 on a 23 line, 11 and 16 inside, radius 22, 82% of the column at most. The bubble of
+   who writes keeps the agent's colour (the original's behaviour). */
+[data-koala-bubble] {
+  padding: 11px 16px;
+  border-radius: 22px;
+  font-size: 17px;
+  line-height: 23px;
+  letter-spacing: -0.011em;
+}
+[data-koala-bubble="agent"] {
+  background: var(--koala-bubble);
+}
+/* A wide screen is one step down: 15 on 21, 72% at most. */
+@media (min-width: 768px) {
+  [data-koala-bubble] {
+    font-size: 15px;
+    line-height: 21px;
+    letter-spacing: normal;
+  }
+  [data-koala-frame]:not([data-koala-card]) {
+    max-width: 72%;
+  }
+}
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  [data-koala-frame]:not([data-koala-card]) {
+    max-width: min(72%, calc(100% - 6rem));
+  }
+}
+/* A reaction: a 30 x 26 token resting on the bubble's lower right corner, ringed in the page's
+   colour. The message below keeps clear of it. */
+[data-koala-reactions] {
+  position: absolute;
+  right: 12px;
+  bottom: -13px;
+  z-index: 1;
+  margin: 0;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+[data-koala-reactions] > span {
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  height: 26px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--koala-bubble);
+  box-shadow: 0 0 0 2.5px var(--background);
+  color: var(--foreground);
+  font-size: 13px;
+  line-height: 16px;
+}
+[data-message-id]:has([data-koala-reactions]) {
+  margin-bottom: 13px;
+}

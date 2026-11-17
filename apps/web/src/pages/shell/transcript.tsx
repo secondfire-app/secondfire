@@ -695,27 +695,29 @@ export const Transcript = memo(function Transcript({
                       onMarkUnread={onMarkUnread}
                       onReact={onReact}
                     />
+                    {/* Koala: the reactions sit on the bubble's lower corner (koala-apple.css). */}
+                    {!peerReceipt && messageReactions ? (
+                      <div
+                        data-testid="message-reactions"
+                        data-koala-reactions
+                        className={cn(
+                          "mt-1 flex flex-wrap gap-1",
+                          message.role === "user" && "justify-end",
+                        )}
+                      >
+                        {[...messageReactions].map(([emoji, count]) => (
+                          <span
+                            key={emoji}
+                            className="rounded-full border border-border bg-muted px-2 py-0.5 text-label"
+                          >
+                            {emoji}
+                            {count > 1 ? ` ${count}` : ""}
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
                   </div>
                 </div>
-                {!peerReceipt && messageReactions ? (
-                  <div
-                    data-testid="message-reactions"
-                    className={cn(
-                      "mt-1 flex flex-wrap gap-1",
-                      message.role === "user" && "justify-end",
-                    )}
-                  >
-                    {[...messageReactions].map(([emoji, count]) => (
-                      <span
-                        key={emoji}
-                        className="rounded-full border border-border bg-muted px-2 py-0.5 text-label"
-                      >
-                        {emoji}
-                        {count > 1 ? ` ${count}` : ""}
-                      </span>
-                    ))}
-                  </div>
-                ) : null}
               </div>
             </Fragment>
           );
