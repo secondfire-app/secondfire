@@ -4,11 +4,16 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { i18n } from "@lingui/core";
 import type { ChatModelView } from "@rakazo/contracts";
+import { ChatModelRequestSchema } from "@rakazo/contracts";
 import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { ComposerModelPickerView, nearestChatEffort } from "./koala-composer-model";
+import {
+  ComposerModelPickerView,
+  chatModelTarget,
+  nearestChatEffort,
+} from "./koala-composer-model";
 
 let root: Root;
 let container: HTMLDivElement;
@@ -375,4 +380,12 @@ it("disambiguates providers with the same displayed subscription name", async ()
     "Gemini (Lavoro)",
   ]);
   expect(groups[1]?.querySelector("p span")?.className).toContain("text-muted-foreground");
+});
+
+it("asks for the model of the agent or group, never of one chat", () => {
+  // Koala: a personal chat carries its thread id; the model choice follows the agent across chats.
+  const personal = chatModelTarget({ botId: "bot-1", threadId: "thread-1" });
+  expect(personal).toEqual({ botId: "bot-1" });
+  expect(ChatModelRequestSchema.safeParse({ target: personal }).success).toBe(true);
+  expect(chatModelTarget({ groupId: "group-1" })).toEqual({ groupId: "group-1" });
 });
