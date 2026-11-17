@@ -54,18 +54,3 @@
     display: none;
   }
 }
-
-@media (width >= 480px) {
-  .koala-chat-viewport:has([data-koala-chat-title]) [data-testid="transcript"] {
-    padding-top: 112px;
-  }
-}
-@media (width < 480px) {
-  .koala-chat-viewport [data-koala-chat-title] {
-    position: relative;
-    top: auto;
-    inset-inline: auto;
-    padding: 0 12px 10px;
-    flex-shrink: 0;
-  }
-}

@@ -113,6 +113,22 @@
 [data-message-id]:has([data-koala-reactions]) {
   margin-bottom: 13px;
 }
+/* On a touch screen the bubble's frame is as wide as the column and the keys for a message sit
+   under the bubble: the tokens take a row of their own there, on the bubble's side, and cover
+   nothing. */
+@media (hover: none) {
+  [data-koala-reactions] {
+    position: static;
+    margin-top: 6px;
+    flex-wrap: wrap;
+  }
+  [data-koala-reactions] > span {
+    box-shadow: none;
+  }
+  [data-message-id]:has([data-koala-reactions]) {
+    margin-bottom: 0;
+  }
+}
 
 /* --- 13. Movement and touch -------------------------------------------------------------- */
 /* Something answers within a tenth of a second. A button or a capsule is pressed in (0.97);
@@ -141,14 +157,16 @@
     transition-duration: 0s;
   }
 }
-/* A new bubble rises 12 and fades in, in 200ms. */
-[data-koala-frame] {
+/* A reply that is arriving rises 12 and fades in, in 200ms, once. Only the arriving message is
+   marked (its id starts with «progress:»): the saved message that takes its place, and the
+   messages of a chat that is opened, are drawn where they are. */
+[data-message-id^="progress:"] [data-koala-frame] {
   transition:
     opacity var(--koala-t-small) var(--koala-ease),
     translate var(--koala-t-small) var(--koala-ease);
 }
 @starting-style {
-  [data-koala-frame] {
+  [data-message-id^="progress:"] [data-koala-frame] {
     opacity: 0;
     translate: 0 12px;
   }
@@ -193,11 +211,11 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-koala-frame] {
+  [data-message-id^="progress:"] [data-koala-frame] {
     transition: opacity 150ms linear;
   }
   @starting-style {
-    [data-koala-frame] {
+    [data-message-id^="progress:"] [data-koala-frame] {
       translate: none;
     }
   }
@@ -400,37 +418,42 @@
    the bottom. The bottom fade hangs from the field's own box (Shell.tsx marks it), 42 above it,
    so it covers the 110 that end at the bottom of the field. At rest nothing sits under a fade:
    the first message starts below the top one and the last ends above the bottom one. */
-[data-koala-transcript]::before,
-[data-koala-chat-composer]::before {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  pointer-events: none;
-}
-[data-koala-transcript]::before {
-  top: 0;
-  z-index: 5;
-  height: 96px;
-  background: linear-gradient(
-    rgb(var(--koala-fade) / 0.96),
-    rgb(var(--koala-fade) / 0.7) 55%,
-    rgb(var(--koala-fade) / 0)
-  );
-}
-[data-koala-chat-composer]::before {
-  top: -42px;
-  bottom: 0;
-  z-index: -1;
-  background: linear-gradient(
-    rgb(var(--koala-fade) / 0),
-    rgb(var(--koala-fade) / 0.8) 55px,
-    rgb(var(--koala-fade) / 0.97) 110px
-  );
-}
-[data-koala-transcript-scroll] {
-  padding-top: 92px;
-  padding-bottom: 76px;
-  scroll-padding-top: 76px;
+/* Below 480px the head and the field are in the page's flow (koala-chat-viewport.css fixes the
+   chat to the visible screen so the keyboard never covers the field): nothing scrolls under
+   them there, so there is no fade and no room kept for one. */
+@media (width >= 480px) {
+  [data-koala-transcript]::before,
+  [data-koala-chat-composer]::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    pointer-events: none;
+  }
+  [data-koala-transcript]::before {
+    top: 0;
+    z-index: 5;
+    height: 96px;
+    background: linear-gradient(
+      rgb(var(--koala-fade) / 0.96),
+      rgb(var(--koala-fade) / 0.7) 55%,
+      rgb(var(--koala-fade) / 0)
+    );
+  }
+  [data-koala-chat-composer]::before {
+    top: -42px;
+    bottom: 0;
+    z-index: -1;
+    background: linear-gradient(
+      rgb(var(--koala-fade) / 0),
+      rgb(var(--koala-fade) / 0.8) 55px,
+      rgb(var(--koala-fade) / 0.97) 110px
+    );
+  }
+  [data-koala-transcript-scroll] {
+    padding-top: 92px;
+    padding-bottom: 76px;
+    scroll-padding-top: 76px;
+  }
 }
 /* The chat's name: 13px grey at the top of the messages; the time of day in the middle. */
 [data-koala-chat-title] {
