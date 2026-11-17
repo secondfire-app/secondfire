@@ -32,7 +32,7 @@ export function useKoalaSettingsSheet(requested: string) {
   const phone = useKoalaListPage();
   const [list, setList] = useState(() => requested === "general");
   return {
-    mark: phone ? (list ? ("list" as const) : ("section" as const)) : undefined,
+    mark: phone ? (list ? ("list" as const) : ("section" as const)) : ("window" as const),
     list: phone && list,
     phone,
     enter: () => setList(false),

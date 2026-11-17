@@ -2946,3 +2946,105 @@ button[data-koala-card-row]:focus-visible {
     display: inline-flex;
   }
 }
+
+/* --- 12. A wide screen: the settings window, and the windows in the middle in the dark ---- */
+/* Settings (SettingsOverlay.tsx, original, sheet 55): a window 860 x 600, radius 26, on the grey
+   of the groups; the column of the sections 236 wide (rows 36, radius 10, text 14; the chosen
+   one white) under a round X 36 at the top left; on the right the title 22 bold and the groups
+   as white cards without borders, rows 52 tall. The sections are the product's, in its order. */
+@media (min-width: 768px) {
+  [data-koala-settings="window"][data-koala-settings] {
+    width: min(860px, calc(100% - 2rem));
+    max-width: 860px;
+    height: min(600px, calc(100% - 2rem));
+    border: 0;
+    border-radius: 26px;
+    background: var(--koala-groups);
+  }
+  [data-koala-settings="window"] [data-testid="settings-nav"] {
+    width: 236px;
+    gap: 2px;
+    padding: 62px 12px 16px;
+    border-color: var(--koala-hairline);
+    background: transparent;
+  }
+  [data-koala-settings="window"] [data-koala-settings-item] {
+    height: 36px;
+    padding: 0 10px;
+    gap: 10px;
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 18px;
+    color: var(--foreground);
+  }
+  [data-koala-settings="window"] [data-koala-settings-item] > svg {
+    width: 17px;
+    height: 17px;
+    color: var(--koala-text-2);
+  }
+  [data-koala-settings="window"] [data-koala-settings-item][aria-current="page"] {
+    background: var(--koala-card);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  }
+  [data-koala-settings="window"] [data-koala-settings-item]:not([aria-current="page"]):hover {
+    background: var(--koala-row-pressed);
+  }
+  [data-koala-settings="window"] [data-koala-settings-close] {
+    position: absolute;
+    z-index: 2;
+    top: 14px;
+    inset-inline-start: 14px;
+    width: 36px;
+    height: 36px;
+    border-radius: 18px;
+    background: var(--koala-card);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
+  }
+  [data-koala-settings="window"] [data-koala-settings-head] {
+    border-bottom: 0;
+    padding: 26px 32px 10px;
+  }
+  [data-koala-settings="window"] [data-koala-settings-head] [data-slot="dialog-title"] {
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: 700;
+  }
+  [data-koala-settings="window"] [data-koala-settings-scroll=""] {
+    padding: 6px 32px 32px;
+  }
+  [data-koala-settings="window"] [data-koala-settings-card] {
+    border: 0;
+    border-radius: 14px;
+    background: var(--koala-card);
+  }
+  [data-koala-settings="window"] [data-koala-settings-card] > * + * {
+    border-color: var(--koala-hairline);
+  }
+  [data-koala-settings="window"] [data-koala-settings-group-title] {
+    padding-inline: 12px;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 400;
+    color: var(--koala-text-2);
+  }
+  [data-koala-settings="window"] [data-koala-settings-row] {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 52px;
+    padding: 8px 16px;
+  }
+  /* In the dark, a window in the middle has its own ground (#141416) and a border of one point
+     at 13% white; its groups and its chosen row are #232326: on the dark veil the groups' ground
+     alone would not stand out. */
+  [data-theme="dark"]
+    :is([data-koala-settings="window"], [data-koala-new-agent], [data-koala-connections]) {
+    --koala-groups: #141416;
+    --koala-card: #232326;
+    --koala-row-pressed: #2c2c30;
+    box-shadow:
+      0 0 0 1px rgb(255 255 255 / 0.13),
+      0 24px 70px rgb(0 0 0 / 0.6);
+  }
+}

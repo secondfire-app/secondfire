@@ -590,6 +590,47 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     'data-slot="sidebar-inner"',
     '[data-slot="sidebar-inner"]',
   ],
+  // 12. A wide screen: the settings window.
+  [
+    "apps/web/src/pages/koala-settings-sheet.tsx",
+    '"window" as const',
+    '[data-koala-settings="window"]',
+  ],
+  [
+    "apps/web/src/pages/SettingsOverlay.tsx",
+    "data-koala-settings-item",
+    "[data-koala-settings-item]",
+  ],
+  [
+    "apps/web/src/pages/SettingsOverlay.tsx",
+    "data-koala-settings-head",
+    "[data-koala-settings-head]",
+  ],
+  [
+    "apps/web/src/pages/SettingsOverlay.tsx",
+    "data-koala-settings-close",
+    "[data-koala-settings-close]",
+  ],
+  [
+    "apps/web/src/pages/SettingsOverlay.tsx",
+    "data-koala-settings-scroll",
+    '[data-koala-settings-scroll=""]',
+  ],
+  [
+    "apps/web/src/components/SettingsRows.tsx",
+    "data-koala-settings-card",
+    "[data-koala-settings-card]",
+  ],
+  [
+    "apps/web/src/components/SettingsRows.tsx",
+    "data-koala-settings-group-title",
+    "[data-koala-settings-group-title]",
+  ],
+  [
+    "apps/web/src/components/SettingsRows.tsx",
+    "data-koala-settings-row",
+    "[data-koala-settings-row]",
+  ],
   // 13. Movement: the original's own slot names (fragile).
   ["packages/ui-web/src/components/ui/button.tsx", 'data-slot="button"', '[data-slot="button"]'],
   [

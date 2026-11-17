@@ -334,6 +334,7 @@ export function SettingsOverlay({
                     key={item.id}
                     type="button"
                     data-testid={`settings-nav-${item.id}`}
+                    data-koala-settings-item=""
                     aria-current={active ? "page" : undefined}
                     disabled={panelBusy}
                     onClick={() => onSectionChange(item.id)}
@@ -364,6 +365,7 @@ export function SettingsOverlay({
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <div
               data-testid="settings-header"
+              data-koala-settings-head=""
               className="flex shrink-0 items-start justify-between gap-4 border-b border-border px-6 pb-5 pt-6 sm:px-8 sm:pt-7"
             >
               <div className="flex min-w-0 items-center gap-2">
@@ -396,7 +398,7 @@ export function SettingsOverlay({
               <DialogClose
                 aria-label={closeLabel}
                 disabled={panelBusy}
-                render={<Button variant="ghost" size="icon-sm" />}
+                render={<Button variant="ghost" size="icon-sm" data-koala-settings-close="" />}
               >
                 <XIcon />
               </DialogClose>
@@ -406,6 +408,7 @@ export function SettingsOverlay({
               <div
                 key={spaceId ?? "selected"}
                 data-testid="settings-scroll"
+                data-koala-settings-scroll={section === "memory" ? "own" : ""}
                 className={`min-h-0 flex-1 ${
                   section === "memory"
                     ? "flex flex-col overflow-hidden"
