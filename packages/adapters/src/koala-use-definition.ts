@@ -1,0 +1,18 @@
+import type { ConnectorTool } from "@rakazo/adapter-kit";
+
+export const koalaUsePromotionDefinition: ConnectorTool = {
+  name: "koala_make_common",
+  description:
+    "Make an existing scratchpad item, ticket or comment common to the agent. From a private chat this asks the person and shows the exact content first. A comment on a private ticket asks once for both; other comments stay private. Without yes nothing changes.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      kind: { type: "string", enum: ["scratchpad", "ticket", "comment"] },
+      id: {
+        type: "string",
+        description: "The saved item's id, returned by its save or read tool.",
+      },
+    },
+    required: ["kind", "id"],
+  },
+};

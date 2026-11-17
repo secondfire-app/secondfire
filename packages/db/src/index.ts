@@ -60,6 +60,7 @@ export { koalaUseApprovedCommon } from "./koala-use-common.js";
 export * from "./koala-use-board-events.js";
 export * from "./koala-use-edits.js";
 export * from "./koala-use-origin.js";
+export * from "./koala-use-promotion.js";
 export * from "./koala-use-records.js";
 export * from "./memory-config.js";
 export * from "./message-blocks.js";

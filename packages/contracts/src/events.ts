@@ -4,6 +4,7 @@ import { botSecretDestinationSchema, LoginFieldLabels, OneTimeCodeTarget } from 
 import { Id, ThinkingLevelSchema } from "./ids.js";
 import { KoalaEmailDraftSchema } from "./koala-access-email.js";
 import { KoalaApprovalSummarySchema } from "./koala-approval-summary.js";
+import { KoalaUseConsentSchema } from "./koala-use-ui.js";
 import { McpTransportSchema } from "./mcp.js";
 import { McpAppCspSchema } from "./mcp-app.js";
 import { PAGE_TITLE_MAX_LENGTH } from "./pages.js";
@@ -153,6 +154,7 @@ export const MessageBlock = z.discriminatedUnion("kind", [
     detail: z.string().optional(),
     detailFormat: z.enum(["text", "code"]).optional(),
     approvalSummary: KoalaApprovalSummarySchema.optional(),
+    useConsent: KoalaUseConsentSchema.optional(),
     /** On a payment card, the order as the page shows it, drawn as a receipt in place of `detail`. */
     receipt: AskReceipt.optional(),
     input: z.enum(["text", "secret"]).optional(),

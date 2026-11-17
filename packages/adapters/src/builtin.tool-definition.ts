@@ -31,6 +31,7 @@ import { z } from "zod";
 import { allowPrivateHttpSecretOrigins } from "./bot-secrets.js";
 import { BROWSER_ACT_KINDS } from "./browser-tools.js";
 import { koalaEmailDraftDefinition } from "./koala-access-email-definition.js";
+import { koalaUsePromotionDefinition } from "./koala-use-definition.js";
 import { SCHEDULE_TIMING_FIELDS } from "./schedule-tools.js";
 import { SCRATCHPAD_NOTES_MAX_LENGTH, SCRATCHPAD_TITLE_MAX_LENGTH } from "./scratchpad-tools.js";
 import { messageUserMaxLength } from "./user-progress.js";
@@ -253,6 +254,7 @@ const fleetGroupTargetProperties = {
 
 export const builtinAgentTools: ConnectorTool[] = [
   koalaEmailDraftDefinition,
+  koalaUsePromotionDefinition,
   {
     name: "generate_image",
     description:
@@ -771,6 +773,10 @@ export const builtinAgentTools: ConnectorTool[] = [
     inputSchema: {
       type: "object",
       properties: {
+        make_common: {
+          type: "boolean",
+          description: "Ask the person to share this fact with everyone who uses this agent.",
+        },
         content: { type: "string" },
         old_text: { type: "string" },
       },

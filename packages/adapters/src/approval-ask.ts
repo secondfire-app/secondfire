@@ -1,5 +1,5 @@
 import type { ToolBatch } from "@rakazo/adapter-kit";
-import type { AskReceipt, MessageBlock } from "@rakazo/contracts";
+import type { AskReceipt, KoalaUseConsent, MessageBlock } from "@rakazo/contracts";
 import { BOT_INSTRUCTIONS_MAX_LENGTH } from "@rakazo/contracts";
 import {
   batchActions,
@@ -27,6 +27,9 @@ export type FleetCardSummary = {
   title: string;
   lines: string[];
   onceOnly?: boolean;
+  /** A privacy disclosure must show the complete proposed saved content. */
+  completeDetail?: boolean;
+  useConsent?: KoalaUseConsent;
   receipt?: AskReceipt;
 };
 
@@ -73,9 +76,12 @@ export function buildApprovalAskBlock(
       text: truncate(redactSecrets(options.summary.title, secrets), MAX_APPROVAL_SUMMARY_LENGTH),
       detail: truncate(
         redactSecrets(options.summary.lines.join("\n"), secrets),
-        approvalDetailLength(toolName),
+        options.summary.completeDetail ? Number.MAX_SAFE_INTEGER : approvalDetailLength(toolName),
       ),
       detailFormat: toolName === "set_child_instructions" ? "code" : "text",
+      ...(options.summary.useConsent
+        ? { useConsent: redactLeaves(options.summary.useConsent, secrets) as KoalaUseConsent }
+        : {}),
       ...(options.summary.receipt
         ? { receipt: redactReceipt(options.summary.receipt, secrets) }
         : {}),
