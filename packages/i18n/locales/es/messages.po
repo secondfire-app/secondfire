@@ -12819,6 +12819,10 @@ msgstr "Los grupos {names} también se eliminarán, incluidos sus mensajes, arch
 msgid "The invitation links already sent stop working. Consultants who have already joined keep their access."
 msgstr "The invitation links already sent stop working. Consultants who have already joined keep their access."
 
+#: apps/mobile/app/new-bot.tsx
+msgid "The koala is assigned when the agent is created."
+msgstr "El koala se asigna al crear el agente."
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "The model hit its output limit before finishing its reply."

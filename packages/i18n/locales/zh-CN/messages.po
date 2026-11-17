@@ -12819,6 +12819,10 @@ msgstr "群组 {names} 也会被删除，包括其中的消息、文件和页面
 msgid "The invitation links already sent stop working. Consultants who have already joined keep their access."
 msgstr "The invitation links already sent stop working. Consultants who have already joined keep their access."
 
+#: apps/mobile/app/new-bot.tsx
+msgid "The koala is assigned when the agent is created."
+msgstr "考拉会在创建智能体时分配。"
+
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "The model hit its output limit before finishing its reply."

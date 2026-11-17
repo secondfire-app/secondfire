@@ -13,6 +13,11 @@ async function requestOptions(spaceId?: string): Promise<RequestOptions | undefi
   return spaceId ? { requestContext: await captureApiRequestContext(spaceId) } : undefined;
 }
 
+/** Koala fork: the agents of the space a new agent is created in, for the koala it is shown. */
+export async function koalaRosterForSpace(spaceId?: string) {
+  return rpc("bots/list", undefined, await requestOptions(spaceId));
+}
+
 /**
  * Whether this would be the account's first bot, and whether that bot must wait for a model,
  * as in web onboarding, so it can greet the user. `modelSpaceId` is the space whose model

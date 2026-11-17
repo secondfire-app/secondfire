@@ -22,7 +22,11 @@ import { BotLookPicker } from "../components/bot-look-picker";
 import { NativeActionButton } from "../components/native-action-button";
 import { cancelHeaderOptions } from "../components/sheet-header";
 import { rpc } from "../lib/api";
-import { askForModelBeforeFirstBot, createInboxBot } from "../lib/create-inbox-bot";
+import {
+  askForModelBeforeFirstBot,
+  createInboxBot,
+  koalaRosterForSpace,
+} from "../lib/create-inbox-bot";
 import { openChatFromInbox } from "../lib/inbox-changes";
 import { native, useMobileTokens } from "../lib/native";
 import { useSideInsets } from "../lib/side-insets";
@@ -40,16 +44,15 @@ export default function NewBot() {
   const [avatarSet, setAvatarSet] = useState(() => resolveBotAvatarSet(params.avatarSet));
   const [name, setName] = useState("");
   const [look, setLook] = useState(newBotLook);
-  // Koala fork: a free look is proposed once the company's agents are known; until then, and
-  // if they cannot be read, the server assigns one.
+  // Koala fork: a free look is proposed once the agents of the space it is created in are known;
+  // until then, and if they cannot be read, the screen says so and the server assigns one.
   const [roster, setRoster] = useState<readonly KoalaRosterLook[]>([]);
   const [koalaAppearance, setKoalaAppearance] = useState<KoalaAppearance>();
   const [chosen, setChosen] = useState(false);
   const firstColor = useRef(look.color);
   useEffect(() => {
     let live = true;
-    if (params.spaceId) return;
-    void rpc("bots/list")
+    void koalaRosterForSpace(params.spaceId)
       .then((bots) => {
         if (!live) return;
         setRoster(bots);
@@ -156,6 +159,12 @@ export default function NewBot() {
             koalaAppearance={koalaAppearance}
             size={112}
           />
+          {koalaAppearance ? null : (
+            <Text
+              accessibilityLiveRegion="polite"
+              style={{ color: tokens.mutedForeground, textAlign: "center", marginTop: 12 }}
+            >{t`The koala is assigned when the agent is created.`}</Text>
+          )}
         </View>
         <TextInput
           autoFocus
