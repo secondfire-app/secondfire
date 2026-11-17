@@ -97,3 +97,42 @@ describe("Koala appearance: «A sorpresa»", () => {
     }
   });
 });
+
+describe("Koala appearance: the koala a creation sheet showed", () => {
+  const blue = "#2A92FE";
+  it("keeps the shown look while it is still one the company would get", () => {
+    const shown = { ears: "alte", nose: "lungo", fur: "chiaro" } as const;
+    expect(contracts.chooseKoalaAppearance([], blue, () => 0, shown)).toEqual(shown);
+  });
+  it("replaces it when someone wears it, when a free pair is left, or when its fur is not allowed", () => {
+    const shown = { ears: "alte", nose: "lungo", fur: "chiaro" } as const;
+    const worn = [{ koalaAppearance: shown, color: blue }];
+    expect(contracts.chooseKoalaAppearance(worn, blue, () => 0, shown)).not.toEqual(shown);
+    // Medium fur with a pair nobody has yet: the free light look comes first.
+    const medium = { ears: "ciuffo", nose: "largo", fur: "medio" } as const;
+    expect(contracts.chooseKoalaAppearance([], blue, () => 0, medium).fur).toBe("chiaro");
+    // Medium fur on green: light, the same shapes.
+    expect(contracts.chooseKoalaAppearance([], "#00C972", () => 0, medium)).toEqual({
+      ...medium,
+      fur: "chiaro",
+    });
+  });
+  it("sends a chosen look as chosen, and a shown one as a proposal", () => {
+    const look = { ears: "alte", nose: "lungo", fur: "chiaro" } as const;
+    expect(contracts.koalaCreationLook(look, true)).toEqual({ koalaAppearance: look });
+    expect(contracts.koalaCreationLook(look, false)).toEqual({ koalaAppearanceProposal: look });
+    expect(contracts.koalaCreationLook(undefined, false)).toEqual({});
+  });
+  it("lets the API take the proposal apart from the chosen look", () => {
+    const parsed = contracts.CreateBotInput.parse({
+      name: "Prova",
+      koalaAppearanceProposal: { ears: "punta", nose: "rombo" },
+    });
+    expect(parsed.koalaAppearance).toBeUndefined();
+    expect(parsed.koalaAppearanceProposal).toEqual({
+      ears: "piegate",
+      nose: "classico",
+      fur: "chiaro",
+    });
+  });
+});

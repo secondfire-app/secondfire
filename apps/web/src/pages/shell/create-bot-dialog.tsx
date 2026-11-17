@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { BotAvatarSet, KoalaAppearance, KoalaRosterLook } from "@rakazo/contracts";
-import { BOT_NAME_MAX_LENGTH, chooseKoalaAppearance } from "@rakazo/contracts";
+import { BOT_NAME_MAX_LENGTH, chooseKoalaAppearance, koalaCreationLook } from "@rakazo/contracts";
 import {
   newBotLook,
   newBotLookInput,
@@ -29,8 +29,10 @@ export interface CreateBotDialogInput {
   id?: string;
   /** The organic family the preview drew; omitted when a studio shape is picked. */
   avatarFamily?: number;
-  /** Koala fork: the look the dialog shows; the server assigns one when it is left out. */
+  /** Koala fork: the look the person chose (rows of the choice); the server keeps it. */
   koalaAppearance?: KoalaAppearance;
+  /** Koala fork: the look the dialog only showed; the server keeps it if it is still free. */
+  koalaAppearanceProposal?: KoalaAppearance;
 }
 
 /** Mounted only while open; the parent unmounts it from `onCancel` or after `onCreate`. */
@@ -56,6 +58,7 @@ export function CreateBotDialog({
   const [koalaAppearance, setKoalaAppearance] = useState(() =>
     chooseKoalaAppearance(roster, look.color, Math.random),
   );
+  const [chosen, setChosen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const trimmed = name.trim();
@@ -65,7 +68,11 @@ export function CreateBotDialog({
     setError(null);
     setSubmitting(true);
     try {
-      await onCreate({ name: trimmed, ...newBotLookInput(avatarSet, look), koalaAppearance });
+      await onCreate({
+        name: trimmed,
+        ...newBotLookInput(avatarSet, look),
+        ...koalaCreationLook(koalaAppearance, chosen),
+      });
     } catch (err) {
       setError(errorText(err, t`Could not create bot`));
       setSubmitting(false);
@@ -115,6 +122,7 @@ export function CreateBotDialog({
               onPick={(surprise) => {
                 setLook((current) => ({ ...current, color: surprise.color }));
                 setKoalaAppearance(surprise.koalaAppearance);
+                setChosen(false);
               }}
             />
           </div>
@@ -142,9 +150,17 @@ export function CreateBotDialog({
             organicIdentities={ORGANIC_PREVIEW_IDENTITIES}
             avatarSet={avatarSet}
             koalaAppearance={koalaAppearance}
-            onAppearanceChange={setKoalaAppearance}
+            onAppearanceChange={(appearance) => {
+              setKoalaAppearance(appearance);
+              setChosen(true);
+            }}
             onChange={(color, picked) => {
               setLook((current) => ({ ...current, color, identity: picked ?? current.identity }));
+              // A shown look that no longer fits the new color is replaced by one that does.
+              if (!chosen)
+                setKoalaAppearance((current) =>
+                  chooseKoalaAppearance(roster, color, Math.random, current),
+                );
             }}
           />
           <DialogFooter>

@@ -1,9 +1,10 @@
 import {
   BOT_COLORS,
+  chooseKoalaAppearance,
   KOALA_EARS,
   KOALA_FURS,
   KOALA_NOSES,
-  koalaFurAllowsColor,
+  koalaCreationLook,
   koalaLookKey,
   readKoalaAppearance,
 } from "@rakazo/contracts";
@@ -45,44 +46,66 @@ describePostgres("persisted Koala creation", () => {
     instructions: "",
     notifyOnFinish: true,
   });
-  it("gives forty agents forty different koalas even concurrently, in the new format", async () => {
-    await runAsTenant(owner, async () => {
-      const repos = createRepos(db.prisma);
-      const first = (await repos.listBots(actor()))[0]!;
-      expect(first.avatarSet).toBe("rakazo");
-      const bots = [first];
-      // Small concurrent batches verify the space lock serializes the roster each one reads.
-      for (let n = 1; n < 40; n += 3)
-        bots.push(
-          ...(await Promise.all(
-            [n, n + 1, n + 2]
-              .filter((i) => i < 40)
-              .map((i) => repos.createBot(actor(), { ...input(i), avatarSet: "organic" })),
-          )),
-        );
-      expect(bots.every((bot) => bot.avatarSet === "rakazo")).toBe(true);
-      for (const bot of bots) {
-        expect(KOALA_EARS).toContain(bot.koalaAppearance!.ears);
-        expect(KOALA_NOSES).toContain(bot.koalaAppearance!.nose);
-        expect(KOALA_FURS).toContain(bot.koalaAppearance!.fur);
-        expect(koalaFurAllowsColor(bot.koalaAppearance!.fur, bot.color)).toBe(true);
-      }
-      expect(new Set(bots.map((bot) => koalaLookKey(bot.koalaAppearance!, bot.color))).size).toBe(
-        40,
-      );
-      // The twenty ear and nose pairs are all used before any is used twice.
-      const pairs = bots
-        .toSorted((a, b) => a.createdAt.localeCompare(b.createdAt))
-        .map((bot) => `${bot.koalaAppearance!.ears}/${bot.koalaAppearance!.nose}`);
-      expect(new Set(pairs.slice(0, 20)).size).toBe(20);
-      expect(new Set(pairs).size).toBe(20);
-      const saved = await db.prisma.bot.findMany({
-        where: { spaceId: owner.spaceId },
-        select: { koalaAppearance: true },
-      });
-      for (const row of saved)
-        expect(row.koalaAppearance).toEqual(readKoalaAppearance(row.koalaAppearance));
+  it("gives forty agents forty different koalas when real clients create them together", async () => {
+    const BLUE = "#2A92FE";
+    const warehouse = await secondSpace();
+    const repos = createRepos(db.prisma);
+    const first = await runAsTenant(owner, async () => (await repos.listBots(actor()))[0]!);
+    await asSystem(db.prisma, "Koala fixture").bot.updateMany({
+      where: { spaceId: { in: [owner.spaceId, warehouse.spaceId] } },
+      data: { color: BLUE },
     });
+    // What every creation sheet saw when it opened: the list of its space, before any of them.
+    const seen = [{ koalaAppearance: first.koalaAppearance, color: BLUE }];
+    const request = (n: number) => ({
+      ...input(n),
+      color: BLUE,
+      // Exactly what the web and phone creation sheets send when the person chose nothing.
+      ...koalaCreationLook(chooseKoalaAppearance(seen, BLUE, Math.random), false),
+    });
+    const created = [];
+    for (let n = 1; n < 40; n += 3)
+      created.push(
+        ...(await Promise.all(
+          [n, n + 1, n + 2]
+            .filter((i) => i < 40)
+            .map((i) =>
+              i % 2
+                ? runAsTenant(owner, () => repos.createBot(actor(), request(i)))
+                : runAsTenant(warehouse, () =>
+                    repos.createBot(
+                      { ...warehouse, email: "koala@example.test", isDeploymentOwner: false },
+                      request(i),
+                    ),
+                  ),
+            ),
+        )),
+      );
+    const bots = await asSystem(db.prisma, "Koala fixture check").bot.findMany({
+      where: { spaceId: { in: [owner.spaceId, warehouse.spaceId] } },
+      select: { koalaAppearance: true, color: true, createdAt: true },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    });
+    expect(bots).toHaveLength(40);
+    const looks = bots
+      .filter((bot) => bot.color === BLUE)
+      .map((bot) => readKoalaAppearance(bot.koalaAppearance)!);
+    for (const look of looks) {
+      expect(KOALA_EARS).toContain(look.ears);
+      expect(KOALA_NOSES).toContain(look.nose);
+      expect(KOALA_FURS).toContain(look.fur);
+    }
+    // Twenty pairs, two furs: forty blue koalas, all different.
+    const blue = looks;
+    expect(new Set(blue.map((look) => koalaLookKey(look, BLUE))).size).toBe(40);
+    // The twenty ear and nose pairs are all used before any is used twice.
+    const pairs = blue.map((look) => `${look.ears}/${look.nose}`);
+    expect(new Set(pairs.slice(0, 20)).size).toBe(20);
+    for (const row of await asSystem(db.prisma, "Koala fixture check").bot.findMany({
+      where: { spaceId: owner.spaceId },
+      select: { koalaAppearance: true },
+    }))
+      expect(row.koalaAppearance).toEqual(readKoalaAppearance(row.koalaAppearance));
   });
   it("reads a look saved in the old format as the new shapes, without rewriting the row", async () => {
     await runAsTenant(owner, async () => {
@@ -198,6 +221,44 @@ describePostgres("persisted Koala creation", () => {
     );
     // Every light blue look is worn in the other space: the new agent has medium fur.
     expect(next.koalaAppearance!.fur).toBe("medio");
+  });
+  it("keeps the koala the sheet showed while it is free, and replaces it once it is not", async () => {
+    const BLUE = "#2A92FE";
+    const repos = createRepos(db.prisma);
+    await runAsTenant(owner, async () => {
+      const shown = { ears: "alte", nose: "lungo", fur: "chiaro" } as const;
+      const kept = await repos.createBot(actor(), {
+        ...input(1),
+        color: BLUE,
+        ...koalaCreationLook(shown, false),
+      });
+      expect(kept.koalaAppearance).toEqual(shown);
+      // The same proposal again: that koala is taken now, so the server gives another.
+      const again = await repos.createBot(actor(), {
+        ...input(2),
+        color: BLUE,
+        ...koalaCreationLook(shown, false),
+      });
+      expect(again.koalaAppearance).not.toEqual(shown);
+      expect(`${again.koalaAppearance!.ears}/${again.koalaAppearance!.nose}`).not.toBe(
+        "alte/lungo",
+      );
+      // Archived agents count: an archived one's look is not handed out again.
+      await db.prisma.bot.update({ where: { id: again.id }, data: { archivedAt: new Date() } });
+      const third = await repos.createBot(actor(), {
+        ...input(3),
+        color: BLUE,
+        ...koalaCreationLook(again.koalaAppearance, false),
+      });
+      expect(third.koalaAppearance).not.toEqual(again.koalaAppearance);
+      // A look the person chose is kept, even one another agent wears.
+      const twin = await repos.createBot(actor(), {
+        ...input(4),
+        color: BLUE,
+        ...koalaCreationLook(shown, true),
+      });
+      expect(twin.koalaAppearance).toEqual(shown);
+    });
   });
   it("does not count another company's agents", async () => {
     const other = await runAsSystem("Koala invented fixture", () =>

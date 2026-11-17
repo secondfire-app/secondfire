@@ -9,7 +9,7 @@ const RANDOM_RANGE = 2 ** 32;
 /**
  * The look of a new agent. A look the person chose is kept (medium fur only where the color
  * allows it); otherwise the agent gets one that nobody in the company wears yet, while any is
- * left. One company is one organization: the agents of all its spaces count, archived ones
+ * left: the one its creation sheet showed (`proposal`) when that is still such a look. One company is one organization: the agents of all its spaces count, archived ones
  * too, and two creations in the same company wait for each other. Call it inside the creation
  * transaction, after the space lock.
  */
@@ -18,6 +18,7 @@ export async function koalaAppearanceForNewBot(
   organizationId: string,
   color: string,
   chosen?: KoalaAppearance,
+  proposal?: KoalaAppearance,
 ): Promise<KoalaAppearance> {
   if (chosen) return koalaAppearanceForColor(chosen, color);
   await tx.$queryRaw(Prisma.sql`
@@ -33,5 +34,10 @@ export async function koalaAppearanceForNewBot(
         select: { koalaAppearance: true, color: true },
       }),
   );
-  return chooseKoalaAppearance(roster, color, () => randomInt(RANDOM_RANGE) / RANDOM_RANGE);
+  return chooseKoalaAppearance(
+    roster,
+    color,
+    () => randomInt(RANDOM_RANGE) / RANDOM_RANGE,
+    proposal,
+  );
 }

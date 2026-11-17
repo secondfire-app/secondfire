@@ -78,7 +78,10 @@ export async function createInboxBot({
   openChat,
   spaceId,
 }: {
-  input: Pick<CreateBotInput, "name" | "color" | "id" | "avatarFamily" | "koalaAppearance">;
+  input: Pick<
+    CreateBotInput,
+    "name" | "color" | "id" | "avatarFamily" | "koalaAppearance" | "koalaAppearanceProposal"
+  >;
   openChat: (href: Href) => void;
   spaceId?: string;
 }): Promise<InboxBotOutcome> {

@@ -139,20 +139,40 @@ describe("CreateBotDialog", () => {
       color: "#FF781C",
       koalaAppearance: { ears: "ciuffo", nose: "lungo", fur: "medio" },
     });
+    expect(onCreate.mock.lastCall?.[0]).not.toHaveProperty("koalaAppearanceProposal");
     expect(onCreate.mock.lastCall?.[0]).not.toHaveProperty("avatarFamily");
   });
 
-  it("creates the proposed koala when the person chooses nothing", async () => {
+  it("sends the koala it shows as a proposal when the person chose nothing", async () => {
     const onCreate = vi.fn(async (_input: CreateBotDialogInput) => undefined);
     await render(onCreate);
     const large = document.querySelector('svg[width="112"]')!;
     await typeName("Scout");
     await click(button("Create"));
-    expect(onCreate.mock.lastCall?.[0].koalaAppearance).toEqual({
+    const input = onCreate.mock.lastCall![0];
+    // The server keeps it only if nobody in the company took it meanwhile.
+    expect(input).not.toHaveProperty("koalaAppearance");
+    expect(input.koalaAppearanceProposal).toEqual({
       ears: large.getAttribute("data-ears"),
       nose: large.getAttribute("data-nose"),
       fur: "chiaro",
     });
+  });
+
+  it("keeps a proposal that still fits after the color changes, and replaces one that does not", async () => {
+    const onCreate = vi.fn(async (_input: CreateBotDialogInput) => undefined);
+    await render(onCreate);
+    const shown = () => {
+      const large = document.querySelector('svg[width="112"]')!;
+      return `${large.getAttribute("data-ears")}/${large.getAttribute("data-nose")}`;
+    };
+    const before = shown();
+    await click(button("Color: Orange"));
+    expect(shown()).toBe(before);
+    await typeName("Scout");
+    await click(button("Create"));
+    expect(onCreate.mock.lastCall?.[0]).toMatchObject({ color: "#FF781C" });
+    expect(onCreate.mock.lastCall?.[0]).not.toHaveProperty("koalaAppearance");
   });
 
   it("«A sorpresa» changes look and color together, and that is what gets created", async () => {
@@ -164,7 +184,9 @@ describe("CreateBotDialog", () => {
     await click(button("Create"));
     const input = onCreate.mock.lastCall![0];
     expect(input.color?.toUpperCase()).toBe(large.getAttribute("data-color")?.toUpperCase());
-    expect(input.koalaAppearance).toMatchObject({
+    // A surprise is a proposal too: the server keeps it unless someone took it meanwhile.
+    expect(input).not.toHaveProperty("koalaAppearance");
+    expect(input.koalaAppearanceProposal).toMatchObject({
       ears: large.getAttribute("data-ears"),
       nose: large.getAttribute("data-nose"),
     });

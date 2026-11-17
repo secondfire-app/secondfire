@@ -3,6 +3,7 @@ import type { BotAvatarSet, KoalaAppearance, KoalaRosterLook } from "@rakazo/con
 import {
   BOT_NAME_MAX_LENGTH,
   chooseKoalaAppearance,
+  koalaCreationLook,
   resolveBotAvatarSet,
   surpriseKoalaLook,
 } from "@rakazo/contracts";
@@ -43,6 +44,7 @@ export default function NewBot() {
   // if they cannot be read, the server assigns one.
   const [roster, setRoster] = useState<readonly KoalaRosterLook[]>([]);
   const [koalaAppearance, setKoalaAppearance] = useState<KoalaAppearance>();
+  const [chosen, setChosen] = useState(false);
   const firstColor = useRef(look.color);
   useEffect(() => {
     let live = true;
@@ -108,7 +110,11 @@ export default function NewBot() {
       // That check is asking for a model and closing the screen.
       if (await modelCheck.current) return;
       const outcome = await createInboxBot({
-        input: { name: trimmed, ...newBotLookInput(avatarSet, look), koalaAppearance },
+        input: {
+          name: trimmed,
+          ...newBotLookInput(avatarSet, look),
+          ...koalaCreationLook(koalaAppearance, chosen),
+        },
         openChat: (href) => {
           if (gone.current) return;
           router.dismiss();
@@ -183,14 +189,24 @@ export default function NewBot() {
             avatarSet={avatarSet}
             disabled={pending}
             koalaAppearance={koalaAppearance}
-            onAppearanceChange={setKoalaAppearance}
+            onAppearanceChange={(appearance) => {
+              setKoalaAppearance(appearance);
+              setChosen(true);
+            }}
             onSurprise={() => {
               const surprise = surpriseKoalaLook(roster, Math.random);
               setLook((current) => ({ ...current, color: surprise.color }));
               setKoalaAppearance(surprise.koalaAppearance);
+              setChosen(false);
             }}
             onChange={(color, picked) => {
               setLook((current) => ({ ...current, color, identity: picked ?? current.identity }));
+              // A shown look that no longer fits the new color is replaced by one that does.
+              if (!chosen)
+                setKoalaAppearance(
+                  (current) =>
+                    current && chooseKoalaAppearance(roster, color, Math.random, current),
+                );
             }}
           />
         </View>

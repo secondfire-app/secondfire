@@ -1,10 +1,12 @@
 import { BOT_COLOR_LIST } from "./bot-avatar.js";
 import type { KoalaAppearance } from "./koala-appearance.js";
 import {
+  convertKoalaAppearance,
   DEFAULT_KOALA_APPEARANCE,
   KOALA_EARS,
   KOALA_FURS,
   KOALA_NOSES,
+  koalaAppearanceForColor,
   koalaColorId,
   koalaFurAllowsColor,
   koalaLookKey,
@@ -20,12 +22,14 @@ export interface KoalaRosterLook {
  * A look for a new agent, or for «A sorpresa»: one nobody in the company wears yet while any is
  * left. Ear and nose pairs nobody has come first, then the pairs used least; light fur is
  * preferred, medium fur is what tells apart two agents with the same pair and color.
- * `random` returns a number in [0, 1).
+ * `random` returns a number in [0, 1). A `proposal` (the look a creation sheet showed) is kept
+ * when it is still one of these looks, so the person gets the koala they saw.
  */
 export function chooseKoalaAppearance(
   roster: readonly KoalaRosterLook[],
   color: string | null | undefined,
   random: () => number,
+  proposal?: KoalaAppearance,
 ): KoalaAppearance {
   const worn = roster.flatMap((bot) => {
     const appearance = readKoalaAppearance(bot.koalaAppearance);
@@ -49,7 +53,26 @@ export function chooseKoalaAppearance(
   const leastUsed = pool.filter((candidate) => pairUses(candidate) === fewest);
   const light = leastUsed.filter((candidate) => candidate.fur === "chiaro");
   const candidates = light.length > 0 ? light : leastUsed;
-  return candidates[Math.floor(random() * candidates.length)] ?? DEFAULT_KOALA_APPEARANCE;
+  const wanted = proposal && koalaAppearanceForColor(convertKoalaAppearance(proposal), color);
+  const kept = candidates.find(
+    (candidate) =>
+      candidate.ears === wanted?.ears &&
+      candidate.nose === wanted.nose &&
+      candidate.fur === wanted.fur,
+  );
+  return kept ?? candidates[Math.floor(random() * candidates.length)] ?? DEFAULT_KOALA_APPEARANCE;
+}
+
+/**
+ * What a creation sheet sends for the look: the one the person chose, which the server keeps;
+ * or the one it only showed, which the server keeps if nobody in the company took it meanwhile.
+ */
+export function koalaCreationLook(
+  appearance: KoalaAppearance | undefined,
+  chosen: boolean,
+): { koalaAppearance?: KoalaAppearance; koalaAppearanceProposal?: KoalaAppearance } {
+  if (!appearance) return {};
+  return chosen ? { koalaAppearance: appearance } : { koalaAppearanceProposal: appearance };
 }
 
 /**

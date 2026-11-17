@@ -481,6 +481,8 @@ export function createRepos(
         color?: string;
         avatarSet?: BotAvatarSet;
         koalaAppearance?: KoalaAppearance;
+        /** Koala fork: the look a creation sheet showed; kept only if nobody took it meanwhile. */
+        koalaAppearanceProposal?: KoalaAppearance;
         /** Copy a pin as is (duplicates); otherwise a set other than the default pins the bot. */
         avatarSetPinned?: boolean;
         avatarFamily?: number;
@@ -600,6 +602,7 @@ export function createRepos(
                 organizationId,
                 avatar.color,
                 input.koalaAppearance,
+                input.koalaAppearanceProposal,
               ),
               avatarSetPinned: input.avatarSetPinned ?? avatarSet !== defaultSet,
               position: (positions._max.position ?? -1) + 1,
