@@ -289,3 +289,9 @@ Nella copia dell'owner, con salvataggio completo e a Koala non in uso: ciò che 
 L'owner ha poi chiesto: «Voglio che prepari una relazione per jack anche delle decisioni prese sui koala e fare vedere un prima e dopo stessa cosa per l'app mobile e desktop prima e dopo».
 
 L'owner sulla relazione per Jack: «Voglio dare a jack una relazione completa. Prima fammi vedere tutte le versioni finali le confermo e glielo riprepari». Quindi: prima una pagina con tutte le versioni finali (koala e schermate, telefono e computer) da confermare una per una; poi la relazione completa per Jack, rifatta sulle versioni confermate.
+
+## 17/11/2026 — Versioni finali confermate, orecchie da rifare
+
+Parole dell'owner sulle 28 versioni finali: «Va tutto bene ma dobbiamo rifare le orecchie per differenziarli un po' sembrano 3 uguli».
+
+Deciso: confermate tutte le versioni finali (koala a faccette con naso morbido e forme corrette, logo corretto, cinque nasi, movimenti come base, tutte le schermate su telefono e computer). Da rifare: le tre orecchie, perché si somigliano troppo; servono orecchie più diverse fra loro che restino koala.
