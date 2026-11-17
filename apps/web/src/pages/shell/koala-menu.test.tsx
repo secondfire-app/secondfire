@@ -69,7 +69,10 @@ describe("a tap on an agent", () => {
     // Opening a colleague's chat records a reading in the person's name. The roster therefore
     // sends the agent's address alone and the server chooses the person's own chat.
     const roster = readFileSync(
-      path.resolve(process.cwd(), "apps/web/src/pages/shell/sidebar-roster.tsx"),
+      path.resolve(
+        process.cwd().replace(/[\\/]apps[\\/]web$/, ""),
+        "apps/web/src/pages/shell/sidebar-roster.tsx",
+      ),
       "utf8",
     );
     expect(roster).toContain(
