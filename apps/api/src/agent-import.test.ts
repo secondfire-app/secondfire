@@ -125,7 +125,7 @@ describe("after the import commits", () => {
       createImportedBot(services({ announceRoutine, afterModelKey }), actor, input),
     ).resolves.toBe(bot);
     expect(announceRoutine).toHaveBeenCalledTimes(1);
-    expect(afterModelKey).toHaveBeenCalledWith("openrouter");
+    expect(afterModelKey).toHaveBeenCalledWith("openrouter", "secret-1");
   });
 
   it("records only keys it created, leaving a connection made meanwhile alone", async () => {

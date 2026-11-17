@@ -197,8 +197,8 @@ export class ProviderCatalogCache {
       maxEntries: options.maxEntries ?? 256,
     });
   }
-  invalidate(provider: string): void {
-    this.cache.invalidate(`${provider}:`);
+  invalidate(provider: string, secretId: string): void {
+    this.cache.invalidate(`${JSON.stringify([canonicalPiProviderId(provider), secretId])}:`);
   }
   /** The xAI account itself supplies the language-model ids, including newly released ids. */
   readXaiSubscription(
@@ -208,54 +208,59 @@ export class ProviderCatalogCache {
   ): Promise<string[] | undefined> {
     if (!this.enabled || !isModelProviderAllowed("xai", "oauth")) return Promise.resolve(undefined);
     const version = createHash("sha256").update(row.ciphertext).digest("hex");
-    return this.cache.read(`xai:oauth:${row.id}:${version}`, async (signal) => {
-      const secret = parseModelSecret(await secrets.load(row.ciphertext, row.id));
-      if (secret.kind !== "oauth" || secret.reconnectRequired) return { attempted: false };
-      if (secret.credential.expires <= Date.now()) {
-        onExpired?.(row.id);
-        return { attempted: false };
-      }
-      const token = secret.credential.access;
-      if (!token) return { attempted: false };
-      assertHeaderSafeApiKey(token);
-      assertNoClaudeSubscriptionToken(token);
-      signal.throwIfAborted();
-      const response = await (this.fetch ?? globalThis.fetch)(
-        "https://api.x.ai/v1/language-models",
-        {
-          headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
-          redirect: "error",
-          signal,
-        },
-      );
-      if (!response.ok) {
-        cancelResponseBody(response);
-        return { attempted: true, models: undefined };
-      }
-      const data = await readBoundedJsonResponse<{ models?: unknown }>(
-        response,
-        512 * 1024,
-        signal,
-      );
-      if (!Array.isArray(data?.models) || data.models.length > 1024)
-        return { attempted: true, models: undefined };
-      const ids = new Set<string>();
-      for (const model of data.models) {
-        if (
-          typeof model?.id !== "string" ||
-          (model.aliases !== undefined && !Array.isArray(model.aliases))
-        )
-          return { attempted: true, models: undefined };
-        for (const id of [model.id, ...(model.aliases ?? [])]) {
-          if (typeof id !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,255}$/.test(id))
-            return { attempted: true, models: undefined };
-          if (isChatModelId(id) && isChatModelId(model.id)) ids.add(id);
-          if (ids.size > 1024) return { attempted: true, models: undefined };
+    return this.cache.read(
+      `${JSON.stringify(["xai", row.id])}:oauth:${version}`,
+      async (signal) => {
+        const secret = parseModelSecret(await secrets.load(row.ciphertext, row.id));
+        if (secret.kind !== "oauth" || secret.reconnectRequired) return { attempted: false };
+        if (secret.credential.expires <= Date.now()) {
+          onExpired?.(row.id);
+          return { attempted: false };
         }
-      }
-      const known = listPiCatalog().some((entry) => entry.provider === "xai" && ids.has(entry.id));
-      return { attempted: true, models: [...ids].sort(), needsConfirmation: !known };
-    });
+        const token = secret.credential.access;
+        if (!token) return { attempted: false };
+        assertHeaderSafeApiKey(token);
+        assertNoClaudeSubscriptionToken(token);
+        signal.throwIfAborted();
+        const response = await (this.fetch ?? globalThis.fetch)(
+          "https://api.x.ai/v1/language-models",
+          {
+            headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+            redirect: "error",
+            signal,
+          },
+        );
+        if (!response.ok) {
+          cancelResponseBody(response);
+          return { attempted: true, models: undefined };
+        }
+        const data = await readBoundedJsonResponse<{ models?: unknown }>(
+          response,
+          512 * 1024,
+          signal,
+        );
+        if (!Array.isArray(data?.models) || data.models.length > 1024)
+          return { attempted: true, models: undefined };
+        const ids = new Set<string>();
+        for (const model of data.models) {
+          if (
+            typeof model?.id !== "string" ||
+            (model.aliases !== undefined && !Array.isArray(model.aliases))
+          )
+            return { attempted: true, models: undefined };
+          for (const id of [model.id, ...(model.aliases ?? [])]) {
+            if (typeof id !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,255}$/.test(id))
+              return { attempted: true, models: undefined };
+            if (isChatModelId(id) && isChatModelId(model.id)) ids.add(id);
+            if (ids.size > 1024) return { attempted: true, models: undefined };
+          }
+        }
+        const known = listPiCatalog().some(
+          (entry) => entry.provider === "xai" && ids.has(entry.id),
+        );
+        return { attempted: true, models: [...ids].sort(), needsConfirmation: !known };
+      },
+    );
   }
   read(credential: ProviderCatalogCredential, waitMs?: number): Promise<string[] | undefined> {
     if (
@@ -265,7 +270,7 @@ export class ProviderCatalogCache {
     )
       return Promise.resolve(undefined);
     return this.cache.read(
-      `${credential.provider}:${credential.secretId}:${credential.version}`,
+      `${JSON.stringify([credential.provider, credential.secretId])}:key:${credential.version}`,
       async (signal) => {
         const apiKey = await credential.apiKey();
         if (!apiKey || signal.aborted) return { attempted: true, models: undefined };

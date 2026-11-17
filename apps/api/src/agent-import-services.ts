@@ -110,8 +110,8 @@ export function createAgentImportServices({
       const row = await createImportedModelCredential(tx, actor, key.credential, key.prepared);
       return row && { id: row.id, secretId: row.secretId, provider: row.provider };
     },
-    afterModelKey: (provider) =>
-      (deps.providerCatalog ?? providerCatalogCache).invalidate(canonicalPiProviderId(provider)),
+    afterModelKey: (provider, secretId) =>
+      (deps.providerCatalog ?? providerCatalogCache).invalidate(provider, secretId),
     prepareMcpServer,
     insertMcpServer,
     findBot: async (actor, botId) =>

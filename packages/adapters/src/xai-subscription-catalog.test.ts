@@ -93,7 +93,7 @@ describe("Grok subscription catalog", () => {
   );
 
   it("accepts short ids published only as aliases of a dated model", async () => {
-    const dated = first + "-20990101";
+    const dated = `${first}-20990101`;
     const cache = new ProviderCatalogCache({
       enabled: true,
       fetch: async () => Response.json({ models: [{ id: dated, aliases: [first, first] }] }),
@@ -117,6 +117,38 @@ describe("Grok subscription catalog", () => {
       expect(fetch).toHaveBeenCalledTimes(1);
     },
   );
+
+  it("invalidates just the changed secret across two people sharing the process cache", async () => {
+    const fetch = vi.fn(async (_url: unknown, init?: RequestInit) =>
+      response([
+        first,
+        new Headers(init?.headers).get("authorization") === "Bearer invented-a" ? future : other,
+      ]),
+    );
+    const cache = new ProviderCatalogCache({ enabled: true, fetch });
+    const menu = async (person: string, index: number) => {
+      const owner = accounts[index]!;
+      const db = {
+        secret: {
+          findMany: async ({ where }: { where: { userId: string; id: { in: string[] } } }) => {
+            expect(where.userId).toBe(person);
+            expect(where.id.in).toEqual([owner.secretId]);
+            return [row(owner.secretId)];
+          },
+        },
+      };
+      return (
+        await withXaiSubscriptionModels(db as never, store, person, [owner], base, cache)
+      ).map((m) => m.id);
+    };
+    expect(await menu("alice", 0)).toContain(future);
+    expect(await menu("bob", 1)).not.toContain(future);
+    cache.invalidate("xai", "a");
+    expect(await menu("bob", 1)).toContain(other);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    await menu("alice", 0);
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
 
   it("keeps subscription reads off for API keys, retired sign-ins and disabled deployments", async () => {
     const fetch = vi.fn();

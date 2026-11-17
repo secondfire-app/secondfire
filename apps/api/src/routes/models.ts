@@ -675,7 +675,7 @@ export function modelsRoutes(ctx: RouterContext) {
           provider: input.provider,
           credentialId: input.credentialId,
         });
-        await withTransactionRetry(() =>
+        const removed = await withTransactionRetry(() =>
           deps.prisma.$transaction(
             async (tx) => {
               const provider = modelCredentialProviderFilter(input.provider);
@@ -686,7 +686,7 @@ export function modelsRoutes(ctx: RouterContext) {
               const existing = input.credentialId
                 ? connections.filter((row) => row.id === input.credentialId)
                 : connections;
-              if (input.credentialId && existing.length === 0) return;
+              if (input.credentialId && existing.length === 0) return [];
               const ids = existing.map((row) => row.id);
               const lastConnection = existing.length === connections.length;
               const roleRows = {
@@ -709,7 +709,7 @@ export function modelsRoutes(ctx: RouterContext) {
                   await tx.spaceModelRoleChoice.deleteMany({ where: roleRows });
                 },
               );
-              if (existing.length === 0) return;
+              if (existing.length === 0) return [];
               // Credentials are account-wide, so disconnecting removes them from every Space.
               await tx.userModelCredential.deleteMany({
                 where: { userId: context.actor.userId, id: { in: ids } },
@@ -721,13 +721,13 @@ export function modelsRoutes(ctx: RouterContext) {
                   secretId: row.secretId,
                 });
               }
+              return existing.map((row) => row.secretId);
             },
             { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
           ),
         );
-        (deps.providerCatalog ?? providerCatalogCache).invalidate(
-          canonicalPiProviderId(input.provider),
-        );
+        for (const secretId of removed)
+          (deps.providerCatalog ?? providerCatalogCache).invalidate(input.provider, secretId);
         return { ok: true as const };
       }),
     },
