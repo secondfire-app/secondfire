@@ -8376,7 +8376,7 @@ msgstr "Serve un ID client OAuth"
 #: apps/mobile/components/unread-jump-overlay.tsx
 #: apps/web/src/pages/ActivityList.tsx
 msgid "Needs attention"
-msgstr "Aspettano te"
+msgstr "Richiede attenzione"
 
 #: apps/mobile/lib/activity.ts
 #: apps/web/src/pages/ActivityList.tsx
@@ -15024,3 +15024,8 @@ msgstr "Chat di {owner}"
 #: apps/web/src/pages/shell/koala-menu.tsx
 msgid "Under supervision"
 msgstr "In supervisione"
+
+#: apps/web/src/pages/ActivityList.tsx
+msgctxt "Koala activity section"
+msgid "Needs attention"
+msgstr "Aspettano te"

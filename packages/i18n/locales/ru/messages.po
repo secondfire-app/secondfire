@@ -15024,3 +15024,8 @@ msgstr "Чат пользователя {owner}"
 #: apps/web/src/pages/shell/koala-menu.tsx
 msgid "Under supervision"
 msgstr "Под надзором"
+
+#: apps/web/src/pages/ActivityList.tsx
+msgctxt "Koala activity section"
+msgid "Needs attention"
+msgstr "Требует внимания"

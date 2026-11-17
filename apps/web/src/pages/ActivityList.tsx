@@ -169,7 +169,14 @@ export function ActivityList({
 
       {sections.attention.length > 0 ? (
         <ActivitySection
-          {...section("attention", t`Needs attention`, sections.attention.length, true)}
+          {...section(
+            "attention",
+            // Koala: a context of its own, so its Italian («Aspettano te») is the web list's
+            // title only; the phone app's switch and rows keep the shared words.
+            t({ message: "Needs attention", context: "Koala activity section" }),
+            sections.attention.length,
+            true,
+          )}
         >
           {runRows(sections.attention)}
         </ActivitySection>
