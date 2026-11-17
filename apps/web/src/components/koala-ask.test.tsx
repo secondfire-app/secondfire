@@ -4,7 +4,7 @@ import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { KoalaAskHead, koalaAskMarks, koalaAskOrder } from "./koala-ask";
+import { KoalaAskHead, koalaAskMarks } from "./koala-ask";
 
 let host: HTMLDivElement, root: Root;
 beforeEach(() => {
@@ -40,16 +40,6 @@ const question = { kind: "ask" as const, text: "Which city?" };
 const bot = { name: "Amministrazione", color: "#2a92fe" };
 
 describe("a request for a yes", () => {
-  it("draws the no before the yes and anything else after them", () => {
-    expect(koalaAskOrder(approval.actions).map((action) => action.id)).toEqual([
-      "deny",
-      "allow",
-      "always",
-    ]);
-    // Without both a yes and a no the request keeps the order it came with.
-    const choices = [{ id: "rome" }, { id: "allow" }];
-    expect(koalaAskOrder(choices)).toBe(choices);
-  });
   it("marks only a request that is answered with a yes or a no", () => {
     expect(koalaAskMarks(approval)).toEqual({ "data-koala-ask": "approval" });
     expect(koalaAskMarks(question)).toEqual({});

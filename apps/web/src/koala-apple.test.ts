@@ -215,11 +215,7 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     "data-koala-ask-action={action.id}",
     '[data-koala-ask-action="allow"]',
   ],
-  [
-    "apps/web/src/components/AskCard.tsx",
-    "koalaAskOrder(displayActions)",
-    '[data-koala-ask-action="deny"]',
-  ],
+
   ["apps/web/src/components/AskCard.tsx", 'if (id === "deny")', '[data-koala-ask-action="deny"]'],
   ["apps/web/src/components/AskCard.tsx", "data-koala-ask-state", "[data-koala-ask-state]"],
   // 6. An agent's menu.
@@ -829,5 +825,16 @@ describe("koala-apple.css, Memoria's search in a right-to-left language", () => 
     expect(lens.slice(0, lens.indexOf("}"))).toContain("inset-inline-start: 17px");
     expect(lens.slice(0, lens.indexOf("}"))).not.toMatch(/\n\s*left: 17px/);
     expect(field.slice(0, field.indexOf("}"))).toContain("padding-inline: 44px 18px");
+  });
+});
+
+describe("koala-apple.css, the answers of a request for a yes", () => {
+  it("draws the no before the yes by style, leaving the original's reading order", () => {
+    expect(look).toMatch(
+      /\[data-koala-ask="approval"\] \[data-koala-ask-action="deny"\] \{[^}]*order: -1;/,
+    );
+    expect(look).toMatch(
+      /\[data-koala-ask-action\]:not\(\[data-koala-ask-action="allow"\], \[data-koala-ask-action="deny"\]\) \{[^}]*order: 1;/,
+    );
   });
 });

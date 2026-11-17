@@ -371,7 +371,7 @@ function PromptAskCard({
         </div>
       ) : displayActions?.length ? (
         <div data-koala-ask-actions="" className="mt-3.5 flex flex-wrap gap-2">
-          {koalaAskOrder(displayActions).map((action) => (
+          {displayActions.map((action) => (
             <Button
               key={action.id}
               data-koala-ask-action={action.id}
@@ -408,5 +408,4 @@ function PromptAskCard({
   );
 }
 
-import { koalaAskOrder } from "./koala-ask";
 import { useKoalaUseConsent } from "./koala-use-consent";

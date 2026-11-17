@@ -1216,8 +1216,15 @@
   background: var(--primary);
   color: var(--primary-foreground);
 }
+/* The markup keeps the original's order (the yes, the rest, the no), which is also the order of
+   reading and of the keyboard; only the drawing puts the no before the yes, and the rest after
+   them on a row of its own. */
+[data-koala-ask="approval"] [data-koala-ask-action="deny"] {
+  order: -1;
+}
 [data-koala-ask="approval"]
   [data-koala-ask-action]:not([data-koala-ask-action="allow"], [data-koala-ask-action="deny"]) {
+  order: 1;
   grid-column: 1 / -1;
   min-height: 44px;
   background: transparent;

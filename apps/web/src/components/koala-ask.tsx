@@ -20,22 +20,6 @@ export function koalaAskMarks(block: AskBlock): { "data-koala-ask"?: "approval" 
   return koalaAskIsApproval(block) ? { "data-koala-ask": "approval" } : {};
 }
 
-/**
- * The order the answers are drawn in: the no first and the yes beside it, then whatever else
- * the request offers («always allow», «edit») on a row of its own. Reading and tabbing follow
- * the same order.
- */
-export function koalaAskOrder<A extends { id: string }>(actions: A[]): A[] {
-  const no = actions.filter((action) => action.id === "deny");
-  const yes = actions.filter((action) => action.id === "allow");
-  if (!no.length || !yes.length) return actions;
-  return [
-    ...no,
-    ...yes,
-    ...actions.filter((action) => action.id !== "deny" && action.id !== "allow"),
-  ];
-}
-
 /** Who asks: the agent's koala, its head leaning, and «<agent> asks for your yes». */
 export function KoalaAskHead({
   block,
