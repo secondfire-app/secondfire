@@ -315,3 +315,7 @@ Sul custode della memoria l'owner: «Si intendevo qui come libertà quella che d
 Sull'articolo di Grok Bot (cinque bot in contabilità) l'owner ha chiesto di aggiungerne un paragrafo alla relazione per Jack («Sì») e ha proposto: «dovremmo fare in modo che se in azienda vuole creare il proprio bot lo faccia in maniera semiautomatica la gestione dei compiti e che magari proponga di raggruppare in team e o dividere compiti in più agenti. Cosa ne pensi andrebbe ovviamente poi fidata anche memoria e collegamenti».
 
 Richiesto: quando un'azienda crea un suo agente, Koala la guida in modo semiautomatico: raccoglie i compiti, propone se dividerli fra più agenti o raggrupparli in un team, e prepara anche memoria e collegamenti.
+
+## 17/11/2026 sera — «Procedi a fare tutto»
+
+Parole dell'owner: «Ok procedi a fare tutto dammi la coda le % e lo Stato di avanzamento con tempi di chiusura». Approvate anche le idee del giorno da mettere in programma (custode della memoria, assunzione guidata, vigile con cinque risposte che parte in ombra). Abbonamento Fable esaurito fino al 20/11 alle 22: si lavora con Opus 5.5 e Codex.
