@@ -340,8 +340,10 @@ test("takeover, routine, plugins, and export are reachable", async ({ page }, te
     button: "right",
   });
   const botMenu = page.getByRole("menu", { name: "Actions for Chief" });
-  await expect(botMenu.getByRole("menuitem", { name: "Archive" })).toBeVisible();
-  await botMenu.getByRole("menuitem", { name: "Delete" }).click();
+  // Koala, second look: «Archive» and «Delete» are under the agent menu's «More».
+  await botMenu.getByRole("menuitem", { name: "More" }).click();
+  await expect(page.getByRole("menuitem", { name: "Archive" })).toBeVisible();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
   await expect(page.getByRole("radio", { name: /Keep memories/ })).toBeChecked();
   await expect(page.getByRole("radio", { name: /Delete memories too/ })).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();
@@ -398,7 +400,9 @@ test("sign-in, spawn, and stop work in the shell", async ({ page }, testInfo) =>
     timeout: 30_000,
   });
   await expect(composer).toHaveAttribute("placeholder", "Message Chief");
-  await expect(page.getByRole("button", { name: "Send", exact: true })).toBeVisible();
+  // Koala, second look: with nothing written the microphone stands where «Send» is; «Send»
+  // appears as soon as something is written.
+  await expect(page.getByRole("button", { name: "Send", exact: true })).toBeHidden();
   const holdToTalk = page
     .getByTestId("composer-bar")
     .getByRole("button", { name: "Hold to talk", exact: true });
@@ -417,7 +421,8 @@ test("sign-in, spawn, and stop work in the shell", async ({ page }, testInfo) =>
   await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeVisible();
   await captureScreenshot(page, testInfo, "14-active-bot-work");
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.getByRole("button", { name: "Send", exact: true })).toBeVisible();
+  // Koala, second look: the draft is empty again, so the microphone stands where «Send» is.
+  await expect(page.getByRole("button", { name: "Send", exact: true })).toBeHidden();
   await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeVisible();
   await expect(composer).toHaveAttribute("placeholder", "Message Chief");
   await captureScreenshot(page, testInfo, "14-active-bot-work-mobile");
@@ -438,14 +443,16 @@ test("sign-in, spawn, and stop work in the shell", async ({ page }, testInfo) =>
   });
   await page.getByRole("button", { name: "Stop", exact: true }).click();
   await stopRequestStarted;
-  await expect(page.getByRole("button", { name: "Send", exact: true })).toBeDisabled();
+  // Koala, second look: with an empty draft «Send» is not drawn (the microphone stands there).
+  await expect(page.getByRole("button", { name: "Send", exact: true })).toBeHidden();
   await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeDisabled();
   releaseStopRequest();
   // Idle Send stays disabled with an empty draft; wait for Stop to leave instead.
   await expect(page.getByRole("button", { name: "Stop", exact: true })).toHaveCount(0, {
     timeout: 30_000,
   });
-  await expect(page.getByRole("button", { name: "Send", exact: true })).toBeVisible();
+  // Koala, second look: the draft is empty, so the microphone stands where «Send» is.
+  await expect(page.getByRole("button", { name: "Send", exact: true })).toBeHidden();
 
   await page.context().clearCookies();
   await page.goto("/sign-in");
