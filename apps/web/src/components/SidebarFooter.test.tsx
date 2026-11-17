@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import type { DesktopUpdateState } from "@rakazo/contracts";
 import { Toaster } from "@rakazo/ui-web";
 import type { ReactNode } from "react";
@@ -298,4 +300,19 @@ it("shows the fork's extra rows right under Settings", async () => {
     ...document.querySelector('[data-slot="popover-content"]')!.querySelectorAll("button"),
   ].map((row) => row.textContent);
   expect(rows.slice(0, 3)).toEqual(["Settings", "Company", "Skills"]);
+});
+
+// Koala, second look: on a phone the list of agents is a page without its foot.
+it("offers «Connect apps» in the account menu on a phone, where the foot is not drawn", () => {
+  const footer = readFileSync(
+    path.resolve(process.cwd(), "apps/web/src/components/SidebarFooter.tsx"),
+    "utf8",
+  );
+  expect(footer).toContain("{mini || koalaListPage ? (");
+  expect(footer).toContain('data-koala-menu-key="update"');
+  const look = readFileSync(path.resolve(process.cwd(), "apps/web/src/koala-apple.css"), "utf8");
+  // Only what the fork marks is hidden from the foot: the update key and anything the original
+  // adds later stay on screen.
+  expect(look).toContain('[data-koala-menu="page"] [data-koala-foot-wide]');
+  expect(look).not.toContain("[data-koala-menu-foot] > :not(");
 });

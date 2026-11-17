@@ -6,6 +6,7 @@
 import type { ThreadMessage } from "@rakazo/contracts";
 import { LogoAvatar } from "@rakazo/ui-web";
 import type { ReactNode } from "react";
+import { useSyncExternalStore } from "react";
 import { isKoalaEmailDraft } from "../../components/koala-access-email";
 import { useMedia } from "../../lib/pages";
 import { KoalaCompanyCapsule } from "./koala-menu";
@@ -25,6 +26,27 @@ export function KoalaProductMark() {
     <span data-koala-product className="flex min-w-0 items-center gap-2">
       <LogoAvatar size={28} motion={false} label={KOALA_PRODUCT_NAME} className="koala-mark" />
     </span>
+  );
+}
+
+const noMedia = { matches: false, addEventListener() {}, removeEventListener() {} };
+const phoneMedia = () =>
+  typeof window.matchMedia === "function" ? window.matchMedia("(max-width: 767px)") : noMedia;
+
+/**
+ * True on a phone, where the list of agents is a whole page. Unlike `useMedia` it answers false
+ * where the browser has no `matchMedia` (a test's document), so the original's components that
+ * ask it keep rendering there.
+ */
+export function useKoalaListPage(): boolean {
+  return useSyncExternalStore(
+    (changed) => {
+      const media = phoneMedia();
+      media.addEventListener("change", changed);
+      return () => media.removeEventListener("change", changed);
+    },
+    () => phoneMedia().matches,
+    () => false,
   );
 }
 

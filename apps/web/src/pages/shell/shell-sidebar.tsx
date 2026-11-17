@@ -28,6 +28,7 @@ import { ActivityList } from "../ActivityList";
 import { SpaceSearchResults } from "../SpaceSearch";
 import type { SettingsSection } from "../shell-overlay";
 import type { ChatMenuState } from "./chat-context-menu";
+import { useKoalaCloseListOnOpenRow } from "./koala-menu";
 import { SidebarHeader } from "./sidebar-header";
 import type { SidebarSearch } from "./use-sidebar-search";
 
@@ -124,6 +125,8 @@ export function ShellSidebar({
   awaySummaryCard?: ReactNode;
 }) {
   const { t } = useLingui();
+  // Koala: on a phone, where the list is a page, a tap on the open agent's row closes it.
+  useKoalaCloseListOnOpenRow(isMobile && mobileOpen, setMobileOpen);
   const {
     query,
     setQuery,
@@ -149,6 +152,7 @@ export function ShellSidebar({
       <button
         type="button"
         aria-label={t`Close navigation`}
+        data-koala-menu-veil=""
         aria-hidden={mobileOpen ? undefined : true}
         inert={mobileOpen ? undefined : true}
         tabIndex={mobileOpen ? undefined : -1}

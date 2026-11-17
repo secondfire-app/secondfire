@@ -44,17 +44,20 @@ export function AwaySummaryCard({
       title={mini ? t`While you were away` : undefined}
       onClick={onOpen}
     >
-      <span className="away-card-icon">
+      <span className="away-card-icon" data-koala-away-part="icon">
         <History size={18} strokeWidth={1.6} />
         {mini && waiting ? <span className="away-dot" /> : null}
       </span>
       {mini ? null : (
         <>
           <span className="away-card-copy">
-            <span className="away-card-title">
+            <span className="away-card-title" data-koala-away-part="title">
               <Trans>While you were away</Trans>
             </span>
-            <span className={`away-card-detail ${waiting ? "away-waiting" : ""}`}>
+            <span
+              className={`away-card-detail ${waiting ? "away-waiting" : ""}`}
+              data-koala-away-part="detail"
+            >
               {waiting ? (
                 <Plural value={waiting} one="# waiting for you" other="# waiting for you" />
               ) : failed ? (
@@ -64,7 +67,7 @@ export function AwaySummaryCard({
               )}
             </span>
           </span>
-          {waiting ? <span className="away-dot" /> : null}
+          {waiting ? <span className="away-dot" data-koala-away-part="dot" /> : null}
           <ArrowUp aria-hidden="true" data-koala-away-arrow />
         </>
       )}

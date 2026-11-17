@@ -503,6 +503,7 @@ export const Transcript = memo(function Transcript({
       <div
         ref={scrollRef}
         data-testid="transcript"
+        data-koala-transcript-scroll=""
         onPointerDown={(event) => {
           lastScrollTop.current = event.currentTarget.scrollTop;
           autoScrolling.current = false;

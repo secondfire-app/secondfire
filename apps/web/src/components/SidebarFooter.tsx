@@ -18,7 +18,11 @@ import {
 import type { ReactNode } from "react";
 import { useState } from "react";
 import type { Organization } from "../lib/organizations";
-import { KOALA_ORIGINAL_SPACE_NAME, koalaSpaceLabel } from "../pages/shell/koala-look";
+import {
+  KOALA_ORIGINAL_SPACE_NAME,
+  koalaSpaceLabel,
+  useKoalaListPage,
+} from "../pages/shell/koala-look";
 import { useSidebarUpdate } from "./DesktopUpdates";
 import { IconTooltip } from "./IconTooltip";
 
@@ -79,6 +83,9 @@ export function SidebarFooter({
 }: Props) {
   const { t } = useLingui();
   const update = useSidebarUpdate();
+  // Koala: on a phone the list is a page and its foot is not drawn; «Collega app» is then a row
+  // of the account menu, as it is in the narrow column of a wide screen.
+  const koalaListPage = useKoalaListPage();
   const [failedImage, setFailedImage] = useState<string | null>(null);
   // Koala: beside the account key stand the person's name and the company's; a company still
   // called by the original's default name is not shown.
@@ -149,7 +156,7 @@ export function SidebarFooter({
                 <div data-koala-menu-line className="my-1 border-t border-border" />
               </>
             ) : null}
-            {mini ? (
+            {mini || koalaListPage ? (
               <Button
                 variant="ghost"
                 className="h-9 w-full justify-start gap-2.5 font-normal"
@@ -253,7 +260,11 @@ export function SidebarFooter({
       </Popover>
       {!mini ? (
         <>
-          <span data-koala-account className="flex min-w-[4.5rem] flex-1 flex-col">
+          <span
+            data-koala-account
+            data-koala-foot-wide=""
+            className="flex min-w-[4.5rem] flex-1 flex-col"
+          >
             <span className="truncate text-body font-medium text-foreground">{name}</span>
             {companyName ? (
               <span className="truncate text-body-sm text-muted-foreground">{companyName}</span>
@@ -264,6 +275,7 @@ export function SidebarFooter({
           <Button
             variant="outline"
             onClick={onIntegrations}
+            data-koala-foot-wide=""
             className="koala-button-secondary h-9 max-w-[62%] min-w-0 shrink gap-2 px-3"
           >
             <Plug strokeWidth={1.6} aria-hidden="true" className="shrink-0" />
@@ -279,6 +291,7 @@ export function SidebarFooter({
             size="icon-lg"
             className="rounded-full"
             aria-label={t`Install update`}
+            data-koala-menu-key="update"
             disabled={update.busy}
             onClick={update.install}
           >
