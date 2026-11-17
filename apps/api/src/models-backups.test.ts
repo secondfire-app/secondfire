@@ -148,6 +148,7 @@ function setup(
     $transaction: vi.fn(async (work: (client: typeof tx) => Promise<unknown>) => work(tx)),
   } as unknown as PrismaClient;
   Object.assign(tx, {
+    secret: prisma.secret,
     userModelPreference: prisma.userModelPreference,
     userModelCredential: prisma.userModelCredential,
   });
@@ -755,6 +756,16 @@ describe("role-based model settings API", () => {
       lists.mockRestore();
     }
   });
+  it("checks the same Grok account list when an older client saves its default", async () => {
+    const [offered, retired] = listPiCatalog().filter((entry) => entry.provider === "xai");
+    const { call, prisma } = setup({ grok: true });
+    const save = async (modelId: string) =>
+      (await call("models/setDefault", { provider: "xai", modelId })).response.status;
+    expect(await save(offered!.id)).toBe(200);
+    expect(await save(retired!.id)).toBe(400);
+    expect(prisma.userModelPreference.upsert).toHaveBeenCalledTimes(1);
+  });
+
   it("changes the primary with its retired Grok backup, but refuses a retired model as a new choice", async () => {
     const grok = listPiCatalog().filter((entry) => entry.provider === "xai");
     const backup = {

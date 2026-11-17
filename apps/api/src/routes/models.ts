@@ -528,6 +528,7 @@ export function modelsRoutes(ctx: RouterContext) {
                       input.modelId,
                       codexCatalog,
                       {
+                        xaiCatalog: deps.providerCatalog ?? providerCatalogCache,
                         onExpiredToken: () =>
                           refreshExpiredCredential(
                             context.actor,
