@@ -309,3 +309,9 @@ Parole dell'owner: «Propongo di introdurre una funzionalità di "pulizia" della
 Richiesto: un controllo giornaliero della memoria e dei collegamenti, che verifichi che i modelli li scrivano bene, li tenga puliti, segnali le incongruenze e insegni agli agenti a non ripetere l'errore. In programma, da confermare nei dettagli.
 
 Sul custode della memoria l'owner: «Si intendevo qui come libertà quella che descritto tu potrebbe andare bene ma se si limita solo alle nuove informazioni come fa ad avere in contesto giusto?». Deciso: i collegamenti sono i rimandi fra fogli; il custode sistema da solo le cose meccaniche e chiede per quelle di contenuto. Da garantire nel disegno: partire dai fogli cambiati ma leggere anche quelli collegati e quelli sullo stesso argomento, più un passaggio completo periodico.
+
+## 17/11/2026 — Creazione guidata degli agenti
+
+Sull'articolo di Grok Bot (cinque bot in contabilità) l'owner ha chiesto di aggiungerne un paragrafo alla relazione per Jack («Sì») e ha proposto: «dovremmo fare in modo che se in azienda vuole creare il proprio bot lo faccia in maniera semiautomatica la gestione dei compiti e che magari proponga di raggruppare in team e o dividere compiti in più agenti. Cosa ne pensi andrebbe ovviamente poi fidata anche memoria e collegamenti».
+
+Richiesto: quando un'azienda crea un suo agente, Koala la guida in modo semiautomatico: raccoglie i compiti, propone se dividerli fra più agenti o raggrupparli in un team, e prepara anche memoria e collegamenti.
