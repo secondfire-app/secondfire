@@ -224,6 +224,8 @@ export async function loadTurnContext(
       nonOwnerChatRun || !ticketBoardEnabled
         ? Promise.resolve(undefined)
         : loadAgentTicketContext(deps, {
+            userId: run.userId,
+            runId: run.id,
             spaceId: run.spaceId,
             text: task.prompt,
           }),

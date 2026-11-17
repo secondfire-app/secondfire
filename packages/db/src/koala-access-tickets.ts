@@ -1,7 +1,8 @@
 import type { Prisma, PrismaClient } from "./client.js";
 import { koalaAccessForBot } from "./koala-access.js";
+import { koalaUseRecordWhere } from "./koala-use-records.js";
 
-type Scope = { spaceId: string; userId?: string };
+type Scope = { spaceId: string; userId?: string; runId?: string };
 async function visibleIds(db: Pick<PrismaClient, "$queryRaw">, scope: Scope) {
   if (!scope.userId) return [];
   const rows = await db.$queryRaw<Array<{ id: string }>>`
@@ -20,6 +21,7 @@ export async function koalaTicketWhere(
     AND: [
       { OR: [{ assigneeBotId: null }, { assigneeBotId: { in: ids } }] },
       { OR: [{ createdByBotId: null }, { createdByBotId: { in: ids } }] },
+      ...(scope.runId ? [await koalaUseRecordWhere(db, "ticket", scope)] : []),
     ],
   };
 }
@@ -31,6 +33,7 @@ export async function koalaTicketCommentWhere(
   return {
     ticket: await koalaTicketWhere(db, scope),
     OR: [{ authorBotId: null }, { authorBotId: { in: ids } }],
+    ...(await koalaUseRecordWhere(db, "comment", scope)),
   };
 }
 export async function koalaTicketAssignee(

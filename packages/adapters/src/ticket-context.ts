@@ -1,7 +1,7 @@
 import { parseTicketRef } from "@rakazo/contracts";
 import { escapePromptData } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { coerceTicketStatus } from "@rakazo/db";
+import { coerceTicketStatus, koalaUseRecordWhere } from "@rakazo/db";
 import { byteLength, truncateUtf8 } from "./utf8.js";
 
 const MAX_TICKET_CONTEXT_BYTES = 4 * 1024;
@@ -73,7 +73,7 @@ export function renderTicketContext(
 
 export async function loadAgentTicketContext(
   deps: { prisma: PrismaClient },
-  input: { spaceId: string; text: string },
+  input: { spaceId: string; text: string; userId?: string; runId?: string },
   maxBytes = MAX_TICKET_CONTEXT_BYTES,
 ): Promise<string | undefined> {
   if (!TICKET_REF_HINT.test(input.text)) return undefined;
@@ -95,12 +95,17 @@ export async function loadAgentTicketContext(
       spaceId: input.spaceId,
       boardId: board.id,
       number: { in: wanted.map((item) => item.number) },
+      ...(await koalaUseRecordWhere(deps.prisma, "ticket", input)),
     },
   });
   if (rows.length === 0) return undefined;
 
   const comments = await deps.prisma.ticketComment.findMany({
-    where: { spaceId: input.spaceId, ticketId: { in: rows.map((row) => row.id) } },
+    where: {
+      spaceId: input.spaceId,
+      ticketId: { in: rows.map((row) => row.id) },
+      ...(await koalaUseRecordWhere(deps.prisma, "comment", input)),
+    },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
   const lastCommentByTicket = new Map<string, string>();

@@ -3,7 +3,10 @@ import type { BoardEvent } from "@rakazo/contracts";
 
 /** A transient "this board changed" signal. Clients refetch the list on any frame. */
 export interface BoardEvents {
-  notify(spaceId: string, change?: { boardId?: string; ticketId?: string }): Promise<void>;
+  notify(
+    spaceId: string,
+    change?: { boardId?: string; ticketId?: string; commentId?: string },
+  ): Promise<void>;
   follow(spaceId: string, signal?: AbortSignal): AsyncGenerator<BoardEvent>;
 }
 
@@ -19,6 +22,7 @@ export function createBoardEvents(realtime?: RealtimeFanout): BoardEvents {
         spaceId,
         ...(change?.boardId ? { boardId: change.boardId } : {}),
         ...(change?.ticketId ? { ticketId: change.ticketId } : {}),
+        ...(change?.commentId ? { commentId: change.commentId } : {}),
         createdAt: new Date().toISOString(),
       };
       await realtime
@@ -35,7 +39,7 @@ export function createBoardEvents(realtime?: RealtimeFanout): BoardEvents {
       const unsubscribe = realtime
         ? await realtime
             .subscribe(boardEventTopic(spaceId), (payload) => {
-              let change: { boardId?: string; ticketId?: string } = {};
+              let change: { boardId?: string; ticketId?: string; commentId?: string } = {};
               try {
                 change = JSON.parse(payload) as typeof change;
               } catch {
@@ -45,6 +49,7 @@ export function createBoardEvents(realtime?: RealtimeFanout): BoardEvents {
                 spaceId,
                 ...(change.boardId ? { boardId: change.boardId } : {}),
                 ...(change.ticketId ? { ticketId: change.ticketId } : {}),
+                ...(change.commentId ? { commentId: change.commentId } : {}),
                 createdAt: new Date().toISOString(),
               });
             })
