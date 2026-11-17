@@ -281,3 +281,9 @@ Riportate dall'owner («Intanto sono arrivate le risposte di jack»). Parole di 
 Le tre risposte: «Contratto. […] basta una clausola di assistenza nel contratto, con noi nominati responsabili del trattamento.» «Chat dei dipendenti. […] In teoria no. Chiediamo autorizzazione ai dipendenti.» «Emergenza. […] NO.»
 
 Deciso da Jack: niente tasto né chat «Assistenza» nel prodotto; richieste di manutenzione per email; consenso all'accesso per manutenzione e implementazione raccolto una volta nel contratto, senza «Consenti assistenza» a tempo; novità con una finestra a comparsa, non con una chat; clausola più nomina a responsabile del trattamento; le chat private dei dipendenti non si leggono senza la loro autorizzazione; nessun accesso d'emergenza se il titolare non risponde. Sostituisce l'impianto del 17/11 mattina (chat «Assistenza», «Consenti assistenza per 24 ore»).
+
+## 17/11/2026 — Installati tappa 3 (parte A) e revisione grafica
+
+Nella copia dell'owner, con salvataggio completo e a Koala non in uso: ciò che un agente impara in una chat privata resta di quella chat e diventa comune solo con il sì della persona; nuova veste grafica (13 punti); ramo dell'app per Mac. Fork `905e2d0a8`, copia dell'owner `b75b93739`.
+
+L'owner ha poi chiesto: «Voglio che prepari una relazione per jack anche delle decisioni prese sui koala e fare vedere un prima e dopo stessa cosa per l'app mobile e desktop prima e dopo».
