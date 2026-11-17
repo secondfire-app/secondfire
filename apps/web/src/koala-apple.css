@@ -1772,3 +1772,16 @@
     line-height: 20px;
   }
 }
+
+/* --- 14. The Mac app: the top of the window ------------------------------------------------- */
+/* The window has no title bar and its traffic lights sit on the line of the round glass keys
+   (apps/desktop/src/window-options.ts). The first 64px of the chat drag the window, except over
+   capsules and round keys, which carry the original's `app-no-drag`. */
+[data-koala-mac] [data-koala-chat-header] {
+  min-height: 64px;
+  align-content: start;
+  -webkit-app-region: drag;
+}
+[data-koala-mac] [data-koala-chat-header] :where(button, a, [role="button"]) {
+  -webkit-app-region: no-drag;
+}

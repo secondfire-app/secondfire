@@ -8,8 +8,14 @@ import { LogoAvatar } from "@rakazo/ui-web";
 import type { ReactNode } from "react";
 import { useSyncExternalStore } from "react";
 import { isKoalaEmailDraft } from "../../components/koala-access-email";
+import { desktopBridge } from "../../lib/desktop";
 import { useMedia } from "../../lib/pages";
 import { KoalaCompanyCapsule } from "./koala-menu";
+
+// Inside the Mac app the page says so on its root, so koala-apple.css can keep the top of the
+// window draggable (the web app in a browser has no window to drag).
+if (typeof document !== "undefined" && desktopBridge()?.platform === "darwin")
+  document.documentElement.setAttribute("data-koala-mac", "");
 
 /** The product's name: a proper name, the same in every language. */
 export const KOALA_PRODUCT_NAME = "Koala Manager";

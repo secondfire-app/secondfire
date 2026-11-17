@@ -20,7 +20,10 @@ function windowChrome(platform: NodeJS.Platform) {
     autoHideMenuBar: true,
     frame: mac || platform === "win32",
     titleBarStyle: mac ? ("hiddenInset" as const) : undefined,
-    trafficLightPosition: mac ? { x: 16, y: 16 } : undefined,
+    // Koala: the traffic lights sit on the line of the round glass keys. The lights are 12
+    // tall, so their centre falls 36 from the top, like the centre of a 44px key that starts at
+    // 14 (cambi-apple.txt, item 14).
+    trafficLightPosition: mac ? { x: 20, y: 30 } : undefined,
   };
 }
 

@@ -14,7 +14,9 @@ describe("desktop window chrome", () => {
     const opts = browserWindowOptions("darwin", laptop);
     expect(opts.frame).toBe(true);
     expect(opts.titleBarStyle).toBe("hiddenInset");
-    expect(opts.trafficLightPosition).toEqual({ x: 16, y: 16 });
+    // Koala: on the line of the web app's round glass keys (centre 36 from the top).
+    expect(opts.trafficLightPosition).toEqual({ x: 20, y: 30 });
+    expect(opts.trafficLightPosition!.y + 12 / 2).toBe(14 + 44 / 2);
   });
 
   it("uses the native Windows frame in the app and setup windows", () => {
