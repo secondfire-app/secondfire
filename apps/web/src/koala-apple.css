@@ -664,8 +664,14 @@
   [data-koala-menu="page"] [data-koala-menu-key="memory"] {
     inset-inline-start: 16px;
   }
-  [data-koala-menu="page"] [data-koala-menu-key="memory"] > :not(:first-child) {
-    display: none;
+  /* The key keeps its accessible name; its written label is not drawn on the round key. */
+  [data-koala-menu="page"] [data-koala-menu-key="memory"] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    overflow: hidden;
+    font-size: 0;
   }
   [data-koala-menu="page"] [data-koala-menu-key="activity"] {
     inset-inline-end: 16px;
