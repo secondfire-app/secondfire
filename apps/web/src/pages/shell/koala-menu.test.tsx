@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { i18n } from "@lingui/core";
 import type { KoalaChatSummary } from "@rakazo/contracts";
 import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { KoalaChatCount, KoalaCompanyCapsule, koalaAgentPath } from "./koala-menu";
+import { KoalaChatCount, KoalaCompanyCapsule, koalaCloseListOnOpenRow } from "./koala-menu";
 
 const context = vi.hoisted(() => ({
   state: null as unknown,
@@ -54,23 +56,47 @@ const older = chat({ threadId: "older", updatedAt: "2026-11-12T09:00:00Z" });
 const newer = chat({ threadId: "newer chat", updatedAt: "2026-11-17T16:00:00Z" });
 const activity = chat({ threadId: "activity", kind: "primary", updatedAt: "2026-11-17T18:00:00Z" });
 
+const shared = chat({ threadId: "shared", owned: false, ownerName: "Luca" });
+const supervised = chat({
+  threadId: "supervised",
+  owned: false,
+  oversight: true,
+  ownerName: "Sara",
+});
+
 describe("a tap on an agent", () => {
-  it("opens the chat with it that was used last", () => {
-    expect(koalaAgentPath([older, newer, activity], "legal")).toBe("/app/legal?chat=newer%20chat");
+  it("opens the agent's own address, never a chat chosen here", () => {
+    // Opening a colleague's chat records a reading in the person's name. The roster therefore
+    // sends the agent's address alone and the server chooses the person's own chat.
+    const roster = readFileSync(
+      path.resolve(process.cwd(), "apps/web/src/pages/shell/sidebar-roster.tsx"),
+      "utf8",
+    );
+    expect(roster).toContain(
+      'item.kind === "bot" ? `/app/${item.chat.id}` : `/app/g/${item.chat.id}`',
+    );
+    expect(roster).not.toContain("?chat=");
+    expect(roster).not.toContain("koalaRow.path");
   });
-  it("opens what the product always opened when the person holds no chat with it", () => {
-    expect(koalaAgentPath([activity], "legal")).toBe("/app/legal");
-    expect(koalaAgentPath(undefined, "legal")).toBe("/app/legal");
-    expect(koalaAgentPath([newer], "sales")).toBe("/app/sales");
+  it("closes the list on a phone when the row is the open agent's", () => {
+    host.innerHTML =
+      '<button data-koala-row="agent" aria-current="page"><span id="open">Legale</span></button>' +
+      '<button data-koala-row="agent"><span id="other">Vendite</span></button>';
+    const close = vi.fn();
+    koalaCloseListOnOpenRow(host.querySelector("#other"), close);
+    expect(close).not.toHaveBeenCalled();
+    koalaCloseListOnOpenRow(host.querySelector("#open"), close);
+    expect(close).toHaveBeenCalledOnce();
   });
 });
 
 describe("«2 chat» on a row", () => {
-  it("shows only when the chats with the agent are more than one", async () => {
-    context.state = { list: { data: { chats: [older, activity] } } };
+  it("counts only the person's own chats with the agent", async () => {
+    // A chat a colleague shared, and one read as a supervisor, are not the person's chats.
+    context.state = { list: { data: { chats: [older, shared, supervised, activity] } } };
     await act(async () => root.render(<KoalaChatCount botId="legal" />));
     expect(host.textContent).toBe("");
-    context.state = { list: { data: { chats: [older, newer, activity] } } };
+    context.state = { list: { data: { chats: [older, newer, shared, supervised, activity] } } };
     await act(async () => root.render(<KoalaChatCount botId="legal" />));
     expect(host.querySelector("[data-koala-chat-count]")?.textContent).toBe("2 chats");
   });

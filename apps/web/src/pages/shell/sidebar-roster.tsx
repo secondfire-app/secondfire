@@ -102,7 +102,7 @@ export function SidebarRoster({
 }) {
   useRedrawAtMidnight();
   const { t } = useLingui();
-  // Koala: the koala's size on a row, and the chat a tap on an agent opens (its last one).
+  // Koala: the koala's size on a row (larger on a phone's full-page list).
   const koalaRow = useKoalaAgentRow();
   return (
     <>
@@ -403,9 +403,7 @@ export function SidebarRoster({
                     onClick={() => {
                       openSpaceChat(
                         item.chat.spaceId,
-                        item.kind === "bot"
-                          ? koalaRow.path(item.chat.id)
-                          : `/app/g/${item.chat.id}`,
+                        item.kind === "bot" ? `/app/${item.chat.id}` : `/app/g/${item.chat.id}`,
                       );
                     }}
                     // Focus the row so closing the menu returns focus here.

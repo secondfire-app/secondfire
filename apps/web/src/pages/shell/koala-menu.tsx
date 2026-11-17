@@ -18,6 +18,7 @@ import {
 } from "@rakazo/ui-web";
 import { Check, ChevronDown, MessageCircle, MoreHorizontal, Plus } from "lucide-react";
 import type { ReactNode } from "react";
+import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useOrganizations } from "../../lib/organizations";
 import { useMedia } from "../../lib/pages";
@@ -25,37 +26,48 @@ import { useKoalaChatsContext } from "./koala-chats-data";
 import { useKoalaChatTitle } from "./koala-chats-ui";
 import { KOALA_PRODUCT_NAME, koalaSpaceLabel } from "./koala-look";
 
-/** The chats a person holds with one agent: their own and the ones shared with them. */
-const conversations = (chats: KoalaChatSummary[] | undefined, botId: string) =>
-  chats?.filter((chat) => chat.botId === botId && chat.kind === "personal") ?? [];
+/**
+ * The person's own chats with one agent. Chats others shared with them, and the ones they may
+ * read as a supervisor, are not theirs: they are never counted here and never opened by a tap
+ * on the agent (opening one records a reading), only by choosing them by name.
+ */
+const ownChats = (chats: KoalaChatSummary[] | undefined, botId: string) =>
+  chats?.filter((chat) => chat.botId === botId && chat.kind === "personal" && chat.owned) ?? [];
 
 /**
- * Where a tap on an agent leads: the chat with it that was used last. With no chat of the
- * person's own on hand (the list is still loading, or there is none) the address is the agent's
- * alone, and the product opens what it always opened.
+ * What the roster asks for each row: the koala's size. A tap on the row opens the agent's own
+ * address, and the server chooses the person's chat, as it always did.
  */
-export function koalaAgentPath(chats: KoalaChatSummary[] | undefined, botId: string): string {
-  const last = conversations(chats, botId).reduce<KoalaChatSummary | undefined>(
-    (latest, chat) => (!latest || chat.updatedAt > latest.updatedAt ? chat : latest),
-    undefined,
-  );
-  return last ? `/app/${botId}?chat=${encodeURIComponent(last.threadId)}` : `/app/${botId}`;
-}
-
-/** What the roster asks for each row: the koala's size and the address a tap opens. */
 export function useKoalaAgentRow() {
   const phone = useMedia("(max-width: 767px)");
-  const chats = useKoalaChatsContext()?.list.data?.chats;
   return {
     /** 48 on a phone's full-page list; the original's sizes elsewhere. */
     avatar: (mini: boolean, compact: boolean) => (mini ? 40 : compact ? 28 : phone ? 48 : 38),
-    path: (botId: string) => koalaAgentPath(chats, botId),
   };
 }
 
-/** «2 chat» on an agent's row, when the person holds more than one chat with it. */
+/**
+ * On a phone the list covers the chat: a tap on the row of the agent that is already open goes
+ * nowhere new, so it closes the list.
+ */
+export function koalaCloseListOnOpenRow(target: EventTarget | null, close: () => void) {
+  if (target instanceof Element && target.closest('[data-koala-row][aria-current="page"]')) close();
+}
+
+/** Listens for that tap (or the keyboard's Enter on the row) while the list is the page. */
+export function useKoalaCloseListOnOpenRow(active: boolean, setOpen: (open: boolean) => void) {
+  useEffect(() => {
+    if (!active) return;
+    const click = (event: MouseEvent) =>
+      koalaCloseListOnOpenRow(event.target, () => setOpen(false));
+    document.addEventListener("click", click);
+    return () => document.removeEventListener("click", click);
+  }, [active, setOpen]);
+}
+
+/** «2 chat» on an agent's row, when the person holds more than one chat of their own with it. */
 export function KoalaChatCount({ botId }: { botId: string }) {
-  const count = conversations(useKoalaChatsContext()?.list.data?.chats, botId).length;
+  const count = ownChats(useKoalaChatsContext()?.list.data?.chats, botId).length;
   if (count < 2) return null;
   return <span data-koala-chat-count>{plural(count, { one: "# chat", other: "# chats" })}</span>;
 }
