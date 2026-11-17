@@ -216,6 +216,8 @@ export async function loadTurnContext(
       nonOwnerChatRun
         ? Promise.resolve("")
         : loadAgentScratchpadContext(deps, {
+            userId: run.userId,
+            runId: run.id,
             spaceId: run.spaceId,
             botId: bot.id,
           }),

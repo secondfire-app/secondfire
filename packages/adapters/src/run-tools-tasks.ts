@@ -85,6 +85,8 @@ export const taskTools: ToolHandlers = {
     const { deps, run, bot } = ctx;
     const { args } = call;
     return listScratchpadItemsFromTool(deps, {
+      runId: run.id,
+      userId: run.userId,
       spaceId: run.spaceId,
       botId: bot.id,
       includeDone: Boolean(args.includeDone),
@@ -94,6 +96,7 @@ export const taskTools: ToolHandlers = {
     const { deps, run, bot } = ctx;
     const { args } = call;
     const created = await addScratchpadItemFromTool(deps, {
+      runId: run.id,
       spaceId: run.spaceId,
       botId: bot.id,
       userId: run.userId,
@@ -107,6 +110,7 @@ export const taskTools: ToolHandlers = {
     const { deps, run, bot } = ctx;
     const { args } = call;
     const updated = await updateScratchpadItemFromTool(deps, {
+      runId: run.id,
       spaceId: run.spaceId,
       botId: bot.id,
       userId: run.userId,
@@ -121,6 +125,7 @@ export const taskTools: ToolHandlers = {
     const { deps, run, bot } = ctx;
     const { args } = call;
     const completed = await completeScratchpadItemFromTool(deps, {
+      runId: run.id,
       spaceId: run.spaceId,
       botId: bot.id,
       userId: run.userId,
@@ -132,6 +137,7 @@ export const taskTools: ToolHandlers = {
     const { deps, run, bot } = ctx;
     const { args } = call;
     const removed = await removeScratchpadItemFromTool(deps, {
+      runId: run.id,
       spaceId: run.spaceId,
       botId: bot.id,
       userId: run.userId,

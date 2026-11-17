@@ -57,6 +57,7 @@ export * from "./koala-checks.js";
 export * from "./koala-memory-receipts.js";
 export * from "./koala-person-calls.js";
 export { koalaUseApprovedCommon } from "./koala-use-common.js";
+export * from "./koala-use-edits.js";
 export * from "./koala-use-origin.js";
 export * from "./koala-use-records.js";
 export * from "./memory-config.js";

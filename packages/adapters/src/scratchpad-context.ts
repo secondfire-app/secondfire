@@ -17,10 +17,11 @@ const CUT = "…";
 
 export async function loadAgentScratchpadContext(
   deps: ScratchpadToolDeps | { prisma: PrismaClient },
-  input: { spaceId: string; botId: string },
+  input: { spaceId: string; botId: string; userId?: string; runId?: string },
   maxBytes = MAX_SCRATCHPAD_CONTEXT_BYTES,
 ): Promise<string | undefined> {
   const items = await listScratchpadItems(deps, {
+    ...input,
     spaceId: input.spaceId,
     botId: input.botId,
     includeDone: false,

@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@rakazo/db";
+import { koalaUseCreateRecord, koalaUseRecordWhere, koalaUseWriteRecord } from "@rakazo/db";
 
 export const SCRATCHPAD_STATUSES = ["open", "parked", "done"] as const;
 export type ScratchpadStatus = (typeof SCRATCHPAD_STATUSES)[number];
@@ -47,6 +48,8 @@ export async function listScratchpadItems(
   input: {
     spaceId: string;
     botId: string;
+    userId?: string;
+    runId?: string;
     status?: ScratchpadStatus;
     includeDone?: boolean;
   },
@@ -61,6 +64,7 @@ export async function listScratchpadItems(
       spaceId: input.spaceId,
       botId: input.botId,
       ...statusFilter,
+      ...(await koalaUseRecordWhere(deps.prisma, "scratchpad", input)),
     },
     orderBy: [{ updatedAt: "desc" }, { createdAt: "desc" }],
   });
@@ -73,6 +77,7 @@ export async function addScratchpadItemFromTool(
     spaceId: string;
     botId: string;
     userId: string;
+    runId?: string;
     title: string;
     status?: string;
     notes?: string;
@@ -94,22 +99,33 @@ export async function addScratchpadItemFromTool(
     status = input.status;
   }
 
-  const row = await deps.prisma.scratchpadItem.create({
-    data: {
-      spaceId: input.spaceId,
-      botId: input.botId,
-      userId: input.userId,
-      title,
-      status,
-      notes,
-    },
-  });
+  const row = await koalaUseCreateRecord(deps.prisma, "scratchpad", input, (tx) =>
+    tx.scratchpadItem.create({
+      data: {
+        spaceId: input.spaceId,
+        botId: input.botId,
+        userId: input.userId,
+        title,
+        status,
+        notes,
+      },
+    }),
+  );
   return { item: mapScratchpadItem(row) };
 }
 
 /** Items are the bot's, shared by every member of its space. */
-function scratchpadItemScope(input: { spaceId: string; botId: string }, id: string) {
-  return { id, spaceId: input.spaceId, botId: input.botId };
+async function scratchpadItemScope(
+  db: PrismaClient,
+  input: { spaceId: string; botId: string; userId?: string; runId?: string },
+  id: string,
+) {
+  return {
+    id,
+    spaceId: input.spaceId,
+    botId: input.botId,
+    ...(input.runId ? { AND: [await koalaUseRecordWhere(db, "scratchpad", input)] } : {}),
+  };
 }
 
 export async function updateScratchpadItemFromTool(
@@ -118,6 +134,7 @@ export async function updateScratchpadItemFromTool(
     spaceId: string;
     botId: string;
     userId: string;
+    runId?: string;
     itemId: string;
     title?: string;
     status?: string;
@@ -128,7 +145,7 @@ export async function updateScratchpadItemFromTool(
   if (!itemId) return { error: "itemId is required." };
 
   const existing = await deps.prisma.scratchpadItem.findFirst({
-    where: scratchpadItemScope(input, itemId),
+    where: await scratchpadItemScope(deps.prisma, input, itemId),
   });
   if (!existing) return { error: "Scratchpad item not found." };
 
@@ -157,10 +174,17 @@ export async function updateScratchpadItemFromTool(
   }
 
   // The scope is part of the write, so the item cannot change hands between the read and it.
-  const [row] = await deps.prisma.scratchpadItem.updateManyAndReturn({
-    where: scratchpadItemScope(input, existing.id),
-    data,
-  });
+  const [row] = await koalaUseWriteRecord(
+    deps.prisma,
+    "scratchpad",
+    existing.id,
+    input,
+    async (tx) =>
+      tx.scratchpadItem.updateManyAndReturn({
+        where: await scratchpadItemScope(tx as PrismaClient, input, existing.id),
+        data,
+      }),
+  );
   if (!row) return { error: "Scratchpad item not found." };
   return { item: mapScratchpadItem(row) };
 }
@@ -171,6 +195,7 @@ export async function completeScratchpadItemFromTool(
     spaceId: string;
     botId: string;
     userId: string;
+    runId?: string;
     itemId: string;
   },
 ) {
@@ -186,6 +211,7 @@ export async function removeScratchpadItemFromTool(
     spaceId: string;
     botId: string;
     userId: string;
+    runId?: string;
     itemId: string;
   },
 ) {
@@ -193,13 +219,20 @@ export async function removeScratchpadItemFromTool(
   if (!itemId) return { error: "itemId is required." };
 
   const existing = await deps.prisma.scratchpadItem.findFirst({
-    where: scratchpadItemScope(input, itemId),
+    where: await scratchpadItemScope(deps.prisma, input, itemId),
   });
   if (!existing) return { error: "Scratchpad item not found." };
 
-  const { count } = await deps.prisma.scratchpadItem.deleteMany({
-    where: scratchpadItemScope(input, existing.id),
-  });
+  const { count } = await koalaUseWriteRecord(
+    deps.prisma,
+    "scratchpad",
+    existing.id,
+    input,
+    async (tx) =>
+      tx.scratchpadItem.deleteMany({
+        where: await scratchpadItemScope(tx as PrismaClient, input, existing.id),
+      }),
+  );
   if (count === 0) return { error: "Scratchpad item not found." };
   return { ok: true as const, itemId: existing.id, title: existing.title };
 }
@@ -209,10 +242,13 @@ export async function listScratchpadItemsFromTool(
   input: {
     spaceId: string;
     botId: string;
+    userId?: string;
+    runId?: string;
     includeDone?: boolean;
   },
 ) {
   const items = await listScratchpadItems(deps, {
+    ...input,
     spaceId: input.spaceId,
     botId: input.botId,
     includeDone: input.includeDone,
