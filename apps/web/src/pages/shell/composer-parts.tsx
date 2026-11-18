@@ -266,28 +266,34 @@ export function ComposerActions({
       ) : running ? (
         <>
           {showTalk ? <HoldToTalkControls talk={talk} disabled={talkDisabled} /> : null}
-          <Button
-            size="icon"
-            aria-label={t`Send`}
-            data-koala-key="send"
-            disabled={sendDisabled}
-            onClick={onSend}
-            style={sendStyle}
-            className={sendClassName}
-          >
-            <ArrowUp size={16} strokeWidth={2.2} />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label={t`Stop`}
-            data-koala-key="stop"
-            disabled={stopDisabled}
-            onClick={onStop}
-            className="size-8 rounded-full border border-border bg-muted text-foreground/80 shadow-sm transition-colors hover:bg-accent hover:text-foreground"
-          >
-            <Square size={11} strokeWidth={0} fill="currentColor" />
-          </Button>
+          {/* Koala, comparison v3 ritocco 19: one key. While the agent works the square takes the
+              arrow's place; the arrow comes back as soon as there is something to send. */}
+          {sendDisabled ? null : (
+            <Button
+              size="icon"
+              aria-label={t`Send`}
+              data-koala-key="send"
+              disabled={sendDisabled}
+              onClick={onSend}
+              style={sendStyle}
+              className={sendClassName}
+            >
+              <ArrowUp size={16} strokeWidth={2.2} />
+            </Button>
+          )}
+          {sendDisabled ? (
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label={t`Stop`}
+              data-koala-key="stop"
+              disabled={stopDisabled}
+              onClick={onStop}
+              className="size-8 rounded-full border border-border bg-muted text-foreground/80 shadow-sm transition-colors hover:bg-accent hover:text-foreground"
+            >
+              <Square size={11} strokeWidth={0} fill="currentColor" />
+            </Button>
+          ) : null}
         </>
       ) : (
         <>
