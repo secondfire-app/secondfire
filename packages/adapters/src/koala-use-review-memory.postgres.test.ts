@@ -3,15 +3,15 @@ import { answerRunInput, runAsSystem } from "@rakazo/db";
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { MarkdownMemoryStore } from "@rakazo/memory";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { buildApprovalAskBlock } from "./approval-ask.js";
+import { buildApprovalAskBlock } from "./approvals/approval-ask.js";
 import { koalaUsePrepareConsent } from "./koala-use-consent.js";
 import { koalaUseApplyEdit } from "./koala-use-edits.js";
 import { koalaUsePreparePublication, koalaUsePublish } from "./koala-use-publication.js";
-import { loadAgentMemoryContext } from "./memory-context.js";
-import type { RunContext } from "./run-context.js";
-import type { ToolCall } from "./run-tool-gate.js";
-import type { ToolRequest } from "./run-tool-request.js";
-import { memoryTools } from "./run-tools-memory.js";
+import { loadAgentMemoryContext } from "./memory/memory-context.js";
+import type { RunContext } from "./runs/assembly/run-context.js";
+import type { ToolCall } from "./runs/tools/run-tool-gate.js";
+import type { ToolRequest } from "./runs/tools/run-tool-request.js";
+import { memoryTools } from "./runs/tools/run-tools-memory.js";
 
 const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
 suite("Koala memory priority, usable paths and resolved drafts", () => {

@@ -1,6 +1,6 @@
 import { UNAVAILABLE_SUBSCRIPTION_MESSAGE } from "@rakazo/contracts";
 import { describe, expect, it } from "vitest";
-import { normalizeRunError, userRunError } from "./run-error.js";
+import { normalizeRunError, userRunError } from "./runs/run-error.js";
 
 describe("retired Claude connection recovery", () => {
   it.each(["new", "resumed"])("keeps recovery advice for a %s conversation", (kind) => {

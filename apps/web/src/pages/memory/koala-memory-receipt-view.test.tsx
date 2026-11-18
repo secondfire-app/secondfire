@@ -5,7 +5,7 @@ import type { MemoryReceipt } from "@rakazo/contracts";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import type { RpcClient } from "../../lib/rpc";
+import type { RpcClient } from "../../lib/query/rpc";
 import { MemoryReceiptHistory, MemoryReceiptLatest } from "./koala-memory-receipt-view";
 import { MemoryPage } from "./MemoryPage";
 

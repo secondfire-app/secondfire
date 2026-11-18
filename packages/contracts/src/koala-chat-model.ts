@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Id, ThinkingLevelSchema } from "./ids.js";
-import { ModelRoleChoiceSchema } from "./model-roles.js";
+import { ModelRoleChoiceSchema } from "./models/model-roles.js";
 
 /** Koala: a personal choice follows an agent across threads, or one whole group. */
 export const ChatModelTargetSchema = z.union([

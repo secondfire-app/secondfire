@@ -87,4 +87,17 @@ export const IT_MESSAGES: Record<string, string> = {
   "A star on GitHub": "Una stella su GitHub",
   "Questions? Just reply. I read every one.":
     "Hai domande? Rispondi a questa email. Leggo ogni messaggio.",
+  "{inviter} invited you to {organization} on Rakazo":
+    "{inviter} ti invita a unirti a {organization} su Koala Manager",
+  "{inviter} invited you to join {organization} on Rakazo.":
+    "{inviter} ti invita a unirti a {organization} su Koala Manager.",
+  "Join {organization}": "Entra in {organization}",
+  "This invitation expires in 7 days. Sign in with this email address to accept it.":
+    "Questo invito scade tra 7 giorni. Accedi con questo indirizzo email per accettarlo.",
+  "{inviter} invited you to {space} on Rakazo":
+    "{inviter} ti invita nello spazio {space} su Koala Manager",
+  "{inviter} invited you to join {space} on Rakazo.":
+    "{inviter} ti invita nello spazio {space} su Koala Manager.",
+  "Join {space}": "Entra in {space}",
+  "This invitation expires in 7 days.": "Questo invito scade tra 7 giorni.",
 };

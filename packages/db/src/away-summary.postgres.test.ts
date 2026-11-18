@@ -7,7 +7,7 @@ import {
   readAwaySummaryCandidates,
   readAwaySummaryCursor,
 } from "./away-summary.js";
-import type { Prisma, PrismaClient } from "./client.js";
+import type { Prisma, PrismaClient } from "./database/client.js";
 
 // Only invented rows, in a disposable schema and an explicitly opted-in database.
 const suite = process.env.VERIFY_DATABASE && process.env.DATABASE_URL ? describe : describe.skip;

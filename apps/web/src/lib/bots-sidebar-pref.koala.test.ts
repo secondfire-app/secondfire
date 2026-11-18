@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { readBotsSidebarWidth, writeBotsSidebarWidth } from "./bots-sidebar-pref";
+import { readBotsSidebarWidth, writeBotsSidebarWidth } from "./preferences/bots-sidebar-pref";
 
 // Koala, comparison v4 point D: in the Mac app the traffic lights take room from the top of the
 // list column, so a column nobody has dragged starts 10 wider there, and only there.

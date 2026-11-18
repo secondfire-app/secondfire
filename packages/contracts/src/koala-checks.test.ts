@@ -6,7 +6,7 @@ import {
   KoalaCheckUpdateInputSchema,
   koalaChecksContract,
 } from "./koala-checks.js";
-import { appContract } from "./rpc.js";
+import { appContract } from "./rpc/app-contract.js";
 
 describe("koala checks contract", () => {
   it("is mounted under koalaChecks with every call the service offers", () => {

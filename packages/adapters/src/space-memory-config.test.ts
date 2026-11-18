@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { runRuntimeEnvFromProcess } from "./run-runtime.js";
+import { runRuntimeEnvFromProcess } from "./runs/assembly/run-runtime.js";
 import { normalizeMemoryEndpoint, spaceMemoryFromEnv } from "./space-memory-config.js";
 
 const base = { NODE_ENV: "test" };

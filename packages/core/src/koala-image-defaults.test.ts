@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { OFFICIAL_SERVER_IMAGE, OFFICIAL_UPDATER_IMAGE } from "./compose-update.js";
+import { OFFICIAL_SERVER_IMAGE, OFFICIAL_UPDATER_IMAGE } from "./deployment/compose-update.js";
 
 // Koala's own images have no published registry yet: their defaults stay on the loopback
 // namespace so nothing is pulled until a real registry is configured.
@@ -17,17 +17,17 @@ const CADDY_2 =
 const BUSYBOX_1 = "docker.io/library/busybox:1";
 
 const THIRD_PARTY_DEFAULTS: Record<string, string[]> = {
-  "packages/core/src/compose-update.ts": [],
+  "packages/core/src/deployment/compose-update.ts": [],
   "infra/compose/docker-compose.yml": ["docker.io/library/postgres:18", BUSYBOX_1],
   "infra/compose/docker-compose.images.yml": [POSTGRES_16, BUSYBOX_1],
   "infra/compose/docker-compose.prod.yml": [POSTGRES_18, CADDY_2],
   "infra/compose/docker-compose.prod.docker.yml": [BUSYBOX_1],
   "infra/compose/.env.images.example": [],
   ".env.example": [],
-  "packages/adapters/src/kubernetes-sandbox.ts": [],
-  "packages/adapters/src/incus-sandbox.ts": [],
-  "packages/adapters/src/apple-container-sandbox.ts": [],
-  "apps/desktop/src/native-stack.ts": [],
+  "packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.ts": [],
+  "packages/adapters/src/providers/computer/incus/incus-sandbox.ts": [],
+  "packages/adapters/src/providers/computer/local-vm/apple-container-sandbox.ts": [],
+  "apps/desktop/src/main/this-computer/native-stack.ts": [],
 };
 
 function imageReferences(file: string, source: string): string[] {

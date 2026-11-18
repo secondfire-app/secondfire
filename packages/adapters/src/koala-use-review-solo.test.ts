@@ -1,7 +1,7 @@
 import { BOT_MEMORY_MAX_BYTES } from "@rakazo/contracts";
 import { describe, expect, it } from "vitest";
-import { parametersFor } from "./pi-runtime-tool-parameters.js";
-import { selectBuiltinToolsForRun } from "./run-tool-selection.js";
+import { selectBuiltinToolsForRun } from "./runs/tools/run-tool-selection.js";
+import { parametersFor } from "./runtime/pi/tools/pi-runtime-tool-parameters.js";
 
 describe("Koala review: solo companies", () => {
   const select = (shared: boolean) =>

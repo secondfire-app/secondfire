@@ -1,8 +1,8 @@
 import { ClientError } from "@rakazo/core";
-import type { Prisma, PrismaClient } from "./client.js";
+import type { Prisma, PrismaClient } from "./database/client.js";
+import { runAsSystemInTransaction } from "./database/row-security.js";
+import { IsolationError } from "./database/scope.js";
 import type { KoalaAccessScope } from "./koala-access.js";
-import { runAsSystemInTransaction } from "./row-security.js";
-import { IsolationError } from "./scope.js";
 
 /** A person mention proposes sharing; it never grants access as a side effect. */
 export async function koalaRequireChatCallReaders(

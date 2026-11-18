@@ -3,7 +3,7 @@ import { i18n } from "@lingui/core";
 import { act, createRef } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { Composer } from "./composer";
+import { Composer } from "./composer/composer";
 import { koalaModelDoorForTest } from "./koala-chat-model-door";
 import { ComposerModelPickerView } from "./koala-composer-model";
 

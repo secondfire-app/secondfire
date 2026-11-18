@@ -12,17 +12,17 @@ import type { Actor } from "@rakazo/contracts";
 import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { loadEnv } from "./env.js";
-import type { RouterDeps } from "./router.js";
-import { createRouter } from "./router.js";
-import type { VoiceDeps } from "./voice.js";
+import type { VoiceDeps } from "./calls/voice.js";
 import {
   MAX_TRANSCRIBE_REQUEST_BYTES,
   mountVoiceHttpRoutes,
   toVoiceStatus,
   transcribeVoice,
   voiceCredentialPlaintext,
-} from "./voice.js";
+} from "./calls/voice.js";
+import { loadEnv } from "./env.js";
+import type { RouterDeps } from "./router.js";
+import { createRouter } from "./router.js";
 
 const actor = { userId: "dictation-user", spaceId: "dictation-space" } as Actor;
 const baseEnv = { NODE_ENV: "test", DATABASE_URL: "postgres://unused/unused" };

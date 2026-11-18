@@ -12,12 +12,12 @@ vi.mock("@lingui/react/macro", () => {
     parts.reduce((text, part, index) => `${text}${index > 0 ? values[index - 1] : ""}${part}`, "");
   return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
 });
-vi.mock("../../components/SubscriptionGate", () => ({
+vi.mock("../../components/billing/SubscriptionGate", () => ({
   useBilling: () => ({ status: null, showPlans: () => {} }),
 }));
 
-import { queryClient } from "../../lib/query";
-import { Composer } from "./composer";
+import { queryClient } from "../../lib/query/query";
+import { Composer } from "./composer/composer";
 import { COMPOSER_PEOPLE_KEY, setComposerPeopleScope } from "./koala-person-call-view";
 
 const bob: ComposerMention = { kind: "bot", id: "bot-2", name: "Bob" };

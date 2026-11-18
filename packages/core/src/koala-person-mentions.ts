@@ -2,7 +2,7 @@ import type {
   ComposerMention,
   ComposerMentionRange,
   toThreadMentionPayload,
-} from "./composer-mentions.js";
+} from "./composer/composer-mentions.js";
 
 export type MentionPickerPerson = {
   userId: string;

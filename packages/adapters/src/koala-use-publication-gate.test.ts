@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import type { RunContext } from "./run-context.js";
-import { gateToolCall } from "./run-tool-gate.js";
-import type { ToolRequest } from "./run-tool-request.js";
+import type { RunContext } from "./runs/assembly/run-context.js";
+import { gateToolCall } from "./runs/tools/run-tool-gate.js";
+import type { ToolRequest } from "./runs/tools/run-tool-request.js";
 
-vi.mock("./run-effects.js", async (original) => ({
+vi.mock("./runs/lifecycle/run-effects.js", async (original) => ({
   ...(await original<object>()),
   recordEffect: async () => ({ duplicate: false, effect: { id: "effect", status: "intended" } }),
   claimEffect: async () => true,
@@ -43,6 +43,7 @@ describe("Koala private publication uses explicit human approval", () => {
       },
       trust: {
         receivedOutsideMessage: async () => false,
+        needsEventApproval: async () => false,
         loadApprovalRules: async () =>
           policy === "always_allow"
             ? [{ effect: "always_allow", matchKind: "tool", matchValue: "save_shared_memory" }]

@@ -5,7 +5,7 @@ import { BotAvatar } from "@rakazo/ui-web";
 import { Bell, Library, PanelLeft, Plus, Search } from "lucide-react";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { activateUiLocale, i18n } from "../../src/lib/i18n";
+import { activateUiLocale, i18n } from "../../src/lib/locale/i18n";
 import {
   AwaySummaryCard,
   AwaySummaryPage,

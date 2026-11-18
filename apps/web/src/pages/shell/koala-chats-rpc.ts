@@ -1,6 +1,6 @@
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
-import type { SpaceQueries } from "../../lib/query";
-import type { RpcClient } from "../../lib/rpc";
+import type { SpaceQueries } from "../../lib/query/query";
+import type { RpcClient } from "../../lib/query/rpc";
 
 function chatFailure(error: unknown, threadId: string, method: PropertyKey) {
   if (typeof window === "undefined" || !error || typeof error !== "object") return;

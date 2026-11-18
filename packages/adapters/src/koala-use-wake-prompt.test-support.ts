@@ -1,9 +1,9 @@
 import type { PrismaClient, Run } from "@rakazo/db";
 import { MarkdownMemoryStore } from "@rakazo/memory";
-import { toHistory } from "./pi-runtime-history.js";
-import { buildTurnPrompt } from "./run-assembly-context.js";
-import { loadTurnContext, readThreadHistory } from "./run-assembly-history.js";
-import { loadRunRecords } from "./run-assembly-records.js";
+import { buildTurnPrompt } from "./runs/assembly/run-assembly-context.js";
+import { loadTurnContext, readThreadHistory } from "./runs/assembly/run-assembly-history.js";
+import { loadRunRecords } from "./runs/assembly/run-assembly-records.js";
+import { toHistory } from "./runtime/pi/pi-runtime-history.js";
 
 export async function koalaUseSeedWakeSource(
   prisma: PrismaClient,
@@ -114,7 +114,7 @@ export async function koalaUseWakePromptProbe(prisma: PrismaClient, run: Run) {
     model: { resolved: {} },
     computer: { modelSeesImages: false },
     capabilities: { callEndRun: run.trigger === "call_end" },
-    tools: { approvedEffects: [], tools: [] },
+    tools: { approvedEffects: [], tools: [], teammates: [] },
     ctx: {},
   } as unknown as Parameters<typeof buildTurnPrompt>[1]);
   return {

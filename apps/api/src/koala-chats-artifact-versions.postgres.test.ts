@@ -9,7 +9,7 @@ import {
   runAsTenant,
 } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createOwnedArtifact, listArtifactVersions } from "./artifacts.js";
+import { createOwnedArtifact, listArtifactVersions } from "./content/artifacts.js";
 
 const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
 

@@ -8,7 +8,7 @@ import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import BotSettingsScreen from "../app/bot-settings";
-import { resetI18nForTests } from "./i18n";
+import { resetI18nForTests } from "./i18n/i18n";
 
 const mocks = vi.hoisted(() => ({
   instructions: "",
@@ -46,22 +46,27 @@ const offered = [
   { identifier: "voice-b", name: "Beth", language: "en-GB" },
 ];
 
-vi.mock("./side-insets", () => ({ useSideInsets: () => ({}) }));
-vi.mock("./bot-voices", () => ({
+vi.mock("./layout/side-insets", () => ({ useSideInsets: () => ({}) }));
+vi.mock("./voice/bot-voices", () => ({
   voiceLabel: (voice: { language: string; name: string }) => `${voice.name} (${voice.language})`,
   deviceVoices: mocks.deviceVoices,
   voiceForBot: mocks.voiceForBot,
   setVoiceForBot: mocks.setVoiceForBot,
 }));
-vi.mock("./device-voice", () => ({ loadDeviceVoiceEnabled: async () => true }));
-vi.mock("./voice", () => ({ stopVoicePlayback: mocks.stopVoicePlayback }));
+vi.mock("./voice/device-voice", () => ({ loadDeviceVoiceEnabled: async () => true }));
+vi.mock("./voice/voice", () => ({ stopVoicePlayback: mocks.stopVoicePlayback }));
 vi.mock("expo-speech", () => ({ stop: mocks.stop, speak: mocks.speak }));
-vi.mock("./api-server", () => ({}));
-vi.mock("./api-auth", () => ({}));
-vi.mock("./api-live", () => ({}));
-vi.mock("./api", () => ({
+vi.mock("./api/api-server", () => ({}));
+vi.mock("./auth/api-auth", () => ({}));
+vi.mock("./api/api-live", () => ({}));
+vi.mock("./api/api", () => ({
   currentApiBase: () => "https://api.example.test",
   selectedSpaceId: () => "space-a",
+  captureApiRequestContext: async (spaceId: string | null = "space-a") => ({
+    apiBase: "http://api.test",
+    sessionGeneration: 1,
+    headers: spaceId ? { "x-rakazo-space-id": spaceId } : {},
+  }),
   rpc: async (procedure: string, input?: unknown) => {
     if (
       [
@@ -100,10 +105,11 @@ vi.mock("./api", () => ({
     return [];
   },
 }));
-vi.mock("./session", () => ({
+vi.mock("./api/session", () => ({
+  currentSessionGeneration: () => 0,
   loadSessionToken: async () => "token",
 }));
-vi.mock("./live-notifications", { spy: true });
+vi.mock("./notifications/live-notifications", { spy: true });
 vi.mock("expo-modules-core", () => ({ requireNativeModule: vi.fn() }));
 vi.mock("expo-secure-store", () => ({
   getItemAsync: async () => null,
@@ -114,6 +120,7 @@ vi.mock("expo-notifications", () => ({
   getPresentedNotificationsAsync: vi.fn(async () => []),
   dismissNotificationAsync: vi.fn(async () => undefined),
 }));
+vi.mock("./platform/app-foreground", () => ({ useAppForeground: () => true }));
 vi.mock("expo-router", () => ({
   Stack: { Screen: () => null },
   useRouter: () => ({ back: mocks.back, push: mocks.push }),
@@ -249,8 +256,8 @@ vi.mock("react-native", () => {
       ),
   };
 });
-vi.mock("./appearance", () => ({ mobileTokens: () => ({}) }));
-vi.mock("./native", () => ({
+vi.mock("./appearance/appearance", () => ({ mobileTokens: () => ({}) }));
+vi.mock("./native/native", () => ({
   native: {
     secondaryLabel: "muted",
     tertiaryLabel: "muted",
@@ -262,8 +269,8 @@ vi.mock("./native", () => ({
   useResolvedAppearance: () => "light",
   useThemedStyles: (createStyles: () => unknown) => createStyles(),
 }));
-vi.mock("../components/bot-avatar", () => ({ BotAvatar: () => null }));
-vi.mock("../components/native-segmented-control", () => ({
+vi.mock("../components/bots/bot-avatar", () => ({ BotAvatar: () => null }));
+vi.mock("../components/native/native-segmented-control", () => ({
   NativeSegmentedControl: ({
     options,
     onChange,
@@ -279,7 +286,7 @@ vi.mock("../components/native-segmented-control", () => ({
       ),
     ),
 }));
-vi.mock("../components/native-action-button", () => ({
+vi.mock("../components/native/native-action-button", () => ({
   NativeActionButton: ({
     label,
     onPress,
@@ -290,7 +297,7 @@ vi.mock("../components/native-action-button", () => ({
     disabled?: boolean;
   }) => createElement("button", { type: "button", onClick: onPress, disabled }, label),
 }));
-vi.mock("../components/native-switch", () => ({
+vi.mock("../components/native/native-switch", () => ({
   NativeSwitch: ({
     accessibilityLabel,
     onValueChange,
@@ -311,7 +318,7 @@ vi.mock("../components/native-switch", () => ({
       onClick: () => onValueChange(!value),
     }),
 }));
-vi.mock("../components/native-symbol", () => ({
+vi.mock("../components/native/native-symbol", () => ({
   NativeSymbol: ({ ios, android }: { ios: string; android: string }) =>
     createElement("i", { "data-ios": ios, "data-android": android }),
 }));

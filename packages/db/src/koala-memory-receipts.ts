@@ -2,9 +2,9 @@ import type { Actor, MemoryReceipt, MemoryReceiptOrigin, RunTrigger } from "@rak
 import { GROUP_MEMBER_MIN } from "@rakazo/contracts";
 import { isOwnerStartedRun, resolveMemoryLink } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
-import type { PrismaClient } from "./client.js";
-import { Prisma } from "./client.js";
-import { runAsSystem } from "./row-security.js";
+import type { PrismaClient } from "./database/client.js";
+import { Prisma } from "./database/client.js";
+import { runAsSystem } from "./database/row-security.js";
 
 /** The remote service omits hints on several read tools; only these tools write sheets. */
 export const MEMORY_RECEIPT_WRITE_TOOLS: ReadonlySet<string> = new Set([

@@ -1,6 +1,6 @@
 import type { ModelCatalogEntry } from "@rakazo/contracts";
 import { canonicalPiProviderId, MODEL_PROVIDER_NOT_ALLOWED_MESSAGE } from "@rakazo/contracts";
-import { listPiCatalog } from "./pi-models.js";
+import { listPiCatalog } from "./runtime/pi/models/pi-models.js";
 
 /** The catalog's existing connection kinds; stored secrets use api_key/openai_compatible. */
 export type ModelProviderConnectionType = "oauth" | "api-key";

@@ -1,6 +1,6 @@
 import { ORPCError } from "@orpc/server";
 import { createKoalaAccessService } from "@rakazo/db";
-import { windowCounter } from "../window-counter.js";
+import { windowCounter } from "../http/window-counter.js";
 import type { RouterContext } from "./context.js";
 
 export function koalaAccessRoutes({ authed, deps }: RouterContext) {

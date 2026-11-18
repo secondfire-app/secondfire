@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { ExecutorDeps } from "./executor-deps.js";
-import { runRuntimeEnvFromProcess } from "./run-runtime.js";
-import { createRunTrustLoaders } from "./run-trust.js";
+import { runRuntimeEnvFromProcess } from "./runs/assembly/run-runtime.js";
+import { createRunTrustLoaders } from "./runs/assembly/run-trust.js";
+import type { ExecutorDeps } from "./runs/executor/executor-deps.js";
 
 const savedModes = [
   { enabled: false, skipApprovals: false },

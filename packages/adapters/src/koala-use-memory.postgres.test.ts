@@ -3,10 +3,10 @@ import { runAsSystem, runAsTenant } from "@rakazo/db";
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { MarkdownMemoryStore } from "@rakazo/memory";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { loadRunMemoryContext } from "./memory-context.js";
-import type { RunContext } from "./run-context.js";
-import type { ToolCall } from "./run-tool-gate.js";
-import { memoryTools } from "./run-tools-memory.js";
+import { loadRunMemoryContext } from "./memory/memory-context.js";
+import type { RunContext } from "./runs/assembly/run-context.js";
+import type { ToolCall } from "./runs/tools/run-tool-gate.js";
+import { memoryTools } from "./runs/tools/run-tools-memory.js";
 
 const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
 const PRIVATE = "M-only invented renewal code: eucalyptus-372.";

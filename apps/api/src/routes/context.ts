@@ -1,9 +1,14 @@
 import { implement, ORPCError } from "@orpc/server";
 import type { SecretStore } from "@rakazo/adapter-kit";
+import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
+import type { CatalogReads } from "@rakazo/adapters";
 import {
   allowedModelProviderCatalog,
   applyCodexLiveCatalog,
   applyProviderLiveCatalog,
+  approvedModelCreditCatalogEntry,
+  approvedModelCreditSeesImages,
+  availableModelCreditOfferings,
   CHATGPT_OAUTH_PROVIDER,
   CodexCatalogCache,
   codexLiveCatalogsForSpace,
@@ -13,11 +18,15 @@ import {
   decisionModelCatalog,
   deploymentModelRole,
   findConnectedModelCredential,
+  hasHostedModelCredits,
+  hasReadyModelCredential,
   hiddenCatalogModel,
+  isAutoReviewCheckerConfigured,
   kickModelCredentialRefresh,
   listAvailablePiCatalog,
   McpOAuthBroker,
   modelCredentialAuthKindsForSpace,
+  modelCreditOfferings,
   modelProviderPolicy,
   offeredCatalog,
   providerCatalogCache,
@@ -27,6 +36,7 @@ import {
   scriptedCatalogEntry,
   spaceCanRunCatalogModel,
   validateConnectedModelChoice,
+  validateCreditOfferingChoice,
   validateStoredModelAuth,
   withLiveModelSettings,
   withXaiSubscriptionModels,
@@ -56,19 +66,24 @@ import {
   recordSecurityEvent,
   runAsTenant,
 } from "@rakazo/db";
-import { createAgentImportServices } from "../agent-import-services.js";
-import { createAgentSkillsService } from "../agent-skills.js";
-import { createBotRemoval } from "../bot-removal.js";
+import { bestEffort } from "@rakazo/logging";
+import { procedureSecurityEvent } from "../auth/security-audit.js";
+import { createAgentImportServices } from "../bots/agent-import-services.js";
+import { createAgentSkillsService } from "../bots/agent-skills.js";
+import { createBotRemoval } from "../bots/bot-removal.js";
+import { rosterChangeFor } from "../bots/roster-procedures.js";
+import { createTaughtSkillsService } from "../bots/taught-skills.js";
 import { guardConsultantRpc } from "../consultant-access.js";
+import { createMcpServers } from "../integrations/mcp-servers.js";
 import { koalaAccessRpcGuard } from "../koala-access-guard.js";
-import { createMcpServers } from "../mcp-servers.js";
-import { createModelConnector, prepareAllowedThinkingLevels } from "../model-credentials.js";
-import { rosterChangeFor } from "../roster-procedures.js";
+import { createModelConnector, prepareAllowedThinkingLevels } from "../models/model-credentials.js";
 import type { RouterDeps } from "../router.js";
-import { createRoutineAnnouncer } from "../routines.js";
-import { procedureSecurityEvent } from "../security-audit.js";
-import { spaceChangesFor } from "../space-change-procedures.js";
-import { createTaughtSkillsService } from "../taught-skills.js";
+import { createRoutineAnnouncer } from "../routines/routines.js";
+import { spaceChangesFor } from "../spaces/space-change-procedures.js";
+import {
+  ModelCreditOfferingUnavailableError,
+  UnsupportedThinkingLevelError,
+} from "./model-role-errors.js";
 import { meDto } from "./shared.js";
 
 /**
@@ -231,6 +246,7 @@ export function createRouterContext(deps: RouterDeps) {
 
   // Shown where a member chose no model, so the list names what actually runs.
   const withDeploymentDefault = async (
+    actor: Actor,
     role: ModelRole,
     settings: ModelRoleSettings,
   ): Promise<ModelRoleView> => {
@@ -244,7 +260,32 @@ export function createRouterContext(deps: RouterDeps) {
               : null,
           }
         : { env: process.env };
-    return { ...settings, deploymentPrimary: deploymentModelRole(role, defaults).primary };
+    let deploymentPrimary = deploymentModelRole(role, defaults).primary;
+    if (
+      role === "approval" &&
+      deploymentPrimary &&
+      !isAutoReviewCheckerConfigured({
+        checker: { provider: deploymentPrimary.provider, model: deploymentPrimary.modelId },
+      })
+    ) {
+      try {
+        const ready = await hasReadyModelCredential(
+          deps.prisma,
+          deps.secrets,
+          actor,
+          deploymentPrimary.provider,
+          deploymentPrimary.modelId,
+          { codexCatalog, allowPrivateEndpoint: deps.env.mcpAllowPrivateEndpoint },
+        );
+        if (!ready) deploymentPrimary = null;
+      } catch (error) {
+        if (!(error instanceof SecretStoreUnavailableError)) throw error;
+        await bestEffort("read approval model default", Promise.reject(error));
+        // This view is advisory; a temporary outage must not fail an already committed save.
+        deploymentPrimary = null;
+      }
+    }
+    return { ...settings, deploymentPrimary };
   };
   /**
    * The main role also says whether its model reads images where runs use it, so settings
@@ -407,6 +448,9 @@ export function createRouterContext(deps: RouterDeps) {
     scope?: SettingsScope,
   ): Promise<void> => {
     const choices = [...(patch.primary ? [patch.primary] : []), ...(patch.backups ?? [])];
+    // An old funded choice can be displayed or removed, but cannot be selected for a new save.
+    if (choices.some((choice) => choice.creditOfferingId))
+      throw new ModelCreditOfferingUnavailableError();
     let savedBackups: Set<string> | undefined;
     if (choices.length === 0) return;
     const catalog = await modelRoleCatalog(actor, role);

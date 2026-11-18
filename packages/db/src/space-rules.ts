@@ -1,5 +1,5 @@
 import { isSpaceRulesDocument, SPACE_RULES_PATH } from "@rakazo/contracts";
-import type { PrismaClient } from "./client.js";
+import type { PrismaClient } from "./database/client.js";
 
 export function spaceRulesDocumentId(spaceId: string): string {
   return `space-rules:${spaceId}`;

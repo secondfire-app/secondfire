@@ -1,6 +1,6 @@
 import type { KoalaEffectiveAccess } from "@rakazo/contracts";
 import { KoalaEffectiveAccessSchema } from "@rakazo/contracts";
-import type { PrismaClient } from "./client.js";
+import type { PrismaClient } from "./database/client.js";
 import type { KoalaAccessScope } from "./koala-access.js";
 
 export type KoalaAccessFacet = "instructions" | "memory" | "activity" | "full";

@@ -1,6 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { expect, it } from "vitest";
-import { spaceQueries } from "../lib/query";
+import { spaceQueries } from "../lib/query/query";
 import { refreshKoalaAccessOnFrame } from "./koala-access-data";
 import { koalaOwnerAgent, koalaOwnerCompany } from "./koala-access-test-support";
 

@@ -1,10 +1,10 @@
 import { normalizeRunError } from "@rakazo/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buildModelConnectPlaintext } from "./model-connect.js";
 import { allowedModelProviderCatalog, modelProviderPolicy } from "./model-provider-policy.js";
-import { serializeModelSecret } from "./model-secret.js";
-import { listPiCatalog } from "./pi-models.js";
-import { PiOAuthLogins, resolveModelAuth } from "./pi-oauth.js";
+import { buildModelConnectPlaintext } from "./models/model-connect.js";
+import { serializeModelSecret } from "./models/model-secret.js";
+import { listPiCatalog } from "./runtime/pi/models/pi-models.js";
+import { PiOAuthLogins, resolveModelAuth } from "./runtime/pi/models/pi-oauth.js";
 
 const message =
   "This provider or connection type is not allowed. Connect an allowed provider in Settings.";

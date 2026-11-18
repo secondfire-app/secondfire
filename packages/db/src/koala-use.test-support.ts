@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { Client } from "pg";
-import { createDb } from "./client.js";
+import { createDb } from "./database/client.js";
+import { runAsSystem } from "./database/row-security.js";
 import { createIsolatedKoalaDatabase } from "./koala-access-isolated-database.test-support.js";
-import { runAsSystem } from "./row-security.js";
 
 /** Real PostgreSQL identities and conversations shared by the origin-isolation suites. */
 export async function createKoalaUseFixture() {

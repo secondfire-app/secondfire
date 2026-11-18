@@ -2,9 +2,12 @@ import type { ComputerRef } from "@rakazo/adapter-kit";
 import { runAsSystem } from "@rakazo/db";
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { normalizeWorkspacePath, resolveBotWorkspacePath } from "./computer-support.js";
-import { FakeSandboxProvider } from "./fake-sandbox.js";
+import {
+  normalizeWorkspacePath,
+  resolveBotWorkspacePath,
+} from "./computers/screens/computer-support.js";
 import { koalaUseFilePath } from "./koala-use-files.js";
+import { FakeSandboxProvider } from "./providers/computer/fake/fake-sandbox.js";
 
 const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
 suite("Koala review: original common workspace path aliases", () => {

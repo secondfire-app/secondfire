@@ -1,4 +1,4 @@
-import type { Prisma } from "./client.js";
+import type { Prisma } from "./database/client.js";
 
 /** Shares clearThread's transaction and lock, retaining all explicitly common records. */
 export async function koalaUseClearThread(tx: Prisma.TransactionClient, threadId: string) {

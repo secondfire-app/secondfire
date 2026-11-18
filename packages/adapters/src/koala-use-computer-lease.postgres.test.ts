@@ -1,7 +1,7 @@
 import { runAsSystem, runAsTenant } from "@rakazo/db";
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { acquireComputerExecutionLease } from "./computer-lifecycle.js";
+import { acquireComputerExecutionLease } from "./computers/computer-lifecycle.js";
 
 const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
 suite("Koala shared computer across private chats", () => {

@@ -7,7 +7,7 @@ import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { useAnimatedStyle } from "react-native-reanimated";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useLife, usePoke } from "./avatar-life";
+import { useLife, usePoke } from "./bots/avatar-life";
 
 function LegacyMotionHarness() {
   const life = useLife("working", "running", 38, "running");
@@ -124,8 +124,8 @@ vi.mock("react-native", () => ({
   Image: () => null,
   AppState: { currentState: "active", addEventListener: () => ({ remove: () => undefined }) },
 }));
-vi.mock("../components/native-symbol", () => ({ NativeSymbol: () => null }));
-vi.mock("./native", () => ({
+vi.mock("../components/native/native-symbol", () => ({ NativeSymbol: () => null }));
+vi.mock("./native/native", () => ({
   useMobileTokens: () => ({ mutedForeground: "#888", background: "#FFF", workingDot: "#3FA266" }),
 }));
 

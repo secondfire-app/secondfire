@@ -40,9 +40,9 @@ import { isValidElement, useEffect, useId, useState, useSyncExternalStore } from
 import { useNavigate } from "react-router-dom";
 import { useKoalaAccessRow } from "../../components/koala-access-row";
 import { getMemorySheetsEnabled, subscribeLabs } from "../../lib/bootstrap";
-import { runsOnUserMachine } from "../../lib/computer-sandbox";
-import { compactRosterStatusLabel } from "../../lib/roster-status";
-import { useSpaceRpc } from "../../lib/space-rpc";
+import { compactRosterStatusLabel } from "../../lib/chat/roster-status";
+import { runsOnUserMachine } from "../../lib/computers/computer-sandbox";
+import { useSpaceRpc } from "../../lib/query/space-rpc";
 import { KoalaChatMenuRow, koalaAgentChats } from "./koala-chat-top";
 import { useKoalaChatsContext } from "./koala-chats-data";
 import { useKoalaListPage } from "./koala-look";

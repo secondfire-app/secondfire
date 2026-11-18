@@ -3,7 +3,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { Panel } from "../../lib/right-panel-state";
+import type { Panel } from "./right-panel-state";
 import { useRightPanel } from "./use-right-panel";
 
 let root: ReturnType<typeof createRoot>;

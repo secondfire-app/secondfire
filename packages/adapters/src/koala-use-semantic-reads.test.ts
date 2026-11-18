@@ -1,9 +1,9 @@
 import type { AdapterContext } from "@rakazo/adapter-kit";
 import { afterEach, expect, it, vi } from "vitest";
-import { HINDSIGHT_CLOUD_BASE_URL } from "./hindsight-client.js";
-import { HindsightMemoryProvider } from "./hindsight-memory-provider.js";
-import { SerenityMemoryProvider } from "./serenity-memory-provider.js";
-import { SupermemoryMemoryProvider } from "./supermemory-memory-provider.js";
+import { HINDSIGHT_CLOUD_BASE_URL } from "./providers/memory/hindsight/hindsight-client.js";
+import { HindsightMemoryProvider } from "./providers/memory/hindsight/hindsight-memory-provider.js";
+import { SerenityMemoryProvider } from "./providers/memory/serenity/serenity-memory-provider.js";
+import { SupermemoryMemoryProvider } from "./providers/memory/supermemory/supermemory-memory-provider.js";
 
 const question = "Private question: invented acquisition eucalyptus-892?";
 const context: AdapterContext = {

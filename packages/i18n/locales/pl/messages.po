@@ -63,11 +63,6 @@ msgstr "{0, plural, one {Przyznano # bezpłatny miesiąc} few {Przyznano # bezp�
 msgid "{0, plural, one {# free month} other {# free months}}"
 msgstr "{0, plural, one {# bezpłatny miesiąc} few {# bezpłatne miesiące} many {# bezpłatnych miesięcy} other {# bezpłatnego miesiąca}}"
 
-#. placeholder {0}: models.length
-#: apps/web/src/pages/model-settings/provider-page.tsx
-msgid "{0, plural, one {# model} other {# models}}"
-msgstr "{0, plural, one {# model} few {# modele} many {# modeli} other {# modelu}}"
-
 #. placeholder {0}: skills.length - shownSkills.length
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 msgid "{0, plural, one {# more} other {# more}}"
@@ -362,10 +357,6 @@ msgstr "{count, plural, one {# powiązany arkusz} few {# powiązane arkusze} man
 msgid "{count, plural, one {# message with {peer}} other {# messages with {peer}}}"
 msgstr "{count, plural, one {# wiadomość z {peer}} few {# wiadomości z {peer}} many {# wiadomości z {peer}} other {# wiadomości z {peer}}}"
 
-#: apps/mobile/components/model-providers.tsx
-msgid "{count, plural, one {# model} other {# models}}"
-msgstr "{count, plural, one {# model} few {# modele} many {# modeli} other {# modelu}}"
-
 #: apps/web/src/components/markdown-copy.tsx
 msgid "{count, plural, one {# row} other {# rows}}"
 msgstr "{count, plural, one {# wiersz} few {# wiersze} many {# wierszy} other {# wiersza}}"
@@ -534,6 +525,7 @@ msgstr "{hiddenSelectedCount, plural, one {# wybrany model jest ukryty przez wys
 msgid "{hours}h ago"
 msgstr "{hours} godz. temu"
 
+#: apps/web/src/pages/JoinOrganization.tsx
 #: apps/web/src/pages/Invite.tsx
 msgid "{inviterName} invited you"
 msgstr "{inviterName} zaprasza cię"
@@ -1264,6 +1256,7 @@ msgstr "activity"
 msgid "Activity"
 msgstr "Aktywność"
 
+#: apps/web/src/pages/plugins/parts.tsx
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/components/thread/ask-block.tsx
@@ -1491,6 +1484,7 @@ msgstr "Dodaj obszar roboczy"
 msgid "Added"
 msgstr "Dodano"
 
+#: apps/web/src/pages/plugins/parts.tsx
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/app/(settings)/skills.tsx
@@ -1499,6 +1493,7 @@ msgstr "Dodano"
 msgid "Added"
 msgstr "Dodano"
 
+#: apps/web/src/pages/plugins/parts.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/pages/McpServerForm.tsx
@@ -1629,6 +1624,7 @@ msgstr "Cała kwota {credit} pokrywa użycie modeli."
 msgid "All {price} goes to model usage."
 msgstr "Cała kwota {price} jest przeznaczona na korzystanie z modeli."
 
+#: apps/web/src/pages/UsageSettingsPanel.tsx
 #: apps/mobile/app/artifacts.tsx
 #: apps/mobile/components/vault-item-editor.tsx
 #: apps/web/src/components/integrations/agent-access.tsx
@@ -1655,6 +1651,7 @@ msgstr "Wszystkie przestrzenie"
 msgid "All statuses"
 msgstr "Wszystkie statusy"
 
+#: apps/web/src/pages/UsageSettingsPanel.tsx
 #: apps/web/src/pages/Artifacts.tsx
 msgid "All time"
 msgstr "Cały okres"
@@ -1788,10 +1785,6 @@ msgstr "Zawsze otwieraj {site}"
 #: apps/web/src/components/SpendingLimitSettings.tsx
 msgid "Amount"
 msgstr "Kwota"
-
-#: apps/web/src/lib/model-connection-preflight.ts
-msgid "An API key is stored for this provider, not a subscription sign-in."
-msgstr "Dla tego dostawcy zapisano klucz API, a nie logowanie przez subskrypcję."
 
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
 msgid "An email sent"
@@ -2202,11 +2195,12 @@ msgstr "Dostępne dla poleceń powłoki jako {commandVariable}"
 msgid "Avatar Studio"
 msgstr "Studio awatara"
 
-#: apps/web/src/pages/shell/computer-panel.tsx
 #: apps/web/src/pages/shell/koala-card.tsx
+#: apps/web/src/pages/shell/computer-panel.tsx
 msgid "Awake"
-msgstr "Awake"
+msgstr "Aktywny"
 
+#: apps/web/src/pages/shell/bot-panel.tsx
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/new-group.tsx
 #: apps/mobile/app/sign-in.tsx
@@ -2357,6 +2351,7 @@ msgstr "Uruchamianie pulpitu na żywo…"
 msgid "bot"
 msgstr "bot"
 
+#: apps/web/src/pages/UsageSettingsPanel.tsx
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/app/computer.tsx
@@ -2570,6 +2565,7 @@ msgstr "Połączenie przychodzące…"
 msgid "Calling…"
 msgstr "Dzwonienie…"
 
+#: apps/web/src/pages/UsageSettingsPanel.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 msgid "Calls"
 msgstr "Połączenia"
@@ -2600,6 +2596,7 @@ msgstr "Nie można połączyć się z serwerem."
 msgid "Can't read images"
 msgstr "Nie odczytuje obrazów"
 
+#: apps/mobile/app/(settings)/organization-members.tsx
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 #: apps/mobile/app/(settings)/archived-bots.tsx
@@ -3843,6 +3840,7 @@ msgstr "Kopiuj kod"
 msgid "Copy diagram source"
 msgstr "Kopiuj źródło diagramu"
 
+#: apps/web/src/components/OrganizationMembersSettings.tsx
 #: apps/web/src/components/SpaceMembersSettings.tsx
 msgid "Copy invite link"
 msgstr "Kopiuj link z zaproszeniem"
@@ -3868,6 +3866,7 @@ msgstr "Kopiuj wiersze"
 msgid "Correct and remember"
 msgstr "Popraw i zapamiętaj"
 
+#: apps/web/src/pages/UsageSettingsPanel.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 msgid "Cost"
 msgstr "Koszt"
@@ -3952,10 +3951,6 @@ msgstr "Nie udało się zmienić dostępności"
 #: apps/web/src/components/pages/PageViewHost.tsx
 msgid "Could not change who can view this page. Try again."
 msgstr "Nie udało się zmienić uprawnień do wyświetlania tej strony. Spróbuj ponownie."
-
-#: apps/web/src/lib/model-connection-preflight.ts
-msgid "Could not check stored credentials."
-msgstr "Nie udało się sprawdzić zapisanych danych uwierzytelniających."
 
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "Could not check teaching status. Refresh the view to continue."
@@ -4368,6 +4363,8 @@ msgstr "Nie udało się wczytać integracji"
 msgid "Could not load MCP servers"
 msgstr "Nie udało się wczytać serwerów MCP"
 
+#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/web/src/components/OrganizationMembersSettings.tsx
 #: apps/mobile/app/space-members.tsx
 #: apps/web/src/components/SpaceMembersSettings.tsx
 msgid "Could not load members"
@@ -4610,6 +4607,8 @@ msgstr "Nie udało się usunąć"
 msgid "Could not remove connector"
 msgstr "Nie udało się usunąć łącznika"
 
+#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/web/src/components/OrganizationMembersSettings.tsx
 #: apps/mobile/app/space-members.tsx
 #: apps/web/src/components/SpaceMembersSettings.tsx
 msgid "Could not remove member"
@@ -4651,6 +4650,7 @@ msgstr "Nie udało się usunąć elementu"
 msgid "Could not rename connection"
 msgstr "Nie udało się zmienić nazwy połączenia"
 
+#: apps/mobile/lib/use-inbox-chat-actions.ts
 #: apps/web/src/pages/shell/dialogs.tsx
 msgid "Could not rename section"
 msgstr "Nie udało się zmienić nazwy sekcji"
@@ -5575,6 +5575,7 @@ msgstr "usunięto"
 msgid "Deleted"
 msgstr "Usunięto"
 
+#: apps/web/src/pages/UsageSettingsPanel.tsx
 #: apps/web/src/pages/shell/transcript-member-name.ts
 msgid "Deleted bot"
 msgstr "Usunięty bot"
@@ -5856,6 +5857,7 @@ msgstr "Does not use the computer: gives you the steps to follow"
 msgid "Don’t have an account?"
 msgstr "Nie masz konta?"
 
+#: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/app/(settings)/vault.tsx
 #: apps/mobile/components/ComputerCard.tsx
 #: apps/mobile/components/ImportSetupCard.tsx
@@ -6007,6 +6009,10 @@ msgstr "Edytuj rutynę"
 msgid "Edit the check"
 msgstr "Edytuj kontrolę"
 
+#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/mobile/app/space-members.tsx
+#: apps/web/src/components/OrganizationMembersSettings.tsx
+#: apps/web/src/components/SpaceMembersSettings.tsx
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/app/sign-in.tsx
 #: apps/mobile/components/vault-item-editor.tsx
@@ -6505,10 +6511,6 @@ msgstr "Dokończ konfigurację"
 #: apps/mobile/app/(settings)/model-connection.tsx
 msgid "Finish signing in in your browser:"
 msgstr "Dokończ logowanie w przeglądarce:"
-
-#: apps/web/src/lib/model-connection-preflight.ts
-msgid "Finish subscription sign-in, then test again."
-msgstr "Dokończ logowanie przez subskrypcję, a potem ponów test."
 
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/web/src/components/CloudAgentCard.tsx
@@ -7082,6 +7084,7 @@ msgstr "https://example.com/openapi.json"
 msgid "I’m done"
 msgstr "Gotowe"
 
+#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
 msgid "Icon set"
 msgstr "Zestaw ikon"
@@ -7183,6 +7186,7 @@ msgstr "Połączenie przychodzące"
 msgid "Incoming message"
 msgstr "Wiadomość przychodząca"
 
+#: apps/web/src/pages/UsageSettingsPanel.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 msgid "Input"
 msgstr "Dane wejściowe"
@@ -7284,6 +7288,8 @@ msgstr "Nieprawidłowy e-mail lub hasło."
 msgid "Invalid sign-in link. Try again."
 msgstr "Nieprawidłowy link logowania. Spróbuj ponownie."
 
+#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/web/src/components/OrganizationMembersSettings.tsx
 #: apps/mobile/app/space-members.tsx
 #: apps/web/src/components/koala-access-company.tsx
 #: apps/web/src/components/SpaceMembersSettings.tsx
@@ -7304,11 +7310,13 @@ msgstr "Zaproś znajomego"
 msgid "Invite friends"
 msgstr "Zaproś znajomych"
 
+#: apps/web/src/components/OrganizationMembersSettings.tsx
 #: apps/web/src/components/InviteDialog.tsx
 #: apps/web/src/components/SpaceMembersSettings.tsx
 msgid "Invite link"
 msgstr "Link zaproszenia"
 
+#: apps/web/src/components/OrganizationMembersSettings.tsx
 #: apps/web/src/components/SpaceMembersSettings.tsx
 msgid "Invite link copied"
 msgstr "Skopiowano link z zaproszeniem"
@@ -7366,6 +7374,7 @@ msgstr "Link przestanie działać. Tej operacji nie można cofnąć."
 msgid "Its shared link stops working and its cards in chat show it as deleted. This can't be undone."
 msgstr "Link udostępniania przestanie działać, a karty w czacie pokażą stronę jako usuniętą. Tej operacji nie można cofnąć."
 
+#: apps/web/src/pages/JoinOrganization.tsx
 #: apps/web/src/pages/Invite.tsx
 msgid "Join"
 msgstr "Dołącz"
@@ -7728,6 +7737,8 @@ msgstr "Wczytywanie dostawców głosu…"
 msgid "Loading..."
 msgstr "Ładowanie..."
 
+#: apps/web/src/components/OrganizationMembersSettings.tsx
+#: apps/web/src/pages/JoinOrganization.tsx
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/mobile/app/(settings)/bot-templates.tsx
 #: apps/mobile/app/(settings)/computers.tsx
@@ -8018,6 +8029,11 @@ msgstr "Średnie futro nie jest dostępne w tym kolorze."
 msgid "Member"
 msgstr "Członek"
 
+#: apps/mobile/app/(settings)/_layout.tsx
+#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/mobile/app/(settings)/organization.tsx
+#: apps/web/src/components/OrganizationMembersSettings.tsx
+#: apps/web/src/pages/OrganizationSettingsPanel.tsx
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/space-members.tsx
@@ -8043,6 +8059,8 @@ msgstr "Wspomnienia, notatki, tickety i pliki tego czatu zostaną usunięte. Ele
 msgid "memory"
 msgstr "memory"
 
+#: apps/web/src/pages/MemorySettingsOverlay.tsx
+#: apps/web/src/pages/settings-nav.ts
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
@@ -8231,6 +8249,7 @@ msgstr "Nieodebrane połączenie"
 msgid "Mode"
 msgstr "Tryb"
 
+#: apps/web/src/pages/UsageSettingsPanel.tsx
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/model-picker.tsx
@@ -8358,7 +8377,7 @@ msgstr "Więcej"
 
 #: apps/web/src/pages/shell/bot-panel.tsx
 msgid "More actions"
-msgstr "More actions"
+msgstr "Więcej działań"
 
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 msgid "More apps"
@@ -8458,6 +8477,7 @@ msgstr "Nazwij tę rutynę"
 msgid "Name this routine."
 msgstr "Nadaj nazwę tej rutynie."
 
+#: apps/web/src/pages/shell/create-bot-dialog.tsx
 #: apps/mobile/app/new-bot.tsx
 msgid "Name your Bot"
 msgstr "Nazwij swojego bota"
@@ -8475,6 +8495,7 @@ msgstr "Wymaga odpowiedzi"
 msgid "Needs an OAuth client ID"
 msgstr "Wymaga identyfikatora klienta OAuth"
 
+#: apps/web/src/pages/ActivityList.tsx
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/mobile/components/inbox-activity.tsx
 #: apps/mobile/components/inbox-rows.tsx
@@ -8736,6 +8757,7 @@ msgstr "Brak botów"
 msgid "No bots"
 msgstr "Brak botów"
 
+#: apps/web/src/pages/shell/bot-picker.tsx
 #: apps/web/src/pages/GroupPanel.tsx
 msgid "No bots match"
 msgstr "Brak pasujących botów"
@@ -8898,6 +8920,7 @@ msgstr "Brak wierszy"
 msgid "No runs match these filters."
 msgstr "Żadne uruchomienie nie pasuje do tych filtrów."
 
+#: apps/web/src/pages/ActivityList.tsx
 #: apps/mobile/components/inbox-activity.tsx
 #: apps/mobile/components/routine-run-history.tsx
 msgid "No runs yet"
@@ -9052,6 +9075,7 @@ msgstr "Poza katalogiem Rakazo"
 msgid "Not in the plugin catalog"
 msgstr "Poza katalogiem wtyczek"
 
+#: apps/web/src/components/GitHubStarPrompt.tsx
 #: apps/mobile/components/McpApprovalCard.tsx
 #: apps/mobile/lib/ai-consent.ts
 #: apps/mobile/lib/composer-dictation.ts
@@ -9132,6 +9156,7 @@ msgstr "Jeszcze nic nie zapisano."
 msgid "Notification settings"
 msgstr "Ustawienia powiadomień"
 
+#: apps/web/src/pages/shell/bot-panel.tsx
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/app/bot-settings.tsx
@@ -9404,6 +9429,7 @@ msgctxt "Koala tool name"
 msgid "Open path"
 msgstr "Open path"
 
+#: apps/web/src/pages/JoinOrganization.tsx
 #: apps/web/src/components/pages/PublicPageShell.tsx
 #: apps/web/src/pages/Invite.tsx
 #: apps/web/src/pages/SharedPage.tsx
@@ -9503,6 +9529,7 @@ msgctxt "Koala tool name"
 msgid "Organize bot"
 msgstr "Organize bot"
 
+#: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
@@ -9536,6 +9563,7 @@ msgstr "inne źródło"
 msgid "Other sessions signed out"
 msgstr "Wylogowano inne sesje"
 
+#: apps/web/src/pages/UsageSettingsPanel.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 msgid "Output"
 msgstr "Dane wyjściowe"
@@ -9551,12 +9579,14 @@ msgstr "Own boundaries: these apply only to this entry."
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bot-panel.tsx
 msgid "Own computer"
-msgstr "Own computer"
+msgstr "Własny komputer"
 
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "owner"
 msgstr "owner"
 
+#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/web/src/components/OrganizationMembersSettings.tsx
 #: apps/mobile/app/page-share.tsx
 #: apps/mobile/app/space-members.tsx
 #: apps/mobile/lib/identity-display.ts
@@ -10112,6 +10142,7 @@ msgstr "W kolejce"
 msgid "Quote"
 msgstr "Cytuj"
 
+#: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
@@ -10392,6 +10423,8 @@ msgstr "Remember"
 msgid "Remote MCP server"
 msgstr "Zdalny serwer MCP"
 
+#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/web/src/components/OrganizationMembersSettings.tsx
 #: apps/mobile/app/(settings)/approvals.tsx
 #: apps/mobile/app/(settings)/computers.tsx
 #: apps/mobile/app/(settings)/integrations.tsx
@@ -10477,6 +10510,7 @@ msgstr "Usunąć {memberName}?"
 msgid "Remove {name}"
 msgstr "Usuń {name}"
 
+#: apps/mobile/app/(settings)/organization-members.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/app/(settings)/vault.tsx
 #: apps/mobile/app/space-members.tsx
@@ -10557,10 +10591,6 @@ msgstr "Remove this chat from {0}?"
 msgid "Remove webhook"
 msgstr "Usuń webhook"
 
-#: apps/web/src/pages/ScratchpadSection.tsx
-msgid "Removed, but list refresh failed"
-msgstr "Usunięto, ale nie udało się odświeżyć listy"
-
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
@@ -10569,6 +10599,7 @@ msgstr "Usunięto, ale nie udało się odświeżyć listy"
 msgid "Removing…"
 msgstr "Usuwanie…"
 
+#: apps/web/src/pages/model-settings/providers-section.tsx
 #: apps/mobile/app/(settings)/profile.tsx
 #: apps/mobile/app/pages.tsx
 #: apps/mobile/components/model-providers.tsx
@@ -10587,6 +10618,7 @@ msgstr "Rename {title}"
 msgid "Rename chat"
 msgstr "Zmień nazwę czatu"
 
+#: apps/mobile/components/inbox-render-item.tsx
 #: apps/mobile/components/bot-organize-modal.tsx
 #: apps/mobile/components/inbox-swipe-row.ios.tsx
 #: apps/mobile/lib/use-inbox-chat-actions.ts
@@ -10684,11 +10716,6 @@ msgstr "Odpowiedz do {replyTo}"
 #: apps/web/src/pages/consultant/ConsultantViews.tsx
 msgid "Reply to the consultant"
 msgstr "Odpowiedz konsultantowi"
-
-#. placeholder {0}: replyNameRef.current
-#: apps/web/src/pages/shell/composer.tsx
-msgid "Replying to {0}"
-msgstr "Odpowiedź do {0}"
 
 #: apps/web/src/pages/routine-editor/trigger-cards.tsx
 msgid "Report unchanged checks"
@@ -10850,6 +10877,7 @@ msgstr "Przywracanie obszaru roboczego"
 msgid "Resume notifications"
 msgstr "Wznów powiadomienia"
 
+#: apps/web/src/pages/JoinOrganization.tsx
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/mobile/app/(settings)/bot-templates.tsx
@@ -11064,6 +11092,7 @@ msgstr "Trwa {workingRoutine}…"
 msgid "Running…"
 msgstr "Działa…"
 
+#: apps/web/src/pages/UsageSettingsPanel.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 msgid "Runs"
 msgstr "Uruchomienia"
@@ -11206,10 +11235,6 @@ msgstr "Zapisano {name} lokalnie"
 #: apps/web/src/pages/shell/koala-check-dialog.tsx
 msgid "Saved in the checks of {name}"
 msgstr "Zapisano w kontrolach {name}"
-
-#: apps/web/src/pages/ScratchpadSection.tsx
-msgid "Saved, but list refresh failed"
-msgstr "Zapisano, ale nie udało się odświeżyć listy"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -11355,6 +11380,7 @@ msgstr "Scratchpad update"
 msgid "Screen not connected"
 msgstr "Ekran nie jest połączony"
 
+#: apps/web/src/pages/shell/bot-picker.tsx
 #: apps/mobile/app/search.tsx
 #: apps/mobile/components/inbox-header.tsx
 #: apps/mobile/components/list-search-input.tsx
@@ -11669,6 +11695,7 @@ msgctxt "Koala tool name"
 msgid "Set child instructions"
 msgstr "Set child instructions"
 
+#: apps/web/src/pages/shell/bot-panel.tsx
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/components/CallCard.tsx
 #: apps/mobile/components/inbox-render-item.tsx
@@ -11706,6 +11733,7 @@ msgstr "Ustawienia: Użycie"
 msgid "Setup complete"
 msgstr "Konfiguracja zakończona"
 
+#: apps/web/src/components/ComputersUnavailableHint.tsx
 #: apps/mobile/components/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 msgid "Setup help"
@@ -11726,6 +11754,7 @@ msgstr "Kształt {0}"
 msgid "Shape {number}"
 msgstr "Kształt {number}"
 
+#: apps/web/src/components/pages/SharePopover.tsx
 #: apps/mobile/app/artifact.tsx
 #: apps/mobile/app/page-share.tsx
 #: apps/mobile/app/page.tsx
@@ -11972,6 +12001,7 @@ msgstr "Zaloguj się pod adresem <0>{0}</0>, a potem wklej tutaj kod."
 msgid "Sign in to continue to Rakazo"
 msgstr "Zaloguj się, aby przejść do Rakazo"
 
+#: apps/web/src/pages/Auth.tsx
 #: apps/mobile/app/sign-in.tsx
 msgid "Sign in to Rakazo"
 msgstr "Zaloguj się do Rakazo"
@@ -11985,10 +12015,6 @@ msgstr "Zaloguj się na swoje konto, a potem połącz tego dostawcę w ustawieni
 #: apps/web/src/components/PasskeySignIn.tsx
 msgid "Sign in with passkey"
 msgstr "Zaloguj się kluczem dostępu"
-
-#: apps/web/src/lib/model-connection-preflight.ts
-msgid "Sign in with the subscription, or test the API key instead."
-msgstr "Zaloguj się przez subskrypcję lub przetestuj klucz API."
 
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/paywall.tsx
@@ -12311,6 +12337,7 @@ msgstr "Działania dla przestrzeni {name}"
 msgid "Space created"
 msgstr "Utworzono przestrzeń"
 
+#: apps/web/src/pages/shell/composer-model-picker.tsx
 #: apps/mobile/lib/chat-model.ts
 #: apps/web/src/components/koala-access-panel.tsx
 #: apps/web/src/pages/shell/bot-panel.tsx
@@ -12796,7 +12823,7 @@ msgstr "W tym adresie brakuje hosta"
 
 #: apps/web/src/pages/VoiceSettingsOverlay.tsx
 msgid "That voice isn't offered by this server, so it used {served} instead."
-msgstr "That voice isn't offered by this server, so it used {served} instead."
+msgstr "Ten głos nie jest dostępny na tym serwerze, więc zamiast niego użyto {served}."
 
 #. placeholder {0}: row.name
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
@@ -13384,10 +13411,6 @@ msgstr "Spowoduje to trwałe usunięcie wszystkich wiadomości i zatrzymanie bie
 msgid "This provider cannot be tested without saving."
 msgstr "Ten dostawca wymaga zapisu przed testem."
 
-#: apps/web/src/lib/model-connection-preflight.ts
-msgid "This provider is not connected yet."
-msgstr "Ten dostawca nie jest jeszcze połączony."
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "This provider or connection type is not allowed. Connect an allowed provider in Settings."
@@ -13536,6 +13559,7 @@ msgstr "Do dodania"
 msgid "To do"
 msgstr "Do zrobienia"
 
+#: apps/web/src/pages/shell/bot-picker.tsx
 #: apps/mobile/components/bot-chip-picker.tsx
 #: apps/web/src/components/koala-access-email.tsx
 msgid "To:"
@@ -13545,6 +13569,7 @@ msgstr "Do:"
 msgid "To: {recipients}"
 msgstr "Do: {recipients}"
 
+#: apps/web/src/pages/UsageSettingsPanel.tsx
 #: apps/mobile/app/paywall.tsx
 #: apps/mobile/components/time-separator.tsx
 #: apps/web/src/pages/Artifacts.tsx
@@ -13562,6 +13587,7 @@ msgstr "dziś {time}"
 msgid "Toggle sidebar"
 msgstr "Pokaż lub ukryj pasek boczny"
 
+#: apps/web/src/pages/UsageSettingsPanel.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 msgid "Tokens"
 msgstr "Tokeny"
@@ -13718,6 +13744,7 @@ msgstr "Próba {current} z {total}"
 msgid "Try again"
 msgstr "Spróbuj ponownie"
 
+#: apps/mobile/app/(settings)/organization-members.tsx
 #: apps/mobile/app/(settings)/archived-bots.tsx
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/mobile/app/(settings)/profile.tsx
@@ -13760,10 +13787,6 @@ msgstr "Próba nieudana"
 msgid "Try failed, <0/>"
 msgstr "Próba nieudana, <0/>"
 
-#: apps/web/src/lib/model-connection-preflight.ts
-msgid "Try the test again."
-msgstr "Ponów test."
-
 #: apps/web/src/pages/shell/koala-check-row.tsx
 msgid "Trying"
 msgstr "W trakcie"
@@ -13776,7 +13799,7 @@ msgstr "wtorek"
 #. placeholder {0}: routine.name
 #: apps/web/src/pages/RoutineList.tsx
 msgid "Turn {0} on or off"
-msgstr "Turn {0} on or off"
+msgstr "Włącz lub wyłącz {0}"
 
 #: apps/web/src/pages/VoiceSettingsOverlay.tsx
 msgid "Turn off"
@@ -15111,3 +15134,216 @@ msgstr "Powiększ"
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Zoom out"
 msgstr "Pomniejsz"
+
+#. placeholder {0}: bot.name
+#: apps/web/src/pages/UsageSettingsPanel.tsx
+msgid "{0} (deleted)"
+msgstr "{0} (usunięty)"
+
+#. placeholder {0}: number(point.totalTokens)
+#. placeholder {1}: cost(point.costUsd)
+#: apps/web/src/pages/UsageSettingsPanel.tsx
+msgid "{day}: {0} tokens, {1}"
+msgstr "{day} – tokeny: {0}, {1}"
+
+#: apps/web/src/pages/UsageSettingsPanel.tsx
+msgid "30 days"
+msgstr "30 dni"
+
+#: apps/web/src/pages/UsageSettingsPanel.tsx
+msgid "7 days"
+msgstr "7 dni"
+
+#: apps/web/src/components/OrganizationMembersSettings.tsx
+msgid "Actions for {label}"
+msgstr "Działania dla {label}"
+
+#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/web/src/components/OrganizationMembersSettings.tsx
+msgid "Admin"
+msgstr "Administrator"
+
+#: apps/web/src/pages/UsageSettingsPanel.tsx
+msgid "All models"
+msgstr "Wszystkie modele"
+
+#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/web/src/components/OrganizationMembersSettings.tsx
+msgid "Cancel invitation"
+msgstr "Anuluj zaproszenie"
+
+#: apps/mobile/app/space-members.tsx
+#: apps/web/src/components/SpaceMembersSettings.tsx
+msgid "Could not add member"
+msgstr "Nie udało się dodać członka"
+
+#: apps/mobile/app/(settings)/organization-members.tsx
+msgid "Could not cancel invitation"
+msgstr "Nie udało się anulować zaproszenia"
+
+#: apps/mobile/app/(settings)/organization-members.tsx
+msgid "Could not change role"
+msgstr "Nie udało się zmienić roli"
+
+#: apps/web/src/pages/shell/composer-model-picker.tsx
+msgid "Could not change the model"
+msgstr "Nie udało się zmienić modelu"
+
+#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/mobile/app/space-members.tsx
+#: apps/web/src/components/OrganizationMembersSettings.tsx
+#: apps/web/src/components/SpaceMembersSettings.tsx
+msgid "Could not invite"
+msgstr "Nie udało się zaprosić"
+
+#: apps/web/src/pages/UsageSettingsPanel.tsx
+msgid "Could not load usage."
+msgstr "Nie udało się wczytać użycia."
+
+#: apps/mobile/app/(settings)/organization-members.tsx
+msgid "Could not share invite link"
+msgstr "Nie udało się udostępnić linku zaproszenia"
+
+#: apps/web/src/pages/UsageSettingsPanel.tsx
+msgid "Date range"
+msgstr "Zakres dat"
+
+#: apps/mobile/app/space-members.tsx
+#: apps/web/src/components/SpaceMembersSettings.tsx
+msgid "External"
+msgstr "Zewnętrzny"
+
+#: apps/web/src/components/OrganizationMembersSettings.tsx
+#: apps/web/src/components/SpaceMembersSettings.tsx
+msgid "Invitation sent"
+msgstr "Zaproszenie wysłane"
+
+#: apps/mobile/app/space-members.tsx
+#: apps/web/src/components/SpaceMembersSettings.tsx
+msgid "Invite by email"
+msgstr "Zaproś e-mailem"
+
+#: apps/mobile/app/(settings)/organization.tsx
+#: apps/web/src/pages/OrganizationSettingsPanel.tsx
+msgid "Invite people"
+msgstr "Zaproś osoby"
+
+#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/web/src/components/OrganizationMembersSettings.tsx
+msgid "Invited"
+msgstr "Zaproszony"
+
+#: apps/web/src/pages/JoinOrganization.tsx
+msgid "Join {organizationName}"
+msgstr "Dołącz do {organizationName}"
+
+#: apps/web/src/pages/UsageSettingsPanel.tsx
+msgid "Loading usage…"
+msgstr "Wczytywanie użycia…"
+
+#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/web/src/components/OrganizationMembersSettings.tsx
+msgid "Make admin"
+msgstr "Ustaw jako administratora"
+
+#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/web/src/components/OrganizationMembersSettings.tsx
+msgid "Make member"
+msgstr "Ustaw jako członka"
+
+#: apps/web/src/pages/AccountSettingsOverlay.tsx
+msgid "Model picker in chat"
+msgstr "Wybór modelu w czacie"
+
+#: apps/web/src/pages/shell/chat-model-picker.tsx
+msgid "Model: {model}"
+msgstr "Model: {model}"
+
+#: apps/mobile/components/organization-menu.tsx
+#: apps/web/src/components/SidebarFooter.tsx
+msgid "New organization"
+msgstr "Nowa organizacja"
+
+#: apps/web/src/pages/UsageSettingsPanel.tsx
+msgid "No usage for this selection."
+msgstr "Brak użycia dla tego wyboru."
+
+#: apps/mobile/app/space-members.tsx
+msgid "Not in {organization}. They'll only see this Space."
+msgstr "Spoza {organization}. Ta osoba zobaczy tylko tę przestrzeń."
+
+#: apps/web/src/components/SpaceMembersSettings.tsx
+msgid "Not in {organizationName}. They'll only see this Space."
+msgstr "Spoza {organizationName}. Ta osoba zobaczy tylko tę przestrzeń."
+
+#: apps/mobile/components/organization-menu.tsx
+msgid "Organization settings"
+msgstr "Ustawienia organizacji"
+
+#: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
+msgid "Quote selection"
+msgstr "Cytuj zaznaczenie"
+
+#: apps/web/src/components/OrganizationMembersSettings.tsx
+msgid "Remove {removingName}?"
+msgstr "Usunąć {removingName}?"
+
+#: apps/web/src/pages/shell/composer.tsx
+msgid "Replying to {replyName}"
+msgstr "Odpowiedź do {replyName}"
+
+#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/mobile/app/space-members.tsx
+msgid "Share invite link"
+msgstr "Udostępnij link zaproszenia"
+
+#: apps/mobile/components/inbox-render-item.tsx
+#: apps/web/src/pages/shell/sidebar-roster.tsx
+msgid "Shared with guests"
+msgstr "Udostępnione gościom"
+
+#: apps/web/src/pages/Auth.tsx
+msgid "Sign in with demo account"
+msgstr "Zaloguj się kontem demo"
+
+#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/web/src/components/OrganizationMembersSettings.tsx
+msgid "Spaces only they use pass to you."
+msgstr "Przestrzenie, z których korzysta tylko ta osoba, przejdą na Ciebie."
+
+#: apps/web/src/pages/JoinOrganization.tsx
+msgid "This invitation is no longer valid."
+msgstr "To zaproszenie jest już nieważne."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts
+msgid "This Space keeps its own vault. Its bots save and use items there, not here: open the Space's settings, then Vault."
+msgstr "Ta przestrzeń ma własny sejf. Jej boty zapisują i używają elementów tam, a nie tutaj: otwórz ustawienia przestrzeni, a następnie Sejf."
+
+#: apps/web/src/pages/UsageSettingsPanel.tsx
+msgid "Usage over time"
+msgstr "Użycie w czasie"
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "An API key is stored for this provider, not a subscription sign-in."
+msgstr "Dla tego dostawcy zapisano klucz API, a nie logowanie przez subskrypcję."
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "Could not check stored credentials."
+msgstr "Nie udało się sprawdzić zapisanych danych uwierzytelniających."
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "Finish subscription sign-in, then test again."
+msgstr "Dokończ logowanie przez subskrypcję, a potem ponów test."
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "Sign in with the subscription, or test the API key instead."
+msgstr "Zaloguj się przez subskrypcję lub przetestuj klucz API."
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "This provider is not connected yet."
+msgstr "Ten dostawca nie jest jeszcze połączony."
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "Try the test again."
+msgstr "Ponów test."

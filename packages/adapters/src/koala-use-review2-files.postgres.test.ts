@@ -3,12 +3,12 @@ import { deferred } from "@rakazo/core/test-async";
 import { clearThread, runAsSystem, runAsTenant } from "@rakazo/db";
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FakeSandboxProvider } from "./fake-sandbox.js";
-import { LocalAgentHomeStore } from "./home.js";
 import { koalaUseBrowserWrite } from "./koala-use-file-browser.js";
 import { koalaUseHomeSweeper, koalaUsePurgeFiles } from "./koala-use-file-cleanup.js";
 import { koalaUseFileWriteLease } from "./koala-use-file-write.js";
 import { koalaUseWriteFile } from "./koala-use-files.js";
+import { FakeSandboxProvider } from "./providers/computer/fake/fake-sandbox.js";
+import { LocalAgentHomeStore } from "./storage/home.js";
 
 it("runs the original home sweep even if the cleanup query fails", async () => {
   const sweep = vi.fn(async () => undefined);

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import type { PrismaClient } from "./client.js";
-import { runAsSystem } from "./row-security.js";
+import type { PrismaClient } from "./database/client.js";
+import { runAsSystem } from "./database/row-security.js";
 
 type Db = Pick<PrismaClient, "member" | "spaceMember" | "$executeRaw">;
 type CompanyRole = "owner" | "member" | "guest";

@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import type { Prisma, PrismaClient } from "./client.js";
+import type { Prisma, PrismaClient } from "./database/client.js";
 import { koalaUseMetadata } from "./koala-use-metadata.js";
 import type { KoalaUseContext } from "./koala-use-origin.js";
 import { koalaUseOrigin } from "./koala-use-origin.js";

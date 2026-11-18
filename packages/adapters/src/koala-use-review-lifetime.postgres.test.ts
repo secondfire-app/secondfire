@@ -2,10 +2,10 @@ import { readFile } from "node:fs/promises";
 import { clearThread, runAsSystem } from "@rakazo/db";
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { afterEach, describe, expect, it } from "vitest";
-import type { RunContext } from "./run-context.js";
-import type { ToolCall } from "./run-tool-gate.js";
-import { historyMyChatsAllowed, memoryTools } from "./run-tools-memory.js";
-import { createTicket } from "./ticket-tools.js";
+import type { RunContext } from "./runs/assembly/run-context.js";
+import type { ToolCall } from "./runs/tools/run-tool-gate.js";
+import { historyMyChatsAllowed, memoryTools } from "./runs/tools/run-tools-memory.js";
+import { createTicket } from "./tasks/ticket-tools.js";
 
 const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
 suite("Koala review: lifetime and automatic history", () => {

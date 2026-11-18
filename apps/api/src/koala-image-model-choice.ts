@@ -3,7 +3,7 @@ import { resolveChatModelPreference, runModelChoice } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
-import type { ImageAdmissionRun } from "./thread-image-admission.js";
+import type { ImageAdmissionRun } from "./threads/thread-image-admission.js";
 
 type ModelChoice = {
   modelProvider: string | null;

@@ -5,8 +5,8 @@ import {
   addScratchpadItemFromTool,
   listScratchpadItemsFromTool,
   updateScratchpadItemFromTool,
-} from "./scratchpad-tools.js";
-import { createTicket, getTicket, updateTicket } from "./ticket-tools.js";
+} from "./tasks/scratchpad-tools.js";
+import { createTicket, getTicket, updateTicket } from "./tasks/ticket-tools.js";
 
 const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
 suite("Koala edits must not inherit a wider audience from an older record", () => {

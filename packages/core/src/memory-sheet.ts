@@ -1,8 +1,8 @@
 import { parseBotAvatarValue } from "@rakazo/contracts";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
-import { resolvePersonaColorDef } from "./bot-avatar-colors.js";
-import { plainTextFromMarkdown } from "./markdown-plain.js";
+import { resolvePersonaColorDef } from "./avatars/bot-avatar-colors.js";
+import { plainTextFromMarkdown } from "./messages/markdown-plain.js";
 
 const parser = unified().use(remarkParse);
 

@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Client, escapeIdentifier } from "pg";
-import { provisionRuntimeRole } from "./database-access.js";
-import { deployMigrations } from "./deferred-migrations.js";
+import { provisionRuntimeRole } from "./database/database-access.js";
+import { deployMigrations } from "./database/deferred-migrations.js";
 
 /** DDL and dense fixtures never touch the database used by the rest of the test suite. */
 export async function createKoalaChatsTestDatabase(

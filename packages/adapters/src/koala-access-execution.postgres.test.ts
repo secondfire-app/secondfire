@@ -9,19 +9,19 @@ import {
   runAsTenant,
 } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { createApprovedEffectReplayQueue } from "./approval-effect.js";
-import { compactHistory } from "./history-compaction.js";
+import { createApprovedEffectReplayQueue } from "./approvals/approval-effect.js";
 import { koalaEmailDraftTools } from "./koala-access-email.js";
 import {
   koalaRunAccess,
   koalaRunDisabledTools,
   koalaRunToolRefusal,
 } from "./koala-access-execution.js";
-import { CATALOG_EXECUTE } from "./lazy-tool-catalog.js";
-import { checkRoutineWatch } from "./routine-watch.js";
-import { wakeRoutine } from "./run-routines.js";
-import { applyTool } from "./run-tools.js";
-import { emailTools } from "./run-tools-email.js";
+import { checkRoutineWatch } from "./routines/routine-watch.js";
+import { wakeRoutine } from "./runs/assembly/run-routines.js";
+import { applyTool } from "./runs/tools/run-tools.js";
+import { emailTools } from "./runs/tools/run-tools-email.js";
+import { compactHistory } from "./runtime/context/history-compaction.js";
+import { CATALOG_EXECUTE } from "./tools/lazy-tool-catalog.js";
 
 const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
 const limits = {

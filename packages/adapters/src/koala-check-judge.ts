@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { AgentRunModel, AgentRunRequest, AgentRuntime } from "@rakazo/adapter-kit";
 import { z } from "zod";
-import { parseModelJson } from "./model-json.js";
+import { parseModelJson } from "./models/model-json.js";
 
 /**
  * Koala fork: the evaluation judge from packages/testkit/src/evals/judge.ts, brought into the

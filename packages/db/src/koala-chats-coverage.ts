@@ -1,4 +1,4 @@
-import type { PrismaClient } from "./client.js";
+import type { PrismaClient } from "./database/client.js";
 
 /** Every future chat reference needs an explicit restrictive policy before API or worker starts. */
 export async function koalaAssertChatCoverage(db: Pick<PrismaClient, "$queryRaw">) {

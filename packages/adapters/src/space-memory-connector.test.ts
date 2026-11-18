@@ -4,9 +4,9 @@ import { ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js";
 import type { ConnectorEvent, ConnectorTool } from "@rakazo/adapter-kit";
 import { createLogger, createTestSink, getLogger, installLogger } from "@rakazo/logging";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ConnectorRegistry } from "./connector-registry.js";
-import { McpConnector } from "./mcp-connector.js";
-import { McpSession, secureFetch } from "./mcp-transport.js";
+import { ConnectorRegistry } from "./integrations/connector-registry.js";
+import { McpConnector } from "./mcp/mcp-connector.js";
+import { McpSession, secureFetch } from "./mcp/mcp-transport.js";
 import { SpaceMemoryConnector } from "./space-memory-connector.js";
 import type { PersonalMemoryServer } from "./space-memory-test-support.js";
 import {

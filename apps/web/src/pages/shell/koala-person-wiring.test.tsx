@@ -14,7 +14,7 @@ import {
   useComposerPeople,
   usePersonCallsData,
 } from "./koala-person-calls";
-import { SidebarRoster } from "./sidebar-roster";
+import { SidebarRoster } from "./sidebar/sidebar-roster";
 
 const service = vi.hoisted(() => ({
   list: vi.fn(async () => [
@@ -24,8 +24,8 @@ const service = vi.hoisted(() => ({
     { threadId: "thread", groupId: "group", botId: null, revision: "1:1", unread: true },
   ]),
 }));
-vi.mock("../../lib/rpc", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../lib/rpc")>()),
+vi.mock("../../lib/query/rpc", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/query/rpc")>()),
   rpcForSpace: () => ({ personCalls: service }),
 }));
 vi.mock("@lingui/react/macro", async (importOriginal) => ({
@@ -271,7 +271,7 @@ it("wires actual space members into the composer hook, excluding self and disamb
 
 it("keeps ten original results and puts people first in the real composer picker", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  const { useComposerTriggers } = await import("./use-composer-triggers");
+  const { useComposerTriggers } = await import("./composer/use-composer-triggers");
   let latest: ReturnType<typeof useComposerTriggers>;
   const targets = [
     ...Array.from({ length: 12 }, (_, index) => ({

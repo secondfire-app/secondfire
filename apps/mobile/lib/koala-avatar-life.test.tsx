@@ -6,15 +6,15 @@ import { act, createElement, useRef } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ActivityMark } from "../components/activity-mark";
-import { BotAvatar } from "../components/bot-avatar";
+import { ActivityMark } from "../components/bots/activity-mark";
+import { BotAvatar } from "../components/bots/bot-avatar";
 import {
   AvatarRow,
   AvatarScreenFocus,
   AvatarViewportScope,
   createAvatarViewport,
   MORPH_SPRING,
-} from "./avatar-life";
+} from "./bots/avatar-life";
 
 const motion = vi.hoisted(() => ({
   reducedMotion: false,
@@ -98,8 +98,8 @@ vi.mock("react-native", () => ({
   Image: () => null,
   AppState: { currentState: "active", addEventListener: () => ({ remove: () => undefined }) },
 }));
-vi.mock("../components/native-symbol", () => ({ NativeSymbol: () => null }));
-vi.mock("./native", () => ({
+vi.mock("../components/native/native-symbol", () => ({ NativeSymbol: () => null }));
+vi.mock("./native/native", () => ({
   useMobileTokens: () => ({
     mutedForeground: "#888",
     background: "#FFF",

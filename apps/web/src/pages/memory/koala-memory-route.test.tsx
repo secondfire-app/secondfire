@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
-import type { RpcClient } from "../../lib/rpc";
+import type { RpcClient } from "../../lib/query/rpc";
 import { MemoryRoutePage } from "./koala-memory-route";
 
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);

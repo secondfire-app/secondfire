@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { rightPanelStorageKey } from "../../lib/right-panel-state";
+import { rightPanelStorageKey } from "./right-panel-state";
 import type { RightPanel } from "./use-right-panel";
 
 /** Koala fork: opens an agent's Checks tab, in its own chat when the reply came from elsewhere. */

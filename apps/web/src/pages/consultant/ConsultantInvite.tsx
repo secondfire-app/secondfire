@@ -2,8 +2,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { LogoAvatar } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { authClient } from "../../lib/auth";
-import { rpc } from "../../lib/rpc";
+import { authClient } from "../../lib/auth/auth";
+import { rpc } from "../../lib/query/rpc";
 import "./consultant.css";
 
 export function ConsultantInvitePage() {

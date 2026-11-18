@@ -2,11 +2,11 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { clearThread, runAsSystem } from "@rakazo/db";
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FakeSandboxProvider } from "./fake-sandbox.js";
-import { LocalAgentHomeStore } from "./home.js";
 import { koalaUseBrowserRead, koalaUseBrowserWrite } from "./koala-use-file-browser.js";
 import { koalaUsePurgeFiles } from "./koala-use-file-cleanup.js";
 import { koalaUseWriteFile } from "./koala-use-files.js";
+import { FakeSandboxProvider } from "./providers/computer/fake/fake-sandbox.js";
+import { LocalAgentHomeStore } from "./storage/home.js";
 
 const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
 suite("Koala review: private file lifetime and short database locks", () => {

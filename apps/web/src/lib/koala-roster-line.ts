@@ -1,4 +1,4 @@
-import { compactRosterStatusLabel } from "./roster-status";
+import { compactRosterStatusLabel } from "./chat/roster-status";
 
 /**
  * Koala: the second line of an agent's row when it has said nothing to preview. The original

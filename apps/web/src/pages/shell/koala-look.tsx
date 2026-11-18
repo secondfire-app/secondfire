@@ -7,7 +7,7 @@ import type { ThreadMessage } from "@rakazo/contracts";
 import type { ReactNode } from "react";
 import { useSyncExternalStore } from "react";
 import { isKoalaEmailDraft } from "../../components/koala-access-email";
-import { desktopBridge } from "../../lib/desktop";
+import { desktopBridge } from "../../lib/platform/desktop";
 import { KoalaCompanyCapsule } from "./koala-menu";
 
 // Inside the Mac app the page says so on its root, so koala-apple.css can keep the top of the

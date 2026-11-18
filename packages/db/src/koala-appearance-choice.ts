@@ -1,8 +1,8 @@
 import { randomInt } from "node:crypto";
 import type { KoalaAppearance } from "@rakazo/contracts";
 import { chooseKoalaAppearance, koalaAppearanceForColor } from "@rakazo/contracts";
-import { Prisma } from "./client.js";
-import { runAsSystemInTransaction } from "./row-security.js";
+import { Prisma } from "./database/client.js";
+import { runAsSystemInTransaction } from "./database/row-security.js";
 
 const RANDOM_RANGE = 2 ** 32;
 

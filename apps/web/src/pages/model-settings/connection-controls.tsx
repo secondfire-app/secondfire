@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import {
   ModelPreflightFeedback,
   modelPreflightTestingLabel,
-} from "../../components/ModelConnectionPreflightNotice";
+} from "../../components/models/ModelConnectionPreflightNotice";
 import { CompatibleKeyField } from "./compatible-key-field";
 
 import type { ModelSettingsState } from "./use-model-settings";
@@ -16,6 +16,7 @@ export function ConnectionControls({
   accountId,
   apiKey,
   beginSelectedSubscriptionSignIn,
+  testOAuthConnection,
   busy,
   cancelOAuthAttempt,
   routingReady,
@@ -48,13 +49,13 @@ export function ConnectionControls({
   submitOAuthCode,
   subscriptionSignIn,
   testApiKeyConnection,
-  testOAuthConnection,
   updateApiKey,
 }: Pick<
   ModelSettingsState,
   | "acceptsKey"
   | "accountId"
   | "apiKey"
+  | "testOAuthConnection"
   | "beginSelectedSubscriptionSignIn"
   | "busy"
   | "cancelOAuthAttempt"
@@ -88,7 +89,6 @@ export function ConnectionControls({
   | "submitOAuthCode"
   | "subscriptionSignIn"
   | "testApiKeyConnection"
-  | "testOAuthConnection"
   | "updateApiKey"
 >) {
   const { t } = useLingui();
@@ -254,9 +254,7 @@ export function ConnectionControls({
             )}
           </Button>
           {preflightTarget === "sign-in" ? (
-            <div className="w-full">
-              <ModelPreflightFeedback success={preflightSuccess} failure={preflightFailure} />
-            </div>
+            <ModelPreflightFeedback success={preflightSuccess} failure={preflightFailure} />
           ) : null}
         </div>
       ) : null}
@@ -340,10 +338,7 @@ export function ConnectionControls({
                 disabled={busy || preflightTesting || apiKey.trim().length < 8}
                 onClick={() => void testApiKeyConnection()}
               >
-                {modelPreflightTestingLabel(
-                  preflightTesting && preflightTarget === "api-key",
-                  "api-key",
-                )}
+                {modelPreflightTestingLabel(preflightTesting && preflightTarget === "api-key")}
               </Button>
             ) : null}
             <Button

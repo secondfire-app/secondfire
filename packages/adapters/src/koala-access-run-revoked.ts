@@ -8,8 +8,8 @@ import {
   runAsSystem,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
-import type { ExecutorDeps } from "./executor-deps.js";
-import { wakeRun } from "./wake-run.js";
+import type { ExecutorDeps } from "./runs/executor/executor-deps.js";
+import { wakeRun } from "./runs/wakeups/wake-run.js";
 
 export const KOALA_RUN_ACCESS_REVOKED =
   "Cancelled: the person who started this work no longer has access to this agent or chat.";

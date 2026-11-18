@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import type { SpaceQueries } from "../../lib/query";
-import { queryClient } from "../../lib/query";
-import type { RpcClient } from "../../lib/rpc";
+import type { SpaceQueries } from "../../lib/query/query";
+import { queryClient } from "../../lib/query/query";
+import type { RpcClient } from "../../lib/query/rpc";
 
 /** Personal, space-scoped cache; refresh while open and when the person returns. */
 export function useAwaySummary(

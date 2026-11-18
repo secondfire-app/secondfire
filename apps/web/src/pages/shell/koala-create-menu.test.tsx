@@ -15,7 +15,7 @@ vi.mock("../../components/koala-access-create", () => ({
   KoalaAccessCreationCommand: ({ children }: { children: ReactNode }) => children,
 }));
 
-import { BotCreatePicker } from "./bot-picker";
+import { BotCreatePicker } from "./bots/bot-picker";
 
 let root: Root;
 let container: HTMLDivElement;

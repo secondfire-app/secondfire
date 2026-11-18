@@ -2,11 +2,11 @@ import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import { describe, expect, it, vi } from "vitest";
 import { createRunExecutor } from "./koala-access-executor.test-support.js";
 import { checkRoutineWatch } from "./koala-access-watch.test-support.js";
-import { McpSession } from "./mcp-transport.js";
-import { createConnectorRuntime, runRuntimeEnvFromProcess } from "./run-runtime.js";
+import { McpSession } from "./mcp/mcp-transport.js";
+import { createConnectorRuntime, runRuntimeEnvFromProcess } from "./runs/assembly/run-runtime.js";
 import { MEMORY_CONFIG, memoryPrisma, memoryServer } from "./space-memory-test-support.js";
 
-vi.mock("./computer-lifecycle.js", async (original) => ({
+vi.mock("./computers/computer-lifecycle.js", async (original) => ({
   ...(await original<object>()),
   acquireComputerExecutionLease: async () => null,
   acquireDedicatedScreenLeaseFence: async (_prisma: unknown, input: object) => ({
@@ -277,8 +277,13 @@ describe("space memory in the real run pipeline", () => {
     try {
       await f.execute();
       expect(f.offered()).toContain("mcp__memoria-koala__write");
-      expect(f.state.calls).toBe(1);
-      expect(f.run.status).not.toBe("waiting_input");
+      if (options.trigger === "webhook") {
+        expect(f.state.calls).toBe(0);
+        expect(f.run.status).toBe("waiting_input");
+      } else {
+        expect(f.state.calls).toBe(1);
+        expect(f.run.status).not.toBe("waiting_input");
+      }
     } finally {
       await f.close();
     }

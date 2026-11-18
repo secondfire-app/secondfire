@@ -3,14 +3,13 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Client, escapeIdentifier } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { createDb } from "./client.js";
-import { ciphertextKeyId, decryptText, encryptText } from "./content-crypto.js";
-import { exportContent } from "./content-export.js";
-import { LocalKeyProvider } from "./content-keys.js";
-import { contentEncryptionStatus, migrateContent } from "./content-migration.js";
-import { followThreadEvents } from "./event-stream.js";
-import { clearThread } from "./events.js";
-import { searchHistory } from "./history-retrieval.js";
+import { createDb } from "./database/client.js";
+import { runAsSystem, runAsTenant } from "./database/row-security.js";
+import { ciphertextKeyId, decryptText, encryptText } from "./encryption/content-crypto.js";
+import { LocalKeyProvider } from "./encryption/content-keys.js";
+import { contentEncryptionStatus, migrateContent } from "./encryption/content-migration.js";
+import { exportContent } from "./history/content-export.js";
+import { searchHistory } from "./history/history-retrieval.js";
 import { koalaVisibleThreadRecipients } from "./koala-access-visibility.js";
 import { createKoalaChatsTestDatabase } from "./koala-chats.test-support.js";
 import { koalaAssertChatCoverage } from "./koala-chats-coverage.js";
@@ -24,8 +23,10 @@ import { koalaChatMemoryReceipts } from "./koala-chats-receipts.js";
 import { seedKoalaChatReferenceRows } from "./koala-chats-reference-fixtures.test-support.js";
 import { createKoalaChatsService } from "./koala-chats-service.js";
 import { koalaArchiveChatThreads, koalaLoadChatSummaries } from "./koala-chats-summaries.js";
-import { createThreadMessage } from "./messages.js";
-import { runAsSystem, runAsTenant } from "./row-security.js";
+import { acceptSpaceInvite, createSpaceInvite } from "./spaces/space-members.js";
+import { followThreadEvents } from "./threads/event-stream.js";
+import { clearThread } from "./threads/events.js";
+import { createThreadMessage } from "./threads/messages.js";
 
 const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
 
@@ -99,7 +100,7 @@ suite("Koala personal chats with the restricted PostgreSQL role", () => {
       [id("space"), id("other")],
     ]);
     await owner.query('DELETE FROM "user" WHERE id LIKE $1', [`${prefix}-%`]);
-    for (const person of ["T", "A", "M", "L", "C", "H", "X", "K"]) {
+    for (const person of ["T", "A", "M", "L", "C", "H", "X", "K", "G"]) {
       await owner.query('INSERT INTO "user" (id,name,email,"updatedAt") VALUES ($1,$2,$3,now())', [
         id(person),
         person,
@@ -233,6 +234,41 @@ suite("Koala personal chats with the restricted PostgreSQL role", () => {
     await runtime?.prisma.$disconnect();
     await runtime?.pool.end();
     await database?.cleanup();
+  });
+
+  it("gives an invited guest only the same agent and private-chat visibility as a member with the same grant", async () => {
+    await runAsSystem("accept the space invitation for the guest fixture", async () => {
+      const { token, email } = await createSpaceInvite(runtime.prisma, {
+        spaceId: id("space"),
+        userId: id("T"),
+        email: {
+          address: `${id("G")}@example.test`,
+          sendsEmail: false,
+          recipientKey: () => "fixture-address",
+        },
+      });
+      expect(email).toBeUndefined();
+      await expect(
+        acceptSpaceInvite(runtime.prisma, { token, userId: id("G") }),
+      ).resolves.toMatchObject({ joined: true });
+    });
+    const visibleAgents = async (person: string) => {
+      await asPerson(person);
+      return (
+        await app.query('SELECT id FROM bots WHERE "spaceId" = $1 ORDER BY id', [id("space")])
+      ).rows.map((row) => row.id);
+    };
+    expect(await visibleAgents("G")).toEqual([]);
+    await owner.query(
+      `INSERT INTO koala_access_grants (id,"spaceId","botId",recipient,"userId",level,"ownBoundaries")
+      SELECT $1,"spaceId","botId",recipient,$2,level,"ownBoundaries" FROM koala_access_grants WHERE id=$3`,
+      [randomUUID(), id("G"), id("grant-L")],
+    );
+    expect(await visibleAgents("G")).toEqual([id("legal")]);
+    expect(await visibleAgents("G")).toEqual(await visibleAgents("L"));
+    expect(await readable("G")).toBe(false);
+    expect(await messageIds("G")).toEqual(await messageIds("L"));
+    expect(await messageIds("G")).toEqual([]);
   });
 
   describe("independent review", () => {

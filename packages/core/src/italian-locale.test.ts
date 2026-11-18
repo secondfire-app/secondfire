@@ -1,7 +1,7 @@
 import { AppLocaleSchema } from "@rakazo/contracts";
 import { describe, expect, it } from "vitest";
-import { recognitionLocaleTag, speechLocaleTag } from "./speech-locale.js";
-import { APP_LOCALE_LABELS, matchUiLocale } from "./ui-locale.js";
+import { recognitionLocaleTag, speechLocaleTag } from "./calls/speech-locale.js";
+import { APP_LOCALE_LABELS, matchUiLocale } from "./locale/ui-locale.js";
 
 describe("Italian app language", () => {
   it("ships alongside the fifteen existing languages", () => {

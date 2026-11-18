@@ -1,8 +1,8 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useSpaceQueries } from "../lib/query";
-import type { RpcClient } from "../lib/rpc";
-import { useSpaceRpc } from "../lib/space-rpc";
+import { useSpaceQueries } from "../lib/query/query";
+import type { RpcClient } from "../lib/query/rpc";
+import { useSpaceRpc } from "../lib/query/space-rpc";
 
 export type KoalaAccessClient = RpcClient["koalaAccess"];
 

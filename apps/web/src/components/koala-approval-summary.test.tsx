@@ -5,7 +5,7 @@ import type { MessageBlock } from "@rakazo/contracts";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import { AskCard } from "./AskCard";
+import { AskCard } from "./messages/AskCard";
 
 vi.mock("@rakazo/chat-ui/web", () => ({
   ChatMarkdown: ({ children }: { children: string }) => <span>{children}</span>,

@@ -7,8 +7,8 @@ import { ListChecks, RotateCw } from "lucide-react";
 import type { ReactNode } from "react";
 import { isValidElement, useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
-import { computersAreUnavailable } from "../../lib/computer-sandbox";
-import { errorText } from "../../lib/user-error";
+import { computersAreUnavailable } from "../../lib/computers/computer-sandbox";
+import { errorText } from "../../lib/query/user-error";
 import {
   koalaChecksBusy,
   refreshKoalaChecks,

@@ -1,7 +1,7 @@
 import type { RealtimeFanout } from "@rakazo/adapter-kit";
-import { ChangeLatch } from "./event-stream.js";
-import type { RosterScope } from "./roster-changes.js";
-import { followRosterChanges } from "./roster-changes.js";
+import type { RosterScope } from "./bots/roster-changes.js";
+import { followRosterChanges } from "./bots/roster-changes.js";
+import { ChangeLatch } from "./threads/event-stream.js";
 
 /** Keep normal chat updates throttled, but never delay permission changes behind that throttle. */
 export async function* followKoalaAccessRosterChanges(

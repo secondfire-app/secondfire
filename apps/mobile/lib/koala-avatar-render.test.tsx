@@ -8,10 +8,10 @@ import { act, createElement, useRef } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { BotAvatarProps } from "../components/bot-avatar";
-import { BotAvatar } from "../components/bot-avatar";
-import { AvatarScreenFocus } from "./avatar-life";
-import { mobileLogoAvatarActivity } from "./logo-avatar-activity";
+import type { BotAvatarProps } from "../components/bots/bot-avatar";
+import { BotAvatar } from "../components/bots/bot-avatar";
+import { AvatarScreenFocus } from "./bots/avatar-life";
+import { mobileLogoAvatarActivity } from "./bots/logo-avatar-activity";
 
 const nativeProps = vi.hoisted(() => [] as Array<() => Record<string, unknown>>);
 const mobileTokens = vi.hoisted(() => ({ current: undefined as ColorTokens | undefined }));
@@ -131,10 +131,10 @@ vi.mock("react-native-svg", () => {
   };
 });
 
-vi.mock("../components/native-symbol", () => ({
+vi.mock("../components/native/native-symbol", () => ({
   NativeSymbol: ({ color }: { color: string }) => createElement("i", { "data-color": color }),
 }));
-vi.mock("./native", () => ({
+vi.mock("./native/native", () => ({
   useMobileTokens: () =>
     mobileTokens.current ?? {
       background: "#FFF",

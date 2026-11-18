@@ -9,12 +9,12 @@ import {
   readKoalaAppearance,
 } from "@rakazo/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { commitBotUpdate } from "./bot-update.js";
-import { createDb } from "./client.js";
-import { provisionMessagingIdentity } from "./messaging.js";
-import { createRepos } from "./repos.js";
-import { asSystem, runAsSystem, runAsTenant } from "./row-security.js";
-import { createSpaceForMember } from "./spaces.js";
+import { createRepos } from "./bots/bot-repository.js";
+import { commitBotUpdate } from "./bots/bot-update.js";
+import { createDb } from "./database/client.js";
+import { asSystem, runAsSystem, runAsTenant } from "./database/row-security.js";
+import { provisionMessagingIdentity } from "./messaging/messaging.js";
+import { createSpaceForMember } from "./spaces/spaces.js";
 
 const describePostgres =
   process.env.VERIFY_DATABASE && process.env.DATABASE_URL ? describe : describe.skip;

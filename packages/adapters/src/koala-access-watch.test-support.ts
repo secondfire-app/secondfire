@@ -1,7 +1,7 @@
 import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
-import * as watch from "./routine-watch.js";
+import * as watch from "./routines/routine-watch.js";
 
-export * from "./routine-watch.js";
+export * from "./routines/routine-watch.js";
 /** Permission-independent watch unit fixtures have an explicit full-access owner. */
 export const checkRoutineWatch: typeof watch.checkRoutineWatch = (deps, ...args) =>
   watch.checkRoutineWatch(

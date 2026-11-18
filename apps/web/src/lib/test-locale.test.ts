@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, it } from "vitest";
-import { getActiveUiLocale, getExplicitUiLocale, setUiLocale } from "./i18n";
+import { getActiveUiLocale, getExplicitUiLocale, setUiLocale } from "./locale/i18n";
 
 await setUiLocale("it");
 

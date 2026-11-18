@@ -4,10 +4,12 @@ import { UNAVAILABLE_SUBSCRIPTION_MESSAGE } from "@rakazo/contracts";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import { activateUiLocale } from "../../lib/i18n";
-import { ComposerError } from "./composer-error";
+import { activateUiLocale } from "../../lib/locale/i18n";
+import { ComposerError } from "./composer/composer-error";
 
-vi.mock("../../components/SubscriptionGate", () => ({ useBilling: () => ({ status: null }) }));
+vi.mock("../../components/billing/SubscriptionGate", () => ({
+  useBilling: () => ({ status: null }),
+}));
 
 it("shows the retired connection message in Italian and opens model connections", async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { appContract, threadSendInput } from "./rpc.js";
+import { appContract } from "./rpc/app-contract.js";
+import { threadSendInput } from "./threads/thread-send.js";
 
 it("accepts person identities and bounded occurrence offsets", () => {
   const input = {

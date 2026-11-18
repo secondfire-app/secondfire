@@ -6,7 +6,7 @@ import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import NewBot from "../app/new-bot";
-import { resetI18nForTests } from "./i18n";
+import { resetI18nForTests } from "./i18n/i18n";
 
 const mocks = vi.hoisted(() => ({
   params: {} as { spaceId?: string },
@@ -62,12 +62,14 @@ vi.mock("react-native", () => {
     BackHandler: { addEventListener: () => ({ remove: () => undefined }) },
   };
 });
+vi.mock("./platform/app-foreground", () => ({ useAppForeground: () => true }));
 vi.mock("expo-router", () => ({
+  useFocusEffect: () => undefined,
   Stack: { Screen: () => null },
   useLocalSearchParams: () => mocks.params,
   useRouter: () => ({ back: vi.fn(), dismiss: vi.fn(), push: vi.fn() }),
 }));
-vi.mock("../components/bot-avatar", () => ({
+vi.mock("../components/bots/bot-avatar", () => ({
   BotAvatar: ({
     koalaAppearance,
     size,
@@ -82,19 +84,29 @@ vi.mock("../components/bot-avatar", () => ({
         : "",
     }),
 }));
-vi.mock("../components/native-action-button", () => ({
+vi.mock("../components/native/native-action-button", () => ({
   NativeActionButton: ({ label, onPress }: { label: string; onPress: () => void }) =>
     createElement("button", { type: "button", onClick: onPress }, label),
 }));
-vi.mock("../components/sheet-header", () => ({ cancelHeaderOptions: () => ({}) }));
-vi.mock("./api", () => ({ rpc: vi.fn(async () => ({})) }));
-vi.mock("./create-inbox-bot", () => ({
+vi.mock("../components/native/sheet-header", () => ({ cancelHeaderOptions: () => ({}) }));
+vi.mock("./api/api", () => ({
+  rpc: vi.fn(async () => ({})),
+  currentApiBase: () => "http://api.test",
+  selectedSpaceId: () => null,
+  captureApiRequestContext: async (spaceId: string | null = null) => ({
+    apiBase: "http://api.test",
+    sessionGeneration: 1,
+    headers: spaceId ? { "x-rakazo-space-id": spaceId } : {},
+  }),
+}));
+vi.mock("./api/session", () => ({ currentSessionGeneration: () => 1 }));
+vi.mock("./inbox/create-inbox-bot", () => ({
   askForModelBeforeFirstBot: async () => false,
   koalaRosterForSpace: (spaceId?: string) => mocks.roster(spaceId),
   createInboxBot: (request: unknown) => mocks.create(request),
 }));
-vi.mock("./inbox-changes", () => ({ openChatFromInbox: () => true }));
-vi.mock("./native", () => ({
+vi.mock("./inbox/inbox-changes", () => ({ openChatFromInbox: () => true }));
+vi.mock("./native/native", () => ({
   native: { fill: "fill" },
   useMobileTokens: () => ({
     background: "#FFFFFF",
@@ -105,8 +117,8 @@ vi.mock("./native", () => ({
     destructive: "red",
   }),
 }));
-vi.mock("./side-insets", () => ({ useSideInsets: () => ({}) }));
-vi.mock("./user-error", () => ({ errorText: () => "error" }));
+vi.mock("./layout/side-insets", () => ({ useSideInsets: () => ({}) }));
+vi.mock("./api/user-error", () => ({ errorText: () => "error" }));
 
 describe("Koala on the phone's New agent screen", () => {
   let root: Root;

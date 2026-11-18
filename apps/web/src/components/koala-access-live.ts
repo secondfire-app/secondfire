@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { RpcClient } from "../lib/rpc";
+import type { RpcClient } from "../lib/query/rpc";
 
 /** Local memory state needs the same revocation signal as query-backed panels. */
 export function useKoalaAccessMemoryRefresh(

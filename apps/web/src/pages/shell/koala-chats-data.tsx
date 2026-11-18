@@ -2,9 +2,9 @@ import type { Bot, KoalaChatSummary } from "@rakazo/contracts";
 import { BOT_COLORS } from "@rakazo/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
-import type { SpaceQueries } from "../../lib/query";
-import { queryClient } from "../../lib/query";
-import type { RpcClient } from "../../lib/rpc";
+import type { SpaceQueries } from "../../lib/query/query";
+import { queryClient } from "../../lib/query/query";
+import type { RpcClient } from "../../lib/query/rpc";
 import { koalaChatQueryKeyMatches } from "./koala-chats-rpc";
 
 export function useKoalaChats(input: {

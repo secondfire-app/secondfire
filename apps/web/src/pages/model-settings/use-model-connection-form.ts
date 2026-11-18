@@ -19,16 +19,16 @@ import {
   savedCompatibleModelIds,
 } from "@rakazo/core";
 import { useMemo, useRef, useState } from "react";
-import type { ModelCatalogEntry } from "../../lib/model-auth";
-import type { ModelPreflightFailure } from "../../lib/model-connection-preflight";
+import type { ModelCatalogEntry } from "../../lib/models/model-auth";
+import type { ModelPreflightFailure } from "../../lib/models/model-connection-preflight";
 import {
   classifyModelConnectionFailure,
   modelPreflightSuccessMessage,
   runModelConnectionPreflight,
   unavailableSelectedModel,
-} from "../../lib/model-connection-preflight";
-import type { RpcClient } from "../../lib/rpc";
-import { errorText } from "../../lib/user-error";
+} from "../../lib/models/model-connection-preflight";
+import type { RpcClient } from "../../lib/query/rpc";
+import { errorText } from "../../lib/query/user-error";
 
 type PreflightOutcome = { success: string } | { failure: ModelPreflightFailure };
 
@@ -69,7 +69,7 @@ export function useModelConnectionForm({
   const [notice, setNotice] = useState<string | null>(null);
   const [preflightTesting, setPreflightTesting] = useState(false);
   const [preflightTarget, setPreflightTarget] = useState<
-    "api-key" | "sign-in" | "compatible" | null
+    "api-key" | "compatible" | "sign-in" | null
   >(null);
   const [preflightSuccess, setPreflightSuccess] = useState<string | null>(null);
   const [preflightFailure, setPreflightFailure] = useState<ModelPreflightFailure | null>(null);

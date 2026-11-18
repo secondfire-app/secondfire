@@ -16,7 +16,7 @@ afterEach(() => {
 
 it.each([null, "en", "es"])("sends only the explicit app choice to auth (%s)", async (locale) => {
   if (locale) localStorage.setItem("rakazo.uiLocale", locale);
-  const { authClient } = await import("./auth");
+  const { authClient } = await import("./auth/auth");
   await authClient.emailOtp.sendVerificationOtp({ email: "prova@example.test", type: "sign-in" });
   const calls = vi.mocked(fetch).mock.calls;
   expect(calls).toHaveLength(1);

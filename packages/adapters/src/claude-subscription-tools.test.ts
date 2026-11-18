@@ -1,12 +1,12 @@
 import { UNAVAILABLE_SUBSCRIPTION_MESSAGE } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
-import { applyCredential } from "./connector-http.js";
-import { prepareGraphqlInstall } from "./graphql-connectors.js";
-import { prepareApiInstall, verifyMcpInstall } from "./installed-connectors.js";
-import { McpConnector } from "./mcp-connector.js";
-import { assertMcpMaterialCarriesNoSubscriptionToken } from "./mcp-oauth.js";
-import { secureFetch } from "./mcp-transport.js";
-import { createSafeRemoteFetch } from "./remote-mcp.js";
+import { applyCredential } from "./integrations/connector-http.js";
+import { prepareGraphqlInstall } from "./integrations/graphql-connectors.js";
+import { prepareApiInstall, verifyMcpInstall } from "./integrations/installed-connectors.js";
+import { McpConnector } from "./mcp/mcp-connector.js";
+import { assertMcpMaterialCarriesNoSubscriptionToken } from "./mcp/mcp-oauth.js";
+import { secureFetch } from "./mcp/mcp-transport.js";
+import { createSafeRemoteFetch } from "./mcp/remote-mcp.js";
 
 const token = "sk-ant-oat-invented-test-only";
 const fixed = new Error(UNAVAILABLE_SUBSCRIPTION_MESSAGE);

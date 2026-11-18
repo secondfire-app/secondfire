@@ -5,8 +5,8 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
 import { createContext, useCallback, useContext, useEffect, useMemo } from "react";
-import type { RpcClient } from "../../lib/rpc";
-import { rpcForSpace } from "../../lib/rpc";
+import type { RpcClient } from "../../lib/query/rpc";
+import { rpcForSpace } from "../../lib/query/rpc";
 import { personCallIndexKey } from "./koala-person-call-cache";
 import {
   COMPOSER_PEOPLE_KEY,
@@ -14,7 +14,7 @@ import {
   PersonCallText,
   setComposerPeopleScope,
 } from "./koala-person-call-view";
-import type { SidebarRoster } from "./sidebar-roster";
+import type { SidebarRoster } from "./sidebar/sidebar-roster";
 
 export function useComposerPeople(rpc: RpcClient, spaceId?: string | null, userId?: string) {
   const { t } = useLingui();

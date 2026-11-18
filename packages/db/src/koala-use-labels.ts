@@ -1,5 +1,5 @@
 import type { KoalaUseOriginLabel } from "@rakazo/contracts";
-import type { PrismaClient } from "./client.js";
+import type { PrismaClient } from "./database/client.js";
 
 export async function koalaUseCommonLabel(
   db: Pick<PrismaClient, "$queryRaw">,

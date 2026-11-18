@@ -1,5 +1,5 @@
-import type { Prisma } from "./client.js";
-import { runAsSystem, runAsSystemInTransaction } from "./row-security.js";
+import type { Prisma } from "./database/client.js";
+import { runAsSystem, runAsSystemInTransaction } from "./database/row-security.js";
 
 /** The caller has already read this upload as its author; only compare its original destination. */
 export async function koalaChatArtifactReplayMatches(

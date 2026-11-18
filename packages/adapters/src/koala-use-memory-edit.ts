@@ -1,7 +1,7 @@
 import { koalaUseEditAudience, koalaUseExplicitMemoryPath } from "@rakazo/db";
-import { editMemory } from "./memory-tools.js";
-import type { RunContext } from "./run-context.js";
-import type { ToolRequest } from "./run-tool-request.js";
+import { editMemory } from "./memory/memory-tools.js";
+import type { RunContext } from "./runs/assembly/run-context.js";
+import type { ToolRequest } from "./runs/tools/run-tool-request.js";
 
 /** A prompt handle can address another readable chat; that never grants permission to add text. */
 export async function koalaUsePrepareMemoryEdit(ctx: RunContext, request: ToolRequest) {

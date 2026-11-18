@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
-import type { SpaceQueries } from "../../lib/query";
-import type { RpcClient } from "../../lib/rpc";
+import type { SpaceQueries } from "../../lib/query/query";
+import type { RpcClient } from "../../lib/query/rpc";
 import { useAwaySummary } from "./use-away-summary";
 
 const state = vi.hoisted(() => ({
@@ -15,7 +15,7 @@ vi.mock("@tanstack/react-query", () => ({
     return { data: { asOf: "2026-11-15T10:00:00Z", rows: [] } };
   },
 }));
-vi.mock("../../lib/query", () => ({
+vi.mock("../../lib/query/query", () => ({
   queryClient: { cancelQueries: state.cancel, setQueryData: state.set },
 }));
 const rpc = { awaySummary: { acknowledge: state.acknowledge } } as unknown as RpcClient;

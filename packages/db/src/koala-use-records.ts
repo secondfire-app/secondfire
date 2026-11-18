@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient } from "./client.js";
+import type { Prisma, PrismaClient } from "./database/client.js";
 import { koalaUseOperationMemo } from "./koala-use-operation.js";
 import { koalaUseOrigin, koalaUseRecordOrigin } from "./koala-use-origin.js";
 

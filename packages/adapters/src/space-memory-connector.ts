@@ -11,17 +11,17 @@ import type { McpServer, McpServerHealth } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { availableInSpace, recordMemoryReceipts } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
-import { redactConnectorPayload, sanitizeConnectorError } from "./connector-safety.js";
+import { redactConnectorPayload, sanitizeConnectorError } from "./integrations/connector-safety.js";
 import { koalaMemoryConnectorBoundary } from "./koala-access-memory-connector.js";
 import { koalaUseSheetWriteAllowed } from "./koala-use-sheets.js";
 import {
   DEFAULT_MCP_DISCOVERY_TIMEOUT_MS,
   keepsMcpSession,
   withDeadline,
-} from "./mcp-connector.js";
-import { McpSession } from "./mcp-transport.js";
-import type { RemoteTransportDependencies } from "./remote-mcp.js";
-import { mcpToolFields } from "./remote-mcp.js";
+} from "./mcp/mcp-connector.js";
+import { McpSession } from "./mcp/mcp-transport.js";
+import type { RemoteTransportDependencies } from "./mcp/remote-mcp.js";
+import { mcpToolFields } from "./mcp/remote-mcp.js";
 import type { SpaceMemoryConfig } from "./space-memory-config.js";
 import { normalizeMemoryEndpoint } from "./space-memory-config.js";
 

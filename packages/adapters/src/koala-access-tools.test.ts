@@ -1,7 +1,7 @@
 import { FLEET_TOOL_NAMES } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { koalaCompanyDisabledTools, koalaCompanyToolRefusal } from "./koala-access-tools.js";
-import { applyTool } from "./run-tools.js";
+import { applyTool } from "./runs/tools/run-tools.js";
 
 const run = { userId: "invented-person", spaceId: "invented-company" };
 const db = (role: string | null) => ({ $queryRaw: vi.fn(async () => [{ role }]) });

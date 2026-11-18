@@ -16,7 +16,7 @@ import {
   resolveBotUploadPath,
   resolveBotWorkspacePath,
   WorkspacePathError,
-} from "./computer-support.js";
+} from "./computers/screens/computer-support.js";
 import { koalaUseChatFolder } from "./koala-use-file-folders.js";
 import { koalaUseFileWriteLease } from "./koala-use-file-write.js";
 import type { KoalaUseFileWorkspace } from "./koala-use-files.js";

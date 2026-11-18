@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient } from "./client.js";
+import type { Prisma, PrismaClient } from "./database/client.js";
 import { koalaAccessForBot } from "./koala-access.js";
 import { koalaUseRecordWhere } from "./koala-use-records.js";
 

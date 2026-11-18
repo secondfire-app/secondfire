@@ -8,12 +8,12 @@ import {
 } from "@rakazo/db";
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { buildApprovalAskBlock } from "./approval-ask.js";
+import { buildApprovalAskBlock } from "./approvals/approval-ask.js";
 import { koalaUseConsentedCall, koalaUsePrepareConsent } from "./koala-use-consent.js";
-import { McpConnector } from "./mcp-connector.js";
-import type { RunContext } from "./run-context.js";
-import type { ToolCall } from "./run-tool-gate.js";
-import type { ToolRequest } from "./run-tool-request.js";
+import { McpConnector } from "./mcp/mcp-connector.js";
+import type { RunContext } from "./runs/assembly/run-context.js";
+import type { ToolCall } from "./runs/tools/run-tool-gate.js";
+import type { ToolRequest } from "./runs/tools/run-tool-request.js";
 import { SpaceMemoryConnector } from "./space-memory-connector.js";
 import { MEMORY_CONFIG, memoryContext, memoryServer } from "./space-memory-test-support.js";
 

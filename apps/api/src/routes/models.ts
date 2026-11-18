@@ -4,7 +4,7 @@ import {
   isTransientModelError,
   SecretStoreUnavailableError,
 } from "@rakazo/adapter-kit";
-import type { PiOAuthPersist } from "@rakazo/adapters";
+import type { CatalogReads, PiOAuthPersist } from "@rakazo/adapters";
 import {
   assertModelProviderAllowed,
   compatibleEndpointPreset,
@@ -52,8 +52,8 @@ import {
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { markExpectedFailure } from "@rakazo/logging/hono";
-import { mayUsePrivateEndpoint } from "../mcp-servers.js";
-import { firstModelConnectAnalytics } from "../model-connect-analytics.js";
+import { assertCompatibleDefaultChange } from "../bots/model-pins.js";
+import { mayUsePrivateEndpoint } from "../integrations/mcp-servers.js";
 import {
   modelConnectionErrorMessage,
   modelConnectionTarget,
@@ -62,8 +62,7 @@ import {
   prepareModelReconnectSettings,
   saveConnectionModelSettings,
   throwIfAborted,
-} from "../model-credentials.js";
-import { assertCompatibleDefaultChange } from "../model-pins.js";
+} from "../models/model-credentials.js";
 import type { RouterContext } from "./context.js";
 
 function assertAllowedConnection(provider: string, type: "oauth" | "api-key") {
@@ -111,8 +110,6 @@ export function modelsRoutes(ctx: RouterContext) {
     async (login) => {
       try {
         assertAllowedConnection(login.provider, "oauth");
-        // Read before the save: it only counts a member's first connection.
-        const record = await firstModelConnectAnalytics(deps, actor, "oauth");
         const target = await modelConnectionTarget(deps, actor, login.provider, login.credentialId);
         const retained = await prepareModelReconnectSettings(deps, actor, target);
         const saved = await persistModelCredential(
@@ -140,7 +137,6 @@ export function modelsRoutes(ctx: RouterContext) {
           },
           codexCatalog,
         );
-        record(login.provider, { name: "model_connected" });
         return saved;
       } catch (error) {
         // The member is told why a save was refused; anything else is reported generically.
@@ -236,6 +232,7 @@ export function modelsRoutes(ctx: RouterContext) {
           context.actor,
           input.role,
           await withDeploymentDefault(
+            context.actor,
             input.role,
             await getModelRole(
               deps.prisma,
@@ -254,6 +251,7 @@ export function modelsRoutes(ctx: RouterContext) {
           context.actor,
           role,
           await withDeploymentDefault(
+            context.actor,
             role,
             await updateModelRole(
               deps.prisma,
@@ -266,30 +264,41 @@ export function modelsRoutes(ctx: RouterContext) {
       }),
       backups: authed.models.backups.handler(async ({ context }) =>
         (await appliedModelRole(deps.prisma, context.actor, "main")).backups.map(
-          ({ provider, modelId }) => ({ provider, modelId }),
+          ({ provider, modelId, credentialId, creditOfferingId }) => ({
+            provider,
+            modelId,
+            ...(credentialId ? { credentialId } : {}),
+            ...(creditOfferingId ? { creditOfferingId } : {}),
+          }),
         ),
       ),
       setBackups: authed.models.setBackups.handler(async ({ context, input }) => {
-        await validateRoleChoices(context.actor, "main", { backups: input });
+        const previous = (await appliedModelRole(deps.prisma, context.actor, "main")).backups;
+        const backups = input.map((choice) => {
+          if (choice.credentialId || choice.creditOfferingId) return choice;
+          const matches = previous.filter(
+            (saved) => backupChoiceKey(saved) === backupChoiceKey(choice),
+          );
+          if (matches.length > 1)
+            throw new ClientError("CONFLICT", "Choose one funding connection");
+          const saved = matches[0];
+          return {
+            ...choice,
+            ...(saved?.credentialId ? { credentialId: saved.credentialId } : {}),
+            ...(saved?.creditOfferingId ? { creditOfferingId: saved.creditOfferingId } : {}),
+          };
+        });
+        await validateRoleChoices(context.actor, "main", { backups });
         await updateModelRole(
           deps.prisma,
           { userId: context.actor.userId, spaceId: context.actor.spaceId },
           "main",
-          { backups: input },
+          { backups },
         );
         return { ok: true as const };
       }),
       connect: authed.models.connect.handler(async ({ context, input }) => {
-        const record = await firstModelConnectAnalytics(deps, context.actor, "api_key");
-        record(input.provider, { name: "model_connect_started" });
-        try {
-          const saved = await connectModelCredential(context.actor, input, context.signal);
-          record(input.provider, { name: "model_connected" });
-          return saved;
-        } catch (error) {
-          record(input.provider, { name: "model_connect_failed", error });
-          throw error;
-        }
+        return connectModelCredential(context.actor, input, context.signal);
       }),
       probeOpenAiCompatible: authed.models.probeOpenAiCompatible.handler(
         async ({ context, input }) => {
@@ -381,8 +390,6 @@ export function modelsRoutes(ctx: RouterContext) {
           input.provider,
           input.credentialId,
         );
-        const record = await firstModelConnectAnalytics(deps, context.actor, "oauth");
-        record(input.provider, { name: "model_connect_started" });
         return deps.oauthLogins
           .begin({
             userId: context.actor.userId,
@@ -399,7 +406,6 @@ export function modelsRoutes(ctx: RouterContext) {
             persist: saveSignIn(context.actor),
           })
           .catch((error: unknown) => {
-            record(input.provider, { name: "model_connect_failed", error });
             // The provider's sign-in service is down or overloaded; the user tries again later.
             if (isTransientModelError(error) || isSignInRetryRequest(error)) {
               getLogger().warn("rpc models/beginOAuth provider unavailable", {
@@ -431,8 +437,6 @@ export function modelsRoutes(ctx: RouterContext) {
             throw error;
           });
         if (result.status === "error") {
-          const record = await firstModelConnectAnalytics(deps, context.actor, "oauth");
-          record(result.provider, { name: "model_connect_failed", error: new Error(result.error) });
           return { status: "error" as const, error: result.error };
         }
         return result.status === "connected" ? { status: "ready" as const } : result;
@@ -450,8 +454,6 @@ export function modelsRoutes(ctx: RouterContext) {
           throw new ORPCError("CONFLICT", { message: "Sign-in has not finished yet." });
         }
         if (result.status === "error") {
-          const record = await firstModelConnectAnalytics(deps, context.actor, "oauth");
-          record(result.provider, { name: "model_connect_failed", error: new Error(result.error) });
           throw new ORPCError("NOT_FOUND", { message: result.error });
         }
         assertAllowedConnection(result.provider, "oauth");
@@ -687,8 +689,8 @@ export function modelsRoutes(ctx: RouterContext) {
                 provider,
                 OR: [
                   { credentialId: { in: ids } },
-                  // Rows that name no connection ran on the provider's last one.
-                  ...(lastConnection ? [{ credentialId: null }] : []),
+                  // Only legacy rows without a funding reference depended on the last connection.
+                  ...(lastConnection ? [{ credentialId: null, creditOfferingId: null }] : []),
                 ],
               };
               // Its models leave every purpose in the account's models and every Space's,

@@ -11,8 +11,8 @@ vi.mock("./space-availability", () => ({
   reachesOtherSpaces: () => false,
   useOwnSpaces: () => [],
 }));
-vi.mock("../../lib/rpc", () => ({ rpc: {} }));
-vi.mock("../../lib/mcp-connect", () => ({ connectMcpOauth: vi.fn() }));
+vi.mock("../../lib/query/rpc", () => ({ rpc: {} }));
+vi.mock("../../lib/integrations/mcp-connect", () => ({ connectMcpOauth: vi.fn() }));
 vi.mock("@rakazo/chat-ui/web", () => ({
   useLinkFavicon: () => ({ icon: null, unusable: () => undefined }),
 }));

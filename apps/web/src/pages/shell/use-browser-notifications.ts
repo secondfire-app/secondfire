@@ -3,17 +3,18 @@ import { chatSnoozed } from "@rakazo/core";
 import type { RefObject } from "react";
 import { useCallback, useEffect, useRef } from "react";
 import { refreshKoalaAccessOnFrame } from "../../components/koala-access-data";
+import { computerUpdates } from "../../lib/computers/computer-updates";
 import {
   browserNotificationTag,
   deliverBrowserNotification as deliverNativeBrowserNotification,
   shouldNotifyBrowser,
-} from "../../lib/browser-notifications";
-import { computerUpdates } from "../../lib/computer-updates";
-import { followStream } from "../../lib/follow-stream";
-import { notificationIcon, prepareNotificationIcons } from "../../lib/notification-icon";
-import { queryClient } from "../../lib/query";
-import type { RpcClient } from "../../lib/rpc";
-import { isReadChangeKind, spaceChanged } from "../../lib/space-changes";
+} from "../../lib/platform/browser-notifications";
+import { notificationIcon, prepareNotificationIcons } from "../../lib/platform/notification-icon";
+import { followStream } from "../../lib/query/follow-stream";
+import { queryClient } from "../../lib/query/query";
+import type { RpcClient } from "../../lib/query/rpc";
+import { isReadChangeKind, spaceChanged } from "../../lib/query/space-changes";
+import { organizationsChanged } from "../../lib/spaces/organizations";
 import { refreshPersonCallsOnFrame } from "./koala-person-call-cache";
 
 type PendingBrowserNotification = {
@@ -129,6 +130,7 @@ export function useBrowserNotifications(
         void refreshPersonCallsOnFrame(queryClient, meIdRef.current, frame);
         void refreshKoalaAccessOnFrame(queryClient, meIdRef.current, frame);
         if (frame.type === "roster") rosterRef.current?.changed();
+        else if (frame.type === "organizations") void organizationsChanged();
         else if (frame.type === "computerUpdates") computerUpdates.signalled();
         else if (isReadChangeKind(frame.type)) void spaceChanged(frame.type);
         else if (frame.alert) show(frame.alert);

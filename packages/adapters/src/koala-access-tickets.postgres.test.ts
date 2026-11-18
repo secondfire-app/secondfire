@@ -8,8 +8,8 @@ import {
   runAsTenant,
 } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { createTicket, listBoardTickets } from "./ticket-tools.js";
-import { wakeTicketAssignee } from "./ticket-wake.js";
+import { createTicket, listBoardTickets } from "./tasks/ticket-tools.js";
+import { wakeTicketAssignee } from "./tasks/ticket-wake.js";
 
 const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
 suite("Koala ticket identities and hidden-agent barrier", () => {

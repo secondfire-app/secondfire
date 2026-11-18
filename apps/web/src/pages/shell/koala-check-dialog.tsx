@@ -7,7 +7,7 @@ import {
 import { Button, cn, Dialog, DialogContent, DialogTitle, toast } from "@rakazo/ui-web";
 import { useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
-import { errorText } from "../../lib/user-error";
+import { errorText } from "../../lib/query/user-error";
 import {
   isKoalaCheckLimit,
   koalaCheckSummaryKey,

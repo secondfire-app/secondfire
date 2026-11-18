@@ -2,7 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { KoalaAccessCompany } from "@rakazo/contracts";
 import { Button } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
-import { useSpaceQueries } from "../lib/query";
+import { useSpaceQueries } from "../lib/query/query";
 import type { KoalaAccessClient } from "./koala-access-data";
 import { useKoalaAccessActions, useKoalaAccessCompany } from "./koala-access-data";
 import { useKoalaAccessMutation } from "./koala-access-ui";

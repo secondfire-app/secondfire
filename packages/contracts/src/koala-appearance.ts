@@ -1,5 +1,5 @@
 import * as z from "zod";
-import { BOT_COLOR_LIST } from "./bot-avatar.js";
+import { BOT_COLOR_LIST } from "./bots/bot-avatar.js";
 
 /**
  * The definitive koala (owner decision, 17 November 2026): four ears, five noses, two fur tones.

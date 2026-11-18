@@ -2,7 +2,7 @@ import { oc } from "@orpc/contract";
 import * as z from "zod";
 import { Id, IsoDate } from "./ids.js";
 import { KoalaAppearanceSchema } from "./koala-appearance.js";
-import type { RunTrigger } from "./runs.js";
+import type { RunTrigger } from "./runs/runs.js";
 
 /**
  * Koala fork: finished or failed work only when it was delivered without an operator starting it

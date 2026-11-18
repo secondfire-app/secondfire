@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { Composer } from "./composer";
+import { Composer } from "./composer/composer";
 import { useKoalaChatsContext } from "./koala-chats-data";
 
 /** A revoked or retained conversation never mounts a composer with active send handlers. */

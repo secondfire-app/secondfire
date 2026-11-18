@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
-import { authClient } from "../../lib/auth";
+import { authClient } from "../../lib/auth/auth";
 
 /** Only the two self-service auth actions admitted by the consultant boundary. */
 export function ConsultantSecurity() {

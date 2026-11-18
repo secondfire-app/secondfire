@@ -13,11 +13,16 @@ import {
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { MarkdownMemoryStore } from "@rakazo/memory";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { loadAgentMemoryContext } from "../../../packages/adapters/src/memory-context.js";
-import { addScratchpadItemFromTool } from "../../../packages/adapters/src/scratchpad-tools.js";
-import { commentTicket, createTicket } from "../../../packages/adapters/src/ticket-tools.js";
-import { importAccount } from "./account-import.js";
-import { buildArchive, chunked, exportFiles, manifestFor } from "./account-import.test-support.js";
+import { loadAgentMemoryContext } from "../../../packages/adapters/src/memory/memory-context.js";
+import { addScratchpadItemFromTool } from "../../../packages/adapters/src/tasks/scratchpad-tools.js";
+import { commentTicket, createTicket } from "../../../packages/adapters/src/tasks/ticket-tools.js";
+import { importAccount } from "./account/account-import.js";
+import {
+  buildArchive,
+  chunked,
+  exportFiles,
+  manifestFor,
+} from "./account/account-import.test-support.js";
 import type { RouterDeps } from "./router.js";
 import { createRouter } from "./router.js";
 

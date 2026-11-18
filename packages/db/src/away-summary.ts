@@ -1,6 +1,6 @@
 import { AWAY_SUMMARY_TRIGGERS } from "@rakazo/contracts";
-import type { PrismaClient } from "./client.js";
-import { Prisma } from "./client.js";
+import type { PrismaClient } from "./database/client.js";
+import { Prisma } from "./database/client.js";
 
 type SqlClient = Pick<PrismaClient, "$queryRaw">;
 type PersonSpace = { userId: string; spaceId: string };

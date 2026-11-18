@@ -15,21 +15,37 @@ const look = read("apps/web/src/koala-apple.css");
 /** [the file that must still carry the hook, the hook as written there, the selector that needs it] */
 const hooks: Array<[file: string, hook: string, selector: string]> = [
   // 3. Bubbles.
-  ["apps/web/src/pages/shell/message-view.tsx", 'data-koala-bubble="agent"', "[data-koala-bubble"],
-  ["apps/web/src/pages/shell/message-view.tsx", 'data-koala-bubble="user"', "[data-koala-bubble"],
-  ["apps/web/src/pages/shell/transcript.tsx", "data-koala-reactions", "[data-koala-reactions]"],
-  ["apps/web/src/pages/shell/transcript.tsx", "koalaFrameMarks(", "[data-koala-frame]"],
-  ["apps/web/src/pages/shell/transcript.tsx", "data-message-id", "[data-message-id]"],
+  [
+    "apps/web/src/pages/shell/chat/message-view.tsx",
+    'data-koala-bubble="agent"',
+    "[data-koala-bubble",
+  ],
+  [
+    "apps/web/src/pages/shell/chat/message-view.tsx",
+    'data-koala-bubble="user"',
+    "[data-koala-bubble",
+  ],
+  [
+    "apps/web/src/pages/shell/chat/transcript.tsx",
+    "data-koala-reactions",
+    "[data-koala-reactions]",
+  ],
+  ["apps/web/src/pages/shell/chat/transcript.tsx", "koalaFrameMarks(", "[data-koala-frame]"],
+  ["apps/web/src/pages/shell/chat/transcript.tsx", "data-message-id", "[data-message-id]"],
   // A message's commands on a touch screen (comparison, point 1).
-  ["apps/web/src/pages/shell/message-hover-actions.tsx", "data-koala-open", "[data-koala-open]"],
+  [
+    "apps/web/src/pages/shell/chat/message-hover-actions.tsx",
+    "data-koala-open",
+    "[data-koala-open]",
+  ],
   // A section of the settings (comparison, point 8 and ritocco 18).
   [
-    "apps/web/src/pages/AccountSettingsOverlay.tsx",
+    "apps/web/src/pages/settings/AccountSettingsOverlay.tsx",
     "data-koala-settings-edit",
     "[data-koala-settings-edit]",
   ],
   [
-    "apps/web/src/pages/AccountSettingsOverlay.tsx",
+    "apps/web/src/pages/settings/AccountSettingsOverlay.tsx",
     'data-testid="account-card"',
     '[data-testid="account-card"]',
   ],
@@ -44,14 +60,14 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     '[data-slot="toggle-group-item"]',
   ],
   [
-    "packages/ui-web/src/components/ui/native-select.tsx",
-    'data-slot="native-select"',
-    '[data-slot="native-select"]',
+    "packages/ui-web/src/components/ui/select.tsx",
+    'data-slot="select-trigger"',
+    '[data-slot="select-trigger"]',
   ],
   [
-    "packages/ui-web/src/components/ui/native-select.tsx",
-    'data-slot="native-select-icon"',
-    '[data-slot="native-select-icon"]',
+    "packages/ui-web/src/components/ui/select.tsx",
+    'data-slot="select-icon"',
+    '[data-slot="select-icon"]',
   ],
   [
     "packages/ui-web/src/components/ui/select.tsx",
@@ -59,14 +75,18 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     '[data-slot="select-trigger"]',
   ],
   // The account menu and the «+» menu (comparison, ritocco 10).
-  ["apps/web/src/pages/shell/bot-picker.tsx", "data-koala-create-row", "[data-koala-create-row]"],
   [
-    "apps/web/src/pages/shell/sidebar-header.tsx",
+    "apps/web/src/pages/shell/bots/bot-picker.tsx",
+    "data-koala-create-row",
+    "[data-koala-create-row]",
+  ],
+  [
+    "apps/web/src/pages/shell/sidebar/sidebar-header.tsx",
     'data-koala-glass-menu="create"',
     '[data-koala-glass-menu="create"]',
   ],
   [
-    "apps/web/src/components/SidebarFooter.tsx",
+    "apps/web/src/pages/shell/sidebar/sidebar-footer.tsx",
     'data-koala-glass-menu="account"',
     '[data-koala-glass-menu="account"]',
   ],
@@ -77,54 +97,54 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     "[data-koala-card-control",
   ],
   [
-    "apps/web/src/pages/shell/bot-settings-sections.tsx",
+    "apps/web/src/pages/shell/bots/bot-settings-sections.tsx",
     "data-koala-card-settings-group",
     "[data-koala-card-settings-group]",
   ],
   [
-    "apps/web/src/pages/shell/bot-panel.tsx",
+    "apps/web/src/pages/shell/bots/bot-panel.tsx",
     "data-koala-card-settings",
     "[data-koala-card-settings]",
   ],
   // The card's inner pages and its computer (comparison v3, point B).
   [
-    "apps/web/src/pages/shell/bot-panel.tsx",
+    "apps/web/src/pages/shell/bots/bot-panel.tsx",
     "data-koala-card-view-title",
     "[data-koala-card-view-title]",
   ],
   [
-    "apps/web/src/pages/shell/computer-panel.tsx",
+    "apps/web/src/pages/shell/computers/computer-panel.tsx",
     "data-koala-computer-row",
     "[data-koala-computer-row]",
   ],
   [
-    "apps/web/src/pages/shell/computer-panel.tsx",
+    "apps/web/src/pages/shell/computers/computer-panel.tsx",
     "data-koala-computer-key",
     "[data-koala-computer-key]",
   ],
   // The «@» menu of the field (comparison v3, point C).
   [
-    "apps/web/src/pages/shell/composer-parts.tsx",
+    "apps/web/src/pages/shell/composer/composer-parts.tsx",
     "data-koala-mention-row",
     "[data-koala-mention-row]",
   ],
   [
-    "apps/web/src/pages/shell/composer-parts.tsx",
+    "apps/web/src/pages/shell/composer/composer-parts.tsx",
     "data-koala-mention-icon",
     "[data-koala-mention-icon]",
   ],
   [
-    "apps/web/src/pages/shell/composer-parts.tsx",
+    "apps/web/src/pages/shell/composer/composer-parts.tsx",
     "data-koala-mention-name",
     "[data-koala-mention-name]",
   ],
   [
-    "apps/web/src/pages/shell/composer-parts.tsx",
+    "apps/web/src/pages/shell/composer/composer-parts.tsx",
     "data-koala-mention-at",
     "[data-koala-mention-at]",
   ],
   [
-    "apps/web/src/pages/shell/composer-parts.tsx",
+    "apps/web/src/pages/shell/composer/composer-parts.tsx",
     "data-koala-mention-subtitle",
     "[data-koala-mention-subtitle]",
   ],
@@ -189,73 +209,97 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
   ],
   // An agent waiting for the person (decision G).
   [
-    "apps/web/src/pages/shell/sidebar-roster.tsx",
+    "apps/web/src/pages/shell/sidebar/sidebar-roster.tsx",
     "data-koala-row-waiting",
     "[data-koala-row-waiting]",
   ],
   // The list's search (comparison, point 7).
-  ["apps/web/src/pages/SpaceSearch.tsx", "data-koala-search-kind", "[data-koala-search-kind]"],
-  ["apps/web/src/pages/shell/message-hover-actions.tsx", "data-koala-side", "[data-koala-side"],
   [
-    "apps/web/src/components/MessageHoverMetadata.tsx",
+    "apps/web/src/pages/space/SpaceSearch.tsx",
+    "data-koala-search-kind",
+    "[data-koala-search-kind]",
+  ],
+  [
+    "apps/web/src/pages/shell/chat/message-hover-actions.tsx",
+    "data-koala-side",
+    "[data-koala-side",
+  ],
+  [
+    "apps/web/src/components/messages/MessageHoverMetadata.tsx",
     'data-testid="message-hover-rail"',
     '[data-testid="message-hover-rail"]',
   ],
   // 2. The chat: glass keys, the two menus, the field.
   [
-    "apps/web/src/pages/shell/chat-header.tsx",
+    "apps/web/src/pages/shell/chat/chat-header.tsx",
     "data-koala-chat-header",
     "[data-koala-chat-header]",
   ],
   [
-    "apps/web/src/pages/shell/chat-header.tsx",
+    "apps/web/src/pages/shell/chat/chat-header.tsx",
     'data-koala-glass="round"',
     '[data-koala-glass="round"]',
   ],
   [
-    "apps/web/src/pages/shell/chat-header.tsx",
+    "apps/web/src/pages/shell/chat/chat-header.tsx",
     'data-koala-glass="capsule"',
     '[data-koala-glass="capsule"]',
   ],
-  ["apps/web/src/pages/shell/chat-header.tsx", "data-koala-name", "[data-koala-name]"],
-  ["apps/web/src/pages/shell/chat-header.tsx", "<KoalaChatNameMenu", "[data-koala-glass-menu]"],
-  ["apps/web/src/pages/shell/chat-header.tsx", "<KoalaChatEndKeys", "[data-koala-glass-menu]"],
-  ["apps/web/src/pages/shell/transcript.tsx", "data-koala-transcript", "[data-koala-transcript]"],
+  ["apps/web/src/pages/shell/chat/chat-header.tsx", "data-koala-name", "[data-koala-name]"],
+  [
+    "apps/web/src/pages/shell/chat/chat-header.tsx",
+    "<KoalaChatNameMenu",
+    "[data-koala-glass-menu]",
+  ],
+  ["apps/web/src/pages/shell/chat/chat-header.tsx", "<KoalaChatEndKeys", "[data-koala-glass-menu]"],
+  [
+    "apps/web/src/pages/shell/chat/transcript.tsx",
+    "data-koala-transcript",
+    "[data-koala-transcript]",
+  ],
   ["apps/web/src/pages/Shell.tsx", "data-koala-chat-composer", "[data-koala-chat-composer]"],
   [
-    "apps/web/src/pages/shell/composer.tsx",
+    "apps/web/src/pages/shell/composer/composer.tsx",
     'data-koala-composer-bar={docked ? "docked" : "chat"}',
     '[data-koala-composer-bar="chat"]',
   ],
-  ["apps/web/src/pages/shell/composer.tsx", "<KoalaComposerAttach", '[data-koala-key="attach"]'],
   [
-    "apps/web/src/pages/shell/composer-parts.tsx",
+    "apps/web/src/pages/shell/composer/composer.tsx",
+    "<KoalaComposerAttach",
+    '[data-koala-key="attach"]',
+  ],
+  [
+    "apps/web/src/pages/shell/composer/composer-parts.tsx",
     'data-koala-key="send"',
     '[data-koala-key="send"]',
   ],
   [
-    "apps/web/src/pages/shell/composer-parts.tsx",
+    "apps/web/src/pages/shell/composer/composer-parts.tsx",
     'data-koala-key="stop"',
     '[data-koala-key="stop"]',
   ],
   [
-    "apps/web/src/components/composer/HoldToTalk.tsx",
+    "apps/web/src/pages/shell/composer/hold-to-talk.tsx",
     'data-koala-key="mic"',
     '[data-koala-key="mic"]',
   ],
   [
-    "apps/web/src/components/composer/HoldToTalk.tsx",
+    "apps/web/src/pages/shell/composer/hold-to-talk.tsx",
     "data-koala-recording",
     "[data-koala-recording]",
   ],
   // 2. The original's own names the chat's rules still lean on (fragile).
   [
-    "apps/web/src/pages/shell/composer.tsx",
+    "apps/web/src/pages/shell/composer/composer.tsx",
     'data-testid="composer-field"',
     '[data-testid="composer-field"]',
   ],
-  ["apps/web/src/pages/shell/composer.tsx", "data-expanded={expanded}", '[data-expanded="true"]'],
-  ["apps/web/src/pages/shell/composer.tsx", "text-body-lg", "--text-body-lg: 17px"],
+  [
+    "apps/web/src/pages/shell/composer/composer.tsx",
+    "data-expanded={expanded}",
+    '[data-expanded="true"]',
+  ],
+  ["apps/web/src/pages/shell/composer/composer.tsx", "text-body-lg", "--text-body-lg: 17px"],
   [
     "packages/ui-web/src/components/ui/dropdown-menu.tsx",
     'data-slot="dropdown-menu-item"',
@@ -272,63 +316,103 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     '[data-slot="dropdown-menu-separator"]',
   ],
   // 1. The list of agents as a page.
-  ["apps/web/src/pages/shell/shell-sidebar.tsx", "data-koala-menu=", '[data-koala-menu="page"]'],
   [
-    "apps/web/src/pages/shell/shell-sidebar.tsx",
+    "apps/web/src/pages/shell/sidebar/shell-sidebar.tsx",
+    "data-koala-menu=",
+    '[data-koala-menu="page"]',
+  ],
+  [
+    "apps/web/src/pages/shell/sidebar/shell-sidebar.tsx",
     'data-koala-menu-key="memory"',
     '[data-koala-menu-key="memory"]',
   ],
   [
-    "apps/web/src/pages/shell/shell-sidebar.tsx",
+    "apps/web/src/pages/shell/sidebar/shell-sidebar.tsx",
     "data-koala-menu-search",
     "[data-koala-menu-search]",
   ],
-  ["apps/web/src/pages/shell/shell-sidebar.tsx", "data-koala-menu-list", "[data-koala-menu-list]"],
-  ["apps/web/src/pages/shell/sidebar-header.tsx", "data-koala-menu-head", "[data-koala-menu-head]"],
-  ["apps/web/src/pages/shell/sidebar-header.tsx", "data-koala-menu-keys", "[data-koala-menu-keys]"],
   [
-    "apps/web/src/pages/shell/sidebar-header.tsx",
+    "apps/web/src/pages/shell/sidebar/shell-sidebar.tsx",
+    "data-koala-menu-list",
+    "[data-koala-menu-list]",
+  ],
+  [
+    "apps/web/src/pages/shell/sidebar/sidebar-header.tsx",
+    "data-koala-menu-head",
+    "[data-koala-menu-head]",
+  ],
+  [
+    "apps/web/src/pages/shell/sidebar/sidebar-header.tsx",
+    "data-koala-menu-keys",
+    "[data-koala-menu-keys]",
+  ],
+  [
+    "apps/web/src/pages/shell/sidebar/sidebar-header.tsx",
     'data-koala-menu-key="search"',
     '[data-koala-menu-key="search"]',
   ],
   [
-    "apps/web/src/pages/shell/sidebar-header.tsx",
+    "apps/web/src/pages/shell/sidebar/sidebar-header.tsx",
     'data-koala-menu-key="activity"',
     '[data-koala-menu-key="activity"]',
   ],
   [
-    "apps/web/src/pages/shell/sidebar-header.tsx",
+    "apps/web/src/pages/shell/sidebar/sidebar-header.tsx",
     'data-koala-menu-key="collapse"',
     '[data-koala-menu-key="collapse"]',
   ],
   [
-    "apps/web/src/pages/shell/sidebar-header.tsx",
+    "apps/web/src/pages/shell/sidebar/sidebar-header.tsx",
     'data-koala-menu-key="create"',
     '[data-koala-menu-key="create"]',
   ],
-  ["apps/web/src/pages/shell/sidebar-header.tsx", "<KoalaProductMark", "[data-koala-company]"],
-  ["apps/web/src/components/SidebarFooter.tsx", "data-koala-menu-foot", "[data-koala-menu-foot]"],
   [
-    "apps/web/src/components/SidebarFooter.tsx",
+    "apps/web/src/pages/shell/sidebar/sidebar-header.tsx",
+    "<KoalaProductMark",
+    "[data-koala-company]",
+  ],
+  [
+    "apps/web/src/pages/shell/sidebar/sidebar-footer.tsx",
+    "data-koala-menu-foot",
+    "[data-koala-menu-foot]",
+  ],
+  [
+    "apps/web/src/pages/shell/sidebar/sidebar-footer.tsx",
     'data-koala-menu-key="account"',
     '[data-koala-menu-key="account"]',
   ],
-  ["apps/web/src/pages/shell/sidebar-roster.tsx", "data-koala-row=", "[data-koala-row]"],
-  ["apps/web/src/pages/shell/sidebar-roster.tsx", "data-koala-row-name", "[data-koala-row-name]"],
-  ["apps/web/src/pages/shell/sidebar-roster.tsx", "data-koala-row-line", "[data-koala-row-line]"],
-  ["apps/web/src/pages/shell/sidebar-roster.tsx", "data-koala-row-side", "[data-koala-row-side]"],
-  ["apps/web/src/pages/shell/sidebar-roster.tsx", "<KoalaChatCount", "[data-koala-chat-count]"],
-  ["apps/web/src/pages/shell/sidebar-roster.tsx", "koalaRow.avatar(", "koala 48"],
+  ["apps/web/src/pages/shell/sidebar/sidebar-roster.tsx", "data-koala-row=", "[data-koala-row]"],
+  [
+    "apps/web/src/pages/shell/sidebar/sidebar-roster.tsx",
+    "data-koala-row-name",
+    "[data-koala-row-name]",
+  ],
+  [
+    "apps/web/src/pages/shell/sidebar/sidebar-roster.tsx",
+    "data-koala-row-line",
+    "[data-koala-row-line]",
+  ],
+  [
+    "apps/web/src/pages/shell/sidebar/sidebar-roster.tsx",
+    "data-koala-row-side",
+    "[data-koala-row-side]",
+  ],
+  [
+    "apps/web/src/pages/shell/sidebar/sidebar-roster.tsx",
+    "<KoalaChatCount",
+    "[data-koala-chat-count]",
+  ],
+  ["apps/web/src/pages/shell/sidebar/sidebar-roster.tsx", "koalaRow.avatar(", "koala 48"],
   ["apps/web/src/pages/away-summary/AwaySummaryPage.tsx", "data-koala-away=", "[data-koala-away]"],
   // 1. The original's own names the list's rules still lean on (fragile).
-  ["apps/web/src/pages/shell/sidebar-roster.tsx", "data-roster-time", "[data-roster-time]"],
+  ["apps/web/src/pages/shell/sidebar/sidebar-roster.tsx", "data-roster-time", "[data-roster-time]"],
   [
-    "apps/web/src/pages/shell/sidebar-roster.tsx",
+    "apps/web/src/pages/shell/sidebar/sidebar-roster.tsx",
     "data-roster-unread-dot",
     "[data-roster-unread-dot]",
   ],
   [
-    "apps/web/src/pages/shell/sidebar-header.tsx",
+    "apps/web/src/pages/shell/sidebar/sidebar-header.tsx",
     "aria-pressed={searchOpen}",
     '[aria-pressed="true"]',
   ],
@@ -362,37 +446,61 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     "[data-koala-draft-actions]",
   ],
   [
-    "apps/web/src/pages/shell/message-view.tsx",
+    "apps/web/src/pages/shell/chat/message-view.tsx",
     "koalaAskMarks(block)",
     '[data-koala-ask="approval"]',
   ],
-  ["apps/web/src/pages/shell/message-view.tsx", "<KoalaAskHead", "[data-koala-ask-head]"],
-  ["apps/web/src/components/AskCard.tsx", "data-koala-ask-card", "[data-koala-ask-card]"],
-  ["apps/web/src/components/AskCard.tsx", "data-koala-ask-question", "[data-koala-ask-question]"],
-  ["apps/web/src/components/AskCard.tsx", "data-koala-ask-fact", "[data-koala-ask-fact]"],
-  ["apps/web/src/components/AskCard.tsx", "data-koala-ask-actions", "[data-koala-ask-actions]"],
+  ["apps/web/src/pages/shell/chat/message-view.tsx", "<KoalaAskHead", "[data-koala-ask-head]"],
+  ["apps/web/src/components/messages/AskCard.tsx", "data-koala-ask-card", "[data-koala-ask-card]"],
   [
-    "apps/web/src/components/AskCard.tsx",
+    "apps/web/src/components/messages/AskCard.tsx",
+    "data-koala-ask-question",
+    "[data-koala-ask-question]",
+  ],
+  ["apps/web/src/components/messages/AskCard.tsx", "data-koala-ask-fact", "[data-koala-ask-fact]"],
+  [
+    "apps/web/src/components/messages/AskCard.tsx",
+    "data-koala-ask-actions",
+    "[data-koala-ask-actions]",
+  ],
+  [
+    "apps/web/src/components/messages/AskCard.tsx",
     "data-koala-ask-action={action.id}",
     '[data-koala-ask-action="allow"]',
   ],
 
-  ["apps/web/src/components/AskCard.tsx", 'if (id === "deny")', '[data-koala-ask-action="deny"]'],
-  ["apps/web/src/components/AskCard.tsx", "data-koala-ask-state", "[data-koala-ask-state]"],
+  [
+    "apps/web/src/components/messages/AskCard.tsx",
+    'if (id === "deny")',
+    '[data-koala-ask-action="deny"]',
+  ],
+  [
+    "apps/web/src/components/messages/AskCard.tsx",
+    "data-koala-ask-state",
+    "[data-koala-ask-state]",
+  ],
   // 6. An agent's menu.
   [
-    "apps/web/src/pages/BotContextMenu.tsx",
+    "apps/web/src/pages/shell/chat/bot-context-menu.tsx",
     'data-koala-glass-menu="agent"',
     '[data-koala-glass-menu="agent"]',
   ],
-  ["apps/web/src/pages/BotContextMenu.tsx", "<KoalaMenuMore>", '[data-koala-glass-menu="more"]'],
-  ["apps/web/src/pages/BotContextMenu.tsx", "{top}", "[data-koala-peek]"],
   [
-    "apps/web/src/pages/shell/chat-context-menu.tsx",
+    "apps/web/src/pages/shell/chat/bot-context-menu.tsx",
+    "<KoalaMenuMore>",
+    '[data-koala-glass-menu="more"]',
+  ],
+  ["apps/web/src/pages/shell/chat/bot-context-menu.tsx", "{top}", "[data-koala-peek]"],
+  [
+    "apps/web/src/pages/shell/chat/chat-context-menu.tsx",
     "<KoalaAgentMenuTop",
     "[data-koala-peek-veil]",
   ],
-  ["apps/web/src/pages/shell/sidebar-roster.tsx", "<KoalaRowMenuKey", "[data-koala-row-key]"],
+  [
+    "apps/web/src/pages/shell/sidebar/sidebar-roster.tsx",
+    "<KoalaRowMenuKey",
+    "[data-koala-row-key]",
+  ],
   // 6. The original's own slot names (fragile).
   [
     "packages/ui-web/src/components/ui/context-menu.tsx",
@@ -415,10 +523,18 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     '[data-variant="destructive"]',
   ],
   // Corrections after the review of the first group.
-  ["apps/web/src/pages/shell/shell-sidebar.tsx", "data-koala-menu-veil", "[data-koala-menu-veil]"],
-  ["apps/web/src/components/SidebarFooter.tsx", "data-koala-foot-wide", "[data-koala-foot-wide]"],
   [
-    "apps/web/src/components/SidebarFooter.tsx",
+    "apps/web/src/pages/shell/sidebar/shell-sidebar.tsx",
+    "data-koala-menu-veil",
+    "[data-koala-menu-veil]",
+  ],
+  [
+    "apps/web/src/pages/shell/sidebar/sidebar-footer.tsx",
+    "data-koala-foot-wide",
+    "[data-koala-foot-wide]",
+  ],
+  [
+    "apps/web/src/pages/shell/sidebar/sidebar-footer.tsx",
     'data-koala-menu-key="update"',
     '[data-koala-menu-key="update"]',
   ],
@@ -428,12 +544,12 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     '[data-koala-away-part="detail"]',
   ],
   [
-    "apps/web/src/pages/shell/transcript.tsx",
+    "apps/web/src/pages/shell/chat/transcript.tsx",
     "data-koala-transcript-scroll",
     "[data-koala-transcript-scroll]",
   ],
   [
-    "apps/web/src/pages/shell/transcript.tsx",
+    "apps/web/src/pages/shell/chat/transcript.tsx",
     "data-message-id={message.id}",
     '[data-message-id^="progress:"]',
   ],
@@ -448,20 +564,24 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     "[data-koala-model-key]",
   ],
   // 7. The agent's card.
-  ["apps/web/src/pages/shell/bot-panel.tsx", "data-koala-card-view=", "[data-koala-card-view]"],
-  ["apps/web/src/pages/shell/bot-panel.tsx", "data-koala-card-tabs", "[data-koala-card-tabs]"],
-  ["apps/web/src/pages/shell/bot-panel.tsx", "data-koala-card-rows", "[data-koala-card-rows]"],
-  ["apps/web/src/pages/shell/bot-panel.tsx", "data-koala-card-home", "[data-koala-card-home]"],
-  ["apps/web/src/pages/shell/bot-panel.tsx", "data-koala-card-head", "[data-koala-card-head]"],
   [
-    "apps/web/src/pages/shell/bot-panel.tsx",
+    "apps/web/src/pages/shell/bots/bot-panel.tsx",
+    "data-koala-card-view=",
+    "[data-koala-card-view]",
+  ],
+  ["apps/web/src/pages/shell/bots/bot-panel.tsx", "data-koala-card-tabs", "[data-koala-card-tabs]"],
+  ["apps/web/src/pages/shell/bots/bot-panel.tsx", "data-koala-card-rows", "[data-koala-card-rows]"],
+  ["apps/web/src/pages/shell/bots/bot-panel.tsx", "data-koala-card-home", "[data-koala-card-home]"],
+  ["apps/web/src/pages/shell/bots/bot-panel.tsx", "data-koala-card-head", "[data-koala-card-head]"],
+  [
+    "apps/web/src/pages/shell/bots/bot-panel.tsx",
     "data-koala-card-previews",
     "[data-koala-card-previews]",
   ],
-  ["apps/web/src/pages/shell/bot-panel.tsx", "<KoalaCardName", "[data-koala-card-name]"],
-  ["apps/web/src/pages/shell/bot-panel.tsx", "<KoalaCardRows", "[data-koala-card-row]"],
+  ["apps/web/src/pages/shell/bots/bot-panel.tsx", "<KoalaCardName", "[data-koala-card-name]"],
+  ["apps/web/src/pages/shell/bots/bot-panel.tsx", "<KoalaCardRows", "[data-koala-card-row]"],
   [
-    "apps/web/src/pages/shell/bot-panel.tsx",
+    "apps/web/src/pages/shell/bots/bot-panel.tsx",
     "useKoalaCardHome(view, onViewChange)",
     "[data-koala-card-view]",
   ],
@@ -472,12 +592,12 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     '[data-koala-card-pill="state"]',
   ],
   [
-    "apps/web/src/pages/ResizableSidePanel.tsx",
+    "apps/web/src/pages/shell/resizable-side-panel.tsx",
     'aria-orientation="vertical"',
     'hr[aria-orientation="vertical"]',
   ],
   [
-    "apps/web/src/pages/ResizableSidePanel.tsx",
+    "apps/web/src/pages/shell/resizable-side-panel.tsx",
     '"--panel-width": `${width}px`',
     "--panel-width: min(",
   ],
@@ -502,55 +622,59 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
   ["packages/ui-web/src/koala-face.tsx", "`data-grande`", ":not([data-grande])"],
   // 8. Settings on a phone.
   [
-    "apps/web/src/pages/SettingsOverlay.tsx",
+    "apps/web/src/pages/settings/SettingsOverlay.tsx",
     "data-koala-settings={koalaSheet.mark}",
     "[data-koala-settings]",
   ],
-  ["apps/web/src/pages/SettingsOverlay.tsx", "<KoalaSettingsList", "[data-koala-settings-list]"],
   [
-    "apps/web/src/pages/SettingsOverlay.tsx",
+    "apps/web/src/pages/settings/SettingsOverlay.tsx",
+    "<KoalaSettingsList",
+    "[data-koala-settings-list]",
+  ],
+  [
+    "apps/web/src/pages/settings/SettingsOverlay.tsx",
     "<KoalaSettingsBack",
     '[data-koala-settings="section"]',
   ],
   // 8. The original's own names (fragile).
   [
-    "apps/web/src/pages/SettingsOverlay.tsx",
+    "apps/web/src/pages/settings/SettingsOverlay.tsx",
     'data-testid="settings-nav"',
     '[data-testid="settings-nav"]',
   ],
   [
-    "apps/web/src/pages/SettingsOverlay.tsx",
+    "apps/web/src/pages/settings/SettingsOverlay.tsx",
     'data-testid="settings-header"',
     '[data-testid="settings-header"]',
   ],
   // 9. A new agent.
   [
-    "apps/web/src/pages/shell/create-bot-dialog.tsx",
+    "apps/web/src/pages/shell/bots/create-bot-dialog.tsx",
     "data-koala-new-agent=",
     "[data-koala-new-agent]",
   ],
   [
-    "apps/web/src/pages/shell/create-bot-dialog.tsx",
+    "apps/web/src/pages/shell/bots/create-bot-dialog.tsx",
     "<KoalaSheetClose",
     "[data-koala-sheet-close]",
   ],
   [
-    "apps/web/src/pages/shell/create-bot-dialog.tsx",
+    "apps/web/src/pages/shell/bots/create-bot-dialog.tsx",
     "data-koala-new-agent-koala",
     "[data-koala-new-agent-koala]",
   ],
   [
-    "apps/web/src/pages/shell/create-bot-dialog.tsx",
+    "apps/web/src/pages/shell/bots/create-bot-dialog.tsx",
     "data-koala-new-agent-name",
     "[data-koala-new-agent-name]",
   ],
   [
-    "apps/web/src/pages/shell/create-bot-dialog.tsx",
+    "apps/web/src/pages/shell/bots/create-bot-dialog.tsx",
     "data-koala-new-agent-cancel",
     "[data-koala-new-agent-cancel]",
   ],
   [
-    "apps/web/src/pages/shell/create-bot-dialog.tsx",
+    "apps/web/src/pages/shell/bots/create-bot-dialog.tsx",
     "data-koala-new-agent-create",
     "[data-koala-new-agent-create]",
   ],
@@ -566,39 +690,43 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     '[data-slot="dialog-header"]',
   ],
   // 10. Connections.
-  ["apps/web/src/pages/PluginsOverlay.tsx", "data-koala-connections=", "[data-koala-connections]"],
   [
-    "apps/web/src/pages/PluginsOverlay.tsx",
+    "apps/web/src/pages/plugins/PluginsOverlay.tsx",
+    "data-koala-connections=",
+    "[data-koala-connections]",
+  ],
+  [
+    "apps/web/src/pages/plugins/PluginsOverlay.tsx",
     "data-koala-connections-actions",
     "[data-koala-connections-actions]",
   ],
   [
-    "apps/web/src/pages/PluginsOverlay.tsx",
+    "apps/web/src/pages/plugins/PluginsOverlay.tsx",
     "data-koala-connections-count",
     "[data-koala-connections-count]",
   ],
   [
-    "apps/web/src/pages/PluginsOverlay.tsx",
+    "apps/web/src/pages/plugins/PluginsOverlay.tsx",
     "data-koala-connections-templates",
     "[data-koala-connections-templates]",
   ],
   [
-    "apps/web/src/pages/PluginsOverlay.tsx",
+    "apps/web/src/pages/plugins/PluginsOverlay.tsx",
     "data-koala-connections-tools",
     "[data-koala-connections-tools]",
   ],
   [
-    "apps/web/src/pages/PluginsOverlay.tsx",
+    "apps/web/src/pages/plugins/PluginsOverlay.tsx",
     "data-koala-connections-search",
     "[data-koala-connections-search]",
   ],
   [
-    "apps/web/src/pages/PluginsOverlay.tsx",
+    "apps/web/src/pages/plugins/PluginsOverlay.tsx",
     "data-koala-connections-list",
     "[data-koala-connections-list]",
   ],
   [
-    "apps/web/src/pages/PluginsOverlay.tsx",
+    "apps/web/src/pages/plugins/PluginsOverlay.tsx",
     "data-koala-sheet-close",
     "[data-koala-connections] [data-koala-sheet-close]",
   ],
@@ -636,35 +764,59 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
   ],
   // 10. The original's own names (fragile).
   [
-    "apps/web/src/pages/PluginsOverlay.tsx",
+    "apps/web/src/pages/plugins/PluginsOverlay.tsx",
     'data-testid="integration-categories"',
     '[data-testid="integration-categories"]',
   ],
   ["packages/ui-web/src/components/ui/button.tsx", 'data-slot="button"', '[data-slot="button"]'],
   // 11. Activity and Memory.
   [
-    "apps/web/src/pages/ActivityList.tsx",
+    "apps/web/src/pages/space/ActivityList.tsx",
     "data-koala-activity-section",
     '[data-koala-activity-section="attention"]',
   ],
   [
-    "apps/web/src/pages/ActivityList.tsx",
+    "apps/web/src/pages/space/ActivityList.tsx",
     "data-koala-activity-title",
     "[data-koala-activity-title]",
   ],
   [
-    "apps/web/src/pages/ActivityList.tsx",
+    "apps/web/src/pages/space/ActivityList.tsx",
     "data-koala-activity-day-title",
     "[data-koala-activity-day-title]",
   ],
-  ["apps/web/src/pages/ActivityList.tsx", "data-koala-activity-row", "[data-koala-activity-row]"],
-  ["apps/web/src/pages/ActivityList.tsx", "data-koala-activity-text", "[data-koala-activity-text]"],
-  ["apps/web/src/pages/ActivityList.tsx", "data-koala-activity-line", "[data-koala-activity-line]"],
-  ["apps/web/src/pages/ActivityList.tsx", "data-koala-activity-what", "[data-koala-activity-what]"],
-  ["apps/web/src/pages/ActivityList.tsx", "data-koala-activity-who", "[data-koala-activity-who]"],
-  ["apps/web/src/pages/ActivityList.tsx", "data-koala-activity-when", "[data-koala-activity-when]"],
   [
-    "apps/web/src/pages/ActivityList.tsx",
+    "apps/web/src/pages/space/ActivityList.tsx",
+    "data-koala-activity-row",
+    "[data-koala-activity-row]",
+  ],
+  [
+    "apps/web/src/pages/space/ActivityList.tsx",
+    "data-koala-activity-text",
+    "[data-koala-activity-text]",
+  ],
+  [
+    "apps/web/src/pages/space/ActivityList.tsx",
+    "data-koala-activity-line",
+    "[data-koala-activity-line]",
+  ],
+  [
+    "apps/web/src/pages/space/ActivityList.tsx",
+    "data-koala-activity-what",
+    "[data-koala-activity-what]",
+  ],
+  [
+    "apps/web/src/pages/space/ActivityList.tsx",
+    "data-koala-activity-who",
+    "[data-koala-activity-who]",
+  ],
+  [
+    "apps/web/src/pages/space/ActivityList.tsx",
+    "data-koala-activity-when",
+    "[data-koala-activity-when]",
+  ],
+  [
+    "apps/web/src/pages/space/ActivityList.tsx",
     "data-koala-activity-state",
     "[data-koala-activity-state]",
   ],
@@ -715,35 +867,39 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
   ],
   // 12. A wide screen: the list column.
   [
-    "apps/web/src/pages/shell/shell-sidebar.tsx",
+    "apps/web/src/pages/shell/sidebar/shell-sidebar.tsx",
     'data-koala-menu={isMobile ? "page" : "column"}',
     '[data-koala-menu="column"]',
   ],
   [
-    "apps/web/src/pages/shell/shell-sidebar.tsx",
+    "apps/web/src/pages/shell/sidebar/shell-sidebar.tsx",
     'data-collapsed={collapsed ? "true" : "false"}',
     ':not([data-collapsed="true"])',
   ],
   ["apps/web/src/pages/shell/koala-look.tsx", "data-koala-full-screen", "[data-koala-full-screen]"],
   [
-    "apps/web/src/pages/shell/sidebar-header.tsx",
+    "apps/web/src/pages/shell/sidebar/sidebar-header.tsx",
     'data-koala-menu-key="collapse"',
     '[data-koala-menu-key="collapse"]',
   ],
-  ["apps/web/src/components/SidebarFooter.tsx", "data-koala-foot-wide", "[data-koala-foot-wide] {"],
   [
-    "apps/web/src/components/SidebarFooter.tsx",
+    "apps/web/src/pages/shell/sidebar/sidebar-footer.tsx",
+    "data-koala-foot-wide",
+    "[data-koala-foot-wide] {",
+  ],
+  [
+    "apps/web/src/pages/shell/sidebar/sidebar-footer.tsx",
     "data-koala-menu-connect",
     "[data-koala-menu-foot]",
   ],
   [
-    "apps/web/src/pages/shell/bot-panel.tsx",
+    "apps/web/src/pages/shell/bots/bot-panel.tsx",
     "data-koala-card-computer-off",
     "[data-koala-card-computer-off]",
   ],
   // Mac: the chat head's start (review of groups 2-3, point 7).
   [
-    "apps/web/src/pages/shell/chat-header.tsx",
+    "apps/web/src/pages/shell/chat/chat-header.tsx",
     "data-koala-chat-header-start",
     "[data-koala-chat-header-start]",
   ],
@@ -760,37 +916,37 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     '[data-koala-settings="window"]',
   ],
   [
-    "apps/web/src/pages/SettingsOverlay.tsx",
+    "apps/web/src/pages/settings/SettingsOverlay.tsx",
     "data-koala-settings-item",
     "[data-koala-settings-item]",
   ],
   [
-    "apps/web/src/pages/SettingsOverlay.tsx",
+    "apps/web/src/pages/settings/SettingsOverlay.tsx",
     "data-koala-settings-head",
     "[data-koala-settings-head]",
   ],
   [
-    "apps/web/src/pages/SettingsOverlay.tsx",
+    "apps/web/src/pages/settings/SettingsOverlay.tsx",
     "data-koala-settings-close",
     "[data-koala-settings-close]",
   ],
   [
-    "apps/web/src/pages/SettingsOverlay.tsx",
+    "apps/web/src/pages/settings/SettingsOverlay.tsx",
     "data-koala-settings-scroll",
     '[data-koala-settings-scroll=""]',
   ],
   [
-    "apps/web/src/components/SettingsRows.tsx",
+    "apps/web/src/components/settings/SettingsRows.tsx",
     "data-koala-settings-card",
     "[data-koala-settings-card]",
   ],
   [
-    "apps/web/src/components/SettingsRows.tsx",
+    "apps/web/src/components/settings/SettingsRows.tsx",
     "data-koala-settings-group-title",
     "[data-koala-settings-group-title]",
   ],
   [
-    "apps/web/src/components/SettingsRows.tsx",
+    "apps/web/src/components/settings/SettingsRows.tsx",
     "data-koala-settings-row",
     "[data-koala-settings-row]",
   ],
@@ -1053,7 +1209,7 @@ describe("koala-apple.css, Leonardo's comparison of the second look", () => {
     );
     // The focus ring stays: the boxes lose their shadow only when not focused.
     expect(look).toMatch(
-      /\[data-slot="native-select"\]\s*\)\s*:not\(:focus-visible\) \{\s*box-shadow: none;/,
+      /\[data-slot="select-trigger"\]:not\(:focus-visible\) \{\s*box-shadow: none;/,
     );
   });
 

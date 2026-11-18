@@ -2,9 +2,9 @@ import type { SecretStore } from "@rakazo/adapter-kit";
 import type { ModelCatalogEntry } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { isModelProviderAllowed } from "./model-provider-policy.js";
-import type { ProviderCatalogCache } from "./pi-live-catalog.js";
-import { liveCatalogEntry } from "./pi-live-catalog.js";
-import { listPiCatalog } from "./pi-models.js";
+import type { ProviderCatalogCache } from "./runtime/pi/models/pi-live-catalog.js";
+import { liveCatalogEntry } from "./runtime/pi/models/pi-live-catalog.js";
+import { listPiCatalog } from "./runtime/pi/models/pi-models.js";
 
 /** Merge each Grok subscription's answer into the same catalog used by Settings and chat. */
 export async function withXaiSubscriptionModels(

@@ -1,4 +1,4 @@
-import type { PrismaClient } from "./client.js";
+import type { PrismaClient } from "./database/client.js";
 import { koalaVisibleBots } from "./koala-access-visibility.js";
 
 /** Company-side sharing still requires current access to an agent-owned page. */

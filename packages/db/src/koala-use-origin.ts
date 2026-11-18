@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient } from "./client.js";
+import type { Prisma, PrismaClient } from "./database/client.js";
 import { koalaUseIsApprovedCommon } from "./koala-use-common.js";
 import { koalaUseExplicitMemoryPath } from "./koala-use-memory-paths.js";
 import { koalaUseMetadata } from "./koala-use-metadata.js";

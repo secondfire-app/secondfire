@@ -6,7 +6,7 @@ import {
   getActiveUiLocale,
   getExplicitUiLocale,
   setUiLocale,
-} from "./i18n";
+} from "./i18n/i18n";
 
 await setUiLocale("it");
 

@@ -10,7 +10,7 @@ import {
 } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { getLogger } from "@rakazo/logging";
-import { voiceContext } from "./voice.js";
+import { voiceContext } from "./calls/voice.js";
 
 // All fallback requests share two slots, with one per person across their Spaces.
 const activeUsers = new Set<string>();

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
-import { MentionPicker } from "./composer-parts";
+import { MentionPicker } from "./composer/composer-parts";
 import { PersonCallIndicator, PersonCallText } from "./koala-person-call-view";
 import { PersonMentionAvatar } from "./koala-person-calls";
 

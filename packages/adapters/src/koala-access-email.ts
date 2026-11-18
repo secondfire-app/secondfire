@@ -3,8 +3,8 @@ import { KoalaEmailDraftInputSchema } from "@rakazo/contracts";
 import { redactSecrets } from "@rakazo/core";
 import { isUniqueViolation } from "@rakazo/db";
 import { koalaRedactDraftMetadata } from "./koala-access-email-redaction.js";
-import { publishMessage } from "./run-messages.js";
-import type { ToolHandlers } from "./run-tool-gate.js";
+import { publishMessage } from "./runs/assembly/run-messages.js";
+import type { ToolHandlers } from "./runs/tools/run-tool-gate.js";
 
 export const koalaEmailDraftTools: ToolHandlers = {
   async koala_prepare_email(ctx, call) {

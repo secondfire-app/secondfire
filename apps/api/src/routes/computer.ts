@@ -3,14 +3,13 @@ import { ORPCError } from "@orpc/server";
 import { computerControlExpireJobKey, SandboxFileTooLargeError } from "@rakazo/adapter-kit";
 import {
   applyTeachingDesktopInput,
+  ComputerScreenUnavailableError,
   checkpointAndStopComputer,
-  computerScreenUnavailableMessage,
   computerUpdateView,
   controlLeaseExpiresAt,
   diskUsedPercent,
   endTeachingWithLease,
   ensureComputerWorkspaceLayout,
-  isComputerScreenUnavailable,
   isSandboxGoneError,
   provisionComputer,
   queueComputerUpdate,
@@ -30,12 +29,7 @@ import {
   ComputerCommandSchema,
   foldComputerCommands,
 } from "@rakazo/contracts";
-import {
-  ACTIVE_RUN_STATUSES,
-  ClientError,
-  COMPUTER_USING_RUNS,
-  scrollDirection,
-} from "@rakazo/core";
+import { ACTIVE_RUN_STATUSES, ClientError, computerUsingRuns, scrollDirection } from "@rakazo/core";
 import { addScreenProxyCapability } from "@rakazo/core/node/screen-capability";
 import type { ComputerRunEnd } from "@rakazo/db";
 import {
@@ -62,8 +56,8 @@ import {
   takeComputerControl,
   waitingTakeoverRun,
   withViewOnly,
-} from "../computer-control.js";
-import { scrollPoint } from "../computer-input.js";
+} from "../computers/computer-control.js";
+import { scrollPoint } from "../computers/computer-input.js";
 import { koalaComputerScreenControl } from "../koala-access-computer.js";
 import { koalaUseComputerFiles } from "../koala-use-computer-files.js";
 import type { RouterContext } from "./context.js";
@@ -166,7 +160,7 @@ export function computerRoutes(ctx: RouterContext) {
             botId: { not: bot.id },
             status: { in: [...ACTIVE_RUN_STATUSES] },
             bot: { computerId: bot.computer.id },
-            ...COMPUTER_USING_RUNS,
+            ...computerUsingRuns(),
           },
           select: { id: true },
         });
@@ -474,10 +468,7 @@ export function computerRoutes(ctx: RouterContext) {
         const bytes = await koalaUseComputerFiles(deps, context.actor, bot)
           .read(input.path, MAX_COMPUTER_TEXT_FILE_BYTES)
           .catch((error: unknown) => {
-            if (
-              error instanceof SandboxFileTooLargeError ||
-              (error instanceof Error && error.message.startsWith("agent home file exceeds "))
-            )
+            if (error instanceof SandboxFileTooLargeError)
               throw new ClientError("BAD_REQUEST", "file is too large to preview");
             throw error;
           });
@@ -643,8 +634,8 @@ export function computerRoutes(ctx: RouterContext) {
             await computerScreenContext(deps.prisma, context.actor, computer.id, bot.id, "screen"),
           )
           .catch(async (error: unknown) => {
-            if (isComputerScreenUnavailable(error)) {
-              throw new ClientError("CONFLICT", computerScreenUnavailableMessage(error));
+            if (error instanceof ComputerScreenUnavailableError) {
+              throw new ClientError("CONFLICT", error.message);
             }
             return clearGoneSandbox(deps, computer, error);
           });

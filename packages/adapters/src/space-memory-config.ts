@@ -4,8 +4,8 @@ import {
   isLinkLocalAddress,
   normalizeHost,
 } from "@rakazo/contracts";
-import { sensitiveQueryParameter } from "./connector-http.js";
-import { validateUrl } from "./mcp-transport.js";
+import { sensitiveQueryParameter } from "./integrations/connector-http.js";
+import { validateUrl } from "./mcp/mcp-transport.js";
 
 /** Fork-only, operator-owned MCP endpoint. No personal credentials or database rows. */
 export interface SpaceMemoryConfig {

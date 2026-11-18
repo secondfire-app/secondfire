@@ -1,7 +1,7 @@
 import type { RealtimeFanout } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "./client.js";
+import type { PrismaClient } from "./database/client.js";
+import { currentDbContext } from "./database/row-security.js";
 import { koalaRequireVisibleThread } from "./koala-access-visibility.js";
-import { currentDbContext } from "./row-security.js";
 
 /** Wake a quiet chat on permission changes; check again before releasing each event. */
 export async function koalaWatchThreadAccess(

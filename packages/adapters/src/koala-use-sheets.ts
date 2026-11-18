@@ -3,9 +3,9 @@ import { createHash } from "node:crypto";
 import type { AdapterContext, ConnectorCall, ConnectorTool } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
 import { koalaUseOrigin, MEMORY_RECEIPT_WRITE_TOOLS } from "@rakazo/db";
-import type { RunContext } from "./run-context.js";
-import type { ToolCall } from "./run-tool-gate.js";
-import type { ToolRequest } from "./run-tool-request.js";
+import type { RunContext } from "./runs/assembly/run-context.js";
+import type { ToolCall } from "./runs/tools/run-tool-gate.js";
+import type { ToolRequest } from "./runs/tools/run-tool-request.js";
 import type { SpaceMemoryConfig } from "./space-memory-config.js";
 import { normalizeMemoryEndpoint } from "./space-memory-config.js";
 

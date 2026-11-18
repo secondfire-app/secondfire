@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createDb } from "./client.js";
+import { createDb } from "./database/client.js";
+import { runAsSystem, runAsTenant } from "./database/row-security.js";
 import { recordMemoryReceipts } from "./koala-memory-receipts.js";
-import { runAsSystem, runAsTenant } from "./row-security.js";
 
 const enabled =
   process.env.VERIFY_DATABASE === "1" &&

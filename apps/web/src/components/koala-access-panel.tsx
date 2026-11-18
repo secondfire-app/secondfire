@@ -5,8 +5,8 @@ import { BotAvatar, Button } from "@rakazo/ui-web";
 import { BookOpen, Check, ChevronRight, CircleDashed, ScrollText, Users, X } from "lucide-react";
 import type { ComponentProps, ComponentType, ReactNode } from "react";
 import { Suspense, useContext, useState } from "react";
-import { lazyComponent } from "../lib/preload-recovery";
-import { RoutineList } from "../pages/RoutineList";
+import { lazyComponent } from "../lib/platform/preload-recovery";
+import { RoutineList } from "../pages/routines/RoutineList";
 import {
   KoalaCardBack,
   KoalaCardName,
@@ -31,10 +31,10 @@ import { KoalaAccessOpenContext, KoalaAccessValueContext } from "./koala-access-
 import { KOALA_ACCESS_NOTE, KoalaAccessPill } from "./koala-access-ui";
 
 const KnowledgeSection = lazyComponent(() =>
-  import("../pages/KnowledgeSection").then((module) => module.KnowledgeSection),
+  import("../pages/space/KnowledgeSection").then((module) => module.KnowledgeSection),
 );
 const ScratchpadSection = lazyComponent(() =>
-  import("../pages/ScratchpadSection").then((module) => module.ScratchpadSection),
+  import("../pages/space/ScratchpadSection").then((module) => module.ScratchpadSection),
 );
 const PagesList = lazyComponent(() =>
   import("./pages/PagesList").then((module) => module.PagesList),

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { SharedPageSchema } from "./artifacts/pages.js";
 import {
   ConsultantCommentText,
   ConsultantDocumentSchema,
   ConsultantRegistrationSchema,
 } from "./consultant.js";
-import { SharedPageSchema } from "./pages.js";
 
 describe("consultant public contracts", () => {
   it("accepts plain text and bounds human comments", () => {

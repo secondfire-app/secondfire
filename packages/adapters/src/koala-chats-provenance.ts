@@ -2,7 +2,7 @@ import type { ConnectorTool } from "@rakazo/adapter-kit";
 import type { KoalaChatFeature } from "@rakazo/contracts";
 import { koalaRecordChatFeatures } from "@rakazo/db";
 import { koalaToolCategory } from "./koala-access-tool-policy.js";
-import type { RunContext } from "./run-context.js";
+import type { RunContext } from "./runs/assembly/run-context.js";
 
 export function koalaChatToolFeatures(
   name: string,

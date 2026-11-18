@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
-import { builtinAgentTools } from "./builtin.tool-definition.js";
-import { parametersFor } from "./pi-runtime-tool-parameters.js";
-import { toAgentTools } from "./pi-runtime-tools.js";
+import { parametersFor } from "./runtime/pi/tools/pi-runtime-tool-parameters.js";
+import { toAgentTools } from "./runtime/pi/tools/pi-runtime-tools.js";
+import { builtinAgentTools } from "./tools/builtin.tool-definition.js";
 
 it("keeps the explicit publication request through Pi's schema and argument preparation", () => {
   const definition = builtinAgentTools.find((tool) => tool.name === "remember")!;

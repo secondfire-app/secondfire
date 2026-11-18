@@ -1,5 +1,5 @@
-import type { PrismaClient } from "./client.js";
-import { runAsSystem, runAsSystemInTransaction } from "./row-security.js";
+import type { PrismaClient } from "./database/client.js";
+import { runAsSystem, runAsSystemInTransaction } from "./database/row-security.js";
 
 /** Origin metadata is system-owned. A run may execute as its tenant after dispatch.
  * Callers must validate the run, resource and current readership before returning content or writing.

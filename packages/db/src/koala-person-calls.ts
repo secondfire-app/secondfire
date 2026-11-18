@@ -1,8 +1,8 @@
 import type { Actor, PersonCall, PersonCallChat } from "@rakazo/contracts";
 import type { PersonMention } from "@rakazo/core";
-import type { Prisma, PrismaClient } from "./client.js";
-import { Prisma as Sql } from "./client.js";
-import { runAsSystem, runAsSystemInTransaction } from "./row-security.js";
+import type { Prisma, PrismaClient } from "./database/client.js";
+import { Prisma as Sql } from "./database/client.js";
+import { runAsSystem, runAsSystemInTransaction } from "./database/row-security.js";
 
 export type PersonCallMentionInput =
   | string
