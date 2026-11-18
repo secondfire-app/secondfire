@@ -38,7 +38,8 @@ import { useKoalaAccessMutation } from "../../components/koala-access-ui";
 import { koalaOpenCardHome } from "./koala-card-home";
 import { setKoalaModelAnchor, useKoalaModelDoor } from "./koala-chat-model-door";
 import { useKoalaChatsContext } from "./koala-chats-data";
-import { KoalaChatRename, koalaChatNamedByDay, useKoalaChatTitle } from "./koala-chats-ui";
+import { KoalaChatRename, useKoalaChatTitle } from "./koala-chats-ui";
+import { formatRosterTime } from "./sidebar-roster";
 
 /**
  * The chats one agent holds for this person, in the order the menus list them: the person's own
@@ -73,20 +74,21 @@ export function KoalaChatOwner({ chat }: { chat: KoalaChatSummary }) {
   );
 }
 
-/** One chat in a glass menu: its name, a tick when it is the open one, else its day. */
+/**
+ * One chat in a glass menu: its name, a tick when it is the open one, else when it was last
+ * written in, as the list says it (the time today, «Yesterday», then the day). Renaming is in
+ * the chat's own «…» (comparison, point 2).
+ */
 export function KoalaChatMenuRow({
   chat,
   open,
   onSelect,
-  onRename,
 }: {
   chat: KoalaChatSummary;
   open: boolean;
   onSelect: () => void;
-  /** Given for a chat the person may rename: a second target on the row opens the renaming. */
-  onRename?: () => void;
 }) {
-  const { t, i18n } = useLingui();
+  const { t } = useLingui();
   const title = useKoalaChatTitle()(chat);
   return (
     <DropdownMenuItem
@@ -102,28 +104,11 @@ export function KoalaChatMenuRow({
         <Check aria-hidden="true" data-koala-menu-tick />
       ) : chat.unread ? (
         <span role="img" aria-label={t`Unread`} data-koala-unread-dot />
-      ) : koalaChatNamedByDay(chat) ? null : (
+      ) : (
         <time data-koala-menu-value dateTime={chat.updatedAt}>
-          {new Date(chat.updatedAt).toLocaleDateString(i18n.locale || "en", {
-            day: "numeric",
-            month: "short",
-          })}
+          {formatRosterTime(chat.updatedAt)}
         </time>
       )}
-      {onRename ? (
-        <button
-          type="button"
-          data-koala-chat-rename=""
-          aria-label={t`Rename ${title}`}
-          onClick={(event) => {
-            event.stopPropagation();
-            onRename();
-          }}
-          onKeyDown={(event) => event.stopPropagation()}
-        >
-          <Pencil aria-hidden="true" />
-        </button>
-      ) : null}
     </DropdownMenuItem>
   );
 }
@@ -200,7 +185,6 @@ export function KoalaChatNameMenu({
   const { t } = useLingui();
   const mutation = useKoalaAccessMutation();
   const [open, setOpen] = useState(false);
-  const [renaming, setRenaming] = useState<KoalaChatSummary | null>(null);
   const agent = bot ? state?.list.data?.agents.find((entry) => entry.id === bot.id) : undefined;
   if (inGroup || !bot || !state || state.removed || !agent) return children;
   const { own, shared, supervised } = koalaAgentChats(state.list.data?.chats, bot.id);
@@ -211,14 +195,6 @@ export function KoalaChatNameMenu({
       chat={chat}
       open={state.threadId === chat.threadId}
       onSelect={() => state.select(chat)}
-      onRename={
-        chat.kind === "personal" && chat.owned && !chat.readOnly
-          ? () => {
-              setOpen(false);
-              setRenaming(chat);
-            }
-          : undefined
-      }
     />
   );
   return (
@@ -284,7 +260,6 @@ export function KoalaChatNameMenu({
       </DropdownMenu>
       <KoalaChatSharingPill />
       <KoalaChatTopError message={mutation.error} />
-      {renaming ? <KoalaChatRename chat={renaming} onClose={() => setRenaming(null)} /> : null}
     </>
   );
 }

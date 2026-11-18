@@ -97,6 +97,13 @@ describe("the capsule with the agent's name", () => {
     const panel = vi.fn();
     const create = vi.fn(async () => {});
     const select = vi.fn();
+    // Comparison, point 2: every chat but the open one shows when it was last written in, as
+    // the list does (the time today, «Yesterday», then the day); none carries a pencil.
+    const now = new Date();
+    const today = chat({ ...activity, updatedAt: now.toISOString() });
+    const yesterday = new Date(now);
+    yesterday.setDate(now.getDate() - 1);
+    const older = chat({ ...theirs, updatedAt: yesterday.toISOString() });
     context.state = {
       threadId: "mine",
       removed: false,
@@ -105,7 +112,7 @@ describe("the capsule with the agent's name", () => {
       list: {
         data: {
           agents: [{ id: "legal", name: "Legale", canCreate: true }],
-          chats: [mine, activity, theirs],
+          chats: [mine, today, older],
         },
       },
     };
@@ -113,38 +120,31 @@ describe("the capsule with the agent's name", () => {
     await press(host.querySelector('[data-testid="capsule"]'));
     // The capsule no longer opens the panel by itself: the panel is the menu's last row.
     expect(panel).not.toHaveBeenCalled();
-    // A chat that is not the open one shows its day on the right.
-    expect(rows().map((row) => row?.replace(/Nov 1\d$/, ""))).toEqual([
+    const day = (id: string) =>
+      document.querySelector(`[data-koala-chat-choice="${id}"] time`)?.textContent;
+    expect(day("theirs")).toBe("Yesterday");
+    expect(day("activity")).toMatch(/\d{1,2}:\d{2}/);
+    expect(day("mine")).toBeUndefined();
+    expect(rows().map((row) => row?.replace(/(Yesterday|\d{1,2}:\d{2}( [AP]M)?)$/, ""))).toEqual([
       "New chat",
       "Invented contract",
       "Agent activity",
       "Shared one",
       "Agent panel",
     ]);
-    expect(document.querySelector('[data-koala-chat-choice="theirs"] time')).not.toBeNull();
     expect(document.body.textContent).toContain("Chats with Legale");
     const open = document.querySelector('[data-koala-chat-choice="mine"]')!;
     expect(open.getAttribute("aria-current")).toBe("page");
     expect(open.querySelector("[data-koala-menu-tick]")).not.toBeNull();
+    expect(document.querySelectorAll("[data-koala-menu-tick]")).toHaveLength(1);
     // The capsule says that its own menu is open.
     expect(host.querySelector('[data-testid="capsule"]')?.getAttribute("aria-expanded")).toBe(
       "true",
     );
-    // A chat of the person's own that is not open can be renamed from its row; the agent's
-    // activity and a colleague's chat cannot.
-    expect(
-      document.querySelector('[data-koala-chat-choice="activity"] [data-koala-chat-rename]'),
-    ).toBeNull();
-    expect(
-      document.querySelector('[data-koala-chat-choice="theirs"] [data-koala-chat-rename]'),
-    ).toBeNull();
-    expect(
-      document
-        .querySelector('[data-koala-chat-choice="mine"] [data-koala-chat-rename]')
-        ?.getAttribute("aria-label"),
-    ).toBe("Rename Invented contract");
+    // Renaming is in the chat's own «…», not on the rows.
+    expect(document.querySelector("[data-koala-chat-rename]")).toBeNull();
     await press(document.querySelector('[data-koala-chat-choice="activity"]'));
-    expect(select).toHaveBeenCalledWith(activity);
+    expect(select).toHaveBeenCalledWith(today);
   });
   it("offers neither a new chat nor the panel for an agent the person lost", async () => {
     context.state = {

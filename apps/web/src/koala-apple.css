@@ -28,6 +28,8 @@
   --koala-glass-shadow: 0 6px 22px rgb(0 0 0 / 0.5);
   --koala-fade: 14 14 14;
   --koala-sheet-shadow: 0 10px 40px rgb(0 0 0 / 0.6);
+  /* The grey of a time or a state beside it, 13 (comparison, points 2 and 4). */
+  --koala-time: #8e8e93;
 }
 [data-theme="light"] {
   --koala-list: #ffffff;
@@ -43,6 +45,7 @@
   --koala-glass-shadow: 0 6px 22px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.06);
   --koala-fade: 255 255 255;
   --koala-sheet-shadow: 0 10px 40px rgb(0 0 0 / 0.14), 0 1px 3px rgb(0 0 0 / 0.06);
+  --koala-time: #8a8a8a;
 }
 :root {
   /* Movement (principi.txt): three curves, five durations. */
@@ -434,6 +437,14 @@
   [data-koala-menu-value] {
     font-size: 13px;
   }
+}
+
+/* A chat in the capsule's menu says when it was last written in, 13 grey: «Ieri», «12 nov», the
+   time if it is today (comparison, point 2). */
+[data-koala-chat-choice] > time[data-koala-menu-value] {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--koala-time);
 }
 
 /* --- 2. The chat: its controls float ------------------------------------------------------- */
@@ -1482,26 +1493,6 @@
   border-radius: 16px;
 }
 [data-koala-chat-top-error] > button > svg {
-  width: 16px;
-  height: 16px;
-}
-/* Renaming a chat that is not open: a second target at the end of its row in the menu. */
-[data-koala-chat-rename] {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  margin-inline: 4px -8px;
-  border-radius: 18px;
-  color: var(--koala-text-2);
-}
-[data-koala-chat-rename]:hover,
-[data-koala-chat-rename]:focus-visible {
-  background: var(--koala-row-pressed);
-  color: var(--foreground);
-}
-[data-koala-chat-rename] > svg {
   width: 16px;
   height: 16px;
 }

@@ -270,11 +270,6 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     "[data-koala-chat-sharing]",
   ],
   [
-    "apps/web/src/pages/shell/koala-chat-top.tsx",
-    "data-koala-chat-rename",
-    "[data-koala-chat-rename]",
-  ],
-  [
     "apps/web/src/pages/shell/koala-composer-model.tsx",
     "data-koala-model-key",
     "[data-koala-model-key]",
@@ -846,6 +841,14 @@ describe("koala-apple.css, Leonardo's comparison of the second look", () => {
     expect(touch).toMatch(
       /\[data-testid="message-hover-rail"\]:not\(:has\(> \[data-koala-open\]\)\):not\(:focus-within\) \{[^}]*opacity: 0;[^}]*pointer-events: none;/,
     );
+  });
+
+  it("2. dates the chats of the capsule's menu in the grey of a time, 13", () => {
+    expect(look).toMatch(
+      /\[data-koala-chat-choice\] > time\[data-koala-menu-value\] \{[^}]*font-size: 13px;[^}]*color: var\(--koala-time\);/,
+    );
+    expect(look).toContain("--koala-time: #8a8a8a;");
+    expect(look).toContain("--koala-time: #8e8e93;");
   });
 
   it("5. fits the new-agent sheet: titles 10 and 5, a wide window at most the screen less 52", () => {

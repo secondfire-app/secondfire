@@ -605,7 +605,8 @@ function headerName(group: { title?: string | null; subtitle?: string }): string
   return group.subtitle ? `${group.title}, ${group.subtitle}` : (group.title ?? "");
 }
 
-function formatRosterTime(isoDate?: string | null): string {
+/** Koala: exported for the capsule menu's chats, which say their time as the list does. */
+export function formatRosterTime(isoDate?: string | null): string {
   if (!isoDate) return "";
   try {
     const d = new Date(isoDate);
