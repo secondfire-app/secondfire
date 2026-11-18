@@ -1,5 +1,3 @@
-import { clearUiLocaleChoice } from "../i18n/i18n";
-import { getExplicitUiLocale } from "../i18n/i18n";
 import { t } from "@lingui/core/macro";
 import type { AccountSecurity, AuthCapabilities } from "@rakazo/contracts";
 import {
@@ -38,7 +36,7 @@ import {
   tokenFromAuthResponse,
 } from "../api/session";
 import { authResponseErrorText, sessionSaveErrorText } from "../api/user-error";
-import { getActiveUiLocale } from "../i18n/i18n";
+import { clearUiLocaleChoice, getActiveUiLocale, getExplicitUiLocale } from "../i18n/i18n";
 import { resumeLiveNotifications } from "../notifications/live-notifications";
 
 async function postAuth(path: string, input: object, apiBase = currentApiBase()) {

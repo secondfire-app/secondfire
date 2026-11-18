@@ -1,6 +1,3 @@
-import { koalaActivityDays } from "../koala-activity";
-import { useKoalaActivityKoala } from "../koala-activity";
-import { KoalaEmptyPage } from "../shell/koala-look";
 import { t } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot, Group, RunActivityRow, RunStatus } from "@rakazo/contracts";
@@ -32,6 +29,8 @@ import {
 } from "../../lib/activity-list-filters";
 import { formatRelativeTime } from "../../lib/locale/relative-time";
 import { useSpaceQueries } from "../../lib/query/query";
+import { koalaActivityDays, useKoalaActivityKoala } from "../koala-activity";
+import { KoalaEmptyPage } from "../shell/koala-look";
 
 export function statusTone(status: RunActivityRow["status"]): string {
   if (status === "failed") return "text-destructive";

@@ -7,8 +7,8 @@ import { useSave } from "../../lib/query/query";
 import { recheckSessionOnUnauthorized } from "../../lib/query/rpc";
 import { errorText } from "../../lib/query/user-error";
 import { useIdentityConfirmation } from "../account/ConfirmIdentityDialog";
-import { KoalaUseImportResult } from "../koala-use-import-result";
 import { SuccessPop } from "../ai/primitives";
+import { KoalaUseImportResult } from "../koala-use-import-result";
 import { SettingsRow } from "./SettingsRows";
 
 export function AccountDataSettings({

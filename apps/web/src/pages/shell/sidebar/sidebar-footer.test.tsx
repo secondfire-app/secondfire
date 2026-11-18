@@ -272,14 +272,14 @@ async function openOrganizations() {
 
 it("shows the active organization as one row, even when it is the only one", async () => {
   const rows = await renderOrganizations([personal]);
-  expect(rows.map((row) => row.textContent).slice(0, 2)).toEqual(["Personal", "Settings"]);
+  expect(rows.map((row) => row.textContent).slice(0, 2)).toEqual(["Personal", "Connect apps"]);
 });
 
 it("lists organizations in a submenu with the active one checked, then New organization", async () => {
   const onSwitch = vi.fn();
   const onCreate = vi.fn();
   const rows = await renderOrganizations([personal, work], onSwitch, onCreate);
-  expect(rows.map((row) => row.textContent).slice(0, 2)).toEqual(["Personal", "Settings"]);
+  expect(rows.map((row) => row.textContent).slice(0, 2)).toEqual(["Personal", "Connect apps"]);
   const items = await openOrganizations();
   expect(items.map((item) => item.textContent)).toEqual(["Personal", "Work", "New organization"]);
   expect(items[0]!.getAttribute("aria-current")).toBe("true");
@@ -324,7 +324,7 @@ it("offers «Connect apps» in the account menu, where the foot is not drawn", (
   const footer = readFileSync(
     path.resolve(
       process.cwd().replace(/[\\/]apps[\\/]web$/, ""),
-      "apps/web/src/components/SidebarFooter.tsx",
+      "apps/web/src/pages/shell/sidebar/sidebar-footer.tsx",
     ),
     "utf8",
   );

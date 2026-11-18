@@ -1,8 +1,3 @@
-import { isKoalaEmailDraft } from "../../../components/koala-access-email";
-import { KoalaEmailDraftCard } from "../../../components/koala-access-email";
-import { KoalaAskHead } from "../../../components/koala-ask";
-import { koalaAskMarks } from "../../../components/koala-ask";
-import { SavedPersonCallText } from "../koala-person-calls";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ChatMarkdown, withBlockMentions } from "@rakazo/chat-ui/web";
@@ -22,6 +17,8 @@ import { UserRound } from "lucide-react";
 import { memo, useCallback, useMemo } from "react";
 import { CollaborationMarker } from "../../../components/ai/CollaborationMarker";
 import { ComputerCard } from "../../../components/computers/ComputerCard";
+import { isKoalaEmailDraft, KoalaEmailDraftCard } from "../../../components/koala-access-email";
+import { KoalaAskHead, koalaAskMarks } from "../../../components/koala-ask";
 import { ArtifactFileCard } from "../../../components/messages/ArtifactFileCard";
 import { AskCard } from "../../../components/messages/AskCard";
 import { CloudAgentCard } from "../../../components/messages/CloudAgentCard";
@@ -49,6 +46,7 @@ import { useOpenPage } from "../../../lib/pages/pages";
 import type { createSpaceRpc } from "../../../lib/query/rpc";
 import type { ImportSetupTarget } from "../bots/import-setup-card";
 import { ImportSetupCard } from "../bots/import-setup-card";
+import { SavedPersonCallText } from "../koala-person-calls";
 import { ReplyLine } from "./chat-context";
 import { FALLBACK_BOT_COLOR, previewMessageText } from "./chat-shared";
 import {

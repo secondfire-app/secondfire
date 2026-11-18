@@ -5,8 +5,8 @@ import type { OrganizationClientOptions } from "better-auth/client/plugins";
 import { emailOTPClient, organizationClient } from "better-auth/client/plugins";
 import type { ReactAuthClient } from "better-auth/react";
 import { createAuthClient } from "better-auth/react";
-import { desktopBridge } from "../platform/desktop";
 import { getExplicitUiLocale } from "../locale/i18n";
+import { desktopBridge } from "../platform/desktop";
 
 const signupSurface = desktopBridge() ? "desktop" : "web";
 if (typeof window !== "undefined") rememberSignupAttribution(window);

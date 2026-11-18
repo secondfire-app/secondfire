@@ -421,11 +421,17 @@ it("edits space rules with their shared label, limit warning and no delete actio
     "Space rules exceed 8 KB. Agents receive only the beginning; the rest is left out.",
   );
   await headerSave();
-  expect(mocks.rpc).toHaveBeenCalledWith("memory/update", {
-    documentId: "rules",
-    content: "🙂".repeat(2100),
-    expectedRevision: 3,
-  });
+  expect(mocks.rpc).toHaveBeenCalledWith(
+    "memory/update",
+    {
+      documentId: "rules",
+      content: "🙂".repeat(2100),
+      expectedRevision: 3,
+    },
+    expect.objectContaining({
+      requestContext: expect.objectContaining({ headers: { "x-rakazo-space-id": "space-1" } }),
+    }),
+  );
 });
 
 it("saves once when Save is tapped twice before the first answer", async () => {

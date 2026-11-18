@@ -45,7 +45,10 @@ function SelectTrigger({
     >
       {children}
       {/* As a child, not render: Base UI would otherwise put its default "▼" into the trigger's text. */}
-      <SelectPrimitive.Icon className="pointer-events-none flex text-muted-foreground">
+      <SelectPrimitive.Icon
+        data-slot="select-icon"
+        className="pointer-events-none flex text-muted-foreground"
+      >
         <ChevronDownIcon className="size-4" />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>

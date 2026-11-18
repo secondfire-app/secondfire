@@ -1,4 +1,3 @@
-import { LOCAL_STACK_OFFERED } from "./setup-config.js";
 import path from "node:path";
 import type { DesktopReachability, DesktopSetup } from "@rakazo/contracts";
 import { parseServerHeaders } from "@rakazo/contracts";
@@ -11,7 +10,12 @@ import { dockerDownloadUrl, isDesktopSetupLink } from "../this-computer/docker-c
 import type { createAppOpener } from "../windows/app-opener.js";
 import { developmentIcon, markOnce } from "../windows/app-window.js";
 import { setupWindowOptions } from "../windows/window-options.js";
-import { managedLocalOpenUrl, parseSetupInput, RAKAZO_CLOUD_URL } from "./setup-config.js";
+import {
+  LOCAL_STACK_OFFERED,
+  managedLocalOpenUrl,
+  parseSetupInput,
+  RAKAZO_CLOUD_URL,
+} from "./setup-config.js";
 import { writeSetup } from "./setup-store.js";
 
 let setupSaveInProgress = false;

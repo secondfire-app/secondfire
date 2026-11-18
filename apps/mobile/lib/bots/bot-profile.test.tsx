@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { resetI18nForTests } from "../i18n/i18n";
 import type { Routine } from "@rakazo/contracts";
 import type { Deferred } from "@rakazo/core/test-async";
 import { deferred, flush } from "@rakazo/core/test-async";
@@ -15,6 +14,7 @@ import BotProfile from "../../app/bot-profile";
 import RoutineDetail from "../../app/routine";
 import RoutineRuns from "../../app/routine-runs";
 import RoutinesScreen from "../../app/routines";
+import { resetI18nForTests } from "../i18n/i18n";
 import type * as NativeControls from "../native/native-controls";
 import { queryClient } from "../query/query";
 import type * as RoutineHelpers from "../routines/routine";

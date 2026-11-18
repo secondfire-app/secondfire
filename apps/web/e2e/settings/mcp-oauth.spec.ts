@@ -1,4 +1,3 @@
-import { openConnectApps } from "../helpers/helpers";
 import type { Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { McpServer } from "@rakazo/contracts";
@@ -8,6 +7,7 @@ import {
   captureScreenshot,
   chooseOption,
   completeOnboarding,
+  openConnectApps,
   openIntegrationsAdd,
   signup,
 } from "../helpers/helpers";

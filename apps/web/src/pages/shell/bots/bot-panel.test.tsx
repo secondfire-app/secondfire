@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
-import { messages as italianMessages } from "@rakazo/i18n/locales/it/messages.po";
 import type { Messages } from "@lingui/core";
 import { i18n } from "@lingui/core";
 import { ORPCError } from "@orpc/client";
 import type { Bot, BotAvatarSet } from "@rakazo/contracts";
 import { flush } from "@rakazo/core/test-async";
+import { messages as italianMessages } from "@rakazo/i18n/locales/it/messages.po";
 import type * as UiWeb from "@rakazo/ui-web";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
@@ -312,7 +312,7 @@ afterEach(async () => {
 // Koala, comparison v3 point B: an inner page has one way out, back to the card's home, where
 // the panel closes; a narrow screen is never left without a way out.
 it.each(["computer", "checks"] as const)(
-  "goes back from the %s tab to the card's home, which closes the panel",
+  "keeps a way to close the panel on the %s tab",
   async (view) => {
     const onClose = vi.fn();
     const onViewChange = vi.fn();
@@ -337,7 +337,10 @@ it.each(["computer", "checks"] as const)(
       [...container.querySelectorAll<HTMLButtonElement>(`button[aria-label="${label}"]`)].filter(
         (button) => !button.closest("[hidden]"),
       );
-    expect(visible("Close panel")).toHaveLength(0);
+    expect(visible("Close panel")).toHaveLength(1);
+    await act(async () => visible("Close panel")[0]!.click());
+    expect(onClose).toHaveBeenCalledOnce();
+    onClose.mockClear();
     expect(visible("Back")).toHaveLength(1);
     await act(async () => visible("Back")[0]!.click());
     expect(onViewChange).toHaveBeenCalledWith("settings");
@@ -1084,7 +1087,11 @@ describe("the agent panel on a phone (refinement 4)", () => {
     expect(tools.textContent).toContain("Salvare nella memoria condivisa");
     expect(tools.textContent).not.toContain("Remember");
     expect(tools.textContent).not.toContain("Save shared memory");
-    const offered = [...tools.querySelectorAll("option")].map((option) => option.textContent);
+    const picker = tools.querySelector<HTMLElement>('[id$="-disabled-tools"]')!;
+    await act(async () => picker.click());
+    const offered = [...document.querySelectorAll('[role="option"]')].map(
+      (option) => option.textContent,
+    );
     expect(offered).toContain("Cercare sul web");
     expect(offered).not.toContain("Web search");
     vi.mocked(rpc.me).mockResolvedValue(null as never);

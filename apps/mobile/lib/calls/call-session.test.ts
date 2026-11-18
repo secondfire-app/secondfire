@@ -10,8 +10,8 @@ import {
 import type { Deferred } from "@rakazo/core/test-async";
 import { deferred, flush } from "@rakazo/core/test-async";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { hapticImpact, hapticSuccess } from "../native/haptics";
 import { resetI18nForTests } from "../i18n/i18n";
+import { hapticImpact, hapticSuccess } from "../native/haptics";
 
 vi.mock("../native/haptics", () => ({ hapticImpact: vi.fn(), hapticSuccess: vi.fn() }));
 

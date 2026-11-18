@@ -28,10 +28,10 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
-import type { Organization } from "../../../lib/spaces/organizations";
-import { KOALA_ORIGINAL_SPACE_NAME, koalaSpaceLabel } from "../koala-look";
 import { useSidebarUpdate } from "../../../components/DesktopUpdates";
 import { IconTooltip } from "../../../components/IconTooltip";
+import type { Organization } from "../../../lib/spaces/organizations";
+import { KOALA_ORIGINAL_SPACE_NAME, koalaSpaceLabel } from "../koala-look";
 
 type Props = {
   mini?: boolean;
@@ -147,16 +147,15 @@ export function SidebarFooter({
               onSwitch={onSwitchOrganization}
               onCreate={onCreateOrganization}
             />
-            {mini ? (
-              <Button
-                variant="ghost"
-                className="h-9 w-full justify-start gap-2.5 font-normal"
-                onClick={onIntegrations}
-              >
-                <Plug className="text-muted-foreground" strokeWidth={1.75} />
-                <Trans>Connect apps</Trans>
-              </Button>
-            ) : null}
+            <Button
+              variant="ghost"
+              className="h-9 w-full justify-start gap-2.5 font-normal"
+              onClick={onIntegrations}
+              data-koala-menu-connect=""
+            >
+              <Plug className="text-muted-foreground" strokeWidth={1.75} />
+              <Trans>Connect apps</Trans>
+            </Button>
             {usage ? (
               <Button
                 variant="ghost"

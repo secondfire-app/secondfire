@@ -62,6 +62,11 @@ vi.mock("./api/api-live", () => ({}));
 vi.mock("./api/api", () => ({
   currentApiBase: () => "https://api.example.test",
   selectedSpaceId: () => "space-a",
+  captureApiRequestContext: async (spaceId: string | null = "space-a") => ({
+    apiBase: "http://api.test",
+    sessionGeneration: 1,
+    headers: spaceId ? { "x-rakazo-space-id": spaceId } : {},
+  }),
   rpc: async (procedure: string, input?: unknown) => {
     if (
       [
@@ -101,6 +106,7 @@ vi.mock("./api/api", () => ({
   },
 }));
 vi.mock("./api/session", () => ({
+  currentSessionGeneration: () => 0,
   loadSessionToken: async () => "token",
 }));
 vi.mock("./notifications/live-notifications", { spy: true });
@@ -114,6 +120,7 @@ vi.mock("expo-notifications", () => ({
   getPresentedNotificationsAsync: vi.fn(async () => []),
   dismissNotificationAsync: vi.fn(async () => undefined),
 }));
+vi.mock("./platform/app-foreground", () => ({ useAppForeground: () => true }));
 vi.mock("expo-router", () => ({
   Stack: { Screen: () => null },
   useRouter: () => ({ back: mocks.back, push: mocks.push }),

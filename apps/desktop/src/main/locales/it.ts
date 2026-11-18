@@ -1,11 +1,12 @@
 export const IT_MESSAGES: Record<string, string> = {
-  "Commands already work. To use apps, allow Accessibility and Screen Recording for Rakazo in System Settings, then restart Rakazo.": "Per usare le app, consenti Accessibilità e Registrazione schermo per Koala nelle Impostazioni di Sistema, poi riavvia Koala.",
+  "Commands already work. To use apps, allow Accessibility and Screen Recording for Rakazo in System Settings, then restart Rakazo.":
+    "Per usare le app, consenti Accessibilità e Registrazione schermo per Koala nelle Impostazioni di Sistema, poi riavvia Koala.",
   "Mac app control": "Controllo delle app sul Mac",
   "Not Now": "Non ora",
   "Open System Settings": "Apri Impostazioni di Sistema",
   "Quit and Stop Bots": "Esci e ferma gli agenti",
   "Rakazo stopped unexpectedly.": "Koala si è chiuso in modo imprevisto.",
-  "Reload": "Ricarica",
+  Reload: "Ricarica",
   "Restart Rakazo": "Riavvia Koala",
   "Restart Rakazo to finish setup": "Riavvia Koala per completare la configurazione",
   "Set up Mac app control": "Configura il controllo delle app sul Mac",
@@ -15,7 +16,6 @@ export const IT_MESSAGES: Record<string, string> = {
   "Computer Access…": "Accesso al computer…",
   "Revoke Local Computer Access": "Revoca accesso al computer locale",
   "Change Rakazo Server…": "Cambia server Rakazo…",
-  "Stop Local Stack": "Ferma servizi locali",
   "Hide {name}": "Nascondi {name}",
   "Hide Others": "Nascondi altre",
   "Show All": "Mostra tutte",
@@ -220,8 +220,6 @@ export const IT_MESSAGES: Record<string, string> = {
   "Docker is installed but not running. Open it to continue.":
     "Docker è installato ma non è in funzione. Aprilo per continuare.",
   "Starting {app}…": "Avvio di {app}…",
-  "Waiting for Docker Desktop…": "In attesa di Docker Desktop…",
-  "Waiting for Docker…": "In attesa di Docker…",
   "Docker is installed but not running. Start the Docker service to continue.":
     "Docker è installato ma non è in funzione. Avvia il servizio Docker per continuare.",
 

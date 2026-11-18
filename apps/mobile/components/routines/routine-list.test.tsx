@@ -6,8 +6,8 @@ import { act, useEffect, useSyncExternalStore } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { RoutineList } from "./routine-list.ios";
 import { resetI18nForTests } from "../../lib/i18n/i18n";
+import { RoutineList } from "./routine-list.ios";
 
 type Modifier = { name: string; value: unknown };
 

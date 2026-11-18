@@ -1,11 +1,3 @@
-import { koalaRosterFallback } from "../../../lib/koala-roster-line";
-import { koalaRosterWaiting } from "../../../lib/koala-roster-line";
-import { KoalaRetainedAgents } from "../koala-chats-ui";
-import { koalaAgentsHeading } from "../koala-look";
-import { KoalaChatCount } from "../koala-menu";
-import { KoalaRowMenuKey } from "../koala-menu";
-import { useKoalaAgentRow } from "../koala-menu";
-import { SavedPersonCallIndicator } from "../koala-person-calls";
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -41,10 +33,15 @@ import {
   rosterHasUndismissedRunError,
   rosterWorkStatusLabel,
 } from "../../../lib/chat/roster-status";
+import { koalaRosterFallback, koalaRosterWaiting } from "../../../lib/koala-roster-line";
 import type { BotsSidebarDensity } from "../../../lib/preferences/bots-sidebar-density-pref";
 import type { ChatMenuState } from "../chat/chat-context-menu";
 import { ChatMenu } from "../chat/chat-context-menu";
 import { useRedrawAtMidnight } from "../chat/use-redraw-at-midnight";
+import { KoalaRetainedAgents } from "../koala-chats-ui";
+import { koalaAgentsHeading } from "../koala-look";
+import { KoalaChatCount, KoalaRowMenuKey, useKoalaAgentRow } from "../koala-menu";
+import { SavedPersonCallIndicator } from "../koala-person-calls";
 import type { RosterDropAction, RosterDropTarget } from "./roster-drop";
 import type { sidebarGroupsForSpaces } from "./space-sidebar";
 

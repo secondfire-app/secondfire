@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { resetI18nForTests } from "../../lib/i18n/i18n";
 import type { Deferred } from "@rakazo/core/test-async";
 import { deferred } from "@rakazo/core/test-async";
 import type { CSSProperties, ReactElement, ReactNode } from "react";
@@ -9,6 +8,7 @@ import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { MobileBot } from "../../lib/api/mobile-types";
+import { resetI18nForTests } from "../../lib/i18n/i18n";
 import { askForModelBeforeFirstBot, createInboxBot } from "../../lib/inbox/create-inbox-bot";
 import { formatThreadTime } from "../../lib/inbox/inbox";
 import { onInboxChanged } from "../../lib/inbox/inbox-changes";

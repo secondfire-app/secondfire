@@ -1,7 +1,7 @@
-import { beforeEach } from "vitest";
 import type { Deferred } from "@rakazo/core/test-async";
 import { deferred } from "@rakazo/core/test-async";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { startDesktopLocale } from "../i18n.js";
 import { reportDesktopError } from "../system/monitoring.js";
 import type { ElectronAutoUpdater, UpdaterEvent } from "./auto-update.js";
 import {
@@ -13,7 +13,6 @@ import {
   shouldCheck,
   updaterSupport,
 } from "./auto-update.js";
-import { startDesktopLocale } from "../i18n.js";
 import { SignatureUnreachableError } from "./linux-update-signature.js";
 
 vi.mock("../system/monitoring.js", () => ({ reportDesktopError: vi.fn() }));

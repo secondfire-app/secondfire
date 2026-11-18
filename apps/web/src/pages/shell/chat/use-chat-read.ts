@@ -1,4 +1,3 @@
-import { useKoalaChatReadState } from "../koala-chats-read-state";
 import type { Bot, Group } from "@rakazo/contracts";
 import type { ReadBoundary } from "@rakazo/core";
 import { chatWoke, settleReadBoundary } from "@rakazo/core";
@@ -7,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { autoReadStillWanted } from "../../../lib/chat/auto-read";
 import type { createSpaceRpc } from "../../../lib/query/rpc";
 import { useEventListener } from "../../../lib/use-event-listener";
+import { useKoalaChatReadState } from "../koala-chats-read-state";
 
 /**
  * Read state for the open chat: automatic reads while it is visible, Mark as Unread holds,

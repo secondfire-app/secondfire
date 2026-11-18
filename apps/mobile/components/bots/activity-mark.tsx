@@ -1,6 +1,5 @@
-import type { KoalaAppearance } from "@rakazo/contracts";
 import { useTimeout } from "@rakazo/chat-ui/hooks";
-import type { BotAvatarSet } from "@rakazo/contracts";
+import type { BotAvatarSet, KoalaAppearance } from "@rakazo/contracts";
 import { avatarPhotoDot } from "@rakazo/core";
 import { MAX_FONT_SCALE, typeScale } from "@rakazo/ui-tokens";
 import { useEffect, useState } from "react";

@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { resetI18nForTests } from "../../lib/i18n/i18n";
 import type { ReactNode } from "react";
 import { act, createElement, useEffect } from "react";
 import type { Root } from "react-dom/client";
@@ -9,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { rpc } from "../../lib/api/api";
 import type { CallDeps } from "../../lib/calls/call-session";
 import { endCall, startCall, toggleTranscript, useCallActive } from "../../lib/calls/call-session";
+import { resetI18nForTests } from "../../lib/i18n/i18n";
 import { hapticImpact } from "../../lib/native/haptics";
 import { CallCard } from "./CallCard";
 

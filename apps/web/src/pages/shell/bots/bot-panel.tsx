@@ -17,11 +17,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   Input,
+  SectionHeading,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
-  SectionHeading,
 } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, MoreHorizontal, Plus, X } from "lucide-react";
@@ -29,7 +29,6 @@ import type { ComponentProps, ReactNode } from "react";
 import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { BotEmailAddressField } from "../../../components/BotEmailAddressField";
 import { ErrorBoundary, SectionLoadFailed } from "../../../components/ErrorBoundary";
-import { InstructionSettings } from "./instruction-settings";
 import { KoalaAccessEntry, koalaAccessBotSettings } from "../../../components/koala-access-panel";
 import { PagesList } from "../../../components/pages/PagesList";
 import { botProfilePatch } from "../../../lib/bots/bot-profile-patch";
@@ -37,16 +36,6 @@ import { lazyComponent } from "../../../lib/platform/preload-recovery";
 import { useSpaceQueries } from "../../../lib/query/query";
 import { errorText } from "../../../lib/query/user-error";
 import { ROUTINE_PREVIEW_COUNT, RoutineList } from "../../routines/RoutineList";
-import { AvatarStudioPopover } from "./avatar-studio-popover";
-import {
-  DescriptionGroup,
-  ModelRow,
-  PanelSection,
-  SettingsCard,
-  SwitchRow,
-  ToolsGroup,
-  VoiceRow,
-} from "./bot-settings-sections";
 import {
   KOALA_CARD_PREVIEWS,
   KoalaCardBack,
@@ -62,6 +51,17 @@ import {
   koalaPanelTabsClass,
 } from "../koala-check-tab";
 import { KoalaHead } from "../koala-look";
+import { AvatarStudioPopover } from "./avatar-studio-popover";
+import {
+  DescriptionGroup,
+  ModelRow,
+  PanelSection,
+  SettingsCard,
+  SwitchRow,
+  ToolsGroup,
+  VoiceRow,
+} from "./bot-settings-sections";
+import { InstructionSettings } from "./instruction-settings";
 
 const ScratchpadSection = lazyComponent(() =>
   import("../../space/ScratchpadSection").then((module) => module.ScratchpadSection),
@@ -614,6 +614,7 @@ function BotManagementSettings({
             // Koala, comparison v3 point B: an inner page has one way back, and its own title.
             <span data-koala-card-keys="">
               <KoalaCardBack onBack={() => onViewChange?.("settings")} />
+              {(view === "computer" || view === "checks") && headerButtons}
             </span>
           )
         }

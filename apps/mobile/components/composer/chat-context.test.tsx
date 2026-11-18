@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { resetI18nForTests } from "../../lib/i18n/i18n";
 import { lightTokens } from "@rakazo/ui-tokens";
 import type { ReactNode } from "react";
 import { act, createElement } from "react";
@@ -8,6 +7,7 @@ import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { imageArtifactUri } from "../../lib/artifacts/artifact-open";
+import { resetI18nForTests } from "../../lib/i18n/i18n";
 import { ReplyLine } from "../thread/reply-line";
 import { TimeSeparator } from "../thread/time-separator";
 import { ComposerReplyPreview } from "./composer-reply-preview";

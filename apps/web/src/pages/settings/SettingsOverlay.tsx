@@ -1,4 +1,3 @@
-import { koalaSpaceLabel } from "../shell/koala-look";
 import { useLingui } from "@lingui/react/macro";
 import { useTimeout } from "@rakazo/chat-ui/hooks";
 import type { BotAvatarSet, LabFeature, SpaceMemoryConfig } from "@rakazo/contracts";
@@ -26,8 +25,14 @@ import { desktopBridge } from "../../lib/platform/desktop";
 import type { RpcClient } from "../../lib/query/rpc";
 import { SpaceRpcProvider } from "../../lib/query/space-rpc";
 import { useEventListener } from "../../lib/use-event-listener";
+import {
+  KoalaSettingsBack,
+  KoalaSettingsList,
+  useKoalaSettingsSheet,
+} from "../koala-settings-sheet";
 import { ModelSettingsOverlay } from "../model-settings/ModelSettingsOverlay";
 import type { SettingsSpace } from "../shell/create-delete-dialogs";
+import { koalaSpaceLabel } from "../shell/koala-look";
 import type { SettingsSection } from "../shell/shell-overlay-url";
 import {
   ComputerSettingsPanel,
@@ -35,11 +40,6 @@ import {
   UpdatesSettingsPanel,
 } from "./AccountSettingsOverlay";
 import { BillingSettingsPanel } from "./BillingSettingsPanel";
-import {
-  KoalaSettingsBack,
-  KoalaSettingsList,
-  useKoalaSettingsSheet,
-} from "../koala-settings-sheet";
 import { LabsSettingsPanel } from "./LabsSettingsPanel";
 import { MemorySettingsOverlay } from "./MemorySettingsOverlay";
 import { MessagingSettingsPanel } from "./MessagingSettingsPanel";

@@ -1,4 +1,3 @@
-import { SpaceMemoryServerRow } from "../../components/SpaceMemoryServerRow";
 import { t } from "@lingui/core/macro";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { BotMcpServer, McpServer } from "@rakazo/contracts";
@@ -32,6 +31,7 @@ import {
   reachesOtherSpaces,
   useOwnSpaces,
 } from "../../components/integrations/space-availability";
+import { SpaceMemoryServerRow } from "../../components/SpaceMemoryServerRow";
 import { connectMcpOauth, MCP_OAUTH_CHANNEL } from "../../lib/integrations/mcp-connect";
 import { desktopBridge } from "../../lib/platform/desktop";
 import { useSpaceQueries } from "../../lib/query/query";

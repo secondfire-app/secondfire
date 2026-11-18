@@ -15,9 +15,9 @@ import { useBotProfileActions } from "../../../components/bots/bot-profile-menu"
 import { InboxListFooter } from "../../../components/inbox/inbox-render-item";
 import { ArchivedChatsRow, CompactRowsContext } from "../../../components/inbox/inbox-rows";
 import { createInboxStyles } from "../../../components/inbox/inbox-styles";
+import { resetI18nForTests } from "../../i18n/i18n";
 import type { loadAllArchivedChats } from "./archived-chats";
 import { notifyArchivedChatsChanged, onArchivedChatsChanged } from "./archived-chats";
-import { resetI18nForTests } from "../../i18n/i18n";
 import { useArchivedCount } from "./use-archived-count";
 
 type AlertButton = { text: string; onPress?: () => void };

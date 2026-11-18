@@ -7,8 +7,8 @@ import { flushSync } from "react-dom";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { rpc } from "../../../lib/query/rpc";
 import * as transcriptScroll from "../../../lib/chat/transcript-scroll";
+import { rpc } from "../../../lib/query/rpc";
 import { useShellShortcuts } from "../shell-shortcuts";
 import { Transcript } from "./transcript";
 

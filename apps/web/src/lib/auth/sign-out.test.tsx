@@ -12,9 +12,9 @@ import {
   writeComposerDraft,
 } from "../composer/composer-draft";
 import { COMPOSER_ENTER_TO_SEND_STORAGE_KEY } from "../composer/composer-enter-to-send-pref";
+import { UI_LOCALE_STORAGE_KEY } from "../locale/ui-locale";
 import { selectedSpaceId, selectSpace } from "../query/rpc";
 import { LOG_OUT_FAILED_KEY, signOut, syncLogOutFailure, useSignOut } from "./sign-out";
-import { UI_LOCALE_STORAGE_KEY } from "../locale/ui-locale";
 
 const { requestSignOut, endCallBeforeSignOut } = vi.hoisted(() => ({
   requestSignOut: vi.fn(),

@@ -1,9 +1,3 @@
-import { isKoalaEmailDraft } from "../../../components/koala-access-email";
-import { useKoalaTranscriptViewport } from "../koala-chat-viewport";
-import type { KoalaChatGreeting } from "../koala-chats-ui";
-import { KoalaChatTimelineLines } from "../koala-chats-ui";
-import { KoalaChatTranscriptNotice } from "../koala-chats-ui";
-import { koalaFrameMarks } from "../koala-look";
 import { i18n } from "@lingui/core";
 import { useLingui } from "@lingui/react/macro";
 import { useTimeout } from "@rakazo/chat-ui/hooks";
@@ -47,6 +41,7 @@ import {
 } from "react";
 import { ActiveBotGlyph } from "../../../components/ai/CollaborationMarker";
 import { VoiceChatCard } from "../../../components/call/VoiceChatCard";
+import { isKoalaEmailDraft } from "../../../components/koala-access-email";
 import {
   isDetachedRange,
   lastSelectedText,
@@ -60,6 +55,10 @@ import { projectPageCards } from "../../../lib/pages/page-cards";
 import type { createSpaceRpc } from "../../../lib/query/rpc";
 import { useEventListener } from "../../../lib/use-event-listener";
 import type { ImportSetupTarget } from "../bots/import-setup-card";
+import { useKoalaTranscriptViewport } from "../koala-chat-viewport";
+import type { KoalaChatGreeting } from "../koala-chats-ui";
+import { KoalaChatTimelineLines, KoalaChatTranscriptNotice } from "../koala-chats-ui";
+import { koalaFrameMarks } from "../koala-look";
 import { isEditableTarget } from "../shell-shortcuts";
 import { TimeSeparator, UnreadDivider } from "./chat-context";
 import { MessageView } from "./message-view";

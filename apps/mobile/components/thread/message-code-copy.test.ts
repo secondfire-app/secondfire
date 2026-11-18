@@ -2,8 +2,8 @@ import type { ComponentProps } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { MessageActionProps } from "./message-bubble";
 import { resetI18nForTests } from "../../lib/i18n/i18n";
+import type { MessageActionProps } from "./message-bubble";
 
 const mocks = vi.hoisted(() => ({
   setStringAsync: vi.fn(async (_text: string) => true),

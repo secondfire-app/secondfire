@@ -1,5 +1,3 @@
-import { adoptAccountUiLocale } from "../i18n/i18n";
-import { getExplicitUiLocale } from "../i18n/i18n";
 import { useLingui } from "@lingui/react/macro";
 import { isRetryableError, reportUiLocale } from "@rakazo/core";
 import { useRouter } from "expo-router";
@@ -20,7 +18,7 @@ import { errorText, loadFailureKind } from "../api/user-error";
 import { isPaywallShown } from "../billing/billing";
 import { forgetReferrals, rememberReferral } from "../billing/referral";
 import { checkDeviceTimezone } from "../i18n/device-timezone";
-import { getActiveUiLocale } from "../i18n/i18n";
+import { adoptAccountUiLocale, getActiveUiLocale, getExplicitUiLocale } from "../i18n/i18n";
 import { appBadgeGeneration } from "../notifications/app-badge";
 import { ensureOrganizations } from "../spaces/organizations";
 import { retainInboxValue } from "./inbox-retention";

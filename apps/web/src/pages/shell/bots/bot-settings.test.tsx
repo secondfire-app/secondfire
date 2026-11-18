@@ -556,9 +556,13 @@ it("shows installation-disabled tools as locked without saving them on the bot",
     expect(toggle!.parentElement!.textContent).toContain("Disabled for this entire installation.");
   }
   expect(onSave).not.toHaveBeenCalled();
-  const picker = container.querySelector<HTMLSelectElement>('[id$="-disabled-tools"]')!;
-  expect([...picker.options].map((option) => option.value)).not.toContain("save_shared_memory");
-  await submitToolName(picker, "web_search");
+  const picker = container.querySelector<HTMLElement>('[id$="-disabled-tools"]')!;
+  const offered = await toolOptions(picker);
+  expect(offered.map((option) => option.textContent)).not.toContain("Save shared memory");
+  const search = offered.find((option) => option.textContent === "Web search");
+  expect(search).toBeDefined();
+  await act(async () => search!.click());
+  await act(flush);
   expect(onSave).toHaveBeenCalledWith(
     expect.objectContaining({ disabledBuiltinTools: ["remember", "web_search"] }),
   );

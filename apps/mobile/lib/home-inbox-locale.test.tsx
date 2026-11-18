@@ -17,6 +17,7 @@ vi.mock("./api/api", () => ({
   rpc: state.rpc,
 }));
 vi.mock("./api/api-server", () => ({ selectInitialSpace: async () => true }));
+vi.mock("./i18n/device-timezone", () => ({ checkDeviceTimezone: async () => undefined }));
 vi.mock("./notifications/app-badge", () => ({ appBadgeGeneration: () => 0 }));
 vi.mock("./billing/billing", () => ({ isPaywallShown: () => false }));
 vi.mock("./spaces/organizations", () => ({ ensureOrganizations: async () => undefined }));

@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { resetI18nForTests } from "../i18n/i18n";
 import type { AccountSecurity } from "@rakazo/contracts";
 import { deferred, flush } from "@rakazo/core/test-async";
 import { notifyManager } from "@tanstack/react-query";
@@ -29,6 +28,7 @@ import {
 } from "../auth/api-auth";
 import { replaceWithSignIn } from "../auth/auth-routing";
 import { endCallBeforeSessionEnd } from "../calls/call-session";
+import { resetI18nForTests } from "../i18n/i18n";
 import { queryClient } from "../query/query";
 import { registerSettingsSheet } from "../settings/settings-sheet";
 import type * as ThreadFeedback from "../thread/send/thread-feedback";

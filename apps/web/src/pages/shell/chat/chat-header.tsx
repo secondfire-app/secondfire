@@ -1,5 +1,3 @@
-import { KoalaChatEndKeys } from "../koala-chat-top";
-import { KoalaChatNameMenu } from "../koala-chat-top";
 import { useLingui } from "@lingui/react/macro";
 import type { Bot, Group, ThreadSnapshot } from "@rakazo/contracts";
 import { BotAvatar, Button, GroupAvatar } from "@rakazo/ui-web";
@@ -10,6 +8,7 @@ import { IconTooltip } from "../../../components/IconTooltip";
 import { InviteDialog } from "../../../components/spaces/InviteDialog";
 import { WindowChrome } from "../../../components/WindowChrome";
 import { desktopBridge, windowChromeKind } from "../../../lib/platform/desktop";
+import { KoalaChatEndKeys, KoalaChatNameMenu } from "../koala-chat-top";
 
 /** The floating header over the transcript: navigation, the chat's name, call and invite. */
 export function ChatHeader({

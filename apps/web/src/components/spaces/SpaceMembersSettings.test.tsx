@@ -87,8 +87,10 @@ const space = { id: "space-shared", name: "Home" };
 
 let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
+let queryClient: QueryClient;
 
 beforeEach(() => {
+  queryClient = new QueryClient();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.clearAllMocks();
   host = document.createElement("div");
@@ -118,7 +120,7 @@ async function renderWith(members: SpaceMembers, onLeft = vi.fn()) {
   rpc.spaces.members.list.mockResolvedValue(members);
   await act(async () =>
     root.render(
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={queryClient}>
         <SpaceMembersSettings space={space} onLeft={onLeft} />
       </QueryClientProvider>,
     ),
@@ -264,7 +266,9 @@ it("keeps the fork invitation links separate and clears them when the space chan
   expect(rpc.consultantAdmin.invite).toHaveBeenCalledWith({ email: "giulia@example.test" });
   await act(async () =>
     root.render(
-      <SpaceMembersSettings space={{ id: "another", name: "Another" }} onLeft={vi.fn()} />,
+      <QueryClientProvider client={queryClient}>
+        <SpaceMembersSettings space={{ id: "another", name: "Another" }} onLeft={vi.fn()} />
+      </QueryClientProvider>,
     ),
   );
   expect(host.querySelectorAll("input")).toHaveLength(0);
@@ -323,7 +327,7 @@ it("never shows a Space's people once another Space is open, even after an add",
   rpc.spaces.members.list.mockReturnValue(loading.promise);
   await act(async () =>
     root.render(
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={queryClient}>
         <SpaceMembersSettings space={{ id: "space-other", name: "Work" }} onLeft={vi.fn()} />
       </QueryClientProvider>,
     ),

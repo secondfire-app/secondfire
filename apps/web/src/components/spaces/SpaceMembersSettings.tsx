@@ -226,7 +226,9 @@ export function SpaceMembersSettings({
             <Mail />
             <Trans>Invite by email</Trans>
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={consultants.openInvite}>Commercialista o collaboratore</DropdownMenuItem>
+          <DropdownMenuItem onClick={consultants.openInvite}>
+            Commercialista o collaboratore
+          </DropdownMenuItem>
           <DropdownMenuItem onClick={() => void invite()}>
             <Link />
             <Trans>Copy invite link</Trans>

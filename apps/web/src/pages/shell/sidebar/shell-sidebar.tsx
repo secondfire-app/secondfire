@@ -1,6 +1,3 @@
-import { KoalaActivityTitle } from "../../../components/koala-access-create";
-import { KoalaCompanyMenuItem } from "../../../components/koala-access-create";
-import { useKoalaCloseListOnOpenRow } from "../koala-menu";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot, Group, NavLink } from "@rakazo/contracts";
 import { accountDisplay } from "@rakazo/core";
@@ -18,6 +15,7 @@ import { useState } from "react";
 import { PasskeyOffer } from "../../../components/account/PasskeyOffer";
 import { useUsageHint } from "../../../components/billing/PlanUsage";
 import { useBilling } from "../../../components/billing/SubscriptionGate";
+import { KoalaActivityTitle, KoalaCompanyMenuItem } from "../../../components/koala-access-create";
 import { CreateOrganizationDialog } from "../../../components/spaces/CreateOrganizationDialog";
 import { InviteDialog } from "../../../components/spaces/InviteDialog";
 import { useSignOut } from "../../../lib/auth/sign-out";
@@ -28,6 +26,7 @@ import { switchOrganization, useOrganizations } from "../../../lib/spaces/organi
 import { ActivityList } from "../../space/ActivityList";
 import { SpaceSearchResults } from "../../space/SpaceSearch";
 import type { ChatMenuState } from "../chat/chat-context-menu";
+import { useKoalaCloseListOnOpenRow } from "../koala-menu";
 import type { Panel } from "../right-panel-state";
 import type { SettingsSection } from "../shell-overlay-url";
 import { SidebarFooter } from "./sidebar-footer";

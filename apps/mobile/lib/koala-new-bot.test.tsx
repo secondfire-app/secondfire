@@ -62,7 +62,9 @@ vi.mock("react-native", () => {
     BackHandler: { addEventListener: () => ({ remove: () => undefined }) },
   };
 });
+vi.mock("./platform/app-foreground", () => ({ useAppForeground: () => true }));
 vi.mock("expo-router", () => ({
+  useFocusEffect: () => undefined,
   Stack: { Screen: () => null },
   useLocalSearchParams: () => mocks.params,
   useRouter: () => ({ back: vi.fn(), dismiss: vi.fn(), push: vi.fn() }),
@@ -87,7 +89,17 @@ vi.mock("../components/native/native-action-button", () => ({
     createElement("button", { type: "button", onClick: onPress }, label),
 }));
 vi.mock("../components/native/sheet-header", () => ({ cancelHeaderOptions: () => ({}) }));
-vi.mock("./api/api", () => ({ rpc: vi.fn(async () => ({})) }));
+vi.mock("./api/api", () => ({
+  rpc: vi.fn(async () => ({})),
+  currentApiBase: () => "http://api.test",
+  selectedSpaceId: () => null,
+  captureApiRequestContext: async (spaceId: string | null = null) => ({
+    apiBase: "http://api.test",
+    sessionGeneration: 1,
+    headers: spaceId ? { "x-rakazo-space-id": spaceId } : {},
+  }),
+}));
+vi.mock("./api/session", () => ({ currentSessionGeneration: () => 1 }));
 vi.mock("./inbox/create-inbox-bot", () => ({
   askForModelBeforeFirstBot: async () => false,
   koalaRosterForSpace: (spaceId?: string) => mocks.roster(spaceId),

@@ -8,8 +8,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { PassThrough } from "node:stream";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { RunDocker } from "./docker-cli.js";
 import { startDesktopLocale } from "../i18n.js";
+import type { RunDocker } from "./docker-cli.js";
 import { STACK_ENV_TEMPLATE, STACK_WEB_URL_FILE } from "./local-stack.js";
 import { DownloadError } from "./mac-runtime.js";
 import type { NativeStackDeps, SpawnProcess } from "./native-stack.js";
@@ -699,9 +699,7 @@ describe("NativeStackController", () => {
     });
     const state = await new NativeStackController(deps).start();
     expect(state.phase).toBe("failed");
-    expect(state.message).toBe(
-      "Rakazo services did not start. Check the output below, then retry.",
-    );
+    expect(state.message).toBe("Koala services did not start. Check the output below, then retry.");
     expect(state.output).toContain("Postgres did not answer on 127.0.0.1:40000: read ECONNRESET");
     expect(runs.some((call) => call.args[0]?.endsWith("migrate-database.js"))).toBe(false);
   });

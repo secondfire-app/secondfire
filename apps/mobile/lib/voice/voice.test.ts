@@ -7,9 +7,9 @@ import * as Speech from "expo-speech";
 import { Platform } from "react-native";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { allowPromptedAiConsent, captureApiRequestContext, currentApiBase, rpc } from "../api/api";
+import { resetI18nForTests } from "../i18n/i18n";
 import { promptAiConsent } from "../settings/ai-consent";
 import { DEVICE_VOICE_KEY } from "./device-voice";
-import { resetI18nForTests } from "../i18n/i18n";
 import {
   activateVoiceAudio,
   createSpeechOwner,

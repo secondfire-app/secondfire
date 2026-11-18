@@ -482,3 +482,9 @@ I nove file PostgreSQL mirati sono verdi, con 51 prove riuscite, dopo la migrazi
 Il selettore continua a usare il catalogo Koala. Il controllo degli abbonamenti verifica localmente le credenziali personali come nel fork, distingue errori di lettura e accessi scaduti e permette di ricollegare la persona. I modelli di riserva conservano il collegamento scelto anche quando li legge un client precedente. Una modifica ambigua viene respinta. Un’offerta a credito, anche se salvata in passato, non viene usata né convertita in una connessione personale. Il gestore non fornisce chiavi per queste richieste.
 
 I controlli mirati coprono il rifiuto prima della lettura della chiave, due connessioni dello stesso fornitore, le preferenze dello spazio e il catalogo del selettore. La base del fork al commit `85cc46874` ha completato il confronto PostgreSQL senza errori (`confronto-base/esiti.txt`).
+
+## Pannello dell’agente, aspetto e telefono
+
+Le schede Computer e Controlli mantengono la freccia verso la scheda principale e permettono anche di chiudere subito il pannello. La prova delle due schede verifica entrambe le azioni. I menu dell’originale usano controlli personalizzati con tastiera e mantengono le capsule, le larghezze e i colori di Koala. La barra laterale mantiene il collegamento alle app. Gli aggiornamenti della memoria sul telefono viaggiano con la persona e lo spazio selezionati.
+
+Le prove di interfaccia sono state riallineate ai nuovi percorsi e ai controlli effettivi. Le regole grafiche del fork restano verificate. I 24 pacchetti compilano. Nei registri `prove10.log` e `prove11.log` sono distinte le prove del pannello e la ripetizione del selettore.

@@ -71,7 +71,7 @@ describe("a tap on an agent", () => {
     const roster = readFileSync(
       path.resolve(
         process.cwd().replace(/[\\/]apps[\\/]web$/, ""),
-        "apps/web/src/pages/shell/sidebar-roster.tsx",
+        "apps/web/src/pages/shell/sidebar/sidebar-roster.tsx",
       ),
       "utf8",
     );

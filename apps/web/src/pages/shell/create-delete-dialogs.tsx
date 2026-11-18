@@ -1,4 +1,3 @@
-import { useKoalaUseClear } from "../../components/koala-use-clear";
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { AccountItem, Bot, BotSection } from "@rakazo/contracts";
 import { botRemovalWarning } from "@rakazo/i18n/bot-removal";
@@ -19,6 +18,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Lock } from "lucide-react";
 import { useId, useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { useKoalaUseClear } from "../../components/koala-use-clear";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
 import { errorText } from "../../lib/query/user-error";

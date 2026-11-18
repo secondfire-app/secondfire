@@ -1,8 +1,3 @@
-import { KoalaComposerAttach } from "../koala-composer-space";
-import { KoalaComposerField } from "../koala-composer-space";
-import { KoalaComposerNoticeSlot } from "../koala-composer-space";
-import { KoalaComposerSpace } from "../koala-composer-space";
-import { MentionPeopleFailed } from "../koala-person-call-view";
 import { useLingui } from "@lingui/react/macro";
 import { useTimeout } from "@rakazo/chat-ui/hooks";
 import type { AgentSkillCatalogEntry, ThreadMessage } from "@rakazo/contracts";
@@ -57,6 +52,13 @@ import { useEventListener } from "../../../lib/use-event-listener";
 import { ComposerReplyPreview } from "../chat/chat-context";
 import type { PendingAttachment } from "../chat/chat-shared";
 import { previewMessageText } from "../chat/chat-shared";
+import {
+  KoalaComposerAttach,
+  KoalaComposerField,
+  KoalaComposerNoticeSlot,
+  KoalaComposerSpace,
+} from "../koala-composer-space";
+import { MentionPeopleFailed } from "../koala-person-call-view";
 import { isApplePlatform, isEditableTarget, primaryModifier } from "../shell-shortcuts";
 import { ComposerError } from "./composer-error";
 import { ComposerChip, ComposerMentionHighlights } from "./composer-mentions";

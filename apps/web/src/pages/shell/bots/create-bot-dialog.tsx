@@ -21,9 +21,9 @@ import { useRef, useState } from "react";
 import { useSave } from "../../../lib/query/query";
 import type { RpcClient } from "../../../lib/query/rpc";
 import { errorText } from "../../../lib/query/user-error";
-import { BotLookPicker } from "./avatar-studio-popover";
 import { KoalaSurpriseButton } from "../koala-appearance-picker";
 import { KoalaSheetClose, useKoalaNewAgentKoala } from "../koala-sheet";
+import { BotLookPicker } from "./avatar-studio-popover";
 
 export interface CreateBotDialogInput {
   name: string;
@@ -72,7 +72,11 @@ export function CreateBotDialog({
 
   function create() {
     if (!trimmed || submitting) return;
-    save.run({ name: trimmed, ...newBotLookInput(avatarSet, look), ...koalaCreationLook(koalaAppearance, chosen) });
+    save.run({
+      name: trimmed,
+      ...newBotLookInput(avatarSet, look),
+      ...koalaCreationLook(koalaAppearance, chosen),
+    });
   }
 
   return (

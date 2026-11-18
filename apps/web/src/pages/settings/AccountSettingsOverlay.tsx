@@ -1,6 +1,6 @@
-import { KOALA_ONLY_AVATARS } from "@rakazo/contracts";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { AccountSecurity, BotAvatarSet, SignInProvider } from "@rakazo/contracts";
+import { KOALA_ONLY_AVATARS } from "@rakazo/contracts";
 import {
   APP_LOCALE_LABELS,
   accountDisplay,

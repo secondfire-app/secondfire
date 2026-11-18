@@ -35,7 +35,7 @@ describe("desktop package metadata", () => {
     expect(packageJson.build?.linux?.icon).toBe("assets/koala-icon.png");
     for (const icon of ["koala-icon.ico", "koala-icon.png", "koala-icon-macos.png"])
       expect(
-        readFileSync(path.resolve(import.meta.dirname, "../assets", icon)).length,
+        readFileSync(path.resolve(import.meta.dirname, "../../assets", icon)).length,
       ).toBeGreaterThan(0);
     expect(packageJson.build?.copyright).not.toMatch(/rakazo/i);
     expect(packageJson.build?.dmg?.background).toBe("assets/koala-dmg-background.png");

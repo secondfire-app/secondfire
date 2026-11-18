@@ -1,4 +1,3 @@
-import { KoalaUseOrigin } from "../../components/koala-use-origin";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { ScratchpadItem } from "@rakazo/contracts";
 import { writeSaved } from "@rakazo/core/query";
@@ -6,6 +5,7 @@ import { Button, Checkbox, Input, SectionHeading } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, X } from "lucide-react";
 import { useState } from "react";
+import { KoalaUseOrigin } from "../../components/koala-use-origin";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 
 const NO_ITEMS: ScratchpadItem[] = [];

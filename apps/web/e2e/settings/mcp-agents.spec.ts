@@ -1,9 +1,9 @@
-import { openConnectApps } from "../helpers/helpers";
 import { expect, test } from "@playwright/test";
 import type { McpServer } from "@rakazo/contracts";
 import {
   captureScreenshot,
   completeOnboarding,
+  openConnectApps,
   openIntegrationsAdd,
   rpc,
   signup,
