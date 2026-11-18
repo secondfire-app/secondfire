@@ -328,3 +328,4 @@ Costruito dalla chat Codex dell'owner, riletto, corretto una volta, verificato e
 - 18/11 — Owner: «Procedi in autonomia».
 - 18/11 14:40 — Owner: «Perche non installi subito sul Mac così lo testo?». Aspetto v2 + koala definitivo installati nella copia dell'owner (`8e7311399`, fork `85cc46874`), con copia di sicurezza prima; dati intatti.
 - 18/11 15:20 — Owner sull'aggiornamento Rakazo: «Io tranne la memoria che è meglio la nostra installerei tuttotra dei primi 3». Accese le novità dei gruppi 1-3 (adattate alle barriere Koala), memoria Koala invariata, offerte e servizi a pagamento dell'originale spenti.
+- 18/11 20:40 — Aggiornamento Rakazo (280 commit, `7e851b0e5`) installato nella copia dell'owner (`0826704cd`) dopo verifica larga e copia di sicurezza; dati intatti. Fermo di circa 15 minuti per una barriera Koala da riapplicare.
