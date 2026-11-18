@@ -66,3 +66,32 @@ it("shows a result's agent as its koala and marks what the result is", async () 
   expect(fromScout?.querySelector("[data-koala-search-kind]")?.textContent).toBe("Message");
   expect(fromGroup?.querySelector("svg.koala-face")).toBeNull();
 });
+
+// Comparison v3, ritocco 22: before the words found, nothing when an agent wrote them and «You:»
+// when the person did; the chat's name is not said again under the same name. A file still says
+// whose it is.
+it("says «You:» before the person's own words, and never repeats the chat's name", async () => {
+  const sales: SearchHit = { ...message, title: "Vendite", botName: "Vendite" };
+  await act(async () =>
+    root.render(
+      <SpaceSearchResults
+        hits={[
+          { ...sales, messageId: "mine", fromYou: true },
+          { ...sales, messageId: "agent" },
+          { ...sales, kind: "file", title: "listino.pdf", messageId: undefined },
+        ]}
+        bots={[scout]}
+        loading={false}
+        error={null}
+        onRetry={() => {}}
+        onSelect={() => {}}
+      />,
+    ),
+  );
+  const [mine, agent, file] = [...container.querySelectorAll("[data-koala-search-hit]")];
+  expect(mine?.querySelector("[data-koala-search-from]")?.textContent).toBe("You:");
+  expect(mine?.textContent?.match(/Vendite/g)).toHaveLength(1);
+  expect(agent?.querySelector("[data-koala-search-from]")).toBeNull();
+  expect(agent?.textContent?.match(/Vendite/g)).toHaveLength(1);
+  expect(file?.querySelector("[data-koala-search-from]")?.textContent).toBe("Vendite");
+});

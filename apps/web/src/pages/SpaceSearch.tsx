@@ -58,6 +58,10 @@ export function SpaceSearchResults({
         const key = searchHitListKey(hit);
         const bot =
           hit.botId && !hit.groupId ? bots?.find((entry) => entry.id === hit.botId) : undefined;
+        // Koala, comparison v3 ritocco 22: before the words found, «You:» when the person wrote
+        // them; the chat's name only where the title does not already say it.
+        const place = hit.groupName ?? hit.botName;
+        const from = hit.fromYou ? t`You:` : place && place !== hit.title ? place : null;
         const row = (
           <button
             type="button"
@@ -90,9 +94,14 @@ export function SpaceSearchResults({
                 className="mt-0.5 flex min-w-0 gap-2 text-body-sm text-muted-foreground"
                 dir="auto"
               >
-                <span className="max-w-[40%] shrink-0 truncate text-foreground/75">
-                  {hit.groupName ?? hit.botName}
-                </span>
+                {from ? (
+                  <span
+                    data-koala-search-from=""
+                    className="max-w-[40%] shrink-0 truncate text-foreground/75"
+                  >
+                    {from}
+                  </span>
+                ) : null}
                 <span className="truncate">{hit.snippet}</span>
               </div>
             </div>

@@ -8463,6 +8463,7 @@ msgid "Name your Bot"
 msgstr "Botuna isim ver"
 
 #: apps/web/src/lib/roster-status.ts
+#: apps/web/src/pages/away-summary/AwaySummaryPage.tsx
 msgid "Needs an answer"
 msgstr "Yanıt bekliyor"
 
@@ -9134,7 +9135,6 @@ msgstr "Bildirim ayarları"
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/app/bot-settings.tsx
-#: apps/web/src/pages/shell/bot-panel.tsx
 #: apps/web/src/pages/shell/koala-card.tsx
 msgid "Notifications"
 msgstr "Bildirimler"
@@ -11682,7 +11682,6 @@ msgstr "Set child instructions"
 #: apps/web/src/pages/koala-settings-sheet.tsx
 #: apps/web/src/pages/MessagingSettingsPanel.tsx
 #: apps/web/src/pages/SettingsOverlay.tsx
-#: apps/web/src/pages/shell/bot-panel.tsx
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
 #: apps/web/src/pages/shell/shell-dialogs.tsx
 msgid "Settings"
@@ -14951,6 +14950,10 @@ msgstr "You write to {name} with your own access: {label}."
 #: apps/web/src/components/koala-access-company.tsx
 msgid "You, the owner and company administrators ({readers}) can read your private chats."
 msgstr "You, the owner and company administrators ({readers}) can read your private chats."
+
+#: apps/web/src/pages/SpaceSearch.tsx
+msgid "You:"
+msgstr "Sen:"
 
 #: apps/mobile/app/paywall.tsx
 msgid "You're all set"

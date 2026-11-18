@@ -329,9 +329,12 @@ async function querySpaceSearchForActor(
           blocks: Prisma.JsonValue;
           botId: string;
           botName: string;
+          role: string;
+          authorUserId: string | null;
         }>
       >`
-      SELECT m.id, m."threadId", m.seq, m.blocks, b.id AS "botId", b.name AS "botName"
+      SELECT m.id, m."threadId", m.seq, m.blocks, b.id AS "botId", b.name AS "botName",
+        m.role, m."authorUserId"
       FROM messages m
       INNER JOIN threads t ON t.id = m."threadId"
       INNER JOIN koala_chats_search_agents() b ON b.id = t."botId"
@@ -346,6 +349,7 @@ async function querySpaceSearchForActor(
       pushMessageHits(storedMessageBlocks(row), {
         botId: row.botId,
         botName: row.botName,
+        fromYou: writtenBy(row, actor),
         messageId: row.id,
         threadId: row.threadId,
         seq: row.seq,
@@ -367,9 +371,12 @@ async function querySpaceSearchForActor(
           blocks: Prisma.JsonValue;
           groupId: string;
           groupName: string;
+          role: string;
+          authorUserId: string | null;
         }>
       >`
-      SELECT m.id, m."threadId", m.seq, m.blocks, g.id AS "groupId", g.name AS "groupName"
+      SELECT m.id, m."threadId", m.seq, m.blocks, g.id AS "groupId", g.name AS "groupName",
+        m.role, m."authorUserId"
       FROM messages m
       INNER JOIN threads t ON t.id = m."threadId"
       INNER JOIN chat_groups g ON g.id = t."groupId"
@@ -386,6 +393,7 @@ async function querySpaceSearchForActor(
       pushMessageHits(storedMessageBlocks(row), {
         groupId: row.groupId,
         groupName: row.groupName,
+        fromYou: writtenBy(row, actor),
         messageId: row.id,
         threadId: row.threadId,
         seq: row.seq,
@@ -399,6 +407,12 @@ async function querySpaceSearchForActor(
   return [...conversationHits, ...contentHits].slice(0, SEARCH_LIMIT);
 }
 
+/** Koala (comparison v3, ritocco 22): the person searching wrote this message, as the away
+ *  summary tells the person's own messages (a user message with them as its author). */
+function writtenBy(row: { role: string; authorUserId: string | null }, actor: Actor): boolean {
+  return row.role === "user" && row.authorUserId === actor.userId;
+}
+
 function pushMessageHits(
   blocks: MessageBlock[],
   ctx: {
@@ -406,6 +420,7 @@ function pushMessageHits(
     botName?: string;
     groupId?: string;
     groupName?: string;
+    fromYou: boolean;
     messageId: string;
     threadId: string;
     seq: number;
@@ -418,6 +433,7 @@ function pushMessageHits(
     ? { groupId: ctx.groupId, groupName: ctx.groupName ?? "" }
     : { botId: ctx.botId!, botName: ctx.botName! };
   const title = ctx.groupId ? (ctx.groupName ?? "") : (ctx.botName ?? "");
+  const author = ctx.fromYou ? { fromYou: true as const } : {};
   let messageHit = false;
   for (const block of blocks) {
     if (block.kind !== "text") continue;
@@ -431,6 +447,7 @@ function pushMessageHits(
         messageId: ctx.messageId,
         threadId: ctx.threadId,
         seq: ctx.seq,
+        ...author,
       });
       messageHit = true;
     }
@@ -445,6 +462,7 @@ function pushMessageHits(
           threadId: ctx.threadId,
           seq: ctx.seq,
           url,
+          ...author,
         });
       }
     }
@@ -458,6 +476,7 @@ function pushMessageHits(
       messageId: ctx.messageId,
       threadId: ctx.threadId,
       seq: ctx.seq,
+      ...author,
     });
   }
 }
