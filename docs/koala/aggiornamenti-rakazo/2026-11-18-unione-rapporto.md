@@ -458,3 +458,9 @@ Chi guida ha deciso che una routine avviata da un evento deve mostrare azione, d
 Il trasporto web pubblico contatta solo l’indirizzo approvato, senza credenziali, inoltro a fornitori o reindirizzamenti automatici. Il successivo indirizzo genera una nuova domanda. Cinque prove mirate sono passate, compresi il tentativo di sostituire l’indirizzo, il reindirizzamento e il rifiuto del consenso permanente. I 24 pacchetti hanno superato il controllo dei tipi. La serie completa dei tre file conta 533 prove passate, comprese le regole pregresse, i sottodomini distinti e il testo libero che tenta di rispondere. Registri in `consenso-serie-ultima.log` e `tipi-serie3.log`.
 
 La verifica integrale su `8e34b0b50` ha dato installazione e tipi verdi, lint e le due serie Vitest rossi. Nella serie normale sono passate 30.859 prove e sono fallite 316. L’aggiornatore ha avuto 35 prove fallite e cinque dei sei controlli dell’installatore sono passati. Il sesto ha rilevato l’assenza della chiave separata per l’aggiornatore nella configurazione di esempio. I registri sono in `verifica-integrale/`.
+
+## Installatore e contenitori del fork
+
+Il modello di configurazione dell’installatore genera anche la chiave separata dell’aggiornatore opzionale. L’intervallo degli aggiornamenti programmati resta zero. Le immagini puntano al registro locale e i test di ripristino usano un’origine fittizia esplicitamente configurata. L’API conserva le impostazioni necessarie per l’email già configurata. Il processo che esegue i lavori non riceve quelle credenziali. La voce ospitata resta disattivata.
+
+Sono passate 247 delle 248 prove dell’aggiornatore. L’unica rossa è la prova Linux documentata di apt-security. Anche il sesto controllo dell’installatore, relativo alla chiave separata, ora passa su dati temporanei. Registri in `updater-4.log`, `chiave3.log` e `tipi3b.log` (24 pacchetti).

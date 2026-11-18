@@ -11,8 +11,9 @@ import { resolveUpdaterConfig } from "./updater-logic.js";
 
 const older = "1".repeat(40);
 const newer = "2".repeat(40);
-const appImage = "ghcr.io/elie222/rakazo/app";
-const computerImage = "ghcr.io/elie222/rakazo/computer";
+const releaseRepo = "https://github.com/koala-example/koala";
+const appImage = "localhost/koala-local/app";
+const computerImage = "localhost/koala-local/computer";
 const cachePrefix = `cached-${createHash("sha256").update("cache-test").digest("hex").slice(0, 16)}-`;
 const cachedOlder = `${cachePrefix}${"1".repeat(64)}`;
 const cachedNewer = `${cachePrefix}${"2".repeat(64)}`;
@@ -29,6 +30,7 @@ async function fixture(env: string, commit: string, computers = false) {
   await writeFile(envFile, env);
   const config = resolveUpdaterConfig({
     RAKAZO_DEPLOY_DIR: dir,
+    RAKAZO_UPDATE_RELEASE_REPO: releaseRepo,
     RAKAZO_UPDATER_TOKEN: token,
     COMPOSE_PROJECT_NAME: "cache-test",
   });
@@ -491,7 +493,7 @@ describe("scheduled release state and recovery", () => {
     const response = await subject.app.request("/apply", {
       method: "POST",
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: JSON.stringify({ repoUrl: "https://github.com/elie222/rakazo", branch: "main" }),
+      body: JSON.stringify({ repoUrl: releaseRepo, branch: "main" }),
     });
     expect(response.status).toBe(400);
     expect(await response.text()).toContain("Could not verify the supervisor's computer image");
@@ -730,7 +732,7 @@ describe("scheduled release state and recovery", () => {
     const result = await subject.app.request("/apply", {
       method: "POST",
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: JSON.stringify({ repoUrl: "https://github.com/elie222/rakazo", branch: "main" }),
+      body: JSON.stringify({ repoUrl: releaseRepo, branch: "main" }),
     });
     await expect(result.json()).resolves.toMatchObject({ ok: false, restart: "not-required" });
     expect(
@@ -756,7 +758,7 @@ describe("scheduled release state and recovery", () => {
     const applied = await subject.app.request("/apply", {
       method: "POST",
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: JSON.stringify({ repoUrl: "https://github.com/elie222/rakazo", branch: "main" }),
+      body: JSON.stringify({ repoUrl: releaseRepo, branch: "main" }),
     });
     await expect(applied.json()).resolves.toMatchObject({ ok: true });
     expect(await subject.env()).toContain(`RAKAZO_COMPUTER_IMAGE_TAG_PREVIOUS=${cachedOlder}\n`);
