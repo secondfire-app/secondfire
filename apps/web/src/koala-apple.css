@@ -3665,7 +3665,7 @@ section[data-koala-away-page] [data-koala-away-group] > h2 > span {
    column keeps the product's width (316: its resize tests are built on it) and still widens
    by dragging; the double attribute outweighs the first look's 36px keys. In the Mac app the
    capsule starts at 84, after the traffic lights; in full screen it comes back to 14. There
-   the column starts at 326 (bots-sidebar-pref.ts), so the name keeps the room of 15 letters. */
+   the column starts at 326 (bots-sidebar-pref.ts), so the name has the room of 15 letters. */
 @media (min-width: 768px) {
   [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]) {
     border-width: 0;
@@ -3688,12 +3688,14 @@ section[data-koala-away-page] [data-koala-away-group] > h2 > span {
     max-width: calc(100% - 80px);
   }
   /* The traffic lights are always at the window's left: the room for them is a physical left,
-     and only where the column is at the left (not in a right-to-left language). */
+     and only where the column is at the left (not in a right-to-left language). The capsule
+     may come 7 from «+», not 8: at 326 that gives the name 118, and the 15 letters of
+     «Amministrazione» ask for 117.2 (comparison v4, point D). */
   html[data-koala-mac]:not([data-koala-full-screen], [dir="rtl"])
     [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
     [data-koala-company] {
     left: 84px;
-    max-width: calc(100% - 150px);
+    max-width: calc(100% - 149px);
   }
   [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]) [data-koala-menu-keys] {
     position: static;
