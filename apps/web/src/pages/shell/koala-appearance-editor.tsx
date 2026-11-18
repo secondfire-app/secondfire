@@ -1,9 +1,14 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { BotAvatarSet, KoalaAppearance } from "@rakazo/contracts";
-import { BOT_COLOR_LIST, koalaAppearanceForIndex } from "@rakazo/contracts";
+import {
+  BOT_COLOR_LIST,
+  convertKoalaAppearance,
+  DEFAULT_KOALA_APPEARANCE,
+} from "@rakazo/contracts";
 import { koalaAppearanceLabels } from "@rakazo/i18n/koala-appearance";
-import { BotLookPicker } from "./koala-appearance-picker";
+import { BotLookPicker, KoalaSurpriseButton } from "./koala-appearance-picker";
+import { useKoalaRoster } from "./koala-roster";
 
 export { BotLookPicker } from "./koala-appearance-picker";
 
@@ -21,7 +26,7 @@ import {
   TabsContent,
 } from "@rakazo/ui-web";
 import { Button } from "@rakazo/ui-web/components/ui/button";
-import { Pencil, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import type { ClipboardEvent, DragEvent } from "react";
 import { useRef, useState } from "react";
 
@@ -39,6 +44,11 @@ export interface AvatarStudioPopoverProps {
     koalaAppearance?: KoalaAppearance,
   ) => void | Promise<void>;
   disabled?: boolean;
+}
+
+/** Koala fork: a saved look as this version draws it; a value it does not know is the starting koala. */
+function savedAppearance(appearance: KoalaAppearance | undefined): KoalaAppearance {
+  return appearance ? convertKoalaAppearance(appearance) : DEFAULT_KOALA_APPEARANCE;
 }
 
 // off-scale: the approved compact photo action specifies a 12.5 px label.
@@ -60,19 +70,18 @@ export function KoalaAppearanceEditor({
   const [draftPhoto, setDraftPhoto] = useState<string | null>(
     botLookState(value).photo ? value : null,
   );
-  const [draftAppearance, setDraftAppearance] = useState(
-    koalaAppearance ?? koalaAppearanceForIndex(0),
-  );
+  const [draftAppearance, setDraftAppearance] = useState(savedAppearance(koalaAppearance));
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const labels = koalaAppearanceLabels();
+  const roster = useKoalaRoster(identity);
   const colorDef = BOT_COLOR_LIST.find(
     (option) => option.hex.toLowerCase() === draftColor.toLowerCase(),
   );
   function openEditor() {
     setDraftColor(defaultBotAvatarValue(value));
     setDraftPhoto(botLookState(value).photo ? value : null);
-    setDraftAppearance(koalaAppearance ?? koalaAppearanceForIndex(0));
+    setDraftAppearance(savedAppearance(koalaAppearance));
     setActiveTab("bot");
     setSaveError(false);
     setOpen(true);
@@ -169,9 +178,6 @@ export function KoalaAppearanceEditor({
           avatarSet={avatarSet}
           koalaAppearance={koalaAppearance}
         />
-        <div className="absolute -right-1 -bottom-1 flex size-6 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-md opacity-0 transition group-hover:scale-110 group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100">
-          <Pencil size={12} strokeWidth={2.2} />
-        </div>
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
@@ -185,7 +191,7 @@ export function KoalaAppearanceEditor({
               <Trans>Appearance</Trans>
             </DialogTitle>
             <DialogDescription className="sr-only">
-              <Trans>Choose ears, nose and color for your agent.</Trans>
+              <Trans>Choose ears, nose, fur and color for your agent.</Trans>
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-6 p-7 sm:flex-row sm:gap-5">
@@ -202,6 +208,7 @@ export function KoalaAppearanceEditor({
                 {[
                   labels.ears[draftAppearance.ears],
                   labels.noses[draftAppearance.nose].toLocaleLowerCase(),
+                  labels.furs[draftAppearance.fur].toLocaleLowerCase(),
                   !draftPhoto && colorDef
                     ? labels.colors[colorDef.id]?.toLocaleLowerCase()
                     : undefined,
@@ -209,6 +216,18 @@ export function KoalaAppearanceEditor({
                   .filter(Boolean)
                   .join(", ")}
               </div>
+              {/* Koala fork: «A sorpresa» sits under the large koala. */}
+              {draftPhoto ? null : (
+                <div className="mt-3">
+                  <KoalaSurpriseButton
+                    roster={roster}
+                    onPick={(look) => {
+                      setDraftColor(look.color);
+                      setDraftAppearance(look.koalaAppearance);
+                    }}
+                  />
+                </div>
+              )}
               {draftPhoto ? (
                 <Button variant="ghost" size="sm" onClick={() => setDraftPhoto(null)}>
                   <Trans>Use Koala</Trans>

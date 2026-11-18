@@ -11,6 +11,8 @@ const packageJson = JSON.parse(
     appId?: string;
     copyright?: string;
     dmg?: { background?: string };
+    win?: { icon?: string };
+    linux?: { icon?: string };
     mac?: {
       icon?: string;
       extendInfo?: Record<string, string>;
@@ -28,6 +30,13 @@ describe("desktop package metadata", () => {
   it("installs as our own app, with the koala icon and no name of the original", () => {
     expect(packageJson.build?.appId).toBe("com.koalamanager.desktop");
     expect(packageJson.build?.mac?.icon).toBe("assets/koala-icon-macos.png");
+    // Koala fork: Windows and Linux get the koala too, drawn by scripts/koala-icons.mts.
+    expect(packageJson.build?.win?.icon).toBe("assets/koala-icon.ico");
+    expect(packageJson.build?.linux?.icon).toBe("assets/koala-icon.png");
+    for (const icon of ["koala-icon.ico", "koala-icon.png", "koala-icon-macos.png"])
+      expect(
+        readFileSync(path.resolve(import.meta.dirname, "../assets", icon)).length,
+      ).toBeGreaterThan(0);
     expect(packageJson.build?.copyright).not.toMatch(/rakazo/i);
     expect(packageJson.build?.dmg?.background).toBe("assets/koala-dmg-background.png");
     const speech = readFileSync(

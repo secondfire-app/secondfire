@@ -26,6 +26,7 @@ import {
 import type { RefObject } from "react";
 import { IconTooltip } from "../../components/IconTooltip";
 import type { BotsSidebarDensity } from "../../lib/bots-sidebar-density-pref";
+import { koalaRosterFallback, koalaRosterWaiting } from "../../lib/koala-roster-line";
 import {
   compactRosterStatusLabel,
   rosterHasUndismissedRunError,
@@ -33,8 +34,9 @@ import {
 } from "../../lib/roster-status";
 import type { ChatMenuState } from "./chat-context-menu";
 import { ChatMenu } from "./chat-context-menu";
-import { KoalaChatsRows, KoalaRetainedAgents } from "./koala-chats-ui";
+import { KoalaRetainedAgents } from "./koala-chats-ui";
 import { koalaAgentsHeading } from "./koala-look";
+import { KoalaChatCount, KoalaRowMenuKey, useKoalaAgentRow } from "./koala-menu";
 import { SavedPersonCallIndicator } from "./koala-person-calls";
 import type { RosterDropAction, RosterDropTarget } from "./roster-drop";
 import type { sidebarGroupsForSpaces } from "./space-sidebar";
@@ -101,6 +103,8 @@ export function SidebarRoster({
 }) {
   useRedrawAtMidnight();
   const { t } = useLingui();
+  // Koala: the koala's size on a row (larger on a phone's full-page list).
+  const koalaRow = useKoalaAgentRow();
   return (
     <>
       {sidebarGroups.map((savedGroup, groupIndex) => {
@@ -291,11 +295,15 @@ export function SidebarRoster({
                       ? t`Error`
                       : compactRosterStatusLabel(item.chat.status)
                     : null;
+                // Koala, decision G: an agent waiting for the person says so before its preview.
+                const waitingLabel =
+                  item.kind === "bot" ? koalaRosterWaiting(item.chat.status) : null;
                 const rosterLine = compact
                   ? compactStatusLabel
                   : (workStatusLabel ??
+                    waitingLabel ??
                     (item.kind === "bot"
-                      ? item.chat.preview || (item.chat.status !== "idle" ? item.chat.status : "")
+                      ? item.chat.preview || koalaRosterFallback(item.chat.status)
                       : item.chat.preview ||
                         item.chat.members.map((member) => member.name).join(", ")));
                 const rowDropTarget: RosterDropTarget | null =
@@ -320,7 +328,7 @@ export function SidebarRoster({
                       koalaAppearance={item.chat.koalaAppearance}
                       color={item.chat.color}
                       identity={item.chat.id}
-                      size={mini ? 40 : compact ? 28 : 38}
+                      size={koalaRow.avatar(mini, compact)}
                       status={item.chat.status}
                     />
                   ) : (
@@ -330,7 +338,7 @@ export function SidebarRoster({
                           ? (activeSnapshot.members ?? item.chat.members)
                           : item.chat.members
                       }
-                      size={mini ? 40 : compact ? 28 : 38}
+                      size={koalaRow.avatar(mini, compact)}
                     />
                   );
                 const chatTrigger = (
@@ -338,6 +346,7 @@ export function SidebarRoster({
                     render={<button type="button" />}
                     draggable={item.kind === "bot"}
                     data-roster-bot-id={item.kind === "bot" ? item.chat.id : undefined}
+                    data-koala-row={mini ? undefined : "agent"}
                     data-roster-unread={item.chat.unread ? "true" : undefined}
                     data-roster-error={rowError && (compact || mini) ? "true" : undefined}
                     aria-current={selected ? "page" : undefined}
@@ -468,6 +477,7 @@ export function SidebarRoster({
                             <span
                               dir="auto"
                               data-roster-bot-name={item.kind === "bot" ? "" : undefined}
+                              data-koala-row-name
                               className={`max-w-full shrink-0 truncate text-body-sm text-foreground ${
                                 item.chat.unread ? "font-semibold" : "font-medium"
                               }`}
@@ -480,7 +490,7 @@ export function SidebarRoster({
                               </span>
                             ) : null}
                           </div>
-                          <div className="flex shrink-0 items-center gap-1.5">
+                          <div data-koala-row-side className="flex shrink-0 items-center gap-1.5">
                             {item.woke ? (
                               <span
                                 data-roster-woke
@@ -508,6 +518,7 @@ export function SidebarRoster({
                                 className="inline-block h-2 w-2 rounded-full bg-unread"
                               />
                             </SavedPersonCallIndicator>
+                            {item.kind === "bot" ? <KoalaChatCount botId={item.chat.id} /> : null}
                           </div>
                         </div>
                         {compact ? (
@@ -537,6 +548,8 @@ export function SidebarRoster({
                           <div
                             dir="auto"
                             data-roster-preview={!workStatusLabel ? "true" : undefined}
+                            data-koala-row-line
+                            data-koala-row-waiting={waitingLabel ? "" : undefined}
                             className={`mt-1 truncate text-label ${
                               workStatusLabel
                                 ? "font-semibold text-status-working"
@@ -580,9 +593,7 @@ export function SidebarRoster({
                         chatTrigger
                       )}
                     </ChatMenu>
-                    {!mini && selected && item.kind === "bot" ? (
-                      <KoalaChatsRows botId={item.chat.id} />
-                    ) : null}
+                    {!mini ? <KoalaRowMenuKey name={item.chat.name} /> : null}
                   </div>
                 );
               })}
@@ -600,7 +611,8 @@ function headerName(group: { title?: string | null; subtitle?: string }): string
   return group.subtitle ? `${group.title}, ${group.subtitle}` : (group.title ?? "");
 }
 
-function formatRosterTime(isoDate?: string | null): string {
+/** Koala: exported for the capsule menu's chats, which say their time as the list does. */
+export function formatRosterTime(isoDate?: string | null): string {
   if (!isoDate) return "";
   try {
     const d = new Date(isoDate);

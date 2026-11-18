@@ -18,6 +18,8 @@ export const SearchHitSchema = z
     artifactId: Id.optional(),
     routineId: Id.optional(),
     url: z.string().optional(),
+    /** Koala: the person searching wrote this message (comparison v3, ritocco 22). */
+    fromYou: z.literal(true).optional(),
   })
   .superRefine((input, ctx) => {
     const hasBot = Boolean(input.botId);

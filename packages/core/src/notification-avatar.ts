@@ -16,8 +16,7 @@ import {
   SHIPPED_BOT_AVATAR_VIEWBOX,
   shippedBotAvatarShapePath,
 } from "./bot-avatar-shapes.js";
-import { koalaLogoParts } from "./koala-forms.js";
-import { KOALA_LOGO_BACKGROUND, KOALA_LOGO_TONES, koalaLogoNoseColor } from "./koala-logo.js";
+import { koalaSvg } from "./koala-forms.js";
 import { logoAvatarTraits } from "./logo-avatar-traits.js";
 
 /** A static notification portrait, with the same identity, saved photo and silhouette as chat. */
@@ -42,18 +41,14 @@ export function notificationAvatarSource(bot: {
     viewBox = SHIPPED_BOT_AVATAR_VIEWBOX;
     body = `<path d="${shippedBotAvatarShapePath(parsed.shapeIndex)}" fill="${color}"/>${barEyes(SHIPPED_BOT_AVATAR_EYES, botEyeInk(color, lightTokens))}`;
   } else if (KOALA_ONLY_AVATARS || bot.avatarSet === "rakazo") {
-    const fill = logoAvatarTraits(bot.id, color).color;
-    const tones = KOALA_LOGO_TONES;
-    const nose = koalaLogoNoseColor(bot.id, fill);
-    viewBox = "0 0 56 56";
-    const polygons = koalaLogoParts(bot.koalaAppearance)
-      .flatMap((part) => part.polygons.map((polygon) => ({ ...polygon, part: part.name })))
-      .map(
-        ({ tone, points, part }) =>
-          `<polygon points="${points}" fill="${tone === "fondo" ? (part === "naso" ? nose : KOALA_LOGO_BACKGROUND) : tones[tone]}"/>`,
-      )
-      .join("");
-    body = `<rect width="56" height="56" rx="12" fill="${KOALA_LOGO_BACKGROUND}"/><g transform="translate(4 4) scale(0.8571428571)">${polygons}</g>`;
+    // Koala fork: the same koala as in the app, on its dark tile (the push is flattened on white).
+    return `data:image/svg+xml,${encodeURIComponent(
+      koalaSvg({
+        appearance: bot.koalaAppearance,
+        color: logoAvatarTraits(bot.id, color).color,
+        size: 96,
+      }),
+    )}`;
   } else {
     const seed = avatarIdentitySeed(bot.id);
     viewBox = ORGANIC_AVATAR_VIEWBOX;

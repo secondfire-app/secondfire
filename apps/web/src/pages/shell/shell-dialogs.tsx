@@ -338,6 +338,7 @@ export function ShellDialogs({
       {createBotOpen ? (
         <CreateBotDialog
           avatarSet={botAvatarSet}
+          roster={bots}
           onCancel={() => setCreateBotOpen(false)}
           onCreate={createBot}
         />

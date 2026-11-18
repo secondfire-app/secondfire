@@ -91,30 +91,38 @@ function ComputerPreview({
     (!computer || computer.state === "stopped" || computer.state === "suspended");
   const rowClass = "flex min-h-14 items-center gap-3 rounded-xl bg-muted/50 px-4 text-body";
   // The bot stands in for its screen: a live screen here would hold the computer awake.
+  // Koala (comparison v3, point B): the agent's own koala at 44, asleep when the computer is.
   const tile = (asleep: boolean) => (
     <span aria-hidden className="relative shrink-0">
       <BotAvatar
         avatarSet={bot.avatarSet}
         color={bot.color}
         identity={bot.id}
-        size={28}
-        className={asleep ? "opacity-50 grayscale" : undefined}
+        koalaAppearance={bot.koalaAppearance}
+        size={44}
+        state={asleep ? "dorme" : undefined}
       />
-      {asleep ? (
-        <span className="absolute -end-2 -top-1.5 text-caption font-medium leading-none text-muted-foreground/70">
-          z<sup>z</sup>
-        </span>
-      ) : null}
     </span>
   );
   if (idle) {
     return (
-      <div data-testid="computer-preview" data-state="idle" className={rowClass}>
+      <div
+        data-testid="computer-preview"
+        data-state="idle"
+        data-koala-computer-row=""
+        className={rowClass}
+      >
         {tile(true)}
         <span className="min-w-0 flex-1 text-muted-foreground">
           <Trans>Asleep</Trans>
         </span>
-        <Button variant="secondary" size="sm" data-testid="computer-preview-open" onClick={onOpen}>
+        <Button
+          variant="secondary"
+          size="sm"
+          data-testid="computer-preview-open"
+          data-koala-computer-key=""
+          onClick={onOpen}
+        >
           <Trans>Wake</Trans>
         </Button>
       </div>
@@ -130,7 +138,12 @@ function ComputerPreview({
     !showingRecoveryHint
   ) {
     return (
-      <div data-testid="computer-preview" data-state="running" className={rowClass}>
+      <div
+        data-testid="computer-preview"
+        data-state="running"
+        data-koala-computer-row=""
+        className={rowClass}
+      >
         {tile(false)}
         <span className="min-w-0 flex-1 text-muted-foreground">
           {computerOpen ? <Trans>Open in full window</Trans> : <Trans>Awake</Trans>}
@@ -140,6 +153,7 @@ function ComputerPreview({
             variant="secondary"
             size="sm"
             data-testid="computer-preview-open"
+            data-koala-computer-key=""
             onClick={onOpen}
           >
             <Trans>Open</Trans>

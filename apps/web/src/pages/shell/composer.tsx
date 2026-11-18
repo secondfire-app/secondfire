@@ -746,6 +746,7 @@ const ComposerBody = memo(function Composer({
       <div
         ref={composerBarRef}
         data-testid="composer-bar"
+        data-koala-composer-bar={docked ? "docked" : "chat"}
         data-expanded={expanded}
         className={`grid grid-cols-[auto_minmax(0,1fr)_auto] content-end items-center rounded-[26px] border border-border pe-2.5 ps-3 transition-colors focus-within:border-input ${
           docked ? "bg-card" : "bg-background dark:bg-card"

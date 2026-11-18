@@ -6,6 +6,7 @@ import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RpcClient } from "../../lib/rpc";
+import { KoalaChatSharingPill } from "./koala-chat-top";
 import { KoalaChatSharingSheet } from "./koala-chats-sharing";
 import {
   KoalaChatHeading,
@@ -240,9 +241,20 @@ describe("chat list and sharing", () => {
         list: { data: { multiPerson } },
         setSheet: vi.fn(),
       };
+      // The pill stays fixed under the capsule with the agent's name, not in the scrolling
+      // history: who writes always sees whether the chat is shared.
+      await act(async () => root.render(<KoalaChatSharingPill />));
+      const pill = host.querySelector<HTMLButtonElement>("button[data-koala-chat-sharing]");
+      expect(Boolean(pill)).toBe(multiPerson);
+      if (!pill) continue;
+      expect(pill.textContent).toBe(shared ? "Shared" : "Private");
+      expect(pill.getAttribute("data-koala-chat-sharing")).toBe(shared ? "shared" : "private");
+      await act(async () => pill.click());
+      expect(
+        (context.state as { setSheet: ReturnType<typeof vi.fn> }).setSheet,
+      ).toHaveBeenCalledWith(true);
       await act(async () => root.render(<KoalaChatHeading />));
-      expect(Boolean(host.querySelector("button"))).toBe(multiPerson);
-      if (multiPerson) expect(host.textContent).toContain(shared ? "Shared" : "Private");
+      expect(host.querySelector("button")).toBeNull();
     }
   });
   it("keeps retained chats read-only and removes the new-chat action", async () => {
@@ -343,6 +355,10 @@ describe("chat list and sharing", () => {
       ),
     );
     const greeting = host.querySelector("[data-koala-empty-chat]")!;
+    // The definitive koala greets in its own «saluta» state (koala-face.tsx's interface).
+    expect(greeting.querySelector(".koala-greeting-koala")?.getAttribute("data-stato")).toBe(
+      "saluta",
+    );
     expect(greeting.querySelector(".koala-greeting-title")?.textContent).toBe("Hi Marta");
     expect(greeting.querySelector(".koala-greeting-question")?.textContent).toBe(
       "What do you ask Legale?",

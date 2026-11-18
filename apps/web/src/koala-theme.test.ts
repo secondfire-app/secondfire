@@ -13,48 +13,17 @@ const theme = read("apps/web/src/koala-theme.css");
 
 /** [the file that must still carry the hook, the hook as written there, the selector that needs it] */
 const hooks: Array<[file: string, hook: string, selector: string]> = [
-  // The line where one writes.
-  ["apps/web/src/pages/shell/composer.tsx", "size-8", "button.size-8"],
-  [
-    "apps/web/src/pages/shell/composer.tsx",
-    'data-testid="composer-bar"',
-    '[data-testid="composer-bar"]',
-  ],
-  [
-    "apps/web/src/pages/shell/composer.tsx",
-    '"bg-background dark:bg-card"',
-    '[data-testid="composer-bar"].bg-background',
-  ],
-  ["apps/web/src/pages/shell/composer.tsx", 'docked ? "p-0"', ".koala-composer:not(.p-0)"],
-  ["apps/web/src/pages/shell/composer.tsx", "data-expanded={expanded}", '[data-expanded="false"]'],
-  ["apps/web/src/pages/shell/composer-parts.tsx", "size-8", "button.size-8"],
-  [
-    "apps/web/src/components/composer/HoldToTalk.tsx",
-    "size-8 shrink-0 touch-none",
-    "button.size-8.touch-none",
-  ],
-  [
-    "apps/web/src/components/composer/HoldToTalk.tsx",
-    "bg-destructive-fill",
-    ":not(.bg-destructive-fill)",
-  ],
   // The shared secondary button and the grey boxes of the agent's panel.
   [
     "packages/ui-web/src/components/ui/button.tsx",
     "bg-secondary text-secondary-foreground",
     '[data-slot="button"].bg-secondary',
   ],
-  ["apps/web/src/pages/shell/bot-panel.tsx", "bg-muted/50", ".bg-muted\\/50"],
   ["apps/web/src/pages/shell/bot-settings-sections.tsx", "bg-muted/50", ".bg-muted\\/50"],
   ["apps/web/src/pages/shell/computer-panel.tsx", "bg-muted/50", ".bg-muted\\/50"],
   ["apps/web/src/pages/RoutineList.tsx", "bg-muted/50", ".bg-muted\\/50"],
   ["apps/web/src/pages/KnowledgeSection.tsx", "bg-muted/50", ".bg-muted\\/50"],
   ["apps/web/src/pages/ScratchpadSection.tsx", "bg-muted/50", ".bg-muted\\/50"],
-  [
-    "apps/web/src/pages/shell/bot-panel.tsx",
-    'data-testid="bot-profile-header"',
-    '[data-testid="bot-profile-header"]',
-  ],
   // The side panel: the head reaches its edges from the 20px the panel pads with.
   ["apps/web/src/pages/shell/side-panel.tsx", "data-koala-panel-box", "[data-koala-panel-box]"],
   ["apps/web/src/pages/shell/side-panel.tsx", "px-5 py-[17px]", "margin-inline: -12px"],
@@ -65,19 +34,9 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
   ],
   // Heads, menu, pop-ups.
   [
-    "apps/web/src/pages/shell/chat-header.tsx",
-    "data-koala-chat-header",
-    "[data-koala-chat-header] > div > button",
-  ],
-  [
-    "apps/web/src/pages/shell/chat-header.tsx",
-    'data-testid="bot-settings-trigger"',
-    '[data-testid="bot-settings-trigger"]',
-  ],
-  [
     "apps/web/src/pages/shell/sidebar-header.tsx",
     "data-koala-menu-head",
-    "[data-koala-menu-head] > div:last-child button",
+    '[data-koala-menu="column"] [data-koala-menu-head] > div:last-child button',
   ],
   [
     "apps/web/src/components/SidebarFooter.tsx",
@@ -114,7 +73,7 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
   // Text and signs.
   ["apps/web/src/pages/shell/sidebar-roster.tsx", "text-status-working", ".text-status-working"],
   ["packages/chat-ui/src/markdown.web.css", ".rk-chat-markdown a", ".rk-chat-markdown a"],
-  ["packages/ui-web/src/logo-avatar.tsx", "koala-segno", ".koala-segno > rect:first-child"],
+  ["packages/ui-web/src/koala-face.tsx", "koala-segno", ".koala-segno > rect:first-child"],
   [
     "apps/web/src/pages/ActivityList.tsx",
     'data-testid="activity-list"',
@@ -132,8 +91,6 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     '[data-testid="message-bot-bubble"]',
   ],
   // The fork's own draft card and Memoria.
-  ["apps/web/src/components/koala-access-email.tsx", "rounded-full", "button.rounded-full"],
-  ["apps/web/src/components/koala-access-email.tsx", "flex flex-wrap", ".flex.flex-wrap"],
   ["apps/web/src/pages/memory/MemoryPage.tsx", "memory-navigation", ".memory-navigation"],
   [
     "apps/web/src/pages/memory/MemoryPage.tsx",
@@ -164,9 +121,9 @@ describe("koala-theme.css", () => {
     );
   });
 
-  it("keeps the dark page a step lighter than the menu, with the original's translucent border", () => {
+  it("keeps the dark page apart from the menu, with the original's translucent border", () => {
     expect(theme).toMatch(
-      /\[data-theme="dark"\] \{\s*--background: #121212;\s*--sidebar: #0a0a0a;/,
+      /\[data-theme="dark"\] \{\s*--background: #0e0e0e;\s*--sidebar: #0a0a0a;/,
     );
     expect(theme).not.toMatch(/--border:/);
   });

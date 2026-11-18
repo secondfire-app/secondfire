@@ -38,7 +38,8 @@ it("returns real one-line text, agent appearance and an exact message target", (
     botId: "agent",
     botName: "Legale",
     color: "#2A92FE",
-    koalaAppearance: { ears: "punta", nose: "rombo" },
+    // Saved in the old format, read as today's shapes.
+    koalaAppearance: { ears: "piegate", nose: "classico", fur: "chiaro" },
     task: { kind: "request", text: "Controllo contratti" },
     preview: "Ho controllato il contratto: [redacted].",
     group: "done",
@@ -62,6 +63,37 @@ it("shows the pending question rather than earlier text or secret answers", () =
       ],
     }),
   ).toMatchObject({ group: "waiting", preview: "Posso procedere?" });
+});
+// Koala: what waits for the person's answer is listed whoever started the run; the work they
+// started and saw finish or fail stays out, as before.
+it("lists a question waiting for the person even in a run they started, not their finished work", () => {
+  expect(
+    buildAwaySummaryRow(
+      run({
+        status: "waiting_input",
+        trigger: "user",
+        routine: null,
+        task: { prompt: "Controlla il listino" },
+      }),
+      { ...candidate, status: "waiting_input" },
+      {
+        id: "reply",
+        blocks: [{ kind: "ask", text: "Posso aprire example.test?", status: "pending" }],
+      },
+    ),
+  ).toMatchObject({
+    group: "waiting",
+    preview: "Posso aprire example.test?",
+    task: { kind: "request", text: "Controlla il listino" },
+  });
+  expect(buildAwaySummaryRow(run({ trigger: "user" }), candidate, reply)).toBeNull();
+  expect(
+    buildAwaySummaryRow(
+      run({ status: "failed", trigger: "call_end", error: "Invented failure" }),
+      { ...candidate, status: "failed" },
+      reply,
+    ),
+  ).toBeNull();
 });
 it("does not show an already answered question", () => {
   expect(

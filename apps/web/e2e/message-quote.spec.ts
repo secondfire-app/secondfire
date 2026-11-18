@@ -198,7 +198,8 @@ test("an armed reply survives the parent paging out of the transcript", async ({
     clientNonce: `qr-${stamp}`,
   });
   // Opening the bot panel refreshes the thread.
-  const panelButton = page.getByTestId("bot-settings-trigger");
+  // Koala: the capsule opens a menu; on a wide screen the panel has its own key.
+  const panelButton = page.getByTestId("koala-panel-key");
   await expect(async () => {
     if ((await panelButton.getAttribute("aria-expanded")) === "true") {
       await panelButton.click();

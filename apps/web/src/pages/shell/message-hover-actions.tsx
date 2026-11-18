@@ -16,6 +16,7 @@ import {
 import { Check, Copy, MessageSquareDot, MoreHorizontal, Reply, Smile } from "lucide-react";
 import { useState } from "react";
 import { MessageHoverMetadata } from "../../components/MessageHoverMetadata";
+import { useKoalaBubblePress } from "./koala-bubble-press";
 import { KoalaCheckMenuItem } from "./koala-check-scope";
 
 export function MessageHoverActions({
@@ -40,11 +41,14 @@ export function MessageHoverActions({
   const [copiedText, setCopiedText] = useState("");
   const [moreOpen, setMoreOpen] = useState(false);
   const [reactionsOpen, setReactionsOpen] = useState(false);
+  // Koala: on a touch screen a long press on the bubble opens the commands (koala-bubble-press).
+  const press = useKoalaBubblePress();
 
   // Streaming progress bubbles keep hover free for selection / stop clicks.
   if (message.id.startsWith("progress:")) return null;
 
   const copied = copiedNow && copiedText === copyableMessageText(message);
+  const shown = moreOpen || reactionsOpen || copied || press.open;
 
   function copyMessage() {
     const text = copyableMessageText(message);
@@ -58,8 +62,14 @@ export function MessageHoverActions({
     "grid h-11 w-11 place-items-center text-muted-foreground transition-colors hover:text-foreground [@media(hover:hover)_and_(pointer:fine)]:h-7 [@media(hover:hover)_and_(pointer:fine)]:w-7";
 
   return (
-    <MessageHoverMetadata pinned={moreOpen || reactionsOpen || copied} side={side}>
-      <div data-testid="message-hover-actions" className="flex items-center gap-0.5">
+    <MessageHoverMetadata pinned={shown} side={side}>
+      <div
+        ref={press.ref}
+        data-testid="message-hover-actions"
+        data-koala-side={side}
+        data-koala-open={shown ? "" : undefined}
+        className="flex items-center gap-0.5"
+      >
         {canReactToThreadMessage(message) ? (
           <Popover open={reactionsOpen} onOpenChange={setReactionsOpen}>
             <PopoverTrigger aria-label={t`React`} className={iconButtonClass}>
@@ -78,6 +88,7 @@ export function MessageHoverActions({
                   className="grid h-11 w-11 place-items-center rounded-xl text-heading1 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
                   onClick={() => {
                     setReactionsOpen(false);
+                    press.close();
                     void onReact(message, emoji);
                   }}
                 >
@@ -90,7 +101,10 @@ export function MessageHoverActions({
         <button
           type="button"
           aria-label={t`Reply`}
-          onClick={() => onReply(message)}
+          onClick={() => {
+            press.close();
+            onReply(message);
+          }}
           className={iconButtonClass}
         >
           <Reply size={15} strokeWidth={1.7} />
@@ -110,6 +124,7 @@ export function MessageHoverActions({
             <DropdownMenuItem
               onClick={() => {
                 setMoreOpen(false);
+                press.close();
                 onReply(message);
               }}
             >
@@ -120,6 +135,7 @@ export function MessageHoverActions({
               <DropdownMenuItem
                 onClick={() => {
                   setMoreOpen(false);
+                  press.close();
                   onMarkUnread(message);
                 }}
               >
@@ -131,7 +147,13 @@ export function MessageHoverActions({
               <Copy size={14} strokeWidth={1.7} />
               <Trans>Copy</Trans>
             </DropdownMenuItem>
-            <KoalaCheckMenuItem message={message} onSelect={() => setMoreOpen(false)} />
+            <KoalaCheckMenuItem
+              message={message}
+              onSelect={() => {
+                setMoreOpen(false);
+                press.close();
+              }}
+            />
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

@@ -46,8 +46,6 @@ export function buildAwaySummaryRow(
   message?: { id: string; blocks: unknown },
   sourceBotName = "",
 ): AwaySummaryRow | null {
-  if (!isAwaySummaryTrigger(run.trigger, run.sourceMessage?.role)) return null;
-  if (isOwnerStartedRun(run.trigger, run.sourceMessage?.role === "user")) return null;
   const group =
     run.status === "waiting_input" || run.status === "waiting_takeover"
       ? "waiting"
@@ -57,6 +55,12 @@ export function buildAwaySummaryRow(
           ? "done"
           : null;
   if (!group) return null;
+  // Koala: what waits for the person's answer is listed whoever started the run; finished or
+  // failed work is only what came without them starting it, as before.
+  if (group !== "waiting") {
+    if (!isAwaySummaryTrigger(run.trigger, run.sourceMessage?.role)) return null;
+    if (isOwnerStartedRun(run.trigger, run.sourceMessage?.role === "user")) return null;
+  }
   const parsed = MessageBlock.array().safeParse(message?.blocks);
   const blocks = parsed.success ? parsed.data : [];
   const question = blocks.find((block) => block.kind === "ask" && block.status !== "answered");

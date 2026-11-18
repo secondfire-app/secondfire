@@ -4,6 +4,7 @@ import { act, createRef } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Composer } from "./composer";
+import { koalaModelDoorForTest } from "./koala-chat-model-door";
 import { ComposerModelPickerView } from "./koala-composer-model";
 
 let container: HTMLDivElement;
@@ -149,36 +150,42 @@ async function render(running: boolean) {
   );
 }
 it.each([
-  { width: 479, running: false, display: "full" },
-  // Koala: on a phone the model is written in words (104px at most) or moves to the «+» menu;
-  // there is no icon-only state.
-  { width: 393, running: false, display: "full" },
-  { width: 375, running: true, display: "menu" },
-  { width: 360, running: true, display: "menu" },
+  { width: 479, running: false },
+  { width: 393, running: false },
+  { width: 360, running: true },
 ])(
-  "reserves text, send/stop and microphone before the model: %j",
-  async ({ width, running, display }) => {
+  "second look: the field keeps its own keys and holds no model key: %j",
+  async ({ width, running }) => {
     viewport = width;
     await render(running);
-    const trigger = container.querySelector<HTMLButtonElement>('[aria-label^="Model and effort"]')!;
-    expect(trigger.dataset.modelDisplay).toBe(display);
-    expect(trigger.hidden).toBe(display === "menu");
-    expect(trigger.getAttribute("aria-label")).toContain(model.name);
-    expect(container.querySelector('[aria-label="Send"]')).not.toBeNull();
-    expect(container.querySelector('[aria-label="Hold to talk"]')).not.toBeNull();
-    if (running) expect(container.querySelector('[aria-label="Stop"]')).not.toBeNull();
-    if (display === "menu") {
-      await act(async () =>
-        container.querySelector<HTMLButtonElement>('[aria-label="More"]')!.click(),
-      );
-      const items = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
-      expect(items.map((item) => item.textContent)).toEqual(["Attach file", "Model and effort"]);
-      await act(async () => {
-        items[1]!.click();
-        await new Promise((resolve) => requestAnimationFrame(resolve));
-      });
-      expect(document.querySelector('[data-slot="sheet-content"]')).not.toBeNull();
-    }
+    // The model is chosen from the «…» key at the top of the chat: the choice says what it holds
+    // through the door and draws no key in the field, whatever the width.
+    expect(container.querySelector("[data-koala-model]")).toBeNull();
+    expect(container.querySelector('[aria-label^="Model and effort"]')).toBeNull();
+    expect(koalaModelDoorForTest()).toMatchObject({
+      model: model.name,
+      effort: "High",
+      connect: false,
+    });
+    const bar = container.querySelector('[data-testid="composer-bar"]')!;
+    expect(bar.getAttribute("data-koala-composer-bar")).toBe("chat");
+    // «+» attaches a file and nothing else.
+    const attach = bar.querySelector<HTMLButtonElement>('[data-koala-key="attach"]')!;
+    expect(attach.getAttribute("aria-label")).toBe("Attach file");
+    expect(attach.getAttribute("aria-haspopup")).toBeNull();
+    // Comparison v3, ritocco 19: while the agent works with nothing to send, the square stands
+    // where the arrow was.
+    if (running) expect(bar.querySelector('[aria-label="Send"]')).toBeNull();
+    else
+      expect(bar.querySelector('[aria-label="Send"]')?.getAttribute("data-koala-key")).toBe("send");
+    expect(bar.querySelector('[aria-label="Hold to talk"]')?.getAttribute("data-koala-key")).toBe(
+      "mic",
+    );
+    if (running)
+      expect(bar.querySelector('[aria-label="Stop"]')?.getAttribute("data-koala-key")).toBe("stop");
+    // Opening through the door shows the choice (a sheet on a phone).
+    await act(async () => koalaModelDoorForTest()?.open());
+    expect(document.querySelector("[data-koala-model-choice]")).not.toBeNull();
   },
 );
 

@@ -4,21 +4,21 @@ import { t } from "@lingui/core/macro";
 export function koalaAppearanceLabels() {
   return {
     ears: {
-      classiche: t({ message: "Classic ears", context: "Koala ears" }),
-      punta: t({ message: "Pointed", context: "Koala ears" }),
-      piccole: t({ message: "Small ears", context: "Koala ears" }),
-      grandi: t({ message: "Large ears", context: "Koala ears" }),
-      basse: t({ message: "Low ears", context: "Koala ears" }),
+      classiche: t({ message: "Round", context: "Koala ears" }),
+      piegate: t({ message: "Folded", context: "Koala ears" }),
+      ciuffo: t({ message: "Fringed", context: "Koala ears" }),
+      alte: t({ message: "Small and high", context: "Koala ears" }),
     },
     noses: {
       classico: t({ message: "Classic nose", context: "Koala nose" }),
-      rombo: t({ message: "Diamond", context: "Koala nose" }),
       largo: t({ message: "Wide", context: "Koala nose" }),
       lungo: t({ message: "Long", context: "Koala nose" }),
       triangolo: t({ message: "Triangle", context: "Koala nose" }),
-      esagono: t({ message: "Hexagon", context: "Koala nose" }),
-      scudo: t({ message: "Shield", context: "Koala nose" }),
       piccolo: t({ message: "Small nose", context: "Koala nose" }),
+    },
+    furs: {
+      chiaro: t({ message: "Light", context: "Koala fur" }),
+      medio: t({ message: "Medium", context: "Koala fur" }),
     },
     colors: {
       white: t({ message: "White", context: "Koala color" }),

@@ -1,14 +1,28 @@
 import type { KoalaAppearance } from "@rakazo/contracts";
 import { parseBotAvatarValue } from "@rakazo/contracts";
-import type { AvatarMotionMode, AvatarPoke, LogoAvatarActivity } from "@rakazo/core";
+import type {
+  AvatarMotionMode,
+  AvatarPoke,
+  KoalaChannel,
+  KoalaFacet,
+  KoalaState,
+  LogoAvatarActivity,
+} from "@rakazo/core";
 import {
   avatarPokeFrame,
+  KOALA_BARE_FROM,
+  KOALA_EYES,
   KOALA_LOGO_BACKGROUND,
-  KOALA_LOGO_TONES,
-  KOALA_PART_ORIGINS,
-  koalaLogoNoseColor,
-  koalaLogoParts,
-  koalaPartTransform,
+  KOALA_MOTION,
+  KOALA_NOSE_LIGHT,
+  KOALA_PIVOTS,
+  KOALA_STILL_SMILE_MS,
+  koalaDrawing,
+  koalaFacetPaths,
+  koalaPartPose,
+  koalaSmileOpacity,
+  koalaSmilePath,
+  koalaStateForActivity,
   LOGO_AVATAR_LOOP_MS,
   logoAvatarTraits,
 } from "@rakazo/core";
@@ -25,19 +39,47 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import Svg, { G, Polygon, Rect } from "react-native-svg";
+import Svg, { Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import { useAvatarOnScreen, usePoke } from "../lib/avatar-life";
 import { useLogoAvatarClock } from "../lib/logo-avatar-clock";
+import { useMobileTokens } from "../lib/native";
 
 const AnimatedG = Animated.createAnimatedComponent(G);
+/** Below this size nothing moves; only a koala this large breathes at rest. */
+const BLINK_ONLY_BELOW = 24;
+const BREATHES_FROM = 64;
 
-/** The supplied Koala parts, with the same four motions and pivots as web. */
+/** The dark tile belongs to the light theme only; the page color says which theme this is. */
+function lightPage(background: string | undefined): boolean {
+  const digits = background?.replace("#", "") ?? "";
+  const full = digits.length === 3 ? [...digits].map((digit) => digit + digit).join("") : digits;
+  const value = Number.parseInt(full.slice(0, 6), 16);
+  if (Number.isNaN(value)) return true;
+  return (value >> 16) * 0.299 + ((value >> 8) & 255) * 0.587 + (value & 255) * 0.114 > 127;
+}
+
+type Moving = {
+  state: KoalaState;
+  still: boolean;
+  breathes: boolean;
+  /** Milliseconds of a looping state, on the shared clock. */
+  loop: SharedValue<number>;
+  started: SharedValue<number>;
+  /** Milliseconds into a state that plays once. */
+  once: SharedValue<number>;
+};
+
+/**
+ * The definitive koala on the phone: the same drawing and the same eleven movements as web.
+ * `state` shows one of them directly; otherwise the run's activity picks the state.
+ */
 export function KoalaAvatar({
   color,
   identity,
   koalaAppearance,
   size,
   activity,
+  state,
   motion,
   pokeable = false,
 }: {
@@ -46,45 +88,53 @@ export function KoalaAvatar({
   koalaAppearance?: KoalaAppearance;
   size: number;
   activity: LogoAvatarActivity;
+  state?: KoalaState;
   motion: AvatarMotionMode;
   pokeable?: boolean;
 }) {
   const reduced = useReducedMotion();
   const onScreen = useAvatarOnScreen();
-  const canMove = size >= 24 && motion !== "static" && (motion !== "lazy" || activity !== "idle");
+  const light = lightPage(useMobileTokens().background);
+  const wanted = state ?? koalaStateForActivity(activity);
+  const shown: KoalaState = size < BLINK_ONLY_BELOW ? "riposo" : wanted;
+  // Below 24 px nothing moves, not even the blink.
+  const canMove =
+    size >= BLINK_ONLY_BELOW && motion !== "static" && (motion !== "lazy" || shown !== "riposo");
   const still = reduced || !canMove || !onScreen;
-  const milliseconds = useLogoAvatarClock(!still && activity !== "error");
-  const errorTime = useSharedValue(700);
+  const plays = KOALA_MOTION[shown];
+  const loop = useLogoAvatarClock(!still && plays.loop);
+  const once = useSharedValue<number>(plays.duration);
   useEffect(() => {
-    if (activity === "error" && !still) {
-      errorTime.value = 0;
-      errorTime.value = withTiming(700, { duration: 700, easing: Easing.linear });
+    if (!plays.loop && !(still && !reduced)) {
+      // Under Reduce motion nothing moves, but a smile still shows for a second.
+      const length = still ? KOALA_STILL_SMILE_MS : plays.duration;
+      once.value = 0;
+      once.value = withTiming(length, { duration: length, easing: Easing.linear });
     }
-    return () => cancelAnimation(errorTime);
-  }, [activity, still, errorTime]);
-  const started = useSharedValue(milliseconds.value);
+    return () => cancelAnimation(once);
+  }, [plays, still, reduced, once]);
+  const started = useSharedValue(loop.value);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new state restarts its own cycle.
   useEffect(() => {
-    started.value = milliseconds.value;
-  }, [activity, started, milliseconds]);
+    started.value = loop.value;
+  }, [shown, started, loop]);
+  const moving: Moving = {
+    state: shown,
+    still,
+    breathes: size >= BREATHES_FROM,
+    loop,
+    started,
+    once,
+  };
   const artwork = (
     <Svg width={size} height={size} viewBox="0 0 56 56" accessible={false} testID="koala-avatar">
       <KoalaArtwork
         color={color}
         identity={identity}
         koalaAppearance={koalaAppearance}
-        renderPart={(part, children) => (
-          <KoalaPart
-            key={part.name}
-            part={part}
-            activity={activity}
-            still={still}
-            milliseconds={milliseconds}
-            started={started}
-            errorTime={errorTime}
-          >
-            {children}
-          </KoalaPart>
-        )}
+        size={size}
+        tile={light && size < KOALA_BARE_FROM}
+        moving={moving}
       />
     </Svg>
   );
@@ -97,91 +147,164 @@ export function KoalaAvatar({
   );
 }
 
-/** Shared geometry and color selection for the moving avatar and still group seats. */
+function Facets({ facets }: { facets: readonly KoalaFacet[] }) {
+  return koalaFacetPaths(facets).map(({ fill, d }) => (
+    <Path key={d} d={d} fill={fill} stroke={fill} strokeWidth={0.3} strokeLinejoin="round" />
+  ));
+}
+
+/** Shared drawing for the moving avatar and the still group seats, in a 56 x 56 box. */
 export function KoalaArtwork({
   color,
   identity,
   koalaAppearance,
-  renderPart,
+  size = 56,
+  tile = true,
+  moving,
 }: {
   color: string;
   identity?: string;
   koalaAppearance?: KoalaAppearance;
-  renderPart?: (part: ReturnType<typeof koalaLogoParts>[number], children: ReactNode) => ReactNode;
+  /** The size on screen: below 28 the nose has no light and the tuft is one color. */
+  size?: number;
+  tile?: boolean;
+  moving?: Moving;
 }) {
   const parsed = parseBotAvatarValue(color);
-  const nose = koalaLogoNoseColor(
-    identity ?? "default",
-    logoAvatarTraits(identity || "default", "color" in parsed ? parsed.color : undefined).color,
+  const tint = logoAvatarTraits(
+    identity || "default",
+    "color" in parsed ? parsed.color : undefined,
+  ).color;
+  const drawing = koalaDrawing(koalaAppearance, tint, size);
+  const { nose } = drawing;
+  // One Svg can hold several koalas (group seats): the gradient is named after its colors.
+  const gradient = `koala-naso-${nose.top.slice(1)}-${nose.bottom.slice(1)}`;
+  const part = (channel: KoalaChannel, name: string, children: ReactNode, pivot?: number[]) =>
+    moving ? (
+      <KoalaPart key={name} name={name} channel={channel} pivot={pivot} moving={moving}>
+        {children}
+      </KoalaPart>
+    ) : (
+      <G key={name} testID={name}>
+        {children}
+      </G>
+    );
+  const smiles = moving !== undefined && "smile" in KOALA_MOTION[moving.state];
+  const square = (cx: number, cy: number) => (
+    <Rect
+      x={cx - KOALA_EYES.side / 2}
+      y={cy - KOALA_EYES.side / 2}
+      width={KOALA_EYES.side}
+      height={KOALA_EYES.side}
+      rx={KOALA_EYES.radius}
+      fill={KOALA_EYES.fill}
+    />
+  );
+  const face = (
+    <>
+      {part("ol", "orecchio-sinistro", <Facets facets={drawing.leftEar} />)}
+      {part("od", "orecchio-destro", <Facets facets={drawing.rightEar} />)}
+      <G testID="testa">
+        <Facets facets={drawing.head} />
+      </G>
+      <G testID="naso">
+        <Path d={nose.path} fill={`url(#${gradient})`} />
+        {nose.light ? (
+          <Ellipse
+            cx={nose.light.cx}
+            cy={nose.light.cy}
+            rx={nose.light.rx}
+            ry={nose.light.ry}
+            fill={KOALA_NOSE_LIGHT}
+            opacity={nose.light.opacity}
+          />
+        ) : null}
+      </G>
+      {KOALA_EYES.centers.map(([cx, cy], index) =>
+        part(
+          "occhi",
+          index === 0 ? "occhio-sinistro" : "occhio-destro",
+          <>
+            {smiles && moving ? (
+              <KoalaEye moving={moving} smile={false}>
+                {square(cx, cy)}
+              </KoalaEye>
+            ) : (
+              square(cx, cy)
+            )}
+            {smiles && moving ? (
+              <KoalaEye moving={moving} smile>
+                <Path
+                  d={koalaSmilePath(cx, cy)}
+                  fill="none"
+                  stroke={KOALA_EYES.fill}
+                  strokeWidth={1.5}
+                  strokeLinecap="round"
+                />
+              </KoalaEye>
+            ) : null}
+          </>,
+          [cx, cy],
+        ),
+      )}
+    </>
   );
   return (
     <>
-      <Rect width={56} height={56} rx={12} fill={KOALA_LOGO_BACKGROUND} />
+      {tile ? <Rect width={56} height={56} rx={12} fill={KOALA_LOGO_BACKGROUND} /> : null}
+      <Defs>
+        <LinearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={nose.top} />
+          <Stop offset="1" stopColor={nose.bottom} />
+        </LinearGradient>
+      </Defs>
       <G transform="translate(4 4) scale(0.8571428571)">
-        {koalaLogoParts(koalaAppearance).map((part) => {
-          const polygons = part.polygons.map(({ tone, points }) => {
-            const fill =
-              tone === "fondo"
-                ? part.name === "naso"
-                  ? nose
-                  : KOALA_LOGO_BACKGROUND
-                : KOALA_LOGO_TONES[tone];
-            return (
-              <Polygon
-                key={points}
-                points={points}
-                fill={fill}
-                stroke={fill}
-                strokeWidth={0.15}
-                strokeLinejoin="round"
-              />
-            );
-          });
-          return renderPart ? (
-            renderPart(part, polygons)
-          ) : (
-            <G key={part.name} testID={part.name}>
-              {polygons}
-            </G>
-          );
-        })}
+        {moving ? (
+          <KoalaPart name="corpo" channel="corpo" moving={moving}>
+            {face}
+          </KoalaPart>
+        ) : (
+          face
+        )}
       </G>
     </>
   );
 }
 
+function elapsed(moving: Moving): number {
+  "worklet";
+  return KOALA_MOTION[moving.state].loop
+    ? (moving.loop.value - moving.started.value + LOGO_AVATAR_LOOP_MS) % LOGO_AVATAR_LOOP_MS
+    : moving.once.value;
+}
+
 function KoalaPart({
-  part,
+  name,
+  channel,
+  pivot,
+  moving,
   children,
-  activity,
-  still,
-  milliseconds,
-  started,
-  errorTime,
 }: {
-  part: ReturnType<typeof koalaLogoParts>[number];
+  name: string;
+  channel: KoalaChannel;
+  /** The eyes turn around their own centre; the others around the designer's pivots. */
+  pivot?: number[];
+  moving: Moving;
   children: ReactNode;
-  activity: LogoAvatarActivity;
-  still: boolean;
-  milliseconds: SharedValue<number>;
-  started: SharedValue<number>;
-  errorTime: SharedValue<number>;
 }) {
+  const [cx = 0, cy = 0] = pivot ?? (channel === "occhi" ? [] : KOALA_PIVOTS[channel]);
   const animatedProps = useAnimatedProps(() => {
-    const elapsed =
-      activity === "error"
-        ? errorTime.value
-        : (milliseconds.value - started.value + LOGO_AVATAR_LOOP_MS) % LOGO_AVATAR_LOOP_MS;
-    const frame = koalaPartTransform(activity, part.name, elapsed, still);
-    const [cx = 0, cy = 0] = KOALA_PART_ORIGINS[part.name] ?? [];
-    const radians = (frame.rotate * Math.PI) / 180;
-    const a = Math.cos(radians) * frame.scaleX;
-    const b = Math.sin(radians) * frame.scaleX;
-    const c = -Math.sin(radians) * frame.scaleY;
-    const d = Math.cos(radians) * frame.scaleY;
+    // At rest a small koala only blinks: its breath would be half a pixel.
+    const fixed = moving.still || (channel === "corpo" && !moving.breathes);
+    const pose = koalaPartPose(moving.state, channel, elapsed(moving), fixed);
+    const radians = (pose.rotate * Math.PI) / 180;
+    const a = Math.cos(radians) * pose.scaleX;
+    const b = Math.sin(radians) * pose.scaleX;
+    const c = -Math.sin(radians) * pose.scaleY;
+    const d = Math.cos(radians) * pose.scaleY;
     return {
       opacity: 1,
-      matrix: [a, b, c, d, frame.x + cx - a * cx - c * cy, frame.y + cy - b * cx - d * cy] as [
+      matrix: [a, b, c, d, pose.x + cx - a * cx - c * cy, pose.y + cy - b * cx - d * cy] as [
         number,
         number,
         number,
@@ -192,10 +315,27 @@ function KoalaPart({
     };
   });
   return (
-    <AnimatedG animatedProps={animatedProps} testID={part.name}>
+    <AnimatedG animatedProps={animatedProps} testID={name}>
       {children}
     </AnimatedG>
   );
+}
+
+/** The square eye fades out while the smiling arc fades in, and back. */
+function KoalaEye({
+  moving,
+  smile,
+  children,
+}: {
+  moving: Moving;
+  smile: boolean;
+  children: ReactNode;
+}) {
+  const animatedProps = useAnimatedProps(() => {
+    const shown = koalaSmileOpacity(moving.state, moving.once.value, moving.still);
+    return { opacity: smile ? shown : 1 - shown };
+  });
+  return <AnimatedG animatedProps={animatedProps}>{children}</AnimatedG>;
 }
 
 /** Reuse the existing tap clips without allocating a second continuous clock. */

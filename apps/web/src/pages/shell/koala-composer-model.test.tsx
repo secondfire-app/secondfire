@@ -9,6 +9,8 @@ import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { koalaModelDoorForTest } from "./koala-chat-model-door";
+import { KoalaChatEndKeys } from "./koala-chat-top";
 import {
   ComposerModelPickerView,
   chatModelTarget,
@@ -81,28 +83,41 @@ const click = async (element: Element | null) => {
   expect(element).toBeTruthy();
   await act(async () => (element as HTMLElement).click());
 };
+/**
+ * The choice has no key of its own any more: it is opened from the real «…» key at the top of
+ * the chat (KoalaChatEndKeys), through the door. `openChoice` taps «…» and then «Model».
+ */
+vi.mock("./koala-chats-data", () => ({ useKoalaChatsContext: () => null }));
+const more = () => container.querySelector<HTMLButtonElement>('[data-testid="koala-chat-more"]');
+async function openChoice() {
+  await click(more());
+  await click(document.querySelector('[data-koala-menu-action="model"]'));
+}
 async function render(value = view(), group = false) {
   const choose = vi.fn();
   const acknowledge = vi.fn();
   const settings = vi.fn();
   await act(async () =>
     root.render(
-      <ComposerModelPickerView
-        value={value}
-        activeName="Legale"
-        group={group}
-        onChoose={choose}
-        onAcknowledge={acknowledge}
-        onOpenSettings={settings}
-      />,
+      <>
+        <KoalaChatEndKeys inGroup={false} panelOpen={false} onTogglePanel={() => {}} />
+        <ComposerModelPickerView
+          value={value}
+          activeName="Legale"
+          group={group}
+          onChoose={choose}
+          onAcknowledge={acknowledge}
+          onOpenSettings={settings}
+        />
+      </>,
     ),
   );
   return { choose, acknowledge, settings };
 }
 it("shows the effective model and effort and keeps the menu open after a choice", async () => {
   const h = await render();
-  expect(container.textContent).toContain("Sonnet 4.6");
-  await click(container.querySelector("button"));
+  expect(koalaModelDoorForTest()?.model).toBe("Sonnet 4.6");
+  await openChoice();
   expect(document.body.textContent).toContain("For you, in this chat with Legale");
   await click(document.querySelector('[role="option"][data-model="haiku"]'));
   expect(h.choose).toHaveBeenCalledWith(
@@ -116,7 +131,7 @@ it("offers the agent default, other models and editable effort without a lock", 
   state.choice = null;
   const h = await render(state);
   expect(container.querySelector("svg.lucide-lock-keyhole")).toBeNull();
-  await click(container.querySelector("button"));
+  await openChoice();
   expect(document.body.textContent).not.toContain("Model fixed");
   expect(document.body.textContent).not.toContain("Effort fixed by the agent");
   expect(document.querySelector('[role="listbox"]')).not.toBeNull();
@@ -139,7 +154,7 @@ it("offers the agent default, other models and editable effort without a lock", 
 });
 it("describes the account default when the agent follows settings", async () => {
   await render();
-  await click(container.querySelector("button"));
+  await openChoice();
   expect(document.body.textContent).toContain("Sonnet 4.6 with high effort, from settings");
 });
 it("describes an agent default without effort levels", async () => {
@@ -147,7 +162,7 @@ it("describes an agent default without effort levels", async () => {
   state.defaultFromAgent = true;
   state.defaultModel = { ...state.defaultModel!, thinkingLevel: null, thinkingLevels: [] };
   await render(state);
-  await click(container.querySelector("button"));
+  await openChoice();
   expect(document.body.textContent).toContain("Agent default: Sonnet 4.6");
   expect(document.body.textContent).not.toContain("from settings");
 });
@@ -157,7 +172,7 @@ it.each([false, true])(
     const state = view();
     state.defaultFromAgent = defaultFromAgent;
     const h = await render(state, true);
-    await click(container.querySelector("button"));
+    await openChoice();
     const row = document.querySelector('[role="option"]');
     expect(row?.textContent).toBe(
       "DefaultEach agent uses its own model, or the one from your settings",
@@ -172,7 +187,7 @@ it("acknowledges an unavailable model once, only after showing and closing the m
   state.noticeId = "notice";
   const h = await render(state);
   expect(h.acknowledge).not.toHaveBeenCalled();
-  await click(container.querySelector("button"));
+  await openChoice();
   expect(document.body.textContent).toContain("Old model is no longer available");
   await act(async () =>
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
@@ -184,13 +199,33 @@ it("links the empty state to model settings", async () => {
   state.connections = [];
   state.effective = null;
   const h = await render(state);
-  await click(container.querySelector("button"));
+  await openChoice();
   await click(
     [...document.querySelectorAll("button")].find(
       (button) => button.textContent === "Go to settings",
     ) ?? null,
   );
   expect(h.settings).toHaveBeenCalled();
+});
+it("draws the empty state on a phone as a sheet with a round X and a wide «Go to settings»", async () => {
+  // Comparison, ritocco 16: no handle and no small black button, but the sheets' X and capsule.
+  window.matchMedia = vi.fn(
+    (query: string) =>
+      ({
+        matches: query.includes("max-width"),
+        addEventListener() {},
+        removeEventListener() {},
+      }) as unknown as MediaQueryList,
+  );
+  const state = view();
+  state.connections = [];
+  state.effective = null;
+  await render(state);
+  await openChoice();
+  const sheet = document.querySelector("[data-koala-model-choice]");
+  expect(sheet?.querySelector("[data-koala-sheet-close]")).not.toBeNull();
+  expect(sheet?.querySelector("[data-koala-model-empty]")).not.toBeNull();
+  expect(sheet?.querySelector("[data-koala-model-empty-go]")?.textContent).toBe("Go to settings");
 });
 it("preserves supported effort and chooses the nearest level on a different model", () => {
   expect(nearestChatEffort("high", ["low", "high", "max"])).toBe("high");
@@ -204,12 +239,12 @@ it("still explains the reset when the last subscription disappeared", async () =
   state.unavailableModel = "Retired model";
   state.noticeId = "last-notice";
   await render(state);
-  await click(container.querySelector("button"));
+  await openChoice();
   expect(document.body.textContent).toContain("Retired model is no longer available");
 });
 it("moves between models with arrows and selects the focused model", async () => {
   const h = await render();
-  await click(container.querySelector("button"));
+  await openChoice();
   const rows = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
   act(() => rows[0]!.focus());
   await act(async () =>
@@ -227,7 +262,7 @@ it("scrolls the selected model into view after the popup mounts", async () => {
   });
   try {
     await render();
-    await click(container.querySelector("button"));
+    await openChoice();
     expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
     expect(scroll.mock.contexts.at(-1)).toBe(
       document.querySelector('[role="option"][aria-selected="true"]'),
@@ -246,10 +281,15 @@ it("scrolls the selected model into view after the popup mounts", async () => {
 
 it("announces the current model and effort and labels subscription groups", async () => {
   await render();
-  const button = container.querySelector("button")!;
-  expect(button.getAttribute("aria-label")).toContain("Sonnet 4.6");
-  expect(button.getAttribute("aria-label")).toContain("High");
-  await click(button);
+  // The «…» menu names the model and the effort in use on its two rows.
+  await click(more());
+  expect(document.querySelector('[data-koala-menu-action="model"]')?.textContent).toBe(
+    "ModelSonnet 4.6",
+  );
+  expect(document.querySelector('[data-koala-menu-action="effort"]')?.textContent).toBe(
+    "Reasoning effortHigh",
+  );
+  await click(document.querySelector('[data-koala-menu-action="model"]'));
   expect(
     document.querySelector('[role="listbox"] [role="group"][aria-label="Claude"]'),
   ).not.toBeNull();
@@ -271,10 +311,8 @@ it("shows subscription settings when the agent model has no owned connection", a
   state.choice = null;
   state.effective = { ...selected, credentialId: undefined, thinkingLevels: [] };
   await render(state);
-  const trigger = container.querySelector("button")!;
-  expect(trigger.textContent).toBe("Sonnet 4.6");
-  expect(trigger.getAttribute("aria-label")).toBe("Model and effort: Sonnet 4.6");
-  await click(container.querySelector("button"));
+  expect(koalaModelDoorForTest()).toMatchObject({ model: "Sonnet 4.6", effort: null });
+  await openChoice();
   expect(document.body.textContent).not.toContain("Reasoning effort");
   expect(document.body.textContent).not.toContain("This model has no effort levels.");
   expect(document.body.textContent).toContain("No subscription connected");
@@ -285,7 +323,7 @@ it("keeps an unavailable preference marked and explains the temporary default", 
   state.unavailableChoice = { ...selected, thinkingLevels: [...selected.thinkingLevels] };
   state.connections = [];
   const h = await render(state);
-  await click(container.querySelector("button"));
+  await openChoice();
   expect(document.body.textContent).toContain("Unavailable right now: using the default");
   expect(document.querySelector('[role="option"][aria-selected="true"]')?.textContent).toContain(
     selected.name,
@@ -303,10 +341,10 @@ it.each([null, "high"] as const)(
     const state = view();
     state.effective = { ...state.effective!, thinkingLevels: [], thinkingLevel };
     await render(state);
-    const trigger = container.querySelector("button")!;
-    expect(trigger.getAttribute("aria-label")).toBe("Model and effort: Sonnet 4.6");
-    expect(trigger.textContent).toBe("Sonnet 4.6");
-    expect(trigger.querySelector("svg.lucide-lock-keyhole")).toBeNull();
+    expect(koalaModelDoorForTest()).toMatchObject({ model: "Sonnet 4.6", effort: null });
+    await click(more());
+    expect(document.querySelector('[data-koala-menu-action="effort"]')).toBeNull();
+    expect(document.querySelector("svg.lucide-lock-keyhole")).toBeNull();
   },
 );
 
@@ -322,7 +360,7 @@ it.each([
     provider,
   }));
   await render(state);
-  await click(container.querySelector("button"));
+  await openChoice();
   const group = document.querySelector('[role="group"]');
   expect(group?.getAttribute("aria-label")).toBe(name);
   expect(group?.querySelector("p")?.textContent).toBe(name);
@@ -335,7 +373,7 @@ it("disambiguates two connections of the same provider in muted parentheses", as
   first.models = first.models.map((model) => ({ ...model, provider: "openai-codex" }));
   state.connections.push({ ...first, id: "work", label: "Lavoro" });
   await render(state);
-  await click(container.querySelector("button"));
+  await openChoice();
   const groups = [...document.querySelectorAll('[role="group"]')];
   expect(groups.map((group) => group.querySelector("p")?.textContent)).toEqual([
     "ChatGPT (Personale)",
@@ -354,7 +392,7 @@ it.each(["unknown-provider", "constructor", "toString"])(
       provider,
     }));
     await render(state);
-    await click(container.querySelector("button"));
+    await openChoice();
     const group = document.querySelector('[role="group"]');
     expect(group?.getAttribute("aria-label")).toBe("Abbonamento personale");
     expect(group?.querySelector("p")?.textContent).toBe("Abbonamento personale");
@@ -373,7 +411,7 @@ it("disambiguates providers with the same displayed subscription name", async ()
     models: first.models.map((model) => ({ ...model, provider: "google-gemini-cli" })),
   });
   await render(state);
-  await click(container.querySelector("button"));
+  await openChoice();
   const groups = [...document.querySelectorAll('[role="group"]')];
   expect(groups.map((group) => group.querySelector("p")?.textContent)).toEqual([
     "Gemini (Personale)",
@@ -388,4 +426,28 @@ it("asks for the model of the agent or group, never of one chat", () => {
   expect(personal).toEqual({ botId: "bot-1" });
   expect(ChatModelRequestSchema.safeParse({ target: personal }).success).toBe(true);
   expect(chatModelTarget({ groupId: "group-1" })).toEqual({ groupId: "group-1" });
+});
+
+it("offers the choice while the models load and after loading them failed", async () => {
+  // No models yet: the «…» key is there at once, with a «Model» row that opens the choice.
+  await act(async () =>
+    root.render(
+      <>
+        <KoalaChatEndKeys inGroup={false} panelOpen={false} onTogglePanel={() => {}} />
+        <ComposerModelPickerView
+          value={null}
+          group={false}
+          error="Could not load models. Try again."
+          onChoose={() => {}}
+          onAcknowledge={() => {}}
+          onOpenSettings={() => {}}
+        />
+      </>,
+    ),
+  );
+  expect(koalaModelDoorForTest()).toMatchObject({ model: "", connect: false });
+  await openChoice();
+  expect(document.querySelector('[role="alert"]')?.textContent).toBe(
+    "Could not load models. Try again.",
+  );
 });

@@ -70,7 +70,11 @@ export function PanelSection({
 
 /** Rows of one card. */
 export function SettingsCard({ children }: { children: ReactNode }) {
-  return <div className="rounded-xl bg-muted/50 px-4 py-1">{children}</div>;
+  return (
+    <div data-koala-card-settings-group="" className="rounded-xl bg-muted/50 px-4 py-1">
+      {children}
+    </div>
+  );
 }
 
 export function SwitchRow({

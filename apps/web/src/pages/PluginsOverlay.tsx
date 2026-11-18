@@ -41,6 +41,7 @@ import type { connectedAppMarks } from "../lib/connected-apps";
 import { connectMcpOauth } from "../lib/mcp-connect";
 import { rpc } from "../lib/rpc";
 import { errorCode, errorText } from "../lib/user-error";
+import { useKoalaChipCount } from "./koala-connection-chips";
 import { AddMenu } from "./plugins/add-menu";
 import { ConnectorDetail } from "./plugins/connector-detail";
 import { DomainSearch, useDomainSearch } from "./plugins/domain-search";
@@ -132,6 +133,8 @@ export function PluginsOverlay({
     categoryLabel,
     categories,
   } = browse;
+  // Koala: on a wide screen the chips are one row; those that do not fit go into «More».
+  const chips = useKoalaChipCount(categories, CHIP_COUNT);
   const sourceForm = useSourceForm();
   const domainSearch = useDomainSearch();
 
@@ -395,16 +398,18 @@ export function PluginsOverlay({
         size="2xl"
         className="bg-card"
         data-koala-window="plain"
+        data-koala-connections=""
       >
         <DialogHeader className="flex-row items-start justify-between px-8 pt-7">
           <DialogTitle className="text-heading2 text-foreground">
             <Trans>Integrations</Trans>
           </DialogTitle>
-          <div className="flex items-center gap-2">
+          <div data-koala-connections-actions="" className="flex items-center gap-2">
             {browsing && appCount > 0 ? (
               <Button
                 variant="ghost"
                 className="-my-1 h-9 gap-2.5 px-2.5 text-body text-muted-foreground"
+                data-koala-connections-count=""
                 onClick={() => setView("manage")}
               >
                 <span aria-hidden className="flex -space-x-1.5">
@@ -433,6 +438,7 @@ export function PluginsOverlay({
                 variant="ghost"
                 className="-my-1 h-9 gap-2 px-2.5 text-body text-muted-foreground"
                 data-testid="open-bot-templates"
+                data-koala-connections-templates=""
                 onClick={onOpenTemplates}
               >
                 <LayoutTemplate />
@@ -453,7 +459,15 @@ export function PluginsOverlay({
               />
             ) : null}
             <DialogClose
-              render={<Button variant="ghost" size="icon-sm" aria-label={t`Close integrations`} />}
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t`Close integrations`}
+                  data-koala-glass="round"
+                  data-koala-sheet-close=""
+                />
+              }
             >
               <X />
             </DialogClose>
@@ -461,8 +475,9 @@ export function PluginsOverlay({
         </DialogHeader>
 
         {browsing ? (
-          <div className="space-y-4 px-8 pt-4">
+          <div data-koala-connections-tools="" className="space-y-4 px-8 pt-4">
             <Input
+              data-koala-connections-search=""
               disabled={loading}
               value={query}
               onChange={(event) => {
@@ -474,10 +489,15 @@ export function PluginsOverlay({
               className="h-11 rounded-xl px-4 md:text-body-lg"
             />
             {categories.length >= 2 || category ? (
-              <div className="flex flex-wrap gap-2" data-testid="integration-categories">
-                {[null, ...categories.slice(0, CHIP_COUNT)].map((name) => (
+              <div
+                ref={chips.rowRef}
+                className="flex flex-wrap gap-2"
+                data-testid="integration-categories"
+              >
+                {[null, ...categories.slice(0, chips.count)].map((name) => (
                   <Button
                     key={name ?? "all"}
+                    data-koala-chip={name ?? ""}
                     type="button"
                     size="sm"
                     variant={category === name ? "default" : "secondary"}
@@ -491,7 +511,7 @@ export function PluginsOverlay({
                     {name ? categoryLabel(name) : <Trans>All</Trans>}
                   </Button>
                 ))}
-                {categories.length > CHIP_COUNT ? (
+                {categories.length > chips.count ? (
                   <DropdownMenu>
                     <DropdownMenuTrigger
                       render={
@@ -499,7 +519,7 @@ export function PluginsOverlay({
                           type="button"
                           size="sm"
                           variant={
-                            category && !categories.slice(0, CHIP_COUNT).includes(category)
+                            category && !categories.slice(0, chips.count).includes(category)
                               ? "default"
                               : "secondary"
                           }
@@ -507,7 +527,7 @@ export function PluginsOverlay({
                         />
                       }
                     >
-                      {category && !categories.slice(0, CHIP_COUNT).includes(category) ? (
+                      {category && !categories.slice(0, chips.count).includes(category) ? (
                         categoryLabel(category)
                       ) : (
                         <Trans>More</Trans>
@@ -515,7 +535,7 @@ export function PluginsOverlay({
                       <ChevronDown />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start" className="w-auto">
-                      {categories.slice(CHIP_COUNT).map((name) => (
+                      {categories.slice(chips.count).map((name) => (
                         <DropdownMenuItem
                           key={name}
                           onClick={() => {
@@ -545,6 +565,7 @@ export function PluginsOverlay({
 
         <div
           id="integration-list"
+          data-koala-connections-list=""
           hidden={loading}
           className="rk-scroll flex-1 overflow-y-auto px-8 py-6"
         >

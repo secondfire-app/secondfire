@@ -4,32 +4,61 @@
  */
 
 import type { ThreadMessage } from "@rakazo/contracts";
-import { LogoAvatar } from "@rakazo/ui-web";
 import type { ReactNode } from "react";
+import { useSyncExternalStore } from "react";
 import { isKoalaEmailDraft } from "../../components/koala-access-email";
-import { useMedia } from "../../lib/pages";
+import { desktopBridge } from "../../lib/desktop";
+import { KoalaCompanyCapsule } from "./koala-menu";
+
+// Inside the Mac app the page says so on its root, so koala-apple.css can keep the top of the
+// window draggable (the web app in a browser has no window to drag) and leave room for the
+// traffic lights; in full screen they are gone, and the page says that too.
+const koalaDesktop = typeof document === "undefined" ? undefined : desktopBridge();
+if (koalaDesktop?.platform === "darwin") {
+  document.documentElement.setAttribute("data-koala-mac", "");
+  const fullScreen = () => {
+    koalaDesktop.window
+      .state()
+      .then((state) =>
+        document.documentElement.toggleAttribute("data-koala-full-screen", state.fullScreen),
+      )
+      .catch(() => {
+        // The window's state is only a placement hint; without it the lights' room stays.
+      });
+  };
+  window.addEventListener("resize", fullScreen);
+  fullScreen();
+}
 
 /** The product's name: a proper name, the same in every language. */
 export const KOALA_PRODUCT_NAME = "Koala Manager";
 
 /**
- * The product's mark at the top of the menu: the logo's koala and, on a phone, the name beside it.
- * On a wide screen only the koala (koala-theme.css), which then carries the name for a reader.
+ * The top of the menu: the capsule with the company's name (second look, 17/11/2026), on a phone
+ * and on a wide screen alike. It opens the account and the settings.
  */
 export function KoalaProductMark() {
-  const wide = useMedia("(min-width: 768px)");
-  return (
-    <span data-koala-product className="flex min-w-0 items-center gap-2">
-      <LogoAvatar
-        size={wide ? 28 : 26}
-        motion={false}
-        label={KOALA_PRODUCT_NAME}
-        className="koala-mark"
-      />
-      <span aria-hidden="true" className="truncate text-body-lg font-semibold md:hidden">
-        {KOALA_PRODUCT_NAME}
-      </span>
-    </span>
+  return <KoalaCompanyCapsule />;
+}
+
+const noMedia = { matches: false, addEventListener() {}, removeEventListener() {} };
+const phoneMedia = () =>
+  typeof window.matchMedia === "function" ? window.matchMedia("(max-width: 767px)") : noMedia;
+
+/**
+ * True on a phone, where the list of agents is a whole page. Unlike `useMedia` it answers false
+ * where the browser has no `matchMedia` (a test's document), so the original's components that
+ * ask it keep rendering there.
+ */
+export function useKoalaListPage(): boolean {
+  return useSyncExternalStore(
+    (changed) => {
+      const media = phoneMedia();
+      media.addEventListener("change", changed);
+      return () => media.removeEventListener("change", changed);
+    },
+    () => phoneMedia().matches,
+    () => false,
   );
 }
 

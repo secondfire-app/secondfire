@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { koalaLogoNoseColor, seededLogoAvatarColor } from "@rakazo/core";
+import { koalaNoseColors, seededLogoAvatarColor } from "@rakazo/core";
 import type { ColorTokens } from "@rakazo/ui-tokens";
 import { tokensForAppearance } from "@rakazo/ui-tokens";
 import type { ReactNode } from "react";
@@ -195,30 +195,69 @@ describe("Koala BotAvatar", () => {
     "renders every non-photo set %s as the six-part Koala",
     (avatarSet) => {
       const node = render("#2A92FE::shape_3", avatarSet);
-      expect(node.querySelectorAll("g[data-part]")).toHaveLength(6);
-      expect(node.querySelectorAll("polygon")).toHaveLength(25);
-      expect(node.querySelectorAll("path, linearGradient, radialGradient, img")).toHaveLength(0);
+      expect(
+        [...node.querySelectorAll("g[data-part]")].map((part) => part.getAttribute("data-part")),
+      ).toEqual([
+        "corpo",
+        "orecchio-sinistro",
+        "orecchio-destro",
+        "testa",
+        "naso",
+        "occhio-sinistro",
+        "occhio-destro",
+      ]);
+      expect(node.querySelectorAll("polygon, radialGradient, img")).toHaveLength(0);
+      expect(node.querySelectorAll("linearGradient")).toHaveLength(1);
+      expect(node.querySelectorAll('[data-part="testa"] path')).toHaveLength(4);
     },
   );
-  it("uses saved ears and nose, with color only in the nose", () => {
+  it("uses saved ears, nose and fur, with color only in the nose", () => {
     const node = render("#94A3B8", "organic", {
-      koalaAppearance: { ears: "punta", nose: "rombo" },
+      koalaAppearance: { ears: "ciuffo", nose: "triangolo", fur: "chiaro" },
     });
-    expect(node.querySelector('[data-part="orecchio-sinistro"]')?.innerHTML).toContain("6.5,2.5");
-    expect(node.querySelector('[data-part="naso"] polygon')?.getAttribute("data-fill")).toBe(
-      "#64748B",
+    expect(node.querySelector('[data-part="orecchio-sinistro"]')?.innerHTML).toContain(
+      "-3.00 27.20",
+    );
+    expect(node.querySelector('[data-part="naso"] path')?.getAttribute("data-d")).toContain(
+      "M21.51 27.72",
     );
     expect(
-      node.querySelector('[data-part="occhio-sinistro"] polygon')?.getAttribute("data-fill"),
+      [...node.querySelectorAll("stop")].map((stop) => stop.getAttribute("data-stop-color")),
+    ).toEqual(["#B4BFCD", "#7C899B"]);
+    expect(
+      node.querySelector('[data-part="occhio-sinistro"] rect')?.getAttribute("data-fill"),
     ).toBe("#0B0B0B");
-    expect(node.querySelector('[data-part="testa"] polygon')?.getAttribute("data-fill")).toBe(
+    expect(node.querySelector('[data-part="testa"] path')?.getAttribute("data-fill")).toBe(
       "#FFFFFF",
     );
   });
+  it("draws medium fur, and light fur again for a color medium fur does not allow", () => {
+    const medium = { ears: "classiche", nose: "classico", fur: "medio" } as const;
+    expect(
+      render("#2A92FE", "organic", { koalaAppearance: medium })
+        .querySelector('[data-part="testa"] path')
+        ?.getAttribute("data-fill"),
+    ).toBe("#D6D6D6");
+    act(() => root?.unmount());
+    expect(
+      render("#00C972", "organic", { koalaAppearance: medium })
+        .querySelector('[data-part="testa"] path')
+        ?.getAttribute("data-fill"),
+    ).toBe("#FFFFFF");
+  });
+  it("has its dark tile in the light theme only", () => {
+    mobileTokens.current = tokensForAppearance("light");
+    expect(render("#2A92FE").querySelector("svg > rect")?.getAttribute("data-fill")).toBe(
+      "#0B0B0B",
+    );
+    act(() => root?.unmount());
+    mobileTokens.current = tokensForAppearance("dark");
+    expect(render("#2A92FE").querySelector("svg > rect")).toBeNull();
+  });
   it("uses the shared seed color when the bot has no saved color", () => {
     const node = render("", "organic");
-    expect(node.querySelector('[data-part="naso"] polygon')?.getAttribute("data-fill")).toBe(
-      koalaLogoNoseColor("bot-1", seededLogoAvatarColor("bot-1")),
+    expect(node.querySelector("stop")?.getAttribute("data-stop-color")).toBe(
+      koalaNoseColors(seededLogoAvatarColor("bot-1")).top,
     );
   });
   it("keeps an uploaded photo and its muted badge", () => {
@@ -240,7 +279,8 @@ describe("Koala BotAvatar", () => {
     nativeMotion.reduced = false;
     render("#2A92FE", "organic", { activity, motion: "running" });
     const values = nativeProps.map((sample) => sample().matrix).filter(Array.isArray);
-    expect(values).toHaveLength(6);
+    // The whole koala, the two ears and the two eyes: five parts move.
+    expect(values).toHaveLength(5);
     for (const matrix of values) {
       expect(matrix).toHaveLength(6);
       expect(matrix.every(Number.isFinite)).toBe(true);

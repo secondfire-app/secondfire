@@ -216,7 +216,8 @@ export const TableCard = memo(function TableCard({
   );
 
   const tools = (mode: "card" | "dialog") => (
-    <div className="rk-table-head">
+    // Koala: the mark lets the second look float these keys over a table in a bubble.
+    <div className="rk-table-head" data-koala-table-tools="">
       <button
         type="button"
         className="rk-table-tool"
@@ -345,7 +346,12 @@ function TableView({
     <table className="rk-table" aria-label={copy.markdownTable}>
       <thead>
         <tr>
-          <th className="rk-table-gutter" scope="col" aria-label={copy.row} />
+          <th
+            className="rk-table-gutter"
+            data-koala-table-gutter=""
+            scope="col"
+            aria-label={copy.row}
+          />
           {columns.map((column, i) => (
             <SortableColumnHeader
               key={i}
@@ -368,7 +374,9 @@ function TableView({
         ) : (
           rows.map((row, rowIndex) => (
             <tr key={rowKeys.get(row)}>
-              <td className="rk-table-gutter">{rowOffset + rowIndex + 1}</td>
+              <td className="rk-table-gutter" data-koala-table-gutter="">
+                {rowOffset + rowIndex + 1}
+              </td>
               {columns.map((_, columnIndex) => {
                 const value = row[columnIndex] ?? "";
                 return (

@@ -308,3 +308,38 @@ it("finds text stored beside entries that are not blocks, in a bot chat and in a
     { kind: "message", groupId: "g-1", messageId: "message-2", seq: 4 },
   ]);
 });
+
+// Koala, comparison v3 ritocco 22: a result says «You:» before words the person wrote; words an
+// agent or a colleague wrote carry no mark.
+it("marks a message the person searching wrote, and no one else's", async () => {
+  const { prisma } = fixture(0);
+  const blocks = [{ kind: "text", text: "the quarterly report" }];
+  const message = (id: string, role: string, authorUserId: string | null) => ({
+    id,
+    threadId: "thread-1",
+    seq: 1,
+    blocks,
+    botId: "bot-1",
+    botName: "Bot",
+    role,
+    authorUserId,
+  });
+  prisma.$queryRaw.mockImplementation(async (sql: readonly string[] | object) => {
+    const text = Array.isArray(sql) ? sql.join("") : "";
+    if (text.includes('b.id AS "botId"'))
+      return [
+        message("mine", "user", actor.userId),
+        message("colleague", "user", "user-colleague"),
+        message("agent", "assistant", null),
+      ];
+    return [];
+  });
+
+  const hits = await querySpaceSearch(prisma as never, actor, "report");
+
+  expect(hits.map(({ messageId, fromYou }) => ({ messageId, fromYou }))).toEqual([
+    { messageId: "mine", fromYou: true },
+    { messageId: "colleague", fromYou: undefined },
+    { messageId: "agent", fromYou: undefined },
+  ]);
+});

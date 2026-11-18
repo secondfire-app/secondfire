@@ -127,29 +127,63 @@ export async function openIntegrationsAdd(page: Page, item: string) {
  * pages), leaving an open routine editor or one of the panel's whole lists.
  */
 export async function openBotPanel(page: Page) {
+  // Koala: the header pill opens a menu (new chat, the agent's chats, the panel). On a wide
+  // screen the panel has its own key, which says whether the panel is open as the pill did; on
+  // a phone the panel is the menu's last row.
+  const key = page.getByTestId("koala-panel-key");
   const pill = page.getByTestId("bot-settings-trigger");
   const profile = page.getByTestId("bot-settings").getByTestId("bot-profile-header");
   // A reloaded page restores its saved panel a moment after it draws, so a single pass can
   // race that restore; the sequence is retried until the panel shows.
   await expect(async () => {
     if (!(await profile.isVisible())) {
-      // The pill closes whatever else the sidebar shows, such as a restored routine editor.
-      if ((await pill.getAttribute("aria-expanded")) === "true") {
-        await pill.click();
-        await expect(pill).toHaveAttribute("aria-expanded", "false", { timeout: 2_000 });
+      if (await key.isVisible()) {
+        // The key closes whatever else the sidebar shows, such as a restored routine editor.
+        if ((await key.getAttribute("aria-expanded")) === "true") {
+          await key.click();
+          await expect(key).toHaveAttribute("aria-expanded", "false", { timeout: 2_000 });
+        }
+        await key.click();
+      } else {
+        const row = page.locator('[data-koala-menu-action="panel"]');
+        if (!(await row.isVisible())) await pill.click();
+        await row.click();
       }
-      await pill.click();
     }
     await expect(profile).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 20_000 });
 }
 
-/** Opens the bot panel and unfolds its Settings (model, switches, instructions, memory). */
+/** Koala, second look: the agent's card opens the whole list of routines from its row. */
+export async function openBotRoutines(page: Page) {
+  await openBotPanel(page);
+  await page.locator('[data-koala-card-row="routines"]').click();
+  await expect(page.getByTestId("routine-create-button")).toBeVisible();
+}
+
+/** Koala, second look: shows the whole list of routines, from the card's row when it is home. */
+export async function showRoutineList(page: Page) {
+  const create = page.getByTestId("routine-create-button");
+  if (!(await create.isVisible())) await page.locator('[data-koala-card-row="routines"]').click();
+  await expect(create).toBeVisible();
+}
+
+/**
+ * Koala, second look: «Connect apps» is a row of the account menu, which the company's capsule
+ * opens (the list has no foot any more).
+ */
+export async function openConnectApps(page: Page) {
+  await page.locator("[data-koala-company]").first().click();
+  await page.locator("[data-koala-menu-connect]").click();
+}
+
+/**
+ * Opens the bot panel. Koala: its settings (switches, instructions, memory) are no longer folded
+ * away, and the model is the card's «Modello» row (comparison v3, point A).
+ */
 export async function openBotSettings(page: Page) {
   await openBotPanel(page);
-  const toggle = page.getByTestId("bot-settings-advanced").locator("button[aria-expanded]").first();
-  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByTestId("bot-settings-advanced")).toBeVisible();
 }
 
 /** Waits for fold-outs to settle before clicking or dragging their contents. */
@@ -224,7 +258,7 @@ export async function createBotFromPicker(
 ) {
   await openNewBot(page);
   const dialog = page.getByTestId("create-bot-dialog");
-  await dialog.getByPlaceholder("Name your Bot").fill(name);
+  await dialog.getByPlaceholder("Bot name").fill(name);
   await dialog.getByRole("button", { name: "Create", exact: true }).click();
   await page.waitForURL(/\/app\/[^/]+$/);
   await expect(dialog).toBeHidden();

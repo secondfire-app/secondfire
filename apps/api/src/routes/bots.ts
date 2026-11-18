@@ -44,7 +44,9 @@ import {
   BLOCKED_ITEM_ANSWER,
   BotSecretAuth,
   encodeLoginSecret,
+  koalaAppearanceUpdate,
   noneSkipped,
+  readKoalaAppearance,
   resolveBotAvatarSet,
   UNCHOSEN_ITEM_ANSWER,
   VaultPolicy,
@@ -535,7 +537,14 @@ export function botsRoutes(ctx: RouterContext) {
             notifyOnFinish: input.notifyOnFinish,
             color: input.color,
             avatarSet: input.avatarSet,
-            koalaAppearance: input.koalaAppearance,
+            // Koala fork: saved in today's format; a color medium fur does not allow turns it light.
+            koalaAppearance: koalaAppearanceUpdate(
+              {
+                koalaAppearance: readKoalaAppearance(existing.koalaAppearance),
+                color: existing.color,
+              },
+              input,
+            ),
             avatarSetPinned,
             pinned: input.pinned,
             memoryScope: input.memoryScope,

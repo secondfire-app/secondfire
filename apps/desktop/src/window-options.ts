@@ -9,7 +9,16 @@ export function warmWindowTtlMs(value: string | undefined) {
     : DEFAULT_WARM_WINDOW_TTL_MS;
 }
 
-function windowChrome(platform: NodeJS.Platform) {
+/** Where the macOS traffic lights sit: the app window and the first-run window differ. */
+type Lights = { x: number; y: number };
+// Koala: the traffic lights sit on the line of the round glass keys. The lights are 12 tall, so
+// their centre falls 36 from the top, like the centre of a 44px key that starts at 14
+// (cambi-apple.txt, item 14).
+const APP_LIGHTS: Lights = { x: 20, y: 30 };
+// The first-run window keeps its own 36px title bar (setup.css), laid out for these.
+const SETUP_LIGHTS: Lights = { x: 16, y: 16 };
+
+function windowChrome(platform: NodeJS.Platform, lights: Lights) {
   const mac = platform === "darwin";
   return {
     // Keep in sync with webDarkTokens.background from @rakazo/ui-tokens (asserted in tests).
@@ -20,7 +29,7 @@ function windowChrome(platform: NodeJS.Platform) {
     autoHideMenuBar: true,
     frame: mac || platform === "win32",
     titleBarStyle: mac ? ("hiddenInset" as const) : undefined,
-    trafficLightPosition: mac ? { x: 16, y: 16 } : undefined,
+    trafficLightPosition: mac ? lights : undefined,
   };
 }
 
@@ -31,7 +40,7 @@ export function browserWindowOptions(platform: NodeJS.Platform, workArea: WorkAr
   return {
     width: Math.min(1280, Math.round(workArea.width * 0.8)),
     height: Math.min(840, Math.round(workArea.height * 0.85)),
-    ...windowChrome(platform),
+    ...windowChrome(platform, APP_LIGHTS),
   };
 }
 
@@ -40,7 +49,8 @@ export function browserWindowOptions(platform: NodeJS.Platform, workArea: WorkAr
  * so it needs the squircle-with-margins asset; packaged builds already use icon.icns.
  */
 export function developmentIconFile(platform: NodeJS.Platform) {
-  return platform === "darwin" ? "icon-macos.png" : "icon.png";
+  // Koala fork: the koala, drawn by scripts/koala-icons.mts.
+  return platform === "darwin" ? "koala-icon-macos.png" : "koala-icon.png";
 }
 
 /** The first-run setup window is smaller and keeps the same platform chrome. */
@@ -52,6 +62,6 @@ export function setupWindowOptions(platform: NodeJS.Platform, workArea: WorkArea
     height,
     minWidth: Math.min(480, width),
     minHeight: Math.min(560, height),
-    ...windowChrome(platform),
+    ...windowChrome(platform, SETUP_LIGHTS),
   };
 }

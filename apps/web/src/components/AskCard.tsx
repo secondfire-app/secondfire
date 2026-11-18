@@ -256,12 +256,13 @@ function PromptAskCard({
             ? "question-card"
             : undefined
       }
+      data-koala-ask-card=""
       className={cn(
         "w-full min-w-0 max-w-xl px-5 py-4",
         answeredQuestion && "opacity-50 [&_button:disabled]:opacity-100",
       )}
     >
-      <div className="text-body-lg leading-[1.5] text-foreground">
+      <div data-koala-ask-question="" className="text-body-lg leading-[1.5] text-foreground">
         {block.instructionUpdate ? (
           <Trans>Update instructions?</Trans>
         ) : (
@@ -277,6 +278,7 @@ function PromptAskCard({
       {koalaApprovalSummaryText(block.approvalSummary) ? (
         <p
           data-testid="koala-approval-summary"
+          data-koala-ask-fact=""
           className="mt-3 whitespace-pre-wrap break-words text-body-lg leading-[1.5] text-foreground"
         >
           {koalaApprovalSummaryText(block.approvalSummary)}
@@ -287,6 +289,7 @@ function PromptAskCard({
       ) : useConsent || block.detail ? (
         <pre
           data-testid="ask-detail"
+          data-koala-ask-fact=""
           className={
             useConsent || block.detailFormat === "text"
               ? "mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-words font-sans text-body-lg leading-[1.5] text-foreground"
@@ -342,7 +345,10 @@ function PromptAskCard({
           </blockquote>
         )
       ) : answered ? (
-        <div className="mt-3.5 flex items-center gap-1.5 text-body font-medium text-muted-foreground">
+        <div
+          data-koala-ask-state=""
+          className="mt-3.5 flex items-center gap-1.5 text-body font-medium text-muted-foreground"
+        >
           {displayedAnswer === "deny" ||
           approvalActions?.find((action) => action.id === displayedAnswer)?.outcome ===
             "cancelled" ? null : (
@@ -360,14 +366,15 @@ function PromptAskCard({
               )}
         </div>
       ) : !canAnswer ? (
-        <div className="mt-3.5 text-body font-medium text-muted-foreground">
+        <div data-koala-ask-state="" className="mt-3.5 text-body font-medium text-muted-foreground">
           <Trans>No longer active</Trans>
         </div>
       ) : displayActions?.length ? (
-        <div className="mt-3.5 flex flex-wrap gap-2">
+        <div data-koala-ask-actions="" className="mt-3.5 flex flex-wrap gap-2">
           {displayActions.map((action) => (
             <Button
               key={action.id}
+              data-koala-ask-action={action.id}
               variant={action.id === "allow" ? "default" : "outline"}
               // Wraps long site names like the other cards' buttons.
               className="h-auto min-h-8 min-w-0 whitespace-normal py-1 text-start"

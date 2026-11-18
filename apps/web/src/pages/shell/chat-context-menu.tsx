@@ -5,6 +5,7 @@ import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { Suspense, useEffect } from "react";
 import { lazyOverlay } from "../../components/ErrorBoundary";
 import type { createSpaceRpc } from "../../lib/rpc";
+import { KoalaAgentMenuTop } from "./koala-menu";
 import type { ShellDialogsState } from "./shell-dialogs";
 import type { useChatRead } from "./use-chat-read";
 import type { SnoozeChat } from "./use-chat-snooze";
@@ -101,6 +102,7 @@ export function ChatContextMenu({
   return (
     <BotContextMenu
       bot={chat}
+      top={bot ? <KoalaAgentMenuTop bot={bot} /> : undefined}
       onClose={onClose}
       sections={sections}
       onTogglePinned={() => {

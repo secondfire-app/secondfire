@@ -14,7 +14,9 @@ vi.mock("../lib/rpc", () => ({
   selectedSpaceId: () => null,
 }));
 vi.mock("@lingui/react/macro", () => {
-  const t = (parts: TemplateStringsArray) => parts.join("");
+  // Koala: a message with a context is a descriptor, not a template.
+  const t = (parts: TemplateStringsArray | { message: string }) =>
+    "message" in parts ? parts.message : parts.join("");
   return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
 });
 vi.mock("@rakazo/ui-web", () => {

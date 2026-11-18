@@ -12,8 +12,10 @@ import {
   BOT_DESCRIPTION_MAX_LENGTH,
   BOT_INSTRUCTIONS_MAX_LENGTH,
   BOT_NAME_MAX_LENGTH,
-  koalaAppearanceForIndex,
+  convertKoalaAppearance,
+  DEFAULT_KOALA_APPEARANCE,
   resolveBotAvatarSet,
+  surpriseKoalaLook,
 } from "@rakazo/contracts";
 import {
   botLookState,
@@ -91,15 +93,16 @@ export default function BotSettingsScreen() {
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [draftColor, setDraftColor] = useState(color);
   const [draftPhoto, setDraftPhoto] = useState<string | null>(null);
-  const [draftAppearance, setDraftAppearance] = useState<KoalaAppearance>(
-    koalaAppearanceForIndex(0),
-  );
+  const [draftAppearance, setDraftAppearance] = useState<KoalaAppearance>(DEFAULT_KOALA_APPEARANCE);
   const [appearanceError, setAppearanceError] = useState<string | null>(null);
   const appearanceLabels = koalaAppearanceLabels();
   function openAppearance() {
     setDraftColor(botLookState(color).color);
     setDraftPhoto(botLookState(color).photo ? color : null);
-    setDraftAppearance(bot?.koalaAppearance ?? koalaAppearanceForIndex(0));
+    // Koala fork: a look this version does not know opens as the starting koala.
+    setDraftAppearance(
+      bot?.koalaAppearance ? convertKoalaAppearance(bot.koalaAppearance) : DEFAULT_KOALA_APPEARANCE,
+    );
     setAppearanceError(null);
     setAvatarOpen(true);
   }
@@ -922,6 +925,7 @@ export default function BotSettingsScreen() {
                 {[
                   appearanceLabels.ears[draftAppearance.ears],
                   appearanceLabels.noses[draftAppearance.nose].toLocaleLowerCase(),
+                  appearanceLabels.furs[draftAppearance.fur].toLocaleLowerCase(),
                   !draftPhoto
                     ? appearanceLabels.colors[
                         BOT_COLOR_LIST.find(
@@ -952,6 +956,18 @@ export default function BotSettingsScreen() {
                 identity={bot.id}
                 koalaAppearance={draftAppearance}
                 onAppearanceChange={setDraftAppearance}
+                // Koala fork: «A sorpresa» looks at the company's other agents, when it can.
+                onSurprise={() => {
+                  void rpc("bots/list")
+                    .catch(() => [])
+                    .then((bots) => {
+                      const others = bots.filter((other) => other.id !== bot.id);
+                      const surprise = surpriseKoalaLook(others, Math.random);
+                      setDraftPhoto(null);
+                      setDraftColor(surprise.color);
+                      setDraftAppearance(surprise.koalaAppearance);
+                    });
+                }}
                 onChange={setDraftColor}
               />
             ) : null}

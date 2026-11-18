@@ -6,26 +6,19 @@ import type {
   ModelRoleChoice,
   ThinkingLevel,
 } from "@rakazo/contracts";
-import {
-  Button,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-  Sheet,
-  SheetContent,
-  SheetTitle,
-  SheetTrigger,
-} from "@rakazo/ui-web";
+import { Button, Popover, PopoverContent, Sheet, SheetContent, SheetTitle } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronDown, Plus, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Check, SlidersHorizontal, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { thinkingLevelLabel } from "../../lib/model-catalog";
 import { useMedia } from "../../lib/pages";
 import { useQueryUserId, useSpaceQueries } from "../../lib/query";
 import { useSpaceRpc } from "../../lib/space-rpc";
+import { setKoalaModelDoor, useKoalaModelAnchor } from "./koala-chat-model-door";
 import { useKoalaComposerSpace } from "./koala-composer-space";
 import { koalaModelGroup } from "./koala-model-group";
+import { KoalaSheetClose } from "./koala-sheet";
 
 // off-scale: the approved chat model menu specifies 11.5 px connection labels.
 const connectionLabelClass = "px-2.5 pb-1 pt-3 text-[11.5px] font-medium text-foreground/50";
@@ -141,7 +134,8 @@ export function ComposerModelPickerView({
   const { t } = useLingui();
   const narrow = useMedia("(max-width: 639px)");
   const space = useKoalaComposerSpace();
-  const display = space?.display ?? "full";
+  // The key that opens the choice («…» at the top of the chat): a pop-up hangs from it.
+  const anchor = useKoalaModelAnchor();
   const [open, setOpen] = useState(false);
   const list = useRef<HTMLDivElement>(null);
   const noticeSeen = useRef<string | null>(null);
@@ -171,50 +165,53 @@ export function ComposerModelPickerView({
     return () => document.removeEventListener("focusin", focus);
   });
   const name = selected?.name ?? t`Model`;
-  const trigger = (
-    <button
-      type="button"
-      ref={space?.modelTrigger}
-      data-koala-model
-      data-koala-touch
-      data-model-display={display}
-      hidden={display === "menu"}
-      style={display === "menu" ? { display: "none" } : undefined}
-      aria-label={
-        showConnect
-          ? t`Connect a subscription`
-          : [
-              t`Model and effort`,
-              name,
-              showEffort && selected?.thinkingLevel
-                ? thinkingLevelLabel(selected.thinkingLevel)
-                : null,
-            ]
-              .filter(Boolean)
-              .join(": ")
-      }
-      className={`flex h-8 max-w-[104px] shrink-0 items-center gap-1.5 rounded-2xl py-0 pl-2.5 pr-2 text-body-sm hover:bg-accent data-popup-open:bg-accent sm:max-w-[220px] text-foreground ${showConnect ? "border border-border" : "border-0"}`}
-    >
-      {showConnect ? (
-        <>
-          <Plus size={12} className="shrink-0" />
-          <span data-model-name>{narrow ? t`Connect` : t`Connect a subscription`}</span>
-        </>
-      ) : (
-        <>
-          <span data-model-name className="truncate font-medium">
-            {name}
-          </span>
-          {showEffort && selected?.thinkingLevel ? (
-            <span className="hidden items-center gap-1 font-normal text-muted-foreground sm:flex">
-              <span className="hidden sm:inline">{thinkingLevelLabel(selected.thinkingLevel)}</span>
-            </span>
-          ) : null}
-          <ChevronDown size={12} className="shrink-0 text-foreground/50" />
-        </>
-      )}
-    </button>
+  // Since the second look the choice has no key of its own in the field: it says what it holds
+  // to the «…» key at the top of the chat (koala-chat-model-door.ts), which opens it.
+  const openChoice = useRef(() => {});
+  openChoice.current = () => changeOpen(true);
+  const [openFromDoor] = useState(() => () => openChoice.current());
+  const effortLabel =
+    showEffort && selected?.thinkingLevel ? thinkingLevelLabel(selected.thinkingLevel) : null;
+  // The door is there from the first drawing, also while the models load and when loading them
+  // failed: the choice then says so, and opening it asks again.
+  const doorModel = showConnect || !selected ? "" : name;
+  useEffect(() => {
+    setKoalaModelDoor({
+      model: doorModel,
+      effort: showConnect ? null : effortLabel,
+      connect: showConnect,
+      open: openFromDoor,
+    });
+  }, [doorModel, effortLabel, showConnect, openFromDoor]);
+  // Under an open page the chat's head is covered and the field is docked below the page: there
+  // the field carries a key of its own for the choice.
+  const probe = useRef<HTMLSpanElement>(null);
+  const dockedKey = useRef<HTMLButtonElement>(null);
+  const [docked, setDocked] = useState(false);
+  useLayoutEffect(() => {
+    setDocked(Boolean(probe.current?.closest('[data-koala-composer-bar="docked"]')));
+  });
+  const dockedChoice = (
+    <>
+      <span ref={probe} hidden />
+      {docked ? (
+        <button
+          type="button"
+          ref={dockedKey}
+          data-koala-model-key=""
+          data-koala-touch
+          aria-label={[t`Model and effort`, doorModel, showConnect ? null : effortLabel]
+            .filter(Boolean)
+            .join(": ")}
+          onClick={() => changeOpen(true)}
+        >
+          <SlidersHorizontal aria-hidden="true" />
+        </button>
+      ) : null}
+    </>
   );
+  const hangsFrom = docked ? dockedKey.current : anchor;
+  useEffect(() => () => setKoalaModelDoor(null), []);
   // Without a subscription the field keeps only its own keys: the invitation is a line above
   // it, there only while the subscription is missing, and its button goes straight to settings.
   // The line does what the menu did there: it asks for fresh data when it appears, and it shows
@@ -227,45 +224,41 @@ export function ComposerModelPickerView({
   useEffect(() => {
     if (notice) opened.current?.();
   }, [notice]);
-  if (notice)
-    return createPortal(
-      <div
-        data-koala-composer-notice
-        className="koala-composer-notice"
-        data-koala-notice-lines={goneModel ? "2" : undefined}
-      >
-        <span className="min-w-0">
-          {goneModel ? <KoalaGoneModelLine unavailableModel={goneModel} /> : null}
-          <span className="block truncate">{t`No subscription connected`}</span>
-        </span>
-        <span className="flex shrink-0 items-center gap-1">
-          {goneModel && goneNotice ? (
+  const noticeLine = notice
+    ? createPortal(
+        <div data-koala-composer-notice data-koala-notice-lines={goneModel ? "2" : undefined}>
+          <span className="min-w-0">
+            {goneModel ? <KoalaGoneModelLine unavailableModel={goneModel} /> : null}
+            <span className="block truncate">{t`No subscription connected`}</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-1">
+            {goneModel && goneNotice ? (
+              <Button
+                variant="ghost"
+                size="icon"
+                data-koala-touch
+                aria-label={t`Dismiss`}
+                onClick={() => onAcknowledge(goneNotice)}
+              >
+                <X aria-hidden="true" />
+              </Button>
+            ) : null}
             <Button
-              variant="ghost"
-              size="icon"
               data-koala-touch
-              aria-label={t`Dismiss`}
-              onClick={() => onAcknowledge(goneNotice)}
+              data-koala-notice-action
+              aria-label={t`Connect a subscription`}
+              onClick={() => {
+                if (goneNotice) onAcknowledge(goneNotice);
+                onOpenSettings();
+              }}
             >
-              <X aria-hidden="true" />
+              {t`Connect`}
             </Button>
-          ) : null}
-          <Button
-            variant="outline"
-            data-koala-touch
-            aria-label={t`Connect a subscription`}
-            onClick={() => {
-              if (goneNotice) onAcknowledge(goneNotice);
-              onOpenSettings();
-            }}
-            className="koala-button-secondary h-8 shrink-0 px-3"
-          >
-            {narrow ? t`Connect` : t`Connect a subscription`}
-          </Button>
-        </span>
-      </div>,
-      notice,
-    );
+          </span>
+        </div>,
+        notice,
+      )
+    : null;
   const choose = (model: ChatModelOption) =>
     onChoose({
       provider: model.provider,
@@ -323,10 +316,11 @@ export function ComposerModelPickerView({
         <p className="px-4 pt-3 text-label text-muted-foreground">{t`${unavailableModel} is no longer available: you now use the default.`}</p>
       ) : null}
       {empty ? (
-        <div className="p-4">
+        <div data-koala-model-empty="" className="p-4">
           <h2 className="mb-2 text-body font-semibold">{t`No subscription connected`}</h2>
           <p className="mb-4 text-body-sm leading-5 text-muted-foreground">{t`Connect your subscription in settings to choose a model for this chat.`}</p>
           <Button
+            data-koala-model-empty-go=""
             onClick={() => {
               changeOpen(false);
               onOpenSettings();
@@ -462,51 +456,64 @@ export function ComposerModelPickerView({
   );
   if (narrow)
     return (
-      <Sheet open={open} onOpenChange={changeOpen}>
-        <SheetTrigger render={trigger} />
-        <SheetContent
-          side="bottom"
-          finalFocus={display === "menu" ? () => space?.attach.current ?? true : undefined}
+      <>
+        {noticeLine}
+        {dockedChoice}
+        <Sheet open={open} onOpenChange={changeOpen}>
+          <SheetContent
+            side="bottom"
+            data-koala-model-choice
+            finalFocus={() => hangsFrom ?? true}
+            initialFocus={() =>
+              list.current?.querySelector<HTMLElement>('[aria-selected="true"]') ?? true
+            }
+            showCloseButton={false}
+            className="gap-0 rounded-t-[20px] border-border pb-[env(safe-area-inset-bottom)] text-foreground"
+          >
+            <SheetTitle className="sr-only">{t`Model and effort`}</SheetTitle>
+            {/* With nothing to choose, the sheets' round X instead of the handle (ritocco 16). */}
+            {empty ? <KoalaSheetClose /> : null}
+            <div
+              hidden={empty}
+              className="flex h-7 touch-none items-center justify-center"
+              onPointerDown={(event) => {
+                dragStart.current = event.clientY;
+                event.currentTarget.setPointerCapture(event.pointerId);
+              }}
+              onPointerUp={(event) => {
+                if (dragStart.current !== null && event.clientY - dragStart.current > 50)
+                  changeOpen(false);
+                dragStart.current = null;
+              }}
+            >
+              <span className="h-1 w-9 rounded-full bg-foreground/20" />
+            </div>
+            {contents}
+          </SheetContent>
+        </Sheet>
+      </>
+    );
+  return (
+    <>
+      {noticeLine}
+      {dockedChoice}
+      <Popover open={open} onOpenChange={changeOpen}>
+        <PopoverContent
+          anchor={hangsFrom}
+          side={docked ? "top" : "bottom"}
+          data-koala-model-choice
+          finalFocus={() => hangsFrom ?? true}
           initialFocus={() =>
             list.current?.querySelector<HTMLElement>('[aria-selected="true"]') ?? true
           }
-          showCloseButton={false}
-          className="gap-0 rounded-t-[20px] border-border pb-[env(safe-area-inset-bottom)] text-foreground"
+          align="end"
+          sideOffset={8}
+          className={`gap-0 overflow-hidden rounded-2xl border border-border bg-popover p-0 text-foreground ring-0 shadow-[0_8px_28px_rgb(0_0_0/0.1)] dark:shadow-[0_8px_28px_rgb(0_0_0/0.5)] ${empty ? "w-[300px]" : "w-[320px]"}`}
         >
-          <SheetTitle className="sr-only">{t`Model and effort`}</SheetTitle>
-          <div
-            className="flex h-7 touch-none items-center justify-center"
-            onPointerDown={(event) => {
-              dragStart.current = event.clientY;
-              event.currentTarget.setPointerCapture(event.pointerId);
-            }}
-            onPointerUp={(event) => {
-              if (dragStart.current !== null && event.clientY - dragStart.current > 50)
-                changeOpen(false);
-              dragStart.current = null;
-            }}
-          >
-            <span className="h-1 w-9 rounded-full bg-foreground/20" />
-          </div>
           {contents}
-        </SheetContent>
-      </Sheet>
-    );
-  return (
-    <Popover open={open} onOpenChange={changeOpen}>
-      <PopoverTrigger render={trigger} />
-      <PopoverContent
-        side="top"
-        initialFocus={() =>
-          list.current?.querySelector<HTMLElement>('[aria-selected="true"]') ?? true
-        }
-        align="end"
-        sideOffset={18}
-        className={`gap-0 overflow-hidden rounded-2xl border border-border bg-popover p-0 text-foreground ring-0 shadow-[0_8px_28px_rgb(0_0_0/0.1)] dark:shadow-[0_8px_28px_rgb(0_0_0/0.5)] ${empty ? "w-[300px]" : "w-[320px]"}`}
-      >
-        {contents}
-      </PopoverContent>
-    </Popover>
+        </PopoverContent>
+      </Popover>
+    </>
   );
 }
 

@@ -204,7 +204,7 @@ it("seats a group's members from the inbox on the first frame, then from the ope
           id: "group-1",
           name: "Team",
           members: [
-            { ...member("b2"), koalaAppearance: { ears: "punta", nose: "rombo" } },
+            { ...member("b2"), koalaAppearance: { ears: "ciuffo", nose: "largo", fur: "medio" } },
             member("b1"),
           ],
         },
@@ -214,7 +214,7 @@ it("seats a group's members from the inbox on the first frame, then from the ope
   render({ groupId: "group-1", name: "Team" });
   expect(seats()?.getAttribute("data-members")).toBe("b2,b1");
   expect(seats()?.getAttribute("data-appearances")).toBe(
-    JSON.stringify([{ ears: "punta", nose: "rombo" }, null]),
+    JSON.stringify([{ ears: "ciuffo", nose: "largo", fur: "medio" }, null]),
   );
   expect(seats()?.getAttribute("data-size")).toBe("28");
   // Seats sit before the name, in place of a one-to-one chat's avatar.
@@ -227,7 +227,7 @@ it("seats a group's members from the inbox on the first frame, then from the ope
       composing: false,
       name: "Team",
       members: [
-        { ...member("b3"), koalaAppearance: { ears: "basse", nose: "scudo" } },
+        { ...member("b3"), koalaAppearance: { ears: "piegate", nose: "triangolo", fur: "chiaro" } },
         member("b2"),
         member("b1"),
       ],
@@ -236,7 +236,7 @@ it("seats a group's members from the inbox on the first frame, then from the ope
   });
   expect(seats()?.getAttribute("data-members")).toBe("b3,b2,b1");
   expect(seats()?.getAttribute("data-appearances")).toBe(
-    JSON.stringify([{ ears: "basse", nose: "scudo" }, null, null]),
+    JSON.stringify([{ ears: "piegate", nose: "triangolo", fur: "chiaro" }, null, null]),
   );
   act(() => clear());
 });

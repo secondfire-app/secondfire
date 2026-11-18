@@ -54,12 +54,16 @@ export async function readAwaySummaryCandidates(
     JOIN threads thread ON thread.id = r."threadId"
     LEFT JOIN chat_groups g ON g.id = thread."groupId"
     LEFT JOIN messages source ON source.id = r."sourceMessageId"`;
-  const eligible = Prisma.sql`
+  // Koala: the person's own runs, in a live agent and group. What waits for their answer is
+  // listed whoever started it; finished or failed work only when it came without them starting it.
+  const scoped = Prisma.sql`
     r."spaceId" = ${actor.spaceId} AND r."userId" = ${actor.userId}
     AND b."archivedAt" IS NULL AND g."archivedAt" IS NULL
-    AND r.trigger IN (${Prisma.join(AWAY_SUMMARY_TRIGGERS)})
-    AND (r.trigger <> 'follow_up' OR source.role = 'bot')
     AND ${eventAt} <= ${now}`;
+  const eligible = Prisma.sql`
+    ${scoped}
+    AND r.trigger IN (${Prisma.join(AWAY_SUMMARY_TRIGGERS)})
+    AND (r.trigger <> 'follow_up' OR source.role = 'bot')`;
   const absentAtOutcome = Prisma.sql`NOT EXISTS (
       SELECT 1 FROM messages authored JOIN threads t ON t.id = authored."threadId"
       WHERE authored.role = 'user' AND authored."authorUserId" = ${actor.userId}
@@ -73,7 +77,7 @@ export async function readAwaySummaryCandidates(
     WITH waiting AS MATERIALIZED (
       SELECT r.id, r.status, r."threadId", ${eventAt} AS "eventAt"
       FROM runs r ${joins}
-      WHERE r.status IN ('waiting_input','waiting_takeover') AND ${eligible}
+      WHERE r.status IN ('waiting_input','waiting_takeover') AND ${scoped}
       ORDER BY ${eventAt} DESC, r.id DESC LIMIT 201
     ), recent AS MATERIALIZED (
       SELECT r.id, r.status, r."threadId", ${eventAt} AS "eventAt"
