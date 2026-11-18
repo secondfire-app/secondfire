@@ -364,12 +364,12 @@ describe("messaging.status", () => {
     });
   });
 
-  it("resolves linking destinations during an authenticated settings read", async () => {
+  it("uses only configured linking destinations during an authenticated settings read", async () => {
     const resolveAddresses = vi.fn(async () => ({ sendblue: "+15550002222" }));
     const { handler, actor } = messagingDeps({ resolveAddresses });
     const response = await call(handler, actor, "messaging/status");
-    expect((await response.json()).json.addresses).toEqual({ sendblue: "+15550002222" });
-    expect(resolveAddresses).toHaveBeenCalledOnce();
+    expect((await response.json()).json.addresses).toEqual({ sendblue: "+15550001111" });
+    expect(resolveAddresses).not.toHaveBeenCalled();
   });
 
   it("reports no identities when the caller has not linked a chat app", async () => {

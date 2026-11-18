@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-IMAGE="${POSTGRES_IMAGE:?set by the start-postgres action}"
+PREFIX="${TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX:-}"
+IMAGE="${PREFIX}library/postgres:18-alpine"
 CACHE_DIR="${RUNNER_TEMP:-/tmp}/docker-postgres-cache"
-CACHE_TAR="$CACHE_DIR/postgres.tar"
+CACHE_TAR="$CACHE_DIR/postgres-18-alpine.tar"
 mkdir -p "$CACHE_DIR"
 
 if [[ -f "$CACHE_TAR" ]]; then
@@ -13,5 +14,5 @@ else
   docker save -o "$CACHE_TAR" "$IMAGE"
 fi
 
-# Testcontainers asks for postgres:18-alpine under its hub prefix, so give it the image already here.
-docker tag "$IMAGE" "${TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX:-}postgres:18-alpine"
+# Testcontainers prefixes postgres without the library/ namespace used by docker run.
+docker tag "$IMAGE" "${PREFIX}postgres:18-alpine"

@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import type { AnalyticsModelSignInStep, ModelOAuthBegin, ThinkingLevel } from "@rakazo/contracts";
+import type { ModelOAuthBegin, ThinkingLevel } from "@rakazo/contracts";
 import { clampCatalogThinkingLevel } from "@rakazo/core";
 import * as Clipboard from "expo-clipboard";
 import type { RefObject } from "react";
@@ -61,43 +61,19 @@ export function useSubscriptionSignIn({
   const [codeCopied, setCodeCopied] = useState(false);
   const codeCopiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const reportedStepsRef = useRef(new Set<string>());
+  const openSignInPage = useCallback(async (url: string) => {
+    await Linking.openURL(url);
+  }, []);
 
-  /** Tells the server a step only this app sees, once per sign-in. The caller names the
-   *  sign-in it began with, so a newer one never inherits a step that settles late. */
-  const reportSignInStep = useCallback(
-    (step: AnalyticsModelSignInStep, loginId: string | null) => {
-      const key = `${loginId}:${step}`;
-      if (!loginId || reportedStepsRef.current.has(key)) return;
-      reportedStepsRef.current.add(key);
-      void rpc("analytics/modelSignInStep", { loginId, step }).catch(() => undefined);
-    },
-    [rpc],
-  );
-
-  const openSignInPage = useCallback(
-    async (url: string) => {
-      const loginId = oauthLoginIdRef.current;
-      await Linking.openURL(url);
-      reportSignInStep("page_opened", loginId);
-    },
-    [reportSignInStep],
-  );
-
-  const copyOAuthCode = useCallback(
-    (code: string) => {
-      const loginId = oauthLoginIdRef.current;
-      void Clipboard.setStringAsync(code)
-        .then(() => {
-          reportSignInStep("code_copied", loginId);
-          setCodeCopied(true);
-          if (codeCopiedTimerRef.current) clearTimeout(codeCopiedTimerRef.current);
-          codeCopiedTimerRef.current = setTimeout(() => setCodeCopied(false), 1600);
-        })
-        .catch(() => undefined);
-    },
-    [reportSignInStep],
-  );
+  const copyOAuthCode = useCallback((code: string) => {
+    void Clipboard.setStringAsync(code)
+      .then(() => {
+        setCodeCopied(true);
+        if (codeCopiedTimerRef.current) clearTimeout(codeCopiedTimerRef.current);
+        codeCopiedTimerRef.current = setTimeout(() => setCodeCopied(false), 1600);
+      })
+      .catch(() => undefined);
+  }, []);
 
   const cancelOAuth = useCallback(() => {
     const loginId = oauthLoginIdRef.current;

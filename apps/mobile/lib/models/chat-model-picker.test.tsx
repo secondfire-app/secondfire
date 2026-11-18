@@ -937,7 +937,7 @@ describe("provider connection screen", () => {
     );
     const signal = mocks.completeOAuth.mock.lastCall![0] as AbortSignal;
     expect(signal.aborted).toBe(false);
-    expect(mocks.rpc).toHaveBeenCalledWith("analytics/modelSignInStep", {
+    expect(mocks.rpc).not.toHaveBeenCalledWith("analytics/modelSignInStep", {
       loginId: "login-fixture",
       step: "page_opened",
     });

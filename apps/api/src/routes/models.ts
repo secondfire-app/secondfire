@@ -55,13 +55,6 @@ import { markExpectedFailure } from "@rakazo/logging/hono";
 import { assertCompatibleDefaultChange } from "../bots/model-pins.js";
 import { mayUsePrivateEndpoint } from "../integrations/mcp-servers.js";
 import {
-  recordSignInStep,
-  signInDurationMs,
-  signInFlow,
-  signInRecorder,
-  startModelConnect,
-} from "../models/model-connect-analytics.js";
-import {
   modelConnectionErrorMessage,
   modelConnectionTarget,
   persistModelCredential,
@@ -674,8 +667,8 @@ export function modelsRoutes(ctx: RouterContext) {
                 provider,
                 OR: [
                   { credentialId: { in: ids } },
-                  // Rows that name no connection ran on the provider's last one.
-                  ...(lastConnection ? [{ credentialId: null }] : []),
+                  // Only legacy rows without a funding reference depended on the last connection.
+                  ...(lastConnection ? [{ credentialId: null, creditOfferingId: null }] : []),
                 ],
               };
               // Its models leave every purpose in the account's models and every Space's,

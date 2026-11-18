@@ -1,4 +1,3 @@
-import { koalaApprovalPreference } from "../../koala-approval-default.js";
 import type { MessageBlock } from "@rakazo/contracts";
 import type { ActionApprovalRule } from "@rakazo/core";
 import {
@@ -20,6 +19,7 @@ import {
   boundDirectApprovalDetails,
   catalogApprovalDetails,
 } from "../../approvals/approval-effect.js";
+import { koalaApprovalPreference } from "../../koala-approval-default.js";
 import type { EffectiveModelRole } from "../../models/model-roles.js";
 import { effectiveModelRole } from "../../models/model-roles.js";
 import { routineTaskInstructions } from "../../routines/routine-watch.js";
@@ -27,7 +27,6 @@ import type { ExecutorDeps } from "../executor/executor-deps.js";
 import { CATALOG_APPROVAL_TOOL, PASSED_EFFECT_STATUSES } from "../lifecycle/run-effects.js";
 import { loadRunOrigin } from "../lifecycle/run-origin.js";
 import { BUILTIN_AGENT_TOOL_NAMES } from "../tools/run-tool-selection.js";
-import { modelCreditBillingEnabled } from "../turn/run-model.js";
 
 /**
  * The connection a connector call reaches, for read trust. Installed APIs are told apart by their
@@ -104,10 +103,11 @@ export function createRunTrustLoaders(
   };
   let approvalModelPromise: Promise<EffectiveModelRole> | undefined;
   const loadApprovalModel = () =>
-    (approvalModelPromise ??= modelCreditBillingEnabled(deps).then((includedApproval) =>
-      effectiveModelRole(deps.prisma, { userId: run.userId, spaceId: run.spaceId }, "approval", {
-        includedApproval,
-      }),
+    (approvalModelPromise ??= effectiveModelRole(
+      deps.prisma,
+      { userId: run.userId, spaceId: run.spaceId },
+      "approval",
+      {},
     ));
   let autoReviewPreferencePromise:
     | Promise<{ enabled: boolean; skipApprovals: boolean }>
@@ -248,15 +248,19 @@ export function createRunTrustLoaders(
   const needsEventApproval = async () => {
     if (eventRoutine) return true;
     // Ordinary deliveries carry an explicit false. Older webhook rows lack the marker and require consent.
-    eventRoutine = Boolean(await deps.prisma.steeringMessage.findFirst({
-      where: {
-        runId: { in: eventRunIds },
-        claimedAt: { not: null },
-        originTrigger: "webhook",
-        NOT: { message: { blocks: { array_contains: [{ kind: "delivery", routineEvent: false }] } } },
-      },
-      select: { id: true },
-    }));
+    eventRoutine = Boolean(
+      await deps.prisma.steeringMessage.findFirst({
+        where: {
+          runId: { in: eventRunIds },
+          claimedAt: { not: null },
+          originTrigger: "webhook",
+          NOT: {
+            message: { blocks: { array_contains: [{ kind: "delivery", routineEvent: false }] } },
+          },
+        },
+        select: { id: true },
+      }),
+    );
     return eventRoutine;
   };
   return {

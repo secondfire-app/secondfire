@@ -57,10 +57,7 @@ export function messagingRoutes(ctx: RouterContext) {
         return {
           enabled: deps.messaging?.enabled ?? false,
           providers: deps.messaging?.providers ?? [],
-          addresses:
-            (await deps.messaging?.resolveAddresses?.(context.signal)) ??
-            deps.messaging?.addresses ??
-            {},
+          addresses: deps.messaging?.addresses ?? {},
           openSignup: deps.messaging?.openSignup ?? false,
           identities: await Promise.all(
             (await koalaVisibleBotReferences(deps.prisma, context.actor.userId, identities)).map(
@@ -106,11 +103,15 @@ export function messagingRoutes(ctx: RouterContext) {
               message: "That bot is already linked to a chat app; unlink it first.",
             });
           }
-          const { issued, shared } = await koalaIssueMessagingLinkCode(deps.prisma, {
-            userId: context.actor.userId,
-            spaceId: bot.spaceId,
-            botId: bot.id,
-          }, { signal: context.signal });
+          const { issued, shared } = await koalaIssueMessagingLinkCode(
+            deps.prisma,
+            {
+              userId: context.actor.userId,
+              spaceId: bot.spaceId,
+              botId: bot.id,
+            },
+            { signal: context.signal },
+          );
           return {
             code: formatMessagingLinkCode(issued.code),
             expiresAt: issued.expiresAt.toISOString(),

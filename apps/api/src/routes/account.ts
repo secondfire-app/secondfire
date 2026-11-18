@@ -71,11 +71,6 @@ import {
   voiceProviderFor,
   withVoiceConnection,
 } from "../calls/voice.js";
-import {
-  recordCreditsChoice,
-  recordSignInStep,
-  startModelConnect,
-} from "../models/model-connect-analytics.js";
 import type { RouterDeps } from "../router.js";
 import type { RouterContext } from "./context.js";
 import { HEARTBEAT, meDto, mergeStreams, withHeartbeats } from "./shared.js";
@@ -117,33 +112,23 @@ export function accountRoutes(ctx: RouterContext) {
         );
         return { ok: true as const };
       }),
-      modelSignInStep: authed.analytics.modelSignInStep.handler(async ({ context, input }) => {
-        const signIn = await bestEffort(
-          "model sign-in step",
-          deps.oauthLogins.pendingSignIn(input.loginId, context.actor),
-        );
-        if (signIn) recordSignInStep(deps.analytics, signIn, input.step);
-        return { ok: true as const };
-      }),
+      // Older clients can still acknowledge the step without collecting sign-in data.
+      modelSignInStep: authed.analytics.modelSignInStep.handler(async () => ({
+        ok: true as const,
+      })),
     },
     health: os.health.handler(async () => ({ ok: true as const, version: "0.1.0" })),
     me: authed.me.handler(async ({ context }): Promise<Me> => meDto(deps, context.actor)),
     billing: {
       selectFunding: authed.billing.selectFunding.handler(async ({ context, input }) => {
         const billing = requireBilling(deps);
-        const started =
-          input.funding === "credits"
-            ? await startModelConnect(deps, context.actor, "credits", undefined, input.surface)
-            : undefined;
-        const selected = await billing.selectFunding(
+        return billing.selectFunding(
           context.actor,
           input.funding,
           input.client,
           input.interval,
           input.tier,
         );
-        if (started) await recordCreditsChoice(deps, context.actor, started);
-        return selected;
       }),
       purchaseCredits: authed.billing.purchaseCredits.handler(async ({ context, input }) =>
         requireBilling(deps).purchaseCredits(context.actor, input),
@@ -685,7 +670,7 @@ async function loadAutoReviewSettings(deps: RouterDeps, actor: Actor, scope?: Se
       deps.prisma,
       actor,
       "approval",
-      { env: process.env, includedApproval: deps.billing?.modelCreditsEnabled === true },
+      { env: process.env },
       scope === "account" ? "account" : undefined,
     ),
     findAutoReviewPreference(deps.prisma, actor, scope),

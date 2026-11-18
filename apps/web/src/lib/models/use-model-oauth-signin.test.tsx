@@ -77,9 +77,7 @@ it("reports an opened tab without treating noopener's null result as a block", a
   expect(navigate).toHaveBeenCalledOnce();
   expect(onError).not.toHaveBeenCalled();
   expect(models.beginOAuth.mock.calls[0]?.[0]).toMatchObject({ surface: "web" });
-  expect(analytics.modelSignInStep.mock.calls).toEqual([
-    [{ loginId: "login", step: "page_opened" }],
-  ]);
+  expect(analytics.modelSignInStep).not.toHaveBeenCalled();
 });
 
 it("reports a blocked tab and keeps the manual sign-in details", async () => {
@@ -92,14 +90,6 @@ it("reports a blocked tab and keeps the manual sign-in details", async () => {
   expect(onError).not.toHaveBeenCalled();
   expect(analytics.modelSignInStep).not.toHaveBeenCalled();
 
-  // The person opens the link and copies the code themselves; each is told once.
-  act(() => {
-    latest.reportSignInStep("page_opened");
-    latest.reportSignInStep("code_copied");
-    latest.reportSignInStep("code_copied");
-  });
-  expect(analytics.modelSignInStep.mock.calls).toEqual([
-    [{ loginId: "login", step: "page_opened" }],
-    [{ loginId: "login", step: "code_copied" }],
-  ]);
+  expect(latest.oauth?.loginId).toBe("login");
+  expect(analytics.modelSignInStep).not.toHaveBeenCalled();
 });

@@ -1,6 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { BillingEmulator } from "@rakazo/adapters";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AppHandles } from "../app.js";
 import { createApp } from "../app.js";
@@ -29,7 +30,7 @@ describe.skipIf(!databaseUrl)("raw routes", () => {
       slackClientId: "raw-routes-client-id",
       slackClientSecret: "raw-routes-client-secret",
       slackSigningSecret: "raw-routes-signing-secret",
-      billingEmulator: true,
+      billing: new BillingEmulator({ modelCredits: true }),
       userDevicesEnabled: true,
       emailEmulator: true,
       nodeEnv: "development",

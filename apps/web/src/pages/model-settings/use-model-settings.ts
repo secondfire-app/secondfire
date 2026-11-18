@@ -134,7 +134,6 @@ export function useModelSettings(onClose: () => void, scope: SettingsScope) {
     oauthPending,
     popupBlocked,
     cancelOAuthAttempt,
-    reportSignInStep,
     startSubscriptionSignIn,
     submitOAuthCode,
   } = useModelOAuthSignIn({
@@ -150,10 +149,7 @@ export function useModelSettings(onClose: () => void, scope: SettingsScope) {
     },
   });
   const copyOAuthCode = (code: string) => {
-    const loginId = oauth?.loginId;
-    void copyText(code).then((copied) => {
-      if (copied) reportSignInStep("code_copied", loginId);
-    });
+    void copyText(code);
   };
 
   /**
@@ -475,7 +471,6 @@ export function useModelSettings(onClose: () => void, scope: SettingsScope) {
     confirmDisconnect,
     connectKey,
     copyOAuthCode,
-    reportSignInStep,
     credential,
     credentialByProvider,
     credentials,
