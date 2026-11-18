@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { listPiCatalog } from "../../runtime/pi/models/pi-models.js";
 import { createRunExecutor } from "../../koala-access-executor.test-support.js";
+import { listPiCatalog } from "../../runtime/pi/models/pi-models.js";
 
 describe("funding selects credentials without deleting saved connections", () => {
   describe.each([false, true])("with stored-secret requirement=%s", (requireStoredSecret) => {

@@ -1,4 +1,3 @@
-import { assertModelProviderAllowed } from "../model-provider-policy.js";
 import { getSupportedThinkingLevels } from "@earendil-works/pi-ai";
 import type {
   ModelConnectInput,
@@ -15,6 +14,7 @@ import {
   modelOutputLeavesInputRoom,
   UNAVAILABLE_SUBSCRIPTION_MESSAGE,
 } from "@rakazo/contracts";
+import { assertModelProviderAllowed } from "../model-provider-policy.js";
 import { modelCredentialAuthKind } from "../runtime/pi/models/pi-catalog-availability.js";
 import { CHATGPT_OAUTH_PROVIDER } from "../runtime/pi/models/pi-oauth.js";
 import {

@@ -1,4 +1,3 @@
-import { hostedModelCreditObserver } from "./model-credit-observer.js";
 import type { AgentRuntimeEvent, AgentUsage, ModelUsageLookup } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
 import {
@@ -14,6 +13,7 @@ import {
 } from "@rakazo/db";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { offeringUsage } from "../../model-credits/offerings.js";
+import { hostedModelCreditObserver } from "./model-credit-observer.js";
 import { createModelCreditReconciler } from "./model-credit-reconciler.js";
 
 const dbTests = process.env.VERIFY_DATABASE && process.env.DATABASE_URL ? describe : describe.skip;

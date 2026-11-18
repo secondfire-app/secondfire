@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PrismaClient } from "../database/client.js";
 import { createDb } from "../database/client.js";
-import { seedKoalaAgentGrant } from "../koala-access-fixtures.test-support.js";
 import { asSystem, runAsTenant } from "../database/row-security.js";
+import { seedKoalaAgentGrant } from "../koala-access-fixtures.test-support.js";
 import { countUnreadInboxChats } from "./unread-inbox-chats.js";
 
 const databaseUrl = process.env.DATABASE_URL;

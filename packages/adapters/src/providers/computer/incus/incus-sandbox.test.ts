@@ -11,7 +11,12 @@ import {
   settleMachineCleanup,
   untilAborted,
 } from "../../../computers/sandbox/sandbox-test-support.js";
-import { IncusSandboxProvider, IncusError, incusTlsOptions, ociImageSource } from "./incus-sandbox.js";
+import {
+  IncusError,
+  IncusSandboxProvider,
+  incusTlsOptions,
+  ociImageSource,
+} from "./incus-sandbox.js";
 import { FakeIncus, providerFor, running } from "./incus-sandbox.test-support.js";
 
 const context: AdapterContext = {

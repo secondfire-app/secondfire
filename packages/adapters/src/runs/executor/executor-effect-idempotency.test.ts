@@ -13,8 +13,8 @@ import {
 import { describe, expect, it, vi } from "vitest";
 import type * as AutoReviewModule from "../../approvals/auto-review.js";
 import type * as ComputerLifecycleModule from "../../computers/computer-lifecycle.js";
-import { FakeMediaGenerationProvider } from "../../media/media-generation-provider.js";
 import { createRunExecutor } from "../../koala-access-executor.test-support.js";
+import { FakeMediaGenerationProvider } from "../../media/media-generation-provider.js";
 
 vi.mock("../../computers/computer-lifecycle.js", async (importOriginal) => ({
   ...(await importOriginal<typeof ComputerLifecycleModule>()),

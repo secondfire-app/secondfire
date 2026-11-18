@@ -1,4 +1,3 @@
-import { BRAND_NAME } from "@rakazo/contracts/brand";
 import type { Api, Model } from "@earendil-works/pi-ai";
 import { getSupportedThinkingLevels } from "@earendil-works/pi-ai";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
@@ -16,6 +15,7 @@ import {
   MODEL_KEY_REJECTED_ERROR,
   trimEndChars,
 } from "@rakazo/contracts";
+import { BRAND_NAME } from "@rakazo/contracts/brand";
 import {
   approvedModelCreditOffering,
   modelCreditOfferings,

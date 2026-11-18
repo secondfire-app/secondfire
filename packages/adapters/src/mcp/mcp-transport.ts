@@ -1,4 +1,3 @@
-import { assertNoClaudeSubscriptionTokenIn } from "../integrations/connector-http.js";
 import type { OAuthClientProvider } from "@modelcontextprotocol/sdk/client/auth.js";
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { SSEClientTransport } from "@modelcontextprotocol/sdk/client/sse.js";
@@ -12,6 +11,7 @@ import { isLocalhostOrLoopbackIp, MCP_APP_READ_TIMEOUT_MS } from "@rakazo/contra
 import { BRAND_NAME } from "@rakazo/contracts/brand";
 import { cancelResponseBody } from "@rakazo/core";
 import { Agent } from "undici";
+import { assertNoClaudeSubscriptionTokenIn } from "../integrations/connector-http.js";
 import { combineSignals } from "../integrations/connector-safety.js";
 import { dispatcherFetch, isNodeFetch } from "../network/undici-fetch.js";
 import { MCP_APP_CLIENT_CAPABILITIES } from "./mcp-app.js";
@@ -268,9 +268,10 @@ export function secureFetch(
             ? input.signal
             : undefined,
     } satisfies RequestInit;
-    const response = localHttp && !urlPolicy.allowedUrls
-      ? await localFetch(url, requestInit)
-      : await safeRemoteFetch(url, requestInit);
+    const response =
+      localHttp && !urlPolicy.allowedUrls
+        ? await localFetch(url, requestInit)
+        : await safeRemoteFetch(url, requestInit);
     if (response.status >= 300 && response.status < 400) {
       cancelResponseBody(response);
       throw new Error("MCP redirects are not permitted; configure the final HTTPS URL explicitly");

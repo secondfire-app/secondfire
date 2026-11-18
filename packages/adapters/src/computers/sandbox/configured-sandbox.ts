@@ -1,5 +1,3 @@
-import { koalaUseRemoveProviderFiles } from "../../koala-use-provider-paths.js";
-import { koalaUseResolveProviderPaths } from "../../koala-use-provider-paths.js";
 import type {
   AdapterContext,
   CommandRequest,
@@ -19,6 +17,10 @@ import type {
 } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
+import {
+  koalaUseRemoveProviderFiles,
+  koalaUseResolveProviderPaths,
+} from "../../koala-use-provider-paths.js";
 import { credentialDigest } from "../../secrets/credential-digest.js";
 import { cancelComputerRunWork, probeBackgroundWork, providerKeepsHome } from "../computer-idle.js";
 import {

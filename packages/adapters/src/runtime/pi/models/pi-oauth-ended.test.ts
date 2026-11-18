@@ -102,16 +102,20 @@ describe("sign-ins that end without connecting", () => {
     expect(JSON.stringify(ended)).not.toContain("person@example.test");
   });
 
-  it("reports a sign-in the provider accepted and the save refused", async () => {
-    const { begin, answer, ended } = deviceCode(async () => {
+  it("returns a failed save to the person without reporting subscription analytics", async () => {
+    const { logins, begin, answer, ended } = deviceCode(async () => {
       throw new ModelSignInError("This plan cannot add another connection.");
     });
-    await begin();
+    const started = await begin();
 
     answer.resolve(credential);
-    await vi.waitFor(() => expect(ended).toHaveLength(1));
-
-    expect(ended[0]?.reason).toBe("save_failed");
+    await vi.waitFor(async () => {
+      await expect(logins.complete(started.loginId, member)).resolves.toMatchObject({
+        status: "error",
+        error: "This plan cannot add another connection.",
+      });
+    });
+    expect(ended).toEqual([]);
   });
 
   it("stays silent for a sign-in that connected or never gave a link", async () => {

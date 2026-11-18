@@ -468,10 +468,7 @@ export function computerRoutes(ctx: RouterContext) {
         const bytes = await koalaUseComputerFiles(deps, context.actor, bot)
           .read(input.path, MAX_COMPUTER_TEXT_FILE_BYTES)
           .catch((error: unknown) => {
-            if (
-              error instanceof SandboxFileTooLargeError ||
-              (error instanceof Error && error.message.startsWith("agent home file exceeds "))
-            )
+            if (error instanceof SandboxFileTooLargeError)
               throw new ClientError("BAD_REQUEST", "file is too large to preview");
             throw error;
           });

@@ -1,6 +1,6 @@
-import { BRAND_NAME } from "@rakazo/contracts/brand";
 import path from "node:path";
 import type { AgentToolExecutionResult, ProcessEvent } from "@rakazo/adapter-kit";
+import { BRAND_NAME } from "@rakazo/contracts/brand";
 import { redactSecrets } from "@rakazo/core";
 import { sandboxCommandTimeoutMs } from "@rakazo/core/node/sandbox-command";
 import { z } from "zod";

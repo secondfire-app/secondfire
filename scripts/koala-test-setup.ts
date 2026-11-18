@@ -7,8 +7,13 @@ vi.mock("../packages/adapters/src/runs/executor/executor.js", async (original) =
   return {
     ...module,
     createRunExecutor: (...args: Parameters<typeof module.createRunExecutor>) => {
-      const prisma = args[0].prisma as unknown as { chatModelPreference?: unknown };
+      const prisma = args[0].prisma as unknown as {
+        chatModelPreference?: unknown;
+        steeringMessage?: { findFirst?: unknown };
+      };
       prisma.chatModelPreference ??= { findFirst: vi.fn(async () => null) };
+      prisma.steeringMessage ??= {};
+      prisma.steeringMessage.findFirst ??= vi.fn(async () => null);
       return module.createRunExecutor(...args);
     },
   };

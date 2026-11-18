@@ -1,10 +1,10 @@
 import type { PrismaClient } from "@rakazo/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createRunExecutor } from "../../koala-access-executor.test-support.js";
 import { serializeModelSecret } from "../../models/model-secret.js";
 import { modelCredentialAuthKindsForSpace } from "../../models/model-selection.js";
 import { OAUTH_RECONNECT_REQUIRED_ERROR } from "../../runtime/pi/models/pi-oauth.js";
 import { withSecretPersistence } from "../../secrets/secret-persistence.js";
-import { createRunExecutor } from "../../koala-access-executor.test-support.js";
 
 const SCOPE = { userId: "user-1", spaceId: "ws-1" };
 const PROVIDER = "openai-codex";

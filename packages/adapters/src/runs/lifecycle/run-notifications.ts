@@ -1,4 +1,3 @@
-import { memberCallDelivery } from "../../koala-person-call-notice.js";
 import type { NotificationMessage } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
 import {
@@ -13,6 +12,7 @@ import {
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import { countUnreadInboxChats, koalaVisibleThreadRecipients, membersSnoozing } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
+import { memberCallDelivery } from "../../koala-person-call-notice.js";
 import { notificationIdentity } from "../../notifications/notification-identity.js";
 import { messageBlocksText } from "../assembly/run-replies.prompt.js";
 import type { ExecutorDeps } from "../executor/executor-deps.js";

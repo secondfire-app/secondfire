@@ -1,7 +1,3 @@
-import { koalaRunAccess } from "../../koala-access-execution.js";
-import { koalaRunConnectorAllowed } from "../../koala-access-execution.js";
-import { koalaRunDisabledTools } from "../../koala-access-execution.js";
-import { koalaUseFileInstructions } from "../../koala-use-files.js";
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
 import { disabledBuiltinToolSet, modelRoleConnectionId } from "@rakazo/contracts";
@@ -31,6 +27,12 @@ import { resolveComputerRunModel } from "../../computers/computer-model-settings
 import { checkpointRunComputerWorkspace } from "../../computers/computer-workspace.js";
 import { sandboxKindCapabilities } from "../../computers/sandbox/sandbox-kind-capabilities.js";
 import { teamWorkspaceInstruction } from "../../computers/screens/computer-support.prompt.js";
+import {
+  koalaRunAccess,
+  koalaRunConnectorAllowed,
+  koalaRunDisabledTools,
+} from "../../koala-access-execution.js";
+import { koalaUseFileInstructions } from "../../koala-use-files.js";
 import { approvedModelCreditOffering } from "../../model-credits/offerings.js";
 import { resolveDeploymentModel } from "../../models/deployment-model.js";
 import { selectConfiguredModel } from "../../models/model-roles.js";

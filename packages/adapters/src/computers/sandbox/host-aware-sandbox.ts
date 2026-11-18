@@ -1,5 +1,3 @@
-import { koalaUseRemoveProviderFiles } from "../../koala-use-provider-paths.js";
-import { koalaUseResolveProviderPaths } from "../../koala-use-provider-paths.js";
 import { homedir } from "node:os";
 import type {
   AdapterContext,
@@ -20,6 +18,10 @@ import type {
 import type { PrismaClient } from "@rakazo/db";
 import { draftRecordingsOfLease, runAsSystem } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
+import {
+  koalaUseRemoveProviderFiles,
+  koalaUseResolveProviderPaths,
+} from "../../koala-use-provider-paths.js";
 import {
   assertHostCommandsAllowed,
   DesktopSandboxProvider,

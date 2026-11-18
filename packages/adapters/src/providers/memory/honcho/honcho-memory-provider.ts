@@ -1,4 +1,3 @@
-import { BRAND_NAME } from "@rakazo/contracts/brand";
 import type {
   AdapterContext,
   DurableMemoryScope,
@@ -9,6 +8,7 @@ import type {
   SemanticMemoryResult,
   SemanticMemorySaveRequest,
 } from "@rakazo/adapter-kit";
+import { BRAND_NAME } from "@rakazo/contracts/brand";
 import { truncateUtf8 } from "@rakazo/core";
 import {
   assertLocalServiceBaseUrlSync,

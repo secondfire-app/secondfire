@@ -1,4 +1,3 @@
-import { koalaUseReclaimExecutionLease } from "../koala-use-computer-lease.js";
 import { mkdir } from "node:fs/promises";
 import type {
   AdapterContext,
@@ -38,6 +37,7 @@ import {
   withTransactionRetry,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
+import { koalaUseReclaimExecutionLease } from "../koala-use-computer-lease.js";
 import { resolveAgentHomePath } from "../storage/home.js";
 import { ObjectAgentHomeStore } from "../storage/home-object-store.js";
 import {

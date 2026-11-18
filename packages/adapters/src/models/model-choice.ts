@@ -1,16 +1,20 @@
-import { MODEL_PROVIDER_NOT_ALLOWED_MESSAGE } from "@rakazo/contracts";
-import { allowedModelProviderCatalog } from "../model-provider-policy.js";
-import { isModelProviderAllowed } from "../model-provider-policy.js";
-import { modelProviderPolicy } from "../model-provider-policy.js";
-import { loadStoredModelSecret } from "./model-selection.js";
-import { PINNED_PROVIDER_NOT_CONNECTED } from "./model-selection.js";
 import type { Actor } from "@rakazo/contracts";
-import { canonicalPiProviderId } from "@rakazo/contracts";
+import { canonicalPiProviderId, MODEL_PROVIDER_NOT_ALLOWED_MESSAGE } from "@rakazo/contracts";
+import {
+  allowedModelProviderCatalog,
+  isModelProviderAllowed,
+  modelProviderPolicy,
+} from "../model-provider-policy.js";
 import { listAvailablePiCatalog } from "../runtime/pi/models/pi-catalog-availability.js";
 import type { PiCatalogEntry } from "../runtime/pi/models/pi-models.js";
 import { listPiCatalog, offeredCatalog } from "../runtime/pi/models/pi-models.js";
 import type { BotModelChangeDeps } from "./model-selection.js";
-import { modelCredentialAuthKindsForSpace, spaceCanRunCatalogModel } from "./model-selection.js";
+import {
+  loadStoredModelSecret,
+  modelCredentialAuthKindsForSpace,
+  PINNED_PROVIDER_NOT_CONNECTED,
+  spaceCanRunCatalogModel,
+} from "./model-selection.js";
 
 export type ModelChoice = Pick<PiCatalogEntry, "provider" | "providerName" | "id" | "label">;
 

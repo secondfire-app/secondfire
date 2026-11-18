@@ -1,4 +1,3 @@
-import { BRAND_FULL_NAME } from "@rakazo/contracts/brand";
 import type {
   ConnectedAccountListParams,
   ConnectedAccountListResponse,
@@ -8,6 +7,7 @@ import type {
   ToolRouterCreateSessionConfig,
   ToolRouterToolkitsOptions,
 } from "@composio/core";
+import { BRAND_FULL_NAME } from "@rakazo/contracts/brand";
 import { collectPages } from "../../../integrations/connector-catalog.js";
 import type { EmulatedGithubRelease } from "../../../routines/release-watch.js";
 import {

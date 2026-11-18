@@ -1,5 +1,3 @@
-import { koalaUseSemanticReadAllowed } from "../../koala-use-semantic.js";
-import { loadRunMemoryContext } from "../../memory/memory-context.js";
 import { botMessageAllowsSilence, userTurnMessageForRun } from "@rakazo/core";
 import {
   isPartialReplyClientNonce,
@@ -8,7 +6,8 @@ import {
   storedMessageBlocks,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
-import { loadAgentMemoryContext } from "../../memory/memory-context.js";
+import { koalaUseSemanticReadAllowed } from "../../koala-use-semantic.js";
+import { loadAgentMemoryContext, loadRunMemoryContext } from "../../memory/memory-context.js";
 import { PARTIAL_REPLY_NOTE } from "../../messaging/automated-messages.prompt.js";
 import {
   historyWindowSize,

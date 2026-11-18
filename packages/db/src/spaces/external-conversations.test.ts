@@ -1,7 +1,7 @@
-import { withKoalaFullAccessFixture } from "../koala-access.test-support.js";
 import type { Actor } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { IsolationError } from "../database/scope.js";
+import { withKoalaFullAccessFixture } from "../koala-access.test-support.js";
 import { createExternalConversationRepos } from "./external-conversations.js";
 
 const actor: Actor = {

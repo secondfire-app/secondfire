@@ -1,4 +1,3 @@
-import { liveModelSibling } from "../runtime/pi/models/pi-live-model.js";
 import type { Models } from "@earendil-works/pi-ai";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CLAUDE_CODE_PROVIDER_ID } from "../providers/cli-model/claude-code/provider.js";
@@ -6,6 +5,7 @@ import { listAvailablePiCatalog } from "../runtime/pi/models/pi-catalog-availabi
 import type { CodexCatalogSpaceAuth } from "../runtime/pi/models/pi-codex-catalog.js";
 import { applyCodexLiveCatalog, parseCodexCatalog } from "../runtime/pi/models/pi-codex-catalog.js";
 import { liveCatalogEntry } from "../runtime/pi/models/pi-live-catalog.js";
+import { liveModelSibling } from "../runtime/pi/models/pi-live-model.js";
 import { CHATGPT_OAUTH_PROVIDER } from "../runtime/pi/models/pi-oauth.js";
 import { resolveRuntimeModel } from "../runtime/pi/pi-runtime-models.js";
 import { builtinAgentTools } from "../tools/builtin.tool-definition.js";

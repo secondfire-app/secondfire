@@ -2350,26 +2350,22 @@ describe("answerRunInput approvals", () => {
           update: vi.fn().mockResolvedValue({ id: "message-1" }),
         },
         run: {
-          findFirst: vi
-            .fn()
-            .mockResolvedValue({
-              botId: "bot-1",
-              userId: "other-member",
-              bot: { userId: "routine-owner" },
-            }),
+          findFirst: vi.fn().mockResolvedValue({
+            botId: "bot-1",
+            userId: "other-member",
+            bot: { userId: "routine-owner" },
+          }),
           updateMany: vi.fn().mockResolvedValue({ count: 1 }),
           findUnique: vi.fn().mockResolvedValue({ status: "queued" }),
         },
         task: { updateMany: vi.fn() },
         externalEffect: {
-          findFirst: vi
-            .fn()
-            .mockResolvedValue({
-              id: "effect-1",
-              kind: "web_fetch",
-              status: "intended",
-              request: { url: "https://docs.example/notice" },
-            }),
+          findFirst: vi.fn().mockResolvedValue({
+            id: "effect-1",
+            kind: "web_fetch",
+            status: "intended",
+            request: { url: "https://docs.example/notice" },
+          }),
           update: vi.fn().mockResolvedValue({ id: "effect-1" }),
         },
         thread: { update: vi.fn().mockResolvedValue({ nextEventSeq: 10 }) },

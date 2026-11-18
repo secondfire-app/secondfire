@@ -2,8 +2,8 @@ import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "../database/client.js";
 import { createDb } from "../database/client.js";
-import { seedKoalaCompanyMember } from "../koala-access-fixtures.test-support.js";
 import { installDbContext, runAsSystem, runAsTenant } from "../database/row-security.js";
+import { seedKoalaCompanyMember } from "../koala-access-fixtures.test-support.js";
 import { commitBotUpdate } from "./bot-update.js";
 
 const databaseUrl = process.env.DATABASE_URL;

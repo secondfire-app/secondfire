@@ -1,9 +1,9 @@
-import { koalaVisibleBotReferences } from "../koala-access-visibility.js";
 import type { Actor, ExternalConversation, ExternalConversationPolicy } from "@rakazo/contracts";
 import { AutomatedSenderPoliciesSchema } from "@rakazo/contracts";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { IsolationError } from "../database/scope.js";
+import { koalaVisibleBotReferences } from "../koala-access-visibility.js";
 import { withNewestThreadMessages } from "../threads/preview-messages.js";
 import { previewFromBlocks } from "../threads/thread-listing.js";
 import { readStateFor, unreadFor } from "../threads/thread-reads.js";

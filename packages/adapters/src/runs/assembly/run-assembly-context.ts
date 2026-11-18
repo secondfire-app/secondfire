@@ -1,4 +1,3 @@
-import { koalaVisibleBots } from "@rakazo/db";
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import {
   expandSkillReferencesInPrompt,
@@ -8,7 +7,7 @@ import {
   redactSecrets,
   renderBotDirectory,
 } from "@rakazo/core";
-import { mayBeChannelMessage } from "@rakazo/db";
+import { koalaVisibleBots, mayBeChannelMessage } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import { loadBotGroupDirectory } from "../../bots/group-handoff.js";
 import { parsePlaybook } from "../../bots/teaching-session.js";
@@ -429,7 +428,10 @@ export async function buildTurnPrompt(
     ? undefined
     : await loadBotGroupDirectory(deps.prisma, run);
   const botDirectory =
-    [renderBotDirectory(await koalaVisibleBots(deps.prisma, run, parts.tools.teammates)), groupDirectory]
+    [
+      renderBotDirectory(await koalaVisibleBots(deps.prisma, run, parts.tools.teammates)),
+      groupDirectory,
+    ]
       .filter(Boolean)
       .join("\n\n") || undefined;
   return {

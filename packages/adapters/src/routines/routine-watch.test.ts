@@ -7,8 +7,6 @@ import { installAuditEventStore } from "@rakazo/db";
 import * as Logging from "@rakazo/logging";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ComputerBusyError, provisionComputer } from "../computers/computer-lifecycle.js";
-import { protectedComputerLifecycleRefusal } from "../providers/computer/desktop/desktop-command-guard.js";
-import { accountVault, fakeAuditLog, fakeDatabase } from "../secrets/bot-secrets.test-support.js";
 import {
   checkRoutineWatch,
   compareReading,
@@ -23,6 +21,8 @@ import {
   validateRoutineWatch,
   watchFolder,
 } from "../koala-access-watch.test-support.js";
+import { protectedComputerLifecycleRefusal } from "../providers/computer/desktop/desktop-command-guard.js";
+import { accountVault, fakeAuditLog, fakeDatabase } from "../secrets/bot-secrets.test-support.js";
 import type { RoutineWatchTickDeps } from "./routine-watch.js";
 
 vi.mock("../computers/computer-lifecycle.js", async (original) => ({

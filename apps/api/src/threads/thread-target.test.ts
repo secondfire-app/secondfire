@@ -5339,7 +5339,8 @@ describe("latestWaitingRun", () => {
 
 // These routing tests assume a writable conversation; denied access is tested on PostgreSQL.
 vi.mock("../../../../packages/db/src/koala-chats-guards.js", async (original) => {
-  const module = await original<typeof import("../../../../packages/db/src/koala-chats-guards.js")>();
+  const module =
+    await original<typeof import("../../../../packages/db/src/koala-chats-guards.js")>();
   const { withKoalaFullAccessFixture } = await import("@rakazo/db/koala-access-test-support");
   return {
     ...module,

@@ -1,4 +1,3 @@
-import { koalaRecordChatMessage } from "../koala-chats-provenance.js";
 import type { MessageAuthor, MessageBlock, ToolHistory } from "@rakazo/contracts";
 import { splitToolHistory } from "@rakazo/core";
 import type { PrismaClient } from "../database/client.js";
@@ -7,6 +6,7 @@ import {
   THREAD_LOCK_TRANSACTION_OPTIONS,
   withTransactionRetry,
 } from "../database/transaction-retry.js";
+import { koalaRecordChatMessage } from "../koala-chats-provenance.js";
 import { markThreadUnreadForMembers } from "./thread-reads.js";
 
 /**

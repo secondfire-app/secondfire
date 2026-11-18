@@ -110,6 +110,7 @@ describe("Koala personal chat model", () => {
       provider: model.provider,
       id: model.id,
       credential: { id: "main" },
+      connectionId: "connection-a",
       thinkingLevel: "high",
     });
   });

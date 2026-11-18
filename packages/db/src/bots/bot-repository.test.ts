@@ -1,9 +1,9 @@
 import type { Actor } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "../database/client.js";
+import { runAsSystem } from "../database/row-security.js";
 import { withKoalaFullAccessFixture } from "../koala-access.test-support.js";
 import { createRepos as upstreamCreateRepos } from "./bot-repository.js";
-import { runAsSystem } from "../database/row-security.js";
 
 const createRepos: typeof upstreamCreateRepos = (prisma, ...options) =>
   upstreamCreateRepos(withKoalaFullAccessFixture(prisma), ...options);

@@ -14,7 +14,10 @@ import {
   canonicalPiProviderId,
   usableModelId,
 } from "@rakazo/contracts";
-import { assertAnthropicEnvironment, DEFAULT_OPENROUTER_MODEL_ID } from "../../models/deployment-model.js";
+import {
+  assertAnthropicEnvironment,
+  DEFAULT_OPENROUTER_MODEL_ID,
+} from "../../models/deployment-model.js";
 import { withVertexRouting } from "../../models/endpoints/google-vertex-routing.js";
 import { PiRuntimeCredentialStore, toOAuthCredential } from "./models/pi-credentials.js";
 import {

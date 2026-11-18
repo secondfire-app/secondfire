@@ -1,4 +1,3 @@
-import { transcribeDefault } from "../default-transcription.js";
 import { ORPCError } from "@orpc/server";
 import type { AdapterContext, SecretStore } from "@rakazo/adapter-kit";
 import { SecretStoreUnavailableError, VoiceAccountError } from "@rakazo/adapter-kit";
@@ -43,6 +42,7 @@ import {
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import type { Context, Hono } from "hono";
+import { transcribeDefault } from "../default-transcription.js";
 import { readBoundedBody } from "../http/http-body.js";
 import type { DeploymentVoice } from "../voice/deployment-config.js";
 import { hasDeploymentVoiceConsent } from "../voice/deployment-consent.js";
@@ -54,7 +54,11 @@ export interface VoiceDeps {
   prisma: PrismaClient;
   secrets: SecretStore;
   /** The instance flag (`MCP_ALLOW_PRIVATE_ENDPOINT`). */
-  env?: { mcpAllowPrivateEndpoint?: boolean; deploymentVoice?: DeploymentVoice; defaultTranscription?: DefaultTranscription };
+  env?: {
+    mcpAllowPrivateEndpoint?: boolean;
+    deploymentVoice?: DeploymentVoice;
+    defaultTranscription?: DefaultTranscription;
+  };
   /** Set only when `VOICE_SUMMARY_MIN_CHARS` turns spoken summaries on. */
   speechSummary?: { summarize: SpeechSummarizer; minChars: number };
 }

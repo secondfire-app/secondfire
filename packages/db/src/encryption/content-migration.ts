@@ -1,9 +1,9 @@
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
+import { koalaLoadChatSummaries } from "../koala-chats-summaries.js";
 import { ciphertextKeyId, isCiphertext, jsonKeyIds, jsonNeedsSealing } from "./content-crypto.js";
 import { contentEncryptionOf, ENCRYPTED_MODELS } from "./content-encryption.js";
 import type { ContentKeyRing } from "./content-keys.js";
-import { koalaLoadChatSummaries } from "../koala-chats-summaries.js";
 
 /**
  * - encrypt: seal plaintext rows (the rollout migration).

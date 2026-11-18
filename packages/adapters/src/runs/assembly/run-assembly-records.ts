@@ -1,4 +1,3 @@
-import { resolveChatModelPreference } from "../../koala-chat-model.js";
 import type { SemanticMemoryProvider } from "@rakazo/adapter-kit";
 import { hasLab, resolveLabs } from "@rakazo/contracts";
 import { BACKGROUND_HELPER_TRIGGER, isMessagingChannelRun, messagingChannelId } from "@rakazo/core";
@@ -26,6 +25,7 @@ import {
   persistLivePluginConnections,
   selectRunConnections,
 } from "../../integrations/connection-context.js";
+import { resolveChatModelPreference } from "../../koala-chat-model.js";
 import { loadBotMessageContext } from "../../messaging/bot-messages.js";
 import { resolveMemberMainModel } from "../../models/model-roles.js";
 import { findConnectedModelCredential, runModelChoice } from "../../models/model-selection.js";
@@ -326,7 +326,9 @@ export async function loadRunRecords(
     origin,
     conversationRun,
     conversationThread,
-    eventRoutine: conversationRun.trigger === "webhook" && !sourceBlocks?.some((block) => block.kind === "delivery" && block.routineEvent === false),
+    eventRoutine:
+      conversationRun.trigger === "webhook" &&
+      !sourceBlocks?.some((block) => block.kind === "delivery" && block.routineEvent === false),
     sourceBlocks,
     channelId,
     messagingChannelRun,

@@ -1,7 +1,3 @@
-import { koalaMemoryConnectorBoundary } from "../koala-access-memory-connector.js";
-import { koalaUseSharedMemoryServer } from "../koala-use-sheets.js";
-import { koalaUseSheetWriteAllowed } from "../koala-use-sheets.js";
-import type { SpaceMemoryConfig } from "../space-memory-config.js";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -40,8 +36,11 @@ import {
   redactConnectorPayload,
   sanitizeConnectorError,
 } from "../integrations/connector-safety.js";
+import { koalaMemoryConnectorBoundary } from "../koala-access-memory-connector.js";
+import { koalaUseSharedMemoryServer, koalaUseSheetWriteAllowed } from "../koala-use-sheets.js";
 import { appendToolCompletionAudit } from "../runs/turn/tool-completion-audit.js";
 import { credentialDigest } from "../secrets/credential-digest.js";
+import type { SpaceMemoryConfig } from "../space-memory-config.js";
 import type { CatalogEntry } from "../tools/lazy-tool-catalog.js";
 import {
   CATALOG_EXECUTE,

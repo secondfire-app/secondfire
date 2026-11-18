@@ -3,10 +3,10 @@ import { encodeLoginSecret } from "@rakazo/contracts";
 import { runLoginKind } from "@rakazo/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycleModule from "../../computers/computer-lifecycle.js";
+import { createRunExecutor } from "../../koala-access-executor.test-support.js";
 import { encodeRunLogin } from "../../secrets/bot-secrets.js";
 import { EncryptedSecretStore } from "../../secrets/secrets.js";
 import { builtinAgentTools } from "../../tools/builtin.tool-definition.js";
-import { createRunExecutor } from "../../koala-access-executor.test-support.js";
 
 const COMPUTER: ComputerRef = {
   id: "sandbox-1",

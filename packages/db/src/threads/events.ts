@@ -19,10 +19,7 @@ import {
 } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
 import type { RosterChange } from "../bots/roster-changes.js";
-import {
-  loadRosterScope,
-  publishRosterChange,
-} from "../bots/roster-changes.js";
+import { loadRosterScope, publishRosterChange } from "../bots/roster-changes.js";
 import { draftRecordingsOfLease } from "../bots/teaching-recordings.js";
 import { expireComputerExecutionLeases } from "../computers/computers.js";
 import type { PrismaClient } from "../database/client.js";
@@ -34,6 +31,9 @@ import {
   withTransactionRetry,
 } from "../database/transaction-retry.js";
 import { contentEncryptionOf } from "../encryption/content-encryption.js";
+import { followKoalaAccessRosterChanges as followRosterChanges } from "../koala-access-roster.js";
+import { koalaChatHelperThreads } from "../koala-chats-clear.js";
+import { koalaUseClearThread } from "../koala-use-cleanup.js";
 import { cancelRunsInTransaction, conversationRunsWhere } from "../runs/cancel-runs.js";
 import { HOLDS_CHAT } from "../runs/chat-holding-runs.js";
 import { deleteRunSecretsInTransaction } from "../runs/run-secrets.js";
@@ -57,9 +57,6 @@ import {
   notifyCommittedEvent,
   notifyRealtime,
 } from "./event-stream.js";
-import { followKoalaAccessRosterChanges as followRosterChanges } from "../koala-access-roster.js";
-import { koalaChatHelperThreads } from "../koala-chats-clear.js";
-import { koalaUseClearThread } from "../koala-use-cleanup.js";
 import { readMessageBlocks } from "./message-blocks.js";
 import type { RunLease } from "./messages.js";
 import {

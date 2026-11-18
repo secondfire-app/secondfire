@@ -77,6 +77,7 @@ function gate(options: {
       effects: { consumedIds: new Set(), counts: new Map(), occurrences: [] },
     },
     trust: {
+      needsEventApproval: async () => options.trigger === "webhook",
       loadApprovalRules: async () =>
         options.rule
           ? [{ effect: options.rule, matchKind: "tool", matchValue: "browser_act" }]

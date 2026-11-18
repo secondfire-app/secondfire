@@ -1,4 +1,3 @@
-import { koalaVisibleBotReferences } from "@rakazo/db";
 import { randomBytes } from "node:crypto";
 import type {
   MessagingInstallation,
@@ -9,7 +8,12 @@ import type {
 import { MessagingInstallRefusedError } from "@rakazo/adapter-kit";
 import type { Actor, MessagingInstallationSummary } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { IsolationError, isUniqueViolation, runAsSystem } from "@rakazo/db";
+import {
+  IsolationError,
+  isUniqueViolation,
+  koalaVisibleBotReferences,
+  runAsSystem,
+} from "@rakazo/db";
 import { credentialDigest } from "../secrets/credential-digest.js";
 import type { SecretCleanup, SecretCleanupDeps } from "../secrets/secret-cleanup.js";
 import {

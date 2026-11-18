@@ -1,10 +1,10 @@
-import { koalaVisibleThreads } from "../koala-access-visibility.js";
 import type { RealtimeFanout } from "@rakazo/adapter-kit";
 import { abortableDelay } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
 import type { PrismaClient } from "../database/client.js";
 import { retryWhileDatabaseUnavailable } from "../database/database-outage.js";
 import { runAsSystem } from "../database/row-security.js";
+import { koalaVisibleThreads } from "../koala-access-visibility.js";
 import { ChangeLatch, threadTopic } from "../threads/event-stream.js";
 
 /** Who may see a roster change: every member of these Spaces, and these people. */

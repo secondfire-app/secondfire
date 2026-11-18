@@ -1,6 +1,6 @@
-import { assertNoClaudeSubscriptionToken } from "@rakazo/contracts";
 import { getEnvApiKey } from "@earendil-works/pi-ai/compat";
 import type { ModelUsageLookup } from "@rakazo/adapter-kit";
+import { assertNoClaudeSubscriptionToken } from "@rakazo/contracts";
 import { modelCreditOfferings } from "../model-credits/offerings.js";
 import { LOCAL_PROVIDER_ID, localModelIds } from "../runtime/pi/models/pi-local-provider-id.js";
 

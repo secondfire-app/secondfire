@@ -1,10 +1,10 @@
 import type { AccountExportManifest, AccountExportRecord } from "@rakazo/contracts";
 import { readKoalaAppearance } from "@rakazo/contracts";
 import type { Prisma, PrismaClient } from "../database/client.js";
+import { runAsTenant } from "../database/row-security.js";
 import { koalaBotsWithFacet } from "../koala-access-facets.js";
 import { koalaArchiveChatThreads } from "../koala-chats-summaries.js";
 import { koalaUseArchiveRecords } from "../koala-use-archive.js";
-import { runAsTenant } from "../database/row-security.js";
 
 const PAGE = 200;
 

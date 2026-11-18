@@ -1,4 +1,3 @@
-import { BRAND_NAME } from "@rakazo/contracts/brand";
 import { lookup } from "node:dns/promises";
 import { MIMEType } from "node:util";
 import {
@@ -8,6 +7,7 @@ import {
   isNonPublicAddress,
   normalizeHost,
 } from "@rakazo/contracts";
+import { BRAND_NAME } from "@rakazo/contracts/brand";
 import { ResponseTooLargeError, readBoundedResponseBytes } from "@rakazo/core";
 import type { Dispatcher } from "undici";
 import type { ResolvedAddress, ResolveHostname } from "../network/network-address.js";

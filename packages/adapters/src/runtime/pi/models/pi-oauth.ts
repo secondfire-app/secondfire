@@ -1,8 +1,3 @@
-import { UNAVAILABLE_SUBSCRIPTION_MESSAGE } from "@rakazo/contracts";
-import { BRAND_NAME } from "@rakazo/contracts/brand";
-import { assertModelProviderAllowed } from "../../../model-provider-policy.js";
-import { ModelProviderNotAllowedError } from "../../../model-provider-policy.js";
-import { isUnavailableModelSecret } from "../../../models/model-secret.js";
 import { randomBytes, randomUUID } from "node:crypto";
 import type {
   AuthInteraction,
@@ -17,12 +12,18 @@ import type {
   SecretStore,
 } from "@rakazo/adapter-kit";
 import type { ModelOAuthBegin, ModelOAuthSignInMode, SettingsScope } from "@rakazo/contracts";
-import { canonicalPiProviderId } from "@rakazo/contracts";
+import { canonicalPiProviderId, UNAVAILABLE_SUBSCRIPTION_MESSAGE } from "@rakazo/contracts";
+import { BRAND_NAME } from "@rakazo/contracts/brand";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import { runAsSystem, runAsTenant } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
+import {
+  assertModelProviderAllowed,
+  ModelProviderNotAllowedError,
+} from "../../../model-provider-policy.js";
 import type { StoredModelSecret } from "../../../models/model-secret.js";
 import {
+  isUnavailableModelSecret,
   keptModelSettings,
   parseModelSecret,
   serializeModelSecret,

@@ -3,9 +3,9 @@ import { encodeLoginSecret } from "@rakazo/contracts";
 import { installAuditEventStore } from "@rakazo/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycleModule from "../../computers/computer-lifecycle.js";
+import { createRunExecutor } from "../../koala-access-executor.test-support.js";
 import { fakeAuditLog, fakeDatabase } from "../../secrets/bot-secrets.test-support.js";
 import { EncryptedSecretStore } from "../../secrets/secrets.js";
-import { createRunExecutor } from "../../koala-access-executor.test-support.js";
 
 const COMPUTER: ComputerRef = {
   id: "sandbox-1",

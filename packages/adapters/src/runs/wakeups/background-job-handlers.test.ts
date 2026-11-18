@@ -14,13 +14,13 @@ import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { describe, expect, it, vi } from "vitest";
 import type * as ComputerControl from "../../computers/screens/computer-control.js";
 import { expireComputerControl } from "../../computers/screens/computer-control.js";
+import { createRunExecutor } from "../../koala-access-executor.test-support.js";
 import {
   abandonRetainedConversation,
   retainRunConversation,
   settleRetainedConversation,
 } from "../../memory/conversation-memory.js";
 import { compactHistory } from "../../runtime/context/history-compaction.js";
-import { createRunExecutor } from "../../koala-access-executor.test-support.js";
 import type { EncryptedSecretStore } from "../../secrets/secrets.js";
 import { createBackgroundJobHandlers } from "./background-job-handlers.js";
 

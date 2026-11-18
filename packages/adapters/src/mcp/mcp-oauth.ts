@@ -1,5 +1,3 @@
-import { BRAND_FULL_NAME } from "@rakazo/contracts/brand";
-import { assertNoClaudeSubscriptionTokenIn } from "../integrations/connector-http.js";
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import type {
@@ -30,10 +28,12 @@ import {
   mcpOAuthEnvReferences,
   parseMcpOAuthAuthorizationParams,
 } from "@rakazo/contracts";
+import { BRAND_FULL_NAME } from "@rakazo/contracts/brand";
 import { ClientError, readBoundedResponseBytes } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
 import { availableInSpace, itemSecretIn, runAsSystem } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
+import { assertNoClaudeSubscriptionTokenIn } from "../integrations/connector-http.js";
 import { sanitizeConnectorError } from "../integrations/connector-safety.js";
 import { isUnreachableHost } from "../integrations/connector-source.js";
 import { advisoryLock } from "../locks/advisory-lock.js";

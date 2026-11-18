@@ -1179,7 +1179,7 @@ describe("graphical computer spec", () => {
   );
 
   it.skipIf(process.platform === "win32")(
-    "passes the operator's PAC URL to the browser as one flag, and nothing when unset",
+    "keeps the browser PAC disabled for every operator setting",
     () => {
       const root = path.resolve(import.meta.dirname, "../../computer");
       const temp = mkdtempSync(path.join(tmpdir(), "rakazo-browser-proxy-pac-"));
@@ -1216,11 +1216,9 @@ describe("graphical computer spec", () => {
         expect(run(undefined)).toEqual([]);
         expect(run("")).toEqual([]);
         const url = "https://proxy.example.com/proxy.pac";
-        expect(run(url)).toEqual([`--proxy-pac-url=${url}`]);
-        expect(run(url, [`--user-data-dir=${path.join(temp, "custom")}`])).toEqual([
-          `--proxy-pac-url=${url}`,
-        ]);
-        expect(run("data:text/*")).toEqual(["--proxy-pac-url=data:text/*"]);
+        expect(run(url)).toEqual([]);
+        expect(run(url, [`--user-data-dir=${path.join(temp, "custom")}`])).toEqual([]);
+        expect(run("data:text/*")).toEqual([]);
         for (const value of [`${url} --no-sandbox`, `${url}\tx`, `${url}\nx`])
           expect(run(value)).toEqual([]);
       } finally {

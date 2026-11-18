@@ -17,7 +17,10 @@ describe("built-in skills", () => {
         name: "Interrogate",
         description: "Adversarial review of a diff/PR/plan. Review only; never applies fixes.",
       },
-      { name: "Koala", description: "How Koala agents, chats, space permissions and shared memory work" },
+      {
+        name: "Koala",
+        description: "How Koala agents, chats, space permissions and shared memory work",
+      },
     ]);
   });
 

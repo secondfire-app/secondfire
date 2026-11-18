@@ -1,6 +1,3 @@
-import { requireKoalaCompanyManager } from "../koala-access.js";
-import { koalaVisibleBots } from "../koala-access-visibility.js";
-import { koalaVisibleGroups } from "../koala-access-visibility.js";
 import type { Actor, Group, GroupMember, SpaceGroup } from "@rakazo/contracts";
 import {
   GROUP_MEMBER_MAX,
@@ -17,6 +14,8 @@ import {
 import type { Prisma, PrismaClient } from "../database/client.js";
 import { IsolationError } from "../database/scope.js";
 import { withTransactionRetry } from "../database/transaction-retry.js";
+import { requireKoalaCompanyManager } from "../koala-access.js";
+import { koalaVisibleBots, koalaVisibleGroups } from "../koala-access-visibility.js";
 import { cancelRunsInTransaction, conversationRunsWhere } from "../runs/cancel-runs.js";
 import { transientRunEventsWhere } from "../threads/events.js";
 import { withNewestThreadMessages } from "../threads/preview-messages.js";

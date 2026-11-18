@@ -1,9 +1,9 @@
-import { seedKoalaAgentGrant } from "../koala-access-fixtures.test-support.js";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PrismaClient } from "../database/client.js";
 import { createDb } from "../database/client.js";
 import { asSystem, runAsSystem, runAsTenant } from "../database/row-security.js";
+import { seedKoalaAgentGrant } from "../koala-access-fixtures.test-support.js";
 import { provisionMessagingIdentity } from "../messaging/messaging.js";
 import { expireStuckRun } from "../runs/expire-stuck-run.js";
 import { finalizeRun, sendUserMessage } from "./events.js";

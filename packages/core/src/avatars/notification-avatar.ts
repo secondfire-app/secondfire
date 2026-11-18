@@ -1,6 +1,7 @@
 import type { KoalaAppearance } from "@rakazo/contracts";
 import { BotAvatarValueSchema, KOALA_ONLY_AVATARS, parseBotAvatarValue } from "@rakazo/contracts";
 import { lightTokens } from "@rakazo/ui-tokens";
+import { koalaSvg } from "../koala-forms.js";
 import type { AvatarEyes } from "./avatar-shape.js";
 import {
   avatarEyeRects,
@@ -16,7 +17,6 @@ import {
   SHIPPED_BOT_AVATAR_VIEWBOX,
   shippedBotAvatarShapePath,
 } from "./bot-avatar-shapes.js";
-import { koalaSvg } from "../koala-forms.js";
 import { logoAvatarTraits } from "./logo-avatar-traits.js";
 
 /** A static notification portrait, with the same identity, saved photo and silhouette as chat. */

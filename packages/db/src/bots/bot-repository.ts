@@ -1,9 +1,3 @@
-import { requireKoalaBotAccess } from "../koala-access.js";
-import { requireKoalaCompanyManager } from "../koala-access.js";
-import { koalaGuardSectionDelete } from "../koala-access-layout.js";
-import { koalaVisibleBots } from "../koala-access-visibility.js";
-import { koalaAppearanceForNewBot } from "../koala-appearance-choice.js";
-import { koalaChatRoster } from "../koala-chats-roster.js";
 import type {
   Actor,
   Bot,
@@ -35,6 +29,11 @@ import { isUniqueViolation } from "../database/prisma-errors.js";
 import { currentDbContext, runAsTenant } from "../database/row-security.js";
 import { BotSectionNameConflictError, IsolationError } from "../database/scope.js";
 import { withTransactionRetry } from "../database/transaction-retry.js";
+import { requireKoalaBotAccess, requireKoalaCompanyManager } from "../koala-access.js";
+import { koalaGuardSectionDelete } from "../koala-access-layout.js";
+import { koalaVisibleBots } from "../koala-access-visibility.js";
+import { koalaAppearanceForNewBot } from "../koala-appearance-choice.js";
+import { koalaChatRoster } from "../koala-chats-roster.js";
 import { lockSpaceForContentCreation } from "../spaces/spaces.js";
 import { createThreadMessageInTransaction } from "../threads/messages.js";
 import { withNewestThreadMessages } from "../threads/preview-messages.js";

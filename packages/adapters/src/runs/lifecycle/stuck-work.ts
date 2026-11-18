@@ -1,4 +1,3 @@
-import { koalaVisibleThreadRecipients } from "@rakazo/db";
 import type { JobPublisher, NotificationMessage, NotificationProvider } from "@rakazo/adapter-kit";
 import type { ExpirableWaitStatus, StuckWorkStatus } from "@rakazo/core";
 import {
@@ -16,6 +15,7 @@ import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   appendEventInTransaction,
   expireStuckRun,
+  koalaVisibleThreadRecipients,
   runHoldsOwnSecrets,
   THREAD_LOCK_TRANSACTION_OPTIONS,
   withTransactionRetry,
@@ -37,7 +37,15 @@ const STUCK_CANDIDATE_SELECT = {
   botId: true,
   userId: true,
   taskId: true,
-  bot: { select: { name: true, color: true, avatarSet: true, koalaAppearance: true, notifyOnFinish: true } },
+  bot: {
+    select: {
+      name: true,
+      color: true,
+      avatarSet: true,
+      koalaAppearance: true,
+      notifyOnFinish: true,
+    },
+  },
   thread: { select: { groupId: true } },
 } as const;
 

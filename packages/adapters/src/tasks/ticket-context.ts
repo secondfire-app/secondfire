@@ -1,8 +1,7 @@
-import { koalaUseRecordWhere } from "@rakazo/db";
 import { parseTicketRef } from "@rakazo/contracts";
 import { byteLength, escapePromptData, truncateUtf8 } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { coerceTicketStatus } from "@rakazo/db";
+import { coerceTicketStatus, koalaUseRecordWhere } from "@rakazo/db";
 
 const MAX_TICKET_CONTEXT_BYTES = 4 * 1024;
 

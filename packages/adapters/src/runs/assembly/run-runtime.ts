@@ -1,9 +1,3 @@
-import { parseInstallationDisabledBuiltinTools } from "@rakazo/contracts";
-import { koalaDefaultApprovalMode } from "../../koala-approval-default.js";
-import { modelProviderPolicy } from "../../model-provider-policy.js";
-import { defaultTranscriptionFromEnv } from "../../providers/voice/openai-compatible/openai-compatible-voice.js";
-import { spaceMemoryFromEnv } from "../../space-memory-config.js";
-import { SpaceMemoryConnector } from "../../space-memory-connector.js";
 import { hostname } from "node:os";
 import type {
   ArtifactStore,
@@ -14,6 +8,7 @@ import type {
   SecretStore,
 } from "@rakazo/adapter-kit";
 import type { LabFeature } from "@rakazo/contracts";
+import { parseInstallationDisabledBuiltinTools } from "@rakazo/contracts";
 import {
   availableChatApps,
   messagingProviderName,
@@ -36,6 +31,7 @@ import { createConnectorStack } from "../../integrations/connector-registry.js";
 import type { RemoteConnectorDependencies } from "../../integrations/installed-connectors.js";
 import { InstalledConnectorProvider } from "../../integrations/installed-connectors.js";
 import { IntegrationProviderSettings } from "../../integrations/integration-provider-settings.js";
+import { koalaDefaultApprovalMode } from "../../koala-approval-default.js";
 import { McpConnector, mcpStdioOptionsFromEnv } from "../../mcp/mcp-connector.js";
 import { McpOAuthBroker } from "../../mcp/mcp-oauth.js";
 import { reconcileMediaVideos } from "../../media/media-video-poll.js";
@@ -44,6 +40,7 @@ import { MessagingDelivery } from "../../messaging/messaging-delivery.js";
 import { TeamChat } from "../../messaging/team-chat/team-chat.js";
 import { ModelTeamChatEngagementJudge } from "../../messaging/team-chat/team-chat-judge.js";
 import { modelCreditUsageLookup } from "../../model-credits/routing.js";
+import { modelProviderPolicy } from "../../model-provider-policy.js";
 import { createModelCreditReconciler } from "../../models/credits/model-credit-reconciler.js";
 import {
   deploymentModelUsageLookup,
@@ -63,9 +60,12 @@ import {
   PipedreamConnector,
   pipedreamConfigFromEnv,
 } from "../../providers/integration/pipedream/pipedream-connector.js";
+import { defaultTranscriptionFromEnv } from "../../providers/voice/openai-compatible/openai-compatible-voice.js";
 import { createStrategicInitiativeReconciler } from "../../routines/strategic-initiative.js";
 import { localModelsApiKey } from "../../runtime/pi/models/pi-local-provider-id.js";
 import type { SecretCleanupDeps } from "../../secrets/secret-cleanup.js";
+import { spaceMemoryFromEnv } from "../../space-memory-config.js";
+import { SpaceMemoryConnector } from "../../space-memory-connector.js";
 import { createWebProvider } from "../../web/web-provider-factory.js";
 import { auditLogConfig, createAuditLogReconciler } from "../../webhooks/audit-forwarding.js";
 import { createRunExecutor } from "../executor/executor.js";

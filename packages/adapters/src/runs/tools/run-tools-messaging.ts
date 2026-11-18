@@ -1,5 +1,3 @@
-import { koalaUseRunFiles } from "../../koala-use-file-consent.js";
-import { koalaUseFilePath } from "../../koala-use-files.js";
 import { posix } from "node:path";
 import { ATTACHMENT_MAX_COUNT } from "@rakazo/contracts";
 import {
@@ -20,6 +18,8 @@ import {
   normalizeWorkspacePath,
   resolveBotWorkspacePath,
 } from "../../computers/screens/computer-support.js";
+import { koalaUseRunFiles } from "../../koala-use-file-consent.js";
+import { koalaUseFilePath } from "../../koala-use-files.js";
 import { messageBot } from "../../messaging/bot-messages.js";
 import { startBackgroundHelper } from "../../tasks/background-helpers.js";
 import type { RunContext } from "../assembly/run-context.js";

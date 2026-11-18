@@ -14,8 +14,8 @@ import {
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { redactConnectorPayload } from "../../integrations/connector-safety.js";
-import type { ExecutorDeps } from "../executor/executor-deps.js";
 import { koalaRedactDraftMetadata } from "../../koala-access-email-redaction.js";
+import type { ExecutorDeps } from "../executor/executor-deps.js";
 
 /** Deps for one attempt: its run's history writes carry the lease, so a superseded attempt cannot write. */
 export function withRunLease(

@@ -72,7 +72,7 @@ export const modelProviders = {
     deployment: { keyEnv: "ANTHROPIC_API_KEY", defaultModel: "claude-sonnet-5" },
     signIn: {
       mode: "auth-url",
-      loginLabel: "Sign in with Claude",
+      loginLabel: "Accedi con Claude",
       hint: "Claude Pro/Max / key",
       // Button + "Or paste an API key" already explain the choices; no extra paragraph.
       billing: "",

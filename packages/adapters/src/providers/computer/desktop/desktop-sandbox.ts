@@ -1,5 +1,3 @@
-import { koalaUseRemoveLocalPaths } from "../../../koala-use-provider-paths.js";
-import { koalaUseResolveLocalPaths } from "../../../koala-use-provider-paths.js";
 import { constants } from "node:fs";
 import {
   lstat,
@@ -42,6 +40,10 @@ import {
   placeholderObservation,
   WorkspacePathError,
 } from "../../../computers/screens/computer-support.js";
+import {
+  koalaUseRemoveLocalPaths,
+  koalaUseResolveLocalPaths,
+} from "../../../koala-use-provider-paths.js";
 import {
   isTaggedCacheDirectory,
   shouldSkipPortableWorkspaceFile,

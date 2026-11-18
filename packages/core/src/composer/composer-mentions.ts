@@ -5,11 +5,11 @@ import type {
   KoalaAppearance,
 } from "@rakazo/contracts";
 import { displayName } from "../bots/display-name.js";
+import type { ThreadMentionPayload } from "../koala-person-mentions.js";
+import { preparePersonMentions } from "../koala-person-mentions.js";
 import type { CronLabels } from "../routines/schedule.js";
 import { ENGLISH_CRON_LABELS, formatCron } from "../routines/schedule.js";
 import { CJK_CHAR, everyoneWords, mentionSpans } from "./group-mentions.js";
-import type { ThreadMentionPayload } from "../koala-person-mentions.js";
-import { preparePersonMentions } from "../koala-person-mentions.js";
 
 export const COMPOSER_MENTION_KINDS = [
   "bot",

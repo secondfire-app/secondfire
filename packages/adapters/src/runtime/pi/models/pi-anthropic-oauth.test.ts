@@ -211,7 +211,7 @@ describe("oversized token exchange answers", () => {
     createManualAnthropicOAuthLogin({
       fetch: vi.fn().mockResolvedValue(response),
       createVerifier: () => "expected-state",
-    })(interactionFor("code#expected-state"));
+    })(interactionFor("code"));
 
   it("refuses a streamed answer over the cap as too large", async () => {
     const failure = login(new Response(new Uint8Array(MAX_ANTHROPIC_TOKEN_RESPONSE_BYTES + 1)));

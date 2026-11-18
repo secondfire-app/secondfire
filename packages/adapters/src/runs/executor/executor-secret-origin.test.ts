@@ -2,9 +2,9 @@ import type { ComputerRef } from "@rakazo/adapter-kit";
 import * as Logging from "@rakazo/logging";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycleModule from "../../computers/computer-lifecycle.js";
+import { createRunExecutor } from "../../koala-access-executor.test-support.js";
 import { prepareRequestSecretArguments } from "../../runtime/pi/tools/pi-runtime-tools.js";
 import { EncryptedSecretStore } from "../../secrets/secrets.js";
-import { createRunExecutor } from "../../koala-access-executor.test-support.js";
 
 const COMPUTER: ComputerRef = {
   id: "sandbox-1",

@@ -1,5 +1,3 @@
-import { koalaUseRemoveCommandFiles } from "../../../koala-use-provider-paths.js";
-import { koalaUseResolveCommandPaths } from "../../../koala-use-provider-paths.js";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import type { CreateSandboxFromSnapshotParams, DaytonaConfig, Sandbox } from "@daytona/sdk";
@@ -57,6 +55,10 @@ import {
   onBotScreen,
   PREPARE_LINUX_DESKTOP,
 } from "../../../computers/screens/linux-desktop.js";
+import {
+  koalaUseRemoveCommandFiles,
+  koalaUseResolveCommandPaths,
+} from "../../../koala-use-provider-paths.js";
 import { shouldSkipPortableWorkspaceFile } from "../../../storage/workspace-save-policy.js";
 import { withAbort } from "../../../web/web-ssrf.js";
 import { isDaytonaExecutable, walkDaytonaWorkspace } from "./daytona-workspace.js";

@@ -1,7 +1,7 @@
-import { koalaAssertAccessCoverage } from "../koala-access-coverage.js";
 import { createHash, createHmac, pbkdf2Sync, randomBytes } from "node:crypto";
 import { Client, escapeIdentifier, escapeLiteral } from "pg";
 import type { PrismaClient } from "../generated/prisma/client.js";
+import { koalaAssertAccessCoverage } from "../koala-access-coverage.js";
 import { rlsBypassKey, runAsSystem } from "./row-security.js";
 
 /**

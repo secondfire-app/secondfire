@@ -13,9 +13,9 @@ import {
   resolveBotWorkspacePath,
   teamBotWorkspaceDirectory,
 } from "../computers/screens/computer-support.js";
+import { koalaUseListFiles, koalaUseReadFile, koalaUseWriteFile } from "../koala-use-files.js";
 import { publishMessage } from "../runs/assembly/run-messages.js";
 import type { ExecutorDeps } from "../runs/executor/executor-deps.js";
-import { koalaUseListFiles, koalaUseReadFile, koalaUseWriteFile } from "../koala-use-files.js";
 import { TOOL_RESULT_TEXT_LIMIT } from "../runtime/pi/pi-runtime-limits.js";
 import { attachWorkspaceFileToThread } from "../storage/thread-artifacts.js";
 import { READ_FILE_MAX_BYTES, READ_FILE_MAX_KB } from "./builtin-computer.tool-definition.js";

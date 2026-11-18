@@ -1,4 +1,3 @@
-import { koalaCancelRunWithoutAccess } from "../../koala-access-run-revoked.js";
 import type { AgentContextStrategy } from "@rakazo/adapter-kit";
 import type { RunStatus } from "@rakazo/contracts";
 import { BACKGROUND_HELPER_TRIGGER, isTerminal } from "@rakazo/core";
@@ -24,6 +23,7 @@ import {
   releaseComputerExecutionLease,
   renewComputerExecutionLease,
 } from "../../computers/computer-lifecycle.js";
+import { koalaCancelRunWithoutAccess } from "../../koala-access-run-revoked.js";
 import { lateRoutineRunDueAt } from "../../routines/routine-lateness.js";
 import type {
   RunComputerUseState,

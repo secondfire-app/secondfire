@@ -1580,6 +1580,7 @@ describe("a login's authenticator code, wherever its password is refused", () =>
           loadApprovalRules: async () => [],
           loadAutoReviewPreference: async () => ({ enabled: false, skipApprovals: false }),
           receivedOutsideMessage: async () => true,
+          needsEventApproval: async () => true,
         },
       };
       const prepared = await prepareToolRequest(ctx as never, request);

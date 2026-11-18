@@ -1,4 +1,3 @@
-import { ensureSpaceRulesDocument } from "../space-rules.js";
 import { randomUUID } from "node:crypto";
 import { ClientError, displayName } from "@rakazo/core";
 import type { PageShareSecret } from "../artifacts/page-shares.js";
@@ -11,6 +10,7 @@ import type { HeldLease } from "../database/leases.js";
 import { assertLeaseHeld } from "../database/leases.js";
 import { IsolationError } from "../database/scope.js";
 import { withTransactionRetry } from "../database/transaction-retry.js";
+import { ensureSpaceRulesDocument } from "../space-rules.js";
 
 /** Per member, per organization: one person cannot fan out unbounded boundaries. */
 export const MAX_SPACES_PER_MEMBER = 32;

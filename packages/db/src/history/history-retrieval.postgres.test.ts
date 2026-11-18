@@ -6,11 +6,11 @@ import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Prisma } from "../database/client.js";
 import { PrismaClient } from "../database/client.js";
+import { createKoalaHistoryQueryFixture } from "../koala-chats-history.test-support.js";
 import {
   readHistory as queryReadHistory,
   searchHistory as querySearchHistory,
 } from "./history-retrieval.js";
-import { createKoalaHistoryQueryFixture } from "../koala-chats-history.test-support.js";
 
 // Temporary synthetic tables shadow product tables. Never inspect existing chat content.
 const enabled = process.env.VERIFY_DATABASE && process.env.DATABASE_URL;

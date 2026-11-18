@@ -10,6 +10,7 @@ import {
 } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycleModule from "../../computers/computer-lifecycle.js";
+import { createRunExecutor } from "../../koala-access-executor.test-support.js";
 import { PARTIAL_REPLY_NOTE } from "../../messaging/automated-messages.prompt.js";
 import { loadBotMessageContext, returnBotMessageOutcome } from "../../messaging/bot-messages.js";
 import type * as ModelVisionModule from "../../models/model-vision.js";
@@ -25,7 +26,6 @@ import {
   userProgressClientNonce,
 } from "../lifecycle/user-progress.js";
 import { createJobReconciler } from "../wakeups/job-reconciler.js";
-import { createRunExecutor } from "../../koala-access-executor.test-support.js";
 
 vi.mock("../../computers/computer-lifecycle.js", async (importOriginal) => ({
   ...(await importOriginal<typeof ComputerLifecycleModule>()),

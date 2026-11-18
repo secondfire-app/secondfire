@@ -1,5 +1,3 @@
-import { BRAND_NAME } from "@rakazo/contracts/brand";
-import { withBrandName } from "@rakazo/contracts/brand";
 import { createHash, randomUUID } from "node:crypto";
 import type {
   AdapterContext,
@@ -13,6 +11,7 @@ import type {
   SemanticMemoryResult,
   SemanticMemorySaveRequest,
 } from "@rakazo/adapter-kit";
+import { BRAND_NAME, withBrandName } from "@rakazo/contracts/brand";
 import { truncateUtf8 } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
 import {

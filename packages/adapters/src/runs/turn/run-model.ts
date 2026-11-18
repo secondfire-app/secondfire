@@ -1,4 +1,3 @@
-import { ModelProviderNotAllowedError } from "../../model-provider-policy.js";
 import type {
   AgentModelOAuthCredential,
   AgentRunRequest,
@@ -20,6 +19,7 @@ import {
   approvedModelCreditMaterial,
   ModelCreditConnectionUnavailableError,
 } from "../../model-credits/routing.js";
+import { ModelProviderNotAllowedError } from "../../model-provider-policy.js";
 import {
   HostedModelCreditsRequiredError,
   hostedModelCreditObserver,

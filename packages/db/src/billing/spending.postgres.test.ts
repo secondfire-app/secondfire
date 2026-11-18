@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { createDb } from "../database/client.js";
+import { asSystem, runAsSystem, runAsTenant } from "../database/row-security.js";
 import {
   seedKoalaAgentGrant,
   seedKoalaCompanyMember,
 } from "../koala-access-fixtures.test-support.js";
-import { asSystem, runAsSystem, runAsTenant } from "../database/row-security.js";
 import type { PaymentInput } from "./spending.js";
 import {
   checkPayment,

@@ -15,6 +15,7 @@ import {
   INDEXED_MESSAGE,
   UNINDEXED_MESSAGE,
 } from "../encryption/content-encryption.js";
+import { koalaChatHistoryVisibility } from "../koala-chats-history.js";
 import { routineReadableSql } from "../threads/messages.js";
 import {
   historyAttachmentBlocks,
@@ -22,7 +23,6 @@ import {
   historyReadText,
   historySearchText,
 } from "./history-text.js";
-import { koalaChatHistoryVisibility } from "../koala-chats-history.js";
 
 export { historyMessageText, historyReadText };
 

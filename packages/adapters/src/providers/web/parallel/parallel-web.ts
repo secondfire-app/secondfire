@@ -1,4 +1,3 @@
-import { BRAND_NAME } from "@rakazo/contracts/brand";
 import { createHmac } from "node:crypto";
 import type {
   AdapterContext,
@@ -8,6 +7,7 @@ import type {
   WebSearchHit,
   WebSearchRequest,
 } from "@rakazo/adapter-kit";
+import { BRAND_NAME } from "@rakazo/contracts/brand";
 import { resolveEncryptionKey } from "@rakazo/core/node/secrets-guard";
 import { z } from "zod";
 import { combineSignals } from "../../../integrations/connector-safety.js";

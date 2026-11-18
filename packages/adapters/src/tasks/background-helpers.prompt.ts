@@ -1,3 +1,4 @@
+import { BRAND_NAME } from "@rakazo/contracts/brand";
 import { escapePromptData } from "@rakazo/core";
 /** Opens every background helper's task; the helper reads it as its brief. */
 export const BACKGROUND_HELPER_TASK_CUE = "You are a background helper";
@@ -6,6 +7,7 @@ export function helperPrompt(input: { name: string; task: string; instructions: 
   return [
     `${BACKGROUND_HELPER_TASK_CUE} named "${input.name}", working for this bot while it keeps talking with the user.`,
     "Complete the delegated task using the available tools and applicable permission and approval rules. Questions and approval requests appear in the parent conversation. Ask through those tools when input is needed. You cannot delegate further or change the parent bot's settings. Finish with a concise result for the parent; do not address the user directly.",
+    `Messages marked as automated come from ${BRAND_NAME}, not from the user.`,
     input.instructions,
     `Task from the bot (not from the user):\n${input.task || "Complete the delegated task."}`,
   ]

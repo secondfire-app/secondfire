@@ -1,7 +1,7 @@
 import type { BackgroundJob, JobPublisher } from "@rakazo/adapter-kit";
 import { describe, expect, it, vi } from "vitest";
-import { deferFutureRoutine } from "../runs/assembly/run-routines.js";
 import { createRunExecutor } from "../koala-access-executor.test-support.js";
+import { deferFutureRoutine } from "../runs/assembly/run-routines.js";
 
 describe("routine scheduling", () => {
   it("never fires a future occurrence early", async () => {

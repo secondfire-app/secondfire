@@ -1,4 +1,3 @@
-import { assertNoClaudeSubscriptionTokenIn } from "../integrations/connector-http.js";
 import { lookup } from "node:dns/promises";
 import type { LookupFunction } from "node:net";
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -25,7 +24,10 @@ import {
 } from "@rakazo/contracts";
 import { cancelResponseBody } from "@rakazo/core";
 import { Agent } from "undici";
-import { sensitiveQueryParameter } from "../integrations/connector-http.js";
+import {
+  assertNoClaudeSubscriptionTokenIn,
+  sensitiveQueryParameter,
+} from "../integrations/connector-http.js";
 import { combineSignals } from "../integrations/connector-safety.js";
 import type { ResolvedAddress, ResolveHostname } from "../network/network-address.js";
 import {

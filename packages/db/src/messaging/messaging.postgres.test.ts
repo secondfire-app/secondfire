@@ -1,8 +1,7 @@
-import { runAsTenant } from "../database/row-security.js";
 import { afterAll, describe, expect, it } from "vitest";
 import type { PrismaClient } from "../database/client.js";
 import { createDb } from "../database/client.js";
-import { asSystem, runAsSystem } from "../database/row-security.js";
+import { asSystem, runAsSystem, runAsTenant } from "../database/row-security.js";
 import { issueMessagingLinkCode, provisionMessagingIdentity } from "./messaging.js";
 
 const databaseUrl = process.env.DATABASE_URL;

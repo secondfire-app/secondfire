@@ -488,3 +488,9 @@ I controlli mirati coprono il rifiuto prima della lettura della chiave, due conn
 Le schede Computer e Controlli mantengono la freccia verso la scheda principale e permettono anche di chiudere subito il pannello. La prova delle due schede verifica entrambe le azioni. I menu dell’originale usano controlli personalizzati con tastiera e mantengono le capsule, le larghezze e i colori di Koala. La barra laterale mantiene il collegamento alle app. Gli aggiornamenti della memoria sul telefono viaggiano con la persona e lo spazio selezionati.
 
 Le prove di interfaccia sono state riallineate ai nuovi percorsi e ai controlli effettivi. Le regole grafiche del fork restano verificate. I 24 pacchetti compilano. Nei registri `prove10.log` e `prove11.log` sono distinte le prove del pannello e la ripetizione del selettore.
+
+## Lavori separati e controlli del codice
+
+La delega avvia un lavoro separato. Il testo identifica l’incarico ricevuto dall’agente e il risultato restituito. Le quattro prove del fork passano dal percorso attuale e controllano anche il rifiuto dell’esecutore se l’aiutante chiede di cambiare un altro agente. I doppi di prova dei vecchi esecutori includono la coda dei messaggi in arrivo. I filtri del prodotto restano attivi.
+
+Biome ha riallineato gli import dei moduli spostati. I controlli sui testi degli strumenti conservano il limite di byte del fork. Le prove mirate dei modelli, delle offerte disattivate e della delega sono nei registri `prove7.log`, `prove8.log` e `prove9.log`, con l’ultima aspettativa sul rifiuto dei crediti corretta nel nono giro. Il controllo dei tipi è passato in tutti i 24 pacchetti (`tipi11.log`).

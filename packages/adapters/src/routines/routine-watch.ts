@@ -1,5 +1,3 @@
-import { koalaWatchRefusal } from "../koala-access-execution.js";
-import { koalaWatchTool } from "../koala-access-execution.js";
 import { createHash } from "node:crypto";
 import { posix } from "node:path";
 import type {
@@ -39,6 +37,7 @@ import {
   teamBotWorkspaceDirectory,
 } from "../computers/screens/computer-support.js";
 import { connectedContext, selectRunConnections } from "../integrations/connection-context.js";
+import { koalaWatchRefusal, koalaWatchTool } from "../koala-access-execution.js";
 import { isEgressRefused } from "../network/network-address.js";
 import { loadPurchaseRedactions } from "../payments/purchase-service.js";
 import {

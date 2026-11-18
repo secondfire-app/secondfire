@@ -1,6 +1,6 @@
 import type { Prisma, PrismaClient } from "../database/client.js";
-import { historyMessageText } from "./history-text.js";
 import { koalaLoadChatSummaries } from "../koala-chats-summaries.js";
+import { historyMessageText } from "./history-text.js";
 
 export interface ContentExportFilter {
   spaceId?: string;

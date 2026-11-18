@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "../database/client.js";
-import { createGroupRepos } from "./groups.js";
 import { withKoalaFullAccessFixture } from "../koala-access.test-support.js";
+import { createGroupRepos } from "./groups.js";
 
 const actor = {
   spaceId: "space-1",

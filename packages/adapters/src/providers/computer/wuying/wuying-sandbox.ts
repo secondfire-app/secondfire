@@ -1,5 +1,3 @@
-import { koalaUseRemoveWindowsPaths } from "../../../koala-use-provider-paths.js";
-import { koalaUseResolveWindowsPaths } from "../../../koala-use-provider-paths.js";
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import { StreamableHTTPError } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -36,6 +34,10 @@ import {
   computerObservation,
   WorkspacePathError,
 } from "../../../computers/screens/computer-support.js";
+import {
+  koalaUseRemoveWindowsPaths,
+  koalaUseResolveWindowsPaths,
+} from "../../../koala-use-provider-paths.js";
 import { McpSession } from "../../../mcp/mcp-transport.js";
 import { shouldSkipPortableWorkspaceFile } from "../../../storage/workspace-save-policy.js";
 import { normalizeDesktopWorkspacePath } from "../desktop/desktop-sandbox-paths.js";

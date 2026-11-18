@@ -1,4 +1,3 @@
-import { koalaLoadChatSummaries } from "../koala-chats-summaries.js";
 import { randomBytes } from "node:crypto";
 import type { MessageBlock } from "@rakazo/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -8,6 +7,7 @@ import { runAsSystem } from "../database/row-security.js";
 import type { ContentExportRecord } from "../history/content-export.js";
 import { exportContent } from "../history/content-export.js";
 import { readHistory, searchHistory } from "../history/history-retrieval.js";
+import { koalaLoadChatSummaries } from "../koala-chats-summaries.js";
 import { appendEventInTransaction } from "../threads/events.js";
 import { createThreadMessage, createThreadMessageInTransaction } from "../threads/messages.js";
 import { ContentDecryptionError } from "./content-crypto.js";

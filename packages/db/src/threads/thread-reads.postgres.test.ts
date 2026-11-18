@@ -1,10 +1,10 @@
-import { seedKoalaAgentGrant } from "../koala-access-fixtures.test-support.js";
 import { randomUUID } from "node:crypto";
 import { deferred } from "@rakazo/core/test-async";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PrismaClient } from "../database/client.js";
 import { createDb } from "../database/client.js";
 import { asSystem, runAsTenant } from "../database/row-security.js";
+import { seedKoalaAgentGrant } from "../koala-access-fixtures.test-support.js";
 import { leaveSpace } from "../spaces/space-members.js";
 import { createThreadMessage } from "./messages.js";
 import {

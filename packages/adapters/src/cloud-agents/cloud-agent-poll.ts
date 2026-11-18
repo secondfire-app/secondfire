@@ -1,4 +1,3 @@
-import { koalaUseRecordWakeSource } from "@rakazo/db";
 import type {
   AdapterContext,
   BackgroundJobPayloads,
@@ -12,6 +11,7 @@ import {
   appendEventInTransaction,
   assertLeaseHeld,
   changeMessageBlocks,
+  koalaUseRecordWakeSource,
   LeaseHeldError,
   Prisma,
   THREAD_LOCK_TRANSACTION_OPTIONS,

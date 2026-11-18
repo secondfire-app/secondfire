@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "../database/client.js";
-import { createGroupRepos as createOriginalGroupRepos } from "./groups.js";
 import { withKoalaFullAccessFixture } from "../koala-access.test-support.js";
+import { createGroupRepos as createOriginalGroupRepos } from "./groups.js";
 
 const createGroupRepos = (db: PrismaClient) =>
   createOriginalGroupRepos(withKoalaFullAccessFixture(db));
