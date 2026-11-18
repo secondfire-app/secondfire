@@ -2108,10 +2108,19 @@ button[data-koala-card-row]:focus-visible {
 [data-koala-card-control-body] [data-slot="native-select"]:not(:focus-visible) {
   box-shadow: none;
 }
+/* The level's whole name («Predefinito (Medio)») fits beside «Ragionamento» in the 380 card. */
+[data-koala-card-control-body] [data-slot="native-select-wrapper"] {
+  max-width: 75%;
+}
+[data-koala-card-control-body] [data-slot="native-select"] {
+  field-sizing: content;
+  padding-inline-start: 0;
+}
 /* What is left of the agent's settings: white groups like the card's, no «Settings» row
    (point A); rows 52 with 17 text, 18 between groups. */
+/* The card's body already ends 18 under its last group: the settings start there. */
 [data-koala-card-settings] {
-  margin-top: 18px;
+  margin-top: 0;
 }
 [data-koala-card-settings] > [id$="-settings"] {
   padding-top: 0;
@@ -2194,6 +2203,30 @@ button[data-koala-card-row]:focus-visible {
   }
   [data-koala-card-row] + [data-koala-card-row]::before {
     inset-inline-start: 48px;
+  }
+  /* «Modello» and «Ragionamento» step down with the other rows (comparison v3, point A). */
+  [data-koala-card-control] > svg:first-child {
+    margin-top: 2px;
+  }
+  [data-koala-card-control-body] [id$="-model"] {
+    min-height: 32px;
+    font-size: 15px;
+    line-height: 20px;
+  }
+  [data-koala-card-control-body] > label {
+    min-height: 40px;
+    margin-top: 6px;
+    font-size: 15px;
+    line-height: 20px;
+  }
+  /* The settings under the card, as its rows: 44 tall with 15 text, radius 14. */
+  [data-koala-card-settings-group] {
+    border-radius: 14px;
+  }
+  [data-koala-card-settings-group] > label {
+    min-height: 44px;
+    font-size: 15px;
+    line-height: 20px;
   }
 }
 
