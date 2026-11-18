@@ -751,7 +751,10 @@ describe("koala-apple.css, what the review of the first group asked for", () => 
     // Below 480px the head and the field are in the page's flow (koala-chat-viewport.css).
     expect(from480).toContain("[data-koala-transcript]::before");
     expect(from480).toContain("[data-koala-transcript-scroll]");
-    const outside = look.replace(/@media \(width >= 480px\) \{[\s\S]*?\n\}\n/g, "");
+    // Below 480px only the last 44 of the column fade, with their own room (ritocco 9).
+    const outside = look
+      .replace(/@media \(width >= 480px\) \{[\s\S]*?\n\}\n/g, "")
+      .replace(/@media \(width < 480px\) \{[\s\S]*?\n\}\n/g, "");
     expect(outside).not.toContain("[data-koala-transcript]::before");
     expect(outside).not.toMatch(/\[data-koala-transcript-scroll\] \{/);
   });
@@ -917,6 +920,13 @@ describe("koala-apple.css, Leonardo's comparison of the second look", () => {
     // The focus ring stays: the boxes lose their shadow only when not focused.
     expect(look).toMatch(
       /\[data-slot="native-select"\]\s*\)\s*:not\(:focus-visible\) \{\s*box-shadow: none;/,
+    );
+  });
+
+  it("9. fades what scrolls under the field and under the connections' search", () => {
+    expect(look).toMatch(/@media \(width < 480px\) \{\s*\[data-koala-transcript\]::after \{/);
+    expect(look).toMatch(
+      /\[data-koala-connections\]\[data-koala-window\]::after \{[^}]*height: calc\(110px \+ env\(safe-area-inset-bottom\)\);/,
     );
   });
 

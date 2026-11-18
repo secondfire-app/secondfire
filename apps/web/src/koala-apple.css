@@ -518,6 +518,24 @@
     scroll-padding-top: 76px;
   }
 }
+/* Below 480px the field and its notice are in the flow, but the messages still meet them at a
+   hard edge: they fade into the page's colour there, over the last 44 of the column, and rest
+   28 above it (comparison, ritocco 9). */
+@media (width < 480px) {
+  [data-koala-transcript]::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 5;
+    height: 44px;
+    pointer-events: none;
+    background: linear-gradient(rgb(var(--koala-fade) / 0), rgb(var(--koala-fade) / 0.97));
+  }
+  [data-koala-transcript-scroll] {
+    padding-bottom: 28px;
+  }
+}
 /* The chat's name: 13px grey at the top of the messages; the time of day in the middle. */
 [data-koala-chat-title] {
   display: flex;
@@ -2416,6 +2434,21 @@ button[data-koala-card-row]:focus-visible {
   [data-koala-connections] :has(> [data-koala-tile]) {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
+  }
+  /* What scrolls fades into the sheet's grey under the search, 110 tall (ritocco 9). */
+  [data-koala-connections][data-koala-window]::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 2;
+    height: calc(110px + env(safe-area-inset-bottom));
+    pointer-events: none;
+    background: linear-gradient(
+      color-mix(in srgb, var(--koala-groups) 0%, transparent),
+      color-mix(in srgb, var(--koala-groups) 80%, transparent) 55%,
+      var(--koala-groups)
+    );
   }
   [data-koala-connections-search] {
     position: absolute;
