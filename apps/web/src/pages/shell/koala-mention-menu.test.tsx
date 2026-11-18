@@ -18,6 +18,12 @@ let host: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  // The menu sizes its koalas for a phone or a wide screen (comparison v3, point C).
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);

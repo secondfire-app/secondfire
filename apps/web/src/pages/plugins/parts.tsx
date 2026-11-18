@@ -20,10 +20,14 @@ export function ConnectorIcon({ name, logo }: { name: string; logo?: string | nu
       alt=""
       loading="lazy"
       decoding="async"
+      data-koala-tile-icon=""
       className="h-9 w-9 shrink-0 rounded-xl bg-accent object-contain"
     />
   ) : (
-    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent text-body font-semibold text-foreground">
+    <div
+      data-koala-tile-icon=""
+      className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent text-body font-semibold text-foreground"
+    >
       {Array.from(name)[0]}
     </div>
   );
@@ -125,12 +129,15 @@ export function CatalogTile({
   const icon = <ConnectorIcon name={label} logo={logo} />;
   const title = (
     <div className="min-w-0 flex-1 text-start">
-      <div className="truncate text-body-lg font-medium text-foreground">{label}</div>
+      <div data-koala-tile-name="" className="truncate text-body-lg font-medium text-foreground">
+        {label}
+      </div>
     </div>
   );
   return (
     <div
       data-testid={tileTestId ? `connection-tile-${item.slug.toLowerCase()}` : undefined}
+      data-koala-tile=""
       className={`${ROW_SHELL}${openable ? ` ${ROW_HOVER}` : ""}`}
     >
       {openable ? (
@@ -161,12 +168,13 @@ function CatalogActions({ item, context }: { item: ConnectionCatalogItem; contex
         variant="secondary"
         size="sm"
         disabled={connecting}
+        data-koala-tile-action=""
         onClick={(event) => {
           event.stopPropagation();
           onOpenDetail(item);
         }}
       >
-        {connecting ? <Trans>Adding…</Trans> : <Trans>Added</Trans>}
+        {connecting ? <Trans>Connecting…</Trans> : <Trans>Connected</Trans>}
       </Button>
     );
   }
@@ -176,12 +184,13 @@ function CatalogActions({ item, context }: { item: ConnectionCatalogItem; contex
       variant="secondary"
       size="sm"
       disabled={connecting}
+      data-koala-tile-action=""
       onClick={(event) => {
         event.stopPropagation();
         void connections.connect(item);
       }}
     >
-      {connecting ? <Trans>Adding…</Trans> : <Trans>Add</Trans>}
+      {connecting ? <Trans>Connecting…</Trans> : <Trans>Connect</Trans>}
     </Button>
   );
 }

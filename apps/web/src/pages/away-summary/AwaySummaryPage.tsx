@@ -1,7 +1,7 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import type { AwaySummary, AwaySummaryRow } from "@rakazo/contracts";
 import { BotAvatar } from "@rakazo/ui-web";
-import { ArrowLeft, ChevronDown, History } from "lucide-react";
+import { ArrowUp, ChevronDown, ChevronLeft, ChevronRight, History } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import "./away-summary.css";
 
@@ -35,6 +35,8 @@ export function AwaySummaryCard({
     <button
       type="button"
       data-testid="sidebar-away-summary"
+      data-koala-away={waiting ? "waiting" : "news"}
+      data-koala-press
       className="away-card"
       data-mini={mini || undefined}
       aria-current={active ? "page" : undefined}
@@ -42,17 +44,20 @@ export function AwaySummaryCard({
       title={mini ? t`While you were away` : undefined}
       onClick={onOpen}
     >
-      <span className="away-card-icon">
+      <span className="away-card-icon" data-koala-away-part="icon">
         <History size={18} strokeWidth={1.6} />
         {mini && waiting ? <span className="away-dot" /> : null}
       </span>
       {mini ? null : (
         <>
           <span className="away-card-copy">
-            <span className="away-card-title">
+            <span className="away-card-title" data-koala-away-part="title">
               <Trans>While you were away</Trans>
             </span>
-            <span className={`away-card-detail ${waiting ? "away-waiting" : ""}`}>
+            <span
+              className={`away-card-detail ${waiting ? "away-waiting" : ""}`}
+              data-koala-away-part="detail"
+            >
               {waiting ? (
                 <Plural value={waiting} one="# waiting for you" other="# waiting for you" />
               ) : failed ? (
@@ -62,7 +67,8 @@ export function AwaySummaryCard({
               )}
             </span>
           </span>
-          {waiting ? <span className="away-dot" /> : null}
+          {waiting ? <span className="away-dot" data-koala-away-part="dot" /> : null}
+          <ArrowUp aria-hidden="true" data-koala-away-arrow />
         </>
       )}
     </button>
@@ -173,6 +179,7 @@ export function AwaySummaryPage({
       ref={page}
       tabIndex={-1}
       className="away-page"
+      data-koala-away-page=""
       aria-label={t`While you were away`}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
@@ -196,24 +203,33 @@ export function AwaySummaryPage({
         ]?.focus();
       }}
     >
-      <header className="away-header">
+      {/* Koala, comparison v3 point F: a round key back and the title in the middle, as the
+          other pages; the period under it. */}
+      <header className="away-header" data-koala-away-head="">
         <button
           type="button"
           className="away-back"
+          data-koala-glass="round"
           aria-label={t`Back to the list`}
           onClick={onBack}
         >
-          <ArrowLeft size={22} />
+          <ChevronLeft aria-hidden="true" />
         </button>
         <h1>
           <Trans>While you were away</Trans>
         </h1>
-        {summary ? <span className="away-period-desktop">{period}</span> : null}
+        {summary ? (
+          <span className="away-period-desktop" data-koala-away-period="desktop">
+            {period}
+          </span>
+        ) : null}
       </header>
       <div className="away-scroll">
-        <div className="away-content">
+        <div className="away-content" data-koala-away-content="">
           {summary ? (
-            <p className="away-period-mobile">{period}</p>
+            <p className="away-period-mobile" data-koala-away-period="mobile">
+              {period}
+            </p>
           ) : (
             <p className="away-empty" role="status">
               <Trans>Loading…</Trans>
@@ -232,42 +248,64 @@ export function AwaySummaryPage({
             const visible = group.key === "done" && !expanded ? all.slice(0, 5) : all;
             const remaining = all.length - 5;
             return (
-              <section className="away-group" key={group.key} aria-label={group.title}>
+              <section
+                className="away-group"
+                data-koala-away-group=""
+                key={group.key}
+                aria-label={group.title}
+              >
                 <h2>
                   {group.title}
                   <span>{all.length}</span>
                 </h2>
-                {visible.map((row) => (
-                  <button
-                    type="button"
-                    className="away-row"
-                    data-away-row={row.runId}
-                    data-waiting={group.key === "waiting" || undefined}
-                    key={row.runId}
-                    onClick={() => onOpen(row)}
-                  >
-                    <span className="away-avatar">
-                      <BotAvatar
-                        identity={row.botId}
-                        color={row.color}
-                        koalaAppearance={row.koalaAppearance ?? undefined}
-                        size={32}
-                      />
-                    </span>
-                    <span className="away-row-copy">
-                      <span className="away-row-title">
-                        <span className="away-name">{row.botName}</span>
-                        <span className="away-task">{taskText(row)}</span>
+                {/* Koala, point F: the group's rows in one white group; what waits for the person
+                    is the agent's koala, its name, «Needs an answer» and an arrow. */}
+                <div data-koala-away-rows="">
+                  {visible.map((row) => (
+                    <button
+                      type="button"
+                      className="away-row"
+                      data-away-row={row.runId}
+                      data-waiting={group.key === "waiting" || undefined}
+                      key={row.runId}
+                      onClick={() => onOpen(row)}
+                    >
+                      <span className="away-avatar" data-koala-away-avatar="">
+                        <BotAvatar
+                          identity={row.botId}
+                          color={row.color}
+                          koalaAppearance={row.koalaAppearance ?? undefined}
+                          size={44}
+                        />
                       </span>
-                      <span className="away-preview">
-                        {row.preview || (row.hasAttachment ? t`Replied with an attachment` : "")}
-                      </span>
-                    </span>
-                    <time className="away-time" dateTime={row.occurredAt}>
-                      {when(row.occurredAt)}
-                    </time>
-                  </button>
-                ))}
+                      {group.key === "waiting" ? (
+                        <>
+                          <span className="away-row-copy">
+                            <span className="away-name">{row.botName}</span>
+                            <span data-koala-away-need="">{t`Needs an answer`}</span>
+                          </span>
+                          <ChevronRight aria-hidden="true" data-koala-away-row-arrow="" />
+                        </>
+                      ) : (
+                        <>
+                          <span className="away-row-copy">
+                            <span className="away-row-title">
+                              <span className="away-name">{row.botName}</span>
+                              <span className="away-task">{taskText(row)}</span>
+                            </span>
+                            <span className="away-preview">
+                              {row.preview ||
+                                (row.hasAttachment ? t`Replied with an attachment` : "")}
+                            </span>
+                          </span>
+                          <time className="away-time" dateTime={row.occurredAt}>
+                            {when(row.occurredAt)}
+                          </time>
+                        </>
+                      )}
+                    </button>
+                  ))}
+                </div>
                 {group.key === "done" && remaining > 0 ? (
                   <button
                     type="button"

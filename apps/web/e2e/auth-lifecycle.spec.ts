@@ -110,7 +110,8 @@ test(
 );
 
 test(
-  "a new visitor opening the app lands on sign up, fits a narrow phone, and can switch to sign in",
+  // Koala: the app opens on «Accedi» for everyone (b2170a2f0); sign-up is one link away.
+  "a new visitor opening the app lands on sign in, fits a narrow phone, and can switch to sign up",
   { tag: "@nightly" },
   async ({ page }, testInfo) => {
     await page.route("**/api/auth/get-session**", (route) => route.fulfill({ json: null }));
@@ -121,13 +122,13 @@ test(
     );
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto("/");
-    await expect(page).toHaveURL(/\/sign-up$/);
-    await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
-    await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 320);
-    await captureScreenshot(page, testInfo, "logged-out-sign-up-phone");
-    await page.getByRole("link", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL(/\/sign-in$/);
     await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await expect(page.locator("body")).toHaveJSProperty("scrollWidth", 320);
+    await captureScreenshot(page, testInfo, "logged-out-sign-in-phone");
+    await page.getByRole("link", { name: "Sign up", exact: true }).click();
+    await expect(page).toHaveURL(/\/sign-up$/);
+    await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
   },
 );
 
@@ -145,7 +146,8 @@ test("an unknown page offers a way home", async ({ page }, testInfo) => {
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   await captureScreenshot(page, testInfo, "not-found");
   await page.getByRole("link", { name: "Go home" }).click();
-  await expect(page).toHaveURL(/\/sign-up$/);
+  // Koala: home is «Accedi» for a visitor (b2170a2f0).
+  await expect(page).toHaveURL(/\/sign-in$/);
 });
 
 test("logout protects bot deep links and sign-in restores the session", async ({
@@ -172,7 +174,8 @@ test("logout protects bot deep links and sign-in restores the session", async ({
   const protectedBotPath = new URL(page.url()).pathname;
   await expect(page.getByPlaceholder("Message Chief")).toBeVisible();
 
-  await page.getByRole("button", { name: new RegExp(userName, "i") }).click();
+  // Koala, second look: the account menu opens from the company capsule.
+  await page.locator("[data-koala-company]").click();
   await expect(page.getByRole("button", { name: "Settings", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
   await captureScreenshot(page, testInfo, "36-account-menu");
@@ -242,7 +245,7 @@ test("logout protects bot deep links and sign-in restores the session", async ({
   await expect(composer).toHaveAttribute("name", "chat-message");
   await expect(composer).toHaveAttribute("autocomplete", "off");
   await expect(composer).toHaveAttribute("aria-label", "Message Chief");
-  await expect(page.getByRole("button", { name: new RegExp(userName, "i") })).toBeVisible();
+  await expect(page.locator("[data-koala-company]")).toBeVisible();
 
   await composer.fill("line one");
   const heightBeforeNewline = await composer.evaluate((el) => el.getBoundingClientRect().height);
@@ -293,7 +296,7 @@ test("changes and recovers an email password", async ({ page }, testInfo) => {
     "sidebar-search",
   );
 
-  await page.getByTestId("user-menu-trigger").click();
+  await page.locator("[data-koala-company]").click();
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const settings = page.getByTestId("user-settings");
   await expect(settings).toBeVisible();
@@ -325,7 +328,8 @@ test("changes and recovers an email password", async ({ page }, testInfo) => {
   await captureScreenshot(page, testInfo, "41-password-changed");
   await settings.getByRole("button", { name: "Close user settings" }).click();
 
-  await page.getByRole("button", { name: new RegExp(userName, "i") }).click();
+  // Koala, second look: the account menu opens from the company capsule.
+  await page.locator("[data-koala-company]").click();
   await page.getByRole("button", { name: "Log out" }).click();
   await openEmailSignIn(page);
   await expect(page.getByRole("link", { name: "Forgot password?" })).toBeVisible();
@@ -349,8 +353,13 @@ test("changes and recovers an email password", async ({ page }, testInfo) => {
       text: string;
       html: string;
     }>;
+    // Koala: the mail says the product's name, in the person's language (Italian here).
     return messages.filter(
-      (message) => message.to === email && message.subject === "Reset your Rakazo password",
+      (message) =>
+        message.to === email &&
+        /^(Reset your Koala Manager password|Reimposta la tua password di Koala Manager)$/.test(
+          message.subject,
+        ),
     );
   };
   await expect.poll(async () => (await sentToUser()).length).toBeGreaterThan(0);
@@ -361,7 +370,10 @@ test("changes and recovers an email password", async ({ page }, testInfo) => {
   const emailPreview = await page.context().newPage();
   try {
     await emailPreview.setContent(resetMessage.html);
-    const resetLink = emailPreview.getByRole("link", { name: "Reset password", exact: true });
+    // Koala: the mail is in the person's language (Italian here).
+    const resetLink = emailPreview.getByRole("link", {
+      name: /^(Reset password|Reimposta password)$/,
+    });
     await expect(resetLink).toHaveAttribute("href", resetUrl!);
     for (const width of [800, 390]) {
       await emailPreview.setViewportSize({ width, height: 480 });

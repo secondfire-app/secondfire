@@ -75,15 +75,6 @@
       width: 44px;
     }
 
-    /* The agent panel's tabs: the strip is 44px tall there (KOALA_PANEL_TABS_CLASS) and a tab
-       answers over its whole height. The area stays inside the strip: one that reached outside
-       gave the strip a scroll bar. */
-    [data-testid="bot-settings"] [data-slot="tabs-list"] > [data-slot="tabs-trigger"]::before {
-      content: "";
-      position: absolute;
-      inset: -3.5px 0;
-    }
-
     /* Rows of pop-up menus, and of the menus the fork marks with data-koala-touch-rows. */
     :where(
         [data-slot="dropdown-menu-item"],

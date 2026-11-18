@@ -3,6 +3,7 @@ import type { AgentSkillCatalogEntry } from "@rakazo/contracts";
 import type { ComposerMention, SLASH_ACTIONS, SlashActionId } from "@rakazo/core";
 import { mentionChipKey, truncateSlashDescription } from "@rakazo/core";
 import { Button } from "@rakazo/ui-web";
+import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
 import { ArrowUp, Box, Paperclip, Settings, Square, X } from "lucide-react";
 import type { CSSProperties, ReactNode, RefObject } from "react";
 import type { useHoldToTalk } from "../../components/composer/HoldToTalk";
@@ -69,6 +70,8 @@ export function MentionPicker({
   onHighlight: (mention: ComposerMention) => void;
 }) {
   const { t } = useLingui();
+  // Koala, comparison v3 point C: a koala of 28 on a phone and 20 on a wide screen.
+  const iconSize = useIsMobile() ? 28 : 20;
   return (
     <PersonMentionList
       hasPeople={options.some((mention) => mention.kind === "user")}
@@ -78,6 +81,7 @@ export function MentionPicker({
       role="listbox"
       aria-label={t`Mentions`}
       data-testid="mention-picker"
+      data-koala-glass-menu=""
       className="mb-2 overflow-hidden rounded-[14px] border border-border bg-muted animate-in fade-in-0 slide-in-from-bottom-1 duration-150 motion-reduce:animate-none"
     >
       {options.map((mention, index) => {
@@ -95,17 +99,29 @@ export function MentionPicker({
             onClick={() => onPick(mention)}
             // Opening the list under a stationary pointer must not steal the keyboard highlight.
             onMouseMove={() => onHighlight(mention)}
+            data-koala-mention-row=""
             className={`flex w-full items-center gap-3 px-4 py-2.5 text-start hover:bg-accent ${
               highlighted ? "bg-accent" : ""
             }`}
           >
-            <MentionOptionIcon mention={mention} />
+            <span data-koala-mention-icon="">
+              <MentionOptionIcon mention={mention} size={iconSize} />
+            </span>
             <span className="min-w-0">
-              <span dir="auto" className="block text-body text-foreground">
-                @{mention.name}
+              <span
+                dir="auto"
+                data-koala-mention-name=""
+                className="block text-body text-foreground"
+              >
+                <span data-koala-mention-at="">@</span>
+                {mention.name}
               </span>
               {mention.subtitle ? (
-                <span dir="auto" className="block truncate text-body-sm text-muted-foreground">
+                <span
+                  dir="auto"
+                  data-koala-mention-subtitle=""
+                  className="block truncate text-body-sm text-muted-foreground"
+                >
                   {mention.subtitle}
                 </span>
               ) : null}
@@ -250,26 +266,34 @@ export function ComposerActions({
       ) : running ? (
         <>
           {showTalk ? <HoldToTalkControls talk={talk} disabled={talkDisabled} /> : null}
-          <Button
-            size="icon"
-            aria-label={t`Send`}
-            disabled={sendDisabled}
-            onClick={onSend}
-            style={sendStyle}
-            className={sendClassName}
-          >
-            <ArrowUp size={16} strokeWidth={2.2} />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label={t`Stop`}
-            disabled={stopDisabled}
-            onClick={onStop}
-            className="size-8 rounded-full border border-border bg-muted text-foreground/80 shadow-sm transition-colors hover:bg-accent hover:text-foreground"
-          >
-            <Square size={11} strokeWidth={0} fill="currentColor" />
-          </Button>
+          {/* Koala, comparison v3 ritocco 19: one key. While the agent works the square takes the
+              arrow's place; the arrow comes back as soon as there is something to send. */}
+          {sendDisabled ? null : (
+            <Button
+              size="icon"
+              aria-label={t`Send`}
+              data-koala-key="send"
+              disabled={sendDisabled}
+              onClick={onSend}
+              style={sendStyle}
+              className={sendClassName}
+            >
+              <ArrowUp size={16} strokeWidth={2.2} />
+            </Button>
+          )}
+          {sendDisabled ? (
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label={t`Stop`}
+              data-koala-key="stop"
+              disabled={stopDisabled}
+              onClick={onStop}
+              className="size-8 rounded-full border border-border bg-muted text-foreground/80 shadow-sm transition-colors hover:bg-accent hover:text-foreground"
+            >
+              <Square size={11} strokeWidth={0} fill="currentColor" />
+            </Button>
+          ) : null}
         </>
       ) : (
         <>
@@ -277,6 +301,7 @@ export function ComposerActions({
           <Button
             size="icon"
             aria-label={t`Send`}
+            data-koala-key="send"
             disabled={sendDisabled}
             onClick={onSend}
             style={sendStyle}

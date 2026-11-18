@@ -147,22 +147,23 @@ describe("the «Limited» access sheet (point 3)", () => {
   });
 });
 
+// Comparison v3, ritocco 24: the row says only «Azienda», with no list of its pages after it.
 describe("the «Company» row of the account menu (point 4)", () => {
   const row = () => document.querySelector('[data-testid="koala-company-menu-item"]');
   it("opens the company settings for whoever is in a shared company", async () => {
     const onOpen = vi.fn();
     await show(<KoalaCompanyMenuItem onOpen={onOpen} />);
-    expect(row()?.textContent).toBe("CompanyPeople, teams, privacy");
+    expect(row()?.textContent).toBe("Company");
     await act(async () => (row() as HTMLButtonElement).click());
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
-  it("names only the pages a member can open", async () => {
+  it("says only «Company», whatever pages the person can open", async () => {
     company.me = { ...company.me, role: "member", canManageTeams: false };
     await show(<KoalaCompanyMenuItem onOpen={() => {}} />);
-    expect(row()?.textContent).toBe("CompanyPrivacy");
+    expect(row()?.textContent).toBe("Company");
     company.me = { ...company.me, ledTeamIds: ["sales"] };
     await show(<KoalaCompanyMenuItem key="leader" onOpen={() => {}} />);
-    expect(row()?.textContent).toBe("CompanyTeams, privacy");
+    expect(row()?.textContent).toBe("Company");
   });
   it("stays out of the menu for a one-person company, and until the company is known", async () => {
     company.me = { ...company.me, shared: false };

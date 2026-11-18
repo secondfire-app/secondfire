@@ -14,8 +14,9 @@ test("opens Artifacts from the account menu and lists created files", async ({
   const sidebar = page.getByTestId("bots-sidebar");
   await expect(sidebar).toBeVisible();
   expect((await sidebar.boundingBox())?.x).toBe(0);
-  await expect(sidebar.getByRole("button", { name: "Connect apps" })).toBeVisible();
-  await page.getByTestId("user-menu-trigger").click();
+  // Koala, second look: the company's capsule opens the account menu, which holds «Connect apps».
+  await page.locator("[data-koala-company]").first().click();
+  await expect(page.getByRole("button", { name: "Connect apps", exact: true })).toBeVisible();
   const artifactsItem = page.getByRole("button", { name: "Artifacts", exact: true });
   const settingsItem = page.getByRole("button", { name: "Settings", exact: true });
   await expect(artifactsItem).toBeVisible();

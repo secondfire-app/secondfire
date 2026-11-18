@@ -26,10 +26,14 @@ export function webManifest() {
     display: "standalone",
     background_color: webDarkTokens.background,
     theme_color: webDarkTokens.background,
-    // The icons are full-bleed, so the same art also works under a launcher mask.
+    // Koala fork: the maskable icons are full-bleed, with the koala inside the central 70%.
     icons: [
       ...icons.map((icon) => ({ ...icon, purpose: "any" })),
-      ...icons.map((icon) => ({ ...icon, purpose: "maskable" })),
+      ...icons.map((icon) => ({
+        ...icon,
+        src: icon.src.replace(".png", "-maskable.png"),
+        purpose: "maskable",
+      })),
     ],
   };
 }

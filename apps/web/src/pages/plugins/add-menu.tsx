@@ -32,7 +32,14 @@ export function AddMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant="ghost" size="icon-sm" aria-label={t`Add custom`} />}
+        render={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t`Add custom`}
+            data-koala-connections-add=""
+          />
+        }
       >
         <Plus />
       </DropdownMenuTrigger>

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import type { BotAvatarSet, KoalaAppearance } from "@rakazo/contracts";
+import { BOT_COLORS } from "@rakazo/contracts";
 import type { ReactNode } from "react";
 import { act, useState } from "react";
 import type { Root } from "react-dom/client";
@@ -12,6 +13,7 @@ vi.mock("@lingui/react/macro", () => ({
 }));
 
 import { KoalaAppearanceEditor as AvatarStudioPopover } from "./koala-appearance-editor";
+import { KoalaRosterProvider } from "./koala-roster";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -26,7 +28,11 @@ function Harness({
   avatarSet?: BotAvatarSet;
 }) {
   const [value, setValue] = useState(initial);
-  const [appearance, setAppearance] = useState<KoalaAppearance>({ ears: "punta", nose: "rombo" });
+  const [appearance, setAppearance] = useState<KoalaAppearance>({
+    ears: "piegate",
+    nose: "largo",
+    fur: "chiaro",
+  });
   const [avatarSet, setAvatarSet] = useState(initialSet);
   return (
     <AvatarStudioPopover
@@ -84,34 +90,35 @@ describe("Koala appearance editor", () => {
       "Appearance",
     );
     expect(document.querySelector(".rakazo-organic-avatar")).toBeNull();
-    await click("Large ears");
-    await click("Shield");
-    await click("Gray");
+    await click("Ears: Fringed");
+    await click("Nose: Triangle");
+    await click("Color: Gray");
     expect(changed).not.toHaveBeenCalled();
     const previews = document.querySelectorAll(
-      '[data-testid="avatar-studio"] svg[data-nose="scudo"]',
+      '[data-testid="avatar-studio"] svg[data-nose="triangolo"]',
     );
     expect(previews.length).toBeGreaterThan(5);
-    expect(previews[0]?.outerHTML).toContain('fill="#64748B"');
+    expect(previews[0]?.outerHTML).toContain('stop-color="#B4BFCD"');
     await click("Save");
     expect(changed).toHaveBeenLastCalledWith("#94A3B8", "rakazo", {
-      ears: "grandi",
-      nose: "scudo",
+      ears: "ciuffo",
+      nose: "triangolo",
+      fur: "chiaro",
     });
     await click("Customize bot avatar");
-    expect(button("Large ears").getAttribute("aria-pressed")).toBe("true");
-    expect(button("Shield").getAttribute("aria-pressed")).toBe("true");
+    expect(button("Ears: Fringed").getAttribute("aria-pressed")).toBe("true");
+    expect(button("Nose: Triangle").getAttribute("aria-pressed")).toBe("true");
   });
   it("discards draft changes on Cancel", async () => {
     await render("#2A92FE");
     await click("Customize bot avatar");
-    await click("Low ears");
-    await click("Red");
+    await click("Ears: Small and high");
+    await click("Color: Red");
     await click("Cancel");
     expect(changed).not.toHaveBeenCalled();
     await click("Customize bot avatar");
-    expect(button("Pointed").getAttribute("aria-pressed")).toBe("true");
-    expect(button("Blue").getAttribute("aria-pressed")).toBe("true");
+    expect(button("Ears: Folded").getAttribute("aria-pressed")).toBe("true");
+    expect(button("Color: Blue").getAttribute("aria-pressed")).toBe("true");
   });
   it("keeps a reset photo removed when the appearance editor saves", async () => {
     const photo = "data:image/png;base64,aGVsbG8=";
@@ -139,11 +146,15 @@ describe("Koala appearance editor", () => {
     const photo = "data:image/png;base64,aGVsbG8=";
     await render(photo);
     await click("Customize bot avatar");
-    await click("Large ears");
-    await click("Shield");
-    await click("Gray");
+    await click("Ears: Fringed");
+    await click("Nose: Triangle");
+    await click("Color: Gray");
     await click("Save");
-    expect(changed).toHaveBeenLastCalledWith(photo, "rakazo", { ears: "grandi", nose: "scudo" });
+    expect(changed).toHaveBeenLastCalledWith(photo, "rakazo", {
+      ears: "ciuffo",
+      nose: "triangolo",
+      fur: "chiaro",
+    });
     expect(container.querySelector("img")?.getAttribute("src")).toBe(photo);
   });
   it("cancels an explicit switch from a photo to the koala", async () => {
@@ -209,38 +220,188 @@ describe("Koala appearance editor", () => {
     await render("#123456");
     await click("Customize bot avatar");
     const captions = [...document.querySelectorAll("div")].filter((el) =>
-      el.textContent?.startsWith("Pointed, diamond"),
+      el.textContent?.startsWith("Folded, wide, light"),
     );
-    expect(captions.some((el) => el.textContent === "Pointed, diamond")).toBe(true);
+    expect(captions.some((el) => el.textContent === "Folded, wide, light")).toBe(true);
   });
   it("shows no selected color or color caption while a photo is in the draft", async () => {
     await render("data:image/png;base64,aGVsbG8=");
     await click("Customize bot avatar");
-    for (const label of ["Blue", "Gray"]) {
+    for (const label of ["Color: Blue", "Color: Gray"]) {
       expect(button(label).getAttribute("aria-pressed")).toBe("false");
     }
-    await click("Gray");
-    expect(button("Gray").getAttribute("aria-pressed")).toBe("false");
+    await click("Color: Gray");
+    expect(button("Color: Gray").getAttribute("aria-pressed")).toBe("false");
     expect(
-      [...document.querySelectorAll("div")].some((el) => el.textContent === "Pointed, diamond"),
+      [...document.querySelectorAll("div")].some((el) => el.textContent === "Folded, wide, light"),
     ).toBe(true);
     await click("Use Koala");
-    expect(button("Gray").getAttribute("aria-pressed")).toBe("true");
+    expect(button("Color: Gray").getAttribute("aria-pressed")).toBe("true");
     expect(
       [...document.querySelectorAll("div")].some(
-        (el) => el.textContent === "Pointed, diamond, gray",
+        (el) => el.textContent === "Folded, wide, light, gray",
       ),
     ).toBe(true);
+  });
+  it("names every choice by its row, and shows the large koala changing", async () => {
+    await render("#2A92FE");
+    await click("Customize bot avatar");
+    const rows = document.querySelector('[data-testid="koala-look-rows"]')!;
+    expect([...rows.querySelectorAll("legend")].map((legend) => legend.textContent)).toEqual([
+      "Ears",
+      "Nose",
+      "Fur",
+      "Color",
+    ]);
+    expect(
+      [...rows.querySelectorAll("button")].map((choice) => choice.getAttribute("aria-label")),
+    ).toEqual([
+      "Ears: Round",
+      "Ears: Folded",
+      "Ears: Fringed",
+      "Ears: Small and high",
+      "Nose: Classic nose",
+      "Nose: Wide",
+      "Nose: Long",
+      "Nose: Triangle",
+      "Nose: Small nose",
+      "Fur: Light",
+      "Fur: Medium",
+      "Color: White",
+      "Color: Violet",
+      "Color: Green",
+      "Color: Orange",
+      "Color: Cyan",
+      "Color: Blue",
+      "Color: Yellow",
+      "Color: Brown",
+      "Color: Red",
+      "Color: Pink",
+      "Color: Gray",
+    ]);
+    const large = () => document.querySelector('[data-testid="avatar-studio"] svg[width="112"]')!;
+    expect(large().getAttribute("data-fur")).toBe("chiaro");
+    await click("Fur: Medium");
+    expect(large().getAttribute("data-fur")).toBe("medio");
+    await click("Ears: Round");
+    expect(large().getAttribute("data-ears")).toBe("classiche");
+    await click("Save");
+    expect(changed).toHaveBeenLastCalledWith("#2A92FE", "rakazo", {
+      ears: "classiche",
+      nose: "largo",
+      fur: "medio",
+    });
+  });
+  it("turns off gray, green, aqua and brown on medium fur, with the reason", async () => {
+    await render("#2A92FE");
+    await click("Customize bot avatar");
+    await click("Fur: Medium");
+    for (const label of ["Color: Gray", "Color: Green", "Color: Cyan", "Color: Brown"]) {
+      expect(button(label).getAttribute("aria-disabled")).toBe("true");
+      expect(button(label).title).toBe("Not available on medium fur");
+      const reason = document.getElementById(button(label).getAttribute("aria-describedby")!);
+      expect(reason?.textContent).toBe("Colors turned off are not available on medium fur.");
+      expect(reason?.hidden).toBe(false);
+      await click(label);
+      expect(button(label).getAttribute("aria-pressed")).toBe("false");
+    }
+    expect(button("Color: Blue").getAttribute("aria-pressed")).toBe("true");
+    expect(button("Color: Red").getAttribute("aria-disabled")).toBeNull();
+    await click("Fur: Light");
+    expect(button("Color: Green").getAttribute("aria-disabled")).toBeNull();
+    expect(document.body.textContent).not.toContain("Colors turned off");
+  });
+  it("shows the card's koala without a pencil: «Modifica» is the one key to edit", async () => {
+    // Comparison, ritocco 14: the koala opens its appearance when touched, but carries no badge.
+    await render("#2A92FE");
+    const trigger = button("Customize bot avatar");
+    expect(trigger.querySelector("svg.lucide-pencil")).toBeNull();
+    expect(trigger.querySelectorAll("svg").length).toBe(1);
+  });
+  it("turns medium fur off with a color it does not allow, with the reason, in that color", async () => {
+    await render("#00C972");
+    await click("Customize bot avatar");
+    const medium = button("Fur: Medium");
+    // Comparison, point 6: the tile shows the chosen color and is turned off, like a color.
+    expect(medium.getAttribute("aria-disabled")).toBe("true");
+    expect(medium.title).toBe("Not available with this color");
+    expect(medium.querySelector("svg")?.getAttribute("data-color")?.toLowerCase()).toBe("#00c972");
+    const reason = document.getElementById(medium.getAttribute("aria-describedby")!);
+    expect(reason?.textContent).toBe("Medium fur is not available with this color.");
+    await click("Fur: Medium");
+    expect(button("Fur: Light").getAttribute("aria-pressed")).toBe("true");
+    expect(medium.getAttribute("aria-pressed")).toBe("false");
+    expect(document.querySelector('[role="status"]')).toBeNull();
+    await click("Ears: Round");
+    await click("Save");
+    expect(changed).toHaveBeenLastCalledWith("#00C972", "rakazo", {
+      ears: "classiche",
+      nose: "largo",
+      fur: "chiaro",
+    });
+  });
+  it("«A sorpresa» proposes a look and a color nobody in the company wears", async () => {
+    const taken = { koalaAppearance: { ears: "piegate", nose: "largo", fur: "chiaro" } };
+    const roster = BOT_COLORS.filter((color) => color !== "#FF781C").map((color) => ({
+      ...taken,
+      color,
+    }));
+    await act(async () =>
+      root.render(
+        <KoalaRosterProvider value={roster}>
+          <Harness value="#2A92FE" />
+        </KoalaRosterProvider>,
+      ),
+    );
+    await click("Customize bot avatar");
+    // A 44 px target at every width.
+    expect(button("Surprise me").className).toContain("min-h-11");
+    expect(button("Surprise me").className).not.toMatch(/sm:min-h-(?!11)/);
+    await click("Surprise me");
+    expect(button("Color: Orange").getAttribute("aria-pressed")).toBe("true");
+    await click("Save");
+    const [color, , look] = changed.mock.lastCall!;
+    expect(color).toBe("#FF781C");
+    expect(look).not.toMatchObject({ ears: "piegate", nose: "largo" });
+  });
+  it("opens on a look it does not know, showing the starting koala", async () => {
+    function Unknown() {
+      return (
+        <AvatarStudioPopover
+          value="#2A92FE"
+          name="Legale"
+          identity="sample-bot"
+          koalaAppearance={{ ears: "nuove", nose: "nuovo", fur: "scuro" } as never}
+          onChange={(next, nextSet, nextAppearance) => changed(next, nextSet, nextAppearance)}
+        />
+      );
+    }
+    await act(async () => root.render(<Unknown />));
+    await click("Customize bot avatar");
+    expect(button("Ears: Round").getAttribute("aria-pressed")).toBe("true");
+    expect(button("Nose: Classic nose").getAttribute("aria-pressed")).toBe("true");
+    expect(button("Fur: Light").getAttribute("aria-pressed")).toBe("true");
+    expect(
+      [...document.querySelectorAll("div")].some(
+        (el) => el.textContent === "Round, classic nose, light, blue",
+      ),
+    ).toBe(true);
+    await click("Save");
+    expect(changed).toHaveBeenLastCalledWith("#2A92FE", "rakazo", {
+      ears: "classiche",
+      nose: "classico",
+      fur: "chiaro",
+    });
   });
   it("keeps the draft open when saving fails", async () => {
     await render("#2A92FE");
     await click("Customize bot avatar");
-    await click("Low ears");
+    await click("Ears: Small and high");
     changed.mockImplementationOnce(() => {
       throw new Error("offline");
     });
     await click("Save");
     expect(document.querySelector('[role="alert"]')?.textContent).toBe("Could not save");
-    expect(button("Low ears").getAttribute("aria-pressed")).toBe("true");
+    expect(button("Ears: Small and high").getAttribute("aria-pressed")).toBe("true");
   });
 });

@@ -88,6 +88,7 @@ export function PluginBrowse({
 
   function renderPluginRow(entry: PluginMarketplaceEntry) {
     const selection = pluginSelection(entry);
+    const installed = Boolean(installedPlugin(entry.installedSource));
     return (
       <PluginRow
         key={entry.id}
@@ -95,8 +96,11 @@ export function PluginBrowse({
         description={entry.description}
         logo={entry.logo}
         site={selection.site}
-        installed={Boolean(installedPlugin(entry.installedSource))}
+        installed={installed}
         onOpen={() => onOpenPlugin(selection)}
+        // Koala: in the connections window a plugin not yet added says «Connect»; an added one
+        // keeps «Added» (its sign-in may not be finished, so it is not «Connected»).
+        actionLabel={installed ? undefined : <Trans>Connect</Trans>}
       />
     );
   }

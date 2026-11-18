@@ -31,7 +31,7 @@ import {
   TabsTrigger,
 } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, MoreHorizontal, Plus, X } from "lucide-react";
+import { ChevronRight, MoreHorizontal, Plus, X } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { BotEmailAddressField } from "../../components/BotEmailAddressField";
@@ -54,7 +54,20 @@ import {
   ToolsGroup,
   VoiceRow,
 } from "./bot-settings-sections";
-import { KoalaChecksTab, KoalaChecksTabLabel, koalaPanelTabsClass } from "./koala-check-tab";
+import {
+  KOALA_CARD_PREVIEWS,
+  KoalaCardBack,
+  KoalaCardName,
+  KoalaCardRows,
+  useKoalaCardKoala,
+} from "./koala-card";
+import { useKoalaCardHome } from "./koala-card-home";
+import {
+  KoalaChecksTab,
+  KoalaChecksTabLabel,
+  koalaComputersOff,
+  koalaPanelTabsClass,
+} from "./koala-check-tab";
 import { KoalaHead } from "./koala-look";
 
 const ScratchpadSection = lazyComponent(() =>
@@ -128,8 +141,8 @@ function BotManagementSettings({
   const { t } = useLingui();
   const ids = useId();
   const modelRef = useRef<HTMLDivElement>(null);
-  // A model deep link opens Settings, then focuses the model once Settings is shown: a control
-  // inside a hidden section cannot take focus.
+  // A model deep link focuses the card's «Modello» row (Koala: no fold to open any more; the
+  // flag still waits for the card's home to be shown).
   const modelFocusPending = useRef(false);
   useEffect(() => {
     if (focusModel && view === "settings") {
@@ -554,11 +567,14 @@ function BotManagementSettings({
 
   const email = useQuery(queries.bots.emailAddress.queryOptions({ input: { botId: bot.id } })).data;
   const routineCount = routines?.routines.length ?? 0;
+  const koalaCardKoala = useKoalaCardKoala();
+  useKoalaCardHome(view, onViewChange);
   const headerButtons = (
     <Button
       variant="ghost"
       size="icon-sm"
       className="text-muted-foreground"
+      data-koala-glass="round"
       aria-label={t`Close panel`}
       onClick={onClose}
     >
@@ -576,6 +592,7 @@ function BotManagementSettings({
             variant="ghost"
             size="icon-sm"
             className="text-muted-foreground"
+            data-koala-glass="round"
             aria-label={t`More actions`}
           />
         }
@@ -625,10 +642,43 @@ function BotManagementSettings({
   );
 
   return (
-    <div data-testid="bot-settings">
-      <KoalaHead start={headerButtons} title={nameField} end={moreMenu} />
-      <Tabs value={view} onValueChange={(next) => onViewChange?.(next as BotPanelView)}>
-        <TabsList className={koalaPanelTabsClass(computer)}>
+    <div data-testid="bot-settings" data-koala-card-view={view === "settings" ? "home" : "inner"}>
+      {/* Koala: the card's home (the «settings» view) shows the name under the koala; an inner
+          view shows it in the head, with a key that goes back to the home. */}
+      <KoalaHead
+        start={
+          view === "settings" ? (
+            headerButtons
+          ) : (
+            // Koala, comparison v3 point B: an inner page has one way back, and its own title.
+            <span data-koala-card-keys="">
+              <KoalaCardBack onBack={() => onViewChange?.("settings")} />
+            </span>
+          )
+        }
+        title={
+          view === "settings" ? null : (
+            <span data-koala-card-view-title="">
+              {view === "computer" ? (
+                t`Computer`
+              ) : view === "routines" ? (
+                t`Routines`
+              ) : view === "pages" ? (
+                t`Pages`
+              ) : (
+                <KoalaChecksTabLabel botId={bot.id} />
+              )}
+            </span>
+          )
+        }
+        end={moreMenu}
+      />
+      <Tabs
+        data-koala-card-tabs=""
+        value={view}
+        onValueChange={(next) => onViewChange?.(next as BotPanelView)}
+      >
+        <TabsList data-koala-card-rows="" className={koalaPanelTabsClass(computer)}>
           <TabsTrigger value="computer">
             <Trans>Computer</Trans>
           </TabsTrigger>
@@ -660,9 +710,10 @@ function BotManagementSettings({
           {view === "routines" && routines ? <RoutineList {...routines} /> : null}
           {view === "pages" ? <PagesList botId={bot.id} /> : null}
           {/* Stays mounted so drafts and the open sections survive a visit to a whole list. */}
-          <div hidden={view !== "settings"}>
+          <div data-koala-card-home="" hidden={view !== "settings"}>
             <div
               data-testid="bot-profile-header"
+              data-koala-card-head=""
               className="flex flex-col items-center pb-5 text-center"
             >
               <div className="flex justify-center pb-4">
@@ -672,7 +723,7 @@ function BotManagementSettings({
                   koalaAppearance={koalaAppearance}
                   identity={bot.id}
                   status={bot.status}
-                  size={76}
+                  size={koalaCardKoala}
                   avatarSet={avatarSet}
                   onChange={(newColor, nextAvatarSet, nextAppearance) => {
                     if (nextAppearance)
@@ -686,7 +737,21 @@ function BotManagementSettings({
                   }}
                 />
               </div>
-              <KoalaAccessEntry />
+              {view === "settings" ? (
+                <KoalaCardName
+                  name={nameField}
+                  duty={description}
+                  status={bot.status}
+                  onEdit={() => {
+                    setSettingsOpen(true);
+                    requestAnimationFrame(() =>
+                      document
+                        .getElementById(`${ids}-settings`)
+                        ?.scrollIntoView?.({ block: "start", behavior: "smooth" }),
+                    );
+                  }}
+                />
+              ) : null}
               {email && (email.address || claimingEmail) ? (
                 <div data-testid="bot-email" className="mt-2 w-full max-w-sm text-left">
                   <BotEmailAddressField
@@ -697,67 +762,26 @@ function BotManagementSettings({
                 </div>
               ) : null}
             </div>
-            <div className="space-y-6">
-              {computer ? (
-                <PanelSection label={<Trans>Computer</Trans>}>{computer}</PanelSection>
-              ) : null}
-              {routines ? (
-                <PanelSection
-                  label={
-                    routineCount > ROUTINE_PREVIEW_COUNT ? (
-                      <button
-                        type="button"
-                        onClick={() => onViewChange?.("routines")}
-                        className="flex items-center gap-1 rounded-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        <Trans>Routines</Trans>
-                        <ChevronRight aria-hidden="true" className="size-3.5 rtl:rotate-180" />
-                      </button>
-                    ) : (
-                      <Trans>Routines</Trans>
-                    )
-                  }
-                  action={
-                    routineCount > 0 ? (
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
-                        data-testid="routine-create-button"
-                        aria-label={t`Create routine`}
-                        onClick={routines.onCreate}
-                      >
-                        <Plus className="size-4" />
-                      </Button>
-                    ) : null
-                  }
-                >
-                  <RoutineList {...routines} preview />
-                </PanelSection>
-              ) : null}
-              <PagesList botId={bot.id} preview={{ onOpenAll: () => onViewChange?.("pages") }} />
-            </div>
-            <ErrorBoundary fallback={<SectionLoadFailed />}>
-              <Suspense fallback={null}>
-                <ScratchpadSection botId={bot.id} />
-              </Suspense>
-            </ErrorBoundary>
-            <div className="mt-6" data-testid="bot-settings-advanced">
-              <button
-                type="button"
-                aria-expanded={settingsOpen}
-                aria-controls={`${ids}-settings`}
-                onClick={() => setSettingsOpen((open) => !open)}
-                className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl bg-muted/50 px-4 text-start text-body text-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <Trans>Settings</Trans>
-                <ChevronDown
-                  aria-hidden="true"
-                  className={`size-4 text-muted-foreground transition-transform ${settingsOpen ? "rotate-180" : ""}`}
-                />
-              </button>
-              {/* Stays mounted so an instructions or description draft survives folding it away. */}
-              <div id={`${ids}-settings`} hidden={!settingsOpen} className="space-y-6 pt-3">
-                <SettingsCard>
+            {/* Koala: the card's groups of rows. Each row opens what the panel already has. */}
+            {view === "settings" ? (
+              <KoalaCardRows
+                bot={bot}
+                computer={computer && !koalaComputersOff(computer) ? computer : null}
+                routinesActive={
+                  routines
+                    ? routines.routines.filter((routine) => routine.active).length
+                    : undefined
+                }
+                checksLabel={<KoalaChecksTabLabel botId={bot.id} />}
+                notify={notifyOnFinish}
+                onNotify={(checked) => {
+                  setNotifyOnFinish(checked);
+                  void enqueueSave({ notifyOnFinish: checked });
+                }}
+                onView={(next) => onViewChange?.(next)}
+                // Koala, comparison v3 point A: the model is chosen here, once, from the row of
+                // «Come lavora»; the settings below no longer repeat it.
+                modelControl={
                   <ModelRow
                     ids={ids}
                     containerRef={modelRef}
@@ -772,15 +796,70 @@ function BotManagementSettings({
                     defaultThinkingLevel={defaultThinkingLevel}
                     onThinkingLevelChange={setThinkingLevel}
                   />
-                  <SwitchRow
-                    id={`${ids}-notify-finish`}
-                    label={<Trans>Notifications</Trans>}
-                    checked={notifyOnFinish}
-                    onChange={(checked) => {
-                      setNotifyOnFinish(checked);
-                      void enqueueSave({ notifyOnFinish: checked });
-                    }}
-                  />
+                }
+                onLeave={() => onClose?.()}
+              />
+            ) : null}
+            {/* Koala: with computers off on the server the card has no Computer row; the
+                original's notice (and its «Check again») stays in the card, where the panel
+                drew it. */}
+            {computer && koalaComputersOff(computer) ? (
+              <div data-koala-card-computer-off="">
+                <PanelSection label={<Trans>Computer</Trans>}>{computer}</PanelSection>
+              </div>
+            ) : null}
+            {/* Koala: the card's rows open the whole views; the previews are not drawn. */}
+            {KOALA_CARD_PREVIEWS ? (
+              <div data-koala-card-previews="" className="space-y-6">
+                {computer ? (
+                  <PanelSection label={<Trans>Computer</Trans>}>{computer}</PanelSection>
+                ) : null}
+                {routines ? (
+                  <PanelSection
+                    label={
+                      routineCount > ROUTINE_PREVIEW_COUNT ? (
+                        <button
+                          type="button"
+                          onClick={() => onViewChange?.("routines")}
+                          className="flex items-center gap-1 rounded-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          <Trans>Routines</Trans>
+                          <ChevronRight aria-hidden="true" className="size-3.5 rtl:rotate-180" />
+                        </button>
+                      ) : (
+                        <Trans>Routines</Trans>
+                      )
+                    }
+                    action={
+                      routineCount > 0 ? (
+                        <Button
+                          variant="ghost"
+                          size="icon-xs"
+                          data-testid="routine-create-button"
+                          aria-label={t`Create routine`}
+                          onClick={routines.onCreate}
+                        >
+                          <Plus className="size-4" />
+                        </Button>
+                      ) : null
+                    }
+                  >
+                    <RoutineList {...routines} preview />
+                  </PanelSection>
+                ) : null}
+                <PagesList botId={bot.id} preview={{ onOpenAll: () => onViewChange?.("pages") }} />
+              </div>
+            ) : null}
+            <ErrorBoundary fallback={<SectionLoadFailed />}>
+              <Suspense fallback={null}>
+                <ScratchpadSection botId={bot.id} />
+              </Suspense>
+            </ErrorBoundary>
+            {/* Koala, comparison v3 point A: no «Settings» row to unfold. The model and the
+                notifications are the card's own rows; what is left shows as white groups. */}
+            <div className="mt-6" data-testid="bot-settings-advanced" data-koala-card-settings="">
+              <div id={`${ids}-settings`} className="space-y-6 pt-3">
+                <SettingsCard>
                   <SwitchRow
                     id={`${ids}-own-computer`}
                     label={<Trans>Own computer</Trans>}

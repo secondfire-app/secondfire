@@ -87,11 +87,13 @@ export function SidebarFooter({
   return (
     <div
       data-testid="sidebar-footer"
+      data-koala-menu-foot
       className={`flex shrink-0 items-center gap-2.5 bg-transparent ${mini ? "flex-col px-1 py-2" : "border-t border-sidebar-border px-3 py-2.5"}`}
     >
       <Popover open={open} onOpenChange={onOpenChange}>
         <PopoverTrigger
           data-testid="user-menu-trigger"
+          data-koala-menu-key="account"
           aria-label={t`Account menu for ${name}`}
           className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full border border-border bg-sidebar-accent text-body font-medium text-foreground outline-none hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring"
         >
@@ -114,6 +116,7 @@ export function SidebarFooter({
             sideOffset={8}
             align="start"
             data-koala-touch-rows
+            data-koala-glass-menu="account"
             className="max-h-(--available-height) w-[295px] max-w-[calc(100vw-69px)] gap-0 overflow-y-auto p-1 *:shrink-0 data-closed:animate-none"
           >
             <div
@@ -147,16 +150,17 @@ export function SidebarFooter({
                 <div data-koala-menu-line className="my-1 border-t border-border" />
               </>
             ) : null}
-            {mini ? (
-              <Button
-                variant="ghost"
-                className="h-9 w-full justify-start gap-2.5 font-normal"
-                onClick={onIntegrations}
-              >
-                <Plug className="text-muted-foreground" strokeWidth={1.75} />
-                <Trans>Connect apps</Trans>
-              </Button>
-            ) : null}
+            {/* Koala: the second look draws no foot under the list, on a phone or a wide
+                screen; «Collega app» is a row of this menu everywhere. */}
+            <Button
+              variant="ghost"
+              className="h-9 w-full justify-start gap-2.5 font-normal"
+              onClick={onIntegrations}
+              data-koala-menu-connect=""
+            >
+              <Plug className="text-muted-foreground" strokeWidth={1.75} />
+              <Trans>Connect apps</Trans>
+            </Button>
             {usage ? (
               <Button
                 variant="ghost"
@@ -251,7 +255,11 @@ export function SidebarFooter({
       </Popover>
       {!mini ? (
         <>
-          <span data-koala-account className="flex min-w-[4.5rem] flex-1 flex-col">
+          <span
+            data-koala-account
+            data-koala-foot-wide=""
+            className="flex min-w-[4.5rem] flex-1 flex-col"
+          >
             <span className="truncate text-body font-medium text-foreground">{name}</span>
             {companyName ? (
               <span className="truncate text-body-sm text-muted-foreground">{companyName}</span>
@@ -262,6 +270,7 @@ export function SidebarFooter({
           <Button
             variant="outline"
             onClick={onIntegrations}
+            data-koala-foot-wide=""
             className="koala-button-secondary h-9 max-w-[62%] min-w-0 shrink gap-2 px-3"
           >
             <Plug strokeWidth={1.6} aria-hidden="true" className="shrink-0" />
@@ -277,6 +286,7 @@ export function SidebarFooter({
             size="icon-lg"
             className="rounded-full"
             aria-label={t`Install update`}
+            data-koala-menu-key="update"
             disabled={update.busy}
             onClick={update.install}
           >

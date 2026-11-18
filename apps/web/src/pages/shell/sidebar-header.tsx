@@ -58,7 +58,10 @@ export function SidebarHeader({
       ) : mini ? null : (
         <KoalaProductMark />
       )}
-      <div className={`relative flex items-center ${mini ? "flex-col gap-0.5" : "gap-1"}`}>
+      <div
+        data-koala-menu-keys
+        className={`relative flex items-center ${mini ? "flex-col gap-0.5" : "gap-1"}`}
+      >
         {onSearch ? (
           <IconTooltip label={t`Search`}>
             <Button
@@ -67,6 +70,7 @@ export function SidebarHeader({
               aria-label={t`Search`}
               aria-pressed={searchOpen}
               data-testid="sidebar-search-trigger"
+              data-koala-menu-key="search"
               onClick={onSearch}
               className="app-no-drag text-muted-foreground"
             >
@@ -81,6 +85,7 @@ export function SidebarHeader({
             aria-label={t`Activity`}
             aria-pressed={activityMode}
             data-activity-mode={activityMode ? "on" : "off"}
+            data-koala-menu-key="activity"
             onClick={toggleActivityMode}
             className={`app-no-drag ${activityMode ? "bg-accent text-foreground" : "text-muted-foreground"}`}
           >
@@ -99,6 +104,7 @@ export function SidebarHeader({
             size="icon-sm"
             className="app-no-drag hidden text-muted-foreground md:inline-flex"
             aria-label={toggleLabel}
+            data-koala-menu-key="collapse"
             data-testid={mini ? "restore-bots-sidebar" : "minimize-bots-sidebar"}
             onClick={() => setBotsSidebarCollapsedPref(!mini)}
           >
@@ -121,6 +127,7 @@ export function SidebarHeader({
               }
               aria-label={t`Create`}
               data-testid="create-menu-trigger"
+              data-koala-menu-key="create"
             >
               <Plus size={15} strokeWidth={1.8} aria-hidden="true" />
             </PopoverTrigger>
@@ -129,6 +136,7 @@ export function SidebarHeader({
           {createMenuOpen ? (
             <PopoverContent
               align="end"
+              data-koala-glass-menu="create"
               className="app-no-drag w-auto gap-0 overflow-hidden p-0 data-closed:animate-none"
             >
               <BotCreatePicker

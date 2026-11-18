@@ -1,3 +1,4 @@
+import { desktopBridge } from "./desktop";
 import { readStoredString, writeStoredString } from "./stored-preference";
 
 const STORAGE_PREFIX = "rakazo:bots-sidebar-collapsed:";
@@ -22,6 +23,11 @@ export function writeBotsSidebarCollapsed(
 
 export const BOTS_SIDEBAR_MINI_WIDTH = 72;
 export const BOTS_SIDEBAR_DEFAULT_WIDTH = 316;
+/**
+ * Koala (comparison v4, point D): in the Mac app the traffic lights take room from the top of the
+ * column, so a column nobody has dragged starts 10 wider there. A dragged width still wins.
+ */
+export const KOALA_MAC_SIDEBAR_DEFAULT_WIDTH = 326;
 export const BOTS_SIDEBAR_MIN_WIDTH = 240;
 export const BOTS_SIDEBAR_MAX_WIDTH = 480;
 export const BOTS_SIDEBAR_SNAP_WIDTH = 160;
@@ -42,13 +48,19 @@ export function clampBotsSidebarWidth(width: number, viewportWidth = Number.POSI
   return Math.max(BOTS_SIDEBAR_MIN_WIDTH, Math.min(maximumBotsSidebarWidth(viewportWidth), width));
 }
 
+function defaultBotsSidebarWidth(): number {
+  return desktopBridge()?.platform === "darwin"
+    ? KOALA_MAC_SIDEBAR_DEFAULT_WIDTH
+    : BOTS_SIDEBAR_DEFAULT_WIDTH;
+}
+
 export function readBotsSidebarWidth(userId: string | null | undefined): number {
   const key = botsSidebarWidthStorageKey(userId);
-  if (!key) return BOTS_SIDEBAR_DEFAULT_WIDTH;
+  if (!key) return defaultBotsSidebarWidth();
   const saved = Number(readStoredString(key));
   return Number.isFinite(saved) && saved >= BOTS_SIDEBAR_MIN_WIDTH
     ? clampBotsSidebarWidth(saved)
-    : BOTS_SIDEBAR_DEFAULT_WIDTH;
+    : defaultBotsSidebarWidth();
 }
 
 export function writeBotsSidebarWidth(userId: string | null | undefined, width: number): void {

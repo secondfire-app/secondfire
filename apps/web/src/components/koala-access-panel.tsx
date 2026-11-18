@@ -1,11 +1,18 @@
+import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot, KoalaEffectiveAccess } from "@rakazo/contracts";
 import { BotAvatar, Button } from "@rakazo/ui-web";
-import { Check, ChevronRight, CircleDashed, Users, X } from "lucide-react";
+import { BookOpen, Check, ChevronRight, CircleDashed, ScrollText, Users, X } from "lucide-react";
 import type { ComponentProps, ComponentType, ReactNode } from "react";
-import { createContext, Suspense, useContext, useState } from "react";
+import { Suspense, useContext, useState } from "react";
 import { lazyComponent } from "../lib/preload-recovery";
 import { RoutineList } from "../pages/RoutineList";
+import {
+  KoalaCardBack,
+  KoalaCardName,
+  KoalaCardRows,
+  useKoalaCardKoala,
+} from "../pages/shell/koala-card";
 import { KoalaChecksTab, koalaComputersOff } from "../pages/shell/koala-check-tab";
 import { KoalaHead } from "../pages/shell/koala-look";
 import { KoalaAccessAgentView } from "./koala-access-agent";
@@ -15,7 +22,12 @@ import {
   useKoalaAccessAgent,
   useKoalaAccessCompany,
 } from "./koala-access-data";
-import { useKoalaAccessPanelLink } from "./koala-access-email";
+import {
+  koalaTakeAccessViewRequest,
+  useKoalaAccessPanelLink,
+  useKoalaAccessViewRequest,
+} from "./koala-access-email";
+import { KoalaAccessOpenContext, KoalaAccessValueContext } from "./koala-access-row";
 import { KOALA_ACCESS_NOTE, KoalaAccessPill } from "./koala-access-ui";
 
 const KnowledgeSection = lazyComponent(() =>
@@ -27,7 +39,8 @@ const ScratchpadSection = lazyComponent(() =>
 const PagesList = lazyComponent(() =>
   import("./pages/PagesList").then((module) => module.PagesList),
 );
-const AccessPanelContext = createContext<(() => void) | null>(null);
+const AccessPanelContext = KoalaAccessOpenContext;
+const AccessValueContext = KoalaAccessValueContext;
 type PanelProps = {
   bot: Bot;
   /** The tab of the management panel; the pill under the name lives only in "settings". */
@@ -107,13 +120,15 @@ export function koalaAccessBotSettings<P extends PanelProps>(Original: Component
               <ScratchpadSection botId={props.bot.id} />
             </>
           }
-          activity={
-            <>
-              {props.routines ? <RoutineList {...props.routines} /> : null}
-              <KoalaChecksTab botId={props.bot.id} botName={props.bot.name} />
-            </>
+          routines={props.routines ? <RoutineList {...props.routines} /> : null}
+          routinesActive={
+            props.routines
+              ? props.routines.routines.filter((routine) => routine.active).length
+              : undefined
           }
+          checks={<KoalaChecksTab botId={props.bot.id} botName={props.bot.name} />}
           pages={<PagesList botId={props.bot.id} />}
+          initialView={accessRequest ? "access" : null}
         />
       );
     if (sharing && company.data.me.shared)
@@ -135,12 +150,28 @@ export function koalaAccessBotSettings<P extends PanelProps>(Original: Component
     // left on it reopens on the profile instead.
     const view =
       props.view === "computer" && koalaComputersOff(props.computer) ? "settings" : props.view;
+    // The value on the row's right, from the grants the manager already reads in the access
+    // view: the whole company, the one team or person, how many teams and people, or nobody
+    // beyond the owner and the administrators.
+    const grants = agent.data.grants;
+    const only = grants.length === 1 ? grants[0] : undefined;
+    const accessValue = grants.some((grant) => grant.recipient === "everyone")
+      ? t`Everyone in the company`
+      : !grants.length
+        ? t`Owner and administrators`
+        : only?.recipient === "team"
+          ? (company.data.teams.find((team) => team.id === only.teamId)?.name ?? null)
+          : only?.recipient === "user"
+            ? (company.data.people.find((person) => person.userId === only.userId)?.name ?? null)
+            : plural(grants.length, { one: "# team or person", other: "# teams and people" });
     return (
-      <AccessPanelContext.Provider value={shared ? () => setSharing(true) : null}>
-        {/* One pill only: the panel draws it under its tabs (`KoalaAccessEntry bar`), or under
+      <AccessValueContext.Provider value={shared ? accessValue : null}>
+        <AccessPanelContext.Provider value={shared ? () => setSharing(true) : null}>
+          {/* One pill only: the panel draws it under its tabs (`KoalaAccessEntry bar`), or under
             the koala on the tab that shows it. */}
-        <Original {...props} view={view} />
-      </AccessPanelContext.Provider>
+          <Original {...props} view={view} />
+        </AccessPanelContext.Provider>
+      </AccessValueContext.Provider>
     );
   };
 }
@@ -180,63 +211,149 @@ function AgentIdentity({ bot, limited = false }: { bot: Bot; limited?: boolean }
   );
 }
 
+/**
+ * The agent's card for someone who uses the agent without managing it (second look, item 7):
+ * the same card as the manager's, with only the rows their access allows today. Each row opens
+ * what this panel already showed in a tab; «What it does for me» opens the access view itself.
+ */
 export function KoalaAccessMemberPanel({
   bot,
   access,
   onClose,
   onExport,
   memory,
-  activity,
+  routines,
+  routinesActive,
+  checks,
   computer,
   pages,
+  initialView = null,
 }: {
   bot: Bot;
   access: KoalaEffectiveAccess;
   onClose?: () => void;
   onExport?: () => Promise<void>;
   memory?: ReactNode;
-  activity?: ReactNode;
+  routines?: ReactNode;
+  routinesActive?: number;
+  checks?: ReactNode;
   computer?: ReactNode;
   pages?: ReactNode;
+  /** The view to open on: the access view after «What it does for me», else the card's home. */
+  initialView?: string | null;
 }) {
   const { t } = useLingui();
-  const [chosen, setChosen] = useState("access");
+  const [chosen, setChosen] = useState<string | null>(() =>
+    koalaTakeAccessViewRequest(bot.id) ? "access" : initialView,
+  );
+  // Already open, the card follows a later «What it does for me» too.
+  useKoalaAccessViewRequest(bot.id, () => setChosen("access"));
   const [exportError, setExportError] = useState(false);
+  const koala = useKoalaCardKoala();
   const full = access.level === "full";
   const allowed = access.boundaries;
-  const tabs = [
-    ...(!full ? [{ id: "access", label: t`Access` }] : []),
-    ...(full || allowed.instructions ? [{ id: "instructions", label: t`Instructions` }] : []),
-    ...(full || allowed.memory ? [{ id: "memory", label: t`Memory` }] : []),
-    ...(full || allowed.activity ? [{ id: "activity", label: t`Activity` }] : []),
-    ...((full || (allowed.mode === "act" && allowed.computer)) && computer
-      ? [{ id: "computer", label: t`Computer` }]
-      : []),
-    ...(pages ? [{ id: "pages", label: t`Pages` }] : []),
+  const canComputer = Boolean(
+    (full || (allowed.mode === "act" && allowed.computer)) &&
+      computer &&
+      !koalaComputersOff(computer),
+  );
+  const canActivity = full || allowed.activity;
+  // The views this access allows: the same rules that chose the tabs before the second look.
+  const views = [
+    ...(!full ? ["access"] : []),
+    ...(full || allowed.instructions ? ["instructions"] : []),
+    ...(full || allowed.memory ? ["shared-memory"] : []),
+    ...(canActivity ? ["routines", "checks"] : []),
+    ...(canComputer ? ["computer"] : []),
+    ...(pages ? ["pages"] : []),
   ];
-  const tab = tabs.some((item) => item.id === chosen) ? chosen : tabs[0]?.id;
-  return (
-    <div data-testid="bot-settings">
-      <PanelHead name={bot.name} onClose={onClose} />
-      {/* The tabs come right under the head, as in the panel of who manages the agent; their
-          look is in koala-theme.css. */}
-      <div role="tablist" aria-label={t`Agent panel`} className="mb-4 flex">
-        {tabs.map((item) => (
-          <button
-            type="button"
-            role="tab"
-            data-access-tab={item.id}
-            key={item.id}
-            aria-selected={tab === item.id}
-            className="hover:text-foreground"
-            onClick={() => setChosen(item.id)}
-          >
-            {item.label}
-          </button>
-        ))}
+  const view = chosen && views.includes(chosen) ? chosen : null;
+  const limitedPill = !full ? (
+    <KoalaAccessPill>
+      <Trans>Limited access</Trans>
+    </KoalaAccessPill>
+  ) : null;
+  if (!view)
+    return (
+      <div data-testid="bot-settings" data-koala-card-view="home" data-koala-member-card="">
+        <KoalaHead
+          start={
+            <Button variant="ghost" size="icon-sm" aria-label={t`Close panel`} onClick={onClose}>
+              <X size={16} />
+            </Button>
+          }
+          title={null}
+        />
+        <div data-koala-card-home="">
+          <div data-koala-card-head="" className="flex flex-col items-center pb-5 text-center">
+            <BotAvatar
+              avatarSet={bot.avatarSet}
+              koalaAppearance={bot.koalaAppearance}
+              color={bot.color}
+              identity={bot.id}
+              size={koala}
+            />
+            <KoalaCardName
+              name={<h2 className="koala-head-title">{bot.name}</h2>}
+              duty={bot.description}
+              status={bot.status}
+              extra={limitedPill}
+            />
+          </div>
+          <KoalaCardRows
+            bot={bot}
+            access={
+              full ? null : { label: t`Access`, value: t`Limited`, open: () => setChosen("access") }
+            }
+            more={[
+              ...(views.includes("instructions")
+                ? [
+                    {
+                      id: "instructions",
+                      icon: <ScrollText aria-hidden="true" />,
+                      label: t`Instructions`,
+                      onOpen: () => setChosen("instructions"),
+                    },
+                  ]
+                : []),
+              ...(views.includes("shared-memory")
+                ? [
+                    {
+                      id: "shared-memory",
+                      icon: <BookOpen aria-hidden="true" />,
+                      label: t`Shared memory`,
+                      onOpen: () => setChosen("shared-memory"),
+                    },
+                  ]
+                : []),
+            ]}
+            computer={canComputer ? computer : null}
+            routinesActive={canActivity && routines ? (routinesActive ?? null) : undefined}
+            // The member's card asks nothing new: the checks' name without their count.
+            checksLabel={canActivity ? t`Checks` : undefined}
+            // The agent's model, only as a value (a member does not change the agent), for who
+            // uses it in full; a limited access keeps the rows its screens have (17, 28).
+            model={full ? { label: bot.modelId ?? t`Space default` } : null}
+            pages={Boolean(pages)}
+            onView={setChosen}
+            onLeave={() => onClose?.()}
+          />
+        </div>
       </div>
-      {/* The koala (and «Accesso limitato») heads the first tab only, as on «Avanzate». */}
-      {tab === tabs[0]?.id ? <AgentIdentity bot={bot} limited={!full} /> : null}
+    );
+  return (
+    <div data-testid="bot-settings" data-koala-card-view="inner" data-koala-member-card="">
+      <KoalaHead
+        start={
+          <span data-koala-card-keys="">
+            <KoalaCardBack onBack={() => setChosen(null)} />
+            <Button variant="ghost" size="icon-sm" aria-label={t`Close panel`} onClick={onClose}>
+              <X size={16} />
+            </Button>
+          </span>
+        }
+        title={<h2 className="koala-head-title">{bot.name}</h2>}
+      />
       <Suspense
         fallback={
           <p role="status" className="text-body-sm text-muted-foreground">
@@ -244,8 +361,13 @@ export function KoalaAccessMemberPanel({
           </p>
         }
       >
-        {tab === "access" ? <KoalaAccessCapabilities botName={bot.name} access={access} /> : null}
-        {tab === "instructions" ? (
+        {view === "access" ? (
+          <>
+            <div className="flex justify-center pt-2 pb-4">{limitedPill}</div>
+            <KoalaAccessCapabilities botName={bot.name} access={access} />
+          </>
+        ) : null}
+        {view === "instructions" ? (
           <section className="space-y-4">
             <h3 className="text-body font-semibold">
               <Trans>Instructions</Trans>
@@ -272,10 +394,11 @@ export function KoalaAccessMemberPanel({
             ) : null}
           </section>
         ) : null}
-        {tab === "memory" ? <div className="space-y-6">{memory}</div> : null}
-        {tab === "activity" ? <div className="space-y-6">{activity}</div> : null}
-        {tab === "computer" ? computer : null}
-        {tab === "pages" ? pages : null}
+        {view === "shared-memory" ? <div className="space-y-6">{memory}</div> : null}
+        {view === "routines" ? <div className="space-y-6">{routines}</div> : null}
+        {view === "checks" ? <div className="space-y-6">{checks}</div> : null}
+        {view === "computer" ? computer : null}
+        {view === "pages" ? pages : null}
       </Suspense>
     </div>
   );

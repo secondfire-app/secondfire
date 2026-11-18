@@ -6,6 +6,8 @@ import {
   captureScreenshot,
   completeOnboarding,
   openBotPanel,
+  openBotRoutines,
+  openConnectApps,
   openEmailSignIn,
   realSandboxTimeout,
   rpc,
@@ -67,14 +69,16 @@ test("takeover, routine, plugins, and export are reachable", async ({ page }, te
     .toBe("waiting_takeover");
   // Reopen the bot panel so Open sees a refreshed computer status.
   const sidePanel = page.getByTestId("side-panel");
-  const pill = page.getByTestId("bot-settings-trigger");
+  // Koala: the capsule opens a menu; on a wide screen the panel has its own key.
+  const pill = page.getByTestId("koala-panel-key");
   if ((await pill.getAttribute("aria-expanded")) === "true") {
     await pill.click();
     await expect(sidePanel).toHaveAttribute("data-panel", "closed");
   }
   await openBotPanel(page);
   await expect(sidePanel).toHaveAttribute("data-panel", "settings");
-  await expect(sidePanel).toHaveCSS("width", "384px");
+  // Koala, second look: the agent's card is a panel 380 wide.
+  await expect(sidePanel).toHaveCSS("width", "380px");
   const [mainBox, panelBox] = await Promise.all([
     page.locator("main").boundingBox(),
     sidePanel.boundingBox(),
@@ -82,6 +86,8 @@ test("takeover, routine, plugins, and export are reachable", async ({ page }, te
   expect(mainBox).not.toBeNull();
   expect(panelBox).not.toBeNull();
   expect((mainBox?.x ?? 0) + (mainBox?.width ?? 0)).toBeLessThanOrEqual(panelBox?.x ?? 0);
+  // Koala, second look: the card's «Computer» row opens the computer.
+  await sidePanel.locator('[data-koala-card-row="computer"]').click();
   await sidePanel.getByTestId("computer-preview").hover();
   const openComputer = sidePanel.getByTestId("computer-preview-open");
   await expect(openComputer).toBeVisible({ timeout: 30_000 });
@@ -99,7 +105,7 @@ test("takeover, routine, plugins, and export are reachable", async ({ page }, te
   });
   await captureScreenshot(page, testInfo, "09a-computer-takeover-skipped");
 
-  await openBotPanel(page);
+  await openBotRoutines(page);
   await page.getByTestId("routine-create-button").click();
   await page.locator("label:has-text('Name') input").fill("Monday briefing");
   await page
@@ -115,6 +121,8 @@ test("takeover, routine, plugins, and export are reachable", async ({ page }, te
   await savedRoutine;
   await expect(page.getByRole("button", { name: "Save" })).toBeEnabled();
   await page.getByRole("button", { name: "Back" }).click();
+  // Koala, second look: back at the card, its «Routines» row lists them.
+  await page.locator('[data-koala-card-row="routines"]').click();
   await expect(page.getByText("Monday briefing")).toBeVisible();
   await captureScreenshot(page, testInfo, "10-routine-created");
 
@@ -126,7 +134,7 @@ test("takeover, routine, plugins, and export are reachable", async ({ page }, te
     await catalogGate;
     await route.continue();
   });
-  await page.getByRole("button", { name: "Connect apps", exact: true }).click();
+  await openConnectApps(page);
   const catalogSpinner = page.getByRole("status", { name: "Loading integrations…" });
   const featured = page.getByTestId("featured-connectors");
   try {
@@ -149,16 +157,16 @@ test("takeover, routine, plugins, and export are reachable", async ({ page }, te
   await expect(page.getByText("Tool sources", { exact: true })).toBeHidden();
   await captureScreenshot(page, testInfo, "11-plugins-catalog");
 
-  // Nearest ancestor with an Add/Added control (featured tile or catalog row).
+  // Nearest ancestor with a Connect/Connected control (featured tile or catalog row).
   const gmailRow = featured
     .getByText("Gmail", { exact: true })
     .locator("xpath=ancestor::*[.//button][1]");
-  await gmailRow.getByRole("button", { name: "Add", exact: true }).click();
-  await expect(gmailRow.getByRole("button", { name: "Added", exact: true })).toBeVisible();
+  await gmailRow.getByRole("button", { name: "Connect", exact: true }).click();
+  await expect(gmailRow.getByRole("button", { name: "Connected", exact: true })).toBeVisible();
   await expect(page.getByTestId("connection-tile-gmail")).toBeVisible();
   await captureScreenshot(page, testInfo, "11a-connected-plugins");
 
-  await gmailRow.getByRole("button", { name: "Added", exact: true }).click();
+  await gmailRow.getByRole("button", { name: "Connected", exact: true }).click();
   const detail = page.getByTestId("connection-detail");
   await expect(detail).toBeVisible();
   await expect(page.getByTestId("connection-accounts")).toBeVisible();
@@ -199,10 +207,12 @@ test("takeover, routine, plugins, and export are reachable", async ({ page }, te
   await captureScreenshot(page, testInfo, "11a3-plugin-tools");
 
   await page.getByRole("button", { name: "Close integrations" }).click();
-  await page.getByRole("button", { name: "Connect apps", exact: true }).click();
+  await openConnectApps(page);
   await expect(page.getByPlaceholder("Search apps")).toBeVisible();
   const gmailTileAgain = page.getByTestId("connection-tile-gmail");
-  await expect(gmailTileAgain.getByRole("button", { name: "Added", exact: true })).toBeVisible();
+  await expect(
+    gmailTileAgain.getByRole("button", { name: "Connected", exact: true }),
+  ).toBeVisible();
   await gmailTileAgain.click();
   const detailAgain = page.getByTestId("connection-detail");
   await expect(detailAgain.getByLabel("Account label")).toHaveCount(2);
@@ -216,23 +226,23 @@ test("takeover, routine, plugins, and export are reachable", async ({ page }, te
     .getByTestId("featured-connectors")
     .getByText("Gmail", { exact: true })
     .locator("xpath=ancestor::*[.//button][1]");
-  await expect(gmailRowEmpty.getByRole("button", { name: "Add", exact: true })).toBeVisible();
+  await expect(gmailRowEmpty.getByRole("button", { name: "Connect", exact: true })).toBeVisible();
   await captureScreenshot(page, testInfo, "11b-connected-plugins-empty");
 
   const linearRow = page
     .getByText("Linear", { exact: true })
     .locator("xpath=ancestor::*[.//button][1]");
   const connectPopup = page.waitForEvent("popup");
-  await linearRow.getByRole("button", { name: "Add", exact: true }).click();
+  await linearRow.getByRole("button", { name: "Connect", exact: true }).click();
   const popup = await connectPopup;
   await popup.close();
-  await expect(linearRow.getByRole("button", { name: "Added", exact: true })).toBeVisible();
-  await linearRow.getByRole("button", { name: "Added", exact: true }).click();
+  await expect(linearRow.getByRole("button", { name: "Connected", exact: true })).toBeVisible();
+  await linearRow.getByRole("button", { name: "Connected", exact: true }).click();
   const linearDetail = page.getByTestId("connection-detail");
   await expect(linearDetail).toBeVisible();
   await linearDetail.getByRole("button", { name: "Uninstall", exact: true }).click();
   await expect(page.getByTestId("connection-detail")).toHaveCount(0);
-  await expect(linearRow.getByRole("button", { name: "Add", exact: true })).toBeVisible();
+  await expect(linearRow.getByRole("button", { name: "Connect", exact: true })).toBeVisible();
 
   // Custom sources live behind one menu: GitHub, then MCP → OpenAPI → GraphQL → Executor.
   await page.getByRole("button", { name: "Add custom", exact: true }).click();
@@ -330,8 +340,10 @@ test("takeover, routine, plugins, and export are reachable", async ({ page }, te
     button: "right",
   });
   const botMenu = page.getByRole("menu", { name: "Actions for Chief" });
-  await expect(botMenu.getByRole("menuitem", { name: "Archive" })).toBeVisible();
-  await botMenu.getByRole("menuitem", { name: "Delete" }).click();
+  // Koala, second look: «Archive» and «Delete» are under the agent menu's «More».
+  await botMenu.getByRole("menuitem", { name: "More" }).click();
+  await expect(page.getByRole("menuitem", { name: "Archive" })).toBeVisible();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
   await expect(page.getByRole("radio", { name: /Keep memories/ })).toBeChecked();
   await expect(page.getByRole("radio", { name: /Delete memories too/ })).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();
@@ -346,9 +358,12 @@ test("sign-in, spawn, and stop work in the shell", async ({ page }, testInfo) =>
     if (message.type() === "error") browserErrors.push(message.text());
   });
   page.on("requestfailed", (request) => {
-    // Leaving a page closes the live streams it held open.
+    // Leaving a page closes the live streams it held open. Koala: at start the live channel's
+    // first signals refresh the list of chats twice; the second read cancels the one still
+    // under way and answers in its place.
     if (
-      request.url().includes("/rpc/notifications/subscribe") &&
+      (request.url().includes("/rpc/notifications/subscribe") ||
+        request.url().includes("/rpc/koalaChats/list")) &&
       request.failure()?.errorText === "net::ERR_ABORTED"
     )
       return;
@@ -388,7 +403,9 @@ test("sign-in, spawn, and stop work in the shell", async ({ page }, testInfo) =>
     timeout: 30_000,
   });
   await expect(composer).toHaveAttribute("placeholder", "Message Chief");
-  await expect(page.getByRole("button", { name: "Send", exact: true })).toBeVisible();
+  // Koala, second look: with nothing written the microphone stands where «Send» is; «Send»
+  // appears as soon as something is written.
+  await expect(page.getByRole("button", { name: "Send", exact: true })).toBeHidden();
   const holdToTalk = page
     .getByTestId("composer-bar")
     .getByRole("button", { name: "Hold to talk", exact: true });
@@ -407,7 +424,8 @@ test("sign-in, spawn, and stop work in the shell", async ({ page }, testInfo) =>
   await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeVisible();
   await captureScreenshot(page, testInfo, "14-active-bot-work");
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.getByRole("button", { name: "Send", exact: true })).toBeVisible();
+  // Koala, second look: the draft is empty again, so the microphone stands where «Send» is.
+  await expect(page.getByRole("button", { name: "Send", exact: true })).toBeHidden();
   await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeVisible();
   await expect(composer).toHaveAttribute("placeholder", "Message Chief");
   await captureScreenshot(page, testInfo, "14-active-bot-work-mobile");
@@ -428,14 +446,16 @@ test("sign-in, spawn, and stop work in the shell", async ({ page }, testInfo) =>
   });
   await page.getByRole("button", { name: "Stop", exact: true }).click();
   await stopRequestStarted;
-  await expect(page.getByRole("button", { name: "Send", exact: true })).toBeDisabled();
+  // Koala, second look: with an empty draft «Send» is not drawn (the microphone stands there).
+  await expect(page.getByRole("button", { name: "Send", exact: true })).toBeHidden();
   await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeDisabled();
   releaseStopRequest();
   // Idle Send stays disabled with an empty draft; wait for Stop to leave instead.
   await expect(page.getByRole("button", { name: "Stop", exact: true })).toHaveCount(0, {
     timeout: 30_000,
   });
-  await expect(page.getByRole("button", { name: "Send", exact: true })).toBeVisible();
+  // Koala, second look: the draft is empty, so the microphone stands where «Send» is.
+  await expect(page.getByRole("button", { name: "Send", exact: true })).toBeHidden();
 
   await page.context().clearCookies();
   await page.goto("/sign-in");

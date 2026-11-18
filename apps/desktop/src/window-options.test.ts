@@ -14,7 +14,9 @@ describe("desktop window chrome", () => {
     const opts = browserWindowOptions("darwin", laptop);
     expect(opts.frame).toBe(true);
     expect(opts.titleBarStyle).toBe("hiddenInset");
-    expect(opts.trafficLightPosition).toEqual({ x: 16, y: 16 });
+    // Koala: on the line of the web app's round glass keys (centre 36 from the top).
+    expect(opts.trafficLightPosition).toEqual({ x: 20, y: 30 });
+    expect(opts.trafficLightPosition!.y + 12 / 2).toBe(14 + 44 / 2);
   });
 
   it("uses the native Windows frame in the app and setup windows", () => {
@@ -61,6 +63,13 @@ describe("app window size", () => {
 });
 
 describe("setup window chrome", () => {
+  // Koala: the first-run window has its own 36px title bar (setup.css): its lights stay where
+  // that bar expects them; only the app window puts them on the line of the glass keys.
+  it("keeps the setup window's traffic lights where its own title bar expects them", () => {
+    expect(setupWindowOptions("darwin", laptop).trafficLightPosition).toEqual({ x: 16, y: 16 });
+    expect(browserWindowOptions("darwin", laptop).trafficLightPosition).toEqual({ x: 20, y: 30 });
+  });
+
   it("matches the app window chrome so first run looks like the product", () => {
     for (const platform of ["darwin", "win32", "linux"] as const) {
       const setup = setupWindowOptions(platform, laptop);
@@ -96,12 +105,12 @@ describe("warm window lifetime", () => {
 
 describe("development icon", () => {
   it("uses the squircle asset on macOS because the dock draws the file unmasked", () => {
-    expect(developmentIconFile("darwin")).toBe("icon-macos.png");
+    expect(developmentIconFile("darwin")).toBe("koala-icon-macos.png");
   });
 
   it("keeps the full-bleed icon elsewhere", () => {
     for (const platform of ["win32", "linux"] as const) {
-      expect(developmentIconFile(platform)).toBe("icon.png");
+      expect(developmentIconFile(platform)).toBe("koala-icon.png");
     }
   });
 });

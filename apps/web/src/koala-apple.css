@@ -1,0 +1,4180 @@
+/*
+ * Koala: the second look, approved on 17/11/2026 («come la farebbe Apple», sheets 40-60).
+ * It loads after koala-theme.css and builds on it.
+ *
+ * How the rules are kept from breaking the original's screens:
+ * - a rule that restyles one piece hangs on an attribute the fork puts in the component
+ *   (`data-koala-*`), never on a class of the original;
+ * - a rule that touches every button, row or window sits in `@layer components` behind
+ *   `:where()`, so the classes of a single component still win.
+ */
+
+/* --- The pieces of the language ---------------------------------------------------------- */
+/* Dark first, as in the shared palette: the light block must come after `:root`. */
+:root,
+[data-theme="dark"] {
+  /* Grounds: list and chat; pages of groups; a group; the agent's bubble. */
+  --koala-list: #0e0e0e;
+  --koala-groups: #0a0a0a;
+  --koala-card: #1c1c1e;
+  --koala-bubble: #1f1f21;
+  --koala-row-pressed: #2a2a2d;
+  --koala-soft: #242426;
+  --koala-hairline: rgb(255 255 255 / 0.12);
+  /* Glass: the fill, its inner half-point border, its shadow, and the colour content fades to. */
+  --koala-glass: rgb(52 52 56 / 0.62);
+  --koala-glass-solid: #343438;
+  --koala-glass-border: rgb(255 255 255 / 0.1);
+  --koala-glass-shadow: 0 6px 22px rgb(0 0 0 / 0.5);
+  --koala-fade: 14 14 14;
+  --koala-sheet-shadow: 0 10px 40px rgb(0 0 0 / 0.6);
+  /* The grey of a time or a state beside it, 13 (comparison, points 2 and 4). */
+  --koala-time: #8e8e93;
+  /* A menu's ground: 95% of it over what is behind, blurred 22 (comparison, ritocco 11). */
+  --koala-menu: #2c2c2e;
+  /* A grey capsule («Modifica»), a two- or three-way switch and its chosen part. */
+  --koala-edit: #3a3a3c;
+  --koala-segment: rgb(118 118 128 / 0.24);
+  --koala-segment-on: #636366;
+  /* The chosen row of the «@» menu (comparison v3, point C). */
+  --koala-menu-chosen: rgb(255 255 255 / 0.1);
+}
+[data-theme="light"] {
+  --koala-list: #ffffff;
+  --koala-groups: #f2f2f4;
+  --koala-card: #ffffff;
+  --koala-bubble: #f0f0f2;
+  --koala-row-pressed: #e9e9ec;
+  --koala-soft: #efeff1;
+  --koala-hairline: rgb(0 0 0 / 0.1);
+  --koala-glass: rgb(255 255 255 / 0.72);
+  --koala-glass-solid: #ffffff;
+  --koala-glass-border: rgb(0 0 0 / 0.07);
+  --koala-glass-shadow: 0 6px 22px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.06);
+  --koala-fade: 255 255 255;
+  --koala-sheet-shadow: 0 10px 40px rgb(0 0 0 / 0.14), 0 1px 3px rgb(0 0 0 / 0.06);
+  --koala-time: #8a8a8a;
+  --koala-menu: #ffffff;
+  --koala-edit: #e9e9ec;
+  --koala-segment: rgb(118 118 128 / 0.12);
+  --koala-segment-on: #ffffff;
+  --koala-menu-chosen: rgb(0 0 0 / 0.06);
+}
+:root {
+  /* Movement (principi.txt): three curves, five durations. */
+  --koala-ease: cubic-bezier(0.2, 0, 0, 1);
+  --koala-ease-out: cubic-bezier(0.4, 0, 1, 1);
+  --koala-spring: cubic-bezier(0.2, 1.2, 0.3, 1);
+  --koala-t-touch: 120ms;
+  --koala-t-small: 200ms;
+  --koala-t-drawer: 300ms;
+  --koala-t-sheet: 350ms;
+  --koala-t-spring: 420ms;
+}
+
+/* --- 3. Large bubbles -------------------------------------------------------------------- */
+/* Text 17 on a 23 line, 11 and 16 inside, radius 22, 82% of the column at most. The bubble of
+   who writes keeps the agent's colour (the original's behaviour). */
+[data-koala-bubble] {
+  padding: 11px 16px;
+  border-radius: 22px;
+  font-size: 17px;
+  line-height: 23px;
+  letter-spacing: -0.011em;
+}
+[data-koala-bubble="agent"] {
+  background: var(--koala-bubble);
+}
+/* A wide screen is one step down: 15 on 21, 72% at most. */
+@media (min-width: 768px) {
+  [data-koala-bubble] {
+    font-size: 15px;
+    line-height: 21px;
+    letter-spacing: normal;
+  }
+  [data-koala-frame]:not([data-koala-card]) {
+    max-width: 72%;
+  }
+}
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  [data-koala-frame]:not([data-koala-card]) {
+    max-width: min(72%, calc(100% - 6rem));
+  }
+}
+/* A reaction: a 30 x 26 token resting on the bubble's lower right corner, ringed in the page's
+   colour. The message below keeps clear of it. */
+[data-koala-reactions] {
+  position: absolute;
+  right: 12px;
+  bottom: -13px;
+  z-index: 1;
+  margin: 0;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+[data-koala-reactions] > span {
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  height: 26px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--koala-bubble);
+  box-shadow: 0 0 0 2.5px var(--background);
+  color: var(--foreground);
+  font-size: 13px;
+  line-height: 16px;
+}
+[data-message-id]:has([data-koala-reactions]) {
+  margin-bottom: 13px;
+}
+/* A message's commands (reaction, reply, «…») on a touch screen: nothing under the bubble. A
+   long press on the bubble opens them in a glass menu below it (koala-bubble-press.ts), on the
+   bubble's side; focus from a keyboard or a screen reader shows them too. A wide screen keeps
+   the original's rail beside the bubble, on hover and on focus. */
+@media (hover: none) {
+  [data-testid="message-hover-rail"] {
+    position: absolute;
+    top: calc(100% + 6px);
+    bottom: auto;
+    width: auto;
+    margin: 0;
+    transform: none;
+    z-index: 30;
+    padding: 4px;
+    border-radius: 26px;
+    background: var(--koala-menu);
+    box-shadow:
+      var(--koala-sheet-shadow),
+      inset 0 0 0 0.5px var(--koala-glass-border);
+    transition: opacity 150ms ease;
+  }
+  [data-testid="message-hover-rail"]:has(> [data-koala-side="end"]) {
+    inset-inline: 0 auto;
+  }
+  [data-testid="message-hover-rail"]:has(> [data-koala-side="start"]) {
+    inset-inline: auto 0;
+  }
+  /* Shown by a long press or by keyboard focus; focus coming back after a touch does not keep it
+     open. Screen readers reach the keys either way: they stay in the page. */
+  [data-testid="message-hover-rail"]:not(:has(> [data-koala-open])):not(:has(:focus-visible)) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+@media (hover: none) and (prefers-reduced-transparency: no-preference) {
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    [data-testid="message-hover-rail"] {
+      background: color-mix(in srgb, var(--koala-menu) 95%, transparent);
+      -webkit-backdrop-filter: blur(22px) saturate(1.7);
+      backdrop-filter: blur(22px) saturate(1.7);
+    }
+  }
+}
+
+/* A table in a bubble (comparison v3, ritocco 23): no box, no vertical lines and no column of row
+   numbers; a half-point line between rows; the header 13 semibold grey; the text in the bubble's
+   own font. The expanded table keeps the original's window.
+   Copy, download and expand (comparison v4, point 23) sit in the table's last row, at the right
+   of «3 righe», with no capsule: icons 15, grey, 16 apart, on the bubble's own ground, covering
+   nothing. They show when the bubble's own commands do: on hover or keyboard focus, or while the
+   bubble's long press is open. The card is a grid, so the keys share that row (with the pages'
+   arrows, on a long table) without moving in the markup. */
+[data-koala-bubble] div[data-testid="table-card"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+[data-koala-bubble] [data-testid="table-card"] > .rk-table-scroll {
+  grid-row: 1;
+  grid-column: 1 / -1;
+}
+[data-koala-bubble] [data-testid="table-card"] > .rk-table-footer {
+  grid-row: 2;
+  grid-column: 1;
+  padding: 6px 0 0;
+  border-top: 0;
+}
+[data-koala-bubble] [data-testid="table-card"] table [data-koala-table-gutter] {
+  display: none;
+}
+[data-koala-bubble] [data-testid="table-card"] table th,
+[data-koala-bubble] [data-testid="table-card"] table td {
+  padding: 8px 16px 8px 0;
+  border-bottom: 0.5px solid var(--koala-hairline);
+}
+[data-koala-bubble] [data-testid="table-card"] table :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+[data-koala-bubble] [data-testid="table-card"] table thead th {
+  background: var(--koala-bubble);
+  color: var(--koala-text-2);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+/* Columns as wide as what they hold (comparison v4, point 26). The original gives each column a
+   least width counted in letters of its typewriter font (inline, hence the !important); in the
+   bubble's own font that pushed «Sconto» out of a phone's width, leaving only its arrows. Where
+   the columns still do not fit, the table scrolls sideways and its far edge fades, so it is plain
+   there is more. The sort arrows sit 4 from their title (at its left when the column is aligned
+   right) and show only while the pointer is on the header, with the keyboard's focus in it or
+   the bubble's long press open; the column the rows are sorted by always keeps its arrows. */
+[data-koala-bubble] [data-testid="table-card"] table td {
+  min-width: 0 !important;
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 20px;
+}
+/* The last row keeps its line too: the row of «3 righe» has none of its own. */
+[data-koala-bubble] [data-testid="table-card"] table tbody tr:last-child td {
+  border-bottom: 0.5px solid var(--koala-hairline);
+}
+[data-koala-bubble] [data-testid="table-card"] .rk-table-sort {
+  justify-content: flex-start;
+  gap: 4px;
+}
+[data-koala-bubble] [data-testid="table-card"] th:not([aria-sort]) .rk-table-sort-icon {
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-koala-bubble] [data-testid="table-card"] thead:hover .rk-table-sort-icon {
+    opacity: 1;
+  }
+}
+[data-koala-bubble] [data-testid="table-card"] thead:has(:focus-visible) .rk-table-sort-icon,
+[data-message-id]:has([data-testid="message-hover-rail"] > [data-koala-open])
+  [data-koala-bubble]
+  [data-testid="table-card"]
+  .rk-table-sort-icon {
+  opacity: 1;
+}
+@property --koala-table-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes koala-table-fade {
+  from {
+    --koala-table-fade: 32px;
+  }
+  to {
+    --koala-table-fade: 0px;
+  }
+}
+/* The fade follows the sideways scroll: 32 at the start, none at the end, and none at all when
+   the table fits (the scroll timeline is then inactive and the length keeps its 0). */
+@supports (animation-timeline: scroll()) {
+  [data-koala-bubble] [data-testid="table-card"] > .rk-table-scroll {
+    -webkit-mask-image: linear-gradient(to left, transparent, #000 var(--koala-table-fade));
+    mask-image: linear-gradient(to left, transparent, #000 var(--koala-table-fade));
+    animation: koala-table-fade linear both;
+    animation-timeline: scroll(self inline);
+  }
+  [data-koala-bubble] [data-testid="table-card"] > .rk-table-scroll:dir(rtl) {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--koala-table-fade));
+    mask-image: linear-gradient(to right, transparent, #000 var(--koala-table-fade));
+  }
+}
+[data-koala-bubble] [data-testid="table-card"] > [data-koala-table-tools] {
+  grid-row: 2;
+  grid-column: 2;
+  gap: 0;
+  /* Each key is 31 wide around its 15 icon: the last icon ends where the table does. */
+  margin-inline-end: -8px;
+  padding: 6px 0 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+[data-koala-bubble] [data-testid="table-card"] > [data-koala-table-tools] .rk-table-tool {
+  position: relative;
+  width: 31px;
+  height: 24px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+[data-koala-bubble] [data-testid="table-card"] > [data-koala-table-tools] .rk-table-tool:hover {
+  background: transparent;
+  color: var(--foreground);
+}
+/* The icon only has to outweigh its own size attributes: no weight of its own, so the menus' icon
+   rules further down keep reading as written. */
+:where([data-koala-bubble] [data-testid="table-card"] > [data-koala-table-tools]) svg {
+  width: 15px;
+  height: 15px;
+}
+/* A finger still gets 44: the area that answers reaches above and below the icon. */
+@media (pointer: coarse) {
+  [data-koala-bubble] [data-testid="table-card"] > [data-koala-table-tools] .rk-table-tool::before {
+    content: "";
+    position: absolute;
+    inset: -10px 0;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-koala-bubble] [data-testid="table-card"]:hover > [data-koala-table-tools] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+[data-koala-bubble] [data-testid="table-card"]:has(:focus-visible) > [data-koala-table-tools],
+[data-message-id]:has([data-testid="message-hover-rail"] > [data-koala-open])
+  [data-koala-bubble]
+  [data-testid="table-card"]
+  > [data-koala-table-tools] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* --- 13. Movement and touch -------------------------------------------------------------- */
+/* Something answers within a tenth of a second. A button or a capsule is pressed in (0.97);
+   a row takes the «chosen row» grey at once and lets it go in 300ms. The round glass keys
+   never move: they only dim. */
+@layer components {
+  :where([data-slot="button"], [data-koala-press]):where(:active):where(
+    :not(:disabled, [aria-disabled="true"], [data-koala-glass="round"])
+  ) {
+    scale: 0.97;
+    opacity: 0.85;
+  }
+  :where([data-koala-press]) {
+    transition:
+      scale var(--koala-t-touch) var(--koala-ease),
+      opacity var(--koala-t-touch) var(--koala-ease);
+  }
+  :where([data-koala-glass="round"]):where(:active) {
+    opacity: 0.7;
+  }
+  :where([data-koala-row]) {
+    transition: background-color var(--koala-t-drawer) var(--koala-ease);
+  }
+  :where([data-koala-row]):where(:active) {
+    background-color: var(--koala-row-pressed);
+    transition-duration: 0s;
+  }
+}
+/* A reply that is arriving rises 12 and fades in, in 200ms, once. Only the arriving message is
+   marked (its id starts with «progress:»): the saved message that takes its place, and the
+   messages of a chat that is opened, are drawn where they are. */
+[data-message-id^="progress:"] [data-koala-frame] {
+  transition:
+    opacity var(--koala-t-small) var(--koala-ease),
+    translate var(--koala-t-small) var(--koala-ease);
+}
+@starting-style {
+  [data-message-id^="progress:"] [data-koala-frame] {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+/* A pop-up menu is born from the key that opens it: from 0.9 to 1 in 200ms, hinged on the
+   corner near the key (the shared components already set the hinge). */
+[data-slot="popover-content"],
+[data-slot="dropdown-menu-content"],
+[data-slot="context-menu-content"] {
+  --tw-enter-scale: 0.9;
+  --tw-exit-scale: 0.9;
+  animation-duration: var(--koala-t-small);
+  animation-timing-function: var(--koala-ease);
+}
+[data-slot="popover-content"][data-closed],
+[data-slot="dropdown-menu-content"][data-closed],
+[data-slot="context-menu-content"][data-closed] {
+  animation-duration: 140ms;
+  animation-timing-function: var(--koala-ease-out);
+}
+/* A sheet rises from under the screen in 350ms and leaves faster. */
+[data-slot="sheet-content"][data-side="bottom"] {
+  transition-duration: var(--koala-t-sheet);
+  transition-timing-function: var(--koala-ease);
+}
+[data-slot="sheet-content"][data-side="bottom"][data-starting-style],
+[data-slot="sheet-content"][data-side="bottom"][data-ending-style] {
+  translate: 0 100%;
+  opacity: 1;
+}
+[data-slot="sheet-content"][data-side="bottom"][data-ending-style] {
+  transition-duration: 245ms;
+  transition-timing-function: var(--koala-ease-out);
+}
+/* «Riduci movimento»: fades of 150ms only, nothing moves or changes size. The rule on what is
+   pressed stays in the components layer, so it undoes this file's own squeeze and nothing else. */
+@layer components {
+  @media (prefers-reduced-motion: reduce) {
+    :where([data-slot="button"], [data-koala-press]):where(:active) {
+      scale: none;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-message-id^="progress:"] [data-koala-frame] {
+    transition: opacity 150ms linear;
+  }
+  @starting-style {
+    [data-message-id^="progress:"] [data-koala-frame] {
+      translate: none;
+    }
+  }
+  [data-slot="popover-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="context-menu-content"] {
+    --tw-enter-scale: 1;
+    --tw-exit-scale: 1;
+    --tw-enter-translate-x: 0;
+    --tw-enter-translate-y: 0;
+    --tw-exit-translate-x: 0;
+    --tw-exit-translate-y: 0;
+    animation-duration: 150ms;
+  }
+  [data-slot="sheet-content"][data-side="bottom"],
+  [data-slot="sheet-content"][data-side="bottom"][data-ending-style] {
+    transition: opacity 150ms linear;
+  }
+  [data-slot="sheet-content"][data-side="bottom"][data-starting-style],
+  [data-slot="sheet-content"][data-side="bottom"][data-ending-style] {
+    translate: none;
+    opacity: 0;
+  }
+}
+
+/* --- Glass ------------------------------------------------------------------------------- */
+/* Light: white at 72%; dark: #343438 at 62%; blur 22, saturation 1.7; a half-point inner
+   border; one shadow. Where the browser cannot blur, or the person asked for less
+   transparency, the same colour is solid. */
+[data-koala-glass],
+[data-koala-composer-bar="chat"],
+[data-koala-composer-notice] {
+  border: 0;
+  background: var(--koala-glass-solid);
+  box-shadow:
+    var(--koala-glass-shadow),
+    inset 0 0 0 0.5px var(--koala-glass-border);
+  color: var(--foreground);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-koala-glass],
+  [data-koala-composer-bar="chat"],
+  [data-koala-composer-notice] {
+    background: var(--koala-glass);
+    -webkit-backdrop-filter: blur(22px) saturate(1.7);
+    backdrop-filter: blur(22px) saturate(1.7);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-koala-glass],
+  [data-koala-composer-bar="chat"],
+  [data-koala-composer-notice] {
+    background: var(--koala-glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  [data-koala-glass-menu] {
+    background: var(--koala-menu);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+/* A round glass key: 44 x 44, icon 21 with a 2 stroke. */
+[data-koala-glass="round"] {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  flex: none;
+}
+[data-koala-glass="round"] > svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 2;
+}
+/* A glass capsule: 44 tall, radius 22; a koala 28 and the name 17 semibold. */
+[data-koala-glass="capsule"] {
+  height: 44px;
+  border-radius: 22px;
+  padding-block: 0;
+  padding-inline: 8px 14px;
+  gap: 9px;
+}
+[data-koala-glass="capsule"] [data-koala-name] {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+[data-koala-glass="capsule"] > svg:last-child {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.4;
+  color: var(--koala-text-3);
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-koala-glass]:hover {
+    background: color-mix(in srgb, var(--koala-glass-solid) 88%, var(--foreground));
+  }
+}
+[data-koala-glass][aria-expanded="true"],
+[data-koala-glass][data-popup-open] {
+  background: color-mix(in srgb, var(--koala-glass-solid) 86%, var(--foreground));
+}
+
+/* A glass menu: 288 wide (the component sets it), radius 26, rows 46 tall with 17px text; a
+   value on the right in grey. More opaque than a key, because text over it must always read:
+   it opens over whatever the page shows. */
+[data-koala-glass-menu] {
+  padding: 8px;
+  border-radius: 26px;
+  background: var(--koala-menu);
+  box-shadow:
+    var(--koala-sheet-shadow),
+    inset 0 0 0 0.5px var(--koala-glass-border);
+  --tw-ring-shadow: 0 0 #0000;
+  color: var(--foreground);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-koala-glass-menu] {
+    background: color-mix(in srgb, var(--koala-menu) 95%, transparent);
+    -webkit-backdrop-filter: blur(22px) saturate(1.7);
+    backdrop-filter: blur(22px) saturate(1.7);
+  }
+}
+[data-koala-glass-menu] [data-slot="dropdown-menu-item"] {
+  min-height: 46px;
+  padding: 0 12px;
+  gap: 13px;
+  border-radius: 16px;
+  font-size: 17px;
+  line-height: 22px;
+  white-space: nowrap;
+}
+[data-koala-glass-menu] [data-slot="dropdown-menu-item"] > svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.9;
+  flex: none;
+}
+[data-koala-glass-menu] [data-slot="dropdown-menu-item"][data-highlighted] {
+  background: var(--koala-row-pressed);
+}
+[data-koala-glass-menu] [data-slot="dropdown-menu-label"] {
+  padding: 8px 12px 4px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--koala-text-2);
+}
+[data-koala-glass-menu] [data-slot="dropdown-menu-separator"] {
+  height: 0.5px;
+  margin: 6px 12px;
+  background: var(--koala-hairline);
+}
+[data-koala-menu-value] {
+  margin-inline-start: auto;
+  flex: none;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 15px;
+  color: var(--koala-text-2);
+}
+[data-koala-unread-dot] {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+/* The «@» menu of the field (comparison v3, point C): the glass menu of the others, over the
+   field and at its start, 288 wide and radius 26 on a phone, 260 and 16 on a wide screen.
+   «Persone» and «Agenti» 13 grey; a row 46 (36) with the koala at 28 (20) and only the name,
+   17 (14), without the second line; the chosen row in a light grey. */
+[data-koala-composer] > [data-testid="mention-picker"] {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  inset-inline-start: 12px;
+  z-index: 1;
+  width: 288px;
+  max-width: calc(100% - 24px);
+  max-height: min(60dvh, 32rem);
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+}
+[data-koala-composer]:has(> [data-koala-composer-bar="docked"]) > [data-testid="mention-picker"] {
+  inset-inline-start: 0;
+  max-width: 100%;
+}
+[data-testid="mention-picker"] [data-person-mention-list] {
+  max-height: none;
+  overflow: visible;
+}
+[data-testid="mention-picker"] [data-mention-heading] {
+  padding: 8px 12px 4px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--koala-text-2);
+}
+[data-koala-mention-row] {
+  min-height: 46px;
+  padding: 0 12px;
+  gap: 12px;
+  border-radius: 16px;
+  background: transparent;
+}
+[data-koala-mention-row]:hover,
+[data-koala-mention-row][aria-selected="true"] {
+  background: var(--koala-menu-chosen);
+}
+[data-koala-mention-icon] {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+}
+[data-koala-mention-row] > span:last-child {
+  flex: 1;
+}
+[data-koala-mention-name] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+  line-height: 22px;
+}
+[data-koala-mention-at],
+[data-koala-mention-subtitle] {
+  display: none;
+}
+@media (min-width: 768px) {
+  [data-koala-composer] > [data-testid="mention-picker"] {
+    inset-inline-start: max(24px, calc((100% - 760px) / 2));
+    width: 260px;
+    padding: 6px;
+    border-radius: 16px;
+  }
+  [data-testid="mention-picker"] [data-mention-heading] {
+    padding: 6px 10px 3px;
+  }
+  [data-koala-mention-row] {
+    min-height: 36px;
+    padding: 0 10px;
+    gap: 9px;
+    border-radius: 10px;
+  }
+  [data-koala-mention-icon] {
+    width: 20px;
+    height: 20px;
+  }
+  [data-koala-mention-name] {
+    font-size: 14px;
+    line-height: 18px;
+  }
+}
+/* On a wide screen with a mouse the menu is one step down. */
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  [data-koala-glass-menu] [data-slot="dropdown-menu-item"] {
+    min-height: 38px;
+    border-radius: 12px;
+    font-size: 15px;
+    line-height: 20px;
+  }
+  [data-koala-menu-value] {
+    font-size: 13px;
+  }
+}
+
+/* A chat in the capsule's menu says when it was last written in, 13 grey: «Ieri», «12 nov», the
+   time if it is today (comparison, point 2). */
+[data-koala-chat-choice] > time[data-koala-menu-value] {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--koala-time);
+}
+
+/* A search result in the list: what it is («Messaggio», «Agente», «File»…) in plain words, 13 in
+   the grey of a time, never in capitals; its agent's koala at 36 on the left (comparison,
+   point 7). */
+[data-koala-search-kind] {
+  font-size: 13px;
+  line-height: 18px;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--koala-time);
+}
+
+/* The account menu and the «+» menu (comparison, ritocco 10): the glass menu of the others, 288
+   wide, rows 46 with 17 text and a grey icon of 20; with a mouse on a wide screen 236 wide, radius
+   16, rows 34 with 14 text. The «+» menu has three rows (bot-picker.tsx). */
+[data-koala-glass-menu="account"][data-koala-touch-rows],
+[data-koala-glass-menu="create"] {
+  width: 288px;
+  max-width: calc(100vw - 32px);
+  border: 0;
+}
+[data-koala-glass-menu="account"][data-koala-touch-rows] > [data-slot="button"],
+[data-koala-create-row] {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  height: auto;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 400;
+  text-align: start;
+}
+[data-koala-glass-menu="account"][data-koala-touch-rows] > [data-slot="button"] > svg,
+[data-koala-create-row] > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--koala-text-2);
+}
+[data-koala-glass-menu="account"][data-koala-touch-rows] > [data-slot="button"]:hover,
+[data-koala-glass-menu="account"][data-koala-touch-rows] > [data-slot="button"]:focus-visible,
+[data-koala-create-row]:hover,
+[data-koala-create-row]:focus-visible {
+  background: var(--koala-row-pressed);
+}
+[data-koala-glass-menu="account"] [data-testid="account-menu-header"] {
+  margin-bottom: 4px;
+  padding: 8px 12px 10px;
+  border-bottom: 0.5px solid var(--koala-hairline);
+}
+[data-koala-glass-menu="account"] [data-testid="account-menu-header"] > p:first-child {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+[data-koala-glass-menu="account"] [data-testid="account-menu-header"] > p + p {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--koala-time);
+}
+[data-koala-glass-menu="account"][data-koala-touch-rows] > [data-koala-menu-line] {
+  border-color: var(--koala-hairline);
+}
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  [data-koala-glass-menu="account"][data-koala-touch-rows],
+  [data-koala-glass-menu="create"] {
+    width: 236px;
+    padding: 5px;
+    border-radius: 16px;
+  }
+  [data-koala-glass-menu="account"][data-koala-touch-rows] > [data-slot="button"],
+  [data-koala-create-row] {
+    min-height: 34px;
+    padding: 0 10px;
+    gap: 10px;
+    border-radius: 11px;
+    font-size: 14px;
+    line-height: 19px;
+  }
+  [data-koala-glass-menu="account"][data-koala-touch-rows] > [data-slot="button"] > svg,
+  [data-koala-create-row] > svg {
+    width: 17px;
+    height: 17px;
+  }
+  [data-koala-glass-menu="account"] [data-testid="account-menu-header"] > p:first-child {
+    font-size: 14px;
+    line-height: 19px;
+  }
+}
+
+/* An agent waiting for the person: its line («Serve una risposta») in full text, 600, so it stands
+   out among the rows (decision G; the size stays the row's: 15 on a phone, 13 in the column). */
+[data-koala-menu] [data-koala-row-line][data-koala-row-waiting] {
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+/* --- 2. The chat: its controls float ------------------------------------------------------- */
+/* Three glass pieces at the top, 16 from the sides and 14 from the top (plus the notch): back,
+   the capsule with the koala and the name, the «…» key. The messages scroll beneath. */
+[data-koala-chat-header] {
+  padding: 14px 16px 0;
+  column-gap: 10px;
+}
+[data-koala-chat-top-error] {
+  position: absolute;
+  inset-inline: 16px;
+  top: 66px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--koala-card);
+  box-shadow: var(--koala-sheet-shadow);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+}
+/* Under the floating controls what scrolls fades into the page's colour: 96 at the top, 110 at
+   the bottom. The bottom fade hangs from the field's own box (Shell.tsx marks it), 42 above it,
+   so it covers the 110 that end at the bottom of the field. At rest nothing sits under a fade:
+   the first message starts below the top one and the last ends above the bottom one. */
+/* Below 480px the head and the field are in the page's flow (koala-chat-viewport.css fixes the
+   chat to the visible screen so the keyboard never covers the field): nothing scrolls under
+   them there, so there is no fade and no room kept for one. */
+@media (width >= 480px) {
+  [data-koala-transcript]::before,
+  [data-koala-chat-composer]::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    pointer-events: none;
+  }
+  [data-koala-transcript]::before {
+    top: 0;
+    z-index: 5;
+    height: 96px;
+    background: linear-gradient(
+      rgb(var(--koala-fade) / 0.96),
+      rgb(var(--koala-fade) / 0.7) 55%,
+      rgb(var(--koala-fade) / 0)
+    );
+  }
+  [data-koala-chat-composer]::before {
+    top: -42px;
+    bottom: 0;
+    z-index: -1;
+    background: linear-gradient(
+      rgb(var(--koala-fade) / 0),
+      rgb(var(--koala-fade) / 0.8) 55px,
+      rgb(var(--koala-fade) / 0.97) 110px
+    );
+  }
+  [data-koala-transcript-scroll] {
+    padding-top: 92px;
+    padding-bottom: 76px;
+    scroll-padding-top: 76px;
+  }
+  /* Under the capsule, the pill that says whether the chat is private or shared ends at 90
+     (comparison v4, point 27): the top fade reaches below it too, as the bottom one reaches into
+     the field, so what scrolls is gone before it gets to the capsules. At rest the first message
+     still starts below the fade. */
+  [data-koala-chat-header]:has([data-koala-chat-sharing]) ~ [data-koala-transcript]::before {
+    height: 132px;
+    background: linear-gradient(
+      rgb(var(--koala-fade) / 0.96),
+      rgb(var(--koala-fade) / 0.94) 64px,
+      rgb(var(--koala-fade) / 0.9) 90px,
+      rgb(var(--koala-fade) / 0.45) 110px,
+      rgb(var(--koala-fade) / 0)
+    );
+  }
+  [data-koala-chat-header]:has([data-koala-chat-sharing])
+    ~ [data-koala-transcript]
+    [data-koala-transcript-scroll] {
+    padding-top: 128px;
+    scroll-padding-top: 112px;
+  }
+}
+/* Below 480px the field and its notice are in the flow, but the messages still meet them at a
+   hard edge: they fade into the page's colour there, over the last 44 of the column, and rest
+   28 above it (comparison, ritocco 9). */
+@media (width < 480px) {
+  [data-koala-transcript]::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 5;
+    height: 44px;
+    pointer-events: none;
+    background: linear-gradient(rgb(var(--koala-fade) / 0), rgb(var(--koala-fade) / 0.97));
+  }
+  [data-koala-transcript-scroll] {
+    padding-bottom: 28px;
+  }
+}
+/* The chat's name: 13px grey at the top of the messages; the time of day in the middle. */
+[data-koala-chat-title] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 26px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--koala-text-2);
+}
+[data-koala-chat-title-name] {
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The field: a glass capsule 52 tall with a 26 radius. «+» in a soft 36 disc, the microphone
+   alone, and the send key (36, the agent's colour) once there is something to send. */
+[data-koala-composer-bar="chat"] {
+  min-height: 52px;
+  border-radius: 26px;
+  padding: 8px;
+  column-gap: 4px;
+}
+[data-koala-composer-bar="chat"][data-expanded="true"] {
+  padding-top: 12px;
+}
+[data-koala-composer-bar="chat"] [data-testid="composer-field"] {
+  padding-inline: 6px;
+}
+@media (max-width: 767px) {
+  [data-koala-composer-bar="chat"] {
+    --text-body-lg: 17px;
+    --text-body-lg--line-height: 22px;
+  }
+}
+[data-koala-composer-bar="chat"] [data-koala-key] {
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+}
+[data-koala-composer-bar="chat"] [data-koala-key] > svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2;
+}
+[data-koala-composer-bar="chat"] [data-koala-key="stop"] > svg {
+  width: 12px;
+  height: 12px;
+}
+[data-koala-key="attach"] {
+  border-color: transparent;
+  background: var(--koala-soft);
+  color: var(--foreground);
+}
+[data-theme="dark"] [data-koala-key="attach"] {
+  background: rgb(255 255 255 / 0.1);
+}
+[data-koala-key="mic"]:not([data-koala-recording]) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--foreground);
+}
+/* With the microphone on show and nothing written the send key is not there; it appears, in
+   200ms, when one writes. */
+[data-koala-composer-bar="chat"]
+  :has(> span [data-koala-key="mic"])
+  > [data-koala-key="send"]:disabled {
+  display: none;
+}
+[data-koala-composer-bar="chat"] [data-koala-key="send"] {
+  transition:
+    scale var(--koala-t-small) var(--koala-spring),
+    opacity var(--koala-t-small) var(--koala-ease);
+}
+@starting-style {
+  [data-koala-composer-bar="chat"] [data-koala-key="send"] {
+    scale: 0.6;
+    opacity: 0;
+  }
+}
+/* While one writes: no coloured border; the glass is enough. Keyboard focus shows on the field
+   through the caret, and on each key through its own outline. */
+[data-koala-composer-bar="chat"]:has(textarea:focus-visible) {
+  box-shadow:
+    var(--koala-glass-shadow),
+    inset 0 0 0 1px color-mix(in srgb, var(--foreground) 28%, transparent);
+}
+/* «Nessun abbonamento collegato»: a glass capsule 40 tall above the field, «Collega» solid. */
+[data-koala-composer-notice] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 40px;
+  margin: 0 auto 10px;
+  padding-block: 5px;
+  padding-inline: 16px 5px;
+  border-radius: 20px;
+  color: var(--koala-text-2);
+  font-size: 14px;
+  line-height: 19px;
+}
+[data-koala-composer-notice][data-koala-notice-lines="2"] {
+  border-radius: 22px;
+}
+[data-koala-notice-action] {
+  height: 30px;
+  padding: 0 13px;
+  border-radius: 15px;
+  font-size: 14px;
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  @starting-style {
+    [data-koala-composer-bar="chat"] [data-koala-key="send"] {
+      scale: 1;
+    }
+  }
+}
+
+/* --- 1. The list of agents is a whole page (phone) ---------------------------------------- */
+[data-koala-away-arrow],
+[data-koala-chat-count] {
+  display: none;
+}
+[data-koala-company] {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+}
+[data-koala-company] [data-koala-name] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* On the Mac the company's name is 15 semibold, the Mac's size (comparison v3, point D): with no
+   arrow, a name of 15 letters fits between the traffic lights and «+». */
+html[data-koala-mac] [data-koala-company] [data-koala-name] {
+  font-size: 15px;
+  line-height: 20px;
+}
+[data-koala-chat-count] {
+  align-items: center;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 9px;
+  background: var(--koala-soft);
+  color: var(--koala-text-2);
+  font-size: 12px;
+  line-height: 15px;
+  white-space: nowrap;
+}
+@media (max-width: 767px) {
+  /* The drawer of the first look, as wide as the screen: no box, no bars, no lines. The keys
+     float as glass, 16 from the sides: at the top the person, the company and «+»; at the
+     bottom Memoria, «Cerca» and Attività. The list keeps clear of both rows. */
+  [data-koala-menu="page"] {
+    width: 100%;
+    max-width: none;
+    border: 0;
+    background: var(--koala-list);
+    padding-top: 72px;
+    padding-bottom: 80px;
+  }
+  [data-koala-menu="page"] [data-koala-menu-head] {
+    position: static;
+    height: 0;
+    padding: 0;
+  }
+  [data-koala-menu="page"] [data-koala-company] {
+    position: absolute;
+    z-index: 6;
+    top: 14px;
+    left: 50%;
+    translate: -50% 0;
+    max-width: calc(100% - 152px);
+  }
+  [data-koala-menu="page"] [data-koala-menu-keys] {
+    position: static;
+    display: contents;
+  }
+  [data-koala-menu="page"] [data-koala-menu-key] {
+    position: absolute;
+    z-index: 6;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 24px;
+    background: var(--koala-glass-solid);
+    box-shadow:
+      var(--koala-glass-shadow),
+      inset 0 0 0 0.5px var(--koala-glass-border);
+    color: var(--foreground);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    [data-koala-menu="page"] [data-koala-menu-key] {
+      background: var(--koala-glass);
+      -webkit-backdrop-filter: blur(22px) saturate(1.7);
+      backdrop-filter: blur(22px) saturate(1.7);
+    }
+  }
+  [data-koala-menu="page"] [data-koala-menu-key] svg {
+    width: 21px;
+    height: 21px;
+    stroke-width: 2;
+  }
+  [data-koala-menu="page"]
+    [data-koala-menu-key]:where([aria-pressed="true"], [aria-current="page"]) {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  [data-koala-menu="page"] [data-koala-menu-key="collapse"] {
+    display: none;
+  }
+  [data-koala-menu="page"] [data-koala-menu-key="account"],
+  [data-koala-menu="page"] [data-koala-menu-key="create"] {
+    top: 14px;
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+  }
+  [data-koala-menu="page"] [data-koala-menu-key="account"] {
+    inset-inline-start: 16px;
+  }
+  [data-koala-menu="page"] [data-koala-menu-key="create"] {
+    inset-inline-end: 16px;
+  }
+  [data-koala-menu="page"] [data-koala-menu-key="memory"],
+  [data-koala-menu="page"] [data-koala-menu-key="search"],
+  [data-koala-menu="page"] [data-koala-menu-key="activity"] {
+    bottom: 16px;
+  }
+  [data-koala-menu="page"] [data-koala-menu-key="memory"] {
+    inset-inline-start: 16px;
+  }
+  /* The key keeps its accessible name; its written label is not drawn on the round key. */
+  [data-koala-menu="page"] [data-koala-menu-key="memory"] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    overflow: hidden;
+    font-size: 0;
+  }
+  [data-koala-menu="page"] [data-koala-menu-key="activity"] {
+    inset-inline-end: 16px;
+  }
+  /* «Cerca»: a glass capsule 48 tall between the two round keys. Closed, the whole capsule is
+     the key and says its name; open, the field takes its place and the key stays as the lens
+     on its left (a tap on it closes the search). */
+  [data-koala-menu="page"] [data-koala-menu-key="search"] {
+    inset-inline: 74px;
+    width: auto;
+    display: flex;
+    justify-content: flex-start;
+    gap: 9px;
+    padding: 0 16px;
+    color: var(--koala-text-2);
+    font-size: 17px;
+    font-weight: 400;
+  }
+  [data-koala-menu="page"] [data-koala-menu-key="search"] svg {
+    width: 19px;
+    height: 19px;
+    stroke-width: 2.2;
+  }
+  [data-koala-menu="page"] [data-koala-menu-key="search"]::after {
+    content: attr(aria-label);
+  }
+  [data-koala-menu="page"] [data-koala-menu-key="search"][aria-pressed="true"],
+  [data-koala-menu="page"]:has([data-koala-menu-search]) [data-koala-menu-key="search"] {
+    z-index: 8;
+    inset-inline: 74px auto;
+    width: 48px;
+    padding: 0;
+    justify-content: center;
+    background: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    color: var(--foreground);
+  }
+  [data-koala-menu="page"] [data-koala-menu-key="search"][aria-pressed="true"]::after,
+  [data-koala-menu="page"]:has([data-koala-menu-search]) [data-koala-menu-key="search"]::after {
+    content: none;
+  }
+  [data-koala-menu="page"] [data-koala-menu-search] {
+    position: absolute;
+    z-index: 7;
+    inset-inline: 74px;
+    bottom: 16px;
+    width: auto;
+    height: 48px;
+    margin: 0;
+    padding-inline-start: 40px;
+    border: 0;
+    border-radius: 24px;
+    background: var(--koala-glass-solid);
+    box-shadow:
+      var(--koala-glass-shadow),
+      inset 0 0 0 0.5px var(--koala-glass-border);
+    color: var(--foreground);
+    font-size: 17px;
+  }
+  [data-koala-menu="page"] [data-koala-menu-search] > [data-slot="input-group-addon"]:first-child {
+    display: none;
+  }
+  [data-koala-menu="page"] [data-koala-menu-search] input {
+    font-size: 17px;
+  }
+  /* The account key shows the person's initial; the rest of the menu's foot is in the account
+     menu on a phone. */
+  [data-koala-menu="page"] [data-koala-menu-foot] {
+    display: contents;
+  }
+  [data-koala-menu="page"] [data-koala-foot-wide] {
+    display: none;
+  }
+  /* «Installa aggiornamento», when there is one: a solid round key above Attività. */
+  [data-koala-menu="page"] [data-koala-menu-key="update"] {
+    bottom: 76px;
+    inset-inline-end: 16px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  /* The veil of the drawer has nothing to cover when the list is the page. */
+  [data-koala-menu-veil] {
+    display: none;
+  }
+  /* The list: no boxes and no lines; it fades under the keys' rows. */
+  [data-koala-menu="page"] [data-koala-menu-list] {
+    padding: 4px 8px 12px;
+    gap: 0;
+  }
+  /* A row: 76 tall, koala 48, name 17 semibold, last sentence 15 grey; on the right the time
+     (13), then the dot of what is unread (10, solid) and «2 chat». */
+  [data-koala-menu="page"] [data-koala-row] {
+    position: relative;
+    min-height: 76px;
+    gap: 14px;
+    padding-block: 0;
+    padding-inline: 8px 68px;
+    border-radius: 16px;
+  }
+  [data-koala-menu="page"] [data-koala-row][aria-current="page"] {
+    background: transparent;
+  }
+  [data-koala-menu="page"] [data-koala-row-name] {
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+  [data-koala-menu="page"] [data-koala-row-line] {
+    margin-top: 1px;
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 400;
+    color: var(--koala-text-2);
+  }
+  [data-koala-menu="page"] [data-koala-row-side] {
+    position: absolute;
+    inset-inline-end: 10px;
+    top: 17px;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 7px;
+  }
+  [data-koala-menu="page"] [data-koala-row-side] [data-roster-time] {
+    font-size: 13px;
+    line-height: 16px;
+    color: var(--koala-text-2);
+  }
+  [data-koala-menu="page"] [data-koala-row-side] [data-roster-unread-dot] {
+    display: block;
+    width: 10px;
+    height: 10px;
+    background: var(--primary);
+  }
+  [data-koala-menu="page"] [data-koala-chat-count] {
+    display: inline-flex;
+  }
+  /* «2 aspettano te»: a solid pill 36 tall under the capsule; it leads to what waits. */
+  [data-koala-menu="page"] [data-koala-away] {
+    align-self: center;
+    width: auto;
+    height: 36px;
+    margin: 0 0 8px;
+    padding: 0 14px;
+    gap: 7px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.22);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  [data-koala-menu="page"] [data-koala-away-part="icon"],
+  [data-koala-menu="page"] [data-koala-away-part="title"],
+  [data-koala-menu="page"] [data-koala-away-part="dot"] {
+    display: none;
+  }
+  [data-koala-menu="page"] [data-koala-away-part="detail"] {
+    color: inherit;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  [data-koala-menu="page"] [data-koala-away-arrow] {
+    display: block;
+    width: 14px;
+    height: 14px;
+    stroke-width: 2.6;
+  }
+  /* Something waits for the person: the Attività key carries a dot. */
+  [data-koala-menu="page"]:has([data-koala-away="waiting"])
+    [data-koala-menu-key="activity"]::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: 9px;
+    top: 9px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--primary);
+    box-shadow: 0 0 0 2px var(--koala-list);
+  }
+}
+
+/* --- 5. A new chat: the large koala greets -------------------------------------------------- */
+/* In the middle of the zone: today's koala at 148 without its tile (in light too: the page is
+   #F2F2F4 there and a soft shadow parts the white head from it), «Ciao <nome>» 34 bold, the
+   question 17, the line about who reads the chat 13 with a lock. The field stays at the bottom. */
+.koala-greeting {
+  margin-block: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 24px 28px 48px;
+}
+/* At 148 the koala has no tile and, in light, its shadow (data-grande, koala-face.css). */
+.koala-greeting-title {
+  margin-top: 18px;
+  font-size: 34px;
+  line-height: 40px;
+  font-weight: 700;
+  letter-spacing: -0.028em;
+  color: var(--foreground);
+}
+.koala-greeting-question {
+  margin-top: 4px;
+  font-size: 17px;
+  line-height: 22px;
+  color: var(--koala-text-2);
+}
+/* Without a real name the question is the title: smaller, so a long agent's name still fits. */
+.koala-greeting-koala + .koala-greeting-title:last-of-type:not(:has(+ .koala-greeting-question)) {
+  font-size: 28px;
+  line-height: 34px;
+}
+.koala-greeting-note {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  text-align: start;
+  margin-top: 20px;
+  max-width: 340px;
+  font-size: 13px;
+  line-height: 18px;
+  /* The second grey, not the third: 13px text needs 4.5:1. */
+  color: var(--koala-text-2);
+}
+.koala-greeting-note > svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin-top: 2.5px;
+  stroke-width: 2.2;
+}
+/* The chat's name is not drawn over the greeting; sharing stays in the «…» key. */
+[data-koala-chat-title]:has(~ [data-koala-empty-chat]) {
+  display: none;
+}
+/* In light the column of a new chat is the grey of the pages of groups, and turns white in
+   250ms with the first message. */
+[data-koala-chat-viewport] {
+  transition: background-color 250ms var(--koala-ease);
+}
+[data-theme="light"] [data-koala-chat-viewport]:has(.koala-greeting) {
+  background-color: var(--koala-groups);
+  --koala-fade: 242 242 244;
+}
+/* The greeting is the definitive koala's own «saluta» (koala-face.tsx): the body leans, the
+   right ear waves and the eyes smile, once, in 1300ms; then it holds its pose (nothing moves
+   without end). «Riduci movimento» shows the still pose (koala-face.css). */
+
+/* --- 4. Cards in the chat: a draft, a request for a yes ------------------------------------- */
+/* A draft: a large bubble of the agent's, radius 22. At its head what it is (13 semibold with a
+   sign); inside, the text in a box of the page's colour, radius 16; below, two capsules 44 tall,
+   equally wide. 520 wide on a wide screen. */
+[data-koala-draft-frame] {
+  width: 100%;
+}
+[data-koala-draft] {
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--koala-bubble);
+  color: var(--foreground);
+}
+@media (min-width: 768px) {
+  [data-koala-draft-frame] {
+    max-width: 520px;
+  }
+}
+[data-koala-draft-head] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px 10px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--koala-text-2);
+}
+[data-koala-draft-head] > svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2;
+}
+[data-koala-draft-text] {
+  margin: 0 8px 8px;
+  padding: 12px 14px 14px;
+  border-radius: 16px;
+  background: var(--background);
+}
+[data-koala-draft-text] > h3 {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+[data-koala-draft-to] {
+  padding: 1px 0 8px;
+  font-size: 14px;
+  line-height: 19px;
+  color: var(--koala-text-2);
+  overflow-wrap: anywhere;
+}
+[data-koala-draft-body] {
+  max-height: 208px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  line-height: 22px;
+}
+[data-koala-draft-actions] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 0 8px 8px;
+}
+[data-koala-draft-actions] > * {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 16px;
+  line-height: 21px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+[data-koala-draft-actions] > * > svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-koala-draft-actions] > *:hover {
+    background: var(--koala-row-pressed);
+  }
+}
+[data-koala-draft-alert],
+[data-koala-draft-note] {
+  padding: 8px 16px 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--koala-text-2);
+}
+[data-koala-draft-alert] {
+  padding-bottom: 12px;
+}
+[data-koala-draft-note] > button {
+  color: var(--foreground);
+  font-weight: 500;
+}
+@media (min-width: 768px) {
+  [data-koala-draft-text] > h3,
+  [data-koala-draft-body],
+  [data-koala-draft-actions] > * {
+    font-size: 15px;
+    line-height: 21px;
+  }
+}
+/* A request for a yes: a large bubble of the agent's. The agent's koala (44, its head leaning)
+   with «<agent> asks for your yes» 13 and the question 20 bold; what it will do in boxes of the
+   page's colour; two capsules 48 tall, equally wide, the no beside the yes and only the yes
+   solid; anything else the request offers on a row of its own, 14. */
+[data-koala-ask="approval"] {
+  max-width: 520px;
+}
+[data-koala-ask="approval"] [data-koala-ask-card] {
+  max-width: none;
+  padding: 14px 8px 8px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--koala-bubble);
+  box-shadow: none;
+}
+[data-koala-ask-head] {
+  position: absolute;
+  z-index: 1;
+  top: 14px;
+  inset-inline: 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  pointer-events: none;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--koala-text-2);
+}
+[data-koala-ask-head] > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.koala-ask-koala {
+  rotate: -6deg;
+}
+[data-koala-ask="approval"]:has([data-koala-ask-head]) [data-koala-ask-question] {
+  min-height: 62px;
+  padding-block: 19px 12px;
+  padding-inline: 64px 8px;
+}
+[data-koala-ask="approval"] [data-koala-ask-question] {
+  padding: 0 8px 12px;
+  font-size: 20px;
+  line-height: 25px;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+}
+[data-koala-ask="approval"] [data-koala-ask-fact] {
+  margin-top: 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--background);
+  font-size: 16px;
+  line-height: 22px;
+}
+[data-koala-ask="approval"] [data-koala-ask-fact] + [data-koala-ask-fact] {
+  margin-top: 8px;
+}
+[data-koala-ask="approval"] [data-koala-ask-actions] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+[data-koala-ask="approval"] [data-koala-ask-action] {
+  justify-content: center;
+  min-height: 48px;
+  padding: 4px 14px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 16px;
+  line-height: 21px;
+  font-weight: 600;
+  text-align: center;
+}
+[data-koala-ask="approval"] [data-koala-ask-action="allow"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+/* The markup keeps the original's order (the yes, the rest, the no), which is also the order of
+   reading and of the keyboard; only the drawing puts the no before the yes, and the rest after
+   them on a row of its own. */
+[data-koala-ask="approval"] [data-koala-ask-action="deny"] {
+  order: -1;
+}
+[data-koala-ask="approval"]
+  [data-koala-ask-action]:not([data-koala-ask-action="allow"], [data-koala-ask-action="deny"]) {
+  order: 1;
+  grid-column: 1 / -1;
+  min-height: 44px;
+  background: transparent;
+  color: var(--koala-text-2);
+  font-size: 14px;
+  line-height: 19px;
+  font-weight: 400;
+}
+/* A request with one answer only keeps it across the card. */
+[data-koala-ask="approval"] [data-koala-ask-action]:only-child {
+  grid-column: 1 / -1;
+}
+[data-koala-ask="approval"] [data-koala-ask-state] {
+  margin-top: 0;
+  padding: 10px 8px 6px;
+  font-size: 14px;
+}
+@media (min-width: 768px) {
+  [data-koala-ask="approval"] [data-koala-ask-fact],
+  [data-koala-ask="approval"] [data-koala-ask-action] {
+    font-size: 15px;
+    line-height: 21px;
+  }
+}
+
+/* --- 6. An agent's menu: press and hold, or right click -------------------------------------- */
+/* The menu is the original's context menu, with the fork's rows first. Its rows take the glass
+   menu's measures (the rules above cover a pop-up menu's rows; these cover a context menu's). */
+[data-koala-glass-menu] [data-slot="context-menu-item"],
+[data-koala-glass-menu] [data-slot="context-menu-sub-trigger"] {
+  min-height: 46px;
+  padding: 0 12px;
+  gap: 13px;
+  border-radius: 16px;
+  font-size: 17px;
+  line-height: 22px;
+  white-space: nowrap;
+}
+[data-koala-glass-menu] [data-slot="context-menu-item"] > svg,
+[data-koala-glass-menu] [data-slot="context-menu-sub-trigger"] > svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.9;
+  flex: none;
+}
+[data-koala-glass-menu] [data-slot="context-menu-sub-trigger"] > svg:last-child {
+  width: 15px;
+  height: 15px;
+  color: var(--koala-text-3);
+}
+[data-koala-glass-menu] [data-slot="context-menu-sub-trigger"] > [data-koala-menu-value] + svg {
+  margin-inline-start: 0;
+}
+[data-koala-glass-menu] [data-slot="context-menu-item"][data-highlighted],
+[data-koala-glass-menu]
+  [data-slot="context-menu-sub-trigger"]:where([data-highlighted], [data-popup-open]) {
+  background: var(--koala-row-pressed);
+  color: var(--foreground);
+}
+[data-koala-glass-menu] [data-slot="context-menu-separator"] {
+  height: 0.5px;
+  margin: 6px 12px;
+  background: var(--koala-hairline);
+}
+/* No entry is red: here colour does not say a state. */
+[data-koala-glass-menu] [data-slot="context-menu-item"][data-variant="destructive"],
+[data-koala-glass-menu] [data-slot="context-menu-item"][data-variant="destructive"] > svg {
+  color: var(--foreground);
+}
+[data-koala-glass-menu="agent"] {
+  width: 288px;
+  max-height: var(--available-height);
+}
+/* A look at the agent, and the veil that blurs the rest: on a phone only. */
+[data-koala-peek],
+[data-koala-peek-veil] {
+  display: none;
+}
+/* The visible key that opens the menu: shown, and able to take a click, only when the row is
+   pointed at with a fine pointer or the key has the keyboard's focus. Hidden, it takes no tap:
+   on a phone a tap on the right of a row opens the chat, as anywhere else on the row. */
+[data-koala-row-key] {
+  position: absolute;
+  inset-inline-end: 6px;
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--koala-row-pressed);
+  color: var(--foreground);
+  opacity: 0;
+  pointer-events: none;
+}
+[data-koala-row-key] > svg {
+  width: 16px;
+  height: 16px;
+}
+[data-koala-row-key]:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (hover: hover) and (pointer: fine) {
+  :hover > [data-koala-row-key] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+@media (max-width: 767px) {
+  [data-koala-row-key] {
+    inset-inline-end: 10px;
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+  }
+  [data-koala-peek-veil] {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    background: rgb(var(--koala-fade) / 0.55);
+    pointer-events: none;
+  }
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    [data-koala-peek-veil] {
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    [data-koala-peek-veil] {
+      background: rgb(var(--koala-fade) / 0.9);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+  [data-koala-peek] {
+    display: block;
+    margin: -8px -8px 8px;
+    padding: 0 0 14px;
+    border-bottom: 0.5px solid var(--koala-hairline);
+  }
+  [data-koala-peek-who] {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 13px 16px;
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 600;
+  }
+  [data-koala-peek-line] {
+    margin: 0 14px;
+    padding: 10px 14px;
+    border-radius: 20px;
+    background: var(--koala-bubble);
+    font-size: 16px;
+    line-height: 22px;
+  }
+  /* The last thing the agent said: two lines at most (comparison, ritocco 13). */
+  [data-koala-peek-line] > span {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+}
+/* On a wide screen with a mouse: 236 wide, radius 16, rows 34 tall with 14px text; the entry
+   under the pointer is solid. No blur and no look at the agent. */
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  [data-koala-glass-menu="agent"],
+  [data-koala-glass-menu="more"],
+  [data-koala-glass-menu="agent"] [data-koala-glass-menu="chats"] {
+    width: 236px;
+    padding: 5px;
+    border-radius: 16px;
+  }
+  [data-koala-glass-menu] [data-slot="context-menu-item"],
+  [data-koala-glass-menu] [data-slot="context-menu-sub-trigger"] {
+    min-height: 34px;
+    padding: 0 10px;
+    gap: 10px;
+    border-radius: 11px;
+    font-size: 14px;
+    line-height: 19px;
+  }
+  [data-koala-glass-menu] [data-slot="context-menu-item"] > svg,
+  [data-koala-glass-menu] [data-slot="context-menu-sub-trigger"] > svg {
+    width: 16px;
+    height: 16px;
+  }
+  [data-koala-glass-menu] [data-slot="context-menu-item"][data-highlighted],
+  [data-koala-glass-menu] [data-slot="context-menu-item"][data-highlighted] > svg,
+  [data-koala-glass-menu]
+    [data-slot="context-menu-sub-trigger"]:where([data-highlighted], [data-popup-open]),
+  [data-koala-glass-menu]
+    [data-slot="context-menu-sub-trigger"]:where([data-highlighted], [data-popup-open])
+    > svg {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  [data-koala-glass-menu] [data-slot="context-menu-item"][data-highlighted] [data-koala-menu-value],
+  [data-koala-glass-menu]
+    [data-slot="context-menu-sub-trigger"]:where([data-highlighted], [data-popup-open])
+    [data-koala-menu-value] {
+    color: inherit;
+  }
+}
+
+/* --- Corrections after the review of the first group ---------------------------------------- */
+/* Whether the chat is private or shared: a small glass pill fixed under the capsule. */
+[data-koala-chat-sharing] {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  translate: -50% 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 13px;
+  background: var(--koala-glass-solid);
+  box-shadow:
+    var(--koala-glass-shadow),
+    inset 0 0 0 0.5px var(--koala-glass-border);
+  color: var(--foreground);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+[data-koala-chat-sharing] > svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.2;
+}
+/* A finger still gets 44px: the area that answers reaches above and below the pill. */
+[data-koala-chat-sharing]::before {
+  content: "";
+  position: absolute;
+  inset: -9px -4px;
+}
+@media (width < 480px) {
+  /* The head is in the flow there: it keeps the pill's room under the capsule. */
+  [data-koala-chat-header]:has([data-koala-chat-sharing]) {
+    padding-bottom: 38px;
+  }
+  [data-koala-chat-header] {
+    padding-bottom: 8px;
+  }
+}
+/* The error at the top of the chat can be closed. */
+[data-koala-chat-top-error] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: start;
+}
+[data-koala-chat-top-error] > span {
+  flex: 1;
+  min-width: 0;
+}
+[data-koala-chat-top-error] > button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 16px;
+}
+[data-koala-chat-top-error] > button > svg {
+  width: 16px;
+  height: 16px;
+}
+/* The field docked under an open page keeps the first look: a border, a soft shadow in light,
+   the «passaggio» grey in dark, a 2px «pieno» border while one writes. It carries the key that
+   opens the model choice, because the chat's head is covered there. */
+[data-koala-composer-bar="docked"] {
+  border-color: var(--koala-line);
+}
+[data-theme="light"] [data-koala-composer-bar="docked"] {
+  background: var(--background);
+  box-shadow: 0 2px 12px rgb(0 0 0 / 0.06);
+}
+[data-theme="dark"] [data-koala-composer-bar="docked"] {
+  background: var(--koala-step);
+  box-shadow: none;
+}
+[data-koala-composer-bar="docked"]:has(textarea:focus) {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 1px var(--ring);
+}
+[data-koala-model-key] {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 16px;
+  color: var(--foreground);
+}
+[data-koala-model-key]:hover {
+  background: var(--koala-row-pressed);
+}
+[data-koala-model-key] > svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* --- 7. The agent's card ---------------------------------------------------------------------- */
+/* A page of groups: the koala without its tile (128 on a phone, 96 in a wide screen's panel),
+   the name 28 bold, the role 17, the «Edit» pill; then groups of rows. The panel's views are the
+   original's: on the card's home they are a group of rows, and an inner view has a back key. */
+[data-koala-panel-box]:has([data-koala-card-view]) {
+  background: var(--koala-groups);
+}
+[data-koala-card-view] [data-koala-head] {
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+}
+[data-koala-card-view] [data-koala-head-key] > [data-koala-glass="round"] > svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 2;
+}
+[data-koala-card-view] [data-testid="koala-access-entry-bar"] {
+  display: none;
+}
+/* An inner view keeps both ways out on the left: back to the card's home, and close. */
+[data-koala-card-view="inner"] [data-koala-head] {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 8px;
+}
+[data-koala-card-keys] {
+  display: flex;
+  gap: 8px;
+}
+[data-koala-card-view="inner"] [data-koala-card-tabs] {
+  padding-top: 12px;
+}
+/* Home: the koala and the name, then the rows, then the rest of what the view holds. */
+[data-koala-card-view="home"] [data-koala-card-tabs] {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+[data-koala-card-view="home"] [data-koala-card-tabs] > [data-slot="tabs-content"],
+[data-koala-card-view="home"] [data-koala-card-home] {
+  display: contents;
+}
+[data-koala-card-view="home"] [data-koala-card-home] > * {
+  order: 3;
+}
+[data-koala-card-view="home"] [data-koala-card-home] > [data-koala-card-head] {
+  order: 1;
+  padding: 0 0 16px;
+}
+[data-koala-card-view="home"] [data-koala-card-previews] {
+  display: none;
+}
+[data-koala-card-head] .koala-face:not([data-grande]) > rect:first-child {
+  fill: transparent;
+}
+[data-theme="light"] [data-koala-card-head] .koala-face:not([data-grande]) {
+  filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.13));
+}
+[data-koala-card-name] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+}
+[data-koala-card-name] .koala-head-title {
+  max-width: 100%;
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
+  letter-spacing: -0.022em;
+}
+[data-koala-card-role] {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+  line-height: 22px;
+  color: var(--koala-text-2);
+}
+[data-koala-card-pill] {
+  height: 36px;
+  margin-top: 12px;
+  padding: 0 16px;
+  border-radius: 18px;
+  background: var(--koala-card);
+  color: var(--foreground);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+/* The strip of tabs is the original's way between the views; the card's rows replace it. */
+[data-koala-card-view] [data-koala-card-rows] {
+  display: none;
+}
+[data-koala-card-pills] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+[data-koala-card-pills] [data-koala-card-pill] {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 0;
+}
+[data-koala-card-pill="state"] {
+  font-weight: 500;
+}
+[data-koala-card-pill="state"] > i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--koala-text-3);
+}
+[data-koala-card-pill="state"][data-koala-busy] > i {
+  background: var(--primary);
+}
+/* A group of rows: radius 18; a row 52 tall with 17px text, the value in grey on the right and
+   an arrow; a half-point line between rows that starts where the text starts. */
+[data-koala-card-body] {
+  order: 2;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding-bottom: 18px;
+}
+[data-koala-card-group] {
+  width: 100%;
+  border: 0;
+  border-radius: 18px;
+  background: var(--koala-card);
+}
+[data-koala-card-group] {
+  overflow: hidden;
+}
+[data-koala-card-group]:empty {
+  display: none;
+}
+[data-koala-card-group] + [data-koala-card-group] {
+  margin-top: 18px;
+}
+[data-koala-card-label] {
+  padding: 18px 16px 7px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--koala-text-2);
+}
+[data-koala-card-row] {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 52px;
+  padding-block: 8px;
+  padding-inline: 16px 14px;
+  color: var(--foreground);
+  font-size: 17px;
+  line-height: 22px;
+  text-align: start;
+}
+[data-koala-card-row] + [data-koala-card-row]::before {
+  content: "";
+  position: absolute;
+  inset-inline: 51px 0;
+  top: 0;
+  height: 0.5px;
+  background: var(--koala-hairline);
+}
+[data-koala-card-row] > svg:first-child {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.8;
+  color: var(--koala-text-2);
+}
+[data-koala-card-row-label] {
+  flex: 1;
+  min-width: 0;
+}
+[data-koala-card-row-value] {
+  flex: none;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--koala-text-2);
+}
+[data-koala-card-row-arrow] {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-inline-start: -5px;
+  color: var(--koala-text-3);
+  opacity: 0.7;
+}
+button[data-koala-card-row]:active {
+  background-color: var(--koala-row-pressed);
+}
+button[data-koala-card-row]:focus-visible {
+  outline-offset: -3px;
+}
+/* An inner page of the card (comparison v3, point B): one way back and its own title, 17
+   semibold. The computer on its page: a white group, radius 18, no border; one row with the
+   agent's koala at 44 (asleep when the computer is), its state 17 and «Riattiva» or «Apri» in a
+   grey capsule 32 tall. */
+[data-koala-card-view-title] {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+[data-koala-computer-row] {
+  min-height: 60px;
+  gap: 13px;
+  padding: 8px 14px 8px 16px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--koala-card);
+  font-size: 17px;
+  line-height: 22px;
+}
+[data-koala-computer-row] > span:not([aria-hidden]) {
+  color: var(--foreground);
+}
+[data-slot="button"][data-koala-computer-key] {
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--koala-edit);
+  color: var(--foreground);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+[data-koala-computer-key]:not(:focus-visible) {
+  box-shadow: none;
+}
+/* «Modello» in «Come lavora» is the agent's own model choice (comparison v3, point A): its row
+   is the original's picker, drawn as a card row; the thinking level, when the model has one,
+   is a row under it. */
+[data-koala-card-control] {
+  align-items: flex-start;
+}
+[data-koala-card-control] > svg:first-child {
+  margin-top: 7px;
+}
+[data-koala-card-control-body] {
+  flex: 1;
+  min-width: 0;
+}
+[data-koala-card-control-body] [id$="-model"] {
+  min-height: 36px;
+  gap: 8px;
+  font-size: 17px;
+  line-height: 22px;
+}
+[data-koala-card-control-body] [id$="-model"] svg {
+  width: 15px;
+  height: 15px;
+  color: var(--koala-text-3);
+}
+[data-koala-card-control-body] > label {
+  min-height: 44px;
+  margin-top: 8px;
+  border-top: 0.5px solid var(--koala-hairline);
+  font-size: 17px;
+  line-height: 22px;
+}
+[data-koala-card-control-body] [data-slot="native-select"] {
+  border: 0;
+  background: transparent;
+  color: var(--koala-text-2);
+  text-align: end;
+  text-align-last: end;
+}
+[data-koala-card-control-body] [data-slot="native-select"]:not(:focus-visible) {
+  box-shadow: none;
+}
+/* The level's whole name («Predefinito (Medio)») fits beside «Ragionamento» in the 380 card. */
+[data-koala-card-control-body] [data-slot="native-select-wrapper"] {
+  max-width: 75%;
+}
+[data-koala-card-control-body] [data-slot="native-select"] {
+  field-sizing: content;
+  padding-inline-start: 0;
+}
+/* What is left of the agent's settings: white groups like the card's, no «Settings» row
+   (point A); rows 52 with 17 text, 18 between groups. */
+/* The card's body already ends 18 under its last group: the settings start there. */
+[data-koala-card-settings] {
+  margin-top: 0;
+}
+[data-koala-card-settings] > [id$="-settings"] {
+  padding-top: 0;
+}
+[data-koala-card-settings] textarea {
+  border: 0;
+  border-radius: 18px;
+  background: var(--koala-card);
+}
+[data-koala-card-settings] textarea:not(:focus-visible) {
+  box-shadow: none;
+}
+[data-koala-card-settings] > [id$="-settings"] > * + * {
+  margin-top: 18px;
+}
+[data-koala-card-settings-group] {
+  padding: 0 16px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--koala-card);
+}
+[data-koala-card-settings-group] > label {
+  min-height: 52px;
+  font-size: 17px;
+  line-height: 22px;
+}
+[data-koala-card-settings-group] > label + label {
+  border-top: 0.5px solid var(--koala-hairline);
+}
+/* On a wide screen the card is a panel 380 wide on the right, not a page: its width does not
+   follow the width the person last dragged other panels to (the panel sets that inline), and
+   it has no handle to drag. Where the window is narrow it gives way, as the panel itself does,
+   so the chat keeps its 320 (MIN_CHAT_WIDTH in ResizableSidePanel.tsx); never under 320. */
+@media (min-width: 768px) {
+  [data-testid="side-panel"]:has([data-koala-card-view]) {
+    --panel-width: min(
+      380px,
+      max(320px, calc(100vw - var(--sidebar-width, 0px) - 320px))
+    ) !important;
+  }
+  [data-testid="side-panel"]:has([data-koala-card-view]) hr[aria-orientation="vertical"] {
+    display: none;
+  }
+}
+/* A wide screen is one step down: name 24, role 15, pill 32; groups radius 14, rows 44 tall,
+   text 15; round keys 36. */
+@media (min-width: 768px) {
+  [data-koala-card-view] [data-koala-head-key] > [data-koala-glass="round"] {
+    width: 36px;
+    height: 36px;
+  }
+  [data-koala-card-view] [data-koala-head-key] > [data-koala-glass="round"] > svg {
+    width: 17px;
+    height: 17px;
+  }
+  [data-koala-card-name] .koala-head-title {
+    font-size: 24px;
+    line-height: 30px;
+  }
+  [data-koala-card-role] {
+    font-size: 15px;
+    line-height: 20px;
+  }
+  [data-koala-card-pill] {
+    height: 32px;
+    font-size: 14px;
+  }
+  [data-koala-card-group] {
+    border-radius: 14px;
+  }
+  [data-koala-card-row] {
+    min-height: 44px;
+    padding-block: 6px;
+    font-size: 15px;
+    line-height: 20px;
+  }
+  [data-koala-card-row] > svg:first-child {
+    width: 19px;
+    height: 19px;
+  }
+  [data-koala-card-row] + [data-koala-card-row]::before {
+    inset-inline-start: 48px;
+  }
+  /* «Modello» and «Ragionamento» step down with the other rows (comparison v3, point A). */
+  [data-koala-card-control] > svg:first-child {
+    margin-top: 2px;
+  }
+  [data-koala-card-control-body] [id$="-model"] {
+    min-height: 32px;
+    font-size: 15px;
+    line-height: 20px;
+  }
+  [data-koala-card-control-body] > label {
+    min-height: 40px;
+    margin-top: 6px;
+    font-size: 15px;
+    line-height: 20px;
+  }
+  /* The settings under the card, as its rows: 44 tall with 15 text, radius 14. */
+  [data-koala-card-settings-group] {
+    border-radius: 14px;
+  }
+  [data-koala-card-settings-group] > label {
+    min-height: 44px;
+    font-size: 15px;
+    line-height: 20px;
+  }
+}
+
+/* --- 14. The Mac app: the top of the window ------------------------------------------------- */
+/* The window has no title bar and its traffic lights sit on the line of the round glass keys
+   (apps/desktop/src/window-options.ts). The first 64px of the chat drag the window, except over
+   capsules and round keys, which carry the original's `app-no-drag`. */
+[data-koala-mac] [data-koala-chat-header] {
+  min-height: 64px;
+  align-content: start;
+  -webkit-app-region: drag;
+}
+[data-koala-mac] [data-koala-chat-header] :where(button, a, [role="button"]) {
+  -webkit-app-region: no-drag;
+}
+
+/* --- 8. Settings on a phone: a sheet from the bottom, one list of the sections -------------- */
+/* The window is the original's (SettingsOverlay.tsx); on a phone the fork marks it and draws it
+   as a sheet: full width, 44px of the page left visible above it, corners of 30 at the top, the
+   grey of the pages of groups. It rises from the bottom in 350ms. A wide screen is untouched. */
+@media (max-width: 767px) {
+  [data-koala-settings] {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    translate: none;
+    width: 100%;
+    max-width: none;
+    height: calc(100dvh - 44px - env(safe-area-inset-top));
+    max-height: none;
+    padding-bottom: env(safe-area-inset-bottom);
+    border: 0;
+    border-radius: 30px 30px 0 0;
+    background: var(--koala-groups);
+    box-shadow: var(--koala-sheet-shadow);
+    --tw-enter-scale: 1;
+    --tw-exit-scale: 1;
+    --tw-enter-translate-y: 100%;
+    --tw-exit-translate-y: 100%;
+    animation-duration: var(--koala-t-sheet);
+    animation-timing-function: var(--koala-ease);
+  }
+  [data-koala-settings][data-closed] {
+    animation-duration: 245ms;
+    animation-timing-function: var(--koala-ease-out);
+  }
+  /* The list: the original's body is not drawn behind it. */
+  [data-koala-settings="list"] > :not([data-koala-settings-list]) {
+    display: none;
+  }
+  [data-koala-settings-list] {
+    min-height: 0;
+    flex: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 14px 16px 24px;
+  }
+  [data-koala-settings-head] {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 44px;
+    margin-bottom: 14px;
+  }
+  [data-koala-settings-title] {
+    position: absolute;
+    left: 50%;
+    translate: -50% 0;
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 600;
+  }
+  [data-koala-settings-group] + [data-koala-settings-group] {
+    margin-top: 0;
+  }
+  [data-koala-settings-group]:first-of-type [data-koala-card-group] {
+    margin-bottom: 0;
+  }
+  [data-koala-settings-group] [data-koala-card-row] > svg:first-child {
+    width: 22px;
+    height: 22px;
+  }
+  [data-koala-settings-person] {
+    min-height: 68px;
+  }
+  [data-koala-settings-initial] {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 20px;
+    background: var(--koala-soft);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  [data-koala-settings-person] [data-koala-card-row-label] {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  [data-koala-settings-person] [data-koala-card-row-label] > b {
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  [data-koala-settings-person] [data-koala-card-row-label] > small {
+    font-size: 14px;
+    line-height: 19px;
+    color: var(--koala-text-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* A section: the strip of the sections is not drawn; the back key returns to the list. */
+  [data-koala-settings="section"] div:has(> [data-testid="settings-nav"]) {
+    display: none;
+  }
+  [data-koala-settings="section"] [data-testid="settings-header"] {
+    align-items: center;
+    padding: 14px 16px 12px;
+    border-bottom: 0;
+  }
+}
+
+/* A section of the settings (sheet 55; comparison, point 8 on a phone, ritocco 18 on a wide
+   screen). The person is the first row, with «Modifica» in a grey capsule and no «Account» above
+   it (the title stays for screen readers); Aspetto and Spaziatura have their switch on the right
+   of the row, 32 tall; Lingua and Fuso orario show their value in grey with the arrow that opens
+   the list, and no box. Focus keeps its ring. */
+[data-koala-settings] [data-testid="account-card"] > div:has(> [data-koala-settings-group-title]) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+[data-koala-settings]
+  [data-koala-settings-row]
+  > div:first-child:has(
+    [data-slot="toggle-group"],
+    [data-slot="select-trigger"],
+    [data-slot="native-select"],
+    [data-koala-settings-edit]
+  ) {
+  flex-wrap: nowrap;
+}
+[data-slot="button"][data-koala-settings-edit] {
+  flex: none;
+  height: 32px;
+  padding-inline: 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--koala-edit);
+  color: var(--foreground);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+[data-koala-settings-edit]:not(:focus-visible) {
+  box-shadow: none;
+}
+[data-koala-settings] [data-koala-settings-row] [data-slot="toggle-group"] {
+  flex: none;
+  height: 32px;
+  padding: 2px;
+  gap: 0;
+  border-radius: 9px;
+  background: var(--koala-segment);
+}
+[data-koala-settings] [data-koala-settings-row] [data-slot="toggle-group-item"] {
+  height: 28px;
+  min-height: 0;
+  padding-inline: 10px;
+  border-radius: 7px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+[data-koala-settings]
+  [data-koala-settings-row]
+  [data-slot="toggle-group-item"][aria-pressed="true"] {
+  background: var(--koala-segment-on);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+}
+[data-koala-settings] [data-koala-settings-row] [data-slot="select-trigger"],
+[data-koala-settings] [data-koala-settings-row] [data-slot="native-select"] {
+  width: auto;
+  max-width: 100%;
+  height: 32px;
+  border: 0;
+  background: transparent;
+  color: var(--koala-time);
+  font-size: inherit;
+}
+[data-koala-settings] [data-koala-settings-row] [data-slot="select-trigger"] {
+  padding-inline: 0;
+}
+[data-koala-settings] [data-koala-settings-row] [data-slot="native-select"] {
+  field-sizing: content;
+  padding-inline: 0 24px;
+  text-align: end;
+  text-align-last: end;
+}
+[data-koala-settings] [data-koala-settings-row] [data-slot="native-select-wrapper"] {
+  width: auto;
+  max-width: min(60vw, 240px);
+}
+[data-koala-settings] [data-koala-settings-row] [data-slot="native-select-icon"] {
+  right: 0;
+}
+:is(
+  [data-koala-settings] [data-koala-settings-row] [data-slot="select-trigger"],
+  [data-koala-settings] [data-koala-settings-row] [data-slot="native-select"]
+):not(:focus-visible) {
+  box-shadow: none;
+}
+[data-koala-settings]
+  [data-koala-settings-row]
+  :is([data-slot="select-trigger"] svg, [data-slot="native-select-icon"]) {
+  color: var(--koala-time);
+}
+@media (max-width: 767px) {
+  /* The section's head: the round back key on the left, the title 17 semibold in the middle,
+     the X on the right. */
+  [data-koala-settings="section"] [data-testid="settings-header"] {
+    position: relative;
+    min-height: 70px;
+  }
+  [data-koala-settings="section"]
+    [data-testid="settings-header"]
+    :has(> [data-slot="dialog-title"]) {
+    position: absolute;
+    top: 14px;
+    inset-inline: 72px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 44px;
+    text-align: center;
+  }
+  [data-koala-settings="section"] [data-testid="settings-header"] [data-slot="dialog-title"] {
+    overflow: hidden;
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  [data-koala-settings="section"] [data-testid="settings-header"] [data-slot="dialog-description"] {
+    overflow: hidden;
+    margin: 0;
+    font-size: 13px;
+    line-height: 16px;
+    color: var(--koala-text-2);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* Its groups: white, radius 18, no border; rows 52 with 17 text; small grey titles. */
+  [data-koala-settings="section"] [data-koala-settings-scroll=""] {
+    padding: 6px 16px 24px;
+  }
+  [data-koala-settings="section"] [data-koala-settings-card] {
+    border: 0;
+    border-radius: 18px;
+    background: var(--koala-card);
+  }
+  [data-koala-settings="section"] [data-koala-settings-card] > * + * {
+    border-color: var(--koala-hairline);
+  }
+  [data-koala-settings="section"] [data-koala-settings-group-title] {
+    padding-inline: 15px;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 400;
+    color: var(--koala-text-2);
+  }
+  [data-koala-settings="section"] [data-koala-settings-row] {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 52px;
+    padding: 8px 16px;
+    font-size: 17px;
+    line-height: 22px;
+  }
+  [data-koala-settings="section"] [data-koala-settings-row] > div:first-child > div:first-child {
+    font-size: 17px;
+    line-height: 22px;
+  }
+  /* The «Chat» group's switches name their row with the shared label (14, medium): 17 regular,
+     as every other row (comparison v3, ritocco 20). */
+  [data-koala-settings="section"] [data-koala-settings-row] label[data-slot="label"] {
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 400;
+  }
+  /* A row with a switch keeps the switch on its right: a long name («Carica automaticamente le
+     immagini web») goes on two lines beside it, as on the phone's own settings. */
+  [data-koala-settings="section"]
+    [data-koala-settings-row]
+    > div:first-child:has(> div > [data-slot="switch"]) {
+    flex-wrap: nowrap;
+  }
+  [data-koala-settings="section"]
+    [data-koala-settings-row]
+    > div:first-child:has(> div > [data-slot="switch"])
+    > div:first-child {
+    flex: 1;
+  }
+  /* A section has one way out, the round key back to the list (ritocco 20): no bare X. */
+  [data-koala-settings="section"] [data-koala-settings-close] {
+    display: none;
+  }
+}
+
+/* The model choice with no subscription, on a phone (comparison, ritocco 16): a sheet of radius
+   30 with the round X, the title 17 semibold, the sentence 15 grey, «Vai alle impostazioni» a
+   wide capsule 52 tall. */
+[data-koala-model-choice][data-side="bottom"]:has([data-koala-model-empty]) {
+  padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
+  border: 0;
+  border-radius: 30px 30px 0 0;
+  background: var(--koala-groups);
+  box-shadow: var(--koala-sheet-shadow);
+}
+[data-koala-model-choice][data-side="bottom"] [data-koala-model-empty] {
+  padding: 8px 0 0;
+  text-align: center;
+}
+[data-koala-model-choice][data-side="bottom"] [data-koala-model-empty] > h2 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+[data-koala-model-choice][data-side="bottom"] [data-koala-model-empty] > p {
+  margin: 0 0 22px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--koala-text-2);
+}
+[data-koala-model-empty-go] {
+  width: 100%;
+  height: 52px;
+  border-radius: 26px;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+[data-koala-model-choice] [data-koala-sheet-close] {
+  position: static;
+}
+
+/* --- 9. A new agent: a sheet from the bottom ---------------------------------------------- */
+/* The window is the original's (create-bot-dialog.tsx), with the same name, colour and note
+   («ears and nose are assigned by themselves»): no choice of the koala's shape here. A round X at
+   the top left, the title in the middle; the koala without its tile; the name in a field 54 tall;
+   eleven colours of 34; «Create» a wide capsule at the bottom, grey until there is a name. On a
+   phone it rises from the bottom; on a wide screen it is a window 460 wide (item 12). */
+[data-koala-new-agent] {
+  background: var(--koala-groups);
+  gap: 16px;
+}
+[data-koala-new-agent] [data-slot="dialog-header"] {
+  position: relative;
+  justify-content: center;
+  min-height: 44px;
+}
+[data-koala-new-agent] [data-slot="dialog-title"] {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+[data-koala-sheet-close] {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+}
+[data-koala-new-agent-koala] .koala-face:not([data-grande]) > rect:first-child {
+  fill: transparent;
+}
+[data-theme="light"] [data-koala-new-agent-koala] .koala-face:not([data-grande]) {
+  filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.13));
+}
+[data-koala-new-agent-name] {
+  height: 54px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--koala-card);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+  box-shadow: none;
+}
+/* White (#232326 in the dark), no border, the placeholder grey; with the caret inside, the caret
+   is all that shows (comparison, ritocco 15). */
+[data-theme="dark"] [data-koala-new-agent-name] {
+  background: #232326;
+}
+[data-koala-new-agent-name]::placeholder {
+  color: var(--koala-time);
+  opacity: 1;
+}
+[data-koala-new-agent-name]:focus,
+[data-koala-new-agent-name]:focus-visible {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
+/* The X does what «Cancel» did; «Create» is the one wide capsule. */
+[data-koala-new-agent-cancel] {
+  display: none;
+}
+/* With the definitive koala's choice (ears, nose, fur, colour, «Surprise») the window scrolls:
+   its parts keep their size, and «Create» stays at the bottom, over what scrolls. */
+[data-koala-new-agent] form > * {
+  flex-shrink: 0;
+}
+/* The rows of the choice: each title 10 below the row above and 5 above its own tiles, so the
+   whole sheet, the eleven colours included, shows without scrolling at 393 x 852 and at
+   1280 x 860 (comparison, point 5). */
+[data-koala-new-agent] [data-testid="koala-look-rows"] > fieldset {
+  margin-block: 10px 0;
+}
+[data-koala-new-agent-koala] {
+  padding-block: 0;
+}
+[data-koala-new-agent] [data-testid="koala-look-rows"] > fieldset > legend {
+  margin-bottom: 5px;
+}
+[data-koala-new-agent-actions] {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  margin: auto 0 0;
+  padding: 8px 0 0;
+  border: 0;
+  background: var(--koala-groups);
+  box-shadow: 0 -12px 12px -12px var(--koala-groups);
+}
+[data-koala-new-agent-create] {
+  width: 100%;
+  height: 52px;
+  border-radius: 26px;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+[data-koala-new-agent-create]:disabled {
+  opacity: 1;
+  background: var(--koala-row-pressed);
+  color: var(--koala-text-3);
+}
+@media (max-width: 767px) {
+  [data-koala-new-agent] {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    translate: none;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: none;
+    height: calc(100dvh - 44px - env(safe-area-inset-top));
+    max-height: none;
+    padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
+    border: 0;
+    border-radius: 30px 30px 0 0;
+    box-shadow: var(--koala-sheet-shadow);
+    --tw-enter-scale: 1;
+    --tw-exit-scale: 1;
+    --tw-enter-translate-y: 100%;
+    --tw-exit-translate-y: 100%;
+    animation-duration: var(--koala-t-sheet);
+    animation-timing-function: var(--koala-ease);
+  }
+  [data-koala-new-agent][data-closed] {
+    animation-duration: 245ms;
+    animation-timing-function: var(--koala-ease-out);
+  }
+}
+@media (min-width: 768px) {
+  /* As tall as its content, at most the screen less 52 (808 at 860). */
+  [data-koala-new-agent] {
+    max-width: 460px;
+    max-height: calc(100dvh - 52px);
+    gap: 14px;
+    border-radius: 26px;
+    padding: 18px 24px 20px;
+  }
+}
+
+/* --- 10. Connections: apps as rows ----------------------------------------------------------- */
+/* The window is the original's (PluginsOverlay.tsx) with all its actions (the connected apps,
+   the templates, «+»). The fork marks its parts: a round X at the top left, the title in the
+   middle; categories as pills; each app a row with its icon (44, radius 12), its name (17
+   semibold), the line that says what it is for when the catalog has one, and one capsule
+   «Connect» 34 tall. The grey of the groups, so the pills and capsules stand out white. */
+[data-koala-connections][data-koala-window] {
+  background: var(--koala-groups);
+}
+[data-koala-connections] [data-slot="dialog-header"] {
+  position: relative;
+}
+[data-koala-connections] [data-slot="dialog-title"] {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+[data-koala-connections-count],
+[data-koala-connections-templates] {
+  height: 36px;
+  margin: 0;
+  padding: 0 14px;
+  border-radius: 18px;
+  background: var(--koala-card);
+  color: var(--foreground);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+[data-koala-connections-add] {
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  background: var(--koala-card);
+  color: var(--foreground);
+}
+[data-koala-connections] [data-testid="integration-categories"] {
+  gap: 8px;
+}
+[data-koala-connections] [data-testid="integration-categories"] [data-slot="button"] {
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 17px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+}
+[data-koala-connections]
+  [data-testid="integration-categories"]
+  [data-slot="button"]:not([aria-pressed="true"]) {
+  background: var(--koala-card);
+  color: var(--foreground);
+}
+[data-koala-connections] [data-koala-tile] {
+  min-height: 68px;
+  gap: 13px;
+  padding-inline: 0;
+}
+[data-koala-connections] [data-koala-tile] [data-koala-tile-icon] {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+[data-koala-connections] [data-koala-tile] [data-koala-tile-name] {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+[data-koala-connections] [data-koala-tile] [data-koala-tile-note] {
+  font-size: 14px;
+  line-height: 19px;
+  color: var(--koala-text-2);
+}
+[data-koala-connections] [data-koala-tile-action] {
+  flex: none;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 17px;
+  background: var(--koala-card);
+  color: var(--foreground);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+/* The search: a capsule with its magnifier, filled on a wide screen, of glass on a phone. */
+[data-koala-connections-search] {
+  border: 0;
+  background-color: var(--koala-card);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238E8E93' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 14px center;
+  background-size: 17px 17px;
+  box-shadow: none;
+}
+@media (max-width: 767px) {
+  /* A sheet from the bottom. Its own actions (the connected apps, templates, «+») stand on a
+     row under the title, at the right: the sheet has no room for them beside it. The
+     categories are one row that scrolls; the apps one column; the search a glass capsule at
+     the bottom, over the list. */
+  [data-koala-connections][data-koala-window] {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    translate: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    width: 100%;
+    max-width: none;
+    height: calc(100dvh - 44px - env(safe-area-inset-top));
+    max-height: none;
+    padding: 14px 0 0;
+    border: 0;
+    border-radius: 30px 30px 0 0;
+    box-shadow: var(--koala-sheet-shadow);
+    --tw-enter-scale: 1;
+    --tw-exit-scale: 1;
+    --tw-enter-translate-y: 100%;
+    --tw-exit-translate-y: 100%;
+    animation-duration: var(--koala-t-sheet);
+    animation-timing-function: var(--koala-ease);
+  }
+  [data-koala-connections][data-koala-window][data-closed] {
+    animation-duration: 245ms;
+    animation-timing-function: var(--koala-ease-out);
+  }
+  [data-koala-connections] [data-slot="dialog-header"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    row-gap: 6px;
+    min-height: 44px;
+    padding: 0 16px;
+  }
+  [data-koala-connections] [data-slot="dialog-title"] {
+    line-height: 44px;
+  }
+  [data-koala-connections] [data-koala-sheet-close] {
+    inset-inline-start: 16px;
+  }
+  [data-koala-connections-actions] {
+    justify-self: stretch;
+    justify-content: flex-end;
+  }
+  [data-koala-connections-actions]:not(:has(> :not([data-koala-sheet-close]))) {
+    display: none;
+  }
+  [data-koala-connections-tools] {
+    padding: 12px 0 0;
+  }
+  [data-koala-connections] [data-testid="integration-categories"] {
+    flex-wrap: nowrap;
+    margin: 0;
+    padding: 0 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  [data-koala-connections] [data-testid="integration-categories"]::-webkit-scrollbar {
+    display: none;
+  }
+  [data-koala-connections] [data-testid="integration-categories"] > * {
+    flex: none;
+  }
+  [data-koala-connections-list] {
+    padding: 8px 16px calc(84px + env(safe-area-inset-bottom));
+  }
+  [data-koala-connections] :has(> [data-koala-tile]) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  /* What scrolls fades into the sheet's grey under the search, 110 tall (ritocco 9). */
+  [data-koala-connections][data-koala-window]::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 2;
+    height: calc(110px + env(safe-area-inset-bottom));
+    pointer-events: none;
+    background: linear-gradient(
+      color-mix(in srgb, var(--koala-groups) 0%, transparent),
+      color-mix(in srgb, var(--koala-groups) 80%, transparent) 55%,
+      var(--koala-groups)
+    );
+  }
+  [data-koala-connections-search] {
+    position: absolute;
+    z-index: 3;
+    inset-inline: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    width: auto;
+    height: 50px;
+    padding: 0 18px 0 42px;
+    border-radius: 25px;
+    background-color: var(--koala-glass-solid);
+    background-position: 16px center;
+    box-shadow:
+      var(--koala-glass-shadow),
+      inset 0 0 0 0.5px var(--koala-glass-border);
+    font-size: 17px;
+  }
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    [data-koala-connections-search] {
+      background-color: var(--koala-glass);
+      -webkit-backdrop-filter: blur(22px) saturate(1.7);
+      backdrop-filter: blur(22px) saturate(1.7);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    [data-koala-connections-search] {
+      background-color: var(--koala-glass-solid);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+}
+@media (min-width: 768px) {
+  /* A window 860 x 600: X, title and the connected apps on top; the pills (30) on the left and
+     the search (230 x 36) on the right of one row; the apps in two columns 28 apart, rows 62
+     tall with icons of 40. With the connected apps on top, the templates key keeps only its
+     icon (its name stays for screen readers), so the title keeps the middle. */
+  [data-koala-connections][data-koala-window] {
+    width: min(860px, calc(100% - 2rem));
+    max-width: 860px;
+    height: min(600px, calc(100% - 2rem));
+    gap: 0;
+    padding: 0;
+    border-radius: 26px;
+  }
+  [data-koala-connections] [data-slot="dialog-header"] {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    min-height: 56px;
+    padding: 20px 24px 0;
+  }
+  [data-koala-connections] [data-slot="dialog-title"] {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    translate: -50% 0;
+    line-height: 36px;
+    white-space: nowrap;
+  }
+  [data-koala-connections] [data-koala-sheet-close] {
+    inset-inline-start: 24px;
+    top: 20px;
+    width: 36px;
+    height: 36px;
+  }
+  [data-koala-connections-actions]:has([data-koala-connections-count])
+    [data-koala-connections-templates] {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+    font-size: 0;
+  }
+  [data-koala-connections-tools] {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 24px 0;
+  }
+  [data-koala-connections-tools] > * {
+    margin: 0;
+  }
+  [data-koala-connections-search] {
+    flex: none;
+    width: 230px;
+    height: 36px;
+    padding: 0 14px 0 38px;
+    border-radius: 18px;
+    background-position: 13px center;
+    font-size: 15px;
+  }
+  /* One row: the chips that do not fit are in «Altro» (koala-connection-chips.ts; ritocco 17). */
+  [data-koala-connections] [data-testid="integration-categories"] {
+    flex: 1;
+    flex-wrap: nowrap;
+    align-items: center;
+    min-width: 0;
+    overflow: hidden;
+  }
+  [data-koala-connections] [data-testid="integration-categories"] [data-slot="button"] {
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 15px;
+    font-size: 14px;
+  }
+  [data-koala-connections-list] {
+    padding: 12px 24px 24px;
+  }
+  [data-koala-connections] :has(> [data-koala-tile]) {
+    column-gap: 28px;
+    row-gap: 0;
+  }
+  [data-koala-connections] [data-koala-tile] {
+    min-height: 62px;
+  }
+  [data-koala-connections] [data-koala-tile] [data-koala-tile-icon] {
+    width: 40px;
+    height: 40px;
+  }
+  [data-koala-connections] [data-koala-tile] [data-koala-tile-name] {
+    font-size: 16px;
+    line-height: 21px;
+  }
+  [data-koala-connections] [data-koala-tile] [data-koala-tile-note] {
+    font-size: 13px;
+    line-height: 18px;
+  }
+}
+
+/* --- 11. Activity and Memory with the same pieces ------------------------------------------ */
+/* Activity (ActivityList.tsx, original, sheet 46): the rows of the list of agents — the koala,
+   what was done in strong letters, who did it under it, the time on the right and the dot of
+   what waits — and small grey titles 13; the recent runs under «Today», «Yesterday», the date.
+   The list stays whole: every section, filter and state of the product is still there. */
+[data-koala-activity-title] {
+  min-height: 32px;
+  padding: 14px 10px 4px;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--koala-text-2);
+}
+[data-koala-activity-title] > svg {
+  width: 12px;
+  height: 12px;
+}
+[data-koala-activity-day-title] {
+  margin: 0;
+  padding: 10px 10px 2px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--koala-text-2);
+}
+[data-koala-activity-row] {
+  min-height: 70px;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 16px;
+}
+[data-koala-activity-text] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "what when"
+    "who state";
+  align-items: baseline;
+  column-gap: 10px;
+  row-gap: 2px;
+}
+[data-koala-activity-text]:not(:has([data-koala-activity-what])) {
+  grid-template-areas:
+    "who when"
+    "state state";
+}
+[data-koala-activity-line] {
+  display: contents;
+}
+[data-koala-activity-what] {
+  grid-area: what;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+[data-koala-activity-who] {
+  grid-area: who;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 400;
+  color: var(--koala-text-2);
+}
+[data-koala-activity-who] > * {
+  color: inherit;
+}
+[data-koala-activity-text]:not(:has([data-koala-activity-what])) [data-koala-activity-who] {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+/* The time and the state («Fatto», «In corso»…) are the grey of a time, 13: colour is only
+   on the koala, the bubble of who writes and the send key (comparison, point 4). */
+[data-koala-activity-when] {
+  grid-area: when;
+  justify-self: end;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--koala-time);
+}
+[data-koala-activity-state] {
+  grid-area: state;
+  justify-self: end;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--koala-time);
+}
+/* What waits for the person, and the chats not yet read, carry the dot. */
+[data-koala-activity-section="attention"] [data-koala-activity-row]::after,
+[data-koala-activity-section="unread"] [data-koala-activity-row]::after {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--foreground);
+}
+
+/* Memory (MemoryPage.tsx, original, sheet 47), on a phone: the round back key on the left,
+   «Sheets» and «Map» in a glass capsule in the middle, «+» round on the right (the title stays
+   for screen readers); each agent's sheets in a white group under a small title with its dot
+   and count; the search a glass capsule at the bottom, where the thumb is. The rules are
+   heavier than memory.css's own, which the page loads after this file. */
+@media (max-width: 767px) {
+  section[data-koala-memory="list"] {
+    background: var(--koala-groups);
+  }
+  [data-koala-memory="list"] [data-koala-memory-head],
+  [data-koala-memory="map"] [data-koala-memory-head] {
+    height: 68px;
+    padding: 12px 16px;
+    border-bottom: 0;
+    background: transparent;
+  }
+  [data-koala-memory="list"] [data-koala-memory-title],
+  [data-koala-memory="map"] [data-koala-memory-title] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  [data-koala-memory] [data-koala-memory-tabs] {
+    position: absolute;
+    inset: 12px auto auto 50%;
+    translate: -50% 0;
+    transform: none;
+    display: flex;
+    gap: 2px;
+    height: 44px;
+    padding: 4px;
+    border: 0;
+    border-radius: 22px;
+    background: var(--koala-glass-solid);
+    box-shadow:
+      var(--koala-glass-shadow),
+      inset 0 0 0 0.5px var(--koala-glass-border);
+  }
+  [data-koala-memory] [data-koala-memory-tabs] button {
+    flex: none;
+    height: 36px;
+    padding: 0 18px;
+    border-radius: 18px;
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 600;
+    color: var(--foreground);
+  }
+  [data-koala-memory] [data-koala-memory-tabs] button[aria-pressed="true"]:not(:disabled) {
+    background: var(--foreground);
+    color: var(--background);
+    box-shadow: none;
+  }
+  [data-koala-memory] [data-koala-memory-head] > [data-koala-glass="round"] {
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+    background: var(--koala-glass-solid);
+    box-shadow:
+      var(--koala-glass-shadow),
+      inset 0 0 0 0.5px var(--koala-glass-border);
+  }
+  [data-koala-memory="list"] :has(> [data-koala-memory-search]) {
+    padding: 0 16px calc(92px + env(safe-area-inset-bottom));
+  }
+  [data-koala-memory] [data-koala-memory-search] {
+    position: fixed;
+    z-index: 5;
+    inset-inline: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  [data-koala-memory] [data-koala-memory-search] > svg {
+    z-index: 1;
+    /* From the start of the line (right to left too): the original's left is undone. */
+    left: auto;
+    inset-inline-start: 17px;
+    width: 18px;
+    height: 18px;
+    color: var(--koala-text-2);
+  }
+  [data-koala-memory] [data-koala-memory-search] > input {
+    height: 50px;
+    padding-block: 0;
+    padding-inline: 44px 18px;
+    border: 0;
+    border-radius: 25px;
+    background: var(--koala-glass-solid);
+    box-shadow:
+      var(--koala-glass-shadow),
+      inset 0 0 0 0.5px var(--koala-glass-border);
+    font-size: 17px;
+  }
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    [data-koala-memory] [data-koala-memory-tabs],
+    [data-koala-memory] [data-koala-memory-head] > [data-koala-glass="round"],
+    [data-koala-memory] [data-koala-memory-search] > input {
+      background: var(--koala-glass);
+      -webkit-backdrop-filter: blur(22px) saturate(1.7);
+      backdrop-filter: blur(22px) saturate(1.7);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    [data-koala-memory] [data-koala-memory-tabs],
+    [data-koala-memory] [data-koala-memory-head] > [data-koala-glass="round"],
+    [data-koala-memory] [data-koala-memory-search] > input {
+      background: var(--koala-glass-solid);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+  [data-koala-memory] [data-koala-memory-folder] {
+    height: 36px;
+    margin-top: 14px;
+    padding: 0 16px;
+    gap: 8px;
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 400;
+    color: var(--koala-text-2);
+  }
+  [data-koala-memory] [data-koala-memory-folder] small {
+    font-size: 15px;
+    color: var(--koala-text-2);
+  }
+  [data-koala-memory] [data-koala-memory-folder] > svg {
+    order: 2;
+    color: var(--koala-text-3);
+  }
+  [data-koala-memory] [data-koala-memory-group] [data-koala-memory-sheet] {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: auto;
+    min-height: 52px;
+    padding: 15px 44px 15px 16px;
+    border-radius: 0;
+    background: var(--koala-card);
+    font-size: 17px;
+    line-height: 22px;
+    text-align: start;
+  }
+  [data-koala-memory] [data-koala-memory-folder] + [data-koala-memory-sheet] {
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
+  }
+  [data-koala-memory] [data-koala-memory-group] [data-koala-memory-sheet]:last-child {
+    border-bottom-left-radius: 16px;
+    border-bottom-right-radius: 16px;
+  }
+  [data-koala-memory] [data-koala-memory-sheet] + [data-koala-memory-sheet]::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    inset-inline: 16px 0;
+    height: 0.5px;
+    background: var(--koala-line);
+  }
+  [data-koala-memory] [data-koala-memory-group] [data-koala-memory-sheet]::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    inset-inline-end: 16px;
+    width: 8px;
+    height: 13px;
+    translate: 0 -50%;
+    background: var(--koala-text-3);
+    -webkit-mask:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 13' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 5 5-5 5'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    mask:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 13' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 5 5-5 5'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+  [data-koala-memory] [data-koala-memory-group] [data-koala-memory-sheet]:active {
+    background: var(--koala-row-pressed);
+  }
+  [data-koala-memory] [data-koala-memory-sheet] [data-koala-use-origin] {
+    margin-top: 2px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--koala-text-2);
+  }
+}
+
+/* Memory on a wide screen (comparison v3, point E: sheet 47 brought to the wide screen). In the
+   tree a sheet is a row 44 tall: its title 14 and, 4 lower, «Comune» 12 grey. An open sheet has
+   its title 28 bold on the whole width and, on one row under it, «Comune» and «Modifica» in a
+   grey capsule without a border. The rules outweigh memory.css's own, which loads later. */
+@media (min-width: 768px) {
+  [data-koala-memory] [data-koala-memory-sheet] {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    height: auto;
+    min-height: 44px;
+    padding-block: 3px;
+  }
+  [data-koala-memory] [data-koala-memory-sheet-title],
+  [data-koala-memory] [data-koala-memory-sheet] [data-koala-use-origin] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  [data-koala-memory] [data-koala-memory-sheet-title] {
+    font-size: 14px;
+    line-height: 18px;
+  }
+  [data-koala-memory] [data-koala-memory-sheet] [data-koala-use-origin] {
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 400;
+    color: var(--koala-text-2);
+  }
+  [data-koala-memory="sheet"] [data-koala-memory-title-row] {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+  }
+  [data-koala-memory="sheet"] [data-koala-memory-title-row] > h2 {
+    flex: 1 0 100%;
+    font-size: 28px;
+    line-height: 34px;
+    font-weight: 700;
+  }
+  [data-koala-memory="sheet"] [data-koala-memory-title-row] > [data-koala-use-origin] {
+    font-size: 15px;
+    line-height: 20px;
+    color: var(--koala-text-2);
+  }
+  [data-koala-memory="sheet"] [data-koala-memory-title-row] [data-koala-memory-edit] {
+    height: 32px;
+    min-height: 32px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 16px;
+    background: var(--koala-edit);
+    color: var(--foreground);
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 600;
+  }
+  [data-koala-memory="sheet"] [data-koala-memory-title-row] [data-koala-memory-edit] > svg {
+    display: none;
+  }
+}
+/* A line stands only between two sections that have something (point E): a sheet with no text
+   has no empty band between two lines. */
+[data-koala-memory] [data-koala-memory-origin]:has(+ [data-koala-memory-text]:empty) {
+  border-bottom-width: 0;
+}
+[data-koala-memory] [data-koala-memory-text]:empty {
+  display: none;
+}
+
+/* «Mentre non c'eri» (AwaySummaryPage.tsx; comparison v3, point F), on every screen: a round key
+   back on the left and the title 17 semibold in the middle, as the other pages, the period under
+   it in grey; each group's rows in a white group, radius 18, under its small grey title. A row 64
+   tall: the agent's koala at 44, its name 17 semibold and a grey line 15 under it; what waits for
+   the person says «Serve una risposta» and ends with an arrow, the rest with its time. The rules
+   outweigh away-summary.css, which the page loads later. */
+section[data-koala-away-page] {
+  background: var(--koala-groups);
+}
+section[data-koala-away-page] [data-koala-away-head] {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 8px;
+  height: auto;
+  padding: 14px 16px 4px;
+  border-bottom: 0;
+}
+section[data-koala-away-page] [data-koala-away-head] > [data-koala-glass="round"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: static;
+  padding: 0;
+}
+section[data-koala-away-page] [data-koala-away-head] > h1 {
+  grid-column: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+section[data-koala-away-page] [data-koala-away-period="desktop"] {
+  display: none;
+}
+section[data-koala-away-page] [data-koala-away-period="mobile"] {
+  display: block;
+  margin: 0 0 6px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--koala-text-2);
+}
+section[data-koala-away-page] [data-koala-away-content] {
+  max-width: 640px;
+  margin-inline: auto;
+  padding: 0 16px 24px;
+}
+section[data-koala-away-page] [data-koala-away-group] + [data-koala-away-group] {
+  margin-top: 0;
+}
+section[data-koala-away-page] [data-koala-away-group] > h2 {
+  margin: 0;
+  padding: 18px 16px 7px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--koala-text-2);
+}
+section[data-koala-away-page] [data-koala-away-group] > h2 > span {
+  color: var(--koala-text-2);
+}
+[data-koala-away-rows] {
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--koala-card);
+}
+[data-koala-away-rows] > [data-away-row] {
+  align-items: center;
+  height: auto;
+  min-height: 64px;
+  gap: 13px;
+  padding: 10px 14px 10px 16px;
+  border-radius: 0;
+}
+[data-koala-away-rows] > [data-away-row] + [data-away-row]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline: 73px 0;
+  height: 0.5px;
+  background: var(--koala-hairline);
+}
+[data-koala-away-rows] > [data-away-row]:hover {
+  background: transparent;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-koala-away-rows] > [data-away-row]:hover {
+    background: var(--koala-row-pressed);
+  }
+}
+[data-koala-away-rows] > [data-away-row]:active {
+  background: var(--koala-row-pressed);
+}
+[data-koala-away-rows] [data-koala-away-avatar] {
+  width: 44px;
+  height: 44px;
+}
+[data-koala-away-rows] [data-away-row] .away-row-title {
+  gap: 6px;
+  font-size: 17px;
+  line-height: 22px;
+}
+[data-koala-away-rows] [data-away-row] .away-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+[data-koala-away-rows] [data-away-row] .away-task {
+  font-size: 15px;
+  color: var(--koala-text-2);
+}
+[data-koala-away-rows] [data-away-row] .away-preview,
+[data-koala-away-rows] [data-koala-away-need] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--koala-text-2);
+}
+[data-koala-away-rows] [data-away-row] .away-time {
+  font-size: 13px;
+  line-height: 22px;
+  color: var(--koala-time);
+}
+[data-koala-away-row-arrow] {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--koala-text-3);
+  opacity: 0.7;
+}
+
+/* --- 12. A wide screen: the list column ------------------------------------------------------ */
+/* The column of the first look on the grey of the groups, with the phone's pieces as glass: at
+   the top, 14 from the edges, the company's capsule (it opens the account and the settings, so
+   the round with the initial is not drawn: it stays, unseen, as the place the menu hangs from)
+   and «+»; at the bottom, 16 from the edge,
+   Memoria, «Cerca» and Attività. Rows 66 tall, radius 16, 8 from the sides; koala 40, name 15
+   semibold, sentence 13; the open agent is a row of the groups' colour with a light shadow. The
+   column keeps the product's width (316: its resize tests are built on it) and still widens
+   by dragging; the double attribute outweighs the first look's 36px keys. In the Mac app the
+   capsule starts at 84, after the traffic lights; in full screen it comes back to 14. There
+   the column starts at 326 (bots-sidebar-pref.ts), so the name has the room of 15 letters. */
+@media (min-width: 768px) {
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]) {
+    border-width: 0;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    > [data-slot="sidebar-inner"] {
+    padding-bottom: 76px;
+    background: var(--koala-groups);
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]) [data-koala-menu-head] {
+    position: static;
+    height: 72px;
+    padding: 0;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]) [data-koala-company] {
+    position: absolute;
+    z-index: 6;
+    top: 14px;
+    inset-inline-start: 14px;
+    max-width: calc(100% - 80px);
+  }
+  /* The traffic lights are always at the window's left: the room for them is a physical left,
+     and only where the column is at the left (not in a right-to-left language). The capsule
+     may come 7 from «+», not 8: at 326 that gives the name 118, and the 15 letters of
+     «Amministrazione» ask for 117.2 (comparison v4, point D). */
+  html[data-koala-mac]:not([data-koala-full-screen], [dir="rtl"])
+    [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-company] {
+    left: 84px;
+    max-width: calc(100% - 149px);
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]) [data-koala-menu-keys] {
+    position: static;
+    display: contents;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]) [data-koala-menu-key] {
+    position: absolute;
+    z-index: 6;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 22px;
+    background: var(--koala-glass-solid);
+    box-shadow:
+      var(--koala-glass-shadow),
+      inset 0 0 0 0.5px var(--koala-glass-border);
+    color: var(--foreground);
+    font-size: 15px;
+    font-weight: 500;
+  }
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]) [data-koala-menu-key] {
+      background: var(--koala-glass);
+      -webkit-backdrop-filter: blur(22px) saturate(1.7);
+      backdrop-filter: blur(22px) saturate(1.7);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]) [data-koala-menu-key] {
+      background: var(--koala-glass-solid);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-key]
+    svg {
+    width: 20px;
+    height: 20px;
+    stroke-width: 2;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-key]:where([aria-pressed="true"], [aria-current="page"]) {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-key="create"] {
+    top: 14px;
+    inset-inline-end: 14px;
+  }
+  /* The key that folds the column: not in the reference, still the product's. It stands left
+     of «+», smaller. With a mouse it shows while the pointer is on the column (it is then under
+     the pointer before it is reached) or with the keyboard's focus; on a touch screen, which
+     has no pointer to show it, it is always seen. */
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-key="collapse"] {
+    top: 18px;
+    inset-inline-end: 66px;
+    width: 36px;
+    height: 36px;
+    border-radius: 18px;
+    transition: opacity var(--koala-t-small) var(--koala-ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+      [data-koala-menu-key="collapse"]:not(:focus-visible) {
+      opacity: 0;
+    }
+    [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]):hover
+      [data-koala-menu-key="collapse"] {
+      opacity: 1;
+    }
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-key="account"] {
+    top: 14px;
+    inset-inline-start: 14px;
+    visibility: hidden;
+  }
+  html[data-koala-mac]:not([data-koala-full-screen], [dir="rtl"])
+    [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-key="account"] {
+    left: 84px;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    :is(
+      [data-koala-menu-key="memory"],
+      [data-koala-menu-key="search"],
+      [data-koala-menu-key="activity"]
+    ) {
+    bottom: 16px;
+  }
+  /* The memory key keeps its accessible name; its written label is not drawn on the round. */
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-key="memory"] {
+    inset-inline-start: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    overflow: hidden;
+    font-size: 0;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-key="activity"] {
+    inset-inline-end: 14px;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-key="search"] {
+    inset-inline: 66px;
+    width: auto;
+    display: flex;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 0 14px;
+    color: var(--koala-text-2);
+    font-weight: 400;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-key="search"]
+    svg {
+    width: 17px;
+    height: 17px;
+    stroke-width: 2.2;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-key="search"]::after {
+    content: attr(aria-label);
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-key="search"][aria-pressed="true"],
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]):has(
+      [data-koala-menu-search]
+    )
+    [data-koala-menu-key="search"] {
+    z-index: 8;
+    inset-inline: 66px auto;
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+    background: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    color: var(--foreground);
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-key="search"][aria-pressed="true"]::after,
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]):has(
+      [data-koala-menu-search]
+    )
+    [data-koala-menu-key="search"]::after {
+    content: none;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-search] {
+    position: absolute;
+    z-index: 7;
+    inset-inline: 66px;
+    bottom: 16px;
+    width: auto;
+    height: 44px;
+    margin: 0;
+    padding-inline-start: 38px;
+    border: 0;
+    border-radius: 22px;
+    background: var(--koala-glass-solid);
+    box-shadow:
+      var(--koala-glass-shadow),
+      inset 0 0 0 0.5px var(--koala-glass-border);
+    color: var(--foreground);
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-search]
+    > [data-slot="input-group-addon"]:first-child {
+    display: none;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]) [data-koala-menu-foot] {
+    display: contents;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]) [data-koala-foot-wide] {
+    display: none;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-menu-key="update"] {
+    bottom: 68px;
+    inset-inline-end: 14px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]):has(
+      [data-koala-away="waiting"]
+    )
+    [data-koala-menu-key="activity"]::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: 8px;
+    top: 8px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--primary);
+    box-shadow: 0 0 0 2px var(--koala-groups);
+  }
+  /* The rows. */
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]) [data-koala-menu-list] {
+    padding: 0 8px 12px;
+    gap: 0;
+  }
+  [data-koala-menu="column"] [data-koala-row="agent"] {
+    position: relative;
+    min-height: 66px;
+    gap: 12px;
+    padding-block: 0;
+    padding-inline: 8px 60px;
+    border-radius: 16px;
+  }
+  [data-koala-menu="column"] [data-koala-row="agent"][aria-current="page"] {
+    background: var(--koala-card);
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.06);
+  }
+  [data-koala-menu="column"] [data-koala-row-name] {
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 600;
+  }
+  [data-koala-menu="column"] [data-koala-row-line] {
+    margin-top: 1px;
+    font-size: 13px;
+    line-height: 17px;
+    font-weight: 400;
+    color: var(--koala-text-2);
+  }
+  [data-koala-menu="column"] [data-koala-row-side] {
+    position: absolute;
+    inset-inline-end: 10px;
+    top: 13px;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+  [data-koala-menu="column"] [data-koala-row-side] [data-roster-time] {
+    font-size: 12px;
+    line-height: 15px;
+    color: var(--koala-text-2);
+  }
+  [data-koala-menu="column"] [data-koala-row-side] [data-roster-unread-dot] {
+    display: block;
+    width: 9px;
+    height: 9px;
+    background: var(--primary);
+  }
+  [data-koala-menu="column"] [data-koala-chat-count] {
+    display: inline-flex;
+  }
+}
+
+/* --- 12. A wide screen: the settings window, and the windows in the middle in the dark ---- */
+/* Settings (SettingsOverlay.tsx, original, sheet 55): a window 860 x 600, radius 26, on the grey
+   of the groups; the column of the sections 236 wide (rows 36, radius 10, text 14; the chosen
+   one white) under a round X 36 at the top left; on the right the title 22 bold and the groups
+   as white cards without borders, rows 52 tall. The sections are the product's, in its order. */
+@media (min-width: 768px) {
+  [data-koala-settings="window"][data-koala-settings] {
+    width: min(860px, calc(100% - 2rem));
+    max-width: 860px;
+    height: min(600px, calc(100% - 2rem));
+    border: 0;
+    border-radius: 26px;
+    background: var(--koala-groups);
+  }
+  [data-koala-settings="window"] [data-testid="settings-nav"] {
+    width: 236px;
+    gap: 2px;
+    padding: 62px 12px 16px;
+    border-color: var(--koala-hairline);
+    background: transparent;
+  }
+  [data-koala-settings="window"] [data-koala-settings-item] {
+    height: 36px;
+    padding: 0 10px;
+    gap: 10px;
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 18px;
+    color: var(--foreground);
+  }
+  [data-koala-settings="window"] [data-koala-settings-item] > svg {
+    width: 17px;
+    height: 17px;
+    color: var(--koala-text-2);
+  }
+  [data-koala-settings="window"] [data-koala-settings-item][aria-current="page"] {
+    background: var(--koala-card);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  }
+  [data-koala-settings="window"] [data-koala-settings-item]:not([aria-current="page"]):hover {
+    background: var(--koala-row-pressed);
+  }
+  [data-koala-settings="window"] [data-koala-settings-close] {
+    position: absolute;
+    z-index: 2;
+    top: 14px;
+    inset-inline-start: 14px;
+    width: 36px;
+    height: 36px;
+    border-radius: 18px;
+    background: var(--koala-card);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
+  }
+  [data-koala-settings="window"] [data-koala-settings-head] {
+    border-bottom: 0;
+    padding: 26px 32px 10px;
+  }
+  [data-koala-settings="window"] [data-koala-settings-head] [data-slot="dialog-title"] {
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: 700;
+  }
+  [data-koala-settings="window"] [data-koala-settings-scroll=""] {
+    padding: 6px 32px 32px;
+  }
+  [data-koala-settings="window"] [data-koala-settings-card] {
+    border: 0;
+    border-radius: 14px;
+    background: var(--koala-card);
+  }
+  [data-koala-settings="window"] [data-koala-settings-card] > * + * {
+    border-color: var(--koala-hairline);
+  }
+  [data-koala-settings="window"] [data-koala-settings-group-title] {
+    padding-inline: 12px;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 400;
+    color: var(--koala-text-2);
+  }
+  [data-koala-settings="window"] [data-koala-settings-row] {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 52px;
+    padding: 8px 16px;
+  }
+  /* In the dark, a window in the middle has its own ground (#141416) and a border of one point
+     at 13% white; its groups and its chosen row are #232326: on the dark veil the groups' ground
+     alone would not stand out. */
+  [data-theme="dark"]
+    :is([data-koala-settings="window"], [data-koala-new-agent], [data-koala-connections]) {
+    --koala-groups: #141416;
+    --koala-card: #232326;
+    --koala-row-pressed: #2c2c30;
+    box-shadow:
+      0 0 0 1px rgb(255 255 255 / 0.13),
+      0 24px 70px rgb(0 0 0 / 0.6);
+  }
+}
+
+/* --- «Riduci movimento» for the sheets from the bottom (review of groups 2-3, point 5) ------- */
+/* Settings, a new agent and connections rise from the bottom on a phone. Asked for less movement,
+   they only fade, in 150ms; they do not slide. This comes after their own rules, so it wins. */
+@media (prefers-reduced-motion: reduce) {
+  [data-koala-settings],
+  [data-koala-settings][data-closed],
+  [data-koala-new-agent],
+  [data-koala-new-agent][data-closed],
+  [data-koala-connections][data-koala-window],
+  [data-koala-connections][data-koala-window][data-closed] {
+    --tw-enter-translate-y: 0;
+    --tw-exit-translate-y: 0;
+    --tw-enter-scale: 1;
+    --tw-exit-scale: 1;
+    animation-duration: 150ms;
+    animation-timing-function: linear;
+  }
+}
+
+/* --- The Mac app: what the drag band and the traffic lights must leave alone ----------------- */
+/* Review of groups 2-3, points 6 and 7. In the Mac app the first 64px of the chat drag the
+   window; there a click goes to the window, not to the page, wherever the page is not marked
+   `no-drag`. Whatever appears over the band takes its clicks back: menus, pop-ups, windows,
+   sheets and their veils, toasts, and the fields and links of the band itself. */
+html[data-koala-mac]
+  :is(
+    [data-slot="popover-content"],
+    [data-slot="dropdown-menu-content"],
+    [data-slot="context-menu-content"],
+    [data-slot="select-content"],
+    [data-slot="tooltip-content"],
+    [data-slot="dialog-content"],
+    [data-slot="dialog-overlay"],
+    [data-slot="sheet-content"],
+    [data-slot="sheet-overlay"],
+    [data-sonner-toaster],
+    [role="dialog"],
+    [role="alertdialog"],
+    [role="menu"],
+    [role="listbox"]
+  ) {
+  -webkit-app-region: no-drag;
+}
+html[data-koala-mac] [data-koala-chat-header] :where(input, textarea, select, [contenteditable]) {
+  -webkit-app-region: no-drag;
+}
+/* The lights sit at 20 to 72 from the left and 30 to 42 from the top. Outside full screen, the
+   key at the window's top left moves to 84 (physical left: the lights stay left in a
+   right-to-left language too). On a phone-sized window, left to right, that is the account
+   round of the list (the chat's back key already stands after the lights' room); right to
+   left, the list's «+» and the chat's keys at the end of its head. */
+@media (max-width: 767px) {
+  /* Left to right the round with the initial would sit under the lights: as on a wide screen,
+     the company's capsule opens the account menu, and the round stays unseen at 84 as the place
+     the menu hangs from. Right to left, «+» moves to 84 and the capsule makes room for it. */
+  html[data-koala-mac]:not([data-koala-full-screen], [dir="rtl"])
+    [data-koala-menu="page"]
+    [data-koala-menu-key="account"] {
+    left: 84px;
+    visibility: hidden;
+  }
+  html[data-koala-mac][dir="rtl"]:not([data-koala-full-screen])
+    [data-koala-menu="page"]
+    [data-koala-menu-key="create"] {
+    left: 84px;
+  }
+  html[data-koala-mac][dir="rtl"]:not([data-koala-full-screen])
+    [data-koala-menu="page"]
+    [data-koala-company] {
+    translate: calc(-50% + 34px) 0;
+    max-width: calc(100% - 220px);
+  }
+}
+html[data-koala-mac][dir="rtl"]:not([data-koala-full-screen]) [data-koala-chat-header] {
+  padding-left: 84px;
+}
+/* The closed list (the narrow column of the product), left to right: its keys start under the
+   lights, and the round that opens the list again stands at 84 on the line of the glass keys.
+   Over the chat's drag band the head's empty start takes no drag, so the round takes clicks. */
+@media (min-width: 768px) {
+  html[data-koala-mac]:not([data-koala-full-screen], [dir="rtl"])
+    [data-koala-menu="column"][data-collapsed="true"]
+    [data-koala-menu-head] {
+    padding-top: 52px;
+  }
+  html[data-koala-mac]:not([data-koala-full-screen], [dir="rtl"])
+    [data-koala-menu="column"][data-collapsed="true"]
+    [data-koala-menu-key="collapse"] {
+    position: fixed;
+    z-index: 30;
+    top: 14px;
+    left: 84px;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 22px;
+    background: var(--koala-glass-solid);
+    box-shadow:
+      var(--koala-glass-shadow),
+      inset 0 0 0 0.5px var(--koala-glass-border);
+    color: var(--foreground);
+    -webkit-app-region: no-drag;
+  }
+  html[data-koala-mac]:not([data-koala-full-screen], [dir="rtl"]):has(
+      [data-koala-menu="column"][data-collapsed="true"]
+    )
+    [data-koala-chat-header-start] {
+    -webkit-app-region: no-drag;
+  }
+}
+
+/* With computers off on the server, the original's notice stays under the card's rows. */
+[data-koala-card-computer-off] {
+  margin-top: 18px;
+  padding-inline: 4px;
+}

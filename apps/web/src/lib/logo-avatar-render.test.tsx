@@ -147,7 +147,7 @@ it("keeps static SVG artwork mounted through rapid live activity changes", async
     ),
   );
   await act(async () => webLogoAvatarActivity.hydrate("chat", snapshot));
-  const body = container.querySelector(".logo-avatar-art");
+  const body = container.querySelector(".koala-corpo");
   const definition = body!.querySelector("[data-parte]");
   for (let seq = 1; seq <= 40; seq++) {
     await act(async () =>
@@ -159,7 +159,7 @@ it("keeps static SVG artwork mounted through rapid live activity changes", async
     expect(container.querySelector(".rakazo-logo-avatar")!.getAttribute("data-activity")).toBe(
       seq % 2 === 0 ? "thinking" : "working",
     );
-    expect(container.querySelector(".logo-avatar-art")).toBe(body);
+    expect(container.querySelector(".koala-corpo")).toBe(body);
     expect(body!.querySelector("[data-parte]")).toBe(definition);
     expect(container.querySelectorAll("[data-parte]")).toHaveLength(6);
   }

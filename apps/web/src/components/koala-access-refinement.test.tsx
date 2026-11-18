@@ -201,7 +201,10 @@ describe("saved boundaries are described from the real boundaries (12, 26, 17, 2
       `${actions}. ${shown.length ? `Shows ${shown.join(", ")}.` : "Does not show instructions, memory or activity."}`,
     );
 
-    await show(<KoalaAccessMemberPanel bot={bot} access={limited(boundaries)} />);
+    // Second look: what the agent does for the member is the card's access view.
+    await show(
+      <KoalaAccessMemberPanel bot={bot} access={limited(boundaries)} initialView="access" />,
+    );
     const rows = (list: string) =>
       [...host.querySelectorAll(`[data-access-list="${list}"] li`)].map((row) => ({
         text: row.textContent ?? "",

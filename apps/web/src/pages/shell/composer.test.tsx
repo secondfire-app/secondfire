@@ -710,7 +710,9 @@ describe("Composer", () => {
     expect(container?.querySelector('[data-testid="mention-chip"]')?.textContent).toBe("@Alice");
   });
 
-  it.each([false, true])(
+  // Koala, comparison v3 ritocco 19: while the agent works with nothing to send, the square
+  // takes the idle arrow's place (see the next test).
+  it.each([false])(
     "draws an idle Send button with the primary disabled tokens (running: %s)",
     (running) => {
       renderComposer(vi.fn(), { running });
@@ -728,6 +730,19 @@ describe("Composer", () => {
       expect(send?.className).not.toContain("disabled:opacity-50");
     },
   );
+
+  it("keeps one key while the agent works: Stop with nothing to send, Send with a draft", () => {
+    const textarea = renderComposer(vi.fn(), { running: true });
+    const keys = () =>
+      [
+        ...container!.querySelectorAll<HTMLButtonElement>(
+          'button[aria-label="Send"], button[aria-label="Stop"]',
+        ),
+      ].map((key) => key.getAttribute("aria-label"));
+    expect(keys()).toEqual(["Stop"]);
+    type(textarea, "hello");
+    expect(keys()).toEqual(["Send"]);
+  });
 
   it("clears the draft once the message is sent", async () => {
     const onSend = vi.fn().mockResolvedValue(true);

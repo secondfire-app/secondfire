@@ -462,7 +462,10 @@ export const CreateBotInput = z.object({
   color: BotAvatarValueSchema.optional(),
   /** Ignored: new bots use Koala. Older apps still send a set. */
   avatarSet: BotAvatarSetSchema.optional(),
+  /** Koala fork: a look the person chose; the server keeps it. */
   koalaAppearance: KoalaAppearanceSchema.optional(),
+  /** Koala fork: the look the creation sheet showed; kept only if nobody took it meanwhile. */
+  koalaAppearanceProposal: KoalaAppearanceSchema.optional(),
   /** Organic body family (0-9); the server picks a matching id unless one is reserved. */
   avatarFamily: z.number().int().min(0).max(9).optional(),
   /** Unset follows the deployment's default computer. */

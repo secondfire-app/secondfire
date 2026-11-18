@@ -28,6 +28,7 @@ import { ActivityList } from "../ActivityList";
 import { SpaceSearchResults } from "../SpaceSearch";
 import type { SettingsSection } from "../shell-overlay";
 import type { ChatMenuState } from "./chat-context-menu";
+import { useKoalaCloseListOnOpenRow } from "./koala-menu";
 import { SidebarHeader } from "./sidebar-header";
 import type { SidebarSearch } from "./use-sidebar-search";
 
@@ -124,6 +125,8 @@ export function ShellSidebar({
   awaySummaryCard?: ReactNode;
 }) {
   const { t } = useLingui();
+  // Koala: on a phone, where the list is a page, a tap on the open agent's row closes it.
+  useKoalaCloseListOnOpenRow(isMobile && mobileOpen, setMobileOpen);
   const {
     query,
     setQuery,
@@ -149,6 +152,7 @@ export function ShellSidebar({
       <button
         type="button"
         aria-label={t`Close navigation`}
+        data-koala-menu-veil=""
         aria-hidden={mobileOpen ? undefined : true}
         inert={mobileOpen ? undefined : true}
         tabIndex={mobileOpen ? undefined : -1}
@@ -161,6 +165,7 @@ export function ShellSidebar({
         collapsible={isMobile ? "none" : "icon"}
         side={document.documentElement.dir === "rtl" ? "right" : "left"}
         data-testid="bots-sidebar"
+        data-koala-menu={isMobile ? "page" : "column"}
         data-space-switch="sidebar"
         inert={isMobile && !mobileOpen ? true : undefined}
         aria-hidden={isMobile && !mobileOpen ? true : undefined}
@@ -205,6 +210,7 @@ export function ShellSidebar({
           <button
             type="button"
             data-testid="sidebar-memory"
+            data-koala-menu-key="memory"
             aria-label={t`Memory`}
             aria-current={memoryActive ? "page" : undefined}
             onClick={() => {
@@ -229,6 +235,7 @@ export function ShellSidebar({
         ) ? null : (
           <InputGroup
             data-testid="sidebar-search"
+            data-koala-menu-search
             className="mx-2.5 mb-3 w-auto rounded-xl bg-card dark:bg-input border border-border text-muted-foreground focus-within:border-ring"
           >
             <InputGroupAddon>
@@ -281,6 +288,7 @@ export function ShellSidebar({
         )}
         <div
           onScroll={resetFadeWhenUnscrollable}
+          data-koala-menu-list
           className="rk-scroll scroll-fade-y scroll-fade-12 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2.5 pb-2.5"
         >
           {activityMode && !mini && !showSpaceSearch ? <KoalaActivityTitle /> : null}
@@ -292,6 +300,7 @@ export function ShellSidebar({
               onRetry={retrySearch}
               onSelect={(hit) => jumpToSearchHit(hit)}
               chatMenu={chatMenu}
+              bots={bots}
             />
           ) : activityMode && !mini ? (
             <ActivityList

@@ -1,6 +1,13 @@
 import { expect, test } from "@playwright/test";
 import type { Routine } from "@rakazo/contracts";
-import { captureScreenshot, completeOnboarding, rpc, signup } from "./helpers";
+import {
+  captureScreenshot,
+  completeOnboarding,
+  openBotPanel,
+  openConnectApps,
+  rpc,
+  signup,
+} from "./helpers";
 
 test("a bot template previews what it adds, then creates a bot with a paused routine", async ({
   page,
@@ -9,7 +16,7 @@ test("a bot template previews what it adds, then creates a bot with a paused rou
   await signup(page, `templates-${Date.now()}@rakazo.test`, "password12", "Template Test");
   await completeOnboarding(page);
 
-  await page.getByRole("button", { name: "Connect apps", exact: true }).click();
+  await openConnectApps(page);
   await page
     .getByRole("dialog", { name: "Integrations", exact: true })
     .getByTestId("open-bot-templates")
@@ -32,6 +39,10 @@ test("a bot template previews what it adds, then creates a bot with a paused rou
   await expect(dialog).toHaveCount(0);
   await expect(page).toHaveURL(/\/app\/[^/?]+/);
   const botId = new URL(page.url()).pathname.split("/").pop()!;
+  // Koala: a new agent opens the person's own chat; the template's checklist stands in the
+  // agent's activity chat, which the card's row opens.
+  await openBotPanel(page);
+  await page.locator('[data-koala-card-row="activity"]').click();
   await expect(page.getByTestId("import-setup-card")).toBeVisible();
   await expect(page.getByTestId("import-setup-card")).toContainText("Morning briefing");
   const routines = await rpc<Routine[]>(page, "routines/list", { botId });

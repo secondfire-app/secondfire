@@ -21,6 +21,7 @@ import { CollaborationMarker } from "../../components/ai/CollaborationMarker";
 import { CloudAgentCard } from "../../components/CloudAgentCard";
 import { ComputerCard } from "../../components/ComputerCard";
 import { isKoalaEmailDraft, KoalaEmailDraftCard } from "../../components/koala-access-email";
+import { KoalaAskHead, koalaAskMarks } from "../../components/koala-ask";
 import { McpAppCard } from "../../components/McpAppCard";
 import { PageBlockCard } from "../../components/pages/PageBlockCard";
 import { SubagentCard } from "../../components/SubagentCard";
@@ -291,6 +292,7 @@ export const MessageView = memo(function MessageView({
           <div className="flex w-fit max-w-full justify-start [@media(hover:none)]:w-full">
             <div
               data-testid="message-bot-bubble"
+              data-koala-bubble="agent"
               className="max-w-full space-y-2.5 rounded-2xl bg-muted px-[18px] py-3 text-body-lg text-foreground"
               dir="auto"
             >
@@ -456,6 +458,7 @@ export const MessageView = memo(function MessageView({
               >
                 <div
                   data-testid="message-bot-bubble"
+                  data-koala-bubble="agent"
                   className="max-w-full rounded-2xl bg-muted px-[18px] py-3 text-body-lg text-foreground"
                   dir="auto"
                 >
@@ -596,6 +599,7 @@ export const MessageView = memo(function MessageView({
               >
                 <div
                   data-testid="message-user-bubble"
+                  data-koala-bubble="user"
                   data-quote-message-id={quoteMessageId}
                   className={cn(
                     "max-w-full whitespace-pre-wrap wrap-anywhere rounded-2xl px-[18px] py-3 text-body-lg",
@@ -624,6 +628,7 @@ export const MessageView = memo(function MessageView({
               >
                 <div
                   data-testid="message-bot-bubble"
+                  data-koala-bubble="agent"
                   className="max-w-full rounded-2xl bg-muted px-[18px] py-3 text-body-lg text-foreground"
                   dir="auto"
                 >
@@ -668,7 +673,8 @@ export const MessageView = memo(function MessageView({
           }
           if (block.kind === "ask") {
             return (
-              <div key={i} className="relative w-full min-w-0">
+              <div key={i} className="relative w-full min-w-0" {...koalaAskMarks(block)}>
+                <KoalaAskHead block={block} botId={message.botId ?? undefined} bot={speakerBot} />
                 <AskCard
                   block={block}
                   answerIsSeparate={separateAnswers?.has(block)}
