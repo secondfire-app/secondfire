@@ -180,6 +180,13 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     "data-koala-away-row-arrow",
     "[data-koala-away-row-arrow]",
   ],
+  // A table in a bubble (comparison v3, ritocco 23).
+  ["packages/chat-ui/src/markdown-table.tsx", "data-koala-table-tools", "[data-koala-table-tools]"],
+  [
+    "packages/chat-ui/src/markdown-table.tsx",
+    "data-koala-table-gutter",
+    "[data-koala-table-gutter]",
+  ],
   // An agent waiting for the person (decision G).
   [
     "apps/web/src/pages/shell/sidebar-roster.tsx",

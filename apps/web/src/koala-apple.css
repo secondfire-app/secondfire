@@ -173,6 +173,80 @@
   }
 }
 
+/* A table in a bubble (comparison v3, ritocco 23): no box, no vertical lines and no column of row
+   numbers; a half-point line between rows; the header 13 semibold grey; the text in the bubble's
+   own font. Copy, download and expand float in a glass capsule over the table's top corner only
+   on hover or keyboard focus, or while the bubble's long press is open, as the bubble's own
+   commands do. The expanded table keeps the original's window. */
+[data-koala-bubble] div[data-testid="table-card"] {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+[data-koala-bubble] [data-testid="table-card"] table [data-koala-table-gutter] {
+  display: none;
+}
+[data-koala-bubble] [data-testid="table-card"] table th,
+[data-koala-bubble] [data-testid="table-card"] table td {
+  padding: 8px 16px 8px 0;
+  border-bottom: 0.5px solid var(--koala-hairline);
+}
+[data-koala-bubble] [data-testid="table-card"] table :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+[data-koala-bubble] [data-testid="table-card"] table thead th {
+  background: var(--koala-bubble);
+  color: var(--koala-text-2);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+[data-koala-bubble] [data-testid="table-card"] table td {
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 20px;
+}
+[data-koala-bubble] [data-testid="table-card"] > [data-koala-table-tools] {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  inset-inline-end: 0;
+  translate: 0 calc(-100% - 6px);
+  padding: 3px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--koala-menu);
+  box-shadow:
+    var(--koala-sheet-shadow),
+    inset 0 0 0 0.5px var(--koala-glass-border);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-koala-bubble] [data-testid="table-card"]:hover > [data-koala-table-tools] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+[data-koala-bubble] [data-testid="table-card"]:has(:focus-visible) > [data-koala-table-tools],
+[data-message-id]:has([data-testid="message-hover-rail"] > [data-koala-open])
+  [data-koala-bubble]
+  [data-testid="table-card"]
+  > [data-koala-table-tools] {
+  opacity: 1;
+  pointer-events: auto;
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-koala-bubble] [data-testid="table-card"] > [data-koala-table-tools] {
+    background: color-mix(in srgb, var(--koala-menu) 95%, transparent);
+    -webkit-backdrop-filter: blur(22px) saturate(1.7);
+    backdrop-filter: blur(22px) saturate(1.7);
+  }
+}
+
 /* --- 13. Movement and touch -------------------------------------------------------------- */
 /* Something answers within a tenth of a second. A button or a capsule is pressed in (0.97);
    a row takes the «chosen row» grey at once and lets it go in 300ms. The round glass keys
