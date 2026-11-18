@@ -1,10 +1,10 @@
 import type { PrismaClient } from "@rakazo/db";
 import { afterEach, expect, it, vi } from "vitest";
+import { mainRole, withModelRoles } from "./models/model-roles.test-support.js";
 import type { ExecutorDeps } from "./runs/executor/executor-deps.js";
-import { listPiCatalog } from "./runtime/pi/models/pi-models.js";
 import { resolveRunModel } from "./runs/turn/run-model.js";
 import { runModelBackups, startRunModel } from "./runs/turn/run-model-start.js";
-import { mainRole, withModelRoles } from "./models/model-roles.test-support.js";
+import { listPiCatalog } from "./runtime/pi/models/pi-models.js";
 
 const run = { id: "run-test", userId: "user-test", spaceId: "space-test", modelPinned: false };
 afterEach(() => vi.unstubAllEnvs());

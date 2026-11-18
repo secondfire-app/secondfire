@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb, Prisma } from "./database/client.js";
+import { asSystem, runAsSystem, runAsTenant } from "./database/row-security.js";
 import { createIsolatedKoalaDatabase } from "./koala-access-isolated-database.test-support.js";
 import { provisionMessagingIdentity } from "./messaging/messaging.js";
-import { asSystem, runAsSystem, runAsTenant } from "./database/row-security.js";
 
 const enabled = process.env.VERIFY_DATABASE === "1" && Boolean(process.env.DATABASE_MIGRATION_URL);
 // Tables, policies and dense rows live in a database of this suite, dropped at the end.

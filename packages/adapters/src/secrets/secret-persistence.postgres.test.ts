@@ -419,9 +419,37 @@ describePostgres("secret persistence cleanup (PostgreSQL)", () => {
     });
 
     reachable = false;
-    await runAsTenant({ spaceId: space, userId }, () =>
-      prisma.bot.deleteMany({ where: { id: bot.id } }),
-    );
+    const remove = () =>
+      runAsTenant({ spaceId: space, userId }, () =>
+        prisma.bot.deleteMany({ where: { id: bot.id } }),
+      );
+    expect((await remove()).count).toBe(0);
+    const createdAt = new Date();
+    for (const [person, role] of [
+      [userId, "owner"],
+      [otherUserId, "member"],
+    ] as const) {
+      await fixture.member.create({
+        data: {
+          id: `${space}-org-${person}`,
+          organizationId: space,
+          userId: person,
+          role,
+          createdAt,
+        },
+      });
+      await fixture.spaceMember.create({
+        data: {
+          id: `${space}-space-${person}`,
+          organizationId: space,
+          spaceId: space,
+          userId: person,
+          role,
+          createdAt,
+        },
+      });
+    }
+    expect((await remove()).count).toBe(1);
     expect(await fixture.messagingInstallation.count({ where: { botId: bot.id } })).toBe(0);
     expect(await queued(theirs)).toMatchObject([{ due: true }]);
     reachable = true;

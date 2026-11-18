@@ -1,4 +1,3 @@
-import { BRAND_NAME } from "@rakazo/contracts/brand";
 import type { ConnectorTool } from "@rakazo/adapter-kit";
 import {
   ATTACHMENT_MAX_COUNT,
@@ -8,6 +7,7 @@ import {
   FEEDBACK_KINDS,
   ThinkingLevelSchema,
 } from "@rakazo/contracts";
+import { BRAND_NAME } from "@rakazo/contracts/brand";
 import { scheduleCreateBranch } from "./builtin-work.tool-definition.js";
 
 const childRoutineTargetProperties = {

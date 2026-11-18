@@ -18,6 +18,7 @@ import { fakeSpendingPrisma } from "../../billing/fake-spending.js";
 import type * as ComputerLifecycleModule from "../../computers/computer-lifecycle.js";
 import type { HostComputerRequest } from "../../computers/host/host-computer-protocol.js";
 import type { UserDeviceGateway } from "../../computers/host/user-device-protocol.js";
+import { createRunExecutor } from "../../koala-access-executor.test-support.js";
 import { FakeWebProvider } from "../../providers/web/fake/fake-web.js";
 import { MAX_SHARED_MEMORY_CHARS } from "../../tools/builtin.tool-definition.js";
 import type * as FleetToolsModule from "../../tools/fleet-tools.js";
@@ -29,7 +30,6 @@ import {
 } from "../../tools/lazy-tool-catalog.js";
 import type { TurnCheckpoint } from "../turn/turn-checkpoint.js";
 import { serializeTurnCheckpoint } from "../turn/turn-checkpoint.js";
-import { createRunExecutor } from "../../koala-access-executor.test-support.js";
 
 vi.mock("../../computers/computer-lifecycle.js", async (importOriginal) => ({
   ...(await importOriginal<typeof ComputerLifecycleModule>()),
@@ -522,7 +522,13 @@ function fixture({
     },
     steeringMessage: {
       findMany: vi.fn(async () => []),
-      findFirst: vi.fn(async (_query: unknown) => (outsideSteering ? { id: "steer-1" } : null)),
+      findFirst: vi.fn(async (query: { where?: { originTrigger?: string } }) =>
+        query.where?.originTrigger === "webhook"
+          ? null
+          : outsideSteering
+            ? { id: "steer-1" }
+            : null,
+      ),
     },
     externalEffect,
   };
@@ -808,9 +814,17 @@ function askDetail(f: ReturnType<typeof fixture>): string {
 }
 
 it("asks a person before an event routine acts even with a standing allow rule and confirmations off", async () => {
-  const f = fixture({ name: "demo_send_message", trigger: "webhook", sourceRole: "user",
-    skipApprovals: true, rules: [{ effect: "always_allow", matchKind: "tool", matchValue: "demo_send_message" }] });
-  f.prisma.message.findUnique.mockResolvedValue({ role: "user", blocks: [{ kind: "delivery", routineEvent: true }] } as never);
+  const f = fixture({
+    name: "demo_send_message",
+    trigger: "webhook",
+    sourceRole: "user",
+    skipApprovals: true,
+    rules: [{ effect: "always_allow", matchKind: "tool", matchValue: "demo_send_message" }],
+  });
+  f.prisma.message.findUnique.mockResolvedValue({
+    role: "user",
+    blocks: [{ kind: "delivery", routineEvent: true }],
+  } as never);
   await f.run();
   expect(f.pauseRunForInput).toHaveBeenCalledOnce();
   expect(f.execute).not.toHaveBeenCalled();

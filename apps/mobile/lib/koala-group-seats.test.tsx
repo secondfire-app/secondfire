@@ -6,8 +6,8 @@ import { act, createElement, useRef } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GroupSeats } from "../components/thread/header/group-seats";
 import { KoalaAvatar } from "../components/koala-avatar";
+import { GroupSeats } from "../components/thread/header/group-seats";
 
 type Props = Record<string, unknown> & { children?: ReactNode; style?: unknown };
 

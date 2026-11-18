@@ -2,7 +2,8 @@ import { vi } from "vitest";
 
 // Keep the real executor; legacy fakes only gain the fork's additive empty table.
 vi.mock("../packages/adapters/src/runs/executor/executor.js", async (original) => {
-  const module = await original<typeof import("../packages/adapters/src/runs/executor/executor.js")>();
+  const module =
+    await original<typeof import("../packages/adapters/src/runs/executor/executor.js")>();
   return {
     ...module,
     createRunExecutor: (...args: Parameters<typeof module.createRunExecutor>) => {

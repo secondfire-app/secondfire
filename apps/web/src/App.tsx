@@ -22,7 +22,6 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { MarkdownLinkPrompt } from "./components/messages/markdown-link-prompt";
 import { PageLoading } from "./components/PageLoading";
 import { authClient } from "./lib/auth/auth";
-import { getLabs, getMemorySheetsEnabled, subscribeLabs } from "./lib/bootstrap";
 import { hasSignedInBefore, rememberSignedIn } from "./lib/auth/returning-user";
 import {
   holdAnonymousGate,
@@ -39,8 +38,7 @@ import {
 } from "./lib/auth/sign-in-next";
 import { syncLogOutFailure } from "./lib/auth/sign-out";
 import { completeSsoCallback, SSO_CALLBACK_PATH } from "./lib/auth/sso-flow";
-import { ConsultantInvitePage } from "./pages/consultant/ConsultantInvite";
-import { ConsultantAccountBoundary } from "./pages/consultant/ConsultantShell";
+import { getLabs, getMemorySheetsEnabled, subscribeLabs } from "./lib/bootstrap";
 import { syncWebLogoAvatarIdentity } from "./lib/bots/logo-avatar-activity";
 import { syncCallIdentity } from "./lib/calls/call-session";
 import { analyticsSurface } from "./lib/platform/desktop";
@@ -50,6 +48,8 @@ import { lazyComponent } from "./lib/platform/preload-recovery";
 import { remoteImagesPreference } from "./lib/preferences/remote-images-preference";
 import { QueryUserProvider, setQueryUser } from "./lib/query/query";
 import { rpc } from "./lib/query/rpc";
+import { ConsultantInvitePage } from "./pages/consultant/ConsultantInvite";
+import { ConsultantAccountBoundary } from "./pages/consultant/ConsultantShell";
 import { IntegrationCallbackPage } from "./pages/integrations/IntegrationCallback";
 import { IntegrationSetupPage } from "./pages/integrations/IntegrationSetup";
 import { McpOAuthCallbackPage } from "./pages/integrations/McpOAuthCallback";

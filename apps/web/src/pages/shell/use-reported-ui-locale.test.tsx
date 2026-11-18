@@ -1,12 +1,16 @@
 // @vitest-environment jsdom
-import { getActiveUiLocale } from "../../lib/locale/i18n";
-import { setUiLocale } from "../../lib/locale/i18n";
-import { signOut } from "../../lib/auth/sign-out";
+
 import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { activateUiLocale, setCatalogLoadersForTests } from "../../lib/locale/i18n";
+import { signOut } from "../../lib/auth/sign-out";
+import {
+  activateUiLocale,
+  getActiveUiLocale,
+  setCatalogLoadersForTests,
+  setUiLocale,
+} from "../../lib/locale/i18n";
 import { UI_LOCALES } from "../../lib/locale/ui-locale";
 import type { createSpaceRpc } from "../../lib/query/rpc";
 import { useReportedUiLocale } from "./use-reported-ui-locale";

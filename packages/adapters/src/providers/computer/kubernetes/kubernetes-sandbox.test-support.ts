@@ -18,15 +18,18 @@ export function providerFor(
   exec: KubernetesSandboxSdk["exec"]["exec"] = vi.fn(),
   options: ConstructorParameters<typeof KubernetesSandboxProvider>[0] = {},
 ) {
-  return new KubernetesSandboxProvider({ computerImage: "localhost/koala-local/computer:edge", ...options }, {
-    core: {
-      readNamespacedPod: vi.fn().mockResolvedValue(readyPod),
-      createNamespacedPod: vi.fn().mockResolvedValue(readyPod),
-      deleteNamespacedPod: vi.fn().mockResolvedValue({ status: "Success" }),
-      ...core,
-    },
-    exec: { exec },
-  } as unknown as KubernetesSandboxSdk);
+  return new KubernetesSandboxProvider(
+    { computerImage: "localhost/koala-local/computer:edge", ...options },
+    {
+      core: {
+        readNamespacedPod: vi.fn().mockResolvedValue(readyPod),
+        createNamespacedPod: vi.fn().mockResolvedValue(readyPod),
+        deleteNamespacedPod: vi.fn().mockResolvedValue({ status: "Success" }),
+        ...core,
+      },
+      exec: { exec },
+    } as unknown as KubernetesSandboxSdk,
+  );
 }
 
 /** The real Kubernetes adapter over a ready pod, running commands in the shared exec shell. */

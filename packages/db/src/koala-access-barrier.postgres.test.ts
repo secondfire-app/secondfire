@@ -3,11 +3,11 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createDb } from "./database/client.js";
-import { followThreadEvents } from "./threads/event-stream.js";
-import { createIsolatedKoalaDatabase } from "./koala-access-isolated-database.test-support.js";
 import { createRepos } from "./bots/bot-repository.js";
+import { createDb } from "./database/client.js";
 import { runAsSystem, runAsTenant } from "./database/row-security.js";
+import { createIsolatedKoalaDatabase } from "./koala-access-isolated-database.test-support.js";
+import { followThreadEvents } from "./threads/event-stream.js";
 
 const enabled = Boolean(process.env.VERIFY_DATABASE && process.env.DATABASE_MIGRATION_URL);
 // Tables, policies and dense rows live in a database of this suite, dropped at the end.

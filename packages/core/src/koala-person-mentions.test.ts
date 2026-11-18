@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { bindComposerMention, composerMentionsForPrompt } from "./composer/composer-mention-bindings.js";
+import {
+  bindComposerMention,
+  composerMentionsForPrompt,
+} from "./composer/composer-mention-bindings.js";
 import {
   buildComposerMentionOptions,
   resolveComposerSendPlan,

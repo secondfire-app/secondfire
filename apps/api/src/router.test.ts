@@ -1,4 +1,3 @@
-import { UNAVAILABLE_SUBSCRIPTION_MESSAGE } from "@rakazo/contracts";
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -14,6 +13,7 @@ import {
 import * as adapters from "@rakazo/adapters";
 import { LocalAgentHomeStore, serializeModelSecret } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
+import { UNAVAILABLE_SUBSCRIPTION_MESSAGE } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "./router.js";

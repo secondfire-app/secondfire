@@ -1,10 +1,8 @@
-import { refreshKoalaAccessOnFrame } from "../../components/koala-access-data";
-import { queryClient } from "../../lib/query/query";
-import { refreshPersonCallsOnFrame } from "./koala-person-call-cache";
 import type { Bot, ChatAlert, ProductEvent } from "@rakazo/contracts";
 import { chatSnoozed } from "@rakazo/core";
 import type { RefObject } from "react";
 import { useCallback, useEffect, useRef } from "react";
+import { refreshKoalaAccessOnFrame } from "../../components/koala-access-data";
 import { computerUpdates } from "../../lib/computers/computer-updates";
 import {
   browserNotificationTag,
@@ -13,9 +11,11 @@ import {
 } from "../../lib/platform/browser-notifications";
 import { notificationIcon, prepareNotificationIcons } from "../../lib/platform/notification-icon";
 import { followStream } from "../../lib/query/follow-stream";
+import { queryClient } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
 import { isReadChangeKind, spaceChanged } from "../../lib/query/space-changes";
 import { organizationsChanged } from "../../lib/spaces/organizations";
+import { refreshPersonCallsOnFrame } from "./koala-person-call-cache";
 
 type PendingBrowserNotification = {
   event: Pick<ProductEvent, "id" | "type" | "threadId" | "botId" | "payload">;

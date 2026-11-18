@@ -1,7 +1,7 @@
 import type { PrismaClient } from "./database/client.js";
+import { runAsSystem } from "./database/row-security.js";
 import type { KoalaAccessScope } from "./koala-access.js";
 import { listMemoryReceipts } from "./koala-memory-receipts.js";
-import { runAsSystem } from "./database/row-security.js";
 
 /** Memory remains agent-wide. Its receipts survive, but private conversation references do not. */
 export function koalaChatMemoryReceipts(db: PrismaClient, scope: KoalaAccessScope, path: string) {

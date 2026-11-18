@@ -1,11 +1,5 @@
-import type { SecretStore } from "@rakazo/adapter-kit";
-import { modelProviderPolicy } from "@rakazo/adapters";
-import { validateStoredModelAuth } from "@rakazo/adapters";
-import { BRAND_NAME } from "@rakazo/contracts/brand";
-import { appliedModelRole } from "@rakazo/db";
-import { guardConsultantRpc } from "../consultant-access.js";
-import { koalaAccessRpcGuard } from "../koala-access-guard.js";
 import { implement, ORPCError } from "@orpc/server";
+import type { SecretStore } from "@rakazo/adapter-kit";
 import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
 import type { CatalogReads } from "@rakazo/adapters";
 import {
@@ -33,6 +27,7 @@ import {
   McpOAuthBroker,
   modelCredentialAuthKindsForSpace,
   modelCreditOfferings,
+  modelProviderPolicy,
   offeredCatalog,
   providerCatalogCache,
   providerLiveCatalogsForSpace,
@@ -42,6 +37,7 @@ import {
   spaceCanRunCatalogModel,
   validateConnectedModelChoice,
   validateCreditOfferingChoice,
+  validateStoredModelAuth,
   withLiveModelSettings,
   withXaiSubscriptionModels,
 } from "@rakazo/adapters";
@@ -62,7 +58,14 @@ import {
   modelSupportsRole,
   OPENAI_COMPATIBLE_PROVIDER_ID,
 } from "@rakazo/contracts";
-import { createGroupRepos, createRepos, recordSecurityEvent, runAsTenant } from "@rakazo/db";
+import { BRAND_NAME } from "@rakazo/contracts/brand";
+import {
+  appliedModelRole,
+  createGroupRepos,
+  createRepos,
+  recordSecurityEvent,
+  runAsTenant,
+} from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import { procedureSecurityEvent } from "../auth/security-audit.js";
 import { createAgentImportServices } from "../bots/agent-import-services.js";
@@ -70,7 +73,9 @@ import { createAgentSkillsService } from "../bots/agent-skills.js";
 import { createBotRemoval } from "../bots/bot-removal.js";
 import { rosterChangeFor } from "../bots/roster-procedures.js";
 import { createTaughtSkillsService } from "../bots/taught-skills.js";
+import { guardConsultantRpc } from "../consultant-access.js";
 import { createMcpServers } from "../integrations/mcp-servers.js";
+import { koalaAccessRpcGuard } from "../koala-access-guard.js";
 import { createModelConnector, prepareAllowedThinkingLevels } from "../models/model-credentials.js";
 import type { RouterDeps } from "../router.js";
 import { createRoutineAnnouncer } from "../routines/routines.js";

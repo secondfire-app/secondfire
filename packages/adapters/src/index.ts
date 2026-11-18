@@ -84,6 +84,14 @@ export * from "./integrations/integration-provider-settings.js";
 export * from "./integrations/plugin-connectors.js";
 export * from "./integrations/plugin-marketplace.js";
 export * from "./integrations/third-party-connector-emulator.js";
+export { koalaApprovalPreference, koalaDefaultApprovalMode } from "./koala-approval-default.js";
+export * from "./koala-chat-model.js";
+export * from "./koala-check-judge.js";
+export * from "./koala-check-model.js";
+export * from "./koala-check-trial.js";
+export * from "./koala-checks-service.js";
+export * from "./koala-use-file-browser.js";
+export * from "./koala-use-file-cleanup.js";
 export * from "./locks/advisory-lock.js";
 export * from "./mcp/mcp-connector.js";
 export * from "./mcp/mcp-emulator.js";
@@ -118,6 +126,7 @@ export {
   approvedModelCreditSeesImages,
   availableModelCreditOfferings,
 } from "./model-credits/routing.js";
+export * from "./model-provider-policy.js";
 export * from "./models/ai-consent.js";
 export { hostedModelCreditObserver } from "./models/credits/model-credit-observer.js";
 export * from "./models/credits/model-credit-reconciler.js";
@@ -277,6 +286,8 @@ export {
   vaultItemsUnderOlderKeys,
 } from "./secrets/vault/vault-values.js";
 export * from "./secrets/wrapped-env.js";
+export { type SpaceMemoryConfig, spaceMemoryFromEnv } from "./space-memory-config.js";
+export { SpaceMemoryConnector } from "./space-memory-connector.js";
 export * from "./storage/artifact-store-factory.js";
 export * from "./storage/artifacts.js";
 export * from "./storage/home.js";
@@ -306,15 +317,4 @@ export * from "./webhooks/audit-forwarding.js";
 export * from "./webhooks/destination-emulator.js";
 export * from "./webhooks/github-webhook-emulator.js";
 export * from "./webhooks/inbound-delivery.js";
-export { koalaApprovalPreference, koalaDefaultApprovalMode } from "./koala-approval-default.js";
-export * from "./koala-chat-model.js";
-export * from "./koala-check-judge.js";
-export * from "./koala-check-model.js";
-export * from "./koala-check-trial.js";
-export * from "./koala-checks-service.js";
-export * from "./koala-use-file-browser.js";
-export * from "./koala-use-file-cleanup.js";
-export * from "./model-provider-policy.js";
-export { type SpaceMemoryConfig, spaceMemoryFromEnv } from "./space-memory-config.js";
-export { SpaceMemoryConnector } from "./space-memory-connector.js";
 export { withXaiSubscriptionModels } from "./xai-subscription-catalog.js";

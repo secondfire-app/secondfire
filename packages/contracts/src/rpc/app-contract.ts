@@ -1,15 +1,3 @@
-import { awaySummaryContract } from "../away-summary.js";
-import {
-  consultantAdminContract,
-  consultantContract,
-  consultantSharesContract,
-} from "../consultant.js";
-import { koalaAccessContract } from "../koala-access-rpc.js";
-import { koalaChatsContract } from "../koala-chats.js";
-import { koalaChecksContract } from "../koala-checks.js";
-import { memoryReceiptsContract } from "../koala-memory-receipts.js";
-import { memorySheetsContract } from "../memory-sheets.js";
-import { personCallsContract } from "../koala-person-calls.js";
 import type {
   AnyContractProcedure,
   InferContractRouterInputs,
@@ -17,11 +5,23 @@ import type {
 } from "@orpc/contract";
 import { accountRpc } from "../account/account-rpc.js";
 import { artifactsRpc } from "../artifacts/artifacts-rpc.js";
+import { awaySummaryContract } from "../away-summary.js";
 import { billingRpc } from "../billing/billing-rpc.js";
 import { botsRpc } from "../bots/bots-rpc.js";
 import { serverRpc } from "../clients/server-rpc.js";
 import { computersRpc } from "../computers/computers-rpc.js";
+import {
+  consultantAdminContract,
+  consultantContract,
+  consultantSharesContract,
+} from "../consultant.js";
 import { integrationsRpc } from "../integrations/integrations-rpc.js";
+import { koalaAccessContract } from "../koala-access-rpc.js";
+import { koalaChatsContract } from "../koala-chats.js";
+import { koalaChecksContract } from "../koala-checks.js";
+import { memoryReceiptsContract } from "../koala-memory-receipts.js";
+import { personCallsContract } from "../koala-person-calls.js";
+import { memorySheetsContract } from "../memory-sheets.js";
 import { modelsRpc } from "../models/models-rpc.js";
 import { routinesRpc } from "../routines/routines-rpc.js";
 import { runsRpc } from "../runs/runs-rpc.js";

@@ -2,9 +2,9 @@ import type { ComputerRef } from "@rakazo/adapter-kit";
 import { runAsSystem } from "@rakazo/db";
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { FakeSandboxProvider } from "./providers/computer/fake/fake-sandbox.js";
 import { koalaUseBrowserList } from "./koala-use-file-browser.js";
 import { koalaUseListFiles } from "./koala-use-files.js";
+import { FakeSandboxProvider } from "./providers/computer/fake/fake-sandbox.js";
 
 const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
 suite("Koala review: listing work is bounded per request", () => {

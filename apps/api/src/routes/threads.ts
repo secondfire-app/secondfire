@@ -1,4 +1,3 @@
-import { personCallModelVerdicts } from "../koala-person-call-send.js";
 import { ORPCError } from "@orpc/server";
 import { createAdapterContext, runJobKey } from "@rakazo/adapter-kit";
 import { getActiveTeachingSession, settleCallRequest, wakeRun } from "@rakazo/adapters";
@@ -33,6 +32,7 @@ import { getLogger } from "@rakazo/logging";
 import { HANG_UP_PROMPT } from "../bots/hidden-turns.prompt.js";
 import { assertTeachingSendAllowed } from "../bots/taught-skills.js";
 import { answerComputerRequest } from "../computers/computer-control.js";
+import { personCallModelVerdicts } from "../koala-person-call-send.js";
 import type { RouterDeps } from "../router.js";
 import {
   createRoutineTestRun,

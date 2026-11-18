@@ -737,7 +737,6 @@ describe("threads.endCall", () => {
   });
 });
 
-
 // Existing router fixtures model one migrated, readable primary conversation.
 // Multi-chat selection and authorization use the real service in PostgreSQL tests.
 vi.mock("../threads/thread-target.js", async (original) => {

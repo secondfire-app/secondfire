@@ -1,5 +1,3 @@
-import { koalaUseOrigin } from "@rakazo/db";
-import { koalaUseWriteFile } from "../../koala-use-files.js";
 import {
   DEFAULT_CONTEXT_STRATEGY,
   historyCompactJob,
@@ -13,7 +11,9 @@ import {
   redactSecrets,
   withoutLastToolStepNotes,
 } from "@rakazo/core";
+import { koalaUseOrigin } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
+import { koalaUseWriteFile } from "../../koala-use-files.js";
 import {
   answeredSteeringMessageIds,
   retainsConversationTurn,
@@ -86,7 +86,8 @@ export async function conversationRetentionMessages(
   ctx: RunContext,
 ): Promise<string[] | undefined> {
   const { run, thread } = ctx;
-  if (ctx.memory.semantic && (await koalaUseOrigin(ctx.deps.prisma, ctx.context))?.chatScoped) return undefined;
+  if (ctx.memory.semantic && (await koalaUseOrigin(ctx.deps.prisma, ctx.context))?.chatScoped)
+    return undefined;
   if (
     !retainsConversationTurn({
       trigger: run.trigger,

@@ -5,9 +5,9 @@ import { performance } from "node:perf_hooks";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb } from "./database/client.js";
+import { runAsTenant } from "./database/row-security.js";
 import { createKoalaChatsTestDatabase } from "./koala-chats.test-support.js";
 import { createKoalaChatsService } from "./koala-chats-service.js";
-import { runAsTenant } from "./database/row-security.js";
 
 const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
 

@@ -1,8 +1,8 @@
 import type { PrismaClient } from "./database/client.js";
-import type { KoalaAccessScope } from "./koala-access.js";
-import { koalaBotAccessMap } from "./koala-access-facets.js";
 import { runAsSystem } from "./database/row-security.js";
 import { IsolationError } from "./database/scope.js";
+import type { KoalaAccessScope } from "./koala-access.js";
+import { koalaBotAccessMap } from "./koala-access-facets.js";
 
 type Db = Pick<PrismaClient, "$queryRaw">;
 

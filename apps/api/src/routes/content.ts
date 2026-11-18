@@ -1,10 +1,7 @@
-import { readKoalaAppearance } from "@rakazo/contracts";
-import { koalaRequireWritableArtifactFamily } from "@rakazo/db";
-import { koalaRequireWritableThread } from "@rakazo/db";
 import type { UsageOperationKind } from "@rakazo/adapter-kit";
 import { planLimitsReader, readMemberPlanLimits, resolveBotWorkspacePath } from "@rakazo/adapters";
 import type { ExportManifest } from "@rakazo/contracts";
-import { attachmentMaxBytes, resolveBotAvatarSet } from "@rakazo/contracts";
+import { attachmentMaxBytes, readKoalaAppearance, resolveBotAvatarSet } from "@rakazo/contracts";
 import {
   AttachmentValidationError,
   ClientError,
@@ -12,7 +9,14 @@ import {
   wallClock,
   zonedDateTime,
 } from "@rakazo/core";
-import { IsolationError, LISTED_ARTIFACT, Prisma, parseComputerMode } from "@rakazo/db";
+import {
+  IsolationError,
+  koalaRequireWritableArtifactFamily,
+  koalaRequireWritableThread,
+  LISTED_ARTIFACT,
+  Prisma,
+  parseComputerMode,
+} from "@rakazo/db";
 import { requireIdentityConfirmation } from "../auth/identity-confirmation.js";
 import {
   createOwnedArtifact,

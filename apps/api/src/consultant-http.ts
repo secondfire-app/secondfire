@@ -28,9 +28,15 @@ export function createConsultantBoundary(
   auth: Auth,
   env: { webOrigin: string; passwordAuth?: boolean; breachedPasswordCheck?: boolean },
   clientIp: (c: Context) => string | undefined,
-  readSession: (request: Request, disableRefresh: boolean) => Promise<Session> = (request, disableRefresh) => auth.api.getSession({ headers: request.headers, query: { disableRefresh } }),
+  readSession: (request: Request, disableRefresh: boolean) => Promise<Session> = (
+    request,
+    disableRefresh,
+  ) => auth.api.getSession({ headers: request.headers, query: { disableRefresh } }),
 ) {
-  const sessions = new AsyncLocalStorage<{ disableRefresh: boolean; cache?: WeakMap<Request, Promise<Session>> }>();
+  const sessions = new AsyncLocalStorage<{
+    disableRefresh: boolean;
+    cache?: WeakMap<Request, Promise<Session>>;
+  }>();
   const fresh = <T>(work: () => Promise<T>, disableRefresh = false) =>
     withConsultantRequest(() => {
       const scope = { disableRefresh, cache: new WeakMap<Request, Promise<Session>>() } as {

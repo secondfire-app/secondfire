@@ -1,4 +1,3 @@
-import { DefaultTranscriptionError } from "../default-transcription.js";
 import { ORPCError } from "@orpc/server";
 import { VoiceAccountError } from "@rakazo/adapter-kit";
 import { NoVoiceConfigured } from "@rakazo/adapters";
@@ -10,6 +9,7 @@ import { getLogger } from "@rakazo/logging";
 import { markExpectedFailure } from "@rakazo/logging/hono";
 import type { Context } from "hono";
 import { clientErrorStatus } from "../client-error-status.js";
+import { DefaultTranscriptionError } from "../default-transcription.js";
 
 /** Spent credit is 402; any other refusal is 403, never 401, which clients read as a lost session. */
 export function voiceAccountErrorStatus(code: VoiceAccountErrorCode | undefined) {

@@ -251,7 +251,13 @@ export function providerFor(
   options: Partial<ConstructorParameters<typeof IncusSandboxProvider>[0]> = {},
 ) {
   return new IncusSandboxProvider(
-    { url: "https://incus.test:8443", clientCert: "cert", clientKey: "key", computerImage: "localhost/koala-local/computer:edge", ...options },
+    {
+      url: "https://incus.test:8443",
+      clientCert: "cert",
+      clientKey: "key",
+      computerImage: "localhost/koala-local/computer:edge",
+      ...options,
+    },
     fake,
   );
 }

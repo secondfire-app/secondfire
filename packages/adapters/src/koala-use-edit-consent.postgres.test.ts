@@ -6,7 +6,10 @@ import type { RunContext } from "./runs/assembly/run-context.js";
 import type { ToolCall } from "./runs/tools/run-tool-gate.js";
 import type { ToolRequest } from "./runs/tools/run-tool-request.js";
 import { taskTools } from "./runs/tools/run-tools-tasks.js";
-import { addScratchpadItemFromTool, listScratchpadItemsFromTool } from "./tasks/scratchpad-tools.js";
+import {
+  addScratchpadItemFromTool,
+  listScratchpadItemsFromTool,
+} from "./tasks/scratchpad-tools.js";
 import { createTicket, getTicket } from "./tasks/ticket-tools.js";
 
 const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;

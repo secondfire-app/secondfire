@@ -1,8 +1,13 @@
-import { ChatModelNoticeSchema, ChatModelRequestSchema, ChatModelSaveSchema, ChatModelViewSchema } from "../koala-chat-model.js";
 import { oc } from "@orpc/contract";
 import * as z from "zod";
 import { AnalyticsSurface } from "../account/analytics.js";
 import { Id, ThinkingLevelSchema } from "../ids.js";
+import {
+  ChatModelNoticeSchema,
+  ChatModelRequestSchema,
+  ChatModelSaveSchema,
+  ChatModelViewSchema,
+} from "../koala-chat-model.js";
 import { SettingsScopeSchema, settingsScopeInput } from "../settings-scope.js";
 import {
   ModelApiProtocolSchema,

@@ -76,6 +76,20 @@ describe.skipIf(!enabled)("MCP catalog connect (PostgreSQL, offline providers)",
           createdByUserId: userId,
         },
       });
+      const createdAt = new Date();
+      await prisma.member.create({
+        data: { id: `${organizationId}-member`, organizationId, userId, role: "owner", createdAt },
+      });
+      await prisma.spaceMember.create({
+        data: {
+          id: `${spaceId}-member`,
+          spaceId,
+          organizationId,
+          userId,
+          role: "owner",
+          createdAt,
+        },
+      });
       botId = (
         await prisma.bot.create({ data: { spaceId, userId, name: "Researcher", color: "blue" } })
       ).id;

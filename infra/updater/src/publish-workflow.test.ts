@@ -21,7 +21,7 @@ describe("image publish action", () => {
 
 it("keeps all publish workflows and Depot disabled", () => {
   for (const dir of [".github/workflows", ".depot/workflows"]) {
-    for (const name of ["publish-server-image.yml","ci.yml","test-suites.yml"]) {
+    for (const name of ["publish-server-image.yml", "ci.yml", "test-suites.yml"]) {
       expect(existsSync(path.resolve(import.meta.dirname, "../../..", dir, name))).toBe(false);
     }
   }

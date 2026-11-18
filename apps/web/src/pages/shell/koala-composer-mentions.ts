@@ -2,8 +2,8 @@ import { useLingui } from "@lingui/react/macro";
 import type { ComposerMention } from "@rakazo/core";
 import { withPersonMentionOptions } from "@rakazo/core";
 import { useMemo } from "react";
-import { useComposerPeople } from "./koala-person-calls";
 import { useComposerMentions } from "./composer/use-composer-mentions";
+import { useComposerPeople } from "./koala-person-calls";
 
 export function usePersonComposerMentions(
   props: Parameters<typeof useComposerMentions>[0] & {

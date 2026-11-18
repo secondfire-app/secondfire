@@ -1,4 +1,3 @@
-import { UNAVAILABLE_SUBSCRIPTION_MESSAGE } from "@rakazo/contracts";
 import { createRouterClient } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import * as adapters from "@rakazo/adapters";
@@ -10,6 +9,7 @@ import {
   serializeModelSecret,
 } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
+import { UNAVAILABLE_SUBSCRIPTION_MESSAGE } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "../router.js";

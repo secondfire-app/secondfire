@@ -9,11 +9,11 @@ import {
   readKoalaAppearance,
 } from "@rakazo/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createRepos } from "./bots/bot-repository.js";
 import { commitBotUpdate } from "./bots/bot-update.js";
 import { createDb } from "./database/client.js";
-import { provisionMessagingIdentity } from "./messaging/messaging.js";
-import { createRepos } from "./bots/bot-repository.js";
 import { asSystem, runAsSystem, runAsTenant } from "./database/row-security.js";
+import { provisionMessagingIdentity } from "./messaging/messaging.js";
 import { createSpaceForMember } from "./spaces/spaces.js";
 
 const describePostgres =

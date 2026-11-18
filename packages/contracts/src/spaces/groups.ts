@@ -1,7 +1,7 @@
-import { KoalaAppearanceSchema } from "../koala-appearance.js";
 import * as z from "zod";
 import { BotAvatarSetSchema } from "../bots/bot-avatar.js";
 import { Id } from "../ids.js";
+import { KoalaAppearanceSchema } from "../koala-appearance.js";
 import { ThreadMessageSchema } from "../threads/thread-message.js";
 
 export const GroupMemberSchema = z.object({

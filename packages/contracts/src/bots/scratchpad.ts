@@ -1,6 +1,6 @@
-import { KoalaUseOriginLabelSchema } from "../koala-use-ui.js";
 import * as z from "zod";
 import { Id } from "../ids.js";
+import { KoalaUseOriginLabelSchema } from "../koala-use-ui.js";
 
 export const ScratchpadItemStatusSchema = z.enum(["open", "parked", "done"]);
 

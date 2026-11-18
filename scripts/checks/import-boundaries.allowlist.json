@@ -2,9 +2,10 @@
   "leaf": [],
   "core": [],
   "app": [
+    "packages/testkit/src/koala-access.postgres.test.ts -> ../../../apps/api/src/koala-access-computer.js",
     "packages/testkit/src/runtime/pi-image-file.postgres.test.ts -> ../../../../apps/api/src/app.ts"
   ],
-  "testkit": [],
+  "testkit": ["scripts/koala-test-setup.ts -> ../packages/testkit/src/consultant-fixtures.js"],
   "relative": [
     "apps/api/src/account/account-deletion.postgres.test.ts -> ../../../../packages/adapters/src/storage/object-storage.test-support.js",
     "apps/api/src/auth/desktop-host-choice.postgres.test.ts -> ../../../../packages/testkit/src/index.js",
@@ -16,11 +17,20 @@
     "apps/api/src/computers/home-retention.postgres.test.ts -> ../../../../packages/adapters/src/storage/object-storage.test-support.js",
     "apps/api/src/content/board-app.postgres.test.ts -> ../../../../packages/testkit/src/index.js",
     "apps/api/src/http/health.test.ts -> ../../../../packages/adapters/src/secrets/secret-store-fake.js",
+    "apps/api/src/koala-person-calls.test.ts -> ../../../packages/db/src/koala-chats-guards.js",
+    "apps/api/src/koala-use-review-calls.postgres.test.ts -> ../../../packages/adapters/src/koala-use-wake-prompt.test-support.js",
+    "apps/api/src/koala-use-review-export.postgres.test.ts -> ../../../packages/adapters/src/memory/memory-context.js",
+    "apps/api/src/koala-use-review-export.postgres.test.ts -> ../../../packages/adapters/src/tasks/scratchpad-tools.js",
+    "apps/api/src/koala-use-review-export.postgres.test.ts -> ../../../packages/adapters/src/tasks/ticket-tools.js",
     "apps/api/src/messaging/team-chat-bridge.test.ts -> ../../../../packages/adapters/src/storage/thread-artifacts.js",
     "apps/api/src/router-test-support.ts -> ../../../packages/adapters/src/models/model-roles.test-support.js",
+    "apps/api/src/space-memory-list.test.ts -> ../../../packages/adapters/src/space-memory-connector.js",
+    "apps/api/src/space-memory-list.test.ts -> ../../../packages/adapters/src/space-memory-test-support.js",
     "apps/api/src/spaces/organizations.postgres.test.ts -> ../../../../packages/adapters/src/storage/object-storage.test-support.js",
+    "apps/api/src/threads/thread-image-admission.test.ts -> ../../../../packages/db/src/koala-chats-guards.js",
     "apps/api/src/threads/thread-lock-budget.postgres.test.ts -> ../../../../packages/adapters/src/bots/child-bots.js",
     "apps/api/src/threads/thread-lock-budget.postgres.test.ts -> ../../../../packages/adapters/src/runs/assembly/run-messages.js",
+    "apps/api/src/threads/thread-target.test.ts -> ../../../../packages/db/src/koala-chats-guards.js",
     "apps/api/src/threads/upload-limit.postgres.test.ts -> ../../../../packages/testkit/src/discard-bot-intro.js",
     "apps/api/src/threads/upload-limit.postgres.test.ts -> ../../../../packages/testkit/src/index.js",
     "apps/api/src/webhooks/webhook.test.ts -> ../../../../packages/adapters/src/secrets/secret-store-fake.js",
@@ -32,6 +42,7 @@
     "apps/web/e2e/chat/readable-names.spec.ts -> ../../../../packages/db/src/index",
     "apps/web/e2e/computers/computer-provider-settings.spec.ts -> ../../../../packages/adapters/src/providers/computer/fake/fake-computer-settings.test-support",
     "apps/web/e2e/fixtures/agent-connection-approval.tsx -> ../../../../packages/adapters/src/approvals/approval-ask",
+    "apps/web/e2e/fixtures/koala-approval.tsx -> ../../../../packages/adapters/src/approvals/approval-ask",
     "apps/web/e2e/pages/page-gallery.spec.ts -> ../../../../packages/page-kit/src/compile",
     "apps/web/e2e/pages/page-gallery.spec.ts -> ../../../../packages/page-kit/src/runtime-build",
     "apps/web/src/lib/italian-catalog.test.ts -> ../../../../packages/i18n/italian-exceptions.json",
@@ -50,12 +61,15 @@
     "packages/testkit/src/cli/approval-eval.ts -> ../../../adapters/src/runtime/pi/pi-runtime.ts",
     "packages/testkit/src/cli/evals.ts -> ../../../adapters/src/runtime/pi/pi-runtime.ts",
     "packages/testkit/src/cli/process.ts -> ../../../../scripts/pnpm.mjs",
+    "packages/testkit/src/consultant.postgres.test.ts -> ../../auth/src/index.js",
     "packages/testkit/src/evals/cache-budget.test.ts -> ../../../adapters/src/runtime/pi/usage/pi-usage.js",
     "packages/testkit/src/history/history-compaction-pi.test.ts -> ../../../adapters/src/runtime/context/history-compaction.js",
     "packages/testkit/src/history/history-context.test.ts -> ../../../adapters/src/runtime/context/context-selection.js",
     "packages/testkit/src/infra/dev-database.test.ts -> ../../../../scripts/dev-branch-databases.ts",
     "packages/testkit/src/infra/disposable-database-env.test.ts -> ../../../db/prisma.config.js",
     "packages/testkit/src/infra/railway-environment.test.ts -> ../../../../infra/railway/sandbox-environment.mjs",
+    "packages/testkit/src/koala-access.postgres.test.ts -> ../../../apps/api/src/koala-access-computer.js",
+    "packages/testkit/src/koala-access.postgres.test.ts -> ../../adapters/src/koala-access-execution.js",
     "packages/testkit/src/product/agent-import.postgres.test.ts -> ../../../adapters/src/memory/memory-context.ts",
     "packages/testkit/src/product/agent-import.postgres.test.ts -> ../../../logging/src/index.js",
     "packages/testkit/src/product/agent-import.postgres.test.ts -> ../../../memory/src/index.ts",
@@ -78,7 +92,12 @@
     "packages/testkit/src/runtime/pi-runtime-checkpoint.test.ts -> ../../../adapters/src/tools/builtin.tool-definition.js",
     "packages/testkit/src/screenshots/mobile-screenshots-env.test.ts -> ../../../db/prisma.config.js",
     "scripts/agent-import-defaults.mjs -> ../packages/core/src/agent-import/stock.ts",
-    "scripts/build-server.mjs -> ../packages/core/src/node/prompt-source-version.ts"
+    "scripts/build-server.mjs -> ../packages/core/src/node/prompt-source-version.ts",
+    "scripts/koala-icons.mts -> ../packages/core/src/koala-forms.ts",
+    "scripts/koala-test-setup.ts -> ../apps/api/src/consultant-access.js",
+    "scripts/koala-test-setup.ts -> ../packages/adapters/src/runs/executor/executor.js",
+    "scripts/koala-test-setup.ts -> ../packages/auth/src/index.js",
+    "scripts/koala-test-setup.ts -> ../packages/testkit/src/consultant-fixtures.js"
   ],
   "exports": [],
   "runtime": [],
@@ -95,8 +114,6 @@
     "packages/adapters/src/providers/web/keyless-http/keyless-http-web.test.ts -> ../fake/fake-web.js"
   ],
   "undeclared": [],
-  "unused": [
-    "packages/ui-web/package.json -> @rakazo/ui-tokens"
-  ],
+  "unused": ["packages/ui-web/package.json -> @rakazo/ui-tokens"],
   "lazy": []
 }

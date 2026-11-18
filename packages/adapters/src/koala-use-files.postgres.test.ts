@@ -23,8 +23,8 @@ import { attachmentComputerPath } from "@rakazo/core";
 import { runAsSystem } from "@rakazo/db";
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { FakeSandboxProvider } from "./providers/computer/fake/fake-sandbox.js";
 import { koalaUseConsentedCall, koalaUsePrepareConsent } from "./koala-use-consent.js";
+import { FakeSandboxProvider } from "./providers/computer/fake/fake-sandbox.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
 import type { ToolCall } from "./runs/tools/run-tool-gate.js";
 import type { ToolRequest } from "./runs/tools/run-tool-request.js";
@@ -34,7 +34,9 @@ import { materializeCurrentTurnFiles } from "./storage/thread-artifacts.js";
 import type { RunWorkspace } from "./tools/workspace-file-tools.js";
 import { listFilesFromTool, readFileFromTool } from "./tools/workspace-file-tools.js";
 
-vi.mock("./runs/tools/run-tools-computer.js", () => ({ recordComputerAction: vi.fn(async () => undefined) }));
+vi.mock("./runs/tools/run-tools-computer.js", () => ({
+  recordComputerAction: vi.fn(async () => undefined),
+}));
 const sent = vi.hoisted(() =>
   vi.fn(async () => ({ ok: true, botId: "invented-peer", name: "Peer", note: "Sent" })),
 );

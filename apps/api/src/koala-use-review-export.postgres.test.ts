@@ -17,7 +17,12 @@ import { loadAgentMemoryContext } from "../../../packages/adapters/src/memory/me
 import { addScratchpadItemFromTool } from "../../../packages/adapters/src/tasks/scratchpad-tools.js";
 import { commentTicket, createTicket } from "../../../packages/adapters/src/tasks/ticket-tools.js";
 import { importAccount } from "./account/account-import.js";
-import { buildArchive, chunked, exportFiles, manifestFor } from "./account/account-import.test-support.js";
+import {
+  buildArchive,
+  chunked,
+  exportFiles,
+  manifestFor,
+} from "./account/account-import.test-support.js";
 import type { RouterDeps } from "./router.js";
 import { createRouter } from "./router.js";
 

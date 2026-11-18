@@ -4,7 +4,10 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { koalaUsePrepareConsent } from "./koala-use-consent.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
 import type { ToolRequest } from "./runs/tools/run-tool-request.js";
-import { addScratchpadItemFromTool, completeScratchpadItemFromTool } from "./tasks/scratchpad-tools.js";
+import {
+  addScratchpadItemFromTool,
+  completeScratchpadItemFromTool,
+} from "./tasks/scratchpad-tools.js";
 import { createTicket, updateTicket } from "./tasks/ticket-tools.js";
 
 const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;

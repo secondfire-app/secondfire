@@ -2,7 +2,9 @@ import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support
 import { expect, it, vi } from "vitest";
 import { notifyMemberMessage } from "./runs/lifecycle/run-notifications.js";
 
-vi.mock("./notifications/notification-identity.js", () => ({ notificationIdentity: async () => undefined }));
+vi.mock("./notifications/notification-identity.js", () => ({
+  notificationIdentity: async () => undefined,
+}));
 vi.mock("@rakazo/db", async (original) => ({
   ...(await original<typeof import("@rakazo/db")>()),
   countUnreadInboxChats: async () => 1,

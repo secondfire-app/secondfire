@@ -2,7 +2,10 @@ import { runAsSystem, runAsTenant } from "@rakazo/db";
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loadAgentScratchpadContext } from "./runtime/context/scratchpad-context.js";
-import { addScratchpadItemFromTool, listScratchpadItemsFromTool } from "./tasks/scratchpad-tools.js";
+import {
+  addScratchpadItemFromTool,
+  listScratchpadItemsFromTool,
+} from "./tasks/scratchpad-tools.js";
 import { loadAgentTicketContext } from "./tasks/ticket-context.js";
 import { commentTicket, createTicket, getTicket, listBoardTickets } from "./tasks/ticket-tools.js";
 

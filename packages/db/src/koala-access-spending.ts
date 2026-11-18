@@ -1,5 +1,9 @@
 import type { Prisma } from "./database/client.js";
-import { currentDbContext, runAsSystem, runAsSystemInTransaction } from "./database/row-security.js";
+import {
+  currentDbContext,
+  runAsSystem,
+  runAsSystemInTransaction,
+} from "./database/row-security.js";
 
 const REASON = "a person's own payments, whichever agent made them";
 

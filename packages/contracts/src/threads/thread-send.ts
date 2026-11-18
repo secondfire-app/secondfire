@@ -1,6 +1,6 @@
-import { PersonCallOnlyReceiptSchema, PersonMentionSchema } from "../koala-person-calls.js";
 import * as z from "zod";
 import { Id } from "../ids.js";
+import { PersonCallOnlyReceiptSchema, PersonMentionSchema } from "../koala-person-calls.js";
 import { ATTACHMENT_COUNT_CEILING } from "./attachments.js";
 import { REPLY_QUOTE_MAX_LENGTH, THREAD_MESSAGE_TEXT_MAX_LENGTH } from "./thread.js";
 

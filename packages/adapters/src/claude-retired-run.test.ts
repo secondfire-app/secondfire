@@ -3,8 +3,8 @@ import { UNAVAILABLE_SUBSCRIPTION_MESSAGE } from "@rakazo/contracts";
 import { normalizeRunError, userRunError } from "@rakazo/core";
 import { createLogger, createTestSink, getLogger, installLogger } from "@rakazo/logging";
 import { afterEach, expect, it, vi } from "vitest";
-import { PiAgentRuntime } from "./runtime/pi/pi-runtime.js";
 import { serializeTurnCheckpoint } from "./runs/turn/turn-checkpoint.js";
+import { PiAgentRuntime } from "./runtime/pi/pi-runtime.js";
 
 afterEach(() => vi.unstubAllGlobals());
 

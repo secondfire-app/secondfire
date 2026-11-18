@@ -1,4 +1,3 @@
-import { isConsultantAccount } from "@rakazo/db";
 import { expo } from "@better-auth/expo";
 import { passkey } from "@better-auth/passkey";
 import type {
@@ -22,6 +21,7 @@ import {
 import type { PrismaClient, SecurityEventType } from "@rakazo/db";
 import {
   bootstrapUserSpace,
+  isConsultantAccount,
   OwnedOrganizationHasMembersError,
   personalOrganizationIds,
   recordSecurityEvent,

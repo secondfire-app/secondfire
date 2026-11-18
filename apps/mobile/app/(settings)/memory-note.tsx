@@ -1,9 +1,11 @@
-import { isSpaceRulesDocument } from "@rakazo/contracts";
-import { SPACE_RULES_MAX_BYTES } from "@rakazo/contracts";
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import type { MemoryDocument } from "@rakazo/contracts";
-import { isDeletableMemoryDocument } from "@rakazo/contracts";
+import {
+  isDeletableMemoryDocument,
+  isSpaceRulesDocument,
+  SPACE_RULES_MAX_BYTES,
+} from "@rakazo/contracts";
 import { fetchFresh } from "@rakazo/core/query";
 import { useLocalSearchParams, usePreventRemove, useRouter } from "expo-router";
 import { useEffect, useState } from "react";

@@ -444,3 +444,10 @@ Audit delle integrazioni, due serie Vitest e prove PostgreSQL sull’unione comp
 | Aggiornamenti Compose                             | Intervallo impostato a zero e immagini del prodotto locali.                                                                                                                                                                                                                                |
 
 Il controllo dei tipi successivo a queste modifiche è passato in 24 pacchetti su 24 (`integrazione-audit-2.log`). La prima verifica PostgreSQL sul commit di unione ha completato 238 file in 40 gruppi; otto file hanno segnalato almeno un errore.
+
+
+## Compatibilità delle prove dopo la riorganizzazione
+
+Le prove delle connessioni MCP e della pulizia dei segreti assegnano esplicitamente il ruolo nello spazio ai dati sintetici. Quella sui segreti controlla anche che senza appartenenza non avvenga la rimozione. Il test delle chiamate private fornisce un elenco vuoto di colleghi quando simula una conversazione individuale. La prova dell’invito confronta l’oggetto con il marchio del fork.
+
+Sono stati documentati 20 riferimenti al codice di un altro pacchetto già presenti nel fork, confrontando sia il file chiamante sia il modulo importato prima della riorganizzazione. L’elenco verificabile è in `precedenti-import-turno2.json`. La prova sui lavori delegati controlla l’arrivo di una routine mentre la chat del chiamante è già aperta. Il controllo dei tipi copre anche queste modifiche.

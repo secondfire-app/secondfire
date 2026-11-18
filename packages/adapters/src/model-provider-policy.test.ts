@@ -1,7 +1,7 @@
 import { normalizeRunError } from "@rakazo/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buildModelConnectPlaintext } from "./models/model-connect.js";
 import { allowedModelProviderCatalog, modelProviderPolicy } from "./model-provider-policy.js";
+import { buildModelConnectPlaintext } from "./models/model-connect.js";
 import { serializeModelSecret } from "./models/model-secret.js";
 import { listPiCatalog } from "./runtime/pi/models/pi-models.js";
 import { PiOAuthLogins, resolveModelAuth } from "./runtime/pi/models/pi-oauth.js";

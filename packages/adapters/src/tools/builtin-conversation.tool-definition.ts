@@ -1,4 +1,3 @@
-import { BRAND_NAME } from "@rakazo/contracts/brand";
 import type { ConnectorTool } from "@rakazo/adapter-kit";
 import {
   BOT_MEMORY_MAX_BYTES,
@@ -9,6 +8,7 @@ import {
   SecretAskPurpose,
   SecretHttpRequest,
 } from "@rakazo/contracts";
+import { BRAND_NAME } from "@rakazo/contracts/brand";
 import { z } from "zod";
 import { messageUserMaxLength } from "../runs/lifecycle/user-progress.js";
 import { allowPrivateHttpSecretOrigins } from "../secrets/bot-secrets.js";

@@ -1,7 +1,7 @@
-import { KoalaAppearanceSchema } from "../koala-appearance.js";
 import * as z from "zod";
 import { ComputerModeSchema } from "../computers/computer.js";
 import { Id, ReplyModeSchema, ThinkingLevelSchema } from "../ids.js";
+import { KoalaAppearanceSchema } from "../koala-appearance.js";
 import { TEAM_CHAT_RULES_MAX_LENGTH } from "../threads/external-conversations.js";
 import { BotSettingsValuesSchema } from "../threads/message-blocks.js";
 import { AGENT_SECRET_NAME_PATTERN } from "./agent-secret-name.js";

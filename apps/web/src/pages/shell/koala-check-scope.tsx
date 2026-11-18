@@ -4,12 +4,12 @@ import { DropdownMenuItem } from "@rakazo/ui-web";
 import { Pencil } from "lucide-react";
 import type { ReactNode } from "react";
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
-import type { Panel } from "./right-panel-state";
 import { useKoalaChecksClient } from "./koala-check-data";
 import type { KoalaCheckDraft } from "./koala-check-dialog";
 import { KoalaCheckDialog } from "./koala-check-dialog";
 import { isCorrectableReply } from "./koala-check-format";
 import { useKoalaCheckOpener } from "./koala-check-opener";
+import type { Panel } from "./right-panel-state";
 
 /** Koala fork: the tabs of an agent's panel, the Checks tab included. */
 export function isBotPanelTab(

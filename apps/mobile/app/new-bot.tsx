@@ -1,4 +1,3 @@
-import { koalaRosterForSpace } from "../lib/inbox/create-inbox-bot";
 import { useLingui } from "@lingui/react/macro";
 import type { BotAvatarSet, KoalaAppearance, KoalaRosterLook } from "@rakazo/contracts";
 import {
@@ -25,7 +24,11 @@ import { cancelHeaderOptions } from "../components/native/sheet-header";
 import { selectedSpaceId } from "../lib/api/api";
 import { errorText } from "../lib/api/user-error";
 import type { InboxBotOutcome } from "../lib/inbox/create-inbox-bot";
-import { askForModelBeforeFirstBot, createInboxBot } from "../lib/inbox/create-inbox-bot";
+import {
+  askForModelBeforeFirstBot,
+  createInboxBot,
+  koalaRosterForSpace,
+} from "../lib/inbox/create-inbox-bot";
 import { openChatFromInbox } from "../lib/inbox/inbox-changes";
 import { useSideInsets } from "../lib/layout/side-insets";
 import { native, useMobileTokens } from "../lib/native/native";
@@ -150,7 +153,11 @@ export default function NewBot() {
     if (!trimmed) return;
     started.current = true;
     tappedIn.current = createdIn;
-    creation.run({ name: trimmed, ...newBotLookInput(avatarSet, look), ...koalaCreationLook(koalaAppearance, chosen) });
+    creation.run({
+      name: trimmed,
+      ...newBotLookInput(avatarSet, look),
+      ...koalaCreationLook(koalaAppearance, chosen),
+    });
   }
 
   return (

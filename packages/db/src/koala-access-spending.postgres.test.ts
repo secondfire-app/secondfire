@@ -1,12 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
-import { createDb } from "./database/client.js";
-import {
-  seedKoalaAgentGrant,
-  seedKoalaCompanyAdmin,
-  seedKoalaCompanyMember,
-} from "./koala-access-fixtures.test-support.js";
-import { asSystem, runAsSystem, runAsTenant } from "./database/row-security.js";
 import {
   checkPayment,
   recentPayments,
@@ -14,6 +7,13 @@ import {
   saveSpendingLimit,
   spendingStatus,
 } from "./billing/spending.js";
+import { createDb } from "./database/client.js";
+import { asSystem, runAsSystem, runAsTenant } from "./database/row-security.js";
+import {
+  seedKoalaAgentGrant,
+  seedKoalaCompanyAdmin,
+  seedKoalaCompanyMember,
+} from "./koala-access-fixtures.test-support.js";
 
 const databaseUrl = process.env.DATABASE_URL;
 const describePostgres = process.env.VERIFY_DATABASE && databaseUrl ? describe : describe.skip;

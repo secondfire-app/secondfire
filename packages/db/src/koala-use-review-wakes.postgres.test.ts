@@ -1,9 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { runAsSystem } from "./database/row-security.js";
 import { createKoalaUseFixture } from "./koala-use.test-support.js";
 import { koalaUseOrigin } from "./koala-use-origin.js";
 import { koalaUseRecordWakeSource } from "./koala-use-wakes.js";
-import { runAsSystem } from "./database/row-security.js";
 
 const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
 suite("Koala review: all wake triggers preserve the human/automatic boundary", () => {

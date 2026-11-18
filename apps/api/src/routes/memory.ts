@@ -1,6 +1,3 @@
-import { ensureSpaceRulesDocument } from "@rakazo/db";
-import { koalaFilterBotFacet } from "@rakazo/db";
-import { koalaUseLabelRows } from "@rakazo/db";
 import { ORPCError } from "@orpc/server";
 import { MemoryRevisionConflictError } from "@rakazo/adapter-kit";
 import {
@@ -13,7 +10,13 @@ import {
 } from "@rakazo/adapters";
 import { isDeletableMemoryDocument } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
-import { findSpaceMemoryConfig, IsolationError } from "@rakazo/db";
+import {
+  ensureSpaceRulesDocument,
+  findSpaceMemoryConfig,
+  IsolationError,
+  koalaFilterBotFacet,
+  koalaUseLabelRows,
+} from "@rakazo/db";
 import {
   disconnectMemoryProvider,
   persistMemoryProviderConfig,

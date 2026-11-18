@@ -102,3 +102,34 @@ describe("delegated authorization provenance", () => {
     expect(findFirst).not.toHaveBeenCalled();
   });
 });
+
+it("requires consent if an event enters the parent chat while a helper is running", async () => {
+  const findFirst = vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce({ id: "delivery" });
+  const trust = createRunTrustLoaders(
+    { prisma: { steeringMessage: { findFirst } } } as unknown as ExecutorDeps,
+    {
+      run: { userId: "member", spaceId: "space", trigger: "user" },
+      runId: "helper",
+      conversationRunId: "parent",
+      botId: "agent",
+      taskPrompt: "Check the note",
+      ownerStartedRun: true,
+      messagingChannelRun: false,
+      sourceMessage: null,
+      connectedPlugins: [],
+    },
+  );
+  expect(await trust.needsEventApproval()).toBe(false);
+  expect(await trust.needsEventApproval()).toBe(true);
+  expect(await trust.needsEventApproval()).toBe(true);
+  expect(findFirst).toHaveBeenCalledTimes(2);
+  expect(findFirst).toHaveBeenCalledWith({
+    where: {
+      runId: { in: ["helper", "parent"] },
+      claimedAt: { not: null },
+      originTrigger: "webhook",
+      NOT: { message: { blocks: { array_contains: [{ kind: "delivery", routineEvent: false }] } } },
+    },
+    select: { id: true },
+  });
+});

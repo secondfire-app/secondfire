@@ -1,4 +1,3 @@
-import { koalaAppearanceUpdate } from "@rakazo/contracts";
 import { ORPCError } from "@orpc/server";
 import {
   archiveBot,
@@ -42,6 +41,7 @@ import type {
 } from "@rakazo/contracts";
 import {
   BotSecretAuth,
+  koalaAppearanceUpdate,
   noneSkipped,
   readKoalaAppearance,
   resolveBotAvatarSet,

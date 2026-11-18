@@ -1,5 +1,3 @@
-import { isClaudeSubscriptionToken } from "@rakazo/contracts";
-import { UNAVAILABLE_SUBSCRIPTION_MESSAGE } from "@rakazo/contracts";
 import { ORPCError } from "@orpc/server";
 import {
   lockMcpOAuthMaterial,
@@ -9,7 +7,12 @@ import {
   wakeRun,
 } from "@rakazo/adapters";
 import type { Actor, McpOAuthClientKind } from "@rakazo/contracts";
-import { MCP_OAUTH_REDIRECT_MISMATCH, McpServerConfigInput } from "@rakazo/contracts";
+import {
+  isClaudeSubscriptionToken,
+  MCP_OAUTH_REDIRECT_MISMATCH,
+  McpServerConfigInput,
+  UNAVAILABLE_SUBSCRIPTION_MESSAGE,
+} from "@rakazo/contracts";
 import { ClientError, customMcpServerInput } from "@rakazo/core";
 import type { Prisma } from "@rakazo/db";
 import {

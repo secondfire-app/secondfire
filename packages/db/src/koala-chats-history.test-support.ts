@@ -1,7 +1,7 @@
 import type { Pool } from "pg";
 import { createDb } from "./database/client.js";
-import { createKoalaChatsTestDatabase } from "./koala-chats.test-support.js";
 import { asSystem } from "./database/row-security.js";
+import { createKoalaChatsTestDatabase } from "./koala-chats.test-support.js";
 
 /**
  * The retrieval SQL suite keeps its large corpus in temporary tables. SECURITY DEFINER

@@ -1,10 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { Client } from "pg";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createDb } from "./database/client.js";
-import { provisionMessagingIdentity } from "./messaging/messaging.js";
 import { createRepos } from "./bots/bot-repository.js";
+import { createDb } from "./database/client.js";
 import { asSystem, runAsSystem, runAsTenant } from "./database/row-security.js";
+import { provisionMessagingIdentity } from "./messaging/messaging.js";
 import { createSpaceForMember } from "./spaces/spaces.js";
 
 // The migration switches a trigger off, which only the owner of the tables may do.

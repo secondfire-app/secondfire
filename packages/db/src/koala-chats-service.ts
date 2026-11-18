@@ -10,10 +10,10 @@ import type {
 } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "./database/client.js";
-import type { KoalaAccessScope } from "./koala-access.js";
-import { koalaAccessForBot, koalaCompanyRole, requireKoalaBotAccess } from "./koala-access.js";
 import { runAsSystem } from "./database/row-security.js";
 import { IsolationError } from "./database/scope.js";
+import type { KoalaAccessScope } from "./koala-access.js";
+import { koalaAccessForBot, koalaCompanyRole, requireKoalaBotAccess } from "./koala-access.js";
 
 type Tx = Prisma.TransactionClient;
 type ChatRow = Omit<KoalaChatSummary, "updatedAt" | "createdAt"> & {

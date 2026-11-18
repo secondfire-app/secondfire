@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ProviderCatalogCache, providerLiveListsModel } from "./runtime/pi/models/pi-live-catalog.js";
+import {
+  ProviderCatalogCache,
+  providerLiveListsModel,
+} from "./runtime/pi/models/pi-live-catalog.js";
 import { listPiCatalog } from "./runtime/pi/models/pi-models.js";
 import { resolveRuntimeModel } from "./runtime/pi/pi-runtime-models.js";
 import { withXaiSubscriptionModels } from "./xai-subscription-catalog.js";

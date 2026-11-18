@@ -6,10 +6,10 @@ import type { KoalaAccessScope, PrismaClient } from "@rakazo/db";
 import { koalaAccessForBot, storedMessageBlocks } from "@rakazo/db";
 import { KOALA_BUILTIN_TOOL_CATEGORIES, koalaToolAllowed } from "./koala-access-tool-policy.js";
 import { koalaCompanyDisabledTools } from "./koala-access-tools.js";
-import { CATALOG_EXECUTE, CATALOG_LOAD, CATALOG_SEARCH } from "./tools/lazy-tool-catalog.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
 import type { ToolRequest } from "./runs/tools/run-tool-request.js";
 import { refusal } from "./runs/turn/tool-refusal.js";
+import { CATALOG_EXECUTE, CATALOG_LOAD, CATALOG_SEARCH } from "./tools/lazy-tool-catalog.js";
 
 export type KoalaRunScope = KoalaAccessScope & {
   botId: string;

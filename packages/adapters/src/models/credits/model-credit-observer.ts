@@ -1,4 +1,3 @@
-import { runAsSystem } from "@rakazo/db";
 import type { ModelCallObserver } from "@rakazo/adapter-kit";
 import { HOSTED_MODEL_CREDITS_REQUIRED_ERROR } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
@@ -7,6 +6,7 @@ import {
   organizationForMember,
   recordModelCreditReceipt,
   reserveModelCredits,
+  runAsSystem,
 } from "@rakazo/db";
 
 import { modelCreditOfferings, offeringUsage } from "../../model-credits/offerings.js";
@@ -43,29 +43,28 @@ export async function hostedModelCreditObserver(
             call.cacheWriteRetention,
           )
         : call.maxCostUsd;
-      const reservation = await runAsSystem("reserve credits for the authorized server model call", () => reserveModelCredits(
-        prisma,
-        membership.organizationId,
-        maximum ?? Number.NaN,
-        {
-          callId: call.callId,
-          userId: scope.userId,
-          spaceId: scope.spaceId,
-          runId: call.runId,
-          provider: call.provider,
-          model: call.modelId,
-          ...(offering
-            ? {
-                usage: offeringUsage(offering, {
-                  inputTokens: null,
-                  outputTokens: null,
-                  costUsd: null,
-                  usageSource: "pending",
-                })!,
-              }
-            : {}),
-        },
-      ));
+      const reservation = await runAsSystem(
+        "reserve credits for the authorized server model call",
+        () =>
+          reserveModelCredits(prisma, membership.organizationId, maximum ?? Number.NaN, {
+            callId: call.callId,
+            userId: scope.userId,
+            spaceId: scope.spaceId,
+            runId: call.runId,
+            provider: call.provider,
+            model: call.modelId,
+            ...(offering
+              ? {
+                  usage: offeringUsage(offering, {
+                    inputTokens: null,
+                    outputTokens: null,
+                    costUsd: null,
+                    usageSource: "pending",
+                  })!,
+                }
+              : {}),
+          }),
+      );
       if (offering) snapshots.set(reservation, offering);
       return reservation;
     },
@@ -78,15 +77,19 @@ export async function hostedModelCreditObserver(
         usageSource: "not-started",
       };
       const priced = offering ? offeringUsage(offering, receipt) : receipt;
-      await runAsSystem("persist the server model credit receipt", () => recordModelCreditReceipt(prisma, reservationId, priced));
+      await runAsSystem("persist the server model credit receipt", () =>
+        recordModelCreditReceipt(prisma, reservationId, priced),
+      );
       if (offering) snapshots.delete(reservationId);
       return priced ?? undefined;
     },
     onRequestId: async (id, providerRequestId) => {
-      await runAsSystem("record the model request identifier", () => prisma.modelCreditEntry.updateMany({
-        where: { id, providerRequestId: null },
-        data: { providerRequestId },
-      }));
+      await runAsSystem("record the model request identifier", () =>
+        prisma.modelCreditEntry.updateMany({
+          where: { id, providerRequestId: null },
+          data: { providerRequestId },
+        }),
+      );
     },
   };
 }

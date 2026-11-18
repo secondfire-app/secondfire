@@ -41,7 +41,12 @@ describePostgres("subagent computer coordination", () => {
           })
         : await prisma.thread.upsert({
             where: { primaryBotId: botId },
-            create: { spaceId: identity.spaceId, userId: identity.userId, botId, primaryBotId: botId },
+            create: {
+              spaceId: identity.spaceId,
+              userId: identity.userId,
+              botId,
+              primaryBotId: botId,
+            },
             update: {},
           });
     const task = await prisma.task.create({

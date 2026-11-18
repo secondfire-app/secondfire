@@ -2,8 +2,8 @@ import type { PrismaClient } from "@rakazo/db";
 import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { expect, it, vi } from "vitest";
 import { loadUserIncomingCalls } from "./calls/call-request.js";
-import type { ExecutorDeps } from "./runs/executor/executor-deps.js";
 import { notificationIdentity } from "./notifications/notification-identity.js";
+import type { ExecutorDeps } from "./runs/executor/executor-deps.js";
 import { notifyMemberMessage, notifyRun } from "./runs/lifecycle/run-notifications.js";
 
 vi.mock("@rakazo/db", async (original) => ({

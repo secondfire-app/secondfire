@@ -1,7 +1,7 @@
-import { DisabledBuiltinToolsSchema } from "../bots/builtin-tools.js";
 import * as z from "zod";
 import { BotSchema, BotSectionSchema } from "../bots/bot.js";
 import { BotAvatarSetSchema } from "../bots/bot-avatar.js";
+import { DisabledBuiltinToolsSchema } from "../bots/builtin-tools.js";
 import { NavLinkSchema } from "../clients/nav-links.js";
 import { Id } from "../ids.js";
 import { LabFeatureSchema } from "../labs.js";

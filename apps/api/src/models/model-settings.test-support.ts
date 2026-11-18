@@ -35,7 +35,9 @@ export function setupModelSettings(
   const credential = {
     id: "credential-one",
     userId: owner.userId,
-    provider: options.credentialProvider ?? (options.grok ? "xai" : options.compatible ? "openai-compatible" : "openrouter"),
+    provider:
+      options.credentialProvider ??
+      (options.grok ? "xai" : options.compatible ? "openai-compatible" : "openrouter"),
     label: "fixture",
     secretId: "secret-one",
     createdAt: new Date(0),

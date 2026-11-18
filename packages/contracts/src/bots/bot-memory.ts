@@ -1,6 +1,6 @@
-import { KoalaUseOriginLabelSchema } from "../koala-use-ui.js";
 import * as z from "zod";
 import { Id, MemoryScope } from "../ids.js";
+import { KoalaUseOriginLabelSchema } from "../koala-use-ui.js";
 
 /** The heading seeded when a bot is created, before it has learned anything. */
 export function initialBotMemory(name: string): string {

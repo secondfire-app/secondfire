@@ -14,10 +14,10 @@ import { dictation } from "../../src/lib/calls/dictation";
 import { activateUiLocale } from "../../src/lib/locale/i18n";
 import { rpc } from "../../src/lib/query/rpc";
 import { ChatHeader } from "../../src/pages/shell/chat/chat-header";
+import { Transcript } from "../../src/pages/shell/chat/transcript";
 import { Composer } from "../../src/pages/shell/composer/composer";
 import { KoalaChatViewport } from "../../src/pages/shell/koala-chat-viewport";
 import { ComposerModelPickerView } from "../../src/pages/shell/koala-composer-model";
-import { Transcript } from "../../src/pages/shell/chat/transcript";
 import "../../src/styles.css";
 
 // Invented data, actual composer and picker. No backend or provider is contacted.

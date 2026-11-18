@@ -1,5 +1,3 @@
-import { isClaudeSubscriptionToken } from "@rakazo/contracts";
-import { UNAVAILABLE_SUBSCRIPTION_MESSAGE } from "@rakazo/contracts";
 import { createHash } from "node:crypto";
 import { ORPCError } from "@orpc/server";
 import {
@@ -14,7 +12,11 @@ import {
   verifyMcpInstall,
 } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
-import { ConnectionSetupError } from "@rakazo/contracts";
+import {
+  ConnectionSetupError,
+  isClaudeSubscriptionToken,
+  UNAVAILABLE_SUBSCRIPTION_MESSAGE,
+} from "@rakazo/contracts";
 import { ClientError, comparePlugins, containsSecret, matchesPluginQuery } from "@rakazo/core";
 import type { Prisma } from "@rakazo/db";
 import { AVAILABILITY_SELECT, availableInSpace, itemSecretIn, spaceAvailability } from "@rakazo/db";

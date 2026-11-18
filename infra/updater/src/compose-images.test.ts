@@ -102,9 +102,7 @@ describe("the images compose file", () => {
     expect(updater?.env_file).toBeUndefined();
     expect(updater?.build).toBeUndefined();
     expect(updater?.networks).toEqual(["control"]);
-    expect(updater?.environment?.RAKAZO_AUTO_UPDATE_INTERVAL_HOURS).toBe(
-      "0",
-    );
+    expect(updater?.environment?.RAKAZO_AUTO_UPDATE_INTERVAL_HOURS).toBe("0");
     expect(updater?.environment?.RAKAZO_COMPOSE_FILE).toBe(
       interpolated("RAKAZO_COMPOSE_FILE", "docker-compose.images.yml"),
     );

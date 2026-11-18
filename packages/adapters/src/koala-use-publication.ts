@@ -5,11 +5,11 @@ import {
   koalaUseMemoryDraftPath,
   koalaUseOrigin,
 } from "@rakazo/db";
-import { sharedMemorySaveError } from "./tools/builtin.tool-definition.js";
 import { editMemory } from "./memory/memory-tools.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
 import type { ToolCall } from "./runs/tools/run-tool-gate.js";
 import type { ToolRequest } from "./runs/tools/run-tool-request.js";
+import { sharedMemorySaveError } from "./tools/builtin.tool-definition.js";
 
 type MemoryPublication = {
   kind: "memory";

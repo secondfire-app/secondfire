@@ -12,7 +12,10 @@ import { getLogger } from "@rakazo/logging";
 import { isModelProviderAllowed } from "./model-provider-policy.js";
 import { parseModelSecret } from "./models/model-secret.js";
 import type { ModelCredential } from "./models/model-selection.js";
-import { compatibleThinkingLevels, enabledOpenAiCompatibleModelIds } from "./models/model-selection.js";
+import {
+  compatibleThinkingLevels,
+  enabledOpenAiCompatibleModelIds,
+} from "./models/model-selection.js";
 import type { ModelCredentialAuthKind } from "./runtime/pi/models/pi-catalog-availability.js";
 import {
   catalogModelAvailableForAuth,

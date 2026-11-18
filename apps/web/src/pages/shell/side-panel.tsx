@@ -1,4 +1,3 @@
-import { isBotPanelTab } from "./koala-check-scope";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot, Group, ThreadSnapshot } from "@rakazo/contracts";
 import { Button } from "@rakazo/ui-web";
@@ -11,6 +10,7 @@ import type { RoutineList } from "../routines/RoutineList";
 import { CreateGroupForm, GroupSettings } from "../space/GroupPanel";
 import { AgentImportForm } from "./bots/agent-import";
 import { BotSettings } from "./bots/bot-panel";
+import { isBotPanelTab } from "./koala-check-scope";
 import { ResizableSidePanel } from "./resizable-side-panel";
 import type { Panel } from "./right-panel-state";
 import { firstThreadRoute } from "./use-shell-navigation";
