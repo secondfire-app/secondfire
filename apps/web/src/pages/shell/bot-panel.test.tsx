@@ -302,10 +302,13 @@ afterEach(async () => {
   i18n.activate("en");
 });
 
+// Koala, comparison v3 point B: an inner page has one way out, back to the card's home, where
+// the panel closes; a narrow screen is never left without a way out.
 it.each(["computer", "checks"] as const)(
-  "keeps a way to close the panel on the %s tab, which covers a narrow screen",
+  "goes back from the %s tab to the card's home, which closes the panel",
   async (view) => {
     const onClose = vi.fn();
+    const onViewChange = vi.fn();
     await act(async () => {
       root.render(
         <QueryClientProvider client={queryClient}>
@@ -313,6 +316,7 @@ it.each(["computer", "checks"] as const)(
             bot={bot("Billing")}
             view={view}
             onClose={onClose}
+            onViewChange={onViewChange}
             computer={<div>computer</div>}
             onSave={onSave}
             onExport={onExport}
@@ -322,11 +326,31 @@ it.each(["computer", "checks"] as const)(
       );
     });
     await act(flush);
-    const close = [
-      ...container.querySelectorAll<HTMLButtonElement>('button[aria-label="Close panel"]'),
-    ].find((button) => !button.closest("[hidden]"));
-    expect(close).toBeDefined();
-    await act(async () => close!.click());
+    const visible = (label: string) =>
+      [...container.querySelectorAll<HTMLButtonElement>(`button[aria-label="${label}"]`)].filter(
+        (button) => !button.closest("[hidden]"),
+      );
+    expect(visible("Close panel")).toHaveLength(0);
+    expect(visible("Back")).toHaveLength(1);
+    await act(async () => visible("Back")[0]!.click());
+    expect(onViewChange).toHaveBeenCalledWith("settings");
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <BotSettings
+            bot={bot("Billing")}
+            view="settings"
+            onClose={onClose}
+            onViewChange={onViewChange}
+            computer={<div>computer</div>}
+            onSave={onSave}
+            onExport={onExport}
+            onClear={() => undefined}
+          />
+        </QueryClientProvider>,
+      );
+    });
+    await act(async () => visible("Close panel")[0]!.click());
     expect(onClose).toHaveBeenCalledTimes(1);
   },
 );

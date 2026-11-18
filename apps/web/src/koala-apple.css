@@ -1857,6 +1857,42 @@ button[data-koala-card-row]:active {
 button[data-koala-card-row]:focus-visible {
   outline-offset: -3px;
 }
+/* An inner page of the card (comparison v3, point B): one way back and its own title, 17
+   semibold. The computer on its page: a white group, radius 18, no border; one row with the
+   agent's koala at 44 (asleep when the computer is), its state 17 and «Riattiva» or «Apri» in a
+   grey capsule 32 tall. */
+[data-koala-card-view-title] {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+[data-koala-computer-row] {
+  min-height: 60px;
+  gap: 13px;
+  padding: 8px 14px 8px 16px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--koala-card);
+  font-size: 17px;
+  line-height: 22px;
+}
+[data-koala-computer-row] > span:not([aria-hidden]) {
+  color: var(--foreground);
+}
+[data-slot="button"][data-koala-computer-key] {
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--koala-edit);
+  color: var(--foreground);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+[data-koala-computer-key]:not(:focus-visible) {
+  box-shadow: none;
+}
 /* «Modello» in «Come lavora» is the agent's own model choice (comparison v3, point A): its row
    is the original's picker, drawn as a card row; the thinking level, when the model has one,
    is a row under it. */
@@ -2136,7 +2172,7 @@ button[data-koala-card-row]:focus-visible {
   ) {
   flex-wrap: nowrap;
 }
-[data-koala-settings-edit] {
+[data-slot="button"][data-koala-settings-edit] {
   flex: none;
   height: 32px;
   padding-inline: 14px;

@@ -650,13 +650,27 @@ function BotManagementSettings({
           view === "settings" ? (
             headerButtons
           ) : (
+            // Koala, comparison v3 point B: an inner page has one way back, and its own title.
             <span data-koala-card-keys="">
               <KoalaCardBack onBack={() => onViewChange?.("settings")} />
-              {headerButtons}
             </span>
           )
         }
-        title={view === "settings" ? null : nameField}
+        title={
+          view === "settings" ? null : (
+            <span data-koala-card-view-title="">
+              {view === "computer" ? (
+                t`Computer`
+              ) : view === "routines" ? (
+                t`Routines`
+              ) : view === "pages" ? (
+                t`Pages`
+              ) : (
+                <KoalaChecksTabLabel botId={bot.id} />
+              )}
+            </span>
+          )
+        }
         end={moreMenu}
       />
       <Tabs

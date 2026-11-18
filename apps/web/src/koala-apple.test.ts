@@ -86,6 +86,22 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     "data-koala-card-settings",
     "[data-koala-card-settings]",
   ],
+  // The card's inner pages and its computer (comparison v3, point B).
+  [
+    "apps/web/src/pages/shell/bot-panel.tsx",
+    "data-koala-card-view-title",
+    "[data-koala-card-view-title]",
+  ],
+  [
+    "apps/web/src/pages/shell/computer-panel.tsx",
+    "data-koala-computer-row",
+    "[data-koala-computer-row]",
+  ],
+  [
+    "apps/web/src/pages/shell/computer-panel.tsx",
+    "data-koala-computer-key",
+    "[data-koala-computer-key]",
+  ],
   // An agent waiting for the person (decision G).
   [
     "apps/web/src/pages/shell/sidebar-roster.tsx",
