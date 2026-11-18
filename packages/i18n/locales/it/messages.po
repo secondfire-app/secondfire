@@ -2402,6 +2402,10 @@ msgstr "L'agente osserva, senza agire"
 msgid "Bot models"
 msgstr "Modelli degli agenti"
 
+#: apps/web/src/pages/shell/create-bot-dialog.tsx
+msgid "Bot name"
+msgstr "Nome dell’agente"
+
 #: apps/web/src/pages/shell/computer-overlay.tsx
 msgid "Bot screen"
 msgstr "Schermo dell'agente"
@@ -8455,7 +8459,6 @@ msgid "Name this routine."
 msgstr "Dai un nome a questa attività programmata."
 
 #: apps/mobile/app/new-bot.tsx
-#: apps/web/src/pages/shell/create-bot-dialog.tsx
 msgid "Name your Bot"
 msgstr "Dai un nome al tuo agente"
 
@@ -10581,7 +10584,6 @@ msgstr "Rimozione…"
 msgid "Rename"
 msgstr "Rinomina"
 
-#: apps/web/src/pages/shell/koala-chat-top.tsx
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "Rename {title}"
 msgstr "Rinomina {title}"

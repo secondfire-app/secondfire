@@ -2402,6 +2402,10 @@ msgstr "הבוט צופה ולא פועל"
 msgid "Bot models"
 msgstr "מודלים של בוטים"
 
+#: apps/web/src/pages/shell/create-bot-dialog.tsx
+msgid "Bot name"
+msgstr "שם הבוט"
+
 #: apps/web/src/pages/shell/computer-overlay.tsx
 msgid "Bot screen"
 msgstr "מסך הבוט"
@@ -8455,7 +8459,6 @@ msgid "Name this routine."
 msgstr "יש לתת שם לרוטינה."
 
 #: apps/mobile/app/new-bot.tsx
-#: apps/web/src/pages/shell/create-bot-dialog.tsx
 msgid "Name your Bot"
 msgstr "שם לבוט"
 
@@ -10581,7 +10584,6 @@ msgstr "מסיר…"
 msgid "Rename"
 msgstr "שינוי שם"
 
-#: apps/web/src/pages/shell/koala-chat-top.tsx
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "Rename {title}"
 msgstr "Rename {title}"

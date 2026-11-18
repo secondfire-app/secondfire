@@ -924,6 +924,12 @@ describe("koala-apple.css, Leonardo's comparison of the second look", () => {
     );
   });
 
+  it("15. leaves the new agent's name field without border or ring, the caret alone", () => {
+    expect(look).toMatch(
+      /\[data-koala-new-agent-name\]:focus,\s*\[data-koala-new-agent-name\]:focus-visible \{[^}]*box-shadow: none;/,
+    );
+  });
+
   it("5. fits the new-agent sheet: titles 10 and 5, a wide window at most the screen less 52", () => {
     expect(look).toMatch(
       /\[data-koala-new-agent\] \[data-testid="koala-look-rows"\] > fieldset \{[^}]*margin-block: 10px 0;/,

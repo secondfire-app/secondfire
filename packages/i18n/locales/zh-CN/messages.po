@@ -2402,6 +2402,10 @@ msgstr "Bot 只看不操作"
 msgid "Bot models"
 msgstr "Bot 模型"
 
+#: apps/web/src/pages/shell/create-bot-dialog.tsx
+msgid "Bot name"
+msgstr "机器人名称"
+
 #: apps/web/src/pages/shell/computer-overlay.tsx
 msgid "Bot screen"
 msgstr "Bot 屏幕"
@@ -8455,7 +8459,6 @@ msgid "Name this routine."
 msgstr "为此例行任务命名。"
 
 #: apps/mobile/app/new-bot.tsx
-#: apps/web/src/pages/shell/create-bot-dialog.tsx
 msgid "Name your Bot"
 msgstr "给 Bot 命名"
 
@@ -10581,7 +10584,6 @@ msgstr "正在移除…"
 msgid "Rename"
 msgstr "重命名"
 
-#: apps/web/src/pages/shell/koala-chat-top.tsx
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "Rename {title}"
 msgstr "Rename {title}"

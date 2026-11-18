@@ -2402,6 +2402,10 @@ msgstr "Bot obserwuje, bez wykonywania działań"
 msgid "Bot models"
 msgstr "Modele botów"
 
+#: apps/web/src/pages/shell/create-bot-dialog.tsx
+msgid "Bot name"
+msgstr "Nazwa bota"
+
 #: apps/web/src/pages/shell/computer-overlay.tsx
 msgid "Bot screen"
 msgstr "Ekran bota"
@@ -8455,7 +8459,6 @@ msgid "Name this routine."
 msgstr "Nadaj nazwę tej rutynie."
 
 #: apps/mobile/app/new-bot.tsx
-#: apps/web/src/pages/shell/create-bot-dialog.tsx
 msgid "Name your Bot"
 msgstr "Nazwij swojego bota"
 
@@ -10581,7 +10584,6 @@ msgstr "Usuwanie…"
 msgid "Rename"
 msgstr "Zmień nazwę"
 
-#: apps/web/src/pages/shell/koala-chat-top.tsx
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "Rename {title}"
 msgstr "Rename {title}"

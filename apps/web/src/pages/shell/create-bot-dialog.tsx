@@ -134,7 +134,7 @@ export function CreateBotDialog({
           <Input
             ref={nameRef}
             aria-label={t`Name`}
-            placeholder={t`Name your Bot`}
+            placeholder={t`Bot name`}
             value={name}
             maxLength={BOT_NAME_MAX_LENGTH}
             onChange={(event) => setName(event.target.value)}

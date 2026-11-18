@@ -2402,6 +2402,10 @@ msgstr "De bot kijkt alleen, handelt niet"
 msgid "Bot models"
 msgstr "Botmodellen"
 
+#: apps/web/src/pages/shell/create-bot-dialog.tsx
+msgid "Bot name"
+msgstr "Naam van de bot"
+
 #: apps/web/src/pages/shell/computer-overlay.tsx
 msgid "Bot screen"
 msgstr "Bot-scherm"
@@ -8455,7 +8459,6 @@ msgid "Name this routine."
 msgstr "Geef deze routine een naam."
 
 #: apps/mobile/app/new-bot.tsx
-#: apps/web/src/pages/shell/create-bot-dialog.tsx
 msgid "Name your Bot"
 msgstr "Geef je bot een naam"
 
@@ -10581,7 +10584,6 @@ msgstr "Bezig met verwijderen…"
 msgid "Rename"
 msgstr "Naam wijzigen"
 
-#: apps/web/src/pages/shell/koala-chat-top.tsx
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "Rename {title}"
 msgstr "Rename {title}"

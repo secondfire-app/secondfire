@@ -2402,6 +2402,10 @@ msgstr "Bot yalnızca izliyor"
 msgid "Bot models"
 msgstr "Bot modelleri"
 
+#: apps/web/src/pages/shell/create-bot-dialog.tsx
+msgid "Bot name"
+msgstr "Bot adı"
+
 #: apps/web/src/pages/shell/computer-overlay.tsx
 msgid "Bot screen"
 msgstr "Bot ekranı"
@@ -8455,7 +8459,6 @@ msgid "Name this routine."
 msgstr "Bu rutine bir ad ver."
 
 #: apps/mobile/app/new-bot.tsx
-#: apps/web/src/pages/shell/create-bot-dialog.tsx
 msgid "Name your Bot"
 msgstr "Botuna isim ver"
 
@@ -10581,7 +10584,6 @@ msgstr "Kaldırılıyor…"
 msgid "Rename"
 msgstr "Yeniden adlandır"
 
-#: apps/web/src/pages/shell/koala-chat-top.tsx
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "Rename {title}"
 msgstr "Rename {title}"

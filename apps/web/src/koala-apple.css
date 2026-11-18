@@ -2152,8 +2152,20 @@ button[data-koala-card-row]:focus-visible {
   font-weight: 600;
   box-shadow: none;
 }
+/* White (#232326 in the dark), no border, the placeholder grey; with the caret inside, the caret
+   is all that shows (comparison, ritocco 15). */
+[data-theme="dark"] [data-koala-new-agent-name] {
+  background: #232326;
+}
+[data-koala-new-agent-name]::placeholder {
+  color: var(--koala-time);
+  opacity: 1;
+}
+[data-koala-new-agent-name]:focus,
 [data-koala-new-agent-name]:focus-visible {
-  box-shadow: 0 0 0 2px var(--ring);
+  border: 0;
+  outline: none;
+  box-shadow: none;
 }
 /* The X does what «Cancel» did; «Create» is the one wide capsule. */
 [data-koala-new-agent-cancel] {

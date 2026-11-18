@@ -2402,6 +2402,10 @@ msgstr "Bot은 화면만 보고 직접 조작하지 않습니다"
 msgid "Bot models"
 msgstr "봇 모델"
 
+#: apps/web/src/pages/shell/create-bot-dialog.tsx
+msgid "Bot name"
+msgstr "봇 이름"
+
 #: apps/web/src/pages/shell/computer-overlay.tsx
 msgid "Bot screen"
 msgstr "Bot 화면"
@@ -8455,7 +8459,6 @@ msgid "Name this routine."
 msgstr "자동 실행 이름을 입력하세요."
 
 #: apps/mobile/app/new-bot.tsx
-#: apps/web/src/pages/shell/create-bot-dialog.tsx
 msgid "Name your Bot"
 msgstr "봇 이름 정하기"
 
@@ -10581,7 +10584,6 @@ msgstr "삭제 중…"
 msgid "Rename"
 msgstr "이름 변경"
 
-#: apps/web/src/pages/shell/koala-chat-top.tsx
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "Rename {title}"
 msgstr "Rename {title}"
