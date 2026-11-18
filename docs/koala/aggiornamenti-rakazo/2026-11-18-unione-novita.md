@@ -62,3 +62,5 @@ La copia in uso è ferma alla versione precedente. La tabella riporta le scelte 
 | Automazioni esterne di compilazione e pubblicazione        | Spenta |
 
 Quando una routine avviata da un evento vuole leggere una pagina web, chi possiede la routine o ha accesso pieno all’agente vede l’azione e l’indirizzo. Il sì permette quella sola lettura. Un secondo indirizzo o un reindirizzamento richiede una nuova decisione. In attesa, nessuna richiesta parte.
+
+**Modelli personali — adattata.** Se hai più collegamenti allo stesso servizio, il modello di riserva conserva quello che hai scelto. Una vecchia offerta a credito resta spenta e non viene addebitata. Per gli abbonamenti supportati puoi controllare se Koala ha ancora un accesso salvato oppure accedere di nuovo.

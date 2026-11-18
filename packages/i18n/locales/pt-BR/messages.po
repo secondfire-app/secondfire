@@ -1111,6 +1111,10 @@ msgstr "Uma página de login foi aberta — digite este código nela:"
 msgid "A sign-in tab opened at <0>{0}</0>. Enter this code there — this window keeps waiting:"
 msgstr "Uma aba de login foi aberta em <0>{0}</0>. Digite este código lá — esta janela continua aguardando:"
 
+#: apps/web/src/pages/model-settings/use-model-settings.ts
+msgid "A subscription credential is stored securely."
+msgstr "Uma credencial de assinatura está armazenada com segurança."
+
 #: apps/web/src/components/koala-access-teams.tsx
 msgid "A team gives the same agents to several people. A person can belong to more than one team."
 msgstr "A team gives the same agents to several people. A person can belong to more than one team."
@@ -15319,3 +15323,27 @@ msgstr "Este Espaço tem o próprio cofre. Os bots dele salvam e usam itens lá,
 #: apps/web/src/pages/UsageSettingsPanel.tsx
 msgid "Usage over time"
 msgstr "Uso ao longo do tempo"
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "An API key is stored for this provider, not a subscription sign-in."
+msgstr "Há uma chave de API armazenada para este provedor, não um login de assinatura."
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "Could not check stored credentials."
+msgstr "Não foi possível verificar as credenciais armazenadas."
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "Finish subscription sign-in, then test again."
+msgstr "Conclua o login de assinatura e teste novamente."
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "Sign in with the subscription, or test the API key instead."
+msgstr "Entre com a assinatura ou teste a chave de API."
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "This provider is not connected yet."
+msgstr "Este provedor ainda não está conectado."
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "Try the test again."
+msgstr "Tente o teste novamente."

@@ -1111,6 +1111,10 @@ msgstr "Bir oturum açma sayfası açıldı; bu kodu oraya gir:"
 msgid "A sign-in tab opened at <0>{0}</0>. Enter this code there — this window keeps waiting:"
 msgstr "Oturum açma sekmesi <0>{0}</0> adresinde açıldı. Bu kodu oraya gir — bu pencere beklemeye devam ediyor:"
 
+#: apps/web/src/pages/model-settings/use-model-settings.ts
+msgid "A subscription credential is stored securely."
+msgstr "Bir abonelik kimlik bilgisi güvenli şekilde saklanıyor."
+
 #: apps/web/src/components/koala-access-teams.tsx
 msgid "A team gives the same agents to several people. A person can belong to more than one team."
 msgstr "A team gives the same agents to several people. A person can belong to more than one team."
@@ -15319,3 +15323,27 @@ msgstr "Bu alanın kendi kasası var. Botları öğeleri burada değil, orada ka
 #: apps/web/src/pages/UsageSettingsPanel.tsx
 msgid "Usage over time"
 msgstr "Zaman içinde kullanım"
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "An API key is stored for this provider, not a subscription sign-in."
+msgstr "Bu sağlayıcı için abonelik girişi değil, bir API anahtarı saklanıyor."
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "Could not check stored credentials."
+msgstr "Kayıtlı kimlik bilgileri kontrol edilemedi."
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "Finish subscription sign-in, then test again."
+msgstr "Abonelik girişini tamamla, sonra yeniden test et."
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "Sign in with the subscription, or test the API key instead."
+msgstr "Abonelikle oturum aç veya bunun yerine API anahtarını test et."
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "This provider is not connected yet."
+msgstr "Bu sağlayıcı henüz bağlı değil."
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "Try the test again."
+msgstr "Testi yeniden dene."

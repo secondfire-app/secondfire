@@ -1111,6 +1111,10 @@ msgstr "נפתח דף התחברות — יש להזין בו את הקוד הז
 msgid "A sign-in tab opened at <0>{0}</0>. Enter this code there — this window keeps waiting:"
 msgstr "נפתחה לשונית התחברות בכתובת <0>{0}</0>. יש להזין שם את הקוד הזה — החלון הזה ממשיך להמתין:"
 
+#: apps/web/src/pages/model-settings/use-model-settings.ts
+msgid "A subscription credential is stored securely."
+msgstr "פרטי גישה של המנוי נשמרים בצורה מאובטחת."
+
 #: apps/web/src/components/koala-access-teams.tsx
 msgid "A team gives the same agents to several people. A person can belong to more than one team."
 msgstr "A team gives the same agents to several people. A person can belong to more than one team."
@@ -15319,3 +15323,27 @@ msgstr "למרחב הזה יש כספת משלו. הבוטים שלו שומרי
 #: apps/web/src/pages/UsageSettingsPanel.tsx
 msgid "Usage over time"
 msgstr "שימוש לאורך זמן"
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "An API key is stored for this provider, not a subscription sign-in."
+msgstr "לספק הזה שמור מפתח API, לא התחברות עם מנוי."
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "Could not check stored credentials."
+msgstr "לא ניתן לבדוק את פרטי הגישה השמורים."
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "Finish subscription sign-in, then test again."
+msgstr "יש להשלים את ההתחברות למנוי ולבדוק שוב."
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "Sign in with the subscription, or test the API key instead."
+msgstr "אפשר להתחבר עם המנוי, או לבדוק את מפתח ה-API במקום."
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "This provider is not connected yet."
+msgstr "הספק הזה עדיין לא מחובר."
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "Try the test again."
+msgstr "אפשר לנסות את הבדיקה שוב."

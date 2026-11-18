@@ -25,6 +25,10 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useCopyText } from "../../lib/copy-text";
 import { providerDisplayName } from "../../lib/models/localized-provider-hint";
 import type { ModelCatalogEntry } from "../../lib/models/model-auth";
+import {
+  loadStoredModelAuth,
+  runModelConnectionPreflight,
+} from "../../lib/models/model-connection-preflight";
 import { useModelOAuthSignIn } from "../../lib/models/use-model-oauth-signin";
 import { analyticsSurface } from "../../lib/platform/desktop";
 import { useSpaceQueries } from "../../lib/query/query";
@@ -94,6 +98,7 @@ export function useModelSettings(onClose: () => void, scope: SettingsScope) {
     region,
     headerRows,
     invalidatePreflight,
+    runPreflight,
     needsRouting,
     isOpenAiCompatible,
     modelId,
@@ -433,6 +438,27 @@ export function useModelSettings(onClose: () => void, scope: SettingsScope) {
     onClose();
   }
 
+  async function testOAuthConnection() {
+    if (!selected) return;
+    await runPreflight("sign-in", async (stillCurrent) => {
+      const stored = await loadStoredModelAuth(
+        selected.provider,
+        () => rpc.models.credentials(),
+        selected.id,
+        credentialIdRef.current,
+      );
+      if (!stillCurrent()) return undefined;
+      const result = await runModelConnectionPreflight({
+        authKind: "oauth",
+        provider: selected.provider,
+        ...stored,
+      });
+      return result.ok
+        ? { success: t`A subscription credential is stored securely.` }
+        : { failure: result.failure };
+    });
+  }
+
   function beginSelectedSubscriptionSignIn() {
     if (!selected) return;
     setNotice(null);
@@ -461,6 +487,7 @@ export function useModelSettings(onClose: () => void, scope: SettingsScope) {
     savedHeaderEndpointMatches,
     acceptsKey,
     beginSelectedSubscriptionSignIn,
+    testOAuthConnection,
     busy,
     cancelOAuthAttempt,
     catalog,

@@ -476,3 +476,9 @@ Il ritorno del lavoro delegato in una chat privata mancava del messaggio persona
 Le prove dei consumi usano lavori e chat reali. Verificano separatamente i totali prima della cancellazione e la spesa di fondo che il gestore può ancora vedere dopo. Una registrazione collegata a una chat eliminata resta soggetta alla sua politica. È stata corretta anche la creazione del membro in una prova MCP che riceve già la riga dal database, e l’attesa sull’oggetto italiano dell’invito.
 
 I nove file PostgreSQL mirati sono verdi, con 51 prove riuscite, dopo la migrazione e la sua seconda applicazione (`db-mirato5/`). Tutti i 24 pacchetti compilano (`tipi5.log`).
+
+## Modelli personali e salvataggi precedenti
+
+Il selettore continua a usare il catalogo Koala. Il controllo degli abbonamenti verifica localmente le credenziali personali come nel fork, distingue errori di lettura e accessi scaduti e permette di ricollegare la persona. I modelli di riserva conservano il collegamento scelto anche quando li legge un client precedente. Una modifica ambigua viene respinta. Un’offerta a credito, anche se salvata in passato, non viene usata né convertita in una connessione personale. Il gestore non fornisce chiavi per queste richieste.
+
+I controlli mirati coprono il rifiuto prima della lettura della chiave, due connessioni dello stesso fornitore, le preferenze dello spazio e il catalogo del selettore. La base del fork al commit `85cc46874` ha completato il confronto PostgreSQL senza errori (`confronto-base/esiti.txt`).

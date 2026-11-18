@@ -60,25 +60,21 @@ function setup() {
 }
 afterEach(() => vi.unstubAllEnvs());
 describe("explicit model credit funding", () => {
-  it("uses the approved deployment connection even when a personal connection exists", async () => {
-    const { deps, load } = setup();
-    const { credential, resolved } = await resolveConnectedModelKey(
-      deps,
-      scope,
-      offering.provider,
-      offering.modelId,
-      undefined,
-      true,
-      `credits:${offering.id}`,
-    );
-    expect(credential).toBeNull();
-    expect(resolved).toMatchObject({
-      apiKey: "fake-operator-key",
-      connectionId: `credits:${offering.id}`,
-      callObserver: expect.any(Object),
-    });
-    expect(load).toHaveBeenCalledTimes(1);
-    expect(load).toHaveBeenCalledWith("operator-secret", "operator-secret");
+  it("refuses the deployment offering even when a personal connection exists", async () => {
+    const { deps, load, findUnique } = setup();
+    await expect(
+      resolveConnectedModelKey(
+        deps,
+        scope,
+        offering.provider,
+        offering.modelId,
+        undefined,
+        true,
+        `credits:${offering.id}`,
+      ),
+    ).rejects.toThrow("Selected credit offering is unavailable");
+    expect(load).not.toHaveBeenCalled();
+    expect(findUnique).not.toHaveBeenCalled();
   });
   it("keeps included operator checks outside the purchased-credit allowlist", async () => {
     const { deps, load, findUnique } = setup();
@@ -202,20 +198,12 @@ describe("explicit model credit funding", () => {
   });
 });
 
-it("keeps an unpinned legacy backup on the exact approved offering", async () => {
-  const { deps } = setup();
+it("leaves an unpinned backup unavailable when only a credit offering exists", async () => {
+  const { deps, load, findUnique } = setup();
   vi.mocked(deps.prisma.userModelCredential.findFirst).mockResolvedValue(null);
-  const result = await resolveConnectedModelKey(
-    deps,
-    scope,
-    offering.provider,
-    offering.modelId,
-    undefined,
-    true,
-  );
-  expect(result.resolved).toMatchObject({
-    apiKey: "fake-operator-key",
-    connectionId: `credits:${offering.id}`,
-    callObserver: expect.any(Object),
-  });
+  await expect(
+    resolveConnectedModelKey(deps, scope, offering.provider, offering.modelId, undefined, true),
+  ).rejects.toThrow("Connect that model provider first");
+  expect(load).not.toHaveBeenCalled();
+  expect(findUnique).not.toHaveBeenCalled();
 });

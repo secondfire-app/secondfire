@@ -1111,6 +1111,10 @@ msgstr "Открылась страница входа — введите там
 msgid "A sign-in tab opened at <0>{0}</0>. Enter this code there — this window keeps waiting:"
 msgstr "Вкладка входа открыта на <0>{0}</0>. Введите там этот код — это окно продолжит ждать:"
 
+#: apps/web/src/pages/model-settings/use-model-settings.ts
+msgid "A subscription credential is stored securely."
+msgstr "Учётные данные подписки надежно сохранены."
+
 #: apps/web/src/components/koala-access-teams.tsx
 msgid "A team gives the same agents to several people. A person can belong to more than one team."
 msgstr "A team gives the same agents to several people. A person can belong to more than one team."
@@ -15319,3 +15323,27 @@ msgstr "У этого пространства своё хранилище. Ег
 #: apps/web/src/pages/UsageSettingsPanel.tsx
 msgid "Usage over time"
 msgstr "Динамика использования"
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "An API key is stored for this provider, not a subscription sign-in."
+msgstr "Для этого поставщика сохранен API-ключ, а не вход по подписке."
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "Could not check stored credentials."
+msgstr "Не удалось проверить сохраненные учётные данные."
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "Finish subscription sign-in, then test again."
+msgstr "Завершите вход по подписке и повторите тест."
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "Sign in with the subscription, or test the API key instead."
+msgstr "Войдите по подписке или протестируйте API-ключ."
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "This provider is not connected yet."
+msgstr "Этот поставщик еще не подключен."
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "Try the test again."
+msgstr "Повторите тест."

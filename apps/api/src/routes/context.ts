@@ -246,6 +246,7 @@ export function createRouterContext(deps: RouterDeps) {
 
   // Shown where a member chose no model, so the list names what actually runs.
   const withDeploymentDefault = async (
+    actor: Actor,
     role: ModelRole,
     settings: ModelRoleSettings,
   ): Promise<ModelRoleView> => {
@@ -259,7 +260,32 @@ export function createRouterContext(deps: RouterDeps) {
               : null,
           }
         : { env: process.env };
-    return { ...settings, deploymentPrimary: deploymentModelRole(role, defaults).primary };
+    let deploymentPrimary = deploymentModelRole(role, defaults).primary;
+    if (
+      role === "approval" &&
+      deploymentPrimary &&
+      !isAutoReviewCheckerConfigured({
+        checker: { provider: deploymentPrimary.provider, model: deploymentPrimary.modelId },
+      })
+    ) {
+      try {
+        const ready = await hasReadyModelCredential(
+          deps.prisma,
+          deps.secrets,
+          actor,
+          deploymentPrimary.provider,
+          deploymentPrimary.modelId,
+          { codexCatalog, allowPrivateEndpoint: deps.env.mcpAllowPrivateEndpoint },
+        );
+        if (!ready) deploymentPrimary = null;
+      } catch (error) {
+        if (!(error instanceof SecretStoreUnavailableError)) throw error;
+        await bestEffort("read approval model default", Promise.reject(error));
+        // This view is advisory; a temporary outage must not fail an already committed save.
+        deploymentPrimary = null;
+      }
+    }
+    return { ...settings, deploymentPrimary };
   };
   /**
    * The main role also says whether its model reads images where runs use it, so settings
@@ -422,6 +448,9 @@ export function createRouterContext(deps: RouterDeps) {
     scope?: SettingsScope,
   ): Promise<void> => {
     const choices = [...(patch.primary ? [patch.primary] : []), ...(patch.backups ?? [])];
+    // An old funded choice can be displayed or removed, but cannot be selected for a new save.
+    if (choices.some((choice) => choice.creditOfferingId))
+      throw new ModelCreditOfferingUnavailableError();
     let savedBackups: Set<string> | undefined;
     if (choices.length === 0) return;
     const catalog = await modelRoleCatalog(actor, role);

@@ -392,10 +392,11 @@ describe("space catalog auth", () => {
         scope,
         "openrouter",
       );
-      expect(auth.managedProviders).toContain("openrouter");
+      expect(auth.managedProviders).not.toContain("openrouter");
       expect(auth.secretIdByProvider.openrouter).toBe("personal-secret");
       expect(spaceCanRunCatalogModel(auth, personal!)).toBe(true);
-      expect(spaceCanRunCatalogModel({ ...auth, secretIdByProvider: {} }, personal!)).toBe(false);
+      expect(auth.managedProvider).toBeUndefined();
+      expect(auth.byProvider.openrouter).toBe("api_key");
     } finally {
       vi.unstubAllEnvs();
     }

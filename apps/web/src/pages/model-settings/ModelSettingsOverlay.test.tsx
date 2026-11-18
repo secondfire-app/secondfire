@@ -1492,7 +1492,7 @@ it.each([
   ["oauth", false],
   ["oauth", true],
 ] as const)(
-  "offers sign-in only until a subscription is signed in, or after it expires (%s, %s)",
+  "keeps sign-in and tests the stored subscription connection locally (%s, %s)",
   async (authKind, reconnectRequired) => {
     vi.mocked(rpc.me).mockResolvedValue(account("openai-codex", "fixture-model"));
     models.list.mockResolvedValue([
@@ -1528,8 +1528,9 @@ it.each([
       const signIn = [...view.container.querySelectorAll("button")].filter((entry) =>
         ["Sign in with ChatGPT", "Sign in again"].includes(entry.textContent ?? ""),
       );
-      expect(signIn.length > 0).toBe(!authKind || reconnectRequired);
-      expect(view.container.textContent).not.toContain("Test connection");
+      expect(signIn).toHaveLength(1);
+      expect(buttons(view.container, "Test connection")[0]?.disabled).toBe(authKind !== "oauth");
+      expect(view.container.textContent).not.toContain("Test sign-in");
     } finally {
       await view.unmount();
     }

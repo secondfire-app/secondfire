@@ -16,6 +16,7 @@ export function ConnectionControls({
   accountId,
   apiKey,
   beginSelectedSubscriptionSignIn,
+  testOAuthConnection,
   busy,
   cancelOAuthAttempt,
   routingReady,
@@ -54,6 +55,7 @@ export function ConnectionControls({
   | "acceptsKey"
   | "accountId"
   | "apiKey"
+  | "testOAuthConnection"
   | "beginSelectedSubscriptionSignIn"
   | "busy"
   | "cancelOAuthAttempt"
@@ -239,6 +241,21 @@ export function ConnectionControls({
               )}
             </Button>
           )}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={busy || preflightTesting || credential?.authKind !== "oauth"}
+            onClick={() => void testOAuthConnection()}
+          >
+            {modelPreflightTestingLabel(
+              preflightTesting && preflightTarget === "sign-in",
+              "sign-in",
+            )}
+          </Button>
+          {preflightTarget === "sign-in" ? (
+            <ModelPreflightFeedback success={preflightSuccess} failure={preflightFailure} />
+          ) : null}
         </div>
       ) : null}
 

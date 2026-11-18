@@ -5,6 +5,7 @@ import type { Actor } from "@rakazo/contracts";
 import { MAX_MODEL_SETTINGS_PER_CONNECTION, REPLY_QUOTE_MAX_LENGTH } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
+import * as koalaChats from "../koala-chats-target.js";
 import type { RouterDeps } from "../router.js";
 import type { RouterHandler } from "../router-test-support.js";
 import { appHandler, createRouter, handle } from "../router-test-support.js";
@@ -114,6 +115,13 @@ describe("model setup gate", () => {
   it("refuses to start a run when no model is configured", async () => {
     const { actor, handler } = modelGateDeps({ agentRuntime: "pi" });
 
+    vi.spyOn(koalaChats, "koalaChatTarget").mockResolvedValueOnce({
+      kind: "bot",
+      botId: "bot-1",
+      threadId: "thread-1",
+      bot: { id: "bot-1" },
+      readOnly: false,
+    } as Awaited<ReturnType<typeof koalaChats.koalaChatTarget>>);
     const response = await call(handler, actor, "threads/send", {
       botId: "bot-1",
       text: "hello",

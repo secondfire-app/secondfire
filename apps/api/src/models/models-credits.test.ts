@@ -7,7 +7,7 @@ import {
   setupModelSettings as setup,
 } from "./model-settings.test-support.js";
 
-it("persists an explicit approved credit route alongside the personal route", async () => {
+it("rejects credit offers alongside a working personal connection", async () => {
   const { call, deps, roles, prisma } = setup();
   deps.billing = { modelCreditsEnabled: true } as never;
   const offering = {
@@ -40,17 +40,17 @@ it("persists an explicit approved credit route alongside the personal route", as
       credentialId: "credential-one",
     };
     const catalog = (await (await call("models/forRole", { role: "main" })).response.json()).json;
-    expect(catalog).toContainEqual(
+    expect(catalog).not.toContainEqual(
       expect.objectContaining({ id: offering.modelId, creditOfferingId: offering.id }),
     );
     expect(
       (await call("models/setRole", { role: "main", primary: credit, backups: [personal] }))
         .response.status,
+    ).toBe(400);
+    expect(
+      (await call("models/setRole", { role: "main", primary: personal })).response.status,
     ).toBe(200);
-    expect(roles()).toEqual([
-      expect.objectContaining({ ...credit, credentialId: null }),
-      expect.objectContaining({ ...personal, creditOfferingId: null }),
-    ]);
+    expect(roles()).toEqual([expect.objectContaining({ ...personal, creditOfferingId: null })]);
     expect(
       (
         await call("models/setRole", {
@@ -97,7 +97,7 @@ it.each([
   { images: true, personal: true },
   { images: false, personal: true },
 ])(
-  "uses the funded live model's image setting (images=$images, personal=$personal)",
+  "keeps funded image capabilities out of the personal catalog (images=$images, personal=$personal)",
   async ({ images, personal }) => {
     const { call, deps, prisma, roles } = setup({
       credits: !personal,
@@ -145,18 +145,16 @@ it.each([
     );
     try {
       const catalog = (await (await call("models/forRole", { role: "main" })).response.json()).json;
-      expect(catalog).toContainEqual(
-        expect.objectContaining({
-          id: offering.modelId,
-          provider: offering.provider,
-          creditOfferingId: offering.id,
-          live: true,
-          images,
-          reasoning: true,
-          contextWindow: 32000,
-          maxTokens: 4000,
-        }),
+      expect(catalog).not.toContainEqual(
+        expect.objectContaining({ creditOfferingId: offering.id }),
       );
+      expect(
+        catalog.filter(
+          (entry: { id: string; images?: boolean }) =>
+            entry.id === offering.modelId && (!personal || entry.images === images),
+        ),
+      ).toEqual([]);
+      expect(deps.secrets.load).not.toHaveBeenCalledWith("operator-fixture", expect.anything());
       const primary = {
         provider: offering.provider,
         modelId: offering.modelId,
@@ -164,23 +162,25 @@ it.each([
       };
       vi.mocked(deps.secrets.load).mockClear();
       const saved = await call("models/setRole", { role: "main", primary });
-      expect(saved.response.status).toBe(200);
-      expect((await saved.response.json()).json.seesImages).toBe(images);
+      expect(saved.response.status).toBe(400);
+      expect(await saved.response.json()).toMatchObject({
+        json: { code: "MODEL_CREDIT_OFFERING_UNAVAILABLE" },
+      });
       expect(
         vi
           .mocked(deps.secrets.load)
-          .mock.calls.filter(([ciphertext]) => ciphertext === "operator-fixture"),
-      ).toHaveLength(1);
+          .mock.calls.some(([ciphertext]) => ciphertext === "operator-fixture"),
+      ).toBe(false);
       const read = await call("models/role", { role: "main" });
-      expect((await read.response.json()).json.seesImages).toBe(images);
-      expect(roles()).toEqual([expect.objectContaining({ ...primary, credentialId: null })]);
+      expect(read.response.status).toBe(200);
+      expect(roles()).toEqual([]);
     } finally {
       vi.unstubAllEnvs();
     }
   },
 );
 
-it("offers a ready decision credit route independently of the reasoning catalog", async () => {
+it("rejects a paid approval model even when the reasoning catalog is available", async () => {
   const { call, deps, prisma } = setup();
   deps.billing = { modelCreditsEnabled: true } as never;
   const offering = {
@@ -205,7 +205,7 @@ it("offers a ready decision credit route independently of the reasoning catalog"
   try {
     const response = await call("models/forRole", { role: "approval" });
     expect(response.response.status).toBe(200);
-    expect((await response.response.json()).json).toContainEqual(
+    expect((await response.response.json()).json).not.toContainEqual(
       expect.objectContaining({ id: offering.modelId, creditOfferingId: offering.id }),
     );
     expect(
@@ -219,7 +219,7 @@ it("offers a ready decision credit route independently of the reasoning catalog"
           },
         })
       ).response.status,
-    ).toBe(200);
+    ).toBe(400);
   } finally {
     vi.unstubAllEnvs();
   }
@@ -277,7 +277,7 @@ describe("legacy backup funding compatibility", () => {
     );
   }
   it.each([false, true])(
-    "preserves a credit route through a legacy backup round-trip (explicit=%s)",
+    "leaves a legacy credit choice untouched when resubmitted (explicit=%s)",
     async (explicit) => {
       const f = setup({
         credits: true,
@@ -303,11 +303,9 @@ describe("legacy backup funding compatibility", () => {
           ...(explicit ? { creditOfferingId: offering.id } : {}),
         },
       ];
-      expect((await f.call("models/setBackups", input)).response.status).toBe(200);
-      expect(f.roles()).toEqual([
-        expect.objectContaining({ creditOfferingId: offering.id, credentialId: null }),
-      ]);
-      expect(f.deps.secrets.load).toHaveBeenCalledOnce();
+      expect((await f.call("models/setBackups", input)).response.status).toBe(400);
+      expect(f.roles()).toEqual([expect.objectContaining({ creditOfferingId: offering.id })]);
+      expect(f.deps.secrets.load).not.toHaveBeenCalled();
     },
   );
   it("rejects an ambiguous funding-free update before changing saved rows", async () => {

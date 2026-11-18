@@ -17,8 +17,8 @@ export {
 } from "../../../packages/adapters/src/models/model-roles.test-support.js";
 
 const withRoleDeps = (deps: RouterDeps) => {
-  deps.prisma = withKoalaFullAccessFixture(deps.prisma);
   withModelRoles(deps.prisma);
+  deps.prisma = withKoalaFullAccessFixture(deps.prisma);
   return deps;
 };
 export const createRouter = (deps: RouterDeps) => createRouterWith(withRoleDeps(deps));

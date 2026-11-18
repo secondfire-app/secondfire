@@ -2,12 +2,12 @@ import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycleModule from "../../computers/computer-lifecycle.js";
+import { createRunExecutor } from "../../koala-access-executor.test-support.js";
 import { withModelRoles } from "../../models/model-roles.test-support.js";
 import { serializeModelSecret } from "../../models/model-secret.js";
 import { OAUTH_RECONNECT_REQUIRED_ERROR } from "../../runtime/pi/models/pi-oauth.js";
 import { promptVersion } from "../assembly/prompt-version.js";
 import { isTerminalModelSetupError } from "../turn/run-model.js";
-import { createRunExecutor } from "../../koala-access-executor.test-support.js";
 
 vi.mock("../../computers/computer-lifecycle.js", async (importOriginal) => ({
   ...(await importOriginal<typeof ComputerLifecycleModule>()),
@@ -344,7 +344,7 @@ describe("a main model that cannot start runs on the member's backup", () => {
       primaryConnected: false,
       creditPrimary: true,
     });
-    expect(operatorLookup).toHaveBeenCalledWith({ where: { id: "missing-operator-key" } });
+    expect(operatorLookup).not.toHaveBeenCalled();
     expect(request?.model).toMatchObject({
       provider: BACKUP.provider,
       id: BACKUP.modelId,

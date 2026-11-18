@@ -684,7 +684,7 @@ describe("role-based model settings API", () => {
     expect(gone.response.status).toBe(400);
   });
   it.each([false, true])(
-    "offers and accepts only serving personal connections alongside credits (credits=%s)",
+    "offers and accepts only serving personal connections with credits configured (%s)",
     async (credits) => {
       const { call, prisma, deps } = setup();
       if (credits) {
@@ -765,7 +765,10 @@ describe("role-based model settings API", () => {
             role: "main",
             primary: { ...model, creditOfferingId: "approved" },
           });
-          expect(funded.response.status).toBe(200);
+          expect(funded.response.status).toBe(400);
+          expect(await funded.response.json()).toMatchObject({
+            json: { code: "MODEL_CREDIT_OFFERING_UNAVAILABLE" },
+          });
         }
       } finally {
         vi.unstubAllEnvs();

@@ -119,7 +119,6 @@ export function withKoalaFullAccessFixture<T extends object>(client: T): T {
             return key === "$queryRaw" ? query : Reflect.get(target, key, receiver);
           },
         });
-  configured.set(client, result);
   if (typeof Reflect.get(client, "$executeRaw") !== "function") {
     Reflect.set(client, "$executeRaw", async (sql: TemplateStringsArray) => {
       if (sql.join("?").includes("INSERT INTO koala_chats_run_features")) return 0;
@@ -127,13 +126,26 @@ export function withKoalaFullAccessFixture<T extends object>(client: T): T {
     });
   }
   const transaction = Reflect.get(client, "$transaction");
-  if (typeof transaction === "function") {
-    const wrapped = (work: unknown, ...options: unknown[]) =>
-      Reflect.apply(transaction, client, [
-        typeof work === "function" ? (tx: object) => work(withKoalaFullAccessFixture(tx)) : work,
-        ...options,
-      ]);
-    Reflect.set(client, "$transaction", Object.assign(wrapped, transaction));
-  } else Reflect.set(client, "$transaction", async (work: (tx: T) => unknown) => work(result));
-  return result;
+  const wrapped =
+    typeof transaction === "function"
+      ? Object.assign(
+          (work: unknown, ...options: unknown[]) =>
+            Reflect.apply(transaction, client, [
+              typeof work === "function"
+                ? (tx: object) => work(withKoalaFullAccessFixture(tx))
+                : work,
+              ...options,
+            ]),
+          transaction,
+        )
+      : async (work: (tx: T) => unknown) => work(proxy);
+  // Prisma extensions may forward writes to their underlying client. Keep its transaction intact.
+  const proxy: T = new Proxy(result, {
+    get(target, key, receiver) {
+      return key === "$transaction" ? wrapped : Reflect.get(target, key, receiver);
+    },
+  });
+  configured.set(client, proxy);
+  configured.set(proxy, proxy);
+  return proxy;
 }

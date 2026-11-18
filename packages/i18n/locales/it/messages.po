@@ -1110,6 +1110,10 @@ msgstr "Si è aperta una pagina di accesso: inserisci lì questo codice:"
 msgid "A sign-in tab opened at <0>{0}</0>. Enter this code there — this window keeps waiting:"
 msgstr "Si è aperta una scheda di accesso su <0>{0}</0>. Inserisci lì questo codice. Questa finestra resta in attesa:"
 
+#: apps/web/src/pages/model-settings/use-model-settings.ts
+msgid "A subscription credential is stored securely."
+msgstr "Le credenziali dell'abbonamento sono conservate in modo sicuro."
+
 #: apps/web/src/components/koala-access-teams.tsx
 msgid "A team gives the same agents to several people. A person can belong to more than one team."
 msgstr "Un team dà gli stessi agenti a più persone. Una persona può stare in più team."
@@ -15250,3 +15254,27 @@ msgstr "Questo spazio ha una cassaforte dedicata. Gli agenti dello spazio salvan
 #: apps/web/src/pages/UsageSettingsPanel.tsx
 msgid "Usage over time"
 msgstr "Consumi nel tempo"
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "An API key is stored for this provider, not a subscription sign-in."
+msgstr "Per questo fornitore è salvata una chiave API, non un accesso con abbonamento."
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "Could not check stored credentials."
+msgstr "Impossibile verificare le credenziali salvate."
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "Finish subscription sign-in, then test again."
+msgstr "Completa l'accesso con abbonamento, poi riprova."
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "Sign in with the subscription, or test the API key instead."
+msgstr "Accedi con l'abbonamento oppure prova la chiave API."
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "This provider is not connected yet."
+msgstr "Questo fornitore non è ancora collegato."
+
+#: apps/web/src/lib/model-connection-preflight.ts
+msgid "Try the test again."
+msgstr "Ripeti la prova."
