@@ -22,6 +22,8 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
   ["apps/web/src/pages/shell/transcript.tsx", "data-message-id", "[data-message-id]"],
   // A message's commands on a touch screen (comparison, point 1).
   ["apps/web/src/pages/shell/message-hover-actions.tsx", "data-koala-open", "[data-koala-open]"],
+  // The list's search (comparison, point 7).
+  ["apps/web/src/pages/SpaceSearch.tsx", "data-koala-search-kind", "[data-koala-search-kind]"],
   ["apps/web/src/pages/shell/message-hover-actions.tsx", "data-koala-side", "[data-koala-side"],
   [
     "apps/web/src/components/MessageHoverMetadata.tsx",
@@ -857,6 +859,12 @@ describe("koala-apple.css, Leonardo's comparison of the second look", () => {
         new RegExp(`\\[data-koala-activity-${piece}\\] \\{[^}]*color: var\\(--koala-time\\);`),
       );
     }
+  });
+
+  it("7. writes what a search result is in grey words, never in capitals", () => {
+    expect(look).toMatch(
+      /\[data-koala-search-kind\] \{[^}]*font-size: 13px;[^}]*text-transform: none;[^}]*color: var\(--koala-time\);/,
+    );
   });
 
   it("5. fits the new-agent sheet: titles 10 and 5, a wide window at most the screen less 52", () => {

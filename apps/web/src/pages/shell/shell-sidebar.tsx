@@ -300,6 +300,7 @@ export function ShellSidebar({
               onRetry={retrySearch}
               onSelect={(hit) => jumpToSearchHit(hit)}
               chatMenu={chatMenu}
+              bots={bots}
             />
           ) : activityMode && !mini ? (
             <ActivityList

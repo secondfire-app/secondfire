@@ -447,6 +447,17 @@
   color: var(--koala-time);
 }
 
+/* A search result in the list: what it is («Messaggio», «Agente», «File»…) in plain words, 13 in
+   the grey of a time, never in capitals; its agent's koala at 36 on the left (comparison,
+   point 7). */
+[data-koala-search-kind] {
+  font-size: 13px;
+  line-height: 18px;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--koala-time);
+}
+
 /* --- 2. The chat: its controls float ------------------------------------------------------- */
 /* Three glass pieces at the top, 16 from the sides and 14 from the top (plus the notch): back,
    the capsule with the koala and the name, the «…» key. The messages scroll beneath. */
