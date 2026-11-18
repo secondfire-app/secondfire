@@ -1,5 +1,6 @@
 /** @jsxRuntime automatic */
 import type { TransactionalEmail } from "@rakazo/adapter-kit";
+import { BRAND_FULL_NAME } from "@rakazo/contracts/brand";
 import { MODEL_SUBSCRIPTION_NAMES } from "@rakazo/core";
 import { Text } from "react-email";
 import { Button, emailText, greeting, message } from "./email.js";
@@ -24,12 +25,10 @@ export function modelConnectionEmail(
   return message(
     user.email,
     LOCALE,
-    "Connect a model to start using Rakazo",
+    `Connect a model to start using ${BRAND_FULL_NAME}`,
     <>
       <Text>{greeting(emailText(LOCALE), user.name)}</Text>
-      <Text>
-        Your Rakazo plan has started, but your bots can't reply until a model is connected.
-      </Text>
+      <Text>Your agents in {BRAND_FULL_NAME} can reply once you connect a model.</Text>
       <Text>Sign in with your {subscriptions} subscription, or paste an API key.</Text>
       <Button href={modelConnectionUrl(links.webOrigin)}>Connect a model</Button>
     </>,

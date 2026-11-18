@@ -223,11 +223,11 @@ describe("email languages", () => {
   it("names a Space invitation's Space, never an organization, in every language", async () => {
     const invitation = { spaceName: "Clients", inviterName: "Ana", url: "https://example.test/i" };
     const english = await spaceInvitationEmail("guest@example.test", invitation);
-    expect(english.subject).toBe("Ana invited you to Clients on Rakazo");
+    expect(english.subject).toBe("Ana invited you to Clients on Koala Manager");
     expect(english.text).toContain("This invitation expires in 7 days.");
     expect(english.text).not.toContain("Sign in with this email address");
     const turkish = await spaceInvitationEmail("guest@example.test", invitation, "tr");
-    expect(turkish.subject).toBe("Ana sizi Rakazo'da Clients alanına davet etti");
+    expect(turkish.subject).toBe("Ana sizi Koala Manager'da Clients alanına davet etti");
     expect(turkish.text).not.toContain("kuruluş");
   });
 
@@ -279,10 +279,10 @@ it("asks for one thing in the model connection email: the connect step", async (
     { name: "Ana", email: "user@example.test" },
     { webOrigin: "https://app.example.test", unsubscribeUrl },
   );
-  expect(message.subject).toBe("Connect a model to start using Rakazo");
+  expect(message.subject).toBe("Connect a model to start using Koala Manager");
   expect(message.text).toContain("Hi Ana,");
   expect(message.text).toContain(
-    "Your Rakazo plan has started, but your bots can't reply until a model is connected.",
+    "Your agents in Koala Manager can reply once you connect a model.",
   );
   expect(message.text).toContain(
     "Sign in with your ChatGPT or Claude subscription, or paste an API key.",

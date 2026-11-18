@@ -468,3 +468,11 @@ Sono passate 247 delle 248 prove dell’aggiornatore. L’unica rossa è la prov
 ## Memoria e presentazione dell’agente
 
 Il testo stabile di ogni conversazione presenta Koala Manager ed evita nomi di modelli e fornitori. Le regole di spazio seguono immediatamente le istruzioni dell’agente. È stato ripristinato il testo di memoria del fork, con le intestazioni di ambito precedenti e il limite in byte. Il collegamento locale alla memoria continua a essere offerto anche alla routine. Una scrittura chiesta tramite webhook richiede il consenso personale anche in presenza di una regola salvata. Le prove di memoria e delle istruzioni sono incluse in `compatibilita4.log`. I tipi sono verdi in 24 pacchetti.
+
+## Lavori delegati e consumi nella chat privata
+
+Il ritorno del lavoro delegato in una chat privata mancava del messaggio personale che lo autorizzava. Il server ora recupera il messaggio verificando lavoro delegato, origine, spazio, agente, chat, persona e stato del lavoro. Se manca la prova dell’origine, il risultato aggiorna la scheda del lavoro e non avvia un nuovo turno privato. Le politiche PostgreSQL del fork continuano ad applicarsi.
+
+Le prove dei consumi usano lavori e chat reali. Verificano separatamente i totali prima della cancellazione e la spesa di fondo che il gestore può ancora vedere dopo. Una registrazione collegata a una chat eliminata resta soggetta alla sua politica. È stata corretta anche la creazione del membro in una prova MCP che riceve già la riga dal database, e l’attesa sull’oggetto italiano dell’invito.
+
+I nove file PostgreSQL mirati sono verdi, con 51 prove riuscite, dopo la migrazione e la sua seconda applicazione (`db-mirato5/`). Tutti i 24 pacchetti compilano (`tipi5.log`).

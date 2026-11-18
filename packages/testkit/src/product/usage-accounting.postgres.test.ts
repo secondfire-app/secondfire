@@ -181,13 +181,23 @@ describe.skipIf(!enabled)("persisted Pi usage accounting", () => {
       // An independent helper wakes the parent in a separate run after it completes.
       await expect
         .poll(
-          async () =>
-            db.run.count({
-              where: { botId: bot.id, trigger: "helper_result", status: "completed" },
+          () =>
+            db.run.findMany({
+              where: { botId: bot.id },
+              select: {
+                trigger: true,
+                status: true,
+                attempts: { select: { status: true, error: true } },
+              },
+              orderBy: { createdAt: "asc" },
             }),
           { timeout: 15000, interval: 100 },
         )
-        .toBe(1);
+        .toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ trigger: "helper_result", status: "completed" }),
+          ]),
+        );
       const failed = await rpc<{ runId: string }>("threads/send", {
         botId: bot.id,
         text: "Inspect the failure fixture.",

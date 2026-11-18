@@ -211,11 +211,21 @@ describe("returning a helper's outcome", () => {
 describe("passing a helper's result back in a shared space", () => {
   // The bot was made by "creator"; "member" shares the space and started the helper.
   function shared(
-    overrides: { member?: boolean; archived?: boolean; attachments?: unknown[] } = {},
+    overrides: {
+      member?: boolean;
+      archived?: boolean;
+      attachments?: unknown[];
+      privateChat?: boolean;
+      source?: string;
+    } = {},
   ) {
     const createRun = vi.fn(async (_args: unknown) => ({ id: "wake" }));
     const tx = {
-      $queryRaw: vi.fn(async () => []),
+      $queryRaw: vi.fn(async (query: TemplateStringsArray) =>
+        query.join("?").includes("SELECT m.id FROM runs h") && overrides.source
+          ? [{ id: overrides.source }]
+          : [],
+      ),
       run: { updateMany: vi.fn(async () => ({ count: 1 })), create: createRun },
       message: {
         findMany: vi.fn(async () =>
@@ -224,6 +234,7 @@ describe("passing a helper's result back in a shared space", () => {
         findFirst: vi.fn(async () => ({
           id: "card",
           threadId: "chat",
+          thread: { isPrimary: !overrides.privateChat },
           blocks: [
             { kind: "subagent", agentId: "call-1", name: "scout", task: "t", status: "running" },
           ],
@@ -264,6 +275,24 @@ describe("passing a helper's result back in a shared space", () => {
     return { returned, createRun, enqueue };
   }
 
+  it.each([undefined, "person-message"])(
+    "binds a private wake to its original personal message (%s)",
+    async (source) => {
+      const h = shared({ privateChat: true, source });
+      await h.returned;
+      if (!source) expect(h.createRun).not.toHaveBeenCalled();
+      else
+        expect(h.createRun).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({
+              threadId: "chat",
+              userId: "member",
+              sourceMessageId: source,
+            }),
+          }),
+        );
+    },
+  );
   it("returns attached files to the conversation under the result run", async () => {
     const file = {
       kind: "file",

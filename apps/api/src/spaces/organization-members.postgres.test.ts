@@ -650,7 +650,7 @@ describePostgres("organization members and invitations (PostgreSQL)", () => {
     expect(sent.slice(before)).toHaveLength(1);
     const message = sent.at(-1)!;
     expect(message.to).toBe(outsider.email);
-    expect(message.subject).toBe(`owner invited you to Clients on ${BRAND_FULL_NAME}`);
+    expect(message.subject).toBe(`owner ti invita nello spazio Clients su ${BRAND_FULL_NAME}`);
     expect(message.text).toContain(url);
     // Anyone holding the link may join, so the email asks for no particular address.
     expect(message.text).not.toContain("Sign in with this email address");

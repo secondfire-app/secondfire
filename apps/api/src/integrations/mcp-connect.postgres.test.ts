@@ -80,8 +80,10 @@ describe.skipIf(!enabled)("MCP catalog connect (PostgreSQL, offline providers)",
       await prisma.member.create({
         data: { id: `${organizationId}-member`, organizationId, userId, role: "owner", createdAt },
       });
-      await prisma.spaceMember.create({
-        data: {
+      await prisma.spaceMember.upsert({
+        where: { spaceId_userId: { spaceId, userId } },
+        update: { role: "owner" },
+        create: {
           id: `${spaceId}-member`,
           spaceId,
           organizationId,

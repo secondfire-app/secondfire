@@ -243,6 +243,7 @@ export async function returnHelperOutcome(
         blocks: true,
         thread: {
           select: {
+            isPrimary: true,
             group: {
               select: {
                 archivedAt: true,
@@ -323,6 +324,25 @@ export async function returnHelperOutcome(
       }),
     ]);
     if (!member || !bot) return { threadId: card.threadId, eventSeq: event.seq };
+    // A private chat can resume only the person's original turn in that same chat.
+    // The helper card and result are agent messages and cannot authorize a new turn.
+    let sourceMessageId: string | undefined;
+    if (card.thread?.isPrimary === false) {
+      const [source] = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT m.id FROM runs h
+        JOIN runs parent ON parent.id=h."delegatedFromRunId"
+        JOIN messages m ON m.id=parent."sourceMessageId"
+        WHERE h.id=${run.id} AND h."sourceMessageId"=${card.id}
+          AND h.trigger=${BACKGROUND_HELPER_TRIGGER} AND h."botId"=${run.botId}
+          AND h."spaceId"=${run.spaceId} AND h."userId"=${run.userId}
+          AND parent."botId"=h."botId" AND parent."spaceId"=h."spaceId"
+          AND parent."userId"=h."userId" AND parent."threadId"=${card.threadId}
+          AND parent.trigger IN ('user','follow_up') AND parent.status <> 'cancelled'
+          AND m."threadId"=parent."threadId" AND m.role='user' AND m."authorUserId"=parent."userId"
+      `;
+      if (!source) return { threadId: card.threadId, eventSeq: event.seq };
+      sourceMessageId = source.id;
+    }
     const task = await tx.task.create({
       data: {
         spaceId: run.spaceId,
@@ -342,6 +362,7 @@ export async function returnHelperOutcome(
         userId: run.userId,
         status: "queued",
         trigger: HELPER_RESULT_TRIGGER,
+        ...(sourceMessageId ? { sourceMessageId } : {}),
         delegatedFromRunId: run.id,
         clientNonce: `helper-result:${run.id}`,
       },

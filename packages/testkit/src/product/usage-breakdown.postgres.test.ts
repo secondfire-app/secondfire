@@ -68,6 +68,22 @@ describeBreakdown("usage.breakdown", () => {
     const runB = `run-b-${stamp}`;
     const runBOld = `run-b-old-${stamp}`;
     const runGone = `run-gone-${stamp}`;
+    // Usage linked to a run follows that chat's visibility policy.
+    const seedRun = async (id: string, botId: string) => {
+      const chat = await prisma.thread.findFirstOrThrow({ where: { botId } });
+      const scope = { botId, spaceId: chat.spaceId, userId: chat.userId, threadId: chat.id };
+      const task = await prisma.task.create({
+        data: { ...scope, prompt: "Synthetic usage", status: "completed" },
+      });
+      await prisma.run.create({
+        data: { ...scope, id, taskId: task.id, status: "completed", trigger: "user" },
+      });
+    };
+    await seedRun(runA1, alpha.id);
+    await seedRun(runA2, alpha.id);
+    await seedRun(runB, beta.id);
+    await seedRun(runBOld, beta.id);
+    await seedRun(runGone, gone.id);
     const now = Date.now();
     // Just after a UTC midnight, where a database session in another timezone is still on the
     // previous calendar day, so a day bucket cut in the session's timezone lands on the wrong day.
@@ -111,7 +127,6 @@ describeBreakdown("usage.breakdown", () => {
         row(gone.id, runGone, "m1", { input: 7, output: 3, cost: 0.002 }, 0),
       ],
     });
-    await rpc(app, cookie, "bots/remove", { botId: gone.id, deleteMemories: false });
 
     const other = await signup(app, `usage-breakdown-other-${stamp}@rakazo.test`, "Other");
     const otherBot = await rpc<{ id: string }>(app, other, "bots/create", {
@@ -122,6 +137,7 @@ describeBreakdown("usage.breakdown", () => {
       notifyOnFinish: false,
     });
     const otherThread = await prisma.thread.findFirstOrThrow({ where: { botId: otherBot.id } });
+    await seedRun(`run-other-${stamp}`, otherBot.id);
     await prisma.usageRecord.create({
       data: {
         spaceId: otherThread.spaceId,
@@ -160,7 +176,7 @@ describeBreakdown("usage.breakdown", () => {
     });
     expect(month.bots.find((bot) => bot.id === gone.id)).toMatchObject({
       name: "Gone",
-      deleted: true,
+      deleted: false,
       runs: 1,
     });
     expect(month.models.map((m) => [m.model, m.modelCalls, m.totalTokens])).toEqual([
@@ -235,6 +251,20 @@ describeBreakdown("usage.breakdown", () => {
     const elsewhere = await rpc<UsageBreakdown>(app, other, "usage/breakdown", { range: "all" });
     expect(summary(elsewhere)).toEqual({ runs: 1, calls: 1, tokens: 1_000_000 });
     expect(names(elsewhere)).toEqual(["Elsewhere"]);
+
+    // After deletion the run no longer grants access to its chat. The unlinked
+    // background charge is still visible to its manager and keeps the deleted agent's name.
+    await prisma.usageRecord.create({
+      data: row(gone.id, null, "m1", { input: 3, output: 1, cost: 0.001 }, 0, {
+        operationKind: "compaction",
+      }),
+    });
+    await rpc(app, cookie, "bots/remove", { botId: gone.id, deleteMemories: false });
+    const archived = await get({ range: "all", botId: gone.id });
+    expect(summary(archived)).toEqual({ runs: 0, calls: 1, tokens: 4 });
+    expect(archived.bots).toContainEqual(
+      expect.objectContaining({ id: gone.id, name: "Gone", deleted: true }),
+    );
   }, 150000);
 
   it("cuts today and day buckets at the member's own midnight", async () => {
