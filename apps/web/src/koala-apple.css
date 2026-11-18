@@ -3555,7 +3555,8 @@ section[data-koala-away-page] [data-koala-away-group] > h2 > span {
    semibold, sentence 13; the open agent is a row of the groups' colour with a light shadow. The
    column keeps the product's width (316: its resize tests are built on it) and still widens
    by dragging; the double attribute outweighs the first look's 36px keys. In the Mac app the
-   capsule starts at 84, after the traffic lights; in full screen it comes back to 14. */
+   capsule starts at 84, after the traffic lights; in full screen it comes back to 14. There
+   the column starts at 326 (bots-sidebar-pref.ts), so the name keeps the room of 15 letters. */
 @media (min-width: 768px) {
   [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]) {
     border-width: 0;
