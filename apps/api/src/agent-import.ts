@@ -101,7 +101,7 @@ export type AgentImportServices<PreparedKey = unknown> = {
     actor: Actor,
     prepared: PreparedKey,
   ) => Promise<{ id: string; secretId: string; provider: string } | null>;
-  afterModelKey: (provider: string) => void;
+  afterModelKey: (provider: string, secretId: string) => void;
   prepareMcpServer: (actor: Actor, input: McpServerConfigInput) => Promise<Stored>;
   insertMcpServer: (
     tx: Prisma.TransactionClient,
@@ -485,7 +485,7 @@ export async function writeImportedBot<PreparedKey>(
   }
 
   const record: ImportRecord = { mcpServers: [] };
-  const credentials: { provider: string }[] = [];
+  const credentials: { provider: string; secretId: string }[] = [];
   const routineRows: Routine[] = [];
   const setup: AgentImportSetupItem[] = [];
   const added: { threadId: string; seq: number }[] = [];
@@ -710,7 +710,7 @@ export async function writeImportedBot<PreparedKey>(
   // existing recovery. MCP servers are not probed before the user approves them.
   for (const credential of credentials) {
     try {
-      services.afterModelKey(credential.provider);
+      services.afterModelKey(credential.provider, credential.secretId);
     } catch (error) {
       settle("imported key catalog refresh")(error);
     }

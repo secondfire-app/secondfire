@@ -37,6 +37,20 @@ the API and worker, for models that have no stored credential.
 
 `RAKAZO_LIVE_MODEL_CATALOG=off` disables provider and Codex live catalog probing; the default is on.
 
+ChatGPT discovers models from the connected Codex account. Grok also checks the connected
+account when the model picker is opened. It reads xAI’s language-model list, caches a
+successful answer for six hours, and scopes each model to the connections that listed it.
+Grok ids and their aliases both count. An empty list or a list without a bundled id must
+repeat on a later probe before it replaces the last good answer. On a temporary failure Koala
+uses the previous answer for up to 24 hours, then falls back to the included catalog.
+A catalog refresh preserves saved chat preferences. The web app and the Mac app connected
+to the same server read the same menu.
+
+Claude Pro/Max uses the catalog included in the installed version. Anthropic documents
+its Models API for Claude API access and reserves subscription OAuth for native Anthropic
+applications. Koala does not use a public model directory as proof of access to a plan.
+[Anthropic authentication policy](https://code.claude.com/docs/en/legal-and-compliance).
+
 ## Allowed personal model providers
 
 **Supported scope: installations where people use only personal model connections.**

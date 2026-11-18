@@ -65,10 +65,28 @@ export function liveModelSibling(
     while (n < id.length && id[n] === other[n]) n++;
     return n;
   };
-  const sibling = [...siblings].sort((a, b) => prefixLength(b.id) - prefixLength(a.id))[0]!;
   // Only a date/alias variant proves the same family and its capabilities.
   const family = (value: string) => value.replace(/-(?:\d{4}-\d{2}-\d{2}|\d{4,8}|latest)$/, "");
-  const sameFamily = family(id) === family(sibling.id);
+  const familyId = family(id);
+  const releaseDate = (model: Model<Api>) => {
+    const suffix = model.id.slice(familyId.length).replaceAll("-", "");
+    return /^\d+$/.test(suffix) ? suffix : "";
+  };
+  const familySibling =
+    provider === "xai"
+      ? siblings
+          .filter((model) => family(model.id) === familyId)
+          .sort((left, right) => {
+            // A dated release identifies an actual snapshot; use the alias when no date is known.
+            return (
+              releaseDate(right).localeCompare(releaseDate(left)) || left.id.localeCompare(right.id)
+            );
+          })[0]
+      : undefined;
+  const sibling =
+    familySibling ?? [...siblings].sort((a, b) => prefixLength(b.id) - prefixLength(a.id))[0]!;
+  const sameFamily = familyId === family(sibling.id);
+  const unknownGrok = provider === "xai" && !sameFamily;
   return {
     ...sibling,
     id,
@@ -76,6 +94,13 @@ export function liveModelSibling(
     reasoning: sameFamily && sibling.reasoning,
     input: sameFamily ? [...sibling.input] : ["text"],
     // An unrelated sibling's window says nothing about this model's.
-    contextWindow: sameFamily ? sibling.contextWindow : DEFAULT_MODEL_CONTEXT_WINDOW,
+    contextWindow: unknownGrok
+      ? Math.min(sibling.contextWindow, 16_384)
+      : sameFamily
+        ? sibling.contextWindow
+        : DEFAULT_MODEL_CONTEXT_WINDOW,
+    ...(unknownGrok
+      ? { maxTokens: Math.min(sibling.maxTokens, 4096), thinkingLevelMap: undefined }
+      : {}),
   };
 }

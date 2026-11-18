@@ -1177,6 +1177,22 @@ describe("refreshExpiredModelCredential", () => {
     }
   });
 
+  it.each(["cipher", "newer-copy"])(
+    "refreshes only the unexpired bearer whose exact copy was rejected (%s)",
+    async (ciphertext) => {
+      const held = oauthCred({ access: "old", expires: Date.now() + 3_600_000 });
+      const h = secretRow(serializeModelSecret({ kind: "oauth", credential: held }));
+      const oauth = stubOAuth(async () =>
+        oauthCred({ access: "new", expires: Date.now() + 3_600_000 }),
+      );
+      await refreshExpiredModelCredential(h.prisma, h.secretStore, scope, "secret-1", "xai", {
+        oauth,
+        rejected: { credentialId: "cred-1", ciphertext },
+      });
+      expect(oauth.refresh).toHaveBeenCalledTimes(ciphertext === "cipher" ? 1 : 0);
+    },
+  );
+
   it("does not refresh a sign-in whose stored row was removed before the lock", async () => {
     const plaintext = serializeModelSecret({
       kind: "oauth",

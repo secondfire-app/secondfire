@@ -34,7 +34,7 @@ import {
 } from "./pi-catalog-availability.js";
 import type { CodexLiveCatalog, CodexLiveReadOptions } from "./pi-codex-catalog.js";
 import { codexLiveListsModel } from "./pi-codex-catalog.js";
-import type { CatalogReads } from "./pi-live-catalog.js";
+import type { CatalogReads, ProviderCatalogCache } from "./pi-live-catalog.js";
 import { liveCatalogEntry, providerLiveListsModel, readOnce } from "./pi-live-catalog.js";
 import type { PiCatalogEntry } from "./pi-models.js";
 import {
@@ -519,7 +519,7 @@ export async function prepareStoredModelAuth(
   provider: string,
   modelId: string,
   live?: CodexLiveCatalog,
-  liveOpts?: CodexLiveReadOptions,
+  liveOpts?: CodexLiveReadOptions & { xaiCatalog?: ProviderCatalogCache },
   reads?: CatalogReads,
 ): Promise<{ ref: string | null; auth: StoredModelAuthRead }> {
   const secret = await loadStoredModelSecret(prisma, secretStore, userId, secretId, reads);
@@ -534,6 +534,19 @@ export async function prepareStoredModelAuth(
   } catch {
     // A secret that decrypts but does not parse is as unreadable as a corrupt one.
     return { ref: secret.ciphertext, auth: { status: "unreadable" } };
+  }
+  if (
+    !message &&
+    canonicalPiProviderId(provider) === "xai" &&
+    liveOpts?.xaiCatalog?.enabled &&
+    parseModelSecret(plaintext).kind === "oauth"
+  ) {
+    const ids = await liveOpts.xaiCatalog.readXaiSubscription(
+      { id: secretId, ciphertext: secret.ciphertext },
+      { load: async () => plaintext },
+    );
+    const offered = ids ? ids.includes(modelId) : catalogKnowsModel("xai", modelId);
+    if (!offered) message = "That model is not available for this connection";
   }
   // validateModelAuthAvailability already parsed the secret without throwing.
   if (

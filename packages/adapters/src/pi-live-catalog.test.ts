@@ -235,7 +235,7 @@ describe("provider catalog cache", () => {
     now = 101;
     expect(await cache.read(credential)).toEqual(a);
     await vi.waitFor(() => expect(probe).toHaveBeenCalledTimes(2));
-    cache.invalidate(provider);
+    cache.invalidate(provider, credential.secretId);
     await cache.read(credential);
     expect(probe).toHaveBeenCalledTimes(3);
     await cache.read({ ...credential, version: "version-2" });
@@ -279,7 +279,7 @@ describe("provider catalog cache", () => {
     const read = cache.read(credential);
     await vi.advanceTimersByTimeAsync(1_500);
     expect(await read).toBeUndefined();
-    cache.invalidate(provider);
+    cache.invalidate(provider, credential.secretId);
     finish.resolve(ids);
     await vi.advanceTimersByTimeAsync(0);
     expect(

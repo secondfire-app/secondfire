@@ -319,7 +319,12 @@ async function writeModelCredential(
     });
     throwIfAborted(input.signal);
   }
-  return { ...credential, isDefault: becomesMain || runsMain, defaultModel };
+  return {
+    ...credential,
+    previousSecretId: existing?.secretId,
+    isDefault: becomesMain || runsMain,
+    defaultModel,
+  };
 }
 
 export async function persistModelCredential(
@@ -335,7 +340,9 @@ export async function persistModelCredential(
       isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
     }),
   );
-  (deps.providerCatalog ?? providerCatalogCache).invalidate(canonicalPiProviderId(input.provider));
+  const cache = deps.providerCatalog ?? providerCatalogCache;
+  if (cred.previousSecretId) cache.invalidate(input.provider, cred.previousSecretId);
+  cache.invalidate(input.provider, cred.secretId);
   return modelCredentialDto(cred, input.plaintext);
 }
 

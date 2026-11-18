@@ -290,4 +290,5 @@ export * from "./web-ssrf.js";
 export * from "./web-tools.js";
 export * from "./work-activity.js";
 export * from "./wrapped-env.js";
+export { withXaiSubscriptionModels } from "./xai-subscription-catalog.js";
 export * from "./xai-voice.js";
