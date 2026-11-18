@@ -20,6 +20,14 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
   ["apps/web/src/pages/shell/transcript.tsx", "data-koala-reactions", "[data-koala-reactions]"],
   ["apps/web/src/pages/shell/transcript.tsx", "koalaFrameMarks(", "[data-koala-frame]"],
   ["apps/web/src/pages/shell/transcript.tsx", "data-message-id", "[data-message-id]"],
+  // A message's commands on a touch screen (comparison, point 1).
+  ["apps/web/src/pages/shell/message-hover-actions.tsx", "data-koala-open", "[data-koala-open]"],
+  ["apps/web/src/pages/shell/message-hover-actions.tsx", "data-koala-side", "[data-koala-side"],
+  [
+    "apps/web/src/components/MessageHoverMetadata.tsx",
+    'data-testid="message-hover-rail"',
+    '[data-testid="message-hover-rail"]',
+  ],
   // 2. The chat: glass keys, the two menus, the field.
   [
     "apps/web/src/pages/shell/chat-header.tsx",
@@ -821,6 +829,22 @@ describe("koala-apple.css, the answers of a request for a yes", () => {
     );
     expect(look).toMatch(
       /\[data-koala-ask-action\]:not\(\[data-koala-ask-action="allow"\], \[data-koala-ask-action="deny"\]\) \{[^}]*order: 1;/,
+    );
+  });
+});
+
+describe("koala-apple.css, Leonardo's comparison of the second look", () => {
+  /** The text of the rules inside the `@media (hover: none)` blocks. */
+  const touch = look
+    .split("@media (hover: none) {")
+    .slice(1)
+    .map((block) => block.slice(0, block.indexOf("\n}\n")))
+    .join("\n");
+
+  it("1. keeps a message's commands out of the column on a touch screen until a press or focus", () => {
+    expect(touch).toMatch(/\[data-testid="message-hover-rail"\] \{[^}]*position: absolute;/);
+    expect(touch).toMatch(
+      /\[data-testid="message-hover-rail"\]:not\(:has\(> \[data-koala-open\]\)\):not\(:focus-within\) \{[^}]*opacity: 0;[^}]*pointer-events: none;/,
     );
   });
 });
