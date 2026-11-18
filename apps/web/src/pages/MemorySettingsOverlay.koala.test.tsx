@@ -44,13 +44,7 @@ it.each([false, true])(
         root.render(
           <QueryClientProvider client={client}>
             <MemoryRouter>
-              <MemorySettingsOverlay
-                embedded
-                config={undefined}
-                sheetsEnabled={sheetsEnabled}
-                onClose={() => {}}
-                onConfigChange={() => {}}
-              />
+              <MemorySettingsOverlay embedded sheetsEnabled={sheetsEnabled} onClose={() => {}} />
             </MemoryRouter>
           </QueryClientProvider>,
         ),

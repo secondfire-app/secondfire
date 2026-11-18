@@ -2,6 +2,7 @@ import { ORPCError } from "@orpc/server";
 import { MemoryRevisionConflictError } from "@rakazo/adapter-kit";
 import {
   buildAgentMemoryPrompt,
+  externalMemoryProvidersEnabled,
   isScratchpadStatus,
   listScratchpadItems,
   mapScratchpadItem,
@@ -156,10 +157,13 @@ export function memoryRoutes(ctx: RouterContext) {
         return docs.map((d) => `# ${d.path}\n\n${d.content}`).join("\n\n");
       }),
       providerConfig: authed.memory.providerConfig.handler(async ({ context }) => {
+        if (!externalMemoryProvidersEnabled()) return null;
         const config = await findSpaceMemoryConfig(deps.prisma, context.actor.spaceId);
         return config ? serializeSpaceMemoryConfig(config) : null;
       }),
-      providers: authed.memory.providers.handler(() => memoryProviderDescriptors()),
+      providers: authed.memory.providers.handler(() =>
+        externalMemoryProvidersEnabled() ? memoryProviderDescriptors() : [],
+      ),
       connectProvider: authed.memory.connectProvider.handler(async ({ context, input }) =>
         persistMemoryProviderConfig(deps, context.actor, input),
       ),

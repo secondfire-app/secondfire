@@ -1,7 +1,12 @@
 import { lookup } from "node:dns/promises";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { revalidateLocalServiceSettings } from "../network/local-service-endpoint.js";
-import { createMemoryProvider, SpaceMemoryProviderResolver } from "./memory-provider-factory.js";
+import {
+  classifyMemoryProviderSettings,
+  createMemoryProvider,
+  prepareMemoryProviderConnection,
+  SpaceMemoryProviderResolver,
+} from "./memory-provider-factory.js";
 
 vi.mock("node:dns/promises", () => ({ lookup: vi.fn() }));
 
@@ -38,6 +43,30 @@ function resolverFor(
     prisma,
   };
 }
+
+beforeEach(() => {
+  vi.stubEnv("KOALA_EXTERNAL_MEMORY_PROVIDERS", "true");
+});
+
+it.each([undefined, "false", "1"])(
+  "keeps stored connections dormant without an explicit opt-in (%s)",
+  async (value) => {
+    vi.stubEnv("KOALA_EXTERNAL_MEMORY_PROVIDERS", value);
+    const { resolver, prisma, secrets } = resolverFor("invented", { allowPrivateEndpoint: true });
+    const settings = { mode: "local", baseUrl: "http://memory.example.test" };
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(resolver.resolve("space-1")).resolves.toBeNull();
+    await expect(classifyMemoryProviderSettings("honcho", settings)).rejects.toThrow(/disattivati/);
+    await expect(
+      prepareMemoryProviderConnection({ provider: "honcho", settings, credentials: {} }),
+    ).rejects.toThrow(/disattivati/);
+    expect(prisma.spaceMemoryConfig.findUnique).not.toHaveBeenCalled();
+    expect(secrets.load).not.toHaveBeenCalled();
+    expect(lookup).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  },
+);
 
 afterEach(() => {
   vi.unstubAllGlobals();

@@ -3,6 +3,8 @@ import type { SecretStore } from "@rakazo/adapter-kit";
 import {
   assertMemoryProviderSettings,
   classifyMemoryProviderSettings,
+  externalMemoryDisabledMessage,
+  externalMemoryProvidersEnabled,
   keptMemoryProviderSettings,
   loadMemoryProviderCredentials,
   MemoryProviderPrivateEndpointRequiredError,
@@ -16,6 +18,12 @@ import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { findSpaceMemoryConfig, Prisma, requireSpaceOwner, withTransactionRetry } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
+
+export function requireExternalMemoryProviders() {
+  if (!externalMemoryProvidersEnabled()) {
+    throw new ORPCError("FORBIDDEN", { message: externalMemoryDisabledMessage });
+  }
+}
 
 export interface MemoryProviderConfigDeps {
   prisma: PrismaClient;
@@ -42,6 +50,7 @@ export async function persistMemoryProviderConfig(
     defaultMemoryScope: "isolated" | "shared";
   },
 ) {
+  requireExternalMemoryProviders();
   await requireSpaceOwner(deps.prisma, actor);
   return saveMemoryProviderConnection(deps, actor, input, {
     defaultMemoryScope: input.defaultMemoryScope,
@@ -54,6 +63,7 @@ export async function updateMemoryProviderConfig(
   actor: Actor,
   input: { settings: Record<string, string>; credentials: Record<string, string> },
 ) {
+  requireExternalMemoryProviders();
   await requireSpaceOwner(deps.prisma, actor);
   const existing = await deps.prisma.spaceMemoryConfig.findUnique({
     where: { spaceId: actor.spaceId },
@@ -297,6 +307,7 @@ export async function updateMemoryProviderDefaultScope(
   actor: Actor,
   defaultMemoryScope: "isolated" | "shared",
 ) {
+  requireExternalMemoryProviders();
   await requireSpaceOwner(deps.prisma, actor);
   const existing = await findSpaceMemoryConfig(deps.prisma, actor.spaceId);
   if (!existing) throw new ORPCError("NOT_FOUND");
@@ -325,6 +336,7 @@ export function serializeSpaceMemoryConfig(config: {
 }
 
 export async function disconnectMemoryProvider(deps: MemoryProviderConfigDeps, actor: Actor) {
+  requireExternalMemoryProviders();
   await requireSpaceOwner(deps.prisma, actor);
   await withTransactionRetry(() =>
     deps.prisma.$transaction(

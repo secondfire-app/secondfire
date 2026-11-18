@@ -81,6 +81,7 @@ import {
   botEmailAddresses,
   claimBotEmailAddress,
 } from "../email/bot-email-address.js";
+import { requireExternalMemoryProviders } from "../integrations/memory-provider-config.js";
 import type { RouterDeps } from "../router.js";
 import { changedBotSettings } from "../telemetry/bot-setting-analytics.js";
 import { purgeClearedThreadMemory } from "../threads/thread-memory.js";
@@ -424,6 +425,7 @@ export function botsRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
       update: authed.bots.update.handler(async ({ context, input }) => {
+        if (input.memoryScope !== undefined) requireExternalMemoryProviders();
         const existing = await repos.getBot(context.actor, input.botId);
         if (input.sectionId) {
           const section = await deps.prisma.botSection.findFirst({

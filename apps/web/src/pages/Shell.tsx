@@ -1,11 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type {
-  AgentSkillCatalogEntry,
-  Bot,
-  SpaceMemoryConfig,
-  ThreadMessage,
-  VoiceStatus,
-} from "@rakazo/contracts";
+import type { AgentSkillCatalogEntry, Bot, ThreadMessage, VoiceStatus } from "@rakazo/contracts";
 import { DEFAULT_NEW_BOT_AVATAR_SET, hasLab } from "@rakazo/contracts";
 import {
   activeThreadRuns,
@@ -282,14 +276,6 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
   }).data;
   const messagingSurfaceEnabled = messagingStatus?.enabled ?? false;
   const messagingProviders = messagingStatus?.providers ?? NO_PROVIDERS;
-  const memoryConfigQuery = useQuery(queries.memory.providerConfig.queryOptions());
-  // Undefined while it first loads; null when the space has none or it could not be read.
-  const memoryProviderConfig: SpaceMemoryConfig | null | undefined =
-    memoryConfigQuery.data !== undefined
-      ? memoryConfigQuery.data
-      : memoryConfigQuery.isError
-        ? null
-        : undefined;
   const call = useCallSession();
   /** Calls a bot, or opens voice settings first when no voice is connected. */
   const callBot = (bot: Bot) => {
@@ -1631,7 +1617,6 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
           bootstrapMe={bootstrapMe}
           setBootstrapMe={setBootstrapMe}
           messagingEnabled={messagingSurfaceEnabled}
-          memoryConfig={memoryProviderConfig}
           peerConversation={peerConversation}
           setPeerConversation={setPeerConversation}
           active={active}

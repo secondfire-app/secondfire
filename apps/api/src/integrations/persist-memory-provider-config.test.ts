@@ -1,7 +1,7 @@
 import { lookup } from "node:dns/promises";
 import { MemoryProviderPrivateEndpointRequiredError } from "@rakazo/adapters";
 import type { PrismaClient } from "@rakazo/db";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   disconnectMemoryProvider,
   persistMemoryProviderConfig,
@@ -11,6 +11,49 @@ import {
 } from "./memory-provider-config.js";
 
 vi.mock("node:dns/promises", () => ({ lookup: vi.fn() }));
+
+// The upstream adapter contract is exercised only with the deployment opt-in.
+beforeEach(() => {
+  vi.stubEnv("KOALA_EXTERNAL_MEMORY_PROVIDERS", "true");
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+it.each(["supermemory", "serenity", "honcho", "hindsight"])(
+  "refuses configuration and connection probes for %s before any I/O by default",
+  async (provider) => {
+    vi.stubEnv("KOALA_EXTERNAL_MEMORY_PROVIDERS", undefined);
+    const { deps, findUnique, upsert, update, deleteConfig, transaction } = makeDeps();
+    const configDeps = { ...deps, classifySettings: vi.fn(), prepareConnection: vi.fn() };
+    const input = { ...connectionInput("cloud"), provider };
+    const refusal = {
+      code: "FORBIDDEN",
+      message: "I fornitori di memoria esterni sono disattivati in questa installazione.",
+    };
+    for (const call of [
+      () => persistMemoryProviderConfig(configDeps, actor, input),
+      () => updateMemoryProviderConfig(configDeps, actor, input),
+      () => updateMemoryProviderDefaultScope(configDeps, actor, "shared"),
+      () => disconnectMemoryProvider(configDeps, actor),
+    ])
+      await expect(call()).rejects.toMatchObject(refusal);
+    for (const op of [
+      configDeps.classifySettings,
+      configDeps.prepareConnection,
+      findUnique,
+      upsert,
+      update,
+      deleteConfig,
+      transaction,
+      deps.secrets.load,
+      deps.secrets.put,
+      deps.secrets.delete,
+    ]) {
+      expect(op).not.toHaveBeenCalled();
+    }
+  },
+);
 
 function resolvesTo(address: string) {
   vi.mocked(lookup).mockResolvedValue([{ address, family: 4 }] as never);

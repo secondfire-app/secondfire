@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { useTimeout } from "@rakazo/chat-ui/hooks";
-import type { BotAvatarSet, LabFeature, SpaceMemoryConfig } from "@rakazo/contracts";
+import type { BotAvatarSet, LabFeature } from "@rakazo/contracts";
 import {
   Button,
   Dialog,
@@ -77,9 +77,7 @@ export function SettingsOverlay({
   computerSettingsEnabled = false,
   messagingEnabled = false,
   paymentWalletProvider = null,
-  memoryConfig,
   memorySheetsEnabled = false,
-  onMemoryConfigChange,
   onClose,
   onVoiceStatusMaybeChanged,
   onLeftSpace,
@@ -115,9 +113,7 @@ export function SettingsOverlay({
   messagingEnabled?: boolean;
   /** The wallet this deployment lets bots spend from; none hides Wallet. */
   paymentWalletProvider?: { id: string; name: string } | null;
-  memoryConfig: SpaceMemoryConfig | null | undefined;
   memorySheetsEnabled?: boolean;
-  onMemoryConfigChange: (config: SpaceMemoryConfig | null) => void;
   onClose: () => void;
   onVoiceStatusMaybeChanged?: () => void | Promise<void>;
   /** After leaving a space, with the space the server moved this person to. */
@@ -131,8 +127,7 @@ export function SettingsOverlay({
   const [nav, setNav] = useState<HTMLElement | null>(null);
   const [navOverflow, setNavOverflow] = useState({ previous: false, next: false });
   const usageRef = useRef<HTMLDivElement>(null);
-  const [memoryBusy, setMemoryBusy] = useState(false);
-  const [voiceBusy, setVoiceBusy] = useState(false);
+  const [panelBusy, setPanelBusy] = useState(false);
   // A new object holds the hint for another four seconds; null lets it go.
   const [recoveryHold, setRecoveryHold] = useState<object | null>(null);
   const keepComputerRecovery = recoveryHold !== null;
@@ -153,7 +148,6 @@ export function SettingsOverlay({
     (requestedSection === "labs" && labsAvailable.length === 0)
       ? "general"
       : requestedSection;
-  const panelBusy = memoryBusy || voiceBusy;
   // Only a space's own page binds to it; every other section, memory included, acts on the
   // space the app is showing.
   const spaceId = section === "space" ? (space?.id ?? null) : undefined;
@@ -461,11 +455,11 @@ export function SettingsOverlay({
                       onDelete={() => onDeleteSpace?.(space.id) ?? Promise.resolve()}
                       onLeft={(activeSpaceId) => onLeftSpace?.(space.id, activeSpaceId)}
                       onClose={requestClose}
-                      onBusyChange={setVoiceBusy}
+                      onBusyChange={setPanelBusy}
                     />
                   ) : null}
                   {section === "organization" ? (
-                    <OrganizationSettingsPanel onBusyChange={setVoiceBusy} />
+                    <OrganizationSettingsPanel onBusyChange={setPanelBusy} />
                   ) : null}
                   {section === "confirmations" ? <ApprovalRulesSettings scope="account" /> : null}
                   {section === "vault" ? <VaultSettings scope="account" /> : null}
@@ -510,9 +504,6 @@ export function SettingsOverlay({
                       sheetsEnabled={memorySheetsEnabled}
                       embedded
                       onClose={requestClose}
-                      config={memoryConfig}
-                      onConfigChange={onMemoryConfigChange}
-                      onBusyChange={setMemoryBusy}
                     />
                   ) : null}
                   {section === "voice" ? (
@@ -520,7 +511,7 @@ export function SettingsOverlay({
                       embedded
                       scope="account"
                       onClose={requestClose}
-                      onBusyChange={setVoiceBusy}
+                      onBusyChange={setPanelBusy}
                     />
                   ) : null}
                 </div>
