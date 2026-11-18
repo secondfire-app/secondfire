@@ -210,22 +210,12 @@
 [data-koala-bubble] [data-testid="table-card"] table :is(th, td):last-child {
   padding-inline-end: 0;
 }
-/* The last row keeps its line too: the row of «3 righe» has none of its own. */
-[data-koala-bubble] [data-testid="table-card"] table tbody tr:last-child td {
-  border-bottom: 0.5px solid var(--koala-hairline);
-}
 [data-koala-bubble] [data-testid="table-card"] table thead th {
   background: var(--koala-bubble);
   color: var(--koala-text-2);
   font-size: 13px;
   line-height: 18px;
   font-weight: 600;
-}
-[data-koala-bubble] [data-testid="table-card"] table td {
-  color: var(--foreground);
-  font-family: inherit;
-  font-size: 15px;
-  line-height: 20px;
 }
 /* Columns as wide as what they hold (comparison v4, point 26). The original gives each column a
    least width counted in letters of its typewriter font (inline, hence the !important); in the
@@ -236,6 +226,14 @@
    the bubble's long press open; the column the rows are sorted by always keeps its arrows. */
 [data-koala-bubble] [data-testid="table-card"] table td {
   min-width: 0 !important;
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 20px;
+}
+/* The last row keeps its line too: the row of «3 righe» has none of its own. */
+[data-koala-bubble] [data-testid="table-card"] table tbody tr:last-child td {
+  border-bottom: 0.5px solid var(--koala-hairline);
 }
 [data-koala-bubble] [data-testid="table-card"] .rk-table-sort {
   justify-content: flex-start;
@@ -309,7 +307,9 @@
   background: transparent;
   color: var(--foreground);
 }
-[data-koala-bubble] [data-testid="table-card"] > [data-koala-table-tools] .rk-table-tool svg {
+/* The icon only has to outweigh its own size attributes: no weight of its own, so the menus' icon
+   rules further down keep reading as written. */
+:where([data-koala-bubble] [data-testid="table-card"] > [data-koala-table-tools]) svg {
   width: 15px;
   height: 15px;
 }
