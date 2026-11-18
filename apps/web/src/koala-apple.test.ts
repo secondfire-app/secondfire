@@ -755,10 +755,6 @@ describe("koala-apple.css, what the review of the first group asked for", () => 
     expect(outside).not.toContain("[data-koala-transcript]::before");
     expect(outside).not.toMatch(/\[data-koala-transcript-scroll\] \{/);
   });
-  it("puts a reaction in a row of its own on a touch screen", () => {
-    const touch = look.match(/@media \(hover: none\) \{([\s\S]*?)\n\}\n/)?.[1] ?? "";
-    expect(touch).toMatch(/\[data-koala-reactions\] \{\s*position: static;/);
-  });
   it("animates only a reply that is arriving", () => {
     expect(look).not.toMatch(/\n\[data-koala-frame\] \{\s*transition/);
     expect(look).toContain('[data-message-id^="progress:"] [data-koala-frame]');
@@ -877,7 +873,7 @@ describe("koala-apple.css, Leonardo's comparison of the second look", () => {
   it("1. keeps a message's commands out of the column on a touch screen until a press or focus", () => {
     expect(touch).toMatch(/\[data-testid="message-hover-rail"\] \{[^}]*position: absolute;/);
     expect(touch).toMatch(
-      /\[data-testid="message-hover-rail"\]:not\(:has\(> \[data-koala-open\]\)\):not\(:focus-within\) \{[^}]*opacity: 0;[^}]*pointer-events: none;/,
+      /\[data-testid="message-hover-rail"\]:not\(:has\(> \[data-koala-open\]\)\):not\(:has\(:focus-visible\)\) \{[^}]*opacity: 0;[^}]*pointer-events: none;/,
     );
   });
 
@@ -930,6 +926,12 @@ describe("koala-apple.css, Leonardo's comparison of the second look", () => {
     expect(look).toMatch(
       /\[data-koala-glass-menu\] \{\s*background: color-mix\(in srgb, var\(--koala-menu\) 95%, transparent\);\s*-webkit-backdrop-filter: blur\(22px\)/,
     );
+  });
+
+  it("12. rests a reaction on the bubble's corner on a touch screen too", () => {
+    expect(look).toMatch(/\[data-koala-reactions\] \{[^}]*position: absolute;[^}]*bottom: -13px;/);
+    const touch = look.split("@media (hover: none) {").slice(1).join("");
+    expect(touch).not.toMatch(/\[data-koala-reactions\] \{\s*position: static;/);
   });
 
   it("15. leaves the new agent's name field without border or ring, the caret alone", () => {

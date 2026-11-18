@@ -126,22 +126,6 @@
 [data-message-id]:has([data-koala-reactions]) {
   margin-bottom: 13px;
 }
-/* On a touch screen the bubble's frame is as wide as the column and the keys for a message sit
-   under the bubble: the tokens take a row of their own there, on the bubble's side, and cover
-   nothing. */
-@media (hover: none) {
-  [data-koala-reactions] {
-    position: static;
-    margin-top: 6px;
-    flex-wrap: wrap;
-  }
-  [data-koala-reactions] > span {
-    box-shadow: none;
-  }
-  [data-message-id]:has([data-koala-reactions]) {
-    margin-bottom: 0;
-  }
-}
 /* A message's commands (reaction, reply, «…») on a touch screen: nothing under the bubble. A
    long press on the bubble opens them in a glass menu below it (koala-bubble-press.ts), on the
    bubble's side; focus from a keyboard or a screen reader shows them too. A wide screen keeps
@@ -169,7 +153,9 @@
   [data-testid="message-hover-rail"]:has(> [data-koala-side="start"]) {
     inset-inline: auto 0;
   }
-  [data-testid="message-hover-rail"]:not(:has(> [data-koala-open])):not(:focus-within) {
+  /* Shown by a long press or by keyboard focus; focus coming back after a touch does not keep it
+     open. Screen readers reach the keys either way: they stay in the page. */
+  [data-testid="message-hover-rail"]:not(:has(> [data-koala-open])):not(:has(:focus-visible)) {
     opacity: 0;
     pointer-events: none;
   }
