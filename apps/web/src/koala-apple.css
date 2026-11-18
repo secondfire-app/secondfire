@@ -227,6 +227,63 @@
   font-size: 15px;
   line-height: 20px;
 }
+/* Columns as wide as what they hold (comparison v4, point 26). The original gives each column a
+   least width counted in letters of its typewriter font (inline, hence the !important); in the
+   bubble's own font that pushed «Sconto» out of a phone's width, leaving only its arrows. Where
+   the columns still do not fit, the table scrolls sideways and its far edge fades, so it is plain
+   there is more. The sort arrows sit 4 from their title (at its left when the column is aligned
+   right) and show only while the pointer is on the header, with the keyboard's focus in it or
+   the bubble's long press open; the column the rows are sorted by always keeps its arrows. */
+[data-koala-bubble] [data-testid="table-card"] table td {
+  min-width: 0 !important;
+}
+[data-koala-bubble] [data-testid="table-card"] .rk-table-sort {
+  justify-content: flex-start;
+  gap: 4px;
+}
+[data-koala-bubble] [data-testid="table-card"] th:not([aria-sort]) .rk-table-sort-icon {
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-koala-bubble] [data-testid="table-card"] thead:hover .rk-table-sort-icon {
+    opacity: 1;
+  }
+}
+[data-koala-bubble] [data-testid="table-card"] thead:has(:focus-visible) .rk-table-sort-icon,
+[data-message-id]:has([data-testid="message-hover-rail"] > [data-koala-open])
+  [data-koala-bubble]
+  [data-testid="table-card"]
+  .rk-table-sort-icon {
+  opacity: 1;
+}
+@property --koala-table-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes koala-table-fade {
+  from {
+    --koala-table-fade: 32px;
+  }
+  to {
+    --koala-table-fade: 0px;
+  }
+}
+/* The fade follows the sideways scroll: 32 at the start, none at the end, and none at all when
+   the table fits (the scroll timeline is then inactive and the length keeps its 0). */
+@supports (animation-timeline: scroll()) {
+  [data-koala-bubble] [data-testid="table-card"] > .rk-table-scroll {
+    -webkit-mask-image: linear-gradient(to left, transparent, #000 var(--koala-table-fade));
+    mask-image: linear-gradient(to left, transparent, #000 var(--koala-table-fade));
+    animation: koala-table-fade linear both;
+    animation-timeline: scroll(self inline);
+  }
+  [data-koala-bubble] [data-testid="table-card"] > .rk-table-scroll:dir(rtl) {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--koala-table-fade));
+    mask-image: linear-gradient(to right, transparent, #000 var(--koala-table-fade));
+  }
+}
 [data-koala-bubble] [data-testid="table-card"] > [data-koala-table-tools] {
   grid-row: 2;
   grid-column: 2;
