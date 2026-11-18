@@ -144,6 +144,42 @@ describeIntegration("agent import", () => {
     rmSync(dataDir, { recursive: true, force: true });
   });
 
+  it("imports a Grok Bot memory into a local document readable through Notes and rules", async () => {
+    const cookie = await signup(app, `grok-notes-${stamp}@rakazo.test`, "Garden Keeper");
+    const files = [
+      {
+        path: "grok-bot-export.json",
+        content: JSON.stringify({
+          format: "grok-bot-export",
+          version: 1,
+          bots: [
+            {
+              name: "Garden notes",
+              instructions: "Keep garden notes.",
+              memories: ["Water the fictional greenhouse on Thursdays."],
+            },
+          ],
+        }),
+      },
+    ];
+    const plan = await rpc<AgentImportPlan>(app, cookie, "bots/importPreview", { files });
+    expect(plan.source).toBe("grok_bot");
+    const memory = plan.memory.find((item) => item.path === "MEMORY.md");
+    expect(memory).toBeDefined();
+    const bot = await rpc<Bot>(app, cookie, "bots/importCreate", {
+      files,
+      name: plan.suggestedName,
+      selection: { instructions: [], skills: [], memory: [{ id: memory!.id, destination: "bot" }] },
+    });
+    const notes = await rpc<MemoryDocument[]>(app, cookie, "memory/list", { botId: bot.id });
+    expect(notes).toContainEqual(
+      expect.objectContaining({
+        path: "MEMORY.md",
+        content: expect.stringContaining("Water the fictional greenhouse on Thursdays."),
+      }),
+    );
+  });
+
   it("previews, then creates the bot with only the chosen items and no overwrites", async () => {
     const cookie = await signup(app, `import-${stamp}@rakazo.test`, "Import User");
     const existingSkill = await rpc<{ id: string; content: string }>(

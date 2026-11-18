@@ -38,6 +38,21 @@ function setup() {
   return { deps, upsert, actor: { userId: "user", spaceId: "space" } as Actor };
 }
 describe("consent grants", () => {
+  it("omits an archived memory recipient without reading its saved configuration", async () => {
+    vi.stubEnv("KOALA_EXTERNAL_MEMORY_PROVIDERS", undefined);
+    try {
+      const { deps, actor } = setup();
+      vi.mocked(deps.prisma.spaceMemoryConfig.findUnique).mockResolvedValue({
+        provider: "honcho",
+        settings: {},
+      } as never);
+      expect((await aiConsentStatus(deps, actor, { uses: ["memory"] })).recipients).toEqual([]);
+      expect(deps.prisma.spaceMemoryConfig.findUnique).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("includes reachable helper models and cloud services for a targeted send", async () => {
     const { deps, actor } = setup();
     deps.env.agentRuntime = "pi";

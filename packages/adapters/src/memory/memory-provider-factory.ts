@@ -8,6 +8,18 @@ import { knownMemoryProvider, memoryProviders } from "./memory-providers.js";
 
 export { MemoryProviderPrivateEndpointRequiredError } from "../providers/memory/serenity/serenity-memory-provider.js";
 
+/** Deployment policy for credentialed external memory. Koala's space MCP is independent. */
+export function externalMemoryProvidersEnabled(): boolean {
+  return process.env.KOALA_EXTERNAL_MEMORY_PROVIDERS === "true";
+}
+
+export const externalMemoryDisabledMessage =
+  "I fornitori di memoria esterni sono disattivati in questa installazione.";
+
+function requireExternalMemoryProvider() {
+  if (!externalMemoryProvidersEnabled()) throw new Error(externalMemoryDisabledMessage);
+}
+
 export interface MemoryProviderConnectionInput {
   provider: string;
   settings: Record<string, string>;
@@ -116,6 +128,7 @@ export async function classifyMemoryProviderSettings(
   provider: string,
   settings: Record<string, string>,
 ): Promise<Record<string, string>> {
+  requireExternalMemoryProvider();
   const adapter = memoryProviderAdapter(provider);
   return adapter.classifySettings ? adapter.classifySettings(settings) : settings;
 }
@@ -123,6 +136,7 @@ export async function classifyMemoryProviderSettings(
 export async function prepareMemoryProviderConnection(
   input: MemoryProviderConnectionInput,
 ): Promise<PreparedMemoryProviderConnection> {
+  requireExternalMemoryProvider();
   const prepared = await memoryProviderAdapter(input.provider).prepare(
     input.settings,
     input.credentials,
@@ -137,6 +151,7 @@ export function createMemoryProvider(
   credentials: Record<string, string>,
   connectionVersion?: string,
 ): SemanticMemoryProvider {
+  requireExternalMemoryProvider();
   return memoryProviderAdapter(provider).create(settings, credentials, connectionVersion);
 }
 
@@ -177,6 +192,7 @@ export class SpaceMemoryProviderResolver implements MemoryProviderResolver {
   ) {}
 
   async resolve(spaceId: string): Promise<ConfiguredMemoryProvider | null> {
+    if (!externalMemoryProvidersEnabled()) return null;
     const config = await this.prisma.spaceMemoryConfig.findUnique({
       where: { spaceId },
       include: { secret: true },

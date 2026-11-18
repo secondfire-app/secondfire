@@ -5,6 +5,7 @@ import {
   cloudAgentForActor,
   cloudAgentsEnabled,
   cloudAgentsForActor,
+  externalMemoryProvidersEnabled,
   parseModelSecret,
   resolveMemberMainModel,
   selectConfiguredModel,
@@ -101,7 +102,7 @@ export async function aiConsentStatus(
               listVoicePreferences(deps.prisma, target),
             )
         : [],
-      uses.includes("memory")
+      uses.includes("memory") && externalMemoryProvidersEnabled()
         ? deps.prisma.spaceMemoryConfig.findUnique({ where: { spaceId: actor.spaceId } })
         : null,
       modelsEnabled

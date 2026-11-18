@@ -3,7 +3,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { ComposioConnector, FakeComposioClient } from "@rakazo/adapters";
-import { describe, expect, it } from "vitest";
+import { createDb } from "@rakazo/db";
+import { describe, expect, it, vi } from "vitest";
 import { discardBotIntroRun } from "../discard-bot-intro.js";
 import { sessionCookieHeader } from "../index.js";
 import { startModelEmulator } from "../model-emulator.js";
@@ -13,8 +14,20 @@ type App = { request: (input: string, init?: RequestInit) => Response | Promise<
 const databaseAvailable = process.env.VERIFY_DATABASE === "1" && Boolean(process.env.DATABASE_URL);
 const fixtureOrigin = "http://127.0.0.1:5173";
 
+function queryText(command: unknown): string {
+  if (typeof command === "string") return command;
+  if (
+    command &&
+    typeof command === "object" &&
+    "text" in command &&
+    typeof command.text === "string"
+  )
+    return command.text;
+  return "";
+}
+
 describe.skipIf(!databaseAvailable)("offline Pi product journey", () => {
-  it("uses a saved model connection and the real executor to persist a file and completed run", async () => {
+  it("completes a real tool turn with the saved model and never reads an archived external memory configuration", async () => {
     const fixtureKey = "offline-product-fixture-key";
     const model = await startModelEmulator({
       apiKey: fixtureKey,
@@ -61,10 +74,22 @@ describe.skipIf(!databaseAvailable)("offline Pi product journey", () => {
       ],
     });
     const dataDir = await mkdtemp(path.join(tmpdir(), "rakazo-offline-product-"));
+    const db = createDb(process.env.DATABASE_URL!);
+    // Observe SQL on the actual application pool, including reads inside transactions.
+    // The fixture and the final read below use the same pool to validate the observation.
+    const statements: Array<() => string[]> = [];
+    db.pool.on("connect", (client) => {
+      const queries = vi.spyOn(client, "query");
+      statements.push(() => queries.mock.calls.map(([command]) => queryText(command)));
+    });
+    const configQueries = () =>
+      statements.flatMap((read) => read()).filter((sql) => sql.includes("space_memory_configs"));
+    vi.stubEnv("KOALA_EXTERNAL_MEMORY_PROVIDERS", undefined);
     let stop: (() => Promise<void>) | undefined;
     try {
       const { createApp } = await import("@rakazo/api/app");
       const handles = await createApp({
+        prisma: db.prisma,
         databaseUrl: process.env.DATABASE_URL!,
         realtimeDatabaseUrl: process.env.DATABASE_URL!,
         authUrl: fixtureOrigin,
@@ -110,6 +135,47 @@ describe.skipIf(!databaseAvailable)("offline Pi product journey", () => {
         modelProvider: model.model.provider,
         modelId: model.model.id,
       });
+      const fixture = asSystem(handles.prisma);
+      const { userId, spaceId } = await fixture.bot.findUniqueOrThrow({ where: { id: bot.id } });
+      const secret = await fixture.secret.create({
+        data: {
+          userId,
+          spaceId,
+          kind: "memory-provider",
+          ciphertext: "synthetic-inactive-secret",
+        },
+      });
+      const archived = await fixture.spaceMemoryConfig.create({
+        data: {
+          spaceId,
+          userId,
+          provider: "hindsight",
+          settings: { mode: "local", baseUrl: "http://127.0.0.1:1" },
+          secretId: secret.id,
+        },
+      });
+      const beforeTurn = configQueries().length;
+      expect(beforeTurn).toBeGreaterThan(0);
+      expect(await rpc(handles.app, cookie, "memory/providerConfig")).toBeNull();
+      expect(await rpc(handles.app, cookie, "memory/providers")).toEqual([]);
+      for (const [procedure, input] of [
+        [
+          "memory/connectProvider",
+          { provider: "hindsight", settings: {}, credentials: {}, defaultMemoryScope: "shared" },
+        ],
+        ["memory/updateProvider", { settings: {}, credentials: {} }],
+        ["memory/setDefaultScope", { defaultMemoryScope: "shared" }],
+        ["memory/disconnectProvider", {}],
+        ["bots/update", { botId: bot.id, memoryScope: "shared" }],
+      ] as const) {
+        const response = await handles.app.request(`/rpc/${procedure}`, {
+          method: "POST",
+          headers: { "content-type": "application/json", cookie, origin: fixtureOrigin },
+          body: JSON.stringify({ json: input }),
+        });
+        expect(response.status, procedure).toBe(403);
+        expect(await response.text()).toContain("I fornitori di memoria esterni sono disattivati");
+      }
       const sent = await rpc<{ runId: string }>(handles.app, cookie, "threads/send", {
         botId: bot.id,
         text: "Save hello to notes/result.txt.",
@@ -128,6 +194,11 @@ describe.skipIf(!databaseAvailable)("offline Pi product journey", () => {
         )
         .toBe("completed");
       model.assertComplete();
+      expect(configQueries()).toHaveLength(beforeTurn);
+      expect(await fixture.spaceMemoryConfig.findUniqueOrThrow({ where: { spaceId } })).toEqual(
+        archived,
+      );
+      expect(configQueries().length).toBeGreaterThan(beforeTurn);
       const file = await rpc<{ content: string }>(handles.app, cookie, "computer/readFile", {
         botId: bot.id,
         path: "notes/result.txt",
@@ -176,6 +247,8 @@ describe.skipIf(!databaseAvailable)("offline Pi product journey", () => {
       try {
         await stop?.();
       } finally {
+        vi.unstubAllEnvs();
+        await db.pool.end();
         await model.close();
         await rm(dataDir, { recursive: true, force: true });
       }
