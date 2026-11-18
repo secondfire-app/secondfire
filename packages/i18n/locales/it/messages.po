@@ -11929,7 +11929,7 @@ msgstr "Mostra {views}."
 
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 msgid "Sidebar density"
-msgstr "Spaziatura del menu laterale"
+msgstr "Spaziatura"
 
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/(settings)/model-connection.tsx

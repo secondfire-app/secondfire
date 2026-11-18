@@ -2415,6 +2415,17 @@ button[data-koala-card-row]:focus-visible {
     font-size: 17px;
     line-height: 22px;
   }
+  /* The «Chat» group's switches name their row with the shared label (14, medium): 17 regular,
+     as every other row (comparison v3, ritocco 20). */
+  [data-koala-settings="section"] [data-koala-settings-row] label[data-slot="label"] {
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 400;
+  }
+  /* A section has one way out, the round key back to the list (ritocco 20): no bare X. */
+  [data-koala-settings="section"] [data-koala-settings-close] {
+    display: none;
+  }
 }
 
 /* The model choice with no subscription, on a phone (comparison, ritocco 16): a sheet of radius
