@@ -953,6 +953,11 @@ describe("koala-apple.css, Leonardo's comparison of the second look", () => {
     );
   });
 
+  it("13. shows the agent's last words in the long press's look, two lines at most", () => {
+    expect(look).toMatch(/\[data-koala-peek-line\] \{[^}]*font-size: 16px;\s*line-height: 22px;/);
+    expect(look).toMatch(/\[data-koala-peek-line\] > span \{[^}]*-webkit-line-clamp: 2;/);
+  });
+
   it("15. leaves the new agent's name field without border or ring, the caret alone", () => {
     expect(look).toMatch(
       /\[data-koala-new-agent-name\]:focus,\s*\[data-koala-new-agent-name\]:focus-visible \{[^}]*box-shadow: none;/,

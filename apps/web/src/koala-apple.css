@@ -1409,11 +1409,12 @@
     font-size: 16px;
     line-height: 22px;
   }
+  /* The last thing the agent said: two lines at most (comparison, ritocco 13). */
   [data-koala-peek-line] > span {
     display: -webkit-box;
     overflow: hidden;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     -webkit-box-orient: vertical;
   }
 }
