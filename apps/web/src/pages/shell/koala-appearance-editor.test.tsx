@@ -311,6 +311,13 @@ describe("Koala appearance editor", () => {
     expect(button("Color: Green").getAttribute("aria-disabled")).toBeNull();
     expect(document.body.textContent).not.toContain("Colors turned off");
   });
+  it("shows the card's koala without a pencil: «Modifica» is the one key to edit", async () => {
+    // Comparison, ritocco 14: the koala opens its appearance when touched, but carries no badge.
+    await render("#2A92FE");
+    const trigger = button("Customize bot avatar");
+    expect(trigger.querySelector("svg.lucide-pencil")).toBeNull();
+    expect(trigger.querySelectorAll("svg").length).toBe(1);
+  });
   it("turns medium fur off with a color it does not allow, with the reason, in that color", async () => {
     await render("#00C972");
     await click("Customize bot avatar");
