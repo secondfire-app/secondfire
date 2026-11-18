@@ -36,6 +36,8 @@
   --koala-edit: #3a3a3c;
   --koala-segment: rgb(118 118 128 / 0.24);
   --koala-segment-on: #636366;
+  /* The chosen row of the «@» menu (comparison v3, point C). */
+  --koala-menu-chosen: rgb(255 255 255 / 0.1);
 }
 [data-theme="light"] {
   --koala-list: #ffffff;
@@ -56,6 +58,7 @@
   --koala-edit: #e9e9ec;
   --koala-segment: rgb(118 118 128 / 0.12);
   --koala-segment-on: #ffffff;
+  --koala-menu-chosen: rgb(0 0 0 / 0.06);
 }
 :root {
   /* Movement (principi.txt): three curves, five durations. */
@@ -425,6 +428,97 @@
   height: 10px;
   border-radius: 50%;
   background: var(--primary);
+}
+/* The «@» menu of the field (comparison v3, point C): the glass menu of the others, over the
+   field and at its start, 288 wide and radius 26 on a phone, 260 and 16 on a wide screen.
+   «Persone» and «Agenti» 13 grey; a row 46 (36) with the koala at 28 (20) and only the name,
+   17 (14), without the second line; the chosen row in a light grey. */
+[data-koala-composer] > [data-testid="mention-picker"] {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  inset-inline-start: 12px;
+  z-index: 1;
+  width: 288px;
+  max-width: calc(100% - 24px);
+  max-height: min(60dvh, 32rem);
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+}
+[data-koala-composer]:has(> [data-koala-composer-bar="docked"]) > [data-testid="mention-picker"] {
+  inset-inline-start: 0;
+  max-width: 100%;
+}
+[data-testid="mention-picker"] [data-person-mention-list] {
+  max-height: none;
+  overflow: visible;
+}
+[data-testid="mention-picker"] [data-mention-heading] {
+  padding: 8px 12px 4px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--koala-text-2);
+}
+[data-koala-mention-row] {
+  min-height: 46px;
+  padding: 0 12px;
+  gap: 12px;
+  border-radius: 16px;
+  background: transparent;
+}
+[data-koala-mention-row]:hover,
+[data-koala-mention-row][aria-selected="true"] {
+  background: var(--koala-menu-chosen);
+}
+[data-koala-mention-icon] {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+}
+[data-koala-mention-row] > span:last-child {
+  flex: 1;
+}
+[data-koala-mention-name] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+  line-height: 22px;
+}
+[data-koala-mention-at],
+[data-koala-mention-subtitle] {
+  display: none;
+}
+@media (min-width: 768px) {
+  [data-koala-composer] > [data-testid="mention-picker"] {
+    inset-inline-start: max(24px, calc((100% - 760px) / 2));
+    width: 260px;
+    padding: 6px;
+    border-radius: 16px;
+  }
+  [data-testid="mention-picker"] [data-mention-heading] {
+    padding: 6px 10px 3px;
+  }
+  [data-koala-mention-row] {
+    min-height: 36px;
+    padding: 0 10px;
+    gap: 9px;
+    border-radius: 10px;
+  }
+  [data-koala-mention-icon] {
+    width: 20px;
+    height: 20px;
+  }
+  [data-koala-mention-name] {
+    font-size: 14px;
+    line-height: 18px;
+  }
 }
 /* On a wide screen with a mouse the menu is one step down. */
 @media (min-width: 768px) and (hover: hover) and (pointer: fine) {

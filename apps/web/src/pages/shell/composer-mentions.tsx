@@ -19,8 +19,15 @@ export function slashActionLabel(id: SlashActionId) {
   }
 }
 
-export function MentionOptionIcon({ mention }: { mention: ComposerMention }) {
-  if (mention.kind === "user") return <PersonMentionAvatar mention={mention} size={16} />;
+export function MentionOptionIcon({
+  mention,
+  size = 16,
+}: {
+  mention: ComposerMention;
+  /** Koala: the size of a person's picture or an agent's koala (the «@» menu, comparison v3 C). */
+  size?: number;
+}) {
+  if (mention.kind === "user") return <PersonMentionAvatar mention={mention} size={size} />;
   if (mention.kind === "routine") {
     return <Clock size={16} strokeWidth={1.7} className="shrink-0 text-muted-foreground" />;
   }
@@ -47,7 +54,7 @@ export function MentionOptionIcon({ mention }: { mention: ComposerMention }) {
       koalaAppearance={mention.koalaAppearance}
       color={mention.color ?? FALLBACK_BOT_COLOR}
       identity={mention.id}
-      size={16}
+      size={size}
     />
   );
 }

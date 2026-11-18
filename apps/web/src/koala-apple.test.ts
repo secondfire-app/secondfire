@@ -102,6 +102,32 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     "data-koala-computer-key",
     "[data-koala-computer-key]",
   ],
+  // The «@» menu of the field (comparison v3, point C).
+  [
+    "apps/web/src/pages/shell/composer-parts.tsx",
+    "data-koala-mention-row",
+    "[data-koala-mention-row]",
+  ],
+  [
+    "apps/web/src/pages/shell/composer-parts.tsx",
+    "data-koala-mention-icon",
+    "[data-koala-mention-icon]",
+  ],
+  [
+    "apps/web/src/pages/shell/composer-parts.tsx",
+    "data-koala-mention-name",
+    "[data-koala-mention-name]",
+  ],
+  [
+    "apps/web/src/pages/shell/composer-parts.tsx",
+    "data-koala-mention-at",
+    "[data-koala-mention-at]",
+  ],
+  [
+    "apps/web/src/pages/shell/composer-parts.tsx",
+    "data-koala-mention-subtitle",
+    "[data-koala-mention-subtitle]",
+  ],
   // An agent waiting for the person (decision G).
   [
     "apps/web/src/pages/shell/sidebar-roster.tsx",
@@ -985,6 +1011,15 @@ describe("koala-apple.css, Leonardo's comparison of the second look", () => {
     );
     expect(look).toMatch(/\[data-koala-card-settings-group\] \{[^}]*border-radius: 18px;/);
     expect(look).not.toContain("data-koala-card-fold");
+  });
+
+  it("C. draws the «@» menu as a glass menu over the field, 288 and 260 wide", () => {
+    expect(look).toMatch(
+      /\[data-koala-composer\] > \[data-testid="mention-picker"\] \{[^}]*position: absolute;[^}]*width: 288px;/,
+    );
+    expect(look).toMatch(/\[data-koala-mention-row\] \{[^}]*min-height: 46px;/);
+    expect(look).toMatch(/--koala-menu-chosen: rgb\(0 0 0 \/ 0\.06\);/);
+    expect(look).toMatch(/--koala-menu-chosen: rgb\(255 255 255 \/ 0\.1\);/);
   });
 
   it("G. draws an agent waiting for the person in full text, 600", () => {
