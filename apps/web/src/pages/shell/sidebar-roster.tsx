@@ -26,6 +26,7 @@ import {
 import type { RefObject } from "react";
 import { IconTooltip } from "../../components/IconTooltip";
 import type { BotsSidebarDensity } from "../../lib/bots-sidebar-density-pref";
+import { koalaRosterFallback } from "../../lib/koala-roster-line";
 import {
   compactRosterStatusLabel,
   rosterHasUndismissedRunError,
@@ -298,7 +299,7 @@ export function SidebarRoster({
                   ? compactStatusLabel
                   : (workStatusLabel ??
                     (item.kind === "bot"
-                      ? item.chat.preview || (item.chat.status !== "idle" ? item.chat.status : "")
+                      ? item.chat.preview || koalaRosterFallback(item.chat.status)
                       : item.chat.preview ||
                         item.chat.members.map((member) => member.name).join(", ")));
                 const rowDropTarget: RosterDropTarget | null =
