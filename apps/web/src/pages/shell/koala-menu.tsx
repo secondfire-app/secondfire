@@ -18,7 +18,7 @@ import {
   ContextMenuSubTrigger,
   LogoAvatar,
 } from "@rakazo/ui-web";
-import { Check, ChevronDown, MessageCircle, MoreHorizontal, Plus } from "lucide-react";
+import { Check, MessageCircle, MoreHorizontal, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -112,10 +112,11 @@ export function KoalaCompanyCapsule() {
       className="app-no-drag"
     >
       <LogoAvatar size={28} motion={false} className="koala-mark" />
+      {/* No arrow (comparison v3, point D): the capsule is touched all the same, and the name
+          keeps the room. */}
       <span data-koala-name dir="auto">
         {name}
       </span>
-      <ChevronDown aria-hidden="true" />
     </button>
   );
 }

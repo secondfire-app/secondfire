@@ -864,6 +864,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* On the Mac the company's name is 15 semibold, the Mac's size (comparison v3, point D): with no
+   arrow, a name of 15 letters fits between the traffic lights and «+». */
+html[data-koala-mac] [data-koala-company] [data-koala-name] {
+  font-size: 15px;
+  line-height: 20px;
+}
 [data-koala-chat-count] {
   align-items: center;
   height: 18px;
