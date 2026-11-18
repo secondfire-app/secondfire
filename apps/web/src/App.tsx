@@ -153,13 +153,14 @@ function SessionApp() {
   const gate = sessionGate(session);
   useLayoutEffect(() => {
     if (gate !== "authenticated" && gate !== "anonymous") return;
+    // Before any screen below starts its requests, which react-query does in passive effects:
+    // emptying the cache after that cancels them silently, and a screen waiting on one (the
+    // consultant gate after a sign-in on the open page) would wait forever.
+    setQueryUser(analyticsUserId ?? null);
     syncWebLogoAvatarIdentity(analyticsUserId ?? null);
     syncCallIdentity(analyticsUserId ?? null);
     syncLogOutFailure(gate === "authenticated");
     if (gate === "authenticated") rememberSignedIn();
-  }, [gate, analyticsUserId]);
-  useEffect(() => {
-    if (gate === "authenticated" || gate === "anonymous") setQueryUser(analyticsUserId ?? null);
   }, [gate, analyticsUserId]);
   const [holdingUnreachable, setHoldingUnreachable] = useState(false);
   const nextHolding = holdUnreachableGate(gate, holdingUnreachable);
