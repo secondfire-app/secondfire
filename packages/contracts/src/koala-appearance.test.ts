@@ -119,7 +119,7 @@ describe("Koala appearance: reading what is saved", () => {
 });
 
 describe("Koala appearance: colors on medium fur", () => {
-  it("allows eleven colors on light fur and eight on medium fur", () => {
+  it("allows eleven colors on light fur and seven on medium fur", () => {
     const allowed = (fur: contracts.KoalaFur) =>
       contracts.BOT_COLOR_LIST.filter((color) => contracts.koalaFurAllowsColor(fur, color.hex)).map(
         (color) => color.id,
@@ -131,7 +131,6 @@ describe("Koala appearance: colors on medium fur", () => {
       "orange",
       "blue",
       "yellow",
-      "brown",
       "red",
       "magenta",
     ]);
@@ -140,6 +139,9 @@ describe("Koala appearance: colors on medium fur", () => {
   it("recognises a blocked color in its earlier value and with a shape suffix", () => {
     expect(contracts.koalaFurAllowsColor("medio", "#10B981")).toBe(false);
     expect(contracts.koalaFurAllowsColor("medio", "#94a3b8::shape_3")).toBe(false);
+    // Brown, also in its earlier value (decision 25).
+    expect(contracts.koalaFurAllowsColor("medio", "#A27952")).toBe(false);
+    expect(contracts.koalaFurAllowsColor("medio", "#8D6E63")).toBe(false);
     expect(contracts.koalaFurAllowsColor("medio", "#2A92FE")).toBe(true);
     expect(contracts.koalaFurAllowsColor("medio", "data:image/webp;base64,AA")).toBe(true);
   });

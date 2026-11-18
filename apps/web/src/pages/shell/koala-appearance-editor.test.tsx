@@ -292,11 +292,11 @@ describe("Koala appearance editor", () => {
       fur: "medio",
     });
   });
-  it("turns off gray, green and aqua on medium fur, with the reason", async () => {
+  it("turns off gray, green, aqua and brown on medium fur, with the reason", async () => {
     await render("#2A92FE");
     await click("Customize bot avatar");
     await click("Fur: Medium");
-    for (const label of ["Color: Gray", "Color: Green", "Color: Cyan"]) {
+    for (const label of ["Color: Gray", "Color: Green", "Color: Cyan", "Color: Brown"]) {
       expect(button(label).getAttribute("aria-disabled")).toBe("true");
       expect(button(label).title).toBe("Not available on medium fur");
       const reason = document.getElementById(button(label).getAttribute("aria-describedby")!);

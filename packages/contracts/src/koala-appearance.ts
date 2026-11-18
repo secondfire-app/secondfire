@@ -95,8 +95,17 @@ export function readKoalaAppearance(value: unknown): KoalaAppearance | undefined
   return parsed.success ? parsed.data : undefined;
 }
 
-/** On medium fur these noses do not stand out enough, so they cannot be chosen there. */
-export const KOALA_MEDIUM_FUR_BLOCKED_COLOR_IDS: readonly string[] = ["gray", "green", "cyan"];
+/**
+ * On medium fur these noses do not stand out enough, so they cannot be chosen there; an agent
+ * saved with one of them on medium fur is shown, and saved again, with light fur. Brown joined
+ * on 18 November 2026 (koala-definitivo.txt, point 8): at 16 and 20 it vanished into the head.
+ */
+export const KOALA_MEDIUM_FUR_BLOCKED_COLOR_IDS: readonly string[] = [
+  "gray",
+  "green",
+  "cyan",
+  "brown",
+];
 
 /** The palette id of a saved bot color (current or earlier hex, with or without a shape suffix). */
 export function koalaColorId(color: string | null | undefined): string | undefined {

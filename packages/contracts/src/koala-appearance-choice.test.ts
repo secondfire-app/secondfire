@@ -17,9 +17,10 @@ describe("Koala appearance: assignment", () => {
     expect(new Set(roster.map((bot) => JSON.stringify(bot.koalaAppearance))).size).toBe(20);
   });
 
-  it("never repeats a look while one is left: 380 agents, 380 looks", () => {
+  // Four ears, five noses, two furs, eleven colours; medium fur refuses four colours (decision 25).
+  it("never repeats a look while one is left: 360 agents, 360 looks", () => {
     const roster: { koalaAppearance: contracts.KoalaAppearance; color: string }[] = [];
-    for (let index = 0; index < 380; index++) {
+    for (let index = 0; index < 360; index++) {
       const color = contracts.BOT_COLORS[index % contracts.BOT_COLORS.length]!;
       const free = contracts.BOT_COLORS.find((candidate) => {
         const next = contracts.chooseKoalaAppearance(roster, candidate, () => 0);
@@ -38,7 +39,7 @@ describe("Koala appearance: assignment", () => {
     const looks = new Set(
       roster.map((bot) => contracts.koalaLookKey(bot.koalaAppearance, bot.color)),
     );
-    expect(looks.size).toBe(380);
+    expect(looks.size).toBe(360);
   });
 
   it("uses medium fur only when the pair and the color are both taken", () => {
@@ -52,14 +53,14 @@ describe("Koala appearance: assignment", () => {
     expect(contracts.chooseKoalaAppearance(roster, "#2A92FE", () => 0).fur).toBe("chiaro");
   });
 
-  it("never gives medium fur to gray, green or aqua, even when every look is taken", () => {
+  it("never gives medium fur to gray, green, aqua or brown, even when every look is taken", () => {
     const roster = contracts.KOALA_EARS.flatMap((ears) =>
       contracts.KOALA_NOSES.map((nose) => ({
         koalaAppearance: { ears, nose, fur: "chiaro" },
         color: "#94A3B8",
       })),
     );
-    for (const color of ["#94A3B8", "#00C972", "#1CC3B0"]) {
+    for (const color of ["#94A3B8", "#00C972", "#1CC3B0", "#A27952"]) {
       const full = roster.map((bot) => ({ ...bot, color }));
       expect(contracts.chooseKoalaAppearance(full, color, Math.random).fur).toBe("chiaro");
     }

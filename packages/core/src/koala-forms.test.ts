@@ -74,7 +74,8 @@ describe("the definitive koala: rules", () => {
   });
 
   it("falls back to light fur when the color is not allowed on medium fur", () => {
-    for (const color of ["#94A3B8", "#00C972", "#1CC3B0"]) {
+    // Brown too (decision 25): on medium fur its nose vanishes into the grey head.
+    for (const color of ["#94A3B8", "#00C972", "#1CC3B0", "#A27952"]) {
       const drawing = koalaDrawing({ ...base, fur: "medio" }, color);
       expect(drawing.appearance.fur).toBe("chiaro");
       expect(drawing.head[0]!.fill).toBe(KOALA_FUR_TONES.chiaro.t1);
