@@ -2,7 +2,25 @@
 
 ## Stato del ramo
 
-**PRONTO PER LA VERIFICA.** L’unione `e2d7c376cbea7e40c6dd5405206c2a7e43d73ad4` incorpora 280 commit ufficiali fino a `7e851b0e58f4aa55b1f108035028969ca711c861`. La base Koala è `85cc468740a4a83ac33bfbdc798ce960a195028e`. Tutti i 324 conflitti sono risolti. Il codice verificato è `02526fd03ac603e4cbe597c0d72d621d36883ec2`. Il ramo è locale.
+**PRONTO PER LA VERIFICA.** L’unione `e2d7c376cbea7e40c6dd5405206c2a7e43d73ad4` incorpora 280 commit ufficiali fino a `7e851b0e58f4aa55b1f108035028969ca711c861`. La base Koala è `85cc468740a4a83ac33bfbdc798ce960a195028e`. Tutti i 324 conflitti sono risolti. La prima consegna `9002f173b` verificava il codice `02526fd03ac603e4cbe597c0d72d621d36883ec2`. Il ramo è locale.
+
+### Correzione per i database già installati
+
+Sul database del fork le 380 migrazioni di `85cc46874` erano già registrate. L’unione aggiunge 21 migrazioni ufficiali. Fra queste, `20261229130000_mcp_oauth_session_bot` aggiunge `botId` a `mcp_oauth_sessions`. Prisma conserva lo storico e salta la scansione Koala che aveva già completato. Sulla copia dell’owner l’API e il worker si sono fermati al controllo di copertura. Su un database vuoto la stessa scansione vede subito la colonna.
+
+La nuova migrazione `29990119110000_koala_refresh_barriers` riesamina il catalogo PostgreSQL in una transazione. Verifica la sicurezza per riga, le politiche restrittive di accesso, lettura e scrittura delle chat e le dipendenze dalle colonne. Per MCP richiede espressamente il rinnovo. Anche la copia riparata con il vecchio blocco passa così alla politica basata su `koala_visible_bots()`. Le politiche dedicate a storico, provenienza e metadati privati mantengono i loro predicati specifici. Se manca una politica richiesta dal rinnovo e la tabella ha un predicato dedicato, la funzione segnala la regola e annulla la transazione. L’esecuzione è riservata al ruolo di migrazione. Le scansioni delle migrazioni precedenti per privilegi di funzione, impostazioni UTC e indici hanno uno scopo distinto. Le altre consultazioni di `pg_policies` associate a tabelle nominate verificano il DDL specifico di quelle tabelle.
+
+La prova `packages/db/src/koala-barrier-upgrade.postgres.test.ts` verifica nomi e contenuti SQL delle due versioni tramite SHA-256. Installa il fork, applica l’unione e riproduce l’errore `Koala access barrier missing for: mcp_oauth_sessions`. Dopo il rinnovo, i controlli di avvio per accessi e chat passano con il ruolo dell’applicazione. La prova confronta tutte le politiche pubbliche, compresi ruoli, comandi, predicati e `WITH CHECK`, e i flag di sicurezza per riga con quelli dell’installazione da zero. Il database preparato da `verifica-db.sh` contiene 402 migrazioni e 488 politiche nello schema pubblico, di cui 336 Koala. Il suo login applicativo non può eseguire il rinnovo. Il confronto esclude soltanto la tabella tecnica `_deferred_migrations`, creata durante un aggiornamento a tappe. Verifica anche la riparazione manuale, due rinnovi consecutivi e l’aggiunta di un secondo riferimento su una tabella già coperta.
+
+Nel primo giro esteso il replay storico delle chat ha individuato un’incompatibilità fra `ALTER FUNCTION` e un prototipo realizzato come procedura PostgreSQL. Il rinnovo è ora una funzione `SECURITY INVOKER` con fuso UTC. Dopo la correzione sono passate tutte le 77 prove mirate di aggiornamento, replay e prestazioni. La lettura degli artefatti con storico parziale, salita a 49,468 ms nel primo giro, ha impiegato 19,911 ms nella ripetizione mirata, con lo stesso limite di 30 ms. Il giro esteso conclusivo ha registrato 20,238 ms per gli artefatti e 7,522 ms per gli eventi.
+
+`verifica-db.sh` su PostgreSQL 18 ha concluso con codice 0 in tutte le fasi. La seconda applicazione delle 402 migrazioni ha trovato lo schema aggiornato. Il giro largo ha superato 2.282 prove in 239 file. Le due ripetizioni supplementari hanno superato 250 prove in 18 file e 645 in 15 file. Il controllo dei tipi è passato in tutti i 24 task e il lint è passato con 87 avvisi e 25 note. Gli esiti della correzione sono in `unione-20261118/barriere-aggiornamento/verifica-db-consegna/`. I database e i volumi di prova sono stati rimossi.
+
+**Alle prossime unioni**
+
+1. Confrontare le migrazioni entranti con l’ultima versione distribuita. Elencare le tabelle con riferimenti nuovi o cambiati ad agenti, gruppi, chat, messaggi e run. Verificare anche il significato dei riferimenti e le regole dedicate, per esempio la provenienza dello storico.
+2. Aggiungere una **nuova migrazione finale `2999…`** dopo tutte le altre. Nel suo SQL chiamare `SELECT public.koala_refresh_barriers(ARRAY['nome_tabella']);` con le tabelle cambiate. Se l’elenco è vuoto usare `ARRAY[]::text[]`. Per una nuova semantica specifica, aggiungere nello stesso aggiornamento il relativo DDL e la prova dei permessi. Conservare intatte le migrazioni già distribuite affinché Prisma riconosca il nuovo passaggio anche sulle installazioni esistenti.
+3. Prima della consegna, ripetere su PostgreSQL entrambe le sequenze, installazione da zero e aggiornamento dalla versione distribuita. Eseguire i due controlli con il ruolo ristretto e confrontare i cataloghi delle politiche. Includere una prova delle operazioni ammesse e negate quando cambia il significato di una regola.
 
 ### Verifiche della consegna
 
