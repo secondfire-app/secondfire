@@ -4,7 +4,10 @@ import { Id, IsoDate } from "./ids.js";
 import { KoalaAppearanceSchema } from "./koala-appearance.js";
 import type { RunTrigger } from "./runs.js";
 
-/** Koala fork: only work delivered without an operator starting it in the UI. */
+/**
+ * Koala fork: finished or failed work only when it was delivered without an operator starting it
+ * in the UI. What waits for the person's answer is listed whoever started it.
+ */
 export const AWAY_SUMMARY_TRIGGERS = [
   "routine",
   "webhook",

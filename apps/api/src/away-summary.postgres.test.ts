@@ -111,7 +111,7 @@ suite("away summary with stored encrypted messages", () => {
     if (!db) return;
     await runAsSystem("remove invented away summary fixture", async () => {
       await db.prisma.organization.deleteMany({ where: { id: prefix } });
-      await db.prisma.user.deleteMany({ where: { id: actor.userId } });
+      await db.prisma.user.deleteMany({ where: { id: { in: [actor.userId, `${prefix}-bruno`] } } });
     });
     await db.prisma.$disconnect();
     await db.pool.end();
@@ -263,6 +263,97 @@ suite("away summary with stored encrypted messages", () => {
             Number(node["Actual Loops"]),
         ).toBeLessThan(1000);
       }
+    });
+  });
+  // Koala: what waits for the person's answer is listed whoever started it, under the app's
+  // restricted role; a colleague's question in his private chat never is, not even to the owner.
+  it("lists the person's own pending question whoever started it, never a colleague's private one", async () => {
+    const colleague = `${prefix}-bruno`;
+    const privateChat = `${prefix}-bruno-chat`;
+    await runAsSystem("invented pending questions", async () => {
+      await db.prisma.user.create({
+        data: { id: colleague, name: "Bruno", email: `${prefix}-bruno@example.test` },
+      });
+      await db.prisma.member.create({
+        data: {
+          id: colleague,
+          organizationId: prefix,
+          userId: colleague,
+          role: "member",
+          createdAt: now,
+        },
+      });
+      await db.prisma.spaceMember.create({
+        data: {
+          id: colleague,
+          organizationId: prefix,
+          spaceId: prefix,
+          userId: colleague,
+          role: "member",
+          createdAt: now,
+        },
+      });
+      await db.prisma.thread.create({
+        data: {
+          id: privateChat,
+          spaceId: prefix,
+          userId: colleague,
+          botId: prefix,
+          isPrimary: false,
+        },
+      });
+      for (const [id, userId, threadId] of [
+        ["own-question", actor.userId, prefix],
+        ["peer-question", colleague, privateChat],
+      ] as const) {
+        const task = await db.prisma.task.create({
+          data: {
+            spaceId: prefix,
+            userId,
+            botId: prefix,
+            threadId,
+            prompt: "Domanda inventata",
+            status: "running",
+          },
+        });
+        await db.prisma.run.create({
+          data: {
+            id: `${prefix}-${id}`,
+            spaceId: prefix,
+            userId,
+            botId: prefix,
+            threadId,
+            taskId: task.id,
+            trigger: "user",
+            status: "waiting_input",
+            updatedAt: new Date("2026-11-15T11:30:00Z"),
+          },
+        });
+        await createThreadMessage(db.prisma, {
+          threadId,
+          runId: `${prefix}-${id}`,
+          botId: prefix,
+          role: "bot",
+          blocks: [
+            {
+              kind: "ask",
+              text: id === "own-question" ? "Posso procedere?" : "Non mostrare",
+              status: "pending",
+            },
+          ],
+        });
+      }
+    });
+    await runAsTenant(actor, async () => {
+      const summary = await getAwaySummary(db.prisma, actor, now);
+      const ids = summary.rows.map((row) => row.runId);
+      expect(ids).toContain(`${prefix}-own-question`);
+      expect(ids).not.toContain(`${prefix}-peer-question`);
+      expect(summary.rows.find((row) => row.runId === `${prefix}-own-question`)).toMatchObject({
+        group: "waiting",
+        preview: "Posso procedere?",
+        task: { kind: "request", text: "Domanda inventata" },
+      });
     });
   });
 });
