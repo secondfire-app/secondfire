@@ -950,6 +950,12 @@ describe("koala-apple.css, Leonardo's comparison of the second look", () => {
     );
   });
 
+  it("17. keeps the categories of Collegamenti on one row on a wide screen", () => {
+    expect(look).toMatch(
+      /\[data-koala-connections\] \[data-testid="integration-categories"\] \{\s*flex: 1;\s*flex-wrap: nowrap;/,
+    );
+  });
+
   it("11. gives the menus a ground of 95%, white or #2C2C2E, blurred 22", () => {
     expect(look).toContain("--koala-menu: #ffffff;");
     expect(look).toContain("--koala-menu: #2c2c2e;");

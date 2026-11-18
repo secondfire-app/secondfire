@@ -41,6 +41,7 @@ import type { connectedAppMarks } from "../lib/connected-apps";
 import { connectMcpOauth } from "../lib/mcp-connect";
 import { rpc } from "../lib/rpc";
 import { errorCode, errorText } from "../lib/user-error";
+import { useKoalaChipCount } from "./koala-connection-chips";
 import { AddMenu } from "./plugins/add-menu";
 import { ConnectorDetail } from "./plugins/connector-detail";
 import { DomainSearch, useDomainSearch } from "./plugins/domain-search";
@@ -132,6 +133,8 @@ export function PluginsOverlay({
     categoryLabel,
     categories,
   } = browse;
+  // Koala: on a wide screen the chips are one row; those that do not fit go into «More».
+  const chips = useKoalaChipCount(categories, CHIP_COUNT);
   const sourceForm = useSourceForm();
   const domainSearch = useDomainSearch();
 
@@ -486,10 +489,15 @@ export function PluginsOverlay({
               className="h-11 rounded-xl px-4 md:text-body-lg"
             />
             {categories.length >= 2 || category ? (
-              <div className="flex flex-wrap gap-2" data-testid="integration-categories">
-                {[null, ...categories.slice(0, CHIP_COUNT)].map((name) => (
+              <div
+                ref={chips.rowRef}
+                className="flex flex-wrap gap-2"
+                data-testid="integration-categories"
+              >
+                {[null, ...categories.slice(0, chips.count)].map((name) => (
                   <Button
                     key={name ?? "all"}
+                    data-koala-chip={name ?? ""}
                     type="button"
                     size="sm"
                     variant={category === name ? "default" : "secondary"}
@@ -503,7 +511,7 @@ export function PluginsOverlay({
                     {name ? categoryLabel(name) : <Trans>All</Trans>}
                   </Button>
                 ))}
-                {categories.length > CHIP_COUNT ? (
+                {categories.length > chips.count ? (
                   <DropdownMenu>
                     <DropdownMenuTrigger
                       render={
@@ -511,7 +519,7 @@ export function PluginsOverlay({
                           type="button"
                           size="sm"
                           variant={
-                            category && !categories.slice(0, CHIP_COUNT).includes(category)
+                            category && !categories.slice(0, chips.count).includes(category)
                               ? "default"
                               : "secondary"
                           }
@@ -519,7 +527,7 @@ export function PluginsOverlay({
                         />
                       }
                     >
-                      {category && !categories.slice(0, CHIP_COUNT).includes(category) ? (
+                      {category && !categories.slice(0, chips.count).includes(category) ? (
                         categoryLabel(category)
                       ) : (
                         <Trans>More</Trans>
@@ -527,7 +535,7 @@ export function PluginsOverlay({
                       <ChevronDown />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start" className="w-auto">
-                      {categories.slice(CHIP_COUNT).map((name) => (
+                      {categories.slice(chips.count).map((name) => (
                         <DropdownMenuItem
                           key={name}
                           onClick={() => {

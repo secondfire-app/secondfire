@@ -2650,7 +2650,7 @@ button[data-koala-card-row]:focus-visible {
   [data-koala-connections-tools] {
     display: flex;
     flex-direction: row-reverse;
-    align-items: flex-start;
+    align-items: center;
     gap: 16px;
     padding: 16px 24px 0;
   }
@@ -2666,9 +2666,13 @@ button[data-koala-card-row]:focus-visible {
     background-position: 13px center;
     font-size: 15px;
   }
+  /* One row: the chips that do not fit are in «Altro» (koala-connection-chips.ts; ritocco 17). */
   [data-koala-connections] [data-testid="integration-categories"] {
     flex: 1;
+    flex-wrap: nowrap;
+    align-items: center;
     min-width: 0;
+    overflow: hidden;
   }
   [data-koala-connections] [data-testid="integration-categories"] [data-slot="button"] {
     height: 30px;
