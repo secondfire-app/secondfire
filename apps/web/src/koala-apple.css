@@ -867,6 +867,26 @@
     padding-bottom: 76px;
     scroll-padding-top: 76px;
   }
+  /* Under the capsule, the pill that says whether the chat is private or shared ends at 90
+     (comparison v4, point 27): the top fade reaches below it too, as the bottom one reaches into
+     the field, so what scrolls is gone before it gets to the capsules. At rest the first message
+     still starts below the fade. */
+  [data-koala-chat-header]:has([data-koala-chat-sharing]) ~ [data-koala-transcript]::before {
+    height: 132px;
+    background: linear-gradient(
+      rgb(var(--koala-fade) / 0.96),
+      rgb(var(--koala-fade) / 0.94) 64px,
+      rgb(var(--koala-fade) / 0.9) 90px,
+      rgb(var(--koala-fade) / 0.45) 110px,
+      rgb(var(--koala-fade) / 0)
+    );
+  }
+  [data-koala-chat-header]:has([data-koala-chat-sharing])
+    ~ [data-koala-transcript]
+    [data-koala-transcript-scroll] {
+    padding-top: 128px;
+    scroll-padding-top: 112px;
+  }
 }
 /* Below 480px the field and its notice are in the flow, but the messages still meet them at a
    hard edge: they fade into the page's colour there, over the last 44 of the column, and rest
