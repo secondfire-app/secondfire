@@ -30,6 +30,8 @@
   --koala-sheet-shadow: 0 10px 40px rgb(0 0 0 / 0.6);
   /* The grey of a time or a state beside it, 13 (comparison, points 2 and 4). */
   --koala-time: #8e8e93;
+  /* A menu's ground: 95% of it over what is behind, blurred 22 (comparison, ritocco 11). */
+  --koala-menu: #2c2c2e;
   /* A grey capsule («Modifica»), a two- or three-way switch and its chosen part. */
   --koala-edit: #3a3a3c;
   --koala-segment: rgb(118 118 128 / 0.24);
@@ -50,6 +52,7 @@
   --koala-fade: 255 255 255;
   --koala-sheet-shadow: 0 10px 40px rgb(0 0 0 / 0.14), 0 1px 3px rgb(0 0 0 / 0.06);
   --koala-time: #8a8a8a;
+  --koala-menu: #ffffff;
   --koala-edit: #e9e9ec;
   --koala-segment: rgb(118 118 128 / 0.12);
   --koala-segment-on: #ffffff;
@@ -154,7 +157,7 @@
     z-index: 30;
     padding: 4px;
     border-radius: 26px;
-    background: var(--koala-card);
+    background: var(--koala-menu);
     box-shadow:
       var(--koala-sheet-shadow),
       inset 0 0 0 0.5px var(--koala-glass-border);
@@ -174,7 +177,7 @@
 @media (hover: none) and (prefers-reduced-transparency: no-preference) {
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     [data-testid="message-hover-rail"] {
-      background: color-mix(in srgb, var(--koala-card) 95%, transparent);
+      background: color-mix(in srgb, var(--koala-menu) 95%, transparent);
       -webkit-backdrop-filter: blur(22px) saturate(1.7);
       backdrop-filter: blur(22px) saturate(1.7);
     }
@@ -318,9 +321,13 @@
 @media (prefers-reduced-transparency: reduce) {
   [data-koala-glass],
   [data-koala-composer-bar="chat"],
-  [data-koala-composer-notice],
-  [data-koala-glass-menu] {
+  [data-koala-composer-notice] {
     background: var(--koala-glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  [data-koala-glass-menu] {
+    background: var(--koala-menu);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -373,7 +380,7 @@
 [data-koala-glass-menu] {
   padding: 8px;
   border-radius: 26px;
-  background: var(--koala-card);
+  background: var(--koala-menu);
   box-shadow:
     var(--koala-sheet-shadow),
     inset 0 0 0 0.5px var(--koala-glass-border);
@@ -382,7 +389,7 @@
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   [data-koala-glass-menu] {
-    background: color-mix(in srgb, var(--koala-card) 86%, transparent);
+    background: color-mix(in srgb, var(--koala-menu) 95%, transparent);
     -webkit-backdrop-filter: blur(22px) saturate(1.7);
     backdrop-filter: blur(22px) saturate(1.7);
   }

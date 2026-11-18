@@ -924,6 +924,14 @@ describe("koala-apple.css, Leonardo's comparison of the second look", () => {
     );
   });
 
+  it("11. gives the menus a ground of 95%, white or #2C2C2E, blurred 22", () => {
+    expect(look).toContain("--koala-menu: #ffffff;");
+    expect(look).toContain("--koala-menu: #2c2c2e;");
+    expect(look).toMatch(
+      /\[data-koala-glass-menu\] \{\s*background: color-mix\(in srgb, var\(--koala-menu\) 95%, transparent\);\s*-webkit-backdrop-filter: blur\(22px\)/,
+    );
+  });
+
   it("15. leaves the new agent's name field without border or ring, the caret alone", () => {
     expect(look).toMatch(
       /\[data-koala-new-agent-name\]:focus,\s*\[data-koala-new-agent-name\]:focus-visible \{[^}]*box-shadow: none;/,
