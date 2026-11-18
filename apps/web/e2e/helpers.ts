@@ -177,12 +177,13 @@ export async function openConnectApps(page: Page) {
   await page.locator("[data-koala-menu-connect]").click();
 }
 
-/** Opens the bot panel and unfolds its Settings (model, switches, instructions, memory). */
+/**
+ * Opens the bot panel. Koala: its settings (switches, instructions, memory) are no longer folded
+ * away, and the model is the card's «Modello» row (comparison v3, point A).
+ */
 export async function openBotSettings(page: Page) {
   await openBotPanel(page);
-  const toggle = page.getByTestId("bot-settings-advanced").locator("button[aria-expanded]").first();
-  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByTestId("bot-settings-advanced")).toBeVisible();
 }
 
 /** Waits for fold-outs to settle before clicking or dragging their contents. */

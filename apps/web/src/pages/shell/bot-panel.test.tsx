@@ -260,14 +260,9 @@ async function saveProfile() {
   });
 }
 
+/** Koala: the settings are no longer folded away (comparison v3, point A). */
 async function openSettings() {
-  await act(async () => settingsButton().click());
-}
-
-function settingsButton() {
-  return container.querySelector<HTMLButtonElement>(
-    '[data-testid="bot-settings-advanced"] button',
-  )!;
+  await act(flush);
 }
 
 async function openModelPicker() {
@@ -361,7 +356,7 @@ it("uses the Italian agent-tab label for the routines tab, with one head and no 
   expect(container.querySelectorAll("[data-koala-head]")).toHaveLength(1);
 });
 
-it("shows the profile and folds the settings away", async () => {
+it("shows the profile, the model once in the card, and the other settings without a fold", async () => {
   await render("Billing");
   // Koala, second look: on the card's home the name stands once, under the koala; the head
   // holds only its keys there.
@@ -380,20 +375,23 @@ it("shows the profile and folds the settings away", async () => {
   expect(
     [...container.querySelectorAll("button")].some((button) => button.textContent === "Save"),
   ).toBe(false);
-  const settings = document.getElementById(settingsButton().getAttribute("aria-controls")!)!;
-  expect(settingsButton().getAttribute("aria-expanded")).toBe("false");
-  expect(settings.hidden).toBe(true);
-  await openSettings();
-  expect(settingsButton().getAttribute("aria-expanded")).toBe("true");
+  // Koala, comparison v3 point A: no «Settings» row to unfold; the model is chosen once, from
+  // the card's «Modello» row, and notifications from the card's own row.
+  const advanced = container.querySelector('[data-testid="bot-settings-advanced"]')!;
+  expect(advanced.querySelector("button[aria-expanded]")).toBeNull();
+  const settings = advanced.querySelector<HTMLElement>('[id$="-settings"]')!;
   expect(settings.hidden).toBe(false);
   expect(settings.querySelector('textarea[id$="-instructions"]')).not.toBeNull();
   expect(settings.querySelector('[data-testid="bot-settings-tools"]')).toBeNull();
+  expect(settings.querySelector('button[id$="-model"]')).toBeNull();
   const card = settings.firstElementChild!;
+  expect([...card.querySelectorAll("label")].map((node) => node.firstChild?.textContent)).toEqual([
+    "Own computer",
+  ]);
+  expect(container.querySelectorAll('button[id$="-model"]')).toHaveLength(1);
   expect(
-    [...card.querySelectorAll('label, button[id$="-model"]')].map(
-      (node) => node.firstChild?.textContent,
-    ),
-  ).toEqual(["Model", "Notifications", "Own computer"]);
+    container.querySelector('[data-koala-card-row="model"] button[id$="-model"]'),
+  ).not.toBeNull();
 });
 
 describe("BotSettings model choices", () => {
@@ -810,8 +808,9 @@ it("cancels an inline name edit", async () => {
 
 it("focuses the model control for a model deep link", async () => {
   await render("", {}, 1);
-  expect(settingsButton().getAttribute("aria-expanded")).toBe("true");
+  // Koala: the model control is the card's «Modello» row; nothing unfolds first.
   expect(document.activeElement?.id.endsWith("-model")).toBe(true);
+  expect(document.activeElement?.closest('[data-koala-card-row="model"]')).not.toBeNull();
 });
 
 it("saves inline name edits on blur and on Enter", async () => {

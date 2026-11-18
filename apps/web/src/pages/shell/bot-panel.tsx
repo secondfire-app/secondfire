@@ -765,15 +765,24 @@ function BotManagementSettings({
                   void enqueueSave({ notifyOnFinish: checked });
                 }}
                 onView={(next) => onViewChange?.(next)}
-                model={{
-                  // The agent's model, as the setting names it («Space default» when none).
-                  label:
-                    modelChoices.find((choice) => choice.key === selectedModelKey)?.label ?? null,
-                  open: () => {
-                    modelFocusPending.current = true;
-                    setSettingsOpen(true);
-                  },
-                }}
+                // Koala, comparison v3 point A: the model is chosen here, once, from the row of
+                // «Come lavora»; the settings below no longer repeat it.
+                modelControl={
+                  <ModelRow
+                    ids={ids}
+                    containerRef={modelRef}
+                    choices={modelChoices}
+                    value={selectedModelKey}
+                    onModelChange={(key) => {
+                      setModelKey(key);
+                      setThinkingLevel("");
+                    }}
+                    thinkingOptions={thinkingOptions}
+                    thinkingLevel={thinkingLevel}
+                    defaultThinkingLevel={defaultThinkingLevel}
+                    onThinkingLevelChange={setThinkingLevel}
+                  />
+                }
                 onLeave={() => onClose?.()}
               />
             ) : null}
@@ -832,47 +841,11 @@ function BotManagementSettings({
                 <ScratchpadSection botId={bot.id} />
               </Suspense>
             </ErrorBoundary>
-            <div className="mt-6" data-testid="bot-settings-advanced">
-              <button
-                type="button"
-                aria-expanded={settingsOpen}
-                aria-controls={`${ids}-settings`}
-                data-koala-card-fold=""
-                onClick={() => setSettingsOpen((open) => !open)}
-                className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl bg-muted/50 px-4 text-start text-body text-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <Trans>Settings</Trans>
-                <ChevronDown
-                  aria-hidden="true"
-                  className={`size-4 text-muted-foreground transition-transform ${settingsOpen ? "rotate-180" : ""}`}
-                />
-              </button>
-              {/* Stays mounted so an instructions or description draft survives folding it away. */}
-              <div id={`${ids}-settings`} hidden={!settingsOpen} className="space-y-6 pt-3">
+            {/* Koala, comparison v3 point A: no «Settings» row to unfold. The model and the
+                notifications are the card's own rows; what is left shows as white groups. */}
+            <div className="mt-6" data-testid="bot-settings-advanced" data-koala-card-settings="">
+              <div id={`${ids}-settings`} className="space-y-6 pt-3">
                 <SettingsCard>
-                  <ModelRow
-                    ids={ids}
-                    containerRef={modelRef}
-                    choices={modelChoices}
-                    value={selectedModelKey}
-                    onModelChange={(key) => {
-                      setModelKey(key);
-                      setThinkingLevel("");
-                    }}
-                    thinkingOptions={thinkingOptions}
-                    thinkingLevel={thinkingLevel}
-                    defaultThinkingLevel={defaultThinkingLevel}
-                    onThinkingLevelChange={setThinkingLevel}
-                  />
-                  <SwitchRow
-                    id={`${ids}-notify-finish`}
-                    label={<Trans>Notifications</Trans>}
-                    checked={notifyOnFinish}
-                    onChange={(checked) => {
-                      setNotifyOnFinish(checked);
-                      void enqueueSave({ notifyOnFinish: checked });
-                    }}
-                  />
                   <SwitchRow
                     id={`${ids}-own-computer`}
                     label={<Trans>Own computer</Trans>}

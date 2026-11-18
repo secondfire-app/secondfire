@@ -1781,8 +1781,7 @@
   width: 100%;
   padding-bottom: 18px;
 }
-[data-koala-card-group],
-[data-koala-card-view="home"] [data-koala-card-fold] {
+[data-koala-card-group] {
   width: 100%;
   border: 0;
   border-radius: 18px;
@@ -1803,8 +1802,7 @@
   line-height: 18px;
   color: var(--koala-text-2);
 }
-[data-koala-card-row],
-[data-koala-card-view="home"] [data-koala-card-fold] {
+[data-koala-card-row] {
   position: relative;
   display: flex;
   align-items: center;
@@ -1845,8 +1843,7 @@
   white-space: nowrap;
   color: var(--koala-text-2);
 }
-[data-koala-card-row-arrow],
-[data-koala-card-view="home"] [data-koala-card-fold] > svg {
+[data-koala-card-row-arrow] {
   flex: none;
   width: 15px;
   height: 15px;
@@ -1854,15 +1851,85 @@
   color: var(--koala-text-3);
   opacity: 0.7;
 }
-[data-koala-card-view="home"] [data-koala-card-fold] > svg {
-  margin-inline-start: auto;
-}
-button[data-koala-card-row]:active,
-[data-koala-card-view="home"] [data-koala-card-fold]:active {
+button[data-koala-card-row]:active {
   background-color: var(--koala-row-pressed);
 }
 button[data-koala-card-row]:focus-visible {
   outline-offset: -3px;
+}
+/* «Modello» in «Come lavora» is the agent's own model choice (comparison v3, point A): its row
+   is the original's picker, drawn as a card row; the thinking level, when the model has one,
+   is a row under it. */
+[data-koala-card-control] {
+  align-items: flex-start;
+}
+[data-koala-card-control] > svg:first-child {
+  margin-top: 7px;
+}
+[data-koala-card-control-body] {
+  flex: 1;
+  min-width: 0;
+}
+[data-koala-card-control-body] [id$="-model"] {
+  min-height: 36px;
+  gap: 8px;
+  font-size: 17px;
+  line-height: 22px;
+}
+[data-koala-card-control-body] [id$="-model"] svg {
+  width: 15px;
+  height: 15px;
+  color: var(--koala-text-3);
+}
+[data-koala-card-control-body] > label {
+  min-height: 44px;
+  margin-top: 8px;
+  border-top: 0.5px solid var(--koala-hairline);
+  font-size: 17px;
+  line-height: 22px;
+}
+[data-koala-card-control-body] [data-slot="native-select"] {
+  border: 0;
+  background: transparent;
+  color: var(--koala-text-2);
+  text-align: end;
+  text-align-last: end;
+}
+[data-koala-card-control-body] [data-slot="native-select"]:not(:focus-visible) {
+  box-shadow: none;
+}
+/* What is left of the agent's settings: white groups like the card's, no «Settings» row
+   (point A); rows 52 with 17 text, 18 between groups. */
+[data-koala-card-settings] {
+  margin-top: 18px;
+}
+[data-koala-card-settings] > [id$="-settings"] {
+  padding-top: 0;
+}
+[data-koala-card-settings] textarea {
+  border: 0;
+  border-radius: 18px;
+  background: var(--koala-card);
+}
+[data-koala-card-settings] textarea:not(:focus-visible) {
+  box-shadow: none;
+}
+[data-koala-card-settings] > [id$="-settings"] > * + * {
+  margin-top: 18px;
+}
+[data-koala-card-settings-group] {
+  padding: 0 16px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--koala-card);
+}
+[data-koala-card-settings-group] > label {
+  min-height: 52px;
+  font-size: 17px;
+  line-height: 22px;
+}
+[data-koala-card-settings-group] > label + label {
+  border-top: 0.5px solid var(--koala-hairline);
 }
 /* On a wide screen the card is a panel 380 wide on the right, not a page: its width does not
    follow the width the person last dragged other panels to (the panel sets that inline), and
@@ -1902,12 +1969,10 @@ button[data-koala-card-row]:focus-visible {
     height: 32px;
     font-size: 14px;
   }
-  [data-koala-card-group],
-  [data-koala-card-view="home"] [data-koala-card-fold] {
+  [data-koala-card-group] {
     border-radius: 14px;
   }
-  [data-koala-card-row],
-  [data-koala-card-view="home"] [data-koala-card-fold] {
+  [data-koala-card-row] {
     min-height: 44px;
     padding-block: 6px;
     font-size: 15px;

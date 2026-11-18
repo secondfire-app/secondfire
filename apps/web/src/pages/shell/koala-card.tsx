@@ -240,6 +240,7 @@ export function KoalaCardRows({
   onNotify,
   onView,
   model,
+  modelControl,
   onLeave,
   access: accessOverride,
   more = [],
@@ -265,6 +266,11 @@ export function KoalaCardRows({
    * agent's setting, for who may change it; without it the row is only a value.
    */
   model?: { label: string | null; open?: () => void } | null;
+  /**
+   * The agent's own model choice (ModelRow), drawn as the «Modello» row of «Come lavora»: the
+   * model is chosen once in the card (comparison v3, point A). In place of `model`.
+   */
+  modelControl?: ReactNode;
   /** Leaves the card for the chat (on a phone the card covers it). */
   onLeave: () => void;
   /**
@@ -285,7 +291,8 @@ export function KoalaCardRows({
   // Memoria is a feature of the deployment: where it is off, its row is not drawn.
   const memory = useSyncExternalStore(subscribeLabs, getMemorySheetsEnabled, () => false);
   const phone = useKoalaListPage();
-  const notifyId = useId();
+  // The same name as the original's switch it replaces (bot-panel's «-notify-finish»).
+  const notifyId = `${useId()}-notify-finish`;
   const agent = state?.list.data?.agents.find((entry) => entry.id === bot.id);
   const { own, shared, supervised, count: mine } = koalaAgentChats(state?.list.data?.chats, bot.id);
   const activity = own.find((chat) => chat.kind === "primary");
@@ -427,7 +434,12 @@ export function KoalaCardRows({
             onOpen={() => onView("checks")}
           />
         ) : null}
-        {model ? (
+        {modelControl ? (
+          <div data-koala-card-row="model" data-koala-card-control="">
+            <Cpu aria-hidden="true" />
+            <div data-koala-card-control-body="">{modelControl}</div>
+          </div>
+        ) : model ? (
           <Row
             action="model"
             icon={<Cpu aria-hidden="true" />}

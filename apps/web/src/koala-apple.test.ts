@@ -70,6 +70,22 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     'data-koala-glass-menu="account"',
     '[data-koala-glass-menu="account"]',
   ],
+  // The agent's model as a card row, its settings as white groups (comparison v3, point A).
+  [
+    "apps/web/src/pages/shell/koala-card.tsx",
+    "data-koala-card-control",
+    "[data-koala-card-control",
+  ],
+  [
+    "apps/web/src/pages/shell/bot-settings-sections.tsx",
+    "data-koala-card-settings-group",
+    "[data-koala-card-settings-group]",
+  ],
+  [
+    "apps/web/src/pages/shell/bot-panel.tsx",
+    "data-koala-card-settings",
+    "[data-koala-card-settings]",
+  ],
   // An agent waiting for the person (decision G).
   [
     "apps/web/src/pages/shell/sidebar-roster.tsx",
@@ -341,7 +357,6 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     "data-koala-card-previews",
     "[data-koala-card-previews]",
   ],
-  ["apps/web/src/pages/shell/bot-panel.tsx", "data-koala-card-fold", "[data-koala-card-fold]"],
   ["apps/web/src/pages/shell/bot-panel.tsx", "<KoalaCardName", "[data-koala-card-name]"],
   ["apps/web/src/pages/shell/bot-panel.tsx", "<KoalaCardRows", "[data-koala-card-row]"],
   [
@@ -946,6 +961,14 @@ describe("koala-apple.css, Leonardo's comparison of the second look", () => {
     expect(look).toMatch(
       /\[data-koala-connections\]\[data-koala-window\]::after \{[^}]*height: calc\(110px \+ env\(safe-area-inset-bottom\)\);/,
     );
+  });
+
+  it("A. draws the model choice as a card row and the agent's settings as white groups", () => {
+    expect(look).toMatch(
+      /\[data-koala-card-control-body\] \[id\$="-model"\] \{[^}]*font-size: 17px;/,
+    );
+    expect(look).toMatch(/\[data-koala-card-settings-group\] \{[^}]*border-radius: 18px;/);
+    expect(look).not.toContain("data-koala-card-fold");
   });
 
   it("G. draws an agent waiting for the person in full text, 600", () => {
