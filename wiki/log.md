@@ -326,3 +326,4 @@ Costruito dalla chat Codex dell'owner, riletto, corretto una volta, verificato e
 - 18/11 01:15 — Aspetto v2: correzioni dei gruppi 2-3 e unione del koala definitivo consegnate (`054208064`); unito il catalogo dei modelli (`81c4357bb`); verifica completa in corso. Leonardo passato a Opus per il limite Fable.
 - 18/11 01:50 — Correzione dell'accesso dal modulo (cancello dei consulenti) installata nella copia dell'owner (`f3373be90`).
 - 18/11 — Owner: «Procedi in autonomia».
+- 18/11 14:40 — Owner: «Perche non installi subito sul Mac così lo testo?». Aspetto v2 + koala definitivo installati nella copia dell'owner (`8e7311399`, fork `85cc46874`), con copia di sicurezza prima; dati intatti.
