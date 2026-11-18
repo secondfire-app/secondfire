@@ -9,3 +9,13 @@ export function koalaRosterFallback(status: string): string {
   if (status === "idle") return "";
   return compactRosterStatusLabel(status) ?? "";
 }
+
+/**
+ * Koala, decision G: an agent waiting for the person («Serve una risposta», «Ha bisogno di te»)
+ * says so before anything it said, so the row stands out among the others.
+ */
+export function koalaRosterWaiting(status: string): string | null {
+  return status === "waiting_input" || status === "waiting_takeover"
+    ? compactRosterStatusLabel(status)
+    : null;
+}

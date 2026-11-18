@@ -70,6 +70,12 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     'data-koala-glass-menu="account"',
     '[data-koala-glass-menu="account"]',
   ],
+  // An agent waiting for the person (decision G).
+  [
+    "apps/web/src/pages/shell/sidebar-roster.tsx",
+    "data-koala-row-waiting",
+    "[data-koala-row-waiting]",
+  ],
   // The list's search (comparison, point 7).
   ["apps/web/src/pages/SpaceSearch.tsx", "data-koala-search-kind", "[data-koala-search-kind]"],
   ["apps/web/src/pages/shell/message-hover-actions.tsx", "data-koala-side", "[data-koala-side"],
@@ -939,6 +945,12 @@ describe("koala-apple.css, Leonardo's comparison of the second look", () => {
     expect(look).toMatch(/@media \(width < 480px\) \{\s*\[data-koala-transcript\]::after \{/);
     expect(look).toMatch(
       /\[data-koala-connections\]\[data-koala-window\]::after \{[^}]*height: calc\(110px \+ env\(safe-area-inset-bottom\)\);/,
+    );
+  });
+
+  it("G. draws an agent waiting for the person in full text, 600", () => {
+    expect(look).toMatch(
+      /\[data-koala-menu\] \[data-koala-row-line\]\[data-koala-row-waiting\] \{\s*font-weight: 600;\s*color: var\(--foreground\);/,
     );
   });
 

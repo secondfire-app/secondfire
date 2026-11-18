@@ -26,7 +26,7 @@ import {
 import type { RefObject } from "react";
 import { IconTooltip } from "../../components/IconTooltip";
 import type { BotsSidebarDensity } from "../../lib/bots-sidebar-density-pref";
-import { koalaRosterFallback } from "../../lib/koala-roster-line";
+import { koalaRosterFallback, koalaRosterWaiting } from "../../lib/koala-roster-line";
 import {
   compactRosterStatusLabel,
   rosterHasUndismissedRunError,
@@ -295,9 +295,13 @@ export function SidebarRoster({
                       ? t`Error`
                       : compactRosterStatusLabel(item.chat.status)
                     : null;
+                // Koala, decision G: an agent waiting for the person says so before its preview.
+                const waitingLabel =
+                  item.kind === "bot" ? koalaRosterWaiting(item.chat.status) : null;
                 const rosterLine = compact
                   ? compactStatusLabel
                   : (workStatusLabel ??
+                    waitingLabel ??
                     (item.kind === "bot"
                       ? item.chat.preview || koalaRosterFallback(item.chat.status)
                       : item.chat.preview ||
@@ -545,6 +549,7 @@ export function SidebarRoster({
                             dir="auto"
                             data-roster-preview={!workStatusLabel ? "true" : undefined}
                             data-koala-row-line
+                            data-koala-row-waiting={waitingLabel ? "" : undefined}
                             className={`mt-1 truncate text-label ${
                               workStatusLabel
                                 ? "font-semibold text-status-working"

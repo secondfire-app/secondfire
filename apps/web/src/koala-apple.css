@@ -544,6 +544,13 @@
   }
 }
 
+/* An agent waiting for the person: its line («Serve una risposta») in full text, 600, so it stands
+   out among the rows (decision G; the size stays the row's: 15 on a phone, 13 in the column). */
+[data-koala-menu] [data-koala-row-line][data-koala-row-waiting] {
+  font-weight: 600;
+  color: var(--foreground);
+}
+
 /* --- 2. The chat: its controls float ------------------------------------------------------- */
 /* Three glass pieces at the top, 16 from the sides and 14 from the top (plus the notch): back,
    the capsule with the koala and the name, the «…» key. The messages scroll beneath. */
