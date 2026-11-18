@@ -443,11 +443,18 @@ Audit delle integrazioni, due serie Vitest e prove PostgreSQL sull’unione comp
 | Proxy del browser                                 | Compose non inoltra l’indirizzo PAC, il supervisore non lo carica e il lanciatore del browser non lo applica.                                                                                                                                                                              |
 | Aggiornamenti Compose                             | Intervallo impostato a zero e immagini del prodotto locali.                                                                                                                                                                                                                                |
 
-Il controllo dei tipi successivo a queste modifiche è passato in 24 pacchetti su 24 (`integrazione-audit-2.log`). La prima verifica PostgreSQL sul commit di unione ha completato 238 file in 40 gruppi; otto file hanno segnalato almeno un errore.
-
+Il controllo dei tipi successivo a queste modifiche è passato in 24 pacchetti su 24 (`integrazione-audit-2.log`). La prima verifica PostgreSQL sul commit di unione ha esaminato 237 file PostgreSQL in 40 gruppi (il percorso del file supplementare delle autorizzazioni era ancora quello precedente); otto file hanno segnalato almeno un errore.
 
 ## Compatibilità delle prove dopo la riorganizzazione
 
 Le prove delle connessioni MCP e della pulizia dei segreti assegnano esplicitamente il ruolo nello spazio ai dati sintetici. Quella sui segreti controlla anche che senza appartenenza non avvenga la rimozione. Il test delle chiamate private fornisce un elenco vuoto di colleghi quando simula una conversazione individuale. La prova dell’invito confronta l’oggetto con il marchio del fork.
 
 Sono stati documentati 20 riferimenti al codice di un altro pacchetto già presenti nel fork, confrontando sia il file chiamante sia il modulo importato prima della riorganizzazione. L’elenco verificabile è in `precedenti-import-turno2.json`. La prova sui lavori delegati controlla l’arrivo di una routine mentre la chat del chiamante è già aperta. Il controllo dei tipi copre anche queste modifiche.
+
+## Consenso per una richiesta web da evento
+
+Chi guida ha deciso che una routine avviata da un evento deve mostrare azione, dominio e indirizzo della singola richiesta. Può rispondere chi possiede la routine o ha accesso pieno all’agente e può scrivere nella chat. Il server verifica la persona, l’agente, la domanda ancora aperta e l’operazione registrata. Le credenziali personali e le altre domande mantengono i loro vincoli. Il testo del webhook e la scadenza non conferiscono il permesso.
+
+Il trasporto web pubblico contatta solo l’indirizzo approvato, senza credenziali, inoltro a fornitori o reindirizzamenti automatici. Il successivo indirizzo genera una nuova domanda. Cinque prove mirate sono passate, compresi il tentativo di sostituire l’indirizzo, il reindirizzamento e il rifiuto del consenso permanente. I 24 pacchetti hanno superato il controllo dei tipi. La serie completa dei tre file conta 533 prove passate, comprese le regole pregresse, i sottodomini distinti e il testo libero che tenta di rispondere. Registri in `consenso-serie-ultima.log` e `tipi-serie3.log`.
+
+La verifica integrale su `8e34b0b50` ha dato installazione e tipi verdi, lint e le due serie Vitest rossi. Nella serie normale sono passate 30.859 prove e sono fallite 316. L’aggiornatore ha avuto 35 prove fallite e cinque dei sei controlli dell’installatore sono passati. Il sesto ha rilevato l’assenza della chiave separata per l’aggiornatore nella configurazione di esempio. I registri sono in `verifica-integrale/`.

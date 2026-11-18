@@ -27,11 +27,18 @@ export async function webFetchFromTool(
   fetchProvider: WebFetchProvider,
   context: AdapterContext,
   args: Record<string, unknown>,
+  singleRequest = false,
 ) {
   const url = String(args.url ?? "").trim();
   if (!url) return { error: "url is required" };
   try {
-    const result = await fetchProvider.fetch(
+    const fetchPage = singleRequest ? fetchProvider.fetchOnce : fetchProvider.fetch;
+    if (!fetchPage)
+      return {
+        error: "Questo servizio non supporta una richiesta singola al dominio autorizzato.",
+      };
+    const result = await fetchPage.call(
+      fetchProvider,
       {
         url,
         maxChars: clampMaxChars(args.maxChars),

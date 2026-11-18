@@ -7,11 +7,11 @@ import {
 } from "../bots/bot-secrets.js";
 import { Id, ThinkingLevelSchema } from "../ids.js";
 import { AgentImportSetupItemSchema } from "../integrations/agent-import-setup.js";
+import { McpTransportSchema } from "../integrations/mcp.js";
+import { McpAppCspSchema } from "../integrations/mcp-app.js";
 import { KoalaEmailDraftSchema } from "../koala-access-email.js";
 import { KoalaApprovalSummarySchema } from "../koala-approval-summary.js";
 import { KoalaUseConsentSchema } from "../koala-use-ui.js";
-import { McpTransportSchema } from "../integrations/mcp.js";
-import { McpAppCspSchema } from "../integrations/mcp-app.js";
 
 export const MessageRole = z.enum(["user", "bot", "system"]);
 export const BotMessageIntent = z.enum(["request", "result", "question", "status", "fyi"]);
@@ -91,6 +91,8 @@ export const MessageBlock = z.discriminatedUnion("kind", [
     kind: z.literal("ask"),
     text: z.string(),
     approvalEffectId: Id.optional(),
+    /** The server asks for one public HTTP request from an event routine. */
+    eventDomainConsent: z.literal(true).optional(),
     instructionUpdate: z
       .object({
         botId: Id,

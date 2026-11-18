@@ -742,6 +742,8 @@ export interface WebSearchProvider {
  * no JS execution, no headless browser.
  */
 export interface WebFetchProvider {
+  /** Fetch exactly this public URL without following redirects or using a hosted relay. */
+  fetchOnce?(request: WebFetchRequest, context: AdapterContext): Promise<WebFetchResult>;
   describe(): AdapterDescriptor<WebFetchCapabilities>;
   fetch(request: WebFetchRequest, context: AdapterContext): Promise<WebFetchResult>;
 }

@@ -105,10 +105,19 @@ export class KeylessHttpWebProvider implements WebProvider {
     return this.searchBackend.parse(body, maxResults);
   }
 
-  async fetch(request: WebFetchRequest, context: AdapterContext): Promise<WebFetchResult> {
+  fetchOnce(request: WebFetchRequest, context: AdapterContext): Promise<WebFetchResult> {
+    return this.fetch(request, context, 0);
+  }
+
+  async fetch(
+    request: WebFetchRequest,
+    context: AdapterContext,
+    maxRedirects?: number,
+  ): Promise<WebFetchResult> {
     const maxChars = clampMaxChars(request.maxChars);
     const offset = clampOffset(request.offset);
     const { url, body, contentType } = await fetchSafeWebText(request.url, {
+      maxRedirects,
       fetch: this.fetchImpl,
       resolveHostname: this.resolveHostname,
       timeoutMs: this.fetchTimeoutMs,

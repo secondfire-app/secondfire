@@ -95,6 +95,7 @@ type ApprovalCard = {
   summary: FleetCardSummary | undefined;
   batch: ToolBatch | undefined;
   onceOnly: boolean;
+  eventDomainConsent: boolean;
 };
 
 /** A tool call that passed its approval gate, as tool handlers receive it. */
@@ -292,7 +293,9 @@ export async function gateToolCall(
   // A gated read still fails closed when its review errors, and keeps its approval key.
   const gated = requiresApprovalByDefault || connectorReadGated;
   // These ask in every run, whatever started it.
-  const requiresHumanConsent = Boolean(request.koalaUseConsent) || await ctx.trust.needsEventApproval();
+  const eventRoutine = await ctx.trust.needsEventApproval();
+  const requiresHumanConsent = Boolean(request.koalaUseConsent) || eventRoutine;
+  const eventDomainConsent = eventRoutine && name === "web_fetch" && Boolean(fetchSite);
   const mandatoryInAnyRun =
     requiresHumanConsent ||
     paying ||
@@ -305,7 +308,7 @@ export async function gateToolCall(
   const asksEveryTime =
     requiresHumanConsent ||
     ((unattendedWatch || scheduleNamesNewSite || routineAddsEvents) &&
-    !toolRequiresApproval(name, viaConnector));
+      !toolRequiresApproval(name, viaConnector));
   // Never ask runs everything else: only another owner's connection could have been steered into it.
   const guardedInNeverAsk = name === "respond_agent_connection";
   const resolvedRules = resolveActionApprovalForTools({
@@ -555,6 +558,7 @@ export async function gateToolCall(
   if (context.signal.aborted) return { result: pauseForApproval(ctx) };
   if (
     siteGate === "new" &&
+    !eventDomainConsent &&
     newSiteOutcome({ trigger: run.trigger, decision: gateDecision }) === "deny"
   ) {
     if (applied) {
@@ -589,6 +593,7 @@ export async function gateToolCall(
     summary: request.fleetSummary,
     batch: connectorTool?.batch,
     onceOnly: asksEveryTime,
+    eventDomainConsent,
   };
 
   if (applied?.duplicate) {

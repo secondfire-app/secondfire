@@ -1,4 +1,3 @@
-import { koalaApprovalSummary } from "../koala-approval-summary.js";
 import type { ToolBatch } from "@rakazo/adapter-kit";
 import type { AskReceipt, KoalaUseConsent, MessageBlock } from "@rakazo/contracts";
 import { BOT_INSTRUCTIONS_MAX_LENGTH } from "@rakazo/contracts";
@@ -12,11 +11,12 @@ import {
   sanitizeMessagingLabel,
   toolRequiresExplicitApproval,
 } from "@rakazo/core";
-import { urlSite } from "@rakazo/core/egress";
+import { httpRequestHost, urlSite } from "@rakazo/core/egress";
 import {
   USER_COMPUTER_SCREEN_TOOLS,
   userComputerAppName,
 } from "../computers/host/user-computer-tools.js";
+import { koalaApprovalSummary } from "../koala-approval-summary.js";
 
 export const MAX_APPROVAL_SUMMARY_LENGTH = 500;
 export const MAX_APPROVAL_DETAIL_LENGTH = 4_000;
@@ -68,6 +68,7 @@ export function buildApprovalAskBlock(
     batch?: ToolBatch;
     /** The approval asks every time, so the card never offers Always allow. */
     onceOnly?: boolean;
+    eventDomainConsent?: boolean;
   },
 ): MessageBlock {
   const onceOnly = toolRequiresExplicitApproval(toolName) || Boolean(options?.onceOnly);
@@ -191,7 +192,10 @@ export function buildApprovalAskBlock(
       ],
     };
   }
-  const fetchSite = webFetchSite(toolName, args);
+  const fetchSite =
+    options?.eventDomainConsent && toolName === "web_fetch" && typeof args.url === "string"
+      ? httpRequestHost(args.url)
+      : webFetchSite(toolName, args);
   const summary = describeApprovalAction(toolName, args, options?.batch);
   const detail = formatApprovalDetail(
     toolName,
@@ -215,6 +219,9 @@ export function buildApprovalAskBlock(
     detail: safeDetail ? truncate(safeDetail, MAX_APPROVAL_DETAIL_LENGTH) : undefined,
     ...(approvalSummary ? { approvalSummary } : {}),
     ...(fetchSite ? { site: fetchSite } : {}),
+    ...(fetchSite && toolName === "web_fetch" && options?.eventDomainConsent
+      ? { eventDomainConsent: true as const }
+      : {}),
     status: "pending",
     actions:
       toolName === "create_space"

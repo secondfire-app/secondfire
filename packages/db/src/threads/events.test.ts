@@ -2,6 +2,7 @@ import type { RealtimeFanout } from "@rakazo/adapter-kit";
 import {
   BOT_SECRET_VALUE_MAX_LENGTH,
   encodeLoginSecret,
+  KOALA_HIDDEN_ACCESS,
   STEP_SCREENSHOT_MIME_TYPES,
 } from "@rakazo/contracts";
 import {
@@ -2237,42 +2238,46 @@ describe("answerWaitingRunWithTextInTransaction", () => {
     },
   );
 
-  it("leaves approval and secret cards on the dedicated answer path", async () => {
-    const tx = {
-      message: {
-        findMany: vi.fn().mockResolvedValue([
-          {
-            id: "message-1",
-            blocks: [
-              {
-                kind: "ask",
-                approvalEffectId: "effect-1",
-                text: "Review before writing",
-                status: "pending",
-                actions: [
-                  { id: "allow", label: "Allow once" },
-                  { id: "deny", label: "Deny" },
-                ],
-              },
-            ],
-          },
-        ]),
-      },
-      run: { findFirst: vi.fn(), updateMany: vi.fn() },
-      task: { updateMany: vi.fn() },
-    };
+  it.each([false, true])(
+    "keeps approvals on the dedicated answer path, including event domain cards (%s)",
+    async (domain) => {
+      const tx = {
+        message: {
+          findMany: vi.fn().mockResolvedValue([
+            {
+              id: "message-1",
+              blocks: [
+                {
+                  kind: "ask",
+                  approvalEffectId: "effect-1",
+                  ...(domain ? { eventDomainConsent: true, site: "docs.example" } : {}),
+                  text: "Review before writing",
+                  status: "pending",
+                  actions: [
+                    { id: "allow", label: "Allow once" },
+                    { id: "deny", label: "Deny" },
+                  ],
+                },
+              ],
+            },
+          ]),
+        },
+        run: { findFirst: vi.fn(), updateMany: vi.fn() },
+        task: { updateMany: vi.fn() },
+      };
 
-    await expect(
-      answerWaitingRunWithTextInTransaction(tx as never, {
-        spaceId: "workspace-1",
-        threadId: "thread-1",
-        runId: "run-1",
-        answeredByUserId: "user-1",
-        answer: "allow",
-      }),
-    ).resolves.toBeNull();
-    expect(tx.run.updateMany).not.toHaveBeenCalled();
-  });
+      await expect(
+        answerWaitingRunWithTextInTransaction(tx as never, {
+          spaceId: "workspace-1",
+          threadId: "thread-1",
+          runId: "run-1",
+          answeredByUserId: "user-1",
+          answer: "allow",
+        }),
+      ).resolves.toBeNull();
+      expect(tx.run.updateMany).not.toHaveBeenCalled();
+    },
+  );
 
   it("does not pass over a newer message that only reads as a reaction once entries are dropped", async () => {
     const tx = {
@@ -2312,6 +2317,89 @@ describe("answerWaitingRunWithTextInTransaction", () => {
 });
 
 describe("answerRunInput approvals", () => {
+  it.each([
+    ["full", "allow", true],
+    ["hidden", "allow", false],
+    ["full", "always", false],
+  ] as const)(
+    "checks agent access %s and answer %s before resolving a one-time domain card",
+    async (level, answer, accepted) => {
+      const tx = {
+        $queryRaw: vi
+          .fn()
+          .mockResolvedValueOnce([{ id: "thread-1" }])
+          .mockResolvedValue([{ access: { ...KOALA_HIDDEN_ACCESS, level } }]),
+        message: {
+          findFirst: vi.fn().mockResolvedValue({
+            id: "message-1",
+            blocks: [
+              {
+                kind: "ask",
+                approvalEffectId: "effect-1",
+                text: "Review the public request",
+                site: "docs.example",
+                eventDomainConsent: true,
+                status: "pending",
+                actions: [
+                  { id: "allow", label: "Allow once" },
+                  { id: "deny", label: "Deny" },
+                ],
+              },
+            ],
+          }),
+          update: vi.fn().mockResolvedValue({ id: "message-1" }),
+        },
+        run: {
+          findFirst: vi
+            .fn()
+            .mockResolvedValue({
+              botId: "bot-1",
+              userId: "other-member",
+              bot: { userId: "routine-owner" },
+            }),
+          updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+          findUnique: vi.fn().mockResolvedValue({ status: "queued" }),
+        },
+        task: { updateMany: vi.fn() },
+        externalEffect: {
+          findFirst: vi
+            .fn()
+            .mockResolvedValue({
+              id: "effect-1",
+              kind: "web_fetch",
+              status: "intended",
+              request: { url: "https://docs.example/notice" },
+            }),
+          update: vi.fn().mockResolvedValue({ id: "effect-1" }),
+        },
+        thread: { update: vi.fn().mockResolvedValue({ nextEventSeq: 10 }) },
+        event: {
+          create: vi.fn(async ({ data }: { data: { seq: number; type: string } }) => ({
+            ...event(data.seq),
+            type: data.type,
+          })),
+        },
+      };
+      const prisma = {
+        $transaction: vi.fn(async (callback: (client: typeof tx) => unknown) => callback(tx)),
+      } as unknown as PrismaClient;
+      const result = await answerRunInput(
+        prisma,
+        {
+          runId: "run-1",
+          spaceId: "workspace-1",
+          threadId: "thread-1",
+          messageId: "message-1",
+          answeredByUserId: "other-member",
+          answer,
+        },
+        new TestFanout(),
+      );
+      expect(result).toBe(accepted);
+      expect(tx.externalEffect.update).toHaveBeenCalledTimes(accepted ? 1 : 0);
+    },
+  );
+
   it("approves consequential actions without overwriting the task prompt", async () => {
     const fanout = new TestFanout();
     const tx = {

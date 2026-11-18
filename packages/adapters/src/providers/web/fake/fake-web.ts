@@ -44,6 +44,10 @@ export class FakeWebProvider implements WebProvider {
     return this.searchHits.slice(0, limit);
   }
 
+  fetchOnce(request: WebFetchRequest, context: AdapterContext): Promise<WebFetchResult> {
+    return this.fetch(request, context);
+  }
+
   async fetch(request: WebFetchRequest, _context: AdapterContext): Promise<WebFetchResult> {
     this.lastFetch = request;
     if (this.fetchError) throw this.fetchError;

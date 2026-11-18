@@ -22,9 +22,14 @@ export function createWebProvider(
 ): WebProvider {
   switch (kind) {
     case "parallel":
-      return new ParallelWebProvider(options);
-    case "keenable":
-      return new KeenableWebProvider(options);
+    case "keenable": {
+      const provider: WebProvider =
+        kind === "parallel" ? new ParallelWebProvider(options) : new KeenableWebProvider(options);
+      // A person's single-URL approval covers the destination itself, never a third-party relay.
+      const direct = new KeylessHttpWebProvider(options);
+      provider.fetchOnce = direct.fetchOnce.bind(direct);
+      return provider;
+    }
     case "fake":
       return new FakeWebProvider();
     case "keyless-http":

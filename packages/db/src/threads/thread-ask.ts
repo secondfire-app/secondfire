@@ -1,4 +1,3 @@
-import { koalaUseDenyMemoryPublication } from "../koala-use-memory-drafts.js";
 import type { RealtimeFanout } from "@rakazo/adapter-kit";
 import type {
   BotSecretDestination,
@@ -26,7 +25,7 @@ import {
   resolveAskChoice,
   SITE_SENDING_TOOLS,
 } from "@rakazo/core";
-import { urlSite } from "@rakazo/core/egress";
+import { httpRequestHost, urlSite } from "@rakazo/core/egress";
 import { approvalEffectKey } from "@rakazo/core/node/approval-effect-key";
 import { recordSecurityEvent } from "../account/security-events.js";
 import { saveApprovalRule, storedBatchActions } from "../bots/approval-settings.js";
@@ -35,6 +34,8 @@ import type { Prisma, PrismaClient } from "../database/client.js";
 import { JsonObject, readJsonColumn } from "../database/json-column.js";
 import { THREAD_LOCK_TRANSACTION_OPTIONS } from "../database/transaction-retry.js";
 import { contentEncryptionOf } from "../encryption/content-encryption.js";
+import { koalaAccessForBot } from "../koala-access.js";
+import { koalaUseDenyMemoryPublication } from "../koala-use-memory-drafts.js";
 import { deleteRunSecretsInTransaction } from "../runs/run-secrets.js";
 import { RUN_TURN_CHECKPOINT_KIND } from "../runs/run-turn-checkpoint.js";
 import { publishSpaceChange } from "../spaces/space-changes.js";
@@ -217,6 +218,7 @@ async function commitAnswerRunInput(
     },
     select: {
       botId: true,
+      bot: { select: { userId: true } },
       userId: true,
       checkpoint: true,
       trigger: true,
@@ -224,9 +226,7 @@ async function commitAnswerRunInput(
       task: { select: { prompt: true } },
     },
   });
-  // An answer resumes the run with its user's credentials and rules, so in a shared space only
-  // that user answers its cards; anyone else's message starts a run of their own.
-  if (!run || run.userId !== input.answeredByUserId) return null;
+  if (!run) return null;
   const message = await tx.message.findFirst({
     where: {
       id: input.messageId,
@@ -242,6 +242,15 @@ async function commitAnswerRunInput(
   );
   if (pendingAsk?.kind !== "ask") return null;
   const approvalAsk = isApprovalAskBlock(pendingAsk);
+  // A shared approval can authorize only the specific public fetch shown on this card.
+  // Personal credentials, instructions, and other approval kinds stay with the run's user.
+  const sharesDomainConsent =
+    approvalAsk &&
+    pendingAsk.eventDomainConsent === true &&
+    (input.answer === "allow" || input.answer === "deny") &&
+    Boolean(pendingAsk.site);
+  if (run.userId !== input.answeredByUserId && !sharesDomainConsent) return null;
+  if (pendingAsk.eventDomainConsent && !sharesDomainConsent) return null;
   const secretAsk = isSecretAskBlock(pendingAsk);
   const choiceAsk = !approvalAsk && !secretAsk && Boolean(pendingAsk.actions?.length);
   const selectedChoice = choiceAsk ? resolveAskChoice(input.answer, pendingAsk.actions) : undefined;
@@ -309,6 +318,23 @@ async function commitAnswerRunInput(
       },
     });
     if (!approvalEffect) return null;
+    if (sharesDomainConsent) {
+      const request = approvalEffect.request as { url?: unknown } | null;
+      if (
+        approvalEffect.kind !== "web_fetch" ||
+        typeof request?.url !== "string" ||
+        httpRequestHost(request.url) !== pendingAsk.site
+      )
+        return null;
+      if (run.bot.userId !== input.answeredByUserId) {
+        const access = await koalaAccessForBot(
+          tx,
+          { spaceId: input.spaceId, userId: input.answeredByUserId },
+          run.botId,
+        );
+        if (access.level !== "full") return null;
+      }
+    }
     if (pendingAsk.instructionUpdate) {
       if (
         approvalEffect.kind !== "update_bot" ||

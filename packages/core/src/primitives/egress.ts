@@ -41,6 +41,11 @@ export function urlSite(input: string): string | undefined {
   return url ? hostSite(url.hostname) : undefined;
 }
 
+/** Exact host and port displayed for one event-driven fetch. */
+export function httpRequestHost(input: string): string | undefined {
+  return httpUrl(input)?.host;
+}
+
 /** The URL normalized the way it is compared and sent, or undefined when it is not http(s). */
 export function normalizedHttpUrl(input: string): string | undefined {
   return httpUrl(input)?.href;

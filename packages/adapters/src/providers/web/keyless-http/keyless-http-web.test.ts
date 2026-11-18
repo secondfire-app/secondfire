@@ -37,6 +37,25 @@ describe("web provider factory", () => {
 });
 
 describe("keyless HTTP web provider", () => {
+  it("sends one approved request without following a redirect to a second destination", async () => {
+    const requested: string[] = [];
+    const provider = new KeylessHttpWebProvider({
+      resolveHostname: publicResolver,
+      fetch: async (url) => {
+        requested.push(String(url));
+        return new Response(null, {
+          status: 302,
+          headers: { location: "https://second.example/other" },
+        });
+      },
+    });
+    const first = "https://first.example/note";
+    await expect(webFetchFromTool(provider, ctx, { url: first }, true)).resolves.toMatchObject({
+      error: expect.any(String),
+    });
+    expect(requested).toEqual([first]);
+  });
+
   it.each(["Text/Plain; charset=utf-8", "text/markdown"])(
     "preserves literal %s content through the fetch tool",
     async (contentType) => {

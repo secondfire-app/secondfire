@@ -60,3 +60,5 @@ La copia in uso è ferma alla versione precedente. La tabella riporta le scelte 
 | Aggiornamenti programmati dell’installazione               | Spenta |
 | Misurazione degli accessi agli abbonamenti                 | Spenta |
 | Automazioni esterne di compilazione e pubblicazione        | Spenta |
+
+Quando una routine avviata da un evento vuole leggere una pagina web, chi possiede la routine o ha accesso pieno all’agente vede l’azione e l’indirizzo. Il sì permette quella sola lettura. Un secondo indirizzo o un reindirizzamento richiede una nuova decisione. In attesa, nessuna richiesta parte.
