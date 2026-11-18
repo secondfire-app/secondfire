@@ -2,7 +2,21 @@
 
 ## Stato del ramo
 
-Il ramo di lavoro incorpora la base Koala `85cc468740a4a83ac33bfbdc798ce960a195028e` nel commit locale `abfc9a26806559c525649b501cd8e6951f5fc20f`. La testa ufficiale fissata è `7e851b0e58f4aa55b1f108035028969ca711c861`, 280 commit dall’antenato `2325bda3a`. L’indice Git ha zero conflitti sui 324 iniziali. Il controllo TypeScript dell’unione passa in tutti e 24 i pacchetti. La verifica funzionale completa resta aperta.
+**PRONTO PER LA VERIFICA.** L’unione `e2d7c376cbea7e40c6dd5405206c2a7e43d73ad4` incorpora 280 commit ufficiali fino a `7e851b0e58f4aa55b1f108035028969ca711c861`. La base Koala è `85cc468740a4a83ac33bfbdc798ce960a195028e`. Tutti i 324 conflitti sono risolti. Il codice verificato è `02526fd03ac603e4cbe597c0d72d621d36883ec2`. Il ramo è locale.
+
+### Verifiche della consegna
+
+| Controllo                          | Esito                                                                                                                                                                                                                                       |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Installazione, tipi e lint         | Installazione con lockfile bloccato riuscita, 24 pacchetti compilati, lint riuscito con 87 avvisi e 25 note.                                                                                                                                |
+| Serie normale                      | 31.179 prove passate. 24 errori attesi su macOS, nei file Linux del backup e dell’installatore Compose.                                                                                                                                     |
+| Serie mescolata, seme 20261118     | 31.179 prove passate. 24 errori attesi negli stessi file.                                                                                                                                                                                   |
+| Aggiornatore e installatore        | 247 prove passate. Un errore atteso nella prova Linux di apt-security. Tutti e sei i controlli separati dell’installatore sono passati.                                                                                                     |
+| PostgreSQL 18                      | 401 migrazioni riconosciute. Alla seconda applicazione, zero migrazioni in attesa. Il ruolo applicativo è privo di superutente e di scavalco delle politiche per riga.                                                                      |
+| Confronto su tutti i file previsti | Sul fork, 2.125 prove passate in 222 file. Sull’unione, 2.281 prove passate in 238 file. Zero regressioni e zero file omessi.                                                                                                               |
+| Serie PostgreSQL supplementari     | 249 prove passate in 17 file del database e 645 in 15 file dell’applicazione. L’ultimo tempo della lettura degli allegati su 2.000 chat è 19,978 ms nella serie larga e 23,373 ms nella serie supplementare, con soglia invariata di 30 ms. |
+
+Registri in `unione-20261118/verifica-consegna/` e `unione-20261118/db-consegna/`. I manifesti controllati sono in `copertura-consegna.jsonl`. Il confronto con la testa esatta del fork è in `confronto-consegna.json`. Le prove hanno usato dati inventati. I contenitori temporanei sono stati rimossi. L’anteprima in sola lettura `anteprima-migrazioni.sql` è pronta per chi guida il progetto.
 
 ## Decisione sui membri
 
@@ -497,6 +511,6 @@ Biome ha riallineato gli import dei moduli spostati. I controlli sui testi degli
 
 ## Ripetizione completa del candidato
 
-Su `061a5b70d` installazione, tipi, lint e sei controlli dell’installatore sono verdi. La serie generale in entrambi gli ordini ha trovato 13 errori imprevisti in sei file. In cinque casi i doppi del database cambiavano identità oppure ignoravano la transazione impostata dalla prova. Il sesto simulava una richiesta personale senza dichiararne l’origine. I client simulati semplici ora mantengono la loro identità. Le estensioni Prisma conservano il proprio gestore di transazione. La prova del consenso identifica esplicitamente la richiesta come personale e continua a chiedere conferma anche con una regola permanente. Dieci file mirati passano tutte le 501 prove. Il controllo dei tipi passa in 24 pacchetti (`prove-fixture.log`, `tipi-fixture.log`).
+Su `061a5b70d` installazione, tipi, lint e sei controlli dell’installatore sono verdi. La serie generale in entrambi gli ordini ha trovato 13 errori imprevisti in sei file. In cinque file i doppi del database cambiavano identità oppure ignoravano la transazione impostata dalla prova. Il sesto simulava una richiesta personale senza dichiararne l’origine. I client simulati semplici ora mantengono la loro identità. Le estensioni Prisma conservano il proprio gestore di transazione. La prova del consenso identifica esplicitamente la richiesta come personale e continua a chiedere conferma anche con una regola permanente. Dieci file mirati passano tutte le 501 prove. Il controllo dei tipi passa in 24 pacchetti (`prove-fixture.log`, `tipi-fixture.log`).
 
 Il confronto largo sul candidato ha contato tutte le 2.281 prove in 238 file verdi. La testa precedente del fork aveva 2.125 prove in 222 file, tutte verdi. Nel gruppo supplementare del database la lettura con 2.000 conversazioni ha registrato 31,787 ms con un limite di 30 ms; nel confronto largo la stessa prova è passata. Nessuna soglia è stata modificata. Il secondo gruppo supplementare, con le autorizzazioni dell’applicazione, ha superato tutte le 645 prove. Si ripetono le verifiche in ordine normale, mescolato e PostgreSQL su questo blocco.
