@@ -92,6 +92,11 @@ msgstr "{0, plural, one {# competenza} many {# competenze} other {# competenze}}
 msgid "{0, plural, one {# space} other {# spaces}}"
 msgstr "{0, plural, one {# spazio} many {# spazi} other {# spazi}}"
 
+#. placeholder {0}: grants.length
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "{0, plural, one {# team or person} other {# teams and people}}"
+msgstr "{0, plural, one {# team o persona} many {# team e persone} other {# team e persone}}"
+
 #. placeholder {0}: health.toolCount
 #. placeholder {0}: server.health.toolCount
 #: apps/web/src/components/SpaceMemoryServerRow.tsx
@@ -264,6 +269,10 @@ msgstr "{0}, in pausa finché non lo attivi"
 msgid "{0}% used"
 msgstr "{0}% usato"
 
+#: apps/web/src/components/koala-ask.tsx
+msgid "{agentName} asks for your yes"
+msgstr "{agentName} chiede il tuo sì"
+
 #: apps/web/src/lib/billing.ts
 msgid "{amount} / {period}"
 msgstr "{amount} / {period}"
@@ -339,6 +348,10 @@ msgstr "{commandVariable} è riservata e non può essere usata come variabile di
 #: apps/web/src/pages/PluginsOverlay.tsx
 msgid "{connectedCount, plural, one {# connected} other {# connected}}"
 msgstr "{connectedCount, plural, one {# collegato} many {# collegati} other {# collegati}}"
+
+#: apps/web/src/pages/shell/koala-menu.tsx
+msgid "{count, plural, one {# chat} other {# chats}}"
+msgstr "{count, plural, one {# chat} many {# chat} other {# chat}}"
 
 #: apps/web/src/pages/memory/MemoryBottomSheet.tsx
 msgid "{count, plural, one {# linked sheet} other {# linked sheets}}"
@@ -641,6 +654,10 @@ msgstr "{names} mantiene il proprio modello"
 msgid "{owner} can read everyone's private chats."
 msgstr "{owner} può leggere le chat private di tutti."
 
+#: apps/web/src/pages/shell/koala-chat-top.tsx
+msgid "{owner}'s chat"
+msgstr "Chat di {owner}"
+
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/mobile/app/paywall.tsx
 msgid "{price} / month"
@@ -768,6 +785,10 @@ msgstr "{readers}, e chi diventa amministratore dopo."
 #: apps/web/src/components/teach/TeachRecordingChrome.tsx
 msgid "{remaining} left"
 msgstr "{remaining} rimasti"
+
+#: apps/web/src/pages/shell/koala-card.tsx
+msgid "{routinesActive, plural, one {# active} other {# active}}"
+msgstr "{routinesActive, plural, one {# attiva} many {# attive} other {# attive}}"
 
 #: apps/mobile/app/(settings)/account.tsx
 msgid "{runs} runs, {tokens} tokens"
@@ -1163,6 +1184,10 @@ msgstr "Gettone di accesso (facoltativo)"
 msgid "Account"
 msgstr "Account"
 
+#: apps/web/src/pages/shell/koala-menu.tsx
+msgid "Account and settings of {name}"
+msgstr "Account e impostazioni di {name}"
+
 #: apps/web/src/pages/shell/bot-settings-sections.tsx
 msgid "Account default"
 msgstr "Predefinito dell'account"
@@ -1202,6 +1227,7 @@ msgstr "Azioni per {0}"
 
 #: apps/web/src/components/SpaceMembersSettings.tsx
 #: apps/web/src/pages/shell/archived-chats.tsx
+#: apps/web/src/pages/shell/koala-menu.tsx
 msgid "Actions for {name}"
 msgstr "Azioni per {name}"
 
@@ -1233,7 +1259,6 @@ msgstr "attività"
 #: apps/mobile/lib/use-home-header.ts
 #: apps/web/src/components/koala-access-boundaries.tsx
 #: apps/web/src/components/koala-access-create.tsx
-#: apps/web/src/components/koala-access-panel.tsx
 #: apps/web/src/components/vault/VaultItemActivity.tsx
 #: apps/web/src/pages/shell/sidebar-header.tsx
 msgid "Activity"
@@ -1247,7 +1272,6 @@ msgstr "Attività"
 #: apps/web/src/components/SecretAskCard.tsx
 #: apps/web/src/pages/McpServerForm.tsx
 #: apps/web/src/pages/plugins/domain-search.tsx
-#: apps/web/src/pages/plugins/parts.tsx
 #: apps/web/src/pages/ScratchpadSection.tsx
 msgid "Add"
 msgstr "Aggiungi"
@@ -1462,12 +1486,16 @@ msgstr "Aggiungi condizione di avvio"
 msgid "Add workspace"
 msgstr "Aggiungi spazio di lavoro"
 
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts
+msgid "Added"
+msgstr "Aggiunto"
+
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/app/(settings)/skills.tsx
 #: apps/mobile/components/integration-plugins.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
-#: apps/web/src/pages/plugins/parts.tsx
 msgid "Added"
 msgstr "Aggiunto"
 
@@ -1475,7 +1503,6 @@ msgstr "Aggiunto"
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/pages/McpServerForm.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
-#: apps/web/src/pages/plugins/parts.tsx
 msgid "Adding…"
 msgstr "Aggiunta…"
 
@@ -1530,6 +1557,7 @@ msgstr "Avanzate..."
 msgid "Agent"
 msgstr "Agente"
 
+#: apps/web/src/pages/shell/koala-card.tsx
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "Agent activity"
 msgstr "Attività dell’agente"
@@ -1550,7 +1578,7 @@ msgstr "Agente da un'altra app"
 msgid "Agent messages"
 msgstr "Messaggi degli agenti"
 
-#: apps/web/src/components/koala-access-panel.tsx
+#: apps/web/src/pages/shell/koala-chat-top.tsx
 msgid "Agent panel"
 msgstr "Scheda dell’agente"
 
@@ -1558,7 +1586,13 @@ msgstr "Scheda dell’agente"
 msgid "agent/new-sheet.md"
 msgstr "legale/nuovo-foglio.md"
 
+#: apps/web/src/components/integrations/space-availability.tsx
+#: apps/web/src/components/SidebarFooter.tsx
+#: apps/web/src/pages/koala-settings-sheet.tsx
+#: apps/web/src/pages/SettingsOverlay.tsx
+#: apps/web/src/pages/shell/koala-menu.tsx
 #: apps/web/src/pages/shell/koala-person-call-view.tsx
+#: apps/web/src/pages/shell/sidebar-roster.tsx
 msgid "Agents"
 msgstr "Agenti"
 
@@ -1603,6 +1637,10 @@ msgstr "Tutti i {price} vanno all'uso dei modelli."
 msgid "All bots"
 msgstr "Tutti gli agenti"
 
+#: apps/web/src/pages/shell/koala-menu.tsx
+msgid "All chats"
+msgstr "Tutte le chat"
+
 #: apps/mobile/app/artifacts.tsx
 #: apps/web/src/pages/Artifacts.tsx
 msgid "All files"
@@ -1620,6 +1658,11 @@ msgstr "Tutti gli stati"
 #: apps/web/src/pages/Artifacts.tsx
 msgid "All time"
 msgstr "Da sempre"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts
+msgid "Allow"
+msgstr "Consenti"
 
 #: apps/mobile/lib/ai-consent.ts
 #: apps/web/src/components/ApprovalRulesSettings.tsx
@@ -2023,6 +2066,10 @@ msgstr "Farti una domanda"
 msgid "Asks before sending, spending or changing anything in your apps."
 msgstr "Chiede conferma prima di inviare, spendere o modificare qualcosa nelle tue app."
 
+#: apps/web/src/components/koala-ask.tsx
+msgid "Asks for your yes"
+msgstr "Chiede il tuo sì"
+
 #: apps/mobile/components/approval-settings-rows.tsx
 #: apps/web/src/components/ApprovalRulesSettings.tsx
 msgid "Asks only before purchases and the first use of your computer. Only Block rules apply."
@@ -2031,6 +2078,7 @@ msgstr "Chiede conferma solo prima degli acquisti e del primo uso del computer. 
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/lib/computer.ts
 #: apps/web/src/pages/shell/computer-panel.tsx
+#: apps/web/src/pages/shell/koala-card.tsx
 msgid "Asleep"
 msgstr "A riposo"
 
@@ -2053,7 +2101,6 @@ msgstr "Allega come file"
 
 #: apps/mobile/components/thread-composer.tsx
 #: apps/web/src/pages/shell/composer.tsx
-#: apps/web/src/pages/shell/koala-composer-space.tsx
 msgid "Attach file"
 msgstr "Allega file"
 
@@ -2156,6 +2203,7 @@ msgid "Avatar Studio"
 msgstr "Laboratorio avatar"
 
 #: apps/web/src/pages/shell/computer-panel.tsx
+#: apps/web/src/pages/shell/koala-card.tsx
 msgid "Awake"
 msgstr "Attivo"
 
@@ -2176,6 +2224,7 @@ msgstr "Attivo"
 #: apps/web/src/pages/Artifacts.tsx
 #: apps/web/src/pages/Auth.tsx
 #: apps/web/src/pages/Board.tsx
+#: apps/web/src/pages/koala-settings-sheet.tsx
 #: apps/web/src/pages/McpServerForm.tsx
 #: apps/web/src/pages/NavLinkPage.tsx
 #: apps/web/src/pages/plugins/connector-detail.tsx
@@ -2183,7 +2232,7 @@ msgstr "Attivo"
 #: apps/web/src/pages/RoutineEditor.tsx
 #: apps/web/src/pages/SettingsOverlay.tsx
 #: apps/web/src/pages/shell/agent-import.tsx
-#: apps/web/src/pages/shell/bot-panel.tsx
+#: apps/web/src/pages/shell/koala-card.tsx
 msgid "Back"
 msgstr "Indietro"
 
@@ -2262,6 +2311,11 @@ msgstr "Indirizzo di fatturazione"
 msgid "Billing period"
 msgstr "Periodo di fatturazione"
 
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts
+msgid "Block"
+msgstr "Blocca"
+
 #: apps/web/src/components/ApprovalRulesSettings.tsx
 msgid "Block"
 msgstr "Blocca"
@@ -2302,6 +2356,29 @@ msgstr "Avvio del computer in diretta…"
 #: apps/web/src/pages/shell/message-view.tsx
 msgid "bot"
 msgstr "agente"
+
+#: apps/mobile/app/(settings)/messaging.tsx
+#: apps/mobile/app/bot-profile.tsx
+#: apps/mobile/app/computer.tsx
+#: apps/mobile/app/peer-chat.tsx
+#: apps/mobile/app/routine.tsx
+#: apps/mobile/components/chat-header-title.tsx
+#: apps/mobile/components/thread/message-bubble.tsx
+#: apps/mobile/components/thread/thread-rows.tsx
+#: apps/mobile/components/thread/thread-screen.tsx
+#: apps/mobile/components/voice-player-bar.tsx
+#: apps/mobile/lib/identity-display.ts
+#: apps/mobile/lib/search-sheet.ts
+#: apps/mobile/lib/thread-voice.ts
+#: apps/web/src/lib/identity-display.ts
+#: apps/web/src/pages/IntegrationSetup.tsx
+#: apps/web/src/pages/MessagingSettingsPanel.tsx
+#: apps/web/src/pages/Shell.tsx
+#: apps/web/src/pages/shell/avatar-studio-popover.tsx
+#: apps/web/src/pages/shell/message-view.tsx
+#: apps/web/src/pages/SpaceSearch.tsx
+msgid "Bot"
+msgstr "Agente"
 
 #. js-lingui-explicit-id
 #: apps/web/src/lib/browser-notifications.ts
@@ -2748,6 +2825,7 @@ msgstr "Impossibile mostrare il grafico: {error}"
 
 #: apps/web/src/components/koala-use-files.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
+#: apps/web/src/pages/shell/koala-card.tsx
 msgid "Chat"
 msgstr "Chat"
 
@@ -2783,6 +2861,10 @@ msgstr "Parla con il tuo agente da Slack."
 msgid "Chat with your bots from other apps."
 msgstr "Parla con i tuoi agenti da altre app."
 
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "Chat, {day}"
+msgstr "Chat, {day}"
+
 #: apps/web/src/lib/localized-provider-hint.ts
 msgid "ChatGPT subscription"
 msgstr "Abbonamento ChatGPT"
@@ -2795,6 +2877,11 @@ msgstr "Chat"
 #: apps/web/src/components/koala-access-teams.tsx
 msgid "Chats they opened remain theirs to read, without writing."
 msgstr "Le chat che ha aperto con loro restano sue da leggere, senza scrivere."
+
+#: apps/web/src/pages/shell/koala-card.tsx
+#: apps/web/src/pages/shell/koala-chat-top.tsx
+msgid "Chats with {agentName}"
+msgstr "Chat con {agentName}"
 
 #: apps/web/src/components/ComputersUnavailableHint.tsx
 #: apps/web/src/pages/HostComputerPrompt.tsx
@@ -2860,6 +2947,7 @@ msgstr "Controllo del collegamento…"
 msgid "Checking…"
 msgstr "Controllo…"
 
+#: apps/web/src/components/koala-access-panel.tsx
 #: apps/web/src/pages/shell/koala-check-tab.tsx
 msgid "Checks"
 msgstr "Controlli"
@@ -2898,6 +2986,10 @@ msgstr "Scegli un foglio per leggerlo."
 msgid "Choose backup"
 msgstr "Scegli la riserva"
 
+#: apps/web/src/pages/shell/koala-appearance-editor.tsx
+msgid "Choose ears, nose, fur and color for your agent."
+msgstr "Scegli orecchie, naso, pelo e colore del tuo agente."
+
 #: apps/web/src/pages/shell/agent-import.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
 #: apps/web/src/pages/shell/koala-appearance-editor.tsx
@@ -2920,6 +3012,11 @@ msgstr "Scegli prima i confini."
 #: apps/web/src/components/koala-access-teams.tsx
 msgid "Choose the team leader"
 msgstr "Scegli il responsabile"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts
+msgid "Chosen bots"
+msgstr "Agenti scelti"
 
 #: apps/mobile/components/vault-item-editor.tsx
 msgid "Chosen bots"
@@ -3018,6 +3115,7 @@ msgstr "Svuotamento…"
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
 #: apps/web/src/pages/shell/chat-find-bar.tsx
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
+#: apps/web/src/pages/shell/koala-sheet.tsx
 #: apps/web/src/pages/WindowChrome.tsx
 msgid "Close"
 msgstr "Chiudi"
@@ -3179,6 +3277,16 @@ msgstr "Colore {color}"
 msgid "Color {number}"
 msgstr "Colore {number}"
 
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Color: {name}"
+msgstr "Colore: {name}"
+
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Colors turned off are not available on medium fur."
+msgstr "I colori spenti non si possono scegliere sul pelo medio."
+
 #: apps/web/src/components/markdown-copy.tsx
 msgid "column {index}"
 msgstr "colonna {index}"
@@ -3232,6 +3340,7 @@ msgstr "Compatto"
 #: apps/web/src/components/koala-access-company.tsx
 #: apps/web/src/components/koala-access-create.tsx
 #: apps/web/src/pages/consultant/ConsultantShell.tsx
+#: apps/web/src/pages/koala-settings-sheet.tsx
 msgid "Company"
 msgstr "Azienda"
 
@@ -3266,9 +3375,9 @@ msgstr "Completato"
 #: apps/mobile/components/computer-mode-picker.tsx
 #: apps/mobile/components/ComputerCard.tsx
 #: apps/web/src/components/ComputerCard.tsx
-#: apps/web/src/components/koala-access-panel.tsx
 #: apps/web/src/pages/settings-nav.ts
 #: apps/web/src/pages/shell/bot-panel.tsx
+#: apps/web/src/pages/shell/koala-card.tsx
 msgid "Computer"
 msgstr "Computer"
 
@@ -3396,6 +3505,8 @@ msgstr "Controlla che l'indirizzo sia raggiungibile da questo browser, poi ripro
 #: apps/web/src/pages/MessagingSettingsPanel.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
 #: apps/web/src/pages/PaymentWalletSettingsPanel.tsx
+#: apps/web/src/pages/plugins/parts.tsx
+#: apps/web/src/pages/plugins/plugin-browse.tsx
 #: apps/web/src/pages/shell/koala-composer-model.tsx
 #: apps/web/src/pages/shell/message-cards.tsx
 #: apps/web/src/pages/VoiceSettingsOverlay.tsx
@@ -3529,6 +3640,7 @@ msgstr "Collegato."
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/ProviderSettingsForm.tsx
 #: apps/web/src/pages/McpServersOverlay.tsx
+#: apps/web/src/pages/plugins/parts.tsx
 #: apps/web/src/pages/plugins/source-form.tsx
 #: apps/web/src/pages/shell/message-cards.tsx
 #: apps/web/src/pages/VoiceSettingsOverlay.tsx
@@ -4187,6 +4299,11 @@ msgstr "Impossibile caricare l'agente"
 #: apps/mobile/lib/use-home-inbox.ts
 msgid "Could not load bots"
 msgstr "Impossibile caricare gli agenti"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts
+msgid "Could not load bots. Reload to try again."
+msgstr "Impossibile caricare gli agenti. Ricarica per riprovare."
 
 #: apps/web/src/pages/IntegrationSetup.tsx
 msgid "Could not load bots. Reload to try again."
@@ -5634,6 +5751,8 @@ msgstr "Scollegamento…"
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 #: apps/web/src/pages/shell/computer-panel.tsx
+#: apps/web/src/pages/shell/koala-chat-top.tsx
+#: apps/web/src/pages/shell/koala-composer-model.tsx
 #: apps/web/src/pages/shell/message-cards.tsx
 msgid "Dismiss"
 msgstr "Ignora"
@@ -5828,6 +5947,12 @@ msgstr "Ogni nome può essere usato una sola volta."
 msgid "Ears"
 msgstr "Orecchie"
 
+#. placeholder {0}: labels.ears[ears]
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Ears: {0}"
+msgstr "Orecchie: {0}"
+
 #: apps/mobile/app/(settings)/vault.tsx
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/components/AskActions.tsx
@@ -5839,6 +5964,7 @@ msgstr "Orecchie"
 #: apps/web/src/pages/McpServersOverlay.tsx
 #: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/MemorySettingsOverlay.tsx
+#: apps/web/src/pages/shell/koala-card.tsx
 #: apps/web/src/pages/shell/koala-check-row.tsx
 msgid "Edit"
 msgstr "Modifica"
@@ -6012,6 +6138,7 @@ msgid "Environment variables: {names}"
 msgstr "Variabili d'ambiente: {names}"
 
 #: apps/web/src/lib/roster-status.ts
+#: apps/web/src/pages/shell/koala-card.tsx
 #: apps/web/src/pages/shell/sidebar-roster.tsx
 msgid "Error"
 msgstr "Errore"
@@ -6105,6 +6232,7 @@ msgid "Everyone here sees its chats, bots and memory"
 msgstr "Tutti qui vedono chat, agenti e memoria"
 
 #: apps/web/src/components/koala-access-agent.tsx
+#: apps/web/src/components/koala-access-panel.tsx
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
 msgid "Everyone in the company"
 msgstr "Tutta l’azienda"
@@ -6217,6 +6345,10 @@ msgstr "Consulente esterno"
 #: apps/web/src/pages/MessagingSettingsPanel.tsx
 msgid "External conversation"
 msgstr "Conversazione esterna"
+
+#: apps/mobile/lib/thinking-level.ts
+msgid "Extra high"
+msgstr "Molto alto"
 
 #. js-lingui-explicit-id
 #: apps/web/src/lib/model-catalog.ts
@@ -6397,6 +6529,11 @@ msgstr "Studio"
 msgid "Focus message"
 msgstr "Vai al messaggio"
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Folded"
+msgstr "Piegate"
+
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "Folder and sheet filename"
 msgstr "Cartella e nome del foglio"
@@ -6490,6 +6627,11 @@ msgstr "Gratis fino a {date}"
 msgid "Friday"
 msgstr "Venerdì"
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Fringed"
+msgstr "Con la frangia"
+
 #: apps/web/src/pages/ActivityList.tsx
 #: apps/web/src/pages/consultant/ConsultantShell.tsx
 msgid "From"
@@ -6536,6 +6678,17 @@ msgstr "Nome e cognome"
 #: apps/web/src/pages/WindowChrome.tsx
 msgid "Fullscreen"
 msgstr "Schermo intero"
+
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Fur"
+msgstr "Pelo"
+
+#. placeholder {0}: labels.furs[fur]
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Fur: {0}"
+msgstr "Pelo: {0}"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
@@ -6677,6 +6830,7 @@ msgstr "Gruppo non trovato"
 #: apps/mobile/components/chat-header-title.tsx
 #: apps/mobile/components/thread-header-right.tsx
 #: apps/web/src/pages/GroupPanel.tsx
+#: apps/web/src/pages/shell/koala-chat-top.tsx
 msgid "Group settings"
 msgstr "Impostazioni del gruppo"
 
@@ -6762,9 +6916,17 @@ msgstr "Ciao {name}, sono {bot}."
 msgid "Hello, {bot} here."
 msgstr "Ciao, sono {bot}."
 
+#: apps/web/src/pages/ActivityList.tsx
+msgid "Here you find what the agents do while you are away."
+msgstr "Qui trovi ciò che gli agenti fanno mentre non ci sei."
+
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
 msgid "Here, {agentName} worked with your access. {names} will read these answers, even if {agentName} would not give them those answers."
 msgstr "Qui {agentName} ha lavorato con il tuo accesso. {names} leggeranno queste risposte, anche se a loro {agentName} non le darebbe."
+
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "Hi {firstName}"
+msgstr "Ciao {firstName}"
 
 #: apps/mobile/app/bot-settings.tsx
 msgid "Hi, I'm {name}."
@@ -6815,6 +6977,12 @@ msgstr "Nascondi password"
 msgid "Hide transcript"
 msgstr "Nascondi trascrizione"
 
+#: apps/mobile/lib/thinking-level.ts
+#: apps/web/src/components/ProviderSettingsForm.tsx
+#: apps/web/src/lib/ticket-priority.ts
+msgid "High"
+msgstr "Alto"
+
 #. js-lingui-explicit-id
 #: apps/web/src/lib/model-catalog.ts
 msgid "High"
@@ -6859,6 +7027,10 @@ msgstr "Quante persone ci sono nel tuo gruppo?"
 #: apps/web/src/components/SignupSurvey.tsx
 msgid "How did you hear about us?"
 msgstr "Come ci hai conosciuto?"
+
+#: apps/web/src/pages/shell/koala-card.tsx
+msgid "How it works"
+msgstr "Come lavora"
 
 #: apps/mobile/components/routine-schedule-editor.tsx
 #: apps/web/src/pages/RoutineSchedule.tsx
@@ -6926,6 +7098,11 @@ msgstr "Ignora"
 #: apps/mobile/components/thread/message-bubble.tsx
 msgid "Image"
 msgstr "Immagine"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-error.ts
+msgid "Image input is not configured for this model."
+msgstr "Le immagini non sono configurate per questo modello."
 
 #: apps/mobile/lib/user-error.ts
 #: apps/web/src/lib/user-error.ts
@@ -7385,11 +7562,17 @@ msgstr "Consenti agli agenti di usare questo computer"
 msgid "Light"
 msgstr "Chiaro"
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala fur"
+msgid "Light"
+msgstr "Chiaro"
+
 #: apps/mobile/components/run-error-sheet.tsx
 msgid "Limit"
 msgstr "Limite"
 
 #: apps/web/src/components/koala-access-agent.tsx
+#: apps/web/src/components/koala-access-panel.tsx
 #: apps/web/src/components/koala-access-teams.tsx
 msgid "Limited"
 msgstr "Limitato"
@@ -7623,6 +7806,12 @@ msgstr "Tieni premuto per fissare, spostare o silenziare le notifiche"
 msgid "Looks like it contains a key"
 msgstr "Sembra contenere una chiave"
 
+#: apps/mobile/lib/thinking-level.ts
+#: apps/web/src/components/ProviderSettingsForm.tsx
+#: apps/web/src/lib/ticket-priority.ts
+msgid "Low"
+msgstr "Basso"
+
 #. js-lingui-explicit-id
 #: apps/web/src/lib/model-catalog.ts
 msgid "Low"
@@ -7752,6 +7941,10 @@ msgstr "Tabella Markdown"
 msgid "Marketing"
 msgstr "Marketing"
 
+#: apps/mobile/lib/thinking-level.ts
+msgid "Max"
+msgstr "Massimo"
+
 #. js-lingui-explicit-id
 #: apps/web/src/lib/model-catalog.ts
 msgid "Max"
@@ -7792,10 +7985,25 @@ msgstr "Server MCP"
 msgid "MCP servers"
 msgstr "Server MCP"
 
+#: apps/mobile/lib/thinking-level.ts
+#: apps/web/src/components/ProviderSettingsForm.tsx
+msgid "Medium"
+msgstr "Medio"
+
 #. js-lingui-explicit-id
 #: apps/web/src/lib/model-catalog.ts
 msgid "Medium"
 msgstr "Medio"
+
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala fur"
+msgid "Medium"
+msgstr "Medio"
+
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Medium fur is not available with this color, so the fur is light again."
+msgstr "Il pelo medio non c’è con questo colore: il pelo è tornato chiaro."
 
 #: apps/mobile/lib/identity-display.ts
 #: apps/web/src/components/koala-access-company.tsx
@@ -7833,10 +8041,10 @@ msgstr "memoria"
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 #: apps/mobile/components/bot-context-cards.tsx
 #: apps/web/src/components/koala-access-boundaries.tsx
-#: apps/web/src/components/koala-access-panel.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
 #: apps/web/src/pages/memory/MemoryPage.tsx
 #: apps/web/src/pages/shell/agent-import-plan.tsx
+#: apps/web/src/pages/shell/koala-card.tsx
 #: apps/web/src/pages/shell/shell-sidebar.tsx
 msgid "Memory"
 msgstr "Memoria"
@@ -7885,6 +8093,14 @@ msgstr "Cita funzioni di OpenClaw"
 #: apps/web/src/pages/shell/agent-import-plan.tsx
 msgid "Mentions: {mentions}"
 msgstr "Menzioni: {mentions}"
+
+#: apps/mobile/lib/search-sheet.ts
+#: apps/mobile/lib/thread-message-text.ts
+#: apps/web/src/pages/shell/chat-shared.ts
+#: apps/web/src/pages/shell/composer.tsx
+#: apps/web/src/pages/SpaceSearch.tsx
+msgid "Message"
+msgstr "Messaggio"
 
 #. js-lingui-explicit-id
 #: apps/web/src/lib/browser-notifications.ts
@@ -7967,6 +8183,10 @@ msgstr "Messaggi"
 msgid "Microphone failed"
 msgstr "Errore del microfono"
 
+#: apps/mobile/lib/thinking-level.ts
+msgid "Minimal"
+msgstr "Minimo"
+
 #. js-lingui-explicit-id
 #: apps/web/src/lib/model-catalog.ts
 msgid "Minimal"
@@ -8015,6 +8235,8 @@ msgstr "Modalità"
 #: apps/web/src/pages/routine-editor/model-settings.tsx
 #: apps/web/src/pages/shell/agent-import-plan.tsx
 #: apps/web/src/pages/shell/chat-model-picker.tsx
+#: apps/web/src/pages/shell/koala-card.tsx
+#: apps/web/src/pages/shell/koala-chat-top.tsx
 #: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "Model"
 msgstr "Modello"
@@ -8024,7 +8246,6 @@ msgid "Model \"{modelId}\" was not listed."
 msgstr "Il modello \"{modelId}\" non è nell'elenco."
 
 #: apps/web/src/pages/shell/koala-composer-model.tsx
-#: apps/web/src/pages/shell/koala-composer-space.tsx
 msgid "Model and effort"
 msgstr "Modello ed effort"
 
@@ -8122,7 +8343,8 @@ msgstr "Il primo giorno di ogni mese"
 #: apps/web/src/components/SpaceMembersSettings.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 #: apps/web/src/pages/PluginsOverlay.tsx
-#: apps/web/src/pages/shell/koala-composer-space.tsx
+#: apps/web/src/pages/shell/koala-chat-top.tsx
+#: apps/web/src/pages/shell/koala-menu.tsx
 #: apps/web/src/pages/shell/message-hover-actions.tsx
 msgid "More"
 msgstr "Altro"
@@ -8250,9 +8472,13 @@ msgstr "Serve un ID client OAuth"
 #: apps/mobile/components/inbox-activity.tsx
 #: apps/mobile/components/inbox-rows.tsx
 #: apps/mobile/components/unread-jump-overlay.tsx
-#: apps/web/src/pages/ActivityList.tsx
 msgid "Needs attention"
 msgstr "Richiede attenzione"
+
+#: apps/web/src/pages/ActivityList.tsx
+msgctxt "Koala activity section"
+msgid "Needs attention"
+msgstr "Aspettano te"
 
 #: apps/mobile/lib/activity.ts
 #: apps/web/src/pages/ActivityList.tsx
@@ -8327,7 +8553,10 @@ msgstr "Nuovi confini"
 msgid "New card"
 msgstr "Nuova carta"
 
+#: apps/web/src/pages/shell/koala-card.tsx
+#: apps/web/src/pages/shell/koala-chat-top.tsx
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
+#: apps/web/src/pages/shell/koala-menu.tsx
 msgid "New chat"
 msgstr "Nuova chat"
 
@@ -8490,6 +8719,11 @@ msgstr "Nessuna autenticazione"
 #: apps/web/src/pages/plugins/source-form.tsx
 msgid "No authentication"
 msgstr "Nessuna autenticazione"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts
+msgid "No bots"
+msgstr "Nessun agente"
 
 #: apps/web/src/components/integrations/agent-access.tsx
 msgid "No bots"
@@ -8748,6 +8982,11 @@ msgstr "Nessuno"
 msgid "None"
 msgstr "Nessuno"
 
+#: apps/web/src/pages/shell/koala-card.tsx
+msgctxt "routines"
+msgid "None"
+msgstr "Nessuna"
+
 #: apps/web/src/lib/ticket-priority.ts
 msgid "Normal"
 msgstr "Normale"
@@ -8756,6 +8995,12 @@ msgstr "Normale"
 #: apps/web/src/pages/shell/koala-appearance-picker.tsx
 msgid "Nose"
 msgstr "Naso"
+
+#. placeholder {0}: labels.noses[nose]
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Nose: {0}"
+msgstr "Naso: {0}"
 
 #: apps/web/src/pages/shell/agent-import-plan.tsx
 msgid "Not a valid skill"
@@ -8769,6 +9014,11 @@ msgstr "Non aggiunti: {0}"
 #: apps/mobile/app/(settings)/plugin.tsx
 msgid "Not added: {list}"
 msgstr "Non aggiunti: {list}"
+
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Not available on medium fur"
+msgstr "Non disponibile sul pelo medio"
 
 #: apps/web/src/components/McpServerHealthLine.tsx
 msgid "Not checked yet"
@@ -8876,6 +9126,7 @@ msgstr "Impostazioni delle notifiche"
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bot-panel.tsx
+#: apps/web/src/pages/shell/koala-card.tsx
 msgid "Notifications"
 msgstr "Notifiche"
 
@@ -9308,6 +9559,10 @@ msgstr "titolare"
 msgid "Owner"
 msgstr "Titolare"
 
+#: apps/web/src/components/koala-access-panel.tsx
+msgid "Owner and administrators"
+msgstr "Titolare e amministratori"
+
 #: apps/web/src/components/koala-access-company.tsx
 msgid "Owner and company administrators"
 msgstr "Titolare e amministratori"
@@ -9362,11 +9617,11 @@ msgstr "Titolo della pagina"
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/app/group-settings.tsx
-#: apps/web/src/components/koala-access-panel.tsx
 #: apps/web/src/components/pages/PagesList.tsx
 #: apps/web/src/pages/GroupPanel.tsx
 #: apps/web/src/pages/shell/bot-panel.tsx
 #: apps/web/src/pages/shell/command-palette.tsx
+#: apps/web/src/pages/shell/koala-card.tsx
 msgid "Pages"
 msgstr "Pagine"
 
@@ -9691,6 +9946,7 @@ msgid "PR reviewer"
 msgstr "Revisore del codice"
 
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
+#: apps/web/src/pages/koala-settings-sheet.tsx
 msgid "Preferences"
 msgstr "Preferenze"
 
@@ -9745,7 +10001,7 @@ msgstr "Informativa sulla privacy"
 msgid "Private"
 msgstr "Privato"
 
-#: apps/web/src/pages/shell/koala-chats-ui.tsx
+#: apps/web/src/pages/shell/koala-chat-top.tsx
 msgctxt "chat"
 msgid "Private"
 msgstr "Privata"
@@ -9915,6 +10171,7 @@ msgstr "Pronto"
 msgid "Reason"
 msgstr "Motivo"
 
+#: apps/web/src/pages/shell/koala-chat-top.tsx
 #: apps/web/src/pages/shell/koala-composer-model.tsx
 msgid "Reasoning effort"
 msgstr "Effort"
@@ -10317,10 +10574,12 @@ msgstr "Rimozione…"
 msgid "Rename"
 msgstr "Rinomina"
 
+#: apps/web/src/pages/shell/koala-chat-top.tsx
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "Rename {title}"
 msgstr "Rinomina {title}"
 
+#: apps/web/src/pages/shell/koala-chat-top.tsx
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "Rename chat"
 msgstr "Rinomina la chat"
@@ -10696,6 +10955,11 @@ msgstr "File di sistema"
 msgid "Rotate key"
 msgstr "Rigenera chiave"
 
+#: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Round"
+msgstr "Tonde"
+
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/routine.tsx
 #: apps/mobile/lib/identity-display.ts
@@ -10715,6 +10979,7 @@ msgstr "Il link dell'attività programmata è incompleto"
 #: apps/mobile/app/bot-profile.tsx
 #: apps/web/src/pages/shell/agent-import-plan.tsx
 #: apps/web/src/pages/shell/bot-panel.tsx
+#: apps/web/src/pages/shell/koala-card.tsx
 msgid "Routines"
 msgstr "Attività programmate"
 
@@ -11407,6 +11672,7 @@ msgstr "Cambiare le istruzioni di un suo agente"
 #: apps/mobile/components/inbox-render-item.tsx
 #: apps/web/src/components/call/CallCard.tsx
 #: apps/web/src/components/SidebarFooter.tsx
+#: apps/web/src/pages/koala-settings-sheet.tsx
 #: apps/web/src/pages/MessagingSettingsPanel.tsx
 #: apps/web/src/pages/SettingsOverlay.tsx
 #: apps/web/src/pages/shell/bot-panel.tsx
@@ -11490,8 +11756,8 @@ msgstr "Vuoi condividere dati con {name}?"
 msgid "Share link"
 msgstr "Condividi link"
 
+#: apps/web/src/pages/shell/koala-chat-top.tsx
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
-#: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "Share this chat"
 msgstr "Condividi la chat"
 
@@ -11510,7 +11776,7 @@ msgstr "Condividi con il consulente"
 msgid "Shared"
 msgstr "Condiviso"
 
-#: apps/web/src/pages/shell/koala-chats-ui.tsx
+#: apps/web/src/pages/shell/koala-chat-top.tsx
 msgctxt "chat"
 msgid "Shared"
 msgstr "Condivisa"
@@ -11523,6 +11789,7 @@ msgstr "Condiviso da"
 msgid "Shared documents"
 msgstr "Documenti condivisi"
 
+#: apps/web/src/components/koala-access-panel.tsx
 #: apps/web/src/pages/KnowledgeSection.tsx
 msgid "Shared memory"
 msgstr "Memoria condivisa"
@@ -11537,7 +11804,10 @@ msgstr "Condiviso con {0}"
 msgid "Shared with {0} consultants"
 msgstr "Condiviso con {0} consulenti"
 
+#: apps/web/src/pages/shell/koala-card.tsx
+#: apps/web/src/pages/shell/koala-chat-top.tsx
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
+#: apps/web/src/pages/shell/koala-menu.tsx
 msgid "Shared with me"
 msgstr "Condivise con me"
 
@@ -11928,6 +12198,11 @@ msgid "Slide up to lock"
 msgstr "Scorri in alto per bloccare"
 
 #: packages/i18n/src/koala-appearance.ts
+msgctxt "Koala ears"
+msgid "Small and high"
+msgstr "Piccole e alte"
+
+#: packages/i18n/src/koala-appearance.ts
 msgctxt "Koala nose"
 msgid "Small nose"
 msgstr "Piccolo"
@@ -11966,6 +12241,11 @@ msgstr "Qualcun altro sta salvando questo foglio. Riprova."
 #: apps/mobile/app/computer.tsx
 msgid "Something went wrong while it was starting. Try again in a moment."
 msgstr "Si è verificato un errore durante l'avvio. Riprova tra poco."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-error.ts
+msgid "Something went wrong. Try again."
+msgstr "Qualcosa è andato storto. Riprova."
 
 #: apps/mobile/app/(settings)/approval-rule-add.tsx
 #: apps/mobile/app/(settings)/approvals.tsx
@@ -12031,6 +12311,7 @@ msgid "Space created"
 msgstr "Spazio creato"
 
 #: apps/mobile/lib/chat-model.ts
+#: apps/web/src/components/koala-access-panel.tsx
 #: apps/web/src/pages/shell/bot-panel.tsx
 msgid "Space default"
 msgstr "Predefinito dello spazio"
@@ -12165,6 +12446,7 @@ msgstr "Avvio"
 #: apps/web/src/lib/roster-status.ts
 #: apps/web/src/pages/model-settings/connection-controls.tsx
 #: apps/web/src/pages/onboarding/model-step.tsx
+#: apps/web/src/pages/shell/koala-card.tsx
 msgid "Starting…"
 msgstr "Avvio…"
 
@@ -12303,6 +12585,11 @@ msgstr "Supporta immagini"
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
 msgid "Supports thinking"
 msgstr "Supporta ragionamento"
+
+#: apps/mobile/components/koala-appearance-picker.tsx
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Surprise me"
+msgstr "A sorpresa"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/mobile/components/space-bots-model.tsx
@@ -12625,6 +12912,10 @@ msgstr "Anche i gruppi {names} verranno eliminati, insieme a messaggi, file e pa
 #: apps/web/src/pages/consultant/ConsultantSettings.tsx
 msgid "The invitation links already sent stop working. Consultants who have already joined keep their access."
 msgstr "I link di invito già mandati smettono di funzionare. I consulenti già entrati mantengono l’accesso."
+
+#: apps/mobile/app/new-bot.tsx
+msgid "The koala is assigned when the agent is created."
+msgstr "Il koala si assegna alla creazione dell’agente."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
@@ -13019,6 +13310,11 @@ msgstr "Questo limite vale solo per gli agenti di questo spazio. Gli altri spazi
 msgid "this Mac"
 msgstr "questo Mac"
 
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-error.ts
+msgid "This model cannot read images. Choose a model that supports images."
+msgstr "Questo modello non legge le immagini. Scegline uno che le supporti."
+
 #: apps/mobile/lib/user-error.ts
 #: apps/web/src/lib/user-error.ts
 msgid "This model cannot read images. Choose a model that supports images."
@@ -13244,7 +13540,7 @@ msgid "To do"
 msgstr "Da fare"
 
 #: apps/mobile/components/bot-chip-picker.tsx
-#: apps/web/src/pages/shell/bot-picker.tsx
+#: apps/web/src/components/koala-access-email.tsx
 msgid "To:"
 msgstr "A:"
 
@@ -13255,6 +13551,7 @@ msgstr "A: {recipients}"
 #: apps/mobile/app/paywall.tsx
 #: apps/mobile/components/time-separator.tsx
 #: apps/web/src/pages/Artifacts.tsx
+#: apps/web/src/pages/koala-activity.ts
 #: apps/web/src/pages/shell/chat-context.tsx
 msgid "Today"
 msgstr "Oggi"
@@ -13529,6 +13826,12 @@ msgstr "Non raggiungibile"
 msgid "Unavailable right now: using the default"
 msgstr "Non disponibile adesso: uso il predefinito"
 
+#: apps/web/src/pages/shell/koala-card.tsx
+#: apps/web/src/pages/shell/koala-chat-top.tsx
+#: apps/web/src/pages/shell/koala-menu.tsx
+msgid "Under supervision"
+msgstr "In supervisione"
+
 #: apps/mobile/components/change-undo.tsx
 #: apps/web/src/components/AskCard.tsx
 msgid "Undo"
@@ -13581,7 +13884,9 @@ msgstr "non letto"
 
 #: apps/mobile/components/inbox-activity.tsx
 #: apps/web/src/pages/ActivityList.tsx
+#: apps/web/src/pages/shell/koala-chat-top.tsx
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
+#: apps/web/src/pages/shell/koala-menu.tsx
 msgid "Unread"
 msgstr "Non letto"
 
@@ -14167,6 +14472,10 @@ msgstr "E le sue memorie?"
 msgid "What can this space use?"
 msgstr "Cosa può usare questo spazio?"
 
+#: apps/web/src/pages/shell/koala-chats-ui.tsx
+msgid "What do you ask {agentName}?"
+msgstr "Che cosa chiedi a {agentName}?"
+
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/web/src/components/SignupSurvey.tsx
 msgid "What do you most want Rakazo to help with?"
@@ -14330,8 +14639,8 @@ msgstr "Chi la legge"
 msgid "Who can read private chats?"
 msgstr "Chi può leggere le chat private?"
 
+#: apps/web/src/pages/shell/koala-chat-top.tsx
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
-#: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "Who can read this chat"
 msgstr "Chi legge la chat"
 
@@ -14342,6 +14651,7 @@ msgstr "Chi può avviarla"
 
 #: apps/web/src/components/koala-access-agent.tsx
 #: apps/web/src/components/koala-access-panel.tsx
+#: apps/web/src/pages/shell/koala-card.tsx
 msgid "Who can use it"
 msgstr "Chi può usarlo"
 
@@ -14497,6 +14807,7 @@ msgid "Yellow"
 msgstr "Giallo"
 
 #: apps/mobile/components/time-separator.tsx
+#: apps/web/src/pages/koala-activity.ts
 #: apps/web/src/pages/shell/chat-context.tsx
 #: apps/web/src/pages/shell/sidebar-roster.tsx
 msgid "Yesterday"
@@ -14521,6 +14832,7 @@ msgstr "tu"
 #: apps/mobile/components/thread/thread-screen.tsx
 #: apps/web/src/components/pages/SharePopover.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
+#: apps/web/src/pages/koala-settings-sheet.tsx
 #: apps/web/src/pages/Shell.tsx
 #: apps/web/src/pages/shell/message-view.tsx
 #: apps/web/src/pages/shell/shell-sidebar.tsx
@@ -14798,166 +15110,3 @@ msgstr "Avvicina"
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Zoom out"
 msgstr "Allontana"
-
-#: apps/web/src/pages/shell/koala-chats-ui.tsx
-msgid "Chat, {day}"
-msgstr "Chat, {day}"
-
-#: apps/web/src/pages/ActivityList.tsx
-msgid "Here you find what the agents do while you are away."
-msgstr "Qui trovi ciò che gli agenti fanno mentre non ci sei."
-
-#: apps/web/src/pages/shell/koala-chats-ui.tsx
-msgid "Hi {firstName}"
-msgstr "Ciao {firstName}"
-
-#: apps/web/src/pages/shell/koala-chats-ui.tsx
-msgid "What do you ask {agentName}?"
-msgstr "Che cosa chiedi a {agentName}?"
-
-#: apps/web/src/pages/shell/koala-menu.tsx
-msgid "{count, plural, one {# chat} other {# chats}}"
-msgstr "{count, plural, one {# chat} many {# chat} other {# chat}}"
-
-#: apps/web/src/pages/shell/koala-menu.tsx
-msgid "Account and settings of {name}"
-msgstr "Account e impostazioni di {name}"
-
-#: apps/web/src/pages/shell/koala-chat-top.tsx
-msgid "Chats with {agentName}"
-msgstr "Chat con {agentName}"
-
-#: apps/web/src/components/koala-ask.tsx
-msgid "{agentName} asks for your yes"
-msgstr "{agentName} chiede il tuo sì"
-
-#: apps/web/src/pages/shell/koala-menu.tsx
-msgid "All chats"
-msgstr "Tutte le chat"
-
-#: apps/web/src/components/koala-ask.tsx
-msgid "Asks for your yes"
-msgstr "Chiede il tuo sì"
-
-#. placeholder {0}: grants.length
-#: apps/web/src/components/koala-access-panel.tsx
-msgid "{0, plural, one {# team or person} other {# teams and people}}"
-msgstr "{0, plural, one {# team o persona} many {# team e persone} other {# team e persone}}"
-
-#: apps/web/src/pages/shell/koala-card.tsx
-msgid "{routinesActive, plural, one {# active} other {# active}}"
-msgstr "{routinesActive, plural, one {# attiva} many {# attive} other {# attive}}"
-
-#: apps/web/src/pages/shell/koala-card.tsx
-msgid "How it works"
-msgstr "Come lavora"
-
-#: apps/web/src/pages/shell/koala-card.tsx
-msgctxt "routines"
-msgid "None"
-msgstr "Nessuna"
-
-#: apps/web/src/components/koala-access-panel.tsx
-msgid "Owner and administrators"
-msgstr "Titolare e amministratori"
-
-#: apps/web/src/pages/shell/koala-chat-top.tsx
-msgid "{owner}'s chat"
-msgstr "Chat di {owner}"
-
-#: apps/web/src/pages/shell/koala-card.tsx
-#: apps/web/src/pages/shell/koala-chat-top.tsx
-#: apps/web/src/pages/shell/koala-menu.tsx
-msgid "Under supervision"
-msgstr "In supervisione"
-
-#: apps/web/src/pages/ActivityList.tsx
-msgctxt "Koala activity section"
-msgid "Needs attention"
-msgstr "Aspettano te"
-
-#: apps/web/src/pages/shell/koala-appearance-editor.tsx
-msgid "Choose ears, nose, fur and color for your agent."
-msgstr "Scegli orecchie, naso, pelo e colore del tuo agente."
-
-#: apps/mobile/components/koala-appearance-picker.tsx
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
-msgid "Color: {name}"
-msgstr "Colore: {name}"
-
-#: apps/mobile/components/koala-appearance-picker.tsx
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
-msgid "Colors turned off are not available on medium fur."
-msgstr "I colori spenti non si possono scegliere sul pelo medio."
-
-#. placeholder {0}: labels.ears[ears]
-#: apps/mobile/components/koala-appearance-picker.tsx
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
-msgid "Ears: {0}"
-msgstr "Orecchie: {0}"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala ears"
-msgid "Folded"
-msgstr "Piegate"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala ears"
-msgid "Fringed"
-msgstr "Con la frangia"
-
-#: apps/mobile/components/koala-appearance-picker.tsx
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
-msgid "Fur"
-msgstr "Pelo"
-
-#. placeholder {0}: labels.furs[fur]
-#: apps/mobile/components/koala-appearance-picker.tsx
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
-msgid "Fur: {0}"
-msgstr "Pelo: {0}"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala fur"
-msgid "Light"
-msgstr "Chiaro"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala fur"
-msgid "Medium"
-msgstr "Medio"
-
-#: apps/mobile/components/koala-appearance-picker.tsx
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
-msgid "Medium fur is not available with this color, so the fur is light again."
-msgstr "Il pelo medio non c’è con questo colore: il pelo è tornato chiaro."
-
-#. placeholder {0}: labels.noses[nose]
-#: apps/mobile/components/koala-appearance-picker.tsx
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
-msgid "Nose: {0}"
-msgstr "Naso: {0}"
-
-#: apps/mobile/components/koala-appearance-picker.tsx
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
-msgid "Not available on medium fur"
-msgstr "Non disponibile sul pelo medio"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala ears"
-msgid "Round"
-msgstr "Tonde"
-
-#: packages/i18n/src/koala-appearance.ts
-msgctxt "Koala ears"
-msgid "Small and high"
-msgstr "Piccole e alte"
-
-#: apps/mobile/components/koala-appearance-picker.tsx
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
-msgid "Surprise me"
-msgstr "A sorpresa"
-
-#: apps/mobile/app/new-bot.tsx
-msgid "The koala is assigned when the agent is created."
-msgstr "Il koala si assegna alla creazione dell’agente."
