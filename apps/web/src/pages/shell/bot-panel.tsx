@@ -31,7 +31,7 @@ import {
   TabsTrigger,
 } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, MoreHorizontal, Plus, X } from "lucide-react";
+import { ChevronRight, MoreHorizontal, Plus, X } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { BotEmailAddressField } from "../../components/BotEmailAddressField";
@@ -141,8 +141,8 @@ function BotManagementSettings({
   const { t } = useLingui();
   const ids = useId();
   const modelRef = useRef<HTMLDivElement>(null);
-  // A model deep link opens Settings, then focuses the model once Settings is shown: a control
-  // inside a hidden section cannot take focus.
+  // A model deep link focuses the card's «Modello» row (Koala: no fold to open any more; the
+  // flag still waits for the card's home to be shown).
   const modelFocusPending = useRef(false);
   useEffect(() => {
     if (focusModel && view === "settings") {

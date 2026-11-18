@@ -173,7 +173,11 @@ it.each([
     const attach = bar.querySelector<HTMLButtonElement>('[data-koala-key="attach"]')!;
     expect(attach.getAttribute("aria-label")).toBe("Attach file");
     expect(attach.getAttribute("aria-haspopup")).toBeNull();
-    expect(bar.querySelector('[aria-label="Send"]')?.getAttribute("data-koala-key")).toBe("send");
+    // Comparison v3, ritocco 19: while the agent works with nothing to send, the square stands
+    // where the arrow was.
+    if (running) expect(bar.querySelector('[aria-label="Send"]')).toBeNull();
+    else
+      expect(bar.querySelector('[aria-label="Send"]')?.getAttribute("data-koala-key")).toBe("send");
     expect(bar.querySelector('[aria-label="Hold to talk"]')?.getAttribute("data-koala-key")).toBe(
       "mic",
     );

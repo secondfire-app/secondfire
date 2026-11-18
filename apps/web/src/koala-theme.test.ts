@@ -19,7 +19,6 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     "bg-secondary text-secondary-foreground",
     '[data-slot="button"].bg-secondary',
   ],
-  ["apps/web/src/pages/shell/bot-panel.tsx", "bg-muted/50", ".bg-muted\\/50"],
   ["apps/web/src/pages/shell/bot-settings-sections.tsx", "bg-muted/50", ".bg-muted\\/50"],
   ["apps/web/src/pages/shell/computer-panel.tsx", "bg-muted/50", ".bg-muted\\/50"],
   ["apps/web/src/pages/RoutineList.tsx", "bg-muted/50", ".bg-muted\\/50"],
