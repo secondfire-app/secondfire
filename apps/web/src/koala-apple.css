@@ -30,6 +30,10 @@
   --koala-sheet-shadow: 0 10px 40px rgb(0 0 0 / 0.6);
   /* The grey of a time or a state beside it, 13 (comparison, points 2 and 4). */
   --koala-time: #8e8e93;
+  /* A grey capsule («Modifica»), a two- or three-way switch and its chosen part. */
+  --koala-edit: #3a3a3c;
+  --koala-segment: rgb(118 118 128 / 0.24);
+  --koala-segment-on: #636366;
 }
 [data-theme="light"] {
   --koala-list: #ffffff;
@@ -46,6 +50,9 @@
   --koala-fade: 255 255 255;
   --koala-sheet-shadow: 0 10px 40px rgb(0 0 0 / 0.14), 0 1px 3px rgb(0 0 0 / 0.06);
   --koala-time: #8a8a8a;
+  --koala-edit: #e9e9ec;
+  --koala-segment: rgb(118 118 128 / 0.12);
+  --koala-segment-on: #ffffff;
 }
 :root {
   /* Movement (principi.txt): three curves, five durations. */
@@ -1933,6 +1940,174 @@ button[data-koala-card-row]:focus-visible {
     align-items: center;
     padding: 14px 16px 12px;
     border-bottom: 0;
+  }
+}
+
+/* A section of the settings (sheet 55; comparison, point 8 on a phone, ritocco 18 on a wide
+   screen). The person is the first row, with «Modifica» in a grey capsule and no «Account» above
+   it (the title stays for screen readers); Aspetto and Spaziatura have their switch on the right
+   of the row, 32 tall; Lingua and Fuso orario show their value in grey with the arrow that opens
+   the list, and no box. Focus keeps its ring. */
+[data-koala-settings] [data-testid="account-card"] > div:has(> [data-koala-settings-group-title]) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+[data-koala-settings]
+  [data-koala-settings-row]
+  > div:first-child:has(
+    [data-slot="toggle-group"],
+    [data-slot="select-trigger"],
+    [data-slot="native-select"],
+    [data-koala-settings-edit]
+  ) {
+  flex-wrap: nowrap;
+}
+[data-koala-settings-edit] {
+  flex: none;
+  height: 32px;
+  padding-inline: 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--koala-edit);
+  color: var(--foreground);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+[data-koala-settings-edit]:not(:focus-visible) {
+  box-shadow: none;
+}
+[data-koala-settings] [data-koala-settings-row] [data-slot="toggle-group"] {
+  flex: none;
+  height: 32px;
+  padding: 2px;
+  gap: 0;
+  border-radius: 9px;
+  background: var(--koala-segment);
+}
+[data-koala-settings] [data-koala-settings-row] [data-slot="toggle-group-item"] {
+  height: 28px;
+  min-height: 0;
+  padding-inline: 10px;
+  border-radius: 7px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+[data-koala-settings]
+  [data-koala-settings-row]
+  [data-slot="toggle-group-item"][aria-pressed="true"] {
+  background: var(--koala-segment-on);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+}
+[data-koala-settings] [data-koala-settings-row] [data-slot="select-trigger"],
+[data-koala-settings] [data-koala-settings-row] [data-slot="native-select"] {
+  width: auto;
+  max-width: 100%;
+  height: 32px;
+  border: 0;
+  background: transparent;
+  color: var(--koala-time);
+  font-size: inherit;
+}
+[data-koala-settings] [data-koala-settings-row] [data-slot="select-trigger"] {
+  padding-inline: 0;
+}
+[data-koala-settings] [data-koala-settings-row] [data-slot="native-select"] {
+  field-sizing: content;
+  padding-inline: 0 24px;
+  text-align: end;
+  text-align-last: end;
+}
+[data-koala-settings] [data-koala-settings-row] [data-slot="native-select-wrapper"] {
+  width: auto;
+  max-width: min(60vw, 240px);
+}
+[data-koala-settings] [data-koala-settings-row] [data-slot="native-select-icon"] {
+  right: 0;
+}
+:is(
+  [data-koala-settings] [data-koala-settings-row] [data-slot="select-trigger"],
+  [data-koala-settings] [data-koala-settings-row] [data-slot="native-select"]
+):not(:focus-visible) {
+  box-shadow: none;
+}
+[data-koala-settings]
+  [data-koala-settings-row]
+  :is([data-slot="select-trigger"] svg, [data-slot="native-select-icon"]) {
+  color: var(--koala-time);
+}
+@media (max-width: 767px) {
+  /* The section's head: the round back key on the left, the title 17 semibold in the middle,
+     the X on the right. */
+  [data-koala-settings="section"] [data-testid="settings-header"] {
+    position: relative;
+    min-height: 70px;
+  }
+  [data-koala-settings="section"]
+    [data-testid="settings-header"]
+    :has(> [data-slot="dialog-title"]) {
+    position: absolute;
+    top: 14px;
+    inset-inline: 72px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 44px;
+    text-align: center;
+  }
+  [data-koala-settings="section"] [data-testid="settings-header"] [data-slot="dialog-title"] {
+    overflow: hidden;
+    font-size: 17px;
+    line-height: 22px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  [data-koala-settings="section"] [data-testid="settings-header"] [data-slot="dialog-description"] {
+    overflow: hidden;
+    margin: 0;
+    font-size: 13px;
+    line-height: 16px;
+    color: var(--koala-text-2);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* Its groups: white, radius 18, no border; rows 52 with 17 text; small grey titles. */
+  [data-koala-settings="section"] [data-koala-settings-scroll=""] {
+    padding: 6px 16px 24px;
+  }
+  [data-koala-settings="section"] [data-koala-settings-card] {
+    border: 0;
+    border-radius: 18px;
+    background: var(--koala-card);
+  }
+  [data-koala-settings="section"] [data-koala-settings-card] > * + * {
+    border-color: var(--koala-hairline);
+  }
+  [data-koala-settings="section"] [data-koala-settings-group-title] {
+    padding-inline: 15px;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 400;
+    color: var(--koala-text-2);
+  }
+  [data-koala-settings="section"] [data-koala-settings-row] {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 52px;
+    padding: 8px 16px;
+    font-size: 17px;
+    line-height: 22px;
+  }
+  [data-koala-settings="section"] [data-koala-settings-row] > div:first-child > div:first-child {
+    font-size: 17px;
+    line-height: 22px;
   }
 }
 

@@ -22,6 +22,42 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
   ["apps/web/src/pages/shell/transcript.tsx", "data-message-id", "[data-message-id]"],
   // A message's commands on a touch screen (comparison, point 1).
   ["apps/web/src/pages/shell/message-hover-actions.tsx", "data-koala-open", "[data-koala-open]"],
+  // A section of the settings (comparison, point 8 and ritocco 18).
+  [
+    "apps/web/src/pages/AccountSettingsOverlay.tsx",
+    "data-koala-settings-edit",
+    "[data-koala-settings-edit]",
+  ],
+  [
+    "apps/web/src/pages/AccountSettingsOverlay.tsx",
+    'data-testid="account-card"',
+    '[data-testid="account-card"]',
+  ],
+  [
+    "packages/ui-web/src/components/ui/toggle-group.tsx",
+    'data-slot="toggle-group"',
+    '[data-slot="toggle-group"]',
+  ],
+  [
+    "packages/ui-web/src/components/ui/toggle-group.tsx",
+    'data-slot="toggle-group-item"',
+    '[data-slot="toggle-group-item"]',
+  ],
+  [
+    "packages/ui-web/src/components/ui/native-select.tsx",
+    'data-slot="native-select"',
+    '[data-slot="native-select"]',
+  ],
+  [
+    "packages/ui-web/src/components/ui/native-select.tsx",
+    'data-slot="native-select-icon"',
+    '[data-slot="native-select-icon"]',
+  ],
+  [
+    "packages/ui-web/src/components/ui/select.tsx",
+    'data-slot="select-trigger"',
+    '[data-slot="select-trigger"]',
+  ],
   // The list's search (comparison, point 7).
   ["apps/web/src/pages/SpaceSearch.tsx", "data-koala-search-kind", "[data-koala-search-kind]"],
   ["apps/web/src/pages/shell/message-hover-actions.tsx", "data-koala-side", "[data-koala-side"],
@@ -864,6 +900,27 @@ describe("koala-apple.css, Leonardo's comparison of the second look", () => {
   it("7. writes what a search result is in grey words, never in capitals", () => {
     expect(look).toMatch(
       /\[data-koala-search-kind\] \{[^}]*font-size: 13px;[^}]*text-transform: none;[^}]*color: var\(--koala-time\);/,
+    );
+  });
+
+  it("8 and 18. draw a section of the settings as sheet 55", () => {
+    expect(look).toMatch(
+      /\[data-koala-settings-edit\] \{[^}]*border-radius: 16px;[^}]*background: var\(--koala-edit\);/,
+    );
+    expect(look).toContain("--koala-edit: #e9e9ec;");
+    expect(look).toContain("--koala-edit: #3a3a3c;");
+    expect(look).toMatch(
+      /\[data-koala-settings\] \[data-koala-settings-row\] \[data-slot="toggle-group"\] \{[^}]*height: 32px;/,
+    );
+    expect(look).toMatch(
+      /\[data-koala-settings="section"\] \[data-koala-settings-card\] \{[^}]*border: 0;[^}]*border-radius: 18px;/,
+    );
+    expect(look).toMatch(
+      /\[data-koala-settings="section"\] \[data-koala-settings-row\] \{[^}]*min-height: 52px;/,
+    );
+    // The focus ring stays: the boxes lose their shadow only when not focused.
+    expect(look).toMatch(
+      /\[data-slot="native-select"\]\s*\)\s*:not\(:focus-visible\) \{\s*box-shadow: none;/,
     );
   });
 

@@ -270,6 +270,7 @@ export function GeneralSettingsPanels({
               <Button
                 variant="outline"
                 size="sm"
+                data-koala-settings-edit=""
                 className="koala-button-secondary h-8 px-3"
                 onClick={() => {
                   setNameDraft(account.label === email ? "" : displayName(name, ""));
@@ -718,6 +719,7 @@ function ChangePasswordRow({ email }: { email?: string | null }) {
             <Button
               variant="secondary"
               size="sm"
+              data-koala-settings-edit=""
               onClick={() => {
                 setSaved(false);
                 setOpen(true);
