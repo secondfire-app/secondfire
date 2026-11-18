@@ -128,6 +128,32 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     "data-koala-mention-subtitle",
     "[data-koala-mention-subtitle]",
   ],
+  // Memory on a wide screen (comparison v3, point E).
+  [
+    "apps/web/src/pages/memory/MemoryPage.tsx",
+    "data-koala-memory-sheet-title",
+    "[data-koala-memory-sheet-title]",
+  ],
+  [
+    "apps/web/src/pages/memory/MemoryPage.tsx",
+    "data-koala-memory-title-row",
+    "[data-koala-memory-title-row]",
+  ],
+  [
+    "apps/web/src/pages/memory/MemoryPage.tsx",
+    "data-koala-memory-edit",
+    "[data-koala-memory-edit]",
+  ],
+  [
+    "apps/web/src/pages/memory/MemoryPage.tsx",
+    "data-koala-memory-origin",
+    "[data-koala-memory-origin]",
+  ],
+  [
+    "apps/web/src/pages/memory/MemoryPage.tsx",
+    "data-koala-memory-text",
+    "[data-koala-memory-text]",
+  ],
   // An agent waiting for the person (decision G).
   [
     "apps/web/src/pages/shell/sidebar-roster.tsx",

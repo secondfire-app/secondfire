@@ -3205,6 +3205,77 @@ button[data-koala-card-row]:focus-visible {
   }
 }
 
+/* Memory on a wide screen (comparison v3, point E: sheet 47 brought to the wide screen). In the
+   tree a sheet is a row 44 tall: its title 14 and, 4 lower, «Comune» 12 grey. An open sheet has
+   its title 28 bold on the whole width and, on one row under it, «Comune» and «Modifica» in a
+   grey capsule without a border. The rules outweigh memory.css's own, which loads later. */
+@media (min-width: 768px) {
+  [data-koala-memory] [data-koala-memory-sheet] {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    height: auto;
+    min-height: 44px;
+    padding-block: 3px;
+  }
+  [data-koala-memory] [data-koala-memory-sheet-title],
+  [data-koala-memory] [data-koala-memory-sheet] [data-koala-use-origin] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  [data-koala-memory] [data-koala-memory-sheet-title] {
+    font-size: 14px;
+    line-height: 18px;
+  }
+  [data-koala-memory] [data-koala-memory-sheet] [data-koala-use-origin] {
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 400;
+    color: var(--koala-text-2);
+  }
+  [data-koala-memory="sheet"] [data-koala-memory-title-row] {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+  }
+  [data-koala-memory="sheet"] [data-koala-memory-title-row] > h2 {
+    flex: 1 0 100%;
+    font-size: 28px;
+    line-height: 34px;
+    font-weight: 700;
+  }
+  [data-koala-memory="sheet"] [data-koala-memory-title-row] > [data-koala-use-origin] {
+    font-size: 15px;
+    line-height: 20px;
+    color: var(--koala-text-2);
+  }
+  [data-koala-memory="sheet"] [data-koala-memory-title-row] [data-koala-memory-edit] {
+    height: 32px;
+    min-height: 32px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 16px;
+    background: var(--koala-edit);
+    color: var(--foreground);
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 600;
+  }
+  [data-koala-memory="sheet"] [data-koala-memory-title-row] [data-koala-memory-edit] > svg {
+    display: none;
+  }
+}
+/* A line stands only between two sections that have something (point E): a sheet with no text
+   has no empty band between two lines. */
+[data-koala-memory] [data-koala-memory-origin]:has(+ [data-koala-memory-text]:empty) {
+  border-bottom-width: 0;
+}
+[data-koala-memory] [data-koala-memory-text]:empty {
+  display: none;
+}
+
 /* --- 12. A wide screen: the list column ------------------------------------------------------ */
 /* The column of the first look on the grey of the groups, with the phone's pieces as glass: at
    the top, 14 from the edges, the company's capsule (it opens the account and the settings, so

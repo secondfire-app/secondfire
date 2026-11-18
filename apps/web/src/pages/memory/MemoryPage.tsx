@@ -285,7 +285,13 @@ export function MemoryPage({
       </button>
     </>
   ) : (
-    <button type="button" className="memory-button" disabled={!selectedDocument} onClick={edit}>
+    <button
+      type="button"
+      className="memory-button"
+      data-koala-memory-edit=""
+      disabled={!selectedDocument}
+      onClick={edit}
+    >
       <Pencil size={14} />
       <Trans>Edit</Trans>
     </button>
@@ -473,7 +479,7 @@ export function MemoryPage({
                           onClick={() => select(sheet.path)}
                           title={sheet.title}
                         >
-                          {sheet.title}
+                          <span data-koala-memory-sheet-title="">{sheet.title}</span>
                           <KoalaUseOrigin origin={sheet.useOrigin} />
                         </button>
                       ))
@@ -494,11 +500,13 @@ export function MemoryPage({
           {draft ? (
             <article className="memory-reader">
               <div className="memory-reader-inner">
-                <div className="memory-title-row">
+                <div className="memory-title-row" data-koala-memory-title-row="">
                   <h2>
                     {draft.expectedRevision === null ? t`New sheet` : selectedDocument?.title}
                   </h2>
-                  <div className="memory-desktop-actions">{actions}</div>
+                  <div className="memory-desktop-actions" data-koala-memory-actions="">
+                    {actions}
+                  </div>
                 </div>
                 {draft.expectedRevision === null ? (
                   <label className="memory-path">
@@ -562,17 +570,19 @@ export function MemoryPage({
                         <Dot color={selectedDocument.color} />
                         {selectedDocument.agentName || t`Unfiled`}
                       </div>
-                      <div className="memory-title-row">
+                      <div className="memory-title-row" data-koala-memory-title-row="">
                         <h2>{selectedDocument.title}</h2>
                         <KoalaUseOrigin origin={selectedDocument.useOrigin} />
                         {!showingMap ? (
-                          <div className="memory-desktop-actions">{actions}</div>
+                          <div className="memory-desktop-actions" data-koala-memory-actions="">
+                            {actions}
+                          </div>
                         ) : null}
                       </div>
                       {selectedDocument.description ? (
                         <p className="memory-description">{selectedDocument.description}</p>
                       ) : null}
-                      <div className="memory-origin">
+                      <div className="memory-origin" data-koala-memory-origin="">
                         {selectedDocument.saidBy ? (
                           <div>
                             <small>
@@ -603,7 +613,10 @@ export function MemoryPage({
                         </div>
                         {!showingMap ? <MemoryReceiptLatest receipts={history.receipts} /> : null}
                       </div>
-                      <div className={`memory-text ${showingMap ? "preview" : ""}`}>
+                      <div
+                        className={`memory-text ${showingMap ? "preview" : ""}`}
+                        data-koala-memory-text=""
+                      >
                         <DocumentMarkdown
                           renderLink={(href, children) => {
                             const path = href
