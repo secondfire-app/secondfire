@@ -136,6 +136,7 @@ export function SidebarHeader({
           {createMenuOpen ? (
             <PopoverContent
               align="end"
+              data-koala-glass-menu="create"
               className="app-no-drag w-auto gap-0 overflow-hidden p-0 data-closed:animate-none"
             >
               <BotCreatePicker

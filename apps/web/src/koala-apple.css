@@ -458,6 +458,92 @@
   color: var(--koala-time);
 }
 
+/* The account menu and the «+» menu (comparison, ritocco 10): the glass menu of the others, 288
+   wide, rows 46 with 17 text and a grey icon of 20; with a mouse on a wide screen 236 wide, radius
+   16, rows 34 with 14 text. The «+» menu has three rows (bot-picker.tsx). */
+[data-koala-glass-menu="account"][data-koala-touch-rows],
+[data-koala-glass-menu="create"] {
+  width: 288px;
+  max-width: calc(100vw - 32px);
+  border: 0;
+}
+[data-koala-glass-menu="account"][data-koala-touch-rows] > [data-slot="button"],
+[data-koala-create-row] {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  height: auto;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 400;
+  text-align: start;
+}
+[data-koala-glass-menu="account"][data-koala-touch-rows] > [data-slot="button"] > svg,
+[data-koala-create-row] > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--koala-text-2);
+}
+[data-koala-glass-menu="account"][data-koala-touch-rows] > [data-slot="button"]:hover,
+[data-koala-glass-menu="account"][data-koala-touch-rows] > [data-slot="button"]:focus-visible,
+[data-koala-create-row]:hover,
+[data-koala-create-row]:focus-visible {
+  background: var(--koala-row-pressed);
+}
+[data-koala-glass-menu="account"] [data-testid="account-menu-header"] {
+  margin-bottom: 4px;
+  padding: 8px 12px 10px;
+  border-bottom: 0.5px solid var(--koala-hairline);
+}
+[data-koala-glass-menu="account"] [data-testid="account-menu-header"] > p:first-child {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+[data-koala-glass-menu="account"] [data-testid="account-menu-header"] > p + p {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--koala-time);
+}
+[data-koala-glass-menu="account"][data-koala-touch-rows] > [data-koala-menu-line] {
+  border-color: var(--koala-hairline);
+}
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  [data-koala-glass-menu="account"][data-koala-touch-rows],
+  [data-koala-glass-menu="create"] {
+    width: 236px;
+    padding: 5px;
+    border-radius: 16px;
+  }
+  [data-koala-glass-menu="account"][data-koala-touch-rows] > [data-slot="button"],
+  [data-koala-create-row] {
+    min-height: 34px;
+    padding: 0 10px;
+    gap: 10px;
+    border-radius: 11px;
+    font-size: 14px;
+    line-height: 19px;
+  }
+  [data-koala-glass-menu="account"][data-koala-touch-rows] > [data-slot="button"] > svg,
+  [data-koala-create-row] > svg {
+    width: 17px;
+    height: 17px;
+  }
+  [data-koala-glass-menu="account"] [data-testid="account-menu-header"] > p:first-child {
+    font-size: 14px;
+    line-height: 19px;
+  }
+}
+
 /* --- 2. The chat: its controls float ------------------------------------------------------- */
 /* Three glass pieces at the top, 16 from the sides and 14 from the top (plus the notch): back,
    the capsule with the koala and the name, the «…» key. The messages scroll beneath. */

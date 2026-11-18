@@ -84,19 +84,12 @@ test("creation actions stay visible above a long bot list", async ({ page }, tes
   const picker = page.getByTestId("bot-create-picker");
   const group = picker.getByTestId("create-new-group");
   const space = picker.getByTestId("create-new-space");
-  const firstBot = picker.locator('[data-testid^="picker-bot-"]').first();
-  await expect(picker.locator('[data-testid^="picker-bot-"]')).toHaveCount(13);
-  const groupBox = await group.boundingBox();
-  const botBox = await firstBot.boundingBox();
-  expect(groupBox!.y).toBeLessThan(botBox!.y);
-  await picker.locator('[data-testid^="picker-bot-"]').last().scrollIntoViewIfNeeded();
+  // Koala, second look: the «+» menu has three rows; the agents are on the page, not in it.
+  await expect(picker.locator('[data-testid^="picker-bot-"]')).toHaveCount(0);
   await expect(group).toBeInViewport();
   await expect(space).toBeInViewport();
   await captureScreenshot(page, testInfo, "create-menu-long-roster");
   await page.setViewportSize({ width: 900, height: 360 });
-  const lastBot = picker.locator('[data-testid^="picker-bot-"]').last();
-  await lastBot.scrollIntoViewIfNeeded();
-  await expect(lastBot).toBeInViewport({ ratio: 1 });
   await expect(group).toBeInViewport({ ratio: 1 });
   await expect(space).toBeInViewport({ ratio: 1 });
   await captureScreenshot(page, testInfo, "create-menu-short-window");

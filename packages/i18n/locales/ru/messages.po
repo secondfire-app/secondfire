@@ -8736,7 +8736,6 @@ msgid "No bots"
 msgstr "Нет ботов"
 
 #: apps/web/src/pages/GroupPanel.tsx
-#: apps/web/src/pages/shell/bot-picker.tsx
 msgid "No bots match"
 msgstr "Ни один бот не подходит"
 
@@ -11375,7 +11374,6 @@ msgstr "Экран не подключён"
 #: apps/web/src/pages/model-settings/providers-section.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
 #: apps/web/src/pages/plugins/domain-search.tsx
-#: apps/web/src/pages/shell/bot-picker.tsx
 #: apps/web/src/pages/shell/chat-model-picker.tsx
 #: apps/web/src/pages/shell/command-palette.tsx
 #: apps/web/src/pages/shell/shell-sidebar.tsx

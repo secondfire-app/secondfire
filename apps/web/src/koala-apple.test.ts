@@ -58,6 +58,18 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     'data-slot="select-trigger"',
     '[data-slot="select-trigger"]',
   ],
+  // The account menu and the «+» menu (comparison, ritocco 10).
+  ["apps/web/src/pages/shell/bot-picker.tsx", "data-koala-create-row", "[data-koala-create-row]"],
+  [
+    "apps/web/src/pages/shell/sidebar-header.tsx",
+    'data-koala-glass-menu="create"',
+    '[data-koala-glass-menu="create"]',
+  ],
+  [
+    "apps/web/src/components/SidebarFooter.tsx",
+    'data-koala-glass-menu="account"',
+    '[data-koala-glass-menu="account"]',
+  ],
   // The list's search (comparison, point 7).
   ["apps/web/src/pages/SpaceSearch.tsx", "data-koala-search-kind", "[data-koala-search-kind]"],
   ["apps/web/src/pages/shell/message-hover-actions.tsx", "data-koala-side", "[data-koala-side"],
@@ -927,6 +939,14 @@ describe("koala-apple.css, Leonardo's comparison of the second look", () => {
     expect(look).toMatch(/@media \(width < 480px\) \{\s*\[data-koala-transcript\]::after \{/);
     expect(look).toMatch(
       /\[data-koala-connections\]\[data-koala-window\]::after \{[^}]*height: calc\(110px \+ env\(safe-area-inset-bottom\)\);/,
+    );
+  });
+
+  it("10. draws the account and «+» menus as the other glass menus", () => {
+    const account = '[data-koala-glass-menu="account"][data-koala-touch-rows]';
+    expect(look).toContain(`${account},\n[data-koala-glass-menu="create"] {\n  width: 288px;`);
+    expect(look).toMatch(
+      /\[data-koala-touch-rows\] > \[data-slot="button"\],\s*\[data-koala-create-row\] \{[^}]*min-height: 46px;[^}]*font-size: 17px;/,
     );
   });
 
