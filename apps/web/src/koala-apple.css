@@ -2529,6 +2529,19 @@ button[data-koala-card-row]:focus-visible {
     line-height: 22px;
     font-weight: 400;
   }
+  /* A row with a switch keeps the switch on its right: a long name («Carica automaticamente le
+     immagini web») goes on two lines beside it, as on the phone's own settings. */
+  [data-koala-settings="section"]
+    [data-koala-settings-row]
+    > div:first-child:has(> div > [data-slot="switch"]) {
+    flex-wrap: nowrap;
+  }
+  [data-koala-settings="section"]
+    [data-koala-settings-row]
+    > div:first-child:has(> div > [data-slot="switch"])
+    > div:first-child {
+    flex: 1;
+  }
   /* A section has one way out, the round key back to the list (ritocco 20): no bare X. */
   [data-koala-settings="section"] [data-koala-settings-close] {
     display: none;
