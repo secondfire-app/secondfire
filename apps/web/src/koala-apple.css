@@ -1987,6 +1987,18 @@ button[data-koala-card-row]:focus-visible {
 [data-koala-new-agent] form > * {
   flex-shrink: 0;
 }
+/* The rows of the choice: each title 10 below the row above and 5 above its own tiles, so the
+   whole sheet, the eleven colours included, shows without scrolling at 393 x 852 and at
+   1280 x 860 (comparison, point 5). */
+[data-koala-new-agent] [data-testid="koala-look-rows"] > fieldset {
+  margin-block: 10px 0;
+}
+[data-koala-new-agent-koala] {
+  padding-block: 0;
+}
+[data-koala-new-agent] [data-testid="koala-look-rows"] > fieldset > legend {
+  margin-bottom: 5px;
+}
 [data-koala-new-agent-actions] {
   position: sticky;
   z-index: 1;
@@ -2040,10 +2052,13 @@ button[data-koala-card-row]:focus-visible {
   }
 }
 @media (min-width: 768px) {
+  /* As tall as its content, at most the screen less 52 (808 at 860). */
   [data-koala-new-agent] {
     max-width: 460px;
+    max-height: calc(100dvh - 52px);
+    gap: 14px;
     border-radius: 26px;
-    padding: 20px 24px 24px;
+    padding: 18px 24px 20px;
   }
 }
 

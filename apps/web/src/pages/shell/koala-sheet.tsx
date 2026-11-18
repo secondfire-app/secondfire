@@ -6,7 +6,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { Button, DialogClose } from "@rakazo/ui-web";
 import { XIcon } from "lucide-react";
-import { useKoalaListPage } from "./koala-look";
 
 /** The round X of a sheet: it closes the window as its own «Cancel» does. */
 export function KoalaSheetClose({ disabled = false }: { disabled?: boolean }) {
@@ -26,5 +25,7 @@ export function KoalaSheetClose({ disabled = false }: { disabled?: boolean }) {
 
 /** The new agent's koala: 112 on a phone, 104 in the window of a wide screen. */
 export function useKoalaNewAgentKoala(): number {
-  return useKoalaListPage() ? 112 : 104;
+  // 92 on a phone and on a wide screen, so the whole sheet shows without scrolling (comparison,
+  // point 5).
+  return 92;
 }

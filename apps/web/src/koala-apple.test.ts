@@ -847,4 +847,14 @@ describe("koala-apple.css, Leonardo's comparison of the second look", () => {
       /\[data-testid="message-hover-rail"\]:not\(:has\(> \[data-koala-open\]\)\):not\(:focus-within\) \{[^}]*opacity: 0;[^}]*pointer-events: none;/,
     );
   });
+
+  it("5. fits the new-agent sheet: titles 10 and 5, a wide window at most the screen less 52", () => {
+    expect(look).toMatch(
+      /\[data-koala-new-agent\] \[data-testid="koala-look-rows"\] > fieldset \{[^}]*margin-block: 10px 0;/,
+    );
+    expect(look).toMatch(
+      /\[data-koala-new-agent\] \[data-testid="koala-look-rows"\] > fieldset > legend \{[^}]*margin-bottom: 5px;/,
+    );
+    expect(look).toMatch(/\[data-koala-new-agent\] \{[^}]*max-height: calc\(100dvh - 52px\);/);
+  });
 });
