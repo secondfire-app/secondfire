@@ -17,7 +17,7 @@ function withDatabase(url: string, name: string) {
  * The shared verification database never sees those objects, their rows or their planner
  * statistics; dropping the database removes everything, including after a failed test.
  */
-export async function createIsolatedKoalaDatabase() {
+export async function createIsolatedKoalaDatabase(migrationsDir?: string) {
   const sharedMigrationUrl = process.env.DATABASE_MIGRATION_URL;
   const sharedRuntimeUrl = process.env.DATABASE_URL;
   if (!sharedMigrationUrl || !sharedRuntimeUrl)
@@ -39,6 +39,7 @@ export async function createIsolatedKoalaDatabase() {
   try {
     await deployMigrations({
       migrationUrl,
+      migrationsDir,
       dbPackageDir: fileURLToPath(new URL("..", import.meta.url)),
     });
     const { warning } = await provisionRuntimeRole(migrationUrl, runtimeUrl);

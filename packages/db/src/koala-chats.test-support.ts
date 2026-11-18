@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Client, escapeIdentifier } from "pg";
 import { provisionRuntimeRole } from "./database/database-access.js";
@@ -34,7 +34,8 @@ export async function createKoalaChatsTestDatabase(
       try {
         cpSync(fileURLToPath(new URL("../prisma/migrations", import.meta.url)), oldMigrations, {
           recursive: true,
-          filter: (source) => !/2999011[78]/.test(source),
+          filter: (source) =>
+            !/^2999/.test(basename(source)) || basename(source) < "29990117000000",
         });
         await deployMigrations({
           migrationUrl: owned.toString(),
