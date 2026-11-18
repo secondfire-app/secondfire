@@ -8,6 +8,7 @@ import { RunHistoryWriteError } from "@rakazo/db";
 import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { describe, expect, it, vi } from "vitest";
 import { parseUpdateBotPatch } from "../../bots/update-bot-patch.js";
+import { createRunExecutor as createExecutor } from "../../koala-access-executor.test-support.js";
 import {
   CLOUDFLARE_AI_GATEWAY_CONFIG_MESSAGE,
   CLOUDFLARE_WORKERS_AI_PROVIDER_ID,
@@ -59,7 +60,6 @@ import {
   toolCompletionAuditPayload,
   toolCompletionFromResult,
 } from "../turn/tool-completion-audit.js";
-import { createRunExecutor as createExecutor } from "../../koala-access-executor.test-support.js";
 
 const createRunExecutor = (deps: Parameters<typeof createExecutor>[0]) =>
   createExecutor({ ...deps, prisma: withModelRoles(deps.prisma) });
@@ -1519,7 +1519,13 @@ describe("userTurnInstructions", () => {
       ...base,
       spaceRules: "## Space rules\nCite sources.",
     });
-    expect(instructions.slice(0, 2)).toEqual(["Bot instructions", "## Space rules\nCite sources."]);
+    expect(instructions.slice(0, 3)).toEqual([
+      RAKAZO_PLATFORM_INSTRUCTION,
+      "Bot instructions",
+      "## Space rules\nCite sources.",
+    ]);
+    expect(RAKAZO_PLATFORM_INSTRUCTION).toContain("Koala Manager");
+    expect(RAKAZO_PLATFORM_INSTRUCTION).not.toMatch(/Rakazo|OpenAI|Anthropic|Grok/);
   });
 
   it.each([undefined, ""])("preserves every instruction byte without rules: %j", (spaceRules) => {
@@ -1557,6 +1563,7 @@ describe("userTurnInstructions", () => {
       archiveBot,
       "Connected plugins: none",
       "Agent skills",
+      "For questions about the product, read the Koala skill first.",
       "Taught skills",
       ...stableTail,
       "Group context",

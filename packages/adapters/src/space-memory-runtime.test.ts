@@ -277,8 +277,13 @@ describe("space memory in the real run pipeline", () => {
     try {
       await f.execute();
       expect(f.offered()).toContain("mcp__memoria-koala__write");
-      expect(f.state.calls).toBe(1);
-      expect(f.run.status).not.toBe("waiting_input");
+      if (options.trigger === "webhook") {
+        expect(f.state.calls).toBe(0);
+        expect(f.run.status).toBe("waiting_input");
+      } else {
+        expect(f.state.calls).toBe(1);
+        expect(f.run.status).not.toBe("waiting_input");
+      }
     } finally {
       await f.close();
     }

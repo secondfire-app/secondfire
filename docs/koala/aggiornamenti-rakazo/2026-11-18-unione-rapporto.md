@@ -464,3 +464,7 @@ La verifica integrale su `8e34b0b50` ha dato installazione e tipi verdi, lint e 
 Il modello di configurazione dell’installatore genera anche la chiave separata dell’aggiornatore opzionale. L’intervallo degli aggiornamenti programmati resta zero. Le immagini puntano al registro locale e i test di ripristino usano un’origine fittizia esplicitamente configurata. L’API conserva le impostazioni necessarie per l’email già configurata. Il processo che esegue i lavori non riceve quelle credenziali. La voce ospitata resta disattivata.
 
 Sono passate 247 delle 248 prove dell’aggiornatore. L’unica rossa è la prova Linux documentata di apt-security. Anche il sesto controllo dell’installatore, relativo alla chiave separata, ora passa su dati temporanei. Registri in `updater-4.log`, `chiave3.log` e `tipi3b.log` (24 pacchetti).
+
+## Memoria e presentazione dell’agente
+
+Il testo stabile di ogni conversazione presenta Koala Manager ed evita nomi di modelli e fornitori. Le regole di spazio seguono immediatamente le istruzioni dell’agente. È stato ripristinato il testo di memoria del fork, con le intestazioni di ambito precedenti e il limite in byte. Il collegamento locale alla memoria continua a essere offerto anche alla routine. Una scrittura chiesta tramite webhook richiede il consenso personale anche in presenza di una regola salvata. Le prove di memoria e delle istruzioni sono incluse in `compatibilita4.log`. I tipi sono verdi in 24 pacchetti.

@@ -395,9 +395,9 @@ export function formatSharedSpaceNote(memberNames: string[], requesterName?: str
     .join(" ");
 }
 
-/** Bots otherwise learn only their own name, and ask the user what Rakazo is. */
+/** Product context is stable for every agent and independent of the selected model. */
 export const RAKAZO_PLATFORM_INSTRUCTION =
-  "You run on Rakazo, the open-source platform where the user creates and chats with bots like you. You know Rakazo, so never ask the user to explain it; read the Rakazo skill when you need details.";
+  "You run in Koala Manager, a private workspace where people create agents, chat with them, set up routines and share space memory.";
 
 // Ordering matters: stable blocks first, volatile ones last, so the prefix stays cacheable.
 export function userTurnInstructions(parts: {
@@ -474,7 +474,7 @@ export function userTurnInstructions(parts: {
       offeredBuiltinClause(
         parts.disabledBuiltinTools,
         "skill_read",
-        "Koala is a private workspace for agents, chats, routines and shared memory. For questions about the product, read the Koala skill first.",
+        "For questions about the product, read the Koala skill first.",
       ),
     parts.taughtSkillsLine,
     offeredBuiltinClause(
