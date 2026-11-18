@@ -138,7 +138,15 @@ export function withKoalaFullAccessFixture<T extends object>(client: T): T {
             ]),
           transaction,
         )
-      : async (work: (tx: T) => unknown) => work(proxy);
+      : async (work: (tx: T) => unknown) => work(withKoalaFullAccessFixture(client));
+  // Plain fixtures retain their identity and can still override the transaction in individual tests.
+  if (result === client && typeof Reflect.get(client, "$extends") !== "function") {
+    Reflect.set(client, "$transaction", wrapped);
+    if (Reflect.get(client, "$transaction") === wrapped) {
+      configured.set(client, client);
+      return client;
+    }
+  }
   // Prisma extensions may forward writes to their underlying client. Keep its transaction intact.
   const proxy: T = new Proxy(result, {
     get(target, key, receiver) {

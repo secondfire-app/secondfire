@@ -43,6 +43,7 @@ describe("Koala private publication uses explicit human approval", () => {
       },
       trust: {
         receivedOutsideMessage: async () => false,
+        needsEventApproval: async () => false,
         loadApprovalRules: async () =>
           policy === "always_allow"
             ? [{ effect: "always_allow", matchKind: "tool", matchValue: "save_shared_memory" }]
