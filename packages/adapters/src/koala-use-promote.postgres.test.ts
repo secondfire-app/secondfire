@@ -2,11 +2,11 @@ import { koalaUseBoardEventVisible, runAsSystem } from "@rakazo/db";
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { koalaUseConsentedCall, koalaUsePrepareConsent } from "./koala-use-consent.js";
-import type { RunContext } from "./run-context.js";
-import type { ToolCall } from "./run-tool-gate.js";
-import type { ToolRequest } from "./run-tool-request.js";
-import { addScratchpadItemFromTool, listScratchpadItemsFromTool } from "./scratchpad-tools.js";
-import { commentTicket, createTicket, getTicket } from "./ticket-tools.js";
+import type { RunContext } from "./runs/assembly/run-context.js";
+import type { ToolCall } from "./runs/tools/run-tool-gate.js";
+import type { ToolRequest } from "./runs/tools/run-tool-request.js";
+import { addScratchpadItemFromTool, listScratchpadItemsFromTool } from "./tasks/scratchpad-tools.js";
+import { commentTicket, createTicket, getTicket } from "./tasks/ticket-tools.js";
 
 const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
 suite("Koala explicit promotion through the existing approval gate", () => {

@@ -1,4 +1,4 @@
-import type { PrismaClient } from "./client.js";
+import type { PrismaClient } from "./database/client.js";
 import { koalaAssertChatCoverage } from "./koala-chats-coverage.js";
 
 /** API and worker call this before listening or consuming jobs. New upstream tables fail closed. */

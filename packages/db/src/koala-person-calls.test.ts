@@ -1,10 +1,10 @@
 import type { Actor } from "@rakazo/contracts";
 import { expect, it, vi } from "vitest";
-import type { Prisma } from "./client.js";
+import type { Prisma } from "./database/client.js";
 import { savePersonCalls } from "./koala-person-calls.js";
 
-vi.mock("./row-security.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./row-security.js")>()),
+vi.mock("./database/row-security.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./database/row-security.js")>()),
   runAsSystemInTransaction: async (_tx: unknown, _why: string, work: () => Promise<unknown>) =>
     work(),
 }));

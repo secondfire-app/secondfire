@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import type { PrismaClient } from "./client.js";
-import { Prisma as Sql } from "./client.js";
-import { runAsSystem, runAsSystemInTransaction } from "./row-security.js";
+import type { PrismaClient } from "./database/client.js";
+import { Prisma as Sql } from "./database/client.js";
+import { runAsSystem, runAsSystemInTransaction } from "./database/row-security.js";
 
 /** Koala fork: storage for checks and their results. Every call runs in the caller's tenant. */
 type Db = Pick<PrismaClient, "$queryRaw" | "$executeRaw" | "$transaction">;

@@ -4,8 +4,8 @@ import { clearThread, runAsSystem, runAsTenant } from "@rakazo/db";
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { MarkdownMemoryStore } from "@rakazo/memory";
 import { afterEach, describe, expect, it } from "vitest";
-import { addScratchpadItemFromTool } from "./scratchpad-tools.js";
-import { commentTicket, createTicket } from "./ticket-tools.js";
+import { addScratchpadItemFromTool } from "./tasks/scratchpad-tools.js";
+import { commentTicket, createTicket } from "./tasks/ticket-tools.js";
 
 const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
 suite("Koala chat-owned storage cleanup with restricted PostgreSQL", () => {

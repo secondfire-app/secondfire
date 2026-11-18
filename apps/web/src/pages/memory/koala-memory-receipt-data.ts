@@ -1,6 +1,6 @@
 import type { MemoryReceipt } from "@rakazo/contracts";
 import { useEffect, useState } from "react";
-import type { RpcClient } from "../../lib/rpc";
+import type { RpcClient } from "../../lib/query/rpc";
 import type { MemoryReceiptContext } from "./koala-memory-receipt-view";
 
 /** A sheet open or successful save refreshes history; there is no polling. */

@@ -35,10 +35,10 @@ const rpc = vi.hoisted(() => ({
   comments: vi.fn(async () => ({ comments: [], version: 1, through: "2026-11-15T12:00:00Z" })),
   markRead: vi.fn(async () => ({})),
 }));
-vi.mock("../../lib/rpc", () => ({ rpc: { consultant: rpc } }));
-vi.mock("../../lib/auth", () => ({ authClient: {} }));
-vi.mock("../../lib/pages", () => ({ usePageDocument: () => ({ document: null }) }));
-vi.mock("../../lib/query", () => ({
+vi.mock("../../lib/query/rpc", () => ({ rpc: { consultant: rpc } }));
+vi.mock("../../lib/auth/auth", () => ({ authClient: {} }));
+vi.mock("../../lib/pages/pages", () => ({ usePageDocument: () => ({ document: null }) }));
+vi.mock("../../lib/query/query", () => ({
   QueryUserProvider: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock("../../components/pages/PageFrame", () => ({ PageFrame: () => null }));

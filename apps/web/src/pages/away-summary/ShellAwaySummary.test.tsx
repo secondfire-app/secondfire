@@ -14,8 +14,8 @@ const state = vi.hoisted(() => ({
 vi.mock("@rakazo/ui-web", () => ({
   useSidebar: () => ({ state: "collapsed", isMobile: state.mobile }),
 }));
-vi.mock("../../lib/space-rpc", () => ({ useSpaceRpc: () => "bound-rpc" }));
-vi.mock("../../lib/query", () => ({
+vi.mock("../../lib/query/space-rpc", () => ({ useSpaceRpc: () => "bound-rpc" }));
+vi.mock("../../lib/query/query", () => ({
   useSpaceQueries: () => "scoped-queries",
   useQueryUserId: () => "alice",
 }));

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { Prisma, PrismaClient } from "./client.js";
+import type { Prisma, PrismaClient } from "./database/client.js";
 import { koalaTicketCommentWhere, koalaTicketWhere } from "./koala-access-tickets.js";
 import { KOALA_USE_EDIT_CONSENT_REQUIRED, koalaUseEditApproved } from "./koala-use-edits.js";
 import { koalaUseMetadata } from "./koala-use-metadata.js";

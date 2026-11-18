@@ -14,7 +14,7 @@ import {
   KoalaAccessDialog,
   useKoalaAccessMutation,
 } from "../../components/koala-access-ui";
-import type { RpcClient } from "../../lib/rpc";
+import type { RpcClient } from "../../lib/query/rpc";
 
 const key = (row: { kind: string; id: string }) => `${row.kind}:${row.id}`;
 export function KoalaChatSharingSheet({

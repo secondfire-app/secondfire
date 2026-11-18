@@ -1,4 +1,4 @@
-import type { LogoAvatarActivity } from "./logo-avatar-activity.js";
+import type { LogoAvatarActivity } from "./avatars/logo-avatar-activity.js";
 
 /**
  * The eleven movements of the definitive koala (Leonardo, 17 November 2026, chapter 12 of

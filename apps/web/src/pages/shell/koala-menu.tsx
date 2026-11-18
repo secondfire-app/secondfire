@@ -22,7 +22,7 @@ import { Check, MessageCircle, MoreHorizontal, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useOrganizations } from "../../lib/organizations";
+import { useOrganizations } from "../../lib/spaces/organizations";
 import { KoalaChatOwner, koalaAgentChats } from "./koala-chat-top";
 import { useKoalaChatsContext } from "./koala-chats-data";
 import { useKoalaChatTitle } from "./koala-chats-ui";

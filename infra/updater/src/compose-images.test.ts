@@ -5,6 +5,8 @@ import { parse } from "yaml";
 
 interface ComposeService {
   image?: string;
+  profiles?: string[];
+  pull_policy?: string;
   build?: unknown;
   command?: unknown;
   env_file?: unknown;
@@ -23,6 +25,8 @@ const composeFile = path.resolve(repoRoot, "infra/compose/docker-compose.images.
 const compose = parse(readFileSync(composeFile, "utf8"), { merge: true }) as {
   services: Record<string, ComposeService>;
 };
+
+const interpolated = (name: string, fallback = "") => `\${${name}:-${fallback}}`;
 
 const appServices = ["api", "worker", "web", "supervisor", "migrate"] as const;
 /** Koala's own images: local names built or preloaded on the Docker host, never downloaded. */
@@ -47,6 +51,7 @@ describe("the images compose file", () => {
       "migrate",
       "postgres",
       "supervisor",
+      "updater",
       "web",
       "worker",
     ]);
@@ -61,6 +66,7 @@ describe("the images compose file", () => {
       // biome-ignore lint/suspicious/noTemplateCurlyInString: this is the literal Compose expression
       "${RAKAZO_COMPUTER_IMAGE:-localhost/koala-local/computer}:${RAKAZO_COMPUTER_IMAGE_TAG:-edge}",
     );
+    expect(compose.services.computer?.pull_policy).toBe("missing");
     expect(compose.services.postgres?.image).toMatch(
       /^\$\{POSTGRES_IMAGE:-docker\.io\/library\/postgres:16@sha256:[0-9a-f]{64}\}$/,
     );
@@ -76,6 +82,42 @@ describe("the images compose file", () => {
     expect(firstPartyImageNames("localhost/koala-local/computer:edge")).toEqual(["computer"]);
   });
 
+  it("defaults application and computer images to local Koala builds", () => {
+    for (const name of appServices) {
+      expect(compose.services[name]?.image).toContain("RAKAZO_IMAGE_TAG:-edge");
+    }
+    expect(compose.services.computer?.image).toContain("RAKAZO_COMPUTER_IMAGE_TAG:-edge");
+    const template = readFileSync(path.join(repoRoot, "infra/compose/.env.images.example"), "utf8");
+    expect(template).toContain("RAKAZO_IMAGE_TAG=edge\n");
+    expect(template).toContain("RAKAZO_COMPUTER_IMAGE_TAG=edge\n");
+  });
+
+  it("keeps the optional scheduled updater private and disabled by default", () => {
+    const updater = compose.services.updater;
+    expect(updater?.profiles).toEqual(["updater"]);
+    expect(updater?.environment?.RAKAZO_COMPUTER_IMAGE).toBe(
+      interpolated("RAKAZO_COMPUTER_IMAGE", "localhost/koala-local/computer"),
+    );
+    expect(updater?.ports).toBeUndefined();
+    expect(updater?.env_file).toBeUndefined();
+    expect(updater?.build).toBeUndefined();
+    expect(updater?.networks).toEqual(["control"]);
+    expect(updater?.environment?.RAKAZO_AUTO_UPDATE_INTERVAL_HOURS).toBe(
+      "0",
+    );
+    expect(updater?.environment?.RAKAZO_COMPOSE_FILE).toBe(
+      interpolated("RAKAZO_COMPOSE_FILE", "docker-compose.images.yml"),
+    );
+    expect(updater?.environment?.RAKAZO_UPDATE_SERVICES).toBe(
+      interpolated("RAKAZO_UPDATE_SERVICES", "supervisor,computer"),
+    );
+    expect(updater?.volumes).toContain(
+      `${interpolated("RAKAZO_DEPLOY_DIR", "/srv/rakazo")}:${interpolated("RAKAZO_DEPLOY_DIR", "/srv/rakazo")}`,
+    );
+    expect(compose.services.api?.environment?.RAKAZO_UPDATER_TOKEN).toBeUndefined();
+    expect(compose.services.worker?.environment?.RAKAZO_UPDATER_TOKEN).toBeUndefined();
+  });
+
   it("references only the Koala images app and computer, and runs the computer it names", () => {
     const referenced = new Set<string>();
     for (const service of Object.values(compose.services)) {
@@ -84,7 +126,7 @@ describe("the images compose file", () => {
         for (const name of firstPartyImageNames(value)) referenced.add(name);
       }
     }
-    expect([...referenced].sort()).toEqual(["app", "computer"]);
+    expect([...referenced].sort()).toEqual(["app", "computer", "updater"]);
     expect(compose.services.supervisor?.environment?.RAKAZO_COMPUTER_IMAGE).toBe(
       compose.services.computer?.image,
     );
@@ -140,7 +182,7 @@ describe("the images compose file", () => {
     );
   });
 
-  it("keeps the Docker socket on the unpublished supervisor only", () => {
+  it("keeps Docker access on the supervisor and opt-in updater only", () => {
     for (const [name, service] of Object.entries(compose.services)) {
       const hasSocket = (service.volumes ?? []).some((volume) => volume.includes("docker.sock"));
       if (name === "supervisor") {
@@ -148,6 +190,10 @@ describe("the images compose file", () => {
         expect(service.ports).toBeUndefined();
         expect(service.user).toBe("root");
         expect(String(service.command)).toContain("sandbox-supervisor");
+      } else if (name === "updater") {
+        expect(hasSocket).toBe(true);
+        expect(service.profiles).toEqual(["updater"]);
+        expect(service.ports).toBeUndefined();
       } else {
         expect(hasSocket).toBe(false);
       }

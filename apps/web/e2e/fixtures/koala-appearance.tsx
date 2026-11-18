@@ -6,8 +6,8 @@ import { KOALA_STATES } from "@rakazo/core";
 import { LogoAvatar } from "@rakazo/ui-web";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { activateUiLocale } from "../../src/lib/i18n";
-import { AvatarStudioPopover } from "../../src/pages/shell/avatar-studio-popover";
+import { activateUiLocale } from "../../src/lib/locale/i18n";
+import { AvatarStudioPopover } from "../../src/pages/shell/bots/avatar-studio-popover";
 import "../../src/styles.css";
 
 // Invented agent only. This fixture has no API connection and never loads a roster.

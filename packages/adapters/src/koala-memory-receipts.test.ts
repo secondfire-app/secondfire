@@ -2,7 +2,7 @@ import type { ConnectorEvent } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
 import { createLogger, createTestSink, getLogger, installLogger } from "@rakazo/logging";
 import { afterEach, expect, it, vi } from "vitest";
-import { createConnectorRuntime, runRuntimeEnvFromProcess } from "./run-runtime.js";
+import { createConnectorRuntime, runRuntimeEnvFromProcess } from "./runs/assembly/run-runtime.js";
 import { SpaceMemoryConnector } from "./space-memory-connector.js";
 import {
   MEMORY_CONFIG,
@@ -336,7 +336,7 @@ it("creates no memory provider or provenance queries when space memory is absent
     prisma,
     secrets: {} as never,
     events: {} as never,
-    jobs: { cancel: vi.fn(), enqueue: vi.fn(), enqueueIn: vi.fn() },
+    jobs: { cancel: vi.fn(), cancelIn: vi.fn(), enqueue: vi.fn(), enqueueIn: vi.fn() },
   });
   try {
     expect(runtime.spaceMemory).toBeUndefined();

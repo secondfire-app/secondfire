@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import type { RpcClient } from "../lib/rpc";
+import type { RpcClient } from "../lib/query/rpc";
 import { MemoryPage } from "../pages/memory/MemoryPage";
 
 vi.mock("@lingui/react/macro", () => {

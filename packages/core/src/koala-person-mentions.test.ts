@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { bindComposerMention, composerMentionsForPrompt } from "./composer-mention-bindings.js";
+import { bindComposerMention, composerMentionsForPrompt } from "./composer/composer-mention-bindings.js";
 import {
   buildComposerMentionOptions,
   resolveComposerSendPlan,
   toThreadMentionPayload,
-} from "./composer-mentions.js";
+} from "./composer/composer-mentions.js";
 import { withPersonMentionOptions } from "./koala-person-mentions.js";
 
 describe("Koala person mentions", () => {
@@ -67,7 +67,7 @@ describe("Koala person mentions", () => {
 
 it("keeps identities when the open page prefixes the sent message", async () => {
   const { personMentionsWithPrefix } = await import("./koala-person-mentions.js");
-  const { pageReply } = await import("./page-links.js");
+  const { pageReply } = await import("./messages/page-links.js");
   const sent = pageReply("@Ada", [], { id: "p", title: "Plan" });
   expect(
     personMentionsWithPrefix(
@@ -97,8 +97,8 @@ it("shows an email only for people sharing their name with another person or age
 });
 
 it("projects a run-free group event without assigning a member or creating activity", async () => {
-  const { reduceThreadSnapshot } = await import("./thread-snapshot-events.js");
-  const { createLogoAvatarActivityStore } = await import("./logo-avatar-activity-store.js");
+  const { reduceThreadSnapshot } = await import("./threads/thread-snapshot-events.js");
+  const { createLogoAvatarActivityStore } = await import("./avatars/logo-avatar-activity-store.js");
   const event = {
     id: "event",
     threadId: "thread",

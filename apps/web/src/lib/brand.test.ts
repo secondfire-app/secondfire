@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { webManifest } from "../pwa/plugin";
+import { webManifest } from "../../server/pwa-plugin";
 import { BRAND_FULL_NAME, BRAND_NAME, withBrandName } from "./brand";
 
 // This guard checks rendered catalog VALUES, not stable ids, package names or source comments.

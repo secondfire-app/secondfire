@@ -4,9 +4,9 @@ import { koalaUsePrepareMemoryEdit } from "./koala-use-memory-edit.js";
 import { koalaUseApplyPromotion, koalaUsePreparePromotion } from "./koala-use-promotion.js";
 import { koalaUsePreparePublication, koalaUsePublish } from "./koala-use-publication.js";
 import { koalaUseApplySheet, koalaUsePrepareSheet } from "./koala-use-sheets.js";
-import type { RunContext } from "./run-context.js";
-import type { ToolCall } from "./run-tool-gate.js";
-import type { ToolRequest } from "./run-tool-request.js";
+import type { RunContext } from "./runs/assembly/run-context.js";
+import type { ToolCall } from "./runs/tools/run-tool-gate.js";
+import type { ToolRequest } from "./runs/tools/run-tool-request.js";
 
 export async function koalaUsePrepareConsent(ctx: RunContext, request: ToolRequest) {
   return (

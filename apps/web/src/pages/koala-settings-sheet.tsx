@@ -13,8 +13,8 @@ import { Button, DialogClose } from "@rakazo/ui-web";
 import { ChevronLeft, ChevronRight, XIcon } from "lucide-react";
 import type { ComponentType } from "react";
 import { useState } from "react";
-import { useUsageHint } from "../components/PlanUsage";
-import { useOrganizations } from "../lib/organizations";
+import { useUsageHint } from "../components/billing/PlanUsage";
+import { useOrganizations } from "../lib/spaces/organizations";
 import { KOALA_ORIGINAL_SPACE_NAME, useKoalaListPage } from "./shell/koala-look";
 
 type NavItem = {

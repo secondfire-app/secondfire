@@ -63,11 +63,6 @@ msgstr "{0, plural, one {已获得 # 个月免费} other {已获得 # 个月免�
 msgid "{0, plural, one {# free month} other {# free months}}"
 msgstr "{0, plural, other {# 个月免费使用期}}"
 
-#. placeholder {0}: models.length
-#: apps/web/src/pages/model-settings/provider-page.tsx
-msgid "{0, plural, one {# model} other {# models}}"
-msgstr "{0, plural, other {# 个模型}}"
-
 #. placeholder {0}: skills.length - shownSkills.length
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 msgid "{0, plural, one {# more} other {# more}}"
@@ -362,10 +357,6 @@ msgstr "{count, plural, other {# 条关联记录}}"
 msgid "{count, plural, one {# message with {peer}} other {# messages with {peer}}}"
 msgstr "{count, plural, other {与 {peer} 的 # 条消息}}"
 
-#: apps/mobile/components/model-providers.tsx
-msgid "{count, plural, one {# model} other {# models}}"
-msgstr "{count, plural, other {# 个模型}}"
-
 #: apps/web/src/components/markdown-copy.tsx
 msgid "{count, plural, one {# row} other {# rows}}"
 msgstr "{count, plural, one {# 行} other {# 行}}"
@@ -534,6 +525,7 @@ msgstr "{hiddenSelectedCount, plural, other {搜索结果未显示 # 个已选�
 msgid "{hours}h ago"
 msgstr "{hours} 小时前"
 
+#: apps/web/src/pages/JoinOrganization.tsx
 #: apps/web/src/pages/Invite.tsx
 msgid "{inviterName} invited you"
 msgstr "{inviterName} 邀请了你"
@@ -1119,10 +1111,6 @@ msgstr "登录页面已打开——请在其中输入此代码："
 msgid "A sign-in tab opened at <0>{0}</0>. Enter this code there — this window keeps waiting:"
 msgstr "已在 <0>{0}</0> 打开登录页。请在那里输入验证码，这个窗口会继续等："
 
-#: apps/web/src/pages/model-settings/use-model-settings.ts
-msgid "A subscription credential is stored securely."
-msgstr "订阅凭据已安全存储。"
-
 #: apps/web/src/components/koala-access-teams.tsx
 msgid "A team gives the same agents to several people. A person can belong to more than one team."
 msgstr "A team gives the same agents to several people. A person can belong to more than one team."
@@ -1264,6 +1252,7 @@ msgstr "activity"
 msgid "Activity"
 msgstr "动态"
 
+#: apps/web/src/pages/plugins/parts.tsx
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/components/thread/ask-block.tsx
@@ -1491,6 +1480,7 @@ msgstr "添加工作区"
 msgid "Added"
 msgstr "已添加"
 
+#: apps/web/src/pages/plugins/parts.tsx
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/app/(settings)/skills.tsx
@@ -1499,6 +1489,7 @@ msgstr "已添加"
 msgid "Added"
 msgstr "已添加"
 
+#: apps/web/src/pages/plugins/parts.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/pages/McpServerForm.tsx
@@ -1629,6 +1620,7 @@ msgstr "全部 {credit} 都用于模型用量。"
 msgid "All {price} goes to model usage."
 msgstr "{price} 全部用于模型使用。"
 
+#: apps/web/src/pages/UsageSettingsPanel.tsx
 #: apps/mobile/app/artifacts.tsx
 #: apps/mobile/components/vault-item-editor.tsx
 #: apps/web/src/components/integrations/agent-access.tsx
@@ -1655,6 +1647,7 @@ msgstr "所有空间"
 msgid "All statuses"
 msgstr "全部状态"
 
+#: apps/web/src/pages/UsageSettingsPanel.tsx
 #: apps/web/src/pages/Artifacts.tsx
 msgid "All time"
 msgstr "全部时间"
@@ -1788,10 +1781,6 @@ msgstr "始终打开 {site}"
 #: apps/web/src/components/SpendingLimitSettings.tsx
 msgid "Amount"
 msgstr "金额"
-
-#: apps/web/src/lib/model-connection-preflight.ts
-msgid "An API key is stored for this provider, not a subscription sign-in."
-msgstr "此提供商存储的是 API 密钥，不是订阅登录。"
 
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
 msgid "An email sent"
@@ -2202,11 +2191,12 @@ msgstr "Shell 命令可通过 {commandVariable} 使用"
 msgid "Avatar Studio"
 msgstr "头像工作室"
 
-#: apps/web/src/pages/shell/computer-panel.tsx
 #: apps/web/src/pages/shell/koala-card.tsx
+#: apps/web/src/pages/shell/computer-panel.tsx
 msgid "Awake"
-msgstr "Awake"
+msgstr "运行中"
 
+#: apps/web/src/pages/shell/bot-panel.tsx
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/new-group.tsx
 #: apps/mobile/app/sign-in.tsx
@@ -2357,6 +2347,7 @@ msgstr "正在启动实时桌面…"
 msgid "bot"
 msgstr "Bot"
 
+#: apps/web/src/pages/UsageSettingsPanel.tsx
 #: apps/mobile/app/(settings)/messaging.tsx
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/app/computer.tsx
@@ -2570,6 +2561,7 @@ msgstr "正在呼叫你…"
 msgid "Calling…"
 msgstr "正在呼叫…"
 
+#: apps/web/src/pages/UsageSettingsPanel.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 msgid "Calls"
 msgstr "调用"
@@ -2600,6 +2592,7 @@ msgstr "无法连接服务器。"
 msgid "Can't read images"
 msgstr "无法读取图像"
 
+#: apps/mobile/app/(settings)/organization-members.tsx
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 #: apps/mobile/app/(settings)/archived-bots.tsx
@@ -3843,6 +3836,7 @@ msgstr "复制代码"
 msgid "Copy diagram source"
 msgstr "复制图表源代码"
 
+#: apps/web/src/components/OrganizationMembersSettings.tsx
 #: apps/web/src/components/SpaceMembersSettings.tsx
 msgid "Copy invite link"
 msgstr "复制邀请链接"
@@ -3868,6 +3862,7 @@ msgstr "复制行"
 msgid "Correct and remember"
 msgstr "纠正并记住"
 
+#: apps/web/src/pages/UsageSettingsPanel.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 msgid "Cost"
 msgstr "费用"
@@ -3952,10 +3947,6 @@ msgstr "无法更改可用范围"
 #: apps/web/src/components/pages/PageViewHost.tsx
 msgid "Could not change who can view this page. Try again."
 msgstr "无法更改谁可以查看此页面。请重试。"
-
-#: apps/web/src/lib/model-connection-preflight.ts
-msgid "Could not check stored credentials."
-msgstr "无法检查已存储的凭据。"
 
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "Could not check teaching status. Refresh the view to continue."
@@ -4368,6 +4359,8 @@ msgstr "无法加载集成"
 msgid "Could not load MCP servers"
 msgstr "无法加载 MCP 服务器"
 
+#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/web/src/components/OrganizationMembersSettings.tsx
 #: apps/mobile/app/space-members.tsx
 #: apps/web/src/components/SpaceMembersSettings.tsx
 msgid "Could not load members"
@@ -4610,6 +4603,8 @@ msgstr "无法移除"
 msgid "Could not remove connector"
 msgstr "无法移除连接器"
 
+#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/web/src/components/OrganizationMembersSettings.tsx
 #: apps/mobile/app/space-members.tsx
 #: apps/web/src/components/SpaceMembersSettings.tsx
 msgid "Could not remove member"
@@ -4651,6 +4646,7 @@ msgstr "无法移除此项目"
 msgid "Could not rename connection"
 msgstr "无法重命名连接"
 
+#: apps/mobile/lib/use-inbox-chat-actions.ts
 #: apps/web/src/pages/shell/dialogs.tsx
 msgid "Could not rename section"
 msgstr "无法重命名分组"
@@ -5575,6 +5571,7 @@ msgstr "已删除"
 msgid "Deleted"
 msgstr "已删除"
 
+#: apps/web/src/pages/UsageSettingsPanel.tsx
 #: apps/web/src/pages/shell/transcript-member-name.ts
 msgid "Deleted bot"
 msgstr "已删除的 Bot"
@@ -5856,6 +5853,7 @@ msgstr "Does not use the computer: gives you the steps to follow"
 msgid "Don’t have an account?"
 msgstr "还没有账户？"
 
+#: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/app/(settings)/vault.tsx
 #: apps/mobile/components/ComputerCard.tsx
 #: apps/mobile/components/ImportSetupCard.tsx
@@ -6007,6 +6005,10 @@ msgstr "编辑例行任务"
 msgid "Edit the check"
 msgstr "编辑检查"
 
+#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/mobile/app/space-members.tsx
+#: apps/web/src/components/OrganizationMembersSettings.tsx
+#: apps/web/src/components/SpaceMembersSettings.tsx
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/app/sign-in.tsx
 #: apps/mobile/components/vault-item-editor.tsx
@@ -6505,10 +6507,6 @@ msgstr "完成设置"
 #: apps/mobile/app/(settings)/model-connection.tsx
 msgid "Finish signing in in your browser:"
 msgstr "请在浏览器中完成登录："
-
-#: apps/web/src/lib/model-connection-preflight.ts
-msgid "Finish subscription sign-in, then test again."
-msgstr "请完成订阅登录，然后重新测试。"
 
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/web/src/components/CloudAgentCard.tsx
@@ -7082,6 +7080,7 @@ msgstr "https://example.com/openapi.json"
 msgid "I’m done"
 msgstr "我做完了"
 
+#: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
 msgid "Icon set"
 msgstr "图标集"
@@ -7183,6 +7182,7 @@ msgstr "来电"
 msgid "Incoming message"
 msgstr "传入消息"
 
+#: apps/web/src/pages/UsageSettingsPanel.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 msgid "Input"
 msgstr "输入"
@@ -7284,6 +7284,8 @@ msgstr "邮箱或密码无效。"
 msgid "Invalid sign-in link. Try again."
 msgstr "登录链接无效。请重试。"
 
+#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/web/src/components/OrganizationMembersSettings.tsx
 #: apps/mobile/app/space-members.tsx
 #: apps/web/src/components/koala-access-company.tsx
 #: apps/web/src/components/SpaceMembersSettings.tsx
@@ -7304,11 +7306,13 @@ msgstr "邀请朋友"
 msgid "Invite friends"
 msgstr "邀请朋友"
 
+#: apps/web/src/components/OrganizationMembersSettings.tsx
 #: apps/web/src/components/InviteDialog.tsx
 #: apps/web/src/components/SpaceMembersSettings.tsx
 msgid "Invite link"
 msgstr "邀请链接"
 
+#: apps/web/src/components/OrganizationMembersSettings.tsx
 #: apps/web/src/components/SpaceMembersSettings.tsx
 msgid "Invite link copied"
 msgstr "邀请链接已复制"
@@ -7366,6 +7370,7 @@ msgstr "它的链接将失效。此操作无法撤销。"
 msgid "Its shared link stops working and its cards in chat show it as deleted. This can't be undone."
 msgstr "其共享链接将失效，聊天中的卡片会显示为已删除。此操作无法撤销。"
 
+#: apps/web/src/pages/JoinOrganization.tsx
 #: apps/web/src/pages/Invite.tsx
 msgid "Join"
 msgstr "加入"
@@ -7728,6 +7733,8 @@ msgstr "正在加载语音提供商…"
 msgid "Loading..."
 msgstr "加载中..."
 
+#: apps/web/src/components/OrganizationMembersSettings.tsx
+#: apps/web/src/pages/JoinOrganization.tsx
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/mobile/app/(settings)/bot-templates.tsx
 #: apps/mobile/app/(settings)/computers.tsx
@@ -8018,6 +8025,11 @@ msgstr "此颜色下不可用中等毛色。"
 msgid "Member"
 msgstr "成员"
 
+#: apps/mobile/app/(settings)/_layout.tsx
+#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/mobile/app/(settings)/organization.tsx
+#: apps/web/src/components/OrganizationMembersSettings.tsx
+#: apps/web/src/pages/OrganizationSettingsPanel.tsx
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/space-members.tsx
@@ -8043,6 +8055,8 @@ msgstr "此聊天的记忆、笔记、工单和文件将被删除。已设为共
 msgid "memory"
 msgstr "memory"
 
+#: apps/web/src/pages/MemorySettingsOverlay.tsx
+#: apps/web/src/pages/settings-nav.ts
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
@@ -8231,6 +8245,7 @@ msgstr "未接来电"
 msgid "Mode"
 msgstr "模式"
 
+#: apps/web/src/pages/UsageSettingsPanel.tsx
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/model-picker.tsx
@@ -8358,7 +8373,7 @@ msgstr "更多"
 
 #: apps/web/src/pages/shell/bot-panel.tsx
 msgid "More actions"
-msgstr "More actions"
+msgstr "更多操作"
 
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 msgid "More apps"
@@ -8458,6 +8473,7 @@ msgstr "给这个例行任务命名"
 msgid "Name this routine."
 msgstr "为此例行任务命名。"
 
+#: apps/web/src/pages/shell/create-bot-dialog.tsx
 #: apps/mobile/app/new-bot.tsx
 msgid "Name your Bot"
 msgstr "给 Bot 命名"
@@ -8475,6 +8491,7 @@ msgstr "等你回答"
 msgid "Needs an OAuth client ID"
 msgstr "需要 OAuth 客户端 ID"
 
+#: apps/web/src/pages/ActivityList.tsx
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/mobile/components/inbox-activity.tsx
 #: apps/mobile/components/inbox-rows.tsx
@@ -8736,6 +8753,7 @@ msgstr "没有 Bot"
 msgid "No bots"
 msgstr "没有 Bot"
 
+#: apps/web/src/pages/shell/bot-picker.tsx
 #: apps/web/src/pages/GroupPanel.tsx
 msgid "No bots match"
 msgstr "没有匹配的 Bot"
@@ -8898,6 +8916,7 @@ msgstr "无行"
 msgid "No runs match these filters."
 msgstr "没有符合筛选的运行记录。"
 
+#: apps/web/src/pages/ActivityList.tsx
 #: apps/mobile/components/inbox-activity.tsx
 #: apps/mobile/components/routine-run-history.tsx
 msgid "No runs yet"
@@ -9052,6 +9071,7 @@ msgstr "不在 Rakazo 目录中"
 msgid "Not in the plugin catalog"
 msgstr "不在插件目录中"
 
+#: apps/web/src/components/GitHubStarPrompt.tsx
 #: apps/mobile/components/McpApprovalCard.tsx
 #: apps/mobile/lib/ai-consent.ts
 #: apps/mobile/lib/composer-dictation.ts
@@ -9132,6 +9152,7 @@ msgstr "尚未保存任何内容。"
 msgid "Notification settings"
 msgstr "通知设置"
 
+#: apps/web/src/pages/shell/bot-panel.tsx
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/mobile/app/bot-profile.tsx
 #: apps/mobile/app/bot-settings.tsx
@@ -9404,6 +9425,7 @@ msgctxt "Koala tool name"
 msgid "Open path"
 msgstr "Open path"
 
+#: apps/web/src/pages/JoinOrganization.tsx
 #: apps/web/src/components/pages/PublicPageShell.tsx
 #: apps/web/src/pages/Invite.tsx
 #: apps/web/src/pages/SharedPage.tsx
@@ -9503,6 +9525,7 @@ msgctxt "Koala tool name"
 msgid "Organize bot"
 msgstr "Organize bot"
 
+#: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/shell/avatar-studio-popover.tsx
@@ -9536,6 +9559,7 @@ msgstr "其他来源"
 msgid "Other sessions signed out"
 msgstr "已退出其他会话"
 
+#: apps/web/src/pages/UsageSettingsPanel.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 msgid "Output"
 msgstr "输出"
@@ -9551,12 +9575,14 @@ msgstr "Own boundaries: these apply only to this entry."
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bot-panel.tsx
 msgid "Own computer"
-msgstr "Own computer"
+msgstr "专属电脑"
 
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 msgid "owner"
 msgstr "owner"
 
+#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/web/src/components/OrganizationMembersSettings.tsx
 #: apps/mobile/app/page-share.tsx
 #: apps/mobile/app/space-members.tsx
 #: apps/mobile/lib/identity-display.ts
@@ -10112,6 +10138,7 @@ msgstr "排队中"
 msgid "Quote"
 msgstr "引用"
 
+#: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 #: apps/mobile/app/(settings)/general.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
@@ -10392,6 +10419,8 @@ msgstr "Remember"
 msgid "Remote MCP server"
 msgstr "远程 MCP 服务器"
 
+#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/web/src/components/OrganizationMembersSettings.tsx
 #: apps/mobile/app/(settings)/approvals.tsx
 #: apps/mobile/app/(settings)/computers.tsx
 #: apps/mobile/app/(settings)/integrations.tsx
@@ -10477,6 +10506,7 @@ msgstr "要移除 {memberName} 吗？"
 msgid "Remove {name}"
 msgstr "移除 {name}"
 
+#: apps/mobile/app/(settings)/organization-members.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/mobile/app/(settings)/vault.tsx
 #: apps/mobile/app/space-members.tsx
@@ -10557,10 +10587,6 @@ msgstr "Remove this chat from {0}?"
 msgid "Remove webhook"
 msgstr "移除 Webhook"
 
-#: apps/web/src/pages/ScratchpadSection.tsx
-msgid "Removed, but list refresh failed"
-msgstr "已移除，但列表刷新失败"
-
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
@@ -10569,6 +10595,7 @@ msgstr "已移除，但列表刷新失败"
 msgid "Removing…"
 msgstr "正在移除…"
 
+#: apps/web/src/pages/model-settings/providers-section.tsx
 #: apps/mobile/app/(settings)/profile.tsx
 #: apps/mobile/app/pages.tsx
 #: apps/mobile/components/model-providers.tsx
@@ -10587,6 +10614,7 @@ msgstr "Rename {title}"
 msgid "Rename chat"
 msgstr "重命名聊天"
 
+#: apps/mobile/components/inbox-render-item.tsx
 #: apps/mobile/components/bot-organize-modal.tsx
 #: apps/mobile/components/inbox-swipe-row.ios.tsx
 #: apps/mobile/lib/use-inbox-chat-actions.ts
@@ -10684,11 +10712,6 @@ msgstr "回复 {replyTo}"
 #: apps/web/src/pages/consultant/ConsultantViews.tsx
 msgid "Reply to the consultant"
 msgstr "回复顾问"
-
-#. placeholder {0}: replyNameRef.current
-#: apps/web/src/pages/shell/composer.tsx
-msgid "Replying to {0}"
-msgstr "正在回复 {0}"
 
 #: apps/web/src/pages/routine-editor/trigger-cards.tsx
 msgid "Report unchanged checks"
@@ -10850,6 +10873,7 @@ msgstr "正在恢复工作区"
 msgid "Resume notifications"
 msgstr "恢复通知"
 
+#: apps/web/src/pages/JoinOrganization.tsx
 #: apps/mobile/app/(settings)/ai-data-sharing.tsx
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/mobile/app/(settings)/bot-templates.tsx
@@ -11064,6 +11088,7 @@ msgstr "正在运行 {workingRoutine}…"
 msgid "Running…"
 msgstr "正在运行…"
 
+#: apps/web/src/pages/UsageSettingsPanel.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 msgid "Runs"
 msgstr "运行"
@@ -11206,10 +11231,6 @@ msgstr "已将 {name} 保存在本地"
 #: apps/web/src/pages/shell/koala-check-dialog.tsx
 msgid "Saved in the checks of {name}"
 msgstr "已保存到 {name} 的检查中"
-
-#: apps/web/src/pages/ScratchpadSection.tsx
-msgid "Saved, but list refresh failed"
-msgstr "已保存，但列表刷新失败"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -11355,6 +11376,7 @@ msgstr "Scratchpad update"
 msgid "Screen not connected"
 msgstr "屏幕未连接"
 
+#: apps/web/src/pages/shell/bot-picker.tsx
 #: apps/mobile/app/search.tsx
 #: apps/mobile/components/inbox-header.tsx
 #: apps/mobile/components/list-search-input.tsx
@@ -11669,6 +11691,7 @@ msgctxt "Koala tool name"
 msgid "Set child instructions"
 msgstr "Set child instructions"
 
+#: apps/web/src/pages/shell/bot-panel.tsx
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/components/CallCard.tsx
 #: apps/mobile/components/inbox-render-item.tsx
@@ -11706,6 +11729,7 @@ msgstr "设置：用量"
 msgid "Setup complete"
 msgstr "设置完成"
 
+#: apps/web/src/components/ComputersUnavailableHint.tsx
 #: apps/mobile/components/compatible-endpoint-form.tsx
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 msgid "Setup help"
@@ -11726,6 +11750,7 @@ msgstr "形状 {0}"
 msgid "Shape {number}"
 msgstr "形状 {number}"
 
+#: apps/web/src/components/pages/SharePopover.tsx
 #: apps/mobile/app/artifact.tsx
 #: apps/mobile/app/page-share.tsx
 #: apps/mobile/app/page.tsx
@@ -11972,6 +11997,7 @@ msgstr "在 <0>{0}</0> 登录，然后将代码粘贴到这里。"
 msgid "Sign in to continue to Rakazo"
 msgstr "登录以继续使用 Rakazo"
 
+#: apps/web/src/pages/Auth.tsx
 #: apps/mobile/app/sign-in.tsx
 msgid "Sign in to Rakazo"
 msgstr "登录 Rakazo"
@@ -11985,10 +12011,6 @@ msgstr "请先登录你的账户，然后在设置中关联此提供商"
 #: apps/web/src/components/PasskeySignIn.tsx
 msgid "Sign in with passkey"
 msgstr "使用通行密钥登录"
-
-#: apps/web/src/lib/model-connection-preflight.ts
-msgid "Sign in with the subscription, or test the API key instead."
-msgstr "请使用订阅登录，或改为测试 API 密钥。"
 
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/paywall.tsx
@@ -12311,6 +12333,7 @@ msgstr "{name} 的空间操作"
 msgid "Space created"
 msgstr "空间已创建"
 
+#: apps/web/src/pages/shell/composer-model-picker.tsx
 #: apps/mobile/lib/chat-model.ts
 #: apps/web/src/components/koala-access-panel.tsx
 #: apps/web/src/pages/shell/bot-panel.tsx
@@ -12796,7 +12819,7 @@ msgstr "该地址缺少主机名"
 
 #: apps/web/src/pages/VoiceSettingsOverlay.tsx
 msgid "That voice isn't offered by this server, so it used {served} instead."
-msgstr "That voice isn't offered by this server, so it used {served} instead."
+msgstr "此服务器不提供该语音，因此改用了 {served}。"
 
 #. placeholder {0}: row.name
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
@@ -13384,10 +13407,6 @@ msgstr "将永久删除全部消息并停止当前工作。聊天仍可使用。
 msgid "This provider cannot be tested without saving."
 msgstr "此提供商必须先保存才能测试。"
 
-#: apps/web/src/lib/model-connection-preflight.ts
-msgid "This provider is not connected yet."
-msgstr "此提供商尚未连接。"
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "This provider or connection type is not allowed. Connect an allowed provider in Settings."
@@ -13536,6 +13555,7 @@ msgstr "待添加"
 msgid "To do"
 msgstr "待办"
 
+#: apps/web/src/pages/shell/bot-picker.tsx
 #: apps/mobile/components/bot-chip-picker.tsx
 #: apps/web/src/components/koala-access-email.tsx
 msgid "To:"
@@ -13545,6 +13565,7 @@ msgstr "至:"
 msgid "To: {recipients}"
 msgstr "收件人：{recipients}"
 
+#: apps/web/src/pages/UsageSettingsPanel.tsx
 #: apps/mobile/app/paywall.tsx
 #: apps/mobile/components/time-separator.tsx
 #: apps/web/src/pages/Artifacts.tsx
@@ -13562,6 +13583,7 @@ msgstr "今天 {time}"
 msgid "Toggle sidebar"
 msgstr "显示或隐藏侧边栏"
 
+#: apps/web/src/pages/UsageSettingsPanel.tsx
 #: apps/web/src/pages/AccountSettingsOverlay.tsx
 msgid "Tokens"
 msgstr "Token"
@@ -13718,6 +13740,7 @@ msgstr "第 {current}/{total} 次尝试"
 msgid "Try again"
 msgstr "重试"
 
+#: apps/mobile/app/(settings)/organization-members.tsx
 #: apps/mobile/app/(settings)/archived-bots.tsx
 #: apps/mobile/app/(settings)/bot-template.tsx
 #: apps/mobile/app/(settings)/profile.tsx
@@ -13760,10 +13783,6 @@ msgstr "尝试未成功"
 msgid "Try failed, <0/>"
 msgstr "尝试未成功，<0/>"
 
-#: apps/web/src/lib/model-connection-preflight.ts
-msgid "Try the test again."
-msgstr "请重试测试。"
-
 #: apps/web/src/pages/shell/koala-check-row.tsx
 msgid "Trying"
 msgstr "尝试中"
@@ -13776,7 +13795,7 @@ msgstr "周二"
 #. placeholder {0}: routine.name
 #: apps/web/src/pages/RoutineList.tsx
 msgid "Turn {0} on or off"
-msgstr "Turn {0} on or off"
+msgstr "开启或关闭 {0}"
 
 #: apps/web/src/pages/VoiceSettingsOverlay.tsx
 msgid "Turn off"

@@ -6,7 +6,7 @@ import {
   SpaceOwnerRequiredError,
   securityRequestCaller,
 } from "@rakazo/db";
-import { throttleKey, windowCounter } from "../window-counter.js";
+import { throttleKey, windowCounter } from "../http/window-counter.js";
 import type { RouterContext } from "./context.js";
 
 export function consultantRoutes({ deps, os, authed }: RouterContext) {

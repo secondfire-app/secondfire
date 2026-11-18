@@ -1,6 +1,6 @@
 # Aggiornamento del 18 novembre
 
-La copia in uso è ferma alla versione precedente. La tabella riporta le scelte per la prossima versione. Le prove sulla gestione degli accessi e sulla memoria locale sono riuscite. La verifica dell’intero aggiornamento resta aperta.
+La copia in uso è ferma alla versione precedente. La tabella riporta le scelte per la prossima versione. Il codice compila in tutti i pacchetti. Le prove mirate su gestione degli accessi, memoria locale e conferma delle routine da evento sono riuscite. La verifica dell’intero aggiornamento resta aperta.
 
 ## Chat, telefono e Mac
 

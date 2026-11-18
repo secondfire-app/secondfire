@@ -1,4 +1,4 @@
-import { Prisma } from "./client.js";
+import { Prisma } from "./database/client.js";
 
 /** Executor history uses the sender's complete conversations; oversight never starts work. */
 export function koalaChatHistoryVisibility(

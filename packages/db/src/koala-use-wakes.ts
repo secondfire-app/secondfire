@@ -1,4 +1,4 @@
-import type { Prisma } from "./client.js";
+import type { Prisma } from "./database/client.js";
 import { koalaUseMetadata } from "./koala-use-metadata.js";
 
 /** Inherit a request, never the creator's identity alone. Clearing its message revokes the link.

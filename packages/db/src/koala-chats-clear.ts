@@ -1,4 +1,4 @@
-import type { Prisma } from "./client.js";
+import type { Prisma } from "./database/client.js";
 
 /** Capture origins before deleting messages: the source foreign key becomes null afterwards. */
 export async function koalaChatHelperThreads(

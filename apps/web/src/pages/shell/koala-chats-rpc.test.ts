@@ -1,8 +1,8 @@
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
-import type { SpaceQueries } from "../../lib/query";
-import type { RpcClient } from "../../lib/rpc";
+import type { SpaceQueries } from "../../lib/query/query";
+import type { RpcClient } from "../../lib/query/rpc";
 import {
   koalaChatQueryKeyMatches,
   koalaScopeChatQueries,

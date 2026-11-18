@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { desktopLocale, resolveDesktopLocale, startDesktopLocale } from "./i18n.js";
+import { desktopLocale, resolveDesktopLocale, startDesktopLocale } from "./main/i18n.js";
 
 startDesktopLocale("es", undefined);
 

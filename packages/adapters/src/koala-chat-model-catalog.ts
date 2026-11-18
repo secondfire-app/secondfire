@@ -10,16 +10,16 @@ import { canonicalPiProviderId } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { isModelProviderAllowed } from "./model-provider-policy.js";
-import { parseModelSecret } from "./model-secret.js";
-import type { ModelCredential } from "./model-selection.js";
-import { compatibleThinkingLevels, enabledOpenAiCompatibleModelIds } from "./model-selection.js";
-import type { ModelCredentialAuthKind } from "./pi-catalog-availability.js";
+import { parseModelSecret } from "./models/model-secret.js";
+import type { ModelCredential } from "./models/model-selection.js";
+import { compatibleThinkingLevels, enabledOpenAiCompatibleModelIds } from "./models/model-selection.js";
+import type { ModelCredentialAuthKind } from "./runtime/pi/models/pi-catalog-availability.js";
 import {
   catalogModelAvailableForAuth,
   listAvailablePiCatalog,
   modelCredentialAuthKind,
-} from "./pi-catalog-availability.js";
-import { liveCatalogEntry } from "./pi-live-catalog.js";
+} from "./runtime/pi/models/pi-catalog-availability.js";
+import { liveCatalogEntry } from "./runtime/pi/models/pi-live-catalog.js";
 
 export type ChatModelScope = { userId: string; spaceId: string };
 export type ChatModelDeps = {

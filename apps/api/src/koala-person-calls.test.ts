@@ -1,6 +1,6 @@
 import { validatePersonCallInput } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
-import { sendTargetBotIds, sendThreadMessage } from "./thread-target.js";
+import { sendTargetBotIds, sendThreadMessage } from "./threads/thread-target.js";
 
 const group = {
   kind: "group" as const,

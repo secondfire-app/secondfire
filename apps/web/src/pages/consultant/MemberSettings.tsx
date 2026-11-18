@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
 import { useEffect, useState } from "react";
-import { useSpaceRpc } from "../../lib/space-rpc";
+import { useSpaceRpc } from "../../lib/query/space-rpc";
 import {
   ConsultantCancelInvites,
   ConsultantInvitationLinks,

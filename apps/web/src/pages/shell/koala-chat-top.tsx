@@ -39,7 +39,7 @@ import { koalaOpenCardHome } from "./koala-card-home";
 import { setKoalaModelAnchor, useKoalaModelDoor } from "./koala-chat-model-door";
 import { useKoalaChatsContext } from "./koala-chats-data";
 import { KoalaChatRename, useKoalaChatTitle } from "./koala-chats-ui";
-import { formatRosterTime } from "./sidebar-roster";
+import { formatRosterTime } from "./sidebar/sidebar-roster";
 
 /**
  * The chats one agent holds for this person, in the order the menus list them: the person's own

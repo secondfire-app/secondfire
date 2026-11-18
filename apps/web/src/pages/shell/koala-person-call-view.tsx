@@ -5,7 +5,7 @@ import type { ComposerMention } from "@rakazo/core";
 import type { Query } from "@tanstack/react-query";
 import type { ComponentProps } from "react";
 import { Children, Fragment, isValidElement, useEffect, useRef, useSyncExternalStore } from "react";
-import { queryClient } from "../../lib/query";
+import { queryClient } from "../../lib/query/query";
 
 export function PersonCallText({
   text,

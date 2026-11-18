@@ -11,7 +11,7 @@ import {
   koalaUseOrigin,
   koalaUseRecordOrigin,
 } from "@rakazo/db";
-import { normalizeWorkspacePath, resolveBotWorkspacePath } from "./computer-support.js";
+import { normalizeWorkspacePath, resolveBotWorkspacePath } from "./computers/screens/computer-support.js";
 import { koalaUseAttachmentOrigin } from "./koala-use-attachments.js";
 import { koalaUseChatFolder } from "./koala-use-file-folders.js";
 import { koalaUseFileWriteLease } from "./koala-use-file-write.js";

@@ -4,13 +4,13 @@ import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import { McpServersOverlay } from "./McpServersOverlay";
+import { McpServersOverlay } from "./integrations/McpServersOverlay";
 
 const api = vi.hoisted(() => ({
   mcp: { servers: { list: vi.fn() }, assignments: { all: async () => [] } },
   bots: { list: async () => [] },
 }));
-vi.mock("../lib/rpc", () => ({
+vi.mock("../lib/query/rpc", () => ({
   rpc: api,
   rpcForSpace: () => api,
   createSpaceRpc: () => api,
@@ -20,7 +20,7 @@ vi.mock("../components/integrations/space-availability", () => ({
   useOwnSpaces: () => [],
   reachesOtherSpaces: () => false,
 }));
-vi.mock("../lib/mcp-connect", () => ({
+vi.mock("../lib/integrations/mcp-connect", () => ({
   MCP_OAUTH_CHANNEL: "memory-test",
   mcpOAuthRedirectUri: () => "",
   connectMcpOauth: vi.fn(),

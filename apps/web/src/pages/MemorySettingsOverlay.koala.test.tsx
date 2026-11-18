@@ -5,10 +5,10 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { expect, it, vi } from "vitest";
-import { MemorySettingsOverlay } from "./MemorySettingsOverlay";
+import { MemorySettingsOverlay } from "./settings/MemorySettingsOverlay";
 
 const { status } = vi.hoisted(() => ({ status: vi.fn(async () => ({ enabled: true })) }));
-vi.mock("../lib/rpc", () => {
+vi.mock("../lib/query/rpc", () => {
   const client = {
     memorySheets: { status },
     memory: {
@@ -25,7 +25,7 @@ vi.mock("../lib/rpc", () => {
     selectedSpaceId: () => null,
   };
 });
-vi.mock("./KnowledgeSection", () => ({ SpaceMemorySection: () => null }));
+vi.mock("./space/KnowledgeSection", () => ({ SpaceMemorySection: () => null }));
 vi.mock("@lingui/react/macro", () => ({
   Trans: ({ children }: { children: import("react").ReactNode }) => children,
   useLingui: () => ({ t: (parts: TemplateStringsArray) => parts.join("") }),

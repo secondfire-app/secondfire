@@ -14,7 +14,7 @@ import type {
 import {
   isSpaceRulesDocument,
   isSpaceRulesPath,
-  MEMORY_REVISION_CONFLICT_ERROR,
+  MemoryRevisionConflictError,
   SPACE_RULES_WRITE_ERROR,
 } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
@@ -133,7 +133,7 @@ export class MarkdownMemoryStore implements MemoryStore {
           await koalaUseMemoryEdit(tx, context, request.path, existing);
           if (request.expectedRevision !== undefined) {
             const live = existing?.revision ?? 0;
-            if (live !== request.expectedRevision) throw new Error(MEMORY_REVISION_CONFLICT_ERROR);
+            if (live !== request.expectedRevision) throw new MemoryRevisionConflictError();
           }
           const doc = existing
             ? await tx.memoryDocument.update({

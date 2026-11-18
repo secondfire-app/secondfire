@@ -17,15 +17,15 @@ import {
 } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { z } from "zod";
-import type { Prisma, PrismaClient } from "./client.js";
+import type { Prisma, PrismaClient } from "./database/client.js";
 import type { KoalaAccessScope } from "./koala-access.js";
 import {
   koalaCompanyRole,
   requireKoalaBotAccess,
   requireKoalaCompanyManager,
 } from "./koala-access.js";
-import { runAsSystem, runAsSystemInTransaction } from "./row-security.js";
-import { IsolationError } from "./scope.js";
+import { runAsSystem, runAsSystemInTransaction } from "./database/row-security.js";
+import { IsolationError } from "./database/scope.js";
 
 type Tx = Prisma.TransactionClient;
 const ok = { ok: true as const };

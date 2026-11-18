@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { Prisma } from "./client.js";
+import type { Prisma } from "./database/client.js";
 import type { KoalaUseContext } from "./koala-use-origin.js";
 import { koalaUseMemoryPath, koalaUseOrigin } from "./koala-use-origin.js";
 

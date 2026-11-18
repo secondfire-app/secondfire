@@ -19,16 +19,16 @@ vi.mock("@lingui/react/macro", async (original) => ({
   ...(await original<object>()),
   Trans: ({ children }: { children: ReactNode }) => children,
 }));
-vi.mock("../../lib/auth", () => ({
+vi.mock("../../lib/auth/auth", () => ({
   authClient: { changePassword: mocks.password, revokeOtherSessions: mocks.revoke },
 }));
-vi.mock("../../lib/query", () => ({
+vi.mock("../../lib/query/query", () => ({
   useSpaceQueries: () => ({
     consultantAdmin: { list: { queryOptions: () => ({}) } },
     consultantShares: { key: () => [] },
   }),
 }));
-vi.mock("../../lib/space-rpc", () => ({
+vi.mock("../../lib/query/space-rpc", () => ({
   useSpaceRpc: () => ({ consultantAdmin: { remove: mocks.remove } }),
 }));
 vi.mock("@tanstack/react-query", () => ({

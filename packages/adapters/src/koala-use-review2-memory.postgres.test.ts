@@ -3,11 +3,11 @@ import { answerRunInput, runAsSystem } from "@rakazo/db";
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { MarkdownMemoryStore } from "@rakazo/memory";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { buildApprovalAskBlock } from "./approval-ask.js";
+import { buildApprovalAskBlock } from "./approvals/approval-ask.js";
 import { koalaUsePreparePublication } from "./koala-use-publication.js";
-import { loadAgentMemoryContext } from "./memory-context.js";
-import type { RunContext } from "./run-context.js";
-import type { ToolRequest } from "./run-tool-request.js";
+import { loadAgentMemoryContext } from "./memory/memory-context.js";
+import type { RunContext } from "./runs/assembly/run-context.js";
+import type { ToolRequest } from "./runs/tools/run-tool-request.js";
 
 const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
 suite("Koala second review: denial preserves facts without blocking the answer", () => {

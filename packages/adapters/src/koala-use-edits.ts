@@ -7,15 +7,15 @@ import {
   koalaUseEditAudience,
   koalaUseRecordWhere,
 } from "@rakazo/db";
-import type { RunContext } from "./run-context.js";
-import type { ToolCall } from "./run-tool-gate.js";
-import type { ToolRequest } from "./run-tool-request.js";
+import type { RunContext } from "./runs/assembly/run-context.js";
+import type { ToolCall } from "./runs/tools/run-tool-gate.js";
+import type { ToolRequest } from "./runs/tools/run-tool-request.js";
 import {
   isScratchpadStatus,
   SCRATCHPAD_NOTES_MAX_LENGTH,
   SCRATCHPAD_TITLE_MAX_LENGTH,
-} from "./scratchpad-tools.js";
-import { getTicket } from "./ticket-tools.js";
+} from "./tasks/scratchpad-tools.js";
+import { getTicket } from "./tasks/ticket-tools.js";
 
 type Edit = {
   kind: KoalaUseEditKind;

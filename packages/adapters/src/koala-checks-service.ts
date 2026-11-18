@@ -43,7 +43,7 @@ import {
   rememberKoalaRule,
   runKoalaCheckTrial,
 } from "./koala-check-trial.js";
-import { promptVersion } from "./prompt-version.js";
+import { promptVersion } from "./runs/assembly/prompt-version.js";
 
 /** Koala fork: the checks service behind the koalaChecks calls. Errors carry an RPC code. */
 export class KoalaCheckError extends Error {

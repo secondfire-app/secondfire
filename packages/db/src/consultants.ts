@@ -6,14 +6,14 @@ import {
   ConsultantToken,
   readKoalaAppearance,
 } from "@rakazo/contracts";
-import { isOwnerRole } from "./billing.js";
-import type { Prisma, PrismaClient } from "./client.js";
+import { isOwnerRole } from "./billing/billing.js";
+import type { Prisma, PrismaClient } from "./database/client.js";
 import { consultantRequestAccount } from "./consultant-request.js";
 import { koalaAccessForBot } from "./koala-access.js";
 import { koalaConsultantAttribution, koalaVisiblePageShares } from "./koala-access-consultants.js";
-import { runAsSystem } from "./row-security.js";
-import { recordSecurityEvent } from "./security-events.js";
-import { requireSpaceOwner } from "./space-members.js";
+import { runAsSystem } from "./database/row-security.js";
+import { recordSecurityEvent } from "./account/security-events.js";
+import { requireSpaceOwner } from "./spaces/space-members.js";
 
 export class ConsultantError extends Error {
   constructor(

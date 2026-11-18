@@ -1,7 +1,7 @@
 import type { BoardEvent } from "@rakazo/contracts";
-import type { PrismaClient } from "./client.js";
+import type { PrismaClient } from "./database/client.js";
 import { koalaTicketCommentWhere, koalaTicketWhere } from "./koala-access-tickets.js";
-import { runAsTenant } from "./row-security.js";
+import { runAsTenant } from "./database/row-security.js";
 
 /** A transient update must not disclose an inaccessible ticket or a private comment's existence. */
 export function koalaUseBoardEventVisible(

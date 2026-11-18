@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
   downloadFile: vi.fn(),
   uploadFile: vi.fn(),
 }));
-vi.mock("../lib/space-rpc", () => {
+vi.mock("../lib/query/space-rpc", () => {
   const rpc = { computer: mocks };
   return { useSpaceRpc: () => rpc };
 });

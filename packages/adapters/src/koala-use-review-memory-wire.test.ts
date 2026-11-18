@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
-import { builtinAgentTools } from "./builtin.tool-definition.js";
+import { builtinAgentTools } from "./tools/builtin.tool-definition.js";
 import { koalaUseCompanyDefinitions } from "./koala-use-definition.js";
-import { parametersFor } from "./pi-runtime-tool-parameters.js";
-import type { ToolHost } from "./pi-runtime-tools.js";
-import { toAgentTools } from "./pi-runtime-tools.js";
+import { parametersFor } from "./runtime/pi/tools/pi-runtime-tool-parameters.js";
+import type { ToolHost } from "./runtime/pi/tools/pi-runtime-tools.js";
+import { toAgentTools } from "./runtime/pi/tools/pi-runtime-tools.js";
 
 const remember = builtinAgentTools.find((tool) => tool.name === "remember")!;
 it("preserves the displayed memory handle, scope and read flag through Pi preparation", () => {

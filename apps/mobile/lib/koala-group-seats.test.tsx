@@ -6,7 +6,7 @@ import { act, createElement, useRef } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GroupSeats } from "../components/group-seats";
+import { GroupSeats } from "../components/thread/header/group-seats";
 import { KoalaAvatar } from "../components/koala-avatar";
 
 type Props = Record<string, unknown> & { children?: ReactNode; style?: unknown };
@@ -47,7 +47,7 @@ vi.mock("react-native-svg", () => {
     Text: element("Text"),
   };
 });
-vi.mock("../lib/native", () => ({
+vi.mock("./native/native", () => ({
   native: { systemTertiaryLabel: "tertiary", fill: "fill" },
   useResolvedAppearance: () => "light",
   useMobileTokens: () => ({ background: "#FFFFFF", foreground: "#141414" }),
@@ -60,8 +60,8 @@ vi.mock("react-native-reanimated", () => ({
   useAnimatedProps: (sample: () => unknown) => sample(),
   cancelAnimation: () => {},
 }));
-vi.mock("./avatar-life", () => ({ useAvatarOnScreen: () => true }));
-vi.mock("./logo-avatar-clock", () => ({ useLogoAvatarClock: () => ({ value: 0 }) }));
+vi.mock("./bots/avatar-life", () => ({ useAvatarOnScreen: () => true }));
+vi.mock("./bots/logo-avatar-clock", () => ({ useLogoAvatarClock: () => ({ value: 0 }) }));
 
 let container: HTMLDivElement;
 let root: Root;

@@ -1,27 +1,27 @@
 import { ModelConnectInputSchema, UNAVAILABLE_SUBSCRIPTION_MESSAGE } from "@rakazo/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { resolveDeploymentModel } from "./deployment-model.js";
-import { buildModelConnectPlaintext, modelCredentialDto } from "./model-connect.js";
-import { serializeModelSecret } from "./model-secret.js";
-import { PiRuntimeCredentialStore } from "./pi-credentials.js";
+import { resolveDeploymentModel } from "./models/deployment-model.js";
+import { buildModelConnectPlaintext, modelCredentialDto } from "./models/model-connect.js";
+import { serializeModelSecret } from "./models/model-secret.js";
+import { PiRuntimeCredentialStore } from "./runtime/pi/models/pi-credentials.js";
 import {
   listPiCatalog,
   probeCatalogProviderModels,
   verifyCatalogProviderApiKey,
-} from "./pi-models.js";
+} from "./runtime/pi/models/pi-models.js";
 import {
   loadProviderOAuth,
   RetiredModelCredentialError,
   resolveModelAuth,
   SUBSCRIPTION_SIGN_IN_PROVIDERS,
-} from "./pi-oauth.js";
+} from "./runtime/pi/models/pi-oauth.js";
 import {
   createOpenAiCompatibleFetch,
   probeOpenAiCompatibleModels,
   verifyOpenAiCompatibleApiKey,
-} from "./pi-openai-compatible-provider.js";
-import { modelsForRequest } from "./pi-runtime-models.js";
-import { resolveVoiceKey } from "./voice-model-connection.js";
+} from "./runtime/pi/models/pi-openai-compatible-provider.js";
+import { modelsForRequest } from "./runtime/pi/pi-runtime-models.js";
+import { resolveVoiceKey } from "./voice/voice-model-connection.js";
 
 const credential = {
   type: "oauth" as const,

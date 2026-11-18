@@ -2,7 +2,7 @@ import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import type { KoalaCheck, KoalaCheckOutcome } from "@rakazo/contracts";
 import { createRoot } from "react-dom/client";
-import { activateUiLocale } from "../../src/lib/i18n";
+import { activateUiLocale } from "../../src/lib/locale/i18n";
 import { KoalaCheckRow } from "../../src/pages/shell/koala-check-row";
 import "../../src/styles.css";
 

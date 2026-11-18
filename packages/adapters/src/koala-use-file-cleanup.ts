@@ -7,7 +7,7 @@ import type {
 import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
-import { toComputerRef } from "./computer-support.js";
+import { toComputerRef } from "./computers/screens/computer-support.js";
 import { koalaUseChatFolder } from "./koala-use-file-folders.js";
 import { koalaUseRemoveProviderFiles } from "./koala-use-provider-paths.js";
 

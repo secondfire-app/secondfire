@@ -16,10 +16,10 @@ vi.mock("@rakazo/ui-web", async (original) => ({
   toast: { success: mocks.success, error: mocks.error },
 }));
 vi.mock("../../components/pages/PageFrame", () => ({ PageFrame: () => <iframe title="page" /> }));
-vi.mock("../../lib/space-rpc", () => ({
+vi.mock("../../lib/query/space-rpc", () => ({
   useSpaceRpc: () => ({ consultantShares: { set: mocks.change } }),
 }));
-vi.mock("../../lib/query", () => ({
+vi.mock("../../lib/query/query", () => ({
   useSpaceQueries: () => ({
     consultantShares: {
       key: () => ["shares"],

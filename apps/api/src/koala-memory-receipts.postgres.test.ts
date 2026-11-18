@@ -6,7 +6,7 @@ import { createDb, runAsSystem, runAsTenant } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "./router.js";
 import { createRouter } from "./router.js";
-import { resolveThreadTarget } from "./thread-target.js";
+import { resolveThreadTarget } from "./threads/thread-target.js";
 
 const enabled = process.env.VERIFY_DATABASE === "1" && process.env.DATABASE_URL;
 (enabled ? describe : describe.skip)("memory receipt API with restricted PostgreSQL", () => {

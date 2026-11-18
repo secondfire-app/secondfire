@@ -2,8 +2,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Dialog, DialogContent, DialogTitle } from "@rakazo/ui-web";
 import { ArrowLeft, Download, FileText, Folder, Upload, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { RpcClient } from "../lib/rpc";
-import { useSpaceRpc } from "../lib/space-rpc";
+import type { RpcClient } from "../lib/query/rpc";
+import { useSpaceRpc } from "../lib/query/space-rpc";
 
 type Entry = Awaited<ReturnType<RpcClient["computer"]["files"]>>[number];
 type Props = { botId: string; shared: boolean; running: boolean; hasControl: boolean };

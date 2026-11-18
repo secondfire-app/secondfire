@@ -20,7 +20,7 @@ vi.mock("./koala-access-data", () => ({
   useKoalaAccessCompany: () => ({ data: state.company }),
   useKoalaAccessActions: () => ({ api: {}, onChanged: async () => {} }),
 }));
-vi.mock("../lib/space-rpc", () => ({
+vi.mock("../lib/query/space-rpc", () => ({
   useSpaceRpc: () => ({ consultantAdmin: { cancelInvites: () => state.cancelInvites() } }),
 }));
 vi.mock("@lingui/react/macro", async (original) => ({

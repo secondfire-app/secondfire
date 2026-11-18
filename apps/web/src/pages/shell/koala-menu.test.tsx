@@ -14,7 +14,7 @@ const context = vi.hoisted(() => ({
   organizations: [] as Array<{ id: string; name: string }>,
 }));
 vi.mock("./koala-chats-data", () => ({ useKoalaChatsContext: () => context.state }));
-vi.mock("../../lib/organizations", () => ({
+vi.mock("../../lib/spaces/organizations", () => ({
   useOrganizations: () => ({ organizations: context.organizations, activeOrganizationId: "o1" }),
 }));
 

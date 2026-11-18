@@ -1,9 +1,20 @@
-import { implement, ORPCError } from "@orpc/server";
 import type { SecretStore } from "@rakazo/adapter-kit";
+import { modelProviderPolicy } from "@rakazo/adapters";
+import { validateStoredModelAuth } from "@rakazo/adapters";
+import { BRAND_NAME } from "@rakazo/contracts/brand";
+import { appliedModelRole } from "@rakazo/db";
+import { guardConsultantRpc } from "../consultant-access.js";
+import { koalaAccessRpcGuard } from "../koala-access-guard.js";
+import { implement, ORPCError } from "@orpc/server";
+import { SecretStoreUnavailableError } from "@rakazo/adapter-kit";
+import type { CatalogReads } from "@rakazo/adapters";
 import {
   allowedModelProviderCatalog,
   applyCodexLiveCatalog,
   applyProviderLiveCatalog,
+  approvedModelCreditCatalogEntry,
+  approvedModelCreditSeesImages,
+  availableModelCreditOfferings,
   CHATGPT_OAUTH_PROVIDER,
   CodexCatalogCache,
   codexLiveCatalogsForSpace,
@@ -13,12 +24,15 @@ import {
   decisionModelCatalog,
   deploymentModelRole,
   findConnectedModelCredential,
+  hasHostedModelCredits,
+  hasReadyModelCredential,
   hiddenCatalogModel,
+  isAutoReviewCheckerConfigured,
   kickModelCredentialRefresh,
   listAvailablePiCatalog,
   McpOAuthBroker,
   modelCredentialAuthKindsForSpace,
-  modelProviderPolicy,
+  modelCreditOfferings,
   offeredCatalog,
   providerCatalogCache,
   providerLiveCatalogsForSpace,
@@ -27,7 +41,7 @@ import {
   scriptedCatalogEntry,
   spaceCanRunCatalogModel,
   validateConnectedModelChoice,
-  validateStoredModelAuth,
+  validateCreditOfferingChoice,
   withLiveModelSettings,
   withXaiSubscriptionModels,
 } from "@rakazo/adapters";
@@ -48,27 +62,23 @@ import {
   modelSupportsRole,
   OPENAI_COMPATIBLE_PROVIDER_ID,
 } from "@rakazo/contracts";
-import { BRAND_NAME } from "@rakazo/contracts/brand";
-import {
-  appliedModelRole,
-  createGroupRepos,
-  createRepos,
-  recordSecurityEvent,
-  runAsTenant,
-} from "@rakazo/db";
-import { createAgentImportServices } from "../agent-import-services.js";
-import { createAgentSkillsService } from "../agent-skills.js";
-import { createBotRemoval } from "../bot-removal.js";
-import { guardConsultantRpc } from "../consultant-access.js";
-import { koalaAccessRpcGuard } from "../koala-access-guard.js";
-import { createMcpServers } from "../mcp-servers.js";
-import { createModelConnector, prepareAllowedThinkingLevels } from "../model-credentials.js";
-import { rosterChangeFor } from "../roster-procedures.js";
+import { createGroupRepos, createRepos, recordSecurityEvent, runAsTenant } from "@rakazo/db";
+import { bestEffort } from "@rakazo/logging";
+import { procedureSecurityEvent } from "../auth/security-audit.js";
+import { createAgentImportServices } from "../bots/agent-import-services.js";
+import { createAgentSkillsService } from "../bots/agent-skills.js";
+import { createBotRemoval } from "../bots/bot-removal.js";
+import { rosterChangeFor } from "../bots/roster-procedures.js";
+import { createTaughtSkillsService } from "../bots/taught-skills.js";
+import { createMcpServers } from "../integrations/mcp-servers.js";
+import { createModelConnector, prepareAllowedThinkingLevels } from "../models/model-credentials.js";
 import type { RouterDeps } from "../router.js";
-import { createRoutineAnnouncer } from "../routines.js";
-import { procedureSecurityEvent } from "../security-audit.js";
-import { spaceChangesFor } from "../space-change-procedures.js";
-import { createTaughtSkillsService } from "../taught-skills.js";
+import { createRoutineAnnouncer } from "../routines/routines.js";
+import { spaceChangesFor } from "../spaces/space-change-procedures.js";
+import {
+  ModelCreditOfferingUnavailableError,
+  UnsupportedThinkingLevelError,
+} from "./model-role-errors.js";
 import { meDto } from "./shared.js";
 
 /**

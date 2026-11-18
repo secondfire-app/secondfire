@@ -1,10 +1,10 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { modelCredentialDto } from "./model-connect.js";
-import { serializeModelSecret } from "./model-secret.js";
-import { PiRuntimeCredentialStore } from "./pi-credentials.js";
-import { listPiCatalog } from "./pi-models.js";
-import { PiOAuthLogins, resolveModelAuth } from "./pi-oauth.js";
-import { PiAgentRuntime } from "./pi-runtime.js";
+import { modelCredentialDto } from "./models/model-connect.js";
+import { serializeModelSecret } from "./models/model-secret.js";
+import { PiRuntimeCredentialStore } from "./runtime/pi/models/pi-credentials.js";
+import { listPiCatalog } from "./runtime/pi/models/pi-models.js";
+import { PiOAuthLogins, resolveModelAuth } from "./runtime/pi/models/pi-oauth.js";
+import { PiAgentRuntime } from "./runtime/pi/pi-runtime.js";
 
 afterEach(() => vi.unstubAllGlobals());
 

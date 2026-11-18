@@ -1,6 +1,6 @@
 import { MessageBlock } from "@rakazo/contracts";
 import { describe, expect, it } from "vitest";
-import { buildApprovalAskBlock } from "./approval-ask.js";
+import { buildApprovalAskBlock } from "./approvals/approval-ask.js";
 
 const email = {
   to: ["alice@example.test", "bob@example.test"],

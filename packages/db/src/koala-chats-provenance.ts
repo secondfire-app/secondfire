@@ -1,6 +1,6 @@
 import type { KoalaChatFeature, MessageBlock } from "@rakazo/contracts";
-import type { Prisma, PrismaClient } from "./client.js";
-import { runAsSystem, runAsSystemInTransaction } from "./row-security.js";
+import type { Prisma, PrismaClient } from "./database/client.js";
+import { runAsSystem, runAsSystemInTransaction } from "./database/row-security.js";
 
 /** Called only after a tool ran successfully or a nonempty context was included in a prompt. */
 export async function koalaRecordChatFeatures(

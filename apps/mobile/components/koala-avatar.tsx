@@ -40,9 +40,9 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from "react-native-svg";
-import { useAvatarOnScreen, usePoke } from "../lib/avatar-life";
-import { useLogoAvatarClock } from "../lib/logo-avatar-clock";
-import { useMobileTokens } from "../lib/native";
+import { useAvatarOnScreen, usePoke } from "../lib/bots/avatar-life";
+import { useLogoAvatarClock } from "../lib/bots/logo-avatar-clock";
+import { useMobileTokens } from "../lib/native/native";
 
 const AnimatedG = Animated.createAnimatedComponent(G);
 /** Below this size nothing moves; only a koala this large breathes at rest. */

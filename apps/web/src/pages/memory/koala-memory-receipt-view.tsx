@@ -3,7 +3,7 @@ import type { Bot, Group, MemoryReceipt } from "@rakazo/contracts";
 import { LogoAvatar } from "@rakazo/ui-web";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
-import type { RpcClient } from "../../lib/rpc";
+import type { RpcClient } from "../../lib/query/rpc";
 import "./koala-memory-receipt-view.css";
 
 export type MemoryReceiptContext = {

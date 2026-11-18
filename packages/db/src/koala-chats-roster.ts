@@ -1,7 +1,7 @@
-import type { PrismaClient } from "./client.js";
+import type { PrismaClient } from "./database/client.js";
 import { koalaVisibleBots, koalaVisibleThreads } from "./koala-access-visibility.js";
-import { runAsSystem, runAsTenant } from "./row-security.js";
-import { readStateFor } from "./thread-reads.js";
+import { runAsSystem, runAsTenant } from "./database/row-security.js";
+import { readStateFor } from "./threads/thread-reads.js";
 
 /** Legacy roster consumers receive the same human chat as the botId-only endpoint. */
 export async function koalaChatRoster<

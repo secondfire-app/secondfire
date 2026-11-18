@@ -18,7 +18,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useKoalaAccessMemoryRefresh } from "../../components/koala-access-live";
 import { KoalaUseOrigin } from "../../components/koala-use-origin";
-import type { RpcClient } from "../../lib/rpc";
+import type { RpcClient } from "../../lib/query/rpc";
 import { MemoryBottomSheet } from "./MemoryBottomSheet";
 import { MemoryMap } from "./MemoryMap";
 import { memoryNeighbors } from "./memory-graph";

@@ -1,7 +1,7 @@
 import { FLEET_TOOL_NAMES } from "@rakazo/contracts";
 import type { KoalaAccessScope, PrismaClient } from "@rakazo/db";
 import { koalaCompanyRole } from "@rakazo/db";
-import { refusal } from "./tool-refusal.js";
+import { refusal } from "./runs/turn/tool-refusal.js";
 
 export const KOALA_COMPANY_MANAGEMENT_TOOLS: ReadonlySet<string> = new Set([
   ...FLEET_TOOL_NAMES,

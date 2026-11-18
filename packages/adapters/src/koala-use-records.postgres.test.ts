@@ -1,10 +1,10 @@
 import { runAsSystem, runAsTenant } from "@rakazo/db";
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { loadAgentScratchpadContext } from "./scratchpad-context.js";
-import { addScratchpadItemFromTool, listScratchpadItemsFromTool } from "./scratchpad-tools.js";
-import { loadAgentTicketContext } from "./ticket-context.js";
-import { commentTicket, createTicket, getTicket, listBoardTickets } from "./ticket-tools.js";
+import { loadAgentScratchpadContext } from "./runtime/context/scratchpad-context.js";
+import { addScratchpadItemFromTool, listScratchpadItemsFromTool } from "./tasks/scratchpad-tools.js";
+import { loadAgentTicketContext } from "./tasks/ticket-context.js";
+import { commentTicket, createTicket, getTicket, listBoardTickets } from "./tasks/ticket-tools.js";
 
 const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
 const NOTE = "Invented private note eucalyptus-481";

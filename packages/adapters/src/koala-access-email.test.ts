@@ -1,16 +1,16 @@
 import { KoalaEmailDraftInputSchema, MessageBlock } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { koalaEmailDraftTools } from "./koala-access-email.js";
-import { redactBlocks } from "./run-messages.js";
+import { redactBlocks } from "./runs/assembly/run-messages.js";
 
-vi.mock("./run-messages.js", async (original) => ({
-  ...(await original<typeof import("./run-messages.js")>()),
+vi.mock("./runs/assembly/run-messages.js", async (original) => ({
+  ...(await original<typeof import("./runs/assembly/run-messages.js")>()),
   publishMessage: vi.fn(async () => ({ id: "draft-message" })),
 }));
 
 describe("Koala draft email, without sending", () => {
   it("publishes a validated text fallback plus card data and never touches a mailbox", async () => {
-    const { publishMessage } = await import("./run-messages.js");
+    const { publishMessage } = await import("./runs/assembly/run-messages.js");
     const send = vi.fn();
     const ctx = {
       deps: { email: { send } },

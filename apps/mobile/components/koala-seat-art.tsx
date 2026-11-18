@@ -1,7 +1,7 @@
 import type { KoalaAppearance } from "@rakazo/contracts";
 import { KOALA_ONLY_AVATARS } from "@rakazo/contracts";
 import { Rect } from "react-native-svg";
-import type { SeatArt } from "./group-seats";
+import type { SeatArt } from "./thread/header/group-seats";
 import { KoalaArtwork } from "./koala-avatar";
 
 export type KoalaSeatMember = {

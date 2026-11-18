@@ -1,7 +1,7 @@
 import { realpath, rm } from "node:fs/promises";
 import path from "node:path";
 import type { AdapterContext, ComputerRef, SandboxProvider } from "@rakazo/adapter-kit";
-import { normalizeWorkspacePath } from "./computer-support.js";
+import { normalizeWorkspacePath } from "./computers/screens/computer-support.js";
 
 export const KOALA_USE_RESOLVER_ERROR =
   "Private file isolation could not verify the computer workspace root. Private requests need a native resolver or Python 3; common requests need the provider realpath tool.";

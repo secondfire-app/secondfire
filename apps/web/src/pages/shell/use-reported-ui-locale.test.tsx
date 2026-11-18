@@ -1,17 +1,14 @@
 // @vitest-environment jsdom
+import { getActiveUiLocale } from "../../lib/locale/i18n";
+import { setUiLocale } from "../../lib/locale/i18n";
+import { signOut } from "../../lib/auth/sign-out";
 import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import {
-  activateUiLocale,
-  getActiveUiLocale,
-  setCatalogLoadersForTests,
-  setUiLocale,
-} from "../../lib/i18n";
-import type { createSpaceRpc } from "../../lib/rpc";
-import { signOut } from "../../lib/sign-out";
-import { UI_LOCALES } from "../../lib/ui-locale";
+import { activateUiLocale, setCatalogLoadersForTests } from "../../lib/locale/i18n";
+import { UI_LOCALES } from "../../lib/locale/ui-locale";
+import type { createSpaceRpc } from "../../lib/query/rpc";
 import { useReportedUiLocale } from "./use-reported-ui-locale";
 
 let container: HTMLDivElement;
@@ -19,10 +16,10 @@ let root: Root;
 const update = vi.fn(async () => ({}));
 const rpc = { preferences: { update } } as unknown as ReturnType<typeof createSpaceRpc>;
 
-vi.mock("../../lib/auth", () => ({
+vi.mock("../../lib/auth/auth", () => ({
   authClient: { signOut: async () => ({ error: null }) },
 }));
-vi.mock("../../lib/call-session", () => ({
+vi.mock("../../lib/calls/call-session", () => ({
   endCallBeforeSignOut: async () => undefined,
   sessionChangedUnderPage: () => false,
   forgetSignedInUser: () => undefined,

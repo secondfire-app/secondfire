@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { Client, escapeIdentifier } from "pg";
-import { provisionRuntimeRole } from "./database-access.js";
-import { deployMigrations } from "./deferred-migrations.js";
+import { provisionRuntimeRole } from "./database/database-access.js";
+import { deployMigrations } from "./database/deferred-migrations.js";
 
 const PREFIX = "koala_access_isolated_";
 

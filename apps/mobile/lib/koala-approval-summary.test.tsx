@@ -16,17 +16,17 @@ vi.mock("react-native", () => ({
   Text: ({ children }: { children?: ReactNode }) => createElement("span", null, children),
   TextInput: () => null,
 }));
-vi.mock("./native", () => ({
+vi.mock("./native/native", () => ({
   native: {},
   useMobileTokens: () => ({}),
   useResolvedAppearance: () => "light",
 }));
-vi.mock("./appearance", () => ({ mobileTokens: () => ({}) }));
-vi.mock("../components/native-action-button", () => ({ NativeActionButton: () => null }));
-vi.mock("../components/native-symbol", () => ({ NativeSymbol: () => null }));
-vi.mock("../components/secret-ask-sheet", () => ({ SecretAskSheet: () => null }));
-vi.mock("../components/vault-item-editor", () => ({ VaultItemEditor: () => null }));
-vi.mock("../components/vault-tile", () => ({ VaultTile: () => null }));
+vi.mock("./appearance/appearance", () => ({ mobileTokens: () => ({}) }));
+vi.mock("../components/native/native-action-button", () => ({ NativeActionButton: () => null }));
+vi.mock("../components/native/native-symbol", () => ({ NativeSymbol: () => null }));
+vi.mock("../components/cards/secret-ask-sheet", () => ({ SecretAskSheet: () => null }));
+vi.mock("../components/vault/vault-item-editor", () => ({ VaultItemEditor: () => null }));
+vi.mock("../components/vault/vault-tile", () => ({ VaultTile: () => null }));
 
 vi.mock("react-native-reanimated", async () => {
   const { View } = await import("react-native");
@@ -44,20 +44,20 @@ vi.mock("@rakazo/chat-ui/native", () => ({
   withBlockMentions: <T,>(blocks: T) => blocks,
 }));
 vi.mock("expo-secure-store", () => ({}));
-vi.mock("./live-notifications", () => ({ resumeLiveNotifications: vi.fn() }));
-vi.mock("./network-cache", () => ({ clearNetworkCache: vi.fn() }));
-vi.mock("./artifact-open", () => ({ openMobileArtifact: vi.fn() }));
-vi.mock("../components/message-caption", () => ({ MessageCaption: () => null }));
-vi.mock("../components/bot-avatar", () => ({ BotAvatar: () => null }));
-vi.mock("../components/AppConnectCard", () => ({ AppConnectCard: () => null }));
-vi.mock("../components/audio-attachment", () => ({ AudioAttachment: () => null }));
-vi.mock("../components/ChoiceCard", () => ({ ChoiceCard: () => null }));
-vi.mock("../components/ImportSetupCard", () => ({ ImportSetupCard: () => null }));
-vi.mock("../components/ComputerCard", () => ({ ComputerCard: () => null }));
-vi.mock("../components/pages/page-card", () => ({ PageCard: () => null }));
+vi.mock("./notifications/live-notifications", () => ({ resumeLiveNotifications: vi.fn() }));
+vi.mock("./api/network-cache", () => ({ clearNetworkCache: vi.fn() }));
+vi.mock("./artifacts/artifact-open", () => ({ openMobileArtifact: vi.fn() }));
+vi.mock("../components/messages/message-caption", () => ({ MessageCaption: () => null }));
+vi.mock("../components/bots/bot-avatar", () => ({ BotAvatar: () => null }));
+vi.mock("../components/cards/AppConnectCard", () => ({ AppConnectCard: () => null }));
+vi.mock("../components/media/audio-attachment", () => ({ AudioAttachment: () => null }));
+vi.mock("../components/cards/ChoiceCard", () => ({ ChoiceCard: () => null }));
+vi.mock("../components/cards/ImportSetupCard", () => ({ ImportSetupCard: () => null }));
+vi.mock("../components/cards/ComputerCard", () => ({ ComputerCard: () => null }));
+vi.mock("./pages/page-card", () => ({ PageCard: () => null }));
 vi.mock("../components/thread/mcp-app-card", () => ({ McpAppCard: () => null }));
-vi.mock("../components/inline-image-attachment", () => ({ InlineImageAttachment: () => null }));
-vi.mock("../components/change-undo", () => ({
+vi.mock("../components/media/inline-image-attachment", () => ({ InlineImageAttachment: () => null }));
+vi.mock("../components/cards/change-undo", () => ({
   ChangeUndo: () => null,
   isUndoableChange: () => false,
 }));

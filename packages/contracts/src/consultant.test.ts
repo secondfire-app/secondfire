@@ -4,7 +4,7 @@ import {
   ConsultantDocumentSchema,
   ConsultantRegistrationSchema,
 } from "./consultant.js";
-import { SharedPageSchema } from "./pages.js";
+import { SharedPageSchema } from "./artifacts/pages.js";
 
 describe("consultant public contracts", () => {
   it("accepts plain text and bounds human comments", () => {

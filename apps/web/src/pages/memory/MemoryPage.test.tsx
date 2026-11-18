@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import type { RpcClient } from "../../lib/rpc";
+import type { RpcClient } from "../../lib/query/rpc";
 import { MemoryPage } from "./MemoryPage";
 
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);

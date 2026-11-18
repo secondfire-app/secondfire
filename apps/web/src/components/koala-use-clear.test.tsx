@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import { ClearConversationDialog } from "../pages/shell/dialogs";
+import { ClearConversationDialog } from "../pages/shell/create-delete-dialogs";
 
 const fixture = vi.hoisted(() => ({ state: null as unknown }));
 vi.mock("../pages/shell/koala-chats-data", () => ({ useKoalaChatsContext: () => fixture.state }));

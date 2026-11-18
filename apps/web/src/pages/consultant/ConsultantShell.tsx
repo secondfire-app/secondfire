@@ -14,10 +14,10 @@ import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { PageLoading } from "../../components/PageLoading";
 import { PageFrame } from "../../components/pages/PageFrame";
-import { authClient } from "../../lib/auth";
-import { usePageDocument } from "../../lib/pages";
-import { QueryUserProvider } from "../../lib/query";
-import { rpc } from "../../lib/rpc";
+import { authClient } from "../../lib/auth/auth";
+import { usePageDocument } from "../../lib/pages/pages";
+import { QueryUserProvider } from "../../lib/query/query";
+import { rpc } from "../../lib/query/rpc";
 import { ConsultantProfile } from "./ConsultantProfile";
 import {
   AuthorAvatar,

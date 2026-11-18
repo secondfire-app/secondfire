@@ -3,7 +3,7 @@ import type { ComposerMention } from "@rakazo/core";
 import { withPersonMentionOptions } from "@rakazo/core";
 import { useMemo } from "react";
 import { useComposerPeople } from "./koala-person-calls";
-import { useComposerMentions } from "./use-composer-mentions";
+import { useComposerMentions } from "./composer/use-composer-mentions";
 
 export function usePersonComposerMentions(
   props: Parameters<typeof useComposerMentions>[0] & {

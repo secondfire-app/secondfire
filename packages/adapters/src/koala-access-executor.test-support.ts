@@ -1,5 +1,5 @@
 import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
-import { createRunExecutor as createExecutor } from "./executor.js";
+import { createRunExecutor as createExecutor } from "./runs/executor/executor.js";
 import { withKoalaFileFixture } from "./koala-use.test-support.js";
 
 /** Existing non-permission unit suites explicitly run as an owner with full access.

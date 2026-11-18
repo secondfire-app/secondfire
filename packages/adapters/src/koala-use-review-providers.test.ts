@@ -3,10 +3,10 @@ import { mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
 import { promisify } from "node:util";
 import type { ComputerRef, SandboxProvider } from "@rakazo/adapter-kit";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ConfiguredSandbox } from "./configured-sandbox.js";
-import { DesktopSandboxProvider } from "./desktop-sandbox.js";
-import { FakeSandboxProvider } from "./fake-sandbox.js";
-import { HostAwareSandbox } from "./host-aware-sandbox.js";
+import { ConfiguredSandbox } from "./computers/sandbox/configured-sandbox.js";
+import { DesktopSandboxProvider } from "./providers/computer/desktop/desktop-sandbox.js";
+import { FakeSandboxProvider } from "./providers/computer/fake/fake-sandbox.js";
+import { HostAwareSandbox } from "./computers/sandbox/host-aware-sandbox.js";
 import { koalaUseResolvePaths } from "./koala-use-files.js";
 
 const context = {

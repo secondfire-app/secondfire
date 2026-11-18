@@ -1,9 +1,9 @@
 import type { PrismaClient, Run } from "@rakazo/db";
 import { MarkdownMemoryStore } from "@rakazo/memory";
-import { toHistory } from "./pi-runtime-history.js";
-import { buildTurnPrompt } from "./run-assembly-context.js";
-import { loadTurnContext, readThreadHistory } from "./run-assembly-history.js";
-import { loadRunRecords } from "./run-assembly-records.js";
+import { toHistory } from "./runtime/pi/pi-runtime-history.js";
+import { buildTurnPrompt } from "./runs/assembly/run-assembly-context.js";
+import { loadTurnContext, readThreadHistory } from "./runs/assembly/run-assembly-history.js";
+import { loadRunRecords } from "./runs/assembly/run-assembly-records.js";
 
 export async function koalaUseSeedWakeSource(
   prisma: PrismaClient,

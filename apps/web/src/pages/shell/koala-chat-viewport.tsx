@@ -1,6 +1,6 @@
 import type { ComponentProps, CSSProperties, RefObject } from "react";
 import { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
-import { useMedia } from "../../lib/pages";
+import { useMedia } from "../../lib/pages/pages";
 import "./koala-chat-viewport.css";
 
 const MobileChatViewport = createContext(false);

@@ -9,7 +9,7 @@ import {
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { MarkdownMemoryStore } from "@rakazo/memory";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { listScratchpadItemsFromTool } from "./scratchpad-tools.js";
+import { listScratchpadItemsFromTool } from "./tasks/scratchpad-tools.js";
 
 const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
 suite("Koala read predicates stay bounded as hidden deposits grow", () => {

@@ -8,8 +8,8 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { KoalaSettingsList } from "./koala-settings-sheet";
 
-vi.mock("../components/PlanUsage", () => ({ useUsageHint: () => "12% used" }));
-vi.mock("../lib/organizations", () => ({
+vi.mock("../components/billing/PlanUsage", () => ({ useUsageHint: () => "12% used" }));
+vi.mock("../lib/spaces/organizations", () => ({
   useOrganizations: () => ({
     organizations: [{ id: "o1", name: "Officine Rossi" }],
     activeOrganizationId: "o1",

@@ -26,24 +26,24 @@ vi.mock("./lib/bootstrap", () => ({
   getLabs: () => [],
   subscribeLabs: () => () => {},
 }));
-vi.mock("./lib/auth", () => ({
+vi.mock("./lib/auth/auth", () => ({
   authClient: { useSession: () => ({ ...fake.session, refetch: vi.fn() }) },
 }));
-vi.mock("./pages/Auth", () => ({
+vi.mock("./pages/auth/Auth", () => ({
   AuthPage: ({ mode }: { mode: string }) => <div>Auth {mode}</div>,
 }));
-vi.mock("./lib/call-session", () => ({ syncCallIdentity: () => {} }));
-vi.mock("./lib/remote-images-preference", () => ({
+vi.mock("./lib/calls/call-session", () => ({ syncCallIdentity: () => {} }));
+vi.mock("./lib/preferences/remote-images-preference", () => ({
   remoteImagesPreference: { use: () => false },
 }));
-vi.mock("./lib/performance", () => ({ markOnce: () => {}, markAfterPaint: () => {} }));
-vi.mock("./lib/rpc", () => ({
+vi.mock("./lib/platform/performance", () => ({ markOnce: () => {}, markAfterPaint: () => {} }));
+vi.mock("./lib/query/rpc", () => ({
   rpc: {
     analytics: { screen: async () => ({ ok: true }) },
     consultant: { status: fake.consultantStatus },
   },
 }));
-vi.mock("./components/SubscriptionGate", () => ({
+vi.mock("./components/billing/SubscriptionGate", () => ({
   SubscriptionGate: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock("./pages/Shell", () => ({ ShellPage: () => <div>Shell</div> }));
@@ -51,15 +51,15 @@ vi.mock("./components/call/CallLayout", async () => {
   const { Outlet } = await import("react-router-dom");
   return { CallLayout: () => <Outlet /> };
 });
-vi.mock("./components/markdown-link-prompt", () => ({
+vi.mock("./components/messages/markdown-link-prompt", () => ({
   MarkdownLinkPrompt: ({ children }: { children: ReactNode }) => children,
 }));
-vi.mock("./pages/Board", () => ({ BoardPage: () => null }));
-vi.mock("./pages/IntegrationSetup", () => ({ IntegrationSetupPage: () => null }));
-vi.mock("./pages/McpOAuthCallback", () => ({ McpOAuthCallbackPage: () => null }));
+vi.mock("./pages/space/Board", () => ({ BoardPage: () => null }));
+vi.mock("./pages/integrations/IntegrationSetup", () => ({ IntegrationSetupPage: () => null }));
+vi.mock("./pages/integrations/McpOAuthCallback", () => ({ McpOAuthCallbackPage: () => null }));
 
 import { App } from "./App";
-import { queryClient } from "./lib/query";
+import { queryClient } from "./lib/query/query";
 
 // The consultant gate is real here: it holds the whole app until it knows who signed in.
 it("reaches the app after a sign-in on the open sign-in page, without a reload", async () => {

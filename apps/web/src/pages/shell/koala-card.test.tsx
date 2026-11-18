@@ -80,7 +80,7 @@ vi.mock("../../lib/bootstrap", () => ({
 const stableRpc = {
   memorySheets: { list: (...args: unknown[]) => rowsContext.list(...args) },
 };
-vi.mock("../../lib/space-rpc", () => ({ useSpaceRpc: () => stableRpc }));
+vi.mock("../../lib/query/space-rpc", () => ({ useSpaceRpc: () => stableRpc }));
 vi.mock("react-router-dom", () => ({ useNavigate: () => rowsContext.navigate }));
 
 const chat = (over: Partial<KoalaChatSummary>): KoalaChatSummary => ({

@@ -1,6 +1,6 @@
 import { ORPCError } from "@orpc/server";
 import { createKoalaChatsService } from "@rakazo/db";
-import { windowCounter } from "../window-counter.js";
+import { windowCounter } from "../http/window-counter.js";
 import type { RouterContext } from "./context.js";
 
 export function koalaChatsRoutes({ authed, deps }: RouterContext) {

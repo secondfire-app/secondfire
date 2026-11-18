@@ -6,8 +6,8 @@ import {
   seedKoalaCompanyMember,
 } from "@rakazo/db/koala-access-fixtures-test-support";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import type { ExecutorDeps } from "./executor-deps.js";
-import { findContinuableRun } from "./run-attempt.js";
+import type { ExecutorDeps } from "./runs/executor/executor-deps.js";
+import { findContinuableRun } from "./runs/lifecycle/run-attempt.js";
 
 const describePostgres =
   process.env.VERIFY_DATABASE && process.env.DATABASE_URL ? describe : describe.skip;

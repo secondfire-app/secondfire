@@ -1,4 +1,4 @@
-import { BOT_COLOR_LIST } from "./bot-avatar.js";
+import { BOT_COLOR_LIST } from "./bots/bot-avatar.js";
 import type { KoalaAppearance } from "./koala-appearance.js";
 import {
   convertKoalaAppearance,

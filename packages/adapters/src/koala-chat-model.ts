@@ -20,8 +20,8 @@ import {
   usableChatModel,
 } from "./koala-chat-model-catalog.js";
 import { isModelProviderAllowed } from "./model-provider-policy.js";
-import type { ModelChoice, ModelCredential } from "./model-selection.js";
-import { runModelChoice } from "./model-selection.js";
+import type { ModelChoice, ModelCredential } from "./models/model-selection.js";
+import { runModelChoice } from "./models/model-selection.js";
 
 export { loadChatModelConnections, nearestChatThinkingLevel } from "./koala-chat-model-catalog.js";
 export class ChatModelUnavailableError extends Error {}

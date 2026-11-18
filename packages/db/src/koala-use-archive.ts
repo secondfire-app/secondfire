@@ -1,6 +1,6 @@
 import type { AccountExportRecord } from "@rakazo/contracts";
 import { KOALA_USE_ARCHIVE_KINDS } from "@rakazo/contracts";
-import type { PrismaClient } from "./client.js";
+import type { PrismaClient } from "./database/client.js";
 
 /** Preserve provenance in bounded batches; content still passes the original tenant exporter. */
 export async function* koalaUseArchiveRecords(

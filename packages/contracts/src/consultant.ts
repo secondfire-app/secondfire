@@ -2,7 +2,7 @@ import { oc } from "@orpc/contract";
 import * as z from "zod";
 import { Id, IsoDate } from "./ids.js";
 import { KoalaAppearanceSchema } from "./koala-appearance.js";
-import { SharedPageSchema } from "./pages.js";
+import { SharedPageSchema } from "./artifacts/pages.js";
 
 /** Koala fork. No upstream resource DTO may cross the consultant boundary. */
 export const ConsultantCommentText = z.string().trim().min(1).max(4000);

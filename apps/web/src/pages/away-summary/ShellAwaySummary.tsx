@@ -1,8 +1,8 @@
 import { useSidebar } from "@rakazo/ui-web";
 import type { NavigateFunction } from "react-router-dom";
 import { useMatch } from "react-router-dom";
-import { useQueryUserId, useSpaceQueries } from "../../lib/query";
-import { useSpaceRpc } from "../../lib/space-rpc";
+import { useQueryUserId, useSpaceQueries } from "../../lib/query/query";
+import { useSpaceRpc } from "../../lib/query/space-rpc";
 import { AwaySummaryCard, AwaySummaryPage, awaySummaryChatPath } from "./AwaySummaryPage";
 import { useAwaySummary } from "./use-away-summary";
 

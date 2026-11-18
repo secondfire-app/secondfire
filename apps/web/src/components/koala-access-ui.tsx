@@ -3,7 +3,7 @@ import { Button, Checkbox, Dialog, DialogContent, DialogTitle, Input } from "@ra
 import { Building2, ChevronDown, Search, Users, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useId, useState } from "react";
-import { errorText } from "../lib/user-error";
+import { errorText } from "../lib/query/user-error";
 
 export const KOALA_ACCESS_CARD =
   "divide-y divide-border overflow-hidden rounded-[14px] border border-border";

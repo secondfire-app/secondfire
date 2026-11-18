@@ -2,9 +2,9 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect, it, vi } from "vitest";
-import type { AgentHomeRecords, StoredHome } from "./home-object-store.js";
-import { ObjectAgentHomeStore } from "./home-object-store.js";
-import { MemoryObjectStorage } from "./object-storage.test-support.js";
+import type { AgentHomeRecords, StoredHome } from "./storage/home-object-store.js";
+import { ObjectAgentHomeStore } from "./storage/home-object-store.js";
+import { MemoryObjectStorage } from "./storage/object-storage.test-support.js";
 
 it("does not upload an unchanged home when the private folder never existed", async () => {
   const directory = await mkdtemp(path.join(tmpdir(), "koala-use-noop-home-"));

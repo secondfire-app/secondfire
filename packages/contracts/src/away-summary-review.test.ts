@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { AwaySummarySchema, isAwaySummaryTrigger } from "./away-summary.js";
-import { RUN_TRIGGERS } from "./runs.js";
+import { RUN_TRIGGERS } from "./runs/runs.js";
 
 const admitted = new Set(["routine", "webhook", "messaging", "bot_message", "spawn", "follow_up"]);
 it.each(RUN_TRIGGERS)("explicitly decides whether %s can enter the personal summary", (trigger) => {

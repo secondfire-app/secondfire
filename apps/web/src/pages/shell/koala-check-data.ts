@@ -8,7 +8,7 @@ import { KOALA_CHECK_LIMIT_REASON } from "@rakazo/contracts";
 import type { QueryClient } from "@tanstack/react-query";
 import { useQuery } from "@tanstack/react-query";
 import { createContext, useContext } from "react";
-import { useSpaceRpc } from "../../lib/space-rpc";
+import { useSpaceRpc } from "../../lib/query/space-rpc";
 
 /** Koala fork: the koalaChecks calls the screen uses, replaceable in tests. */
 export type KoalaChecksClient = {

@@ -2,7 +2,7 @@ import { listPiCatalog } from "@rakazo/adapters";
 import type { Actor, MessageBlock } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { afterEach, expect, it, vi } from "vitest";
-import { assertThreadImageInput } from "./thread-image-admission.js";
+import { assertThreadImageInput } from "./threads/thread-image-admission.js";
 
 afterEach(() => {
   vi.unstubAllEnvs();

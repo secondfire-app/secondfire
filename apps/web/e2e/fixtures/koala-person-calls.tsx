@@ -3,11 +3,11 @@ import { I18nProvider } from "@lingui/react";
 import type { ComponentProps } from "react";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { activateUiLocale } from "../../src/lib/i18n";
-import { MentionPicker } from "../../src/pages/shell/composer-parts";
+import { activateUiLocale } from "../../src/lib/locale/i18n";
+import { MentionPicker } from "../../src/pages/shell/composer/composer-parts";
 import { PersonCallText } from "../../src/pages/shell/koala-person-call-view";
 import { PersonCallsContext } from "../../src/pages/shell/koala-person-calls";
-import { SidebarRoster } from "../../src/pages/shell/sidebar-roster";
+import { SidebarRoster } from "../../src/pages/shell/sidebar/sidebar-roster";
 import "../../src/styles.css";
 
 // Invented space members; the production picker, bubble decoration and sidebar rows.

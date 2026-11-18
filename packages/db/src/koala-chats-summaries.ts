@@ -1,5 +1,5 @@
-import type { Prisma, PrismaClient } from "./client.js";
-import { contentEncryptionOf } from "./content-encryption.js";
+import type { Prisma, PrismaClient } from "./database/client.js";
+import { contentEncryptionOf } from "./encryption/content-encryption.js";
 import type { KoalaAccessScope } from "./koala-access.js";
 
 /**

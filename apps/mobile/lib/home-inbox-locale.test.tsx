@@ -2,8 +2,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { getActiveUiLocale, resetI18nForTests, setUiLocale } from "./i18n";
-import { useHomeInbox } from "./use-home-inbox";
+import { getActiveUiLocale, resetI18nForTests, setUiLocale } from "./i18n/i18n";
+import { useInbox } from "./inbox/use-inbox";
 
 const state = vi.hoisted(() => ({
   rpc: vi.fn(),
@@ -11,30 +11,30 @@ const state = vi.hoisted(() => ({
   generation: 0,
   locale: "de" as string | null,
 }));
-vi.mock("./api", () => ({
+vi.mock("./api/api", () => ({
   currentApiBase: () => "https://example.test",
   selectedSpaceId: () => "space-test",
   rpc: state.rpc,
 }));
-vi.mock("./api-server", () => ({ selectInitialSpace: async () => true }));
-vi.mock("./app-badge", () => ({ appBadgeGeneration: () => 0 }));
-vi.mock("./billing", () => ({ isPaywallShown: () => false }));
-vi.mock("./organizations", () => ({ ensureOrganizations: async () => undefined }));
-vi.mock("./referral", () => ({
+vi.mock("./api/api-server", () => ({ selectInitialSpace: async () => true }));
+vi.mock("./notifications/app-badge", () => ({ appBadgeGeneration: () => 0 }));
+vi.mock("./billing/billing", () => ({ isPaywallShown: () => false }));
+vi.mock("./spaces/organizations", () => ({ ensureOrganizations: async () => undefined }));
+vi.mock("./billing/referral", () => ({
   forgetReferrals: () => undefined,
   rememberReferral: () => undefined,
 }));
-vi.mock("./saved-chats", () => ({ saveInbox: () => undefined }));
-vi.mock("./session", () => ({ currentSessionGeneration: () => state.generation }));
+vi.mock("./inbox/saved-chats", () => ({ saveInbox: () => undefined }));
+vi.mock("./api/session", () => ({ currentSessionGeneration: () => state.generation }));
 vi.mock("expo-router", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("expo-secure-store", () => ({ setItemAsync: vi.fn(async () => undefined) }));
-vi.mock("./ui-direction", () => ({ applyMobileUiDirection: vi.fn() }));
+vi.mock("./i18n/ui-direction", () => ({ applyMobileUiDirection: vi.fn() }));
 
 const host = document.createElement("div");
 let root: ReturnType<typeof createRoot>;
 let load: () => Promise<unknown>;
 function Inbox() {
-  const inbox = useHomeInbox({ current: { busy: false, recoveryId: null } });
+  const inbox = useInbox({ current: { busy: false, recoveryId: null } });
   load = inbox.loadBots;
   return null;
 }

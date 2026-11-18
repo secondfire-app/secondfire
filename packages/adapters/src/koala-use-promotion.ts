@@ -1,8 +1,8 @@
 import type { KoalaUsePromotion, KoalaUsePromotionKind } from "@rakazo/db";
 import { koalaUseApprovedEdit, koalaUsePromote, koalaUseReadPromotion } from "@rakazo/db";
-import type { RunContext } from "./run-context.js";
-import type { ToolCall } from "./run-tool-gate.js";
-import type { ToolRequest } from "./run-tool-request.js";
+import type { RunContext } from "./runs/assembly/run-context.js";
+import type { ToolCall } from "./runs/tools/run-tool-gate.js";
+import type { ToolRequest } from "./runs/tools/run-tool-request.js";
 
 export async function koalaUsePreparePromotion(ctx: RunContext, request: ToolRequest) {
   if (request.name !== "koala_make_common") return undefined;

@@ -2,7 +2,7 @@ import { runAsSystem } from "@rakazo/db";
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { MarkdownMemoryStore } from "@rakazo/memory";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { loadAgentMemoryContext } from "./memory-context.js";
+import { loadAgentMemoryContext } from "./memory/memory-context.js";
 
 const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
 suite("Koala second review: original solo memory prompt", () => {

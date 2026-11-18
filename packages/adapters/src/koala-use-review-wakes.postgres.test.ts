@@ -3,17 +3,17 @@ import { koalaUseOrigin, runAsSystem } from "@rakazo/db";
 import { createKoalaUseFixture } from "@rakazo/db/koala-use-test-support";
 import { MarkdownMemoryStore } from "@rakazo/memory";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { pollCloudAgent } from "./cloud-agent-poll.js";
+import { pollCloudAgent } from "./cloud-agents/cloud-agent-poll.js";
 import {
   koalaUseSeedWakeSource,
   koalaUseSoloWakeProbe,
   koalaUseWakePromptProbe,
 } from "./koala-use-wake-prompt.test-support.js";
-import { pollMediaVideo } from "./media-video-poll.js";
-import { pollPurchase } from "./purchase-poll.js";
+import { pollMediaVideo } from "./media/media-video-poll.js";
+import { pollPurchase } from "./payments/purchase-poll.js";
 
 // Only the remote video result is a double; polling, wake creation and isolation use PostgreSQL.
-vi.mock("./media-generation-tools.js", () => ({
+vi.mock("./media/media-generation-tools.js", () => ({
   MEDIA_JOB_KIND: "media_generation_job",
   generateMediaFromTool: async (input: {
     prisma: {

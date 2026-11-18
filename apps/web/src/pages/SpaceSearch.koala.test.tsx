@@ -11,7 +11,7 @@ vi.mock("@lingui/react/macro", () => ({
   Trans: ({ children }: { children: ReactNode }) => children,
 }));
 
-import { SpaceSearchResults } from "./SpaceSearch";
+import { SpaceSearchResults } from "./space/SpaceSearch";
 
 let root: Root;
 let container: HTMLDivElement;

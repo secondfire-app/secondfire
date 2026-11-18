@@ -17,9 +17,9 @@ import {
   InvalidJudgeVerdictError,
   JudgeToolCallError,
 } from "./koala-check-judge.js";
-import { loadRunMemoryContext } from "./memory-context.js";
-import { editMemory } from "./memory-tools.js";
-import { runIdentityInstruction } from "./run-instructions.prompt.js";
+import { loadRunMemoryContext } from "./memory/memory-context.js";
+import { editMemory } from "./memory/memory-tools.js";
+import { runIdentityInstruction } from "./runs/assembly/run-instructions.prompt.js";
 
 /** Koala fork: one check tried on its agent without tools, then judged by the same model. */
 export const KOALA_CHECK_DRY_RUN_INSTRUCTION =

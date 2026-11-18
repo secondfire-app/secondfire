@@ -16,8 +16,8 @@ import type { Context, Hono, MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { HTTPException } from "hono/http-exception";
 import { CONSULTANT_RPC_PATHS, consultantHttpAllowed } from "./consultant-access.js";
-import { requestBodyLimit } from "./request-body-limit.js";
-import { throttleKey, windowCounter } from "./window-counter.js";
+import { requestBodyLimit } from "./http/request-body-limit.js";
+import { throttleKey, windowCounter } from "./http/window-counter.js";
 
 type Session = Awaited<ReturnType<Auth["api"]["getSession"]>>;
 type ActorSession = { actor: Actor; sessionId: string } | null;
@@ -28,11 +28,13 @@ export function createConsultantBoundary(
   auth: Auth,
   env: { webOrigin: string; passwordAuth?: boolean; breachedPasswordCheck?: boolean },
   clientIp: (c: Context) => string | undefined,
+  readSession: (request: Request, disableRefresh: boolean) => Promise<Session> = (request, disableRefresh) => auth.api.getSession({ headers: request.headers, query: { disableRefresh } }),
 ) {
-  const sessions = new AsyncLocalStorage<{ cache?: WeakMap<Request, Promise<Session>> }>();
-  const fresh = <T>(work: () => Promise<T>) =>
+  const sessions = new AsyncLocalStorage<{ disableRefresh: boolean; cache?: WeakMap<Request, Promise<Session>> }>();
+  const fresh = <T>(work: () => Promise<T>, disableRefresh = false) =>
     withConsultantRequest(() => {
-      const scope = { cache: new WeakMap<Request, Promise<Session>>() } as {
+      const scope = { disableRefresh, cache: new WeakMap<Request, Promise<Session>>() } as {
+        disableRefresh: boolean;
         cache?: WeakMap<Request, Promise<Session>>;
       };
       return sessions.run(scope, async () => {
@@ -51,7 +53,7 @@ export function createConsultantBoundary(
     const cache = sessions.getStore()?.cache;
     let result = cache?.get(request);
     if (!result) {
-      result = auth.api.getSession({ headers: request.headers });
+      result = readSession(request, sessions.getStore()?.disableRefresh ?? false);
       cache?.set(request, result);
     }
     return result;
@@ -132,7 +134,7 @@ export function createConsultantBoundary(
       return found?.actor ?? null;
     },
     // Streams must reauthenticate against fresh data, outside the completed request's memo.
-    recheck: fresh,
+    recheck: <T>(work: () => Promise<T>) => fresh(work, true),
     requestBody: consultantRequestBody,
     exportAuth: {
       consumeAccountExportToken: async (token: string) =>

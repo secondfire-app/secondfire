@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { persistUiLocale, resolveUiLocale, UI_LOCALE_STORAGE_KEY } from "./ui-locale";
+import { persistUiLocale, resolveUiLocale, UI_LOCALE_STORAGE_KEY } from "./locale/ui-locale";
 
 describe("Italian by default", () => {
   it.each(["en-US", "de-DE", null])("ignores browser/device language %s", (language) => {

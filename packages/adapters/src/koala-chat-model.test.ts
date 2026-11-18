@@ -5,9 +5,9 @@ import {
   resolveChatModelPreference,
   validateChatModelChoice,
 } from "./koala-chat-model.js";
-import { selectConfiguredModel } from "./model-roles.js";
-import { providerCatalogCache } from "./pi-live-catalog.js";
-import { catalogProviderProbeBaseUrl, listPiCatalog } from "./pi-models.js";
+import { selectConfiguredModel } from "./models/model-roles.js";
+import { providerCatalogCache } from "./runtime/pi/models/pi-live-catalog.js";
+import { catalogProviderProbeBaseUrl, listPiCatalog } from "./runtime/pi/models/pi-models.js";
 
 const scope = { userId: "person-a", spaceId: "space-a" };
 const model = listPiCatalog().find(

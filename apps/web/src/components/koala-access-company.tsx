@@ -9,7 +9,7 @@ import { Button } from "@rakazo/ui-web";
 import { LockKeyhole, Plus, ShieldPlus } from "lucide-react";
 import type { ComponentType, ReactNode } from "react";
 import { useState } from "react";
-import { useQueryUserId } from "../lib/query";
+import { useQueryUserId } from "../lib/query/query";
 import type { KoalaAccessClient } from "./koala-access-data";
 import { useKoalaAccessActions, useKoalaAccessCompany } from "./koala-access-data";
 import { KoalaAccessTeams } from "./koala-access-teams";

@@ -2,23 +2,23 @@ import type { PrismaClient } from "@rakazo/db";
 import { afterEach, expect, it, vi } from "vitest";
 import { createRunExecutor } from "./koala-access-executor.test-support.js";
 import type * as ChatModelModule from "./koala-chat-model.js";
-import type * as SelectionModule from "./model-selection.js";
+import type * as SelectionModule from "./models/model-selection.js";
 
 const probe = vi.hoisted(() => ({ resolve: vi.fn(), credential: vi.fn() }));
 vi.mock("./koala-chat-model.js", async (original) => ({
   ...(await original<typeof ChatModelModule>()),
   resolveChatModelPreference: probe.resolve,
 }));
-vi.mock("./model-selection.js", async (original) => ({
+vi.mock("./models/model-selection.js", async (original) => ({
   ...(await original<typeof SelectionModule>()),
   findConnectedModelCredential: probe.credential,
 }));
-vi.mock("./model-roles.js", async (original) => ({
-  ...(await original<typeof import("./model-roles.js")>()),
+vi.mock("./models/model-roles.js", async (original) => ({
+  ...(await original<typeof import("./models/model-roles.js")>()),
   resolveMemberMainModel: async () => null,
 }));
-vi.mock("./computer-lifecycle.js", async (original) => ({
-  ...(await original<typeof import("./computer-lifecycle.js")>()),
+vi.mock("./computers/computer-lifecycle.js", async (original) => ({
+  ...(await original<typeof import("./computers/computer-lifecycle.js")>()),
   acquireComputerExecutionLease: async () => null,
   releaseComputerExecutionLease: async () => undefined,
 }));

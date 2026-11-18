@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { Client, escapeIdentifier } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createDb } from "./client.js";
-import { describeRowSecurity } from "./database-access.js";
+import { createDb } from "./database/client.js";
+import { describeRowSecurity } from "./database/database-access.js";
 import { createIsolatedKoalaDatabase } from "./koala-access-isolated-database.test-support.js";
 
 const enabled = process.env.VERIFY_DATABASE === "1" && Boolean(process.env.DATABASE_MIGRATION_URL);

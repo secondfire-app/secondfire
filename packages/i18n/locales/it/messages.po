@@ -63,11 +63,6 @@ msgstr "{0, plural, one {# mese gratis guadagnato} many {# mesi gratis guadagnat
 msgid "{0, plural, one {# free month} other {# free months}}"
 msgstr "{0, plural, one {# mese gratis} many {# mesi gratis} other {# mesi gratis}}"
 
-#. placeholder {0}: models.length
-#: apps/web/src/pages/model-settings/provider-page.tsx
-msgid "{0, plural, one {# model} other {# models}}"
-msgstr "{0, plural, one {# modello} many {# modelli} other {# modelli}}"
-
 #. placeholder {0}: skills.length - shownSkills.length
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 msgid "{0, plural, one {# more} other {# more}}"
@@ -361,10 +356,6 @@ msgstr "{count, plural, one {# foglio collegato} many {# fogli collegati} other 
 #: apps/web/src/pages/shell/message-view.tsx
 msgid "{count, plural, one {# message with {peer}} other {# messages with {peer}}}"
 msgstr "{count, plural, one {# messaggio con {peer}} many {# messaggi con {peer}} other {# messaggi con {peer}}}"
-
-#: apps/mobile/components/model-providers.tsx
-msgid "{count, plural, one {# model} other {# models}}"
-msgstr "{count, plural, one {# modello} many {# modelli} other {# modelli}}"
 
 #: apps/web/src/components/markdown-copy.tsx
 msgid "{count, plural, one {# row} other {# rows}}"
@@ -1119,10 +1110,6 @@ msgstr "Si è aperta una pagina di accesso: inserisci lì questo codice:"
 msgid "A sign-in tab opened at <0>{0}</0>. Enter this code there — this window keeps waiting:"
 msgstr "Si è aperta una scheda di accesso su <0>{0}</0>. Inserisci lì questo codice. Questa finestra resta in attesa:"
 
-#: apps/web/src/pages/model-settings/use-model-settings.ts
-msgid "A subscription credential is stored securely."
-msgstr "Le credenziali dell'abbonamento sono conservate in modo sicuro."
-
 #: apps/web/src/components/koala-access-teams.tsx
 msgid "A team gives the same agents to several people. A person can belong to more than one team."
 msgstr "Un team dà gli stessi agenti a più persone. Una persona può stare in più team."
@@ -1788,10 +1775,6 @@ msgstr "Apri sempre {site}"
 #: apps/web/src/components/SpendingLimitSettings.tsx
 msgid "Amount"
 msgstr "Importo"
-
-#: apps/web/src/lib/model-connection-preflight.ts
-msgid "An API key is stored for this provider, not a subscription sign-in."
-msgstr "Per questo fornitore è salvata una chiave API, non un accesso con abbonamento."
 
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
 msgid "An email sent"
@@ -3952,10 +3935,6 @@ msgstr "Impossibile cambiare dove è disponibile"
 #: apps/web/src/components/pages/PageViewHost.tsx
 msgid "Could not change who can view this page. Try again."
 msgstr "Impossibile cambiare chi può vedere questa pagina. Riprova."
-
-#: apps/web/src/lib/model-connection-preflight.ts
-msgid "Could not check stored credentials."
-msgstr "Impossibile verificare le credenziali salvate."
 
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "Could not check teaching status. Refresh the view to continue."
@@ -6505,10 +6484,6 @@ msgstr "Completa la configurazione"
 #: apps/mobile/app/(settings)/model-connection.tsx
 msgid "Finish signing in in your browser:"
 msgstr "Completa l'accesso nel browser:"
-
-#: apps/web/src/lib/model-connection-preflight.ts
-msgid "Finish subscription sign-in, then test again."
-msgstr "Completa l'accesso con abbonamento, poi riprova."
 
 #: apps/mobile/components/thread/special-message-card.tsx
 #: apps/web/src/components/CloudAgentCard.tsx
@@ -10557,10 +10532,6 @@ msgstr "Togliere la chat a {0}?"
 msgid "Remove webhook"
 msgstr "Rimuovi webhook"
 
-#: apps/web/src/pages/ScratchpadSection.tsx
-msgid "Removed, but list refresh failed"
-msgstr "Rimosso, ma l'elenco non si è aggiornato"
-
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/mobile/app/(settings)/plugin.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
@@ -10684,11 +10655,6 @@ msgstr "Rispondi a {replyTo}"
 #: apps/web/src/pages/consultant/ConsultantViews.tsx
 msgid "Reply to the consultant"
 msgstr "Rispondi al consulente"
-
-#. placeholder {0}: replyNameRef.current
-#: apps/web/src/pages/shell/composer.tsx
-msgid "Replying to {0}"
-msgstr "In risposta a {0}"
 
 #: apps/web/src/pages/routine-editor/trigger-cards.tsx
 msgid "Report unchanged checks"
@@ -11206,10 +11172,6 @@ msgstr "{name} salvato in locale"
 #: apps/web/src/pages/shell/koala-check-dialog.tsx
 msgid "Saved in the checks of {name}"
 msgstr "Salvato nei controlli di {name}"
-
-#: apps/web/src/pages/ScratchpadSection.tsx
-msgid "Saved, but list refresh failed"
-msgstr "Salvato, ma l'elenco non si è aggiornato"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -11985,10 +11947,6 @@ msgstr "Accedi al tuo account, poi collega questo fornitore nelle impostazioni"
 #: apps/web/src/components/PasskeySignIn.tsx
 msgid "Sign in with passkey"
 msgstr "Accedi con passkey"
-
-#: apps/web/src/lib/model-connection-preflight.ts
-msgid "Sign in with the subscription, or test the API key instead."
-msgstr "Accedi con l'abbonamento oppure prova la chiave API."
 
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/app/paywall.tsx
@@ -13384,10 +13342,6 @@ msgstr "Elimina definitivamente tutti i messaggi e ferma il lavoro in corso. La 
 msgid "This provider cannot be tested without saving."
 msgstr "Questo fornitore può essere provato solo dopo il salvataggio."
 
-#: apps/web/src/lib/model-connection-preflight.ts
-msgid "This provider is not connected yet."
-msgstr "Questo fornitore non è ancora collegato."
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
 msgid "This provider or connection type is not allowed. Connect an allowed provider in Settings."
@@ -13759,10 +13713,6 @@ msgstr "Prova non riuscita"
 #: apps/web/src/pages/shell/koala-check-row.tsx
 msgid "Try failed, <0/>"
 msgstr "Prova non riuscita, <0/>"
-
-#: apps/web/src/lib/model-connection-preflight.ts
-msgid "Try the test again."
-msgstr "Ripeti la prova."
 
 #: apps/web/src/pages/shell/koala-check-row.tsx
 msgid "Trying"

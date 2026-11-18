@@ -7,9 +7,9 @@ import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { NavigateFunction } from "react-router-dom";
 import { useMatch, useSearchParams } from "react-router-dom";
-import { PAGE_PARAM } from "../../lib/pages";
-import { useSpaceQueries } from "../../lib/query";
-import { useSpaceRpc } from "../../lib/space-rpc";
+import { PAGE_PARAM } from "../../lib/pages/pages";
+import { useSpaceQueries } from "../../lib/query/query";
+import { useSpaceRpc } from "../../lib/query/space-rpc";
 import { ConsultantConversationChoice, useConversationSelection } from "./ConsultantConversations";
 import {
   ConsultantInvitationLinks,

@@ -10,14 +10,14 @@ import type {
 import { foldPeerReplies } from "@rakazo/core";
 import { useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { dictation } from "../../src/lib/dictation";
-import { activateUiLocale } from "../../src/lib/i18n";
-import { rpc } from "../../src/lib/rpc";
-import { ChatHeader } from "../../src/pages/shell/chat-header";
-import { Composer } from "../../src/pages/shell/composer";
+import { dictation } from "../../src/lib/calls/dictation";
+import { activateUiLocale } from "../../src/lib/locale/i18n";
+import { rpc } from "../../src/lib/query/rpc";
+import { ChatHeader } from "../../src/pages/shell/chat/chat-header";
+import { Composer } from "../../src/pages/shell/composer/composer";
 import { KoalaChatViewport } from "../../src/pages/shell/koala-chat-viewport";
 import { ComposerModelPickerView } from "../../src/pages/shell/koala-composer-model";
-import { Transcript } from "../../src/pages/shell/transcript";
+import { Transcript } from "../../src/pages/shell/chat/transcript";
 import "../../src/styles.css";
 
 // Invented data, actual composer and picker. No backend or provider is contacted.

@@ -7,10 +7,10 @@ import { ConsultantGate } from "./ConsultantShell";
 
 const { query } = vi.hoisted(() => ({ query: vi.fn() }));
 vi.mock("@tanstack/react-query", () => ({ useQuery: query, useQueryClient: vi.fn() }));
-vi.mock("../../lib/rpc", () => ({ rpc: { consultant: { status: vi.fn() } } }));
-vi.mock("../../lib/auth", () => ({ authClient: { signOut: vi.fn() } }));
-vi.mock("../../lib/pages", () => ({ usePageDocument: vi.fn() }));
-vi.mock("../../lib/query", () => ({
+vi.mock("../../lib/query/rpc", () => ({ rpc: { consultant: { status: vi.fn() } } }));
+vi.mock("../../lib/auth/auth", () => ({ authClient: { signOut: vi.fn() } }));
+vi.mock("../../lib/pages/pages", () => ({ usePageDocument: vi.fn() }));
+vi.mock("../../lib/query/query", () => ({
   QueryUserProvider: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock("../../components/pages/PageFrame", () => ({ PageFrame: () => null }));

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it } from "vitest";
-import { activateUiLocale, resetI18nForTests } from "./i18n";
-import { authErrorText, errorText } from "./user-error";
+import { activateUiLocale, resetI18nForTests } from "./locale/i18n";
+import { authErrorText, errorText } from "./query/user-error";
 
 afterEach(() => resetI18nForTests());
 

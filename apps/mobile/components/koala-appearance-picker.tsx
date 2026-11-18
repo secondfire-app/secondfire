@@ -14,8 +14,8 @@ import { botLookState } from "@rakazo/core";
 import { koalaAppearanceLabels } from "@rakazo/i18n/koala-appearance";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { useMobileTokens } from "../lib/native";
-import { BotAvatar } from "./bot-avatar";
+import { useMobileTokens } from "../lib/native/native";
+import { BotAvatar } from "./bots/bot-avatar";
 
 /** Native counterpart of the web choice: ears, nose, fur and color, with «A sorpresa». */
 export function KoalaAppearancePicker({
