@@ -323,3 +323,4 @@ Parole dell'owner: «Ok procedi a fare tutto dammi la coda le % e lo Stato di av
 ## 17/11/2026 notte — Catalogo dei modelli installato
 
 Costruito dalla chat Codex dell'owner, riletto, corretto una volta, verificato e installato da chi guida. Per Grok l'elenco dei modelli viene chiesto all'abbonamento di ogni persona e si aggiorna da solo. Prova con un account Grok vero affidata all'owner.
+- 18/11 01:15 — Aspetto v2: correzioni dei gruppi 2-3 e unione del koala definitivo consegnate (`054208064`); unito il catalogo dei modelli (`81c4357bb`); verifica completa in corso. Leonardo passato a Opus per il limite Fable.
