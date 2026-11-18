@@ -3276,6 +3276,145 @@ button[data-koala-card-row]:focus-visible {
   display: none;
 }
 
+/* «Mentre non c'eri» (AwaySummaryPage.tsx; comparison v3, point F), on every screen: a round key
+   back on the left and the title 17 semibold in the middle, as the other pages, the period under
+   it in grey; each group's rows in a white group, radius 18, under its small grey title. A row 64
+   tall: the agent's koala at 44, its name 17 semibold and a grey line 15 under it; what waits for
+   the person says «Serve una risposta» and ends with an arrow, the rest with its time. The rules
+   outweigh away-summary.css, which the page loads later. */
+section[data-koala-away-page] {
+  background: var(--koala-groups);
+}
+section[data-koala-away-page] [data-koala-away-head] {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 8px;
+  height: auto;
+  padding: 14px 16px 4px;
+  border-bottom: 0;
+}
+section[data-koala-away-page] [data-koala-away-head] > [data-koala-glass="round"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: static;
+  padding: 0;
+}
+section[data-koala-away-page] [data-koala-away-head] > h1 {
+  grid-column: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+section[data-koala-away-page] [data-koala-away-period="desktop"] {
+  display: none;
+}
+section[data-koala-away-page] [data-koala-away-period="mobile"] {
+  display: block;
+  margin: 0 0 6px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--koala-text-2);
+}
+section[data-koala-away-page] [data-koala-away-content] {
+  max-width: 640px;
+  margin-inline: auto;
+  padding: 0 16px 24px;
+}
+section[data-koala-away-page] [data-koala-away-group] + [data-koala-away-group] {
+  margin-top: 0;
+}
+section[data-koala-away-page] [data-koala-away-group] > h2 {
+  margin: 0;
+  padding: 18px 16px 7px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--koala-text-2);
+}
+section[data-koala-away-page] [data-koala-away-group] > h2 > span {
+  color: var(--koala-text-2);
+}
+[data-koala-away-rows] {
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--koala-card);
+}
+[data-koala-away-rows] > [data-away-row] {
+  align-items: center;
+  height: auto;
+  min-height: 64px;
+  gap: 13px;
+  padding: 10px 14px 10px 16px;
+  border-radius: 0;
+}
+[data-koala-away-rows] > [data-away-row] + [data-away-row]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline: 73px 0;
+  height: 0.5px;
+  background: var(--koala-hairline);
+}
+[data-koala-away-rows] > [data-away-row]:hover {
+  background: transparent;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-koala-away-rows] > [data-away-row]:hover {
+    background: var(--koala-row-pressed);
+  }
+}
+[data-koala-away-rows] > [data-away-row]:active {
+  background: var(--koala-row-pressed);
+}
+[data-koala-away-rows] [data-koala-away-avatar] {
+  width: 44px;
+  height: 44px;
+}
+[data-koala-away-rows] [data-away-row] .away-row-title {
+  gap: 6px;
+  font-size: 17px;
+  line-height: 22px;
+}
+[data-koala-away-rows] [data-away-row] .away-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+[data-koala-away-rows] [data-away-row] .away-task {
+  font-size: 15px;
+  color: var(--koala-text-2);
+}
+[data-koala-away-rows] [data-away-row] .away-preview,
+[data-koala-away-rows] [data-koala-away-need] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--koala-text-2);
+}
+[data-koala-away-rows] [data-away-row] .away-time {
+  font-size: 13px;
+  line-height: 22px;
+  color: var(--koala-time);
+}
+[data-koala-away-row-arrow] {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--koala-text-3);
+  opacity: 0.7;
+}
+
 /* --- 12. A wide screen: the list column ------------------------------------------------------ */
 /* The column of the first look on the grey of the groups, with the phone's pieces as glass: at
    the top, 14 from the edges, the company's capsule (it opens the account and the settings, so

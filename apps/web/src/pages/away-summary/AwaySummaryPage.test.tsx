@@ -176,3 +176,24 @@ it("leaves the preview blank when the server reports no response attachment", as
   ]);
   expect(container.querySelector(".away-preview")?.textContent).toBe("");
 });
+
+// Leonardo's comparison v3, point F: the page in the second look. A round key back and the title
+// in the middle; what waits for the person is a row with the agent's koala, its name, «Needs an
+// answer» and an arrow, with no time; finished work keeps its task, its answer and its time.
+it("draws a request waiting for the person as the agent's name, «Needs an answer» and an arrow", async () => {
+  const { container } = await render([row(1, "waiting"), row(2)]);
+  const back = container.querySelector<HTMLButtonElement>('button[aria-label="Back to the list"]');
+  expect(back?.getAttribute("data-koala-glass")).toBe("round");
+  const waiting = container.querySelector<HTMLElement>('[data-away-row="r1"]')!;
+  expect(waiting.querySelector(".away-name")?.textContent).toBe("Legale");
+  expect(waiting.querySelector("[data-koala-away-need]")?.textContent).toBe("Needs an answer");
+  expect(waiting.querySelector("[data-koala-away-row-arrow]")).not.toBeNull();
+  expect(waiting.querySelector("time")).toBeNull();
+  expect(waiting.textContent).not.toContain("Compito 1");
+  const done = container.querySelector<HTMLElement>('[data-away-row="r2"]')!;
+  expect(done.querySelector(".away-task")?.textContent).toBe("Compito 2");
+  expect(done.querySelector("time")).not.toBeNull();
+  expect(done.querySelector("[data-koala-away-row-arrow]")).toBeNull();
+  // Each group's rows sit together in one white group, under the group's title.
+  expect(container.querySelectorAll(".away-group [data-koala-away-rows]")).toHaveLength(2);
+});

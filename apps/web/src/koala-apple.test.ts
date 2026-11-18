@@ -154,6 +154,32 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     "data-koala-memory-text",
     "[data-koala-memory-text]",
   ],
+  // «Mentre non c'eri» in the second look (comparison v3, point F).
+  [
+    "apps/web/src/pages/away-summary/AwaySummaryPage.tsx",
+    "data-koala-away-page",
+    "[data-koala-away-page]",
+  ],
+  [
+    "apps/web/src/pages/away-summary/AwaySummaryPage.tsx",
+    "data-koala-away-head",
+    "[data-koala-away-head]",
+  ],
+  [
+    "apps/web/src/pages/away-summary/AwaySummaryPage.tsx",
+    "data-koala-away-rows",
+    "[data-koala-away-rows]",
+  ],
+  [
+    "apps/web/src/pages/away-summary/AwaySummaryPage.tsx",
+    "data-koala-away-need",
+    "[data-koala-away-need]",
+  ],
+  [
+    "apps/web/src/pages/away-summary/AwaySummaryPage.tsx",
+    "data-koala-away-row-arrow",
+    "[data-koala-away-row-arrow]",
+  ],
   // An agent waiting for the person (decision G).
   [
     "apps/web/src/pages/shell/sidebar-roster.tsx",
