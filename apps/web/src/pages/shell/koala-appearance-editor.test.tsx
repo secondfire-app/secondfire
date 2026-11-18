@@ -311,17 +311,21 @@ describe("Koala appearance editor", () => {
     expect(button("Color: Green").getAttribute("aria-disabled")).toBeNull();
     expect(document.body.textContent).not.toContain("Colors turned off");
   });
-  it("returns to light fur and says so when medium fur is asked with a color it does not allow", async () => {
+  it("turns medium fur off with a color it does not allow, with the reason, in that color", async () => {
     await render("#00C972");
     await click("Customize bot avatar");
+    const medium = button("Fur: Medium");
+    // Comparison, point 6: the tile shows the chosen color and is turned off, like a color.
+    expect(medium.getAttribute("aria-disabled")).toBe("true");
+    expect(medium.title).toBe("Not available with this color");
+    expect(medium.querySelector("svg")?.getAttribute("data-color")?.toLowerCase()).toBe("#00c972");
+    const reason = document.getElementById(medium.getAttribute("aria-describedby")!);
+    expect(reason?.textContent).toBe("Medium fur is not available with this color.");
     await click("Fur: Medium");
     expect(button("Fur: Light").getAttribute("aria-pressed")).toBe("true");
-    expect(document.querySelector('[role="status"]')?.textContent).toBe(
-      "Medium fur is not available with this color, so the fur is light again.",
-    );
-    expect(button("Color: Green").getAttribute("aria-pressed")).toBe("true");
-    await click("Ears: Round");
+    expect(medium.getAttribute("aria-pressed")).toBe("false");
     expect(document.querySelector('[role="status"]')).toBeNull();
+    await click("Ears: Round");
     await click("Save");
     expect(changed).toHaveBeenLastCalledWith("#00C972", "rakazo", {
       ears: "classiche",

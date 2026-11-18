@@ -16,7 +16,7 @@ import { botLookState } from "@rakazo/core";
 import { koalaAppearanceLabels } from "@rakazo/i18n/koala-appearance";
 import { LogoAvatar } from "@rakazo/ui-web";
 import { Dices } from "lucide-react";
-import { useId, useState } from "react";
+import { useId } from "react";
 
 /**
  * The content of the choice: ears, nose, fur and color. Each tile previews one replacement
@@ -42,15 +42,13 @@ export function BotLookPicker({
   const { photo, color } = botLookState(value);
   const labels = koalaAppearanceLabels();
   const reasonId = useId();
-  // Shown after asking for medium fur with a color it does not allow; any other choice clears it.
-  const [furRefused, setFurRefused] = useState(false);
+  const furReasonId = useId();
   // A look this version does not know is shown, and saved, as the starting koala.
   const shown = koalaAppearanceForColor(convertKoalaAppearance(koalaAppearance), color);
   const choose = (appearance: KoalaAppearance) => {
-    const allowed = koalaAppearanceForColor(appearance, color);
-    setFurRefused(allowed !== appearance);
-    onAppearanceChange?.(allowed);
+    onAppearanceChange?.(koalaAppearanceForColor(appearance, color));
   };
+  const furRefused = KOALA_FURS.some((fur) => !koalaFurAllowsColor(fur, color));
   const tile = (appearance: KoalaAppearance) => (
     <LogoAvatar
       avatarValue={color}
@@ -90,29 +88,33 @@ export function BotLookPicker({
             ))}
           </Row>
           <Row legend={<Trans>Fur</Trans>}>
-            {KOALA_FURS.map((fur) => (
-              <ShapeChoice
-                key={fur}
-                label={t`Fur: ${labels.furs[fur]}`}
-                selected={fur === shown.fur}
-                onClick={() => choose({ ...koalaAppearance, fur })}
-              >
-                {/* The tile shows the fur asked for even when the color will refuse it. */}
-                <LogoAvatar
-                  avatarValue={koalaFurAllowsColor(fur, color) ? color : undefined}
-                  identity={koalaFurAllowsColor(fur, color) ? identity : undefined}
-                  koalaAppearance={{ ...shown, fur }}
-                  size={48}
-                  motion={false}
-                  tile
-                />
-              </ShapeChoice>
-            ))}
+            {KOALA_FURS.map((fur) => {
+              // A fur that does not allow the chosen color shows that color, turned off like a
+              // color is, and cannot be chosen (comparison, point 6).
+              const refused = !koalaFurAllowsColor(fur, color);
+              return (
+                <ShapeChoice
+                  key={fur}
+                  label={t`Fur: ${labels.furs[fur]}`}
+                  selected={fur === shown.fur}
+                  refused={
+                    refused
+                      ? { title: t`Not available with this color`, by: furReasonId }
+                      : undefined
+                  }
+                  onClick={() => {
+                    if (!refused) choose({ ...shown, fur });
+                  }}
+                >
+                  {tile({ ...shown, fur })}
+                </ShapeChoice>
+              );
+            })}
             {furRefused ? (
-              <p role="status" className="basis-full text-label text-muted-foreground">
-                <Trans>
-                  Medium fur is not available with this color, so the fur is light again.
-                </Trans>
+              // Read by assistive technology and shown as the tile's title: a visible line would
+              // push the colours under «Create» (comparison, point 5).
+              <p id={furReasonId} className="sr-only">
+                <Trans>Medium fur is not available with this color.</Trans>
               </p>
             ) : null}
           </Row>
@@ -136,7 +138,6 @@ export function BotLookPicker({
               title={blocked ? t`Not available on medium fur` : name}
               onClick={() => {
                 if (blocked) return;
-                setFurRefused(false);
                 onChange(option.hex);
               }}
               className="group flex size-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring aria-disabled:cursor-not-allowed"
@@ -194,11 +195,14 @@ function Row({ legend, children }: { legend: React.ReactNode; children: React.Re
 function ShapeChoice({
   label,
   selected,
+  refused,
   onClick,
   children,
 }: {
   label: string;
   selected: boolean;
+  /** Turned off, with why: a title and the id of the line that says it. */
+  refused?: { title: string; by: string };
   onClick: () => void;
   children: React.ReactNode;
 }) {
@@ -207,9 +211,11 @@ function ShapeChoice({
       type="button"
       aria-label={label}
       aria-pressed={selected}
-      title={label}
+      aria-disabled={refused ? true : undefined}
+      aria-describedby={refused?.by}
+      title={refused?.title ?? label}
       onClick={onClick}
-      className="flex size-[60px] items-center justify-center rounded-[18px] border border-border bg-card outline-offset-2 aria-pressed:border-foreground aria-pressed:outline-2 aria-pressed:outline-foreground focus-visible:ring-2 focus-visible:ring-ring"
+      className="flex size-[60px] items-center justify-center rounded-[18px] border border-border bg-card outline-offset-2 aria-pressed:border-foreground aria-pressed:outline-2 aria-pressed:outline-foreground focus-visible:ring-2 focus-visible:ring-ring aria-disabled:cursor-not-allowed aria-disabled:opacity-[0.22]"
     >
       {children}
     </button>

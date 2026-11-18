@@ -8001,9 +8001,12 @@ msgid "Medium"
 msgstr "中間"
 
 #: apps/mobile/components/koala-appearance-picker.tsx
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
 msgid "Medium fur is not available with this color, so the fur is light again."
 msgstr "この色では中間の毛を選べないため、毛は明るい色に戻りました。"
+
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Medium fur is not available with this color."
+msgstr "この色では中間の毛は選べません。"
 
 #: apps/mobile/lib/identity-display.ts
 #: apps/web/src/components/koala-access-company.tsx
@@ -9019,6 +9022,10 @@ msgstr "追加されなかったもの: {list}"
 #: apps/web/src/pages/shell/koala-appearance-picker.tsx
 msgid "Not available on medium fur"
 msgstr "中間の毛では選べません"
+
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Not available with this color"
+msgstr "この色では選べません"
 
 #: apps/web/src/components/McpServerHealthLine.tsx
 msgid "Not checked yet"

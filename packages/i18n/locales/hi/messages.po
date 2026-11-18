@@ -8001,9 +8001,12 @@ msgid "Medium"
 msgstr "मध्यम"
 
 #: apps/mobile/components/koala-appearance-picker.tsx
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
 msgid "Medium fur is not available with this color, so the fur is light again."
 msgstr "इस रंग के साथ मध्यम फर उपलब्ध नहीं है, इसलिए फर फिर से हल्का हो गया है।"
+
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Medium fur is not available with this color."
+msgstr "इस रंग के साथ मध्यम फर उपलब्ध नहीं है।"
 
 #: apps/mobile/lib/identity-display.ts
 #: apps/web/src/components/koala-access-company.tsx
@@ -9019,6 +9022,10 @@ msgstr "नहीं जोड़े गए: {list}"
 #: apps/web/src/pages/shell/koala-appearance-picker.tsx
 msgid "Not available on medium fur"
 msgstr "मध्यम फर पर उपलब्ध नहीं"
+
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Not available with this color"
+msgstr "इस रंग के साथ उपलब्ध नहीं"
 
 #: apps/web/src/components/McpServerHealthLine.tsx
 msgid "Not checked yet"

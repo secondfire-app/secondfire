@@ -8001,9 +8001,12 @@ msgid "Medium"
 msgstr "Middel"
 
 #: apps/mobile/components/koala-appearance-picker.tsx
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
 msgid "Medium fur is not available with this color, so the fur is light again."
 msgstr "De vacht Middel is niet beschikbaar met deze kleur, dus de vacht is weer licht."
+
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Medium fur is not available with this color."
+msgstr "De vacht Middel is niet beschikbaar met deze kleur."
 
 #: apps/mobile/lib/identity-display.ts
 #: apps/web/src/components/koala-access-company.tsx
@@ -9019,6 +9022,10 @@ msgstr "Niet toegevoegd: {list}"
 #: apps/web/src/pages/shell/koala-appearance-picker.tsx
 msgid "Not available on medium fur"
 msgstr "Niet beschikbaar bij de vacht Middel"
+
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Not available with this color"
+msgstr "Niet beschikbaar met deze kleur"
 
 #: apps/web/src/components/McpServerHealthLine.tsx
 msgid "Not checked yet"

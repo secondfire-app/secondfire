@@ -8001,9 +8001,12 @@ msgid "Medium"
 msgstr "בינונית"
 
 #: apps/mobile/components/koala-appearance-picker.tsx
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
 msgid "Medium fur is not available with this color, so the fur is light again."
 msgstr "פרווה בינונית אינה זמינה עם הצבע הזה, ולכן הפרווה חזרה להיות בהירה."
+
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Medium fur is not available with this color."
+msgstr "פרווה בינונית אינה זמינה בצבע הזה."
 
 #: apps/mobile/lib/identity-display.ts
 #: apps/web/src/components/koala-access-company.tsx
@@ -9019,6 +9022,10 @@ msgstr "לא נוספו: {list}"
 #: apps/web/src/pages/shell/koala-appearance-picker.tsx
 msgid "Not available on medium fur"
 msgstr "לא זמין עם פרווה בינונית"
+
+#: apps/web/src/pages/shell/koala-appearance-picker.tsx
+msgid "Not available with this color"
+msgstr "לא זמין בצבע הזה"
 
 #: apps/web/src/components/McpServerHealthLine.tsx
 msgid "Not checked yet"
