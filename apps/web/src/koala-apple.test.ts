@@ -851,6 +851,14 @@ describe("koala-apple.css, Leonardo's comparison of the second look", () => {
     expect(look).toContain("--koala-time: #8e8e93;");
   });
 
+  it("4. writes an activity's state in the grey of its time, never green", () => {
+    for (const piece of ["when", "state"]) {
+      expect(look).toMatch(
+        new RegExp(`\\[data-koala-activity-${piece}\\] \\{[^}]*color: var\\(--koala-time\\);`),
+      );
+    }
+  });
+
   it("5. fits the new-agent sheet: titles 10 and 5, a wide window at most the screen less 52", () => {
     expect(look).toMatch(
       /\[data-koala-new-agent\] \[data-testid="koala-look-rows"\] > fieldset \{[^}]*margin-block: 10px 0;/,

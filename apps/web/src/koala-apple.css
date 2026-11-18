@@ -2430,18 +2430,21 @@ button[data-koala-card-row]:focus-visible {
   font-weight: 600;
   color: var(--foreground);
 }
+/* The time and the state («Fatto», «In corso»…) are the grey of a time, 13: colour is only
+   on the koala, the bubble of who writes and the send key (comparison, point 4). */
 [data-koala-activity-when] {
   grid-area: when;
   justify-self: end;
   font-size: 13px;
   line-height: 18px;
-  color: var(--koala-text-2);
+  color: var(--koala-time);
 }
 [data-koala-activity-state] {
   grid-area: state;
   justify-self: end;
   font-size: 13px;
   line-height: 18px;
+  color: var(--koala-time);
 }
 /* What waits for the person, and the chats not yet read, carry the dot. */
 [data-koala-activity-section="attention"] [data-koala-activity-row]::after,
