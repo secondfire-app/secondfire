@@ -9793,10 +9793,6 @@ msgstr "Lo verán quienes puedan leer el chat {0}."
 msgid "People with full access, the owner and administrators can read agent activity. People with limited access can read it only when their access includes activity."
 msgstr "Las personas con acceso completo, el titular y los administradores pueden leer la actividad del agente. Las personas con acceso limitado solo pueden leerla si su acceso incluye la actividad."
 
-#: apps/web/src/components/koala-access-create.tsx
-msgid "People, teams, privacy"
-msgstr "People, teams, privacy"
-
 #: apps/mobile/app/bot-settings.tsx
 msgid "Permissions"
 msgstr "Permisos"
@@ -9993,7 +9989,6 @@ msgstr "Prioridad"
 
 #: apps/mobile/app/paywall.tsx
 #: apps/web/src/components/koala-access-company.tsx
-#: apps/web/src/components/koala-access-create.tsx
 msgid "Privacy"
 msgstr "Privacidad"
 
@@ -12733,10 +12728,6 @@ msgstr "Teams"
 #: apps/web/src/pages/RoutineList.tsx
 msgid "Teams message"
 msgstr "Mensaje de Teams"
-
-#: apps/web/src/components/koala-access-create.tsx
-msgid "Teams, privacy"
-msgstr "Teams, privacy"
 
 #: apps/mobile/components/run-error-sheet.tsx
 msgid "Technical details"

@@ -36,7 +36,7 @@ export function KoalaAccessCreationCommand({ children }: { children: ReactNode }
 export function KoalaCompanyMenuItem({ onOpen }: { onOpen: () => void }) {
   const company = useKoalaAccessCompany();
   if (!company.data?.me.shared) return null;
-  const { canManageTeams, ledTeamIds } = company.data.me;
+  // Comparison v3, ritocco 24: only «Azienda»; the list of its pages was cut short in the menu.
   return (
     <Button
       variant="ghost"
@@ -46,15 +46,6 @@ export function KoalaCompanyMenuItem({ onOpen }: { onOpen: () => void }) {
     >
       <Building2 className="text-muted-foreground" strokeWidth={1.75} />
       <Trans>Company</Trans>
-      <span className="ms-auto min-w-0 truncate text-body-sm text-muted-foreground">
-        {canManageTeams ? (
-          <Trans>People, teams, privacy</Trans>
-        ) : ledTeamIds.length > 0 ? (
-          <Trans>Teams, privacy</Trans>
-        ) : (
-          <Trans>Privacy</Trans>
-        )}
-      </span>
     </Button>
   );
 }

@@ -9794,10 +9794,6 @@ msgstr "能閱讀聊天{0}的人都能看到。"
 msgid "People with full access, the owner and administrators can read agent activity. People with limited access can read it only when their access includes activity."
 msgstr "擁有完整存取權限的人員、擁有者和管理員可以閱讀代理活動。擁有受限存取權限的人員，只有在其權限包含活動時才能閱讀。"
 
-#: apps/web/src/components/koala-access-create.tsx
-msgid "People, teams, privacy"
-msgstr "People, teams, privacy"
-
 #: apps/mobile/app/bot-settings.tsx
 msgid "Permissions"
 msgstr "權限"
@@ -9994,7 +9990,6 @@ msgstr "優先順序"
 
 #: apps/mobile/app/paywall.tsx
 #: apps/web/src/components/koala-access-company.tsx
-#: apps/web/src/components/koala-access-create.tsx
 msgid "Privacy"
 msgstr "隱私權"
 
@@ -12734,10 +12729,6 @@ msgstr "Teams"
 #: apps/web/src/pages/RoutineList.tsx
 msgid "Teams message"
 msgstr "Teams 訊息"
-
-#: apps/web/src/components/koala-access-create.tsx
-msgid "Teams, privacy"
-msgstr "Teams, privacy"
 
 #: apps/mobile/components/run-error-sheet.tsx
 msgid "Technical details"

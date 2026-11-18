@@ -9793,10 +9793,6 @@ msgstr "チャット{0}を読める人に公開されます。"
 msgid "People with full access, the owner and administrators can read agent activity. People with limited access can read it only when their access includes activity."
 msgstr "完全なアクセス権を持つ人、所有者、管理者はエージェントのアクティビティを読めます。制限付きアクセスの人は、アクセス権にアクティビティが含まれる場合にのみ読めます。"
 
-#: apps/web/src/components/koala-access-create.tsx
-msgid "People, teams, privacy"
-msgstr "People, teams, privacy"
-
 #: apps/mobile/app/bot-settings.tsx
 msgid "Permissions"
 msgstr "権限"
@@ -9993,7 +9989,6 @@ msgstr "優先度"
 
 #: apps/mobile/app/paywall.tsx
 #: apps/web/src/components/koala-access-company.tsx
-#: apps/web/src/components/koala-access-create.tsx
 msgid "Privacy"
 msgstr "プライバシー"
 
@@ -12733,10 +12728,6 @@ msgstr "Teams"
 #: apps/web/src/pages/RoutineList.tsx
 msgid "Teams message"
 msgstr "Teamsメッセージ"
-
-#: apps/web/src/components/koala-access-create.tsx
-msgid "Teams, privacy"
-msgstr "Teams, privacy"
 
 #: apps/mobile/components/run-error-sheet.tsx
 msgid "Technical details"
