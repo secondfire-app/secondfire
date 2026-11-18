@@ -226,7 +226,18 @@ describePostgres("persisted Koala creation", () => {
     const BLUE = "#2A92FE";
     const repos = createRepos(db.prisma);
     await runAsTenant(owner, async () => {
-      const shown = { ears: "alte", nose: "lungo", fur: "chiaro" } as const;
+      // The first agent got its koala at random, and the server keeps the koala a sheet showed only
+      // while its ears and nose are among the pairs the company wears least: show a pair nobody
+      // wears yet.
+      const worn = new Set(
+        (await repos.listBots(actor())).map(
+          (bot) => `${bot.koalaAppearance!.ears}/${bot.koalaAppearance!.nose}`,
+        ),
+      );
+      const [ears, nose] = KOALA_EARS.flatMap((e) => KOALA_NOSES.map((n) => [e, n] as const)).find(
+        ([e, n]) => !worn.has(`${e}/${n}`),
+      )!;
+      const shown = { ears, nose, fur: "chiaro" } as const;
       const kept = await repos.createBot(actor(), {
         ...input(1),
         color: BLUE,
@@ -241,7 +252,7 @@ describePostgres("persisted Koala creation", () => {
       });
       expect(again.koalaAppearance).not.toEqual(shown);
       expect(`${again.koalaAppearance!.ears}/${again.koalaAppearance!.nose}`).not.toBe(
-        "alte/lungo",
+        `${ears}/${nose}`,
       );
       // Archived agents count: an archived one's look is not handed out again.
       await db.prisma.bot.update({ where: { id: again.id }, data: { archivedAt: new Date() } });
