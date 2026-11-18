@@ -207,6 +207,26 @@ it("links the empty state to model settings", async () => {
   );
   expect(h.settings).toHaveBeenCalled();
 });
+it("draws the empty state on a phone as a sheet with a round X and a wide «Go to settings»", async () => {
+  // Comparison, ritocco 16: no handle and no small black button, but the sheets' X and capsule.
+  window.matchMedia = vi.fn(
+    (query: string) =>
+      ({
+        matches: query.includes("max-width"),
+        addEventListener() {},
+        removeEventListener() {},
+      }) as unknown as MediaQueryList,
+  );
+  const state = view();
+  state.connections = [];
+  state.effective = null;
+  await render(state);
+  await openChoice();
+  const sheet = document.querySelector("[data-koala-model-choice]");
+  expect(sheet?.querySelector("[data-koala-sheet-close]")).not.toBeNull();
+  expect(sheet?.querySelector("[data-koala-model-empty]")).not.toBeNull();
+  expect(sheet?.querySelector("[data-koala-model-empty-go]")?.textContent).toBe("Go to settings");
+});
 it("preserves supported effort and chooses the nearest level on a different model", () => {
   expect(nearestChatEffort("high", ["low", "high", "max"])).toBe("high");
   expect(nearestChatEffort("medium", ["low", "max"])).toBe("low");

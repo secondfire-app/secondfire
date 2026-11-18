@@ -18,6 +18,7 @@ import { useSpaceRpc } from "../../lib/space-rpc";
 import { setKoalaModelDoor, useKoalaModelAnchor } from "./koala-chat-model-door";
 import { useKoalaComposerSpace } from "./koala-composer-space";
 import { koalaModelGroup } from "./koala-model-group";
+import { KoalaSheetClose } from "./koala-sheet";
 
 // off-scale: the approved chat model menu specifies 11.5 px connection labels.
 const connectionLabelClass = "px-2.5 pb-1 pt-3 text-[11.5px] font-medium text-foreground/50";
@@ -315,10 +316,11 @@ export function ComposerModelPickerView({
         <p className="px-4 pt-3 text-label text-muted-foreground">{t`${unavailableModel} is no longer available: you now use the default.`}</p>
       ) : null}
       {empty ? (
-        <div className="p-4">
+        <div data-koala-model-empty="" className="p-4">
           <h2 className="mb-2 text-body font-semibold">{t`No subscription connected`}</h2>
           <p className="mb-4 text-body-sm leading-5 text-muted-foreground">{t`Connect your subscription in settings to choose a model for this chat.`}</p>
           <Button
+            data-koala-model-empty-go=""
             onClick={() => {
               changeOpen(false);
               onOpenSettings();
@@ -469,7 +471,10 @@ export function ComposerModelPickerView({
             className="gap-0 rounded-t-[20px] border-border pb-[env(safe-area-inset-bottom)] text-foreground"
           >
             <SheetTitle className="sr-only">{t`Model and effort`}</SheetTitle>
+            {/* With nothing to choose, the sheets' round X instead of the handle (ritocco 16). */}
+            {empty ? <KoalaSheetClose /> : null}
             <div
+              hidden={empty}
               className="flex h-7 touch-none items-center justify-center"
               onPointerDown={(event) => {
                 dragStart.current = event.clientY;

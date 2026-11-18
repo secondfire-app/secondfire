@@ -944,6 +944,15 @@ describe("koala-apple.css, Leonardo's comparison of the second look", () => {
     expect(touch).not.toMatch(/\[data-koala-reactions\] \{\s*position: static;/);
   });
 
+  it("16. draws the model choice with no subscription as the other sheets", () => {
+    expect(look).toMatch(
+      /\[data-koala-model-choice\]\[data-side="bottom"\]:has\(\[data-koala-model-empty\]\) \{[^}]*border-radius: 30px 30px 0 0;/,
+    );
+    expect(look).toMatch(
+      /\[data-koala-model-empty-go\] \{[^}]*height: 52px;[^}]*border-radius: 26px;/,
+    );
+  });
+
   it("15. leaves the new agent's name field without border or ring, the caret alone", () => {
     expect(look).toMatch(
       /\[data-koala-new-agent-name\]:focus,\s*\[data-koala-new-agent-name\]:focus-visible \{[^}]*box-shadow: none;/,

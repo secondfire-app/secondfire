@@ -23,7 +23,7 @@ export function KoalaSheetClose({ disabled = false }: { disabled?: boolean }) {
   );
 }
 
-/** The new agent's koala: 112 on a phone, 104 in the window of a wide screen. */
+/** The new agent's koala in its sheet or window. */
 export function useKoalaNewAgentKoala(): number {
   // 92 on a phone and on a wide screen, so the whole sheet shows without scrolling (comparison,
   // point 5).

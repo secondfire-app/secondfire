@@ -2122,6 +2122,44 @@ button[data-koala-card-row]:focus-visible {
   }
 }
 
+/* The model choice with no subscription, on a phone (comparison, ritocco 16): a sheet of radius
+   30 with the round X, the title 17 semibold, the sentence 15 grey, «Vai alle impostazioni» a
+   wide capsule 52 tall. */
+[data-koala-model-choice][data-side="bottom"]:has([data-koala-model-empty]) {
+  padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
+  border: 0;
+  border-radius: 30px 30px 0 0;
+  background: var(--koala-groups);
+  box-shadow: var(--koala-sheet-shadow);
+}
+[data-koala-model-choice][data-side="bottom"] [data-koala-model-empty] {
+  padding: 8px 0 0;
+  text-align: center;
+}
+[data-koala-model-choice][data-side="bottom"] [data-koala-model-empty] > h2 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+[data-koala-model-choice][data-side="bottom"] [data-koala-model-empty] > p {
+  margin: 0 0 22px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--koala-text-2);
+}
+[data-koala-model-empty-go] {
+  width: 100%;
+  height: 52px;
+  border-radius: 26px;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+[data-koala-model-choice] [data-koala-sheet-close] {
+  position: static;
+}
+
 /* --- 9. A new agent: a sheet from the bottom ---------------------------------------------- */
 /* The window is the original's (create-bot-dialog.tsx), with the same name, colour and note
    («ears and nose are assigned by themselves»): no choice of the koala's shape here. A round X at
