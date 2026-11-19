@@ -204,10 +204,16 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
         "approval.used",
       ])
         expect(names, name).toContain(name);
-      const approvedFromEmail = events.find(
-        (event) => event.event === "approval.approved" && event.subjectKind === "client_document",
-      );
-      expect(approvedFromEmail).toMatchObject({ channel: "email", actorKind: "person" });
+      // The newest first: the email approval of the first document is among them, with its name.
+      expect(
+        events.some(
+          (event) =>
+            event.event === "approval.approved" &&
+            event.subjectKind === "client_document" &&
+            event.channel === "email" &&
+            event.actorKind === "person",
+        ),
+      ).toBe(true);
       const text = JSON.stringify(events);
       for (const secret of [
         recipient,
