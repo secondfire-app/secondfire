@@ -7,7 +7,12 @@ import {
   parseSkillMd,
 } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { availableInSpace } from "@rakazo/db";
+import {
+  availableInSpace,
+  isKoalaProcedureApprovalError,
+  KOALA_PROCEDURE_PROPOSED_MESSAGE,
+  proposeKoalaProcedure,
+} from "@rakazo/db";
 import { BUILTIN_AGENT_SKILLS } from "./builtin-skills.prompt.js";
 
 export const SKILL_TOOL_NAMES = new Set([
@@ -26,6 +31,40 @@ type SkillOwner = {
   spaceId: string;
   userId: string;
 };
+
+/** Koala fork, memoria fase 5: the agent's run, named on a change it can only propose. */
+export type SkillChangeSource = { botId?: string; runId?: string };
+
+/**
+ * Koala fork, memoria fase 5 blocco B: a change without the named approval of the owner or an
+ * administrator becomes a proposal. The procedure stays as it was until one of them approves.
+ */
+async function proposedChange(
+  prisma: PrismaClient,
+  owner: SkillOwner,
+  source: SkillChangeSource | undefined,
+  change: {
+    skillId?: string;
+    name: string;
+    description: string;
+    content: string;
+    change: "create" | "update" | "delete";
+  },
+): Promise<Record<string, unknown>> {
+  const versionId = await proposeKoalaProcedure(prisma, owner, {
+    ...change,
+    ownerUserId: owner.userId,
+    botId: source?.botId,
+    runId: source?.runId,
+  });
+  return {
+    ok: true,
+    proposed: true,
+    versionId,
+    name: change.name,
+    hint: KOALA_PROCEDURE_PROPOSED_MESSAGE,
+  };
+}
 
 type AgentSkillRow = {
   id: string;
@@ -170,6 +209,7 @@ export async function skillCreateFromTool(
   prisma: PrismaClient,
   owner: SkillOwner,
   input: { name?: string; description?: string; body?: string; content?: string },
+  source?: SkillChangeSource,
 ): Promise<Record<string, unknown>> {
   let name = "";
   let description = "";
@@ -218,7 +258,14 @@ export async function skillCreateFromTool(
       description: row.description,
       hint: `Created skill. Mention /${row.name} so the user can open it.`,
     };
-  } catch {
+  } catch (error) {
+    if (isKoalaProcedureApprovalError(error))
+      return proposedChange(prisma, owner, source, {
+        name,
+        description,
+        content,
+        change: "create",
+      });
     return { error: "Could not create skill (name may already exist)." };
   }
 }
@@ -234,6 +281,7 @@ export async function skillUpdateFromTool(
     body?: string;
     content?: string;
   },
+  source?: SkillChangeSource,
 ): Promise<Record<string, unknown>> {
   const existing = await findOwnedSkill(prisma, owner, {
     skillId: input.skillId,
@@ -296,7 +344,15 @@ export async function skillUpdateFromTool(
     });
     if (updated.count !== 1) return { error: SHARED_SKILL_ERROR };
     return { ok: true, id: existing.id, name: nextName, description: nextDescription };
-  } catch {
+  } catch (error) {
+    if (isKoalaProcedureApprovalError(error))
+      return proposedChange(prisma, owner, source, {
+        skillId: existing.id,
+        name: nextName,
+        description: nextDescription,
+        content: nextContent,
+        change: "update",
+      });
     return { error: "Could not update skill." };
   }
 }
@@ -305,15 +361,28 @@ export async function skillDeleteFromTool(
   prisma: PrismaClient,
   owner: SkillOwner,
   input: { name?: string; skillId?: string },
+  source?: SkillChangeSource,
 ): Promise<Record<string, unknown>> {
   const existing = await findOwnedSkill(prisma, owner, input);
   if (!existing) return { error: "Skill not found." };
   if (existing.readOnly || existing.source !== "user" || existing.id.startsWith("builtin:")) {
     return { error: "Builtin and plugin skills are read-only." };
   }
-  const deleted = await prisma.agentSkill.deleteMany({
-    where: { id: existing.id, ...onlyInSpace(owner), source: "user" },
-  });
+  let deleted: { count: number };
+  try {
+    deleted = await prisma.agentSkill.deleteMany({
+      where: { id: existing.id, ...onlyInSpace(owner), source: "user" },
+    });
+  } catch (error) {
+    if (!isKoalaProcedureApprovalError(error)) throw error;
+    return proposedChange(prisma, owner, source, {
+      skillId: existing.id,
+      name: existing.name,
+      description: existing.description,
+      content: existing.content,
+      change: "delete",
+    });
+  }
   if (deleted.count !== 1) return { error: SHARED_SKILL_ERROR };
   return { ok: true, name: existing.name };
 }

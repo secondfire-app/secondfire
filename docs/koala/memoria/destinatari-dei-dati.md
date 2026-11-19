@@ -55,3 +55,15 @@ Le fonti, i fatti, le derivazioni e gli episodi delle pratiche restano nel datab
 ### Ricerca nella memoria delle pratiche (fase 3)
 
 La ricerca per parole avviene nel database dell'installazione e nel server, senza servizi esterni. Le righe cifrate hanno un indice cieco in `koala_memory_search_terms`: HMAC delle radici delle parole con una chiave di ricerca derivata dalla chiave dell'azienda. Chi legge il database vede quali righe della stessa azienda hanno una radice in comune, non le parole; la chiave non esce dall'azienda. La memoria dello spazio non entra nella ricerca di una pratica.
+
+### Collaborazione (fase 5)
+
+Nessun destinatario nuovo e nessun servizio esterno nuovo. Approvazioni con nome, identificativi in sospeso, versioni delle procedure, lezioni, cicli, esiti, registro degli eventi e domande d'esame raccolte restano nel database dell'installazione.
+
+- Un'approvazione conserva il nome di chi approva (`koala_approvals.approverName`), come i controlli conservano il nome di chi li ha scritti.
+- Il testo delle lezioni e delle domande d'esame raccolte è cifrato con la chiave dell'azienda quando la cifratura dei contenuti è accesa.
+- Il registro degli eventi (`koala_work_events`) tiene solo codici, identificativi, orari e numeri, mai il contenuto di un messaggio.
+- Il controllo dei dati dei clienti nelle lezioni gira nel server, e della lezione tiene solo i codici di ciò che ha trovato.
+- La consegna di un documento a un cliente è un'azione dello strumento che già lo spedisce, per esempio l'email collegata. Non aggiunge destinatari: chiede l'approvazione con nome e parte una volta sola.
+- L'esame di una lezione usa la catena delle risposte attraverso Koala Gateway, come le altre chiamate.
+- La scheda di approvazione mandata alla chat esterna della persona (WhatsApp, Telegram, Slack, SMS) porta anche il suo codice breve di sei caratteri (per esempio `4KX9P2`), accanto al titolo che già ci andava. Il codice lungo `kp_…` resta dentro. La risposta «sì 4KX9P2» o «no 4KX9P2» arriva dallo stesso canale, o dalla posta firmata del titolare, e non va da nessun'altra parte.

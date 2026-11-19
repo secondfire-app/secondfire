@@ -7,7 +7,11 @@ import type {
   SecretStore,
 } from "@rakazo/adapter-kit";
 import type { MessagingDelivery, MessagingInstallations, TeamChat } from "@rakazo/adapters";
-import { applyMessagingOutboundStatus, createMessagingTeamChatHistory } from "@rakazo/adapters";
+import {
+  applyMessagingOutboundStatus,
+  createMessagingTeamChatHistory,
+  koalaAnswerPendingApproval,
+} from "@rakazo/adapters";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import { provisionMessagingIdentity, runAsSystem } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -75,6 +79,8 @@ export async function startMessagingRuntime({
     sandbox,
     provision: (request) => provisionMessagingIdentity(prisma, request),
     openSignup: env.messagingOpenSignup,
+    // Koala fork, memoria fase 5: «sì 4KX9P2» answers a waiting approval from the chat app.
+    koalaApprovals: (input) => koalaAnswerPendingApproval({ prisma, events, jobs }, input),
     acknowledge: receipts.acknowledge,
     storeAttachment,
     transcribe: ({ spaceId, userId, audio, mimeType, signal }) =>

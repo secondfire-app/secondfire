@@ -1854,10 +1854,6 @@ msgstr "Per questo fornitore è salvata una chiave API, non un accesso con abbon
 msgid "An email sent"
 msgstr "Un’email inviata"
 
-#: apps/web/src/pages/MemorySettingsOverlay.tsx:
-#~ msgid "An external memory service for storing and recalling context across chats."
-#~ msgstr "Un servizio di memoria esterno per salvare e richiamare informazioni tra le chat."
-
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx:
 msgid "An HTTPS endpoint"
 msgstr "Un indirizzo HTTPS"
@@ -2215,11 +2211,6 @@ msgstr "Parametri di autorizzazione (facoltativi)"
 #: apps/web/src/pages/integrations/McpServerForm.tsx:
 msgid "Authorization server"
 msgstr "Server di autorizzazione"
-
-#: apps/mobile/components/AppConnectCard.tsx:
-#: apps/web/src/pages/shell/message-cards.tsx:
-#~ msgid "Authorization timed out. Please try again."
-#~ msgstr "Tempo per l'autorizzazione scaduto. Riprova."
 
 #: apps/web/src/pages/shell/chat/message-cards.tsx:
 msgid "Authorize"
@@ -2796,10 +2787,6 @@ msgstr "Annulla invito"
 #: apps/web/src/pages/consultant/ConsultantSettings.tsx:
 msgid "Cancel invitations"
 msgstr "Annulla gli inviti"
-
-#: apps/web/src/pages/shell/agent-import.tsx:
-#~ msgid "Cancel new bot"
-#~ msgstr "Annulla nuovo agente"
 
 #: apps/web/src/pages/space/GroupPanel.tsx:
 msgid "Cancel new group"
@@ -3728,10 +3715,6 @@ msgstr "Collega server MCP “{name}”"
 msgid "Connect MCP server {name}"
 msgstr "Collega server MCP {name}"
 
-#: apps/web/src/pages/MemorySettingsOverlay.tsx:
-#~ msgid "Connect memory provider"
-#~ msgstr "Collega fornitore di memoria"
-
 #: apps/web/src/components/billing/ModelCredits.tsx:
 msgid "Connect my own"
 msgstr "Collega il mio"
@@ -4200,11 +4183,6 @@ msgstr "Impossibile completare l'aggiornamento. Riprova."
 msgid "Could not connect"
 msgstr "Impossibile collegare"
 
-#. placeholder {0}: nameOf(failed.provider)
-#: apps/web/src/pages/MemorySettingsOverlay.tsx:
-#~ msgid "Could not connect {0}"
-#~ msgstr "Impossibile collegare {0}"
-
 #: apps/mobile/app/(settings)/model-connection.tsx:
 #: apps/web/src/pages/model-settings/use-model-settings.ts:
 msgid "Could not connect this provider"
@@ -4381,10 +4359,6 @@ msgstr "Impossibile dettare"
 #: apps/mobile/app/(settings)/voice.tsx:
 msgid "Could not disconnect"
 msgstr "Impossibile scollegare"
-
-#: apps/web/src/pages/MemorySettingsOverlay.tsx:
-#~ msgid "Could not disconnect memory provider"
-#~ msgstr "Impossibile scollegare il fornitore di memoria"
 
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx:
 msgid "Could not disconnect OAuth"
@@ -4944,11 +4918,6 @@ msgstr "Impossibile eseguire l'attività programmata"
 msgid "Could not save"
 msgstr "Impossibile salvare"
 
-#. placeholder {0}: nameOf(config?.provider)
-#: apps/web/src/pages/MemorySettingsOverlay.tsx:
-#~ msgid "Could not save {0}"
-#~ msgstr "Impossibile salvare {0}"
-
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx:
 msgid "Could not save Auto Review"
 msgstr "Impossibile salvare la revisione automatica"
@@ -5257,10 +5226,6 @@ msgstr "Impossibile aggiornare la reazione"
 #: apps/mobile/app/routines.tsx:
 msgid "Could not update routine"
 msgstr "Impossibile aggiornare l'attività programmata"
-
-#: apps/web/src/pages/MemorySettingsOverlay.tsx:
-#~ msgid "Could not update the default memory scope"
-#~ msgstr "Impossibile aggiornare l'ambito predefinito della memoria"
 
 #: apps/mobile/app/(settings)/wallet.tsx:
 msgid "Could not update wallet"
@@ -5663,10 +5628,6 @@ msgstr "Predefinito di Hermes"
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx:
 msgid "Default from OpenClaw"
 msgstr "Predefinito di OpenClaw"
-
-#: apps/web/src/pages/MemorySettingsOverlay.tsx:
-#~ msgid "Default scope"
-#~ msgstr "Ambito predefinito"
 
 #: apps/mobile/app/(settings)/memory-note.tsx:
 #: apps/mobile/app/(settings)/organization.tsx:
@@ -6099,10 +6060,6 @@ msgstr "Docker"
 msgid "Docker limits access to your computer for added security. Using {hostLabel} lets bots work with your local files and tools."
 msgstr "Docker limita l'accesso al tuo computer per maggiore sicurezza. Con {hostLabel} gli agenti possono usare i tuoi file e strumenti locali."
 
-#: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx:
-#~ msgid "Docs"
-#~ msgstr "Guide"
-
 #: apps/web/src/pages/space/KnowledgeSection.tsx:
 msgid "Document changed. Reopen to edit the latest version."
 msgstr "Il documento è cambiato. Riaprilo per modificare l'ultima versione."
@@ -6388,10 +6345,6 @@ msgstr "Termina"
 #: apps/web/src/lib/billing/billing.ts:
 msgid "Ends {day}"
 msgstr "Termina {day}"
-
-#: apps/web/src/pages/shell/composer/github-star-prompt.tsx:
-#~ msgid "Enjoying Rakazo?"
-#~ msgstr "Ti piace Rakazo?"
 
 #: apps/mobile/lib/api/user-error.ts:
 #: apps/web/src/lib/query/user-error.ts:
@@ -7083,10 +7036,6 @@ msgstr "Ricevi una notifica quando questo agente finisce o ha bisogno di te"
 msgid "Get permission to record and share the transcript with this Space."
 msgstr "Chiedi il permesso di registrare e condividere la trascrizione con questo spazio."
 
-#: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx:
-#~ msgid "Get the mobile app"
-#~ msgstr "Scarica l’app per telefono"
-
 #: apps/mobile/components/computers/computer-update-progress.tsx:
 #: apps/web/src/components/computers/ComputerUpdateProgress.tsx:
 msgid "Getting ready"
@@ -7141,10 +7090,6 @@ msgstr "Grigio"
 msgctxt "Koala color"
 msgid "Green"
 msgstr "Verde"
-
-#: apps/web/src/pages/shell/agent-import.tsx:
-#~ msgid "Grok Bot"
-#~ msgstr "Bot Grok"
 
 #: apps/mobile/app/_layout.tsx:
 #: apps/mobile/app/(settings)/messaging.tsx:
@@ -7692,10 +7637,6 @@ msgstr "Invita persone"
 msgid "Invited"
 msgstr "Invitato"
 
-#: apps/web/src/pages/MemorySettingsOverlay.tsx:
-#~ msgid "Isolated"
-#~ msgstr "Isolata"
-
 #: apps/web/src/pages/space/Artifacts.tsx:
 msgid "Isolated preview — no access to your account"
 msgstr "Anteprima isolata, senza accesso al tuo account"
@@ -8122,10 +8063,6 @@ msgstr "Caricamento collegamenti…"
 #: apps/web/src/pages/shell/meetings/meetings-dialog.tsx:
 msgid "Loading meetings…"
 msgstr "Caricamento delle riunioni…"
-
-#: apps/web/src/pages/MemorySettingsOverlay.tsx:
-#~ msgid "Loading memory settings…"
-#~ msgstr "Caricamento impostazioni della memoria…"
 
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx:
 msgid "Loading model catalog…"
@@ -9968,10 +9905,6 @@ msgstr "Indirizzo del server compatibile con OpenAI"
 msgid "OpenAPI JSON"
 msgstr "JSON OpenAPI"
 
-#: apps/web/src/pages/shell/agent-import.tsx:
-#~ msgid "OpenClaw or Hermes"
-#~ msgstr "OpenClaw o Hermes"
-
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx:
 msgid "Opened it"
 msgstr "L’ha aperta"
@@ -9993,10 +9926,6 @@ msgstr "Facoltativo"
 #: apps/web/src/pages/integrations/McpServerForm.tsx:
 msgid "Optional header value"
 msgstr "Valore intestazione facoltativo"
-
-#: apps/mobile/components/social-sign-in-buttons.tsx:
-#~ msgid "or"
-#~ msgstr "oppure"
 
 #: apps/mobile/app/(settings)/model-connection.tsx:
 msgid "Or connect an API key"
@@ -10703,10 +10632,6 @@ msgstr "Reagisci"
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx:
 msgid "Reactions"
 msgstr "Reazioni"
-
-#: apps/web/src/pages/MemorySettingsOverlay.tsx:
-#~ msgid "Read and write"
-#~ msgstr "Lettura e scrittura"
 
 #: apps/web/src/lib/koala-tool-labels.ts:
 msgctxt "Koala tool name"
@@ -12129,10 +12054,6 @@ msgstr "Foglio scelto"
 msgid "Self-hosted"
 msgstr "Su server proprio"
 
-#: apps/web/src/pages/MemorySettingsOverlay.tsx:
-#~ msgid "Self-hosted ({url})"
-#~ msgstr "Su server proprio ({url})"
-
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx:
 #: apps/mobile/components/composer/thread-composer.tsx:
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx:
@@ -12399,10 +12320,6 @@ msgstr "Condividere i dati vocali con {name}?"
 msgid "Share with consultant"
 msgstr "Condividi con il consulente"
 
-#: apps/web/src/components/pages/SharePopover.tsx:
-#~ msgid "Share, anyone with the link can view"
-#~ msgstr "Condividi: chiunque abbia il collegamento può vedere"
-
 #: apps/mobile/app/pages.tsx:
 #: apps/web/src/components/pages/PagesList.tsx:
 #: apps/web/src/pages/shell/koala-chats-ui.tsx:
@@ -12606,10 +12523,6 @@ msgid "Sign in at <0>{0}</0>, then paste the code here."
 msgstr "Accedi su <0>{0}</0>, poi incolla qui il codice."
 
 #: apps/mobile/app/sign-in.tsx:
-#~ msgid "Sign in to continue to Rakazo"
-#~ msgstr "Accedi per continuare su Rakazo"
-
-#: apps/mobile/app/sign-in.tsx:
 msgid "Sign in to Rakazo"
 msgstr "Accedi a Rakazo"
 
@@ -12789,10 +12702,6 @@ msgstr "Modificare una competenza"
 #: apps/web/src/pages/shell/use-palette-actions.ts:
 msgid "Skills"
 msgstr "Competenze"
-
-#: apps/web/src/pages/shell/agent-import-plan.tsx:
-#~ msgid "Skills join the library all your bots share."
-#~ msgstr "Le competenze entrano nella raccolta condivisa da tutti i tuoi agenti."
 
 #: apps/mobile/app/computer.tsx:
 #: apps/mobile/app/new-group.tsx:
@@ -12996,11 +12905,6 @@ msgstr "Le regole comuni superano 8 KB. Gli agenti ricevono solo la parte inizia
 msgid "Spaces"
 msgstr "Spazi"
 
-#: apps/mobile/app/(settings)/organization-members.tsx:
-#: apps/web/src/components/OrganizationMembersSettings.tsx:
-#~ msgid "Spaces only they use pass to you."
-#~ msgstr "Gli spazi che usa solo questa persona passano a te."
-
 #: apps/web/src/lib/koala-tool-labels.ts:
 msgctxt "Koala tool name"
 msgid "Spawn bot"
@@ -13043,10 +12947,6 @@ msgstr "SSO"
 #: apps/web/src/lib/query/user-error.ts:
 msgid "SSO is temporarily unavailable. Try again."
 msgstr "SSO non è disponibile al momento. Riprova."
-
-#: apps/web/src/pages/shell/composer/github-star-prompt.tsx:
-#~ msgid "Star on GitHub"
-#~ msgstr "Metti una stella su GitHub"
 
 #: apps/web/src/pages/shell/computers/computer-overlay.tsx:
 msgid "Start"
@@ -13677,10 +13577,6 @@ msgstr "Lo schermo non ha risposto."
 msgid "The screen link expired."
 msgstr "Il link dello schermo è scaduto."
 
-#: apps/web/src/pages/MemorySettingsOverlay.tsx:
-#~ msgid "The selected memory provider is not available in this build."
-#~ msgstr "Il fornitore di memoria scelto non è disponibile in questa versione."
-
 #: apps/mobile/lib/api/api.ts:
 msgid "The server changed while starting the request"
 msgstr "Il server è cambiato durante l'avvio della richiesta"
@@ -13824,10 +13720,6 @@ msgstr "Questa chiave di autenticazione non è leggibile."
 #: apps/web/src/pages/shell/bots/use-agent-import-source.ts:
 msgid "This backup could not be read."
 msgstr "Impossibile leggere questa copia di sicurezza."
-
-#: apps/web/src/pages/shell/agent-import-plan.tsx:
-#~ msgid "This bot"
-#~ msgstr "Questo agente"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts:
@@ -15985,6 +15877,405 @@ msgstr "Avvicina"
 msgid "Zoom out"
 msgstr "Allontana"
 
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "{label}, {count} waiting"
+msgstr "{label}, {count} in attesa"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "a citation"
+msgstr "una citazione"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "a client's name"
+msgstr "il nome di un cliente"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "a date"
+msgstr "una data"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "a person"
+msgstr "una persona"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "a person's name"
+msgstr "il nome di una persona"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "a phone number"
+msgstr "un numero di telefono"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "a practice's title"
+msgstr "il titolo di una pratica"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "a source's title"
+msgstr "il titolo di una fonte"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "a tax code"
+msgstr "un codice fiscale"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "a value from a practice"
+msgstr "un dato di una pratica"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "a VAT number"
+msgstr "una partita IVA"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "a web address"
+msgstr "un indirizzo web"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Already there"
+msgstr "Già presente"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "an agent"
+msgstr "un agente"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "an amount"
+msgstr "un importo"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "an email address"
+msgstr "un indirizzo email"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "an IBAN"
+msgstr "un IBAN"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Approval asked"
+msgstr "Approvazione chiesta"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Approval revoked"
+msgstr "Approvazione revocata"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Approval used"
+msgstr "Approvazione usata"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Approved at installation"
+msgstr "Approvata all'installazione"
+
+#. placeholder {0}: version.approverName
+#. placeholder {1}: when(version.decidedAt ?? version.createdAt)
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Approved by {0}, {1}"
+msgstr "Approvata da {0}, {1}"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Approved, not sent yet"
+msgstr "Approvato, non ancora inviato"
+
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "Approved: it can be sent now."
+msgstr "Approvato: ora può partire."
+
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "Approved: the work resumes where it paused."
+msgstr "Approvato: il lavoro riprende da dove si era fermato."
+
+#. placeholder {0}: version.version
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "Back to v{0}: it is the active version now."
+msgstr "Tornati alla v{0}: ora è la versione attiva."
+
+#. placeholder {0}: versionLabel(active)
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Change of {0}"
+msgstr "Modifica della {0}"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Confirm"
+msgstr "Conferma"
+
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "Could not load the versions."
+msgstr "Non riesco a caricare le versioni."
+
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "Could not load this list."
+msgstr "Non riesco a caricare questo elenco."
+
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "Denied: the work resumes without that action."
+msgstr "Negato: il lavoro riprende senza fare quell'azione."
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Differences between the versions"
+msgstr "Differenze fra le versioni"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Document approved"
+msgstr "Documento approvato"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Document for the client"
+msgstr "Documento per il cliente"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Document proposed"
+msgstr "Documento proposto"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Document rejected"
+msgstr "Documento rifiutato"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Document sent"
+msgstr "Documento inviato"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Email with an attachment"
+msgstr "Email con allegato"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Email with attachment sent"
+msgstr "Email con allegato inviata"
+
+#. placeholder {0}: when(request.expiresAt)
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Ends {0}"
+msgstr "Scade {0}"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Event log"
+msgstr "Registro"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Exam question added"
+msgstr "Domanda d'esame aggiunta"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Fact active"
+msgstr "Fatto attivo"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Fact confirmed"
+msgstr "Fatto confermato"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Fact rejected"
+msgstr "Fatto rifiutato"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Fact revoked"
+msgstr "Fatto revocato"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "For every agent"
+msgstr "Per tutti gli agenti"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "From «Correct and remember»"
+msgstr "Da «Correggi e ricorda»"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Go back to this version"
+msgstr "Torna a questa versione"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Hide versions"
+msgstr "Nascondi le versioni"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Important outcomes"
+msgstr "Esiti importanti"
+
+#. placeholder {0}: privacy(lesson.privacyReasons)
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "It carries {0}: it cannot hold for everyone."
+msgstr "Contiene {0}: non può valere per tutti."
+
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "It did not go through. Try again."
+msgstr "Non è andato a buon fine. Riprova."
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "It did not pass the exam."
+msgstr "Non ha superato l'esame."
+
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "Lesson confirmed."
+msgstr "Lezione confermata."
+
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "Lesson rejected."
+msgstr "Lezione rifiutata."
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Lessons"
+msgstr "Lezioni"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Loop resumed"
+msgstr "Ciclo ripreso"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Loop started"
+msgstr "Ciclo iniziato"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Loop: budget spent"
+msgstr "Ciclo: budget finito"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Loop: goal reached"
+msgstr "Ciclo: obiettivo raggiunto"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Loop: no improvement"
+msgstr "Ciclo: nessun miglioramento"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "New procedure"
+msgstr "Procedura nuova"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "No important outcome to approve."
+msgstr "Nessun esito importante da approvare."
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "No lesson proposed yet."
+msgstr "Nessuna lezione proposta."
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "No procedure change is waiting."
+msgstr "Nessuna modifica di procedura in attesa."
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "No request is waiting for your answer."
+msgstr "Nessuna richiesta aspetta la tua risposta."
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Nothing recorded yet."
+msgstr "Ancora niente nel registro."
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Only for its practice"
+msgstr "Solo per la sua pratica"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Outcomes"
+msgstr "Esiti"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Practice"
+msgstr "Pratica"
+
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "Procedure approved: it is the active version now."
+msgstr "Procedura approvata: ora è la versione attiva."
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Procedures"
+msgstr "Procedure"
+
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "Proposal rejected."
+msgstr "Proposta rifiutata."
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Proposed"
+msgstr "Proposta"
+
+#. placeholder {0}: version.byName
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Proposed by {0}"
+msgstr "Proposta da {0}"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Proposed by a person"
+msgstr "Proposta da una persona"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Proposed by an agent"
+msgstr "Proposta da un agente"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Proposed procedures"
+msgstr "Procedure proposte"
+
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "Rejected: it will not be sent."
+msgstr "Rifiutato: non partirà."
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Removal"
+msgstr "Rimozione"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Removed"
+msgstr "Rimossa"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Replaced"
+msgstr "Sostituita"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Request expired"
+msgstr "Richiesta scaduta"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Requests waiting for you"
+msgstr "Richieste che aspettano te"
+
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "The lesson stays proposed."
+msgstr "La lezione resta proposta."
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "The owner or an administrator decides."
+msgstr "Decide il titolare o un amministratore."
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "The procedure would be removed. Its versions stay in the history."
+msgstr "La procedura verrebbe tolta. Le sue versioni restano nella storia."
+
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "This request no longer waits for an answer."
+msgstr "Questa richiesta non aspetta più una risposta."
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "To approve"
+msgstr "Da approvare"
+
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "What waits for a person: requests from the agents, changes to procedures, lessons and outcomes for clients. Every decision keeps your name, the time and where you answered."
+msgstr "Ciò che aspetta una persona: richieste degli agenti, modifiche alle procedure, lezioni ed esiti per i clienti. Ogni decisione tiene il tuo nome, l'ora e da dove hai risposto."
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Work done"
+msgstr "Lavoro finito"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Work failed"
+msgstr "Lavoro non riuscito"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Work queued"
+msgstr "Lavoro in coda"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Work started"
+msgstr "Lavoro avviato"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Work stopped"
+msgstr "Lavoro fermato"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Work waiting for an answer"
+msgstr "Lavoro in attesa di risposta"
+
 #: apps/web/src/pages/memory/koala-memory-review.tsx:
 msgid "To review"
 msgstr "Da rivedere"
@@ -16004,10 +16295,6 @@ msgstr "Regola proposta"
 #: apps/web/src/pages/memory/koala-memory-review.tsx:
 msgid "Proposed rule for {name}"
 msgstr "Regola proposta per {name}"
-
-#: apps/web/src/pages/memory/koala-memory-review.tsx:
-msgid "Confirm"
-msgstr "Conferma"
 
 #: apps/web/src/pages/memory/koala-memory-review.tsx:
 msgctxt "Memory keeper review answer"
@@ -16113,3 +16400,223 @@ msgstr "titolo aggiunto"
 #: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx:
 msgid "identical copy marked"
 msgstr "doppione identico segnato"
+
+#: apps/web/src/pages/MemorySettingsOverlay.tsx:
+#~ msgid "An external memory service for storing and recalling context across chats."
+#~ msgstr "Un servizio di memoria esterno per salvare e richiamare informazioni tra le chat."
+
+#: apps/mobile/components/AppConnectCard.tsx:
+#: apps/web/src/pages/shell/message-cards.tsx:
+#~ msgid "Authorization timed out. Please try again."
+#~ msgstr "Tempo per l'autorizzazione scaduto. Riprova."
+
+#: apps/web/src/pages/shell/agent-import.tsx:
+#~ msgid "Cancel new bot"
+#~ msgstr "Annulla nuovo agente"
+
+#: apps/web/src/pages/MemorySettingsOverlay.tsx:
+#~ msgid "Connect memory provider"
+#~ msgstr "Collega fornitore di memoria"
+
+#. placeholder {0}: nameOf(failed.provider)
+#: apps/web/src/pages/MemorySettingsOverlay.tsx:
+#~ msgid "Could not connect {0}"
+#~ msgstr "Impossibile collegare {0}"
+
+#: apps/web/src/pages/MemorySettingsOverlay.tsx:
+#~ msgid "Could not disconnect memory provider"
+#~ msgstr "Impossibile scollegare il fornitore di memoria"
+
+#. placeholder {0}: nameOf(config?.provider)
+#: apps/web/src/pages/MemorySettingsOverlay.tsx:
+#~ msgid "Could not save {0}"
+#~ msgstr "Impossibile salvare {0}"
+
+#: apps/web/src/pages/MemorySettingsOverlay.tsx:
+#~ msgid "Could not update the default memory scope"
+#~ msgstr "Impossibile aggiornare l'ambito predefinito della memoria"
+
+#: apps/web/src/pages/MemorySettingsOverlay.tsx:
+#~ msgid "Default scope"
+#~ msgstr "Ambito predefinito"
+
+#: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx:
+#~ msgid "Docs"
+#~ msgstr "Guide"
+
+#: apps/web/src/pages/shell/composer/github-star-prompt.tsx:
+#~ msgid "Enjoying Rakazo?"
+#~ msgstr "Ti piace Rakazo?"
+
+#: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx:
+#~ msgid "Get the mobile app"
+#~ msgstr "Scarica l’app per telefono"
+
+#: apps/web/src/pages/shell/agent-import.tsx:
+#~ msgid "Grok Bot"
+#~ msgstr "Bot Grok"
+
+#: apps/web/src/pages/MemorySettingsOverlay.tsx:
+#~ msgid "Isolated"
+#~ msgstr "Isolata"
+
+#: apps/web/src/pages/MemorySettingsOverlay.tsx:
+#~ msgid "Loading memory settings…"
+#~ msgstr "Caricamento impostazioni della memoria…"
+
+#: apps/web/src/pages/shell/agent-import.tsx:
+#~ msgid "OpenClaw or Hermes"
+#~ msgstr "OpenClaw o Hermes"
+
+#: apps/mobile/components/social-sign-in-buttons.tsx:
+#~ msgid "or"
+#~ msgstr "oppure"
+
+#: apps/web/src/pages/MemorySettingsOverlay.tsx:
+#~ msgid "Read and write"
+#~ msgstr "Lettura e scrittura"
+
+#: apps/web/src/pages/MemorySettingsOverlay.tsx:
+#~ msgid "Self-hosted ({url})"
+#~ msgstr "Su server proprio ({url})"
+
+#: apps/web/src/components/pages/SharePopover.tsx:
+#~ msgid "Share, anyone with the link can view"
+#~ msgstr "Condividi: chiunque abbia il collegamento può vedere"
+
+#: apps/mobile/app/sign-in.tsx:
+#~ msgid "Sign in to continue to Rakazo"
+#~ msgstr "Accedi per continuare su Rakazo"
+
+#: apps/web/src/pages/shell/agent-import-plan.tsx:
+#~ msgid "Skills join the library all your bots share."
+#~ msgstr "Le competenze entrano nella raccolta condivisa da tutti i tuoi agenti."
+
+#: apps/mobile/app/(settings)/organization-members.tsx:
+#: apps/web/src/components/OrganizationMembersSettings.tsx:
+#~ msgid "Spaces only they use pass to you."
+#~ msgstr "Gli spazi che usa solo questa persona passano a te."
+
+#: apps/web/src/pages/shell/composer/github-star-prompt.tsx:
+#~ msgid "Star on GitHub"
+#~ msgstr "Metti una stella su GitHub"
+
+#: apps/web/src/pages/MemorySettingsOverlay.tsx:
+#~ msgid "The selected memory provider is not available in this build."
+#~ msgstr "Il fornitore di memoria scelto non è disponibile in questa versione."
+
+#: apps/web/src/pages/shell/agent-import-plan.tsx:
+#~ msgid "This bot"
+#~ msgstr "Questo agente"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "An agent"
+msgstr "Un agente"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "by email"
+msgstr "per email"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "by SMS"
+msgstr "per SMS"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "by voice"
+msgstr "a voce"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "From email or WhatsApp, reply «sì {code}» or «no {code}»."
+msgstr "Da email o WhatsApp rispondi «sì {code}» oppure «no {code}»."
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "from the app"
+msgstr "dall'app"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "from the chat"
+msgstr "dalla chat"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "on Slack"
+msgstr "su Slack"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "on Telegram"
+msgstr "su Telegram"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "on WhatsApp"
+msgstr "su WhatsApp"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Technical name:"
+msgstr "Nome tecnico:"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to change a procedure"
+msgstr "vuole modificare una procedura"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to change its instructions"
+msgstr "vuole cambiare le sue istruzioni"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to change the calendar"
+msgstr "vuole cambiare il calendario"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to create a procedure"
+msgstr "vuole creare una procedura"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to create a video"
+msgstr "vuole creare un video"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to create an image"
+msgstr "vuole creare un'immagine"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to delete something"
+msgstr "vuole cancellare qualcosa"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to do something that needs your permission"
+msgstr "vuole fare qualcosa che chiede il tuo permesso"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to make a payment"
+msgstr "vuole fare un pagamento"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to open a web page"
+msgstr "vuole aprire una pagina web"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to remove a procedure"
+msgstr "vuole togliere una procedura"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to save a file"
+msgstr "vuole salvare un file"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to save something to memory"
+msgstr "vuole salvare qualcosa nella memoria"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to schedule some work"
+msgstr "vuole programmare un lavoro"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to send a message"
+msgstr "vuole mandare un messaggio"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to send an email"
+msgstr "vuole inviare un'email"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to use the computer"
+msgstr "vuole usare il computer"

@@ -151,14 +151,14 @@ describePostgres("persisted Koala creation", () => {
         koalaAppearance: look,
       });
       expect(chosen.koalaAppearance).toEqual(look);
-      // Medium fur is not allowed with green: the fur is light, the color stays.
+      // Koala colorato (65c6852fc, 19/11): medium fur goes with every color, green included.
       const green = await repos.createBot(actor(), {
         ...input(2),
         color: "#00C972",
         koalaAppearance: look,
       });
       expect(green.color).toBe("#00C972");
-      expect(green.koalaAppearance).toEqual({ ...look, fur: "chiaro" });
+      expect(green.koalaAppearance).toEqual(look);
     });
   });
   it("counts archived agents, and frees the look of a permanently deleted one", async () => {

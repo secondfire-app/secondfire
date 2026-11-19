@@ -36,6 +36,14 @@ import { JsonObject, readJsonColumn } from "../database/json-column.js";
 import { THREAD_LOCK_TRANSACTION_OPTIONS } from "../database/transaction-retry.js";
 import { contentEncryptionOf } from "../encryption/content-encryption.js";
 import { koalaAccessForBot } from "../koala-access.js";
+import type { KoalaApprovalChannel } from "../koala-approvals.js";
+import {
+  koalaExpirePendingApproval,
+  koalaOpenPendingApprovals,
+  koalaPendingApprovalClosed,
+  recordKoalaActionApproval,
+  withKoalaPendingIds,
+} from "../koala-approvals.js";
 import { koalaUseDenyMemoryPublication } from "../koala-use-memory-drafts.js";
 import { deleteRunSecretsInTransaction } from "../runs/run-secrets.js";
 import { RUN_TURN_CHECKPOINT_KIND } from "../runs/run-turn-checkpoint.js";
@@ -143,6 +151,8 @@ export interface AnswerRunInput {
   dismiss?: boolean;
   /** Ends an approval card nobody answered in time, as a deny the run is told expired. */
   expired?: boolean;
+  /** Koala fork: where the person answered from, named on the approval. Defaults to the chat. */
+  channel?: KoalaApprovalChannel;
 }
 
 /** What a call whose approval card expired unanswered returns to the bot. */
@@ -333,6 +343,9 @@ async function commitAnswerRunInput(
       },
     });
     if (!approvalEffect) return null;
+    // Koala fork: an answer that arrives after its pending id closed (time ran out, or it was
+    // revoked) restarts nothing. Only the card's own expiry may still close it.
+    if (!expired && (await koalaPendingApprovalClosed(tx, approvalEffect.id))) return null;
     if (sharesDomainConsent) {
       const request = approvalEffect.request as { url?: unknown } | null;
       if (
@@ -460,6 +473,18 @@ async function commitAnswerRunInput(
         ...(expired ? { result: APPROVAL_EXPIRED_RESULT } : {}),
       },
     });
+    // Koala fork, memoria fase 5: the person's decision is named, for this exact request only.
+    if (expired) await koalaExpirePendingApproval(tx, approvalEffect!.id);
+    else
+      await recordKoalaActionApproval(tx, {
+        spaceId: input.spaceId,
+        runId: input.runId,
+        botId: run.botId,
+        effectId: approvalEffect!.id,
+        kind: approvalEffect!.kind,
+        decision: allowed ? "approved" : "denied",
+        channel: input.channel ?? (callId ? "voice" : "chat"),
+      });
     if (
       !allowed &&
       ["remember", "save_shared_memory", "save_memory"].includes(approvalEffect!.kind)
@@ -846,13 +871,22 @@ export async function pauseRunForInput(
       botId: input.botId,
       runId: input.runId,
     });
+    // Koala fork, memoria fase 5: the pending id any channel answers to resume this run, kept on
+    // the card so a chat app or an email can carry it.
+    const opened = await koalaOpenPendingApprovals(tx, {
+      runId: input.runId,
+      messageId: message.id,
+      blocks: input.blocks,
+    });
+    const blocks = opened.size ? withKoalaPendingIds(input.blocks, opened) : input.blocks;
+    if (opened.size) await tx.message.update({ where: { id: message.id }, data: { blocks } });
     const response = await appendEventInTransaction(tx, {
       spaceId: input.spaceId,
       threadId: requestThreadId,
       botId: input.botId,
       type: "thread.message.created",
       runId: input.runId,
-      payload: { messageId: message.id, role: "bot", blocks: input.blocks },
+      payload: { messageId: message.id, role: "bot", blocks },
     });
     const run = await tx.run.findUnique({
       where: { id: input.runId },

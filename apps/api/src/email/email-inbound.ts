@@ -21,6 +21,8 @@ import {
   formatRoutineEmailPrompt,
   ownerEmailPrompt,
 } from "../messaging/inbound-delivery.prompt.js";
+import type { KoalaApprovalAnswerer } from "../messaging/koala-approval-replies.js";
+import { parseKoalaApprovalReply } from "../messaging/koala-approval-replies.js";
 import type { WebhookDeps } from "../webhooks/webhook-inbound.js";
 import { deliverWebhookEvent } from "../webhooks/webhook-inbound.js";
 
@@ -30,6 +32,8 @@ export type EmailInboundDeps = Pick<WebhookDeps, "prisma" | "jobs"> & {
   events: WebhookDeps["events"] & Pick<ThreadEvents, "notify">;
   domain: string;
   secret: string;
+  /** Koala fork, memoria fase 5: answers «sì 4KX9P2» / «no 4KX9P2» to a waiting approval. */
+  koalaApprovals?: KoalaApprovalAnswerer;
   storeAttachment?: (input: {
     spaceId: string;
     userId: string;
@@ -173,6 +177,21 @@ export async function receiveBotEmail(deps: EmailInboundDeps, recipient: string,
   // from an address they confirmed, and only sent to the bot, not copied on mail for someone else.
   const ownerMessage =
     !notOwnerWords && sender === ownerEmail && owner?.emailVerified === true && named(email.to);
+  // Koala fork, memoria fase 5: the owner's own signed mail whose first line is «sì 4KX9P2» or
+  // «no 4KX9P2» answers that waiting approval as them, and starts nothing else.
+  const approvalReply =
+    deps.koalaApprovals && ownerMessage && email.authenticated
+      ? parseKoalaApprovalReply(email.text)
+      : undefined;
+  if (approvalReply && deps.koalaApprovals) {
+    const answered = await deps.koalaApprovals({
+      ...approvalReply,
+      spaceId: bot.spaceId,
+      userId: bot.userId,
+      channel: "email",
+    });
+    return { ok: true as const, approval: answered.ok ? "answered" : answered.reason };
+  }
   const starts = matched.length > 0 || ownerMessage;
 
   // Every message is saved, whoever sent it: sign-up codes and receipts come from strangers. The

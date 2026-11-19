@@ -12,7 +12,8 @@
     "./meeting-media": "./src/meetings/meeting-media-grant.ts",
     "./model-json": "./src/models/model-json.ts",
     "./wuying-screen-policy": "./src/providers/computer/wuying/wuying-screen-policy.ts",
-    "./user-device-client": "./src/computers/host/user-device-client.ts"
+    "./user-device-client": "./src/computers/host/user-device-client.ts",
+    "./koala-approvals-test-support": "./src/koala-approvals.test-support.ts"
   },
   "scripts": {
     "check": "tsc --noEmit -p tsconfig.json",

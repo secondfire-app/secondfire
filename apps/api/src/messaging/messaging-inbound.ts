@@ -42,6 +42,12 @@ import { deliverWebhookEvent } from "../webhooks/webhook-inbound.js";
 import type { InboundAttachmentStore } from "./inbound-attachments.js";
 import { storeInboundAttachments } from "./inbound-attachments.js";
 import { formatMessagingEventPrompt } from "./inbound-delivery.prompt.js";
+import type { KoalaApprovalAnswerer } from "./koala-approval-replies.js";
+import {
+  koalaApprovalChannel,
+  koalaApprovalReplyText,
+  parseKoalaApprovalReply,
+} from "./koala-approval-replies.js";
 import type { MessagingReceipts } from "./messaging-receipts.js";
 
 export interface MessagingInboundDeps {
@@ -57,6 +63,8 @@ export interface MessagingInboundDeps {
    * Off by default — strangers' runs would bill the deployment model key.
    */
   openSignup: boolean;
+  /** Koala fork, memoria fase 5: answers «sì 4KX9P2» / «no 4KX9P2» to a waiting approval. */
+  koalaApprovals?: KoalaApprovalAnswerer;
   acknowledge?: MessagingReceipts["acknowledge"];
   storeAttachment?: InboundAttachmentStore;
   /**
@@ -154,6 +162,28 @@ async function handleDirectEvent(
     // Replies held behind the consecutive-outbound cap can go now.
     if (releasesHeld) await deps.delivery.send([{ identityId: existing.id }]);
     if (!text && attachments.length === 0) return;
+    // Koala fork, memoria fase 5: in the verified 1:1 conversation, the code a card carries
+    // answers that approval as this person, and the work resumes where it paused.
+    const approvalReply = deps.koalaApprovals ? parseKoalaApprovalReply(event.content) : undefined;
+    if (approvalReply && deps.koalaApprovals && attachments.length === 0) {
+      const result = await deps.koalaApprovals({
+        ...approvalReply,
+        spaceId: existing.spaceId,
+        userId: existing.userId,
+        channel: koalaApprovalChannel(event.provider),
+      });
+      await deps.prisma.$transaction((tx) =>
+        writeConfirmation(
+          deps,
+          tx,
+          existing,
+          `koala-approval:${"code" in approvalReply ? approvalReply.code : approvalReply.pendingId}:${event.handle ?? "reply"}`,
+          koalaApprovalReplyText(result, approvalReply.decision),
+        ),
+      );
+      await deps.delivery.send([{ identityId: existing.id }]);
+      return;
+    }
     // Owner commands are only parsed in the verified 1:1 conversation.
     if (command === "stop") {
       // Only a bare "stop" is the command; one carrying media is delivered as a message.

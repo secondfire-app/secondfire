@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { Client } from "pg";
 import { escapeIdentifier } from "pg";
 
@@ -54,6 +54,49 @@ export async function seedKoalaChatReferenceRows(owner: Client, id: (name: strin
       title: "Pratica inventata",
     },
     koala_memory_episodes: { kind: "action", origin: "agent" },
+    // Memoria fase 5: a named approval of an action, and the pending id its run waited on.
+    external_effects: { id: id("reference-effect") },
+    koala_pending_approvals: {
+      id: `kp_${createHash("sha256").update(id("reference-pending")).digest("hex").slice(0, 32)}`,
+      effectId: id("reference-effect"),
+      kind: "tool",
+      subjectVersion: "0".repeat(64),
+    },
+    koala_procedure_versions: {
+      name: "procedura-inventata",
+      content: "",
+      contentSha256: "0".repeat(64),
+      change: "create",
+      status: "proposed",
+      origin: "agent",
+      version: 1,
+    },
+    koala_work_loops: {
+      kind: "agent",
+      executorKind: "agent",
+      executorId: "agente-inventato",
+      evaluatorKind: "code",
+      evaluatorId: "codice-inventato",
+      goal: 1,
+      baseline: 0,
+      best: 0,
+      status: "running",
+    },
+    koala_outcomes: { kind: "client_document", artifactHash: "-", artifactId: id("artifact") },
+    koala_work_events: {
+      category: "job",
+      event: "job.queued",
+      subjectKind: "run",
+      actorKind: "system",
+    },
+    koala_approvals: {
+      subjectKind: "action",
+      subjectId: id("reference-effect"),
+      subjectVersion: "0".repeat(64),
+      decision: "approved",
+      approverName: "Persona inventata",
+      channel: "chat",
+    },
   };
   async function insert(table: string) {
     const columns = await owner.query<{ name: string; type: string; required: boolean }>(

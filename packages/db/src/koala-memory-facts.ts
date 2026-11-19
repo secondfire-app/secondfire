@@ -2,6 +2,8 @@ import { createHash, randomUUID } from "node:crypto";
 import type { PrismaClient } from "./database/client.js";
 import { Prisma as Sql } from "./database/client.js";
 import { koalaText } from "./encryption/koala-text.js";
+import type { KoalaApprovalChannel } from "./koala-approvals.js";
+import { recordKoalaApproval } from "./koala-approvals.js";
 import { koalaFactSearchText, koalaIndexMemoryWords } from "./koala-memory-words.js";
 import type { KoalaPracticeScope } from "./koala-practices.js";
 import { KoalaPracticeError } from "./koala-practices.js";
@@ -277,6 +279,31 @@ export function proposeKoalaFact(
   );
 }
 
+/**
+ * Koala fork, memoria fase 5 blocco E: a fact confirmed in a practice is an important outcome.
+ * Before it is confirmed the person who confirms it approves that version by name; the database
+ * refuses the confirmation without it.
+ */
+async function approveFactVersion(
+  tx: Tx,
+  scope: KoalaPracticeScope,
+  fact: { id: string; practiceId: string | null },
+  channel: KoalaApprovalChannel,
+) {
+  const [row] = await tx.$queryRaw<
+    { version: string }[]
+  >`SELECT koala_fact_version(${fact.id}) AS version`;
+  await recordKoalaApproval(tx, {
+    spaceId: scope.spaceId,
+    subjectKind: "practice_fact",
+    subjectId: fact.id,
+    subjectVersion: row!.version,
+    practiceId: fact.practiceId,
+    decision: "approved",
+    channel,
+  });
+}
+
 async function activate(tx: Tx, scope: KoalaPracticeScope, fact: FactRow) {
   const [current] = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM koala_memory_facts
     WHERE "lineageId" = ${fact.lineageId} AND status = 'active' AND id <> ${fact.id}`;
@@ -294,6 +321,7 @@ export function confirmKoalaFact(
   db: Db,
   scope: KoalaPracticeScope,
   factId: string,
+  channel: KoalaApprovalChannel = "app",
 ): Promise<KoalaFactView> {
   return db.$transaction((tx) =>
     guarded(async () => {
@@ -301,6 +329,7 @@ export function confirmKoalaFact(
       if (fact.status !== "proposed")
         throw new KoalaPracticeError("BAD_REQUEST", "Il fatto non è in attesa di conferma");
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`koala_fact:${fact.lineageId}`}))`;
+      await approveFactVersion(tx, scope, fact, channel);
       await tx.$executeRaw`UPDATE koala_memory_facts SET status = 'confirmed' WHERE id = ${factId}`;
       if (!fact.openConflictId) await activate(tx, scope, fact);
       return getKoalaFact(tx, scope, factId);
@@ -334,6 +363,7 @@ export function correctKoalaFact(
   scope: KoalaPracticeScope,
   input: Omit<KoalaFactInput, "origin" | "practiceId" | "subject" | "supersedesId"> & {
     factId: string;
+    channel?: KoalaApprovalChannel;
   },
 ): Promise<{ fact: KoalaFactView; resolvedConflictId: string | null }> {
   return db.$transaction((tx) =>
@@ -374,6 +404,7 @@ export function correctKoalaFact(
             "resolvedByUserId" = ${scope.userId}, "resolvedByFactId" = ${id}
           WHERE id = ${conflict.id}`;
       }
+      await approveFactVersion(tx, scope, correction, input.channel ?? "app");
       await tx.$executeRaw`UPDATE koala_memory_facts SET status = 'confirmed' WHERE id = ${id}`;
       await activate(tx, scope, { ...correction, openConflictId: null });
       return { fact: await getKoalaFact(tx, scope, id), resolvedConflictId: conflict?.id ?? null };

@@ -124,8 +124,9 @@ it("retains the existing shell guards through one route alias", async () => {
     "utf8",
   );
   expect(shell).toContain("memory: memoryRoute");
-  expect(shell).toContain(
-    "const memory = memoryRoute || awaySummary || consultantRoute || practicesRoute;",
+  // Koala fork, memoria fase 5: the «Approvazioni» page is one more page beside the chat.
+  expect(shell.replace(/\s+/g, " ")).toContain(
+    "const memory = memoryRoute || awaySummary || consultantRoute || practicesRoute || collaborationRoute;",
   );
   expect(shell).not.toContain("secondaryPage");
   expect(shell.match(/<Away\.ShellAwaySummary\b/g)).toHaveLength(2);

@@ -257,6 +257,16 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "koala_memory_keeper_runs",
   "koala_memory_keeper_requests",
   "koala_memory_search_terms",
+  // Koala fork, memoria fase 5: named approvals and the pending ids work waits on.
+  "koala_pending_approvals",
+  "koala_approvals",
+  "koala_procedure_versions",
+  "koala_lessons",
+  "koala_work_loops",
+  "koala_work_loop_rounds",
+  "koala_outcomes",
+  "koala_exam_questions",
+  "koala_work_events",
 ]);
 
 /**
