@@ -51,76 +51,23 @@ its Models API for Claude API access and reserves subscription OAuth for native 
 applications. Koala does not use a public model directory as proof of access to a plan.
 [Anthropic authentication policy](https://code.claude.com/docs/en/legal-and-compliance).
 
-## Allowed personal model providers
+## Allowed model providers
 
-**Supported scope: installations where people use only personal model connections.**
-Use this setting without a configured server default model and with model credits disabled.
-Configurations with a server default model or enabled model credits have known limitations
-and are not supported by this setting. The following limitations remain:
-
-- With credits disabled, an agent whose model uses the server's default provider cannot be
-  renamed when the policy excludes that personal connection (`model-selection.ts:668`), even
-  though a run may fall back to the server default.
-- Approval models, backup models and computer mode reject a disallowed saved personal connection
-  instead of treating it as absent (`run-auto-review.ts:34`, `executor.ts:1189`,
-  `run-model.ts:452`).
-- `apps/api/src/ai-consent.ts` and `apps/api/src/thread-image-admission.ts` still contain
-  unfiltered connection lookups; their consent or image-admission decisions can include
-  disabled personal connections.
-
-These limitations are documented, not worked around by granting access to additional models
-on the server key. The connection policy does not expand the models or credentials a member
-may use.
-
-Set `KOALA_MODEL_PROVIDERS` on **both the API and worker**, then restart both processes.
-The Compose stacks pass this setting to both services. Leave it unset or blank to keep the
-current provider choices and connection behavior.
-
-Use a comma-separated list of `provider:connection-type` entries. Provider IDs come from the
-server model catalog; the existing catalog connection types are `oauth` (subscription sign-in)
-and `api-key`. For **ChatGPT, Claude and Grok subscriptions only**:
+Set `KOALA_MODEL_PROVIDERS` on both API and worker. Compose forwards it to both processes. Each entry pairs a catalog provider with a connection method, either `oauth` or `api-key`. A blank list blocks remote response models. For example, the following configuration admits compiled models using three subscription connections.
 
 ```dotenv
 KOALA_MODEL_PROVIDERS=openai-codex:oauth,anthropic:oauth,xai:oauth
 ```
 
-`openai-codex` is ChatGPT Plus/Pro; `xai` is SuperGrok / X Premium. To allow xAI API keys as
-well, add `xai:api-key`. Whitespace around entries and duplicate entries are accepted.
-Provider IDs and connection types are case-sensitive. Unknown providers, unsupported connection
-methods, malformed entries and empty entries between commas stop startup and name the invalid entry.
-`anthropic:oauth` enables the restored Claude subscription sign-in flow in this fork.
-Anthropic does not support Claude subscription OAuth in third-party applications; real-account
-authorization and inference remain unverified. See [Anthropic's legal and compliance documentation](https://code.claude.com/docs/en/legal-and-compliance).
-`anthropic:api-key` can separately allow ordinary Anthropic API keys. Pasting subscription tokens
-into API-key or custom-header fields remains refused.
+Both services validate the provider IDs and connection methods on startup. Values are case-sensitive. Whitespace around entries and duplicate entries are accepted. Restart both services after a change.
 
-The server filters the shared catalog used by onboarding and **Settings → Models → Add provider**
-on web, desktop and mobile, including live models and role-specific choices. Direct API requests
-cannot connect, resume or finish connecting, or probe a disallowed provider or connection type.
-Agent model-selection tools also reject disabled personal connections and omit them from suggestions.
-Existing connections stay saved and can still be removed. Their personal credentials cannot start
-new runs, refresh authentication, or make background catalog and plan-limit requests while disabled; failures direct the person to connect an allowed
-provider (`recovery: "connection"`). Removing the restriction makes the saved connections usable
-again, subject to their credentials still being valid. A run that already resolved its credentials
-before configuration changed is not cancelled retroactively.
+`openai-codex` uses the ChatGPT subscription connection. `xai` uses SuperGrok or X Premium. Add `xai:api-key` separately for API keys. Anthropic’s subscription terms govern use in third-party applications. Subscription tokens pasted into API-key or custom-header fields are refused. [Anthropic legal and compliance documentation](https://code.claude.com/docs/en/legal-and-compliance)
 
-This setting controls **personal connections** and does not change `PI_DEFAULT_PROVIDER`,
-`PI_DEFAULT_MODEL`, deployment API keys or host credentials. This does not guarantee that all
-combinations with deployment defaults or credits work: the limitations above apply. Deployment
-defaults may still run. Deployment models (including `local`) and funded managed models remain visible in model
-pickers; managed models remain selectable without a personal connection. They do not add a forbidden
-personal connection method back to **Add provider**. An allowed backup can start when a personal
-primary model is disabled. Policy errors use a stable English identifier, translated through the
-person's active Lingui catalog in web, desktop and mobile, including Italian.
+The gateway checks the actual model and credential method before sending content, including calls funded by deployment keys and calls routed through intermediaries. IDs supplied only by a live catalog require a reviewed catalog update before use. To narrow the list further, set `KOALA_MODEL_IDS` to comma-separated exact IDs. An empty ID list admits every compiled ID of each allowed pair. Saved credentials remain available for management. The setting also filters new personal connections and requires a supported connection method.
 
-The main-model and agent-model selection paths treat disabled personal connections as absent,
-so an available deployment default can take over; the other paths listed above do not. Explicit run pins still follow their
-existing missing-connection rules. Saving or renaming an agent with an unchanged model checks only
-the personal connection policy locally, without live catalog requests or credit checks; it can
-still reject a rename in the server-default case described above. Managed
-model choices may be saved even when credits are exhausted: configuration does not reserve credit,
-and execution still checks the existing billing rules before using deployment credentials.
-The policy is parsed once per configured value; changing the value invalidates that cached result.
+Declared local models can run on the operator’s loopback server. A local-model endpoint on another host requires `local:api-key`. The optional model ID filter applies in both cases. The chat retains its selected model when it becomes unavailable. An explicitly saved backup is recorded and identified in the response.
+
+Transcription and speech synthesis use the operator’s voice configuration. Model decisions and speech requests are recorded without their content. See the [data recipient inventory](koala/memoria/destinatari-dei-dati.md).
 
 ## Approvals
 

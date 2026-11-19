@@ -71,6 +71,7 @@ export class ElevenLabsVoiceProvider implements VoiceProvider {
       `${API}/text-to-speech/${encodeURIComponent(request.voiceId)}?output_format=${FORMAT}`,
       {
         method: "POST",
+        redirect: "error",
         headers: {
           "xi-api-key": request.apiKey,
           "content-type": "application/json",
@@ -101,6 +102,7 @@ export class ElevenLabsVoiceProvider implements VoiceProvider {
     );
     const res = await fetch(`${API}/speech-to-text`, {
       method: "POST",
+      redirect: "error",
       headers: { "xi-api-key": request.apiKey },
       body: form,
       signal: deadlineSignal(60_000, request.signal ?? context.signal),
@@ -119,6 +121,8 @@ function asLabel(labels: unknown, key: string): string {
 }
 
 export const elevenlabsVoice: VoiceProviderDefinition = {
+  transcriptionModelId: () => TRANSCRIBE_MODEL,
+  synthesisModelId: (requested) => requested?.trim() || MODEL,
   catalog: {
     name: "ElevenLabs",
     description: "Highest quality and cloning. Flash v2.5 for conversational calls.",

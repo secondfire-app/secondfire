@@ -1,12 +1,15 @@
 import { ORPCError } from "@orpc/server";
 import type { SecretStore } from "@rakazo/adapter-kit";
-import type { CodexLiveCatalog } from "@rakazo/adapters";
+import type { CodexLiveCatalog, KoalaModelGateway } from "@rakazo/adapters";
 import {
   CHATGPT_OAUTH_PROVIDER,
   codexLiveModel,
   connectionModelSettings,
   findConnectedModelCredential,
+  KoalaModelDeniedError,
   knownModelImageInput,
+  koalaCredentialTarget,
+  koalaGateway,
   modelAcceptsImageInput,
   parseModelSecret,
   resolveMemberMainModel,
@@ -48,6 +51,7 @@ export async function assertThreadImageInput(
     codexCatalog?: CodexLiveCatalog;
   },
   groupId: string | null = null,
+  gateway: KoalaModelGateway = koalaGateway(prisma),
 ) {
   if (!blocks.some((block) => block.kind === "image")) return;
   const bot = await prisma.bot.findFirst({
@@ -94,13 +98,31 @@ export async function assertThreadImageInput(
   });
   const provider = running ? run.modelProvider : selected.provider;
   const id = running ? run.modelId : selected.id;
+
+  const credential = running ? overrideCredential : selected.credential;
+  const secret =
+    configuration && credential
+      ? await loadModelSecret(prisma, configuration.secrets, actor, credential)
+      : undefined;
+  try {
+    await gateway.check({
+      ...actor,
+      botId,
+      ...koalaCredentialTarget(secret, !!credential),
+      provider: provider ?? "",
+      model: id ?? "",
+      purpose: "verifica immagine",
+    });
+  } catch (error) {
+    if (error instanceof KoalaModelDeniedError)
+      throw new ORPCError("BAD_REQUEST", { message: error.message });
+    throw error;
+  }
   if (!provider || !id) return;
   let supportsImages = knownModelImageInput(provider, id);
-  const credential = running ? overrideCredential : selected.credential;
   if (supportsImages === undefined && configuration && credential) {
     // A model the catalog cannot describe reads images when its settings say so; without
     // one its capability is unknown, so the user is asked to configure it.
-    const secret = await loadModelSecret(prisma, configuration.secrets, actor, credential);
     if (secret) {
       const settings = connectionModelSettings(secret, provider, id, {
         defaultModel: credential.defaultModel,
@@ -113,7 +135,6 @@ export async function assertThreadImageInput(
     }
   }
   if (provider === CHATGPT_OAUTH_PROVIDER && configuration?.codexCatalog && credential) {
-    const secret = await loadModelSecret(prisma, configuration.secrets, actor, credential);
     const live = secret
       ? await codexLiveModel(configuration.codexCatalog, actor.userId, secret, id, {
           waitMs: 0,

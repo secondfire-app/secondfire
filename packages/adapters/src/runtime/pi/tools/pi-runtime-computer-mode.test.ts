@@ -4,6 +4,7 @@ import { AssistantMessageEventStream } from "@earendil-works/pi-ai/utils/event-s
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import { beforeEach, expect, it, vi } from "vitest";
 import { approvalPausedToolResult } from "../../../approvals/approval-effect.js";
+import { protocolFixtureGateway } from "../../../koala-protocol.test-support.js";
 import { builtinAgentTools } from "../../../tools/builtin.tool-definition.js";
 
 const fake = vi.hoisted(() => ({ models: new Map<string, unknown>(), stream: vi.fn() }));
@@ -126,7 +127,10 @@ function request(): AgentRunRequest {
 }
 async function run(input: AgentRunRequest, signal?: AbortSignal) {
   const events = [];
-  for await (const event of new PiAgentRuntime().run(input, { signal })) events.push(event);
+  for await (const event of new PiAgentRuntime({ gateway: protocolFixtureGateway }).run(input, {
+    signal,
+  }))
+    events.push(event);
   return events;
 }
 beforeEach(() => {

@@ -1,5 +1,6 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import { describe, expect, it } from "vitest";
+import { protocolFixtureGateway } from "../../koala-protocol.test-support.js";
 import { PiAgentRuntime } from "./pi-runtime.js";
 
 type WireMessage = { role: string; content: unknown };
@@ -68,6 +69,7 @@ async function wireBody(
     | { messages: WireMessage[]; system?: unknown; tools?: Array<{ function: { name: string } }> }
     | undefined;
   const runtime = new PiAgentRuntime({
+    gateway: protocolFixtureGateway,
     modelFetch: async (_input, init) => {
       body = JSON.parse(String(init?.body));
       return reply();

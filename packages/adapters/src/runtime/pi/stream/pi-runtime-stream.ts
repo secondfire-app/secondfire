@@ -10,6 +10,8 @@ import type {
   ProviderHeaders,
 } from "@earendil-works/pi-ai";
 import { AssistantMessageEventStream } from "@earendil-works/pi-ai/utils/event-stream";
+import type { PiGatewayScope } from "../../../koala-model-gateway.js";
+import { koalaPiStream } from "../../../koala-model-gateway.js";
 import { fetchPairedWithDispatcher } from "../../../network/undici-fetch.js";
 import { codexComputeResidency } from "../models/pi-oauth.js";
 import {
@@ -214,6 +216,7 @@ export function reliableModelStream(
   accessToken?: string | (() => string | undefined),
   runStream?: (options: ModelsSimpleStreamOptions) => AssistantMessageEventStream,
   cacheRetention?: ModelsSimpleStreamOptions["cacheRetention"],
+  gatewayScope?: PiGatewayScope,
 ): AssistantMessageEventStream {
   const watchdog = modelStreamIdleWatchdog(options?.signal);
   try {
@@ -238,7 +241,7 @@ export function reliableModelStream(
     );
     const stream = runStream
       ? runStream(preparedOptions)
-      : models.streamSimple(model, context, preparedOptions);
+      : koalaPiStream(gatewayScope, models, model, context, preparedOptions);
     return watchdog.wrap(stream);
   } catch (error) {
     watchdog.dispose();

@@ -34,6 +34,24 @@ Compilazione dell’intero spazio: 24 attività superate su 24. Le 446 prove mir
 
 Con le tre coppie OAuth della copia owner e `KOALA_MODEL_IDS` vuota il catalogo del fork contiene 8 voci OpenAI Codex, 17 Anthropic e 4 xAI. La prova verifica esplicitamente `openai-codex/gpt-6-astra` e `anthropic/claude-opus-5`, identificati nella wiki nella verifica del 16 novembre. Questi due riscontri storici non confermano l’elenco completo degli ID effettivamente in uso il 19 novembre.
 
+## C. Cancello per l’invio ai modelli
+
+API e worker passano al gateway l’identità, lo spazio, l’agente se presente, lo scopo, il modello richiesto e il metodo di autenticazione effettivo. Il cancello applica la regola alla classe «non classificato». Un rifiuto o un registro indisponibile fermano l’invio. I controlli preliminari di consenso e di lettura immagini verificano la credenziale selezionata. Un precontrollo lascia vuoto il modello usato.
+
+| Percorsi | Copertura |
+| --- | --- |
+| `packages/adapters/src/koala-model-gateway.ts`, `model-provider-policy.ts`, `runtime/pi/`, `approvals/http-decisions.ts` | Catalogo incorporato, identità, metodi, endpoint, riserve, stream, emissione dell’esito e costo se disponibile. Il rifiuto libera la prenotazione di credito. |
+| `apps/api/src/account/ai-consent.ts`, `threads/thread-image-admission.ts`, `models/model-credentials.ts`, `apps/worker/src/index.ts`, `packages/adapters/src/runs/` | Collegamento ai percorsi ordinari, inclusi giudici, aiutanti, riassunti e verifica dei collegamenti. |
+| `voice/voice-factory.ts`, `apps/api/src/calls/voice.ts`, `apps/api/src/default-transcription.ts`, `memory/memory-provider-factory.ts`, `space-memory-connector.ts`, `mcp/mcp-connector.ts`, `cloud-agents/cloud-agent-poll.ts`, `media/media-generation-factory.ts` | La voce macOS usa il processo locale. Per la sintesi remota occorrono destinatario e modello scelti dal gestore. Per le impostazioni vocali precedenti che contengono solo un modello predefinito ambiguo occorre riselezionarlo. Le operazioni semantiche con modello sconosciuto vengono fermate. |
+| `packages/db/prisma/migrations/29990119120000_koala_model_gateway/`, `packages/db/src/database/row-security.ts` | Registro delle decisioni con sicurezza per riga e scrittura riservata al servizio. Il registro conserva metadati, esito, durata e consumi disponibili. |
+| `koala-model-gateway{,.postgres}.test.ts`, `koala-model-senders.test.ts`, prove dei trasporti Pi, MCP e voce | Regola finta di rifiuto, assenza di identità o spazio, contenuto escluso, catalogo, trasporto Pi simulato e confronto statico dei punti di invio. |
+
+Il coordinatore ha confermato i quattro modelli in uso da verificare. Le prove ammettono `openai-codex/gpt-6-luna`, `openai-codex/gpt-6-astra`, `anthropic/claude-opus-5-5` e `anthropic/claude-opus-5` con OAuth. Verificata anche la configurazione locale dichiarata `local/qwen3-64k`. Le ricerche ordinarie di OpenKnowledge restano operazioni MCP. La verifica del modello per un server MCP dipende dalle operazioni che il server dichiara. Il coordinatore ha confermato che le impronte sono disabilitate su quella installazione.
+
+Prove mirate con dati inventati: 175 superate in `blocco-c-finale.json`, 675 in `blocco-c-correzioni.json`, guardia statica in `blocco-c-guardia.log`. I gruppi si sovrappongono. PostgreSQL 18 ha applicato le migrazioni due volte e superato due prove sul registro e sulla copertura, usando un login applicativo ristretto. Esiti in `blocco-c-pg-finale/`. Controllo dei tipi su 24 attività in `blocco-c-check7.log`.
+
+L’inventario dei destinatari comprende i servizi opzionali e specifica quali dati ricevono, i file che li inviano e le informazioni sulla copia owner confermate dal gestore. [Destinatari dei dati](destinatari-dei-dati.md)
+
 ## Lavoro aperto
 
-Restano i blocchi C–F, l’inventario dei destinatari, il riscontro sull’elenco attuale dei modelli dell’owner e le verifiche complete della fase.
+Restano i blocchi D–F e le verifiche complete della fase.

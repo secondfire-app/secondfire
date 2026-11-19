@@ -4,6 +4,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycleModule from "../../computers/computer-lifecycle.js";
+import { protocolFixtureGateway } from "../../koala-protocol.test-support.js";
 import { isLoopGuardStopText, MAX_CONSECUTIVE_OVER_LIMIT_ACTION_CALLS } from "../turn/tool-loop.js";
 
 const provisionComputer = vi.hoisted(() => vi.fn());
@@ -330,7 +331,7 @@ async function runLoop(
   const executor = createRunExecutor({
     prisma: withKoalaFullAccessFixture(proxied),
     deploymentModelKey: "fake-deployment-key",
-    runtime: new PiAgentRuntime(),
+    runtime: new PiAgentRuntime({ gateway: protocolFixtureGateway }),
     sandbox,
     // A real save takes a while, and the model must not keep going while it runs.
     home: { commit: vi.fn(() => delay(200, "fixture-revision")) },

@@ -16,6 +16,7 @@ it.each([
 ])(
   "admits images with the effective model: images=$images, unavailable=$unavailable",
   async ({ images, unavailable }) => {
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "openrouter:api-key");
     const candidates = listPiCatalog().filter(
       (entry) => entry.provider === "openrouter" && !entry.placeholder,
     );
@@ -42,6 +43,7 @@ it.each([
       noticeId: null,
     }));
     const prisma = {
+      $executeRaw: vi.fn(async () => 1),
       chatModelPreference: { findFirst, updateMany: vi.fn(async () => ({ count: 1 })) },
       bot: {
         findFirst: vi.fn(async () => ({ modelProvider: null, modelId: null, thinkingLevel: null })),

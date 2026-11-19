@@ -1,5 +1,6 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { protocolFixtureGateway } from "../../../koala-protocol.test-support.js";
 import { builtinAgentTools } from "../../../tools/builtin.tool-definition.js";
 
 const fake = await vi.hoisted(async () => {
@@ -101,7 +102,7 @@ describe("Pi runtime cancellation", () => {
   it.each([false, true])(
     "aborts and settles stream closure with external signal=%s",
     async (external) => {
-      const runtime = new PiAgentRuntime();
+      const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
       const controller = new AbortController();
       const stream = runtime
         .run(request, external ? { signal: controller.signal } : undefined)
@@ -123,7 +124,7 @@ describe("Pi runtime cancellation", () => {
   );
 
   it("closes a quiet stream even when next is already pending", async () => {
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const stream = runtime.run(request)[Symbol.asyncIterator]();
     await stream.next();
     const next = stream.next();
@@ -137,7 +138,7 @@ describe("Pi runtime cancellation", () => {
   });
 
   it("runtime.abort still cancels with a supplied context and awaits work", async () => {
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const stream = runtime
       .run(request, { signal: new AbortController().signal })
       [Symbol.asyncIterator]();
@@ -158,7 +159,7 @@ describe("Pi runtime cancellation", () => {
 
   it("propagates external abort and does not finish before the agent settles", async () => {
     const controller = new AbortController();
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const stream = runtime.run(request, { signal: controller.signal })[Symbol.asyncIterator]();
     await stream.next();
     controller.abort();
@@ -177,7 +178,7 @@ describe("Pi runtime cancellation", () => {
 
   it("does not start a prompt after cancellation during asynchronous setup", async () => {
     const setup = fake.deferred();
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const stream = runtime
       .run({
         ...request,
@@ -196,7 +197,7 @@ describe("Pi runtime cancellation", () => {
 
   it("does not dispatch another tool after cancellation", async () => {
     const executeTool = vi.fn();
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const stream = runtime.run({ ...request, executeTool })[Symbol.asyncIterator]();
     await stream.next();
     const stopping = runtime.abort(request.runId);
@@ -211,7 +212,7 @@ describe("Pi runtime cancellation", () => {
   });
 
   it("settles work before propagating a consumer's injected error", async () => {
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const stream = runtime.run(request)[Symbol.asyncIterator]();
     await stream.next();
     const failure = new Error("consumer failed");
@@ -230,7 +231,7 @@ describe("Pi runtime cancellation", () => {
   });
 
   it("does not erase a replacement attempt when the previous stream closes", async () => {
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const first = runtime.run(request)[Symbol.asyncIterator]();
     await first.next();
     const second = runtime.run(request)[Symbol.asyncIterator]();

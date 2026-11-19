@@ -144,6 +144,7 @@ export class ModelTeamChatEngagementJudge implements TeamChatEngagementJudge {
           botId: input.bot.id,
           threadId: judgeId,
           runId: judgeId,
+          gatewayPurpose: "giudice chat",
           usageOperationKind: "setup",
           onUsage: async (event) => {
             await recordUsage(this.deps.prisma, event, {

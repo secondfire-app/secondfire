@@ -54,6 +54,7 @@ import {
   InMemoryRealtimeFanout,
   installedMessaging,
   isMessagingSurfaceEnabled,
+  koalaGateway,
   machineCleanupRecords,
   messagingAddresses,
   messagingPlatformsFromEnv,
@@ -487,6 +488,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     (env.agentRuntime === "scripted"
       ? new ScriptedAgentRuntime()
       : new PiAgentRuntime({
+          gateway: koalaGateway(prisma),
           sessionRoot: env.piSessionRecording ? piSessionsRoot(env.dataDir) : undefined,
         }));
   const pushTokens = new PrismaPushTokenStore(prisma, env.encryptionKey);
@@ -645,7 +647,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   // resolution alike, so a list call warms the run path in this process.
   const codexCatalog = new CodexCatalogCache();
   // One instance: chat runs submit videos and, in single-process mode, background polls finish them.
-  const mediaGeneration = createMediaGenerationProvider();
+  const mediaGeneration = createMediaGenerationProvider(process.env, koalaGateway(prisma));
   const { runtime, executor, jobHandlers, messagingDelivery, teamChat } = createRunRuntime(
     runtimeEnv,
     connectors,

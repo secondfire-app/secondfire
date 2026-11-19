@@ -7,6 +7,7 @@ import type { AgentRuntimeEvent, AgentUsage } from "@rakazo/adapter-kit";
 import { deferred } from "@rakazo/core/test-async";
 import { Agent } from "undici";
 import { describe, expect, it, vi } from "vitest";
+import { protocolFixtureGateway } from "../../../koala-protocol.test-support.js";
 import { estimateTextTokens, lowTextTokens } from "../../context/context-selection.js";
 import type { RejectedProviderRequest } from "../../provider-request-shape.js";
 import {
@@ -14,7 +15,8 @@ import {
   registerOpenAiCompatibleRuntime,
 } from "../models/pi-openai-compatible-provider.js";
 import { PiAgentRuntime } from "../pi-runtime.js";
-import { normalizePiUsage, observedPiStream, usageReportingFetch } from "./pi-usage.js";
+import { observedPiStream } from "./pi-observed-protocol.test-support.js";
+import { normalizePiUsage, usageReportingFetch } from "./pi-usage.js";
 
 const model: Model<Api> = {
   provider: "openrouter",
@@ -169,7 +171,7 @@ describe("Pi usage accounting", () => {
     const address = server.address();
     if (!address || typeof address === "string") throw new Error("Fixture endpoint unavailable");
     try {
-      const stream = new PiAgentRuntime().run(
+      const stream = new PiAgentRuntime({ gateway: protocolFixtureGateway }).run(
         {
           botId: "bot-fixture",
           threadId: "thread-fixture",
@@ -925,7 +927,7 @@ describe("Pi usage accounting", () => {
     if (!address || typeof address === "string") throw new Error("Fixture endpoint unavailable");
     try {
       const events: AgentRuntimeEvent[] = [];
-      for await (const event of new PiAgentRuntime().run(
+      for await (const event of new PiAgentRuntime({ gateway: protocolFixtureGateway }).run(
         {
           botId: "bot-fixture",
           threadId: "thread-fixture",

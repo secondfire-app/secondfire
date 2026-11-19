@@ -484,3 +484,15 @@ describe("space memory second review regressions", () => {
     }
   });
 });
+
+it("blocks declared embedding before sending tool arguments and leaves local text search usable", async () => {
+  const { provider, state, messages } = setup();
+  state.searchDescription = "Compute embeddings for a memory query";
+  const tools = await provider.discoverTools(memoryContext());
+  const result = await execute(provider, tools.find((t) => t.route?.toolName === "search")!);
+  expect(result).toContainEqual({
+    type: "error",
+    message: "Koala Gateway: modello non verificabile.",
+  });
+  expect(messages.filter((m) => m.method === "tools/call")).toHaveLength(0);
+});

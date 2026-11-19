@@ -19,6 +19,7 @@ import {
 import type { Deferred } from "@rakazo/core/test-async";
 import { deferred, flush } from "@rakazo/core/test-async";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { protocolFixtureGateway } from "../../koala-protocol.test-support.js";
 
 const providerState = vi.hoisted(() => ({
   models: new Map<string, Record<string, unknown>>(),
@@ -195,7 +196,7 @@ function request(fallbackModels: AgentRunRequest["model"][] = []): AgentRunReque
 async function run(
   input: AgentRunRequest,
   events: AgentRuntimeEvent[] = [],
-  runtime = new PiAgentRuntime(),
+  runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway }),
 ) {
   for await (const event of runtime.run(input, {
     operationId: "operation",
@@ -345,7 +346,7 @@ describe("Pi runtime transient model retries", () => {
       const events = await run(
         request(),
         [],
-        new PiAgentRuntime({ sessionRoot: "fixture-sessions" }),
+        new PiAgentRuntime({ gateway: protocolFixtureGateway, sessionRoot: "fixture-sessions" }),
       );
       expect(providerState.stream).toHaveBeenCalledTimes(3);
       expect(providerState.stream.mock.calls.map(([target]) => target)).toEqual([
@@ -559,7 +560,11 @@ describe("Pi runtime transient model retries", () => {
     vi.spyOn(PiJsonlSessionRecorder.prototype, "start").mockResolvedValue({ appendMessage });
     const input = request([{ provider: backupA.provider, id: backupA.id, apiKey: "backup-key" }]);
 
-    const events = await run(input, [], new PiAgentRuntime({ sessionRoot: "fixture-sessions" }));
+    const events = await run(
+      input,
+      [],
+      new PiAgentRuntime({ gateway: protocolFixtureGateway, sessionRoot: "fixture-sessions" }),
+    );
 
     expect(providerState.stream).toHaveBeenCalledTimes(3);
     expect(vi.mocked(input.executeTool!).mock.calls.map(([, args]) => args)).toEqual([
@@ -651,7 +656,10 @@ describe("Pi runtime transient model retries", () => {
       const input = request();
       const events: AgentRuntimeEvent[] = [];
       const consume = async () => {
-        for await (const event of new PiAgentRuntime().run(input, { signal: controller.signal })) {
+        for await (const event of new PiAgentRuntime({ gateway: protocolFixtureGateway }).run(
+          input,
+          { signal: controller.signal },
+        )) {
           events.push(event);
         }
         return undefined;
@@ -815,7 +823,10 @@ describe("Pi runtime ordered model fallback", () => {
       const events = await run(
         input,
         [],
-        new PiAgentRuntime({ modelCallObserver: { beforeCall, afterCall } }),
+        new PiAgentRuntime({
+          gateway: protocolFixtureGateway,
+          modelCallObserver: { beforeCall, afterCall },
+        }),
       );
       const targets = switched ? [primary, backupA] : [primary];
       expect(beforeCall.mock.calls.map(([call]) => call)).toEqual(
@@ -863,6 +874,7 @@ describe("Pi runtime ordered model fallback", () => {
           input,
           [],
           new PiAgentRuntime({
+            gateway: protocolFixtureGateway,
             modelCallObserver: { beforeCall, afterCall: async () => undefined },
           }),
         ),
@@ -1127,7 +1139,7 @@ describe("Pi runtime ordered model fallback", () => {
       run(
         request([{ provider: backupA.provider, id: backupA.id, apiKey: "backup-key" }]),
         events,
-        new PiAgentRuntime({ sessionRoot: "fixture-sessions" }),
+        new PiAgentRuntime({ gateway: protocolFixtureGateway, sessionRoot: "fixture-sessions" }),
       ),
     ).rejects.toThrow(/429 insufficient_quota/);
     expect(providerState.stream).toHaveBeenCalledTimes(1);
@@ -1158,7 +1170,11 @@ describe("Pi runtime ordered model fallback", () => {
     vi.spyOn(PiJsonlSessionRecorder.prototype, "start").mockResolvedValue({ appendMessage });
     const events: AgentRuntimeEvent[] = [];
     await expect(
-      run(input, events, new PiAgentRuntime({ sessionRoot: "fixture-sessions" })),
+      run(
+        input,
+        events,
+        new PiAgentRuntime({ gateway: protocolFixtureGateway, sessionRoot: "fixture-sessions" }),
+      ),
     ).rejects.toThrow(/local accounting timeout/);
     expect(providerState.stream).toHaveBeenCalledTimes(1);
     expect(appendMessage).toHaveBeenCalledWith(
@@ -1372,7 +1388,7 @@ describe("Pi runtime ordered model fallback", () => {
         run(
           request([{ provider: backupA.provider, id: backupA.id, apiKey: "fake-backup-a" }]),
           events,
-          new PiAgentRuntime({ sessionRoot: "fixture-sessions" }),
+          new PiAgentRuntime({ gateway: protocolFixtureGateway, sessionRoot: "fixture-sessions" }),
         ),
       ).rejects.toThrow(/429 insufficient_quota/);
 
@@ -1407,7 +1423,7 @@ describe("Pi runtime ordered model fallback", () => {
     );
     const input = request([{ provider: backupA.provider, id: backupA.id, apiKey: "backup-key" }]);
     const events: Array<{ type: string; text?: string }> = [];
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const consume = async () => {
       for await (const event of runtime.run(input, {
         operationId: "operation",
@@ -2241,7 +2257,7 @@ describe("Pi runtime ordered model fallback", () => {
       ),
     );
     const controller = new AbortController();
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const consume = async () => {
       try {
         for await (const _event of runtime.run(input, {
@@ -2643,7 +2659,10 @@ describe("Pi runtime output reservation recovery", () => {
       run(
         input,
         [],
-        new PiAgentRuntime({ modelCallObserver: { beforeCall, afterCall: async () => undefined } }),
+        new PiAgentRuntime({
+          gateway: protocolFixtureGateway,
+          modelCallObserver: { beforeCall, afterCall: async () => undefined },
+        }),
       ),
     ).rejects.toThrow("This request requires more credits");
     expect(beforeCall).toHaveBeenCalledOnce();
@@ -3085,7 +3104,7 @@ describe("Pi runtime empty replies", () => {
     const events = await run(
       request(),
       [],
-      new PiAgentRuntime({ sessionRoot: "fixture-sessions" }),
+      new PiAgentRuntime({ gateway: protocolFixtureGateway, sessionRoot: "fixture-sessions" }),
     );
 
     expect(providers()).toEqual([primary.provider, primary.provider, primary.provider]);
@@ -3259,16 +3278,16 @@ describe("Pi runtime empty replies", () => {
     const appendMessage = vi.fn(async (_entry: AgentMessage) => undefined);
     vi.spyOn(PiJsonlSessionRecorder.prototype, "start").mockResolvedValue({ appendMessage });
     const consume = async () => {
-      for await (const _event of new PiAgentRuntime({ sessionRoot: "fixture-sessions" }).run(
-        request(),
-        {
-          operationId: "operation",
-          traceId: "trace",
-          spaceId: "space",
-          userId: "user",
-          signal: controller.signal,
-        },
-      )) {
+      for await (const _event of new PiAgentRuntime({
+        gateway: protocolFixtureGateway,
+        sessionRoot: "fixture-sessions",
+      }).run(request(), {
+        operationId: "operation",
+        traceId: "trace",
+        spaceId: "space",
+        userId: "user",
+        signal: controller.signal,
+      })) {
         /* Consume the run. */
       }
     };
@@ -3289,13 +3308,16 @@ describe("Pi runtime empty replies", () => {
     providerState.stream.mockImplementation(() => stream(primary, message(primary, [], "stop")));
     const events: AgentRuntimeEvent[] = [];
     const consume = async () => {
-      for await (const event of new PiAgentRuntime().run(request(), {
-        operationId: "operation",
-        traceId: "trace",
-        spaceId: "space",
-        userId: "user",
-        signal: controller.signal,
-      })) {
+      for await (const event of new PiAgentRuntime({ gateway: protocolFixtureGateway }).run(
+        request(),
+        {
+          operationId: "operation",
+          traceId: "trace",
+          spaceId: "space",
+          userId: "user",
+          signal: controller.signal,
+        },
+      )) {
         events.push(event);
       }
     };

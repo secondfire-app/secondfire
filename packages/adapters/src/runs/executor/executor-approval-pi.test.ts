@@ -6,6 +6,7 @@ import {
   isApprovalPausedResult,
   resolveDuplicateEffectGate,
 } from "../../approvals/approval-effect.js";
+import { protocolFixtureGateway } from "../../koala-protocol.test-support.js";
 
 const fakeAgentState = vi.hoisted(() => ({
   tools: [] as Array<{
@@ -111,7 +112,7 @@ describe("Pi approval pause", () => {
 
   it("forwards a terminating approval tool result from executeTool", async () => {
     const executeTool = vi.fn(async () => approvalPausedToolResult());
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const texts: string[] = [];
 
     for await (const event of runtime.run({ ...runRequest, executeTool }, runContext)) {
@@ -142,7 +143,7 @@ describe("Pi approval pause", () => {
       return { ok: true, written: true };
     });
 
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const texts: string[] = [];
 
     for await (const event of runtime.run({ ...runRequest, executeTool }, runContext)) {

@@ -11,7 +11,9 @@ import {
 } from "@opentelemetry/sdk-trace";
 import { runWithLogContext } from "@rakazo/logging";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { protocolFixtureGateway } from "../../../koala-protocol.test-support.js";
 import { MISSING_TOOL_FINAL_RESPONSE_ERROR, PiAgentRuntime } from "../pi-runtime.js";
+import { observedPiStream } from "./pi-observed-protocol.test-support.js";
 import {
   recordPiTelemetryContent,
   shutdownPiTelemetry,
@@ -19,7 +21,6 @@ import {
   withPiTelemetrySpan,
 } from "./pi-telemetry.js";
 import { otelPiContext } from "./pi-telemetry-otel.js";
-import { observedPiStream } from "./pi-usage.js";
 
 const factory = vi.hoisted(() => vi.fn());
 vi.mock("./pi-telemetry-otel.js", async (original) => ({
@@ -287,7 +288,7 @@ describe("Pi OpenTelemetry", () => {
     server.listen(0, "127.0.0.1");
     await once(server, "listening");
     try {
-      const runtime = new PiAgentRuntime();
+      const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
       const consume = async () => {
         for await (const _event of runtime.run({
           ...ids,
@@ -392,7 +393,7 @@ describe("Pi OpenTelemetry", () => {
         content: [{ type: "text" as const, text: "private result" }],
         details,
       }));
-      const runtime = new PiAgentRuntime();
+      const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
       for await (const _event of runtime.run({
         ...ids,
         threadId: "thread-fixture",

@@ -1,8 +1,18 @@
 import type { AdapterContext, DecisionRequest } from "@rakazo/adapter-kit";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { KoalaModelGateway, koalaUnclassifiedRule } from "../koala-model-gateway.js";
 import { estimateTextTokens } from "../runtime/context/context-selection.js";
 import { HttpDecisionProvider } from "./http-decisions.js";
 
+const gateway = new KoalaModelGateway(
+  { begin: async () => {}, end: async () => {} },
+  koalaUnclassifiedRule,
+);
+beforeEach(() => {
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "typesafe:api-key,openrouter:api-key");
+  vi.stubEnv("KOALA_MODEL_IDS", "");
+});
+afterEach(() => vi.unstubAllEnvs());
 const context: AdapterContext = {
   operationId: "review",
   traceId: "trace",
@@ -11,7 +21,7 @@ const context: AdapterContext = {
   runId: "run",
   signal: new AbortController().signal,
 };
-const request: DecisionRequest = {
+const baseRequest: DecisionRequest = {
   model: "typesafe/jev-1.14",
   state: { task: "fake task" },
   questions: {
@@ -22,6 +32,7 @@ const request: DecisionRequest = {
     },
   },
 };
+const request = baseRequest;
 const response = (choice = "pass") =>
   new Response(
     JSON.stringify({
@@ -33,12 +44,17 @@ const response = (choice = "pass") =>
   );
 
 describe.each(["openrouter", "typesafe"] as const)("%s decision conformance", (provider) => {
+  const request = {
+    ...baseRequest,
+    model: provider === "typesafe" ? "jev-1.14" : baseRequest.model,
+  };
   it("translates requests, validates choices, and reports paid usage", async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(response());
     const onUsage = vi.fn();
     const beforeCall = vi.fn().mockResolvedValue("reservation");
     const afterCall = vi.fn();
     const result = await new HttpDecisionProvider(provider, {
+      gateway,
       apiKey: "fake-key",
       fetch: fetchMock,
       onUsage,
@@ -80,6 +96,7 @@ describe.each(["openrouter", "typesafe"] as const)("%s decision conformance", (p
     const body = await response().json();
     delete body.usage;
     const result = await new HttpDecisionProvider(provider, {
+      gateway,
       apiKey: "fake-key",
       fetch: async () => Response.json(body),
       onUsage,
@@ -95,6 +112,7 @@ describe.each(["openrouter", "typesafe"] as const)("%s decision conformance", (p
   it("reports the observer tariff even when request-ID persistence fails", async () => {
     const onUsage = vi.fn();
     const result = await new HttpDecisionProvider(provider, {
+      gateway,
       apiKey: "fake-key",
       fetch: async () => response(),
       onUsage,
@@ -113,6 +131,7 @@ describe.each(["openrouter", "typesafe"] as const)("%s decision conformance", (p
     const onUsage = vi.fn();
     await expect(
       new HttpDecisionProvider(provider, {
+        gateway,
         apiKey: "fake-key",
         fetch: async () => response("unknown"),
         onUsage,
@@ -124,6 +143,7 @@ describe.each(["openrouter", "typesafe"] as const)("%s decision conformance", (p
     const afterCall = vi.fn();
     await expect(
       new HttpDecisionProvider(provider, {
+        gateway,
         apiKey: "fake-key",
         fetch: async () => new Response("fake-key", { status: 401 }),
         callObserver: { beforeCall: () => "reservation", afterCall },
@@ -138,6 +158,7 @@ describe.each(["openrouter", "typesafe"] as const)("%s decision conformance", (p
     const fetchMock = vi.fn();
     await expect(
       new HttpDecisionProvider(provider, {
+        gateway,
         apiKey: "fake-key",
         fetch: fetchMock,
         callObserver: {
@@ -158,6 +179,7 @@ describe("decision provider failures", () => {
     const controller = new AbortController();
     await expect(
       new HttpDecisionProvider("openrouter", {
+        gateway,
         apiKey: "fake-key",
         fetch: async () => {
           controller.abort();
@@ -183,6 +205,7 @@ describe("decision provider failures", () => {
     const afterCall = vi.fn();
     const onUsage = vi.fn();
     const result = await new HttpDecisionProvider("openrouter", {
+      gateway,
       apiKey: "fake-key",
       onUsage,
       fetch: async () =>
@@ -215,12 +238,13 @@ describe("decision provider failures", () => {
     const afterCall = vi.fn();
     await expect(
       new HttpDecisionProvider("typesafe", {
+        gateway,
         apiKey: "fake-key",
         fetch: async () => {
           throw new TypeError("fetch failed");
         },
         callObserver: { beforeCall: () => "reservation", afterCall },
-      }).decide(request, context),
+      }).decide({ ...request, model: "jev-1.14" }, context),
     ).rejects.toMatchObject({ kind: "unavailable" });
     expect(afterCall).toHaveBeenCalledWith(
       "reservation",
@@ -229,7 +253,7 @@ describe("decision provider failures", () => {
   });
 
   it("refuses a blank API key before any request", () => {
-    expect(() => new HttpDecisionProvider("typesafe", { apiKey: " " })).toThrow(
+    expect(() => new HttpDecisionProvider("typesafe", { gateway, apiKey: " " })).toThrow(
       expect.objectContaining({ kind: "authentication" }),
     );
   });
@@ -248,10 +272,11 @@ describe("decision provider failures", () => {
       const afterCall = vi.fn();
       await expect(
         new HttpDecisionProvider("typesafe", {
+          gateway,
           apiKey: "fake-key",
           fetch: async () => new Response("", { status }),
           callObserver: { beforeCall: () => "reservation", afterCall },
-        }).decide(request, context),
+        }).decide({ ...request, model: "jev-1.14" }, context),
       ).rejects.toMatchObject({ kind });
       expect(afterCall).toHaveBeenCalledWith("reservation", expect.objectContaining(usage));
     },
@@ -263,6 +288,7 @@ it("retains header request IDs and estimated pricing when a response is malforme
   const onRequestId = vi.fn();
   await expect(
     new HttpDecisionProvider("openrouter", {
+      gateway,
       apiKey: "fake-key",
       fetch: async () =>
         new Response("invalid-json", { headers: { "x-request-id": "request-fixture" } }),
@@ -287,6 +313,7 @@ it.each(["fake-request", "", "   ", undefined])(
     const onRequestId = vi.fn();
     const afterCall = vi.fn();
     const result = await new HttpDecisionProvider("openrouter", {
+      gateway,
       apiKey: "fake-key",
       fetch: async () =>
         Response.json(
@@ -310,6 +337,7 @@ it.each([false, true])(
     const onUsage = vi.fn();
     const afterCall = vi.fn();
     const provider = new HttpDecisionProvider("openrouter", {
+      gateway,
       apiKey: "fake-key",
       fetch: async () => response(),
       onUsage,
@@ -338,6 +366,7 @@ it("releases an observer intent when cancellation happens before dispatch", asyn
   const fetchMock = vi.fn();
   await expect(
     new HttpDecisionProvider("typesafe", {
+      gateway,
       apiKey: "fake-key",
       fetch: fetchMock,
       callObserver: {
@@ -347,7 +376,7 @@ it("releases an observer intent when cancellation happens before dispatch", asyn
         },
         afterCall,
       },
-    }).decide(request, { ...context, signal: controller.signal }),
+    }).decide({ ...request, model: "jev-1.14" }, { ...context, signal: controller.signal }),
   ).rejects.toMatchObject({ kind: "unavailable" });
   expect(fetchMock).not.toHaveBeenCalled();
   expect(afterCall).toHaveBeenCalledWith("intent", null);

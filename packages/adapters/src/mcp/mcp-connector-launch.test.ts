@@ -6,9 +6,17 @@ import { getLogger } from "@rakazo/logging";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_MCP_STDIO_STARTUP_TIMEOUT_MS,
-  McpConnector,
   mcpStdioOptionsFromEnv,
+  McpConnector as ProductionMcpConnector,
 } from "./mcp-connector.js";
+
+// These transport tests persist the gateway audit in their synthetic Prisma client.
+class McpConnector extends ProductionMcpConnector {
+  constructor(...[prisma, ...rest]: ConstructorParameters<typeof ProductionMcpConnector>) {
+    super(Object.assign({ $executeRaw: vi.fn(async () => 1) }, prisma), ...rest);
+  }
+}
+
 import * as installer from "./mcp-package-installer.js";
 import { mcpPackageDir } from "./mcp-package-installer.js";
 import { McpSession } from "./mcp-transport.js";

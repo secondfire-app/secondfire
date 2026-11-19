@@ -3797,6 +3797,7 @@ describe("selected approval decision model execution", () => {
   it.each(["pass", "ask"] as const)(
     "uses the shared connection and honors a %s without replacing the main model",
     async (choice) => {
+      vi.stubEnv("KOALA_MODEL_PROVIDERS", "openrouter:api-key");
       const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
         new Response(
           JSON.stringify({
@@ -3846,6 +3847,7 @@ describe("selected approval decision model execution", () => {
         expect(f.execute).toHaveBeenCalledTimes(choice === "pass" ? 1 : 0);
       } finally {
         vi.unstubAllGlobals();
+        vi.unstubAllEnvs();
       }
     },
   );
@@ -3854,6 +3856,7 @@ describe("selected approval decision model execution", () => {
 it("tries a connected approval backup when the deployment checker is unavailable", async () => {
   vi.stubEnv("RAKAZO_AUTO_REVIEW_PROVIDER", "missing-provider");
   vi.stubEnv("RAKAZO_AUTO_REVIEW_MODEL", "missing-model");
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "openrouter:api-key");
   const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
     new Response(
       JSON.stringify({
@@ -3883,6 +3886,7 @@ it("tries a connected approval backup when the deployment checker is unavailable
 });
 
 it("asks instead of using deployment credentials after a selected approval connection disappears", async () => {
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "openrouter:api-key");
   const fetchMock = vi.fn<typeof fetch>();
   vi.stubGlobal("fetch", fetchMock);
   try {
@@ -3904,6 +3908,7 @@ it("asks instead of using deployment credentials after a selected approval conne
     expect(f.pauseRunForInput).toHaveBeenCalledOnce();
   } finally {
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   }
 });
 
@@ -3912,6 +3917,7 @@ it("uses the OpenRouter environment key for a decision checker on another deploy
   vi.stubEnv("RAKAZO_AUTO_REVIEW_PROVIDER", "openrouter");
   vi.stubEnv("RAKAZO_AUTO_REVIEW_MODEL", "typesafe/jev-1.14");
   vi.stubEnv("OPENROUTER_API_KEY", "fake-environment-review-key");
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "openrouter:api-key");
   const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
     new Response(
       JSON.stringify({

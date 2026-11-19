@@ -6,6 +6,7 @@ import type * as AutoReviewModule from "../../approvals/auto-review.js";
 import type * as ComputerLifecycleModule from "../../computers/computer-lifecycle.js";
 import { PINNED_COMPUTER_MODEL_LOST_RUN_ERROR } from "../../computers/computer-model-settings.js";
 import { createRunExecutor } from "../../koala-access-executor.test-support.js";
+import { protocolFixtureGateway } from "../../koala-protocol.test-support.js";
 import type * as ModelRolesModule from "../../models/model-roles.js";
 import type * as ModelSelectionModule from "../../models/model-selection.js";
 import { findConnectedModelCredential } from "../../models/model-selection.js";
@@ -44,6 +45,7 @@ import {
 const fake = vi.hoisted(() => ({ stream: vi.fn(), unavailable: new Set<string>() }));
 vi.mock("@earendil-works/pi-ai/providers/all", () => ({
   builtinModels: () => ({
+    getProviders: () => [],
     getModel: (provider: string, id: string) => ({
       provider,
       id,
@@ -345,7 +347,7 @@ function fixture(runId = "run-1") {
     return true;
   });
   const finalizeRun = vi.fn(async () => ({ continuationRunId: null }));
-  const runtime = new PiAgentRuntime();
+  const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
   const runtimeRun = vi.fn(runtime.run.bind(runtime));
   const browserAct = vi.fn(async () => ({ ok: true }));
   const browserPage = { available: true };

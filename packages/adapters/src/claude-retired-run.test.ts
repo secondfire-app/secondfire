@@ -3,6 +3,7 @@ import { UNAVAILABLE_SUBSCRIPTION_MESSAGE } from "@rakazo/contracts";
 import { normalizeRunError, userRunError } from "@rakazo/core";
 import { createLogger, createTestSink, getLogger, installLogger } from "@rakazo/logging";
 import { afterEach, expect, it, vi } from "vitest";
+import { protocolFixtureGateway } from "./koala-protocol.test-support.js";
 import { serializeTurnCheckpoint } from "./runs/turn/turn-checkpoint.js";
 import { PiAgentRuntime } from "./runtime/pi/pi-runtime.js";
 
@@ -49,7 +50,10 @@ it.each([false, true])(
     let failure: unknown;
     const events: unknown[] = [];
     try {
-      for await (const event of new PiAgentRuntime().run(request)) events.push(event);
+      for await (const event of new PiAgentRuntime({ gateway: protocolFixtureGateway }).run(
+        request,
+      ))
+        events.push(event);
     } catch (error) {
       failure = error;
     } finally {

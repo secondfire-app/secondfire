@@ -3,6 +3,7 @@ import { AssistantMessageEventStream } from "@earendil-works/pi-ai/utils/event-s
 import type { AgentRunRequest, AgentRuntimeEvent } from "@rakazo/adapter-kit";
 import { deferred } from "@rakazo/core/test-async";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { protocolFixtureGateway } from "../../../koala-protocol.test-support.js";
 import { builtinAgentTools } from "../../../tools/builtin.tool-definition.js";
 
 const fake = vi.hoisted(() => ({ stream: vi.fn() }));
@@ -95,7 +96,10 @@ function request(stopping: AbortController, stopAt?: string): AgentRunRequest {
 /** Runs the turn; its executor hands the run back when asked unless `handBack` is false. */
 async function run(input: AgentRunRequest, handBack = true) {
   const events: AgentRuntimeEvent[] = [];
-  for await (const event of new PiAgentRuntime().run(input, {})) {
+  for await (const event of new PiAgentRuntime({ gateway: protocolFixtureGateway }).run(
+    input,
+    {},
+  )) {
     events.push(event);
     if (event.type === "yielded") event.answer(handBack);
   }

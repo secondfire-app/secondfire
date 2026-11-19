@@ -13,6 +13,7 @@ import { availableInSpace, recordMemoryReceipts } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { redactConnectorPayload, sanitizeConnectorError } from "./integrations/connector-safety.js";
 import { koalaMemoryConnectorBoundary } from "./koala-access-memory-connector.js";
+import { KoalaModelDeniedError, koalaMcpCall } from "./koala-model-gateway.js";
 import { koalaUseSheetWriteAllowed } from "./koala-use-sheets.js";
 import {
   DEFAULT_MCP_DISCOVERY_TIMEOUT_MS,
@@ -38,7 +39,7 @@ type SessionEntry = {
   ready: Promise<void>;
   runId?: string;
   timer?: ReturnType<typeof setTimeout>;
-  tools?: Set<string>;
+  tools?: Map<string, { name: string; description?: string; _meta?: Record<string, unknown> }>;
 };
 
 /** Installation memory joins the ordinary connector registry, so the run's approval gate still owns every call. */
@@ -179,7 +180,7 @@ export class SpaceMemoryConnector implements ConnectorProvider {
 
   private async loadTools(entry: SessionEntry, signal: AbortSignal) {
     const { tools } = await entry.session.listTools({ signal });
-    entry.tools = new Set(tools.map((tool) => tool.name));
+    entry.tools = new Map(tools.map((tool) => [tool.name, tool]));
     return tools;
   }
 
@@ -310,9 +311,19 @@ export class SpaceMemoryConnector implements ConnectorProvider {
         return;
       }
       calling = true;
-      const result = await entry.session.callTool(route.toolName, call.args, {
-        signal: context.signal,
-      });
+      const result = await koalaMcpCall(
+        this.prisma,
+        context,
+        {
+          tool: entry.tools.get(route.toolName)!,
+          provider: CONNECTOR_ID,
+          endpoint: this.config.url,
+          memoryServer: true,
+          operatorMemoryEndpoint: true,
+        },
+        () => entry.session.callTool(route.toolName, call.args, { signal: context.signal }),
+      );
+
       if (!result.isError)
         void recordMemoryReceipts(this.prisma, context, route.toolName, call.args);
       yield {
@@ -320,6 +331,10 @@ export class SpaceMemoryConnector implements ConnectorProvider {
         data: redactConnectorPayload(boundary.filter(result, call.args), [this.config.url]),
       };
     } catch (error) {
+      if (error instanceof KoalaModelDeniedError) {
+        yield { type: "error", message: error.message };
+        return;
+      }
       const keepsSession = calling && keepsMcpSession(used?.session, error, context.signal);
       const toolTimedOut =
         calling && error instanceof McpError && error.code === ErrorCode.RequestTimeout;

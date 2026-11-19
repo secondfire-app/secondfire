@@ -184,6 +184,10 @@ function modelTurnRequest(
     threadId: thread.id,
     runId,
     usageOperationKind: run.trigger === BACKGROUND_HELPER_TRIGGER ? "subagent" : "answer",
+    gatewayRequestedModel:
+      turn.model.requestedProvider && turn.model.requestedModelId
+        ? { provider: turn.model.requestedProvider, id: turn.model.requestedModelId }
+        : undefined,
     routineId: run.routineId,
     sourceMessageId: run.sourceMessageId,
     onUsage: async (event) => {

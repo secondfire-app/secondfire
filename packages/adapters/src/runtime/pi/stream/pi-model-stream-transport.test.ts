@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { connect } from "node:net";
 import type * as Undici from "undici";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { protocolFixtureGateway } from "../../../koala-protocol.test-support.js";
 
 const agentOptions = vi.hoisted(() => [] as Record<string, unknown>[]);
 
@@ -50,7 +51,7 @@ async function runTurn(
   const { PiAgentRuntime } = await import("../pi-runtime.js");
   try {
     const events = [];
-    for await (const event of new PiAgentRuntime().run(
+    for await (const event of new PiAgentRuntime({ gateway: protocolFixtureGateway }).run(
       {
         botId: "bot-fixture",
         threadId: "thread-fixture",
@@ -132,7 +133,7 @@ describe.each(["local", "openai-compatible"] as const)("%s model stream transpor
 });
 
 describe("local model stream through a proxy", () => {
-  it("keeps the proxy Node's fetch was told to use", async () => {
+  it("keeps loopback model traffic on the local machine when Node enables a proxy", async () => {
     const proxied: string[] = [];
     // Tunnels CONNECT to the target and answers plain proxied requests itself.
     const proxy = createServer((request, response) => {
@@ -168,7 +169,7 @@ describe("local model stream through a proxy", () => {
         response.end(finished);
       });
       expect(events).toContainEqual(expect.objectContaining({ type: "done", text: "Ready" }));
-      expect(proxied).not.toHaveLength(0);
+      expect(proxied).toHaveLength(0);
     } finally {
       proxy.closeAllConnections();
       proxy.close();

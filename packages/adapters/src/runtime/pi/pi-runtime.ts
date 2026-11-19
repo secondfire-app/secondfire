@@ -32,6 +32,7 @@ import {
   uncertainEffectResult,
 } from "../../approvals/approval-effect.js";
 import { deliverFinishedShells } from "../../computers/sandbox/shell-command-stream.js";
+import type { KoalaModelGateway } from "../../koala-model-gateway.js";
 import { withAutomatedLabels } from "../../messaging/automated-messages.js";
 import { withCloudflareAuth } from "../../models/endpoints/cloudflare-ai-gateway.js";
 import {
@@ -132,6 +133,7 @@ const MAX_SILENT_TOOL_CONTINUATIONS = 3;
 export { MISSING_TOOL_FINAL_RESPONSE_ERROR } from "@rakazo/core";
 
 export interface PiAgentRuntimeOptions {
+  gateway?: KoalaModelGateway;
   /** Directory where Pi JSONL sessions are written. Omit to disable recording. */
   sessionRoot?: string;
   /** Explicit transport for tests and synthetic wire diagnostics. */
@@ -148,12 +150,14 @@ export interface PiAgentRuntimeOptions {
 }
 
 export class PiAgentRuntime implements AgentRuntime {
+  private readonly gateway?: KoalaModelGateway;
   private readonly sessionRecorder?: PiSessionRecorder;
   private readonly modelFetch?: typeof globalThis.fetch;
   private readonly modelCallObserver?: ModelCallObserver;
   private readonly onContextDecision?: PiAgentRuntimeOptions["onContextDecision"];
 
   constructor(options: PiAgentRuntimeOptions = {}) {
+    this.gateway = options.gateway;
     this.modelFetch = options.modelFetch;
     this.modelCallObserver = options.modelCallObserver;
     this.onContextDecision = options.onContextDecision;
@@ -496,6 +500,19 @@ export class PiAgentRuntime implements AgentRuntime {
                     },
                     {
                       ...usageHooks,
+                      gatewayScope: {
+                        gateway: this.gateway,
+                        actor: context,
+                        purpose:
+                          request.gatewayPurpose ??
+                          (hasCurrentImages
+                            ? "lettura immagini"
+                            : (request.usageOperationKind ?? "answer")),
+                        method: target.config.oauth ? "oauth" : "api-key",
+                        requestedProvider:
+                          request.gatewayRequestedModel?.provider ?? request.model.provider,
+                        requestedModel: request.gatewayRequestedModel?.id ?? request.model.id,
+                      },
                       prepareContext,
                       onProviderError: (message) => providerFailures.set(message.content, accepted),
                       onRejectedRequest: (rejection, model) => {

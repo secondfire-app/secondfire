@@ -2,8 +2,10 @@ import type { DecisionProviderOptions } from "@rakazo/adapter-kit";
 import { DEFAULT_JEV_MODEL } from "../../../approvals/auto-review.js";
 import { DecisionAutoReviewProvider } from "../../../approvals/decision-auto-review.js";
 import { HttpDecisionProvider } from "../../../approvals/http-decisions.js";
+import type { KoalaModelGateway } from "../../../koala-model-gateway.js";
 
 export interface JevAutoReviewOptions extends DecisionProviderOptions {
+  gateway?: KoalaModelGateway;
   timeoutMs?: number;
   model?: string;
   minConfidence?: number;

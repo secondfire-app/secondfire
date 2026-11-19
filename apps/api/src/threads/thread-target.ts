@@ -5,7 +5,7 @@ import type {
   ProductAnalytics,
   SandboxProvider,
 } from "@rakazo/adapter-kit";
-import { notifyMemberMessage, wakeRun } from "@rakazo/adapters";
+import { koalaGateway, notifyMemberMessage, wakeRun } from "@rakazo/adapters";
 import type { Actor, GroupMember, MessageBlock, ReplyPreview } from "@rakazo/contracts";
 import {
   GROUP_MEMBER_MIN,
@@ -446,6 +446,7 @@ async function assertImageRecipients(
   recipient: {
     botId: string;
     runs: Array<ImageAdmissionRun & { id: string; userId: string }>;
+    auditClient: PrismaClient;
     imageAdmission: Parameters<typeof assertThreadImageInput>[5];
   },
 ) {
@@ -478,6 +479,7 @@ async function assertImageRecipients(
       run && (isConversationalRun(run.trigger) || run.status === "waiting_input") ? run : undefined,
       recipient.imageAdmission,
       target.groupId ?? null,
+      koalaGateway(recipient.auditClient),
     );
   }
 }
@@ -683,6 +685,7 @@ export async function sendThreadMessage(
           await assertImageRecipients(tx, actor, target, input.text, attachmentBlocks, {
             botId: target.botId,
             runs: activeRuns,
+            auditClient: deps.prisma,
             imageAdmission: deps.imageAdmission,
           });
         }
@@ -925,6 +928,7 @@ export async function sendThreadMessage(
           await assertImageRecipients(tx, actor, target, input.text, attachmentBlocks, {
             botId,
             runs: activeRuns.filter((run) => run.botId === botId),
+            auditClient: deps.prisma,
             imageAdmission: deps.imageAdmission,
           });
         }
