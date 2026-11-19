@@ -269,33 +269,53 @@ export interface RowSecurityStatus {
 }
 
 /** Whether the connected login is actually subject to the row-level security policies. */
-export async function describeRowSecurity(prisma: PrismaClient): Promise<RowSecurityStatus> {
-  await koalaAssertAccessCoverage(prisma);
-  const [row] = await prisma.$queryRawUnsafe<
+export async function describeRowSecurity(
+  prisma: PrismaClient,
+  migrationLogin?: string,
+): Promise<RowSecurityStatus> {
+  // A connection can SET ROLE. Check the real login as well as the effective role.
+  // Compose passes the owner's credentials only to the migrator; the migration
+  // ledger identifies its owner without exposing that password to the application.
+  const roles = await prisma.$queryRaw<
     Array<{
       role: string;
       rolsuper: boolean;
       rolbypassrls: boolean;
+      migrates: boolean;
       owns: boolean;
     }>
-  >(`SELECT current_user AS role, r.rolsuper, r.rolbypassrls,
-        pg_has_role(current_user, c.relowner, 'USAGE') AS owns
-      FROM pg_roles r, pg_class c
-      WHERE r.rolname = current_user AND c.oid = 'public.messages'::regclass`);
-  if (!row) return { enforced: false, role: "unknown", reason: "could not read the role" };
-  const reason = row.rolsuper
-    ? "is a superuser"
-    : row.rolbypassrls
-      ? "has BYPASSRLS"
-      : row.owns
-        ? "owns the tables"
-        : undefined;
-  if (reason) return { enforced: false, role: row.role, reason };
+  >`
+    SELECT r.rolname::text AS role, r.rolsuper, r.rolbypassrls,
+      (r.rolname::text IS NOT DISTINCT FROM ${migrationLogin ?? null}::text OR EXISTS (
+        SELECT 1 FROM pg_class ledger WHERE ledger.oid=to_regclass('public._prisma_migrations')
+          AND ledger.relowner=r.oid
+      )) AS migrates,
+      EXISTS (
+        SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+        WHERE n.nspname IN ('public','rakazo_private','graphile_worker')
+          AND c.relkind IN ('r','p') AND pg_has_role(r.oid,c.relowner,'USAGE')
+      ) AS owns
+    FROM pg_roles r WHERE r.rolname IN (current_user, session_user)
+    ORDER BY (r.rolname = session_user) DESC`;
+  if (!roles.length) return { enforced: false, role: "?", reason: "ruolo PostgreSQL sconosciuto" };
+  for (const row of roles) {
+    const reason = row.rolsuper
+      ? "è un superuser"
+      : row.rolbypassrls
+        ? "ha il privilegio BYPASSRLS"
+        : row.migrates
+          ? "è il ruolo delle migrazioni"
+          : row.owns
+            ? "possiede tabelle dell’applicazione, direttamente o tramite un altro ruolo"
+            : undefined;
+    if (reason) return { enforced: false, role: row.role, reason };
+  }
+  await koalaAssertAccessCoverage(prisma);
   const [system] = await runAsSystem(
     "check the row-level security bypass key",
     () => prisma.$queryRaw<Array<{ ok: boolean }>>`SELECT app_rls_bypass() AS ok`,
   );
-  return { enforced: true, role: row.role, ...(system?.ok ? {} : { systemBlocked: true }) };
+  return { enforced: true, role: roles[0]!.role, ...(system?.ok ? {} : { systemBlocked: true }) };
 }
 
 /** Warns when sessions do not run in UTC, which every timestamp comparison with now() assumes. */
@@ -311,9 +331,26 @@ export async function timeZoneWarning(prisma: PrismaClient): Promise<string | un
   return `The database time zone is ${row.zone}, so stored times are compared hours off. As the database owner, run ALTER DATABASE ${row.database} SET timezone TO 'UTC'; if the ${row.login} login has its own time zone, also run ALTER ROLE ${row.login} SET timezone TO 'UTC'.`;
 }
 
-export function rowSecurityWarning(status: RowSecurityStatus): string | undefined {
-  if (status.systemBlocked)
-    return "Background work across Spaces is blocked: DATABASE_URL's password changed since `pnpm db:migrate` last ran. Run it again.";
-  if (status.enforced) return undefined;
-  return `Row-level security is not enforced: the app connects as ${status.role}, which ${status.reason}. Point DATABASE_URL at a runtime login and DATABASE_MIGRATION_URL at the owner (docs/self-host-configuration.md#database-roles).`;
+/** Boot gate shared by the API and worker. The stale system key is a separate diagnostic. */
+export async function requireRuntimeDatabaseAccess(prisma: PrismaClient) {
+  const migrationUrl = process.env.DATABASE_MIGRATION_URL?.trim();
+  let migrationLogin: string | undefined;
+  if (migrationUrl) {
+    try {
+      migrationLogin = loginOf(migrationUrl);
+    } catch {
+      throw new Error("Avvio rifiutato. Correggi il formato di DATABASE_MIGRATION_URL.");
+    }
+  }
+  const status = await describeRowSecurity(prisma, migrationLogin);
+  if (!status.enforced) {
+    throw new Error(
+      `Avvio rifiutato. Il ruolo PostgreSQL "${status.role}" ${status.reason}. ` +
+        "Imposta DATABASE_URL sul login ristretto dell’applicazione, membro di rakazo_app. " +
+        "Usa un ruolo distinto per DATABASE_MIGRATION_URL e rilancia pnpm db:migrate.",
+    );
+  }
+  if (status.systemBlocked) {
+    return "I lavori in background tra spazi sono bloccati. Dopo aver cambiato la password di DATABASE_URL, rilancia pnpm db:migrate.";
+  }
 }

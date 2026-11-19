@@ -104,7 +104,6 @@ import {
   createPool,
   createThreadEvents,
   databaseOutage,
-  describeRowSecurity,
   IsolationError,
   installAuditEventStore,
   installSecurityEventStore,
@@ -113,7 +112,7 @@ import {
   parsePositiveInteger,
   pushSessionExpiresAt,
   requireMembership,
-  rowSecurityWarning,
+  requireRuntimeDatabaseAccess,
   runAsSystem,
   timeZoneWarning,
   verifyContentKeys,
@@ -309,8 +308,13 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     trustedProxies: env.trustedProxies.length > 0 ? env.trustedProxies : defaultTrustedProxies(),
     header: env.clientIpHeader,
   });
-  const rowSecurity = rowSecurityWarning(await describeRowSecurity(prisma));
-  if (rowSecurity) logger.warn(rowSecurity);
+  try {
+    const keyWarning = await requireRuntimeDatabaseAccess(prisma);
+    if (keyWarning) logger.warn(keyWarning);
+  } catch (error) {
+    await created.pool?.end();
+    throw error;
+  }
   const timeZone = await bestEffort("database time zone check", timeZoneWarning(prisma));
   if (timeZone) logger.warn(timeZone);
   const weakEncryptionKey = encryptionKeyWarning(process.env);

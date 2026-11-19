@@ -74,13 +74,12 @@ import {
   createThreadEvents,
   databaseCapacityBackoffMs,
   databaseOutage,
-  describeRowSecurity,
   installAuditEventStore,
   installSecurityEventStore,
   observeThreadChanges,
   parsePositiveInteger,
   pushSessionExpiresAt,
-  rowSecurityWarning,
+  requireRuntimeDatabaseAccess,
   runAsSystem,
   timeZoneWarning,
   verifyContentKeys,
@@ -112,8 +111,13 @@ async function main() {
   });
   const { pool } = created;
   let { prisma } = created;
-  const rowSecurity = rowSecurityWarning(await describeRowSecurity(prisma));
-  if (rowSecurity) logger.warn(rowSecurity);
+  try {
+    const keyWarning = await requireRuntimeDatabaseAccess(prisma);
+    if (keyWarning) logger.warn(keyWarning);
+  } catch (error) {
+    await created.pool?.end();
+    throw error;
+  }
   const timeZone = await bestEffort("database time zone check", timeZoneWarning(prisma));
   if (timeZone) logger.warn(timeZone);
   // Set once push delivery is configured below; thread changes before then have no cards.
