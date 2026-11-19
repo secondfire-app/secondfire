@@ -58,6 +58,7 @@ it("answers a request and draws the agent's coloured koala", async () => {
     runId: "run",
     threadId: "thread",
     kind: "gmail_send_email",
+    code: "4KX9P2",
     title: "Inviare il sollecito?",
     agent: { id: "agent", name: "Lia", color: "#2F7D5B", koalaAppearance: null },
     createdAt: "2026-11-19T10:00:00.000Z",
@@ -66,7 +67,16 @@ it("answers a request and draws the agent's coloured koala", async () => {
   const onAnswer = vi.fn();
   const node = await render(<KoalaPendingRequestsView requests={[request]} onAnswer={onAnswer} />);
   expect(node.querySelector('[data-testid="koala"]')?.getAttribute("data-color")).toBe("#2F7D5B");
-  expect(node.textContent).toContain(`sì ${request.id}`);
+  // The short code to write back, never the long one; the tool's name only in the details.
+  expect(node.textContent).toContain("sì 4KX9P2");
+  expect(node.textContent).not.toContain(request.id);
+  expect(node.textContent).toContain("Lia wants to send an email");
+  expect(node.querySelector("details")?.textContent).toContain("gmail_send_email");
+  const visible = [...node.querySelectorAll("p")]
+    .filter((paragraph) => !paragraph.closest("details"))
+    .map((paragraph) => paragraph.textContent)
+    .join(" ");
+  expect(visible).not.toContain("gmail_send_email");
   await act(async () => (node.querySelector("button") as HTMLButtonElement).click());
   expect(onAnswer).toHaveBeenCalledWith(request, "allow");
 });

@@ -110,6 +110,54 @@ export function KoalaCollaborationTabs({
   );
 }
 
+/**
+ * What an agent wants to do, in plain words: never the tool's technical name, which stays in the
+ * details. Grouped by what the tool does, so an unknown one still reads as a request.
+ */
+export function useKoalaActionPhrase() {
+  const { t } = useLingui();
+  return (kind: string): string => {
+    const k = kind.toLowerCase();
+    if (k === "send_email" || (/(mail|gmail|outlook)/.test(k) && /(send|reply|forward)/.test(k)))
+      return t`wants to send an email`;
+    if (k === "skill_create") return t`wants to create a procedure`;
+    if (k === "skill_update") return t`wants to change a procedure`;
+    if (k === "skill_delete") return t`wants to remove a procedure`;
+    if (
+      k === "message_user" ||
+      (/(message|whatsapp|telegram|slack|sms)/.test(k) && /(send|reply|post)/.test(k))
+    )
+      return t`wants to send a message`;
+    if (/(calendar|event)/.test(k)) return t`wants to change the calendar`;
+    if (/(purchase|payment|paid|pay_)/.test(k)) return t`wants to make a payment`;
+    if (/(update_bot|instruction)/.test(k)) return t`wants to change its instructions`;
+    if (/(routine|schedule)/.test(k)) return t`wants to schedule some work`;
+    if (/(remember|memory)/.test(k)) return t`wants to save something to memory`;
+    if (/(delete|remove|archive|forget)/.test(k)) return t`wants to delete something`;
+    if (/(image)/.test(k)) return t`wants to create an image`;
+    if (/(video)/.test(k)) return t`wants to create a video`;
+    if (/(write_file|save_page|attach_file|upload|file|drive)/.test(k))
+      return t`wants to save a file`;
+    if (/(web_fetch|browser)/.test(k)) return t`wants to open a web page`;
+    if (/(shell|computer|launch_app|open_path)/.test(k)) return t`wants to use the computer`;
+    return t`wants to do something that needs your permission`;
+  };
+}
+
+/** The technical name, folded away: for whoever needs to know which tool exactly. */
+function TechnicalDetail({ name }: { name: string }) {
+  return (
+    <details className="text-muted-foreground text-label">
+      <summary className="cursor-pointer select-none">
+        <Trans>Details</Trans>
+      </summary>
+      <p className="mt-1 [overflow-wrap:anywhere]">
+        <Trans>Technical name:</Trans> <code>{name}</code>
+      </p>
+    </details>
+  );
+}
+
 export function KoalaPendingRequestsView({
   requests,
   busy,
@@ -121,6 +169,9 @@ export function KoalaPendingRequestsView({
 }) {
   const { t } = useLingui();
   const when = useWhen();
+  const action = useKoalaActionPhrase();
+  const replyLine = (code: string) =>
+    t`From email or WhatsApp, reply «sì ${code}» or «no ${code}».`;
   if (!requests.length)
     return (
       <Empty>
@@ -140,13 +191,8 @@ export function KoalaPendingRequestsView({
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <p className="font-medium [overflow-wrap:anywhere]">{request.title}</p>
               <p className="text-muted-foreground text-body-sm">
-                {request.agent ? (
-                  <Trans>
-                    {request.agent.name} asks to use {request.kind}, {when(request.createdAt)}
-                  </Trans>
-                ) : (
-                  <Trans>Asks to use {request.kind}</Trans>
-                )}
+                {request.agent ? request.agent.name : t`An agent`} {action(request.kind)} ·{" "}
+                {when(request.createdAt)}
               </p>
               {request.expiresAt ? (
                 <p className="text-body-sm">
@@ -157,11 +203,10 @@ export function KoalaPendingRequestsView({
               ) : null}
             </div>
           </div>
-          <p className="text-muted-foreground text-label [overflow-wrap:anywhere]">
-            <Trans>
-              From email or WhatsApp, reply «sì {request.id}» or «no {request.id}».
-            </Trans>
-          </p>
+          {request.code ? (
+            <p className="text-muted-foreground text-label">{replyLine(request.code)}</p>
+          ) : null}
+          <TechnicalDetail name={request.kind} />
           <div className="flex flex-wrap gap-2">
             <Button disabled={busy === request.id} onClick={() => onAnswer(request, "allow")}>
               <Trans>Approve</Trans>
@@ -594,6 +639,17 @@ export function KoalaWorkEventsView({ events }: { events: KoalaWorkEventDto[] })
         <Trans>Nothing recorded yet.</Trans>
       </Empty>
     );
+  const channels: Record<string, string> = {
+    chat: t`from the chat`,
+    app: t`from the app`,
+    email: t`by email`,
+    whatsapp: t`on WhatsApp`,
+    telegram: t`on Telegram`,
+    slack: t`on Slack`,
+    sms: t`by SMS`,
+    voice: t`by voice`,
+  };
+  const channel = (code: string) => channels[code] ?? code;
   const who = (event: KoalaWorkEventDto) =>
     event.actorName ??
     (event.actorKind === "agent"
@@ -614,9 +670,13 @@ export function KoalaWorkEventsView({ events }: { events: KoalaWorkEventDto[] })
           <span className="font-medium">{label(event.event)}</span>
           <span className="min-w-0 flex-1 text-muted-foreground [overflow-wrap:anywhere]">
             {who(event)}
-            {event.channel ? ` · ${event.channel}` : ""}
-            {event.detail ? ` · ${event.detail}` : ""}
+            {event.channel ? ` · ${channel(event.channel)}` : ""}
           </span>
+          {event.detail ? (
+            <span className="sm:ml-auto">
+              <TechnicalDetail name={event.detail} />
+            </span>
+          ) : null}
         </li>
       ))}
     </ol>

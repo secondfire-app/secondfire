@@ -32,8 +32,13 @@ export const KoalaPendingRequestSchema = z.object({
   id: PendingId,
   runId: Id,
   threadId: Id,
-  /** The tool, as a code. */
+  /** The tool, as a code: shown only in the details. */
   kind: z.string(),
+  /** The short code to answer from email or WhatsApp, «sì 4KX9P2». */
+  code: z
+    .string()
+    .regex(/^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{6}$/)
+    .nullable(),
   /** The card's own title, as the chat shows it. */
   title: z.string(),
   agent: KoalaAgentSchema.nullable(),

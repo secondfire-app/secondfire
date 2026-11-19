@@ -16,6 +16,14 @@ for (const width of [393, 1280])
         await page.evaluate(() => document.fonts.ready);
         if (screen === "requests" || screen === "outcomes")
           await expect(main.getByTestId("koala-agent").first()).toBeVisible();
+        if (screen === "requests") {
+          // Plain words and the short code; the tool's technical name stays in the details.
+          await expect(
+            main.getByText("Lia vuole inviare un'email", { exact: false }),
+          ).toBeVisible();
+          await expect(main.getByText("«sì 4KX9P2»", { exact: false })).toBeVisible();
+          await expect(main.getByText("gmail_send_email")).toBeHidden();
+        }
         if (screen === "procedures")
           await expect(main.getByText("Torna a questa versione").first()).toBeVisible();
         if (screen === "lessons") await expect(main.getByRole("note").first()).toBeVisible();

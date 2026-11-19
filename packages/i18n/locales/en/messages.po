@@ -15877,13 +15877,6 @@ msgstr "Zoom in"
 msgid "Zoom out"
 msgstr "Zoom out"
 
-#. placeholder {0}: request.agent.name
-#. placeholder {1}: request.kind
-#. placeholder {2}: when(request.createdAt)
-#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
-msgid "{0} asks to use {1}, {2}"
-msgstr "{0} asks to use {1}, {2}"
-
 #: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
 msgid "{label}, {count} waiting"
 msgstr "{label}, {count} waiting"
@@ -15990,11 +15983,6 @@ msgstr "Approved: it can be sent now."
 msgid "Approved: the work resumes where it paused."
 msgstr "Approved: the work resumes where it paused."
 
-#. placeholder {0}: request.kind
-#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
-msgid "Asks to use {0}"
-msgstr "Asks to use {0}"
-
 #. placeholder {0}: version.version
 #: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
 msgid "Back to v{0}: it is the active version now."
@@ -16089,12 +16077,6 @@ msgstr "For every agent"
 #: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
 msgid "From «Correct and remember»"
 msgstr "From «Correct and remember»"
-
-#. placeholder {0}: request.id
-#. placeholder {1}: request.id
-#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
-msgid "From email or WhatsApp, reply «sì {0}» or «no {1}»."
-msgstr "From email or WhatsApp, reply «sì {0}» or «no {1}»."
 
 #: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
 msgid "Go back to this version"
@@ -16526,3 +16508,115 @@ msgstr "identical copy marked"
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 #~ msgid "This bot"
 #~ msgstr "This bot"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "An agent"
+msgstr "An agent"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "by email"
+msgstr "by email"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "by SMS"
+msgstr "by SMS"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "by voice"
+msgstr "by voice"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "From email or WhatsApp, reply «sì {code}» or «no {code}»."
+msgstr "From email or WhatsApp, reply «sì {code}» or «no {code}»."
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "from the app"
+msgstr "from the app"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "from the chat"
+msgstr "from the chat"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "on Slack"
+msgstr "on Slack"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "on Telegram"
+msgstr "on Telegram"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "on WhatsApp"
+msgstr "on WhatsApp"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Technical name:"
+msgstr "Technical name:"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to change a procedure"
+msgstr "wants to change a procedure"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to change its instructions"
+msgstr "wants to change its instructions"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to change the calendar"
+msgstr "wants to change the calendar"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to create a procedure"
+msgstr "wants to create a procedure"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to create a video"
+msgstr "wants to create a video"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to create an image"
+msgstr "wants to create an image"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to delete something"
+msgstr "wants to delete something"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to do something that needs your permission"
+msgstr "wants to do something that needs your permission"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to make a payment"
+msgstr "wants to make a payment"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to open a web page"
+msgstr "wants to open a web page"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to remove a procedure"
+msgstr "wants to remove a procedure"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to save a file"
+msgstr "wants to save a file"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to save something to memory"
+msgstr "wants to save something to memory"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to schedule some work"
+msgstr "wants to schedule some work"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to send a message"
+msgstr "wants to send a message"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to send an email"
+msgstr "wants to send an email"
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "wants to use the computer"
+msgstr "wants to use the computer"

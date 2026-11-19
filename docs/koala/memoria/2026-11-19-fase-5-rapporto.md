@@ -261,6 +261,36 @@ Valori predefiniti:
 - Il database la lascia partire solo con l'approvazione con nome di quella richiesta.
 - Una volta inviata, diventa un esito della pratica (`practice_email`) e una riga `email.delivered` nel registro, senza indirizzo né testo.
 
+## Terzo giro: ritocchi di chi guida (19/11)
+
+Commit, in ordine: `49d94a962` (unione), poi i due dei ritocchi.
+
+**Unione di `origin/matteoeusebi/koala-manager-fork` a `959bde116`** (custode della memoria). Conflitti solo dove tutte e due le parti aggiungevano: esportazioni, contratto, router, tabelle di `koala-text.ts` e i 16 cataloghi. Tenuto tutto da entrambe le parti, voci obsolete comprese.
+
+**1. Niente nomi tecnici nel testo visibile.**
+
+- Le richieste dicono l'azione in italiano: «Lia vuole inviare un'email», «Tobia vuole modificare una procedura».
+- La frase viene dal gruppo dello strumento (`useKoalaActionPhrase`): posta, procedure, messaggi, calendario, pagamenti, istruzioni, programmazione, memoria, cancellazioni, immagini, video, file, pagine web, computer.
+- Uno strumento che non rientra in nessun gruppo dice «vuole fare qualcosa che chiede il tuo permesso».
+- Il nome tecnico resta solo in «Dettagli», chiuso, sia nelle richieste sia nel registro. Il canale nel registro è scritto per esteso («su WhatsApp», «per email»).
+
+**2. Codice breve** (`29990122080000_koala_pending_codes`).
+
+- Sei caratteri senza 0, O, 1, I e L, per esempio `4KX9P2`.
+- È unico fra le richieste in attesa dello spazio: lo garantisce un indice unico parziale, e il database estrae di nuovo se esce un doppione.
+- Vale solo finché la richiesta aspetta. Quando è risposta, scaduta o revocata il codice si libera.
+- La scheda verso la chat esterna e la schermata dicono «sì 4KX9P2» / «no 4KX9P2».
+- Il codice lungo `kp_…` resta dentro: app, database e scheda (`koalaPendingId`). In arrivo vale ancora, ma nessun testo lo mostra.
+- In arrivo il codice breve si cerca nello spazio del canale, fra le richieste in attesa fatte alla persona verificata. Maiuscole e minuscole valgono uguale.
+- Prove: `koala-approvals.postgres.test.ts` (codici diversi, doppione rifiutato, risposta in minuscolo, codice finito con la risposta), `koala-approval-replies.postgres.test.ts` (WhatsApp ed email col codice breve), `koala-approval-replies.test.ts`.
+
+**3. Dove si apre «Approvazioni».**
+
+- Nel menu laterale, voce «Approvazioni» con lo scudo, subito sotto «Pratiche» e sopra la ricerca. Il numero a destra conta le richieste in attesa e si aggiorna ogni minuto.
+- Dal telefono: si apre il menu e si tocca «Approvazioni», un tocco. Sul telefono il menu è la stessa colonna aperta a tutta pagina, quindi la voce e il numero ci sono.
+- Non sta nella campanella né nelle impostazioni. L'indirizzo è `/app/approvals`.
+- Prova: `apps/web/src/pages/collaboration/KoalaCollaboration.test.tsx` (vista telefono: voce con il numero, un tocco chiude il menu e apre la pagina).
+
 ## Migrazioni
 
 | Migrazione                                | Che cosa fa                                                                                                                           | Righe esistenti                                                                                     |
@@ -273,13 +303,14 @@ Valori predefiniti:
 | `29990122050000_koala_installed_rules`    | Procedure di oggi «approvate all'installazione»; righe del registro per procedure e controlli; agenti che propongono.                 | Nessuna toccata. LEGGE procedure e controlli di oggi e SCRIVE righe nuove: versioni 1 ed eventi.    |
 | `29990122060000_koala_turn_loops`         | Turni in chat come cicli con obiettivo e budget. Colonna `"flatExit"` su `koala_work_loops`, trigger su `runs` per la run completata. | Nessuna toccata.                                                                                    |
 | `29990122070000_koala_practice_emails`    | Email con allegato da una pratica come esito importante. Trigger su `external_effects`.                                               | Nessuna toccata.                                                                                    |
+| `29990122080000_koala_pending_codes`      | Codice breve delle richieste in attesa (terzo giro). Colonna `"shortCode"` e indice unico parziale su `koala_pending_approvals`.     | Nessuna toccata. La tabella è nuova della fase 5; la colonna è facoltativa.                         |
 
-Il totale passa da 415 a 423. Nessuna migrazione cancella righe. Nella cartella dell'incarico c'è `anteprima.sql`, in sola lettura: dà solo conteggi, prima e dopo, di ciò che si comporta in modo nuovo. Dice anche quante versioni 1 «approvate all'installazione» scriverà la migrazione `29990122050000`. Le migrazioni le lancia chi guida.
+Il totale passa da 415 a 424 con la fase 5, e a 425 con il custode della memoria del fork (`29990123000000_koala_memory_keeper`, arrivato con l'unione di `959bde116`). Nessuna migrazione cancella righe. Nella cartella dell'incarico c'è `anteprima.sql`, in sola lettura: dà solo conteggi, prima e dopo, di ciò che si comporta in modo nuovo. Dice anche quante versioni 1 «approvate all'installazione» scriverà la migrazione `29990122050000`. Le migrazioni le lancia chi guida.
 
 Prova `packages/db/src/koala-collaboration-upgrade.postgres.test.ts`:
 
 - parte dalla storia esatta di `cb66d23cd`, uguale a quella di `9679f8fe3`: 415 migrazioni, con nomi e byte dell'SQL fissati;
-- mette dati inventati e applica le migrazioni successive due volte: arrivano le otto della fase 5, una volta;
+- mette dati inventati e applica le migrazioni successive due volte: arrivano le nove della fase 5, una volta;
 - la procedura di oggi resta identica, l'agente la legge come prima e la sua versione 1 è «approvata all'installazione»; il controllo resta attivo, e il registro lo dice per entrambi;
 - le righe esistenti restano identiche, la colonna nuova è vuota e le tabelle nuove partono vuote;
 - politiche, tabelle e trigger sono uguali a quelli di un'installazione nuova, e la copertura delle barriere passa;
@@ -332,5 +363,5 @@ Esiti e registri in `/Users/matteolavoro/orca/artifacts/koala-manager/memoria-fa
 
 - **Esame delle lezioni in produzione.** Serve un insieme vero di domande tenute da parte: le circa 50 domande di Jack. Finché non c'è, una lezione per tutti resta proposta con il motivo «Esame non disponibile», che la schermata mostra.
 - **Budget dei turni.** I valori predefiniti sono nel codice (`koalaTurnBudget`). Solo i passi si regolano già, con `MAX_TOOL_CALLS_PER_TURN`. Rendere regolabili anche tempo e token è una scelta di chi guida, perché va aggiunta ai file di installazione.
-- **Canali.** WhatsApp, Telegram, Slack, SMS ed email sono collegati. Le altre chat esterne ricevono il codice nella scheda, ma la loro risposta passa solo se arriva nella conversazione 1:1 verificata.
+- **Canali.** WhatsApp, Telegram, Slack, SMS ed email sono collegati. Le altre chat esterne ricevono il codice breve nella scheda, ma la loro risposta passa solo se arriva nella conversazione 1:1 verificata.
 - **Conservazione.** Nessuna cancellazione automatica. Le righe nuove restano finché owner e Jack non decidono una regola di durata.
