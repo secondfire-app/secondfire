@@ -1,5 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import type { i18n } from "@lingui/core";
+import { formatter } from "@lingui/format-po";
 import { describe, expect, it } from "vitest";
 import { UI_LOCALES } from "./ui-locale";
 
@@ -19,6 +21,12 @@ const IMPORT_FILES = [
 const SHARED_IMPORT_STRINGS = ["Import an agent"];
 
 const localesDir = new URL("../../../../../packages/i18n/locales/", import.meta.url);
+const compiledCatalogs = import.meta.glob<{ messages: Parameters<typeof i18n.load>[1] }>(
+  "../../../../../packages/i18n/locales/*/messages.po",
+  { eager: true },
+);
+const compiled = (locale: string) =>
+  compiledCatalogs[`../../../../../packages/i18n/locales/${locale}/messages.po`]!.messages;
 const catalog = (locale: string) =>
   readFileSync(fileURLToPath(new URL(`${locale}/messages.po`, localesDir)), "utf8")
     .split("\n\n")
@@ -52,7 +60,7 @@ describe("agent import translations", () => {
     expect(shipped).toEqual([...UI_LOCALES].sort());
   });
 
-  it("has every import string translated in every language", () => {
+  it("has every import string, complete Italian and English fallback for untranslated entries", async () => {
     const ids = catalog("en")
       .filter(
         (entry) =>
@@ -64,10 +72,31 @@ describe("agent import translations", () => {
       )
       .map((entry) => entry.id);
     expect(ids.length).toBeGreaterThan(50);
+    const filename = fileURLToPath(new URL("en/messages.po", localesDir));
+    const source = await formatter().parse(readFileSync(filename, "utf8"), {
+      locale: "en",
+      sourceLocale: "en",
+      filename,
+    });
+    const keys = new Map(Object.entries(source).map(([key, entry]) => [entry.message, key]));
+    const markers = (value: string) =>
+      [...new Set(value.match(/\{\w+(?=\s*[,}])|<\/?\d+\s*\/?>/g) ?? [])].sort();
     for (const locale of UI_LOCALES.filter((item) => item !== "en")) {
       const texts = new Map(catalog(locale).map((entry) => [entry.id, entry.text]));
-      const blank = ids.filter((id) => !texts.get(id));
-      expect(blank, locale).toEqual([]);
+      for (const id of ids) {
+        expect(texts.has(id), `${locale}: ${id}`).toBe(true);
+        const translated = texts.get(id)!;
+        if (locale === "it") expect(translated.trim(), id).toBeTruthy();
+        if (translated.trim()) {
+          expect(markers(translated), `${locale}: ${id}`).toEqual(markers(id));
+        } else {
+          expect(translated, `${locale}: ${id}`).toBe("");
+          const key = keys.get(id)!;
+          expect(key, id).toBeDefined();
+          expect(compiled(locale)[key], `${locale}: ${id}`).toBeDefined();
+          expect(compiled(locale)[key], `${locale}: ${id}`).toEqual(compiled("en")[key]);
+        }
+      }
     }
   });
 });

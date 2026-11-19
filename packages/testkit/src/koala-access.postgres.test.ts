@@ -767,7 +767,9 @@ suite("Koala company access through HTTP and restricted PostgreSQL", () => {
     });
     const checkId = `${tag}-facet-check`;
     await db.$executeRaw`INSERT INTO koala_checks (id,"spaceId","botId",situation,"expectedRule") VALUES (${checkId},${spaceId},${botId},'Invented','Read only')`;
-    const thread = await db.thread.findFirstOrThrow({ where: { botId } });
+    // The agent's activities live in its main chat. Earlier cases open personal chats too, and
+    // without this filter the row order follows the plan, not the test.
+    const thread = await db.thread.findFirstOrThrow({ where: { botId, isPrimary: true } });
     const task = await db.task.create({
       data: {
         spaceId,

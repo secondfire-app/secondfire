@@ -97,6 +97,20 @@ suite("FARE for the requesting person on restricted PostgreSQL", () => {
     for (const name of ["send_email", "write_file", "shell", "service_call"])
       expect(full).not.toContain(name);
   });
+  it("does not let the new group-post tool forward a personal chat", async () => {
+    const actor = { spaceId: people.T!.spaceId, userId: people.T!.userId };
+    const service = createKoalaChatsService(runtime.prisma);
+    const { threadId } = await service.create(actor, {
+      botId: people.T!.botId,
+      clientNonce: `private-group-post-${stamp}`,
+    });
+    const result = await koalaRunToolRefusal(db, { ...scope("T"), threadId }, "post_to_group", {
+      group_id: "invented-group",
+      message: "private invented text",
+    });
+    expect(result).toMatchObject({ error: expect.stringContaining("cannot be forwarded") });
+    expect(await koalaRunToolRefusal(db, scope("T"), "post_to_group", {})).toBeNull();
+  });
   it.each(["send_email", "write_file", "shell", "computer_act"])(
     "refuses a forced %s call before any handler",
     async (name) => {

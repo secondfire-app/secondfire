@@ -196,6 +196,42 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
       ).rejects.toMatchObject({ code: "NOT_FOUND" });
     });
 
+    it("leaves meetings, their shared transcripts and the space's memory out of the chain", async () => {
+      // Upstream meetings (19/11 merge) are not practice memory: nothing of them is searched.
+      const marker = "RIUNIONEINVENTATA99";
+      await runAsSystem("koala chain test: a meeting and the space's memory", async () => {
+        const meeting = randomUUID();
+        await db.prisma.$executeRaw`INSERT INTO meeting_sessions
+          (id, "spaceId", "botId", "userId", provider, platform, status, transcript, "shareTranscript",
+           "closedAt", "expiresAt")
+        VALUES (${meeting}, ${c.company.spaceId}, ${c.company.botId}, ${c.company.people.memberA},
+          'inventato', 'inventata', 'ready',
+          ${`Riunione inventata: la durata del contratto sarà di ${marker} mesi.`}, true, now(),
+          now() + interval '1 day')`;
+        await db.prisma.$executeRaw`INSERT INTO artifacts
+          (id, "spaceId", "userId", name, "mimeType", size, hash, "storageKey", "meetingSessionId")
+        VALUES (${randomUUID()}, ${c.company.spaceId}, ${c.company.people.memberA}, 'trascrizione.txt',
+          'text/plain', 10, ${"0".repeat(64)}, ${randomUUID()}, ${meeting})`;
+        await db.prisma.$executeRaw`INSERT INTO memory_documents
+          (id, "spaceId", "userId", scope, path, content, "updatedAt")
+        VALUES (${randomUUID()}, ${c.company.spaceId}, ${c.company.people.memberA}, 'space',
+          ${`koala-chain-${randomUUID()}.md`}, ${`Regola inventata: la durata è di ${marker} mesi.`}, now())`;
+      });
+      for (const reread of [false, true]) {
+        const { pack, answer } = await chain(
+          "memberA",
+          `Qual è la durata ${marker} del contratto?`,
+          {
+            reread,
+          },
+        );
+        expect(JSON.stringify(pack.facts) + JSON.stringify(pack.passages)).not.toContain(marker);
+        expect(JSON.stringify(pack.episodes) + JSON.stringify(pack.excluded)).not.toContain(marker);
+        expect(answer.answer).not.toContain(marker);
+        expect(answer.answer).toContain("24 mesi");
+      }
+    });
+
     it("keeps the space rules layer off and sends every model call through the gateway", async () => {
       const count = () =>
         runAsSystem("koala chain test", async () =>

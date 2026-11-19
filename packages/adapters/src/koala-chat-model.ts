@@ -5,7 +5,7 @@ import type {
   ThinkingLevel,
 } from "@rakazo/contracts";
 import { canonicalPiProviderId } from "@rakazo/contracts";
-import { isOwnerStartedRun } from "@rakazo/core";
+import { isKoalaPersonStartedRun } from "@rakazo/core";
 import { findModelCredential, findModelCredentialById } from "@rakazo/db";
 import type {
   ChatConnectionState,
@@ -141,7 +141,8 @@ export function chatRunUsesPreference(input: ChatRunModelInput) {
   const { run, groupId, fromUser } = input;
   // Group handoffs also inherit the owner's choice after a routine or webhook.
   return (
-    (isOwnerStartedRun(run.trigger, fromUser) || Boolean(groupId && run.trigger === "follow_up")) &&
+    (isKoalaPersonStartedRun(run.trigger, fromUser) ||
+      Boolean(groupId && run.trigger === "follow_up")) &&
     !run.modelPinned
   );
 }

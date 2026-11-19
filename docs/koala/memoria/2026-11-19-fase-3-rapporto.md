@@ -225,6 +225,17 @@ Non cambia e non cancella righe esistenti. La prova di aggiornamento dalla testa
 
 Le righe già cifrate ricevono le parole dal comando `content-encryption index-koala-memory`. Prima si lancia l'anteprima in sola lettura (`memoria-fase-3/anteprima.sql`), poi il comando con `--dry-run`, poi senza. Lo lancia chi guida. Il comando scrive solo righe nuove della tabella delle parole.
 
+## Unione con l'aggiornamento Rakazo del 19/11
+
+Il ramo contiene anche `origin/matteoeusebi/auto-koala-aggiornamento-rakazo-run-4-20261119T0230` (testa `3746c80ef`: Rakazo `e7096b13f` sopra le fasi 1 e 2), unito con un commit di unione.
+
+- **Conflitti.** Solo due, e in entrambi ho tenuto le due parti:
+  - `packages/core/src/index.ts`: le esportazioni delle chiamate alle persone e della ricerca;
+  - la prova di aggiornamento della fase 2: le migrazioni successive del fork, più le riunioni.
+- **Riunioni.** Le tabelle nuove (`meeting_sessions`, calendario, regole, prenotazioni) e le trascrizioni condivise come file non sono memoria di pratica, e restano fuori dalla catena di ricerca. Lo prova un caso in più in `apps/api/src/koala-memory-retrieval.postgres.test.ts`: una riunione con la trascrizione condivisa e una memoria dello spazio contengono la stessa parola inventata, e la catena della pratica non le trova, né fra i risultati né fra gli esclusi.
+- **Aggiornamento.** Le migrazioni passano da 408 a 415: 5 delle riunioni (con date precedenti a quelle del fork), il rinnovo delle loro barriere e la ricerca della fase 3. Le prove di aggiornamento da `38afef01f` (fase 3 e riunioni) e da `d27aa772a` (fase 2) tolgono le riunioni dalla storia installata e verificano che arrivino, ciascuna una volta, con tutte le migrazioni successive.
+- **Prova instabile trovata.** La migrazione della fase 1 `29990117210000_koala_chats_review_barrier` legge le colonne da `pg_attribute` senza `ORDER BY`. Così due installazioni possono scrivere le stesse politiche delle chat con gli operandi di un AND in ordine diverso: per esempio su `runs`, `threadId` prima o dopo `sourceMessageId`, a seconda del piano scelto da PostgreSQL. Il significato è lo stesso. Le quattro prove che confrontano il catalogo con un'installazione nuova ora confrontano le condizioni a meno dell'ordine degli AND (`packages/db/src/koala-policy-text.test-support.ts`, con la sua prova). Tutto il resto lo confrontano esattamente. La storia delle migrazioni non cambia. Una migrazione che riscriva quelle politiche in ordine fisso resta da decidere.
+
 ## Cose che restano
 
 - **Ricerca per significato.** Resta spenta. Per decidere servono una misura con impronte vere e un modello vero, e l'approvazione dell'owner del componente o del fornitore. Poi si aggiunge il componente a `KOALA_APPROVED_FINGERPRINT_MODELS`. pgvector non è installato: con impronte vere e molte righe servirebbe una tabella vettoriale, da decidere allora.

@@ -1,12 +1,8 @@
 /** @jsxRuntime automatic */
 import type { TransactionalEmail } from "@rakazo/adapter-kit";
-import { BRAND_FULL_NAME } from "@rakazo/contracts/brand";
 import { MODEL_SUBSCRIPTION_NAMES } from "@rakazo/core";
 import { Text } from "react-email";
 import { Button, emailText, greeting, message } from "./email.js";
-
-// English only until its translations land; wrap the copy in `say` with them.
-const LOCALE = "en";
 
 /** Opens the connect step, through sign-in when the browser has no session. */
 export function modelConnectionUrl(webOrigin: string): string {
@@ -18,19 +14,25 @@ export function modelConnectionUrl(webOrigin: string): string {
 export function modelConnectionEmail(
   user: { email: string; name: string },
   links: { webOrigin: string; unsubscribeUrl: string },
+  locale = "it",
 ): Promise<TransactionalEmail> {
-  const subscriptions = new Intl.ListFormat(LOCALE, { type: "disjunction" }).format(
+  const say = emailText(locale);
+  const subscriptions = new Intl.ListFormat(locale, { type: "disjunction" }).format(
     MODEL_SUBSCRIPTION_NAMES,
   );
   return message(
     user.email,
-    LOCALE,
-    `Connect a model to start using ${BRAND_FULL_NAME}`,
+    locale,
+    say("Connect a model to start using Rakazo"),
     <>
-      <Text>{greeting(emailText(LOCALE), user.name)}</Text>
-      <Text>Your agents in {BRAND_FULL_NAME} can reply once you connect a model.</Text>
-      <Text>Sign in with your {subscriptions} subscription, or paste an API key.</Text>
-      <Button href={modelConnectionUrl(links.webOrigin)}>Connect a model</Button>
+      <Text>{greeting(say, user.name)}</Text>
+      <Text>{say("Your agents in Rakazo can reply once you connect a model.")}</Text>
+      <Text>
+        {say("Sign in with your {subscriptions} subscription, or paste an API key.", {
+          subscriptions,
+        })}
+      </Text>
+      <Button href={modelConnectionUrl(links.webOrigin)}>{say("Connect a model")}</Button>
     </>,
     links.unsubscribeUrl,
   );

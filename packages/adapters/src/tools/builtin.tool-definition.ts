@@ -2,6 +2,7 @@ import type { ConnectorTool } from "@rakazo/adapter-kit";
 import { FLEET_TOOL_NAMES, isSpaceRulesPath, SPACE_RULES_WRITE_ERROR } from "@rakazo/contracts";
 import { koalaEmailDraftDefinition } from "../koala-access-email-definition.js";
 import { koalaUsePromotionDefinition } from "../koala-use-definition.js";
+import { meetingTranscriptTool } from "../meetings/meeting-chat.tool-definition.js";
 import { computerTools } from "./builtin-computer.tool-definition.js";
 import { conversationTools } from "./builtin-conversation.tool-definition.js";
 import { fleetTools } from "./builtin-fleet.tool-definition.js";
@@ -23,6 +24,7 @@ export const builtinAgentTools: ConnectorTool[] = [
   koalaEmailDraftDefinition,
   ...computerTools,
   ...conversationTools,
+  meetingTranscriptTool,
   ...serviceTools,
   ...memoryTools,
   ...workTools,

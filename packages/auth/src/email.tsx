@@ -80,7 +80,7 @@ export type EmailLocaleOf = (
 export function emailText(locale: string) {
   const catalog = CATALOGS[locale];
   return (text: string, values?: Record<string, string | number>) =>
-    translate(undefined, withBrandName(catalog?.[text] ?? text, BRAND_FULL_NAME), values);
+    translate(undefined, withBrandName(catalog?.[text] || text, BRAND_FULL_NAME), values);
 }
 
 export function greeting(say: ReturnType<typeof emailText>, name: string): string {

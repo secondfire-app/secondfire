@@ -114,8 +114,9 @@ export async function runTrial(
   let cookie = "";
   let botId = "";
   let peer: { id: string; name: string } | undefined;
-  // A group case talks to the subject inside a group thread; every other case uses its direct chat.
   let group: { id: string; threadId: string; memberIds: Map<string, string> } | undefined;
+  // A group case talks to the subject inside the group thread unless it asks for the direct chat.
+  let chatGroup: typeof group;
   let seededThreadId: string | undefined;
   let humanThreadId: string | undefined;
   let primaryThreadId: string | undefined;
@@ -129,6 +130,8 @@ export async function runTrial(
   let clarificationPending = false;
   let priorMemory = "";
   let messagingLinked = false;
+  // Set once a wallet connect starts, so teardown revokes the credential even after a failed setup.
+  let walletCookie: string | undefined;
   let messagingAddress = "";
   let messagingOriginThreadId: string | null = null;
   const secrets = [options.connection.apiKey ?? "", options.connection.baseUrl ?? ""];
@@ -286,6 +289,25 @@ export async function runTrial(
         });
         peer = { id: created.id, name: scenario.peer.name };
       }
+      // Other bots in the space that the subject can see and manage; none runs a model.
+      for (const teammate of scenario.teammates ?? []) {
+        const created = await rpc<{ id: string }>(app, cookie, "bots/create", {
+          ...teammate,
+          title: "",
+          instructions: "",
+          notifyOnFinish: false,
+        });
+        await discardBotIntroRun(trial, cookie, created.id);
+      }
+      if (scenario.wallet) {
+        // The offline wallet emulator connects on its first status check after the poll interval.
+        walletCookie = cookie;
+        await rpc(app, cookie, "paymentWallet/connect", {});
+        await poll(async () => {
+          const status = await rpc<{ status: string }>(app, cookie, "paymentWallet/status", {});
+          return status.status === "connected" ? true : undefined;
+        }, deadline);
+      }
       if (scenario.group) {
         // Without roles, members only author seeded history and never run a model.
         const { roles } = scenario.group;
@@ -308,10 +330,11 @@ export async function runTrial(
           memberIds.set(name, member.id);
         }
         const created = await rpc<{ id: string; threadId: string }>(app, cookie, "groups/create", {
-          name: "Launch desk",
+          name: scenario.group.name ?? "Launch desk",
           botIds: [botId, ...memberIds.values()],
         });
         group = { ...created, memberIds };
+        if (!scenario.group.directChat) chatGroup = group;
       }
       messagingLinked = false;
       messagingAddress = `U-eval-${randomUUID()}`;
@@ -349,7 +372,7 @@ export async function runTrial(
     if (scenario.routine) {
       await rpc(app, cookie, "routines/create", {
         botId,
-        name: "Release watch",
+        name: scenario.routine.name ?? "Release watch",
         prompt: scenario.routine.prompt,
         crons: ["0 9 * * *"],
         timezone: "UTC",
@@ -364,8 +387,8 @@ export async function runTrial(
       return id;
     };
     if (scenario.history) {
-      const thread = group
-        ? { id: group.threadId }
+      const thread = chatGroup
+        ? { id: chatGroup.threadId }
         : {
             id:
               scenario.routine || scenario.steps.some((step) => "fromPeer" in step)
@@ -617,7 +640,7 @@ export async function runTrial(
       }
       if ("clear" in step) {
         await Promise.all([captureTools(), captureUsage()]);
-        await rpc(app, cookie, "threads/clear", { botId });
+        await rpc(app, cookie, "threads/clear", threadOf(botId, chatGroup));
         clearedToolCount = seenTools.size - (await countCurrentTools());
         continue;
       }
@@ -631,16 +654,16 @@ export async function runTrial(
           app,
           cookie,
           "threads/send",
-          group
+          chatGroup
             ? {
-                groupId: group.id,
+                groupId: chatGroup.id,
                 text: step.ask,
                 ...(step.unaddressed ? {} : { mentions: [{ kind: "bot", id: botId }] }),
               }
             : { botId, text: step.ask },
         );
         runId = sent.runId;
-        if (step.unaddressed && group)
+        if (step.unaddressed && chatGroup)
           ({ sourceMessageId: unaddressedMessageId } = await prisma.run.findUniqueOrThrow({
             where: { id: runId },
             select: { sourceMessageId: true },
@@ -882,7 +905,7 @@ export async function runTrial(
         app,
         cookie,
         "threads/get",
-        group ? { groupId: group.id } : { botId, threadId: terminal.threadId },
+        chatGroup ? { groupId: chatGroup.id } : { botId, threadId: terminal.threadId },
       );
       approvalPending =
         terminal.status === "waiting_input" &&
@@ -1065,7 +1088,7 @@ export async function runTrial(
       });
       const snapshot = await rpc<{
         messages: Array<{ runId?: string | null; blocks: MessageBlock[] }>;
-      }>(app, cookie, "threads/get", group ? { groupId: group.id } : { botId });
+      }>(app, cookie, "threads/get", chatGroup ? { groupId: chatGroup.id } : { botId });
       delegation = {
         helpers: await Promise.all(
           helpers.map(async (helper) => ({
@@ -1288,6 +1311,11 @@ export async function runTrial(
       }
       try {
         await cleanupActors(handles, actors);
+      } catch {
+        result.cleanupFailed = true;
+      }
+      try {
+        if (walletCookie) await rpc(handles.app, walletCookie, "paymentWallet/disconnect", {});
       } catch {
         result.cleanupFailed = true;
       }
@@ -1555,14 +1583,18 @@ function actorScopes(actors: readonly EvalActor[]) {
   return actors.map(({ userId, spaceId }) => ({ userId, spaceId }));
 }
 
+/** The thread a case talks in: its group's for a group case, otherwise the bot's direct chat. */
+export const threadOf = (botId: string, group?: { id: string }) =>
+  group ? { groupId: group.id } : { botId };
+
 async function findScopeBots(
   prisma: EvalApp["prisma"],
   actors: readonly EvalActor[],
-): Promise<Array<{ id: string; userId: string; spaceId: string }>> {
+): Promise<Array<{ id: string; userId: string; spaceId: string; archivedAt: Date | null }>> {
   if (!actors.length) return [];
   return prisma.bot.findMany({
     where: { OR: actorScopes(actors) },
-    select: { id: true, userId: true, spaceId: true },
+    select: { id: true, userId: true, spaceId: true, archivedAt: true },
   });
 }
 
@@ -1585,11 +1617,13 @@ export async function cleanupActors(
   // A parent can finish spawning a child while its abort is settling. Repeat until
   // every bot and run visible after abort was included in the pass.
   for (let pass = 0; pass < 8; pass++) {
-    let bots: Array<{ id: string; userId: string; spaceId: string }> = actors.map((actor) => ({
-      id: actor.botId,
-      userId: actor.userId,
-      spaceId: actor.spaceId,
-    }));
+    let bots: Array<{ id: string; userId: string; spaceId: string; archivedAt: Date | null }> =
+      actors.map((actor) => ({
+        id: actor.botId,
+        userId: actor.userId,
+        spaceId: actor.spaceId,
+        archivedAt: null,
+      }));
     let runsBeforeStop: Array<{ id: string }> = [];
     try {
       await prisma.routine.updateMany({
@@ -1615,6 +1649,8 @@ export async function cleanupActors(
     }
 
     for (const bot of bots) {
+      // Archiving already stopped a bot's work (a case may archive one); its runs are cancelled below.
+      if (bot.archivedAt) continue;
       const actorCookie = cookieForBot(bot, actors);
       if (!actorCookie) {
         failures.push(new Error("No actor session for scoped bot"));
@@ -1660,7 +1696,9 @@ export async function cleanupActors(
       }
     }
 
-    let botsAfter: Array<{ id: string; userId: string; spaceId: string }> | undefined;
+    let botsAfter:
+      | Array<{ id: string; userId: string; spaceId: string; archivedAt: Date | null }>
+      | undefined;
     let runsAfter: Array<{ id: string; status: string }> | undefined;
     let activeRoutineCount: number | undefined;
     try {

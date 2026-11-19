@@ -1550,6 +1550,8 @@ describe("a login's authenticator code, wherever its password is refused", () =>
         effectRequest: undefined,
         resolvedTool: undefined,
         catalogRemapped: false,
+        settingsChange: false,
+        ignoresAllowRules: false,
         nextApprovedTool: undefined,
         approvedEffectKey: undefined,
         replayEffectToolName: "browser_act",
@@ -1606,7 +1608,6 @@ describe("a login's authenticator code, wherever its password is refused", () =>
       () => saved({ policy: "ask" }),
       (db: ReturnType<typeof fakeDatabase>) => filled(db, bot),
     ],
-    ["a webhook run", () => saved({ policy: "ask" }), gated],
     [
       "another member's run",
       () => saved(),

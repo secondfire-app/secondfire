@@ -15,6 +15,10 @@ const context: AdapterContext = {
   signal: new AbortController().signal,
 };
 const request = (query: string) => ({ query, scope: "shared" as const, botId: "agent", limit: 10 });
+const supermemorySearchPaths = [
+  "/ns/rakazo%3Aworkspace%3Acompany/search",
+  "/ns/rakazo%3Aagent/search",
+];
 afterEach(() => vi.unstubAllGlobals());
 
 it.each(["hindsight", "supermemory"])(
@@ -28,7 +32,7 @@ it.each(["hindsight", "supermemory"])(
       const reading =
         pathname.endsWith("/memories/recall") ||
         pathname.endsWith("/reflect") ||
-        pathname === "/v4/search";
+        supermemorySearchPaths.includes(pathname);
       if (!reading) saved.push(String(init?.body));
       return new Response(
         JSON.stringify(
@@ -63,6 +67,7 @@ it.each(["hindsight", "supermemory"])(
       await provider.recall(request("Tell me about the acquisition"), { ...context, userId: "N" }),
     ).toEqual({ ok: true, value: [] });
     expect(requests.length).toBeGreaterThan(0);
+    if (name === "supermemory") expect(new Set(requests)).toEqual(new Set(supermemorySearchPaths));
     expect(saved).toEqual([]);
   },
 );

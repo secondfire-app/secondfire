@@ -50,3 +50,20 @@ it("keeps model SDK and direct inference send sites inside their reviewed bounda
   }
   expect(found).toEqual(reviewed);
 });
+
+it("gives every product Pi runtime the Gateway", () => {
+  // A runtime built without it refuses every turn; a new upstream one must be wired, not left out.
+  const missing: string[] = [];
+  let built = 0;
+  for (const file of ["apps/api/src", "apps/worker/src", "packages/adapters/src"].flatMap((dir) =>
+    sources(resolve(root, dir)),
+  )) {
+    const code = readFileSync(file, "utf8");
+    for (const match of code.matchAll(/\bnew\s+PiAgentRuntime\s*\(([^)]*)\)/g)) {
+      built += 1;
+      if (!/\bgateway\s*:/.test(match[1] ?? "")) missing.push(relative(root, file));
+    }
+  }
+  expect(built).toBeGreaterThanOrEqual(3);
+  expect(missing).toEqual([]);
+});

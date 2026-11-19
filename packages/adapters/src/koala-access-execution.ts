@@ -104,7 +104,7 @@ export async function koalaRunToolRefusal(
     if (!chat?.allowed) return refusal("koala_chat_unavailable", "Resource not found");
     if (
       chat.personal &&
-      (["message_bot", "handoff_to_bot", "message_agent"].includes(name) ||
+      (["message_bot", "handoff_to_bot", "message_agent", "post_to_group"].includes(name) ||
         (name === "run_subagent" && args.background === true))
     )
       return refusal(
