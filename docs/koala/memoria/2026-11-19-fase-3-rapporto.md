@@ -98,6 +98,58 @@ L'anteprima in sola lettura è `memoria-fase-3/anteprima.sql`. Lo lancia chi gui
   - rifiuto del cancello prima di ogni impronta.
 - La prova «nessuna chiamata fuori dal cancello» (`koala-model-senders.test.ts`) resta verde.
 
+## C. Passi 4, 5 e 6: rilettura, validità e conflitti, pacchetto di prove
+
+`koalaPracticeEvidence` esegue la catena intera. `koalaAnswerFromEvidence` risponde dalle prove.
+
+**Rilettura (passo 4), facoltativa.**
+
+- Il modello riceve la domanda e i migliori 12 risultati validi, ciascuno con un riferimento. Sceglie quelli che servono, al massimo 6.
+- Un riferimento inventato si scarta.
+- Ciò che non viene scelto va fra gli esclusi con il motivo «non scelto dalla rilettura».
+- Senza rilettura restano i primi 8 risultati, e il resto va fra gli esclusi come «oltre i primi risultati».
+- La chiamata passa dal cancello con lo scopo «rilettura della memoria».
+
+**Validità e conflitti (passo 5).** I risultati sono già validi per il momento chiesto, oggi o la data di «cosa sapevamo». Un conflitto aperto riguarda la domanda in due casi: uno dei suoi fatti è stato scelto dalla rilettura, oppure ha un punteggio almeno pari alla metà del miglior fatto. Così una parola comune come «contratto» non basta a tirare dentro il conflitto sul foro quando si chiede la durata. Del conflitto si caricano tutti i lati, con le loro fonti, anche quelli che la ricerca non aveva trovato. Un lato che chi chiede non può vedere, per esempio il lavoro di un agente per un consulente senza quell'agente, non si mostra ma si conta.
+
+**Pacchetto di prove (passo 6).** Contiene:
+
+- i fatti, i passaggi e gli episodi scelti;
+- i conflitti con i loro lati;
+- l'elenco unico delle citazioni da riaprire: passaggio di quella versione, con impronta del testo;
+- gli esclusi con il motivo;
+- la traiettoria: ricerca fatta, candidati, risultati, offerti e scelti alla rilettura, chiamate al modello, tempo;
+- le risposte grezze del modello, per i registri;
+- lo strato «regole dello spazio», spento.
+
+**Risposta.**
+
+- Senza prove la risposta è «Non lo so: la memoria di questa pratica non contiene prove per rispondere.», senza chiamare nessun modello.
+- Con le prove, la chiamata passa dal cancello con lo scopo «risposta sulla pratica con prove». Una citazione fuori dal pacchetto si scarta e si conta.
+- Per ogni conflitto aperto, il codice (non il modello) aggiunge alla risposta una nota con i due valori e le loro fonti, e cita entrambi i passaggi. Un conflitto non può restare taciuto.
+
+**Strato «regole dello spazio».** `KOALA_SPACE_RULES_LAYER` è spento. Una funzione che legga la memoria dello spazio si può passare alla catena, ma finché lo strato è spento non viene mai chiamata.
+
+**Limite.** Con «cosa sapevamo il <data>» i conflitti di allora non si ricostruiscono: si mostrano solo i conflitti aperti di oggi, e nella domanda storica nessuno.
+
+| File                                                | Che cosa fa                                                                                                     |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `packages/adapters/src/koala-practice-retrieval.ts` | Catena, rilettura, conflitti, pacchetto di prove, risposta, nota dei conflitti, strato spento.                  |
+| `apps/api/src/koala-memory-case.test-support.ts`    | Caso esteso inventato, preparato attraverso i servizi, e modello finto deterministico per rilettura e risposta. |
+
+**Prove.**
+
+- `packages/adapters/src/koala-practice-retrieval.test.ts`, 3 casi: nota del conflitto con i due lati e il lato nascosto; «non lo so» senza chiamata; citazione inventata scartata e due lati sempre citati.
+- `apps/api/src/koala-memory-retrieval.postgres.test.ts`, 7 casi su PostgreSQL 18 con il caso esteso:
+  - risposta con la versione valida, citazioni riaperte con la stessa impronta, esclusi con il motivo (con e senza rilettura);
+  - «cosa sapevamo» con la versione e la citazione di allora;
+  - conflitto aperto con i due lati e le loro fonti, nella risposta. Il consulente invitato è avvisato del conflitto senza vedere il lato dell'agente;
+  - fatto revocato e il suo derivato assenti dal pacchetto, dagli esclusi, da ciò che riceve il modello e dalla risposta;
+  - nulla di un'altra pratica, di un altro cliente o di un'altra azienda. Ospite e consulente non invitati e persone di un'altra azienda ricevono «non trovata»;
+  - l'aiutante della chat collegata alla pratica la vede. L'aiutante di una chat non collegata e il lavoro con un'altra pratica no;
+  - lo strato «regole dello spazio» non viene chiamato. Ogni chiamata al modello è una decisione del cancello.
+- Nella prova di ricerca del blocco A, il momento di «cosa sapevamo» ora viene dall'orologio del database, come le date dei fatti. Dopo il riavvio di Docker l'orologio della macchina virtuale e quello del Mac potevano differire.
+
 ## Cose che restano
 
 (Si completa blocco per blocco.)

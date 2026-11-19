@@ -93,6 +93,7 @@ export * from "./koala-checks-service.js";
 export * from "./koala-memory-meaning.js";
 export * from "./koala-model-gateway.js";
 export * from "./koala-practice-agent.js";
+export * from "./koala-practice-retrieval.js";
 export * from "./koala-use-file-browser.js";
 export * from "./koala-use-file-cleanup.js";
 export * from "./locks/advisory-lock.js";

@@ -188,7 +188,10 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
           }),
         );
         await new Promise((resolve) => setTimeout(resolve, 20));
-        knownBeforeCorrection = new Date();
+        // The database's clock writes the facts' dates; this process's clock may differ.
+        knownBeforeCorrection = (
+          await db.prisma.$queryRaw<[{ now: Date }]>`SELECT clock_timestamp() AS now`
+        )[0].now;
         await new Promise((resolve) => setTimeout(resolve, 20));
         const v2Lines = [
           "Contratto inventato.",
