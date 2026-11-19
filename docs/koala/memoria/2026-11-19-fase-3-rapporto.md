@@ -66,6 +66,38 @@ L'anteprima in sola lettura è `memoria-fase-3/anteprima.sql`. Lo lancia chi gui
 - La prova di aggiornamento della fase 2 ora accetta anche le migrazioni successive.
 - Le 27 suite PostgreSQL di memoria, pratiche, chat e sicurezza per riga passano: 283 casi, più uno saltato apposta perché vale solo con la memoria cifrata.
 
+## B. Passo 3: ricerca per significato, predisposta e spenta
+
+**Interfaccia.** Un modello di impronte ha fornitore, modello, metodo e indirizzo dichiarati. Ogni lotto di testi (fino a 256) è una chiamata attraverso Koala Gateway con lo scopo «impronte della memoria». Il cancello controlla il modello come tutti gli altri: catalogo, metodo, indirizzo locale o remoto. Registra la decisione prima dell'invio, senza i testi. Un modello non dichiarato viene fermato prima di calcolare qualsiasi impronta.
+
+**Ricerca doppia.** Con la ricerca per significato si calcolano le impronte della domanda e delle righe valide della pratica: fino a 500, con gli stessi controlli della ricerca per parole, senza revocati e senza altre pratiche. Si ordinano per somiglianza e si uniscono alla lista per parole con la fusione per rango reciproco (k = 60). Senza pgvector non c'è tabella vettoriale: le impronte si calcolano quando servono e non si salvano.
+
+**Spenta.** Si ottiene solo da `koalaMeaningSearch`:
+
+- un componente in `KOALA_APPROVED_FINGERPRINT_MODELS` è sempre accettato, ma l'elenco è vuoto;
+- l'impronta finta è accettata solo per la misura;
+- qualunque altro modello dà «spenta».
+
+`KOALA_MEMORY_MEANING_SEARCH=on` da solo non accende nulla: la risposta resta «richiesta, ma nessun componente di impronte è approvato». Accenderla richiede due cose: una misura con impronte vere e l'approvazione dell'owner del componente o del fornitore. Dopo, si aggiunge il componente all'elenco approvato.
+
+**Impronta finta.** Radici italiane distribuite in 64 caselle con FNV-1a, poi normalizzate. Due testi con le stesse radici danno la stessa impronta. Non sa nulla di significato: serve solo a provare il meccanismo, non a decidere.
+
+| File                                            | Che cosa fa                                                                                                   |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `packages/core/src/koala-search/meaning.ts`     | Impronta finta, coseno, fusione per rango.                                                                    |
+| `packages/adapters/src/koala-memory-meaning.ts` | Modello di impronte, elenco approvato (vuoto), interruttore, impronte attraverso il cancello, ricerca doppia. |
+| `packages/db/src/koala-memory-search.ts`        | `koalaPracticeMemoryItems`: le righe valide della pratica per la ricerca per significato.                     |
+
+**Prove.**
+
+- `packages/adapters/src/koala-memory-meaning.test.ts`, 4 casi: elenco approvato vuoto e interruttore che non accende; impronta finta ammessa solo per la misura; decisione del cancello registrata prima del calcolo e senza testi; rifiuto del cancello senza calcolo.
+- `packages/core/src/koala-search/koala-search.test.ts`, 2 casi in più: impronta finta e fusione.
+- `packages/adapters/src/koala-memory-meaning.postgres.test.ts`, 3 casi su PostgreSQL 18:
+  - spenta, è la ricerca per parole senza chiamate;
+  - doppia, una decisione del cancello in `koala_model_decisions` con il modello finto, nessuna riga di un'altra pratica o revocata;
+  - rifiuto del cancello prima di ogni impronta.
+- La prova «nessuna chiamata fuori dal cancello» (`koala-model-senders.test.ts`) resta verde.
+
 ## Cose che restano
 
 (Si completa blocco per blocco.)

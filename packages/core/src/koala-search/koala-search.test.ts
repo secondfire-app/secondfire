@@ -6,6 +6,7 @@ import {
   koalaItalianWords,
 } from "./italian.js";
 import { koalaKeywordScores } from "./keyword.js";
+import { koalaCosine, koalaFakeFingerprint, koalaFuseRanks } from "./meaning.js";
 
 describe("koala Italian words", () => {
   it("drops accents, case and punctuation, and keeps numbers whole", () => {
@@ -65,5 +66,25 @@ describe("koala keyword scores", () => {
       { id: "b", text: "contratto", boost: 2 },
     ]);
     expect(boosted[0]!.id).toBe("b");
+  });
+});
+
+describe("koala meaning search, prepared", () => {
+  it("gives the same fake fingerprint to the same roots and a unit length", () => {
+    const a = koalaFakeFingerprint("durata del contratto");
+    expect(a).toEqual(koalaFakeFingerprint("Durate dei contratti"));
+    expect(Math.hypot(...a)).toBeCloseTo(1, 10);
+    expect(koalaCosine(a, a)).toBeCloseTo(1, 10);
+    expect(koalaFakeFingerprint("il della")).toEqual(new Array(64).fill(0));
+  });
+
+  it("fuses two rank lists, rewarding what both put high", () => {
+    expect(
+      koalaFuseRanks([
+        ["a", "b", "c"],
+        ["c", "a", "d"],
+      ]).map((row) => row.id),
+    ).toEqual(["a", "c", "b", "d"]);
+    expect(koalaFuseRanks([["x"], []]).map((row) => row.id)).toEqual(["x"]);
   });
 });
