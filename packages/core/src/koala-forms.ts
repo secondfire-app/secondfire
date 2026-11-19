@@ -47,6 +47,29 @@ export const KOALA_FUR_TONES: Record<KoalaFur, Record<KoalaTone, string>> = {
 };
 export type KoalaTone = "t1" | "t2" | "t3" | "t4" | "t5" | "c1" | "c2";
 
+/**
+ * Koala fork, the colored koala (Leonardo, 19 November 2026, grafica/koala-colorato/nota.md):
+ * inside the app an agent's fur takes its color and its nose is dark. The logo and the still
+ * koalas of koalaSvg (app icons, notifications, emails) keep the white fur and the colored nose.
+ */
+/** The fur of an agent without a color, or with a neutral one such as «Staff White». */
+export const KOALA_COLORLESS_FUR = "#8E8E93";
+/** Medium fur is the agent's color darkened by this share before the tones are taken. */
+export const KOALA_MEDIUM_FUR_DARKEN = 0.18;
+/** The one nose of every colored koala, top to bottom. */
+export const KOALA_DARK_NOSE = { top: "#3A3A3C", bottom: "#0B0B0B" } as const;
+const KOALA_DARK_NOSE_LIGHT = 0.3;
+/** Each tone as a share of the way from the fur color toward white (255) or black (0). */
+const COLORED_TONES: Record<KoalaTone, readonly [toward: number, share: number]> = {
+  t1: [255, 0.16],
+  t2: [255, 0],
+  t3: [0, 0.12],
+  t4: [0, 0.22],
+  t5: [0, 0.32],
+  c1: [255, 0.6],
+  c2: [255, 0.45],
+};
+
 type Point = readonly [number, number];
 interface EarShape {
   pivot: Point;
@@ -288,8 +311,12 @@ const mirror = ([x, y]: Point): Point => [56 - x, y];
 const polygon = (points: readonly Point[]) =>
   points.map(([x, y]) => `${format(x)},${format(y)}`).join(" ");
 
-function ear(shape: EarShape, side: "left" | "right", fur: KoalaFur, plain: boolean): KoalaFacet[] {
-  const tones = KOALA_FUR_TONES[fur];
+function ear(
+  shape: EarShape,
+  side: "left" | "right",
+  tones: Record<KoalaTone, string>,
+  plain: boolean,
+): KoalaFacet[] {
   const place = side === "left" ? (point: Point) => point : mirror;
   const [first, second, join]: KoalaTone[] =
     side === "left" ? ["t3", "t4", "t4"] : ["t4", "t5", "t5"];
@@ -339,33 +366,58 @@ const mix = (hex: string, toward: number, share: number) =>
     .join("")
     .toUpperCase()}`;
 
+/** A color that has a hue: not missing, not a grey (white and black included), not near black. */
+function hued(color: string | undefined): string | undefined {
+  const valid = color && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(color) ? color : undefined;
+  if (!valid) return undefined;
+  const [red, green, blue] = channels(valid);
+  const max = Math.max(red, green, blue);
+  const min = Math.min(red, green, blue);
+  return max === min || (max <= 20 && max - min <= 4) ? undefined : valid;
+}
+
+/**
+ * The colored koala's fur tones, from the agent's color: the tone is picked where each facet is
+ * drawn (ear() and HEAD_TONES), never by recoloring a finished drawing, because on light fur
+ * t1 and c1, t2 and c2 are the same color.
+ */
+export function koalaFurTones(color: string | undefined, fur: KoalaFur): Record<KoalaTone, string> {
+  const base = hued(color) ?? KOALA_COLORLESS_FUR;
+  const furColor = fur === "medio" ? mix(base, 0, KOALA_MEDIUM_FUR_DARKEN) : base;
+  return Object.fromEntries(
+    Object.entries(COLORED_TONES).map(([tone, [toward, share]]) => [
+      tone,
+      mix(furColor, toward, share),
+    ]),
+  ) as Record<KoalaTone, string>;
+}
+
 /**
  * The nose carries the agent's color: 30% lighter at the top, 16% darker at the bottom.
  * A white, black or colorless agent is «bianco e nero»: a soft black nose.
  */
 export function koalaNoseColors(color: string | undefined): { top: string; bottom: string } {
-  const valid = color && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(color) ? color : undefined;
-  const [red, green, blue] = valid ? channels(valid) : [0, 0, 0];
-  const max = Math.max(red, green, blue);
-  const min = Math.min(red, green, blue);
-  if (!valid || max === min || (max <= 20 && max - min <= 4))
-    return { top: "#3A3A3A", bottom: "#000000" };
+  const valid = hued(color);
+  if (!valid) return { top: "#3A3A3A", bottom: "#000000" };
   return { top: mix(valid, 255, 0.3), bottom: mix(valid, 0, 0.16) };
 }
 
 /**
  * Everything a renderer needs, in drawing order: left ear, right ear, head, nose, eyes.
  * `color` is the agent's resolved palette color; `size` is the size on screen in pixels.
+ * `colored` draws the koala of the app (Koala fork, 19 November 2026): fur in the agent's
+ * color, dark nose. Without it the drawing is the white koala of the logo and the icons.
  */
 export function koalaDrawing(
   appearance: KoalaAppearance = DEFAULT_KOALA_APPEARANCE,
   color?: string,
   size: number = KOALA_BARE_FROM,
+  colored = false,
 ): KoalaDrawing {
   // A value that skipped the API (a cached roster, an older client) may still be in the old format.
   const shown = koalaAppearanceForColor(convertKoalaAppearance(appearance), color);
   const plain = size < KOALA_PLAIN_BELOW;
-  const tones = KOALA_FUR_TONES[shown.fur];
+  const tones = colored ? koalaFurTones(color, shown.fur) : KOALA_FUR_TONES[shown.fur];
   const nose = NOSES[shown.nose];
   const xs = nose.points.map(([x]) => x);
   const left = Math.min(...xs);
@@ -373,8 +425,8 @@ export function koalaDrawing(
   const top = Math.min(...nose.points.map(([, y]) => y));
   return {
     appearance: shown,
-    leftEar: ear(EARS[shown.ears], "left", shown.fur, plain),
-    rightEar: ear(EARS[shown.ears], "right", shown.fur, plain),
+    leftEar: ear(EARS[shown.ears], "left", tones, plain),
+    rightEar: ear(EARS[shown.ears], "right", tones, plain),
     head: HEAD_RIM.map((point, index) => ({
       points: polygon([HEAD_CENTER, point, HEAD_RIM[(index + 1) % HEAD_RIM.length]!]),
       fill: tones[HEAD_TONES[index]!],
@@ -382,7 +434,7 @@ export function koalaDrawing(
     })),
     nose: {
       path: nose.path,
-      ...koalaNoseColors(color),
+      ...(colored ? KOALA_DARK_NOSE : koalaNoseColors(color)),
       ...(plain
         ? {}
         : {
@@ -391,7 +443,7 @@ export function koalaDrawing(
               cy: Math.round((top + 4.2) * 100) / 100,
               rx: Math.round(width * 0.2 * 100) / 100,
               ry: 1.5,
-              opacity: 0.38,
+              opacity: colored ? KOALA_DARK_NOSE_LIGHT : 0.38,
             },
           }),
     },
@@ -420,6 +472,8 @@ export function koalaFacetPaths(facets: readonly KoalaFacet[]): { fill: string; 
 /**
  * A still koala as SVG source: notifications, emails, the logo and the app icons.
  * `tile` draws the dark rounded tile; `fill` draws a full square instead (icons the system crops).
+ * `colored` draws the app's colored koala (Koala fork); icons, notifications and emails keep
+ * the white one.
  */
 export function koalaSvg({
   appearance,
@@ -428,16 +482,18 @@ export function koalaSvg({
   tile = true,
   fill = false,
   scale = 1,
+  colored = false,
 }: {
   appearance?: KoalaAppearance;
   color?: string;
   size?: number;
   tile?: boolean;
   fill?: boolean;
+  colored?: boolean;
   /** Shrinks the koala around the centre of the tile (maskable icons keep a safe margin). */
   scale?: number;
 }): string {
-  const drawing = koalaDrawing(appearance, color, size);
+  const drawing = koalaDrawing(appearance, color, size, colored);
   const facets = (list: KoalaFacet[]) =>
     list
       .map(

@@ -12,6 +12,7 @@ export * from "./agent-import/setup.js";
 export * from "./asks/answerable-ask.js";
 export * from "./asks/ask-replies.js";
 export * from "./asks/chat-app-asks.js";
+export * from "./asks/koala-choice-answer.js";
 export * from "./avatars/avatar-clips.js";
 export * from "./avatars/avatar-life.js";
 export * from "./avatars/avatar-shape.js";

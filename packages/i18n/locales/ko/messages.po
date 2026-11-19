@@ -3420,11 +3420,6 @@ msgstr "색상 {number}"
 msgid "Color: {name}"
 msgstr "색상: {name}"
 
-#: apps/mobile/components/koala-appearance-picker.tsx
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
-msgid "Colors turned off are not available on medium fur."
-msgstr "흐리게 표시된 색상은 중간 털에서 사용할 수 없습니다."
-
 #: apps/web/src/components/messages/markdown-copy.tsx
 msgid "column {index}"
 msgstr "열 {index}"
@@ -8461,14 +8456,6 @@ msgctxt "Koala fur"
 msgid "Medium"
 msgstr "중간 털"
 
-#: apps/mobile/components/koala-appearance-picker.tsx
-msgid "Medium fur is not available with this color, so the fur is light again."
-msgstr "이 색상에는 중간 털을 사용할 수 없어 털이 다시 밝아졌습니다."
-
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
-msgid "Medium fur is not available with this color."
-msgstr "이 색상에서는 중간 털을 사용할 수 없습니다."
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Meeting ended"
@@ -9554,15 +9541,6 @@ msgstr "추가되지 않음: {0}"
 #: apps/mobile/app/(settings)/plugin.tsx
 msgid "Not added: {list}"
 msgstr "추가되지 않음: {list}"
-
-#: apps/mobile/components/koala-appearance-picker.tsx
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
-msgid "Not available on medium fur"
-msgstr "중간 털에서는 사용할 수 없음"
-
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
-msgid "Not available with this color"
-msgstr "이 색상에서는 사용할 수 없음"
 
 #: apps/web/src/components/integrations/McpServerHealthLine.tsx
 msgid "Not checked yet"

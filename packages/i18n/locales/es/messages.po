@@ -3420,11 +3420,6 @@ msgstr "Color {number}"
 msgid "Color: {name}"
 msgstr "Color: {name}"
 
-#: apps/mobile/components/koala-appearance-picker.tsx
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
-msgid "Colors turned off are not available on medium fur."
-msgstr "Los colores apagados no están disponibles con pelaje medio."
-
 #: apps/web/src/components/messages/markdown-copy.tsx
 msgid "column {index}"
 msgstr "columna {index}"
@@ -8461,14 +8456,6 @@ msgctxt "Koala fur"
 msgid "Medium"
 msgstr "Medio"
 
-#: apps/mobile/components/koala-appearance-picker.tsx
-msgid "Medium fur is not available with this color, so the fur is light again."
-msgstr "El pelaje medio no está disponible con este color, así que el pelaje vuelve a ser claro."
-
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
-msgid "Medium fur is not available with this color."
-msgstr "El pelaje medio no está disponible con este color."
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Meeting ended"
@@ -9554,15 +9541,6 @@ msgstr "No se agregaron: {0}"
 #: apps/mobile/app/(settings)/plugin.tsx
 msgid "Not added: {list}"
 msgstr "No agregadas: {list}"
-
-#: apps/mobile/components/koala-appearance-picker.tsx
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
-msgid "Not available on medium fur"
-msgstr "No disponible con pelaje medio"
-
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
-msgid "Not available with this color"
-msgstr "No disponible con este color"
 
 #: apps/web/src/components/integrations/McpServerHealthLine.tsx
 msgid "Not checked yet"

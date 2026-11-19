@@ -118,40 +118,26 @@ describe("Koala appearance: reading what is saved", () => {
   });
 });
 
+// Koala fork, the colored koala (Leonardo, 19/11/2026): the nose is dark for everyone, so
+// medium fur takes every color and nothing is turned off.
 describe("Koala appearance: colors on medium fur", () => {
-  it("allows eleven colors on light fur and seven on medium fur", () => {
-    const allowed = (fur: contracts.KoalaFur) =>
-      contracts.BOT_COLOR_LIST.filter((color) => contracts.koalaFurAllowsColor(fur, color.hex)).map(
-        (color) => color.id,
-      );
-    expect(allowed("chiaro")).toHaveLength(11);
-    expect(allowed("medio")).toEqual([
-      "white",
-      "violet",
-      "orange",
-      "blue",
-      "yellow",
-      "red",
-      "magenta",
-    ]);
+  it("allows all eleven colors on light and on medium fur", () => {
+    expect(contracts.KOALA_MEDIUM_FUR_BLOCKED_COLOR_IDS).toEqual([]);
+    for (const fur of contracts.KOALA_FURS)
+      expect(
+        contracts.BOT_COLOR_LIST.filter((color) => contracts.koalaFurAllowsColor(fur, color.hex)),
+      ).toHaveLength(11);
   });
 
-  it("recognises a blocked color in its earlier value and with a shape suffix", () => {
-    expect(contracts.koalaFurAllowsColor("medio", "#10B981")).toBe(false);
-    expect(contracts.koalaFurAllowsColor("medio", "#94a3b8::shape_3")).toBe(false);
-    // Brown, also in its earlier value (decision 25).
-    expect(contracts.koalaFurAllowsColor("medio", "#A27952")).toBe(false);
-    expect(contracts.koalaFurAllowsColor("medio", "#8D6E63")).toBe(false);
-    expect(contracts.koalaFurAllowsColor("medio", "#2A92FE")).toBe(true);
+  it("allows the colors medium fur once refused, in their earlier values too", () => {
+    for (const color of ["#10B981", "#94a3b8::shape_3", "#A27952", "#8D6E63", "#2A92FE"])
+      expect(contracts.koalaFurAllowsColor("medio", color)).toBe(true);
     expect(contracts.koalaFurAllowsColor("medio", "data:image/webp;base64,AA")).toBe(true);
   });
 
-  it("returns to light fur and never touches the color", () => {
+  it("keeps medium fur and never touches the color", () => {
     const medium = { ears: "alte", nose: "lungo", fur: "medio" } as const;
-    expect(contracts.koalaAppearanceForColor(medium, "#00C972")).toEqual({
-      ...medium,
-      fur: "chiaro",
-    });
+    expect(contracts.koalaAppearanceForColor(medium, "#00C972")).toBe(medium);
     expect(contracts.koalaAppearanceForColor(medium, "#2A92FE")).toBe(medium);
   });
 });

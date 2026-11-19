@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { connectedPluginsInstruction, taughtSkillsInstruction } from "./run-instructions.prompt.js";
+import {
+  connectedPluginsInstruction,
+  replyLanguageInstruction,
+  taughtSkillsInstruction,
+} from "./run-instructions.prompt.js";
 
 describe("connectedPluginsInstruction", () => {
   it("names each connected plugin and prefers its tools to browsing", () => {
@@ -32,5 +36,15 @@ describe("taughtSkillsInstruction", () => {
 
   it("adds nothing when no skill was taught", () => {
     expect(taughtSkillsInstruction([])).toBeUndefined();
+  });
+});
+
+// Koala fork: a message to another agent shows in the person's chat (owner's photo, 19/11/2026).
+describe("replyLanguageInstruction", () => {
+  it("asks for the person's language in the reply and in everything else the chat shows", () => {
+    expect(replyLanguageInstruction("it")).toBe(
+      "Reply in Italiano unless the user asks for another language. Use the same language for everything else people read in the chat, such as messages and handoffs to other agents.",
+    );
+    expect(replyLanguageInstruction("en")).toContain("Reply in English unless");
   });
 });

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { koalaDrawing, koalaFacetPaths } from "@rakazo/core";
+import { koalaDrawing, koalaFacetPaths, koalaFurTones } from "@rakazo/core";
 import type { ReactNode } from "react";
 import { act, createElement, useRef } from "react";
 import type { Root } from "react-dom/client";
@@ -77,7 +77,7 @@ afterEach(() => {
 
 describe("Koala group seats", () => {
   const facets = (appearance: Parameters<typeof koalaDrawing>[0], color: string) => {
-    const drawing = koalaDrawing(appearance, color, 56);
+    const drawing = koalaDrawing(appearance, color, 56, true);
     return [drawing.leftEar, drawing.rightEar, drawing.head].flatMap((part) =>
       koalaFacetPaths(part).map((path) => path.d),
     );
@@ -92,16 +92,17 @@ describe("Koala group seats", () => {
       root.render(<GroupSeats members={[{ botId: "one", color, koalaAppearance: look }]} />),
     );
     expect(drawn(container)).toEqual(facets(look, "#94A3B8"));
+    // Koala fork (19/11/2026): the color is the fur's; every nose is the same dark one.
     expect(
       container.querySelector('[data-testid="naso"] svg-path')?.getAttribute("data-fill"),
-    ).toBe("url(#koala-naso-B4BFCD-7C899B)");
+    ).toBe("url(#koala-naso-3A3A3C-0B0B0B)");
     expect(
       container
         .querySelector('[data-testid="occhio-sinistro"] svg-rect')
         ?.getAttribute("data-fill"),
     ).toBe("#0B0B0B");
   });
-  it("keeps each of two seats' own look and nose color", () => {
+  it("keeps each of two seats' own look and fur color", () => {
     const members = [
       {
         botId: "one",
@@ -123,7 +124,10 @@ describe("Koala group seats", () => {
       expect(drawn(seats[index]!)).toEqual(facets(member.koalaAppearance, member.color));
       expect(
         seats[index]!.querySelector('[data-testid="naso"] svg-path')?.getAttribute("data-fill"),
-      ).toBe(["url(#koala-naso-B4BFCD-7C899B)", "url(#koala-naso-FFC774-D6932F)"][index]);
+      ).toBe("url(#koala-naso-3A3A3C-0B0B0B)");
+      expect(
+        seats[index]!.querySelector('[data-testid="testa"] svg-path')?.getAttribute("data-fill"),
+      ).toBe(koalaFurTones(member.color, member.koalaAppearance.fur).t1);
     }
   });
   it.each(["", "not-a-color", "#zzzzzz", "#zzzzzz::shape_2"])(
