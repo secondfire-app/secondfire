@@ -74,6 +74,7 @@ import { routineNeedsOneShotArm } from "../lib/routines/routine-draft";
 import * as Away from "./away-summary/ShellAwaySummary";
 import { ConsultantCompany, useConsultantRoute } from "./consultant/ConsultantCompany";
 import { memoryReceiptPageProps } from "./memory/koala-memory-receipt-data";
+import { KoalaMemoryReviewBadge } from "./memory/koala-memory-review-badge";
 import { MemoryRoutePage as MemoryPage } from "./memory/koala-memory-route";
 import { KoalaPractices, useKoalaPracticesRoute } from "./practices/KoalaPractices";
 import type { CreateBotDialogInput } from "./shell/bots/create-bot-dialog";
@@ -1139,6 +1140,9 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
       <ShellSidebar
         memoryEnabled={bootstrapMe?.memorySheetsEnabled === true}
         memoryActive={memoryRoute}
+        memoryBadge={
+          bootstrapMe?.memorySheetsEnabled === true ? <KoalaMemoryReviewBadge /> : undefined
+        }
         awaySummaryCard={
           <>
             <Away.ShellAwaySummary card {...{ navigate, setMobileSidebarOpen }} />

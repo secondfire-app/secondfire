@@ -8,6 +8,7 @@ import { useSave } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
 import type { SettingsSpace } from "../shell/create-delete-dialogs";
 import { DeleteSpaceDialog } from "../shell/create-delete-dialogs";
+import { KoalaMemoryKeeperSettings } from "./koala-memory-keeper-settings";
 import { SpaceSettingOverrides } from "./SpaceSettingOverrides";
 
 /**
@@ -105,6 +106,7 @@ function SpaceSettingsProfile({
         </SettingsGroup>
       ) : null}
       <SpaceMembersSettings space={space} onLeft={onLeft} />
+      <KoalaMemoryKeeperSettings />
       <SpaceSettingOverrides onClose={onClose} onBusyChange={setOverridesBusy} />
       {space.canDelete ? (
         <Button

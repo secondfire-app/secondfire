@@ -2,7 +2,7 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { KoalaMemoryReceiptMarkdown as DocumentMarkdown } from "@rakazo/chat-ui/web";
 import type { MemorySheet, MemorySheetDocument } from "@rakazo/contracts";
 import { MEMORY_SHEET_MAX_BYTES } from "@rakazo/contracts";
-import { resolveMemoryLink } from "@rakazo/core";
+import { memoryWikiLinksAsMarkdown, resolveMemoryLink } from "@rakazo/core";
 import { LogoAvatar } from "@rakazo/ui-web";
 import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
 import {
@@ -26,6 +26,7 @@ import "./memory.css";
 import { useMemoryReceipts } from "./koala-memory-receipt-data";
 import type { MemoryReceiptContext } from "./koala-memory-receipt-view";
 import { MemoryReceiptHistory, MemoryReceiptLatest } from "./koala-memory-receipt-view";
+import { KoalaMemoryReview } from "./koala-memory-review";
 
 type Draft = { path: string; content: string; expectedRevision: string | null };
 
@@ -207,6 +208,7 @@ export function MemoryPage({
         .map((folder) => ({ folder, sheets: listed.filter((sheet) => sheet.folder === folder) })),
     [listed],
   );
+  const sheetPaths = useMemo(() => new Set(sheets.map((sheet) => sheet.path)), [sheets]);
   const neighbors = useMemo(
     () => (selected ? memoryNeighbors(sheets, selected) : []),
     [sheets, selected],
@@ -370,6 +372,15 @@ export function MemoryPage({
           </button>
         ) : null}
       </header>
+      {/* Koala: the memory keeper's questions, with their two sources. */}
+      <KoalaMemoryReview
+        rpc={rpc}
+        sheetPaths={sheetPaths}
+        onOpenSheet={(path) => {
+          setView("sheets");
+          select(path);
+        }}
+      />
       {skipped ? (
         <p className="memory-skipped" role="status">
           <Plural
@@ -649,7 +660,12 @@ export function MemoryPage({
                             );
                           }}
                         >
-                          {selectedDocument.body}
+                          {/* Koala: wiki links open the sheet they name, like Markdown links. */}
+                          {memoryWikiLinksAsMarkdown(
+                            selectedDocument.path,
+                            selectedDocument.body,
+                            sheetPaths,
+                          )}
                         </DocumentMarkdown>
                       </div>
                       {!showingMap && history.loaded ? (

@@ -252,6 +252,10 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "koala_memory_derivations",
   "koala_memory_links",
   "koala_memory_episodes",
+  // Koala fork, custode della memoria.
+  "koala_memory_keeper_settings",
+  "koala_memory_keeper_runs",
+  "koala_memory_keeper_requests",
   "koala_memory_search_terms",
 ]);
 

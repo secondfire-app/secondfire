@@ -89,6 +89,7 @@ export function ShellSidebar({
   openSpaceChat,
   memoryEnabled = false,
   memoryActive = false,
+  memoryBadge,
   awaySummaryCard,
 }: {
   isMobile: boolean;
@@ -123,6 +124,8 @@ export function ShellSidebar({
   openSpaceChat: (spaceId: string, path: string) => void;
   memoryEnabled?: boolean;
   memoryActive?: boolean;
+  /** Koala: what waits beside «Memoria», such as the memory keeper's questions. */
+  memoryBadge?: ReactNode;
   awaySummaryCard?: ReactNode;
 }) {
   const { t } = useLingui();
@@ -221,6 +224,7 @@ export function ShellSidebar({
               <Library size={18} strokeWidth={1.6} />
             </span>
             {mini ? null : <Trans>Memory</Trans>}
+            {memoryBadge}
           </button>
         ) : null}
         {awaySummaryCard}

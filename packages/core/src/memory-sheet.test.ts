@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   memoryFolderColor,
+  memoryRelativeHref,
+  memorySheetHasTitle,
+  memoryWikiLinksAsMarkdown,
   parseMemorySheet,
   resolveMemoryLink,
   resolveMemoryReferences,
@@ -114,5 +117,33 @@ describe("memory markdown", () => {
     expect(
       resolveMemoryReferences(parsed.path, parsed.references, new Set(["legale/lezioni.md"])),
     ).toEqual({ links: ["legale/lezioni.md"], broken: ["legale/b.md"] });
+  });
+  it("turns wiki links to existing sheets into links the viewer opens, and leaves the rest", () => {
+    const existing = new Set(["legale/limiti.md", "koalamanager/lezioni.md", "README.md"]);
+    const body = [
+      "Vedi [[legale/limiti|i limiti]], [[lezioni#oggi]] e [[README]].",
+      "Rotto: [[manca]]. Codice: `[[legale/limiti]]`. Stesso: [[koalamanager/diario]].",
+      "Etichetta con *stelle*: [[legale/limiti|a*b]]",
+    ].join("\n");
+    const out = memoryWikiLinksAsMarkdown("koalamanager/diario.md", body, existing);
+    expect(out.split("\n")).toEqual([
+      "Vedi [i limiti](<../legale/limiti.md>), [lezioni#oggi](<lezioni.md>) e [README](<../README.md>).",
+      "Rotto: [[manca]]. Codice: `[[legale/limiti]]`. Stesso: [[koalamanager/diario]].",
+      "Etichetta con *stelle*: [a\\*b](<../legale/limiti.md>)",
+    ]);
+    for (const [href, target] of [
+      ["../legale/limiti.md", "legale/limiti.md"],
+      ["lezioni.md", "koalamanager/lezioni.md"],
+      ["../README.md", "README.md"],
+    ])
+      expect(resolveMemoryLink("koalamanager/diario.md", href!)).toBe(target);
+    expect(memoryRelativeHref("README.md", "a b/c%d.md")).toBe("a%20b/c%25d.md");
+    expect(resolveMemoryLink("README.md", "a%20b/c%25d.md")).toBe("a b/c%d.md");
+  });
+  it("finds the title as the reader does, after provenance or a first line", () => {
+    expect(memorySheetHasTitle("Detto da: Marta\n\n# Titolo")).toBe(true);
+    expect(memorySheetHasTitle("Superato il 2026-11-19: doppione.\r\n\r\n# Titolo")).toBe(true);
+    expect(memorySheetHasTitle("Solo testo.\n\nAltro testo.")).toBe(false);
+    expect(memorySheetHasTitle("")).toBe(false);
   });
 });
