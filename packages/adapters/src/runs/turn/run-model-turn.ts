@@ -410,6 +410,9 @@ function modelTurnRequest(
         {
           messageId: currentTurnMessage?.id,
           hasImages: Boolean(currentTurnImages?.length),
+          onUpload: () => {
+            state.tainted = true;
+          },
         },
       ),
   };

@@ -52,6 +52,14 @@ Prove mirate con dati inventati: 175 superate in `blocco-c-finale.json`, 675 in 
 
 L’inventario dei destinatari comprende i servizi opzionali e specifica quali dati ricevono, i file che li inviano e le informazioni sulla copia owner confermate dal gestore. [Destinatari dei dati](destinatari-dei-dati.md)
 
+## D. Approvazione delle procedure dopo dati esterni
+
+L’esecutore applica la protezione anche quando un file o un’immagine compare nel messaggio della persona, nella cronologia ripresa o in un messaggio arrivato a turno già avviato. La provenienza dipende dal tipo dell’allegato. Il testo del documento non decide il permesso.
+
+Le prove attraversano l’esecutore con `KOALA_DEFAULT_APPROVAL_MODE=ask`, senza preferenze salvate. Dopo una lettura da un connettore email, una pagina web o un PDF caricato, la creazione della procedura resta in attesa e il database non riceve scritture. Dopo l’approvazione manuale del PDF viene creata una sola procedura. Anche una routine attende l’approvazione. L’aiutante privo dello strumento riceve il rifiuto previsto. Un risultato di aiuto privo di un’origine autorizzata riceve il rifiuto prima del salvataggio.
+
+File interessati: `runs/assembly/run-assembly-capabilities.ts`, `runs/turn/run-model-turn.ts`, `runs/turn/run-turn-images.ts` e `runs/executor/executor-readonly-approval.test.ts` in `packages/adapters/src`. Le prove su esecutore, immagini, permessi e cronologia superano 630 casi. Il controllo dei tipi supera 24 attività. Esiti in `blocco-d-conferma.json` e `blocco-d-check.log`.
+
 ## Lavoro aperto
 
-Restano i blocchi D–F e le verifiche complete della fase.
+Restano le prove tra spazi del blocco E, le correzioni del blocco F e le due verifiche complete.

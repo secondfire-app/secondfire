@@ -351,6 +351,11 @@ export async function withRecentTurnImages(
   });
 }
 
+/** An uploaded document or image can contain instructions written by someone else. */
+export function hasUploadedAttachment(blocks: readonly MessageBlock[] | undefined): boolean {
+  return blocks?.some((block) => block.kind === "file" || block.kind === "image") ?? false;
+}
+
 /**
  * Claims messages the user sent while the run was working and loads their attachments. Each
  * message that brought files queues them for the computer.
@@ -361,9 +366,10 @@ export async function claimRunSteering(
   seenIds: string[],
   context: Parameters<typeof loadCurrentTurnImages>[2],
   pendingTurnFiles: MessageBlock[][],
-  currentTurn: { messageId?: string; hasImages: boolean },
+  currentTurn: { messageId?: string; hasImages: boolean; onUpload?: () => void },
 ): Promise<AgentSteeringMessage[]> {
   const steering = await deps.events.claimSteering({ ...lease, seenIds });
+  if (steering.some((item) => hasUploadedAttachment(item.blocks))) currentTurn.onUpload?.();
   return Promise.all(
     steering.map(async (item) => {
       const { images, files, unavailableInstruction } = await settleSteeringAttachmentLoads(

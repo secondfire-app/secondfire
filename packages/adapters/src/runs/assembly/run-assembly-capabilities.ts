@@ -79,7 +79,7 @@ import {
   runtimeFallbackModel,
 } from "../turn/run-model.js";
 import { runModelBackups, startRunModel } from "../turn/run-model-start.js";
-import { RECENT_TURN_IMAGE_TURNS } from "../turn/run-turn-images.js";
+import { hasUploadedAttachment, RECENT_TURN_IMAGE_TURNS } from "../turn/run-turn-images.js";
 import { refreshTakeoverContinuePlan } from "../turn/takeover-resume.js";
 import { historyReplaysOutsideContent } from "../turn/tool-step-calls.js";
 import type { ThreadHistory, TurnContext } from "./run-assembly-history.js";
@@ -794,12 +794,21 @@ export async function selectRunTools(
   // Outbound destinations this run may reach without asking. See outboundSiteGate and
   // connectorReadRequiresApproval; approvals from earlier attempts are read back from effects.
   const searchResultUrls = new Set<string>();
+  const replayedIds = new Set(history.map((entry) => entry.id));
+  const replayedUpload = parts.turnContext.historyMessages.some(
+    (message) =>
+      message.role === "user" &&
+      replayedIds.has(message.id) &&
+      hasUploadedAttachment(message.blocks),
+  );
   const initiallyTainted =
     run.trigger === BACKGROUND_HELPER_TRIGGER ||
     run.trigger === HELPER_RESULT_TRIGGER ||
     !ownerStartedRun ||
     Boolean(turnCheckpoint) ||
     Boolean(checkpointLoadError) ||
+    hasUploadedAttachment(parts.turnContext.turnBlocks) ||
+    replayedUpload ||
     historyReplaysOutsideContent(history);
   // The creation intro only asks what the bot is for (see selectBuiltinToolsForRun),
   // so it gets no connector tools either.
