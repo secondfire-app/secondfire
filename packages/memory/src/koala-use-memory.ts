@@ -2,6 +2,7 @@ import type { MemoryReadRequest } from "@rakazo/adapter-kit";
 import type { KoalaUseContext, Prisma, PrismaClient } from "@rakazo/db";
 import {
   KOALA_USE_EDIT_CONSENT_REQUIRED,
+  koalaText,
   koalaUseEditAudience,
   koalaUseEditVersion,
   koalaUseExplicitMemoryPath,
@@ -40,7 +41,23 @@ export async function koalaUseMemoryView<T extends { id: string; path: string }>
     SELECT o."itemId" AS id, o."sourceThreadId" AS "threadId", c.title
     FROM koala_use_origins o LEFT JOIN koala_chats c ON c."threadId"=o."sourceThreadId"
     WHERE o.kind='memory' AND o."chatScoped" AND o."itemId"=ANY(${documents.map((d) => d.id)}::text[])`;
-  const byId = new Map(rows.map((row) => [row.id, row]));
+  const byId = new Map(
+    await Promise.all(
+      rows.map(
+        async (row) =>
+          [
+            row.id,
+            {
+              ...row,
+              title: await koalaText(db, "koala_chats", row.threadId, context.spaceId).open(
+                "title",
+                row.title,
+              ),
+            },
+          ] as const,
+      ),
+    ),
+  );
   return documents.map((doc) => {
     const row = byId.get(doc.id);
     return {

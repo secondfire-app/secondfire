@@ -4,6 +4,7 @@ import { parseTicketRef } from "@rakazo/contracts";
 import { escapeSearchWildcards } from "@rakazo/core";
 import type { Board as BoardRow, Prisma, PrismaClient } from "@rakazo/db";
 import {
+  contentEncryptionOf,
   ensureBoard,
   findTicket,
   IsolationError,
@@ -116,6 +117,7 @@ export function boardsRoutes(ctx: RouterContext) {
         // The database side has to match the text the user typed: a `%` or `_`
         // would otherwise widen the match, and a `\` would swallow the
         // character after it.
+        const encryptedSearch = Boolean(q && contentEncryptionOf(deps.prisma));
         const likeQ = q ? escapeSearchWildcards(q) : q;
         const where: Prisma.TicketWhereInput = {
           spaceId: context.actor.spaceId,
@@ -123,7 +125,7 @@ export function boardsRoutes(ctx: RouterContext) {
           ...(await koalaTicketWhere(deps.prisma, context.actor)),
           ...(input.status ? { status: input.status } : {}),
           ...(input.assigneeBotId ? { assigneeBotId: input.assigneeBotId } : {}),
-          ...(q
+          ...(q && !encryptedSearch
             ? {
                 OR: [
                   { title: { contains: likeQ, mode: "insensitive" } },
@@ -136,7 +138,15 @@ export function boardsRoutes(ctx: RouterContext) {
           where,
           orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
         });
-        return { tickets: rows.map((row) => toTicketDto(row, board.ticketPrefix)) };
+        const matches =
+          q && encryptedSearch
+            ? rows.filter((row) =>
+                [row.title, row.description].some((text) =>
+                  text?.toLowerCase().includes(q.toLowerCase()),
+                ),
+              )
+            : rows;
+        return { tickets: matches.map((row) => toTicketDto(row, board.ticketPrefix)) };
       }),
       get: boardEnabled.tickets.get.handler(async ({ context, input }) => {
         const board = await ensureBoard(deps.prisma, context.actor.spaceId);

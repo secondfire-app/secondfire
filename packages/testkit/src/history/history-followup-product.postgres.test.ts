@@ -1,11 +1,12 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { PiAgentRuntime } from "@rakazo/adapters";
 import { describe, expect, it } from "vitest";
 import { historyFixture } from "../evals/history-fixtures.js";
 import { runTrial } from "../evals/runner.js";
 import type { ModelEmulatorRequest } from "../model-emulator.js";
-import { startModelEmulator } from "../model-emulator.js";
+import { emuModelGateway, startModelEmulator } from "../model-emulator.js";
 
 const enabled = process.env.VERIFY_DATABASE === "1" && Boolean(process.env.DATABASE_URL);
 describe.skipIf(!enabled)("persisted source-verified history followups", () => {
@@ -128,6 +129,7 @@ describe.skipIf(!enabled)("persisted source-verified history followups", () => {
                 dataDir,
                 sandboxProvider: "fake",
                 agentRuntime: "pi",
+                runtime: new PiAgentRuntime({ gateway: emuModelGateway }),
                 contextStrategy: strategy,
                 wakeupDriver: "memory",
                 signupsEnabled: "true",

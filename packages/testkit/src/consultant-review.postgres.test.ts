@@ -580,10 +580,15 @@ suite("consultant security review through real registration and HTTP", () => {
     try {
       await share(owner, page.id);
       const before = await counts();
-      await db.page.update({ where: { id: page.id }, data: { spaceId: other.id } });
+      // Simulate a stale share without reading text encrypted for the original company.
+      const moved = await db.page.updateMany({
+        where: { id: page.id },
+        data: { spaceId: other.id },
+      });
+      expect(moved.count).toBe(1);
       expect(await counts()).toEqual(before.map((count) => count - 1));
     } finally {
-      await db.page.delete({ where: { id: page.id } });
+      await db.page.deleteMany({ where: { id: page.id } });
       await db.space.delete({ where: { id: other.id } });
     }
   });

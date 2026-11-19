@@ -1,8 +1,8 @@
 import { readFile } from "node:fs/promises";
 import type { PortableFile } from "@rakazo/adapter-kit";
-import { FakeSandboxProvider } from "@rakazo/adapters";
+import { FakeSandboxProvider, PiAgentRuntime } from "@rakazo/adapters";
 import { describe, expect, it } from "vitest";
-import { startModelEmulator } from "../model-emulator.js";
+import { emuModelGateway, startModelEmulator } from "../model-emulator.js";
 import type { ContactsRecordedStep, ContactsRecording } from "./computer-recording.js";
 import {
   assertContactsExport,
@@ -209,7 +209,12 @@ describe("sanitized real-model computer recordings", () => {
         interruptedContext,
       );
       await expect(
-        executeContactsJourney(emulator.model, recorder, interruptedContext),
+        executeContactsJourney(
+          emulator.model,
+          recorder,
+          interruptedContext,
+          new PiAgentRuntime({ gateway: emuModelGateway }),
+        ),
       ).rejects.toThrow(/aborted/i);
       emulator.assertComplete();
       expect(held).toBe(true);

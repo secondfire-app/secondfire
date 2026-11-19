@@ -405,6 +405,7 @@ describe("secrets model-visibility conformance", () => {
       );
 
       const prisma = {
+        $executeRaw: vi.fn(async () => 1),
         mcpServer: NO_SHARED_SERVERS,
         botMcpServer: {
           findMany: vi.fn().mockResolvedValue([assignment]),

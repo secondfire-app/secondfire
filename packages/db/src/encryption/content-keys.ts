@@ -159,7 +159,14 @@ export type SpaceSource =
   | "events"
   | "memory_documents"
   | "memory_revisions"
-  | "bot_email_messages";
+  | "bot_email_messages"
+  | "scratchpad_items"
+  | "tickets"
+  | "ticket_comments"
+  | "pages"
+  | "page_versions"
+  | "koala_consultant_shares"
+  | "koala_consultant_comments";
 
 export interface SpaceKeyStore {
   forSpace(spaceId: string): Promise<SpaceKeyRecord[]>;
@@ -183,6 +190,13 @@ export interface RowContext {
 
 /** Column holding each table's owner. Application code never changes these. */
 export const ROW_OWNER: Record<SpaceSource, string> = {
+  scratchpad_items: "botId",
+  tickets: "boardId",
+  ticket_comments: "ticketId",
+  pages: "userId",
+  page_versions: "pageId",
+  koala_consultant_shares: "pageId",
+  koala_consultant_comments: "shareId",
   threads: "userId",
   messages: "threadId",
   events: "threadId",
@@ -205,6 +219,13 @@ export class VaultKeyOwnerGoneError extends Error {
   }
 }
 const ROW_CONTEXT: Record<SpaceSource, string> = {
+  scratchpad_items: `SELECT "spaceId", "botId" AS owner FROM scratchpad_items WHERE id=$1`,
+  tickets: `SELECT "spaceId", "boardId" AS owner FROM tickets WHERE id=$1`,
+  ticket_comments: `SELECT "spaceId", "ticketId" AS owner FROM ticket_comments WHERE id=$1`,
+  pages: `SELECT "spaceId", "userId" AS owner FROM pages WHERE id=$1`,
+  page_versions: `SELECT p."spaceId", v."pageId" AS owner FROM page_versions v JOIN pages p ON p.id=v."pageId" WHERE v.id=$1`,
+  koala_consultant_shares: `SELECT "spaceId", "pageId" AS owner FROM koala_consultant_shares WHERE id=$1`,
+  koala_consultant_comments: `SELECT s."spaceId", c."shareId" AS owner FROM koala_consultant_comments c JOIN koala_consultant_shares s ON s.id=c."shareId" WHERE c.id=$1`,
   threads: `SELECT "spaceId", "userId" AS owner FROM threads WHERE id = $1`,
   events: `SELECT "spaceId", "threadId" AS owner FROM events WHERE id = $1`,
   memory_documents: `SELECT "spaceId", "userId" AS owner FROM memory_documents WHERE id = $1`,

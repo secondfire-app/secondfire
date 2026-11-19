@@ -11,7 +11,7 @@ import * as turnCheckpoints from "../../../adapters/src/runs/turn/turn-checkpoin
 import { PiAgentRuntime } from "../../../adapters/src/runtime/pi/pi-runtime.js";
 import { builtinAgentTools } from "../../../adapters/src/tools/builtin.tool-definition.js";
 import type { ModelEmulatorRequest } from "../model-emulator.js";
-import { startModelEmulator } from "../model-emulator.js";
+import { emuModelGateway, startModelEmulator } from "../model-emulator.js";
 
 type Message = TurnCheckpoint["messages"][number];
 
@@ -46,7 +46,7 @@ describe("paused turn context", () => {
     });
     try {
       const events = await collect(
-        new PiAgentRuntime().run({
+        new PiAgentRuntime({ gateway: emuModelGateway }).run({
           runId: "fixture-parallel",
           botId: "fixture-bot",
           threadId: "fixture-thread",
@@ -151,7 +151,11 @@ describe("paused turn context", () => {
     };
     try {
       await expect(
-        collect(new PiAgentRuntime().run(request, { signal: controller.signal })),
+        collect(
+          new PiAgentRuntime({ gateway: emuModelGateway }).run(request, {
+            signal: controller.signal,
+          }),
+        ),
       ).rejects.toThrow("aborted");
       const snapshot = JSON.parse(saved);
       expect(
@@ -161,7 +165,11 @@ describe("paused turn context", () => {
       ).toEqual(["finished"]);
       const replay = vi.fn(async () => ({ ok: true }));
       await collect(
-        new PiAgentRuntime().run({ ...request, turnCheckpoint: saved, executeTool: replay }),
+        new PiAgentRuntime({ gateway: emuModelGateway }).run({
+          ...request,
+          turnCheckpoint: saved,
+          executeTool: replay,
+        }),
       );
       expect(replay).toHaveBeenCalledOnce();
       model.assertComplete();
@@ -207,12 +215,12 @@ describe("paused turn context", () => {
       executeTool: executed,
     };
     try {
-      await collect(new PiAgentRuntime().run(request));
+      await collect(new PiAgentRuntime({ gateway: emuModelGateway }).run(request));
       expect(executed).not.toHaveBeenCalled();
       const saved = capture!();
       expect(JSON.parse(saved).executionMode).toBe("sequential");
       await collect(
-        new PiAgentRuntime().run({
+        new PiAgentRuntime({ gateway: emuModelGateway }).run({
           ...request,
           turnCheckpoint: saved,
           resumeToolResult: { content: [{ type: "text", text: "Two" }] },
@@ -261,7 +269,7 @@ describe("paused turn context", () => {
     };
     try {
       const events = await collect(
-        new PiAgentRuntime({ sessionRoot }).run(request, {
+        new PiAgentRuntime({ gateway: emuModelGateway, sessionRoot }).run(request, {
           operationId: "ask-detail",
           traceId: "ask-detail",
           spaceId: "fixture-space",
@@ -344,7 +352,7 @@ describe("paused turn context", () => {
       },
     };
     try {
-      const events = await collect(new PiAgentRuntime().run(request));
+      const events = await collect(new PiAgentRuntime({ gateway: emuModelGateway }).run(request));
       const ask = events.find((event) => event.type === "ask");
       expect(ask).toMatchObject({ detail: expect.stringContaining("[redacted]") });
       expect(String((ask as { detail?: string } | undefined)?.detail).length).toBeLessThanOrEqual(
@@ -354,7 +362,7 @@ describe("paused turn context", () => {
       expect(saved).not.toContain(secret);
       expect(saved).toContain("[redacted]");
       const resumed = await collect(
-        new PiAgentRuntime().run({
+        new PiAgentRuntime({ gateway: emuModelGateway }).run({
           ...request,
           turnCheckpoint: saved,
           resumeToolResult: { content: [{ type: "text", text: "Send it" }] },
@@ -397,7 +405,7 @@ describe("paused turn context", () => {
       tools: builtinAgentTools.filter((tool) => tool.name === "ask_user"),
     };
     try {
-      const events = await collect(new PiAgentRuntime().run(request));
+      const events = await collect(new PiAgentRuntime({ gateway: emuModelGateway }).run(request));
       const ask = events.find((event) => event.type === "ask");
       expect((ask as { detail?: string } | undefined)?.detail).toBe(detail);
       model.assertComplete();
@@ -439,7 +447,7 @@ describe("paused turn context", () => {
       secrets: [secret],
     };
     try {
-      const events = await collect(new PiAgentRuntime().run(request));
+      const events = await collect(new PiAgentRuntime({ gateway: emuModelGateway }).run(request));
       const capped = String(
         (events.find((event) => event.type === "ask") as { detail?: string } | undefined)?.detail,
       );
@@ -493,7 +501,7 @@ describe("paused turn context", () => {
         // The authenticated context starts session recording, so the transcript
         // assertions below inspect a real recording, not an empty file list.
         const events = await collect(
-          new PiAgentRuntime({ sessionRoot }).run(request, {
+          new PiAgentRuntime({ gateway: emuModelGateway, sessionRoot }).run(request, {
             operationId: "ask-shape",
             traceId: "ask-shape",
             spaceId: "fixture-space",
@@ -568,7 +576,7 @@ describe("paused turn context", () => {
       };
       try {
         const events = await collect(
-          new PiAgentRuntime({ sessionRoot }).run(request, {
+          new PiAgentRuntime({ gateway: emuModelGateway, sessionRoot }).run(request, {
             operationId: "ask-wrapped",
             traceId: "ask-wrapped",
             spaceId: "fixture-space",
@@ -644,9 +652,9 @@ describe("paused turn context", () => {
       executeTool: vi.fn(async () => ({ ok: true })),
     };
     try {
-      await collect(new PiAgentRuntime().run(request));
+      await collect(new PiAgentRuntime({ gateway: emuModelGateway }).run(request));
       const events = await collect(
-        new PiAgentRuntime().run({
+        new PiAgentRuntime({ gateway: emuModelGateway }).run({
           ...request,
           history: [{ id: "own-question", role: "assistant", content: "Which fixture?" }],
           turnCheckpoint: capture!(),
@@ -700,10 +708,10 @@ describe("paused turn context", () => {
         executeTool: vi.fn(async () => ({ ok: true })),
       };
       try {
-        await collect(new PiAgentRuntime().run(request));
+        await collect(new PiAgentRuntime({ gateway: emuModelGateway }).run(request));
         let claimed = false;
         await collect(
-          new PiAgentRuntime().run({
+          new PiAgentRuntime({ gateway: emuModelGateway }).run({
             ...request,
             ...(group ? { promptSpeaker: "User" } : {}),
             turnCheckpoint: capture!(),
@@ -800,12 +808,12 @@ describe("paused turn context", () => {
         },
       };
       try {
-        await collect(new PiAgentRuntime().run(request));
+        await collect(new PiAgentRuntime({ gateway: emuModelGateway }).run(request));
         expect(capture, "pause must preserve a durable transcript").toBeDefined();
         const checkpoint = capture!();
         executions.length = 0;
         await collect(
-          new PiAgentRuntime().run({
+          new PiAgentRuntime({ gateway: emuModelGateway }).run({
             ...request,
             turnCheckpoint: checkpoint,
             ...(pause === "ask_user"
@@ -917,7 +925,7 @@ describe("paused turn context", () => {
     ] as Message[];
     try {
       await collect(
-        new PiAgentRuntime().run({
+        new PiAgentRuntime({ gateway: emuModelGateway }).run({
           runId: "fixture-uncertain",
           botId: "fixture-bot",
           threadId: "fixture-thread",
@@ -1026,7 +1034,7 @@ describe("paused turn context", () => {
     });
     try {
       const first = await collect(
-        new PiAgentRuntime().run({
+        new PiAgentRuntime({ gateway: emuModelGateway }).run({
           ...request,
           turnCheckpoint: blob,
           resumeToolResult: { content: [{ type: "text", text: "first-answer" }] },
@@ -1039,7 +1047,7 @@ describe("paused turn context", () => {
       expect(capture).toBeDefined();
       const next = capture!();
       await collect(
-        new PiAgentRuntime().run({
+        new PiAgentRuntime({ gateway: emuModelGateway }).run({
           ...request,
           turnCheckpoint: next,
           resumeToolResult: { content: [{ type: "text", text: "second-answer" }] },

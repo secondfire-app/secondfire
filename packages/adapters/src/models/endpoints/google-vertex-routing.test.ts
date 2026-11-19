@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { protocolFixtureScope } from "../../koala-protocol.test-support.js";
 import { listPiCatalog } from "../../runtime/pi/models/pi-models.js";
 import { resolveRuntimeModel } from "../../runtime/pi/pi-runtime-models.js";
 import { buildModelConnectPlaintext } from "../model-connect.js";
@@ -112,7 +113,7 @@ describe("project-scoped model connections", () => {
         ),
     );
     vi.stubGlobal("fetch", fetch);
-    await verifyModelServesAgents(config);
+    await verifyModelServesAgents(config, { gatewayScope: protocolFixtureScope });
     expect(fetch).toHaveBeenCalled();
     const [url, options] = fetch.mock.calls[0] as unknown as [string, RequestInit];
     expect(String(url)).toBe(

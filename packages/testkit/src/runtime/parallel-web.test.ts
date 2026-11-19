@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycle from "../../../adapters/src/computers/computer-lifecycle.js";
 import { parallelMcpFixture } from "../../../adapters/src/providers/web/parallel/parallel-web.test-support.js";
 import { resolveRuntimeModel } from "../../../adapters/src/runtime/pi/pi-runtime-models.js";
-import { startModelEmulator } from "../model-emulator.js";
+import { emuModelGateway, startModelEmulator } from "../model-emulator.js";
 
 vi.mock("../../../adapters/src/computers/computer-lifecycle.js", async (original) => ({
   ...(await original<typeof ComputerLifecycle>()),
@@ -87,7 +87,10 @@ function executorFixture(
     userModelRoleChoice: { findMany: async () => [] },
     userModelCredential: { findFirst: async () => null },
     deploymentSettings: {
-      findUnique: async () => ({ defaultModelProvider: "scripted", defaultModelId: "scripted" }),
+      findUnique: async () => ({
+        defaultModelProvider: "openrouter",
+        defaultModelId: "fixture-model",
+      }),
     },
     taughtSkill: { findMany: async () => [] },
     agentSecret: { findMany: async () => [] },
@@ -143,7 +146,7 @@ describe("Parallel through the ordinary bot caller", () => {
         defaultModelProvider: provider,
         defaultModelId: provider === "scripted" ? "scripted" : "fixture-model",
       });
-      if (provider !== "anthropic" && key?.trim()) {
+      if (provider === "openrouter" && key?.trim()) {
         const model = await fixture.resolveModel();
         expect(model).toBeDefined();
         expect(resolveRuntimeModel(model!).apiKey).toBe(key);
@@ -220,7 +223,7 @@ describe("Parallel through the ordinary bot caller", () => {
         ],
       });
       try {
-        const pi = new PiAgentRuntime();
+        const pi = new PiAgentRuntime({ gateway: emuModelGateway });
         const runtime: AgentRuntime = {
           describe: () => pi.describe(),
           abort: (id) => pi.abort(id),

@@ -1,5 +1,5 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type * as ModelSelection from "../../models/model-selection.js";
 import { findConnectedModelCredential } from "../../models/model-selection.js";
 import { resolveRuntimeModel } from "../../runtime/pi/pi-runtime-models.js";
@@ -7,6 +7,8 @@ import type { ExecutorDeps } from "../executor/executor-deps.js";
 import { autoReviewCheckerProvider } from "./run-auto-review.js";
 import type * as RunModel from "./run-model.js";
 import { resolveModelKey } from "./run-model.js";
+
+beforeEach(() => vi.stubEnv("KOALA_MODEL_PROVIDERS", "typesafe:api-key,openrouter:api-key"));
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -87,6 +89,7 @@ it.each([false, true])(
     const deps = {
       billingEnabled: true,
       prisma: {
+        $executeRaw: vi.fn(async () => 1),
         space: { findUnique: async () => ({ organizationId: "organization-fixture" }) },
         member: { findUnique: async () => ({ role: "owner" }) },
         billingAccount: { findUnique: async () => ({ status: "active", paidAt: new Date(0) }) },
@@ -201,7 +204,10 @@ it("retains direct self-hosted checker usage in the customer usage view", async 
   const tx = { usageRecord: { createMany }, modelCreditEntry: { findUnique: async () => null } };
   const deps = {
     billingEnabled: false,
-    prisma: { $transaction: async (work: (value: unknown) => unknown) => work(tx) },
+    prisma: {
+      $executeRaw: vi.fn(async () => 1),
+      $transaction: async (work: (value: unknown) => unknown) => work(tx),
+    },
   } as unknown as ExecutorDeps;
   const scope = {
     runId: "run",
@@ -284,6 +290,7 @@ it.each([
     const deps = {
       billingEnabled: included,
       prisma: {
+        $executeRaw: vi.fn(async () => 1),
         $transaction: async (work: (tx: unknown) => unknown) =>
           work({
             usageRecord: { createMany: createUsage, updateMany: vi.fn() },

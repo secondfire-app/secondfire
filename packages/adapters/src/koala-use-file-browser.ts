@@ -10,7 +10,7 @@ import type {
 import type { ComputerMode } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
-import { koalaAccessForBot, runAsSystem } from "@rakazo/db";
+import { koalaAccessForBot, koalaText, runAsSystem } from "@rakazo/db";
 import {
   displayBotWorkspacePath,
   resolveBotUploadPath,
@@ -79,11 +79,17 @@ async function access(input: KoalaUseFileBrowser) {
     WHERE t."spaceId"=${input.context.spaceId} AND t."botId"=${input.botId} AND a.full_history
       AND (SELECT count(*) FROM space_members m WHERE m."spaceId"=t."spaceId")>1`;
   const home = resolveBotWorkspacePath(input.computerMode, input.botId, "");
-  const chats = rows.map((chat) => ({
-    ...chat,
-    root: koalaUseChatFolder(home, chat.id, chat.generation),
-    virtual: `@chats/${Buffer.from(chat.id).toString("base64url")}`,
-  }));
+  const chats = await Promise.all(
+    rows.map(async (chat) => ({
+      ...chat,
+      title: await koalaText(input.prisma, "koala_chats", chat.id, input.context.spaceId).open(
+        "title",
+        chat.title,
+      ),
+      root: koalaUseChatFolder(home, chat.id, chat.generation),
+      virtual: `@chats/${Buffer.from(chat.id).toString("base64url")}`,
+    })),
+  );
   return { common, chats };
 }
 function workspace(input: KoalaUseFileBrowser): KoalaUseFileWorkspace {

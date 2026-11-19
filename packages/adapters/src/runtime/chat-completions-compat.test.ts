@@ -2,6 +2,7 @@ import type { Api, Context, Model, SimpleStreamOptions } from "@earendil-works/p
 import { validateToolArguments } from "@earendil-works/pi-ai";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import { describe, expect, it, vi } from "vitest";
+import { protocolFixtureScope } from "../koala-protocol.test-support.js";
 import { builtinAgentTools } from "../tools/builtin.tool-definition.js";
 import {
   normalizeChatCompletionsPayload,
@@ -220,6 +221,9 @@ it("normalizes the wire request after every other payload hook", async () => {
     context,
     { apiKey: "fixture-key", maxRetries: 0, fetch: fetchMock, onPayload: earlierHook },
     () => undefined,
+    undefined,
+    undefined,
+    { gatewayScope: protocolFixtureScope },
   ).result();
   expect(result.stopReason).toBe("stop");
   expect(earlierHook).toHaveBeenCalledOnce();

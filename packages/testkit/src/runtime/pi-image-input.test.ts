@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { AgentRunRequest, AgentRuntimeEvent } from "@rakazo/adapter-kit";
 import { PiAgentRuntime } from "@rakazo/adapters";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { startModelEmulator } from "../model-emulator.js";
+import { emuModelGateway, startModelEmulator } from "../model-emulator.js";
 
 const cleanups: Array<() => Promise<void>> = [];
 afterEach(async () => {
@@ -46,6 +46,7 @@ describe("real Pi current-image compatibility", () => {
     await expect(
       exhaust(
         new PiAgentRuntime({
+          gateway: emuModelGateway,
           modelCallObserver: { beforeCall, afterCall: vi.fn(async () => undefined) },
         }).run(input),
       ),
@@ -60,6 +61,7 @@ describe("real Pi current-image compatibility", () => {
     cleanups.push(() => server.close());
     const beforeCall = vi.fn(async () => "fixture-reservation");
     const runtime = new PiAgentRuntime({
+      gateway: emuModelGateway,
       modelCallObserver: { beforeCall, afterCall: vi.fn(async () => undefined) },
     });
     const input = { ...request(server.model), currentTurnImages: [image] };
@@ -79,7 +81,9 @@ describe("real Pi current-image compatibility", () => {
       currentTurnImages: [image],
       currentTurnImageFileFallback: true,
     };
-    await expect(exhaust(new PiAgentRuntime().run(input))).resolves.toBeUndefined();
+    await expect(
+      exhaust(new PiAgentRuntime({ gateway: emuModelGateway }).run(input)),
+    ).resolves.toBeUndefined();
     server.assertComplete();
   });
   it("rejects initial steering images before usage reservation", async () => {
@@ -98,6 +102,7 @@ describe("real Pi current-image compatibility", () => {
     await expect(
       exhaust(
         new PiAgentRuntime({
+          gateway: emuModelGateway,
           modelCallObserver: { beforeCall, afterCall: vi.fn(async () => undefined) },
         }).run(input),
       ),
@@ -136,6 +141,7 @@ describe("real Pi current-image compatibility", () => {
     await expect(
       exhaust(
         new PiAgentRuntime({
+          gateway: emuModelGateway,
           modelCallObserver: { beforeCall, afterCall: vi.fn(async () => undefined) },
         }).run(input),
       ),
@@ -160,7 +166,9 @@ describe("real Pi current-image compatibility", () => {
     const input = request({ ...server.model, acceptsImages: true });
     input.prompt = "Read the earlier picture";
     input.history = [{ role: "user", content: "Earlier picture", images: [image] }];
-    await expect(exhaust(new PiAgentRuntime().run(input))).resolves.toBeUndefined();
+    await expect(
+      exhaust(new PiAgentRuntime({ gateway: emuModelGateway }).run(input)),
+    ).resolves.toBeUndefined();
     server.assertComplete();
   });
 
@@ -180,7 +188,9 @@ describe("real Pi current-image compatibility", () => {
       ...request({ ...server.model, acceptsImages: true }),
       currentTurnImages: [image],
     };
-    await expect(exhaust(new PiAgentRuntime().run(input))).resolves.toBeUndefined();
+    await expect(
+      exhaust(new PiAgentRuntime({ gateway: emuModelGateway }).run(input)),
+    ).resolves.toBeUndefined();
     server.assertComplete();
   });
 
@@ -192,7 +202,9 @@ describe("real Pi current-image compatibility", () => {
     const input = request(server.model);
     input.prompt = "Continue with the text";
     input.history = [{ role: "user", content: "Earlier picture", images: [image] }];
-    await expect(exhaust(new PiAgentRuntime().run(input))).resolves.toBeUndefined();
+    await expect(
+      exhaust(new PiAgentRuntime({ gateway: emuModelGateway }).run(input)),
+    ).resolves.toBeUndefined();
     server.assertComplete();
   });
 });

@@ -161,7 +161,7 @@ describe("explicit model credit funding", () => {
         offering.provider,
         offering.modelId,
       ),
-    ).rejects.toThrow("again");
+    ).rejects.toThrow("La connessione salvata per questo modello non è più disponibile.");
     expect(findUnique).not.toHaveBeenCalled();
   });
   it("never turns a missing pinned personal connection into deployment funding", async () => {

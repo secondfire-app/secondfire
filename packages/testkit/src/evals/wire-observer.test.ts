@@ -2,7 +2,7 @@ import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import { dispatcherFetch, PiAgentRuntime } from "@rakazo/adapters";
 import { expect, it, vi } from "vitest";
 import type { ModelEmulatorRequest } from "../model-emulator.js";
-import { startModelEmulator } from "../model-emulator.js";
+import { emuModelGateway, startModelEmulator } from "../model-emulator.js";
 import { EvalServices } from "./services.js";
 import type { DiagnosticWireObservation } from "./wire-observer.js";
 import { diagnosticWireFetch } from "./wire-observer.js";
@@ -130,6 +130,7 @@ it("observes actual Pi post-selection JSON controls through twelve dependent com
   const records: DiagnosticWireObservation[] = [];
   const originalFetch = globalThis.fetch;
   const runtime = new PiAgentRuntime({
+    gateway: emuModelGateway,
     modelFetch: diagnosticWireFetch(dispatcherFetch, server.model.id, records),
   });
   const context = {

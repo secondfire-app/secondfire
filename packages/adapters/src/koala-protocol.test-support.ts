@@ -10,3 +10,10 @@ class ProtocolFixtureGateway extends KoalaModelGateway {
   }
 }
 export const protocolFixtureGateway = new ProtocolFixtureGateway();
+
+export const protocolFixtureScope = {
+  gateway: protocolFixtureGateway,
+  actor: { userId: "test-user", spaceId: "test-space" },
+  purpose: "prova",
+  method: "api-key" as const,
+};

@@ -1,10 +1,11 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { PiAgentRuntime } from "@rakazo/adapters";
 import { deferred } from "@rakazo/core/test-async";
 import { describe, expect, it, vi } from "vitest";
 import type { ModelEmulatorRequest, ModelEmulatorStep } from "../../model-emulator.js";
-import { startModelEmulator } from "../../model-emulator.js";
+import { emuModelGateway, startModelEmulator } from "../../model-emulator.js";
 import type { EvalCase } from "../cases.js";
 import type { EvalJudge } from "../judge.js";
 import { runTrial } from "../runner.js";
@@ -175,6 +176,7 @@ async function runGroupBudgetTrial(fixture: {
           dataDir,
           sandboxProvider: "fake",
           agentRuntime: "pi",
+          runtime: new PiAgentRuntime({ gateway: emuModelGateway }),
           wakeupDriver: "memory",
           signupsEnabled: "true",
           composio,

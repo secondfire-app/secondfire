@@ -876,8 +876,8 @@ msgid "{toolCount, plural, one {# tool} other {# tools}}"
 msgstr "{toolCount, plural, other {도구 #개}}"
 
 #: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "{unavailableModel} is no longer available: you now use the default."
-msgstr "{unavailableModel}을(를) 더 이상 사용할 수 없어 기본 모델을 사용합니다."
+msgid "{unavailableModel} is unavailable. Choose a model to continue."
+msgstr "{unavailableModel}을 사용할 수 없습니다. 계속하려면 모델을 선택하세요."
 
 #: apps/mobile/app/(settings)/account.tsx
 msgid "{used}% used"

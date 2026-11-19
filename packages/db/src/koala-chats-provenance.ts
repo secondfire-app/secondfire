@@ -1,6 +1,7 @@
 import type { KoalaChatFeature, MessageBlock } from "@rakazo/contracts";
 import type { Prisma, PrismaClient } from "./database/client.js";
 import { runAsSystem, runAsSystemInTransaction } from "./database/row-security.js";
+import { koalaText } from "./encryption/koala-text.js";
 
 /** Called only after a tool ran successfully or a nonempty context was included in a prompt. */
 export async function koalaRecordChatFeatures(
@@ -55,8 +56,19 @@ export async function koalaRecordChatMessage(
       )
         .slice(0, 160)
         .join("");
+      let stored = "";
+      if (message.role === "user" && title) {
+        const [chat] = await tx.$queryRaw<
+          Array<{ spaceId: string }>
+        >`SELECT "spaceId" FROM koala_chats WHERE "threadId"=${message.threadId} AND NOT "titleRenamed" AND title=''`;
+        if (chat)
+          stored = await koalaText(tx, "koala_chats", message.threadId, chat.spaceId).seal(
+            "title",
+            title,
+          );
+      }
       await tx.$executeRaw`UPDATE koala_chats SET "updatedAt"=clock_timestamp(),
-      title=CASE WHEN ${message.role}='user' AND NOT "titleRenamed" AND title='' THEN ${title} ELSE title END
+      title=CASE WHEN ${message.role}='user' AND NOT "titleRenamed" AND title='' THEN ${stored} ELSE title END
       WHERE "threadId"=${message.threadId}`;
       if (message.role === "bot" && message.runId) {
         await tx.$executeRaw`INSERT INTO koala_chats_response_features ("threadId","messageId",feature)

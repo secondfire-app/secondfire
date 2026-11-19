@@ -16,7 +16,9 @@ export function decisionModelCatalog(): ModelCatalogEntry[] {
 
 /** Includes direct decision protocols which the interactive connection picker does not display. */
 export function bundledDecisionTargets() {
-  return models.map(({ provider, id }) => ({ provider, id, auth: "api-key" as const }));
+  return models.flatMap(({ provider, id, aliases }) =>
+    [id, ...(aliases ?? [])].map((model) => ({ provider, id: model, auth: "api-key" as const })),
+  );
 }
 
 /** Only a single explicitly designated, configured default can supply included checks. */

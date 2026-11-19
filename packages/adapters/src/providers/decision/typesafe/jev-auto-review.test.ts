@@ -1,7 +1,14 @@
 import type { AdapterContext, AutoReviewRequest } from "@rakazo/adapter-kit";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { KoalaModelGateway, koalaUnclassifiedRule } from "../../../koala-model-gateway.js";
 import { JevAutoReviewProvider } from "./jev-auto-review.js";
 
+const gateway = new KoalaModelGateway(
+  { begin: async () => {}, end: async () => {} },
+  koalaUnclassifiedRule,
+);
+beforeEach(() => vi.stubEnv("KOALA_MODEL_PROVIDERS", "typesafe:api-key"));
+afterEach(() => vi.unstubAllEnvs());
 const context: AdapterContext = {
   operationId: "auto-review",
   traceId: "auto-review",
@@ -36,7 +43,7 @@ describe("JevAutoReviewProvider", () => {
         answers: { decision: { type: "choice", choice: "pass", confidence: 0.9 } },
       });
     };
-    const provider = new JevAutoReviewProvider({ apiKey: "ts-key", fetch: fetchMock });
+    const provider = new JevAutoReviewProvider({ gateway, apiKey: "ts-key", fetch: fetchMock });
     await expect(provider.review(request, context)).resolves.toEqual({
       decision: "pass",
       model: "jev/jev-latest",
@@ -63,6 +70,7 @@ describe("JevAutoReviewProvider", () => {
   it("asks without calling the checker when the arguments are too long to show in full", async () => {
     let calls = 0;
     const provider = new JevAutoReviewProvider({
+      gateway,
       apiKey: "ts-key",
       fetch: async () => {
         calls += 1;
@@ -91,6 +99,7 @@ describe("JevAutoReviewProvider", () => {
   it("sends a new site's whole URL and asks about the site", async () => {
     let sent = "";
     const provider = new JevAutoReviewProvider({
+      gateway,
       apiKey: "ts-key",
       fetch: async (_url, init) => {
         sent = String(init?.body);
@@ -115,6 +124,7 @@ describe("JevAutoReviewProvider", () => {
 
   it("maps an ask choice to ask", async () => {
     const provider = new JevAutoReviewProvider({
+      gateway,
       apiKey: "ts-key",
       fetch: async () =>
         jsonResponse({
@@ -130,6 +140,7 @@ describe("JevAutoReviewProvider", () => {
 
   it("asks when pass confidence is below the floor", async () => {
     const provider = new JevAutoReviewProvider({
+      gateway,
       apiKey: "ts-key",
       minConfidence: 0.7,
       fetch: async () =>
@@ -147,6 +158,7 @@ describe("JevAutoReviewProvider", () => {
 
   it("asks when pass is missing confidence", async () => {
     const provider = new JevAutoReviewProvider({
+      gateway,
       apiKey: "ts-key",
       minConfidence: 0.7,
       fetch: async () =>
@@ -164,6 +176,7 @@ describe("JevAutoReviewProvider", () => {
 
   it("maps invalid answers to error", async () => {
     const provider = new JevAutoReviewProvider({
+      gateway,
       apiKey: "ts-key",
       fetch: async () =>
         jsonResponse({
@@ -185,6 +198,7 @@ describe("JevAutoReviewProvider", () => {
     [500, "Checker timed out or failed."],
   ] as const)("maps HTTP %s to error", async (status, reason) => {
     const provider = new JevAutoReviewProvider({
+      gateway,
       apiKey: "fake-key",
       fetch: async () => new Response("fake-key leaked", { status }),
     });
@@ -195,6 +209,7 @@ describe("JevAutoReviewProvider", () => {
 
   it("maps network failure to error without throwing", async () => {
     const provider = new JevAutoReviewProvider({
+      gateway,
       apiKey: "ts-key",
       fetch: async () => {
         throw new Error("offline");
@@ -215,7 +230,7 @@ describe("JevAutoReviewProvider", () => {
         answers: { decision: { type: "choice", choice: "pass", confidence: 0.95 } },
       });
     };
-    const provider = new JevAutoReviewProvider({ apiKey: "ts-key", fetch: fetchMock });
+    const provider = new JevAutoReviewProvider({ gateway, apiKey: "ts-key", fetch: fetchMock });
     await provider.review(
       { ...request, args: { password: "[redacted]", to: "a@b.test" } },
       context,

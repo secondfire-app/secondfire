@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { formatFinishedShellCommand } from "../computers/sandbox/shell-command-stream.js";
+import { protocolFixtureScope } from "../koala-protocol.test-support.js";
 import {
   SILENT_ALLOWED_TOOL_CONTINUATION_PROMPT,
   SILENT_TOOL_CONTINUATION_PROMPT,
@@ -162,6 +163,10 @@ describe("automated messages are labelled as not from the user", () => {
         context as never,
         withAutomatedLabels({ apiKey: "local" }) as never,
         undefined,
+        undefined,
+        undefined,
+        undefined,
+        protocolFixtureScope,
       );
       for await (const _event of stream) {
         // drain

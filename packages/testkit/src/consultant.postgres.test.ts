@@ -4,7 +4,7 @@ import path from "node:path";
 import type { createApp } from "@rakazo/api/app";
 import type { RpcOutput, RpcPath } from "@rakazo/contracts";
 import { appContract } from "@rakazo/contracts";
-import { asSystem } from "@rakazo/db";
+import { asSystem, createDb, migrateKoalaContent, runAsSystem } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sessionCookieHeader } from "./index.js";
 
@@ -166,6 +166,73 @@ suite("Koala consultant isolation through real HTTP and PostgreSQL", () => {
   afterAll(async () => {
     await handles?.stop();
     rmSync(dir, { recursive: true, force: true });
+  });
+  it("encrypts existing work text with the company key and keeps consultant reads usable", async () => {
+    const encrypted = createDb(process.env.DATABASE_URL!, { encryptContent: true });
+    try {
+      await runAsSystem("test work-text rollout on synthetic rows", async () => {
+        const db = encrypted.prisma;
+        const page = await db.page.create({
+          data: {
+            spaceId,
+            userId: ownerId,
+            title: "Prospetto inventato",
+            versions: {
+              create: {
+                version: 1,
+                title: "Bozza inventata",
+                source: "Sorgente inventato",
+                code: "Codice inventato",
+              },
+            },
+          },
+        });
+        try {
+          const share = await db.consultantShare.create({
+            data: { pageId: page.id, spaceId, consultantId, sharedByUserId: ownerId },
+          });
+          const comment = await db.consultantComment.create({
+            data: { shareId: share.id, authorUserId: consultantId, text: "Domanda inventata" },
+          });
+          const stored = () =>
+            db.$queryRaw<
+              Array<{ title: string; source: string; code: string; text: string }>
+            >`SELECT p.title,v.source,v.code,c.text FROM pages p JOIN page_versions v ON v."pageId"=p.id JOIN koala_consultant_comments c ON c.id=${comment.id} WHERE p.id=${page.id}`;
+          const [fresh] = await stored();
+          expect(Object.values(fresh!).every((v) => v.startsWith("rkz1:"))).toBe(true);
+          await db.$executeRaw`UPDATE page_versions SET source='Sorgente storico' WHERE "pageId"=${page.id}`;
+          await db.$executeRaw`UPDATE koala_consultant_comments SET text='Domanda storica' WHERE id=${comment.id}`;
+          const preview = await migrateKoalaContent(db, { mode: "encrypt", dryRun: true });
+          expect(
+            preview.find((row) => row.table === "koala_consultant_comments")?.updated,
+          ).toBeGreaterThan(0);
+          expect((await stored())[0]?.text).toBe("Domanda storica");
+          await migrateKoalaContent(db, { mode: "encrypt" });
+          expect(Object.values((await stored())[0]!).every((v) => v.startsWith("rkz1:"))).toBe(
+            true,
+          );
+          expect(
+            (await migrateKoalaContent(db, { mode: "encrypt" })).every((row) => row.updated === 0),
+          ).toBe(true);
+          expect(
+            (await db.pageVersion.findFirstOrThrow({ where: { pageId: page.id } })).source,
+          ).toBe("Sorgente storico");
+          expect(
+            await rpc(consultant, "consultant/document", { spaceId, pageId: page.id }),
+          ).toMatchObject({ title: "Prospetto inventato", code: "Codice inventato" });
+          expect(
+            JSON.stringify(
+              await rpc(consultant, "consultant/comments", { spaceId, pageId: page.id }),
+            ),
+          ).toContain("Domanda storica");
+        } finally {
+          await db.page.delete({ where: { id: page.id } });
+        }
+      });
+    } finally {
+      await encrypted.prisma.$disconnect();
+      await encrypted.pool.end();
+    }
   });
   it("does not read an unshared document", async () => {
     expect(

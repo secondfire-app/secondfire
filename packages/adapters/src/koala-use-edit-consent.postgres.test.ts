@@ -125,11 +125,12 @@ suite("Koala cross-chat edit consent with restricted PostgreSQL", () => {
     expect(await execute(ctx(), proposed, false)).toEqual({
       error: "This change needs the person's approval. Nothing changed.",
     });
-    const rows = await worker(() =>
-      fixture.db.scratchpadItem.findMany({ where: { title: item.title } }),
+    const found = await worker(() =>
+      listScratchpadItemsFromTool({ prisma: fixture.db }, scope("M")),
     );
-    expect(rows).toHaveLength(1);
-    expect(rows[0]?.notes).toBe("");
+    const copies = found.items.filter((row) => row.title === item.title);
+    expect(copies).toHaveLength(1);
+    expect(copies[0]).toMatchObject({ id: item.id, notes: "" });
   });
 
   it("requires yes before deleting an item read outside the current chat", async () => {
