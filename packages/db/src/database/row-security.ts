@@ -237,6 +237,9 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "koala_practices",
   "koala_practice_members",
   "koala_practice_work",
+  "koala_sources",
+  "koala_source_versions",
+  "koala_source_passages",
 ]);
 
 /**

@@ -27,3 +27,31 @@ Prove:
 - Controllo dei tipi: 24 attività su 24.
 
 Resta: il consulente non ha ancora una sua schermata delle pratiche. Le chiamate `practices/*` restano chiuse al consulente come tutte quelle fuori dal suo elenco, ma il database lo lascia già leggere le pratiche a cui è invitato.
+
+## B. Fonti con versioni
+
+Un file caricato da una persona della pratica, o arrivato con un lavoro in background che ha quella pratica, entra come fonte. Ogni fonte registra la versione, la data che porta il documento, la data di arrivo, chi l'ha portata, la strada (`upload`, `email`, `web`, `agent`) e chi ne risponde (`person`, `agent`, `external`). Solo una richiesta di una persona può dire «ne risponde una persona». Una versione nuova dello stesso documento è una riga nuova: la vecchia resta. Versioni e passaggi non si riscrivono, nemmeno con il contesto di sistema: il database lo vieta con un trigger. Si può solo segnare una revoca, una volta.
+
+Ogni passaggio citabile ha un identificativo stabile, la posizione leggibile («pagina 2, passaggio 1», «paragrafo 4») e l'impronta SHA-256 del testo. Una citazione riapre esattamente quel passaggio di quella versione e ne verifica l'impronta.
+
+Il file resta cifrato come oggi. Passa da `ArtifactStore` con la chiave dell'azienda e ha la sua riga in `artifacts`, così lo spostamento dell'archivio e la rotazione delle chiavi lo trattano come ogni altro file. Una politica restrittiva nuova su `artifacts` lo tiene fuori da ogni schermata, ricerca e cancellazione ordinaria dei file, anche per le persone della pratica. Lo legge solo il servizio delle fonti, dopo il controllo della pratica. Un file nominato da una versione non si può cancellare.
+
+Lettura dei documenti, nel processo e senza dipendenze nuove: il PDF letto nel processo non c'era. C'erano l'anteprima nel browser e `pdftotext` sul computer dell'agente. Ho scritto un lettore minimo con `fflate`, già nel lockfile. Legge flussi non compressi o `FlateDecode` e gli operatori di testo `Tj`, `TJ`, `'` e `"`. Una pagina scansionata o un carattere con una codifica propria non danno testo: la fonte resta con meno passaggi, senza testo inventato. Il Word `.docx` si legge con `fflate` e la parte `word/document.xml`. Il testo semplice si divide per paragrafi. Sono limitati la dimensione decompressa e il rapporto di compressione, contro gli archivi «bomba».
+
+| File                                                                                              | Che cosa fa                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/db/prisma/migrations/29990120010000_koala_sources/`                                     | Tabelle `koala_sources`, `koala_source_versions`, `koala_source_passages`. Chiavi composte che legano passaggio, versione, fonte e pratica. Trigger di immutabilità e del file, barriere, politica `koala_practice_visibility` su `artifacts`. |
+| `packages/core/src/koala-sources/`                                                                | Lettore di PDF, Word e testo, con passaggi e posizioni. Generatori di PDF e Word inventati per le prove (`fixtures.test-support.ts`).                                                                                                          |
+| `packages/db/src/koala-sources.ts`                                                                | Aggiungere una fonte o una versione, elencare, riaprire una citazione, leggere i passaggi di una pratica, trovare il file di una versione leggibile.                                                                                           |
+| `packages/contracts/src/koala-practice-memory.ts`, `apps/api/src/routes/koala-practice-memory.ts` | Chiamate `practiceSources/add`, `list`, `passages`, `cite`, `file`. Il file arriva in base64, fino a 10 MB.                                                                                                                                    |
+
+I titoli delle fonti e il testo dei passaggi sono cifrati con la chiave dell'azienda quando la cifratura dei contenuti è accesa.
+
+Prove:
+
+- `packages/core/src/koala-sources/source-text.test.ts`: 6 prove superate, per PDF compresso su due pagine, Word con il testo diviso in più pezzi, testo lungo diviso senza perdere parole, operatori PDF, formato sconosciuto, file rovinati e archivio «bomba».
+- `packages/db/src/koala-sources.postgres.test.ts`, su PostgreSQL 18 con il login ristretto: 5 prove superate. Il PDF entra con versione 1, data e persona. La versione 2 in Word non cancella la 1, e la citazione della 1 riapre il suo testo. Le persone fuori dalla pratica non vedono nulla, file compreso, e nemmeno il lavoro in background senza la pratica. Ospite, consulente e persona non assegnata non possono aggiungere. Il lavoro in background non può dire che ne risponde una persona. Versioni e passaggi non si riscrivono, e il file non si cancella.
+
+I riassunti e le impronte di una fonte sono nella tabella delle derivazioni del blocco C: chi non vede la fonte non li vede.
+
+Resta: nessuna schermata per caricare le fonti, che entrano dall'API. L'arrivo automatico dalle email non è collegato, mentre il database e il servizio lo ammettono già (`channel = 'email'`, `origin = 'external'`).

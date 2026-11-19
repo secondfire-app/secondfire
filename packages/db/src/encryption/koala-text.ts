@@ -12,6 +12,7 @@ export type KoalaTextTable =
   | "koala_chats"
   | "koala_clients"
   | "koala_practices"
+  | "koala_sources"
   | "koala_source_passages"
   | "koala_memory_facts"
   | "koala_memory_derivations"

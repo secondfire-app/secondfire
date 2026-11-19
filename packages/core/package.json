@@ -4,6 +4,7 @@
   "license": "Apache-2.0",
   "type": "module",
   "exports": {
+    "./koala-sources-fixtures": "./src/koala-sources/fixtures.test-support.ts",
     ".": {
       "types": "./src/index.ts",
       "development": "./src/index.ts",

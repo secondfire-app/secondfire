@@ -65,6 +65,7 @@ export * from "./koala-checks.js";
 export * from "./koala-memory-receipts.js";
 export * from "./koala-person-calls.js";
 export * from "./koala-practices.js";
+export * from "./koala-sources.js";
 export * from "./koala-use-board-events.js";
 export { koalaUseApprovedCommon } from "./koala-use-common.js";
 export * from "./koala-use-edits.js";
