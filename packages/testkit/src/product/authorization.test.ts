@@ -296,6 +296,24 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["practiceFacts/conflicts", { practiceId: "missing" }],
       ["practiceFacts/derivations", { practiceId: "missing" }],
       ["practiceFacts/revoke", { kind: "fact", id: "missing", reason: "Prova inventata" }],
+      ["practiceEpisodes/list", { practiceId: "missing" }],
+      [
+        "practiceEpisodes/record",
+        { practiceId: "missing", kind: "decision", title: "Inventata", summary: "Inventata." },
+      ],
+      [
+        "practiceEpisodes/fromAction",
+        {
+          practiceId: "missing",
+          externalEffectId: "missing",
+          title: "Inventata",
+          summary: "Inventata.",
+        },
+      ],
+      [
+        "practiceEpisodes/fromReceipt",
+        { practiceId: "missing", receiptId: "missing", summary: "Inventata." },
+      ],
       ["me"],
       ["deployment/get"],
       ["deployment/update", { signupsEnabled: true }],

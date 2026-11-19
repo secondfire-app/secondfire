@@ -201,10 +201,68 @@ export const practiceFactsContract = {
   revoke: oc
     .input(
       z.object({
-        kind: z.enum(["source", "version", "fact", "derivation"]),
+        kind: z.enum(["source", "version", "fact", "derivation", "episode"]),
         id: Id,
         reason: z.string().trim().min(1).max(500),
       }),
     )
     .output(z.object({ revoked: z.array(z.object({ kind: z.string(), id: Id })) })),
+};
+
+export const KoalaEpisodeSchema = z.object({
+  id: Id,
+  practiceId: Id,
+  clientId: Id.nullable(),
+  botId: Id.nullable(),
+  userId: Id.nullable(),
+  runId: Id.nullable(),
+  externalEffectId: Id.nullable(),
+  receiptId: Id.nullable(),
+  outcomeOfId: Id.nullable(),
+  kind: z.enum(["decision", "action", "outcome"]),
+  title: z.string(),
+  summary: z.string(),
+  occurredAt: IsoDate,
+  learnedAt: IsoDate,
+  origin: z.enum(["person", "agent"]),
+  citations: z.array(KoalaCitationSchema),
+  from: KoalaDerivationSchema.shape.from,
+});
+export type KoalaEpisodeDto = z.infer<typeof KoalaEpisodeSchema>;
+const EpisodeText = {
+  title: z.string().trim().min(1).max(200),
+  summary: z.string().trim().min(1).max(2000),
+  citations: z.array(Id).max(20).optional(),
+};
+
+export const practiceEpisodesContract = {
+  list: oc
+    .input(z.object({ practiceId: Id }))
+    .output(z.object({ episodes: z.array(KoalaEpisodeSchema) })),
+  /** A decision or an action a person records in the practice. */
+  record: oc
+    .input(
+      z.object({
+        practiceId: Id,
+        kind: z.enum(["decision", "action", "outcome"]),
+        occurredAt: IsoDate.optional(),
+        outcomeOfId: Id.optional(),
+        ...EpisodeText,
+      }),
+    )
+    .output(z.object({ episode: KoalaEpisodeSchema })),
+  /** The episode of an entry of the action log, and its outcome once it ended. */
+  fromAction: oc
+    .input(z.object({ practiceId: Id, externalEffectId: Id, ...EpisodeText }))
+    .output(z.object({ episodes: z.array(KoalaEpisodeSchema) })),
+  fromReceipt: oc
+    .input(
+      z.object({
+        practiceId: Id,
+        receiptId: Id,
+        summary: EpisodeText.summary,
+        citations: EpisodeText.citations,
+      }),
+    )
+    .output(z.object({ episode: KoalaEpisodeSchema })),
 };

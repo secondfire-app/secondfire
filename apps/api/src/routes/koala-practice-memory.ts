@@ -1,12 +1,18 @@
 import { ORPCError } from "@orpc/server";
 import { createAdapterContext } from "@rakazo/adapter-kit";
-import type { KoalaCitationDto, KoalaFactDto, KoalaSourceDto } from "@rakazo/contracts";
+import type {
+  KoalaCitationDto,
+  KoalaEpisodeDto,
+  KoalaFactDto,
+  KoalaSourceDto,
+} from "@rakazo/contracts";
 import { KOALA_SOURCE_MAX_BYTES } from "@rakazo/contracts";
 import { KoalaSourceTextError, koalaSourceText } from "@rakazo/core";
 import type {
   KoalaCitation,
   KoalaConflictView,
   KoalaDerivationView,
+  KoalaEpisodeView,
   KoalaFactView,
   KoalaSourceView,
 } from "@rakazo/db";
@@ -15,15 +21,19 @@ import {
   confirmKoalaFact,
   correctKoalaFact,
   koalaCurrentFacts,
+  koalaEpisodeFromAction,
+  koalaEpisodeFromReceipt,
   koalaFactsKnownAt,
   koalaSourceFile,
   listKoalaConflicts,
   listKoalaDerivations,
+  listKoalaEpisodes,
   listKoalaFacts,
   listKoalaPassages,
   listKoalaSources,
   openKoalaCitation,
   proposeKoalaFact,
+  recordKoalaEpisode,
   rejectKoalaFact,
   revokeKoalaMemory,
 } from "@rakazo/db";
@@ -70,6 +80,14 @@ const derivationDto = (derivation: KoalaDerivationView) => ({
   createdAt: derivation.createdAt.toISOString(),
 });
 const date = (value: string | undefined) => (value ? new Date(value) : null);
+export function koalaEpisodeDto(episode: KoalaEpisodeView): KoalaEpisodeDto {
+  return {
+    ...episode,
+    occurredAt: episode.occurredAt.toISOString(),
+    learnedAt: episode.learnedAt.toISOString(),
+    citations: episode.citations.map(koalaCitationDto),
+  };
+}
 
 function decode(contentBase64: string): Uint8Array {
   if (!/^[A-Za-z0-9+/]*={0,2}$/.test(contentBase64))
@@ -254,6 +272,44 @@ export function practiceMemoryRoutes({ authed, deps }: RouterContext) {
       revoke: authed.practiceFacts.revoke.handler(async ({ context, input }) => ({
         revoked: await koalaPracticeCall(() =>
           revokeKoalaMemory(deps.prisma, scope(context.actor), input),
+        ),
+      })),
+    },
+    practiceEpisodes: {
+      list: authed.practiceEpisodes.list.handler(async ({ context, input }) => ({
+        episodes: (
+          await listKoalaEpisodes(deps.prisma, scope(context.actor), input.practiceId)
+        ).map(koalaEpisodeDto),
+      })),
+      record: authed.practiceEpisodes.record.handler(async ({ context, input }) => ({
+        episode: koalaEpisodeDto(
+          await koalaPracticeCall(() =>
+            recordKoalaEpisode(deps.prisma, scope(context.actor), {
+              ...input,
+              occurredAt: date(input.occurredAt) ?? undefined,
+              origin: "person",
+            }),
+          ),
+        ),
+      })),
+      fromAction: authed.practiceEpisodes.fromAction.handler(async ({ context, input }) => ({
+        episodes: (
+          await koalaPracticeCall(() =>
+            koalaEpisodeFromAction(deps.prisma, scope(context.actor), {
+              ...input,
+              origin: "person",
+            }),
+          )
+        ).map(koalaEpisodeDto),
+      })),
+      fromReceipt: authed.practiceEpisodes.fromReceipt.handler(async ({ context, input }) => ({
+        episode: koalaEpisodeDto(
+          await koalaPracticeCall(() =>
+            koalaEpisodeFromReceipt(deps.prisma, scope(context.actor), {
+              ...input,
+              origin: "person",
+            }),
+          ),
         ),
       })),
     },

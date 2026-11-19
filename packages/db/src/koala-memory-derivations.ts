@@ -123,7 +123,7 @@ export function listKoalaDerivations(
   return listKoalaDerivationsIn(db, scope, input.practiceId, undefined, input.kind);
 }
 
-export type KoalaRevocableKind = "source" | "version" | "fact" | "derivation";
+export type KoalaRevocableKind = "source" | "version" | "fact" | "derivation" | "episode";
 
 /**
  * Revokes a source, a version, a fact or a derivation, and everything derived from it along
@@ -165,6 +165,7 @@ export async function koalaMemoryRetentionCandidates(
       UNION ALL SELECT 'fact', id, COALESCE("revokedAt", "supersededAt", "rejectedAt") FROM koala_memory_facts
         WHERE "spaceId" = ${spaceId} AND status IN ('revoked', 'superseded', 'rejected')
       UNION ALL SELECT 'derivation', id, "revokedAt" FROM koala_memory_derivations WHERE "spaceId" = ${spaceId} AND "revokedAt" IS NOT NULL
+      UNION ALL SELECT 'episode', id, "revokedAt" FROM koala_memory_episodes WHERE "spaceId" = ${spaceId} AND "revokedAt" IS NOT NULL
       ORDER BY 3, 1, 2`,
   );
 }
