@@ -23,6 +23,12 @@ export type KoalaGatewayTarget = {
   operatorMemoryEndpoint?: boolean;
   localProcess?: boolean;
   operatorVoiceEndpoint?: boolean;
+  /**
+   * Koala fork, memoria fase 5: the loop (koala_work_loops) this call belongs to. The gateway
+   * lets it go only while the loop runs, inside its budget, with a round open, and counts its
+   * tokens against that budget.
+   */
+  loopId?: string;
 };
 export interface KoalaGatewayCall extends Identity, KoalaGatewayTarget {}
 export type KoalaGatewayRule = (
@@ -78,10 +84,14 @@ export type KoalaDecision = {
   usedModel: string | null;
   excluded: { provider: string; model: string; reason: string }[];
   reason: string | null;
+  loopId?: string | null;
 };
 type Usage = Pick<AgentUsage, "inputTokens" | "outputTokens" | "costUsd">;
 export type KoalaAuditStore = {
   begin(record: KoalaDecision): Promise<void>;
+  /** Why a loop's call may not go (null when it may): its exits are the database's. */
+  loopAdmits?(loopId: string): Promise<string | null>;
+  loopCharge?(loopId: string, tokens: number): Promise<void>;
   end(
     id: string,
     outcome: "completed" | "failed",
@@ -91,16 +101,33 @@ export type KoalaAuditStore = {
 };
 
 export function koalaAuditStore(prisma: Pick<PrismaClient, "$executeRaw">): KoalaAuditStore {
+  // Only a loop's calls read: the stores handed a narrower client never get one.
+  const reader = prisma as unknown as Pick<PrismaClient, "$queryRaw">;
   return {
     async begin(r) {
       await runAsSystem(
         "record model gate decision",
         () => prisma.$executeRaw`
         INSERT INTO koala_model_decisions (id,"userId","spaceId","botId",purpose,"toolName","dataClass",destination,
-          "requestedProvider","requestedModel","usedProvider","usedModel",excluded,outcome,reason,"durationMs")
+          "requestedProvider","requestedModel","usedProvider","usedModel",excluded,outcome,reason,"durationMs","loopId")
         VALUES (${r.id},${r.userId},${r.spaceId},${r.botId},${r.purpose},${r.toolName},'non classificato',${r.destination},
           ${r.requestedProvider},${r.requestedModel},${r.usedProvider},${r.usedModel},${JSON.stringify(r.excluded)}::jsonb,
-          ${r.reason ? "denied" : "started"},${r.reason},${r.reason ? 0 : null}::bigint)`,
+          ${r.reason ? "denied" : "started"},${r.reason},${r.reason ? 0 : null}::bigint,${r.loopId ?? null})`,
+      );
+    },
+    async loopAdmits(loopId) {
+      const [row] = await runAsSystem(
+        "koala loop: may this model call go",
+        () => reader.$queryRaw<Array<{ reason: string | null }>>`
+          SELECT koala_loop_admits(${loopId}) AS reason`,
+      );
+      return row?.reason ?? null;
+    },
+    async loopCharge(loopId, tokens) {
+      await runAsSystem(
+        "koala loop: count a model call's tokens",
+        () =>
+          reader.$queryRaw`SELECT koala_loop_charge(${loopId}, ${Math.max(0, Math.round(tokens))}::bigint) AS used`,
       );
     },
     async end(id, outcome, elapsed, usage) {
@@ -128,7 +155,16 @@ export class KoalaModelGateway {
     private readonly rule?: KoalaGatewayRule,
   ) {}
   async begin(call: KoalaGatewayCall, preflight = false) {
-    const reason = denial(call, this.rule);
+    let reason = denial(call, this.rule);
+    if (!reason && call.loopId) {
+      if (!this.store.loopAdmits) reason = "ciclo non verificabile";
+      else
+        try {
+          reason = (await this.store.loopAdmits(call.loopId)) ?? undefined;
+        } catch (error) {
+          throw new KoalaAuditUnavailable(error);
+        }
+    }
     const id = randomUUID();
     const started = performance.now();
     const requestedProvider = call.requestedProvider ?? call.provider;
@@ -158,13 +194,17 @@ export class KoalaModelGateway {
         usedModel: reason || preflight ? null : call.model || null,
         excluded,
         reason: reason ?? null,
+        loopId: call.loopId ?? null,
       });
     } catch (error) {
       throw new KoalaAuditUnavailable(error);
     }
     if (reason) throw new KoalaModelDeniedError(`Koala Gateway: ${reason}.`);
-    return (outcome: "completed" | "failed", usage?: Partial<Usage>) =>
-      this.store.end(id, outcome, Math.round(performance.now() - started), usage);
+    return async (outcome: "completed" | "failed", usage?: Partial<Usage>) => {
+      await this.store.end(id, outcome, Math.round(performance.now() - started), usage);
+      const tokens = (usage?.inputTokens ?? 0) + (usage?.outputTokens ?? 0);
+      if (call.loopId && tokens > 0) await this.store.loopCharge?.(call.loopId, tokens);
+    };
   }
   async check(call: KoalaGatewayCall) {
     const end = await this.begin(call, true);
