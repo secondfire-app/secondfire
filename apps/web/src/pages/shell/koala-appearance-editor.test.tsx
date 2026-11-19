@@ -2,6 +2,7 @@
 
 import type { BotAvatarSet, KoalaAppearance } from "@rakazo/contracts";
 import { BOT_COLORS } from "@rakazo/contracts";
+import { koalaFurTones } from "@rakazo/core";
 import type { ReactNode } from "react";
 import { act, useState } from "react";
 import type { Root } from "react-dom/client";
@@ -98,7 +99,13 @@ describe("Koala appearance editor", () => {
       '[data-testid="avatar-studio"] svg[data-nose="triangolo"]',
     );
     expect(previews.length).toBeGreaterThan(5);
-    expect(previews[0]?.outerHTML).toContain('stop-color="#B4BFCD"');
+    // Koala fork (19/11/2026): each preview is the colored koala, gray fur and dark nose, no tile.
+    for (const preview of previews) {
+      const fur = preview.getAttribute("data-fur") as "chiaro" | "medio";
+      expect(preview.outerHTML).toContain(`fill="${koalaFurTones("#94A3B8", fur).t2}"`);
+      expect(preview.outerHTML).toContain('stop-color="#3A3A3C"');
+      expect(preview.querySelector(":scope > rect:first-child")).toBeNull();
+    }
     await click("Save");
     expect(changed).toHaveBeenLastCalledWith("#94A3B8", "rakazo", {
       ears: "ciuffo",
@@ -292,23 +299,17 @@ describe("Koala appearance editor", () => {
       fur: "medio",
     });
   });
-  it("turns off gray, green, aqua and brown on medium fur, with the reason", async () => {
+  // Koala fork (19/11/2026): the nose is dark, so medium fur takes every color.
+  it("keeps every color on medium fur, with nothing turned off", async () => {
     await render("#2A92FE");
     await click("Customize bot avatar");
     await click("Fur: Medium");
     for (const label of ["Color: Gray", "Color: Green", "Color: Cyan", "Color: Brown"]) {
-      expect(button(label).getAttribute("aria-disabled")).toBe("true");
-      expect(button(label).title).toBe("Not available on medium fur");
-      const reason = document.getElementById(button(label).getAttribute("aria-describedby")!);
-      expect(reason?.textContent).toBe("Colors turned off are not available on medium fur.");
-      expect(reason?.hidden).toBe(false);
+      expect(button(label).getAttribute("aria-disabled")).toBeNull();
       await click(label);
-      expect(button(label).getAttribute("aria-pressed")).toBe("false");
+      expect(button(label).getAttribute("aria-pressed")).toBe("true");
+      expect(button("Fur: Medium").getAttribute("aria-pressed")).toBe("true");
     }
-    expect(button("Color: Blue").getAttribute("aria-pressed")).toBe("true");
-    expect(button("Color: Red").getAttribute("aria-disabled")).toBeNull();
-    await click("Fur: Light");
-    expect(button("Color: Green").getAttribute("aria-disabled")).toBeNull();
     expect(document.body.textContent).not.toContain("Colors turned off");
   });
   it("shows the card's koala without a pencil: «Modifica» is the one key to edit", async () => {
@@ -318,26 +319,20 @@ describe("Koala appearance editor", () => {
     expect(trigger.querySelector("svg.lucide-pencil")).toBeNull();
     expect(trigger.querySelectorAll("svg").length).toBe(1);
   });
-  it("turns medium fur off with a color it does not allow, with the reason, in that color", async () => {
+  it("chooses medium fur with green, and previews it in that color", async () => {
     await render("#00C972");
     await click("Customize bot avatar");
     const medium = button("Fur: Medium");
-    // Comparison, point 6: the tile shows the chosen color and is turned off, like a color.
-    expect(medium.getAttribute("aria-disabled")).toBe("true");
-    expect(medium.title).toBe("Not available with this color");
+    expect(medium.getAttribute("aria-disabled")).toBeNull();
     expect(medium.querySelector("svg")?.getAttribute("data-color")?.toLowerCase()).toBe("#00c972");
-    const reason = document.getElementById(medium.getAttribute("aria-describedby")!);
-    expect(reason?.textContent).toBe("Medium fur is not available with this color.");
     await click("Fur: Medium");
-    expect(button("Fur: Light").getAttribute("aria-pressed")).toBe("true");
-    expect(medium.getAttribute("aria-pressed")).toBe("false");
-    expect(document.querySelector('[role="status"]')).toBeNull();
+    expect(medium.getAttribute("aria-pressed")).toBe("true");
     await click("Ears: Round");
     await click("Save");
     expect(changed).toHaveBeenLastCalledWith("#00C972", "rakazo", {
       ears: "classiche",
       nose: "largo",
-      fur: "chiaro",
+      fur: "medio",
     });
   });
   it("«A sorpresa» proposes a look and a color nobody in the company wears", async () => {

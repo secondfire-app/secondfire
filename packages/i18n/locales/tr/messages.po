@@ -3420,11 +3420,6 @@ msgstr "Renk {number}"
 msgid "Color: {name}"
 msgstr "Renk: {name}"
 
-#: apps/mobile/components/koala-appearance-picker.tsx
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
-msgid "Colors turned off are not available on medium fur."
-msgstr "Soluk renkler orta kürkte kullanılamaz."
-
 #: apps/web/src/components/messages/markdown-copy.tsx
 msgid "column {index}"
 msgstr "sütun {index}"
@@ -8461,14 +8456,6 @@ msgctxt "Koala fur"
 msgid "Medium"
 msgstr "Orta"
 
-#: apps/mobile/components/koala-appearance-picker.tsx
-msgid "Medium fur is not available with this color, so the fur is light again."
-msgstr "Orta kürk bu renkle kullanılamıyor, bu yüzden kürk yeniden açık oldu."
-
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
-msgid "Medium fur is not available with this color."
-msgstr "Orta kürk bu renkle kullanılamaz."
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Meeting ended"
@@ -9554,15 +9541,6 @@ msgstr "Eklenmedi: {0}"
 #: apps/mobile/app/(settings)/plugin.tsx
 msgid "Not added: {list}"
 msgstr "Eklenmedi: {list}"
-
-#: apps/mobile/components/koala-appearance-picker.tsx
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
-msgid "Not available on medium fur"
-msgstr "Orta kürkte kullanılamaz"
-
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
-msgid "Not available with this color"
-msgstr "Bu renkle kullanılamaz"
 
 #: apps/web/src/components/integrations/McpServerHealthLine.tsx
 msgid "Not checked yet"

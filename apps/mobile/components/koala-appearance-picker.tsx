@@ -8,16 +8,18 @@ import {
   KOALA_FURS,
   KOALA_NOSES,
   koalaAppearanceForColor,
-  koalaFurAllowsColor,
 } from "@rakazo/contracts";
 import { botLookState } from "@rakazo/core";
 import { koalaAppearanceLabels } from "@rakazo/i18n/koala-appearance";
-import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useMobileTokens } from "../lib/native/native";
 import { BotAvatar } from "./bots/bot-avatar";
 
-/** Native counterpart of the web choice: ears, nose, fur and color, with «A sorpresa». */
+/**
+ * Native counterpart of the web choice: ears, nose, fur and color, with «A sorpresa».
+ * Koala fork (19/11/2026): the color is the fur's and the nose is dark, so every color goes
+ * with both furs.
+ */
 export function KoalaAppearancePicker({
   value,
   identity,
@@ -44,8 +46,6 @@ export function KoalaAppearancePicker({
   const tokens = useMobileTokens();
   const { photo, color } = botLookState(value);
   const labels = koalaAppearanceLabels();
-  // Shown after asking for medium fur with a color it does not allow; any other choice clears it.
-  const [furRefused, setFurRefused] = useState(false);
   // A look this version does not know is shown, and saved, as the starting koala.
   const shown = koalaAppearanceForColor(convertKoalaAppearance(koalaAppearance), color);
   const choice = (appearance: KoalaAppearance, label: string, selected: boolean) => (
@@ -55,11 +55,7 @@ export function KoalaAppearancePicker({
       accessibilityLabel={label}
       accessibilityState={{ checked: selected, disabled }}
       disabled={disabled}
-      onPress={() => {
-        const allowed = koalaAppearanceForColor(appearance, color);
-        setFurRefused(allowed !== appearance);
-        onAppearanceChange?.(allowed);
-      }}
+      onPress={() => onAppearanceChange?.(koalaAppearanceForColor(appearance, color))}
       style={{
         width: 60,
         height: 60,
@@ -70,12 +66,7 @@ export function KoalaAppearancePicker({
         borderColor: selected ? tokens.foreground : tokens.border,
       }}
     >
-      <BotAvatar
-        color={koalaFurAllowsColor(appearance.fur, color) ? color : ""}
-        identity={identity}
-        koalaAppearance={appearance}
-        size={48}
-      />
+      <BotAvatar color={color} identity={identity} koalaAppearance={appearance} size={48} />
     </Pressable>
   );
   return (
@@ -84,10 +75,7 @@ export function KoalaAppearancePicker({
         <Pressable
           accessibilityRole="button"
           disabled={disabled}
-          onPress={() => {
-            setFurRefused(false);
-            onSurprise();
-          }}
+          onPress={onSurprise}
           style={{
             alignSelf: "center",
             minHeight: 44,
@@ -127,43 +115,24 @@ export function KoalaAppearancePicker({
                 choice({ ...shown, fur }, t`Fur: ${labels.furs[fur]}`, fur === shown.fur),
               )}
             </View>
-            {furRefused ? (
-              <Text
-                accessibilityLiveRegion="polite"
-                style={{ color: tokens.mutedForeground, fontSize: 14, marginTop: 8 }}
-              >
-                {t`Medium fur is not available with this color, so the fur is light again.`}
-              </Text>
-            ) : null}
           </View>
         </>
       ) : null}
       <View>
         <Label>{t`Color`}</Label>
-        {onAppearanceChange && shown.fur === "medio" ? (
-          <Text style={{ color: tokens.mutedForeground, fontSize: 14, marginBottom: 8 }}>
-            {t`Colors turned off are not available on medium fur.`}
-          </Text>
-        ) : null}
         <View accessibilityRole="radiogroup" style={grid}>
           {BOT_COLOR_LIST.map((option) => {
             const selected =
               !photoSelected && !photo && color.toLowerCase() === option.hex.toLowerCase();
-            const blocked =
-              Boolean(onAppearanceChange) && !koalaFurAllowsColor(shown.fur, option.hex);
             const name = labels.colors[option.id] ?? t`Color`;
             return (
               <Pressable
                 key={option.id}
                 accessibilityRole="radio"
                 accessibilityLabel={t`Color: ${name}`}
-                accessibilityHint={blocked ? t`Not available on medium fur` : undefined}
-                accessibilityState={{ checked: selected, disabled: disabled || blocked }}
-                disabled={disabled || blocked}
-                onPress={() => {
-                  setFurRefused(false);
-                  onChange(option.hex);
-                }}
+                accessibilityState={{ checked: selected, disabled }}
+                disabled={disabled}
+                onPress={() => onChange(option.hex)}
                 style={{
                   width: 44,
                   height: 44,
@@ -180,7 +149,6 @@ export function KoalaAppearancePicker({
                     backgroundColor: option.hex,
                     borderWidth: 1,
                     borderColor: tokens.border,
-                    opacity: blocked ? 0.22 : 1,
                   }}
                 />
               </Pressable>

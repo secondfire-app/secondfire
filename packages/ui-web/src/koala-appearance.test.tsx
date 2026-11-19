@@ -1,5 +1,5 @@
 import { KOALA_EARS, KOALA_FURS, KOALA_NOSES } from "@rakazo/contracts";
-import { KOALA_FUR_TONES, koalaDrawing, koalaFacetPaths } from "@rakazo/core";
+import { koalaDrawing, koalaFacetPaths, koalaFurTones } from "@rakazo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { BotAvatar } from "./bot-avatar.js";
@@ -68,18 +68,20 @@ describe("Koala portraits", () => {
               size={size}
             />,
           );
-          const drawing = koalaDrawing(appearance, "#2A92FE", size);
+          // Koala fork: an agent's koala is the colored one (19/11/2026).
+          const drawing = koalaDrawing(appearance, "#2A92FE", size, true);
           for (const part of [drawing.leftEar, drawing.rightEar, drawing.head])
             for (const { d, fill } of koalaFacetPaths(part))
               expect(html).toContain(`<path d="${d}" fill="${fill}"`);
           expect(html).toContain(`<path d="${drawing.nose.path}"`);
           expect(html.includes("<ellipse")).toBe(size >= 28);
           expect(html).toContain(`width="${size}" height="${size}"`);
-          expect(html).toContain(KOALA_FUR_TONES[fur].t1);
+          expect(html).toContain(koalaFurTones("#2A92FE", fur).t1);
         }
   });
 
-  it("returns to light fur for a color that medium fur does not allow", () => {
+  // Koala fork: with the dark nose every color goes with medium fur (19/11/2026).
+  it("keeps medium fur for every color, green included", () => {
     const html = renderToStaticMarkup(
       <BotAvatar
         color="#00C972"
@@ -87,7 +89,8 @@ describe("Koala portraits", () => {
         size={48}
       />,
     );
-    expect(html).toContain('data-fur="chiaro"');
+    expect(html).toContain('data-fur="medio"');
     expect(html).toContain('data-color="#00C972"');
+    expect(html).toContain(koalaFurTones("#00C972", "medio").t2);
   });
 });

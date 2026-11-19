@@ -21,15 +21,9 @@ export function validMemoryPath(path: string): boolean {
   );
 }
 
-export function resolveMemoryLink(from: string, href: string): string | null {
-  let link: string;
-  try {
-    link = decodeURIComponent(href.split(/[?#]/, 1)[0] ?? "");
-  } catch {
-    return null;
-  }
+function joinMemoryPath(folder: readonly string[], link: string): string | null {
   if (!link || link.startsWith("/") || /[\\:]/.test(link)) return null;
-  const parts = from.split("/").slice(0, -1);
+  const parts = [...folder];
   for (const part of link.split("/")) {
     if (part === ".") continue;
     if (part === "..") {
@@ -39,6 +33,63 @@ export function resolveMemoryLink(from: string, href: string): string | null {
   }
   const path = parts.join("/");
   return validMemoryPath(path) ? path : null;
+}
+
+export function resolveMemoryLink(from: string, href: string): string | null {
+  let link: string;
+  try {
+    link = decodeURIComponent(href.split(/[?#]/, 1)[0] ?? "");
+  } catch {
+    return null;
+  }
+  return joinMemoryPath(from.split("/").slice(0, -1), link);
+}
+
+const WIKI_LINK = /\[\[([^[\]\n]+)\]\]/g;
+/** `[[foto.png]]`, `[[contratto.pdf]]`: an attachment, not a sheet. `[[nota-1.2]]` stays a sheet. */
+const ATTACHMENT = /\.[a-z][a-z0-9]{0,4}$/i;
+
+/**
+ * Candidate paths for `[[path]]`, `[[path|label]]` or `[[path#section]]`, best first: from the
+ * memory root, then from the sheet's folder. `.md` is optional.
+ */
+export function memoryWikiLinkCandidates(from: string, inner: string): string[] {
+  const target = (inner.split("|", 1)[0] ?? "").split("#", 1)[0]!.trim();
+  if (!target) return [];
+  const file = target.endsWith(".md")
+    ? target
+    : ATTACHMENT.test(target.split("/").at(-1)!)
+      ? null
+      : `${target}.md`;
+  if (!file) return [];
+  const candidates = [
+    joinMemoryPath([], file),
+    joinMemoryPath(from.split("/").slice(0, -1), file),
+  ].filter((path): path is string => path !== null);
+  return [...new Set(candidates)];
+}
+
+/** One outgoing reference: its candidate paths, best first. */
+export type MemoryReference = readonly string[];
+
+/**
+ * Picks each reference's first existing sheet. A reference to a missing sheet stays out of the
+ * links and is reported as broken. Without `existing`, every reference takes its first candidate.
+ */
+export function resolveMemoryReferences(
+  from: string,
+  references: readonly MemoryReference[],
+  existing?: ReadonlySet<string>,
+): { links: string[]; broken: string[] } {
+  const links = new Set<string>();
+  const broken = new Set<string>();
+  for (const candidates of references) {
+    const found = existing ? candidates.find((path) => existing.has(path)) : candidates[0];
+    if (found === from) continue;
+    if (found) links.add(found);
+    else if (candidates[0] && !candidates.includes(from)) broken.add(candidates[0]);
+  }
+  return { links: [...links], broken: [...broken] };
 }
 
 export function memoryFolderColor(
@@ -52,7 +103,10 @@ export function memoryFolderColor(
     : "#8A8A8A";
 }
 
-/** CommonMark parsing keeps code, images and raw HTML out of the graph's links. */
+/**
+ * CommonMark parsing keeps code, images and raw HTML out of the graph's links. Agents also write
+ * wiki links (`[[cartella/foglio]]`): they are read from plain text only, never from code.
+ */
 export function parseMemorySheet(path: string, content: string) {
   const normalized = content.replace(/\r\n?/g, "\n");
   const tree = parser.parse(normalized);
@@ -61,7 +115,7 @@ export function parseMemorySheet(path: string, content: string) {
       node.type === "definition" ? [[node.identifier, node.url] as const] : [],
     ),
   );
-  const links = new Set<string>();
+  const references: MemoryReference[] = [];
   function visit(node: typeof tree | (typeof tree.children)[number]) {
     const href =
       node.type === "link"
@@ -70,7 +124,12 @@ export function parseMemorySheet(path: string, content: string) {
           ? definitions.get(node.identifier)
           : undefined;
     const target = href ? resolveMemoryLink(path, href) : null;
-    if (target && target !== path) links.add(target);
+    if (target) references.push([target]);
+    if (node.type === "text")
+      for (const match of node.value.matchAll(WIKI_LINK)) {
+        const candidates = memoryWikiLinkCandidates(path, match[1]!);
+        if (candidates.length) references.push(candidates);
+      }
     if ("children" in node) for (const child of node.children) visit(child);
   }
   visit(tree);
@@ -118,7 +177,8 @@ export function parseMemorySheet(path: string, content: string) {
     description,
     saidBy,
     saidAt,
-    links: [...links],
+    references,
+    links: resolveMemoryReferences(path, references).links,
     body: lines.slice(index).join("\n").trim(),
   };
 }

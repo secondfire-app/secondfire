@@ -15,7 +15,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { ORPCError } from "@orpc/server";
 import type { MemorySheetDocument } from "@rakazo/contracts";
 import { MEMORY_SHEET_MAX_BYTES, MEMORY_SHEET_MAX_COUNT } from "@rakazo/contracts";
-import { parseMemorySheet, validMemoryPath } from "@rakazo/core";
+import { parseMemorySheet, resolveMemoryReferences, validMemoryPath } from "@rakazo/core";
 
 function badPath(): never {
   throw new ORPCError("BAD_REQUEST", { message: "Percorso del foglio non valido." });
@@ -119,13 +119,14 @@ export class MemoryFiles {
         const revision = digest(
           `${after.ino}:${after.mtimeNs}:${after.ctimeNs}:${digest(buffer.subarray(0, length))}`,
         );
-        const parsed = parseMemorySheet(path, content);
+        const { references, ...parsed } = parseMemorySheet(path, content);
         const existing =
-          knownPaths ?? (parsed.links.length ? new Set(await this.paths()) : new Set<string>());
+          knownPaths ?? (references.length ? new Set(await this.paths()) : new Set<string>());
         return {
           ...parsed,
           agentName: parsed.folder.charAt(0).toUpperCase() + parsed.folder.slice(1),
-          links: parsed.links.filter((link) => existing.has(link)),
+          // Markdown and wiki links share one reader; a missing sheet stays out of the map.
+          links: resolveMemoryReferences(path, references, existing).links,
           content,
           revision,
           updatedAt: new Date(Number(after.mtimeMs)).toISOString(),

@@ -1558,6 +1558,7 @@ describe("answerRunInput", () => {
           threadId: "thread-1",
         }),
       },
+      user: { findUnique: vi.fn().mockResolvedValue({ locale: "it" }) },
       task: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
       thread: { update: vi.fn().mockResolvedValue({ nextEventSeq: 10 }) },
       event: {
@@ -1612,7 +1613,12 @@ describe("answerRunInput", () => {
     });
     expect(tx.task.updateMany).toHaveBeenCalledWith({
       where: { runs: { some: { id: "run-1" } } },
-      data: { prompt: "Selected choice choice-2: Paris" },
+      data: { prompt: "Scelta: Paris" },
+    });
+    // Koala fork: the choice is written in the language of the run's person.
+    expect(tx.user.findUnique).toHaveBeenCalledWith({
+      where: { id: "user-1" },
+      select: { locale: true },
     });
     expect(tx.event.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1658,6 +1664,7 @@ describe("answerRunInput", () => {
             threadId: "thread-1",
           }),
         },
+        user: { findUnique: vi.fn().mockResolvedValue({ locale: "it" }) },
         task: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
         thread: { update: vi.fn().mockResolvedValue({ nextEventSeq: 10 }) },
         event: {
@@ -1685,15 +1692,13 @@ describe("answerRunInput", () => {
     };
 
     const afterFirst = await answerChoice("Plan tonight's dinner.", "Who is eating?", "choice-1");
-    expect(afterFirst).toBe(
-      "Plan tonight's dinner.\n\nWho is eating?\nAnswer: Selected choice choice-1: Two people",
-    );
+    expect(afterFirst).toBe("Plan tonight's dinner.\n\nWho is eating?\nAnswer: Scelta: Two people");
     const afterSecond = await answerChoice(afterFirst, "Which cuisine?", "choice-2");
     expect(afterSecond).toBe(
       [
         "Plan tonight's dinner.",
-        "Who is eating?\nAnswer: Selected choice choice-1: Two people",
-        "Which cuisine?\nAnswer: Selected choice choice-2: Italian",
+        "Who is eating?\nAnswer: Scelta: Two people",
+        "Which cuisine?\nAnswer: Scelta: Italian",
       ].join("\n\n"),
     );
   });
@@ -1736,6 +1741,7 @@ describe("answerRunInput", () => {
             threadId: "thread-1",
           }),
         },
+        user: { findUnique: vi.fn().mockResolvedValue({ locale: "it" }) },
         task: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
         thread: { update: vi.fn().mockResolvedValue({ nextEventSeq: 10 }) },
         event: {
@@ -1772,7 +1778,7 @@ describe("answerRunInput", () => {
     );
     expect(chosen.task.updateMany).toHaveBeenCalledWith({
       where: { runs: { some: { id: "run-1" } } },
-      data: { prompt: "Selected choice choice-2: Research and one-off tasks" },
+      data: { prompt: "Scelta: Research and one-off tasks" },
     });
 
     const checkIn = await answerIntro("choice-1", {
@@ -1797,7 +1803,10 @@ describe("answerRunInput", () => {
     const fanout = new TestFanout();
     const tx = {
       $executeRaw: vi.fn(async () => 0),
-      user: { findMany: vi.fn().mockResolvedValue([]) },
+      user: {
+        findMany: vi.fn().mockResolvedValue([]),
+        findUnique: vi.fn().mockResolvedValue({ locale: "it" }),
+      },
       $queryRaw: vi.fn().mockResolvedValue([{ id: "thread-1" }]),
       message: {
         findFirst: vi.fn().mockResolvedValue({
@@ -1884,7 +1893,10 @@ describe("answerRunInput", () => {
       const secret = "sk-live-choice-secret";
       const tx = {
         $executeRaw: vi.fn(async () => 0),
-        user: { findMany: vi.fn().mockResolvedValue([]) },
+        user: {
+          findMany: vi.fn().mockResolvedValue([]),
+          findUnique: vi.fn().mockResolvedValue({ locale: "it" }),
+        },
         $queryRaw: vi.fn().mockResolvedValue([{ id: "thread-1" }]),
         message: {
           findFirst: vi.fn().mockResolvedValue({
@@ -1955,7 +1967,7 @@ describe("answerRunInput", () => {
 
       expect(tx.task.updateMany).toHaveBeenCalledWith({
         where: { runs: { some: { id: "run-1" } } },
-        data: { prompt: `Selected choice choice-1: use ${secret}` },
+        data: { prompt: `Scelta: use ${secret}` },
       });
       expect(tx.message.update).toHaveBeenCalledWith({
         where: { id: "message-1" },
@@ -2012,6 +2024,7 @@ describe("answerRunInput", () => {
           threadId: "thread-1",
         }),
       },
+      user: { findUnique: vi.fn().mockResolvedValue({ locale: "it" }) },
       task: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
       thread: { update: vi.fn().mockResolvedValue({ nextEventSeq: 12 }) },
       event: {
@@ -2099,6 +2112,7 @@ describe("answerRunInput", () => {
           threadId: "thread-1",
         }),
       },
+      user: { findUnique: vi.fn().mockResolvedValue({ locale: "en" }) },
       task: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
       thread: { update: vi.fn().mockResolvedValue({ nextEventSeq: 13 }) },
       event: {
@@ -2130,7 +2144,7 @@ describe("answerRunInput", () => {
 
     expect(tx.task.updateMany).toHaveBeenCalledWith({
       where: { runs: { some: { id: "run-1" } } },
-      data: { prompt: "Selected choice choice-2: Seoul" },
+      data: { prompt: "Choice: Seoul" },
     });
     expect(tx.message.update).toHaveBeenCalledWith({
       where: { id: "message-1" },

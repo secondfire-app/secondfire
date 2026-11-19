@@ -31,6 +31,10 @@ export function formatBotRosterLines(bots: readonly BotAddress[]): string[] {
   });
 }
 
+/** Koala fork: messages and handoffs show in the person's chat, so they use the person's language. */
+const PEOPLE_READ_TEAMMATE_MESSAGES =
+  "People read the messages and handoffs you send to teammates in their chats: write them in the language you reply to the user in.";
+
 /**
  * The teammate list a bot needs to address anyone. Without it a bot only knows
  * the bots it spawned itself.
@@ -43,6 +47,8 @@ export function renderBotDirectory(bots: readonly BotAddress[]): string | undefi
     ...formatBotRosterLines(bots),
     "</teammate_directory>",
     "Use message_bot for useful updates, questions, and results. Delivery is async and does not end your turn. Continue independent work; do not poll or send ack-only messages. Later updates only if they add something new.",
+    // Koala fork: the person reads every message to a teammate in the chat.
+    PEOPLE_READ_TEAMMATE_MESSAGES,
   ].join("\n");
 }
 
@@ -60,6 +66,7 @@ export function renderBotGroupDirectory(
     ),
     "</bot_groups>",
     "Use message_bot to message a teammate directly, or handoff_to_bot with group_id and a member's bot_id to coordinate in a group. Choose the conversation that fits the work and follow the user's instructions. Send the relevant task or update, not unrelated chat history. Group replies appear in that group.",
+    PEOPLE_READ_TEAMMATE_MESSAGES,
   ].join("\n");
 }
 
