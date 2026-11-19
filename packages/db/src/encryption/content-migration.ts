@@ -4,6 +4,7 @@ import { koalaLoadChatSummaries } from "../koala-chats-summaries.js";
 import { ciphertextKeyId, isCiphertext, jsonKeyIds, jsonNeedsSealing } from "./content-crypto.js";
 import { contentEncryptionOf, ENCRYPTED_MODELS } from "./content-encryption.js";
 import type { ContentKeyRing } from "./content-keys.js";
+import { koalaContentCounts, migrateKoalaContent } from "./koala-content-migration.js";
 
 /**
  * - encrypt: seal plaintext rows (the rollout migration).
@@ -220,7 +221,7 @@ export async function migrateContent(
     }
     results.push(progress);
   }
-  return results;
+  return [...results, ...(await migrateKoalaContent(prisma, options))];
 }
 
 async function rewrite(
@@ -384,6 +385,7 @@ export async function contentEncryptionStatus(
     SELECT 'meeting_sessions', count(*) FILTER (WHERE "meetingUrl" IS NOT NULL OR transcript IS NOT NULL),
       count(*) FILTER (WHERE "meetingUrl" NOT LIKE 'rkz1:%' OR transcript NOT LIKE 'rkz1:%')
       FROM meeting_sessions
+    UNION ALL ${koalaContentCounts}
   `;
   const keys = await prisma.spaceKey.groupBy({ by: ["masterKeyId"], _count: { _all: true } });
   return {

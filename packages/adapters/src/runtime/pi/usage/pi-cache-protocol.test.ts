@@ -4,7 +4,7 @@ import { openAICompletionsApi } from "@earendil-works/pi-ai/api/openai-completio
 import { openAIResponsesApi } from "@earendil-works/pi-ai/api/openai-responses.lazy";
 import { describe, expect, it, vi } from "vitest";
 import { requestedPiCacheWriteRetention, resolvePiCacheRetention } from "./pi-cache-retention.js";
-import { observedPiStream } from "./pi-usage.js";
+import { observedPiStream } from "./pi-observed-protocol.test-support.js";
 
 const model: Model<Api> = {
   provider: "fixture",

@@ -42,7 +42,12 @@ describe.skipIf(!enabled)("typed replies to waiting cards (PostgreSQL)", () => {
     ],
   };
 
+  const imageAdmission = {
+    secrets: { load: vi.fn() },
+    deployment: { provider: "openrouter", model: "openai/gpt-4o" },
+  };
   beforeAll(() => {
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "openrouter:api-key");
     const db = createDb(databaseUrl!);
     prisma = db.prisma;
     system = asSystem(prisma);
@@ -99,6 +104,7 @@ describe.skipIf(!enabled)("typed replies to waiting cards (PostgreSQL)", () => {
     await system.user.deleteMany({ where: { id: actor.userId } });
   });
   afterAll(async () => {
+    vi.unstubAllEnvs();
     await close?.();
   });
 
@@ -335,7 +341,13 @@ describe.skipIf(!enabled)("typed replies to waiting cards (PostgreSQL)", () => {
     });
     const result = await runAsTenant(actor, () =>
       sendThreadMessage(
-        { prisma, sandbox: {} as never, events: { notify } as never, jobs: { enqueue } as never },
+        {
+          prisma,
+          imageAdmission,
+          sandbox: {} as never,
+          events: { notify } as never,
+          jobs: { enqueue } as never,
+        },
         actor,
         groupTarget,
         {
@@ -395,7 +407,13 @@ describe.skipIf(!enabled)("typed replies to waiting cards (PostgreSQL)", () => {
   function sendConfirmedImage(artifactId: string, text: string) {
     return runAsTenant(actor, () =>
       sendThreadMessage(
-        { prisma, sandbox: {} as never, events: { notify } as never, jobs: { enqueue } as never },
+        {
+          prisma,
+          imageAdmission,
+          sandbox: {} as never,
+          events: { notify } as never,
+          jobs: { enqueue } as never,
+        },
         actor,
         privateTarget(),
         { text, artifactIds: [artifactId], imageHandling: "confirm", clientNonce: randomUUID() },

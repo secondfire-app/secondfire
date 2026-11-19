@@ -34,6 +34,7 @@ import {
 } from "../../koala-access-execution.js";
 import { koalaUseFileInstructions } from "../../koala-use-files.js";
 import { approvedModelCreditOffering } from "../../model-credits/offerings.js";
+import { koalaModelFailureMessage } from "../../model-provider-policy.js";
 import { resolveDeploymentModel } from "../../models/deployment-model.js";
 import { selectConfiguredModel } from "../../models/model-roles.js";
 import {
@@ -78,7 +79,7 @@ import {
   runtimeFallbackModel,
 } from "../turn/run-model.js";
 import { runModelBackups, startRunModel } from "../turn/run-model-start.js";
-import { RECENT_TURN_IMAGE_TURNS } from "../turn/run-turn-images.js";
+import { hasUploadedAttachment, RECENT_TURN_IMAGE_TURNS } from "../turn/run-turn-images.js";
 import { refreshTakeoverContinuePlan } from "../turn/takeover-resume.js";
 import { historyReplaysOutsideContent } from "../turn/tool-step-calls.js";
 import type { ThreadHistory, TurnContext } from "./run-assembly-history.js";
@@ -164,6 +165,7 @@ export async function startTurnModel(
       bot.name,
       { attemptId: attempt.id, workerId, fence },
       message,
+      koalaModelFailureMessage(selectedProvider, selectedModelId, message),
     );
     if (failed && accountFailure && run.trigger === "routine" && run.routineId) {
       await backOffRoutineAfterAccountError(deps, {
@@ -204,7 +206,8 @@ export async function startTurnModel(
       provider: selectedProvider,
       id: selectedModelId,
       credential: selected.credential,
-      connectionId: selected.connectionId,
+      connectionId: modelChoice.credentialId ?? selected.connectionId,
+      unavailableReason: modelChoice.unavailableReason,
       thinkingLevel: selected.thinkingLevel,
     },
     pinnedComputerModels?.main,
@@ -231,7 +234,17 @@ export async function startTurnModel(
       data: { modelProvider: runModelProvider, modelId: runModelId },
     });
   }
-  return { scripted, backups, runModelProvider, runModelId, credential, thinkingLevel, resolved };
+  return {
+    scripted,
+    backups,
+    requestedProvider: selectedProvider,
+    requestedModelId: selectedModelId,
+    runModelProvider,
+    runModelId,
+    credential,
+    thinkingLevel,
+    resolved,
+  };
 }
 
 export type StartedTurnModel = NonNullable<Awaited<ReturnType<typeof startTurnModel>>>;
@@ -809,12 +822,21 @@ export async function selectRunTools(
   // Outbound destinations this run may reach without asking. See outboundSiteGate and
   // connectorReadRequiresApproval; approvals from earlier attempts are read back from effects.
   const searchResultUrls = new Set<string>();
+  const replayedIds = new Set(history.map((entry) => entry.id));
+  const replayedUpload = parts.turnContext.historyMessages.some(
+    (message) =>
+      message.role === "user" &&
+      replayedIds.has(message.id) &&
+      hasUploadedAttachment(message.blocks),
+  );
   const initiallyTainted =
     run.trigger === BACKGROUND_HELPER_TRIGGER ||
     run.trigger === HELPER_RESULT_TRIGGER ||
     !ownerStartedRun ||
     Boolean(turnCheckpoint) ||
     Boolean(checkpointLoadError) ||
+    hasUploadedAttachment(parts.turnContext.turnBlocks) ||
+    replayedUpload ||
     historyReplaysOutsideContent(history);
   // The creation intro only asks what the bot is for (see selectBuiltinToolsForRun),
   // so it gets no connector tools either.

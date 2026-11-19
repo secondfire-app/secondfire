@@ -27,6 +27,7 @@ export function memoryServer() {
     calls: 0,
     initializations: 0,
     toolError: false,
+    searchDescription: "Search memory",
     rpcError: false,
   };
   const network = {
@@ -63,7 +64,7 @@ export function memoryServer() {
           tools: [
             {
               name: "search",
-              description: "Search memory",
+              description: state.searchDescription,
               inputSchema: { type: "object", properties: {} },
               annotations: { readOnlyHint: true },
             },
@@ -144,6 +145,7 @@ function matchesServer(row: PersonalMemoryServer, where: ServerFilter): boolean 
 }
 export function memoryPrisma(rows: PersonalMemoryServer[] = []) {
   return withKoalaFullAccessFixture({
+    $executeRaw: async () => 1,
     $queryRaw: async () => [{ allowed: true, denied: [] }],
     mcpServer: {
       findMany: async ({ where }: { where: ServerFilter }) =>

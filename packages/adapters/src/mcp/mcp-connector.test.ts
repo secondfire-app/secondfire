@@ -22,7 +22,19 @@ import { infisicalFake } from "../secrets/secret-store-fake.js";
 import { EncryptedSecretStore } from "../secrets/secrets.js";
 import { CATALOG_EXECUTE, DIRECT_TOOL_LIMIT } from "../tools/lazy-tool-catalog.js";
 import { MCP_CLOSE_TIMEOUT_MS } from "./mcp-close.js";
-import { allowlistDrift, DEFAULT_MCP_STDIO_IDLE_MS, McpConnector } from "./mcp-connector.js";
+import {
+  allowlistDrift,
+  DEFAULT_MCP_STDIO_IDLE_MS,
+  McpConnector as ProductionMcpConnector,
+} from "./mcp-connector.js";
+
+// These transport tests persist the gateway audit in their synthetic Prisma client.
+class McpConnector extends ProductionMcpConnector {
+  constructor(...[prisma, ...rest]: ConstructorParameters<typeof ProductionMcpConnector>) {
+    super(Object.assign({ $executeRaw: vi.fn(async () => 1) }, prisma), ...rest);
+  }
+}
+
 import type { McpOAuthBroker, OAuthMaterial } from "./mcp-oauth.js";
 import { StoredMcpOAuthProvider } from "./mcp-oauth.js";
 import { McpSession } from "./mcp-transport.js";

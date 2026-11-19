@@ -1,10 +1,11 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { PiAgentRuntime } from "@rakazo/adapters";
 import { BOT_DELIBERATION_GUIDANCE } from "@rakazo/core";
 import { describe, expect, it, vi } from "vitest";
 import type { ModelEmulatorStep } from "../../model-emulator.js";
-import { startModelEmulator } from "../../model-emulator.js";
+import { emuModelGateway, startModelEmulator } from "../../model-emulator.js";
 import type { Evidence } from "../cases.js";
 import { runTrial } from "../runner.js";
 import { EvalSandboxProvider } from "../sandbox.js";
@@ -123,6 +124,7 @@ describe.skipIf(!databaseAvailable)("bot deliberation eval through the product",
                 dataDir,
                 sandboxProvider: "fake",
                 agentRuntime: "pi",
+                runtime: new PiAgentRuntime({ gateway: emuModelGateway }),
                 wakeupDriver: "memory",
                 signupsEnabled: "true",
                 composio,

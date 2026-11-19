@@ -2,7 +2,7 @@ import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import { PiAgentRuntime } from "@rakazo/adapters";
 import { describe, expect, it } from "vitest";
 import { estimateTextTokens } from "../../../adapters/src/runtime/context/context-selection.js";
-import { startModelEmulator } from "../model-emulator.js";
+import { emuModelGateway, startModelEmulator } from "../model-emulator.js";
 
 describe("structured results through real Pi context selection", () => {
   it("preserves valid history JSON and follows a shortened original-text cursor", async () => {
@@ -99,7 +99,7 @@ describe("structured results through real Pi context selection", () => {
         },
       };
       let finalText: string | undefined = "";
-      for await (const event of new PiAgentRuntime().run(request))
+      for await (const event of new PiAgentRuntime({ gateway: emuModelGateway }).run(request))
         if (event.type === "done") finalText = event.text;
       server.assertComplete();
       expect(calls).toBe(2);
@@ -180,6 +180,7 @@ describe("structured results through real Pi context selection", () => {
         };
         let finalText: string | undefined = "";
         for await (const event of new PiAgentRuntime({
+          gateway: emuModelGateway,
           onContextDecision: (decision) => decisions.push(decision),
         }).run(request)) {
           if (event.type === "done") finalText = event.text;

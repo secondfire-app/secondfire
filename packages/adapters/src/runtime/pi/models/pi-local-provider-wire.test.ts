@@ -1,6 +1,7 @@
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { protocolFixtureGateway } from "../../../koala-protocol.test-support.js";
 
 type WireRequest = {
   max_tokens?: number;
@@ -47,7 +48,7 @@ async function wireRequest(
   vi.stubEnv("RAKAZO_LOCAL_MODELS_URL", baseUrl);
   try {
     const events = [];
-    for await (const event of new PiAgentRuntime().run(
+    for await (const event of new PiAgentRuntime({ gateway: protocolFixtureGateway }).run(
       {
         botId: "bot-fixture",
         threadId: "thread-fixture",

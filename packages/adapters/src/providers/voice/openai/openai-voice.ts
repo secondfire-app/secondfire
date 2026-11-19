@@ -69,6 +69,7 @@ export class OpenAIVoiceProvider implements VoiceProvider {
     const signal = deadlineSignal(60_000, request.signal ?? context.signal);
     const res = await fetch(`${API}/audio/speech`, {
       method: "POST",
+      redirect: "error",
       headers: {
         authorization: `Bearer ${request.apiKey}`,
         "content-type": "application/json",
@@ -117,6 +118,7 @@ export class OpenAIVoiceProvider implements VoiceProvider {
     );
     const res = await fetch(`${API}/audio/transcriptions`, {
       method: "POST",
+      redirect: "error",
       headers: { authorization: `Bearer ${request.apiKey}` },
       body: form,
       signal: deadlineSignal(60_000, request.signal ?? context.signal),
@@ -165,6 +167,8 @@ export class OpenAIVoiceProvider implements VoiceProvider {
 }
 
 export const openaiVoice: VoiceProviderDefinition = {
+  transcriptionModelId: (requested) => requested || STT_MODEL,
+  synthesisModelId: (requested) => requested || TTS_MODEL,
   deploymentUsageUnit: (operation, model) => {
     if (operation === "synthesize" && (model === "tts-1" || model === "tts-1-hd"))
       return "characters";

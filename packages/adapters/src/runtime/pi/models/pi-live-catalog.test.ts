@@ -88,11 +88,7 @@ describe("live catalog merge and execution", () => {
     }).model;
     expect(configured).toMatchObject({ reasoning: true, contextWindow: 32_768, maxTokens: 4096 });
     const scripted = resolveRuntimeModel({ provider: "scripted", id: "scripted" }).model;
-    expect(scripted).toMatchObject({
-      id: "vendor/future-chat",
-      reasoning: true,
-      contextWindow: 16_384,
-    });
+    expect(scripted).toBeUndefined();
   });
   it("gives a live-only model the default window instead of an unrelated sibling's", () => {
     const unrelated = resolveRuntimeModel({ provider: "openrouter", id: "vendor/new-chat:free" });

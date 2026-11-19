@@ -7,6 +7,7 @@ import {
   modelFallbackFailure,
 } from "@rakazo/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { protocolFixtureGateway } from "../../koala-protocol.test-support.js";
 
 const provider = vi.hoisted(() => ({ errorMessage: "", rejectRequest: false, status: 400 }));
 
@@ -104,7 +105,7 @@ import { rejectedRequestsOf } from "../provider-request-shape.js";
 import { PiAgentRuntime } from "./pi-runtime.js";
 
 function consume(model = { provider: "openai-codex", id: "gpt-test" }) {
-  const runtime = new PiAgentRuntime();
+  const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
   return (async () => {
     for await (const _event of runtime.run(
       {

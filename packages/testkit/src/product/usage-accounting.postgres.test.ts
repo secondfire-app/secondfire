@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { ComposioConnector, FakeComposioClient } from "@rakazo/adapters";
+import { ComposioConnector, FakeComposioClient, PiAgentRuntime } from "@rakazo/adapters";
 import { deferred } from "@rakazo/core/test-async";
 import { recordUsage, runAsSystem } from "@rakazo/db";
 import { describe, expect, it } from "vitest";
@@ -10,7 +10,7 @@ import { runAutoReviewJudge } from "../../../adapters/src/approvals/auto-review.
 import { compactHistory } from "../../../adapters/src/runtime/context/history-compaction.js";
 import { discardBotIntroRun } from "../discard-bot-intro.js";
 import { sessionCookieHeader } from "../index.js";
-import { startModelEmulator } from "../model-emulator.js";
+import { emuModelGateway, startModelEmulator } from "../model-emulator.js";
 import { asSystem } from "../system-db.js";
 
 const enabled = process.env.VERIFY_DATABASE === "1" && Boolean(process.env.DATABASE_URL);
@@ -94,6 +94,7 @@ describe.skipIf(!enabled)("persisted Pi usage accounting", () => {
         dataDir,
         sandboxProvider: "fake",
         agentRuntime: "pi",
+        runtime: new PiAgentRuntime({ gateway: emuModelGateway }),
         contextStrategy: "current",
         wakeupDriver: "memory",
         signupsEnabled: "true",

@@ -75,6 +75,7 @@ import * as Away from "./away-summary/ShellAwaySummary";
 import { ConsultantCompany, useConsultantRoute } from "./consultant/ConsultantCompany";
 import { memoryReceiptPageProps } from "./memory/koala-memory-receipt-data";
 import { MemoryRoutePage as MemoryPage } from "./memory/koala-memory-route";
+import { KoalaPractices, useKoalaPracticesRoute } from "./practices/KoalaPractices";
 import type { CreateBotDialogInput } from "./shell/bots/create-bot-dialog";
 import type { ImportSetupTarget } from "./shell/bots/import-setup-card";
 import { useTeaching } from "./shell/bots/use-teaching";
@@ -155,7 +156,8 @@ export function ShellPage({ memory = false, awaySummary = false }: Away.ShellRou
 
 function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRoute>) {
   const consultantRoute = useConsultantRoute();
-  const memory = memoryRoute || awaySummary || consultantRoute;
+  const practicesRoute = useKoalaPracticesRoute();
+  const memory = memoryRoute || awaySummary || consultantRoute || practicesRoute;
   const { t } = useLingui();
   const routeParams = useParams();
   const lastChatParams = useRef(routeParams);
@@ -1141,6 +1143,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
           <>
             <Away.ShellAwaySummary card {...{ navigate, setMobileSidebarOpen }} />
             <ConsultantCompany card {...{ navigate, setMobileSidebarOpen }} />
+            <KoalaPractices card {...{ navigate, setMobileSidebarOpen }} />
           </>
         }
         isMobile={isMobileSidebar}
@@ -1253,6 +1256,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
         ) : null}
         <Away.ShellAwaySummary {...{ navigate, botId, groupId, setMobileSidebarOpen }} />
         <ConsultantCompany {...{ navigate, setMobileSidebarOpen }} />
+        <KoalaPractices {...{ navigate, setMobileSidebarOpen }} />
         {/* The header floats so the transcript scrolls under its buttons. */}
         <div
           ref={chatColumnRef}

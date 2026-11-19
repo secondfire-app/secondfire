@@ -1,6 +1,16 @@
 import type { ModelCatalogEntry } from "@rakazo/contracts";
 import { canonicalPiProviderId, MODEL_PROVIDER_NOT_ALLOWED_MESSAGE } from "@rakazo/contracts";
-import { listPiCatalog } from "./runtime/pi/models/pi-models.js";
+import { bundledDecisionTargets } from "./approvals/decision-models.js";
+import {
+  koalaLoopback,
+  localBaseUrl,
+  localModelIds,
+} from "./runtime/pi/models/pi-local-provider-id.js";
+import {
+  bundledPiCatalog,
+  isCatalogProviderBaseUrl,
+  listPiCatalog,
+} from "./runtime/pi/models/pi-models.js";
 
 /** The catalog's existing connection kinds; stored secrets use api_key/openai_compatible. */
 export type ModelProviderConnectionType = "oauth" | "api-key";
@@ -22,7 +32,7 @@ export function modelProviderPolicy(
 /** Empty means unrestricted. Validate against connection methods actually offered by the app. */
 function parseModelProviderPolicy(value: string | undefined): ReadonlySet<string> | undefined {
   if (!value?.trim()) return undefined;
-  const catalog = listPiCatalog();
+  const catalog = [...listPiCatalog(), ...bundledDecisionTargets()];
   const allowed = new Set<string>();
   for (const raw of value.split(",")) {
     const entry = raw.trim();
@@ -34,7 +44,9 @@ function parseModelProviderPolicy(value: string | undefined): ReadonlySet<string
         (model) =>
           model.provider === provider &&
           (type === "oauth"
-            ? Boolean(model.signIn) && (model.auth === "oauth" || model.auth === "both")
+            ? "signIn" in model &&
+              Boolean(model.signIn) &&
+              (model.auth === "oauth" || model.auth === "both")
             : type === "api-key" && (model.auth === "api-key" || model.auth === "both")),
       );
     if (!known)
@@ -105,4 +117,73 @@ export function allowedModelProviderCatalog<T extends ModelCatalogEntry>(
       },
     ];
   });
+}
+
+const modelAuthIndex = new WeakMap<
+  ReturnType<typeof bundledPiCatalog>,
+  Map<string, ModelCatalogEntry["auth"]>
+>();
+function compiledModelAuth(provider: string, id: string) {
+  const catalog = bundledPiCatalog();
+  let index = modelAuthIndex.get(catalog);
+  if (!index) {
+    index = new Map();
+    for (const entry of [...bundledDecisionTargets(), ...catalog]) {
+      index.set(`${entry.provider}/${entry.id}`, entry.auth);
+    }
+    modelAuthIndex.set(catalog, index);
+  }
+  return index.get(`${provider}/${id}`);
+}
+
+/** These checks apply to the final provider and its actual authentication method. */
+export function koalaTargetDenial(
+  providerId: string,
+  model: string,
+  method: ModelProviderConnectionType,
+  endpoint?: string,
+) {
+  const provider = canonicalPiProviderId(providerId);
+  const ids = (process.env.KOALA_MODEL_IDS ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+  if (ids.length && !ids.includes(model)) return "ID escluso";
+  const allowed = modelProviderPolicy();
+  if (provider === "local" && localModelIds().includes(model)) {
+    const configured = localBaseUrl();
+    if (endpoint !== undefined && endpoint !== configured)
+      return "destinatario locale non configurato";
+    if (method !== "api-key") return "fornitore o metodo non ammesso";
+    if (koalaLoopback(configured) || allowed?.has("local:api-key")) return;
+    return "destinatario locale non ammesso";
+  }
+  const auth = compiledModelAuth(provider, model);
+  if (!auth) return "fuori catalogo";
+  if ((auth !== "both" && auth !== method) || !allowed?.has(`${provider}:${method}`))
+    return "fornitore o metodo non ammesso";
+  if (endpoint && !isCatalogProviderBaseUrl(provider, endpoint))
+    return "destinatario fuori catalogo";
+}
+
+export function koalaAllowedModels() {
+  const entries = [
+    ...bundledPiCatalog(),
+    ...bundledDecisionTargets(),
+    ...localModelIds().map((id) => ({ provider: "local", id })),
+  ];
+  return entries.filter(
+    ({ provider, id }) =>
+      !koalaTargetDenial(provider, id, "oauth") || !koalaTargetDenial(provider, id, "api-key"),
+  );
+}
+
+export function koalaModelFailureMessage(
+  provider: string | null | undefined,
+  id: string | null | undefined,
+  reason: string,
+) {
+  const alternatives = koalaAllowedModels().map((entry) => `${entry.provider}/${entry.id}`);
+  const model = provider && id ? `${provider}/${id}` : "nessun modello selezionato";
+  return `Modello indisponibile (${model}). ${reason}\nModelli ammessi: ${alternatives.join(", ") || "nessuno"}. Scegli il modello nelle impostazioni.`;
 }

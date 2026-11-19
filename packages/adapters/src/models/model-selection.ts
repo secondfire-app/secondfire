@@ -179,8 +179,11 @@ export class UnavailableModelForAuthError extends Error {
   }
 }
 
-/** A saved model connection's secret was removed after it was chosen. */
-export class ModelConnectionGoneError extends Error {
+/**
+ * A saved model connection's secret was removed after it was chosen. Koala: still an unusable
+ * model for the turn (no silent fallback), while Auto Review reports it as a lost connection.
+ */
+export class ModelConnectionGoneError extends UnavailableModelForAuthError {
   constructor(message: string) {
     super(message);
     this.name = "ModelConnectionGoneError";

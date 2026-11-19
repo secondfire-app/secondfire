@@ -10,6 +10,8 @@ import { MediaGenerationError } from "@rakazo/adapter-kit";
 import { ATTACHMENT_MAX_BYTES } from "@rakazo/contracts";
 import { deadlineSignal, ResponseTooLargeError } from "@rakazo/core";
 import { z } from "zod";
+import type { KoalaModelGateway } from "../koala-model-gateway.js";
+import { requireKoalaGateway } from "../koala-model-gateway.js";
 import type { ResolveHostname } from "../web/web-ssrf.js";
 import { fetchSafeWebBytes } from "../web/web-ssrf.js";
 import { FAKE_VIDEO_BASE64 } from "./fake-media-assets.js";
@@ -72,6 +74,7 @@ export class FalMediaGenerationProvider implements MediaGenerationProvider {
     private readonly options: {
       apiKey: string;
       baseUrl?: string;
+      gateway?: KoalaModelGateway;
       imageModel?: string;
       videoModel?: string;
       fetch?: typeof fetch;
@@ -146,12 +149,25 @@ export class FalMediaGenerationProvider implements MediaGenerationProvider {
     const parsed = mediaPromptSchema.safeParse(input);
     if (!parsed.success) throw new MediaGenerationError("invalid_input");
     const job = queueJob.safeParse(
-      await this.request(`${this.baseUrl}/${model}`, context, {
-        prompt: parsed.data.prompt,
-        ...(video
-          ? { num_frames: 65, frames_per_second: 16, resolution: "480p" }
-          : { num_images: 1, image_size: "square", output_format: "png" }),
-      }),
+      await requireKoalaGateway(this.options.gateway).call(
+        {
+          userId: context.userId,
+          spaceId: context.spaceId,
+          botId: context.botId,
+          provider: this.id,
+          model,
+          method: "api-key",
+          endpoint: this.baseUrl,
+          purpose: video ? "generazione video" : "generazione immagine",
+        },
+        () =>
+          this.request(`${this.baseUrl}/${model}`, context, {
+            prompt: parsed.data.prompt,
+            ...(video
+              ? { num_frames: 65, frames_per_second: 16, resolution: "480p" }
+              : { num_images: 1, image_size: "square", output_format: "png" }),
+          }),
+      ),
     );
     if (!job.success) throw new MediaGenerationError("provider_failure");
     return JSON.stringify({

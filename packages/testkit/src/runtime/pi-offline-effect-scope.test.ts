@@ -5,7 +5,7 @@ import {
   runScopedToolExecutionId,
 } from "../../../adapters/src/runs/lifecycle/run-effects.js";
 import { builtinAgentTools } from "../../../adapters/src/tools/builtin.tool-definition.js";
-import { startModelEmulator } from "../model-emulator.js";
+import { emuModelGateway, startModelEmulator } from "../model-emulator.js";
 
 it("isolates independent subagent effects with identical wire IDs and reconciles a retry", async () => {
   const write = (content: string) => ({
@@ -75,7 +75,7 @@ it("isolates independent subagent effects with identical wire IDs and reconciles
   } as unknown as Parameters<typeof recordEffect>[0];
   const writes: string[] = [];
   const ids: string[] = [];
-  const runtime = new PiAgentRuntime();
+  const runtime = new PiAgentRuntime({ gateway: emuModelGateway });
   try {
     for (const id of ["main", "child-a", "child-a", "child-b"]) {
       const current = { ...run, id };

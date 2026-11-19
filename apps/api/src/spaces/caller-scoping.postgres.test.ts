@@ -53,6 +53,7 @@ describePostgres("caller and tenant scoping (PostgreSQL)", () => {
   };
 
   beforeAll(async () => {
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "openrouter:api-key,openai-codex:oauth");
     runtime = createDb(process.env.DATABASE_URL!);
     const ownerUrl = process.env.DATABASE_MIGRATION_URL;
     if (!ownerUrl || ownerUrl === process.env.DATABASE_URL)
@@ -81,6 +82,7 @@ describePostgres("caller and tenant scoping (PostgreSQL)", () => {
   });
 
   afterAll(async () => {
+    vi.unstubAllEnvs();
     await system.organization.deleteMany({
       where: { OR: [{ id: organizationId }, { members: { some: { userId: userA } } }] },
     });
@@ -138,7 +140,7 @@ describePostgres("caller and tenant scoping (PostgreSQL)", () => {
 
     it.each([
       ["openai-compatible", CUSTOM_MODEL],
-      ["openai-codex", "gpt-5.5"],
+      ["openai-codex", "gpt-6-astra"],
     ])("decrypts only the caller's account secret for %s", async (provider, modelId) => {
       const target = await bot(shared, userA, { modelProvider: provider, modelId });
       const credential = await system.userModelCredential.create({
@@ -151,11 +153,23 @@ describePostgres("caller and tenant scoping (PostgreSQL)", () => {
       });
       const configured = () => {
         const load = vi.fn(async (_ciphertext: string, _ref?: string) =>
-          JSON.stringify({
-            kind: "openai_compatible",
-            baseUrl: "http://127.0.0.1:9/v1",
-            visionModelIds: [CUSTOM_MODEL],
-          }),
+          JSON.stringify(
+            provider === "openai-codex"
+              ? {
+                  kind: "oauth",
+                  credential: {
+                    type: "oauth",
+                    access: "fixture-access",
+                    refresh: "fixture-refresh",
+                    expires: Date.now() + 60_000,
+                  },
+                }
+              : {
+                  kind: "openai_compatible",
+                  baseUrl: "http://127.0.0.1:9/v1",
+                  visionModelIds: [CUSTOM_MODEL],
+                },
+          ),
         );
         return {
           load,
@@ -182,7 +196,7 @@ describePostgres("caller and tenant scoping (PostgreSQL)", () => {
       const ownSecret = credential.secretId;
       const own = await decryptedWith(ownSecret);
       expect(own.refs).toContain(ownSecret);
-      if (provider === "openai-compatible") expect(own.outcome).toBe("admitted");
+      expect(own.outcome).toBe(provider === "openai-codex" ? "admitted" : "refused");
 
       for (const foreign of [
         await secret(userB, null),
@@ -191,7 +205,7 @@ describePostgres("caller and tenant scoping (PostgreSQL)", () => {
       ]) {
         const read = await decryptedWith(foreign.id);
         expect(read.refs).not.toContain(foreign.id);
-        if (provider === "openai-compatible") expect(read.outcome).toBe("refused");
+        expect(read.outcome).toBe("refused");
       }
     });
   });

@@ -909,8 +909,8 @@ msgid "{toolCount, plural, one {# tool} other {# tools}}"
 msgstr "{toolCount, plural, one {# narzędzie} few {# narzędzia} many {# narzędzi} other {# narzędzia}}"
 
 #: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "{unavailableModel} is no longer available: you now use the default."
-msgstr "{unavailableModel} nie jest już dostępny: teraz używasz modelu domyślnego."
+msgid "{unavailableModel} is unavailable. Choose a model to continue."
+msgstr "Model {unavailableModel} jest niedostępny. Wybierz model, aby kontynuować."
 
 #: apps/mobile/app/(settings)/account.tsx
 msgid "{used}% used"
@@ -14514,6 +14514,102 @@ msgstr "Próba nieudana, <0/>"
 #: apps/web/src/lib/models/model-connection-preflight.ts
 msgid "Try the test again."
 msgstr "Ponów test."
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Practices"
+msgstr "Sprawy"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Consultant"
+msgstr "Konsultant"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Guest"
+msgstr "Gość"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Company person"
+msgstr "Osoba z firmy"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "A practice belongs to one client. Only the people assigned to it, the owner and the administrators see it. Guests and consultants see it only when invited."
+msgstr "Sprawa należy do jednego klienta. Widzą ją tylko przypisane osoby, właściciel i administratorzy. Goście i konsultanci widzą ją tylko po zaproszeniu."
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Show archived practices"
+msgstr "Pokaż zarchiwizowane sprawy"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Could not load practices."
+msgstr "Nie udało się wczytać spraw."
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "No practices yet."
+msgstr "Nie ma jeszcze spraw."
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "New practice"
+msgstr "Nowa sprawa"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Practice opened"
+msgstr "Sprawa otwarta"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Could not open the practice."
+msgstr "Nie udało się otworzyć sprawy."
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Client"
+msgstr "Klient"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Practice title"
+msgstr "Tytuł sprawy"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Open practice"
+msgstr "Otwórz sprawę"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Could not update the practice."
+msgstr "Nie udało się zaktualizować sprawy."
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "People on this practice"
+msgstr "Osoby w tej sprawie"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Person removed from the practice"
+msgstr "Osoba usunięta ze sprawy"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Practice reopened"
+msgstr "Sprawa ponownie otwarta"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Practice archived"
+msgstr "Sprawa zarchiwizowana"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Person to add"
+msgstr "Osoba do dodania"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Choose a person"
+msgstr "Wybierz osobę"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Person assigned"
+msgstr "Osoba przypisana"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Invitation added"
+msgstr "Zaproszenie dodane"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Assign"
+msgstr "Przypisz"
 
 #: apps/web/src/pages/shell/koala-check-row.tsx
 msgid "Trying"

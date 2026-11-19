@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import type { JobPublisher, JobWorkerHost } from "@rakazo/adapter-kit";
-import { unwrapEnvFromKeyManager } from "@rakazo/adapters";
+import { koalaGateway, unwrapEnvFromKeyManager } from "@rakazo/adapters";
 import { configuredMeetingMedia } from "@rakazo/adapters/meeting-media";
 import { loadRootEnv } from "@rakazo/core/node/load-root-env";
 import { stopOnShutdownSignals } from "@rakazo/core/node/shutdown-signals";
@@ -82,13 +82,12 @@ import {
   createThreadEvents,
   databaseCapacityBackoffMs,
   databaseOutage,
-  describeRowSecurity,
   installAuditEventStore,
   installSecurityEventStore,
   observeThreadChanges,
   parsePositiveInteger,
   pushSessionExpiresAt,
-  rowSecurityWarning,
+  requireRuntimeDatabaseAccess,
   runAsSystem,
   timeZoneWarning,
   verifyContentKeys,
@@ -120,8 +119,13 @@ async function main() {
   });
   const { pool } = created;
   let { prisma } = created;
-  const rowSecurity = rowSecurityWarning(await describeRowSecurity(prisma));
-  if (rowSecurity) logger.warn(rowSecurity);
+  try {
+    const keyWarning = await requireRuntimeDatabaseAccess(prisma);
+    if (keyWarning) logger.warn(keyWarning);
+  } catch (error) {
+    await created.pool?.end();
+    throw error;
+  }
   const timeZone = await bestEffort("database time zone check", timeZoneWarning(prisma));
   if (timeZone) logger.warn(timeZone);
   // Set once push delivery is configured below; thread changes before then have no cards.
@@ -160,7 +164,10 @@ async function main() {
   const runtime =
     process.env.AGENT_RUNTIME === "scripted"
       ? new ScriptedAgentRuntime()
-      : new PiAgentRuntime({ sessionRoot: resolvePiSessionRoot(env.dataDir) });
+      : new PiAgentRuntime({
+          gateway: koalaGateway(prisma),
+          sessionRoot: resolvePiSessionRoot(env.dataDir),
+        });
   const sandboxProvider = resolveSandboxProvider(process.env);
   const sandboxOptions = sandboxProviderOptionsFromEnv(process.env);
   // Never poll inbound here: Telegram allows a single getUpdates consumer,
@@ -223,7 +230,7 @@ async function main() {
   const cloudAgent = createCloudAgentConnection();
   const paymentWallet = await createPaymentWalletProvider();
   // One instance: the executor submits videos and background polls finish them.
-  const mediaGeneration = createMediaGenerationProvider();
+  const mediaGeneration = createMediaGenerationProvider(process.env, koalaGateway(prisma));
   // Shared with the reconciler so a stuck wait uses the same push path as a finish notice.
   const pushTokens = new PrismaPushTokenStore(prisma, env.encryptionKey);
   const notifications = new ExpoPushProvider(pushTokens, {

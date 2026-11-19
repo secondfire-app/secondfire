@@ -174,9 +174,10 @@ An app login without a password in `DATABASE_URL` has no key, and `pnpm db:migra
 graphile-worker turns on row-level security for them, and `pnpm db:migrate` adds a policy that
 gives the app login every row.
 
-With only `DATABASE_URL` set, migrations and the app share one login. Everything keeps working,
-but `pnpm db:migrate`, the API and the worker warn that row-level security is not enforced. To fix
-this, set `DATABASE_MIGRATION_URL` to the owner and `DATABASE_URL` to a new login.
+If the migrator only receives `DATABASE_URL`, it uses that login for migrations.
+The API and worker refuse to start with an owner, a superuser, a login with BYPASSRLS or the
+migration login. Give the migration service the owner URL in `DATABASE_MIGRATION_URL` and configure
+`DATABASE_URL` for a separate, restricted login that belongs to `rakazo_app`.
 
 Run `pg_dump` as the owner. The app login would only dump rows it is allowed to see.
 

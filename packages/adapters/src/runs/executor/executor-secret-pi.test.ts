@@ -1,6 +1,7 @@
 import type { ConnectorTool } from "@rakazo/adapter-kit";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { isToolPauseResult } from "../../approvals/approval-effect.js";
+import { protocolFixtureGateway } from "../../koala-protocol.test-support.js";
 import { secretPausedToolResult } from "../../secrets/run-secret.js";
 
 const fakeAgentState = vi.hoisted(() => ({
@@ -109,7 +110,7 @@ describe("Pi secret pause", () => {
 
   it("does not emit the finished-work fallback after a secret pause", async () => {
     const executeTool = vi.fn(async () => secretPausedToolResult());
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const texts: string[] = [];
     const progress: string[] = [];
 

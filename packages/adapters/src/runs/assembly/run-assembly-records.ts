@@ -319,7 +319,7 @@ export async function loadRunRecords(
           run,
           modelChoice.modelProvider,
           modelChoice.modelId,
-          { ignoreDisabled: true, credentialId: modelChoice.credentialId },
+          { credentialId: modelChoice.credentialId },
         )))
       : null;
   return {

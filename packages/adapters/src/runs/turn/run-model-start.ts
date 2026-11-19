@@ -90,6 +90,7 @@ export async function startRunModel(
     credential: Awaited<ReturnType<typeof resolveConnectedModelKey>>["credential"];
     thinkingLevel: AgentRunRequest["model"]["thinkingLevel"];
     connectionId?: string;
+    unavailableReason?: string;
   },
   pinned: Awaited<ReturnType<typeof restoreComputerModels>>["main"] | undefined,
   backups: ReturnType<typeof runModelBackups>,
@@ -99,8 +100,9 @@ export async function startRunModel(
     (await modelCreditBillingEnabled(deps)) && !(await memberHasModelAccess(deps.prisma, run));
   let start: Awaited<ReturnType<typeof backups.startOnBackup>>;
   let primaryFailure = { message: MISSING_MODEL_RUN_ERROR, accountFailure: true };
-  let retryPrimary: unknown;
-  if (selected.provider && selected.id) {
+  if (selected.unavailableReason) {
+    primaryFailure = { message: selected.unavailableReason, accountFailure: true };
+  } else if (selected.provider && selected.id) {
     if (await modelAccessDenied()) {
       return { failure: { message: MODEL_ACCESS_REQUIRED_RUN_ERROR, accountFailure: true } };
     }
@@ -148,14 +150,12 @@ export async function startRunModel(
         accountFailure:
           error instanceof HostedModelCreditsRequiredError || isRetiredModelCredentialError(error),
       };
-      if (!terminal) retryPrimary = error;
     }
   } else if (await modelAccessDenied()) {
     return { failure: { message: MISSING_MODEL_RUN_ERROR, accountFailure: true } };
   }
   start ??= await backups.startOnBackup();
   if (!start) {
-    if (retryPrimary) throw retryPrimary;
     return { failure: primaryFailure };
   }
   return { start };

@@ -656,7 +656,7 @@ describe("recent turn images follow model vision", () => {
     vi.stubEnv("OPENROUTER_API_KEY", "fake-deployment-key");
     try {
       await expect(resolve(backup.provider, backup.modelId)).rejects.toThrow(
-        "Backup model credential is no longer available",
+        "La connessione salvata per questo modello non è più disponibile.",
       );
       expect(prisma.userModelPreference.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -705,7 +705,7 @@ describe("recent turn images follow model vision", () => {
       "Backup model is not selected",
     );
     await expect(resolve(backup.provider, backup.modelId, "work-credential")).rejects.toThrow(
-      "Backup model credential is no longer available",
+      "La connessione salvata per questo modello non è più disponibile.",
     );
     expect(prisma.userModelCredential.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({

@@ -72,10 +72,12 @@ describe("connection.cleanup", () => {
   it("fails while the provider refuses the cancel, so the queue retries until it is gone", async () => {
     const cancelAuthorizationRequest = vi
       .fn(async () => {
+        // Background work: no practice is in its assignment, so it sees none (memoria fase 2).
         expect(currentDbContext()).toEqual({
           kind: "tenant",
           spaceId: "space-1",
           userId: "user-1",
+          workPractices: [],
         });
       })
       .mockRejectedValueOnce(new Error("provider unavailable"));

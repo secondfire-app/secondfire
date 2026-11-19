@@ -22,6 +22,7 @@ import {
   createDb,
   exportContent,
   migrateContent,
+  migrateKoalaContent,
   rewrapSpaceKeys,
   rotateSpaceDataKeys,
   runAsSystem,
@@ -36,6 +37,7 @@ await unwrapEnvFromKeyManager();
 const USAGE = `Usage: content-encryption <command> [--dry-run]
   status               Rows and artifacts still in plaintext, vault items under an older
                        key version, keys per master key
+  migrate-koala        Encrypt only Koala work text, with counts per table
   migrate              Encrypt existing content, upgrade legacy credentials, move
                        vault values to the content keys and MCP server arguments
                        into their encrypted credentials
@@ -49,7 +51,7 @@ const USAGE = `Usage: content-encryption <command> [--dry-run]
   export [--space <id>] [--thread <id>] [--bot <id>] [--output <file>]
                        Write decrypted threads, messages and memory as JSON lines`;
 
-const COMMANDS = ["status", "migrate", "rotate", "reencrypt", "decrypt", "export"];
+const COMMANDS = ["status", "migrate-koala", "migrate", "rotate", "reencrypt", "decrypt", "export"];
 const EXPORT_OPTIONS = ["space", "thread", "bot", "output"] as const;
 
 function parseCommand() {
@@ -94,7 +96,7 @@ if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required");
 
 // Encrypting commands seal content whatever CONTENT_ENCRYPTION says; the rest
 // only read, or write plaintext back.
-const encrypting = ["migrate", "rotate", "reencrypt"].includes(command);
+const encrypting = ["migrate-koala", "migrate", "rotate", "reencrypt"].includes(command);
 const { prisma, pool, contentKeys } = createDb(process.env.DATABASE_URL, {
   applicationName: "rakazo-content-encryption",
   keyProvider: contentKeyProviderFromEnv(),
@@ -226,6 +228,17 @@ async function moveMcpArgs() {
 // Reads or rewrites every tenant's content, so it runs across Spaces.
 try {
   await runAsSystem("content encryption maintenance", async () => {
+    if (command === "migrate-koala") {
+      for (const row of await migrateKoalaContent(prisma, {
+        mode: "encrypt",
+        dryRun,
+        signal: controller.signal,
+      }))
+        write(
+          `${row.table}: ${row.updated} of ${row.scanned} ${dryRun ? "to rewrite" : "rewritten"}`,
+        );
+      return;
+    }
     if (command === "status") {
       const status = await contentEncryptionStatus(prisma);
       for (const table of status.tables)

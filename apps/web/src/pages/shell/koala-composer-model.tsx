@@ -305,6 +305,10 @@ export function ComposerModelPickerView({
     : "";
   const agentName = activeName ?? "";
   const unavailableModel = value?.unavailableModel;
+  const unavailableChoice = value?.unavailableChoice?.name;
+  const choiceNotice = (unavailableModel: string) =>
+    t`${unavailableModel} is unavailable. Choose a model to continue.`;
+  const unavailableChoiceMessage = unavailableChoice ? choiceNotice(unavailableChoice) : null;
   const contents = (
     <>
       {error ? (
@@ -313,7 +317,7 @@ export function ComposerModelPickerView({
         </p>
       ) : null}
       {unavailableModel && empty ? (
-        <p className="px-4 pt-3 text-label text-muted-foreground">{t`${unavailableModel} is no longer available: you now use the default.`}</p>
+        <p className="px-4 pt-3 text-label text-muted-foreground">{t`${unavailableModel} is unavailable. Choose a model to continue.`}</p>
       ) : null}
       {empty ? (
         <div data-koala-model-empty="" className="p-4">
@@ -335,10 +339,10 @@ export function ComposerModelPickerView({
             value.connections.some((connection) =>
               connection.models.some((model) => sameModel(value.choice, model)),
             ) ? (
-              <p className="mt-2">{t`Unavailable right now: using the default`}</p>
+              <p className="mt-2">{unavailableChoiceMessage}</p>
             ) : null}
             {unavailableModel ? (
-              <p className="mt-2">{t`${unavailableModel} is no longer available: you now use the default.`}</p>
+              <p className="mt-2">{t`${unavailableModel} is unavailable. Choose a model to continue.`}</p>
             ) : null}
           </div>
           <div
@@ -406,7 +410,9 @@ export function ComposerModelPickerView({
               >
                 <span className="min-w-0 flex-1">
                   <span className="block text-body">{value.unavailableChoice.name}</span>
-                  <span className="block text-label text-muted-foreground">{t`Unavailable right now: using the default`}</span>
+                  <span className="block text-label text-muted-foreground">
+                    {unavailableChoiceMessage}
+                  </span>
                 </span>
                 <Check size={16} />
               </button>
@@ -522,7 +528,7 @@ function KoalaGoneModelLine({ unavailableModel }: { unavailableModel: string }) 
   const { t } = useLingui();
   return (
     <span className="block" role="status">
-      {t`${unavailableModel} is no longer available: you now use the default.`}
+      {t`${unavailableModel} is unavailable. Choose a model to continue.`}
     </span>
   );
 }

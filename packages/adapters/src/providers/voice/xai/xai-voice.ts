@@ -86,6 +86,7 @@ export class XaiVoiceProvider implements VoiceProvider {
     const signal = deadlineSignal(60_000, request.signal ?? context.signal);
     const res = await fetch(`${API}/tts`, {
       method: "POST",
+      redirect: "error",
       headers: {
         authorization: `Bearer ${request.apiKey}`,
         "content-type": "application/json",
@@ -128,6 +129,7 @@ export class XaiVoiceProvider implements VoiceProvider {
     );
     const res = await fetch(`${API}/stt`, {
       method: "POST",
+      redirect: "error",
       headers: { authorization: `Bearer ${request.apiKey}` },
       body: form,
       signal: deadlineSignal(60_000, request.signal ?? context.signal),

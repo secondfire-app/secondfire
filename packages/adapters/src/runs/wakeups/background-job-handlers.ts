@@ -20,7 +20,7 @@ import {
   SandboxUnresponsiveError,
 } from "@rakazo/adapter-kit";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { runAsSystem, runAsTenant } from "@rakazo/db";
+import { koalaWorkPractices, runAsSystem, runAsTenant } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { expireApprovalCard } from "../../approvals/approval-expiry.js";
 import { expireTaughtSkillTeaching } from "../../bots/teaching-session.js";
@@ -67,6 +67,10 @@ type Tenant = { spaceId: string; userId: string };
  * as that row's tenant, so row-level security keeps it, and every tool it runs, in
  * the owner's Space even where a query forgets to filter. Normally the owner comes from one
  * narrow system read. Server-created cleanup intent can capture that tenant before deletion.
+ *
+ * Koala fork: background work is never a person's own request. It sees only the practices
+ * (pratiche) `practices` gives it: for agent work those of its chat or routine, or of the run
+ * that delegated it; for every other job none.
  */
 function asOwner<Key, P extends Key>(
   owner: (payload: Key) => Promise<Tenant | null>,
@@ -75,12 +79,17 @@ function asOwner<Key, P extends Key>(
     execution: BackgroundJobExecution | undefined,
     tenant: Tenant,
   ) => Promise<void>,
+  practices: (payload: NoInfer<P>) => Promise<string[]> = async () => [],
 ): (payload: P, execution?: BackgroundJobExecution) => Promise<void> {
   return async (payload, execution) => {
     const tenant = await runAsSystem("find the tenant a background job acts for", () =>
       owner(payload),
     );
-    if (tenant) await runAsTenant(tenant, () => handler(payload, execution, tenant));
+    if (!tenant) return;
+    const workPractices = await practices(payload);
+    await runAsTenant({ spaceId: tenant.spaceId, userId: tenant.userId, workPractices }, () =>
+      handler(payload, execution, tenant),
+    );
   };
 }
 
@@ -145,6 +154,9 @@ export function createBackgroundJobHandlers(deps: {
         select: { run: { select: OWNER } },
       })
     )?.run ?? null;
+  const runPractices = ({ runId }: { runId: string }) => koalaWorkPractices(deps.prisma, { runId });
+  const routinePractices = ({ routineId }: { routineId: string }) =>
+    koalaWorkPractices(deps.prisma, { routineId });
   const updatedComputer = async ({ updateId }: { updateId: string }) =>
     (
       await deps.prisma.computerUpdate.findUnique({
@@ -154,21 +166,25 @@ export function createBackgroundJobHandlers(deps: {
     )?.computer ?? null;
 
   return {
-    "run.continue": asOwner(run, async (payload, execution, { spaceId }) => {
-      try {
-        if (execution)
-          await deps.executor.continueRun(payload.runId, deps.workerId, execution.onRunStarted);
-        else await deps.executor.continueRun(payload.runId, deps.workerId);
-      } finally {
-        // Whatever this turn did to its run (waited, paused, requeued, ended), apps read it again.
-        await deps.events.publishSpaceChange?.(spaceId, "runs");
-      }
-      // The process that ran the turn sends what it said straight away. An ended run's reply
-      // job, scheduled with its status, covers a failure here; it never fails the run.
-      await delivery?.deliverRun(payload.runId).catch((error) => {
-        delivery.reportFailure("messaging reply delivery error", error);
-      });
-    }),
+    "run.continue": asOwner(
+      run,
+      async (payload, execution, { spaceId }) => {
+        try {
+          if (execution)
+            await deps.executor.continueRun(payload.runId, deps.workerId, execution.onRunStarted);
+          else await deps.executor.continueRun(payload.runId, deps.workerId);
+        } finally {
+          // Whatever this turn did to its run (waited, paused, requeued, ended), apps read it again.
+          await deps.events.publishSpaceChange?.(spaceId, "runs");
+        }
+        // The process that ran the turn sends what it said straight away. An ended run's reply
+        // job, scheduled with its status, covers a failure here; it never fails the run.
+        await delivery?.deliverRun(payload.runId).catch((error) => {
+          delivery.reportFailure("messaging reply delivery error", error);
+        });
+      },
+      runPractices,
+    ),
     "messaging.send": async ({ outboundId }, _execution, attempt) => {
       await delivery?.sendJob(outboundId, attempt);
     },
@@ -215,22 +231,30 @@ export function createBackgroundJobHandlers(deps: {
     "team_chat.ambient": async ({ conversationId }) => {
       await deps.teamChat?.ambientJob(conversationId);
     },
-    "routine.wakeup": asOwner(routine, async (payload, _execution, { spaceId }) => {
-      try {
-        await deps.executor.wakeRoutine(payload.routineId, payload.scheduledFor);
-      } finally {
-        // A wake moves the routine's next run, or pauses it, and may queue or coalesce runs.
-        await deps.events.publishSpaceChange?.(spaceId, "routines");
-        await deps.events.publishSpaceChange?.(spaceId, "runs");
-      }
-    }),
-    "routine.retry": asOwner(run, async (payload, _execution, { spaceId }) => {
-      try {
-        await deps.executor.retryRoutineRun(payload.runId);
-      } finally {
-        await deps.events.publishSpaceChange?.(spaceId, "runs");
-      }
-    }),
+    "routine.wakeup": asOwner(
+      routine,
+      async (payload, _execution, { spaceId }) => {
+        try {
+          await deps.executor.wakeRoutine(payload.routineId, payload.scheduledFor);
+        } finally {
+          // A wake moves the routine's next run, or pauses it, and may queue or coalesce runs.
+          await deps.events.publishSpaceChange?.(spaceId, "routines");
+          await deps.events.publishSpaceChange?.(spaceId, "runs");
+        }
+      },
+      routinePractices,
+    ),
+    "routine.retry": asOwner(
+      run,
+      async (payload, _execution, { spaceId }) => {
+        try {
+          await deps.executor.retryRoutineRun(payload.runId);
+        } finally {
+          await deps.events.publishSpaceChange?.(spaceId, "runs");
+        }
+      },
+      runPractices,
+    ),
     "computer.update": asOwner(updatedComputer, async ({ updateId }) => {
       await performComputerUpdate(deps, updateId);
     }),

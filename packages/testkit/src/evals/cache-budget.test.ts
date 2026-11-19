@@ -1,4 +1,5 @@
 import { expect, it, vi } from "vitest";
+import { protocolFixtureScope } from "../../../adapters/src/koala-protocol.test-support.js";
 import { observedPiStream } from "../../../adapters/src/runtime/pi/usage/pi-usage.js";
 import { SpendBudget } from "./measurement.js";
 
@@ -47,6 +48,8 @@ it("blocks an explicitly requested Anthropic one-hour write before HTTP when its
         budget.reserve(call.inputTokensEstimate, call.maxOutputTokens, call.cacheWriteRetention),
       afterCall,
     },
+    undefined,
+    { gatewayScope: protocolFixtureScope },
   );
   for await (const _event of stream) {
   }
@@ -131,6 +134,8 @@ async function anthropicUsage(cacheFields: Record<string, number> = {}, rawTotal
         budget.settleUsage(id, usage);
       },
     },
+    undefined,
+    { gatewayScope: protocolFixtureScope },
   );
   for await (const _event of stream) {
   }

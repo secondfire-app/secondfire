@@ -6,6 +6,7 @@ import type {
   AgentToolExecutionObserver,
 } from "@rakazo/adapter-kit";
 import { expect, it } from "vitest";
+import { protocolFixtureGateway } from "../../../koala-protocol.test-support.js";
 import { PiAgentRuntime } from "../pi-runtime.js";
 
 function chunk(delta: Record<string, unknown>, finishReason: string | null = null) {
@@ -64,7 +65,7 @@ it("marks the reply to a finished shell as a new assistant message", async () =>
   };
   const events: AgentRuntimeEvent[] = [];
   try {
-    for await (const event of new PiAgentRuntime().run(
+    for await (const event of new PiAgentRuntime({ gateway: protocolFixtureGateway }).run(
       {
         botId: "fixture-bot",
         threadId: "fixture-thread",
@@ -176,7 +177,7 @@ async function runWithShells(
     return { stdout: "", stderr: "", code: null, running: true };
   };
   const events: AgentRuntimeEvent[] = [];
-  for await (const event of new PiAgentRuntime().run(
+  for await (const event of new PiAgentRuntime({ gateway: protocolFixtureGateway }).run(
     {
       botId: "fixture-bot",
       threadId: "fixture-thread",

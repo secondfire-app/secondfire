@@ -18,6 +18,7 @@ import {
   withLease,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
+import { KoalaModelDeniedError, koalaGateway } from "../koala-model-gateway.js";
 import { wakeRun } from "../runs/wakeups/wake-run.js";
 import { cloudAgentWakePrompt } from "../runs/wakeups/wakes.prompt.js";
 import type { CloudAgentDeps } from "./cloud-agent-service.js";
@@ -58,6 +59,21 @@ async function reconcile(deps: CloudAgentDeps, agent: Polled, provider: CloudAge
     botId: agent.botId,
     signal: deadlineSignal(60_000, agent.lease.signal),
   };
+  // The emulator never leaves the process. Remote agents choose their model server-side.
+  const sendPrompt = <T>(send: () => Promise<T>) => {
+    const descriptor = provider.describe();
+    if (descriptor.capabilities.offline) return send();
+    return koalaGateway(deps.prisma).call(
+      {
+        ...context,
+        provider: descriptor.id,
+        model: "",
+        method: "api-key",
+        purpose: "aiutante remoto",
+      },
+      send,
+    );
+  };
   try {
     const [card, member, bot] = await Promise.all([
       deps.prisma.message.findFirst({
@@ -93,7 +109,9 @@ async function reconcile(deps: CloudAgentDeps, agent: Polled, provider: CloudAge
       if (!marked.count) return;
       const request = cloudAgentLaunchSchema.parse(agent.launchRequest);
       try {
-        const snapshot = await provider.launch({ ...request, idempotencyKey: agent.id }, context);
+        const snapshot = await sendPrompt(() =>
+          provider.launch({ ...request, idempotencyKey: agent.id }, context),
+        );
         await finishPoll(
           deps,
           agent,
@@ -177,10 +195,8 @@ async function reconcile(deps: CloudAgentDeps, agent: Polled, provider: CloudAge
         const marked = await fenced(deps, agent, { followupDispatchedAt: new Date(), latestRunId });
         if (!marked.count) return;
         try {
-          const snapshot = await provider.reply(
-            agent.remoteId,
-            cloudAgentPromptSchema.parse(agent.followup),
-            context,
+          const snapshot = await sendPrompt(() =>
+            provider.reply(agent.remoteId!, cloudAgentPromptSchema.parse(agent.followup), context),
           );
           if (!snapshot.latestRunId || snapshot.latestRunId === latestRunId)
             throw new Error("Cloud agent follow-up did not identify a new run");
@@ -210,6 +226,15 @@ async function reconcile(deps: CloudAgentDeps, agent: Polled, provider: CloudAge
     await finishPoll(deps, agent, snapshotData(snapshot));
   } catch (error) {
     if (agent.lease.signal.aborted) throw error;
+    if (error instanceof KoalaModelDeniedError) {
+      await finishPoll(deps, agent, {
+        status: "failed",
+        launchRequest: {},
+        followup: Prisma.DbNull,
+        followupDispatchedAt: null,
+      });
+      return;
+    }
     if (error instanceof CloudAgentRequestRejected && error.reason !== "invalid") {
       // The remote agent or run is gone. Polling it again can never succeed.
       await finishPoll(deps, agent, {

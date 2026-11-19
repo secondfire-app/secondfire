@@ -1,0 +1,343 @@
+import { randomUUID } from "node:crypto";
+import type { Api, Context, Model, Models, ModelsSimpleStreamOptions } from "@earendil-works/pi-ai";
+import { lazyStream } from "@earendil-works/pi-ai";
+import type { AgentUsage } from "@rakazo/adapter-kit";
+import type { PrismaClient } from "@rakazo/db";
+import { runAsSystem } from "@rakazo/db";
+import type { ModelProviderConnectionType } from "./model-provider-policy.js";
+import { koalaTargetDenial } from "./model-provider-policy.js";
+import { koalaLoopback, localBaseUrl } from "./runtime/pi/models/pi-local-provider-id.js";
+
+type Identity = { userId?: string; spaceId?: string; botId?: string };
+export type KoalaGatewayTarget = {
+  provider: string;
+  model: string;
+  method?: ModelProviderConnectionType;
+  requestedProvider?: string;
+  requestedModel?: string;
+  purpose: string;
+  toolName?: string;
+  endpoint?: string;
+  operation?: "transcription" | "synthesis" | "mcp" | "semantic";
+  memoryServer?: boolean;
+  operatorMemoryEndpoint?: boolean;
+  localProcess?: boolean;
+  operatorVoiceEndpoint?: boolean;
+};
+export interface KoalaGatewayCall extends Identity, KoalaGatewayTarget {}
+export type KoalaGatewayRule = (
+  call: Readonly<KoalaGatewayCall>,
+  dataClass: "non classificato",
+) => boolean;
+export const koalaUnclassifiedRule: KoalaGatewayRule = () => true;
+
+function denial(call: KoalaGatewayCall, rule?: KoalaGatewayRule): string | undefined {
+  if (!call.userId?.trim()) return "identità mancante";
+  if (!call.spaceId?.trim()) return "spazio mancante";
+  if (!rule) return "regola mancante";
+  if (!rule(call, "non classificato")) return "regola di classe";
+  if (call.operation === "semantic") return "modello non verificabile";
+  if (call.operation === "mcp") {
+    if (
+      call.memoryServer &&
+      !call.localProcess &&
+      !koalaLoopback(call.endpoint) &&
+      !call.operatorMemoryEndpoint
+    )
+      return "memoria remota non configurata dal gestore";
+    return;
+  }
+  if (call.operation === "synthesis") {
+    if (call.provider === "macos" && call.localProcess) return;
+    return call.model && call.operatorVoiceEndpoint
+      ? undefined
+      : "destinatario o modello vocale non configurato dal gestore";
+  }
+  if (!call.model || !call.provider) return "modello non verificabile";
+  if (call.operation === "transcription") {
+    return koalaLoopback(call.endpoint) || call.operatorVoiceEndpoint
+      ? undefined
+      : "destinatario vocale non configurato dal gestore";
+  }
+  if (!call.method) return "credenziale non disponibile";
+  return koalaTargetDenial(call.provider, call.model, call.method, call.endpoint);
+}
+
+// Database writes take typed metadata only. Provider errors, prompts, URLs and credentials never enter SQL.
+export type KoalaDecision = {
+  id: string;
+  userId: string | null;
+  spaceId: string | null;
+  botId: string | null;
+  toolName: string | null;
+  purpose: string;
+  destination: "locale" | "esterno";
+  requestedProvider: string;
+  requestedModel: string;
+  usedProvider: string | null;
+  usedModel: string | null;
+  excluded: { provider: string; model: string; reason: string }[];
+  reason: string | null;
+};
+type Usage = Pick<AgentUsage, "inputTokens" | "outputTokens" | "costUsd">;
+export type KoalaAuditStore = {
+  begin(record: KoalaDecision): Promise<void>;
+  end(
+    id: string,
+    outcome: "completed" | "failed",
+    elapsed: number,
+    usage?: Partial<Usage>,
+  ): Promise<void>;
+};
+
+export function koalaAuditStore(prisma: Pick<PrismaClient, "$executeRaw">): KoalaAuditStore {
+  return {
+    async begin(r) {
+      await runAsSystem(
+        "record model gate decision",
+        () => prisma.$executeRaw`
+        INSERT INTO koala_model_decisions (id,"userId","spaceId","botId",purpose,"toolName","dataClass",destination,
+          "requestedProvider","requestedModel","usedProvider","usedModel",excluded,outcome,reason,"durationMs")
+        VALUES (${r.id},${r.userId},${r.spaceId},${r.botId},${r.purpose},${r.toolName},'non classificato',${r.destination},
+          ${r.requestedProvider},${r.requestedModel},${r.usedProvider},${r.usedModel},${JSON.stringify(r.excluded)}::jsonb,
+          ${r.reason ? "denied" : "started"},${r.reason},${r.reason ? 0 : null}::bigint)`,
+      );
+    },
+    async end(id, outcome, elapsed, usage) {
+      await runAsSystem(
+        "finish model gate decision",
+        () => prisma.$executeRaw`
+        UPDATE koala_model_decisions SET outcome=${outcome},"durationMs"=${elapsed}::bigint,
+          "inputTokens"=${usage?.inputTokens ?? null}::bigint, "outputTokens"=${usage?.outputTokens ?? null}::bigint,
+          "costUsd"=${usage?.costUsd ?? null}::numeric WHERE id=${id} AND outcome='started'`,
+      );
+    },
+  };
+}
+
+export class KoalaModelDeniedError extends Error {}
+export class KoalaAuditUnavailable extends Error {
+  constructor(cause?: unknown) {
+    super("Koala Gateway: registro delle decisioni non disponibile.", { cause });
+  }
+}
+
+export class KoalaModelGateway {
+  constructor(
+    private readonly store: KoalaAuditStore,
+    private readonly rule?: KoalaGatewayRule,
+  ) {}
+  async begin(call: KoalaGatewayCall, preflight = false) {
+    const reason = denial(call, this.rule);
+    const id = randomUUID();
+    const started = performance.now();
+    const requestedProvider = call.requestedProvider ?? call.provider;
+    const requestedModel = call.requestedModel ?? call.model;
+    const excluded = reason
+      ? [{ provider: call.provider, model: call.model, reason }]
+      : requestedProvider !== call.provider || requestedModel !== call.model
+        ? [{ provider: requestedProvider, model: requestedModel, reason: "riserva configurata" }]
+        : [];
+    try {
+      await this.store.begin({
+        id,
+        userId: call.userId ?? null,
+        spaceId: call.spaceId ?? null,
+        botId: call.botId ?? null,
+        purpose: call.purpose,
+        toolName:
+          call.toolName && /^[a-zA-Z0-9_.-]{1,128}$/.test(call.toolName) ? call.toolName : null,
+        destination:
+          call.localProcess ||
+          koalaLoopback(call.endpoint ?? (call.provider === "local" ? localBaseUrl() : undefined))
+            ? "locale"
+            : "esterno",
+        requestedProvider,
+        requestedModel,
+        usedProvider: reason || preflight ? null : call.provider,
+        usedModel: reason || preflight ? null : call.model || null,
+        excluded,
+        reason: reason ?? null,
+      });
+    } catch (error) {
+      throw new KoalaAuditUnavailable(error);
+    }
+    if (reason) throw new KoalaModelDeniedError(`Koala Gateway: ${reason}.`);
+    return (outcome: "completed" | "failed", usage?: Partial<Usage>) =>
+      this.store.end(id, outcome, Math.round(performance.now() - started), usage);
+  }
+  async check(call: KoalaGatewayCall) {
+    const end = await this.begin(call, true);
+    await end("completed");
+  }
+  async call<T>(
+    call: KoalaGatewayCall,
+    send: () => Promise<T>,
+    metrics?: (result: T) => Partial<Usage> | undefined,
+  ) {
+    const end = await this.begin(call);
+    let result: T;
+    try {
+      result = await send();
+    } catch (error) {
+      await end("failed");
+      throw error;
+    }
+    await end("completed", metrics?.(result));
+    return result;
+  }
+}
+export function koalaGateway(prisma: Pick<PrismaClient, "$executeRaw">) {
+  return new KoalaModelGateway(koalaAuditStore(prisma), koalaUnclassifiedRule);
+}
+/** Preflights and the sender use the actual saved credential kind, including expired connections. */
+export function koalaCredentialTarget(
+  secret: import("./models/model-secret.js").StoredModelSecret | undefined,
+  personal: boolean,
+) {
+  if (!secret) return { method: personal ? undefined : ("api-key" as const) };
+  if (secret.kind === "oauth")
+    return { method: secret.reconnectRequired ? undefined : ("oauth" as const) };
+  return {
+    method: "api-key" as const,
+    endpoint: secret.kind === "openai_compatible" ? secret.baseUrl : undefined,
+  };
+}
+export function requireKoalaGateway(gateway?: KoalaModelGateway) {
+  if (!gateway) throw new KoalaAuditUnavailable();
+  return gateway;
+}
+
+/** A tool may declare inference in its MCP name, description or structured metadata. */
+export function koalaMcpOperation(tool: {
+  name: string;
+  description?: string;
+  _meta?: Record<string, unknown>;
+}) {
+  const semantic =
+    /(?:^|[^a-z])(?:embeddings?|embed|semantic[_ -](?:search|recall|index|retrieval)|ricerca[_ -]semantica|calcol[a-z]* (?:le )?impronte)(?:[^a-z]|$)/i;
+  return (
+    semantic.test(tool.name) ||
+    /semantic (?:search|recall|index|retrieval)|ricerca semantica/i.test(tool.description ?? "") ||
+    /(?:compute|generate|calculate|create|calcola|genera)\s+(?:text\s+|vector\s+|le\s+)?(?:embeddings?|impronte)/i.test(
+      tool.description ?? "",
+    ) ||
+    tool._meta?.embeddings === true ||
+    tool._meta?.semantic === true
+  );
+}
+export function koalaMcpCall<T>(
+  prisma: Pick<PrismaClient, "$executeRaw">,
+  actor: Identity,
+  target: {
+    tool: { name: string; description?: string; _meta?: Record<string, unknown> };
+    provider: string;
+    endpoint?: string;
+    localProcess?: boolean;
+    memoryServer: boolean;
+    operatorMemoryEndpoint: boolean;
+  },
+  send: () => Promise<T>,
+) {
+  return koalaGateway(prisma).call(
+    {
+      userId: actor.userId,
+      spaceId: actor.spaceId,
+      botId: actor.botId,
+      provider: target.provider,
+      model: "",
+      purpose: "strumento MCP",
+      toolName: target.tool.name,
+      endpoint: target.endpoint,
+      operation: koalaMcpOperation(target.tool) ? "semantic" : "mcp",
+      localProcess: target.localProcess,
+      memoryServer: target.memoryServer,
+      operatorMemoryEndpoint: target.operatorMemoryEndpoint,
+    },
+    send,
+  );
+}
+
+// SDK buffering and retries stay upstream. A result is delivered after the terminal audit write.
+export type PiGatewayScope = {
+  gateway?: KoalaModelGateway;
+  actor?: Identity;
+  purpose: string;
+  method: ModelProviderConnectionType;
+  requestedProvider?: string;
+  requestedModel?: string;
+};
+export function koalaPiStream(
+  scope: PiGatewayScope | undefined,
+  models: Models,
+  model: Model<Api>,
+  context: Context,
+  options?: ModelsSimpleStreamOptions,
+) {
+  return lazyStream(model, () => koalaPiSource(scope, models, model, context, options));
+}
+
+export async function koalaPiSource(
+  scope: PiGatewayScope | undefined,
+  models: Models,
+  model: Model<Api>,
+  context: Context,
+  options?: ModelsSimpleStreamOptions,
+) {
+  const end = await requireKoalaGateway(scope?.gateway).begin({
+    userId: scope?.actor?.userId,
+    spaceId: scope?.actor?.spaceId,
+    botId: scope?.actor?.botId,
+    purpose: scope?.purpose ?? "modello",
+    method: scope?.method ?? "api-key",
+    provider: model.provider,
+    model: model.id,
+    endpoint: model.baseUrl,
+    requestedProvider: scope?.requestedProvider,
+    requestedModel: scope?.requestedModel,
+  });
+  let inner: ReturnType<Models["streamSimple"]>;
+  try {
+    inner = models.streamSimple(model, context, options);
+  } catch (error) {
+    await end("failed");
+    throw error;
+  }
+  return {
+    async *[Symbol.asyncIterator]() {
+      let finished = false;
+      try {
+        for await (const event of inner) {
+          if (event.type === "done" || event.type === "error") {
+            const message = event.type === "done" ? event.message : event.error;
+            finished = true;
+            await end(event.type === "error" ? "failed" : "completed", {
+              inputTokens: message.usage?.input,
+              outputTokens: message.usage?.output,
+              costUsd: message.usage?.cost?.total,
+            });
+          }
+          yield event;
+        }
+      } finally {
+        if (!finished) await end("failed");
+      }
+    },
+    result: () => inner.result(),
+  };
+}
+
+export async function koalaDecisionRequest<T>(
+  gateway: KoalaModelGateway | undefined,
+  actor: Identity,
+  provider: string,
+  model: string,
+  operation: () => Promise<T>,
+  metrics: (result: T) => Partial<Usage> | undefined,
+) {
+  return requireKoalaGateway(gateway).call(
+    { ...actor, provider, model, method: "api-key", purpose: "permessi" },
+    operation,
+    metrics,
+  );
+}

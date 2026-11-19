@@ -332,6 +332,10 @@ async function finalReply(ctx: RunContext) {
         redactBlocks(completionBlocks, ctx.secrets),
         reply.publishedMidTurnUserMessage || runAllowsSilentEmpty(run.trigger),
       );
+  if (!ctx.state.handedOff && blocks.length) {
+    for (const note of reply.modelSwitches ?? [])
+      blocks.push({ kind: "text", text: redactSecrets(note, ctx.secrets) });
+  }
   const text = ctx.state.handedOff
     ? ""
     : redactSecrets(completionNotificationBody(silentReply.assembled, blocks), ctx.secrets);

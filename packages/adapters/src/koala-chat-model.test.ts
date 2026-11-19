@@ -238,7 +238,7 @@ describe("Koala personal chat model", () => {
     },
   );
   it.each([false, true])(
-    "falls back to the agent when the personal choice is unusable (connected %s)",
+    "retains the selected ID when the personal choice is unusable (connected %s)",
     async (connected) => {
       const deps = setup(
         [saved(connected ? { modelId: "retired-embedding-model" } : {})],
@@ -251,7 +251,7 @@ describe("Koala personal chat model", () => {
           groupId: null,
           fromUser: true,
         }),
-      ).toEqual(agentModel);
+      ).toMatchObject({ modelId: deps.rows[0]!.modelId, unavailableReason: expect.any(String) });
       expect(deps.table.updateMany).not.toHaveBeenCalled();
     },
   );
@@ -269,7 +269,7 @@ describe("Koala personal chat model", () => {
     vi.stubEnv("KOALA_MODEL_PROVIDERS", "google:api-key");
     await expect(validateChatModelChoice(setup(), scope, choice)).rejects.toThrow();
   });
-  it("keeps the agent default when a saved provider is no longer allowed", async () => {
+  it("stops on the saved provider when a saved provider is no longer allowed", async () => {
     vi.stubEnv("KOALA_MODEL_PROVIDERS", "anthropic:api-key");
     const deps = setup([saved()]);
     expect(
@@ -279,7 +279,7 @@ describe("Koala personal chat model", () => {
         groupId: null,
         fromUser: true,
       }),
-    ).toEqual(agentModel);
+    ).toMatchObject({ modelId: model.id, unavailableReason: expect.any(String) });
     expect(deps.table.updateMany).not.toHaveBeenCalled();
   });
   it("rejects effort unsupported by the selected model", async () => {
@@ -290,23 +290,17 @@ describe("Koala personal chat model", () => {
       validateChatModelChoice(setup(), scope, { ...choice, thinkingLevel: unsupported as "high" }),
     ).rejects.toThrow(/effort/i);
   });
-  it("clears an unavailable preference and retains one notice for the next menu", async () => {
+  it("preserves an unavailable choice while reading the menu", async () => {
     const deps = setup([saved()], false);
-    expect(
-      await resolveChatModelPreference(deps, { run, bot, groupId: null, fromUser: true }),
-    ).toEqual(bot);
-    expect(deps.table.updateMany).not.toHaveBeenCalled();
+    const before = { ...deps.rows[0] };
     const state = await readChatModelPreference(deps, scope, { botId: run.botId });
-    expect(deps.rows[0]).toMatchObject({
-      provider: null,
-      modelId: null,
-      thinkingLevel: null,
-      credentialId: null,
+    expect(state).toMatchObject({
+      choice: { modelId: model.id },
       unavailableModel: model.label,
+      available: false,
     });
-    expect(state.choice).toBeNull();
-    expect(state.unavailableModel).toBe(model.label);
-    expect(state.noticeId).toBeTruthy();
+    expect(deps.rows[0]).toEqual(before);
+    expect(deps.table.updateMany).not.toHaveBeenCalled();
   });
 });
 it("does not clear a preference on a temporary secret-store failure", async () => {
@@ -427,26 +421,11 @@ it("uses personal effort when the agent only specifies effort", async () => {
   });
   expect(result).toMatchObject({ modelId: model.id, thinkingLevel: "high" });
 });
-it("survives deletion during invalidation and retries a concurrent write at most once", async () => {
-  const removed = setup([saved()], false);
-  removed.table.updateMany.mockImplementation(async () => {
-    removed.rows.length = 0;
-    return { count: 0 };
-  });
-  await expect(
-    readChatModelPreference(removed, scope, { botId: run.botId }),
-  ).resolves.toMatchObject({ choice: null });
-  const racing = setup([saved()], false);
-  racing.table.updateMany.mockResolvedValue({ count: 0 });
-  racing.table.findFirst.mockImplementation(async () => {
-    if (racing.table.findFirst.mock.calls.length > 2)
-      throw new Error("unbounded preference retries");
-    return racing.rows[0]!;
-  });
-  await expect(readChatModelPreference(racing, scope, { botId: run.botId })).resolves.toMatchObject(
-    { choice: null },
-  );
-  expect(racing.table.findFirst).toHaveBeenCalledTimes(2);
+it("never overwrites a concurrent update on a menu read", async () => {
+  const deps = setup([saved()], false);
+  await readChatModelPreference(deps, scope, { botId: run.botId });
+  expect(deps.table.findFirst).toHaveBeenCalledTimes(1);
+  expect(deps.table.updateMany).not.toHaveBeenCalled();
 });
 it("loads a chosen credential and decrypts its secret only once for validation", async () => {
   const deps = setup();

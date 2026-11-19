@@ -96,6 +96,23 @@ describe("serializeOpenAiCompatibleVoiceSecret", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("requires the operator to select a synthesis model for the same recipient", () => {
+    const baseUrl = "http://127.0.0.1:19403";
+    const approved = { requireExplicitTtsModel: true };
+    const implicit = serializeAsOwner({ baseUrl });
+    const explicit = serializeAsOwner({ baseUrl, ttsModel: DEFAULT_COMPATIBLE_TTS_MODEL });
+    expect(openAiCompatibleVoiceServer(implicit, approved)).toBeUndefined();
+    expect(
+      openAiCompatibleVoiceServer(serializeAsOwner({ baseUrl }, explicit), approved)?.ttsModel,
+    ).toBe(DEFAULT_COMPATIBLE_TTS_MODEL);
+    expect(
+      openAiCompatibleVoiceServer(
+        serializeAsOwner({ baseUrl: "http://127.0.0.1:19404" }, explicit),
+        approved,
+      ),
+    ).toBeUndefined();
+  });
+
   it("adds /v1 and fills the Kokoro and Whisper model defaults", () => {
     expect(parseOpenAiCompatibleVoiceSecret(keyless)).toEqual({
       kind: "openai_compatible",

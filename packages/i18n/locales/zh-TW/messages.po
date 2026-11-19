@@ -910,8 +910,8 @@ msgid "{toolCount, plural, one {# tool} other {# tools}}"
 msgstr "{toolCount, plural, one {# 個工具} other {# 個工具}}"
 
 #: apps/web/src/pages/shell/koala-composer-model.tsx
-msgid "{unavailableModel} is no longer available: you now use the default."
-msgstr "{unavailableModel}已無法使用：現在使用預設模型。"
+msgid "{unavailableModel} is unavailable. Choose a model to continue."
+msgstr "{unavailableModel} 無法使用。請選擇模型以繼續。"
 
 #: apps/mobile/app/(settings)/account.tsx
 msgid "{used}% used"
@@ -14515,6 +14515,102 @@ msgstr "嘗試未成功，<0/>"
 #: apps/web/src/lib/models/model-connection-preflight.ts
 msgid "Try the test again."
 msgstr "請重試測試。"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Practices"
+msgstr "案件"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Consultant"
+msgstr "顧問"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Guest"
+msgstr "訪客"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Company person"
+msgstr "公司人員"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "A practice belongs to one client. Only the people assigned to it, the owner and the administrators see it. Guests and consultants see it only when invited."
+msgstr "一個案件屬於一位客戶。只有指派到該案件的人員、擁有者和管理員看得到。訪客和顧問只有受邀後才看得到。"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Show archived practices"
+msgstr "顯示已封存的案件"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Could not load practices."
+msgstr "無法載入案件。"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "No practices yet."
+msgstr "還沒有案件。"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "New practice"
+msgstr "新案件"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Practice opened"
+msgstr "案件已開啟"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Could not open the practice."
+msgstr "無法開啟案件。"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Client"
+msgstr "客戶"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Practice title"
+msgstr "案件標題"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Open practice"
+msgstr "開啟案件"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Could not update the practice."
+msgstr "無法更新案件。"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "People on this practice"
+msgstr "此案件的人員"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Person removed from the practice"
+msgstr "已將人員移出案件"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Practice reopened"
+msgstr "案件已重新開啟"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Practice archived"
+msgstr "案件已封存"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Person to add"
+msgstr "要新增的人員"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Choose a person"
+msgstr "選擇人員"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Person assigned"
+msgstr "人員已指派"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Invitation added"
+msgstr "邀請已新增"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Assign"
+msgstr "指派"
 
 #: apps/web/src/pages/shell/koala-check-row.tsx
 msgid "Trying"

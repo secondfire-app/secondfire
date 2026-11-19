@@ -7,6 +7,7 @@
     "./koala-use-test-support": "./src/koala-use.test-support.ts",
     "./koala-access-test-support": "./src/koala-access.test-support.ts",
     "./koala-access-fixtures-test-support": "./src/koala-access-fixtures.test-support.ts",
+    "./koala-practices-test-support": "./src/koala-practices.test-support.ts",
     ".": {
       "types": "./src/index.ts",
       "development": "./src/index.ts",

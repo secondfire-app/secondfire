@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import type {
   ChatModelOption,
   ChatModelTarget,
@@ -73,13 +72,12 @@ export async function validateChatModelChoice(
   return { ...model, thinkingLevel: choice.thinkingLevel ?? null };
 }
 
-/** Only menu reads may clear a removed connection or a forbidden provider. */
+/** Reading the menu preserves the choice until its owner explicitly changes it. */
 export async function readChatModelPreference(
   deps: ChatModelDeps,
   scope: ChatModelScope,
   target: ChatModelTarget,
   states?: ReadonlyMap<string, ChatConnectionState>,
-  retry = 0,
 ): Promise<{
   choice: ChatModelOption | null;
   available: boolean;
@@ -120,34 +118,7 @@ export async function readChatModelPreference(
   } catch (error) {
     logChatModelError(error);
   }
-  if (removed) {
-    const noticeId = randomUUID();
-    const unavailableModel = saved.name;
-    const updated = await deps.prisma.chatModelPreference.updateMany({
-      where: {
-        ...chatModelWhere(scope, target),
-        id: row.id,
-        provider: row.provider,
-        modelId: row.modelId,
-        credentialId: row.credentialId,
-        thinkingLevel: row.thinkingLevel,
-      },
-      data: {
-        provider: null,
-        modelId: null,
-        credentialId: null,
-        thinkingLevel: null,
-        modelName: null,
-        unavailableModel,
-        noticeId,
-      },
-    });
-    if (!updated.count)
-      return retry === 0
-        ? readChatModelPreference(deps, scope, target, states, 1)
-        : { ...empty, unavailableModel: null, noticeId: null };
-    return { choice: null, available: false, unavailableModel, noticeId };
-  }
+  if (removed) return { ...empty, choice: saved, available: false, unavailableModel: saved.name };
   const model = usableChatModel(state, saved, deps.catalog);
   return {
     ...empty,
@@ -179,35 +150,71 @@ export function chatRunUsesPreference(input: ChatRunModelInput) {
 export async function resolveChatModelPreference(
   deps: ChatModelDeps,
   input: ChatRunModelInput,
-): Promise<ModelChoice & { credentialId?: string; credential?: ModelCredential }> {
+): Promise<
+  ModelChoice & { credentialId?: string; credential?: ModelCredential; unavailableReason?: string }
+> {
   const original = runModelChoice(input.run, input.bot);
   if (!chatRunUsesPreference(input)) return original;
-  try {
-    const { run, groupId } = input;
-    const row = await deps.prisma.chatModelPreference.findFirst({
+  const { run, groupId } = input;
+  const row = await deps.prisma.chatModelPreference
+    .findFirst({
       where: chatModelWhere(run, groupId ? { groupId } : { botId: run.botId }),
+    })
+    .catch((error: unknown) => {
+      logChatModelError(error);
+      throw new ChatModelUnavailableError(
+        "Impossibile leggere la scelta del modello per questa chat.",
+      );
     });
-    if (!row?.provider || !row.modelId || !isModelProviderAllowed(row.provider)) return original;
-    const choice = {
-      provider: row.provider,
+  if (!row) return original;
+  if (!row.provider || !row.modelId) {
+    // Older releases cleared the IDs when opening the menu and kept only the display name.
+    return {
+      modelProvider: row.provider,
       modelId: row.modelId,
-      credentialId: row.credentialId ?? undefined,
-      thinkingLevel: row.thinkingLevel as ThinkingLevel | null,
+      thinkingLevel: null,
+      unavailableReason: `La scelta salvata (${row.unavailableModel ?? "modello sconosciuto"}) richiede una nuova selezione.`,
     };
+  }
+  const choice = {
+    provider: row.provider,
+    modelId: row.modelId,
+    credentialId: row.credentialId ?? undefined,
+    thinkingLevel: row.thinkingLevel as ThinkingLevel | null,
+  };
+  const selected = {
+    modelProvider: row.provider,
+    modelId: row.modelId,
+    thinkingLevel: row.thinkingLevel,
+    credentialId: row.credentialId ?? undefined,
+  };
+  if (!isModelProviderAllowed(row.provider))
+    return { ...selected, unavailableReason: "Il fornitore non è ammesso." };
+  try {
     const credential = await connectionFor(deps, run, choice);
-    if (!credential || credential.userId !== run.userId) return original;
+    if (!credential || credential.userId !== run.userId)
+      return {
+        ...selected,
+        unavailableReason: "La connessione personale scelta non è disponibile.",
+      };
     const state = await loadChatConnection(deps, run, credential);
     const model = usableChatModel(state, choice, deps.catalog);
-    if (!model) return original;
+    if (!model)
+      return {
+        ...selected,
+        unavailableReason: "Il modello non è disponibile per la connessione scelta.",
+      };
     return {
-      modelProvider: choice.provider,
-      modelId: choice.modelId,
+      ...selected,
       thinkingLevel: nearestChatThinkingLevel(row.thinkingLevel, model.thinkingLevels),
       credentialId: credential.id,
       credential,
     };
   } catch (error) {
     logChatModelError(error);
-    return original;
+    return {
+      ...selected,
+      unavailableReason: "Impossibile verificare la connessione per il modello scelto.",
+    };
   }
 }

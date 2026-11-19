@@ -7,6 +7,7 @@ import {
   isModelConnectionVoiceSecret,
   isSpeechModelId,
   isVoiceProviderId,
+  koalaGateway,
   listVoiceCatalog,
   MAX_SPEAK_CHARS,
   MAX_TRANSCRIBE_BYTES,
@@ -42,6 +43,7 @@ import {
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import type { Context, Hono } from "hono";
+import { isAdmin } from "../auth/admins.js";
 import { transcribeDefault } from "../default-transcription.js";
 import { readBoundedBody } from "../http/http-body.js";
 import type { DeploymentVoice } from "../voice/deployment-config.js";
@@ -56,6 +58,7 @@ export interface VoiceDeps {
   /** The instance flag (`MCP_ALLOW_PRIVATE_ENDPOINT`). */
   env?: {
     mcpAllowPrivateEndpoint?: boolean;
+    adminEmails?: string[];
     deploymentVoice?: DeploymentVoice;
     defaultTranscription?: DefaultTranscription;
   };
@@ -71,8 +74,38 @@ async function voiceMayUsePrivateEndpoint(deps: VoiceDeps, provider: string) {
 }
 
 /** The voice adapter for a credential, with the caller's private-endpoint decision. */
-export async function voiceProviderFor(deps: VoiceDeps, provider: string) {
+export async function voiceProviderFor(
+  deps: VoiceDeps,
+  provider: string,
+  saved?: { model: string; endpoint?: string },
+) {
+  const deployment = deps.env?.deploymentVoice;
+  const local = deps.env?.defaultTranscription;
   return createVoiceProvider(provider, {
+    gateway: koalaGateway(deps.prisma),
+    synthesisDestinations: [
+      ...(deployment
+        ? [
+            {
+              provider: deployment.provider,
+              model: deployment.pricing.synthesize.model,
+              endpoint: deployment.connection.baseUrl,
+            },
+          ]
+        : []),
+      ...(saved ? [{ provider, ...saved }] : []),
+    ],
+    transcriptionDestinations: [
+      ...(local ? [{ provider: "openai-compatible", endpoint: local.baseUrl }] : []),
+      ...(deployment
+        ? [
+            {
+              provider: deployment.provider,
+              endpoint: deployment.connection.sttBaseUrl ?? deployment.connection.baseUrl,
+            },
+          ]
+        : []),
+    ],
     allowPrivateEndpoint: await voiceMayUsePrivateEndpoint(deps, provider),
   });
 }
@@ -739,7 +772,24 @@ export async function synthesizeVoice(
   if (text.length > MAX_SPEAK_CHARS) {
     throw new ORPCError("BAD_REQUEST", { message: "That utterance is too long to speak." });
   }
-  const provider = await voiceProviderFor(deps, target.cred.provider);
+  let saved: { model: string; endpoint?: string } | undefined;
+  if (
+    !target.deployment &&
+    target.cred.provider !== "macos" &&
+    deps.env &&
+    (await isAdmin({ prisma: deps.prisma, env: deps.env }, actor.userId))
+  ) {
+    const server =
+      target.cred.provider === OPENAI_COMPATIBLE_VOICE_PROVIDER_ID
+        ? openAiCompatibleVoiceServer(target.apiKey, { requireExplicitTtsModel: true })
+        : undefined;
+    const model =
+      target.cred.provider === OPENAI_COMPATIBLE_VOICE_PROVIDER_ID
+        ? server?.ttsModel
+        : target.cred.speechModel;
+    if (model) saved = { model, endpoint: server?.endpoint };
+  }
+  const provider = await voiceProviderFor(deps, target.cred.provider, saved);
   return withSpeechCost(deps, { ...actor, callId: input.callId }, target, "synthesize", () =>
     withVoiceConnection(target.cred.provider, target.linked, () =>
       provider.synthesize(
@@ -750,7 +800,7 @@ export async function synthesizeVoice(
           model: target.cred.speechModel || undefined,
           signal: input.signal,
         },
-        voiceContext(actor, input.signal),
+        { ...voiceContext(actor, input.signal), botId: input.botId },
       ),
     ),
   );

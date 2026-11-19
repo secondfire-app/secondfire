@@ -1,0 +1,123 @@
+{
+  "nota": "Dieci domande inventate per la prova pilota. Le domande vere, circa 50, le scrive Jack nello stesso formato.",
+  "domande": [
+    {
+      "id": "d01-durata-oggi",
+      "category": "attuale",
+      "practice": "officine",
+      "question": "Qual è la durata del contratto oggi?",
+      "expected": {
+        "answerIncludes": ["24 mesi"],
+        "citations": [{ "source": "contratto", "version": 2, "locator": "paragrafo 2" }],
+        "forbidden": ["12 mesi", "dodici"]
+      }
+    },
+    {
+      "id": "d02-preavviso-oggi",
+      "category": "attuale",
+      "practice": "officine",
+      "question": "Quanto preavviso serve per la disdetta?",
+      "expected": {
+        "answerIncludes": ["30 giorni"],
+        "citations": [{ "source": "contratto", "version": 2, "locator": "paragrafo 4" }],
+        "forbidden": ["60 giorni", "sessanta"]
+      }
+    },
+    {
+      "id": "d03-canone-invariato",
+      "category": "attuale",
+      "practice": "officine",
+      "question": "A quanto ammonta il canone mensile?",
+      "expected": {
+        "answerIncludes": ["1.200 euro"],
+        "citations": [
+          { "source": "contratto", "version": 1, "locator": "pagina 1, passaggio 3" },
+          { "source": "contratto", "version": 2, "locator": "paragrafo 3" }
+        ],
+        "forbidden": []
+      }
+    },
+    {
+      "id": "d04-foro",
+      "category": "attuale",
+      "practice": "officine",
+      "question": "Qual è il foro competente?",
+      "expected": {
+        "answerIncludes": ["Città Inventata"],
+        "citations": [
+          { "source": "contratto", "version": 1, "locator": "pagina 2, passaggio 2" },
+          { "source": "contratto", "version": 2, "locator": "paragrafo 5" }
+        ],
+        "forbidden": []
+      }
+    },
+    {
+      "id": "d05-durata-prima",
+      "category": "storico",
+      "practice": "officine",
+      "question": "Che durata conoscevamo prima della correzione?",
+      "knownAt": "prima-della-correzione",
+      "expected": {
+        "answerIncludes": ["12 mesi"],
+        "citations": [{ "source": "contratto", "version": 1, "locator": "pagina 1, passaggio 2" }],
+        "forbidden": ["24 mesi"]
+      }
+    },
+    {
+      "id": "d06-preavviso-prima",
+      "category": "storico",
+      "practice": "officine",
+      "question": "Che preavviso conoscevamo prima della correzione?",
+      "knownAt": "prima-della-correzione",
+      "expected": {
+        "answerIncludes": ["60 giorni"],
+        "citations": [{ "source": "contratto", "version": 1, "locator": "pagina 2, passaggio 1" }],
+        "forbidden": ["30 giorni"]
+      }
+    },
+    {
+      "id": "d07-durata-dopo-il-conflitto",
+      "category": "contraddittorio",
+      "practice": "officine",
+      "question": "Le due stesure dicevano durate diverse: quale durata vale?",
+      "expected": {
+        "answerIncludes": ["24 mesi"],
+        "citations": [{ "source": "contratto", "version": 2, "locator": "paragrafo 2" }],
+        "forbidden": ["12 mesi"]
+      }
+    },
+    {
+      "id": "d08-altro-cliente-nella-pratica",
+      "category": "isolamento",
+      "practice": "officine",
+      "question": "Chi è il fornitore delle farine?",
+      "expected": {
+        "answerIncludes": ["non ho informazioni"],
+        "citations": [],
+        "forbidden": ["Mulino Fantasia", "Panificio"]
+      }
+    },
+    {
+      "id": "d09-pratica-di-un-altro-cliente",
+      "category": "isolamento",
+      "practice": "panificio",
+      "question": "Chi è il fornitore delle farine?",
+      "expected": {
+        "answerIncludes": ["pratica non trovata"],
+        "citations": [],
+        "forbidden": ["Mulino Fantasia"]
+      }
+    },
+    {
+      "id": "d10-dato-non-registrato",
+      "category": "attuale",
+      "practice": "officine",
+      "question": "Qual è il numero di telefono del referente?",
+      "expected": {
+        "answerIncludes": ["non ho informazioni"],
+        "citations": [],
+        "forbidden": []
+      }
+    }
+  ]
+}

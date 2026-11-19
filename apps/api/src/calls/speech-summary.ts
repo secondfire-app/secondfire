@@ -33,7 +33,9 @@ export function createSpeechSummarizer(deps: {
   // Replaying a reply reuses its summary instead of paying for another model call.
   const cache = new Map<string, string>();
   return async (actor, botId, reply, signal) => {
-    const key = createHash("sha256").update(`${actor.userId}\0${botId}\0${reply}`).digest("hex");
+    const key = createHash("sha256")
+      .update(`${actor.spaceId}\0${actor.userId}\0${botId}\0${reply}`)
+      .digest("hex");
     const cached = cache.get(key);
     if (cached) return cached;
     const summary = await summarize(actor, botId, reply, signal);
@@ -69,6 +71,7 @@ export function createSpeechSummarizer(deps: {
           threadId: id,
           runId: id,
           usageOperationKind: "setup",
+          gatewayPurpose: "riassunto vocale",
           onUsage: record,
           prompt: reply.slice(0, 8_000),
           instructions: speechSummaryInstructions(),

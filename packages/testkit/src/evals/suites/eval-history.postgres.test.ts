@@ -1,8 +1,9 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { PiAgentRuntime } from "@rakazo/adapters";
 import { describe, expect, it } from "vitest";
-import { startModelEmulator } from "../../model-emulator.js";
+import { emuModelGateway, startModelEmulator } from "../../model-emulator.js";
 import { runTrial } from "../runner.js";
 
 const databaseAvailable = process.env.VERIFY_DATABASE === "1" && Boolean(process.env.DATABASE_URL);
@@ -77,6 +78,7 @@ describe.skipIf(!databaseAvailable)("eval history accounting", () => {
                 dataDir,
                 sandboxProvider: "fake",
                 agentRuntime: "pi",
+                runtime: new PiAgentRuntime({ gateway: emuModelGateway }),
                 wakeupDriver: "memory",
                 signupsEnabled: "true",
                 composio,

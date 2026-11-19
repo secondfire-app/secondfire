@@ -212,7 +212,7 @@ export async function resolveModelKey(...args: Parameters<typeof resolveModelKey
     (!credential && deployment.provider === provider && deployment.hostCredentials);
   // Match Pi's OpenRouter fallback only when no explicit key overrides it.
   const runtimeKey =
-    material.apiKey === undefined && (provider === "openrouter" || provider === "scripted")
+    material.apiKey === undefined && provider === "openrouter"
       ? process.env.OPENROUTER_API_KEY
       : undefined;
   if (!material.apiKey?.trim() && !runtimeKey?.trim() && !keyless) {
@@ -290,15 +290,9 @@ async function resolveModelKeyMaterial(
         where: { id: credential.secretId, userId, spaceId: null },
       });
       if (!row) {
-        if (modelCreditOfferings() || (await modelCreditBillingEnabled(deps)))
-          throw new ModelConnectionGoneError("Connect that model provider again.");
-        if (requireStoredSecret)
-          throw new ModelConnectionGoneError("Backup model credential is no longer available");
-        if (credential.provider === OPENAI_COMPATIBLE_PROVIDER_ID) {
-          throw new UnavailableModelForAuthError("Unknown model for that provider");
-        }
-        cloudflareProviderEnv({ provider });
-        return { apiKey: deploymentKeyFor(deps, provider), redact: [] };
+        throw new ModelConnectionGoneError(
+          "La connessione salvata per questo modello non è più disponibile.",
+        );
       }
       const plaintext = await deps.secretStore.load(row.ciphertext, row.id);
       registerSecrets?.(secretValuesToRedact(parseModelSecret(plaintext)));
@@ -417,7 +411,9 @@ async function resolveModelKeyMaterial(
     });
   }
   if (requireStoredSecret)
-    throw new ModelConnectionGoneError("Backup model credential is no longer available");
+    throw new ModelConnectionGoneError(
+      "La connessione salvata per questo modello non è più disponibile.",
+    );
   if (modelCreditOfferings() && !operatorFunded) {
     if (!(await modelCreditBillingEnabled(deps)))
       throw new UnavailableModelForAuthError(MISSING_MODEL_RUN_ERROR);
@@ -589,7 +585,6 @@ export async function resolveRunModel(
           scope,
           override!.modelProvider!,
           override!.modelId,
-          { ignoreDisabled: true },
         )
       : Promise.resolve(null),
     resolveMemberMainModel(deps, scope),

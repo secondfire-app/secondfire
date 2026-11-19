@@ -1,4 +1,5 @@
 import type { MediaGenerationProvider } from "@rakazo/adapter-kit";
+import type { KoalaModelGateway } from "../koala-model-gateway.js";
 import {
   FakeMediaGenerationProvider,
   FalMediaGenerationProvider,
@@ -6,6 +7,7 @@ import {
 
 export function createMediaGenerationProvider(
   env: NodeJS.ProcessEnv = process.env,
+  gateway?: KoalaModelGateway,
 ): MediaGenerationProvider | undefined {
   const kind = env.MEDIA_GENERATION_PROVIDER?.trim().toLowerCase();
   if (!kind || kind === "disabled") return undefined;
@@ -18,6 +20,7 @@ export function createMediaGenerationProvider(
     throw new Error("Media generation requires credentials and at least one model");
   return new FalMediaGenerationProvider({
     apiKey,
+    gateway,
     imageModel,
     videoModel,
     baseUrl: env.MEDIA_GENERATION_BASE_URL,

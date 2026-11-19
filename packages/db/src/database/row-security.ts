@@ -18,7 +18,16 @@ import { withTransactionRetry } from "./transaction-retry.js";
  * Without a context, protected tables return no rows and reject writes.
  */
 export type DbContext =
-  | { kind: "tenant"; spaceId: string; userId: string }
+  | {
+      kind: "tenant";
+      spaceId: string;
+      userId: string;
+      /**
+       * Koala fork: the practices (pratiche) a background job, routine or helper was given.
+       * Absent for a person's own request; an empty list sees no practice at all.
+       */
+      workPractices?: readonly string[];
+    }
   | { kind: "system"; reason: string };
 
 const storage = new AsyncLocalStorage<DbContext>();
@@ -28,10 +37,25 @@ export function currentDbContext(): DbContext | undefined {
 }
 
 export function runAsTenant<T>(
-  tenant: { spaceId: string; userId: string },
+  tenant: { spaceId: string; userId: string; workPractices?: readonly string[] },
   fn: () => T | PromiseLike<T>,
 ): Promise<T> {
-  return within({ kind: "tenant", spaceId: tenant.spaceId, userId: tenant.userId }, fn);
+  // A nested call for the same person keeps the narrower practice scope of the work around it.
+  const outer = storage.getStore();
+  const workPractices =
+    tenant.workPractices ??
+    (outer?.kind === "tenant" && outer.spaceId === tenant.spaceId && outer.userId === tenant.userId
+      ? outer.workPractices
+      : undefined);
+  return within(
+    {
+      kind: "tenant",
+      spaceId: tenant.spaceId,
+      userId: tenant.userId,
+      ...(workPractices ? { workPractices: [...workPractices] } : {}),
+    },
+    fn,
+  );
 }
 
 /**
@@ -210,8 +234,24 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "ConsultantRead",
   // Koala fork: raw-SQL tables without a Prisma model, listed by table name.
   "koala_person_calls",
+  "koala_model_decisions",
   "koala_checks",
   "koala_check_results",
+  // Koala fork, memoria fase 2.
+  "koala_clients",
+  "koala_practices",
+  "koala_practice_members",
+  "koala_practice_work",
+  "koala_sources",
+  "koala_source_versions",
+  "koala_source_passages",
+  "koala_memory_facts",
+  "koala_memory_fact_events",
+  "koala_memory_conflicts",
+  "koala_memory_conflict_facts",
+  "koala_memory_derivations",
+  "koala_memory_links",
+  "koala_memory_episodes",
 ]);
 
 /**
@@ -245,16 +285,34 @@ function credentials(connectionString: string | undefined): { user: string; pass
 // By login, for runAsSystemInTransaction, which only has the transaction's connection.
 const bypassKeys = new Map<string, string>();
 
-type Settings = [spaceId: string, userId: string, bypass: "on" | "off", bypassKey: string];
+type Settings = [
+  spaceId: string,
+  userId: string,
+  bypass: "on" | "off",
+  bypassKey: string,
+  workPractices: string,
+];
+
+/** `scope:` plus the ids for background work; empty for a person's own request. */
+export function koalaWorkPracticesSetting(workPractices: readonly string[] | undefined): string {
+  return workPractices ? `scope:${workPractices.join(",")}` : "";
+}
 
 function settingsFor(context: DbContext | undefined, bypassKey: string): Settings {
-  if (context?.kind === "tenant") return [context.spaceId, context.userId, "off", ""];
-  if (context?.kind === "system") return ["", "", "on", bypassKey];
-  return ["", "", "off", ""];
+  if (context?.kind === "tenant")
+    return [
+      context.spaceId,
+      context.userId,
+      "off",
+      "",
+      koalaWorkPracticesSetting(context.workPractices),
+    ];
+  if (context?.kind === "system") return ["", "", "on", bypassKey, ""];
+  return ["", "", "off", "", ""];
 }
 
 const SET_SESSION =
-  "SELECT set_config('app.space_id', $1, false), set_config('app.user_id', $2, false), set_config('app.rls_bypass', $3, false), set_config('app.rls_bypass_key', $4, false), set_config('app.vault_access_version', '1', false)";
+  "SELECT set_config('app.space_id', $1, false), set_config('app.user_id', $2, false), set_config('app.rls_bypass', $3, false), set_config('app.rls_bypass_key', $4, false), set_config('app.koala_work_practices', $5, false), set_config('app.vault_access_version', '1', false)";
 const applied = new WeakMap<PoolClient, string>();
 
 async function applySettings(client: PoolClient, settings: Settings): Promise<void> {
@@ -319,7 +377,7 @@ export function installDbContext(pool: Pool): void {
 }
 
 const LOCAL_SETTINGS = (settings: Settings) =>
-  Prisma.sql`SELECT set_config('app.space_id', ${settings[0]}, true), set_config('app.user_id', ${settings[1]}, true), set_config('app.rls_bypass', ${settings[2]}, true), set_config('app.rls_bypass_key', ${settings[3]}, true), set_config('app.vault_access_version', '1', true)`;
+  Prisma.sql`SELECT set_config('app.space_id', ${settings[0]}, true), set_config('app.user_id', ${settings[1]}, true), set_config('app.rls_bypass', ${settings[2]}, true), set_config('app.rls_bypass_key', ${settings[3]}, true), set_config('app.koala_work_practices', ${settings[4]}, true), set_config('app.vault_access_version', '1', true)`;
 
 // A wrapped read keeps the pool's checkout timeout and no run limit it did not
 // have before, instead of Prisma's 2s/5s transaction defaults.

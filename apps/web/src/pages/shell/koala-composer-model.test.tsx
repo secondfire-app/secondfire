@@ -188,7 +188,9 @@ it("acknowledges an unavailable model once, only after showing and closing the m
   const h = await render(state);
   expect(h.acknowledge).not.toHaveBeenCalled();
   await openChoice();
-  expect(document.body.textContent).toContain("Old model is no longer available");
+  expect(document.body.textContent).toContain(
+    "Old model is unavailable. Choose a model to continue.",
+  );
   await act(async () =>
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
   );
@@ -240,7 +242,9 @@ it("still explains the reset when the last subscription disappeared", async () =
   state.noticeId = "last-notice";
   await render(state);
   await openChoice();
-  expect(document.body.textContent).toContain("Retired model is no longer available");
+  expect(document.body.textContent).toContain(
+    "Retired model is unavailable. Choose a model to continue.",
+  );
 });
 it("moves between models with arrows and selects the focused model", async () => {
   const h = await render();
@@ -318,13 +322,15 @@ it("shows subscription settings when the agent model has no owned connection", a
   expect(document.body.textContent).toContain("No subscription connected");
 });
 
-it("keeps an unavailable preference marked and explains the temporary default", async () => {
+it("keeps an unavailable preference marked until the person chooses a model", async () => {
   const state = view();
   state.unavailableChoice = { ...selected, thinkingLevels: [...selected.thinkingLevels] };
   state.connections = [];
   const h = await render(state);
   await openChoice();
-  expect(document.body.textContent).toContain("Unavailable right now: using the default");
+  expect(document.body.textContent).toContain(
+    `${selected.name} is unavailable. Choose a model to continue.`,
+  );
   expect(document.querySelector('[role="option"][aria-selected="true"]')?.textContent).toContain(
     selected.name,
   );

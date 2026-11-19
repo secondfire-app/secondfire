@@ -5,6 +5,7 @@ import type { ReplyState } from "./run-context.js";
 
 const ReplySnapshotSchema = z.object({
   version: z.literal(1),
+  modelSwitches: z.array(z.string()).optional(),
   assembled: z.string(),
   currentTextSegment: z.string(),
   messageSegments: z.array(MessageBlock),
@@ -46,6 +47,7 @@ export function snapshotReply(reply: ReplyState): ReplySnapshot {
   const shot = reply.latestScreenshot;
   return {
     version: 1,
+    modelSwitches: reply.modelSwitches,
     assembled: reply.assembled,
     currentTextSegment: reply.currentTextSegment,
     messageSegments: reply.messageSegments,

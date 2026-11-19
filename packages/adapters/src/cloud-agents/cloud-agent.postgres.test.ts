@@ -31,6 +31,17 @@ import {
   reconcileCloudAgents,
 } from "./cloud-agent-service.js";
 
+// These tests exercise Cursor's wire protocol against a fetch implementation owned by the fixture.
+class InProcessCursor extends CursorCloudAgentProvider {
+  constructor(options: { apiKey: string; fetch: typeof fetch }) {
+    super(options);
+  }
+  override describe() {
+    const descriptor = super.describe();
+    return { ...descriptor, capabilities: { ...descriptor.capabilities, offline: true } };
+  }
+}
+
 const describePostgres =
   process.env.VERIFY_DATABASE && process.env.DATABASE_URL ? describe : describe.skip;
 
@@ -100,7 +111,7 @@ describePostgres("cloud agent lifecycle and recovery (PostgreSQL + Cursor emulat
     const connection: CloudAgentConnection = {
       key: `test-connection:${id}`,
       spaceId: id,
-      provider: new CursorCloudAgentProvider({ apiKey: "fake-key", fetch: wire.fetch }),
+      provider: new InProcessCursor({ apiKey: "fake-key", fetch: wire.fetch }),
     };
     const enqueue = vi.fn(async (_job: BackgroundJob) => undefined);
     const jobs: JobPublisher = {
@@ -187,6 +198,18 @@ describePostgres("cloud agent lifecycle and recovery (PostgreSQL + Cursor emulat
       runs,
     };
   }
+
+  it("denies a remote agent that selects an unverifiable model before transmitting its prompt", async () => {
+    const h = await setup();
+    h.connection.provider = new CursorCloudAgentProvider({
+      apiKey: "fixture",
+      fetch: h.wire.fetch,
+    });
+    const id = await h.launch();
+    await h.poll(id);
+    expect((await h.state(id)).status).toBe("failed");
+    expect(h.wire.requests).toHaveLength(0);
+  });
 
   it("launches an agent whose card waited behind a long thread read", async () => {
     const { thread, launch, state } = await setup();
@@ -325,7 +348,7 @@ describePostgres("cloud agent lifecycle and recovery (PostgreSQL + Cursor emulat
       launchDispatched: true,
       status: "running",
     });
-    h.connection.provider = new CursorCloudAgentProvider({
+    h.connection.provider = new InProcessCursor({
       apiKey: "fake-key",
       fetch: h.wire.fetch,
     });
@@ -552,7 +575,7 @@ describePostgres("cloud agent lifecycle and recovery (PostgreSQL + Cursor emulat
     await h.tool("reply", { id, prompt: "Add tests" });
     const remoteId = (await h.state(id)).remoteId!;
     let failed = false;
-    h.connection.provider = new CursorCloudAgentProvider({
+    h.connection.provider = new InProcessCursor({
       apiKey: "fake-key",
       fetch: async (input, init) => {
         if (failed || init?.method !== "POST") return h.wire.fetch(input, init);
@@ -667,7 +690,7 @@ describePostgres("cloud agent lifecycle and recovery (PostgreSQL + Cursor emulat
     await h.tool("reply", { id, prompt: "Tests" });
     if (accepted) h.wire.loseNextReplyResponse = true;
     else
-      h.connection.provider = new CursorCloudAgentProvider({
+      h.connection.provider = new InProcessCursor({
         apiKey: "fake-key",
         fetch: async (input, init) =>
           init?.method === "POST" ? new Response(null, { status: 503 }) : h.wire.fetch(input, init),
@@ -880,7 +903,7 @@ describePostgres("cloud agent lifecycle and recovery (PostgreSQL + Cursor emulat
     h.wire.requests.length = 0;
     // The pre-read succeeds; the follow-up POST itself is rate limited.
     let limited = false;
-    h.connection.provider = new CursorCloudAgentProvider({
+    h.connection.provider = new InProcessCursor({
       apiKey: "fake-key",
       fetch: async (input, init) => {
         if (!limited && init?.method === "POST") {
@@ -964,9 +987,23 @@ describePostgres("cloud agent lifecycle and recovery (PostgreSQL + Cursor emulat
       const actor = { spaceId: h.id, userId: h.id };
       const t3 = new T3McpEmulator();
       const broker = new McpOAuthBroker(withSecretPersistence(prisma, secrets), secrets);
+      // Only the connections resolved through this in-process MCP transport run offline.
+      class InProcessT3Connections extends T3CodeConnections {
+        override async forKey(...args: Parameters<T3CodeConnections["forKey"]>) {
+          const connection = await super.forKey(...args);
+          if (connection) {
+            const descriptor = connection.provider.describe();
+            connection.provider.describe = () => ({
+              ...descriptor,
+              capabilities: { ...descriptor.capabilities, offline: true },
+            });
+          }
+          return connection;
+        }
+      }
       const deps = {
         ...h.deps,
-        userCloudAgents: new T3CodeConnections(prisma, broker, {
+        userCloudAgents: new InProcessT3Connections(prisma, broker, {
           fetch: t3.fetch,
           resolveHostname: async () => [{ address: "203.0.113.10", family: 4 as const }],
         }),

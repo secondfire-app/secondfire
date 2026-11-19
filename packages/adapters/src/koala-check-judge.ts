@@ -36,6 +36,7 @@ export function createEvalJudge(
   onUsage?: AgentRunRequest["onUsage"],
   options: {
     scope?: { spaceId: string; userId: string; botId?: string };
+    gatewayPurpose?: string;
     usageOperationKind?: AgentRunRequest["usageOperationKind"];
   } = {},
 ): EvalJudge {
@@ -50,6 +51,7 @@ export function createEvalJudge(
           runId: id,
           instructions: JUDGE_INSTRUCTIONS,
           prompt: JSON.stringify(input),
+          gatewayPurpose: options.gatewayPurpose ?? "giudice controlli",
           history: [],
           tools: [],
           model,
@@ -59,8 +61,9 @@ export function createEvalJudge(
         {
           operationId: id,
           traceId: id,
-          spaceId: options.scope?.spaceId ?? id,
-          userId: options.scope?.userId ?? id,
+          botId: options.scope?.botId,
+          spaceId: options.scope?.spaceId ?? "",
+          userId: options.scope?.userId ?? "",
           signal,
         },
       )) {

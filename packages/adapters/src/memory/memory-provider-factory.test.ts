@@ -21,6 +21,7 @@ function resolverFor(
 ) {
   vi.stubEnv("MCP_ALLOW_PRIVATE_ENDPOINT", options.allowPrivateEndpoint ? "true" : "false");
   const prisma = {
+    $executeRaw: vi.fn(async () => 1),
     spaceMemoryConfig: {
       findUnique: vi.fn(async () => ({
         id: "config-1",
@@ -169,7 +170,7 @@ describe("SpaceMemoryProviderResolver", () => {
     },
   );
 
-  it("retains deployment-owner-configured local memory for Space members", async () => {
+  it("keeps the local connection but blocks semantic reads when its model is unknown", async () => {
     const fetchMock = vi.fn().mockResolvedValue(Response.json({ results: [] }));
     vi.stubGlobal("fetch", fetchMock);
     const { resolver } = resolverFor("sm_fake_key", {
@@ -178,19 +179,19 @@ describe("SpaceMemoryProviderResolver", () => {
       allowPrivateEndpoint: true,
     });
     const configured = await resolver.resolve("workspace-1");
-    await configured!.provider.recall(
-      { query: "project", scope: "isolated", botId: "bot-1", limit: 1 },
-      {
-        operationId: "op-1",
-        traceId: "trace-1",
-        spaceId: "workspace-1",
-        userId: "space-member",
-        signal: new AbortController().signal,
-      },
-    );
-    expect(fetchMock.mock.calls[0]?.[0]).toBe(
-      "http://localhost:6767/memory/ns/rakazo%3Abot-1/search",
-    );
+    await expect(
+      configured!.provider.recall(
+        { query: "project", scope: "isolated", botId: "bot-1", limit: 1 },
+        {
+          operationId: "op-1",
+          traceId: "trace-1",
+          spaceId: "workspace-1",
+          userId: "space-member",
+          signal: new AbortController().signal,
+        },
+      ),
+    ).rejects.toThrow("modello non verificabile");
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("disables ambiguous persisted URLs even when the deployment owner configured them", async () => {
@@ -254,17 +255,18 @@ describe("SpaceMemoryProviderResolver", () => {
       { mode: "local", baseUrl: "http://203.0.113.10:6767", endpointTrust: "public" },
       { apiKey: "sm_test_key" },
     );
-    const refused = await cleartext.recall(
-      { query: "project", scope: "isolated", botId: "bot-1", limit: 1 },
-      {
-        operationId: "op-1",
-        traceId: "trace-1",
-        spaceId: "workspace-1",
-        userId: "user-1",
-        signal: new AbortController().signal,
-      },
-    );
-    expect(refused).toMatchObject({ ok: false, error: expect.stringMatching(/HTTPS/) });
+    await expect(
+      cleartext.recall(
+        { query: "project", scope: "isolated", botId: "bot-1", limit: 1 },
+        {
+          operationId: "op-1",
+          traceId: "trace-1",
+          spaceId: "workspace-1",
+          userId: "user-1",
+          signal: new AbortController().signal,
+        },
+      ),
+    ).rejects.toThrow("registro delle decisioni non disponibile");
     expect(refusedFetch).not.toHaveBeenCalled();
 
     const fetchMock = vi.fn().mockResolvedValue(
@@ -280,20 +282,19 @@ describe("SpaceMemoryProviderResolver", () => {
       { apiKey: "sm_test_key" },
     );
 
-    await provider.recall(
-      { query: "project", scope: "isolated", botId: "bot-1", limit: 1 },
-      {
-        operationId: "op-1",
-        traceId: "trace-1",
-        spaceId: "workspace-1",
-        userId: "user-1",
-        signal: new AbortController().signal,
-      },
-    );
-
-    expect(fetchMock.mock.calls[0]?.[0]).toBe(
-      "https://api.supermemory.ai/ns/rakazo%3Abot-1/search",
-    );
+    await expect(
+      provider.recall(
+        { query: "project", scope: "isolated", botId: "bot-1", limit: 1 },
+        {
+          operationId: "op-1",
+          traceId: "trace-1",
+          spaceId: "workspace-1",
+          userId: "user-1",
+          signal: new AbortController().signal,
+        },
+      ),
+    ).rejects.toThrow("registro delle decisioni non disponibile");
+    expect(fetchMock).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
   });

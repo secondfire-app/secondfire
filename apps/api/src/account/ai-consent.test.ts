@@ -1,6 +1,6 @@
 import type { Actor } from "@rakazo/contracts";
 import { AI_DISCLOSURE_VERSION } from "@rakazo/contracts";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../threads/thread-target.js", () => ({
   resolveThreadTarget: async () => ({ kind: "bot", botId: "bot" }),
@@ -10,17 +10,28 @@ import type { RouterDeps } from "../router.js";
 import { deploymentVoiceFromEnv } from "../voice/deployment-config.js";
 import { aiConsentStatus, allowAiConsent } from "./ai-consent.js";
 
+beforeEach(() => {
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "anthropic:api-key");
+  vi.stubEnv("KOALA_MODEL_IDS", "");
+});
+afterEach(() => vi.unstubAllEnvs());
 function setup() {
   const upsert = vi.fn(async () => ({}));
   const deps = {
     env: { agentRuntime: "scripted" },
+    secrets: { load: vi.fn(async () => "synthetic-key") },
     prisma: {
+      $executeRaw: vi.fn(async () => 1),
       userModelPreference: { findMany: vi.fn(async () => []), findFirst: vi.fn(async () => null) },
       spaceSettingOverride: { findUnique: vi.fn(async () => null) },
       userModelRoleChoice: { findMany: vi.fn(async () => []) },
       spaceModelRoleChoice: { findMany: vi.fn(async () => []) },
       userModelCredential: { findMany: vi.fn(async () => []) },
-      secret: { findMany: vi.fn(async () => []) },
+      secret: {
+        findMany: vi.fn(async () =>
+          ["test-secret", "backup-secret"].map((id) => ({ id, ciphertext: "synthetic" })),
+        ),
+      },
       bot: { findMany: vi.fn(async () => []) },
       routine: { findMany: vi.fn(async () => []) },
       userVoicePreference: {
@@ -63,7 +74,7 @@ describe("consent grants", () => {
     } as RouterDeps["cloudAgent"];
     vi.mocked(deps.prisma.userModelPreference.findMany).mockResolvedValue([
       {
-        modelId: "helper-model",
+        modelId: "claude-opus-5",
         credential: { provider: "anthropic", secretId: "test-secret" },
       },
     ] as never);
@@ -172,7 +183,7 @@ describe("consent grants", () => {
         role: "main",
         position: 1,
         provider: "anthropic",
-        modelId: "claude-backup",
+        modelId: "claude-opus-5-5",
         thinkingLevel: null,
       },
     ] as never);
@@ -194,7 +205,7 @@ describe("consent grants", () => {
       expect.arrayContaining([
         expect.objectContaining({
           name: "Anthropic",
-          detail: "claude-backup",
+          detail: "claude-opus-5-5",
           use: "model",
           allowed: false,
         }),

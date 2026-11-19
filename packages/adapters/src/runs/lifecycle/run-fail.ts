@@ -19,6 +19,7 @@ import { isDatabaseUnavailable, retryWhileDatabaseUnavailable } from "@rakazo/db
 import { getLogger } from "@rakazo/logging";
 import { sanitizedError } from "@rakazo/logging/monitoring";
 import { returnBotMessageOutcome } from "../../messaging/bot-messages.js";
+import { koalaModelFailureMessage } from "../../model-provider-policy.js";
 import {
   backOffRoutineAfterAccountError,
   modelAccountRefusal,
@@ -131,6 +132,22 @@ export async function failRun(
     partialText && !containsSecret(partialText, ctx.secrets)
       ? [{ kind: "text" as const, text: partialText }]
       : [];
+  if (
+    error instanceof ModelAccountError ||
+    error instanceof ModelOutputError ||
+    error instanceof TransientModelError
+  ) {
+    partialReply.push({
+      kind: "text",
+      text: koalaModelFailureMessage(
+        model.active["model.provider"],
+        model.active["model.id"],
+        message,
+      ),
+    });
+  }
+  for (const note of reply.modelSwitches ?? [])
+    partialReply.push({ kind: "text", text: redactSecrets(note, ctx.secrets) });
   await ctx.settleRunningHelpers();
   const failed = await deps.events.finalizeRun({
     spaceId: run.spaceId,

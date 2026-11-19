@@ -5,7 +5,7 @@ import type { Actor, PageDetail, PageSummary, PageVisibility, SharedPage } from 
 import { pageShareTokenFromSlug, pageShareUrl } from "@rakazo/contracts";
 import { ClientError, escapeSearchWildcards } from "@rakazo/core";
 import type { PageShareSecret, Prisma, PrismaClient } from "@rakazo/db";
-import { IsolationError, isRecordNotFound, runAsSystem } from "@rakazo/db";
+import { contentEncryptionOf, IsolationError, isRecordNotFound, runAsSystem } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 
 const PAGE_SHARE_SECRET_KIND = "page_share";
@@ -74,13 +74,16 @@ export class PageListCursorError extends ClientError {
 
 type ListCursor = { pinnedAt: string | null; updatedAt: string; id: string };
 
-function encodeCursor(row: SummaryRow): string {
-  const cursor: ListCursor = {
+function rowCursor(row: SummaryRow): ListCursor {
+  return {
     pinnedAt: row.pinnedAt?.toISOString() ?? null,
     updatedAt: row.updatedAt.toISOString(),
     id: row.id,
   };
-  return Buffer.from(JSON.stringify(cursor)).toString("base64url");
+}
+
+function encodeCursor(row: SummaryRow): string {
+  return Buffer.from(JSON.stringify(rowCursor(row))).toString("base64url");
 }
 
 function decodeCursor(value: string): ListCursor {
@@ -114,22 +117,38 @@ export async function listPages(
   input: { botId?: string; groupId?: string; cursor?: string; limit?: number; query?: string },
 ) {
   const limit = input.limit ?? DEFAULT_LIST_LIMIT;
+  const encryptedSearch = Boolean(input.query && contentEncryptionOf(prisma));
   const where: Prisma.PageWhereInput = {
     spaceId: actor.spaceId,
     userId: actor.userId,
     ...(input.groupId ? { groupId: input.groupId } : {}),
     ...(input.botId ? { botId: input.botId, ...(input.groupId ? {} : { groupId: null }) } : {}),
-    ...(input.cursor ? { AND: [afterCursor(decodeCursor(input.cursor))] } : {}),
-    ...(input.query
+
+    ...(input.query && !encryptedSearch
       ? { title: { contains: escapeSearchWildcards(input.query), mode: "insensitive" } }
       : {}),
   };
-  const rows = await prisma.page.findMany({
-    where,
-    select: summarySelect,
-    orderBy: [{ pinnedAt: { sort: "desc", nulls: "last" } }, { updatedAt: "desc" }, { id: "desc" }],
-    take: limit + 1,
-  });
+  const rows: SummaryRow[] = [];
+  const take = encryptedSearch ? Math.max(64, limit + 1) : limit + 1;
+  let cursor = input.cursor ? decodeCursor(input.cursor) : undefined;
+  do {
+    const batch = await prisma.page.findMany({
+      where: cursor ? { ...where, AND: [afterCursor(cursor)] } : where,
+      select: summarySelect,
+      orderBy: [
+        { pinnedAt: { sort: "desc", nulls: "last" } },
+        { updatedAt: "desc" },
+        { id: "desc" },
+      ],
+      take,
+    });
+    for (const row of batch) {
+      if (!encryptedSearch || row.title.toLowerCase().includes(input.query!.toLowerCase()))
+        rows.push(row);
+    }
+    if (!encryptedSearch || batch.length < take || rows.length > limit) break;
+    cursor = rowCursor(batch[batch.length - 1]!);
+  } while (rows.length <= limit);
   const page = rows.slice(0, limit);
   const last = page.at(-1);
   return {

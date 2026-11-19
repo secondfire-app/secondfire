@@ -149,6 +149,7 @@ describe("installation dictation through the real self-hosted adapter", () => {
             }),
       }),
       prisma: {
+        $executeRaw: vi.fn(async () => 1),
         spaceSettingOverride: { findUnique: vi.fn().mockResolvedValue(null) },
         userVoicePreference: {
           findFirst: vi.fn().mockResolvedValue(

@@ -4,6 +4,7 @@ import type { AgentRunRequest, AgentRuntimeEvent } from "@rakazo/adapter-kit";
 import type * as Core from "@rakazo/core";
 import { MODEL_OUTPUT_CUT_ERROR, MODEL_OUTPUT_LIMIT_ERROR } from "@rakazo/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { protocolFixtureGateway } from "../../koala-protocol.test-support.js";
 
 const providerState = vi.hoisted(() => ({
   models: new Map<string, Record<string, unknown>>(),
@@ -177,7 +178,7 @@ function request(
 
 async function run(input: AgentRunRequest, signal = new AbortController().signal) {
   const events: AgentRuntimeEvent[] = [];
-  for await (const event of new PiAgentRuntime().run(input, {
+  for await (const event of new PiAgentRuntime({ gateway: protocolFixtureGateway }).run(input, {
     operationId: "operation",
     traceId: "trace",
     spaceId: "space",
@@ -507,9 +508,12 @@ describe("a reply cut off by a dropped connection", () => {
       .mockImplementation(() => cutReply(plain, "Part two, and"));
     const events: AgentRuntimeEvent[] = [];
     const consume = async () => {
-      for await (const event of new PiAgentRuntime().run(request(plain), {
-        signal: new AbortController().signal,
-      })) {
+      for await (const event of new PiAgentRuntime({ gateway: protocolFixtureGateway }).run(
+        request(plain),
+        {
+          signal: new AbortController().signal,
+        },
+      )) {
         events.push(event);
       }
     };
@@ -824,9 +828,12 @@ describe("a reply cut off at the output limit", () => {
     });
     const events: AgentRuntimeEvent[] = [];
     const consume = async () => {
-      for await (const event of new PiAgentRuntime().run(request(plain), {
-        signal: new AbortController().signal,
-      })) {
+      for await (const event of new PiAgentRuntime({ gateway: protocolFixtureGateway }).run(
+        request(plain),
+        {
+          signal: new AbortController().signal,
+        },
+      )) {
         events.push(event);
       }
     };
@@ -849,9 +856,12 @@ describe("a reply cut off at the output limit", () => {
     });
     const events: AgentRuntimeEvent[] = [];
     const consume = async () => {
-      for await (const event of new PiAgentRuntime().run(request(plain), {
-        signal: new AbortController().signal,
-      })) {
+      for await (const event of new PiAgentRuntime({ gateway: protocolFixtureGateway }).run(
+        request(plain),
+        {
+          signal: new AbortController().signal,
+        },
+      )) {
         events.push(event);
       }
     };
@@ -976,9 +986,12 @@ it("stops the public thinking marker immediately when an active provider turn is
   );
   const observed: AgentRuntimeEvent[] = [];
   try {
-    for await (const item of new PiAgentRuntime().run(request(reasoner), {
-      signal: controller.signal,
-    })) {
+    for await (const item of new PiAgentRuntime({ gateway: protocolFixtureGateway }).run(
+      request(reasoner),
+      {
+        signal: controller.signal,
+      },
+    )) {
       observed.push(item);
       if (item.type === "thinking" && item.active) controller.abort();
     }

@@ -79,13 +79,13 @@ describe("configured model selection", () => {
       },
     },
     {
-      name: "drops override thinking when its provider has no credential",
+      name: "keeps the chosen model when its credential is missing",
       input: { override: bot },
       expected: {
-        provider: "space-provider",
-        id: "space-model",
-        credential: spaceCredential,
-        thinkingLevel: null,
+        provider: "bot-provider",
+        id: "bot-model",
+        credential: null,
+        thinkingLevel: "high",
       },
     },
     {
@@ -134,11 +134,11 @@ describe("configured model selection", () => {
       expected: { provider: undefined, id: null, credential: null, thinkingLevel: null },
     },
     {
-      name: "falls back to the deployment when the main model's connection is gone",
+      name: "preserves a main model after its connection disappears",
       input: { main: { ...main, credential: null } },
       expected: {
-        provider: "settings-provider",
-        id: "settings-model",
+        provider: main.provider,
+        id: main.modelId,
         credential: null,
         thinkingLevel: null,
       },
@@ -348,7 +348,7 @@ describe("model roles", () => {
 });
 
 afterEach(() => vi.unstubAllEnvs());
-it("falls back from an unapproved bot override even on an approved provider", () => {
+it("retains the bot model for funding validation", () => {
   vi.stubEnv(
     "MODEL_CREDIT_OFFERINGS",
     JSON.stringify({
@@ -366,7 +366,7 @@ it("falls back from an unapproved bot override even on an approved provider", ()
   );
   expect(
     selectConfiguredModel({ ...defaults, override: bot, hostedProvider: "bot-provider" }),
-  ).toMatchObject({ provider: main.provider, id: main.modelId, credential: main.credential });
+  ).toMatchObject({ provider: bot.modelProvider, id: bot.modelId, credential: null });
   expect(
     selectConfiguredModel({
       ...defaults,
@@ -377,7 +377,7 @@ it("falls back from an unapproved bot override even on an approved provider", ()
 });
 
 it.each([undefined, "personal", "credits"])(
-  "falls back only for an unpinned legacy main choice (pin=%s)",
+  "preserves both pinned and legacy main choices (pin=%s)",
   (pin) => {
     vi.stubEnv(
       "MODEL_CREDIT_OFFERINGS",
@@ -408,11 +408,7 @@ it.each([undefined, "personal", "credits"])(
       hostedProvider: "deployment-provider",
       defaults: { settings: null, deployment: deploymentDefaults.deployment },
     });
-    expect(selected).toMatchObject(
-      pin
-        ? { provider: main.provider, id: main.modelId }
-        : { provider: "deployment-provider", id: "deployment-model" },
-    );
+    expect(selected).toMatchObject({ provider: main.provider, id: main.modelId });
     if (pin)
       expect(selected.connectionId).toBe(
         pin === "personal" ? "removed-personal" : "credits:withdrawn-offering",
@@ -420,7 +416,7 @@ it.each([undefined, "personal", "credits"])(
   },
 );
 
-it("uses the approved default when owner settings name an unapproved model", () => {
+it("uses the approved default only when no owner model was selected", () => {
   const entry = {
     id: "default-offering",
     connectionId: "operator-connection",
@@ -431,7 +427,7 @@ it("uses the approved default when owner settings name an unapproved model", () 
   const env = {
     MODEL_CREDIT_OFFERINGS: JSON.stringify({ defaultOfferingId: entry.id, offerings: [entry] }),
   };
-  expect(deploymentModelRole("main", { ...deploymentDefaults, env }).primary).toEqual({
+  expect(deploymentModelRole("main", { env }).primary).toEqual({
     provider: entry.provider,
     modelId: entry.modelId,
   });
@@ -440,7 +436,7 @@ it("uses the approved default when owner settings name an unapproved model", () 
       ...deploymentDefaults,
       env: { MODEL_CREDIT_OFFERINGS: JSON.stringify({ defaultOfferingId: null, offerings: [] }) },
     }).primary,
-  ).toBeNull();
+  ).toEqual({ provider: "settings-provider", modelId: "settings-model" });
   expect(
     deploymentModelRole("main", {
       settings: { defaultModelProvider: entry.provider, defaultModelId: entry.modelId },

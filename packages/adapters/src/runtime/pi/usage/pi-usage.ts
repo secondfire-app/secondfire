@@ -16,6 +16,12 @@ import type {
   UsageOperationKind,
 } from "@rakazo/adapter-kit";
 import { getLogger } from "@rakazo/logging";
+import type { PiGatewayScope } from "../../../koala-model-gateway.js";
+import {
+  KoalaAuditUnavailable,
+  KoalaModelDeniedError,
+  koalaPiSource,
+} from "../../../koala-model-gateway.js";
 import { withGoogleToolHistory } from "../../../models/endpoints/google-tool-history.js";
 import { openRouterInferenceFetch } from "../../../models/endpoints/openrouter-usage.js";
 import { estimateModelContextTokens } from "../../../models/model-context.js";
@@ -342,6 +348,7 @@ export function observedPiStream(
     operationKind: "answer",
   },
   hooks?: {
+    gatewayScope?: PiGatewayScope;
     prepareContext?: (context: Context, model: Model<Api>) => Context;
     imageTokens?: ContextBudget["imageTokens"];
     onUsage?: (usage: AgentUsage) => void;
@@ -424,7 +431,6 @@ export function observedPiStream(
         // Reject an unsupported declared control before reserving or making any request.
         const cacheRetention = resolvePiCacheRetention(model, options?.cacheRetention);
         const preparedContext = hooks?.prepareContext?.(context, model) ?? context;
-        recordPiTelemetryContent(span, "pi.ai.prompt", preparedContext);
         inputTokensEstimate = observer
           ? estimateModelContextTokens(preparedContext, hooks?.imageTokens)
           : 0;
@@ -470,12 +476,14 @@ export function observedPiStream(
               hooks.onRejectedRequest,
             )
           : historyOptions;
-        let upstream: ReturnType<Models["streamSimple"]>;
+        let upstream: Awaited<ReturnType<typeof koalaPiSource>>;
         try {
           const reportRequestId = (id: string) =>
             reservation !== undefined ? observer?.onRequestId?.(reservation, id) : undefined;
           const callerOnProviderStreamEvent = streamOptions?.onProviderStreamEvent;
-          upstream = models.streamSimple(
+          upstream = await koalaPiSource(
+            hooks?.gatewayScope,
+            models,
             model,
             preparedContext,
             collectRawUsage
@@ -500,7 +508,10 @@ export function observedPiStream(
                 }
               : streamOptions,
           );
+          recordPiTelemetryContent(span, "pi.ai.prompt", preparedContext);
         } catch (error) {
+          if (error instanceof KoalaModelDeniedError || error instanceof KoalaAuditUnavailable)
+            started = false;
           // The request is sent while the stream is consumed, so this one never left.
           sendFailed = true;
           providerThrew = true;

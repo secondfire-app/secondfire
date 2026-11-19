@@ -29,3 +29,33 @@ export function localModelIds(env: NodeJS.ProcessEnv = process.env): string[] {
 export function localModelsApiKey(env: NodeJS.ProcessEnv = process.env): string | undefined {
   return env.RAKAZO_LOCAL_MODELS_API_KEY?.trim() || undefined;
 }
+
+const DEFAULT_BASE_URL = "http://127.0.0.1:11434/v1";
+export function localBaseUrl(): string {
+  const value = process.env.RAKAZO_LOCAL_MODELS_URL?.trim() || DEFAULT_BASE_URL;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error("RAKAZO_LOCAL_MODELS_URL must be an absolute HTTP(S) URL");
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new Error("RAKAZO_LOCAL_MODELS_URL must be an absolute HTTP(S) URL");
+  }
+  return value;
+}
+
+export function koalaLoopback(endpoint?: string) {
+  if (!endpoint) return false;
+  try {
+    const url = new URL(endpoint);
+    return (
+      ["http:", "https:"].includes(url.protocol) &&
+      !url.username &&
+      !url.password &&
+      ["127.0.0.1", "[::1]", "localhost"].includes(url.hostname.toLowerCase())
+    );
+  } catch {
+    return false;
+  }
+}

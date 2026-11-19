@@ -80,6 +80,7 @@ export class CartesiaVoiceProvider implements VoiceProvider {
     const signal = deadlineSignal(60_000, request.signal ?? context.signal);
     const res = await fetch(`${API}/tts/bytes`, {
       method: "POST",
+      redirect: "error",
       headers: {
         ...cartesiaHeaders(request.apiKey),
         "content-type": "application/json",
@@ -133,5 +134,6 @@ export const cartesiaVoice: VoiceProviderDefinition = {
     description: "Lowest-latency Sonic voices for interruptible calls.",
     transcribe: false,
   },
+  synthesisModelId: () => MODEL,
   create: () => new CartesiaVoiceProvider(),
 };

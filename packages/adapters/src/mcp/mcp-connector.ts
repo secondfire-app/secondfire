@@ -37,6 +37,7 @@ import {
   sanitizeConnectorError,
 } from "../integrations/connector-safety.js";
 import { koalaMemoryConnectorBoundary } from "../koala-access-memory-connector.js";
+import { koalaMcpCall } from "../koala-model-gateway.js";
 import { koalaUseSharedMemoryServer, koalaUseSheetWriteAllowed } from "../koala-use-sheets.js";
 import { appendToolCompletionAudit } from "../runs/turn/tool-completion-audit.js";
 import { credentialDigest } from "../secrets/credential-digest.js";
@@ -394,6 +395,10 @@ export class McpConnector implements ConnectorProvider {
   private resolvedPackagesRoot?: string;
   private readonly inFlight = new WeakMap<McpSession, number>();
   private readonly expired = new WeakSet<McpSession>();
+  private readonly advertised = new Map<
+    string,
+    { revision: number; tools: Awaited<ReturnType<McpSession["listTools"]>>["tools"] }
+  >();
   // Discovery runs more than once per run: once up front, then again on every lazy
   // catalog access. Each attempt needs its own executionId.
   private discoverySeq = 0;
@@ -559,6 +564,7 @@ export class McpConnector implements ConnectorProvider {
               { status: "ok", message: null, toolCount: listed.tools.length },
               { revision: server.revision },
             );
+          this.advertised.set(key, { revision: server.revision, tools: listed.tools });
           reportAllowlistDrift(assignment, listed.tools, context);
           return listed.tools
             .filter((tool) => mcpToolAllowed(assignment, tool.name))
@@ -774,20 +780,44 @@ export class McpConnector implements ConnectorProvider {
         used = session;
         material = this.sessions.get(sessionKey)?.material;
         launchSecrets = this.sessions.get(sessionKey)?.launchSecrets ?? [];
-        if (sharedMemory) {
-          const boundary = await koalaMemoryConnectorBoundary(this.prisma, context);
-          if (!boundary.allows(call.args)) throw new Error("Memory not found.");
-          if (!(await koalaUseSheetWriteAllowed(this.prisma, context, call)))
-            throw new Error("This publication needs the person's approval. Nothing changed.");
+        let advertised = this.advertised.get(sessionKey);
+        if (!advertised || advertised.revision !== assignment.server.revision) {
+          const listed = await session.listTools({ signal: context.signal });
+          advertised = { revision: assignment.server.revision, tools: listed.tools };
+          this.advertised.set(sessionKey, advertised);
         }
-        return session.callTool(toolName, call.args, {
-          signal: context.signal,
-          asker: {
-            owner: context.runId ?? context.operationId,
-            source: assignment.server.name,
-            ask: context.askPerson,
+        const tool = advertised.tools.find((t) => t.name === toolName) ?? { name: toolName };
+        const memoryServer =
+          sharedMemory ||
+          assignment.server.slug === this.options.koalaSpaceMemory?.slug ||
+          /(?:^|[-_ ])(?:memory|memoria|openknowledge)(?:$|[-_ ])/i.test(assignment.server.slug);
+        return koalaMcpCall(
+          this.prisma,
+          context,
+          {
+            tool,
+            provider: "mcp",
+            endpoint: assignment.server.endpoint ?? undefined,
+            memoryServer,
+            operatorMemoryEndpoint: sharedMemory,
           },
-        });
+          async () => {
+            if (sharedMemory) {
+              const boundary = await koalaMemoryConnectorBoundary(this.prisma, context);
+              if (!boundary.allows(call.args)) throw new Error("Memory not found.");
+              if (!(await koalaUseSheetWriteAllowed(this.prisma, context, call)))
+                throw new Error("This publication needs the person's approval. Nothing changed.");
+            }
+            return session.callTool(toolName, call.args, {
+              signal: context.signal,
+              asker: {
+                owner: context.runId ?? context.operationId,
+                source: assignment.server.name,
+                ask: context.askPerson,
+              },
+            });
+          },
+        );
       });
       const secrets = [...(material ? oauthMaterialSecrets(material) : []), ...launchSecrets];
       const visible = sharedMemory
@@ -932,6 +962,7 @@ export class McpConnector implements ConnectorProvider {
     await Promise.allSettled([...this.connecting.values()].map(({ promise }) => promise));
     await Promise.all([...this.sessions.values()].map((entry) => closeEntry(entry)));
     this.sessions.clear();
+    this.advertised.clear();
     this.connecting.clear();
   }
 
@@ -982,6 +1013,7 @@ export class McpConnector implements ConnectorProvider {
    * them (see withSession), so one failure never cuts off another bot's running call.
    */
   private async evict(sessionKey: string): Promise<void> {
+    this.advertised.delete(sessionKey);
     const entry = this.sessions.get(sessionKey);
     if (!entry) return;
     this.sessions.delete(sessionKey);

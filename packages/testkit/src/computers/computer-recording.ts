@@ -15,7 +15,7 @@ import {
   PiAgentRuntime,
 } from "@rakazo/adapters";
 import type { ModelEmulatorRequest, ModelEmulatorStep } from "../model-emulator.js";
-import { startModelEmulator } from "../model-emulator.js";
+import { emuModelGateway, startModelEmulator } from "../model-emulator.js";
 import { computerReplayContext, controlsInTree, waitForReplayFile } from "./computer-replay.js";
 import {
   CONTACTS_CSV,
@@ -141,8 +141,9 @@ export async function executeContactsJourney(
   model: AgentRunRequest["model"],
   recorder: ReturnType<typeof createContactsRecorder>,
   context: AdapterContext,
+  runtime = new PiAgentRuntime(),
 ) {
-  for await (const _event of new PiAgentRuntime().run(
+  for await (const _event of runtime.run(
     {
       botId: context.botId!,
       threadId: "fixture-thread",
@@ -197,7 +198,12 @@ export async function replayContactsRecording(
   const recorder = createContactsRecorder(sandbox, browser, computer, context);
   const emulator = await startModelEmulator({ steps: contactsReplaySteps(record) });
   try {
-    await executeContactsJourney(emulator.model, recorder, context);
+    await executeContactsJourney(
+      emulator.model,
+      recorder,
+      context,
+      new PiAgentRuntime({ gateway: emuModelGateway }),
+    );
     emulator.assertComplete();
     assert.deepEqual(recorder.recording(record.source), record);
   } finally {

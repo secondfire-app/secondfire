@@ -10,6 +10,7 @@ import {
   defaultCatalogModelId,
   enabledOpenAiCompatibleModelIds,
   keptModelSettings,
+  koalaGateway,
   listPiCatalog,
   liveCatalogEntry,
   modelCredentialDto,
@@ -538,7 +539,16 @@ export function createModelConnector(deps: RouterDeps, codexCatalog: CodexLiveCa
               region: saved.region,
               maxTokens: saved.maxTokens,
             },
-            { fetch: deps.modelConnectionFetch, signal },
+            {
+              fetch: deps.modelConnectionFetch,
+              signal,
+              gatewayScope: {
+                gateway: koalaGateway(deps.prisma),
+                actor,
+                purpose: "verifica connessione",
+                method: "api-key",
+              },
+            },
           );
         }
       }

@@ -7,7 +7,7 @@ import { HISTORY_EVAL_CASES } from "../evals/cases.js";
 import type { EvalJudge } from "../evals/judge.js";
 import { runTrial } from "../evals/runner.js";
 import type { ModelEmulatorRequest } from "../model-emulator.js";
-import { startModelEmulator } from "../model-emulator.js";
+import { emuModelGateway, startModelEmulator } from "../model-emulator.js";
 
 const enabled = process.env.VERIFY_DATABASE === "1" && Boolean(process.env.DATABASE_URL);
 
@@ -172,6 +172,7 @@ describe.skipIf(!enabled)("product history diagnostic loop", () => {
             sandboxProvider: "fake",
             agentRuntime: "pi",
             runtime: new PiAgentRuntime({
+              gateway: emuModelGateway,
               onContextDecision(decision) {
                 selectedInputEstimates.push(decision.estimatedInputTokens);
               },

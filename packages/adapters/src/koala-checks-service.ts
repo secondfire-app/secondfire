@@ -13,10 +13,10 @@ import {
   KOALA_CHECK_RUNS_PER_HOUR,
   KOALA_CHECK_TRIAL_TIMEOUT_MS,
 } from "@rakazo/contracts";
-import type { KoalaCheckResultRow, KoalaCheckRow, PrismaClient } from "@rakazo/db";
+import type { KoalaCheckResultRow, KoalaCheckRow, Prisma, PrismaClient } from "@rakazo/db";
 import {
   claimNextKoalaCheckTry,
-  createKoalaCheck,
+  createKoalaCheckInTransaction,
   findKoalaCheck,
   finishKoalaCheckTry,
   KOALA_CHECK_USAGE_PREFIX,
@@ -32,15 +32,19 @@ import {
   settleStaleKoalaCheckTries,
   startKoalaCheckSeries,
   stopKoalaCheckSeries,
-  updateKoalaCheck,
+  updateKoalaCheckInTransaction,
+  withTransactionRetry,
 } from "@rakazo/db";
+import { syncKoalaCheckRule } from "./koala-check-rule.js";
+
+export { koalaRuleFact } from "./koala-check-rule.js";
+
 import { getLogger } from "@rakazo/logging";
 import { koalaCheckSituation } from "./koala-check-situation.js";
 import type { KoalaCheckBot } from "./koala-check-trial.js";
 import {
   KOALA_CHECK_REASONS,
   koalaCheckInstructions,
-  rememberKoalaRule,
   runKoalaCheckTrial,
 } from "./koala-check-trial.js";
 import { promptVersion } from "./runs/assembly/prompt-version.js";
@@ -155,23 +159,6 @@ export function orderKoalaChecks(checks: readonly KoalaCheck[]): KoalaCheck[] {
   );
 }
 
-/** The line saved in the agent's memory: "Regola: <rule> (detto da <name>, <date>)". */
-export function koalaRuleFact(rule: string, name: string, at: Date, timezone: string | null) {
-  let date: string;
-  try {
-    date = new Intl.DateTimeFormat("it-IT", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-      timeZone: timezone ?? "UTC",
-    }).format(at);
-  } catch {
-    date = new Intl.DateTimeFormat("it-IT", { timeZone: "UTC" }).format(at);
-  }
-  const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
-  return `Regola: ${oneLine(rule)} (detto da ${oneLine(name) || "Persona"}, ${date})`;
-}
-
 export function createKoalaChecks(deps: KoalaChecksDeps) {
   const now = deps.now ?? (() => new Date());
   const timeoutMs = deps.trialTimeoutMs ?? KOALA_CHECK_TRIAL_TIMEOUT_MS;
@@ -189,6 +176,14 @@ export function createKoalaChecks(deps: KoalaChecksDeps) {
         (error) => getLogger().error("koala check recovery failed", error),
       )
     : Promise.resolve();
+
+  const changeCheck = <T>(work: (tx: Prisma.TransactionClient) => Promise<T>) =>
+    withTransactionRetry(() => db.$transaction(work, { isolationLevel: "Serializable" }));
+  const mustFind = async (tx: Prisma.TransactionClient, actor: Actor, id: string) => {
+    const check = await findKoalaCheck(tx, actor, id);
+    if (!check) throw new KoalaCheckError("NOT_FOUND", KOALA_CHECK_MESSAGES.notFound);
+    return check;
+  };
 
   async function person(actor: Actor): Promise<Person> {
     const user = await db.user.findUnique({
@@ -346,7 +341,11 @@ export function createKoalaChecks(deps: KoalaChecksDeps) {
 
   /** Detached from the request: closing the panel never stops a try. */
   function detach(actor: Actor, work: () => Promise<void>) {
-    const task = runAsTenant(actor, work)
+    // Koala fork: a check's agent try is background work and sees no practice.
+    const task = runAsTenant(
+      { spaceId: actor.spaceId, userId: actor.userId, workPractices: [] },
+      work,
+    )
       .catch((error) => getLogger().error("koala check background work failed", error))
       .finally(() => pending.delete(task));
     pending.add(task);
@@ -434,44 +433,31 @@ export function createKoalaChecks(deps: KoalaChecksDeps) {
           throw new KoalaCheckError("BAD_REQUEST", KOALA_CHECK_MESSAGES.messageNotFound);
       }
       const author = await person(actor);
-      const row = await createKoalaCheck(
-        db,
-        actor,
-        {
-          botId: bot.id,
-          situation: input.situation,
-          expectedRule: input.expectedRule,
-          sourceMessageId: input.sourceMessageId ?? null,
-          createdByName: author.name,
-        },
-        KOALA_CHECK_MAX_ACTIVE_PER_AGENT,
-      );
-      if (row === "full")
-        throw new KoalaCheckError(
-          "BAD_REQUEST",
-          KOALA_CHECK_MESSAGES.full,
-          KOALA_CHECK_LIMIT_REASON,
-        );
-      let ruleSaved = false;
-      try {
-        ruleSaved = await rememberKoalaRule(
-          deps.memory,
-          bot.id,
-          koalaRuleFact(input.expectedRule, author.name, row.createdAt, author.timezone),
+      const { row, ruleSaved } = await changeCheck(async (tx) => {
+        const created = await createKoalaCheckInTransaction(
+          tx,
+          actor,
           {
-            operationId: `koala-check:${row.id}`,
-            traceId: `koala-check:${row.id}`,
-            spaceId: actor.spaceId,
-            userId: actor.userId,
             botId: bot.id,
-            signal: AbortSignal.timeout(10_000),
+            situation: input.situation,
+            expectedRule: input.expectedRule,
+            sourceMessageId: input.sourceMessageId ?? null,
+            createdByName: author.name,
           },
+          KOALA_CHECK_MAX_ACTIVE_PER_AGENT,
         );
-      } catch (error) {
-        getLogger().warn("koala check rule not saved", {
-          reason: error instanceof Error ? error.message : String(error),
+        if (created === "full")
+          throw new KoalaCheckError(
+            "BAD_REQUEST",
+            KOALA_CHECK_MESSAGES.full,
+            KOALA_CHECK_LIMIT_REASON,
+          );
+        const ruleSaved = await syncKoalaCheckRule(tx, actor, created, {
+          create: true,
+          timezone: author.timezone,
         });
-      }
+        return { row: created, ruleSaved };
+      });
       return { check: await oneView(actor, row), ruleSaved };
     },
 
@@ -481,15 +467,24 @@ export function createKoalaChecks(deps: KoalaChecksDeps) {
     ) {
       await ready;
       const { checkId, ...patch } = input;
-      const row = await updateKoalaCheck(db, actor, checkId, patch);
-      if (!row) throw new KoalaCheckError("NOT_FOUND", KOALA_CHECK_MESSAGES.notFound);
+      const row = await changeCheck(async (tx) => {
+        const old = await mustFind(tx, actor, checkId);
+        const updated = await updateKoalaCheckInTransaction(tx, actor, checkId, patch);
+        if (!updated) throw new KoalaCheckError("NOT_FOUND", KOALA_CHECK_MESSAGES.notFound);
+        if (old.expectedRule !== updated.expectedRule)
+          await syncKoalaCheckRule(tx, actor, old, { next: updated.expectedRule });
+        return updated;
+      });
       return { check: await oneView(actor, row) };
     },
 
     async remove(actor: Actor, checkId: string) {
       await ready;
-      if (!(await removeKoalaCheck(db, actor, checkId)))
-        throw new KoalaCheckError("NOT_FOUND", KOALA_CHECK_MESSAGES.notFound);
+      await changeCheck(async (tx) => {
+        const old = await mustFind(tx, actor, checkId);
+        await syncKoalaCheckRule(tx, actor, old, { next: null });
+        await removeKoalaCheck(tx, actor, checkId);
+      });
       return { ok: true as const };
     },
 

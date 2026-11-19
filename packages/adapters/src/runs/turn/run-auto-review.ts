@@ -12,6 +12,7 @@ import { CheckerConnectionUnavailableError } from "../../approvals/auto-review-f
 import { DecisionAutoReviewProvider } from "../../approvals/decision-auto-review.js";
 import { decisionModel } from "../../approvals/decision-models.js";
 import { operatorReviewObserver } from "../../approvals/operator-review-usage.js";
+import { koalaGateway } from "../../koala-model-gateway.js";
 import {
   findConnectedModelCredential,
   hasHostedModelCredits,
@@ -103,6 +104,7 @@ export async function autoReviewCheckerProvider(
     });
   if (kind === "jev" || kind === "scripted") {
     return createAutoReviewProvider(kind, {
+      gateway: koalaGateway(deps.prisma),
       callObserver: operatorObserver,
       onUsage: operatorFunded ? undefined : onUsage,
     });
@@ -139,6 +141,7 @@ export async function autoReviewCheckerProvider(
   if (decision)
     return new DecisionAutoReviewProvider({
       provider: decision.create({
+        gateway: koalaGateway(deps.prisma),
         apiKey: deploymentKey ?? judgeKey?.apiKey ?? "",
         callObserver,
         onUsage: operatorFunded ? undefined : onUsage,
