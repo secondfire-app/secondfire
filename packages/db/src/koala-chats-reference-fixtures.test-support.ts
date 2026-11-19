@@ -62,6 +62,15 @@ export async function seedKoalaChatReferenceRows(owner: Client, id: (name: strin
       kind: "tool",
       subjectVersion: "0".repeat(64),
     },
+    koala_procedure_versions: {
+      name: "procedura-inventata",
+      content: "",
+      contentSha256: "0".repeat(64),
+      change: "create",
+      status: "proposed",
+      origin: "agent",
+      version: 1,
+    },
     koala_approvals: {
       subjectKind: "action",
       subjectId: id("reference-effect"),

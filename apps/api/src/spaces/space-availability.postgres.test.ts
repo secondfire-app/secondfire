@@ -43,13 +43,23 @@ describe.skipIf(!enabled)("items available across a user's spaces (PostgreSQL)",
         (row) => `${row.userId === owner ? "owner" : "mate"}:${row.name}`,
       ),
     );
-  const join = async (userId: string, spaceId: string) =>
+  const join = async (userId: string, spaceId: string, role = "member") =>
     prisma.spaceMember.create({
-      data: { id: `${userId}-${spaceId}`, organizationId, spaceId, userId, createdAt: new Date() },
+      data: {
+        id: `${userId}-${spaceId}`,
+        organizationId,
+        spaceId,
+        userId,
+        role,
+        createdAt: new Date(),
+      },
     });
+  // Koala fork, memoria fase 5: as createSpace does, the first person owns the space. Only the
+  // owner or an administrator makes a procedure active.
   const createSpace = async (id: string, userIds: string[]) => {
     await prisma.space.create({ data: { id, organizationId, name: id } });
-    for (const userId of userIds) await join(userId, id);
+    for (const [index, userId] of userIds.entries())
+      await join(userId, id, index === 0 ? "owner" : "member");
   };
 
   beforeAll(async () => {

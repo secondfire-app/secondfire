@@ -15,7 +15,10 @@ import {
   AVAILABILITY_SELECT,
   availableInSpace,
   IsolationError,
+  isKoalaProcedureApprovalError,
   isUniqueViolation,
+  KOALA_PROCEDURE_PROPOSED_MESSAGE,
+  proposeKoalaProcedure,
   spaceAvailability,
 } from "@rakazo/db";
 import { assertNameFreeWhereAvailable, userAddedAvailability } from "../spaces/name-claims.js";
@@ -213,6 +216,12 @@ export function createAgentSkillsService(prisma: PrismaClient) {
         if (isUniqueViolation(error)) {
           throw new ClientError("CONFLICT", "A skill with that name already exists.");
         }
+        // Koala fork, memoria fase 5: without the owner's or an administrator's role the new
+        // procedure is a proposal that waits for one of them.
+        if (isKoalaProcedureApprovalError(error)) {
+          await proposeKoalaProcedure(prisma, actor, { ...resolved, change: "create" });
+          throw new ClientError("FORBIDDEN", KOALA_PROCEDURE_PROPOSED_MESSAGE);
+        }
         throw error;
       }
     },
@@ -265,6 +274,15 @@ export function createAgentSkillsService(prisma: PrismaClient) {
         if (error instanceof IsolationError) throw error;
         if (isUniqueViolation(error)) {
           throw new ClientError("CONFLICT", "A skill with that name already exists.");
+        }
+        // Koala fork, memoria fase 5: the change is a proposal; the procedure stays as it was.
+        if (isKoalaProcedureApprovalError(error)) {
+          await proposeKoalaProcedure(prisma, actor, {
+            skillId: existing.id,
+            ...resolved,
+            change: "update",
+          });
+          throw new ClientError("FORBIDDEN", KOALA_PROCEDURE_PROPOSED_MESSAGE);
         }
         throw error;
       }

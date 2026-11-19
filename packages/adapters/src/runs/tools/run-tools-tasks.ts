@@ -306,6 +306,7 @@ export const taskTools: ToolHandlers = {
           body: args.body ? String(args.body) : undefined,
           content: args.content ? String(args.content) : undefined,
         },
+        { botId: run.botId, runId: run.id },
       ),
     );
   },
@@ -327,6 +328,7 @@ export const taskTools: ToolHandlers = {
           body: args.body !== undefined ? String(args.body) : undefined,
           content: args.content ? String(args.content) : undefined,
         },
+        { botId: run.botId, runId: run.id },
       ),
     );
   },
@@ -344,6 +346,7 @@ export const taskTools: ToolHandlers = {
           name: args.name ? String(args.name) : undefined,
           skillId: args.skillId ? String(args.skillId) : undefined,
         },
+        { botId: run.botId, runId: run.id },
       ),
     );
   },
