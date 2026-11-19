@@ -4,7 +4,7 @@ import path from "node:path";
 import { dispatcherFetch, PiAgentRuntime } from "@rakazo/adapters";
 import type { ModelConnectInput } from "@rakazo/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { startModelEmulator } from "../model-emulator.js";
+import { emuModelGateway, startModelEmulator } from "../model-emulator.js";
 import type { EvalCase, Evidence } from "./cases.js";
 import {
   canonicalModelRequest,
@@ -159,7 +159,9 @@ describe("run fingerprint", () => {
     const reserve = (call: { inputTokensEstimate: number; maxOutputTokens: number | null }) =>
       budget.reserve(call.inputTokensEstimate, call.maxOutputTokens);
     // The same refusal and settlement the eval CLI wires into a stand-in run.
+    // Koala: a product Pi runtime always has the Gateway; the test one admits the live emulator.
     const run = new PiAgentRuntime({
+      gateway: emuModelGateway,
       modelFetch: firstRequestFetch(dispatcherFetch, server.model.id, () => {
         refused = true;
         return budget.refuse();
