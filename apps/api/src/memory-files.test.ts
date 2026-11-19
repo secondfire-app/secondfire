@@ -92,6 +92,42 @@ describe("memory files", () => {
     expect(sheet.body).toContain("## Accordi");
     expect(sheet.body).not.toContain("# Cliente inventato");
   });
+  it("gives the map, the linked panel and the search the wiki links agents write", async () => {
+    await mkdir(join(root, "koalamanager"));
+    await writeFile(join(root, "README.md"), "# Indice\n\n[Progetto](koalamanager/progetto.md)");
+    await writeFile(join(root, "koalamanager/progetto.md"), "# Progetto inventato");
+    await writeFile(join(root, "koalamanager/lezioni.md"), "# Lezioni");
+    await writeFile(join(root, "legale/limiti-e-cautele.md"), "# Limiti");
+    await writeFile(
+      join(root, "koalamanager/diario.md"),
+      [
+        "# Diario inventato",
+        "",
+        "Rimandi scritti da un agente.",
+        "",
+        "[[koalamanager/progetto]] [[legale/limiti-e-cautele.md|limiti]] [[lezioni#oggi]]",
+        "[[README]] [[manca]] `[[codice]]`",
+      ].join("\n"),
+    );
+    const expected = [
+      "README.md",
+      "koalamanager/lezioni.md",
+      "koalamanager/progetto.md",
+      "legale/limiti-e-cautele.md",
+    ];
+    expect((await store.read("koalamanager/diario.md")).links.sort()).toEqual(expected);
+    const listed = await store.list();
+    expect(
+      listed.sheets.find((sheet) => sheet.path === "koalamanager/diario.md")?.links.sort(),
+    ).toEqual(expected);
+    expect(listed.sheets.find((sheet) => sheet.path === "README.md")?.links).toEqual([
+      "koalamanager/progetto.md",
+    ]);
+    const searched = await store.list("rimandi");
+    expect(searched.sheets.map((sheet) => [sheet.path, sheet.links.sort()])).toEqual([
+      ["koalamanager/diario.md", expected],
+    ]);
+  });
   it.each([
     "../escape.md",
     "<absolute>",
