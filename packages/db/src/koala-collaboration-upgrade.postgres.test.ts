@@ -26,6 +26,7 @@ const phaseFive = [
   "29990122040000_koala_outcomes_events",
   "29990122050000_koala_installed_rules",
   "29990122060000_koala_turn_loops",
+  "29990122070000_koala_practice_emails",
 ];
 
 function copyInstalledHistory(destination: string) {

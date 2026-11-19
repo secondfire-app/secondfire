@@ -82,7 +82,7 @@ export async function seedKoalaChatReferenceRows(owner: Client, id: (name: strin
       best: 0,
       status: "running",
     },
-    koala_outcomes: { kind: "client_document", artifactHash: "-" },
+    koala_outcomes: { kind: "client_document", artifactHash: "-", artifactId: id("artifact") },
     koala_work_events: {
       category: "job",
       event: "job.queued",

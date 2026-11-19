@@ -73,6 +73,7 @@ export * from "./koala-memory-exam.js";
 export * from "./koala-motion.js";
 export * from "./koala-person-mentions.js";
 export * from "./koala-person-run.js";
+export * from "./koala-practice-email.js";
 export * from "./koala-search/index.js";
 export * from "./koala-sources/index.js";
 export * from "./locale/device-timezone.js";

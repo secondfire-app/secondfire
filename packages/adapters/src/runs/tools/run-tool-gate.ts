@@ -16,6 +16,7 @@ import {
   displayName,
   HELPER_RESULT_TRIGGER,
   humanizeToolName,
+  koalaIsAttachmentEmail,
   outboundSiteGate,
   outsideRunToolRequiresApproval,
   planActionGate,
@@ -282,6 +283,15 @@ export async function gateToolCall(
       run.trigger === "routine" ||
       run.trigger === "messaging" ||
       (await isRunTainted(ctx)));
+  // Koala fork, memoria fase 5: an email with an attachment from a practice's run is an important
+  // outcome. It asks every time, by name; no rule, reviewer or Never ask lets it through.
+  const koalaPracticeEmail = (
+    await Promise.all(
+      [name, ...approvalToolNames].map((toolName) =>
+        koalaPracticeAttachmentEmail(ctx, toolName, args),
+      ),
+    )
+  ).some(Boolean);
   const savedContextWriteReviewed = await savedContextWriteNeedsReview(name, () =>
     isRunTainted(ctx),
   );
@@ -299,6 +309,7 @@ export async function gateToolCall(
     unattendedWatch ||
     routineWrittenAfterOutside ||
     koalaSkillWrittenAfterOutside ||
+    koalaPracticeEmail ||
     siteGate === "new" ||
     unidentifiedAction ||
     (!catalogControlRead &&
@@ -314,12 +325,18 @@ export async function gateToolCall(
   const requiresHumanConsent = Boolean(request.koalaUseConsent) || eventRoutine;
   const eventDomainConsent = eventRoutine && name === "web_fetch" && Boolean(fetchSite);
   const mandatoryInAnyRun =
-    requiresHumanConsent || paying || unattendedWatch || toolRequiresExplicitApproval(name);
+    requiresHumanConsent ||
+    paying ||
+    unattendedWatch ||
+    koalaPracticeEmail ||
+    toolRequiresExplicitApproval(name);
   // No allow rule skips these, and without them the tool needs no approval, so "Always allow"
   // on their card would save a rule that never takes effect.
-  const ignoresAllowRules = routineWrittenAfterOutside || request.ignoresAllowRules;
+  const ignoresAllowRules =
+    routineWrittenAfterOutside || koalaPracticeEmail || request.ignoresAllowRules;
   const asksEveryTime =
     requiresHumanConsent ||
+    koalaPracticeEmail ||
     ((unattendedWatch || scheduleNamesNewSite || routineAddsEvents || ignoresAllowRules) &&
       !toolRequiresApproval(name, viaConnector));
   // Never ask runs everything else: only another owner's connection could have been steered into it.
@@ -1008,4 +1025,20 @@ function auditAutoReview(
     { effectId: applied?.effect.id, decision },
     { action: "approval.auto_reviewed", actor: { type: "system", label: model } },
   );
+}
+
+/** An email with an attachment, from a run that works for a practice (koala_run_practices). */
+async function koalaPracticeAttachmentEmail(
+  ctx: RunContext,
+  name: string,
+  args: Record<string, unknown>,
+): Promise<boolean> {
+  if (!koalaIsAttachmentEmail(name, args)) return false;
+  const prisma = ctx.deps.prisma as { $queryRaw?: unknown };
+  // Without the database (unit fakes) there is no practice to know of; the database still
+  // refuses the email when it starts (koala_practice_email_guard).
+  if (typeof prisma.$queryRaw !== "function") return false;
+  const rows = await ctx.deps.prisma.$queryRaw<Array<{ practiceId: string }>>`
+    SELECT p AS "practiceId" FROM koala_run_practices(${ctx.run.id}) p LIMIT 1`;
+  return rows.length > 0;
 }
