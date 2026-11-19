@@ -35,7 +35,9 @@ function copyHistory(destination: string, beforeMerge: boolean) {
     .filter((name) =>
       name.startsWith("2999")
         ? name <= lastFork
-        : name <= lastOfficial && !(beforeMerge && backdated.has(name)),
+        : name <= lastOfficial &&
+          name !== "20261230120000_meeting_sessions" &&
+          !(beforeMerge && backdated.has(name)),
     )
     .sort();
   for (const name of names) {

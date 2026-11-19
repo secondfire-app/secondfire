@@ -1,7 +1,7 @@
 import type { AdapterContext, ComputerRef, SandboxProvider } from "@rakazo/adapter-kit";
 import { SandboxFileTooLargeError } from "@rakazo/adapter-kit";
 import { redactSecrets } from "@rakazo/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { TOOL_RESULT_TEXT_LIMIT } from "../runtime/pi/pi-runtime-limits.js";
 import type { RunWorkspace } from "./workspace-file-tools.js";
 import { readFileFromTool } from "./workspace-file-tools.js";
@@ -213,6 +213,21 @@ describe("readFileFromTool ranges", () => {
 });
 
 describe("readFileFromTool size limit", () => {
+  it("cannot bypass chat file authorization through a stopped-computer copy", async () => {
+    const { sandbox, workspace } = fileWorkspace("invented private bytes");
+    const stopped = vi.fn(async () => new TextEncoder().encode("unauthorized copy"));
+    const denied = new Error("invented provenance refusal");
+    workspace.prisma = {
+      $queryRaw: vi.fn(async () => {
+        throw denied;
+      }),
+    } as unknown as NonNullable<RunWorkspace["prisma"]>;
+    workspace.context.runId = "invented-run";
+    await expect(
+      readFileFromTool(sandbox, workspace, { path: "private.txt" }, stopped),
+    ).rejects.toThrow();
+    expect(stopped).not.toHaveBeenCalled();
+  });
   function failingWorkspace(error: Error) {
     const { workspace } = fileWorkspace("");
     const sandbox = {

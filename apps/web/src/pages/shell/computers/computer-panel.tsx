@@ -1,17 +1,24 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import type { Bot, ComputerStatus } from "@rakazo/contracts";
+import { computerPreviewPlaceholder } from "@rakazo/i18n/computer-preview";
 import { BotAvatar, Button } from "@rakazo/ui-web";
 import { HardDrive, Maximize2, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { ComputersUnavailableHint } from "../../../components/computers/ComputersUnavailableHint";
 import { runsOnUserMachine } from "../../../lib/computers/computer-sandbox";
-import { computerLabel, computerPlaceholder, DesktopKindEmptyState } from "./computer-view";
+import { screenFrames, screenIframeSandbox } from "../../../lib/computers/computer-screen";
+import { DesktopKindEmptyState } from "./computer-view";
 
 type ComputerPanelProps = {
   bot: Bot;
   computer: ComputerStatus | null;
   computerOpen: boolean;
+  embeddedScreenUrl: string | null;
+  /** Changes to load the screen again in a new frame. */
+  screenFrameKey?: string;
+  heldScreen?: { url: string; key: string } | null;
+  screenFrameRef: (frame: HTMLIFrameElement | null) => void;
   computerScreenError: ReactNode;
   computerBooting: ReactNode;
   booting: boolean;
@@ -69,6 +76,10 @@ function ComputerPreview({
   bot,
   computer,
   computerOpen,
+  embeddedScreenUrl,
+  screenFrameKey,
+  heldScreen,
+  screenFrameRef,
   computerScreenError,
   computerBooting,
   booting,
@@ -171,8 +182,11 @@ function ComputerPreview({
     <div>
       <div
         data-testid="computer-preview"
+        data-state={
+          computer?.state === "running" && !runsOnUserMachine(computer) ? "running" : undefined
+        }
         className={`group relative rounded-xl bg-muted/50 ${
-          showingRecoveryHint ? "" : "overflow-hidden py-6"
+          showingRecoveryHint ? "" : "aspect-[16/10] overflow-hidden"
         }`}
       >
         {computerOpen ? (
@@ -185,6 +199,21 @@ function ComputerPreview({
           <DesktopKindEmptyState
             className={`grid h-full place-items-center px-6 text-center text-body text-muted-foreground/80 ${hideOnHover}`}
           />
+        ) : computer?.state === "running" && embeddedScreenUrl && !computerScreenError ? (
+          screenFrames(screenFrameKey, embeddedScreenUrl, heldScreen).map((frame) => (
+            <iframe
+              key={frame.key}
+              title={frame.held ? undefined : t`Bot screen preview`}
+              aria-hidden={frame.held || undefined}
+              tabIndex={-1}
+              ref={frame.held ? undefined : screenFrameRef}
+              src={frame.url}
+              sandbox={screenIframeSandbox(frame.url)}
+              className={`h-full w-full border-0 bg-black${frame.held ? " absolute inset-0" : ""}`}
+              allow="clipboard-read; clipboard-write"
+              style={{ pointerEvents: "none" }}
+            />
+          ))
         ) : (
           <div
             className={`grid h-full place-items-center px-6 text-center text-body text-muted-foreground/80 ${hideOnHover}`}
@@ -198,12 +227,7 @@ function ComputerPreview({
                   onOpenComputerSettings={onOpenComputerSettings}
                 />
               ) : (
-                (computerBooting ??
-                computerPlaceholder(
-                  computer?.state,
-                  booting,
-                  computerLabel(computer?.mode, bot.name),
-                ))
+                (computerBooting ?? computerPreviewPlaceholder(computer?.state, booting))
               ))}
           </div>
         )}

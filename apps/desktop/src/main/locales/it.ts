@@ -236,4 +236,8 @@ export const IT_MESSAGES: Record<string, string> = {
     "I tuoi bot e i tuoi dati vengono trasferiti. Docker viene fermato, senza rimuoverlo.",
   Move: "Trasferisci",
   "Keep Docker": "Mantieni Docker",
+  "Checking for Updates…": "Ricerca degli aggiornamenti…",
+  "Downloading Update…": "Scaricamento dell’aggiornamento…",
+  "Restart to Update…": "Riavvia per aggiornare…",
+  "Downloading Rakazo {version}…": "Scaricamento di Rakazo {version}…",
 };

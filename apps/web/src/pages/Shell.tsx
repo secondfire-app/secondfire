@@ -792,6 +792,17 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     initialBotsLoaded,
   });
   const { composerMentionTargets, footerLogos, setFooterLogos } = composerMentions;
+  // Not while the shell is leaving: a roster with nothing anywhere is on its way to onboarding,
+  // and a reopened group chat is on its way to that group.
+  const showNewBotPrompt =
+    initialBotsLoaded &&
+    bots.length === 0 &&
+    !activeGroup &&
+    !routeChat?.groupId &&
+    (groups.length > 0 ||
+      archivedBots.length > 0 ||
+      archivedGroups.length > 0 ||
+      spaces.some((space) => space.hasContent));
   const shellReady =
     initialBotsLoaded &&
     (inGroup
@@ -1271,6 +1282,11 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
               !koalaChats.chat?.readOnly &&
               !koalaChats.removed
             }
+            meetingsEnabled={
+              Boolean(bootstrapMe?.meetingsEnabled) &&
+              !koalaChats.chat?.readOnly &&
+              !koalaChats.removed
+            }
             voiceReady={Boolean(voiceStatus?.ready)}
             inCall={Boolean(active) && call?.botId === active?.id}
             panelOpen={chatPanelOpen}
@@ -1286,7 +1302,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
           />
           {koalaChats.removed ? (
             <KoalaChatRemoved />
-          ) : !active && !activeGroup && initialBotsLoaded ? (
+          ) : showNewBotPrompt && !active ? (
             <div className="grid flex-1 place-items-center">
               <KoalaChatsEmptyAgents companyName={koalaChats.list.data?.company.name ?? ""} />
               <KoalaAccessCreationCommand>
@@ -1472,6 +1488,10 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
               bot={active}
               computer={computer}
               computerOpen={computerOpen}
+              embeddedScreenUrl={panel === "settings" ? computerControls.embeddedScreenUrl : null}
+              screenFrameKey={computerState.screenFrameKey}
+              heldScreen={computerState.heldScreen}
+              screenFrameRef={computerState.setScreenFrame}
               computerScreenError={computerControls.computerScreenError}
               computerBooting={computerControls.computerBooting}
               booting={booting}
@@ -1554,7 +1574,6 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
         }}
         routineEditorProps={routineEditorProps}
         openBot={openBot}
-        openCreatedBot={openCreatedBot}
         modelFocusRequest={modelFocusRequest}
         onClearBot={(bot) => dialogs.setClearTarget({ kind: "bot", chat: bot })}
       />
@@ -1593,7 +1612,11 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
           stdioEnabled={bootstrapMe?.mcpStdioEnabled === true}
           messagingEnabled={messagingSurfaceEnabled}
           onConnectedAppsChange={setFooterLogos}
-          onOpenBot={openCreatedBot}
+          onOpenBot={(bot) => {
+            openCreatedBot(bot);
+            // As after any new bot: the Space's sections and counts come from the server.
+            void refreshBots().catch(() => undefined);
+          }}
         />
       </Suspense>
 
@@ -1610,7 +1633,6 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
           removeSpace={removeSpace}
           leftSpace={leftSpace}
           refreshSpaces={() => refreshBots()}
-          openAgentImport={() => setPanel("import-agent")}
           alive={alive}
           user={session.data?.user}
           refetchSession={() => session.refetch({ query: { disableCookieCache: true } })}

@@ -7,7 +7,6 @@ export type Panel =
   | "routine"
   | "create-group"
   | "group-settings"
-  | "import-agent"
   | null;
 export type RightPanelState = { panel: Panel; routineId?: string };
 
@@ -67,8 +66,8 @@ function restoredPanel(panel: string | null): Panel {
 }
 
 export function writeRightPanelState(key: string, panel: Panel, routineId?: string) {
-  // Keep the last durable preference while create-group or an import is open.
-  if (panel === "create-group" || panel === "import-agent") return;
+  // Keep the last durable preference while create-group is open.
+  if (panel === "create-group") return;
   try {
     localStorage.setItem(
       key,

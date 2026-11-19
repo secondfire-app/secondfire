@@ -6,6 +6,13 @@ import { RUN_ERROR_LIMIT_MESSAGES } from "@rakazo/core";
 import { beforeEach, describe, expect, it } from "vitest";
 import { UI_LOCALES } from "./ui-locale";
 
+const compiledCatalogs = import.meta.glob<{ messages: Parameters<typeof i18n.load>[1] }>(
+  "../../../../../packages/i18n/locales/*/messages.po",
+  { eager: true },
+);
+const compiled = (locale: string) =>
+  compiledCatalogs[`../../../../../packages/i18n/locales/${locale}/messages.po`]!.messages;
+
 describe("lingui catalogs", () => {
   it("translates sign-out failures in every supported language", () => {
     for (const locale of [
@@ -374,9 +381,15 @@ it("renders Polish plural categories and interpolated values in every counted me
   const local = setupI18n({ locale: "pl" });
   const number = new Intl.NumberFormat("pl");
   for (const [id, entry] of counted) {
-    const translation = entry.translation ?? "";
-    for (const category of new Intl.PluralRules("pl").resolvedOptions().pluralCategories) {
-      expect(translation, entry.message).toContain(`${category} {`);
+    const translation = entry.translation || entry.message || id;
+    if (entry.translation) {
+      for (const category of new Intl.PluralRules("pl").resolvedOptions().pluralCategories) {
+        expect(translation, entry.message).toContain(`${category} {`);
+      }
+    } else {
+      // The upstream has not translated this entry: verify the compiled English fallback.
+      expect(entry.translation).toBe("");
+      expect(compiled("pl")[id]).toEqual(compiled("en")[id]);
     }
     local.load("pl", { [id]: translation });
     for (const count of [0, 1, 2, 5, 12, 14, 21, 22, 25, 101, 102, 112, 1.5]) {
@@ -394,7 +407,7 @@ it("renders Polish plural categories and interpolated values in every counted me
   }
 });
 
-it.each(["zh-CN", "zh-TW", "pl", "it"])(
+it.each(UI_LOCALES.filter((locale) => locale !== "en"))(
   "keeps source placeholders and JSX markers in %s translations",
   async (locale) => {
     const readCatalog = async (locale: string) => {
@@ -415,9 +428,16 @@ it.each(["zh-CN", "zh-TW", "pl", "it"])(
     for (const [id, entry] of Object.entries(source)) {
       const message = entry.message ?? entry.translation ?? id;
       const translation = translated[id]?.translation;
-      expect(translation?.trim(), message).toBeTruthy();
-      if (!translation?.trim()) continue;
-      expect(markers(translation), message).toEqual(markers(message));
+      expect(translated[id]?.message ?? id, message).toBe(entry.message ?? id);
+      expect(translated[id]?.context, message).toBe(entry.context);
+      if (locale === "it") expect(translation?.trim(), message).toBeTruthy();
+      if (translation?.trim()) {
+        expect(markers(translation), message).toEqual(markers(message));
+      } else {
+        expect(translation, message).toBe("");
+        expect(compiled(locale)[id], message).toEqual(compiled("en")[id]);
+        expect(compiled(locale)[id], message).toBeDefined();
+      }
     }
   },
 );
