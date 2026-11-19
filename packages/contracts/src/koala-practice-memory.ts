@@ -89,3 +89,122 @@ export const practiceSourcesContract = {
     .input(z.object({ versionId: Id }))
     .output(z.object({ fileName: z.string(), mimeType: z.string(), contentBase64: z.string() })),
 };
+
+export const KoalaFactStatusSchema = z.enum([
+  "proposed",
+  "confirmed",
+  "rejected",
+  "active",
+  "superseded",
+  "revoked",
+]);
+export const KoalaFactSchema = z.object({
+  id: Id,
+  lineageId: Id,
+  version: z.number().int().positive(),
+  practiceId: Id.nullable(),
+  clientId: Id.nullable(),
+  botId: Id.nullable(),
+  userId: Id.nullable(),
+  subject: z.string(),
+  statement: z.string(),
+  value: z.string().nullable(),
+  /** When the fact is true in the world. */
+  validFrom: IsoDate.nullable(),
+  validTo: IsoDate.nullable(),
+  /** When Koala learned it. */
+  learnedAt: IsoDate,
+  origin: KoalaSourceOriginSchema,
+  status: KoalaFactStatusSchema,
+  confirmedAt: IsoDate.nullable(),
+  activatedAt: IsoDate.nullable(),
+  supersededAt: IsoDate.nullable(),
+  supersededById: Id.nullable(),
+  openConflictId: Id.nullable(),
+  citations: z.array(KoalaCitationSchema),
+});
+export type KoalaFactDto = z.infer<typeof KoalaFactSchema>;
+export const KoalaConflictSchema = z.object({
+  id: Id,
+  practiceId: Id.nullable(),
+  subject: z.string(),
+  status: z.enum(["open", "resolved"]),
+  openedAt: IsoDate,
+  resolvedAt: IsoDate.nullable(),
+  resolvedByFactId: Id.nullable(),
+  factIds: z.array(Id),
+});
+export const KoalaDerivationSchema = z.object({
+  id: Id,
+  practiceId: Id.nullable(),
+  botId: Id.nullable(),
+  kind: z.enum(["summary", "fingerprint", "link", "lesson"]),
+  content: z.string(),
+  createdAt: IsoDate,
+  from: z.array(
+    z.object({
+      kind: z.enum(["source", "version", "passage", "fact", "derivation", "episode"]),
+      id: Id,
+    }),
+  ),
+});
+const PracticeOrSpace = Id.nullable();
+const FactText = {
+  statement: z.string().trim().min(1).max(2000),
+  value: z.string().trim().min(1).max(500).optional(),
+  validFrom: IsoDate.optional(),
+  validTo: IsoDate.optional(),
+  citations: z.array(Id).max(20).optional(),
+};
+const FactOut = z.object({ fact: KoalaFactSchema });
+
+export const practiceFactsContract = {
+  list: oc
+    .input(z.object({ practiceId: PracticeOrSpace }))
+    .output(z.object({ facts: z.array(KoalaFactSchema) })),
+  /** «Qual è il valore di oggi?» */
+  current: oc
+    .input(z.object({ practiceId: PracticeOrSpace, subject: z.string().max(200).optional() }))
+    .output(z.object({ facts: z.array(KoalaFactSchema) })),
+  /** «Cosa sapevamo il <data>?» */
+  knownAt: oc
+    .input(
+      z.object({
+        practiceId: PracticeOrSpace,
+        knownAt: IsoDate,
+        validAt: IsoDate.optional(),
+        subject: z.string().max(200).optional(),
+      }),
+    )
+    .output(z.object({ facts: z.array(KoalaFactSchema) })),
+  /** A person puts a fact forward; it waits for confirmation like any other. */
+  propose: oc
+    .input(
+      z.object({
+        practiceId: PracticeOrSpace,
+        subject: z.string().regex(/^[a-z0-9][a-z0-9._-]{0,199}$/),
+        ...FactText,
+      }),
+    )
+    .output(z.object({ fact: KoalaFactSchema, conflictId: Id.nullable() })),
+  confirm: oc.input(z.object({ factId: Id })).output(FactOut),
+  reject: oc.input(z.object({ factId: Id })).output(FactOut),
+  correct: oc
+    .input(z.object({ factId: Id, ...FactText }))
+    .output(z.object({ fact: KoalaFactSchema, resolvedConflictId: Id.nullable() })),
+  conflicts: oc
+    .input(z.object({ practiceId: PracticeOrSpace, includeResolved: z.boolean().optional() }))
+    .output(z.object({ conflicts: z.array(KoalaConflictSchema) })),
+  derivations: oc
+    .input(z.object({ practiceId: PracticeOrSpace }))
+    .output(z.object({ derivations: z.array(KoalaDerivationSchema) })),
+  revoke: oc
+    .input(
+      z.object({
+        kind: z.enum(["source", "version", "fact", "derivation"]),
+        id: Id,
+        reason: z.string().trim().min(1).max(500),
+      }),
+    )
+    .output(z.object({ revoked: z.array(z.object({ kind: z.string(), id: Id })) })),
+};

@@ -55,3 +55,36 @@ Prove:
 I riassunti e le impronte di una fonte sono nella tabella delle derivazioni del blocco C: chi non vede la fonte non li vede.
 
 Resta: nessuna schermata per caricare le fonti, che entrano dall'API. L'arrivo automatico dalle email non è collegato, mentre il database e il servizio lo ammettono già (`channel = 'email'`, `origin = 'external'`).
+
+## C. Fatti con due date e ciclo di vita
+
+Ogni fatto porta «valido da … a …» (`validFrom`, `validTo`, quando è vero nel mondo) e «saputo il …» (`learnedAt`, quando Koala l'ha appreso). Il database scrive `learnedAt` al momento della riga, e nessuno può retrodatarlo. Ogni fatto porta anche spazio, cliente, pratica, agente e persona. Il cliente lo ricava il database dalla pratica. Un fatto senza pratica è memoria di livello spazio: la vedono le persone dell'azienda, non ospiti né consulenti. Le memorie esistenti (`memory_documents`) restano dove sono, a livello spazio. Un fatto può indicare il documento di memoria da cui nasce (`memoryDocumentId`).
+
+Il ciclo di vita lo applica un trigger per ogni chiamante, sistema compreso. Un fatto nuovo nasce «proposto». Diventa «confermato» o «rifiutato», poi «attivo», poi «superato» o «revocato». Agenti, routine, aiutanti e contenuti esterni possono solo proporre. Confermare, rifiutare, attivare e correggere spetta a una persona autorizzata della pratica, cioè titolare, amministratore o persona dell'azienda assegnata, che chiede di persona. Revocare spetta a chi gestisce la pratica. Il registro `koala_memory_fact_events` annota ogni passaggio, con chi l'ha fatto e se era una persona. Il contenuto di un fatto non cambia mai: una modifica è una versione nuova della stessa linea, e la vecchia diventa «superata».
+
+Koala risponde a due domande. «Qual è il valore di oggi?» (`koalaCurrentFacts`) dà i fatti attivi e veri nel mondo in quel momento. «Cosa sapevamo il <data>?» (`koalaFactsKnownAt`) dà i fatti in vigore per Koala a quella data, superati compresi, e a richiesta solo quelli veri in un certo momento del mondo. Un fatto revocato non torna in nessuna delle due risposte.
+
+Conflitti: due fatti validi sullo stesso argomento che dicono cose diverse in periodi che si sovrappongono restano entrambi. Il servizio li segna in un unico conflitto aperto per argomento. Confermare una parte del conflitto non la rende attiva. La fonte più recente non vince da sola: il conflitto lo chiude la correzione di una persona. La correzione rifiuta le proposte rimaste e supera i fatti attivi del conflitto. Due valori si confrontano per significato, senza badare a spazi e maiuscole.
+
+Derivazioni e revoca: riassunti, impronte, collegamenti e lezioni stanno in `koala_memory_derivations`. Che cosa nasce da che cosa sta in `koala_memory_links`, la tabella delle derivazioni, e i collegamenti `cites` sono anche le citazioni dei fatti. Una revoca (`koala_memory_revoke`) segue i collegamenti e toglie da ogni risposta l'oggetto e tutto ciò che ne deriva: versioni, passaggi, fatti, derivazioni, lezioni ed episodi. Le righe restano, segnate. `koalaMemoryRetentionCandidates` è il punto dove si attaccherà la conservazione decisa da owner e Jack: elenca ciò che è revocato, superato o rifiutato, e non cancella nulla.
+
+| File                                                                                              | Che cosa fa                                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/db/prisma/migrations/29990120020000_koala_memory_facts/`                                | Tabelle di fatti, eventi, conflitti, derivazioni e collegamenti. Trigger del ciclo di vita, del proprietario e di sola aggiunta, funzione di revoca, barriere. |
+| `packages/db/src/koala-memory-facts.ts`, `packages/db/src/koala-memory-derivations.ts`            | Proporre, confermare, rifiutare, correggere, conflitti, «oggi», «cosa sapevamo», derivazioni, revoca e candidati alla conservazione.                           |
+| `packages/contracts/src/koala-practice-memory.ts`, `apps/api/src/routes/koala-practice-memory.ts` | Chiamate `practiceFacts/*`: `list`, `current`, `knownAt`, `propose` (della persona), `confirm`, `reject`, `correct`, `conflicts`, `derivations`, `revoke`.     |
+
+Testi di fatti e derivazioni cifrati con la chiave dell'azienda quando la cifratura dei contenuti è accesa.
+
+Prove: `packages/db/src/koala-memory-facts.postgres.test.ts`, su PostgreSQL 18 con il login ristretto, 6 prove superate.
+
+- L'agente propone con la citazione della versione 1. Agente, ospite, consulente e perfino il sistema non possono confermare. Un fatto esterno non può nascere «attivo». La persona conferma, e il registro mostra proposto, confermato e attivo.
+- Contano le due date: il fatto vale dal 1° febbraio e il 15 gennaio non c'è.
+- Due versioni che si contraddicono finiscono in un conflitto aperto. La proposta confermata resta «confermata» e il fatto vecchio resta il valore di oggi, segnato in conflitto.
+- La correzione della persona diventa la versione 3 attiva. La versione 1 risulta superata, la proposta rifiutata, il conflitto chiuso. «Cosa sapevamo» prima della correzione dà 12 mesi, adesso 24, e le tre righe ci sono ancora.
+- Riassunto e lezione li vede chi vede la pratica, gli altri no. La revoca della versione 1 toglie i suoi passaggi, il fatto che la cita, il riassunto e la lezione nata dal riassunto. La correzione, che cita la versione 2, resta.
+- I fatti di livello spazio li vedono le persone dell'azienda, non ospite e consulente.
+
+Scelta da confermare: la barriera degli agenti vale anche dentro una pratica. Il consulente non vede alcun agente, quindi un consulente invitato vede solo la memoria che nessun agente ha prodotto. L'ospite vede gli agenti condivisi con tutti. Ho tenuto la scelta più chiusa e l'ho chiesta a chi guida.
+
+Resta: le tabelle nuove non sono nel catalogo della conversione della cifratura (`koala-content-migration.ts`). I trigger di immutabilità rifiuterebbero la riscrittura del testo cifrato, e servirebbe un'eccezione controllata. Le righe scritte con la cifratura accesa sono già cifrate. Quelle scritte con la cifratura spenta restano in chiaro finché non si aggiunge questa conversione.

@@ -240,6 +240,12 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "koala_sources",
   "koala_source_versions",
   "koala_source_passages",
+  "koala_memory_facts",
+  "koala_memory_fact_events",
+  "koala_memory_conflicts",
+  "koala_memory_conflict_facts",
+  "koala_memory_derivations",
+  "koala_memory_links",
 ]);
 
 /**

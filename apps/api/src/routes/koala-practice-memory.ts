@@ -1,15 +1,31 @@
 import { ORPCError } from "@orpc/server";
 import { createAdapterContext } from "@rakazo/adapter-kit";
-import type { KoalaCitationDto, KoalaSourceDto } from "@rakazo/contracts";
+import type { KoalaCitationDto, KoalaFactDto, KoalaSourceDto } from "@rakazo/contracts";
 import { KOALA_SOURCE_MAX_BYTES } from "@rakazo/contracts";
 import { KoalaSourceTextError, koalaSourceText } from "@rakazo/core";
-import type { KoalaCitation, KoalaSourceView } from "@rakazo/db";
+import type {
+  KoalaCitation,
+  KoalaConflictView,
+  KoalaDerivationView,
+  KoalaFactView,
+  KoalaSourceView,
+} from "@rakazo/db";
 import {
   addKoalaSourceVersion,
+  confirmKoalaFact,
+  correctKoalaFact,
+  koalaCurrentFacts,
+  koalaFactsKnownAt,
   koalaSourceFile,
+  listKoalaConflicts,
+  listKoalaDerivations,
+  listKoalaFacts,
   listKoalaPassages,
   listKoalaSources,
   openKoalaCitation,
+  proposeKoalaFact,
+  rejectKoalaFact,
+  revokeKoalaMemory,
 } from "@rakazo/db";
 import type { RouterContext } from "./context.js";
 import { koalaPracticeCall } from "./koala-practices.js";
@@ -30,6 +46,30 @@ function sourceDto(source: KoalaSourceView): KoalaSourceDto {
     })),
   };
 }
+
+const iso = (value: Date | null) => value?.toISOString() ?? null;
+export function koalaFactDto(fact: KoalaFactView): KoalaFactDto {
+  return {
+    ...fact,
+    validFrom: iso(fact.validFrom),
+    validTo: iso(fact.validTo),
+    learnedAt: fact.learnedAt.toISOString(),
+    confirmedAt: iso(fact.confirmedAt),
+    activatedAt: iso(fact.activatedAt),
+    supersededAt: iso(fact.supersededAt),
+    citations: fact.citations.map(koalaCitationDto),
+  };
+}
+const conflictDto = (conflict: KoalaConflictView) => ({
+  ...conflict,
+  openedAt: conflict.openedAt.toISOString(),
+  resolvedAt: iso(conflict.resolvedAt),
+});
+const derivationDto = (derivation: KoalaDerivationView) => ({
+  ...derivation,
+  createdAt: derivation.createdAt.toISOString(),
+});
+const date = (value: string | undefined) => (value ? new Date(value) : null);
 
 function decode(contentBase64: string): Uint8Array {
   if (!/^[A-Za-z0-9+/]*={0,2}$/.test(contentBase64))
@@ -143,6 +183,79 @@ export function practiceMemoryRoutes({ authed, deps }: RouterContext) {
           contentBase64: Buffer.from(bytes).toString("base64"),
         };
       }),
+    },
+    practiceFacts: {
+      list: authed.practiceFacts.list.handler(async ({ context, input }) => ({
+        facts: (await listKoalaFacts(deps.prisma, scope(context.actor), input)).map(koalaFactDto),
+      })),
+      current: authed.practiceFacts.current.handler(async ({ context, input }) => ({
+        facts: (await koalaCurrentFacts(deps.prisma, scope(context.actor), input)).map(
+          koalaFactDto,
+        ),
+      })),
+      knownAt: authed.practiceFacts.knownAt.handler(async ({ context, input }) => ({
+        facts: (
+          await koalaFactsKnownAt(deps.prisma, scope(context.actor), {
+            practiceId: input.practiceId,
+            subject: input.subject,
+            knownAt: new Date(input.knownAt),
+            validAt: input.validAt ? new Date(input.validAt) : undefined,
+          })
+        ).map(koalaFactDto),
+      })),
+      propose: authed.practiceFacts.propose.handler(async ({ context, input }) => {
+        const proposed = await koalaPracticeCall(() =>
+          proposeKoalaFact(deps.prisma, scope(context.actor), {
+            ...input,
+            validFrom: date(input.validFrom),
+            validTo: date(input.validTo),
+            origin: "person",
+          }),
+        );
+        return { fact: koalaFactDto(proposed.fact), conflictId: proposed.conflictId };
+      }),
+      confirm: authed.practiceFacts.confirm.handler(async ({ context, input }) => ({
+        fact: koalaFactDto(
+          await koalaPracticeCall(() =>
+            confirmKoalaFact(deps.prisma, scope(context.actor), input.factId),
+          ),
+        ),
+      })),
+      reject: authed.practiceFacts.reject.handler(async ({ context, input }) => ({
+        fact: koalaFactDto(
+          await koalaPracticeCall(() =>
+            rejectKoalaFact(deps.prisma, scope(context.actor), input.factId),
+          ),
+        ),
+      })),
+      correct: authed.practiceFacts.correct.handler(async ({ context, input }) => {
+        const corrected = await koalaPracticeCall(() =>
+          correctKoalaFact(deps.prisma, scope(context.actor), {
+            ...input,
+            validFrom: date(input.validFrom),
+            validTo: date(input.validTo),
+          }),
+        );
+        return {
+          fact: koalaFactDto(corrected.fact),
+          resolvedConflictId: corrected.resolvedConflictId,
+        };
+      }),
+      conflicts: authed.practiceFacts.conflicts.handler(async ({ context, input }) => ({
+        conflicts: (await listKoalaConflicts(deps.prisma, scope(context.actor), input)).map(
+          conflictDto,
+        ),
+      })),
+      derivations: authed.practiceFacts.derivations.handler(async ({ context, input }) => ({
+        derivations: (await listKoalaDerivations(deps.prisma, scope(context.actor), input)).map(
+          derivationDto,
+        ),
+      })),
+      revoke: authed.practiceFacts.revoke.handler(async ({ context, input }) => ({
+        revoked: await koalaPracticeCall(() =>
+          revokeKoalaMemory(deps.prisma, scope(context.actor), input),
+        ),
+      })),
     },
   };
 }
