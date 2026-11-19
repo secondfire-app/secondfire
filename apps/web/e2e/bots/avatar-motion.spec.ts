@@ -42,7 +42,7 @@ test("photo working avatars show a visible ring while idle avatars stay plain", 
   await expect(idle).toHaveAttribute("data-working", "false");
   await expect(idle.locator(".rakazo-bot-avatar-ring")).toHaveCount(0);
   await expect(idle.locator(".rakazo-bot-avatar-picture")).toHaveCSS("animation-name", "none");
-  await expect(page.locator(".avatar-shape-idle")).toHaveAttribute("data-stato", "fermo");
+  await expect(page.locator(".avatar-shape-idle")).toHaveAttribute("data-stato", "riposo");
   await expect(page.locator(".avatar-shape-idle .rakazo-bot-avatar-ring")).toHaveCount(0);
   await captureScreenshot(page, testInfo, "avatar-photo-working-and-idle");
 });
@@ -78,25 +78,44 @@ test("photo avatar animations stay still when reduced motion is enabled", async 
   expect(second).toEqual(first);
 });
 
+test("working legacy shapes use the animated Koala work state without a ring", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/e2e/fixtures/avatar-motion.html");
+  const shape = page.locator(".avatar-shape-working");
+  await expect(shape).toBeVisible();
+  await expect(shape).toHaveAttribute("data-working", "true");
+  await expect(shape).toHaveAttribute("data-stato", "lavora");
+  await expect(page.locator(".rakazo-bot-avatar-ring")).toHaveCount(1);
+  await expect(shape.locator(".rakazo-bot-avatar-ring")).toHaveCount(0);
+  await expect(shape.locator(".koala-corpo")).toBeVisible();
+  const eye = shape.locator('[data-parte="occhio-sinistro"]');
+  await expect(eye).toHaveCSS("animation-name", "koala-lavora-occhi");
+  const firstTransform = await eye.evaluate((element) => getComputedStyle(element).transform);
+  await expect
+    .poll(() => eye.evaluate((element) => getComputedStyle(element).transform))
+    .not.toBe(firstTransform);
+});
+
 test("legacy avatars use Koala motions and stop while offscreen or hidden", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/e2e/fixtures/avatar-motion.html");
   const avatar = page.locator(".avatar-organic");
   const eye = avatar.locator('[data-parte="occhio-sinistro"]');
-  await expect(avatar).toHaveAttribute("data-stato", "fermo");
-  await expect(eye).toHaveCSS("animation-name", "koala-fermo-occhio-sinistro");
+  await expect(avatar).toHaveAttribute("data-stato", "riposo");
+  await expect(eye).toHaveCSS("animation-name", "koala-riposo-occhi");
   await page.getByRole("button", { name: "Idle", exact: true }).click();
-  await expect(avatar).toHaveAttribute("data-stato", "pensa");
-  await expect(eye).toHaveCSS("animation-name", "koala-pensa-occhio-sinistro");
+  await expect(avatar).toHaveAttribute("data-stato", "lavora");
+  await expect(eye).toHaveCSS("animation-name", "koala-lavora-occhi");
   await avatar.evaluate((svg) => {
     svg.closest<HTMLElement>(".avatar-example")!.style.marginTop = "2200px";
   });
   await expect(avatar).toHaveAttribute("data-paused", "true");
-  await expect(eye).toHaveCSS("animation", /none/);
+  await expect(eye).toHaveCSS("animation-play-state", "paused");
   await avatar.evaluate((svg) => {
     svg.closest<HTMLElement>(".avatar-example")!.style.marginTop = "0";
   });
   await expect(avatar).toHaveAttribute("data-paused", "false");
+  await expect(eye).toHaveCSS("animation-play-state", "running");
   const setHidden = (hidden: boolean) =>
     page.evaluate((value) => {
       Object.defineProperty(document, "hidden", { configurable: true, get: () => value });
@@ -104,8 +123,9 @@ test("legacy avatars use Koala motions and stop while offscreen or hidden", asyn
     }, hidden);
   await setHidden(true);
   await expect(avatar).toHaveAttribute("data-paused", "true");
-  await expect(eye).toHaveCSS("animation", /none/);
+  await expect(eye).toHaveCSS("animation-play-state", "paused");
   await setHidden(false);
   await expect(avatar).toHaveAttribute("data-paused", "false");
-  await expect(eye).toHaveCSS("animation-name", "koala-pensa-occhio-sinistro");
+  await expect(eye).toHaveCSS("animation-play-state", "running");
+  await expect(eye).toHaveCSS("animation-name", "koala-lavora-occhi");
 });
