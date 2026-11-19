@@ -60,6 +60,14 @@ Le prove attraversano l’esecutore con `KOALA_DEFAULT_APPROVAL_MODE=ask`, senza
 
 File interessati: `runs/assembly/run-assembly-capabilities.ts`, `runs/turn/run-model-turn.ts`, `runs/turn/run-turn-images.ts` e `runs/executor/executor-readonly-approval.test.ts` in `packages/adapters/src`. Le prove su esecutore, immagini, permessi e cronologia superano 630 casi. Il controllo dei tipi supera 24 attività. Esiti in `blocco-d-conferma.json` e `blocco-d-check.log`.
 
+## E. Isolamento fra due aziende su PostgreSQL 18
+
+La prova crea due aziende indipendenti e un identificativo sintetico unico. Il titolare trova il testo in memoria, nel messaggio, nel documento, nel foglio Markdown e nel riepilogo. Può anche aprire il file per ID. Nella seconda azienda la stessa ricerca viene ripetuta per un membro, un ospite invitato e un consulente assegnato. Nessuno riceve i contenuti o i byte del file. L’API dei fogli rifiuta sia la ricerca sia l’apertura diretta verso la cartella configurata per la prima azienda.
+
+Per ciascun ruolo, la prova attraversa i gestori del worker per una routine programmata, la continuazione di un lavoro e un aiutante. Nella funzione eseguita dal gestore verifica sul database identità, spazio e assenza di scavalco. Anche un accesso diretto per ID attraverso Prisma lascia nascosti lavoro, file e riepilogo dell’altra azienda.
+
+File: `apps/api/src/koala-cross-space.postgres.test.ts`. Sette prove superate con login ristretto e contenitore PostgreSQL 18 dedicato, compresa la prova positiva del proprietario. La doppia applicazione delle migrazioni e la rimozione del contenitore sono registrate in `blocco-e-pg-finale/`. Controllo dei tipi: 24 attività in `blocco-e-check.log`.
+
 ## Lavoro aperto
 
-Restano le prove tra spazi del blocco E, le correzioni del blocco F e le due verifiche complete.
+Restano le correzioni del blocco F e le verifiche complete della fase.
