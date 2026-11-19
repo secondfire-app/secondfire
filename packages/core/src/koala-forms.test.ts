@@ -4,9 +4,12 @@ import type { KoalaAppearance } from "@rakazo/contracts";
 import { BOT_COLORS, KOALA_EARS, KOALA_FURS, KOALA_NOSES } from "@rakazo/contracts";
 import { describe, expect, it } from "vitest";
 import {
+  KOALA_COLORLESS_FUR,
+  KOALA_DARK_NOSE,
   KOALA_FUR_TONES,
   KOALA_PLAIN_BELOW,
   koalaDrawing,
+  koalaFurTones,
   koalaNoseColors,
   koalaSvg,
 } from "./koala-forms.js";
@@ -73,16 +76,17 @@ describe("the definitive koala: rules", () => {
     }
   });
 
-  it("falls back to light fur when the color is not allowed on medium fur", () => {
-    // Brown too (decision 25): on medium fur its nose vanishes into the grey head.
+  // Koala fork (19/11/2026): the nose is dark on the colored koala, so medium fur takes every
+  // color; the grey, green, aqua and brown that it once refused draw medium fur too.
+  it("keeps medium fur for every color", () => {
     for (const color of ["#94A3B8", "#00C972", "#1CC3B0", "#A27952"]) {
       const drawing = koalaDrawing({ ...base, fur: "medio" }, color);
-      expect(drawing.appearance.fur).toBe("chiaro");
-      expect(drawing.head[0]!.fill).toBe(KOALA_FUR_TONES.chiaro.t1);
+      expect(drawing.appearance.fur).toBe("medio");
+      expect(drawing.head[0]!.fill).toBe(KOALA_FUR_TONES.medio.t1);
+      expect(koalaDrawing({ ...base, fur: "medio" }, color, 112, true).head[0]!.fill).toBe(
+        koalaFurTones(color, "medio").t1,
+      );
     }
-    expect(koalaDrawing({ ...base, fur: "medio" }, BLUE).head[0]!.fill).toBe(
-      KOALA_FUR_TONES.medio.t1,
-    );
   });
 
   it("below 28 px drops the nose light and draws the tuft in one color", () => {
@@ -122,4 +126,103 @@ describe("the definitive koala: rules", () => {
       expect(outline(drawn)).toEqual(outline(expected));
     },
   );
+});
+
+/**
+ * Koala fork, the colored koala (Leonardo, 19 November 2026): his drawings of nine agents at
+ * 20 and 32 px, in assets-koala/koala-colorato, with the tones of toni.txt.
+ */
+describe("the colored koala against the designer's reference drawings", () => {
+  const colored = (name: string) =>
+    readFileSync(
+      fileURLToPath(new URL(`../../../assets-koala/koala-colorato/${name}`, import.meta.url)),
+      "utf8",
+    );
+  const tones = Object.fromEntries(
+    colored("toni.txt")
+      .trim()
+      .split("\n")
+      .slice(1)
+      .map((line) => line.split("|").map((cell) => cell.trim()))
+      .map(([name, t1, t2, t3, t4, t5, c1, c2]) => [name!, { t1, t2, t3, t4, t5, c1, c2 }]),
+  );
+  const LOOKS: Record<string, [KoalaAppearance["ears"], KoalaAppearance["nose"]]> = {
+    arancio: ["ciuffo", "classico"],
+    blu: ["piegate", "largo"],
+    verde: ["classiche", "triangolo"],
+    viola: ["alte", "piccolo"],
+    rosso: ["classiche", "classico"],
+    turchese: ["ciuffo", "lungo"],
+    oro: ["piegate", "piccolo"],
+    marrone: ["alte", "largo"],
+    "senza-colore": ["classiche", "classico"],
+  };
+  const cases = Object.entries(LOOKS).flatMap(([name, look]) =>
+    [20, 32].map((size) => [name, size, look] as const),
+  );
+
+  it.each(cases)("draws %s at %i px as the reference", (name, size, [ears, nose]) => {
+    const color = name === "senza-colore" ? "#FFFFFF" : tones[name]!.t2;
+    const expected = colored(`koala-${name}-${size}.svg`)
+      .trim()
+      .replaceAll('id="naso"', 'id="n"')
+      .replaceAll("url(#naso)", "url(#n)");
+    expect(
+      koalaSvg({
+        appearance: { ears, nose, fur: "chiaro" },
+        color,
+        size,
+        tile: false,
+        colored: true,
+      }),
+    ).toBe(expected);
+  });
+
+  it("takes the seven fur tones from the agent's color, as in toni.txt", () => {
+    for (const [name, expected] of Object.entries(tones)) {
+      const color = name === "senza-colore" ? undefined : expected.t2;
+      expect(koalaFurTones(color, "chiaro")).toEqual(expected);
+    }
+  });
+
+  it("gives a missing or neutral color the grey fur, and keeps «Slate Silver» its own", () => {
+    for (const color of [undefined, "#FFFFFF", "#fff", "#0B0B0B", "#808080", "not-a-color"])
+      expect(koalaFurTones(color, "chiaro").t2).toBe(KOALA_COLORLESS_FUR);
+    expect(koalaFurTones("#94A3B8", "chiaro").t2).toBe("#94A3B8");
+  });
+
+  it("darkens the agent's color by 18% for medium fur before taking the tones", () => {
+    expect(koalaFurTones(BLUE, "medio")).toEqual(
+      koalaFurTones(
+        `#${[0x2a, 0x92, 0xfe]
+          .map((c) =>
+            Math.round(c * 0.82)
+              .toString(16)
+              .padStart(2, "0"),
+          )
+          .join("")}`,
+        "chiaro",
+      ),
+    );
+    expect(koalaFurTones(undefined, "medio").t2).not.toBe(KOALA_COLORLESS_FUR);
+  });
+
+  it("gives every colored koala the same dark nose, with its light only from 28 px", () => {
+    for (const color of BOT_COLORS) {
+      const drawing = koalaDrawing(base, color, 32, true);
+      expect({ top: drawing.nose.top, bottom: drawing.nose.bottom }).toEqual(KOALA_DARK_NOSE);
+      expect(drawing.nose.light?.opacity).toBe(0.3);
+      expect(koalaDrawing(base, color, 24, true).nose.light).toBeUndefined();
+    }
+  });
+
+  it("leaves the white koala of the logo and the icons as it was", () => {
+    expect(koalaDrawing(base, BLUE, 32)).toEqual(koalaDrawing(base, BLUE, 32, false));
+    expect(koalaDrawing(base, BLUE, 32).head.map((facet) => facet.fill)).toEqual(
+      ["t1", "t2", "t2", "t3", "t4", "t3", "t2", "t1"].map(
+        (tone) => KOALA_FUR_TONES.chiaro[tone as keyof typeof KOALA_FUR_TONES.chiaro],
+      ),
+    );
+    expect(koalaSvg({ appearance: base, color: BLUE })).toContain(koalaNoseColors(BLUE).top);
+  });
 });

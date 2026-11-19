@@ -10,7 +10,6 @@ import type {
 } from "@rakazo/core";
 import {
   avatarPokeFrame,
-  KOALA_BARE_FROM,
   KOALA_EYES,
   KOALA_LOGO_BACKGROUND,
   KOALA_MOTION,
@@ -42,21 +41,11 @@ import Animated, {
 import Svg, { Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import { useAvatarOnScreen, usePoke } from "../lib/bots/avatar-life";
 import { useLogoAvatarClock } from "../lib/bots/logo-avatar-clock";
-import { useMobileTokens } from "../lib/native/native";
 
 const AnimatedG = Animated.createAnimatedComponent(G);
 /** Below this size nothing moves; only a koala this large breathes at rest. */
 const BLINK_ONLY_BELOW = 24;
 const BREATHES_FROM = 64;
-
-/** The dark tile belongs to the light theme only; the page color says which theme this is. */
-function lightPage(background: string | undefined): boolean {
-  const digits = background?.replace("#", "") ?? "";
-  const full = digits.length === 3 ? [...digits].map((digit) => digit + digit).join("") : digits;
-  const value = Number.parseInt(full.slice(0, 6), 16);
-  if (Number.isNaN(value)) return true;
-  return (value >> 16) * 0.299 + ((value >> 8) & 255) * 0.587 + (value & 255) * 0.114 > 127;
-}
 
 type Moving = {
   state: KoalaState;
@@ -94,7 +83,6 @@ export function KoalaAvatar({
 }) {
   const reduced = useReducedMotion();
   const onScreen = useAvatarOnScreen();
-  const light = lightPage(useMobileTokens().background);
   const wanted = state ?? koalaStateForActivity(activity);
   const shown: KoalaState = size < BLINK_ONLY_BELOW ? "riposo" : wanted;
   // Below 24 px nothing moves, not even the blink.
@@ -133,7 +121,8 @@ export function KoalaAvatar({
         identity={identity}
         koalaAppearance={koalaAppearance}
         size={size}
-        tile={light && size < KOALA_BARE_FROM}
+        // Koala fork: an agent's koala is colored and has no tile (Leonardo, 19/11/2026).
+        tile={false}
         moving={moving}
       />
     </Svg>
@@ -159,7 +148,7 @@ export function KoalaArtwork({
   identity,
   koalaAppearance,
   size = 56,
-  tile = true,
+  tile = false,
   moving,
 }: {
   color: string;
@@ -167,6 +156,7 @@ export function KoalaArtwork({
   koalaAppearance?: KoalaAppearance;
   /** The size on screen: below 28 the nose has no light and the tuft is one color. */
   size?: number;
+  /** The dark tile; an agent's colored koala has none (Koala fork, 19/11/2026). */
   tile?: boolean;
   moving?: Moving;
 }) {
@@ -175,7 +165,8 @@ export function KoalaArtwork({
     identity || "default",
     "color" in parsed ? parsed.color : undefined,
   ).color;
-  const drawing = koalaDrawing(koalaAppearance, tint, size);
+  // Koala fork: the fur takes the agent's color and the nose is dark, as on web.
+  const drawing = koalaDrawing(koalaAppearance, tint, size, true);
   const { nose } = drawing;
   // One Svg can hold several koalas (group seats): the gradient is named after its colors.
   const gradient = `koala-naso-${nose.top.slice(1)}-${nose.bottom.slice(1)}`;

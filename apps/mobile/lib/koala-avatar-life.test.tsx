@@ -316,10 +316,11 @@ describe("Koala activity mark", () => {
     render(<ActivityMark bots={bots} atBottom />);
     const shown = () =>
       [...container.querySelectorAll("[data-fill]")].map((node) => node.getAttribute("data-fill"));
-    // The color sits in the nose, as a soft gradient named after its two tones.
-    expect(shown()).toContain("url(#koala-naso-6AB3FE-237BD5)");
+    // Koala fork (19/11/2026): the color sits in the fur; the nose is dark for everyone.
+    expect(shown()).toContain("#2A92FE");
     act(() => vi.advanceTimersByTime(2000));
-    expect(shown()).toContain("url(#koala-naso-FFA160-D66518)");
+    expect(shown()).toContain("#FF781C");
+    expect(shown()).not.toContain("#2A92FE");
   });
 
   it("stays tappable for its reaction (the poke curves are tested in core)", () => {

@@ -330,7 +330,8 @@
   --popover: #ffffff;
   --overlay: #00000073;
 }
-/* A koala has its black tile in light only, for every agent, the chosen one too. */
+/* The logo's koala has its black tile in light only; an agent's koala is colored and has none
+   (koala-face.tsx, 19/11/2026). */
 [data-theme="dark"] .koala-segno > rect:first-child {
   fill: transparent;
 }

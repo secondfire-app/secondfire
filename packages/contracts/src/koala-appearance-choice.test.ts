@@ -53,7 +53,8 @@ describe("Koala appearance: assignment", () => {
     expect(contracts.chooseKoalaAppearance(roster, "#2A92FE", () => 0).fur).toBe("chiaro");
   });
 
-  it("never gives medium fur to gray, green, aqua or brown, even when every look is taken", () => {
+  // Koala fork (19/11/2026): with the dark nose, medium fur is free for the colors it refused.
+  it("gives medium fur to gray, green, aqua or brown once every light look is taken", () => {
     const roster = contracts.KOALA_EARS.flatMap((ears) =>
       contracts.KOALA_NOSES.map((nose) => ({
         koalaAppearance: { ears, nose, fur: "chiaro" },
@@ -62,7 +63,7 @@ describe("Koala appearance: assignment", () => {
     );
     for (const color of ["#94A3B8", "#00C972", "#1CC3B0", "#A27952"]) {
       const full = roster.map((bot) => ({ ...bot, color }));
-      expect(contracts.chooseKoalaAppearance(full, color, Math.random).fur).toBe("chiaro");
+      expect(contracts.chooseKoalaAppearance(full, color, Math.random).fur).toBe("medio");
     }
   });
 
@@ -91,7 +92,7 @@ describe("Koala appearance: «A sorpresa»", () => {
     }
   });
 
-  it("never proposes medium fur with gray, green or aqua", () => {
+  it("proposes only looks the color allows", () => {
     for (let round = 0; round < 300; round++) {
       const { color, koalaAppearance } = contracts.surpriseKoalaLook([], Math.random);
       expect(contracts.koalaFurAllowsColor(koalaAppearance.fur, color)).toBe(true);
@@ -105,18 +106,17 @@ describe("Koala appearance: the koala a creation sheet showed", () => {
     const shown = { ears: "alte", nose: "lungo", fur: "chiaro" } as const;
     expect(contracts.chooseKoalaAppearance([], blue, () => 0, shown)).toEqual(shown);
   });
-  it("replaces it when someone wears it, when a free pair is left, or when its fur is not allowed", () => {
+  it("replaces it when someone wears it, or when a free light look is left", () => {
     const shown = { ears: "alte", nose: "lungo", fur: "chiaro" } as const;
     const worn = [{ koalaAppearance: shown, color: blue }];
     expect(contracts.chooseKoalaAppearance(worn, blue, () => 0, shown)).not.toEqual(shown);
     // Medium fur with a pair nobody has yet: the free light look comes first.
     const medium = { ears: "ciuffo", nose: "largo", fur: "medio" } as const;
     expect(contracts.chooseKoalaAppearance([], blue, () => 0, medium).fur).toBe("chiaro");
-    // Medium fur on green: light, the same shapes.
-    expect(contracts.chooseKoalaAppearance([], "#00C972", () => 0, medium)).toEqual({
-      ...medium,
-      fur: "chiaro",
-    });
+    // Medium fur on green, which medium fur once refused: the same as on any color.
+    expect(contracts.chooseKoalaAppearance([], "#00C972", () => 0, medium)).toEqual(
+      contracts.chooseKoalaAppearance([], blue, () => 0, medium),
+    );
   });
   it("sends a chosen look as chosen, and a shown one as a proposal", () => {
     const look = { ears: "alte", nose: "lungo", fur: "chiaro" } as const;

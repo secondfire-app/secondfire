@@ -21,6 +21,7 @@ import {
   isApprovalAskBlock,
   isConversationalRun,
   isSecretAskBlock,
+  koalaChoiceAnswer,
   messageReaction,
   resolveAskChoice,
   SITE_SENDING_TOOLS,
@@ -527,13 +528,17 @@ async function commitAnswerRunInput(
     const resumeLabel = selectedChoice
       ? resumeChoiceLabel(selectedChoice, run.checkpoint)
       : undefined;
+    // Koala fork: the choice in words and in the person's language; it is the turn's title too.
+    const locale = selectedChoice
+      ? (await tx.user.findUnique({ where: { id: run.userId }, select: { locale: true } }))?.locale
+      : undefined;
     const task = await tx.task.updateMany({
       where: { runs: { some: { id: input.runId } } },
       data: {
         prompt: resumePrompt(
           { ...run, trigger: resumedTrigger },
           pendingAsk.text,
-          selectedChoice ? `Selected choice ${selectedChoice.id}: ${resumeLabel}` : input.answer,
+          selectedChoice ? koalaChoiceAnswer(resumeLabel!, locale) : input.answer,
         ),
       },
     });

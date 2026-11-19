@@ -594,5 +594,6 @@ export function runIdentityInstruction(
 export function replyLanguageInstruction(locale: string | null | undefined): string {
   const language = locale ? matchUiLocale(locale, Object.keys(APP_LOCALE_LABELS)) : "it";
   const label = APP_LOCALE_LABELS[language as keyof typeof APP_LOCALE_LABELS];
-  return `Reply in ${label} unless the user asks for another language.`;
+  // Koala fork: a message to another agent shows in the person's chat too (19/11/2026).
+  return `Reply in ${label} unless the user asks for another language. Use the same language for everything else people read in the chat, such as messages and handoffs to other agents.`;
 }

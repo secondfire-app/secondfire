@@ -1,5 +1,10 @@
 import { BOT_COLOR_LIST } from "@rakazo/contracts";
-import { koalaNoseColors, notificationAvatarSource, seededLogoAvatarColor } from "@rakazo/core";
+import {
+  KOALA_DARK_NOSE,
+  koalaFurTones,
+  notificationAvatarSource,
+  seededLogoAvatarColor,
+} from "@rakazo/core";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { BotAvatar } from "./bot-avatar.js";
@@ -113,23 +118,29 @@ describe("the koala as an agent's face", () => {
     expect(html).not.toContain("<image");
   });
 
+  // Koala fork, the colored koala (Leonardo, 19/11/2026): the color is the fur's, the nose is
+  // dark, and an agent's koala has no tile; notifications keep the white koala on its tile.
   it.each(["#101014", "#FAFAFA", "#888", "#999999", ...BOT_COLOR_LIST.map(({ hex }) => hex)])(
-    "keeps the fur gray and tints only the nose for %s",
+    "colors the fur, keeps the nose dark and draws no tile for %s",
     (hex) => {
       const html = renderToString(<LogoAvatar identity="sample" avatarValue={hex} size={48} />);
       const shown = html.match(/data-color="([^"]+)"/)![1]!;
-      const nose = koalaNoseColors(shown);
-      expect(html).toContain('rx="14.5" fill="#0B0B0B"');
-      expect(html).toContain(`offset="0" stop-color="${nose.top}"`);
-      expect(html).toContain(`offset="1" stop-color="${nose.bottom}"`);
-      const fills = [...html.matchAll(/ fill="(#[0-9A-Fa-f]{6})"/g)].map((match) => match[1]!);
-      for (const fill of fills) expect(fill).toMatch(/^#([0-9A-F]{2})\1\1$/);
+      expect(html).toContain("data-colorato");
+      expect(html).not.toContain('rx="14.5"');
+      expect(html).toContain(`offset="0" stop-color="${KOALA_DARK_NOSE.top}"`);
+      expect(html).toContain(`offset="1" stop-color="${KOALA_DARK_NOSE.bottom}"`);
+      const fills = new Set([...html.matchAll(/ fill="(#[0-9A-Fa-f]{6})"/g)].map((m) => m[1]!));
+      const tones = koalaFurTones(shown, "chiaro");
+      for (const tone of ["t1", "t2", "t3", "t4", "t5"] as const)
+        expect(fills.has(tones[tone])).toBe(true);
       expect(html).toMatch(/data-parte="occhio-sinistro"><rect[^>]+fill="#0B0B0B"/);
       const notification = decodeURIComponent(
         notificationAvatarSource({ id: "sample", color: hex, avatarSet: "rakazo" }),
       );
       expect(notification).toContain('rx="14.5" fill="#0B0B0B"');
-      expect(notification).toContain(`stop-color="${nose.top}"`);
+      // The push shows the same colored koala, on its dark tile.
+      expect(notification).toContain(`stop-color="${KOALA_DARK_NOSE.top}"`);
+      expect(notification).toContain(koalaFurTones(shown, "chiaro").t2);
     },
   );
 
@@ -151,6 +162,12 @@ describe("the koala as an agent's face", () => {
       expect(html).toContain("data-grande");
     }
     expect(renderToString(<LogoAvatar size={128} tile />)).toContain('rx="14.5"');
+    // Koala fork: an agent's koala has no tile at any size, in both themes alike.
+    for (const size of [20, 24, 32, 40, 56, 64, 128]) {
+      const agent = renderToString(<BotAvatar color="#FF781C" identity="bot-1" size={size} />);
+      expect(agent).not.toContain('rx="14.5"');
+      expect(agent).toContain("data-colorato");
+    }
   });
 
   it("stays light enough for a long roster: no filter, few elements", () => {
@@ -159,5 +176,16 @@ describe("the koala as an agent's face", () => {
     );
     expect(html).not.toContain("filter");
     expect([...html.matchAll(/<(path|rect|ellipse|polygon|circle)\b/g)].length).toBeLessThan(26);
+    // The colored koala of an agent: no filter either, and fewer elements without its tile.
+    const agent = renderToString(
+      <LogoAvatar
+        identity="bot-1"
+        avatarValue="#2A92FE"
+        size={48}
+        koalaAppearance={{ ears: "ciuffo", nose: "classico", fur: "medio" }}
+      />,
+    );
+    expect(agent).not.toContain("filter");
+    expect([...agent.matchAll(/<(path|rect|ellipse|polygon|circle)\b/g)].length).toBeLessThan(25);
   });
 });

@@ -42,11 +42,13 @@ export function notificationAvatarSource(bot: {
     body = `<path d="${shippedBotAvatarShapePath(parsed.shapeIndex)}" fill="${color}"/>${barEyes(SHIPPED_BOT_AVATAR_EYES, botEyeInk(color, lightTokens))}`;
   } else if (KOALA_ONLY_AVATARS || bot.avatarSet === "rakazo") {
     // Koala fork: the same koala as in the app, on its dark tile (the push is flattened on white).
+    // Since 19/11/2026 that is the colored koala: fur in the agent's color, dark nose.
     return `data:image/svg+xml,${encodeURIComponent(
       koalaSvg({
         appearance: bot.koalaAppearance,
         color: logoAvatarTraits(bot.id, color).color,
         size: 96,
+        colored: true,
       }),
     )}`;
   } else {

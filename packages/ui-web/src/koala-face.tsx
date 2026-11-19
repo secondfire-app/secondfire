@@ -12,10 +12,12 @@
  *   `data-paused`  "true" off screen or in a hidden tab
  *   `data-piccolo` below 24 px (nothing moves) · `data-respira` from 64 px (breathes at rest)
  *   `data-grande`  from 112 px (no tile, a shadow in the light theme)
+ *   `data-colorato` an agent's koala: fur in its color, dark nose, no tile (Koala fork, 19/11/2026)
  *   `data-ears` `data-nose` `data-fur` `data-color` the look as drawn, `data-activity`
  *   `data-working`, `role="img"` + `aria-label` when it is the only name, else `aria-hidden`
  * Children, in order:
- *   `rect:first-child`  the dark tile, when there is one (the theme hides it in dark mode)
+ *   `rect:first-child`  the dark tile of the logo below 112 px, or when `tile` asks for it (the
+ *                       theme hides it in dark mode); an agent's colored koala has none
  *   `g.koala-corpo`     the whole face (pivot 28 46), containing:
  *     `g.koala-ol[data-parte="orecchio-sinistro"]`  left ear (pivot 12.75 25)
  *     `g.koala-od[data-parte="orecchio-destro"]`    right ear (pivot 43.25 25)
@@ -80,7 +82,10 @@ export const KoalaFace = memo(function KoalaFace({
   svgRef,
 }: {
   appearance?: KoalaAppearance;
-  /** The agent's resolved palette color; it tints the nose only. */
+  /**
+   * The agent's resolved palette color: it colors the fur, and the nose is dark. Without it the
+   * koala is the logo: white fur on the dark tile.
+   */
   color?: string;
   size: number;
   state?: KoalaState;
@@ -88,7 +93,7 @@ export const KoalaFace = memo(function KoalaFace({
   activity?: string;
   moving?: boolean;
   paused?: boolean;
-  /** The dark tile. By default it is drawn below 112 px (the stylesheet hides it in the dark theme). */
+  /** The dark tile. By default only the logo has it, below 112 px (hidden in the dark theme). */
   tile?: boolean;
   /** Names the koala for screen readers; without it the koala is decoration and is hidden. */
   label?: string;
@@ -96,7 +101,12 @@ export const KoalaFace = memo(function KoalaFace({
   svgRef?: Ref<SVGSVGElement>;
 }) {
   const gradient = `koala-${useId().replace(/[^a-zA-Z0-9-_]/g, "")}`;
-  const drawing = useMemo(() => koalaDrawing(appearance, color, size), [appearance, color, size]);
+  // Koala fork: an agent's koala is colored (Leonardo, 19/11/2026); the logo stays white.
+  const colored = color !== undefined;
+  const drawing = useMemo(
+    () => koalaDrawing(appearance, color, size, colored),
+    [appearance, color, size, colored],
+  );
   const tiny = size < KOALA_STILL_BELOW;
   const shown: KoalaState = tiny ? "riposo" : state;
   const bare = size >= KOALA_BARE_FROM;
@@ -120,6 +130,7 @@ export const KoalaFace = memo(function KoalaFace({
       data-paused={paused}
       data-piccolo={tiny ? "" : undefined}
       data-grande={bare ? "" : undefined}
+      data-colorato={colored ? "" : undefined}
       data-respira={size >= KOALA_BREATHES_FROM ? "" : undefined}
       data-ears={drawing.appearance.ears}
       data-nose={drawing.appearance.nose}
@@ -130,7 +141,7 @@ export const KoalaFace = memo(function KoalaFace({
       aria-label={label}
       aria-hidden={label ? undefined : true}
     >
-      {(tile ?? !bare) ? (
+      {(tile ?? (!bare && !colored)) ? (
         <rect
           x={KOALA_TILE.x}
           y={KOALA_TILE.y}
