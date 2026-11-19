@@ -7,7 +7,8 @@ import { KoalaPracticeError } from "./koala-practices.js";
 /**
  * Koala fork, memoria fase 5 blocco B: procedures (agent skills) with versions. The database
  * records every change as a version; the active one is what the owner or a company
- * administrator approved by name. Agents, routines and content from outside only propose;
+ * administrator approved by name, or one that existed before versions (approved at
+ * installation). Agents, routines, outside content and people without the role only propose;
  * a proposal waits for the owner or an administrator. An earlier version can be made active
  * again, and the history says who changed what.
  */
@@ -34,6 +35,8 @@ export type KoalaProcedureVersionView = {
   approvalChannel: KoalaApprovalChannel | null;
   decidedByUserId: string | null;
   decidedAt: Date | null;
+  /** A procedure that existed before versions: approved «all'installazione». */
+  approvedAtInstallation: boolean;
   createdAt: Date;
 };
 
@@ -132,7 +135,7 @@ export function listKoalaProcedureVersions(
     SELECT v.id, v."skillId", v."lineageId", v.version, v.name, v.description, v.content,
       v."contentSha256", v.change, v.status, v.origin, v."byUserId", v."byBotId", v."runId",
       v."basedOnId", v."approvalId", a."approverName", a.channel AS "approvalChannel",
-      v."decidedByUserId", v."decidedAt", v."createdAt"
+      v."decidedByUserId", v."decidedAt", v."approvedAtInstallation", v."createdAt"
     FROM koala_procedure_versions v
     LEFT JOIN koala_approvals a ON a.id = v."approvalId"
     WHERE v."spaceId" = ${scope.spaceId} AND v."lineageId" = ${lineageId}
@@ -148,7 +151,7 @@ export function listKoalaProcedureProposals(
     SELECT v.id, v."skillId", v."lineageId", v.version, v.name, v.description, v.content,
       v."contentSha256", v.change, v.status, v.origin, v."byUserId", v."byBotId", v."runId",
       v."basedOnId", v."approvalId", NULL::text AS "approverName", NULL::text AS "approvalChannel",
-      v."decidedByUserId", v."decidedAt", v."createdAt"
+      v."decidedByUserId", v."decidedAt", v."approvedAtInstallation", v."createdAt"
     FROM koala_procedure_versions v
     WHERE v."spaceId" = ${scope.spaceId} AND v.status = 'proposed'
     ORDER BY v."createdAt", v.id`;

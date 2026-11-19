@@ -188,7 +188,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
       expect((await skill()).content).toBe(before);
     });
 
-    it("a member's approval is not enough; the owner's approval of the action makes it active", async () => {
+    it("a member's change waits for the owner; an agent proposes even after the owner approved the action", async () => {
       // A company person's own procedure: they cannot make it active, the owner can.
       await expect(
         as("memberA", () =>
@@ -231,6 +231,8 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
         skillId,
         body: "Secondo testo approvato.",
       });
+      // Decided by chi guida on 19/11: even then the agent only proposes; the owner approves
+      // the proposal, by name, from whichever channel.
       const result = await agent("owner", () =>
         skillUpdateFromTool(
           db.prisma,
@@ -239,13 +241,25 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
           { botId: company.botId, runId: action.runId },
         ),
       );
-      expect(result).toMatchObject({ ok: true, id: skillId });
+      expect(result).toMatchObject({ ok: true, proposed: true });
+      expect((await skill()).content).not.toContain("Secondo testo approvato.");
+      expect(
+        await as("owner", () =>
+          decideKoalaProcedure(
+            db.prisma,
+            String((result as { versionId: string }).versionId),
+            true,
+            "chat",
+          ),
+        ),
+      ).toBe("active");
       expect((await skill()).content).toContain("Secondo testo approvato.");
       const [latest] = await versions();
       expect(latest).toMatchObject({
         change: "update",
         status: "active",
         origin: "agent",
+        runId: action.runId,
         decidedByUserId: company.people.owner,
         approverName: "Titolare Procedure",
         approvalChannel: "chat",

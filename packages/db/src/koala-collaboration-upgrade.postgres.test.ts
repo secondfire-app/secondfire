@@ -15,7 +15,8 @@ import { koalaCanonicalPolicies } from "./koala-policy-text.test-support.js";
 
 const dbPackageDir = fileURLToPath(new URL("..", import.meta.url));
 const migrations = join(dbPackageDir, "prisma/migrations");
-// The fork at 9679f8fe3: memoria fasi 1, 2 e 3 with the Rakazo update of 19/11 (415 migrations).
+// The fork at cb66d23cd, installable today: memoria fasi 1, 2 e 3 with the Rakazo update of
+// 19/11 and the memory map, coloured koala and Italian texts (415 migrations, as at 9679f8fe3).
 const installed = "29990121000000_koala_memory_search";
 const phaseFive = [
   "29990122000000_koala_approvals",
@@ -23,6 +24,7 @@ const phaseFive = [
   "29990122020000_koala_lessons",
   "29990122030000_koala_work_loops",
   "29990122040000_koala_outcomes_events",
+  "29990122050000_koala_installed_rules",
 ];
 
 function copyInstalledHistory(destination: string) {
@@ -41,7 +43,7 @@ function copyInstalledHistory(destination: string) {
       .update(readFileSync(join(destination, name, "migration.sql")))
       .update("\0");
   }
-  // History is immutable: names and SQL bytes are pinned to 9679f8fe3.
+  // History is immutable: names and SQL bytes are pinned to cb66d23cd (identical to 9679f8fe3).
   expect(names.length).toBe(415);
   expect(hash.digest("hex")).toBe(
     "571a3594267ab398246b68a380c6f81f60f7082d25a04a46e2fd4192689b2256",
@@ -89,10 +91,10 @@ async function snapshot(admin: Client) {
 }
 
 it.skipIf(process.env.VERIFY_DATABASE !== "1")(
-  "upgrades the installed 9679f8fe3 fork to memoria fase 5 without touching a row",
+  "upgrades the installed cb66d23cd fork to memoria fase 5 without touching a row",
   async () => {
     const dir = mkdtempSync(join(tmpdir(), "koala-collaboration-upgrade-"));
-    const old = join(dir, "9679f8fe3");
+    const old = join(dir, "cb66d23cd");
     const cleanup: (() => Promise<void>)[] = [];
     try {
       copyInstalledHistory(old);
@@ -175,10 +177,37 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
           )
         ).rows[0].n,
       ).toBe(0);
+      // What exists stays active: the procedure is version 1, approved at installation, and
+      // the event log says so for it and for the check.
+      expect(
+        (
+          await admin.query(
+            `SELECT version, change, status, origin, "approvedAtInstallation", content FROM koala_procedure_versions`,
+          )
+        ).rows,
+      ).toEqual([
+        {
+          version: 1,
+          change: "baseline",
+          status: "active",
+          origin: "system",
+          approvedAtInstallation: true,
+          content: "Testo inventato.",
+        },
+      ]);
+      expect(
+        (
+          await admin.query(
+            `SELECT event, "subjectKind", "subjectId" FROM koala_work_events WHERE event = 'approval.installation' ORDER BY 2`,
+          )
+        ).rows,
+      ).toEqual([
+        { event: "approval.installation", subjectKind: "check", subjectId: "up5-check" },
+        { event: "approval.installation", subjectKind: "procedure", subjectId: "up5-skill" },
+      ]);
       for (const table of [
         "koala_approvals",
         "koala_pending_approvals",
-        "koala_procedure_versions",
         "koala_lessons",
         "koala_work_loops",
         "koala_outcomes",
@@ -202,8 +231,16 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
           WHERE id = 'up5-effect' AND status = 'approved'`,
       );
       expect(claimed).toBe(1);
-      // The first change to an older procedure keeps its text as the baseline version.
+      // No procedure of today stops working: the agent still reads it, as before.
       const owner = { spaceId: "up5-space", userId: "up5-owner" };
+      const read = await runAsTenant({ ...owner, workPractices: [] }, () =>
+        runtime.prisma.agentSkill.findMany({
+          where: { spaceId: "up5-space", source: "user" },
+          select: { id: true, name: true, content: true },
+        }),
+      );
+      expect(read).toEqual([{ id: "up5-skill", name: "solleciti", content: "Testo inventato." }]);
+      // The owner's change is approved by the owner: version 2, active.
       await runAsTenant(owner, () =>
         runtime.prisma.agentSkill.update({
           where: { id: "up5-skill" },
