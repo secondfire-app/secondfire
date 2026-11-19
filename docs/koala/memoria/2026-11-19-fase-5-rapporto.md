@@ -65,16 +65,15 @@ Prova `packages/adapters/src/koala-approvals.postgres.test.ts`, su PostgreSQL 18
 
 Le procedure sono le «skill» degli agenti (`agent_skills`), scritte da persone o da agenti.
 
-**Ogni modifica è una versione.** `koala_procedure_versions` la scrive il database con un trigger. Registra versione, testo, impronta, tipo di modifica, chi l'ha fatta (persona, agente o sistema), su quale versione si basa e l'approvazione che l'ha resa attiva. La prima modifica di una procedura già esistente ne registra prima il testo di oggi come versione di partenza. Così non serve toccare righe esistenti.
+**Ogni modifica è una versione.** `koala_procedure_versions` la scrive il database con un trigger. Registra versione, testo, impronta, tipo di modifica, chi l'ha fatta (persona, agente o sistema), su quale versione si basa e l'approvazione che l'ha resa attiva. Le procedure che esistono all'aggiornamento diventano la versione 1, attiva, «approvata all'installazione» (decisione di chi guida del 19/11, vedi sotto).
 
 **La versione attiva è quella approvata dal responsabile.** Finché non esiste un ruolo apposito, il responsabile è il titolare o un amministratore dello spazio.
 
 - La loro modifica fatta di persona è la loro approvazione con nome (canale `app`).
-- Un agente cambia una procedura solo se uno di loro ha approvato con nome quell'azione. Il database verifica l'approvazione dell'azione in corso che nomina la procedura.
-- Tutto il resto diventa una proposta (`koala_procedure_propose`): agenti, routine, contenuti esterni (email, web, documenti), persone senza il ruolo. La procedura resta com'era finché il titolare o un amministratore non decide, da qualunque canale (`koala_procedure_decide`).
+- Tutto il resto diventa una proposta (`koala_procedure_propose`): agenti, routine, contenuti esterni (email, web, documenti), persone senza il ruolo. Un agente propone anche quando il titolare ha approvato la sua azione: la proposta la approva poi il titolare. La procedura resta com'era finché il titolare o un amministratore non decide, da qualunque canale (`koala_procedure_decide`).
 - Il database rifiuta ogni scrittura diretta che non passa da qui. Gli strumenti dell'agente e l'app trasformano quel rifiuto in proposta e lo dicono: «Modifica proposta: diventa attiva quando la approva il titolare o un amministratore dello spazio.»
 
-**Tornare indietro e vedere chi.** `koala_procedure_restore` crea una versione nuova col testo di una precedente e la rende attiva, con l'approvazione con nome di chi la ripristina. `listKoalaProcedureVersions` dà la storia: versione, tipo, stato, chi l'ha scritta e chi l'ha approvata, con nome e canale. Una rimozione fatta da una persona resta nella storia. Un agente, invece, rimuove una procedura solo con l'approvazione con nome di un responsabile; senza, la rimozione diventa una proposta.
+**Tornare indietro e vedere chi.** `koala_procedure_restore` crea una versione nuova col testo di una precedente e la rende attiva, con l'approvazione con nome di chi la ripristina. `listKoalaProcedureVersions` dà la storia: versione, tipo, stato, chi l'ha scritta e chi l'ha approvata, con nome e canale. Una rimozione fatta da una persona resta nella storia. Un agente, invece, propone la rimozione.
 
 | File                                                                                                                            | Che cosa fa                                                                          |
 | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
@@ -88,7 +87,7 @@ Prova `packages/adapters/src/koala-procedures.postgres.test.ts`, su PostgreSQL 1
 - la modifica del titolare è la versione 1, approvata col suo nome;
 - l'agente senza approvazione propone soltanto: modifica e rimozione; la scrittura diretta è rifiutata; il titolare rifiuta da email e la procedura resta com'era;
 - una persona senza il ruolo propone e il titolare approva da WhatsApp;
-- l'agente cambia la procedura dopo l'approvazione con nome del titolare per quell'azione;
+- l'agente propone anche dopo che il titolare ha approvato con nome la sua azione; il titolare approva la proposta e la versione nuova porta il suo nome;
 - il ritorno alla versione 1 e la storia con chi ha fatto cosa; chi non ha il ruolo non ripristina.
 
 Prova di Rakazo adattata: `apps/api/src/spaces/space-availability.postgres.test.ts`. Le sue aziende inventate non avevano un titolare. Ora, come fa `createSpace`, la prima persona è titolare dello spazio.
@@ -204,26 +203,88 @@ Prova `apps/api/src/koala-outcomes.postgres.test.ts`, su PostgreSQL 18 con il lo
 - il registro risponde su lavori, fatti, documenti e approvazioni senza contenere l'indirizzo, il nome del cliente, i valori o l'oggetto; chi non è titolare o amministratore non lo legge;
 - la correzione «24 mesi» diventa una domanda: «12 mesi» è un errore grave; nessuna riga nuova nel registro delle decisioni del cancello; la domanda resta una sola, nella pratica.
 
+## Secondo giro: indicazioni di chi guida (19/11)
+
+Prima dell'installazione chi guida ha chiesto sei cose, fatte nello stesso ramo, un commit per passo.
+
+**0. Unione del fork.** `origin/matteoeusebi/koala-manager-fork` (`cb66d23cd`: mappa con i collegamenti `[[cartella/foglio]]`, koala colorato, testi italiani delle scelte fra agenti) è unito senza conflitti (`a960db70c`). Nessuna migrazione nuova: la storia di `cb66d23cd` è quella di `9679f8fe3`. La prova d'aggiornamento parte ora da `cb66d23cd`.
+
+**1. Procedure, lezioni e controlli di oggi** (`29990122050000_koala_installed_rules`).
+
+- Ogni procedura che esiste all'aggiornamento diventa la versione 1, attiva, «approvata all'installazione». Il registro degli eventi lo scrive (`approval.installation`). La procedura non cambia e l'agente la legge come prima: lo prova la prova d'aggiornamento.
+- I controlli di «Correggi e ricorda» attivi restano come sono, con la stessa riga nel registro. Le lezioni prima non c'erano.
+- La modifica del titolare o di un amministratore è approvata da sé. Chi non ha il ruolo, un agente o un contenuto esterno propone, anche quando il titolare ha approvato l'azione dell'agente.
+
+**2. Schermate e RPC «Approvazioni».** Voce nella barra laterale, col numero delle richieste in attesa. Cinque schede:
+
+- Richieste: col koala colorato dell'agente, il pulsante Approva o Nega e il codice per email e WhatsApp.
+- Procedure: le proposte con le differenze riga per riga, le versioni e «Torna a questa versione».
+- Lezioni: col motivo, quando una lezione è bloccata.
+- Esiti: quelli da approvare.
+- Registro: solo per il titolare e gli amministratori.
+
+I testi hanno l'italiano completo; le voci nuove esistono in tutti i 16 cataloghi. Le schermate a 393 e 1280 pixel, chiaro e scuro, sono in `memoria-fase-5/schermate/` (20 immagini). Le fa `apps/web/e2e/koala-collaboration.spec.ts` sulla fixture con dati inventati, che controlla anche che nulla sbordi di lato.
+
+| File                                                                                          | Che cosa fa                                                                              |
+| --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `packages/contracts/src/koala-collaboration.ts`, `apps/api/src/routes/koala-collaboration.ts` | `koalaApprovals`, `koalaProcedures`, `koalaLessons`, `koalaOutcomes`, `koalaWorkEvents`. |
+| `packages/db/src/koala-collaboration-views.ts`                                                | Le letture delle schermate, come la persona che chiede.                                  |
+| `apps/web/src/pages/collaboration/`                                                           | Pagina, viste, differenze fra versioni.                                                  |
+
+**3. Canali veri.**
+
+- La scheda di approvazione porta il suo identificativo (`koalaPendingId`). La chat esterna che non può mostrarla riceve la riga: «Per rispondere da qui scrivi «sì kp_…» per approvare o «no kp_…» per negare.»
+- In arrivo, rispondono come quella persona attraverso `koalaAnswerPendingApproval`:
+  - la prima riga «sì kp_…» o «no kp_…» nella conversazione 1:1 verificata di WhatsApp, Telegram, Slack o SMS (`messaging-inbound.ts`);
+  - la stessa riga nella posta firmata del titolare all'agente (`email-inbound.ts`).
+- Alla chat esterna torna una riga che dice che cosa è successo. Un altro numero o un altro mittente non cambia nulla.
+- Prova con canali finti su PostgreSQL: `apps/api/src/messaging/koala-approval-replies.postgres.test.ts`.
+
+**4. Turni in chat** (`29990122060000_koala_turn_loops`).
+
+- Ogni run di un agente è un ciclo con due sole uscite: obiettivo (la run è completata) e budget.
+- Koala Gateway conta un passo per ogni chiamata di risposta e rifiuta quelle oltre il budget, col motivo nel registro delle decisioni.
+- Il tempo conta dall'inizio del tentativo in corso: le ore di attesa di un'approvazione non contano.
+- «Due giri senza miglioramento» vale solo per routine e lavori con una misura (`runKoalaLoop`).
+
+Valori predefiniti:
+
+| Budget | Valore                                                                                   | Da dove                                                                                         |
+| ------ | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Passi  | `MAX_TOOL_CALLS_PER_TURN` se il gestore l'ha impostato, altrimenti 250 (al massimo 1000) | È il limite di un turno che Koala aveva già; vuoto vuol dire senza limite, quindi propongo 250. |
+| Tempo  | 3 h 50 min per tentativo                                                                 | È il tetto di un tentativo che la coda dei lavori aveva già (`ABANDONED_LAST_ATTEMPT_MS`).      |
+| Token  | 5.000.000 per run                                                                        | Prima nessun limite. Proposta mia: circa 50 chiamate con 100.000 token di contesto.             |
+
+**5. Email con allegato da una pratica** (`29990122070000_koala_practice_emails`).
+
+- In una run che lavora per una pratica, un'email con allegato è un esito importante. Uno strumento che invia, risponde o inoltra posta, con allegati o file, chiede la scheda ogni volta, anche in «Mai chiedere», senza «Consenti sempre» e senza il revisore (`run-tool-gate.ts`).
+- Il database la lascia partire solo con l'approvazione con nome di quella richiesta.
+- Una volta inviata, diventa un esito della pratica (`practice_email`) e una riga `email.delivered` nel registro, senza indirizzo né testo.
+
 ## Migrazioni
 
-| Migrazione                                | Che cosa fa                                                                                                                       | Righe esistenti                                                                                     |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `29990122000000_koala_approvals`          | Identificativi in sospeso e approvazioni con nome. Trigger su `external_effects`.                                                 | Nessuna toccata. Le azioni approvate prima partono come prima.                                      |
-| `29990122010000_koala_procedure_versions` | Versioni delle procedure. Trigger su `agent_skills`.                                                                              | Nessuna toccata. La versione di partenza si scrive alla prima modifica.                             |
-| `29990122020000_koala_lessons`            | Lezioni. Trigger su `koala_memory_derivations` per la revoca.                                                                     | Nessuna toccata.                                                                                    |
-| `29990122030000_koala_work_loops`         | Cicli e giri. Colonna nuova `koala_model_decisions."loopId"`.                                                                     | Nessuna riscritta. La colonna è facoltativa, senza valore predefinito, vuota sulle righe esistenti. |
-| `29990122040000_koala_outcomes_events`    | Approvazione dei fatti, esiti, domande raccolte, registro. Trigger su `runs` per i soli cambi di stato e su `koala_memory_facts`. | Nessuna toccata.                                                                                    |
+| Migrazione                                | Che cosa fa                                                                                                                           | Righe esistenti                                                                                     |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `29990122000000_koala_approvals`          | Identificativi in sospeso e approvazioni con nome. Trigger su `external_effects`.                                                     | Nessuna toccata. Le azioni approvate prima partono come prima.                                      |
+| `29990122010000_koala_procedure_versions` | Versioni delle procedure. Trigger su `agent_skills`.                                                                                  | Nessuna toccata. La versione di partenza si scrive alla prima modifica.                             |
+| `29990122020000_koala_lessons`            | Lezioni. Trigger su `koala_memory_derivations` per la revoca.                                                                         | Nessuna toccata.                                                                                    |
+| `29990122030000_koala_work_loops`         | Cicli e giri. Colonna nuova `koala_model_decisions."loopId"`.                                                                         | Nessuna riscritta. La colonna è facoltativa, senza valore predefinito, vuota sulle righe esistenti. |
+| `29990122040000_koala_outcomes_events`    | Approvazione dei fatti, esiti, domande raccolte, registro. Trigger su `runs` per i soli cambi di stato e su `koala_memory_facts`.     | Nessuna toccata.                                                                                    |
+| `29990122050000_koala_installed_rules`    | Procedure di oggi «approvate all'installazione»; righe del registro per procedure e controlli; agenti che propongono.                 | Nessuna toccata. LEGGE procedure e controlli di oggi e SCRIVE righe nuove: versioni 1 ed eventi.    |
+| `29990122060000_koala_turn_loops`         | Turni in chat come cicli con obiettivo e budget. Colonna `"flatExit"` su `koala_work_loops`, trigger su `runs` per la run completata. | Nessuna toccata.                                                                                    |
+| `29990122070000_koala_practice_emails`    | Email con allegato da una pratica come esito importante. Trigger su `external_effects`.                                               | Nessuna toccata.                                                                                    |
 
-Il totale passa da 415 a 420. Nessuna migrazione cancella righe. Nella cartella dell'incarico c'è `anteprima.sql`, in sola lettura: dà solo conteggi, prima e dopo, di ciò che si comporta in modo nuovo. Le migrazioni le lancia chi guida.
+Il totale passa da 415 a 423. Nessuna migrazione cancella righe. Nella cartella dell'incarico c'è `anteprima.sql`, in sola lettura: dà solo conteggi, prima e dopo, di ciò che si comporta in modo nuovo. Dice anche quante versioni 1 «approvate all'installazione» scriverà la migrazione `29990122050000`. Le migrazioni le lancia chi guida.
 
 Prova `packages/db/src/koala-collaboration-upgrade.postgres.test.ts`:
 
-- parte dalla storia esatta di `9679f8fe3`: 415 migrazioni, con nomi e byte dell'SQL fissati;
-- mette dati inventati e applica le migrazioni successive due volte: arrivano le cinque della fase 5, una volta;
+- parte dalla storia esatta di `cb66d23cd`, uguale a quella di `9679f8fe3`: 415 migrazioni, con nomi e byte dell'SQL fissati;
+- mette dati inventati e applica le migrazioni successive due volte: arrivano le otto della fase 5, una volta;
+- la procedura di oggi resta identica, l'agente la legge come prima e la sua versione 1 è «approvata all'installazione»; il controllo resta attivo, e il registro lo dice per entrambi;
 - le righe esistenti restano identiche, la colonna nuova è vuota e le tabelle nuove partono vuote;
 - politiche, tabelle e trigger sono uguali a quelli di un'installazione nuova, e la copertura delle barriere passa;
 - l'azione approvata prima parte ancora, una volta;
-- la prima modifica della procedura vecchia ne tiene il testo come versione di partenza.
+- la modifica del titolare dopo l'aggiornamento è la versione 2, approvata da sé.
 
 ## Verifiche finali
 
@@ -247,22 +308,17 @@ Esiti e registri in `/Users/matteolavoro/orca/artifacts/koala-manager/memoria-fa
   - `postgres-db` 0: 28 file, 290 superati, 1 saltato;
   - `postgres-app` 0: 21 file, 724 superati.
 
-## Decisioni prese senza chiedere
+## Decisioni prese
 
-- **Procedure.** Sono le skill degli agenti, comprese quelle personali di una persona dello spazio: la regola «attiva solo se approvata dal titolare o da un amministratore» vale anche per loro, come chiede il piano. Una persona senza il ruolo che modifica una propria skill dall'app vede la sua modifica diventare proposta.
+- **Procedure** (di chi guida, 19/11). Le procedure di oggi restano attive, «approvate all'installazione». Una modifica del titolare o di un amministratore è approvata da sé. Chi non ha il ruolo, un agente o un contenuto esterno propone. Vale anche per le skill personali di una persona dello spazio.
+- **Turni in chat** (di chi guida, 19/11). Solo uscite di obiettivo e di budget, con i valori della tabella del secondo giro.
 - **«Consenti sempre questo strumento».** Resta com'era. L'approvazione con nome copre l'azione di quel momento, e la regola salvata resta una regola. Le consegne ai clienti, i fatti confermati, le procedure e le lezioni non passano da quella regola.
 - **Manutenzione.** Le scritture fatte dal login del proprietario del database (migrazioni, manutenzione, dati di prova) e dal contesto di sistema dell'applicazione sono esenti dai controlli nuovi, come per le altre barriere del fork. Nessun percorso del prodotto approva un'azione come sistema: la scadenza di una scheda la nega.
 - **`verifica-db.sh`.** L'ho lanciato da una copia (`memoria-fase-5/verifica-db-copia.sh`), come nella fase 3. La cartella Docker è la mia, non `~/.koala-manager/`, e l'immagine è `postgres:18`. Nome e porte del contenitore sono miei (`koala-fase5-prova-db`, 55481-55483), per non incrociare altre verifiche sullo stesso computer. Anche `verifica.sh` gira da una copia con la sola cartella Docker cambiata.
 
 ## Cose che restano
 
-- **Canali veri.** Il contratto unico c'è ed è provato con risposte simulate da email e WhatsApp. Manca il collegamento:
-  - in arrivo, leggere «sì kp_…» in un messaggio email o WhatsApp di una persona verificata;
-  - in uscita, scrivere il codice nella scheda mandata alla chat esterna.
-
-  Sono due agganci nei file di Rakazo dei messaggi (`messaging-inbound.ts`, `chat-app-asks.ts`), da decidere.
-- **Cicli degli agenti in chat.** Il motore e il cancello sono pronti e provati: una chiamata con `loopId` rispetta le tre uscite. I turni degli agenti in chat non sono ancora legati a un ciclo: oggi li fermano le guardie di Rakazo (chiamate uguali ripetute, `MAX_TOOL_CALLS_PER_TURN`). Per legarli servono due decisioni di chi guida: i budget predefiniti (giri, minuti, token) e chi misura il miglioramento di un turno.
-- **Esame delle lezioni in produzione.** Serve un insieme vero di domande tenute da parte: le circa 50 domande di Jack. Finché non c'è, una lezione per tutti resta proposta con il motivo «Esame non disponibile».
-- **Consegna dei documenti.** C'è il percorso di Koala (`koalaDeliverClientDocument`). Le email con allegato spedite dagli strumenti generici in una chat di pratica chiedono già il permesso nel modo `ask`, e ora l'approvazione porta il nome. Non sono però ancora marcate come esito importante.
-- **Schermate e chiamate RPC.** Approvazioni, proposte di procedure, lezioni, esiti e registro si usano dal codice e dalle prove. Mancano le schermate e le chiamate dell'app.
+- **Esame delle lezioni in produzione.** Serve un insieme vero di domande tenute da parte: le circa 50 domande di Jack. Finché non c'è, una lezione per tutti resta proposta con il motivo «Esame non disponibile», che la schermata mostra.
+- **Budget dei turni.** I valori predefiniti sono nel codice (`koalaTurnBudget`). Solo i passi si regolano già, con `MAX_TOOL_CALLS_PER_TURN`. Rendere regolabili anche tempo e token è una scelta di chi guida, perché va aggiunta ai file di installazione.
+- **Canali.** WhatsApp, Telegram, Slack, SMS ed email sono collegati. Le altre chat esterne ricevono il codice nella scheda, ma la loro risposta passa solo se arriva nella conversazione 1:1 verificata.
 - **Conservazione.** Nessuna cancellazione automatica. Le righe nuove restano finché owner e Jack non decidono una regola di durata.

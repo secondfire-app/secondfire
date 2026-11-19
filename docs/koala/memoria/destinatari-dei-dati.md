@@ -65,3 +65,4 @@ Nessun destinatario nuovo e nessun servizio esterno nuovo. Approvazioni con nome
 - Il controllo dei dati dei clienti nelle lezioni gira nel server, e della lezione tiene solo i codici di ciò che ha trovato.
 - La consegna di un documento a un cliente è un'azione dello strumento che già lo spedisce, per esempio l'email collegata. Non aggiunge destinatari: chiede l'approvazione con nome e parte una volta sola.
 - L'esame di una lezione usa la catena delle risposte attraverso Koala Gateway, come le altre chiamate.
+- La scheda di approvazione mandata alla chat esterna della persona (WhatsApp, Telegram, Slack, SMS) porta anche il suo codice `kp_…`, accanto al titolo che già ci andava. La risposta «sì kp_…» o «no kp_…» arriva dallo stesso canale, o dalla posta firmata del titolare, e non va da nessun'altra parte.
