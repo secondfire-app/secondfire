@@ -37,6 +37,7 @@ describe("right panel preferences", () => {
     '{"panel":"unknown"}',
     '{"panel":{}}',
     '{"panel":"create-group"}',
+    '{"panel":"import-agent"}',
   ])("ignores malformed preference %s", (value) => {
     vi.stubGlobal("localStorage", { getItem: () => value });
     expect(readRightPanelState("state")).toEqual({ panel: null });

@@ -231,6 +231,26 @@ describe("BotAvatar", () => {
 });
 
 describe("Koala fork", () => {
+  it("renders a working legacy studio shape as the moving Koala body, without a ring", () => {
+    const html = renderToString(
+      <BotAvatar color="#8B5CF6::shape_0" identity="maya" status="running" />,
+    );
+    expect(html).toContain("koala-corpo");
+    expect(html).toContain('data-working="true"');
+    expect(html).toContain('data-parte="occhio-sinistro"');
+    expect(html).not.toContain("rakazo-bot-avatar-ring");
+    expect(html).not.toContain("rakazo-mascot-avatar");
+  });
+  it("keeps legacy shapes on the same geometry and motion scale as the default Koala", () => {
+    const shape = renderToString(<BotAvatar color="#8B5CF6::shape_0" status="running" />);
+    const koala = renderToString(<BotAvatar color="#8B5CF6" status="running" />);
+    for (const attribute of ["viewBox", "style", "data-stato", "data-motion"]) {
+      const pattern = new RegExp(`${attribute}="([^"]+)"`);
+      const expected = koala.match(pattern)?.[1];
+      expect(expected).toBeDefined();
+      expect(shape.match(pattern)?.[1]).toBe(expected);
+    }
+  });
   it("sizes Koalas inside icon buttons without changing their geometry", () => {
     const html = renderToString(<BotAvatar color="#8B5CF6::shape_0" size={26} />);
     expect(html).toMatch(/style="[^"]*width:26px;height:26px/);
