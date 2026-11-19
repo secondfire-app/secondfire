@@ -67,20 +67,13 @@ export function koalaMeaningSearch(
 }
 
 /**
- * What the running installation uses. `KOALA_MEMORY_MEANING_SEARCH=on` is read, but with no
- * approved component it changes nothing: the answer is off, and says why.
+ * What the running installation uses: off, and why. There is no setting to turn it on: an
+ * approved component in `KOALA_APPROVED_FINGERPRINT_MODELS` is the only switch.
  */
-export function koalaMeaningSearchSetting(env: NodeJS.ProcessEnv = process.env): {
-  enabled: false;
-  reason: string;
-} {
-  const asked = env.KOALA_MEMORY_MEANING_SEARCH?.trim().toLowerCase() === "on";
-  return {
-    enabled: false,
-    reason: asked
-      ? "richiesta, ma nessun componente di impronte è approvato"
-      : "spenta: la ricerca usa solo le parole",
-  };
+export function koalaMeaningSearchSetting(): { enabled: boolean; reason: string } {
+  return KOALA_APPROVED_FINGERPRINT_MODELS.length
+    ? { enabled: true, reason: "componente di impronte approvato" }
+    : { enabled: false, reason: "spenta: nessun componente di impronte è approvato" };
 }
 
 /** One gateway decision per batch of texts; the texts themselves are never written anywhere. */

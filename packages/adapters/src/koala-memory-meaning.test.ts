@@ -27,13 +27,9 @@ afterEach(() => {
 describe("search by meaning, prepared and off", () => {
   it("has no approved fingerprint component and stays off whatever the setting says", () => {
     expect(KOALA_APPROVED_FINGERPRINT_MODELS).toEqual([]);
-    expect(koalaMeaningSearchSetting({})).toEqual({
+    expect(koalaMeaningSearchSetting()).toEqual({
       enabled: false,
-      reason: "spenta: la ricerca usa solo le parole",
-    });
-    expect(koalaMeaningSearchSetting({ KOALA_MEMORY_MEANING_SEARCH: "on" })).toEqual({
-      enabled: false,
-      reason: "richiesta, ma nessun componente di impronte è approvato",
+      reason: "spenta: nessun componente di impronte è approvato",
     });
   });
 

@@ -78,7 +78,7 @@ L'anteprima in sola lettura è `memoria-fase-3/anteprima.sql`. Lo lancia chi gui
 - l'impronta finta è accettata solo per la misura;
 - qualunque altro modello dà «spenta».
 
-`KOALA_MEMORY_MEANING_SEARCH=on` da solo non accende nulla: la risposta resta «richiesta, ma nessun componente di impronte è approvato». Accenderla richiede due cose: una misura con impronte vere e l'approvazione dell'owner del componente o del fornitore. Dopo, si aggiunge il componente all'elenco approvato.
+Non c'è nessuna impostazione che la accenda: l'unico interruttore è l'elenco dei componenti approvati, nel codice. Per accenderla servono due cose: una misura con impronte vere e l'approvazione dell'owner del componente o del fornitore. Dopo, si aggiunge il componente all'elenco approvato. Una prima versione leggeva una variabile d'ambiente che non accendeva nulla; la prova dei file compose (`infra/updater/src/compose-env.test.ts`) l'ha segnalata come non dichiarata, e la variabile è stata tolta.
 
 **Impronta finta.** Radici italiane distribuite in 64 caselle con FNV-1a, poi normalizzate. Due testi con le stesse radici danno la stessa impronta. Non sa nulla di significato: serve solo a provare il meccanismo, non a decidere.
 
@@ -90,7 +90,7 @@ L'anteprima in sola lettura è `memoria-fase-3/anteprima.sql`. Lo lancia chi gui
 
 **Prove.**
 
-- `packages/adapters/src/koala-memory-meaning.test.ts`, 4 casi: elenco approvato vuoto e interruttore che non accende; impronta finta ammessa solo per la misura; decisione del cancello registrata prima del calcolo e senza testi; rifiuto del cancello senza calcolo.
+- `packages/adapters/src/koala-memory-meaning.test.ts`, 4 casi: elenco approvato vuoto e ricerca spenta, senza impostazioni che la accendano; impronta finta ammessa solo per la misura; decisione del cancello registrata prima del calcolo e senza testi; rifiuto del cancello senza calcolo.
 - `packages/core/src/koala-search/koala-search.test.ts`, 2 casi in più: impronta finta e fusione.
 - `packages/adapters/src/koala-memory-meaning.postgres.test.ts`, 3 casi su PostgreSQL 18:
   - spenta, è la ricerca per parole senza chiamate;
