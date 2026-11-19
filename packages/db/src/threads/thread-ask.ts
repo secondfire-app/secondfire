@@ -873,13 +873,13 @@ export async function pauseRunForInput(
     });
     // Koala fork, memoria fase 5: the pending id any channel answers to resume this run, kept on
     // the card so a chat app or an email can carry it.
-    const pendingIds = await koalaOpenPendingApprovals(tx, {
+    const opened = await koalaOpenPendingApprovals(tx, {
       runId: input.runId,
       messageId: message.id,
       blocks: input.blocks,
     });
-    const blocks = pendingIds.size ? withKoalaPendingIds(input.blocks, pendingIds) : input.blocks;
-    if (pendingIds.size) await tx.message.update({ where: { id: message.id }, data: { blocks } });
+    const blocks = opened.size ? withKoalaPendingIds(input.blocks, opened) : input.blocks;
+    if (opened.size) await tx.message.update({ where: { id: message.id }, data: { blocks } });
     const response = await appendEventInTransaction(tx, {
       spaceId: input.spaceId,
       threadId: requestThreadId,

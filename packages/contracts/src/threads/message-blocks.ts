@@ -101,6 +101,11 @@ export const MessageBlock = z.discriminatedUnion("kind", [
       .string()
       .regex(/^kp_[0-9a-f]{32}$/)
       .optional(),
+    /** Koala fork: the short code a person writes back, «sì 4KX9P2», while the request waits. */
+    koalaPendingCode: z
+      .string()
+      .regex(/^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{6}$/)
+      .optional(),
     /** The server asks for one public HTTP request from an event routine. */
     eventDomainConsent: z.literal(true).optional(),
     outgoingDraft: OutgoingDraft.optional(),

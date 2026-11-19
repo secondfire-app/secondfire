@@ -78,14 +78,17 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
       await db?.pool.end();
     });
 
-    it("writes the code in the card and takes «sì kp_…» from WhatsApp", async () => {
+    it("writes the short code in the card and takes «sì 4KX9P2» from WhatsApp", async () => {
       const action = await fixture.waitingAction({
         to: "cliente@example.test",
         subject: "Inventato",
       });
       const ask = await card(action.runId);
       expect(ask).toMatchObject({ kind: "ask", koalaPendingId: action.pendingId });
-      expect(chatAppAskText(ask)).toContain(`«sì ${action.pendingId}»`);
+      const code = (ask as { koalaPendingCode?: string }).koalaPendingCode!;
+      expect(code).toMatch(/^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{6}$/);
+      expect(chatAppAskText(ask)).toContain(`«sì ${code}»`);
+      expect(chatAppAskText(ask)).not.toContain(action.pendingId);
       const recorder = new MessagingDelivery({
         prisma: db.prisma,
         messaging: {} as never,
@@ -120,7 +123,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
           fromLabel: "Titolare",
           channelName: null,
           participants: [phone],
-          content: `Sì ${action.pendingId}`,
+          content: `Sì ${code.toLowerCase()}`,
           mediaUrl: null,
         }),
       );
@@ -156,19 +159,20 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
           fromLabel: null,
           channelName: null,
           participants: ["+390009999999"],
-          content: `no ${action.pendingId}`,
+          content: `no ${code}`,
           mediaUrl: null,
         }),
       );
       expect(await fixture.state(action)).toMatchObject({ effect: "approved" });
     });
 
-    it("takes «no kp_…» from the owner's own signed email, and nothing from anyone else", async () => {
+    it("takes «no 4KX9P2» from the owner's own signed email, and nothing from anyone else", async () => {
       const address = `koala${randomUUID().slice(0, 8)}`;
       await runAsSystem("test fixture: the agent's address", () =>
         claimBotEmailAddress(db.prisma, DOMAIN, company.botId, address),
       );
       const action = await fixture.waitingAction({ to: "fornitore@example.test" });
+      const code = ((await card(action.runId)) as { koalaPendingCode?: string }).koalaPendingCode!;
       const email = (from: string, text: string): InboundEmail => ({
         key: `<${randomUUID()}@example.test>`,
         from: { address: from, name: "" },
@@ -209,18 +213,13 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
             new Uint8Array([1]),
           ),
         );
-      expect(
-        await receive(email("sconosciuto@example.test", `sì ${action.pendingId}`)),
-      ).not.toMatchObject({
+      expect(await receive(email("sconosciuto@example.test", `sì ${code}`))).not.toMatchObject({
         approval: "answered",
       });
       expect(await fixture.state(action)).toMatchObject({ effect: "intended", pending: "waiting" });
       expect(
         await receive(
-          email(
-            ownerEmail,
-            `no ${action.pendingId}\n\nIl ${new Date().toISOString()} hai scritto:`,
-          ),
+          email(ownerEmail, `no ${code}\n\nIl ${new Date().toISOString()} hai scritto:`),
         ),
       ).toMatchObject({ approval: "answered" });
       expect(await fixture.state(action)).toMatchObject({ run: "queued", effect: "denied" });

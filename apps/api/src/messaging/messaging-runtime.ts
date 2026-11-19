@@ -79,7 +79,7 @@ export async function startMessagingRuntime({
     sandbox,
     provision: (request) => provisionMessagingIdentity(prisma, request),
     openSignup: env.messagingOpenSignup,
-    // Koala fork, memoria fase 5: «sì kp_…» answers a waiting approval from the chat app.
+    // Koala fork, memoria fase 5: «sì 4KX9P2» answers a waiting approval from the chat app.
     koalaApprovals: (input) => koalaAnswerPendingApproval({ prisma, events, jobs }, input),
     acknowledge: receipts.acknowledge,
     storeAttachment,

@@ -13,6 +13,7 @@ import { seedKoalaPracticeCompany } from "@rakazo/db/koala-practices-test-suppor
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { claimApprovedEffect } from "./approvals/approval-effect.js";
 import { expireApprovalCard } from "./approvals/approval-expiry.js";
+import { koalaAnswerPendingApproval } from "./koala-approval-channels.js";
 import { koalaApprovalFixture } from "./koala-approvals.test-support.js";
 
 /**
@@ -157,6 +158,45 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala named approvals on P
       false,
     );
     expect(await fixture.answer(action, "email")).toEqual({ ok: false, reason: "revoked" });
+  });
+
+  it("gives each waiting request a short code of its own, good only while it waits", async () => {
+    const first = await fixture.waitingAction({ to: "uno@example.test" });
+    const second = await fixture.waitingAction({ to: "due@example.test" });
+    const codes = await runAsSystem(
+      "test read",
+      () =>
+        db.prisma.$queryRaw<Array<{ id: string; code: string }>>`
+        SELECT id, "shortCode" AS code FROM koala_pending_approvals
+        WHERE id IN (${first.pendingId}, ${second.pendingId})`,
+    );
+    expect(codes).toHaveLength(2);
+    for (const row of codes) expect(row.code).toMatch(/^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{6}$/);
+    expect(codes[0]!.code).not.toBe(codes[1]!.code);
+    const code = codes.find((row) => row.id === first.pendingId)!.code;
+    // Two waiting requests of the space can never hold the same code.
+    await expect(
+      runAsSystem(
+        "test fixture",
+        () =>
+          db.prisma
+            .$executeRaw`UPDATE koala_pending_approvals SET "shortCode" = ${code} WHERE id = ${second.pendingId}`,
+      ),
+    ).rejects.toThrow(/koala_pending_approvals_open_code|unique/);
+    // The code answers, lower case too, as the person asked; then it is gone with the request.
+    const answer = () =>
+      koalaAnswerPendingApproval(
+        { prisma: db.prisma, events: fixture.events, jobs: fixture.publisher },
+        {
+          code: code.toLowerCase(),
+          spaceId: company.spaceId,
+          userId: company.people.owner,
+          decision: "allow",
+          channel: "whatsapp",
+        },
+      );
+    expect(await answer()).toEqual({ ok: true, runId: first.runId });
+    expect(await answer()).toEqual({ ok: false, reason: "not_found" });
   });
 
   it("expired: a late answer from any channel restarts nothing", async () => {

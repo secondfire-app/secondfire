@@ -63,7 +63,7 @@ export interface MessagingInboundDeps {
    * Off by default — strangers' runs would bill the deployment model key.
    */
   openSignup: boolean;
-  /** Koala fork, memoria fase 5: answers «sì kp_…» / «no kp_…» to a waiting approval. */
+  /** Koala fork, memoria fase 5: answers «sì 4KX9P2» / «no 4KX9P2» to a waiting approval. */
   koalaApprovals?: KoalaApprovalAnswerer;
   acknowledge?: MessagingReceipts["acknowledge"];
   storeAttachment?: InboundAttachmentStore;
@@ -168,6 +168,7 @@ async function handleDirectEvent(
     if (approvalReply && deps.koalaApprovals && attachments.length === 0) {
       const result = await deps.koalaApprovals({
         ...approvalReply,
+        spaceId: existing.spaceId,
         userId: existing.userId,
         channel: koalaApprovalChannel(event.provider),
       });
@@ -176,7 +177,7 @@ async function handleDirectEvent(
           deps,
           tx,
           existing,
-          `koala-approval:${approvalReply.pendingId}:${event.handle ?? "reply"}`,
+          `koala-approval:${"code" in approvalReply ? approvalReply.code : approvalReply.pendingId}:${event.handle ?? "reply"}`,
           koalaApprovalReplyText(result, approvalReply.decision),
         ),
       );

@@ -19,6 +19,8 @@ export type KoalaPendingRequestView = {
   runId: string;
   threadId: string;
   kind: string;
+  /** The short code to answer from email or WhatsApp. */
+  code: string | null;
   title: string;
   agent: KoalaAgentView | null;
   createdAt: Date;
@@ -51,6 +53,7 @@ export async function listKoalaPendingRequests(
       runId: string;
       threadId: string;
       kind: string;
+      code: string | null;
       messageId: string;
       effectId: string;
       botId: string | null;
@@ -60,7 +63,7 @@ export async function listKoalaPendingRequests(
       createdAt: Date;
       expiresAt: Date | null;
     }>
-  >`SELECT p.id, p."runId", p."threadId", p.kind, p."messageId", p."effectId", b.id AS "botId",
+  >`SELECT p.id, p."runId", p."threadId", p.kind, p."shortCode" AS code, p."messageId", p."effectId", b.id AS "botId",
       b.name AS "botName", b.color AS "botColor", b."koalaAppearance" AS "botAppearance",
       p."createdAt", p."expiresAt"
     FROM koala_pending_approvals p
@@ -87,6 +90,7 @@ export async function listKoalaPendingRequests(
       runId: row.runId,
       threadId: row.threadId,
       kind: row.kind,
+      code: row.code,
       title: typeof card?.text === "string" ? card.text : row.kind,
       agent: agentOf(row),
       createdAt: row.createdAt,

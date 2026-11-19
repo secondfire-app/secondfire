@@ -1,6 +1,11 @@
 import type { JobPublisher } from "@rakazo/adapter-kit";
 import type { KoalaApprovalChannel, PrismaClient, ThreadEvents } from "@rakazo/db";
-import { findKoalaPendingApproval, isKoalaApprovalChannel, runAsTenant } from "@rakazo/db";
+import {
+  findKoalaPendingApproval,
+  findKoalaPendingApprovalByCode,
+  isKoalaApprovalChannel,
+  runAsTenant,
+} from "@rakazo/db";
 import { wakeRun } from "./runs/wakeups/wake-run.js";
 
 /**
@@ -22,8 +27,11 @@ export async function koalaAnswerPendingApproval(
     events: Pick<ThreadEvents, "answerRunInput">;
     jobs: Pick<JobPublisher, "enqueue">;
   },
-  input: {
-    pendingId: string;
+  input: (
+    | { pendingId: string }
+    /** A short code, «4KX9P2», unique among the waiting requests of the channel's space. */
+    | { code: string; spaceId: string }
+  ) & {
     /** The person the channel verified: the signed-in user, a checked email sender, a linked phone. */
     userId: string;
     decision: "allow" | "deny";
@@ -31,7 +39,14 @@ export async function koalaAnswerPendingApproval(
   },
 ): Promise<KoalaPendingAnswer> {
   if (!isKoalaApprovalChannel(input.channel)) return { ok: false, reason: "bad_channel" };
-  const pending = await findKoalaPendingApproval(deps.prisma, input.pendingId);
+  const pending =
+    "pendingId" in input
+      ? await findKoalaPendingApproval(deps.prisma, input.pendingId)
+      : await findKoalaPendingApprovalByCode(deps.prisma, {
+          spaceId: input.spaceId,
+          userId: input.userId,
+          code: input.code,
+        });
   if (!pending) return { ok: false, reason: "not_found" };
   if (pending.askedUserId !== input.userId) return { ok: false, reason: "not_allowed" };
   if (pending.status === "revoked") return { ok: false, reason: "revoked" };
@@ -52,7 +67,7 @@ export async function koalaAnswerPendingApproval(
   // Two answers that arrive together: the thread lock lets one through, the other finds the
   // run no longer waiting and changes nothing.
   if (!answered) {
-    const now = await findKoalaPendingApproval(deps.prisma, input.pendingId);
+    const now = await findKoalaPendingApproval(deps.prisma, pending.id);
     return {
       ok: false,
       reason: now?.status === "expired" || now?.expired ? "expired" : "answered",

@@ -68,7 +68,12 @@ export type KoalaPendingApproval = {
   kind: string;
   status: "waiting" | "answered" | "expired" | "revoked";
   expired: boolean;
+  /** The short code a person writes from email or WhatsApp, while the request waits. */
+  shortCode: string | null;
 };
+
+/** The six characters of a short code: no 0, O, 1, I or L. */
+export const KOALA_PENDING_CODE = /^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{6}$/;
 
 export function isKoalaApprovalChannel(value: unknown): value is KoalaApprovalChannel {
   return (
@@ -88,10 +93,12 @@ export function koalaPersonContext(): KoalaPracticeScope | undefined {
  * Opens the pending id of every approval card a run pauses on, in the transaction that pauses
  * it. A card an unattended run posts ends after the same time as the card itself.
  */
+export type KoalaOpenedPending = { id: string; code: string | null };
+
 export async function koalaOpenPendingApprovals(
   tx: Tx,
   input: { runId: string; messageId: string; blocks: readonly MessageBlock[] },
-): Promise<Map<string, string>> {
+): Promise<Map<string, KoalaOpenedPending>> {
   const effects = input.blocks
     .filter((block) => block.kind === "ask" && isApprovalAskBlock(block))
     .map((block) => (block as { approvalEffectId?: string }).approvalEffectId)
@@ -101,25 +108,36 @@ export async function koalaOpenPendingApprovals(
     SELECT trigger FROM runs WHERE id = ${input.runId}`;
   const expiresMs =
     run && approvalCardExpires(run.trigger) ? UNATTENDED_APPROVAL_EXPIRE_AFTER_MS : null;
-  const ids = new Map<string, string>();
+  const opened = new Map<string, KoalaOpenedPending>();
   for (const effectId of effects) {
-    const [row] = await tx.$queryRaw<Array<{ id: string }>>`
+    const [row] = await tx.$queryRaw<Array<{ id: string | null }>>`
       SELECT koala_pending_approval_open(${effectId}, ${input.messageId}, ${expiresMs}::bigint) AS id`;
-    if (row?.id) ids.set(effectId, row.id);
+    if (!row?.id) continue;
+    const [code] = await tx.$queryRaw<Array<{ code: string | null }>>`
+      SELECT "shortCode" AS code FROM koala_pending_approvals WHERE id = ${row.id}`;
+    opened.set(effectId, { id: row.id, code: code?.code ?? null });
   }
-  return ids;
+  return opened;
 }
 
-/** The blocks of a card with each approval's pending id, so a channel can carry it out. */
+/** The blocks of a card with each approval's pending id and short code, for the channels. */
 export function withKoalaPendingIds(
   blocks: readonly MessageBlock[],
-  ids: ReadonlyMap<string, string>,
+  opened: ReadonlyMap<string, KoalaOpenedPending>,
 ): MessageBlock[] {
-  return blocks.map((block) =>
-    block.kind === "ask" && block.approvalEffectId && ids.has(block.approvalEffectId)
-      ? { ...block, koalaPendingId: ids.get(block.approvalEffectId) }
-      : block,
-  );
+  return blocks.map((block) => {
+    const pending =
+      block.kind === "ask" && block.approvalEffectId
+        ? opened.get(block.approvalEffectId)
+        : undefined;
+    return pending
+      ? {
+          ...block,
+          koalaPendingId: pending.id,
+          ...(pending.code ? { koalaPendingCode: pending.code } : {}),
+        }
+      : block;
+  });
 }
 
 /** True when the action's pending id no longer waits: answered, revoked, or past its time. */
@@ -268,8 +286,30 @@ export async function findKoalaPendingApproval(
     "koala approvals: resolve a pending id a channel answers",
     () => db.$queryRaw<KoalaPendingApproval[]>`
       SELECT id, "spaceId", "runId", "effectId", "threadId", "messageId", "askedUserId", kind, status,
-        COALESCE("expiresAt" <= CURRENT_TIMESTAMP, false) AS expired
+        COALESCE("expiresAt" <= CURRENT_TIMESTAMP, false) AS expired, "shortCode"
       FROM koala_pending_approvals WHERE id = ${pendingId}`,
+  );
+  return rows[0];
+}
+
+/**
+ * The waiting request a short code names, in the space the channel belongs to and asked of the
+ * person the channel verified. A code is unique only among the space's waiting requests.
+ */
+export async function findKoalaPendingApprovalByCode(
+  db: Pick<PrismaClient, "$queryRaw">,
+  input: { spaceId: string; userId: string; code: string },
+): Promise<KoalaPendingApproval | undefined> {
+  const code = input.code.toUpperCase();
+  if (!KOALA_PENDING_CODE.test(code)) return undefined;
+  const rows = await runAsSystem(
+    "koala approvals: resolve a short code a channel answers",
+    () => db.$queryRaw<KoalaPendingApproval[]>`
+      SELECT id, "spaceId", "runId", "effectId", "threadId", "messageId", "askedUserId", kind, status,
+        COALESCE("expiresAt" <= CURRENT_TIMESTAMP, false) AS expired, "shortCode"
+      FROM koala_pending_approvals
+      WHERE "spaceId" = ${input.spaceId} AND "shortCode" = ${code} AND status = 'waiting'
+        AND "askedUserId" = ${input.userId}`,
   );
   return rows[0];
 }

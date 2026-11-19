@@ -20,13 +20,14 @@ export function chatAppAskText(block: MessageBlock): string | undefined {
       ]
     : [];
   // Koala fork, memoria fase 5: an approval waiting on a pending id can be answered right here.
-  const reply = block.koalaPendingId ? koalaPendingReplyLine(block.koalaPendingId) : undefined;
+  const code = block.koalaPendingCode ?? block.koalaPendingId;
+  const reply = code ? koalaPendingReplyLine(code) : undefined;
   return [block.text.trim(), ...lines, reply ?? CHAT_APP_ASK_NOTE].filter(Boolean).join("\n");
 }
 
-/** How to answer a waiting approval from a chat app or an email: the card's own code. */
-export function koalaPendingReplyLine(pendingId: string): string {
-  return `Per rispondere da qui scrivi «sì ${pendingId}» per approvare o «no ${pendingId}» per negare.`;
+/** How to answer a waiting approval from a chat app or an email: the card's own short code. */
+export function koalaPendingReplyLine(code: string): string {
+  return `Per rispondere da qui scrivi «sì ${code}» per approvare o «no ${code}» per negare.`;
 }
 
 /** What a chat app adds to a request to take over the bot's computer screen. */
