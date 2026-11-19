@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { memoryFolderColor, parseMemorySheet, resolveMemoryLink } from "./memory-sheet.js";
+import {
+  memoryFolderColor,
+  parseMemorySheet,
+  resolveMemoryLink,
+  resolveMemoryReferences,
+} from "./memory-sheet.js";
 
 describe("memory markdown", () => {
   it("resolves relative links without allowing root escape, hidden paths or schemes", () => {
@@ -53,5 +58,61 @@ describe("memory markdown", () => {
       saidAt: "ieri",
       body: "Testo",
     });
+  });
+  it("reads every wiki-link form, from the memory root or the sheet's folder", () => {
+    const existing = new Set([
+      "koalamanager/progetto-koala-manager.md",
+      "koalamanager/lezioni.md",
+      "koalamanager/scelte.md",
+      "legale/limiti-e-cautele.md",
+      "legale/fonti.md",
+      "amministrazione/fatture.md",
+      "README.md",
+    ]);
+    const parsed = parseMemorySheet(
+      "koalamanager/diario.md",
+      [
+        "# Diario inventato",
+        "",
+        "Collegamenti scritti dagli agenti.",
+        "",
+        "- [[koalamanager/progetto-koala-manager]] e [[legale/limiti-e-cautele.md]]",
+        "- [[legale/fonti|le fonti]] [[amministrazione/fatture#oggi]] [[README.md#indice|indice]]",
+        "- [[lezioni]] dalla cartella del foglio, [[scelte.md|scelte]] e [[ scelte ]] una volta",
+        "- [[manca-del-tutto]] e [[legale/spostato|vecchio]] sono rotti",
+        "- [Markdown](../amministrazione/fatture.md) resta letto come prima",
+        "- [[koalamanager/diario]] e [[#solo-una-sezione]] puntano al foglio stesso",
+        "- ![[foto.png]] [[contratto.pdf]] [[https://example.test/x]] [[../../fuga]] non sono fogli",
+        "- `[[codice]]` resta testo",
+        "```md",
+        "[[esempio-nel-codice]]",
+        "```",
+      ].join("\n"),
+    );
+    const resolved = resolveMemoryReferences(parsed.path, parsed.references, existing);
+    expect(resolved.links.sort()).toEqual([
+      "README.md",
+      "amministrazione/fatture.md",
+      "koalamanager/lezioni.md",
+      "koalamanager/progetto-koala-manager.md",
+      "koalamanager/scelte.md",
+      "legale/fonti.md",
+      "legale/limiti-e-cautele.md",
+    ]);
+    expect(resolved.broken.sort()).toEqual(["legale/spostato.md", "manca-del-tutto.md"]);
+    expect(parsed.body).toContain("[[koalamanager/progetto-koala-manager]]");
+  });
+  it("prefers the memory root when a wiki link matches in both places", () => {
+    const parsed = parseMemorySheet("legale/a.md", "[[lezioni]] [[legale/b]]");
+    expect(
+      resolveMemoryReferences(
+        parsed.path,
+        parsed.references,
+        new Set(["lezioni.md", "legale/lezioni.md", "legale/b.md", "legale/legale/b.md"]),
+      ).links,
+    ).toEqual(["lezioni.md", "legale/b.md"]);
+    expect(
+      resolveMemoryReferences(parsed.path, parsed.references, new Set(["legale/lezioni.md"])),
+    ).toEqual({ links: ["legale/lezioni.md"], broken: ["legale/b.md"] });
   });
 });
