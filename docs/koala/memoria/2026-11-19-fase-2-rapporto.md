@@ -24,6 +24,7 @@ Prove:
 - `packages/db/src/koala-practices.postgres.test.ts`, su PostgreSQL 18 con il login ristretto: 5 prove superate. Coprono il creatore e il titolare che vedono, le altre persone che non vedono nemmeno il cliente, l'altra azienda che non vede nulla, ospite e consulente invitati e non invitati. Coprono anche un ospite fatto passare per persona dell'azienda (rifiutato), una persona di un'altra azienda (rifiutata), ospite e consulente che non possono gestire, l'ambito del lavoro in background (vuoto, di una chat, di un aiutante delegato), la rimozione con data e l'archiviazione senza cancellare.
 - `packages/adapters/src/runs/wakeups/background-job-handlers.test.ts`: le attese sul contesto ora comprendono l'ambito (`workPractices`).
 - `packages/testkit/src/product/authorization.test.ts`: le chiamate `practices/*` sono nell'elenco delle chiamate protette.
+- `apps/web/src/pages/practices/KoalaPractices.test.tsx`: 3 prove superate. Mostra pratica, cliente, persone e ruoli. Mostra i comandi solo a chi gestisce. Apre una pratica per un cliente nuovo.
 - Controllo dei tipi: 24 attività su 24.
 
 Resta: il consulente non ha ancora una sua schermata delle pratiche. Le chiamate `practices/*` restano chiuse al consulente come tutte quelle fuori dal suo elenco, ma il database lo lascia già leggere le pratiche a cui è invitato.
