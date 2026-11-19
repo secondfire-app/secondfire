@@ -1087,3 +1087,111 @@
 main:has(.memory-page.showing-map) [data-sidebar-swipe-edge] {
   pointer-events: none;
 }
+
+/* Koala: «Da rivedere», the memory keeper's questions, and its count beside «Memoria». */
+.koala-memory-review-badge {
+  margin-inline-start: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+.koala-memory-review {
+  flex: none;
+  padding: 6px 24px 8px;
+  border-bottom: 1px solid var(--memory-border);
+}
+.koala-memory-review-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--memory-ink);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.koala-memory-review-count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+}
+.koala-memory-review-list {
+  display: grid;
+  gap: 10px;
+  max-height: 45vh;
+  margin: 6px 0 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.koala-memory-review-item {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--memory-border);
+  border-radius: 12px;
+}
+.koala-memory-review-kind {
+  margin: 0;
+  color: var(--memory-muted);
+  font-size: 12px;
+}
+.koala-memory-review-question {
+  margin: 0;
+  font-weight: 500;
+}
+.koala-memory-review-source button,
+.koala-memory-review-source span {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--memory-ink);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.koala-memory-review-source span {
+  text-decoration: none;
+  cursor: default;
+}
+.koala-memory-review-source blockquote,
+.koala-memory-review-rule p {
+  margin: 4px 0 0;
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid var(--memory-border);
+  color: var(--memory-ink);
+  overflow-wrap: anywhere;
+}
+.koala-memory-review-rule small {
+  color: var(--memory-muted);
+}
+.koala-memory-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.koala-memory-review-error {
+  color: var(--destructive);
+}
+@media (max-width: 767px) {
+  .koala-memory-review {
+    padding: 6px 16px 8px;
+  }
+}

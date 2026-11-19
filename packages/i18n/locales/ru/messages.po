@@ -1854,10 +1854,6 @@ msgstr "Для этого поставщика сохранен API-ключ, а
 msgid "An email sent"
 msgstr "An email sent"
 
-#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
-#~ msgid "An external memory service for storing and recalling context across chats."
-#~ msgstr "Внешний сервис памяти для хранения и извлечения контекста между чатами."
-
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "An HTTPS endpoint"
 msgstr "HTTPS-эндпоинт"
@@ -2215,11 +2211,6 @@ msgstr "Параметры авторизации (необязательно)"
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 msgid "Authorization server"
 msgstr "Сервер авторизации"
-
-#: apps/mobile/components/cards/AppConnectCard.tsx
-#: apps/web/src/pages/shell/chat/message-cards.tsx
-#~ msgid "Authorization timed out. Please try again."
-#~ msgstr "Время авторизации истекло. Пожалуйста, попробуйте еще раз."
 
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "Authorize"
@@ -2796,10 +2787,6 @@ msgstr "Отменить приглашение"
 #: apps/web/src/pages/consultant/ConsultantSettings.tsx
 msgid "Cancel invitations"
 msgstr "Cancel invitations"
-
-#: apps/web/src/pages/shell/bots/agent-import.tsx
-#~ msgid "Cancel new bot"
-#~ msgstr "Отменить создание бота"
 
 #: apps/web/src/pages/space/GroupPanel.tsx
 msgid "Cancel new group"
@@ -3728,10 +3715,6 @@ msgstr "Подключите MCP-сервер «{name}»"
 msgid "Connect MCP server {name}"
 msgstr "Подключение MCP-сервера {name}"
 
-#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
-#~ msgid "Connect memory provider"
-#~ msgstr "Подключить поставщика памяти"
-
 #: apps/web/src/components/billing/ModelCredits.tsx
 msgid "Connect my own"
 msgstr "Подключить своё"
@@ -4200,11 +4183,6 @@ msgstr "Не удалось завершить обновление. Попро�
 msgid "Could not connect"
 msgstr "Не удалось подключиться"
 
-#. placeholder {0}: nameOf(failed.provider)
-#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
-#~ msgid "Could not connect {0}"
-#~ msgstr "Не удалось подключить {0}"
-
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/pages/model-settings/use-model-settings.ts
 msgid "Could not connect this provider"
@@ -4381,10 +4359,6 @@ msgstr "Не удалось надиктовать"
 #: apps/mobile/app/(settings)/voice.tsx
 msgid "Could not disconnect"
 msgstr "Не удалось отключить"
-
-#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
-#~ msgid "Could not disconnect memory provider"
-#~ msgstr "Не удалось отключить поставщика памяти."
 
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "Could not disconnect OAuth"
@@ -4944,11 +4918,6 @@ msgstr "Не удалось запустить задачу"
 msgid "Could not save"
 msgstr "Не удалось сохранить"
 
-#. placeholder {0}: nameOf(config?.provider)
-#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
-#~ msgid "Could not save {0}"
-#~ msgstr "Не удалось сохранить: {0}"
-
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
 msgid "Could not save Auto Review"
 msgstr "Не удалось сохранить автообзор."
@@ -5257,10 +5226,6 @@ msgstr "Не удалось обновить реакцию"
 #: apps/mobile/app/routines.tsx
 msgid "Could not update routine"
 msgstr "Не удалось обновить задачу"
-
-#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
-#~ msgid "Could not update the default memory scope"
-#~ msgstr "Не удалось обновить область памяти по умолчанию."
 
 #: apps/mobile/app/(settings)/wallet.tsx
 msgid "Could not update wallet"
@@ -5663,10 +5628,6 @@ msgstr "По умолчанию из Hermes"
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "Default from OpenClaw"
 msgstr "По умолчанию из OpenClaw"
-
-#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
-#~ msgid "Default scope"
-#~ msgstr "Область действия по умолчанию"
 
 #: apps/mobile/app/(settings)/memory-note.tsx
 #: apps/mobile/app/(settings)/organization.tsx
@@ -6099,10 +6060,6 @@ msgstr "Docker"
 msgid "Docker limits access to your computer for added security. Using {hostLabel} lets bots work with your local files and tools."
 msgstr "Docker ограничивает доступ к вашему компьютеру для дополнительной безопасности. С помощью {hostLabel} боты могут работать с локальными файлами и инструментами."
 
-#: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
-#~ msgid "Docs"
-#~ msgstr "Документация"
-
 #: apps/web/src/pages/space/KnowledgeSection.tsx
 msgid "Document changed. Reopen to edit the latest version."
 msgstr "Документ изменился. Откройте его снова, чтобы редактировать последнюю версию."
@@ -6388,10 +6345,6 @@ msgstr "Заканчивается"
 #: apps/web/src/lib/billing/billing.ts
 msgid "Ends {day}"
 msgstr "Закончится {day}"
-
-#: apps/web/src/pages/shell/composer/github-star-prompt.tsx
-#~ msgid "Enjoying Rakazo?"
-#~ msgstr "Нравится Rakazo?"
 
 #: apps/mobile/lib/api/user-error.ts
 #: apps/web/src/lib/query/user-error.ts
@@ -7083,10 +7036,6 @@ msgstr "Получать уведомления, когда этот бот за
 msgid "Get permission to record and share the transcript with this Space."
 msgstr ""
 
-#: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
-#~ msgid "Get the mobile app"
-#~ msgstr "Скачать мобильное приложение"
-
 #: apps/mobile/components/computers/computer-update-progress.tsx
 #: apps/web/src/components/computers/ComputerUpdateProgress.tsx
 msgid "Getting ready"
@@ -7141,10 +7090,6 @@ msgstr ""
 msgctxt "Koala color"
 msgid "Green"
 msgstr ""
-
-#: apps/web/src/pages/shell/bots/agent-import.tsx
-#~ msgid "Grok Bot"
-#~ msgstr "Бот Grok"
 
 #: apps/mobile/app/_layout.tsx
 #: apps/mobile/app/(settings)/messaging.tsx
@@ -7692,10 +7637,6 @@ msgstr "Пригласить людей"
 msgid "Invited"
 msgstr "Приглашён"
 
-#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
-#~ msgid "Isolated"
-#~ msgstr "изолированный"
-
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "Isolated preview — no access to your account"
 msgstr "Изолированный предпросмотр — без доступа к вашему аккаунту"
@@ -8122,10 +8063,6 @@ msgstr "Загрузка интеграций…"
 #: apps/web/src/pages/shell/meetings/meetings-dialog.tsx
 msgid "Loading meetings…"
 msgstr ""
-
-#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
-#~ msgid "Loading memory settings…"
-#~ msgstr "Загрузка настроек памяти…"
 
 #: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
 msgid "Loading model catalog…"
@@ -9968,10 +9905,6 @@ msgstr "URL-адрес сервера, совместимого с OpenAI"
 msgid "OpenAPI JSON"
 msgstr "OpenAPI JSON"
 
-#: apps/web/src/pages/shell/bots/agent-import.tsx
-#~ msgid "OpenClaw or Hermes"
-#~ msgstr "OpenClaw или Hermes"
-
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
 msgid "Opened it"
 msgstr "Opened it"
@@ -9993,10 +9926,6 @@ msgstr "Необязательно"
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 msgid "Optional header value"
 msgstr "Необязательное значение заголовка"
-
-#: apps/mobile/components/settings/social-sign-in-buttons.tsx
-#~ msgid "or"
-#~ msgstr "или"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 msgid "Or connect an API key"
@@ -10703,10 +10632,6 @@ msgstr "Отреагировать"
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 msgid "Reactions"
 msgstr "Реакции"
-
-#: apps/web/src/pages/MemorySettingsOverlay.tsx
-#~ msgid "Read and write"
-#~ msgstr ""
 
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
@@ -12129,10 +12054,6 @@ msgstr "Выбранный лист"
 msgid "Self-hosted"
 msgstr "Свой сервер"
 
-#: apps/web/src/pages/MemorySettingsOverlay.tsx
-#~ msgid "Self-hosted ({url})"
-#~ msgstr ""
-
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/mobile/components/composer/thread-composer.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
@@ -12399,10 +12320,6 @@ msgstr "Передать голосовые данные сервису {name}?"
 msgid "Share with consultant"
 msgstr ""
 
-#: apps/web/src/components/pages/SharePopover.tsx
-#~ msgid "Share, anyone with the link can view"
-#~ msgstr "Поделиться, по ссылке может смотреть любой"
-
 #: apps/mobile/app/pages.tsx
 #: apps/web/src/components/pages/PagesList.tsx
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
@@ -12606,10 +12523,6 @@ msgid "Sign in at <0>{0}</0>, then paste the code here."
 msgstr "Войдите на <0>{0}</0>, затем вставьте код сюда."
 
 #: apps/mobile/app/sign-in.tsx
-#~ msgid "Sign in to continue to Rakazo"
-#~ msgstr "Войдите, чтобы продолжить в Rakazo"
-
-#: apps/mobile/app/sign-in.tsx
 msgid "Sign in to Rakazo"
 msgstr "Войти в Rakazo"
 
@@ -12789,10 +12702,6 @@ msgstr "Skill update"
 #: apps/web/src/pages/shell/use-palette-actions.ts
 msgid "Skills"
 msgstr "Навыки"
-
-#: apps/web/src/pages/shell/bots/agent-import-plan.tsx
-#~ msgid "Skills join the library all your bots share."
-#~ msgstr "Навыки попадают в библиотеку, общую для всех ваших ботов."
 
 #: apps/mobile/app/computer.tsx
 #: apps/mobile/app/new-group.tsx
@@ -12996,11 +12905,6 @@ msgstr ""
 msgid "Spaces"
 msgstr "Пространства"
 
-#: apps/mobile/app/(settings)/organization-members.tsx
-#: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
-#~ msgid "Spaces only they use pass to you."
-#~ msgstr "Пространства, которыми пользуется только этот участник, перейдут к вам."
-
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
 msgid "Spawn bot"
@@ -13043,10 +12947,6 @@ msgstr "SSO"
 #: apps/web/src/lib/query/user-error.ts
 msgid "SSO is temporarily unavailable. Try again."
 msgstr "SSO временно недоступен. Попробуйте снова."
-
-#: apps/web/src/pages/shell/composer/github-star-prompt.tsx
-#~ msgid "Star on GitHub"
-#~ msgstr "Поставить звезду на GitHub"
 
 #: apps/web/src/pages/shell/computers/computer-overlay.tsx
 msgid "Start"
@@ -13677,10 +13577,6 @@ msgstr "Экран не ответил."
 msgid "The screen link expired."
 msgstr "Срок действия ссылки на экран истёк."
 
-#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
-#~ msgid "The selected memory provider is not available in this build."
-#~ msgstr "Выбранный поставщик памяти недоступен в этой сборке."
-
 #: apps/mobile/lib/api/api.ts
 msgid "The server changed while starting the request"
 msgstr "Сервер изменился при запуске запроса"
@@ -13824,10 +13720,6 @@ msgstr "Не удаётся прочитать этот ключ аутенти�
 #: apps/web/src/pages/shell/bots/use-agent-import-source.ts
 msgid "This backup could not be read."
 msgstr "Не удалось прочитать эту резервную копию."
-
-#: apps/web/src/pages/shell/bots/agent-import-plan.tsx
-#~ msgid "This bot"
-#~ msgstr "Этот бот"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -16113,9 +16005,9 @@ msgstr ""
 msgid "Change of {0}"
 msgstr ""
 
-#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+#: apps/web/src/pages/memory/koala-memory-review.tsx
 msgid "Confirm"
-msgstr ""
+msgstr "Подтвердить"
 
 #: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
 msgid "Could not load the versions."
@@ -16401,3 +16293,236 @@ msgstr ""
 #: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
 msgid "Work waiting for an answer"
 msgstr ""
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgid "To review"
+msgstr "На проверку"
+
+#: apps/web/src/pages/memory/koala-memory-review-badge.tsx
+msgid "{open} to review"
+msgstr "На проверку: {open}"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgid "Could not save the answer. Try again."
+msgstr "Не удалось сохранить ответ. Попробуйте ещё раз."
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgid "Proposed rule"
+msgstr "Предложенное правило"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgid "Proposed rule for {name}"
+msgstr "Предложенное правило для {name}"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgctxt "Memory keeper review answer"
+msgid "Done"
+msgstr "Сделано"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgid "Leave as it is"
+msgstr "Оставить как есть"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgid "Two sheets disagree"
+msgstr "Два листа противоречат друг другу"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgid "Possibly out of date"
+msgstr "Возможно, устарело"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgid "Sheet without links"
+msgstr "Лист без ссылок"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgid "Rule proposed for an agent"
+msgstr "Правило, предложенное агенту"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "Memory keeper"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "Look after the memory every night"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "Could not change the memory keeper. Try again."
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "Every night it checks the sheets changed during the day, and all of them on Sunday. It fixes links, missing titles and identical copies on its own, and never deletes anything. For contradictions, outdated statements and sheets without links it asks a person in «To review» on the Memory page."
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "Last run: {when}, <0/>"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "stopped"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "interrupted by an error"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "in progress"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "budget used up"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "stopped after two rounds without improvement"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "goal reached"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "{0, plural, one {# sheet looked at} other {# sheets looked at}}"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "{0, plural, one {# fix made} other {# fixes made}}"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "{0, plural, one {# question asked} other {# questions asked}}"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "{0, plural, one {# broken link left} other {# broken links left}}"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "{0, plural, one {# model call through Koala Gateway} other {# model calls through Koala Gateway}}"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "link rewritten"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "link to a moved sheet"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "title added"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "identical copy marked"
+msgstr ""
+
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+#~ msgid "An external memory service for storing and recalling context across chats."
+#~ msgstr "Внешний сервис памяти для хранения и извлечения контекста между чатами."
+
+#: apps/mobile/components/cards/AppConnectCard.tsx
+#: apps/web/src/pages/shell/chat/message-cards.tsx
+#~ msgid "Authorization timed out. Please try again."
+#~ msgstr "Время авторизации истекло. Пожалуйста, попробуйте еще раз."
+
+#: apps/web/src/pages/shell/bots/agent-import.tsx
+#~ msgid "Cancel new bot"
+#~ msgstr "Отменить создание бота"
+
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+#~ msgid "Connect memory provider"
+#~ msgstr "Подключить поставщика памяти"
+
+#. placeholder {0}: nameOf(failed.provider)
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+#~ msgid "Could not connect {0}"
+#~ msgstr "Не удалось подключить {0}"
+
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+#~ msgid "Could not disconnect memory provider"
+#~ msgstr "Не удалось отключить поставщика памяти."
+
+#. placeholder {0}: nameOf(config?.provider)
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+#~ msgid "Could not save {0}"
+#~ msgstr "Не удалось сохранить: {0}"
+
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+#~ msgid "Could not update the default memory scope"
+#~ msgstr "Не удалось обновить область памяти по умолчанию."
+
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+#~ msgid "Default scope"
+#~ msgstr "Область действия по умолчанию"
+
+#: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
+#~ msgid "Docs"
+#~ msgstr "Документация"
+
+#: apps/web/src/pages/shell/composer/github-star-prompt.tsx
+#~ msgid "Enjoying Rakazo?"
+#~ msgstr "Нравится Rakazo?"
+
+#: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
+#~ msgid "Get the mobile app"
+#~ msgstr "Скачать мобильное приложение"
+
+#: apps/web/src/pages/shell/bots/agent-import.tsx
+#~ msgid "Grok Bot"
+#~ msgstr "Бот Grok"
+
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+#~ msgid "Isolated"
+#~ msgstr "изолированный"
+
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+#~ msgid "Loading memory settings…"
+#~ msgstr "Загрузка настроек памяти…"
+
+#: apps/web/src/pages/shell/bots/agent-import.tsx
+#~ msgid "OpenClaw or Hermes"
+#~ msgstr "OpenClaw или Hermes"
+
+#: apps/mobile/components/settings/social-sign-in-buttons.tsx
+#~ msgid "or"
+#~ msgstr "или"
+
+#: apps/web/src/pages/MemorySettingsOverlay.tsx
+#~ msgid "Read and write"
+#~ msgstr ""
+
+#: apps/web/src/pages/MemorySettingsOverlay.tsx
+#~ msgid "Self-hosted ({url})"
+#~ msgstr ""
+
+#: apps/web/src/components/pages/SharePopover.tsx
+#~ msgid "Share, anyone with the link can view"
+#~ msgstr "Поделиться, по ссылке может смотреть любой"
+
+#: apps/mobile/app/sign-in.tsx
+#~ msgid "Sign in to continue to Rakazo"
+#~ msgstr "Войдите, чтобы продолжить в Rakazo"
+
+#: apps/web/src/pages/shell/bots/agent-import-plan.tsx
+#~ msgid "Skills join the library all your bots share."
+#~ msgstr "Навыки попадают в библиотеку, общую для всех ваших ботов."
+
+#: apps/mobile/app/(settings)/organization-members.tsx
+#: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
+#~ msgid "Spaces only they use pass to you."
+#~ msgstr "Пространства, которыми пользуется только этот участник, перейдут к вам."
+
+#: apps/web/src/pages/shell/composer/github-star-prompt.tsx
+#~ msgid "Star on GitHub"
+#~ msgstr "Поставить звезду на GitHub"
+
+#: apps/web/src/pages/settings/MemorySettingsOverlay.tsx
+#~ msgid "The selected memory provider is not available in this build."
+#~ msgstr "Выбранный поставщик памяти недоступен в этой сборке."
+
+#: apps/web/src/pages/shell/bots/agent-import-plan.tsx
+#~ msgid "This bot"
+#~ msgstr "Этот бот"

@@ -70,6 +70,7 @@ export * from "./integrations/vault.js";
 export * from "./koala-forms.js";
 export * from "./koala-lessons.js";
 export * from "./koala-memory-exam.js";
+export * from "./koala-memory-keeper/index.js";
 export * from "./koala-motion.js";
 export * from "./koala-person-mentions.js";
 export * from "./koala-person-run.js";
