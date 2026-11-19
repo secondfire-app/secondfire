@@ -21,13 +21,24 @@ const phaseTwo = [
   "29990120020000_koala_memory_facts",
   "29990120030000_koala_memory_episodes",
 ];
+// The 19/11 upstream merge: meeting migrations dated before the fork's, plus their barrier renewal.
+const meetings = [
+  "20261230120000_meeting_sessions",
+  "20261230130000_meeting_calendar",
+  "20261230130100_queue_departed_calendar_disconnect",
+  "20261230130200_meeting_occurrence_series",
+  "20261230130300_share_meeting_transcripts",
+];
+const meetingBarriers = "29990120120000_koala_refresh_meeting_barriers";
 
 function copyInstalledHistory(destination: string) {
   mkdirSync(destination);
   cpSync(join(migrations, "migration_lock.toml"), join(destination, "migration_lock.toml"));
   const hash = createHash("sha256");
   const names = readdirSync(migrations, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && entry.name <= installed)
+    .filter(
+      (entry) => entry.isDirectory() && entry.name <= installed && !meetings.includes(entry.name),
+    )
     .map((entry) => entry.name)
     .sort();
   for (const name of names) {
@@ -136,7 +147,15 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
           [installed],
         )
       ).rows.map((row) => row.migration_name);
-      expect(applied).toEqual(phaseTwo);
+      expect(applied).toEqual([...phaseTwo, meetingBarriers]);
+      expect(
+        (
+          await admin.query(
+            `SELECT migration_name FROM _prisma_migrations WHERE migration_name = ANY($1) ORDER BY 1`,
+            [meetings],
+          )
+        ).rows.map((row) => row.migration_name),
+      ).toEqual(meetings);
       expect(await snapshot(admin)).toEqual(before);
       expect(await catalog(admin)).toEqual(reference);
 
