@@ -51,6 +51,10 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala facts on PostgreSQL"
     const scope = { spaceId: company.spaceId, userId: company.people[person] };
     return runAsTenant({ ...scope, workPractices }, () => work(scope));
   };
+  // learnedAt, activatedAt and supersededAt come from the database clock, which in a container
+  // can drift from the test's own: the moments the test asks about come from the same clock.
+  const databaseNow = async () =>
+    (await db.pool.query<{ now: Date }>("SELECT clock_timestamp() AS now")).rows[0]!.now;
   const agent = <T>(work: (scope: { spaceId: string; userId: string }) => Promise<T>) =>
     as("memberA", work, [practiceId]);
   const durata = (version: KoalaSourceVersionAdded, locator: string) =>
@@ -166,7 +170,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala facts on PostgreSQL"
   });
 
   it("keeps both dates: true in the world from validFrom, known from learnedAt", async () => {
-    expect(old.learnedAt.getTime()).toBeLessThanOrEqual(Date.now());
+    expect(old.learnedAt.getTime()).toBeLessThanOrEqual((await databaseNow()).getTime());
     const today = await as("memberB", (scope) =>
       koalaCurrentFacts(db.prisma, scope, {
         practiceId,
@@ -217,7 +221,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala facts on PostgreSQL"
   });
 
   it("applies a person's correction: the old fact is superseded, not deleted", async () => {
-    beforeCorrection = new Date();
+    beforeCorrection = await databaseNow();
     await new Promise((resolve) => setTimeout(resolve, 20));
     const corrected = await as("memberB", (scope) =>
       correctKoalaFact(db.prisma, scope, {
@@ -250,8 +254,9 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala facts on PostgreSQL"
       koalaFactsKnownAt(db.prisma, scope, { practiceId, knownAt: beforeCorrection }),
     );
     expect(then.map((f) => f.value)).toEqual(["12 mesi"]);
+    const afterCorrection = await databaseNow();
     const now = await as("memberB", (scope) =>
-      koalaFactsKnownAt(db.prisma, scope, { practiceId, knownAt: new Date() }),
+      koalaFactsKnownAt(db.prisma, scope, { practiceId, knownAt: afterCorrection }),
     );
     expect(now.map((f) => f.value)).toEqual(["24 mesi"]);
     const kept = await runAsSystem(

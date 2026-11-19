@@ -191,7 +191,10 @@ dbTests("referrals", () => {
       provider.completeByokCheckout(customerId);
       customers.push(customerId);
     }
-    const before = Date.now();
+    // byokFreeUntil starts from the database's now(), whose clock can drift from the test's own
+    // in a container: measure from the database clock, floored to the column's milliseconds.
+    const [{ before }] = await prisma.$queryRaw<[{ before: number }]>`
+      SELECT floor(extract(epoch FROM clock_timestamp()) * 1000)::float8 AS before`;
     await Promise.all(customers.map((customerId) => service.sync(customerId)));
     const credits = await prisma.modelCreditAccount.findUniqueOrThrow({
       where: { organizationId: referrer.organizationId },
