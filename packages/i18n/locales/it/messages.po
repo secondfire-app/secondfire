@@ -15278,3 +15278,99 @@ msgstr "Questo fornitore non è ancora collegato."
 #: apps/web/src/lib/model-connection-preflight.ts
 msgid "Try the test again."
 msgstr "Ripeti la prova."
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Practices"
+msgstr "Pratiche"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Consultant"
+msgstr "Consulente"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Guest"
+msgstr "Ospite"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Company person"
+msgstr "Persona dell’azienda"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "A practice belongs to one client. Only the people assigned to it, the owner and the administrators see it. Guests and consultants see it only when invited."
+msgstr "Una pratica appartiene a un cliente. La vedono solo le persone assegnate, il titolare e gli amministratori. Ospiti e consulenti la vedono solo se invitati."
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Show archived practices"
+msgstr "Mostra le pratiche archiviate"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Could not load practices."
+msgstr "Non è stato possibile caricare le pratiche."
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "No practices yet."
+msgstr "Ancora nessuna pratica."
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "New practice"
+msgstr "Nuova pratica"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Practice opened"
+msgstr "Pratica aperta"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Could not open the practice."
+msgstr "Non è stato possibile aprire la pratica."
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Client"
+msgstr "Cliente"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Practice title"
+msgstr "Titolo della pratica"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Open practice"
+msgstr "Apri la pratica"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Could not update the practice."
+msgstr "Non è stato possibile aggiornare la pratica."
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "People on this practice"
+msgstr "Persone della pratica"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Person removed from the practice"
+msgstr "Persona tolta dalla pratica"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Practice reopened"
+msgstr "Pratica riaperta"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Practice archived"
+msgstr "Pratica archiviata"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Person to add"
+msgstr "Persona da aggiungere"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Choose a person"
+msgstr "Scegli una persona"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Person assigned"
+msgstr "Persona assegnata"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Invitation added"
+msgstr "Invito aggiunto"
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Assign"
+msgstr "Assegna"

@@ -322,6 +322,7 @@ function SessionApp() {
                   <Route path="/app/memory" element={<ShellPage memory />} />
                 ) : null}
                 <Route path="/app/consultant" element={<ShellPage />} />
+                <Route path="/app/practices" element={<ShellPage />} />
                 <Route path="/app/away" element={<ShellPage awaySummary />} />
                 <Route path="/app/g/:groupId" element={<ShellPage />} />
                 <Route path="/app/:botId" element={<ShellPage />} />

@@ -36,6 +36,8 @@ export async function seedKoalaChatReferenceRows(owner: Client, id: (name: strin
     feature: "email",
     day: "2026-11-16",
     expiresAt: new Date("2026-11-16T23:00:00Z"),
+    // Memoria fase 2: practice work and episodes belong to a practice of the company.
+    practiceId: id("reference-practice"),
   };
   const overrides: Record<string, Record<string, unknown>> = {
     computers: { id: common.computerId, kind: "fake" },
@@ -45,6 +47,13 @@ export async function seedKoalaChatReferenceRows(owner: Client, id: (name: strin
     koala_chats_exits: { userId: id("C") },
     koala_chats_changes: { kind: "created" },
     koala_person_calls: { userId: id("C") },
+    koala_clients: { id: id("reference-client"), name: "Cliente inventato" },
+    koala_practices: {
+      id: common.practiceId,
+      clientId: id("reference-client"),
+      title: "Pratica inventata",
+    },
+    koala_memory_episodes: { kind: "action", origin: "agent" },
   };
   async function insert(table: string) {
     const columns = await owner.query<{ name: string; type: string; required: boolean }>(
@@ -93,6 +102,8 @@ export async function seedKoalaChatReferenceRows(owner: Client, id: (name: strin
     "external_conversations",
     "memory_documents",
     "model_credit_accounts",
+    "koala_clients",
+    "koala_practices",
   ])
     await insert(table);
   const tables = await owner.query<{ table_name: string; columns: string[] }>(

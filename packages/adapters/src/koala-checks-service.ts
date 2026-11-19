@@ -341,7 +341,11 @@ export function createKoalaChecks(deps: KoalaChecksDeps) {
 
   /** Detached from the request: closing the panel never stops a try. */
   function detach(actor: Actor, work: () => Promise<void>) {
-    const task = runAsTenant(actor, work)
+    // Koala fork: a check's agent try is background work and sees no practice.
+    const task = runAsTenant(
+      { spaceId: actor.spaceId, userId: actor.userId, workPractices: [] },
+      work,
+    )
       .catch((error) => getLogger().error("koala check background work failed", error))
       .finally(() => pending.delete(task));
     pending.add(task);

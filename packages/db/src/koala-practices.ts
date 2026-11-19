@@ -1,0 +1,351 @@
+import { randomUUID } from "node:crypto";
+import type { PrismaClient } from "./database/client.js";
+import { Prisma as Sql } from "./database/client.js";
+import { runAsSystem } from "./database/row-security.js";
+import { koalaText } from "./encryption/koala-text.js";
+
+/**
+ * Koala fork, memoria fase 2 blocco A: clients and practices (pratiche).
+ *
+ * Every function runs in the caller's database context. Row-level security decides what a
+ * person or a background job sees (`koala_visible_practices()`); these functions never widen it.
+ */
+type Db = Pick<PrismaClient, "$queryRaw" | "$executeRaw" | "$transaction">;
+type Tx = Pick<PrismaClient, "$queryRaw" | "$executeRaw">;
+export type KoalaPracticeScope = { spaceId: string; userId: string };
+
+export const KOALA_PRACTICE_ROLES = ["member", "guest", "consultant"] as const;
+export type KoalaPracticeRole = (typeof KOALA_PRACTICE_ROLES)[number];
+export const KOALA_PRACTICE_NAME_MAX = 200;
+
+export class KoalaPracticeError extends Error {
+  constructor(
+    readonly code: "NOT_FOUND" | "FORBIDDEN" | "BAD_REQUEST",
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export type KoalaPracticeMember = {
+  userId: string;
+  name: string;
+  role: KoalaPracticeRole;
+  addedAt: Date;
+};
+export type KoalaPracticeView = {
+  id: string;
+  clientId: string;
+  clientName: string;
+  title: string;
+  status: "open" | "archived";
+  createdAt: Date;
+  archivedAt: Date | null;
+  canManage: boolean;
+  members: KoalaPracticeMember[];
+};
+
+type PracticeRow = {
+  id: string;
+  spaceId: string;
+  clientId: string;
+  clientName: string;
+  title: string;
+  status: "open" | "archived";
+  createdAt: Date;
+  archivedAt: Date | null;
+  canManage: boolean;
+};
+
+function cleanName(value: string, label: string) {
+  const text = value.replace(/\s+/g, " ").trim();
+  if (!text || text.length > KOALA_PRACTICE_NAME_MAX)
+    throw new KoalaPracticeError(
+      "BAD_REQUEST",
+      `${label}: da 1 a ${KOALA_PRACTICE_NAME_MAX} caratteri`,
+    );
+  return text;
+}
+
+/** RLS reports a refused write as an error; a missing row reads as nothing. Both say the same. */
+function refused(error: unknown): never {
+  const code = (error as { code?: string; meta?: { code?: string } })?.meta?.code ?? "";
+  const message = error instanceof Error ? error.message : String(error);
+  if (/row-level security|42501|23514|koala practice/i.test(`${code} ${message}`))
+    throw new KoalaPracticeError("FORBIDDEN", "Non permesso");
+  throw error;
+}
+
+async function openPractice(db: Tx, row: PracticeRow, members: KoalaPracticeMember[]) {
+  return {
+    id: row.id,
+    clientId: row.clientId,
+    clientName: await koalaText(db, "koala_clients", row.clientId, row.spaceId).open(
+      "name",
+      row.clientName,
+    ),
+    title: await koalaText(db, "koala_practices", row.id, row.spaceId).open("title", row.title),
+    status: row.status,
+    createdAt: row.createdAt,
+    archivedAt: row.archivedAt,
+    canManage: row.canManage,
+    members,
+  } satisfies KoalaPracticeView;
+}
+
+async function membersOf(db: Tx, practiceIds: string[]) {
+  if (!practiceIds.length) return new Map<string, KoalaPracticeMember[]>();
+  // Names come from the account; the barrier on practice members already limits the rows.
+  const rows = await db.$queryRaw<Array<KoalaPracticeMember & { practiceId: string }>>`
+    SELECT pm."practiceId", pm."userId", COALESCE(NULLIF(btrim(u.name), ''), 'Persona') AS name,
+      pm.role, pm."createdAt" AS "addedAt"
+    FROM koala_practice_members pm JOIN "user" u ON u.id = pm."userId"
+    WHERE pm."practiceId" IN (${Sql.join(practiceIds)}) AND pm."removedAt" IS NULL
+    ORDER BY pm."createdAt", pm.id`;
+  const byPractice = new Map<string, KoalaPracticeMember[]>();
+  for (const { practiceId, ...member } of rows)
+    byPractice.set(practiceId, [...(byPractice.get(practiceId) ?? []), member]);
+  return byPractice;
+}
+
+const PRACTICE_SELECT = Sql.sql`SELECT p.id, p."spaceId", p."clientId", c.name AS "clientName", p.title,
+    p.status, p."createdAt", p."archivedAt", koala_practice_can_manage(p.id) AS "canManage"
+  FROM koala_practices p JOIN koala_clients c ON c.id = p."clientId" AND c."spaceId" = p."spaceId"`;
+
+/** The practices this context may see, newest first. Archived ones only when asked. */
+export async function listKoalaPractices(
+  db: Tx,
+  scope: KoalaPracticeScope,
+  options: { includeArchived?: boolean } = {},
+): Promise<KoalaPracticeView[]> {
+  const rows = await db.$queryRaw<PracticeRow[]>`${PRACTICE_SELECT}
+    WHERE p."spaceId" = ${scope.spaceId}
+      ${options.includeArchived ? Sql.empty : Sql.sql`AND p.status = 'open'`}
+    ORDER BY p."createdAt" DESC, p.id DESC LIMIT 500`;
+  const members = await membersOf(
+    db,
+    rows.map((row) => row.id),
+  );
+  return Promise.all(rows.map((row) => openPractice(db, row, members.get(row.id) ?? [])));
+}
+
+export async function getKoalaPractice(
+  db: Tx,
+  scope: KoalaPracticeScope,
+  practiceId: string,
+): Promise<KoalaPracticeView | null> {
+  const [row] = await db.$queryRaw<PracticeRow[]>`${PRACTICE_SELECT}
+    WHERE p."spaceId" = ${scope.spaceId} AND p.id = ${practiceId}`;
+  if (!row) return null;
+  return openPractice(db, row, (await membersOf(db, [row.id])).get(row.id) ?? []);
+}
+
+async function requirePractice(db: Tx, scope: KoalaPracticeScope, practiceId: string) {
+  const practice = await getKoalaPractice(db, scope, practiceId);
+  if (!practice) throw new KoalaPracticeError("NOT_FOUND", "Pratica non trovata");
+  return practice;
+}
+
+/**
+ * Opens a practice for a client: an existing one the person sees, or a new one by name.
+ * The person who opens it is assigned to it by the database.
+ */
+export function createKoalaPractice(
+  db: Db,
+  scope: KoalaPracticeScope,
+  input: { title: string; clientId?: string; clientName?: string },
+): Promise<KoalaPracticeView> {
+  const title = cleanName(input.title, "Titolo della pratica");
+  return db.$transaction(async (tx) => {
+    let clientId = input.clientId;
+    try {
+      if (!clientId) {
+        clientId = randomUUID();
+        const name = cleanName(input.clientName ?? "", "Nome del cliente");
+        await tx.$executeRaw`INSERT INTO koala_clients (id, "spaceId", name, "createdByUserId")
+          VALUES (${clientId}, ${scope.spaceId},
+            ${await koalaText(tx, "koala_clients", clientId, scope.spaceId).seal("name", name)},
+            ${scope.userId})`;
+      }
+      const id = randomUUID();
+      // No RETURNING: the creator becomes visible only once the trigger assigns them.
+      await tx.$executeRaw`INSERT INTO koala_practices (id, "spaceId", "clientId", title, "createdByUserId")
+        VALUES (${id}, ${scope.spaceId}, ${clientId},
+          ${await koalaText(tx, "koala_practices", id, scope.spaceId).seal("title", title)},
+          ${scope.userId})`;
+      return requirePractice(tx, scope, id);
+    } catch (error) {
+      if (error instanceof KoalaPracticeError) throw error;
+      return refused(error);
+    }
+  });
+}
+
+/** Assign a company person, or invite a guest or a consultant. The database checks who they are. */
+export function addKoalaPracticePerson(
+  db: Db,
+  scope: KoalaPracticeScope,
+  input: { practiceId: string; userId: string; role: KoalaPracticeRole },
+): Promise<KoalaPracticeView> {
+  if (!KOALA_PRACTICE_ROLES.includes(input.role))
+    throw new KoalaPracticeError("BAD_REQUEST", "Ruolo non valido");
+  return db.$transaction(async (tx) => {
+    const practice = await requirePractice(tx, scope, input.practiceId);
+    if (!practice.canManage) throw new KoalaPracticeError("FORBIDDEN", "Non permesso");
+    if (practice.status === "archived")
+      throw new KoalaPracticeError("BAD_REQUEST", "La pratica è archiviata");
+    try {
+      await tx.$executeRaw`INSERT INTO koala_practice_members
+          (id, "spaceId", "practiceId", "userId", role, "addedByUserId")
+        VALUES (${randomUUID()}, ${scope.spaceId}, ${input.practiceId}, ${input.userId},
+          ${input.role}, ${scope.userId})
+        ON CONFLICT ("practiceId", "userId") WHERE "removedAt" IS NULL DO NOTHING`;
+    } catch (error) {
+      return refused(error);
+    }
+    return requirePractice(tx, scope, input.practiceId);
+  });
+}
+
+/** Removal keeps the row with its date: who was on a practice stays readable. */
+export function removeKoalaPracticePerson(
+  db: Db,
+  scope: KoalaPracticeScope,
+  input: { practiceId: string; userId: string },
+): Promise<KoalaPracticeView> {
+  return db.$transaction(async (tx) => {
+    const practice = await requirePractice(tx, scope, input.practiceId);
+    if (!practice.canManage) throw new KoalaPracticeError("FORBIDDEN", "Non permesso");
+    try {
+      await tx.$executeRaw`UPDATE koala_practice_members SET "removedAt" = CURRENT_TIMESTAMP
+        WHERE "practiceId" = ${input.practiceId} AND "userId" = ${input.userId} AND "removedAt" IS NULL`;
+    } catch (error) {
+      return refused(error);
+    }
+    // A manager who removed themselves may no longer see it.
+    return (
+      (await getKoalaPractice(tx, scope, input.practiceId)) ?? { ...practice, canManage: false }
+    );
+  });
+}
+
+/** Archive or reopen. Nothing in the practice is deleted. */
+export function setKoalaPracticeArchived(
+  db: Db,
+  scope: KoalaPracticeScope,
+  input: { practiceId: string; archived: boolean },
+): Promise<KoalaPracticeView> {
+  return db.$transaction(async (tx) => {
+    const practice = await requirePractice(tx, scope, input.practiceId);
+    if (!practice.canManage) throw new KoalaPracticeError("FORBIDDEN", "Non permesso");
+    try {
+      await tx.$executeRaw`UPDATE koala_practices SET
+          status = ${input.archived ? "archived" : "open"},
+          "archivedAt" = ${input.archived ? Sql.sql`CURRENT_TIMESTAMP` : Sql.sql`NULL`},
+          "archivedByUserId" = ${input.archived ? scope.userId : null}
+        WHERE id = ${input.practiceId} AND "spaceId" = ${scope.spaceId}`;
+    } catch (error) {
+      return refused(error);
+    }
+    return requirePractice(tx, scope, input.practiceId);
+  });
+}
+
+/** Give a chat or a routine to a practice: its agent work then sees that practice, and only it. */
+export function bindKoalaPracticeWork(
+  db: Db,
+  scope: KoalaPracticeScope,
+  input: { practiceId: string; threadId?: string; routineId?: string },
+): Promise<void> {
+  if (Number(Boolean(input.threadId)) + Number(Boolean(input.routineId)) !== 1)
+    throw new KoalaPracticeError("BAD_REQUEST", "Indica una chat oppure una routine");
+  return db.$transaction(async (tx) => {
+    const practice = await requirePractice(tx, scope, input.practiceId);
+    if (!practice.canManage || practice.status === "archived")
+      throw new KoalaPracticeError("FORBIDDEN", "Non permesso");
+    try {
+      await tx.$executeRaw`INSERT INTO koala_practice_work
+          (id, "spaceId", "practiceId", "threadId", "routineId", "createdByUserId")
+        SELECT ${randomUUID()}, ${scope.spaceId}, ${input.practiceId}, ${input.threadId ?? null},
+          ${input.routineId ?? null}, ${scope.userId}
+        WHERE NOT EXISTS (SELECT 1 FROM koala_practice_work w WHERE w."practiceId" = ${input.practiceId}
+          AND w."removedAt" IS NULL
+          AND w."threadId" IS NOT DISTINCT FROM ${input.threadId ?? null}
+          AND w."routineId" IS NOT DISTINCT FROM ${input.routineId ?? null})`;
+    } catch (error) {
+      return refused(error);
+    }
+  });
+}
+
+/**
+ * The practices a background job may see: those given to its chat or routine, and for a
+ * helper those of the run that delegated it. Read with one narrow system query; the job then
+ * runs with exactly this list (none when empty).
+ */
+export async function koalaWorkPractices(
+  db: Pick<PrismaClient, "$queryRaw">,
+  work: { runId?: string; routineId?: string; threadId?: string },
+): Promise<string[]> {
+  const rows = await runAsSystem(
+    "koala practices: scope of background work",
+    () => db.$queryRaw<Array<{ practiceId: string }>>`
+      WITH RECURSIVE chain AS (
+        SELECT r.id, r."threadId", r."routineId", r."delegatedFromRunId", r."spaceId", 0 AS depth
+          FROM runs r WHERE r.id = ${work.runId ?? null}
+        UNION ALL
+        SELECT parent.id, parent."threadId", parent."routineId", parent."delegatedFromRunId", parent."spaceId", chain.depth + 1
+          FROM runs parent JOIN chain ON parent.id = chain."delegatedFromRunId"
+          WHERE chain.depth < 16 AND parent."spaceId" = chain."spaceId"
+      ), sources AS (
+        SELECT "threadId", "routineId", "spaceId" FROM chain
+        UNION ALL SELECT t.id, NULL, t."spaceId" FROM threads t WHERE t.id = ${work.threadId ?? null}
+        UNION ALL SELECT NULL, ro.id, ro."spaceId" FROM routines ro WHERE ro.id = ${work.routineId ?? null}
+      )
+      SELECT DISTINCT w."practiceId" FROM koala_practice_work w
+        JOIN koala_practices p ON p.id = w."practiceId" AND p.status = 'open'
+        JOIN sources s ON s."spaceId" = w."spaceId"
+          AND (w."threadId" = s."threadId" OR w."routineId" = s."routineId")
+      WHERE w."removedAt" IS NULL
+      ORDER BY 1`,
+  );
+  return rows.map((row) => row.practiceId);
+}
+
+export type KoalaPracticeCandidate = {
+  userId: string;
+  name: string;
+  role: KoalaPracticeRole;
+};
+
+/**
+ * People a practice manager may add: the company's people and guests, and its consultants.
+ * Read narrowly as the system after the manager check, since consultant assignments are
+ * otherwise readable only by the owner.
+ */
+export async function koalaPracticeCandidates(
+  db: Db,
+  scope: KoalaPracticeScope,
+  practiceId: string,
+): Promise<KoalaPracticeCandidate[]> {
+  const practice = await requirePractice(db, scope, practiceId);
+  if (!practice.canManage) throw new KoalaPracticeError("FORBIDDEN", "Non permesso");
+  const taken = new Set(practice.members.map((member) => member.userId));
+  const rows = await runAsSystem(
+    "koala practices: people a manager may add",
+    () => db.$queryRaw<KoalaPracticeCandidate[]>`
+      SELECT s."userId", COALESCE(NULLIF(btrim(u.name), ''), 'Persona') AS name,
+        CASE WHEN 'guest' = ANY(regexp_split_to_array(s.role, '\\s*,\\s*'))
+          OR 'guest' = ANY(regexp_split_to_array(m.role, '\\s*,\\s*')) THEN 'guest' ELSE 'member' END AS role
+      FROM space_members s
+        JOIN member m ON m."organizationId" = s."organizationId" AND m."userId" = s."userId"
+        JOIN "user" u ON u.id = s."userId"
+      WHERE s."spaceId" = ${scope.spaceId}
+      UNION ALL
+      SELECT a."consultantId", COALESCE(NULLIF(btrim(u.name), ''), 'Consulente'), 'consultant'
+      FROM koala_consultant_assignments a JOIN "user" u ON u.id = a."consultantId"
+      WHERE a."spaceId" = ${scope.spaceId} AND a."removedAt" IS NULL
+      ORDER BY 2, 1`,
+  );
+  return rows.filter((row) => !taken.has(row.userId));
+}
