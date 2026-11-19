@@ -494,7 +494,7 @@ services:
     environment:
       <<: *app-environment
       # Sign-in, sessions, billing and inbound webhooks: API only.
-      # Only the API sends account and invitation mail.
+      # The API sends sign-in and invitation mail; the worker handles optional lifecycle mail.
       EMAIL_PROVIDER:
       EMAIL_API_KEY:
       SMTP_URL:
@@ -607,6 +607,13 @@ services:
       - "host.docker.internal:host-gateway"
     environment:
       <<: *app-environment
+      # Koala: product mail stays off unless the operator explicitly enables it.
+      WELCOME_EMAIL_ENABLED: ${WELCOME_EMAIL_ENABLED:-false}
+      EMAIL_PROVIDER:
+      EMAIL_API_KEY:
+      SMTP_URL:
+      EMAIL_FROM:
+      EMAIL_REPLY_TO:
       WEB_ORIGIN: ${WEB_ORIGIN:-http://127.0.0.1:5173}
       GRAPHILE_WORKER_CONCURRENCY:
       RUN_DRAIN_ENABLED:
