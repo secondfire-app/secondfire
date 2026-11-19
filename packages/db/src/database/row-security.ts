@@ -247,6 +247,7 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "koala_memory_derivations",
   "koala_memory_links",
   "koala_memory_episodes",
+  "koala_memory_search_terms",
 ]);
 
 /**

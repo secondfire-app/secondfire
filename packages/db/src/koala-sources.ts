@@ -4,6 +4,8 @@ import type { PrismaClient } from "./database/client.js";
 import { Prisma as Sql } from "./database/client.js";
 import { runAsSystem } from "./database/row-security.js";
 import { koalaText } from "./encryption/koala-text.js";
+import type { KoalaMemoryWords } from "./koala-memory-words.js";
+import { koalaIndexMemoryWords } from "./koala-memory-words.js";
 import type { KoalaPracticeScope } from "./koala-practices.js";
 import { KoalaPracticeError } from "./koala-practices.js";
 
@@ -111,10 +113,12 @@ async function insertPassages(
 ): Promise<KoalaSourcePassageRef[]> {
   const refs: KoalaSourcePassageRef[] = [];
   for (let start = 0; start < passages.length; start += 400) {
+    const words: KoalaMemoryWords[] = [];
     const rows = await Promise.all(
       passages.slice(start, start + 400).map(async (passage) => {
         const id = randomUUID();
         refs.push({ id, ordinal: passage.ordinal, locator: passage.locator });
+        words.push({ kind: "passage", id, text: passage.text });
         const text = await koalaText(tx, "koala_source_passages", id, scope.spaceId).seal(
           "text",
           passage.text,
@@ -126,6 +130,7 @@ async function insertPassages(
     await tx.$executeRaw`INSERT INTO koala_source_passages
       (id, "spaceId", "practiceId", "sourceId", "versionId", ordinal, locator, text, "textSha256")
       VALUES ${Sql.join(rows)}`;
+    await koalaIndexMemoryWords(tx, scope.spaceId, ids.practiceId, words);
   }
   return refs.sort((a, b) => a.ordinal - b.ordinal);
 }
@@ -278,6 +283,35 @@ export async function listKoalaPassages(
     WHERE p."versionId" = ${versionId} AND p."spaceId" = ${scope.spaceId}
     ORDER BY p.ordinal LIMIT 5000`;
   return Promise.all(rows.map((row) => openCitation(db, row)));
+}
+
+/**
+ * Readable passages of a practice that meet `where` (on `p`, `v` and `s`), opened and checked
+ * against their digest. Memoria fase 3: the search chain finds passages through this.
+ */
+export async function koalaPracticeCitationsWhere(
+  db: Tx,
+  scope: KoalaPracticeScope,
+  practiceId: string,
+  where: Sql.Sql,
+  limit = 200,
+): Promise<KoalaCitation[]> {
+  const rows = await db.$queryRaw<CitationRow[]>`${CITATION_SELECT}
+    WHERE p."practiceId" = ${practiceId} AND p."spaceId" = ${scope.spaceId} AND ${where}
+    ORDER BY p."sourceId", v.version, p.ordinal LIMIT ${limit}`;
+  return Promise.all(rows.map((row) => openCitation(db, row)));
+}
+
+/** Versions of the practice's sources this context reads: number and arrival, per source. */
+export async function koalaPracticeSourceVersions(
+  db: Tx,
+  scope: KoalaPracticeScope,
+  practiceId: string,
+): Promise<Array<{ sourceId: string; versionId: string; version: number; receivedAt: Date }>> {
+  return db.$queryRaw`SELECT v."sourceId", v.id AS "versionId", v.version, v."receivedAt"
+    FROM koala_source_versions v
+    WHERE v."practiceId" = ${practiceId} AND v."spaceId" = ${scope.spaceId}
+    ORDER BY v."sourceId", v.version`;
 }
 
 /** The readable passages of a practice, for an agent that compares or answers. */

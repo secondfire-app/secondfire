@@ -4,6 +4,7 @@ import { Prisma as Sql } from "./database/client.js";
 import { koalaText } from "./encryption/koala-text.js";
 import type { KoalaMemoryRef } from "./koala-memory-facts.js";
 import { linkKoalaMemory } from "./koala-memory-facts.js";
+import { koalaEpisodeSearchText, koalaIndexMemoryWords } from "./koala-memory-words.js";
 import type { KoalaPracticeScope } from "./koala-practices.js";
 import { KoalaPracticeError } from "./koala-practices.js";
 import type { KoalaCitation } from "./koala-sources.js";
@@ -82,15 +83,19 @@ async function insertEpisode(
 ) {
   const id = randomUUID();
   const fields = koalaText(tx, "koala_memory_episodes", id, scope.spaceId);
+  const title = clean(input.title, KOALA_EPISODE_LIMITS.title, "Titolo");
+  const summary = clean(input.summary, KOALA_EPISODE_LIMITS.summary, "Descrizione");
   await tx.$executeRaw`INSERT INTO koala_memory_episodes
       (id, "spaceId", "practiceId", "botId", "userId", "runId", "externalEffectId", "receiptId",
        "outcomeOfId", kind, title, summary, "occurredAt", origin)
     VALUES (${id}, ${scope.spaceId}, ${input.practiceId}, ${input.botId ?? null}, ${scope.userId},
       ${input.runId ?? null}, ${input.externalEffectId ?? null}, ${input.receiptId ?? null},
       ${input.outcomeOfId ?? null}, ${input.kind},
-      ${await fields.seal("title", clean(input.title, KOALA_EPISODE_LIMITS.title, "Titolo"))},
-      ${await fields.seal("summary", clean(input.summary, KOALA_EPISODE_LIMITS.summary, "Descrizione"))},
+      ${await fields.seal("title", title)}, ${await fields.seal("summary", summary)},
       ${input.occurredAt ?? new Date()}, ${input.origin})`;
+  await koalaIndexMemoryWords(tx, scope.spaceId, input.practiceId, [
+    { kind: "episode", id, text: koalaEpisodeSearchText({ title, summary }) },
+  ]);
   await linkKoalaMemory(tx, scope, input.practiceId, { kind: "episode", id }, input);
   if (input.outcomeOfId)
     await linkKoalaMemory(
@@ -243,6 +248,7 @@ async function listKoalaEpisodesIn(
   scope: KoalaPracticeScope,
   practiceId: string,
   ids?: string[],
+  where: Sql.Sql = Sql.empty,
 ): Promise<KoalaEpisodeView[]> {
   const rows = await db.$queryRaw<EpisodeRow[]>`
     SELECT e.id, e."spaceId", e."practiceId", e."clientId", e."botId", e."userId", e."runId",
@@ -250,7 +256,7 @@ async function listKoalaEpisodesIn(
       e."occurredAt", e."learnedAt", e.origin
     FROM koala_memory_episodes e
     WHERE e."spaceId" = ${scope.spaceId} AND e."practiceId" = ${practiceId}
-      ${ids ? Sql.sql`AND e.id IN (${Sql.join(ids)})` : Sql.empty}
+      ${ids ? Sql.sql`AND e.id IN (${Sql.join(ids)})` : Sql.empty} ${where}
     ORDER BY e."occurredAt", (e.kind = 'outcome'), e."createdAt", e.id LIMIT 1000`;
   if (!rows.length) return [];
   const links = await db.$queryRaw<
@@ -284,4 +290,14 @@ async function listKoalaEpisodesIn(
 
 export function listKoalaEpisodes(db: Tx, scope: KoalaPracticeScope, practiceId: string) {
   return listKoalaEpisodesIn(db, scope, practiceId);
+}
+
+/** Episodes of a practice that meet `where` (on `e`), for the search chain of memoria fase 3. */
+export function koalaPracticeEpisodesWhere(
+  db: Tx,
+  scope: KoalaPracticeScope,
+  practiceId: string,
+  where: Sql.Sql,
+) {
+  return listKoalaEpisodesIn(db, scope, practiceId, undefined, Sql.sql`AND ${where}`);
 }

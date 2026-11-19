@@ -21,6 +21,7 @@ import {
   contentEncryptionStatus,
   createDb,
   exportContent,
+  indexKoalaMemoryWords,
   migrateContent,
   migrateKoalaContent,
   rewrapSpaceKeys,
@@ -38,6 +39,8 @@ const USAGE = `Usage: content-encryption <command> [--dry-run]
   status               Rows and artifacts still in plaintext, vault items under an older
                        key version, keys per master key
   migrate-koala        Encrypt only Koala work text, with counts per table
+  index-koala-memory   Give searchable words to practice memory sealed before they existed
+                       (Koala memoria fase 3); writes only new word rows
   migrate              Encrypt existing content, upgrade legacy credentials, move
                        vault values to the content keys and MCP server arguments
                        into their encrypted credentials
@@ -51,7 +54,16 @@ const USAGE = `Usage: content-encryption <command> [--dry-run]
   export [--space <id>] [--thread <id>] [--bot <id>] [--output <file>]
                        Write decrypted threads, messages and memory as JSON lines`;
 
-const COMMANDS = ["status", "migrate-koala", "migrate", "rotate", "reencrypt", "decrypt", "export"];
+const COMMANDS = [
+  "status",
+  "migrate-koala",
+  "index-koala-memory",
+  "migrate",
+  "rotate",
+  "reencrypt",
+  "decrypt",
+  "export",
+];
 const EXPORT_OPTIONS = ["space", "thread", "bot", "output"] as const;
 
 function parseCommand() {
@@ -228,6 +240,16 @@ async function moveMcpArgs() {
 // Reads or rewrites every tenant's content, so it runs across Spaces.
 try {
   await runAsSystem("content encryption maintenance", async () => {
+    if (command === "index-koala-memory") {
+      const rows = await indexKoalaMemoryWords(prisma, { dryRun, signal: controller.signal });
+      for (const row of rows)
+        write(
+          `${row.table}: ${dryRun ? `${row.missing} sealed rows without words` : `${row.indexed} of ${row.missing} indexed`}${row.unreadable ? `, ${row.unreadable} unreadable` : ""}`,
+        );
+      // A row whose key is missing here stays without words: the run says so and fails.
+      if (rows.some((row) => row.unreadable)) process.exitCode = 1;
+      return;
+    }
     if (command === "migrate-koala") {
       for (const row of await migrateKoalaContent(prisma, {
         mode: "encrypt",

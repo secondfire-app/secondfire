@@ -136,7 +136,13 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
           [installed],
         )
       ).rows.map((row) => row.migration_name);
-      expect(applied).toEqual(phaseTwo);
+      // Every later migration applies once, fase 2 first; later phases follow it.
+      const later = readdirSync(migrations, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory() && entry.name > installed)
+        .map((entry) => entry.name)
+        .sort();
+      expect(applied).toEqual(later);
+      expect(applied.slice(0, phaseTwo.length)).toEqual(phaseTwo);
       expect(await snapshot(admin)).toEqual(before);
       expect(await catalog(admin)).toEqual(reference);
 
