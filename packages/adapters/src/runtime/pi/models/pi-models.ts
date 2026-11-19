@@ -221,6 +221,13 @@ export function listPiCatalog(): PiCatalogEntry[] {
 }
 
 let cachedCatalog: PiCatalogEntry[] | undefined;
+let bundledCatalog: readonly PiCatalogEntry[] = [];
+
+/** Registry shipped with this build, before environment or remote catalog additions. */
+export function bundledPiCatalog(): readonly PiCatalogEntry[] {
+  listPiCatalog();
+  return bundledCatalog;
+}
 
 function buildPiCatalog(): PiCatalogEntry[] {
   catalogProbeBaseUrls.clear();
@@ -292,6 +299,10 @@ function buildPiCatalog(): PiCatalogEntry[] {
     }
   }
 
+  bundledCatalog = entries.filter(
+    (entry) =>
+      entry.provider !== LOCAL_PROVIDER_ID && entry.provider !== OPENAI_COMPATIBLE_PROVIDER_ID,
+  );
   const envDefaultModel = process.env.PI_DEFAULT_MODEL?.trim();
   const envDefaultProvider = process.env.PI_DEFAULT_PROVIDER?.trim() || "openrouter";
   if (

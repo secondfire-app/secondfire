@@ -86,7 +86,6 @@ export function chatModelRoutes(ctx: RouterContext) {
                 actor,
                 bot.modelProvider,
                 bot.modelId,
-                { ignoreDisabled: true },
               )
             : null;
         const selected = selectConfiguredModel({
@@ -198,7 +197,7 @@ export function chatModelRoutes(ctx: RouterContext) {
         await targetFor(context.actor, input.target, input.expectedUserId);
         await deps.prisma.chatModelPreference.updateMany({
           where: { ...chatModelWhere(context.actor, input.target), noticeId: input.noticeId },
-          data: { unavailableModel: null, noticeId: null },
+          data: { noticeId: null },
         });
         return { ok: true as const };
       }),

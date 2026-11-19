@@ -1,6 +1,6 @@
 import type { ModelCatalogEntry } from "@rakazo/contracts";
 import { canonicalPiProviderId, MODEL_PROVIDER_NOT_ALLOWED_MESSAGE } from "@rakazo/contracts";
-import { listPiCatalog } from "./runtime/pi/models/pi-models.js";
+import { bundledPiCatalog, listPiCatalog } from "./runtime/pi/models/pi-models.js";
 
 /** The catalog's existing connection kinds; stored secrets use api_key/openai_compatible. */
 export type ModelProviderConnectionType = "oauth" | "api-key";
@@ -105,4 +105,31 @@ export function allowedModelProviderCatalog<T extends ModelCatalogEntry>(
       },
     ];
   });
+}
+
+/** Exact model IDs approved by the operator, further restricted to bundled provider/method pairs. */
+export function koalaAllowedModels() {
+  const providers = modelProviderPolicy();
+  const ids = new Set(
+    (process.env.KOALA_MODEL_IDS ?? "")
+      .split(",")
+      .map((id) => id.trim())
+      .filter(Boolean),
+  );
+  return bundledPiCatalog().filter(
+    (model) =>
+      (!ids.size || ids.has(model.id)) &&
+      ((model.auth !== "api-key" && providers?.has(`${model.provider}:oauth`)) ||
+        (model.auth !== "oauth" && providers?.has(`${model.provider}:api-key`))),
+  );
+}
+
+export function koalaModelFailureMessage(
+  provider: string | null | undefined,
+  id: string | null | undefined,
+  reason: string,
+) {
+  const alternatives = koalaAllowedModels().map((entry) => `${entry.provider}/${entry.id}`);
+  const model = provider && id ? `${provider}/${id}` : "nessun modello selezionato";
+  return `Modello indisponibile (${model}). ${reason}\nModelli ammessi: ${alternatives.join(", ") || "nessuno"}. Scegli il modello nelle impostazioni.`;
 }

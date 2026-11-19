@@ -10,6 +10,7 @@ import { backgroundHelpersAllowed } from "../../tasks/background-helpers.js";
 import { builtinAgentTools } from "../../tools/builtin.tool-definition.js";
 import { promptVersion } from "../assembly/prompt-version.js";
 import type { AssembledTurn } from "../assembly/run-assembly.js";
+import type { ReplyState } from "../assembly/run-context.js";
 import {
   botEmailInstruction,
   runIdentityInstruction,
@@ -30,6 +31,20 @@ import { appendToolCompletionAudit, toolCompletionOutcome } from "./tool-complet
 import { toolResultFingerprint } from "./tool-loop.js";
 import { keepToolStepResult } from "./tool-step-calls.js";
 
+function recordModelSwitch(
+  reply: ReplyState,
+  fromProvider: string | null | undefined,
+  fromId: string | null | undefined,
+  provider: string,
+  id: string,
+) {
+  if (fromProvider === provider && fromId === id) return;
+  const from = fromProvider && fromId ? `${fromProvider}/${fromId}` : "nessun modello disponibile";
+  const note = `Riserva configurata in uso: ${provider}/${id}. Modello richiesto: ${from}.`;
+  reply.modelSwitches ??= [];
+  if (!reply.modelSwitches.includes(note)) reply.modelSwitches.push(note);
+}
+
 export async function runModelTurn(
   services: RunExecutorServices,
   hold: RunHold,
@@ -42,6 +57,13 @@ export async function runModelTurn(
   const { activeModel } = turn.fallbacks;
   const { ctx } = turn;
   const { state } = turn.ctx;
+  recordModelSwitch(
+    state.reply,
+    turn.model.requestedProvider,
+    turn.model.requestedModelId,
+    turn.model.runModelProvider,
+    turn.model.runModelId,
+  );
   // Shutdown must not finalize the attempt. The finally block queues the run
   // when this worker still owns it.
   const interruptedByShutdown = async () => {
@@ -307,6 +329,19 @@ function modelTurnRequest(
         if (updated.count !== 1) {
           throw new Error("Run lease was lost before the backup model could be used");
         }
+      }
+      if (
+        !computerMode &&
+        !roleModel &&
+        (activeModel["model.provider"] !== provider || activeModel["model.id"] !== modelId)
+      ) {
+        recordModelSwitch(
+          ctx.state.reply,
+          activeModel["model.provider"],
+          activeModel["model.id"],
+          provider,
+          modelId,
+        );
       }
       activeModel["model.provider"] = provider;
       activeModel["model.id"] = modelId;

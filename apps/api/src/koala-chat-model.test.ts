@@ -232,24 +232,16 @@ it("returns only personal connections and the effective account default", async 
   expect(other.data.choice).toBeNull();
   expect(other.data.connections).toEqual([]);
 });
-it("retains an invalidation notice until that person acknowledges it, then shows it no more", async () => {
+it("keeps the selected ID when a connection disappears, until the person clears it", async () => {
   const h = setup();
   await h.call("set", { target: { botId: "agent" }, choice });
   vi.mocked(h.prisma.userModelCredential.findFirst).mockResolvedValue(null);
   vi.mocked(h.prisma.userModelCredential.findMany).mockResolvedValue([]);
   const first = await h.call("get", { target: { botId: "agent" } });
-  expect(first.data.choice).toBeNull();
+  expect(first.data.choice).toMatchObject({ modelId: model.id });
   expect(first.data.unavailableModel).toBe(model.label);
-  await h.call(
-    "acknowledge",
-    { target: { botId: "agent" }, noticeId: first.data.noticeId },
-    { ...actor, userId: "bob" },
-  );
-  expect((await h.call("get", { target: { botId: "agent" } })).data.noticeId).toBe(
-    first.data.noticeId,
-  );
-  await h.call("acknowledge", { target: { botId: "agent" }, noticeId: first.data.noticeId });
-  expect((await h.call("get", { target: { botId: "agent" } })).data.unavailableModel).toBeNull();
+  await h.call("set", { target: { botId: "agent" }, choice: null });
+  expect((await h.call("get", { target: { botId: "agent" } })).data.choice).toBeNull();
 });
 it("rejects a stale user's request and an ambiguous target", async () => {
   const h = setup();

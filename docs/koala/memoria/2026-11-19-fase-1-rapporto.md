@@ -17,6 +17,23 @@ La compilazione dell’intero spazio supera 24 attività su 24. Biome accetta i 
 
 `verifica-db.sh` passa già `DATABASE_URL` con il login ristretto alla serie larga e alle prove Koala. Il preparatore usa separatamente il proprietario per le migrazioni e le tabelle di prova. Registri ripetibili nella cartella dell’incarico: `blocco-a-check.log`, `blocco-a-unit.log`, `blocco-a-ruoli/`, `verifica-login.sh`, `smoke-login.py`. Nel primo tentativo la prova unitaria con il modulo PostgreSQL simulato è stata eseguita insieme al preparatore per database reale, che precarica il modulo. Rieseguita nel suo ambiente unitario ordinario, supera tutti i casi.
 
+## B. Modello richiesto e riserve esplicite
+
+La preferenza personale della chat, una scelta fissata sul turno, il modello dell’agente e il modello principale mantengono la propria identità anche quando la connessione manca. Aprire il menu conserva la scelta. Solo la persona può cancellarla. Il modello predefinito dell’installazione si applica quando manca una scelta. Anche il giudice delle chat conserva il modello richiesto. Il runtime Pi rifiuta il segnaposto del simulatore. Le riserve abilitate dalla persona o dal gestore restano ordinate come in configurazione.
+
+Con un modello inutilizzabile il turno registra il motivo e scrive in chat modello richiesto, motivo e alternative. Una riserva esplicita viene registrata sul turno e segnalata nella risposta. Il salvataggio del turno conserva la segnalazione anche durante una pausa. La scelta del modello per le immagini e per «Correggi e ricorda» segue lo stesso esito della chat.
+
+| Percorsi | Verifica |
+| --- | --- |
+| `packages/adapters/src/koala-chat-model.ts`, `koala-check-model.ts`, `models/model-roles.ts`, `messaging/team-chat/team-chat-judge.ts` | Preferenze mancanti, credenziali ritirate, catalogo indisponibile, giudice e modelli finanziati. |
+| `packages/adapters/src/runs/assembly/`, `runs/turn/`, `runs/lifecycle/`, `runtime/pi/pi-runtime-models.ts` | Scelta e riserva all’avvio e durante una risposta, scadenza dell’abbonamento, errore mostrato in chat e salvataggio della risposta. |
+| `packages/adapters/src/model-provider-policy.ts`, `runtime/pi/models/pi-models.ts`, `.env.example`, `infra/compose/docker-compose*.yml` | Le alternative provengono dal catalogo incorporato. `KOALA_MODEL_IDS` può restringerle a ID esatti. Le aggiunte remote e gli ID inseriti soltanto nell’ambiente restano esclusi dall’elenco. |
+| `apps/api/src/koala-image-model-choice.ts`, `threads/thread-image-admission.ts`, `routes/koala-chat-model.ts`, `apps/web/src/pages/shell/koala-composer-model.tsx`, cataloghi italiano e inglese | Lettura delle immagini, scelta esplicita nel menu, testo mostrato per un modello ritirato. |
+
+Compilazione dell’intero spazio: 24 attività superate su 24. Le 446 prove mirate in 18 file coprono anche un’esecuzione reale del codice di selezione con trasporto simulato: la risposta contiene sia la riserva configurata sia il modello richiesto. Esiti ripetibili in `blocco-b-check3.log` e `blocco-b-finale.json` nella cartella dell’incarico.
+
+Con le tre coppie OAuth della copia owner e `KOALA_MODEL_IDS` vuota il catalogo del fork contiene 8 voci OpenAI Codex, 17 Anthropic e 4 xAI. La prova verifica esplicitamente `openai-codex/gpt-6-astra` e `anthropic/claude-opus-5`, identificati nella wiki nella verifica del 16 novembre. Questi due riscontri storici non confermano l’elenco completo degli ID effettivamente in uso il 19 novembre.
+
 ## Lavoro aperto
 
-Restano i blocchi B–F, l’inventario dei destinatari e le verifiche complete della fase.
+Restano i blocchi C–F, l’inventario dei destinatari, il riscontro sull’elenco attuale dei modelli dell’owner e le verifiche complete della fase.

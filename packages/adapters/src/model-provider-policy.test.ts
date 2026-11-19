@@ -143,3 +143,31 @@ it("reuses the parsed policy until the configured value changes", () => {
   expect(() => modelProviderPolicy()).toThrow('entry "invalid-provider:api-key"');
   expect(() => modelProviderPolicy()).toThrow('entry "invalid-provider:api-key"');
 });
+
+it("lists only exact bundled alternatives for the configured subscriptions", async () => {
+  const { koalaAllowedModels, koalaModelFailureMessage } = await import(
+    "./model-provider-policy.js"
+  );
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai-codex:oauth,anthropic:oauth,xai:oauth");
+  vi.stubEnv("KOALA_MODEL_IDS", "");
+  const catalog = koalaAllowedModels();
+  expect(new Set(catalog.map((entry) => entry.provider))).toEqual(
+    new Set(["openai-codex", "anthropic", "xai"]),
+  );
+  expect(catalog).toContainEqual(
+    expect.objectContaining({ provider: "openai-codex", id: "gpt-6-astra" }),
+  );
+  expect(catalog).toContainEqual(
+    expect.objectContaining({ provider: "anthropic", id: "claude-opus-5" }),
+  );
+  const id = catalog.find((entry) => entry.provider === "anthropic")!.id;
+  vi.stubEnv("KOALA_MODEL_IDS", ` ${id}, only-in-a-remote-catalog `);
+  expect(koalaAllowedModels().map((entry) => entry.id)).toEqual([id]);
+  const message = koalaModelFailureMessage("anthropic", "previous-model", "Abbonamento scaduto.");
+  expect(message).toContain("anthropic/previous-model");
+  expect(message).toContain("Abbonamento scaduto.");
+  expect(message).toContain(`Modelli ammessi: anthropic/${id}.`);
+  expect(message).not.toContain("only-in-a-remote-catalog");
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "");
+  expect(koalaAllowedModels()).toEqual([]);
+});

@@ -64,6 +64,8 @@ export async function assertThreadImageInput(
       : run
         ? runModelChoice(run, bot)
         : bot;
+  if (override.unavailableReason)
+    throw new ORPCError("BAD_REQUEST", { message: override.unavailableReason });
   const overrideCredential =
     override.credential ??
     (override.modelProvider && override.modelId

@@ -34,6 +34,7 @@ import {
 } from "../../koala-access-execution.js";
 import { koalaUseFileInstructions } from "../../koala-use-files.js";
 import { approvedModelCreditOffering } from "../../model-credits/offerings.js";
+import { koalaModelFailureMessage } from "../../model-provider-policy.js";
 import { resolveDeploymentModel } from "../../models/deployment-model.js";
 import { selectConfiguredModel } from "../../models/model-roles.js";
 import {
@@ -164,6 +165,7 @@ export async function startTurnModel(
       bot.name,
       { attemptId: attempt.id, workerId, fence },
       message,
+      koalaModelFailureMessage(selectedProvider, selectedModelId, message),
     );
     if (failed && accountFailure && run.trigger === "routine" && run.routineId) {
       await backOffRoutineAfterAccountError(deps, {
@@ -204,7 +206,8 @@ export async function startTurnModel(
       provider: selectedProvider,
       id: selectedModelId,
       credential: selected.credential,
-      connectionId: selected.connectionId,
+      connectionId: modelChoice.credentialId ?? selected.connectionId,
+      unavailableReason: modelChoice.unavailableReason,
       thinkingLevel: selected.thinkingLevel,
     },
     pinnedComputerModels?.main,
@@ -231,7 +234,17 @@ export async function startTurnModel(
       data: { modelProvider: runModelProvider, modelId: runModelId },
     });
   }
-  return { scripted, backups, runModelProvider, runModelId, credential, thinkingLevel, resolved };
+  return {
+    scripted,
+    backups,
+    requestedProvider: selectedProvider,
+    requestedModelId: selectedModelId,
+    runModelProvider,
+    runModelId,
+    credential,
+    thinkingLevel,
+    resolved,
+  };
 }
 
 export type StartedTurnModel = NonNullable<Awaited<ReturnType<typeof startTurnModel>>>;

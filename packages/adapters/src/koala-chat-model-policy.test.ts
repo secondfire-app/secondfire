@@ -70,22 +70,22 @@ it("keeps a saved model with neither a bundled entry nor a local live descriptio
   expect(liveCatalogEntry(model.provider, deps.row.modelId)).toBeUndefined();
   expect(
     await resolveChatModelPreference(deps, { run, bot, groupId: null, fromUser: true }),
-  ).toEqual(bot);
+  ).toMatchObject({ modelId: deps.row.modelId, unavailableReason: expect.any(String) });
   expect(deps.row.modelId).toBe("retired-embedding-model");
   expect(deps.updateMany).not.toHaveBeenCalled();
 });
-it("never writes during a run, even after its connection is removed; only the menu clears with a notice", async () => {
+it("never writes during a run, even after its connection is removed; the menu also preserves the choice", async () => {
   const deps = fixture();
   vi.mocked(deps.prisma.userModelCredential.findFirst).mockResolvedValue(null);
   vi.mocked(deps.prisma.userModelCredential.findMany).mockResolvedValue([]);
   expect(
     await resolveChatModelPreference(deps, { run, bot, groupId: null, fromUser: true }),
-  ).toEqual(bot);
+  ).toMatchObject({ modelId: deps.row.modelId, unavailableReason: expect.any(String) });
   expect(deps.updateMany).not.toHaveBeenCalled();
   const menu = await readChatModelPreference(deps, scope, { botId: run.botId });
-  expect(menu).toMatchObject({ choice: null, unavailableModel: model.label });
-  expect(menu.noticeId).toBeTruthy();
-  expect(deps.row.modelId).toBeNull();
+  expect(menu).toMatchObject({ choice: { modelId: model.id }, unavailableModel: model.label });
+  expect(menu.available).toBe(false);
+  expect(deps.row.modelId).toBe(model.id);
 });
 it("clamps effort for the run without repairing the stored row", async () => {
   const deps = fixture();
@@ -122,7 +122,7 @@ it.each([
     expect(deps.updateMany).not.toHaveBeenCalled();
   },
 );
-it("logs an unexpected error's name, never its message or secrets, before falling back", async () => {
+it("logs an unexpected error's name, never its message or secrets, before refusing the turn", async () => {
   const deps = fixture();
   const warn = vi.spyOn(getLogger(), "warn").mockImplementation(() => {});
   vi.mocked(deps.prisma.chatModelPreference.findFirst).mockRejectedValue(
@@ -130,7 +130,7 @@ it("logs an unexpected error's name, never its message or secrets, before fallin
   );
   await expect(
     resolveChatModelPreference(deps, { run, bot, groupId: null, fromUser: true }),
-  ).resolves.toEqual(bot);
+  ).rejects.toThrow("Impossibile leggere");
   expect(warn).toHaveBeenCalledWith("Chat model preference unavailable", {
     errorName: "TypeError",
   });
@@ -143,7 +143,7 @@ it("does not retain a secret failure between Koala calls or replace the supplied
   store.load.mockRejectedValueOnce(new Error("temporary")).mockResolvedValue("invented");
   expect(
     await resolveChatModelPreference(deps, { run, bot, groupId: null, fromUser: true }),
-  ).toEqual(bot);
+  ).toMatchObject({ modelId: deps.row.modelId, unavailableReason: expect.any(String) });
   await expect(
     validateChatModelChoice(deps, scope, {
       provider: model.provider,

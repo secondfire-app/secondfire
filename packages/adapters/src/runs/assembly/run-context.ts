@@ -88,6 +88,7 @@ export interface RunComputerUseState {
 }
 
 export interface ReplyState {
+  modelSwitches?: string[];
   assembled: string;
   currentTextSegment: string;
   messageSegments: MessageBlock[];

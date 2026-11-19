@@ -77,7 +77,8 @@ it.each([
       { secrets: { load }, deployment: null },
       "group-a",
     );
-    if (unavailable ? !images : images) await expect(result).resolves.toBeUndefined();
+    if (unavailable) await expect(result).rejects.toThrow("non è disponibile");
+    else if (images) await expect(result).resolves.toBeUndefined();
     else await expect(result).rejects.toMatchObject({ code: "CONFLICT" });
     expect(fetch).not.toHaveBeenCalled();
     // Local secret reads validate this connection; they must never trigger provider I/O.

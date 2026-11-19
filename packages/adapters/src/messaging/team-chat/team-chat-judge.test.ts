@@ -707,14 +707,14 @@ it.each(["personal-main", "legacy-main", "missing-personal-pin", "withdrawn-cred
           spaceId: "space",
           userId: "user",
           name: "Fixture",
-          modelProvider: "anthropic",
-          modelId: "unfunded-model",
+          modelProvider: null,
+          modelId: null,
         },
         channelId: "channel",
         rules: "",
         messages: [],
       });
-      if (mode.endsWith("pin")) {
+      if (!personal) {
         expect(result).toEqual({ act: false });
         expect(run).not.toHaveBeenCalled();
       } else {

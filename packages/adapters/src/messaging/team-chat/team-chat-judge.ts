@@ -4,10 +4,7 @@ import { redactSecrets } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { findModelCredential, recordUsage } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
-import {
-  approvedModelCreditOffering,
-  modelCreditOfferings,
-} from "../../model-credits/offerings.js";
+import { modelCreditOfferings } from "../../model-credits/offerings.js";
 import { approvedModelCreditMaterial } from "../../model-credits/routing.js";
 import { hostedModelCreditObserver } from "../../models/credits/model-credit-observer.js";
 import {
@@ -209,28 +206,8 @@ export class ModelTeamChatEngagementJudge implements TeamChatEngagementJudge {
     const overrideCredential = requestedProvider
       ? await findModelCredential(this.deps.prisma, scope, requestedProvider)
       : null;
-    const explicitJudgeOverride = Boolean(this.deps.providerOverride && this.deps.modelOverride);
-    const useOverride = Boolean(
-      requestedProvider &&
-        requestedModel &&
-        (explicitJudgeOverride ||
-          overrideCredential ||
-          (settings?.modelCreditsEnabled &&
-            modelCreditOfferings() &&
-            approvedModelCreditOffering(requestedProvider, requestedModel))),
-    );
-    // The member's main model runs on its connection, or on funded deployment credits.
-    const main =
-      member &&
-      (member.creditOfferingId ||
-        member.credentialId ||
-        member.credential ||
-        (settings?.modelCreditsEnabled &&
-          (!modelCreditOfferings() ||
-            approvedModelCreditOffering(member.provider, member.modelId)) &&
-          (await hasHostedModelCredits(this.deps.prisma, scope, member.provider))))
-        ? member
-        : null;
+    const useOverride = Boolean(requestedProvider && requestedModel);
+    const main = member;
     const fallback = deploymentModelRole("main", {
       settings,
       deployment: { provider: this.deps.deploymentProvider, model: this.deps.deploymentModel },

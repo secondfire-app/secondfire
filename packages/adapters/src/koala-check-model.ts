@@ -44,6 +44,8 @@ export function koalaCheckModelResolver(deps: {
       groupId: null,
       fromUser: true,
     });
+    if (choice.unavailableReason)
+      throw new KoalaCheckModelUnavailableError(choice.unavailableReason);
     // The same resolution a chat run makes, provider policy included.
     return choice.credentialId && choice.modelProvider && choice.modelId
       ? deps.resolveConnectedModel(
@@ -51,7 +53,7 @@ export function koalaCheckModelResolver(deps: {
           choice.modelProvider,
           choice.modelId,
           undefined,
-          false,
+          true,
           choice.thinkingLevel,
           choice.credentialId,
         )

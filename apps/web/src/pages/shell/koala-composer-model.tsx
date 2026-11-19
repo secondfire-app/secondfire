@@ -313,7 +313,7 @@ export function ComposerModelPickerView({
         </p>
       ) : null}
       {unavailableModel && empty ? (
-        <p className="px-4 pt-3 text-label text-muted-foreground">{t`${unavailableModel} is no longer available: you now use the default.`}</p>
+        <p className="px-4 pt-3 text-label text-muted-foreground">{t`${unavailableModel} is unavailable. Choose a model to continue.`}</p>
       ) : null}
       {empty ? (
         <div data-koala-model-empty="" className="p-4">
@@ -338,7 +338,7 @@ export function ComposerModelPickerView({
               <p className="mt-2">{t`Unavailable right now: using the default`}</p>
             ) : null}
             {unavailableModel ? (
-              <p className="mt-2">{t`${unavailableModel} is no longer available: you now use the default.`}</p>
+              <p className="mt-2">{t`${unavailableModel} is unavailable. Choose a model to continue.`}</p>
             ) : null}
           </div>
           <div
@@ -522,7 +522,7 @@ function KoalaGoneModelLine({ unavailableModel }: { unavailableModel: string }) 
   const { t } = useLingui();
   return (
     <span className="block" role="status">
-      {t`${unavailableModel} is no longer available: you now use the default.`}
+      {t`${unavailableModel} is unavailable. Choose a model to continue.`}
     </span>
   );
 }

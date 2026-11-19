@@ -258,7 +258,7 @@ it("graphic review: without a subscription the invitation is a line above the fi
   // A chosen model that is gone: the line says so once, and closing it confirms it was read.
   await show("Sonnet 4.6", "notice-1");
   expect(slot.querySelector('[role="status"]')?.textContent).toBe(
-    "Sonnet 4.6 is no longer available: you now use the default.",
+    "Sonnet 4.6 is unavailable. Choose a model to continue.",
   );
   await act(async () => slot.querySelector<HTMLButtonElement>('[aria-label="Dismiss"]')!.click());
   expect(onAcknowledge).toHaveBeenCalledExactlyOnceWith("notice-1");
