@@ -393,9 +393,12 @@ it("gives a member with no connection and no credits a decision from the include
     }),
   );
   vi.stubGlobal("fetch", fetchMock);
+  // Koala: the included reviewer is a model call too, so the Gateway records its decision.
+  const audit = vi.fn(async () => 1);
   const deps = {
     billingEnabled: true,
     prisma: {
+      $executeRaw: audit,
       $transaction: async (work: (tx: unknown) => unknown) =>
         work({
           usageRecord: { createMany: vi.fn(), updateMany: vi.fn() },
@@ -422,6 +425,7 @@ it("gives a member with no connection and no credits a decision from the include
       new AbortController().signal,
     );
     expect(result).toMatchObject({ decision: "pass", model: "openrouter/typesafe/jev-1.14" });
+    expect(audit).toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledWith(
       expect.any(String),
       expect.objectContaining({

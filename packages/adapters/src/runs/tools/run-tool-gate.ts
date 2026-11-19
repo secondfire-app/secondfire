@@ -272,6 +272,16 @@ export async function gateToolCall(
       name === "create_child_routine" ||
       (name === "schedule_update" && (Boolean(args.prompt) || asksRoutineEvents(args.on)))) &&
     (await isRunTainted(ctx));
+  // Koala: a procedure (skill) is followed by later runs as the bot's own words too, so one
+  // written after outside content entered the run asks like a routine does (memoria fase 1 D).
+  // Upstream now counts routines and the owner's chat-app messages as the owner; for a procedure
+  // Koala keeps the person's own request only (isKoalaPersonStartedRun).
+  const koalaSkillWrittenAfterOutside =
+    (name === "skill_create" || name === "skill_update") &&
+    (!ctx.source.ownerStartedRun ||
+      run.trigger === "routine" ||
+      run.trigger === "messaging" ||
+      (await isRunTainted(ctx)));
   const savedContextWriteReviewed = await savedContextWriteNeedsReview(name, () =>
     isRunTainted(ctx),
   );
@@ -288,6 +298,7 @@ export async function gateToolCall(
     paying ||
     unattendedWatch ||
     routineWrittenAfterOutside ||
+    koalaSkillWrittenAfterOutside ||
     siteGate === "new" ||
     unidentifiedAction ||
     (!catalogControlRead &&

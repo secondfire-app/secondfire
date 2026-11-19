@@ -1178,8 +1178,9 @@ describe("connector read-only metadata and approval enforcement", () => {
       },
     );
 
-    it("saves a skill in a run another bot started without asking in Ask", async () => {
-      // Another bot started this run, as a spawned bot's first message does.
+    it("asks the owner before saving a skill, which later runs follow as the bot's own", async () => {
+      // Koala keeps this ask (memoria fase 1 D): another bot started this run, as a spawned
+      // bot's first message does, so its words are outside content for the procedure.
       const f = fixture({ name: "skill_create", builtin: true, trigger: "spawn" });
       f.setCalls([
         {
@@ -1192,7 +1193,9 @@ describe("connector read-only metadata and approval enforcement", () => {
         },
       ]);
       await f.run();
-      expect(f.pauseRunForInput).not.toHaveBeenCalled();
+      expect(f.pauseRunForInput).toHaveBeenCalledOnce();
+      expect(isApprovalPausedResult(f.results.at(-1))).toBe(true);
+      expect(f.commit).not.toHaveBeenCalled();
     });
 
     it("judges a skill save on the owner's own words, as a standing instruction, in Auto", async () => {
