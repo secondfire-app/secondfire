@@ -3420,11 +3420,6 @@ msgstr "Farbe {number}"
 msgid "Color: {name}"
 msgstr "Farbe: {name}"
 
-#: apps/mobile/components/koala-appearance-picker.tsx
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
-msgid "Colors turned off are not available on medium fur."
-msgstr "Ausgegraute Farben sind bei mittlerem Fell nicht verfügbar."
-
 #: apps/web/src/components/messages/markdown-copy.tsx
 msgid "column {index}"
 msgstr "Spalte {index}"
@@ -8461,14 +8456,6 @@ msgctxt "Koala fur"
 msgid "Medium"
 msgstr "Mittel"
 
-#: apps/mobile/components/koala-appearance-picker.tsx
-msgid "Medium fur is not available with this color, so the fur is light again."
-msgstr "Mittleres Fell gibt es mit dieser Farbe nicht, deshalb ist das Fell wieder hell."
-
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
-msgid "Medium fur is not available with this color."
-msgstr "Mittleres Fell ist mit dieser Farbe nicht verfügbar."
-
 #. js-lingui-explicit-id
 #: packages/i18n/src/meeting.ts
 msgid "Meeting ended"
@@ -9554,15 +9541,6 @@ msgstr "Nicht hinzugefügt: {0}"
 #: apps/mobile/app/(settings)/plugin.tsx
 msgid "Not added: {list}"
 msgstr "Nicht hinzugefügt: {list}"
-
-#: apps/mobile/components/koala-appearance-picker.tsx
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
-msgid "Not available on medium fur"
-msgstr "Bei mittlerem Fell nicht verfügbar"
-
-#: apps/web/src/pages/shell/koala-appearance-picker.tsx
-msgid "Not available with this color"
-msgstr "Mit dieser Farbe nicht verfügbar"
 
 #: apps/web/src/components/integrations/McpServerHealthLine.tsx
 msgid "Not checked yet"

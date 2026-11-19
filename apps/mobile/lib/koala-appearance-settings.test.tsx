@@ -511,7 +511,8 @@ describe("Koala appearance on mobile", () => {
     expect(gray().getAttribute("aria-checked")).toBe("true");
     expect(container.textContent).toContain("Round, classic nose, light, gray");
   });
-  it("returns to light fur, with a line, when the color does not allow medium fur", async () => {
+  // Koala fork (19/11/2026): the nose is dark, so medium fur takes every color, green too.
+  it("saves medium fur with green, which medium fur once refused", async () => {
     mocks.color = "#00C972";
     await render();
     await act(async () =>
@@ -520,9 +521,7 @@ describe("Koala appearance on mobile", () => {
     await act(async () =>
       container.querySelector<HTMLButtonElement>('[aria-label="Fur: Medium"]')!.click(),
     );
-    expect(container.textContent).toContain(
-      "Medium fur is not available with this color, so the fur is light again.",
-    );
+    expect(container.textContent).not.toContain("Medium fur is not available");
     mocks.rpc.mockResolvedValueOnce({});
     await act(async () =>
       [...container.querySelectorAll("button")]
@@ -533,7 +532,7 @@ describe("Koala appearance on mobile", () => {
     expect(mocks.rpc).toHaveBeenCalledWith("bots/update", {
       botId: "bot-fixture",
       color: "#00C972",
-      koalaAppearance: { ears: "classiche", nose: "classico", fur: "chiaro" },
+      koalaAppearance: { ears: "classiche", nose: "classico", fur: "medio" },
     });
   });
   it("saves medium fur for a color that allows it", async () => {
@@ -546,7 +545,7 @@ describe("Koala appearance on mobile", () => {
       container.querySelector<HTMLButtonElement>('[aria-label="Fur: Medium"]')!.click(),
     );
     expect(container.textContent).not.toContain("Medium fur is not available");
-    expect(container.textContent).toContain("Colors turned off are not available on medium fur.");
+    expect(container.textContent).not.toContain("Colors turned off");
     mocks.rpc.mockResolvedValueOnce({});
     await act(async () =>
       [...container.querySelectorAll("button")]
