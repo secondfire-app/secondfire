@@ -191,6 +191,15 @@ describe("directory", () => {
     expect(directory).toContain("Later updates only if they add something new");
   });
 
+  // Koala fork: the person reads these messages in the chat (owner's photo, 19/11/2026).
+  it("asks for the person's language in what a teammate message shows in the chat", () => {
+    const people = "write them in the language you reply to the user in";
+    expect(renderBotDirectory([bots[0]!])).toContain(people);
+    expect(renderBotGroupDirectory([{ id: "g_1", name: "Ops", members: [bots[0]!] }])).toContain(
+      people,
+    );
+  });
+
   it("treats directory fields as untrusted prompt data", () => {
     const directory =
       renderBotDirectory([

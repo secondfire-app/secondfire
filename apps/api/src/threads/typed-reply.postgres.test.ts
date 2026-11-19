@@ -565,7 +565,7 @@ describe.skipIf(!enabled)("typed replies to waiting cards (PostgreSQL)", () => {
       blocks: [expect.objectContaining({ status: "answered", answer: "choice-2" })],
     });
     expect(await system.task.findUniqueOrThrow({ where: { id: fixture.task.id } })).toMatchObject({
-      prompt: "Selected choice choice-2: Paris",
+      prompt: "Scelta: Paris",
     });
   });
 

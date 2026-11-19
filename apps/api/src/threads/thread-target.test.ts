@@ -228,7 +228,10 @@ describe("reaction turns", () => {
     withoutRelease?: boolean;
   }) {
     const tx = {
-      user: { findMany: vi.fn().mockResolvedValue([]) },
+      user: {
+        findMany: vi.fn().mockResolvedValue([]),
+        findUnique: vi.fn().mockResolvedValue({ locale: "it" }),
+      },
       spaceMember: { count: vi.fn().mockResolvedValue(1) },
       steeringMessage: {
         create: vi.fn(),
@@ -555,7 +558,7 @@ describe("reaction turns", () => {
     await react();
     expect(tx.task.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: { prompt: `Selected choice ${label === "yes" ? "accept: Yes" : "reject: No"}` },
+        data: { prompt: `Scelta: ${label === "yes" ? "Yes" : "No"}` },
       }),
     );
   });
