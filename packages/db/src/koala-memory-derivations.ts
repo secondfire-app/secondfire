@@ -126,13 +126,14 @@ export function listKoalaDerivations(
 export type KoalaRevocableKind = "source" | "version" | "fact" | "derivation" | "episode";
 
 /**
- * Revokes a source, a version, a fact or a derivation, and everything derived from it along
+ * Revokes a source, a version, a fact, a derivation or an episode, and everything derived from it along
  * the links: passages, facts, summaries, fingerprints, links, lessons and episodes. Rows are
  * marked, not deleted. Only a person managing the practice, in person.
  */
 export async function revokeKoalaMemory(
   db: Db,
-  scope: KoalaPracticeScope,
+  // The database function reads the person and company from the session, like every barrier.
+  _scope: KoalaPracticeScope,
   input: { kind: KoalaRevocableKind; id: string; reason: string },
 ): Promise<Array<{ kind: string; id: string }>> {
   const reason = input.reason.replace(/\s+/g, " ").trim().slice(0, 500) || "Revocata";

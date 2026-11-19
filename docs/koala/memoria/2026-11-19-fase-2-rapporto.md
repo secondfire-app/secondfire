@@ -104,3 +104,42 @@ Gli episodi seguono la pratica e le barriere del fork: quella degli agenti, e qu
 Prove: `packages/db/src/koala-memory-episodes.postgres.test.ts`, su PostgreSQL 18 con il login ristretto, 4 prove superate. Un'azione del registro diventa azione ed esito con la citazione, senza copiarne il contenuto, e una seconda volta è rifiutata. Ricevuta e decisione di una persona entrano nella pratica, e un agente non può fingersi persona. Le persone della pratica vedono gli episodi, chi ne è fuori no, e un episodio non si riscrive nemmeno col sistema. La revoca della fonte toglie gli episodi che la citano e l'esito che segue. La ricevuta, che non la cita, resta.
 
 Resta: gli episodi non nascono ancora da soli a ogni azione dell'agente. Servizio e chiamate ci sono, manca l'aggancio automatico nel ciclo del lavoro.
+
+## E. Prova pilota con dati inventati
+
+Il caso inventato sta tutto in `apps/api/src/koala-memory-pilot.fixture.ts`, facile da sostituire con il caso vero di Jack e dell'owner. Due clienti nella stessa azienda: «Officine Inventate S.r.l.», con un contratto di manutenzione in due stesure che si contraddicono, e «Panificio Immaginario», con un suo ordine. La prima stesura è un PDF di due pagine del 15 gennaio. La seconda è un Word del 1° marzo: la durata passa da dodici a ventiquattro mesi, il preavviso da sessanta a trenta giorni.
+
+Che cosa fa l'agente, `packages/adapters/src/koala-practice-agent.ts`. `koalaCompareSourceVersions` confronta due versioni con le citazioni. Ogni differenza diventa un fatto proposto che cita il passaggio nuovo, e accanto al fatto in vigore apre un conflitto. Il confronto lascia anche un riassunto e un episodio. Una citazione inventata dal modello, o presa dalla versione sbagliata, fa scartare quella differenza. `koalaAnswerPracticeQuestion` risponde a una domanda sulla pratica partendo dai fatti in vigore oggi, o noti a una data. Al modello arrivano solo quei fatti e i passaggi che citano, e le citazioni che non erano nel contesto vengono tolte. Ogni chiamata passa da Koala Gateway (`gateway.call`) e lascia la sua riga in `koala_model_decisions`. Nella prova il modello è finto, locale, e risponde solo da ciò che riceve.
+
+Prova `apps/api/src/koala-memory-pilot.postgres.test.ts`, su PostgreSQL 18 con il login ristretto, attraverso le vere chiamate RPC e il vero cancello. 7 prove superate:
+
+1. Il contratto entra come fonte dalla chiamata `practiceSources/add`: versione 1 in PDF e versione 2 in Word, ciascuna con data, persona e 6 passaggi. Una persona registra e conferma i quattro fatti della prima stesura.
+2. L'agente, nel lavoro della chat data alla pratica, confronta le versioni. Propone durata e preavviso nuovi con le citazioni, e apre due conflitti. Il modello che inventa una citazione non lascia proposte. Il cancello registra due decisioni completate col modello finto. L'agente non può confermare la propria proposta.
+3. e 4. La persona corregge durata e preavviso. Le correzioni sono attive e i conflitti chiusi. La durata ha tre righe: la versione 1 superata, la proposta dell'agente rifiutata, la correzione attiva. Il canone, uguale nelle due stesure, resta com'era.
+4. La domanda «Qual è la durata del contratto oggi?» risponde 24 mesi e cita la versione 2, paragrafo 2. Nel testo mandato al modello non compaiono «12 mesi», «dodici», «60 giorni» né «sessanta». «Cosa sapevamo prima della correzione» risponde 12 mesi e cita la versione 1.
+5. La persona del secondo cliente, l'ospite non invitato e il consulente non invitato non vedono nulla. Non vedono la pratica, le fonti, le citazioni, i file, i fatti di oggi o di sempre, i riassunti e gli episodi, e la ricerca dello spazio non trova la parola unica del contratto. Il consulente non invitato è fermato dalla barriera del consulente e, nel database, non vede fonti. Il consulente invitato le vede. Un aiutante avviato per il secondo cliente vede la sua pratica e nulla della prima, anche se lavora per una persona della prima. Nemmeno la prima pratica vede la fonte del secondo cliente.
+6. La revoca del contratto toglie versioni, passaggi, fatti, riassunti ed episodi. La domanda successiva risponde «non ho informazioni», senza citazioni. Le righe restano, segnate come revocate.
+
+Esame: lo scheletro è in `docs/koala/memoria/esame/`, con il formato spiegato in `README.md` e 10 domande inventate in `domande-esempio.json`. Ci sono casi attuali, storici con data, un caso contraddittorio e casi di isolamento. Il conteggio lo fa `scoreKoalaExam` (`packages/core/src/koala-memory-exam.ts`), verificato con risposte giuste e sbagliate in `packages/core/src/koala-memory-exam.test.ts` (3 prove). Conta i successi, la precisione delle citazioni e gli errori gravi: un valore superato dato per attuale, un dato di un altro cliente, una citazione dove non ce ne sono. Nella prova pilota le 10 domande danno 10 successi su 10, precisione delle citazioni 1 e nessun errore grave. Le circa 50 domande vere le scrive Jack nello stesso formato.
+
+## Migrazioni
+
+| Migrazione                             | Che cosa fa                                                                                       | Righe esistenti                                     |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `29990120000000_koala_practices`       | Clienti, pratiche, persone, lavoro affidato. Funzioni e barriere.                                 | Nessuna toccata.                                    |
+| `29990120010000_koala_sources`         | Fonti, versioni, passaggi. Politica restrittiva nuova `koala_practice_visibility` su `artifacts`. | Nessuna toccata. I file esistenti restano visibili. |
+| `29990120020000_koala_memory_facts`    | Fatti, eventi, conflitti, derivazioni, collegamenti, revoca.                                      | Nessuna toccata.                                    |
+| `29990120030000_koala_memory_episodes` | Episodi, revoca estesa.                                                                           | Nessuna toccata.                                    |
+
+Nessuna migrazione cancella righe o tocca righe esistenti. L'anteprima in sola lettura `anteprima.sql` è comunque nella cartella dell'incarico (`/Users/matteolavoro/orca/artifacts/koala-manager/memoria-fase-2/`). Conta ciò che resta com'è, prima e dopo l'aggiornamento. Le migrazioni le lancia chi guida.
+
+Prova dell'aggiornamento: `packages/db/src/koala-memory-upgrade.postgres.test.ts`, 1 prova superata. Parte dalla storia esatta di `d27aa772a`: 404 migrazioni, con nomi e byte dell'SQL fissati. Su quella base mette dati inventati (azienda, persone, una memoria di spazio, un file), poi applica le migrazioni della fase 2 due volte. Risultano applicate esattamente le quattro nuove. Memorie, file e persone sono identici a prima. Politiche, tabelle e trigger sono identici a un'installazione nuova. Passano i controlli di copertura delle barriere, la memoria resta leggibile a livello spazio e il file resta visibile.
+
+## Cose che restano
+
+- Schermate: c'è solo la schermata delle pratiche. Fonti, fatti, conflitti ed episodi si usano dalle chiamate RPC.
+- Il consulente non ha ancora una sua schermata delle pratiche.
+- Agganci automatici ancora da fare: l'agente non ha ancora uno strumento che chiami confronto e risposta durante una chat. Gli episodi non nascono da soli a ogni azione. Le fonti che arrivano per email non entrano da sole.
+- Conversione della cifratura per le righe nuove scritte a cifratura spenta (vedi C).
+- Conservazione e cancellazione: solo il punto in sola lettura, `koalaMemoryRetentionCandidates`. Le decisioni spettano a owner e Jack.
+- Lettore PDF: restano non letti i PDF scansionati e quelli con caratteri CID. Una libreria completa sarebbe una dipendenza da approvare.
