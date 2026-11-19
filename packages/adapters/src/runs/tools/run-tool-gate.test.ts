@@ -114,10 +114,12 @@ describe("gateToolCall: a login that asks first", () => {
     expect(plans).toEqual(["allow"]);
   });
 
-  it("asks in a webhook run too, where the card expires if nobody answers", async () => {
-    plans.length = 0;
-    expect(await gate({ trigger: "webhook" })).toBe("asks the user");
-    expect(plans).toEqual(["ask"]);
+  it("requires human consent for a webhook login without delegating to the automatic gate", async () => {
+    for (const options of [{}, { neverAsk: true }, { rule: "always_allow" as const }]) {
+      plans.length = 0;
+      expect(await gate({ ...options, trigger: "webhook" })).toBe("asks the user");
+      expect(plans).toEqual([]);
+    }
   });
 
   it("is refused by a rule that blocks the tool", async () => {

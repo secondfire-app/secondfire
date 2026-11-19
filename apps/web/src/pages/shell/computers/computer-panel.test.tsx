@@ -108,17 +108,15 @@ it.each([null, computer("stopped"), computer("suspended")])(
   },
 );
 
-it("shows a running computer's live screen with an Open button", async () => {
+it("opens a running computer on demand even when a live screen URL is available", async () => {
   const onOpen = await render(
     computer("running"),
     vi.fn(),
     undefined,
     "https://screen.example.test/",
   );
-  expect(container.querySelector('[data-state="running"] iframe')?.getAttribute("src")).toBe(
-    "https://screen.example.test/",
-  );
-  expect(container.querySelector("iframe")?.tabIndex).toBe(-1);
+  expect(container.querySelector("iframe")).toBeNull();
+  expect(container.querySelector('[data-state="running"]')?.textContent).toContain("Awake");
   await act(async () =>
     container.querySelector<HTMLButtonElement>('[data-testid="computer-preview-open"]')?.click(),
   );
@@ -145,9 +143,8 @@ it("shows a computer of a kind this build does not know like any other", async (
   await render({ ...computer("stopped"), kind: "a-provider-since-removed" });
   expect(container.querySelector('[data-state="idle"]')?.textContent).toContain("Asleep");
   await render({ ...computer("running"), kind: "a-provider-since-removed" });
-  expect(container.querySelector('[data-state="running"]')?.textContent).toContain(
-    "Connecting to the screen…",
-  );
+  expect(container.querySelector('[data-state="running"]')?.textContent).toContain("Awake");
+  expect(container.querySelector("iframe")).toBeNull();
 });
 
 it.each([computer("running"), computer("suspended")])(

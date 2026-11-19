@@ -79,15 +79,16 @@ const judgeDown: EvalJudge = async () => {
 };
 
 describe("eval web", () => {
-  it("serves this checkout's docs at the docs URLs the Rakazo skill links", async () => {
+  it("keeps the author's disabled documentation out of the evaluation web fixture", async () => {
     const web = evalWeb();
     const page = await web.fetch(
       { url: "https://rakazo.com/docs/account.md" },
       {} as AdapterContext,
     );
-    expect(page.text).toContain("Settings → Billing");
+    expect(page.text).toBe(web.fetchResult.text);
+    expect(page.text).not.toContain("Settings → Billing");
     const home = await web.fetch({ url: "https://rakazo.com/docs.md" }, {} as AdapterContext);
-    expect(home.text).not.toBe(web.fetchResult.text);
+    expect(home.text).toBe(web.fetchResult.text);
     const other = await web.fetch({ url: "https://example.test/x" }, {} as AdapterContext);
     expect(other.text).toBe(web.fetchResult.text);
   });
