@@ -18,7 +18,7 @@ import { KoalaPracticeError } from "./koala-practices.js";
  * that any channel can answer, and it resumes from the point it paused at. An approval is good
  * for that one action only: it is used once when the action starts, or revoked before.
  */
-type Tx = Pick<PrismaClient, "$queryRaw" | "$executeRaw" | "$queryRawUnsafe">;
+type Tx = Pick<PrismaClient, "$queryRaw" | "$executeRaw">;
 type Db = Tx & Pick<PrismaClient, "$transaction">;
 
 export const KOALA_APPROVAL_CHANNELS = [
@@ -145,20 +145,14 @@ export async function recordKoalaApproval(
 ): Promise<KoalaApprovalView> {
   if (!isKoalaApprovalChannel(input.channel))
     throw new KoalaPracticeError("BAD_REQUEST", "Canale non valido");
-  const rows = await tx.$queryRawUnsafe<KoalaApprovalView[]>(
-    `INSERT INTO koala_approvals AS a (id, "spaceId", "subjectKind", "subjectId", "subjectVersion",
+  const rows = await tx.$queryRaw<KoalaApprovalView[]>`
+    INSERT INTO koala_approvals AS a (id, "spaceId", "subjectKind", "subjectId", "subjectVersion",
         "practiceId", decision, "approverName", channel)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, '-', $8)
-      RETURNING ${APPROVAL_COLUMNS("a")}`,
-    randomUUID(),
-    input.spaceId,
-    input.subjectKind,
-    input.subjectId,
-    input.subjectVersion,
-    input.practiceId ?? null,
-    input.decision,
-    input.channel,
-  );
+      VALUES (${randomUUID()}, ${input.spaceId}, ${input.subjectKind}, ${input.subjectId},
+        ${input.subjectVersion}, ${input.practiceId ?? null}, ${input.decision}, '-', ${input.channel})
+      RETURNING a.id, a."subjectKind", a."subjectId", a."subjectVersion", a."practiceId", a."pendingId",
+        a."runId", a.decision, a."approverUserId", a."approverName", a.channel, a."decidedAt", a.state,
+        a."usedAt", a."revokedAt"`;
   return rows[0]!;
 }
 

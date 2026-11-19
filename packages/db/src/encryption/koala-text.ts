@@ -17,7 +17,8 @@ export type KoalaTextTable =
   | "koala_memory_facts"
   | "koala_memory_derivations"
   | "koala_memory_episodes"
-  | "koala_lessons";
+  | "koala_lessons"
+  | "koala_exam_questions";
 
 /** SQL-only Koala tables use the same envelope as Prisma. Its owner is the permanent space. */
 export function koalaText(db: unknown, table: KoalaTextTable, rowId: string, spaceId: string) {

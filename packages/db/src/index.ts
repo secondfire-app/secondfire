@@ -71,6 +71,7 @@ export * from "./koala-memory-facts.js";
 export * from "./koala-memory-receipts.js";
 export * from "./koala-memory-search.js";
 export * from "./koala-memory-words.js";
+export * from "./koala-outcomes.js";
 export * from "./koala-person-calls.js";
 export * from "./koala-practices.js";
 export * from "./koala-procedures.js";
