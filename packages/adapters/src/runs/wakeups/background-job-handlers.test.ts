@@ -42,7 +42,7 @@ const owned = () => ({ findUnique: vi.fn(async () => owner) });
 
 it("runs post-clear memory purge as its captured tenant after source rows are deleted", async () => {
   const purgeHistory = vi.fn(async () => {
-    expect(currentDbContext()).toEqual({ kind: "tenant", ...owner });
+    expect(currentDbContext()).toEqual({ kind: "tenant", ...owner, workPractices: [] });
     return { ok: true };
   });
   const handlers = createBackgroundJobHandlers({
@@ -87,7 +87,7 @@ describe("createBackgroundJobHandlers", () => {
     };
     const handlers = createBackgroundJobHandlers({
       executor: { continueRun },
-      prisma: { run: owned() },
+      prisma: { run: owned(), $queryRaw: vi.fn(async () => []) },
       events: { publishSpaceChange },
       workerId: "worker-1",
       messagingDelivery: delivery,
@@ -229,9 +229,11 @@ describe("createBackgroundJobHandlers", () => {
       seen.push(currentDbContext());
     });
     const lookups = { findUnique: vi.fn(async () => owner) };
+    // Koala fork: the practices given to the run's chat, read with one system query.
+    const $queryRaw = vi.fn(async () => [{ practiceId: "practice-1" }]);
     const handlers = createBackgroundJobHandlers({
       executor: { continueRun } as unknown as ReturnType<typeof createRunExecutor>,
-      prisma: { run: lookups } as unknown as PrismaClient,
+      prisma: { run: lookups, $queryRaw } as unknown as PrismaClient,
       sandbox: {} as unknown as SandboxProvider,
       home: {} as unknown as AgentHomeStore,
       artifacts: {} as unknown as ArtifactStore,
@@ -244,7 +246,7 @@ describe("createBackgroundJobHandlers", () => {
     });
 
     await handlers["run.continue"]({ runId: "run-1" });
-    expect(seen).toEqual([{ kind: "tenant", ...owner }]);
+    expect(seen).toEqual([{ kind: "tenant", ...owner, workPractices: ["practice-1"] }]);
     expect(lookups.findUnique).toHaveBeenCalledWith({
       where: { id: "run-1" },
       select: { spaceId: true, userId: true },
@@ -444,7 +446,7 @@ describe("memory.retain-turn", () => {
       },
     });
     expect(run.findUnique).not.toHaveBeenCalled();
-    expect(seen).toEqual([{ kind: "tenant", ...owner }]);
+    expect(seen).toEqual([{ kind: "tenant", ...owner, workPractices: [] }]);
   });
 
   it("checks again later when the provider is still storing a new turn", async () => {

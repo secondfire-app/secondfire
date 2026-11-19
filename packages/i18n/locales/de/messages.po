@@ -15347,3 +15347,99 @@ msgstr "Dieser Anbieter ist noch nicht verbunden."
 #: apps/web/src/lib/model-connection-preflight.ts
 msgid "Try the test again."
 msgstr "Teste erneut."
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Practices"
+msgstr ""
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Consultant"
+msgstr ""
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Guest"
+msgstr ""
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Company person"
+msgstr ""
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "A practice belongs to one client. Only the people assigned to it, the owner and the administrators see it. Guests and consultants see it only when invited."
+msgstr ""
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Show archived practices"
+msgstr ""
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Could not load practices."
+msgstr ""
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "No practices yet."
+msgstr ""
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "New practice"
+msgstr ""
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Practice opened"
+msgstr ""
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Could not open the practice."
+msgstr ""
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Client"
+msgstr ""
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Practice title"
+msgstr ""
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Open practice"
+msgstr ""
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Could not update the practice."
+msgstr ""
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "People on this practice"
+msgstr ""
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Person removed from the practice"
+msgstr ""
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Practice reopened"
+msgstr ""
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Practice archived"
+msgstr ""
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Person to add"
+msgstr ""
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Choose a person"
+msgstr ""
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Person assigned"
+msgstr ""
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Invitation added"
+msgstr ""
+
+#: apps/web/src/pages/practices/KoalaPractices.tsx
+msgid "Assign"
+msgstr ""
