@@ -308,6 +308,18 @@ Esiti e registri in `/Users/matteolavoro/orca/artifacts/koala-manager/memoria-fa
   - `postgres-db` 0: 28 file, 290 superati, 1 saltato;
   - `postgres-app` 0: 21 file, 724 superati.
 
+**Secondo giro** (dopo le indicazioni di chi guida), cartella `giro2/`:
+
+- `verifica.sh`, commit `0e4ad197b`: install, check, lint e i sei controlli dell'installatore 0. In Vitest, normale e mescolato (seme 20261120), 36 rossi su 34652, solo `backup-scripts` (35) e `compose-installer-smoke` (1). Nell'aggiornatore solo `apt-security`. Sono tutti e soli i rossi attesi.
+- `verifica-db.sh`, primo tentativo (`giro2/prove-db-1/`, `152a0edf1`): due rossi, corretti in `4f740e6a8`.
+  - `koala-creation.postgres.test.ts`: il koala colorato del fork (`65c6852fc`) ha tolto il divieto del pelo medio col verde, ma questa prova aspettava ancora il pelo chiaro. Ora aspetta il pelo scelto.
+  - `koala-outcomes.postgres.test.ts`: il registro esce ora dal più recente, e la prova prendeva la prima riga.
+- `verifica-db.sh`, secondo tentativo (`giro2/prove-db/`, `4f740e6a8`): tutto verde.
+  - db-migrate 0, migrate-again 0;
+  - `postgres-tutte` 0: 267 file in 23 gruppi, 2473 casi superati, 1 saltato di proposito;
+  - `postgres-db` 0: 290 superati, 1 saltato;
+  - `postgres-app` 0: 741 superati.
+
 ## Decisioni prese
 
 - **Procedure** (di chi guida, 19/11). Le procedure di oggi restano attive, «approvate all'installazione». Una modifica del titolare o di un amministratore è approvata da sé. Chi non ha il ruolo, un agente o un contenuto esterno propone. Vale anche per le skill personali di una persona dello spazio.
