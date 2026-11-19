@@ -625,8 +625,9 @@ describePostgres("cloud agent lifecycle and recovery (PostgreSQL + Cursor emulat
       if (done) h.wire.complete(remoteId);
       await h.tool("reply", { id, prompt: "Add tests" });
       // A busy agent refuses the follow-up; an idle one fails it with no response.
+      // Koala: the wire stays in this process, so the provider is the in-process emulator.
       let failed = false;
-      h.connection.provider = new CursorCloudAgentProvider({
+      h.connection.provider = new InProcessCursor({
         apiKey: "fake-key",
         fetch: async (input, init) => {
           if (done && !failed && init?.method === "POST") {
