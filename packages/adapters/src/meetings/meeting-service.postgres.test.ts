@@ -57,6 +57,32 @@ describe.skipIf(!databaseUrl)("meeting transcript recovery in PostgreSQL", () =>
         await prisma.bot.create({
           data: { id: botId, userId, spaceId, color: "ink", name: "Atlas" },
         });
+        await prisma.user.create({
+          data: {
+            id: teammate.userId,
+            email: `${teammate.userId}@meeting.example.test`,
+            name: "Teammate",
+          },
+        });
+        await prisma.member.create({
+          data: {
+            id: randomUUID(),
+            organizationId,
+            userId: teammate.userId,
+            role: "member",
+            createdAt: now,
+          },
+        });
+        await prisma.spaceMember.create({
+          data: {
+            id: randomUUID(),
+            organizationId,
+            userId: teammate.userId,
+            spaceId,
+            role: "member",
+            createdAt: now,
+          },
+        });
       });
       const sessionId = await runAsTenant(actor, async () => {
         await service.join(actor, botId, "https://meet.google.com/abc-defg-hij", true);
@@ -84,6 +110,20 @@ describe.skipIf(!databaseUrl)("meeting transcript recovery in PostgreSQL", () =>
         expect(result.turns[0]?.speaker).toBe("Alex Rivera");
         return sessionId;
       });
+      // Sharing a transcript does not grant access to its agent in Koala.
+      await runAsTenant(teammate, async () => {
+        expect(await recentChatMeetings(prisma, { ...teammate, botId })).toEqual([]);
+        expect(await readChatMeeting(prisma, { ...teammate, botId }, sessionId, 0)).toBeNull();
+        expect(
+          await prisma.artifact.findUnique({ where: { meetingSessionId: sessionId } }),
+        ).toBeNull();
+      });
+      await runAsSystem(
+        "grant the fixture teammate access to the meeting agent",
+        () =>
+          prisma.$executeRaw`INSERT INTO koala_access_grants (id,"spaceId","botId",recipient,"userId",level)
+          VALUES (${randomUUID()},${spaceId},${botId},'user',${teammate.userId},'full')`,
+      );
       await runAsTenant(teammate, async () => {
         const recents = await recentChatMeetings(prisma, { ...teammate, botId });
         expect(recents).toMatchObject([{ id: sessionId, status: "ready" }]);

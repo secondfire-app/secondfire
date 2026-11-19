@@ -130,9 +130,11 @@ dbTests("model connection email", () => {
 
     const [message, ...extra] = sentTo(id);
     expect(extra).toHaveLength(0);
-    expect(message!.subject).toBe("Connect a model to start using Koala Manager");
+    expect(message!.subject).toBe("Collega un modello per iniziare a usare Koala Manager");
     expect(message!.text).toContain(`${WEB_ORIGIN}/sign-in?next=%2Fonboarding%2Fmodel`);
-    expect(message!.text).toContain("ChatGPT or Claude subscription, or paste an API key");
+    expect(message!.text.replace(/\s+/g, " ")).toContain(
+      "abbonamento ChatGPT o Claude oppure incolla una chiave API",
+    );
     expect(message!.headers).toEqual({
       "List-Unsubscribe": expect.stringContaining(
         `${WEB_ORIGIN}/api/v1/email/unsubscribe?user=${id}&token=`,
@@ -284,7 +286,7 @@ dbTests("model connection email", () => {
     await send(importJob);
     const [message, ...extra] = sentTo(id);
     expect(extra).toHaveLength(0);
-    expect(message!.subject).toBe("Bring your old assistant to Rakazo");
+    expect(message!.subject).toBe("Porta il tuo assistente in Koala Manager");
     expect(message!.text).toContain(`${WEB_ORIGIN}/sign-in?next=%2Fapp%3Fimport`);
   });
 

@@ -96,4 +96,5 @@ export const PL_MESSAGES: Record<string, string> = {
   "It works for any other assistant too: send it one prompt and paste its reply.":
     "Działa to też z każdym innym asystentem: wyślij mu jeden prompt i wklej jego odpowiedź.",
   "Import an agent": "Importuj agenta",
+  "Your agents in Rakazo can reply once you connect a model.": "",
 };

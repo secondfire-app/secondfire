@@ -26,9 +26,7 @@ export function modelConnectionEmail(
     say("Connect a model to start using Rakazo"),
     <>
       <Text>{greeting(say, user.name)}</Text>
-      <Text>
-        {say("Your Rakazo plan has started, but your bots can't reply until a model is connected.")}
-      </Text>
+      <Text>{say("Your agents in Rakazo can reply once you connect a model.")}</Text>
       <Text>
         {say("Sign in with your {subscriptions} subscription, or paste an API key.", {
           subscriptions,

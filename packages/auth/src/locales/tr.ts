@@ -99,4 +99,5 @@ export const TR_MESSAGES: Record<string, string> = {
   "It works for any other assistant too: send it one prompt and paste its reply.":
     "Başka herhangi bir asistanla da çalışır: ona tek bir istem gönderin ve yanıtını yapıştırın.",
   "Import an agent": "Ajan içe aktar",
+  "Your agents in Rakazo can reply once you connect a model.": "",
 };

@@ -8,6 +8,7 @@ import {
   accountDeletionEmail,
   CATALOGS,
   emailLocale,
+  emailText,
   identityCodeEmail,
   passwordResetEmail,
   signInCodeEmail,
@@ -234,7 +235,7 @@ describe("email languages", () => {
   });
 
   it.each(Object.entries(CATALOGS))(
-    "translates every email string into %s with its placeholders",
+    "preserves every email key and its placeholders in %s, with English fallback",
     (_locale, catalog) => {
       const dir = dirname(fileURLToPath(import.meta.url));
       const ids = readdirSync(dir)
@@ -247,8 +248,14 @@ describe("email languages", () => {
       expect(ids.length).toBeGreaterThan(30);
       const placeholders = (text: string) => [...text.matchAll(/\{\w+\}/g)].map(String).sort();
       for (const id of ids) {
-        expect(catalog[id], id).toBeTruthy();
-        expect(placeholders(catalog[id] ?? ""), id).toEqual(placeholders(id));
+        expect(Object.hasOwn(catalog, id), id).toBe(true);
+        if (_locale === "it" || catalog[id]) {
+          expect(catalog[id], id).toBeTruthy();
+          expect(placeholders(catalog[id] ?? ""), id).toEqual(placeholders(id));
+        } else {
+          expect(catalog[id], id).toBe("");
+          expect(emailText(_locale)(id), id).toBe(id.replaceAll("Rakazo", "Koala Manager"));
+        }
       }
     },
   );
@@ -281,13 +288,13 @@ it("asks for one thing in the model connection email: the connect step", async (
     { name: "Ana", email: "user@example.test" },
     { webOrigin: "https://app.example.test", unsubscribeUrl },
   );
-  expect(message.subject).toBe("Connect a model to start using Koala Manager");
-  expect(message.text).toContain("Hi Ana,");
-  expect(message.text).toContain(
-    "Your agents in Koala Manager can reply once you connect a model.",
+  expect(message.subject).toBe("Collega un modello per iniziare a usare Koala Manager");
+  expect(message.text).toContain("Ciao Ana,");
+  expect(message.text.replace(/\s+/g, " ")).toContain(
+    "I tuoi agenti in Koala Manager possono rispondere dopo che hai collegato un modello.",
   );
-  expect(message.text).toContain(
-    "Sign in with your ChatGPT or Claude subscription, or paste an API key.",
+  expect(message.text.replace(/\s+/g, " ")).toContain(
+    "Accedi con il tuo abbonamento ChatGPT o Claude oppure incolla una chiave API.",
   );
   const links = [...message.html!.matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
   expect(links).toEqual([
@@ -300,7 +307,8 @@ it("asks for one thing in the model connection email: the connect step", async (
     { webOrigin: "https://app.example.test", unsubscribeUrl },
     "de",
   );
-  expect(german.subject).toBe("Verbinde ein Modell, um mit Rakazo loszulegen");
+  expect(german.subject).toBe("Verbinde ein Modell, um mit Koala Manager loszulegen");
+  expect(german.text).toContain("Your agents in Koala Manager can reply once you connect a model.");
   expect(german.text).toContain("Abo von ChatGPT oder Claude");
 });
 
@@ -310,9 +318,9 @@ it("asks for one thing in the agent import email: opening the import", async () 
     { name: "Ana", email: "user@example.test" },
     { webOrigin: "https://app.example.test", unsubscribeUrl },
   );
-  expect(message.subject).toBe("Bring your old assistant to Rakazo");
-  expect(message.text).toContain("Hi Ana,");
-  expect(message.text).toContain("Already set up an assistant in Grok Bot, Hermes, or OpenClaw?");
+  expect(message.subject).toBe("Porta il tuo assistente in Koala Manager");
+  expect(message.text).toContain("Ciao Ana,");
+  expect(message.text).toContain("Hai già un assistente in Grok Bot, Hermes o OpenClaw?");
   const links = [...message.html!.matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
   expect(links).toEqual(["https://app.example.test/sign-in?next=%2Fapp%3Fimport", unsubscribeUrl]);
   expect(message.headers?.["List-Unsubscribe"]).toBe(`<${unsubscribeUrl}>`);

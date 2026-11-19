@@ -74,6 +74,19 @@ postgres("meeting calendar reconciliation (PostgreSQL)", () => {
         });
       });
 
+      await runAsTenant(first, () =>
+        expect(prisma.bot.findUnique({ where: { id: botId } })).resolves.toBeNull(),
+      );
+      await runAsSystem(
+        "grant the calendar fixture members access to their meeting agent",
+        async () => {
+          for (const { userId } of [first, second]) {
+            await prisma.$executeRaw`INSERT INTO koala_access_grants (id,"spaceId","botId",recipient,"userId",level)
+            VALUES (${randomUUID()},${spaceId},${botId},'user',${userId},'full')`;
+          }
+        },
+      );
+
       const start = await runAsTenant(first, () =>
         service.authorization.begin(first, "web", { botId }),
       );

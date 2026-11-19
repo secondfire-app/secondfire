@@ -88,4 +88,5 @@ export const ZH_TW_MESSAGES: Record<string, string> = {
   "It works for any other assistant too: send it one prompt and paste its reply.":
     "其他任何助理也可以：傳一則提示詞給它，再貼上它的回覆。",
   "Import an agent": "匯入智慧代理",
+  "Your agents in Rakazo can reply once you connect a model.": "",
 };

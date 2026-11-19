@@ -96,4 +96,5 @@ export const KO_MESSAGES: Record<string, string> = {
   "It works for any other assistant too: send it one prompt and paste its reply.":
     "다른 어시스턴트에서도 됩니다. 프롬프트 하나를 보내고 답변을 붙여넣으세요.",
   "Import an agent": "에이전트 가져오기",
+  "Your agents in Rakazo can reply once you connect a model.": "",
 };
