@@ -69,6 +69,7 @@ export * from "./integrations/vault.js";
 export * from "./koala-forms.js";
 export * from "./koala-motion.js";
 export * from "./koala-person-mentions.js";
+export * from "./koala-person-run.js";
 export * from "./locale/device-timezone.js";
 export * from "./locale/text-direction.js";
 export * from "./locale/translate.js";

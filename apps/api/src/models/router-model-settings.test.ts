@@ -177,6 +177,13 @@ describe("model setup gate", () => {
     expect(role.status).toBe(200);
     await expect(role.json()).resolves.toMatchObject({ json: { deploymentPrimary: null } });
 
+    vi.spyOn(koalaChats, "koalaChatTarget").mockResolvedValueOnce({
+      kind: "bot",
+      botId: "bot-1",
+      threadId: "thread-1",
+      bot: { id: "bot-1" },
+      readOnly: false,
+    } as Awaited<ReturnType<typeof koalaChats.koalaChatTarget>>);
     const send = await call(handler, actor, "threads/send", { botId: "bot-1", text: "hello" });
     expect(send.status).toBe(400);
     await expect(send.json()).resolves.toMatchObject({

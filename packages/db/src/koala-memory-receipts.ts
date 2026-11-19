@@ -1,6 +1,6 @@
 import type { Actor, MemoryReceipt, MemoryReceiptOrigin, RunTrigger } from "@rakazo/contracts";
 import { GROUP_MEMBER_MIN } from "@rakazo/contracts";
-import { isOwnerStartedRun, resolveMemoryLink } from "@rakazo/core";
+import { isKoalaPersonStartedRun, resolveMemoryLink } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
 import type { PrismaClient } from "./database/client.js";
 import { Prisma } from "./database/client.js";
@@ -209,7 +209,7 @@ export async function recordMemoryReceipts(
       startedByPerson: run
         ? run.trigger === "reaction" ||
           (run.trigger === "skill" && run.sourceMessage?.role === "user") ||
-          isOwnerStartedRun(run.trigger, run.sourceMessage?.role === "user")
+          isKoalaPersonStartedRun(run.trigger, run.sourceMessage?.role === "user")
         : !context.botId,
       routineName: run?.trigger === "routine" ? (run.routine?.name ?? null) : null,
     };

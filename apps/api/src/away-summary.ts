@@ -3,7 +3,7 @@ import { isAwaySummaryTrigger, MessageBlock, readKoalaAppearance } from "@rakazo
 import {
   botMessageContext,
   displayName,
-  isOwnerStartedRun,
+  isKoalaPersonStartedRun,
   TAKEOVER_COMPUTER_PENDING_STATE,
   truncatePlainText,
   userRunError,
@@ -59,7 +59,7 @@ export function buildAwaySummaryRow(
   // failed work is only what came without them starting it, as before.
   if (group !== "waiting") {
     if (!isAwaySummaryTrigger(run.trigger, run.sourceMessage?.role)) return null;
-    if (isOwnerStartedRun(run.trigger, run.sourceMessage?.role === "user")) return null;
+    if (isKoalaPersonStartedRun(run.trigger, run.sourceMessage?.role === "user")) return null;
   }
   const parsed = MessageBlock.array().safeParse(message?.blocks);
   const blocks = parsed.success ? parsed.data : [];

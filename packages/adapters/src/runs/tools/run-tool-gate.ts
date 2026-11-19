@@ -296,19 +296,14 @@ export async function gateToolCall(
           toolRequiresApproval(toolName, viaConnector, declaredReadOnlyFor(toolName)) ||
           (!viaConnector && outsideRunToolRequiresApproval(run.trigger, toolName)),
       ));
-  // A gated read still fails closed when its review errors, and keeps its approval key.
+  // A reviewed call still fails closed when its review errors, and keeps its approval key.
   const gated = requiresApprovalByDefault || reviewOnly;
   // These ask in every run, whatever started it.
   const eventRoutine = await ctx.trust.needsEventApproval();
   const requiresHumanConsent = Boolean(request.koalaUseConsent) || eventRoutine;
   const eventDomainConsent = eventRoutine && name === "web_fetch" && Boolean(fetchSite);
   const mandatoryInAnyRun =
-    requiresHumanConsent ||
-    paying ||
-    unattendedWatch ||
-    scheduleNamesNewSite ||
-    routineAddsEvents ||
-    toolRequiresExplicitApproval(name);
+    requiresHumanConsent || paying || unattendedWatch || toolRequiresExplicitApproval(name);
   // No allow rule skips these, and without them the tool needs no approval, so "Always allow"
   // on their card would save a rule that never takes effect.
   const ignoresAllowRules = routineWrittenAfterOutside || request.ignoresAllowRules;
@@ -392,18 +387,6 @@ export async function gateToolCall(
           newDestination: siteGate === "new",
           purchase: paying,
         });
-  // Nobody is there to approve a purchase, or a sign-in that asks first, a webhook run reaches.
-  if (paying && run.trigger === "webhook" && plan !== "deny") {
-    await auditToolCall(ctx, name, "denied", {
-      reason: loginUse ? "login_unattended" : "purchase_unattended",
-    });
-    return {
-      result: refusal(
-        loginUse ? "login_needs_approval_unattended" : "purchase_needs_approval_unattended",
-        `This would ${loginUse ? "sign in with a saved login" : "complete a purchase"}, which needs the user's approval, and a webhook run cannot ask. Don't retry; tell the user.`,
-      ),
-    };
-  }
   if (plan === "deny") {
     await auditToolCall(ctx, name, "denied", {
       reason: approvalResolved.decision === "deny" ? "rule" : "never_asks",
@@ -569,26 +552,6 @@ export async function gateToolCall(
     gateDecision = "ask";
   }
   if (context.signal.aborted) return { result: pauseForApproval(ctx) };
-  if (
-    siteGate === "new" &&
-    !eventDomainConsent &&
-    run.trigger === "webhook" &&
-    gateDecision === "ask"
-  ) {
-    if (applied) {
-      await deps.prisma.externalEffect.updateMany({
-        where: { id: applied.effect.id, status: "intended" },
-        data: { status: "denied" },
-      });
-    }
-    return {
-      result: refusal(
-        "fetch_needs_approval_unattended",
-        `Fetching ${fetchSite} needs approval, and a webhook run cannot ask.`,
-      ),
-    };
-  }
-
   const needsApproval = gateDecision === "ask";
   const call = createToolCall(ctx, {
     name,
