@@ -153,6 +153,145 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
       expect(time).toMatchObject({ exit: "budget", budgetSpent: "tempo", rounds: 1 });
     });
 
+    it("a chat turn is a loop with only the goal and the budget as exits", async () => {
+      const saved = process.env.MAX_TOOL_CALLS_PER_TURN;
+      process.env.MAX_TOOL_CALLS_PER_TURN = "3";
+      try {
+        const { runId, attemptId } = await runAsSystem("test fixture: a chat run", async () => {
+          const base = {
+            spaceId: company.spaceId,
+            botId: company.botId,
+            threadId: company.threadId,
+            userId: company.people.owner,
+          };
+          const task = await db.prisma.task.create({
+            data: { ...base, prompt: "Invented", status: "running" },
+          });
+          const run = await db.prisma.run.create({
+            data: { ...base, taskId: task.id, status: "running", trigger: "user_message" },
+          });
+          const attempt = await db.prisma.attempt.create({
+            data: { runId: run.id, fence: 1, status: "running" },
+          });
+          return { runId: run.id, attemptId: attempt.id };
+        });
+        const answer = (tokens = 10) =>
+          gateway.call(
+            {
+              userId: company.people.owner,
+              spaceId: company.spaceId,
+              botId: company.botId,
+              purpose: "answer",
+              provider: "local",
+              model: "koala-finto",
+              method: "api-key",
+              endpoint: LOCAL,
+              turnRunId: runId,
+            },
+            async () => ({ tokens }),
+            (reply) => ({ inputTokens: reply.tokens, outputTokens: 0 }),
+          );
+        const loop = () =>
+          runAsSystem("test read", async () => {
+            const [row] = await db.prisma.$queryRaw<
+              Array<{
+                id: string;
+                status: string;
+                rounds: number;
+                budgetSpent: string | null;
+                flatExit: boolean;
+              }>
+            >`SELECT id, status, rounds, "budgetSpent", "flatExit" FROM koala_work_loops WHERE "runId" = ${runId}`;
+            return row!;
+          });
+        // The same call three times does not stop the turn: no «no improvement» exit in a chat.
+        for (let step = 0; step < 3; step += 1) await answer();
+        expect(await loop()).toMatchObject({ status: "running", rounds: 3, flatExit: false });
+        // The fourth step is past the budget: the gateway refuses it, and says why.
+        await expect(answer()).rejects.toThrow(/budget finito \(passi\)/);
+        expect(await loop()).toMatchObject({ status: "budget", budgetSpent: "giri" });
+
+        // Goal: the run completes; a run that comes back keeps counting where it was.
+        const second = await runAsSystem("test fixture: another chat run", async () => {
+          const base = {
+            spaceId: company.spaceId,
+            botId: company.botId,
+            threadId: company.threadId,
+            userId: company.people.owner,
+          };
+          const task = await db.prisma.task.create({
+            data: { ...base, prompt: "Invented", status: "running" },
+          });
+          const run = await db.prisma.run.create({
+            data: { ...base, taskId: task.id, status: "running", trigger: "user_message" },
+          });
+          await db.prisma.attempt.create({ data: { runId: run.id, fence: 1, status: "running" } });
+          return run.id;
+        });
+        const call = (run: string, tokens = 10) =>
+          gateway.call(
+            {
+              userId: company.people.owner,
+              spaceId: company.spaceId,
+              botId: company.botId,
+              purpose: "answer",
+              provider: "local",
+              model: "koala-finto",
+              method: "api-key",
+              endpoint: LOCAL,
+              turnRunId: run,
+            },
+            async () => ({ tokens }),
+            (reply) => ({ inputTokens: reply.tokens, outputTokens: 0 }),
+          );
+        await call(second);
+        await runAsSystem("test fixture: the run completes", () =>
+          db.prisma.run.update({ where: { id: second }, data: { status: "completed" } }),
+        );
+        await expect(call(second)).rejects.toThrow(/obiettivo raggiunto/);
+        // Tokens: one call that uses the whole budget ends the turn on tokens.
+        await runAsSystem("test fixture: the run comes back", () =>
+          db.prisma.run.update({ where: { id: second }, data: { status: "running" } }),
+        );
+        await call(second, 5_000_000);
+        await expect(call(second)).rejects.toThrow(/budget finito \(token\)/);
+
+        // Time counts from the start of the current attempt: hours waiting do not count.
+        const third = await runAsSystem("test fixture: a run that waited", async () => {
+          const base = {
+            spaceId: company.spaceId,
+            botId: company.botId,
+            threadId: company.threadId,
+            userId: company.people.owner,
+          };
+          const task = await db.prisma.task.create({
+            data: { ...base, prompt: "Invented", status: "running" },
+          });
+          const run = await db.prisma.run.create({
+            data: { ...base, taskId: task.id, status: "running", trigger: "user_message" },
+          });
+          await db.prisma
+            .$executeRaw`INSERT INTO attempts (id, "runId", fence, status, "startedAt", "finishedAt")
+          VALUES (${randomUUID()}, ${run.id}, 1, 'waiting_input', now() - interval '5 hours', now() - interval '5 hours')`;
+          await db.prisma.$executeRaw`INSERT INTO attempts (id, "runId", fence, status, "startedAt")
+          VALUES (${randomUUID()}, ${run.id}, 2, 'running', now())`;
+          return run.id;
+        });
+        await call(third);
+        await runAsSystem(
+          "test fixture: the attempt runs for four hours",
+          () =>
+            db.prisma.$executeRaw`UPDATE attempts SET "startedAt" = now() - interval '4 hours'
+          WHERE "runId" = ${third} AND status = 'running'`,
+        );
+        await expect(call(third)).rejects.toThrow(/budget finito \(tempo\)/);
+        void attemptId;
+      } finally {
+        if (saved === undefined) delete process.env.MAX_TOOL_CALLS_PER_TURN;
+        else process.env.MAX_TOOL_CALLS_PER_TURN = saved;
+      }
+    });
+
     it("whoever executes never scores its own work", async () => {
       await expect(
         runKoalaLoop(

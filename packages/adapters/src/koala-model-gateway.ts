@@ -29,6 +29,11 @@ export type KoalaGatewayTarget = {
    * tokens against that budget.
    */
   loopId?: string;
+  /**
+   * Koala fork, memoria fase 5: the run whose answer this call is. Each such call is one step of
+   * the run's turn loop (koala_turn_step): only the goal and the budget end it.
+   */
+  turnRunId?: string;
 };
 export interface KoalaGatewayCall extends Identity, KoalaGatewayTarget {}
 export type KoalaGatewayRule = (
@@ -92,6 +97,11 @@ export type KoalaAuditStore = {
   /** Why a loop's call may not go (null when it may): its exits are the database's. */
   loopAdmits?(loopId: string): Promise<string | null>;
   loopCharge?(loopId: string, tokens: number): Promise<void>;
+  /** One step of a run's turn loop, started on its first call: the loop, and why not if not. */
+  turnStep?(
+    runId: string,
+    budget: KoalaTurnBudget,
+  ): Promise<{ loopId: string | null; reason: string | null }>;
   end(
     id: string,
     outcome: "completed" | "failed",
@@ -123,6 +133,19 @@ export function koalaAuditStore(prisma: Pick<PrismaClient, "$executeRaw">): Koal
       );
       return row?.reason ?? null;
     },
+    ...(typeof reader.$queryRaw === "function"
+      ? {
+          async turnStep(runId: string, budget: KoalaTurnBudget) {
+            const [row] = await runAsSystem(
+              "koala turn: one step of a run's answer",
+              () => reader.$queryRaw<Array<{ loopId: string | null; reason: string | null }>>`
+                SELECT loop_id AS "loopId", reason FROM koala_turn_step(${runId}, ${budget.steps}::integer,
+                  ${budget.ms}::bigint, ${budget.tokens}::bigint)`,
+            );
+            return { loopId: row?.loopId ?? null, reason: row?.reason ?? null };
+          },
+        }
+      : {}),
     async loopCharge(loopId, tokens) {
       await runAsSystem(
         "koala loop: count a model call's tokens",
@@ -142,6 +165,26 @@ export function koalaAuditStore(prisma: Pick<PrismaClient, "$executeRaw">): Koal
   };
 }
 
+/**
+ * Koala fork, memoria fase 5 (decisione del 19/11): the budget of an agent's turn in a chat.
+ * Steps are answer calls of one run: MAX_TOOL_CALLS_PER_TURN when the operator set it (the cap
+ * Koala already had for a turn), else 250. Time is one attempt's ceiling the job queue already
+ * had: 3 h 50 min, then the queue fails the attempt. Tokens had no cap: 5,000,000 per run.
+ */
+export type KoalaTurnBudget = { steps: number; ms: number; tokens: number };
+export const KOALA_TURN_DEFAULT_STEPS = 250;
+export const KOALA_TURN_DEFAULT_MS = 3 * 60 * 60 * 1000 + 50 * 60 * 1000;
+export const KOALA_TURN_DEFAULT_TOKENS = 5_000_000;
+export function koalaTurnBudget(env: NodeJS.ProcessEnv = process.env): KoalaTurnBudget {
+  const cap = Number(env.MAX_TOOL_CALLS_PER_TURN?.trim() || 0);
+  return {
+    steps:
+      Number.isFinite(cap) && cap > 0 ? Math.min(1000, Math.floor(cap)) : KOALA_TURN_DEFAULT_STEPS,
+    ms: KOALA_TURN_DEFAULT_MS,
+    tokens: KOALA_TURN_DEFAULT_TOKENS,
+  };
+}
+
 export class KoalaModelDeniedError extends Error {}
 export class KoalaAuditUnavailable extends Error {
   constructor(cause?: unknown) {
@@ -156,6 +199,16 @@ export class KoalaModelGateway {
   ) {}
   async begin(call: KoalaGatewayCall, preflight = false) {
     let reason = denial(call, this.rule);
+    let chargedLoop = call.loopId;
+    if (!reason && call.turnRunId && !call.loopId && this.store.turnStep) {
+      try {
+        const step = await this.store.turnStep(call.turnRunId, koalaTurnBudget());
+        reason = step.reason ?? undefined;
+        chargedLoop = step.loopId ?? undefined;
+      } catch (error) {
+        throw new KoalaAuditUnavailable(error);
+      }
+    }
     if (!reason && call.loopId) {
       if (!this.store.loopAdmits) reason = "ciclo non verificabile";
       else
@@ -194,7 +247,7 @@ export class KoalaModelGateway {
         usedModel: reason || preflight ? null : call.model || null,
         excluded,
         reason: reason ?? null,
-        loopId: call.loopId ?? null,
+        loopId: chargedLoop ?? null,
       });
     } catch (error) {
       throw new KoalaAuditUnavailable(error);
@@ -203,7 +256,7 @@ export class KoalaModelGateway {
     return async (outcome: "completed" | "failed", usage?: Partial<Usage>) => {
       await this.store.end(id, outcome, Math.round(performance.now() - started), usage);
       const tokens = (usage?.inputTokens ?? 0) + (usage?.outputTokens ?? 0);
-      if (call.loopId && tokens > 0) await this.store.loopCharge?.(call.loopId, tokens);
+      if (chargedLoop && tokens > 0) await this.store.loopCharge?.(chargedLoop, tokens);
     };
   }
   async check(call: KoalaGatewayCall) {
@@ -306,6 +359,8 @@ export type PiGatewayScope = {
   method: ModelProviderConnectionType;
   requestedProvider?: string;
   requestedModel?: string;
+  /** The run whose answer this is: each call is a step of its turn loop. */
+  turnRunId?: string;
 };
 export function koalaPiStream(
   scope: PiGatewayScope | undefined,
@@ -335,6 +390,7 @@ export async function koalaPiSource(
     endpoint: model.baseUrl,
     requestedProvider: scope?.requestedProvider,
     requestedModel: scope?.requestedModel,
+    turnRunId: scope?.turnRunId,
   });
   let inner: ReturnType<Models["streamSimple"]>;
   try {

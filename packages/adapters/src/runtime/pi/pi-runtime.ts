@@ -513,6 +513,12 @@ export class PiAgentRuntime implements AgentRuntime {
                         requestedProvider:
                           request.gatewayRequestedModel?.provider ?? request.model.provider,
                         requestedModel: request.gatewayRequestedModel?.id ?? request.model.id,
+                        // Koala fork, memoria fase 5: an answer call of a run is a step of its turn.
+                        ...(request.runId &&
+                        !request.gatewayPurpose &&
+                        (!request.usageOperationKind || request.usageOperationKind === "answer")
+                          ? { turnRunId: request.runId }
+                          : {}),
                       },
                       prepareContext,
                       onProviderError: (message) => providerFailures.set(message.content, accepted),
