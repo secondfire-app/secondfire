@@ -57,6 +57,7 @@ import {
   InMemoryRealtimeFanout,
   installedMessaging,
   isMessagingSurfaceEnabled,
+  koalaAnswerPendingApproval,
   koalaGateway,
   MeetingCalendarService,
   MeetingService,
@@ -1216,6 +1217,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       events,
       jobs,
       ...env.inboundEmail,
+      // Koala fork, memoria fase 5: the owner's «sì kp_…» by email answers a waiting approval.
+      koalaApprovals: (input) => koalaAnswerPendingApproval({ prisma, events, jobs }, input),
       storeAttachment: ({ spaceId, userId, ...input }) =>
         storeInboundAttachment(
           { prisma, artifacts, maxUploadSizeBytes: env.maxUploadSizeBytes },

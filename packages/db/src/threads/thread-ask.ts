@@ -42,6 +42,7 @@ import {
   koalaOpenPendingApprovals,
   koalaPendingApprovalClosed,
   recordKoalaActionApproval,
+  withKoalaPendingIds,
 } from "../koala-approvals.js";
 import { koalaUseDenyMemoryPublication } from "../koala-use-memory-drafts.js";
 import { deleteRunSecretsInTransaction } from "../runs/run-secrets.js";
@@ -870,19 +871,22 @@ export async function pauseRunForInput(
       botId: input.botId,
       runId: input.runId,
     });
-    // Koala fork, memoria fase 5: the pending id any channel answers to resume this run.
-    await koalaOpenPendingApprovals(tx, {
+    // Koala fork, memoria fase 5: the pending id any channel answers to resume this run, kept on
+    // the card so a chat app or an email can carry it.
+    const pendingIds = await koalaOpenPendingApprovals(tx, {
       runId: input.runId,
       messageId: message.id,
       blocks: input.blocks,
     });
+    const blocks = pendingIds.size ? withKoalaPendingIds(input.blocks, pendingIds) : input.blocks;
+    if (pendingIds.size) await tx.message.update({ where: { id: message.id }, data: { blocks } });
     const response = await appendEventInTransaction(tx, {
       spaceId: input.spaceId,
       threadId: requestThreadId,
       botId: input.botId,
       type: "thread.message.created",
       runId: input.runId,
-      payload: { messageId: message.id, role: "bot", blocks: input.blocks },
+      payload: { messageId: message.id, role: "bot", blocks },
     });
     const run = await tx.run.findUnique({
       where: { id: input.runId },

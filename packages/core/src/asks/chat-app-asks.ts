@@ -19,7 +19,14 @@ export function chatAppAskText(block: MessageBlock): string | undefined {
         ...(block.actions ?? []).map((action, index) => `${index + 1}. ${action.label}`),
       ]
     : [];
-  return [block.text.trim(), ...lines, CHAT_APP_ASK_NOTE].filter(Boolean).join("\n");
+  // Koala fork, memoria fase 5: an approval waiting on a pending id can be answered right here.
+  const reply = block.koalaPendingId ? koalaPendingReplyLine(block.koalaPendingId) : undefined;
+  return [block.text.trim(), ...lines, reply ?? CHAT_APP_ASK_NOTE].filter(Boolean).join("\n");
+}
+
+/** How to answer a waiting approval from a chat app or an email: the card's own code. */
+export function koalaPendingReplyLine(pendingId: string): string {
+  return `Per rispondere da qui scrivi «sì ${pendingId}» per approvare o «no ${pendingId}» per negare.`;
 }
 
 /** What a chat app adds to a request to take over the bot's computer screen. */

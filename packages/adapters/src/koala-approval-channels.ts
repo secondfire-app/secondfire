@@ -17,7 +17,11 @@ export type KoalaPendingAnswer =
     };
 
 export async function koalaAnswerPendingApproval(
-  deps: { prisma: PrismaClient; events: ThreadEvents; jobs: JobPublisher },
+  deps: {
+    prisma: PrismaClient;
+    events: Pick<ThreadEvents, "answerRunInput">;
+    jobs: Pick<JobPublisher, "enqueue">;
+  },
   input: {
     pendingId: string;
     /** The person the channel verified: the signed-in user, a checked email sender, a linked phone. */

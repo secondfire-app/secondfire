@@ -91,23 +91,35 @@ export function koalaPersonContext(): KoalaPracticeScope | undefined {
 export async function koalaOpenPendingApprovals(
   tx: Tx,
   input: { runId: string; messageId: string; blocks: readonly MessageBlock[] },
-): Promise<string[]> {
+): Promise<Map<string, string>> {
   const effects = input.blocks
     .filter((block) => block.kind === "ask" && isApprovalAskBlock(block))
     .map((block) => (block as { approvalEffectId?: string }).approvalEffectId)
     .filter((id): id is string => Boolean(id));
-  if (!effects.length) return [];
+  if (!effects.length) return new Map();
   const [run] = await tx.$queryRaw<Array<{ trigger: string }>>`
     SELECT trigger FROM runs WHERE id = ${input.runId}`;
   const expiresMs =
     run && approvalCardExpires(run.trigger) ? UNATTENDED_APPROVAL_EXPIRE_AFTER_MS : null;
-  const ids: string[] = [];
+  const ids = new Map<string, string>();
   for (const effectId of effects) {
     const [row] = await tx.$queryRaw<Array<{ id: string }>>`
       SELECT koala_pending_approval_open(${effectId}, ${input.messageId}, ${expiresMs}::bigint) AS id`;
-    if (row?.id) ids.push(row.id);
+    if (row?.id) ids.set(effectId, row.id);
   }
   return ids;
+}
+
+/** The blocks of a card with each approval's pending id, so a channel can carry it out. */
+export function withKoalaPendingIds(
+  blocks: readonly MessageBlock[],
+  ids: ReadonlyMap<string, string>,
+): MessageBlock[] {
+  return blocks.map((block) =>
+    block.kind === "ask" && block.approvalEffectId && ids.has(block.approvalEffectId)
+      ? { ...block, koalaPendingId: ids.get(block.approvalEffectId) }
+      : block,
+  );
 }
 
 /** True when the action's pending id no longer waits: answered, revoked, or past its time. */

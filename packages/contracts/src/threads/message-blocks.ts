@@ -93,6 +93,14 @@ export const MessageBlock = z.discriminatedUnion("kind", [
     kind: z.literal("ask"),
     text: z.string(),
     approvalEffectId: Id.optional(),
+    /**
+     * Koala fork, memoria fase 5: the pending id of this approval. A chat app or an email that
+     * cannot show the card answers it with «sì <id>» or «no <id>».
+     */
+    koalaPendingId: z
+      .string()
+      .regex(/^kp_[0-9a-f]{32}$/)
+      .optional(),
     /** The server asks for one public HTTP request from an event routine. */
     eventDomainConsent: z.literal(true).optional(),
     outgoingDraft: OutgoingDraft.optional(),
