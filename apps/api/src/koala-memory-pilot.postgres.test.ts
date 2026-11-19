@@ -376,7 +376,11 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
     });
 
     it("3-4. applies the person's correction: the old facts are superseded, not deleted", async () => {
-      beforeCorrection = new Date();
+      // The database's own clock: the facts' dates are written by it, not by this process.
+      [{ now: beforeCorrection }] = await runAsSystem(
+        "pilot: the database's clock",
+        () => db.prisma.$queryRaw<[{ now: Date }]>`SELECT clock_timestamp() AS now`,
+      );
       await new Promise((resolve) => setTimeout(resolve, 20));
       for (const correction of KOALA_PILOT.corrections) {
         const [current] = (
