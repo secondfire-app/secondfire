@@ -84,6 +84,7 @@ export * from "./integrations/integration-provider-settings.js";
 export * from "./integrations/plugin-connectors.js";
 export * from "./integrations/plugin-marketplace.js";
 export * from "./integrations/third-party-connector-emulator.js";
+export * from "./koala-approval-channels.js";
 export { koalaApprovalPreference, koalaDefaultApprovalMode } from "./koala-approval-default.js";
 export * from "./koala-chat-model.js";
 export * from "./koala-check-judge.js";

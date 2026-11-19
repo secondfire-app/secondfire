@@ -121,6 +121,18 @@ async function inTransaction<T>(db: Db, work: (tx: Tx) => Promise<T>): Promise<T
   });
 }
 
+/**
+ * Koala fork, memoria fase 5: an episode written inside a transaction the caller already holds,
+ * such as the one that records a named approval. Returns the new episode's id.
+ */
+export function recordKoalaEpisodeIn(
+  tx: Tx,
+  scope: KoalaPracticeScope,
+  input: KoalaEpisodeInput & { externalEffectId?: string | null },
+): Promise<string> {
+  return insertEpisode(tx, scope, input);
+}
+
 /** A decision, action or outcome a person or an agent records in a practice. */
 export function recordKoalaEpisode(
   db: Db,
