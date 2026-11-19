@@ -214,6 +214,27 @@ Il giudice-modello è predisposto e spento.
 - La misura, 4 casi su PostgreSQL 18.
 - La prova pilota della fase 2 resta verde con il controllo nuovo: 7 casi.
 
+## Migrazioni
+
+Una sola migrazione nuova, `29990121000000_koala_memory_search`, che porta a 409 il totale. Aggiunge:
+
+- la tabella `koala_memory_search_terms` con il suo controllo e la sicurezza per riga;
+- tre indici `italian` sulle tabelle della fase 2.
+
+Non cambia e non cancella righe esistenti. La prova di aggiornamento dalla testa della fase 2 lo verifica riga per riga. Su una tabella grande l'indice si costruisce in qualche istante, durante il quale le scritture su quella tabella aspettano; le tabelle della fase 2 sono nuove e piccole.
+
+Le righe già cifrate ricevono le parole dal comando `content-encryption index-koala-memory`. Prima si lancia l'anteprima in sola lettura (`memoria-fase-3/anteprima.sql`), poi il comando con `--dry-run`, poi senza. Lo lancia chi guida. Il comando scrive solo righe nuove della tabella delle parole.
+
 ## Cose che restano
 
-(Si completa blocco per blocco.)
+- **Ricerca per significato.** Resta spenta. Per decidere servono una misura con impronte vere e un modello vero, e l'approvazione dell'owner del componente o del fornitore. Poi si aggiunge il componente a `KOALA_APPROVED_FINGERPRINT_MODELS`. pgvector non è installato: con impronte vere e molte righe servirebbe una tabella vettoriale, da decidere allora.
+- **Le domande vere.** Le circa 50 domande vere le scrive Jack, nello stesso formato, su un caso vero o inventato insieme all'owner. Le domande tenute da parte possono fare da cancello nelle prove automatiche quando le risposte non dipendono più da un modello finto.
+- **Giudice-modello.** Predisposto e spento. Da accendere solo per ciò che non ha regole, tarato su un campione rivisto da una persona.
+- **Strato «regole dello spazio».** Preparato e spento. Accenderlo è una decisione di chi guida, perché la memoria dello spazio può nominare altri clienti.
+- **Agganci.** La catena si usa da codice e dalle prove. Non c'è ancora uno strumento dell'agente in chat né una chiamata RPC o una schermata che la usino. Va scelto chi la chiama e con quale modello.
+- **Limiti misurati.**
+  - La rilevanza dei conflitti si basa sulle parole: un fatto in conflitto che contiene una parola della domanda può portare la sua nota anche quando non c'entra (q19).
+  - Nella domanda storica i conflitti di allora non si ricostruiscono.
+  - Il riduttore italiano unisce plurali e generi, non le derivazioni («rinnovo» e «rinnovato» restano diversi).
+- **Righe già cifrate.** Restano senza parole finché chi guida non lancia il comando di indicizzazione. Dopo una rotazione delle chiavi i gettoni restano validi: la ricerca calcola una lista per ogni chiave dello spazio.
+- **Conservazione.** Nessuna cancellazione automatica. Il punto in sola lettura della fase 2 (`koalaMemoryRetentionCandidates`) resta quello dove si attaccherà la regola decisa da owner e Jack. Le righe della tabella delle parole vanno cancellate insieme alla riga a cui appartengono, quando quella regola esisterà.
