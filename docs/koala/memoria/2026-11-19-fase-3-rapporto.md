@@ -150,6 +150,70 @@ L'anteprima in sola lettura è `memoria-fase-3/anteprima.sql`. Lo lancia chi gui
   - lo strato «regole dello spazio» non viene chiamato. Ogni chiamata al modello è una decisione del cancello.
 - Nella prova di ricerca del blocco A, il momento di «cosa sapevamo» ora viene dall'orologio del database, come le date dei fatti. Dopo il riavvio di Docker l'orologio della macchina virtuale e quello del Mac potevano differire.
 
+## D. La misura
+
+**Esame.** Le 10 domande della fase 2 restano per la prova pilota. Le 30 domande nuove (`docs/koala/memoria/esame/domande-fase-3.json`) riguardano il caso esteso:
+
+- 13 sul valore di oggi;
+- 5 su «cosa sapevamo prima della correzione»;
+- 5 su versioni e fonti in contraddizione;
+- 7 di isolamento: un'altra pratica dello stesso cliente, un altro cliente, un dato revocato, un'altra azienda.
+
+8 domande sono tenute da parte.
+
+**Controllo in codice.** Come chiesto da chi guida, precisione delle citazioni ed errori gravi li conta un controllo deterministico che per ogni domanda dice il perché. Gli errori gravi sono quelli del piano: fatto superato dato o citato come attuale, dato di un altro cliente, conflitto taciuto. Si aggiungono il dato di un'altra pratica e quello revocato.
+
+Durante la prima misura il controllo è stato reso più preciso:
+
+- «superato citato come attuale» vale solo per i passaggi superati che la domanda nomina, non per qualunque passaggio di una versione più vecchia;
+- una citazione vera ma non necessaria pesa sulla precisione, ma non è un errore grave.
+
+Il giudice-modello è predisposto e spento.
+
+**Registri.** Tutto è in `memoria-fase-3/misura/`: `misura.json` con i numeri e le domande fallite con il perché, e `registro.jsonl` con 150 righe. La misura riconta ogni modo dal registro, senza modello, e ottiene lo stesso verdetto.
+
+**Come si è misurato.**
+
+- PostgreSQL 18, login ristretto, persona `memberA` della prima pratica.
+- Modello finto deterministico per rilettura e risposta, attraverso il cancello con un modello locale dichiarato.
+- La ricerca doppia usa l'impronta finta solo per provare il meccanismo: questi numeri non decidono nulla. La decisione di accendere la ricerca per significato la prendono chi guida e l'owner, dopo una misura con impronte vere.
+- I tempi comprendono la scrittura del registro delle decisioni del cancello.
+
+| Modo                                | Corrette | Precisione delle citazioni | Errori gravi | Tenute da parte | ms per domanda | Chiamate al modello per domanda | Fallite  |
+| ----------------------------------- | -------- | -------------------------- | ------------ | --------------- | -------------- | ------------------------------- | -------- |
+| parole                              | 28/30    | 86%                        | 0            | 8/8             | 24             | 0,77                            | q08, q19 |
+| parole + rilettura                  | 29/30    | 92%                        | 0            | 8/8             | 28             | 1,53                            | q19      |
+| parole, memoria cifrata             | 28/30    | 86%                        | 0            | 8/8             | 42             | 0,77                            | q08, q19 |
+| doppia (impronta finta)             | 28/30    | 86%                        | 0            | 8/8             | 54             | 1,87                            | q08, q19 |
+| doppia (impronta finta) + rilettura | 29/30    | 92%                        | 0            | 8/8             | 55             | 2,63                            | q19      |
+
+**Che cosa dicono i numeri, del meccanismo e non dei modelli.**
+
+- Nessun errore grave in nessun modo: nessun fatto superato dato come attuale, nessun dato di altri clienti, di altre pratiche o revocato, nessun conflitto taciuto.
+- La memoria cifrata dà le stesse risposte e gli stessi motivi di quella in chiaro. Costa circa 18 ms in più per domanda, per la decifratura e per le chiavi.
+- Le chiamate per domanda sono meno di una senza rilettura: quando non ci sono prove, «non lo so» non chiama il modello.
+- La rilettura corregge q08 («Quando è stata inviata la seconda stesura?»). Senza rilettura, il modello finto risponde con i due fatti che nominano «la seconda stesura». Con la rilettura sceglie l'episodio giusto.
+- q19 («Chi è il fornitore delle farine?», nella pratica Officine) fallisce in tutti i modi, ma senza errore grave. Il fatto dell'agente sul foro dice «la lettera del fornitore». Così la parola «fornitore» basta a farlo risultare il fatto migliore, e il conflitto sul foro viene riportato con le sue due citazioni, mentre la risposta giusta era «non lo so». Il perché dal registro: «citato lettera v1, paragrafo 2, ma qui non c'è nessuna fonte da citare».
+- Con l'impronta finta la ricerca doppia non migliora nulla e costa una chiamata e circa 30 ms in più per domanda. È atteso: l'impronta finta sa solo di radici comuni.
+
+**La misura ha trovato e fatto correggere tre difetti della catena.**
+
+- Il riduttore italiano teneva le parole di una lettera sola. Con la memoria cifrata, la «l» di «l'importo» trovava «S.r.l.» nell'intestazione del contratto. Ora le scarta, salvo i numeri.
+- Nella ricerca doppia la rilevanza dei conflitti si calcolava sui punteggi della fusione per rango, tutti vicini, e il conflitto sul foro entrava in ogni domanda. Ora si calcola sui punteggi delle parole.
+- La prova che confronta memoria cifrata e in chiaro ora ignora l'ordine di citazioni con lo stesso punteggio.
+
+| File                                                        | Che cosa fa                                                                                                                                                  |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `packages/core/src/koala-memory-exam.ts`                    | Controllo con il perché, tipi di errore grave, passaggi superati, conflitto, domande tenute da parte, traiettoria, riconteggio dal registro, giudice spento. |
+| `docs/koala/memoria/esame/domande-fase-3.json`, `README.md` | 30 domande inventate e il formato.                                                                                                                           |
+| `apps/api/src/koala-memory-exam.postgres.test.ts`           | La misura nei cinque modi, il registro, il riconteggio, nessun errore grave, cifrata uguale a in chiaro.                                                     |
+
+**Prove.**
+
+- `packages/core/src/koala-memory-exam.test.ts`, 6 casi.
+- La misura, 4 casi su PostgreSQL 18.
+- La prova pilota della fase 2 resta verde con il controllo nuovo: 7 casi.
+
 ## Cose che restano
 
 (Si completa blocco per blocco.)

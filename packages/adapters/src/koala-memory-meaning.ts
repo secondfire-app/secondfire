@@ -119,6 +119,8 @@ export type KoalaPracticeSearchResult = KoalaSearchResult & {
   /** How the list was made: words only, or words and meaning joined by rank fusion. */
   mode: "parole" | "doppia";
   modelCalls: number;
+  /** The words list with its own scores: fused scores cannot be compared with each other. */
+  keyword: KoalaSearchHit[];
 };
 
 /**
@@ -131,9 +133,9 @@ export async function koalaSearchPractice(
   input: KoalaSearchInput,
 ): Promise<KoalaPracticeSearchResult> {
   const words = await searchKoalaPracticeMemory(deps.prisma, actor, input);
-  if (!deps.meaning) return { ...words, mode: "parole", modelCalls: 0 };
+  if (!deps.meaning) return { ...words, mode: "parole", modelCalls: 0, keyword: words.hits };
   const items = await koalaPracticeMemoryItems(deps.prisma, actor, input);
-  if (!items.length) return { ...words, mode: "doppia", modelCalls: 0 };
+  if (!items.length) return { ...words, mode: "doppia", modelCalls: 0, keyword: words.hits };
   const { vectors, calls } = await koalaFingerprints(deps.gateway, actor, deps.meaning, [
     input.query.slice(0, 2_000),
     ...items.map((item) => item.text),
@@ -155,5 +157,5 @@ export async function koalaSearchPractice(
   const fused = koalaFuseRanks([words.hits.map(koalaSearchHitKey), meaningOrder])
     .slice(0, Math.min(input.limit ?? KOALA_SEARCH_LIMITS.hits, 100))
     .map(({ id, score }) => ({ ...byKey.get(id)!, score }) as KoalaSearchHit);
-  return { ...words, hits: fused, mode: "doppia", modelCalls: calls };
+  return { ...words, hits: fused, mode: "doppia", modelCalls: calls, keyword: words.hits };
 }

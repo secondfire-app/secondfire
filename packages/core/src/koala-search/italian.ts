@@ -42,10 +42,14 @@ export function koalaItalianStem(word: string): string {
   return stem;
 }
 
-/** The searchable terms of a text, in order, repeats kept (they count for the score). */
+/**
+ * The searchable terms of a text, in order, repeats kept (they count for the score). Single
+ * letters are left out unless they are digits: the «l» of «l'importo» or of «S.r.l.» would
+ * otherwise join unrelated rows.
+ */
 export function koalaItalianTerms(text: string): string[] {
   return koalaItalianWords(text)
-    .filter((word) => !STOP_WORDS.has(word))
+    .filter((word) => !STOP_WORDS.has(word) && (word.length > 1 || /\p{N}/u.test(word)))
     .map(koalaItalianStem);
 }
 

@@ -37,6 +37,7 @@ describe("koala Italian words", () => {
       "fornitor",
     ]);
     expect(koalaItalianTermSet("mesi mese mesi")).toEqual(["mes"]);
+    expect(koalaItalianTerms("l'importo di S.r.l. al 5%")).toEqual(["import", "5"]);
   });
 });
 

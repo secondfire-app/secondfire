@@ -272,8 +272,9 @@ export async function koalaPracticeEvidence(
   // conflict brings in every side of it, with its sources, whether or not it was found.
   const facts = kept.flatMap((hit) => (hit.kind === "fact" ? [hit.fact] : []));
   // A conflict concerns the question when one of its facts was kept by the rereading, or when
-  // it scores at least half the best fact: a shared word like «contratto» is not enough.
-  const factHits = search.hits.flatMap((hit) => (hit.kind === "fact" ? [hit] : []));
+  // it scores at least half the best fact by words: a shared word like «contratto» is not
+  // enough. Fused ranks are not used here: their scores are all close to each other.
+  const factHits = search.keyword.flatMap((hit) => (hit.kind === "fact" ? [hit] : []));
   const bestFact = Math.max(0, ...factHits.map((hit) => hit.score));
   const concerned = [
     ...(input.reread && deps.model ? facts : []),
