@@ -165,6 +165,26 @@ export class MemoryFiles {
     return paths.sort();
   }
 
+  /** Every sheet with its text, read one at a time like the list; unreadable sheets are left out. */
+  async documents() {
+    const paths = await this.paths();
+    const existing = new Set(paths);
+    const documents: MemorySheetDocument[] = [];
+    for (const path of paths) {
+      try {
+        documents.push(await this.read(path, existing));
+      } catch (error) {
+        if (
+          error instanceof ORPCError &&
+          ["NOT_FOUND", "BAD_REQUEST", "PAYLOAD_TOO_LARGE", "CONFLICT"].includes(error.code)
+        )
+          continue;
+        throw error;
+      }
+    }
+    return documents;
+  }
+
   async list(query = "") {
     const paths = await this.paths();
     const existing = new Set(paths);

@@ -19,6 +19,7 @@ import { integrationsRpc } from "../integrations/integrations-rpc.js";
 import { koalaAccessContract } from "../koala-access-rpc.js";
 import { koalaChatsContract } from "../koala-chats.js";
 import { koalaChecksContract } from "../koala-checks.js";
+import { koalaMemoryKeeperContract } from "../koala-memory-keeper.js";
 import { memoryReceiptsContract } from "../koala-memory-receipts.js";
 import { personCallsContract } from "../koala-person-calls.js";
 import {
@@ -43,6 +44,7 @@ export const appContract = {
   koalaChats: koalaChatsContract,
   koalaChecks: koalaChecksContract,
   memorySheets: memorySheetsContract,
+  memoryKeeper: koalaMemoryKeeperContract,
   memoryReceipts: memoryReceiptsContract,
   practices: practicesContract,
   practiceSources: practiceSourcesContract,

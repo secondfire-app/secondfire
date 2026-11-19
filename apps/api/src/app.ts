@@ -58,6 +58,7 @@ import {
   installedMessaging,
   isMessagingSurfaceEnabled,
   koalaGateway,
+  koalaKeeperModelResolver,
   MeetingCalendarService,
   MeetingService,
   machineCleanupRecords,
@@ -116,6 +117,7 @@ import {
   installAuditEventStore,
   installSecurityEventStore,
   joinedOrganizationIds,
+  listKoalaKeeperSpaces,
   observeThreadChanges,
   parsePositiveInteger,
   pushSessionExpiresAt,
@@ -182,6 +184,7 @@ import { SYSTEM_CONTEXT_PATHS } from "./http/system-context-routes.js";
 import { moveMcpArgsIntoSecrets } from "./integrations/mcp-args-migration.js";
 import { pluginSubmissionRoutes } from "./integrations/plugin-submissions.js";
 import { createAppKoalaChecks } from "./koala-checks.js";
+import { koalaMemoryKeeperSweep } from "./koala-memory-keeper.js";
 import { mountMeetingCalendarHttp } from "./meetings/calendar/calendar-routes.js";
 import { createMeetingAnswers } from "./meetings/meeting-answers.js";
 import { mountMeetingWebhook } from "./meetings/meeting-routes.js";
@@ -785,6 +788,27 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         )
       : undefined;
 
+  // Koala: the memory keeper, as the person who turned it on, through the Gateway only.
+  const keeper = {
+    prisma,
+    memorySheets: env.memorySheets,
+    model: koalaKeeperModelResolver({
+      prisma,
+      runtime: new PiAgentRuntime({ gateway: koalaGateway(prisma) }),
+      resolveConnectedModel: executor.resolveConnectedModel,
+    }),
+  };
+  const stopMemoryKeeper = startHourlySweep(
+    koalaMemoryKeeperSweep({
+      ...keeper,
+      listSpaces: async () =>
+        (await listKoalaKeeperSpaces(prisma)).flatMap((row) =>
+          row.actorUserId ? [row.spaceId] : [],
+        ),
+    }),
+    (error) => getLogger().error("memory keeper sweep failed", error),
+  );
+
   const stopOrganizationDeletions = startHourlySweep(
     finishStalledOrganizationDeletions({
       prisma,
@@ -1313,6 +1337,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         await stopReferralEmails?.();
         await stopHomeRetention?.();
         await stopOrganizationDeletions();
+        await stopMemoryKeeper();
         await reconciler?.stop();
         await oauthTokenUpgrade;
         await mcpArgsMove;

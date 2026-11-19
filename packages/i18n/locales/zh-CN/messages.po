@@ -15984,3 +15984,132 @@ msgstr "放大"
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Zoom out"
 msgstr "缩小"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgid "To review"
+msgstr "待复核"
+
+#: apps/web/src/pages/memory/koala-memory-review-badge.tsx
+msgid "{open} to review"
+msgstr "{open} 项待复核"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgid "Could not save the answer. Try again."
+msgstr "无法保存回答。请重试。"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgid "Proposed rule"
+msgstr "建议的规则"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgid "Proposed rule for {name}"
+msgstr "为 {name} 建议的规则"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgid "Confirm"
+msgstr "确认"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgctxt "Memory keeper review answer"
+msgid "Done"
+msgstr "已处理"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgid "Leave as it is"
+msgstr "保持原样"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgid "Two sheets disagree"
+msgstr "两份文档内容矛盾"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgid "Possibly out of date"
+msgstr "可能已过时"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgid "Sheet without links"
+msgstr "没有关联的文档"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx
+msgid "Rule proposed for an agent"
+msgstr "为智能体建议的规则"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "Memory keeper"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "Look after the memory every night"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "Could not change the memory keeper. Try again."
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "Every night it checks the sheets changed during the day, and all of them on Sunday. It fixes links, missing titles and identical copies on its own, and never deletes anything. For contradictions, outdated statements and sheets without links it asks a person in «To review» on the Memory page."
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "Last run: {when}, <0/>"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "stopped"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "interrupted by an error"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "in progress"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "budget used up"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "stopped after two rounds without improvement"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "goal reached"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "{0, plural, one {# sheet looked at} other {# sheets looked at}}"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "{0, plural, one {# fix made} other {# fixes made}}"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "{0, plural, one {# question asked} other {# questions asked}}"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "{0, plural, one {# broken link left} other {# broken links left}}"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "{0, plural, one {# model call through Koala Gateway} other {# model calls through Koala Gateway}}"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "link rewritten"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "link to a moved sheet"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "title added"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "identical copy marked"
+msgstr ""

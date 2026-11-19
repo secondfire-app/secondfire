@@ -15984,3 +15984,132 @@ msgstr "Avvicina"
 #: apps/web/src/pages/memory/MemoryMap.tsx:
 msgid "Zoom out"
 msgstr "Allontana"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx:
+msgid "To review"
+msgstr "Da rivedere"
+
+#: apps/web/src/pages/memory/koala-memory-review-badge.tsx:
+msgid "{open} to review"
+msgstr "{open} da rivedere"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx:
+msgid "Could not save the answer. Try again."
+msgstr "Non è stato possibile salvare la risposta. Riprova."
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx:
+msgid "Proposed rule"
+msgstr "Regola proposta"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx:
+msgid "Proposed rule for {name}"
+msgstr "Regola proposta per {name}"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx:
+msgid "Confirm"
+msgstr "Conferma"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx:
+msgctxt "Memory keeper review answer"
+msgid "Done"
+msgstr "Fatto"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx:
+msgid "Leave as it is"
+msgstr "Lascia così"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx:
+msgid "Two sheets disagree"
+msgstr "Due fogli non sono d'accordo"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx:
+msgid "Possibly out of date"
+msgstr "Forse non più valido"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx:
+msgid "Sheet without links"
+msgstr "Foglio senza collegamenti"
+
+#: apps/web/src/pages/memory/koala-memory-review.tsx:
+msgid "Rule proposed for an agent"
+msgstr "Regola proposta per un agente"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx:
+msgid "Memory keeper"
+msgstr "Custode della memoria"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx:
+msgid "Look after the memory every night"
+msgstr "Custodisci la memoria ogni notte"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx:
+msgid "Could not change the memory keeper. Try again."
+msgstr "Non è stato possibile cambiare il custode della memoria. Riprova."
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx:
+msgid "Every night it checks the sheets changed during the day, and all of them on Sunday. It fixes links, missing titles and identical copies on its own, and never deletes anything. For contradictions, outdated statements and sheets without links it asks a person in «To review» on the Memory page."
+msgstr "Ogni notte controlla i fogli cambiati durante il giorno, e la domenica tutti. Sistema da solo collegamenti, titoli mancanti e doppioni identici, e non cancella mai nulla. Per contraddizioni, affermazioni scadute e fogli senza collegamenti chiede a una persona in «Da rivedere» nella pagina Memoria."
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx:
+msgid "Last run: {when}, <0/>"
+msgstr "Ultimo giro: {when}, <0/>"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx:
+msgid "stopped"
+msgstr "fermato"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx:
+msgid "interrupted by an error"
+msgstr "interrotto da un errore"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx:
+msgid "in progress"
+msgstr "in corso"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx:
+msgid "budget used up"
+msgstr "budget finito"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx:
+msgid "stopped after two rounds without improvement"
+msgstr "fermo dopo due giri senza miglioramento"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx:
+msgid "goal reached"
+msgstr "obiettivo raggiunto"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx:
+msgid "{0, plural, one {# sheet looked at} other {# sheets looked at}}"
+msgstr "{0, plural, one {# foglio guardato} many {# fogli guardati} other {# fogli guardati}}"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx:
+msgid "{0, plural, one {# fix made} other {# fixes made}}"
+msgstr "{0, plural, one {# correzione fatta} many {# correzioni fatte} other {# correzioni fatte}}"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx:
+msgid "{0, plural, one {# question asked} other {# questions asked}}"
+msgstr "{0, plural, one {# domanda fatta} many {# domande fatte} other {# domande fatte}}"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx:
+msgid "{0, plural, one {# broken link left} other {# broken links left}}"
+msgstr "{0, plural, one {# collegamento rotto lasciato} many {# collegamenti rotti lasciati} other {# collegamenti rotti lasciati}}"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx:
+msgid "{0, plural, one {# model call through Koala Gateway} other {# model calls through Koala Gateway}}"
+msgstr "{0, plural, one {# chiamata al modello attraverso Koala Gateway} many {# chiamate al modello attraverso Koala Gateway} other {# chiamate al modello attraverso Koala Gateway}}"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx:
+msgid "link rewritten"
+msgstr "collegamento riscritto"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx:
+msgid "link to a moved sheet"
+msgstr "collegamento a un foglio spostato"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx:
+msgid "title added"
+msgstr "titolo aggiunto"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx:
+msgid "identical copy marked"
+msgstr "doppione identico segnato"
