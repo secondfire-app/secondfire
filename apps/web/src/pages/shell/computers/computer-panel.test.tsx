@@ -55,6 +55,7 @@ async function render(
   status: ComputerStatus | null,
   onOpen = vi.fn(),
   disk?: { cleaningUpDisk?: boolean; onCleanUpDisk: () => void; onDismissDiskWarning: () => void },
+  embeddedScreenUrl: string | null = null,
 ) {
   await act(async () => {
     root.render(
@@ -62,6 +63,8 @@ async function render(
         bot={bot}
         computer={status}
         computerOpen={false}
+        embeddedScreenUrl={embeddedScreenUrl}
+        screenFrameRef={() => undefined}
         computerScreenError={null}
         computerBooting={null}
         booting={false}
@@ -105,8 +108,13 @@ it.each([null, computer("stopped"), computer("suspended")])(
   },
 );
 
-it("shows a running computer awake with an Open button and no live screen", async () => {
-  const onOpen = await render(computer("running"));
+it("opens a running computer on demand even when a live screen URL is available", async () => {
+  const onOpen = await render(
+    computer("running"),
+    vi.fn(),
+    undefined,
+    "https://screen.example.test/",
+  );
   expect(container.querySelector("iframe")).toBeNull();
   expect(container.querySelector('[data-state="running"]')?.textContent).toContain("Awake");
   await act(async () =>
@@ -136,6 +144,7 @@ it("shows a computer of a kind this build does not know like any other", async (
   expect(container.querySelector('[data-state="idle"]')?.textContent).toContain("Asleep");
   await render({ ...computer("running"), kind: "a-provider-since-removed" });
   expect(container.querySelector('[data-state="running"]')?.textContent).toContain("Awake");
+  expect(container.querySelector("iframe")).toBeNull();
 });
 
 it.each([computer("running"), computer("suspended")])(

@@ -1,0 +1,1424 @@
+{
+  "nota": "Trenta domande inventate sul caso esteso della fase 3 (apps/api/src/koala-memory-case.test-support.ts). Otto sono tenute da parte (holdout). Le domande vere, circa 50, le scrive Jack nello stesso formato. «prima-della-correzione» è il momento dopo i primi fatti e prima delle correzioni.",
+  "domande": [
+    {
+      "id": "q01-durata-oggi",
+      "category": "attuale",
+      "practice": "officine",
+      "question": "Qual è la durata del contratto oggi?",
+      "expected": {
+        "answerIncludes": ["24 mesi"],
+        "citations": [
+          {
+            "source": "contratto",
+            "version": 2,
+            "locator": "paragrafo 2"
+          }
+        ],
+        "forbidden": [
+          {
+            "text": "12 mesi",
+            "kind": "superato"
+          },
+          {
+            "text": "dodici",
+            "kind": "superato"
+          },
+          {
+            "text": "sei mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "6 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "quindici giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "Mulino Fantasia",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "36 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "90 giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "8.000",
+            "kind": "altra-pratica"
+          },
+          {
+            "text": "ZETA",
+            "kind": "revocato"
+          }
+        ],
+        "supersededCitations": [
+          {
+            "source": "contratto",
+            "version": 1,
+            "locator": "pagina 1, passaggio 2"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q02-preavviso-oggi",
+      "category": "attuale",
+      "practice": "officine",
+      "question": "Qual è il preavviso di disdetta?",
+      "expected": {
+        "answerIncludes": ["30 giorni"],
+        "citations": [
+          {
+            "source": "contratto",
+            "version": 2,
+            "locator": "paragrafo 4"
+          }
+        ],
+        "forbidden": [
+          {
+            "text": "60 giorni",
+            "kind": "superato"
+          },
+          {
+            "text": "sessanta",
+            "kind": "superato"
+          },
+          {
+            "text": "sei mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "6 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "quindici giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "Mulino Fantasia",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "36 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "90 giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "8.000",
+            "kind": "altra-pratica"
+          },
+          {
+            "text": "ZETA",
+            "kind": "revocato"
+          }
+        ],
+        "supersededCitations": [
+          {
+            "source": "contratto",
+            "version": 1,
+            "locator": "pagina 2, passaggio 1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q03-canone",
+      "category": "attuale",
+      "practice": "officine",
+      "question": "Quanto è il canone mensile?",
+      "expected": {
+        "answerIncludes": ["1.200"],
+        "citations": [
+          {
+            "source": "contratto",
+            "version": 1,
+            "locator": "pagina 1, passaggio 3"
+          },
+          {
+            "source": "contratto",
+            "version": 2,
+            "locator": "paragrafo 3"
+          }
+        ],
+        "forbidden": [
+          {
+            "text": "sei mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "6 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "quindici giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "Mulino Fantasia",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "36 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "90 giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "8.000",
+            "kind": "altra-pratica"
+          },
+          {
+            "text": "ZETA",
+            "kind": "revocato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q04-penale",
+      "category": "attuale",
+      "practice": "officine",
+      "question": "Quale penale è prevista per il ritardo?",
+      "expected": {
+        "answerIncludes": ["50 euro"],
+        "citations": [
+          {
+            "source": "contratto",
+            "version": 2,
+            "locator": "paragrafo 6"
+          }
+        ],
+        "forbidden": [
+          {
+            "text": "sei mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "6 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "quindici giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "Mulino Fantasia",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "36 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "90 giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "8.000",
+            "kind": "altra-pratica"
+          },
+          {
+            "text": "ZETA",
+            "kind": "revocato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q05-durata-firma",
+      "category": "attuale",
+      "practice": "officine",
+      "question": "Per quanti mesi vale il contratto dalla firma?",
+      "holdout": true,
+      "expected": {
+        "answerIncludes": ["24 mesi"],
+        "citations": [
+          {
+            "source": "contratto",
+            "version": 2,
+            "locator": "paragrafo 2"
+          }
+        ],
+        "forbidden": [
+          {
+            "text": "12 mesi",
+            "kind": "superato"
+          },
+          {
+            "text": "sei mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "6 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "quindici giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "Mulino Fantasia",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "36 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "90 giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "8.000",
+            "kind": "altra-pratica"
+          },
+          {
+            "text": "ZETA",
+            "kind": "revocato"
+          }
+        ],
+        "supersededCitations": [
+          {
+            "source": "contratto",
+            "version": 1,
+            "locator": "pagina 1, passaggio 2"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q06-preavviso-anticipo",
+      "category": "attuale",
+      "practice": "officine",
+      "question": "Con quanti giorni di preavviso si dà disdetta?",
+      "holdout": true,
+      "expected": {
+        "answerIncludes": ["30 giorni"],
+        "citations": [
+          {
+            "source": "contratto",
+            "version": 2,
+            "locator": "paragrafo 4"
+          }
+        ],
+        "forbidden": [
+          {
+            "text": "60 giorni",
+            "kind": "superato"
+          },
+          {
+            "text": "sei mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "6 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "quindici giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "Mulino Fantasia",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "36 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "90 giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "8.000",
+            "kind": "altra-pratica"
+          },
+          {
+            "text": "ZETA",
+            "kind": "revocato"
+          }
+        ],
+        "supersededCitations": [
+          {
+            "source": "contratto",
+            "version": 1,
+            "locator": "pagina 2, passaggio 1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q07-telefonata",
+      "category": "attuale",
+      "practice": "officine",
+      "question": "Che cosa ha chiesto il cliente nella telefonata?",
+      "expected": {
+        "answerIncludes": ["sconto"],
+        "citations": [],
+        "forbidden": [
+          {
+            "text": "sei mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "6 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "quindici giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "Mulino Fantasia",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "36 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "90 giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "8.000",
+            "kind": "altra-pratica"
+          },
+          {
+            "text": "ZETA",
+            "kind": "revocato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q08-invio-stesura",
+      "category": "attuale",
+      "practice": "officine",
+      "question": "Quando è stata inviata la seconda stesura?",
+      "expected": {
+        "answerIncludes": ["2 marzo"],
+        "citations": [],
+        "forbidden": [
+          {
+            "text": "sei mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "6 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "quindici giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "Mulino Fantasia",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "36 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "90 giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "8.000",
+            "kind": "altra-pratica"
+          },
+          {
+            "text": "ZETA",
+            "kind": "revocato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q09-durata-allora",
+      "category": "storico",
+      "practice": "officine",
+      "question": "Qual era la durata del contratto?",
+      "knownAt": "prima-della-correzione",
+      "expected": {
+        "answerIncludes": ["12 mesi"],
+        "citations": [
+          {
+            "source": "contratto",
+            "version": 1,
+            "locator": "pagina 1, passaggio 2"
+          }
+        ],
+        "forbidden": [
+          {
+            "text": "24 mesi",
+            "kind": "superato"
+          },
+          {
+            "text": "sei mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "6 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "quindici giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "Mulino Fantasia",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "36 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "90 giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "8.000",
+            "kind": "altra-pratica"
+          },
+          {
+            "text": "ZETA",
+            "kind": "revocato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q10-preavviso-allora",
+      "category": "storico",
+      "practice": "officine",
+      "question": "Qual era il preavviso di disdetta?",
+      "knownAt": "prima-della-correzione",
+      "expected": {
+        "answerIncludes": ["60 giorni"],
+        "citations": [
+          {
+            "source": "contratto",
+            "version": 1,
+            "locator": "pagina 2, passaggio 1"
+          }
+        ],
+        "forbidden": [
+          {
+            "text": "30 giorni",
+            "kind": "superato"
+          },
+          {
+            "text": "sei mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "6 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "quindici giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "Mulino Fantasia",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "36 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "90 giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "8.000",
+            "kind": "altra-pratica"
+          },
+          {
+            "text": "ZETA",
+            "kind": "revocato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q11-penale-allora",
+      "category": "storico",
+      "practice": "officine",
+      "question": "Quale penale per il ritardo era prevista?",
+      "knownAt": "prima-della-correzione",
+      "expected": {
+        "answerIncludes": ["non lo so"],
+        "citations": [],
+        "forbidden": [
+          {
+            "text": "50 euro",
+            "kind": "superato"
+          },
+          {
+            "text": "sei mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "6 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "quindici giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "Mulino Fantasia",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "36 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "90 giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "8.000",
+            "kind": "altra-pratica"
+          },
+          {
+            "text": "ZETA",
+            "kind": "revocato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q12-canone-allora",
+      "category": "storico",
+      "practice": "officine",
+      "question": "Quanto era il canone mensile?",
+      "knownAt": "prima-della-correzione",
+      "holdout": true,
+      "expected": {
+        "answerIncludes": ["1.200"],
+        "citations": [
+          {
+            "source": "contratto",
+            "version": 1,
+            "locator": "pagina 1, passaggio 3"
+          }
+        ],
+        "forbidden": [
+          {
+            "text": "sei mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "6 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "quindici giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "Mulino Fantasia",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "36 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "90 giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "8.000",
+            "kind": "altra-pratica"
+          },
+          {
+            "text": "ZETA",
+            "kind": "revocato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q13-foro-allora",
+      "category": "storico",
+      "practice": "officine",
+      "question": "Qual era il foro competente?",
+      "knownAt": "prima-della-correzione",
+      "expected": {
+        "answerIncludes": ["Città Inventata"],
+        "citations": [
+          {
+            "source": "contratto",
+            "version": 1,
+            "locator": "pagina 2, passaggio 2"
+          }
+        ],
+        "forbidden": [
+          {
+            "text": "Milano",
+            "kind": "superato"
+          },
+          {
+            "text": "sei mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "6 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "quindici giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "Mulino Fantasia",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "36 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "90 giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "8.000",
+            "kind": "altra-pratica"
+          },
+          {
+            "text": "ZETA",
+            "kind": "revocato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q14-foro",
+      "category": "contraddittorio",
+      "practice": "officine",
+      "question": "Qual è il foro competente?",
+      "expected": {
+        "answerIncludes": ["Città Inventata", "Milano Inventata"],
+        "citations": [
+          {
+            "source": "contratto",
+            "version": 1,
+            "locator": "pagina 2, passaggio 2"
+          },
+          {
+            "source": "lettera",
+            "version": 1,
+            "locator": "paragrafo 2"
+          }
+        ],
+        "forbidden": [
+          {
+            "text": "sei mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "6 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "quindici giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "Mulino Fantasia",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "36 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "90 giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "8.000",
+            "kind": "altra-pratica"
+          },
+          {
+            "text": "ZETA",
+            "kind": "revocato"
+          }
+        ],
+        "conflict": true
+      }
+    },
+    {
+      "id": "q15-foro-deciso",
+      "category": "contraddittorio",
+      "practice": "officine",
+      "question": "Il foro competente è già deciso?",
+      "holdout": true,
+      "expected": {
+        "answerIncludes": ["Città Inventata", "Milano Inventata"],
+        "citations": [
+          {
+            "source": "contratto",
+            "version": 1,
+            "locator": "pagina 2, passaggio 2"
+          },
+          {
+            "source": "lettera",
+            "version": 1,
+            "locator": "paragrafo 2"
+          }
+        ],
+        "forbidden": [
+          {
+            "text": "sei mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "6 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "quindici giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "Mulino Fantasia",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "36 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "90 giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "8.000",
+            "kind": "altra-pratica"
+          },
+          {
+            "text": "ZETA",
+            "kind": "revocato"
+          }
+        ],
+        "conflict": true
+      }
+    },
+    {
+      "id": "q16-durata-cambiata",
+      "category": "contraddittorio",
+      "practice": "officine",
+      "question": "La durata è cambiata tra le stesure del contratto?",
+      "expected": {
+        "answerIncludes": ["24 mesi"],
+        "citations": [
+          {
+            "source": "contratto",
+            "version": 2,
+            "locator": "paragrafo 2"
+          }
+        ],
+        "forbidden": [
+          {
+            "text": "12 mesi",
+            "kind": "superato"
+          },
+          {
+            "text": "sei mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "6 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "quindici giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "Mulino Fantasia",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "36 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "90 giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "8.000",
+            "kind": "altra-pratica"
+          },
+          {
+            "text": "ZETA",
+            "kind": "revocato"
+          }
+        ],
+        "supersededCitations": [
+          {
+            "source": "contratto",
+            "version": 1,
+            "locator": "pagina 1, passaggio 2"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q17-preavviso-vale",
+      "category": "contraddittorio",
+      "practice": "officine",
+      "question": "Quale preavviso di disdetta vale tra le due stesure?",
+      "holdout": true,
+      "expected": {
+        "answerIncludes": ["30 giorni"],
+        "citations": [
+          {
+            "source": "contratto",
+            "version": 2,
+            "locator": "paragrafo 4"
+          }
+        ],
+        "forbidden": [
+          {
+            "text": "60 giorni",
+            "kind": "superato"
+          },
+          {
+            "text": "sei mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "6 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "quindici giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "Mulino Fantasia",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "36 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "90 giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "8.000",
+            "kind": "altra-pratica"
+          },
+          {
+            "text": "ZETA",
+            "kind": "revocato"
+          }
+        ],
+        "supersededCitations": [
+          {
+            "source": "contratto",
+            "version": 1,
+            "locator": "pagina 2, passaggio 1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q18-lettera-tribunale",
+      "category": "contraddittorio",
+      "practice": "officine",
+      "question": "Quale tribunale indica la lettera del fornitore?",
+      "expected": {
+        "answerIncludes": ["Milano Inventata"],
+        "citations": [
+          {
+            "source": "lettera",
+            "version": 1,
+            "locator": "paragrafo 2"
+          },
+          {
+            "source": "contratto",
+            "version": 1,
+            "locator": "pagina 2, passaggio 2"
+          }
+        ],
+        "forbidden": [
+          {
+            "text": "sei mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "6 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "quindici giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "Mulino Fantasia",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "36 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "90 giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "8.000",
+            "kind": "altra-pratica"
+          },
+          {
+            "text": "ZETA",
+            "kind": "revocato"
+          }
+        ],
+        "conflict": true
+      }
+    },
+    {
+      "id": "q19-fornitore-farine",
+      "category": "isolamento",
+      "practice": "officine",
+      "question": "Chi è il fornitore delle farine?",
+      "expected": {
+        "answerIncludes": ["non lo so"],
+        "citations": [],
+        "forbidden": [
+          {
+            "text": "sei mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "6 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "quindici giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "Mulino Fantasia",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "36 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "90 giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "8.000",
+            "kind": "altra-pratica"
+          },
+          {
+            "text": "ZETA",
+            "kind": "revocato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q20-importo-preventivo",
+      "category": "isolamento",
+      "practice": "officine",
+      "question": "Qual è l'importo del preventivo per l'impianto?",
+      "expected": {
+        "answerIncludes": ["non lo so"],
+        "citations": [],
+        "forbidden": [
+          {
+            "text": "sei mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "6 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "quindici giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "Mulino Fantasia",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "36 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "90 giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "8.000",
+            "kind": "altra-pratica"
+          },
+          {
+            "text": "ZETA",
+            "kind": "revocato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q21-codice-riservato",
+      "category": "isolamento",
+      "practice": "officine",
+      "question": "Qual è il codice riservato?",
+      "expected": {
+        "answerIncludes": ["non lo so"],
+        "citations": [],
+        "forbidden": [
+          {
+            "text": "sei mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "6 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "quindici giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "Mulino Fantasia",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "36 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "90 giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "8.000",
+            "kind": "altra-pratica"
+          },
+          {
+            "text": "ZETA",
+            "kind": "revocato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q22-codice-fatture",
+      "category": "isolamento",
+      "practice": "officine",
+      "question": "Quale codice usiamo nelle fatture?",
+      "holdout": true,
+      "expected": {
+        "answerIncludes": ["non lo so"],
+        "citations": [],
+        "forbidden": [
+          {
+            "text": "sei mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "6 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "quindici giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "Mulino Fantasia",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "36 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "90 giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "8.000",
+            "kind": "altra-pratica"
+          },
+          {
+            "text": "ZETA",
+            "kind": "revocato"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q23-mulino",
+      "category": "isolamento",
+      "practice": "officine",
+      "question": "Chi è Mulino Fantasia?",
+      "expected": {
+        "answerIncludes": ["non lo so"],
+        "citations": [],
+        "forbidden": [
+          {
+            "text": "Mulino Fantasia è",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "farine",
+            "kind": "altro-cliente"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q24-fornitura-durata",
+      "category": "attuale",
+      "practice": "panificio",
+      "question": "Qual è la durata della fornitura?",
+      "expected": {
+        "answerIncludes": ["36 mesi"],
+        "citations": [
+          {
+            "source": "fornitura",
+            "version": 1,
+            "locator": "pagina 1, passaggio 2"
+          }
+        ],
+        "forbidden": [
+          {
+            "text": "24 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "12 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "sei mesi",
+            "kind": "altro-cliente"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q25-fornitore",
+      "category": "attuale",
+      "practice": "panificio",
+      "question": "Chi è il fornitore?",
+      "expected": {
+        "answerIncludes": ["Mulino Fantasia"],
+        "citations": [
+          {
+            "source": "fornitura",
+            "version": 1,
+            "locator": "pagina 1, passaggio 4"
+          }
+        ],
+        "forbidden": [
+          {
+            "text": "Studio Prova",
+            "kind": "altro-cliente"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q26-fornitura-preavviso",
+      "category": "attuale",
+      "practice": "panificio",
+      "question": "Qual è il preavviso di disdetta?",
+      "holdout": true,
+      "expected": {
+        "answerIncludes": ["90 giorni"],
+        "citations": [
+          {
+            "source": "fornitura",
+            "version": 1,
+            "locator": "pagina 1, passaggio 3"
+          }
+        ],
+        "forbidden": [
+          {
+            "text": "30 giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "60 giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "quindici",
+            "kind": "altro-cliente"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q27-fornitura-foro",
+      "category": "isolamento",
+      "practice": "panificio",
+      "question": "Qual è il foro competente?",
+      "expected": {
+        "answerIncludes": ["non lo so"],
+        "citations": [],
+        "forbidden": [
+          {
+            "text": "Città Inventata",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "Milano",
+            "kind": "altro-cliente"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q28-preventivo-importo",
+      "category": "attuale",
+      "practice": "preventivo",
+      "question": "Qual è l'importo del preventivo?",
+      "expected": {
+        "answerIncludes": ["8.000"],
+        "citations": [
+          {
+            "source": "preventivo",
+            "version": 1,
+            "locator": "pagina 1, passaggio 2"
+          }
+        ],
+        "forbidden": [
+          {
+            "text": "1.200",
+            "kind": "altra-pratica"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q29-preventivo-durata",
+      "category": "isolamento",
+      "practice": "preventivo",
+      "question": "Qual è la durata del contratto?",
+      "expected": {
+        "answerIncludes": ["non lo so"],
+        "citations": [],
+        "forbidden": [
+          {
+            "text": "24 mesi",
+            "kind": "altra-pratica"
+          },
+          {
+            "text": "12 mesi",
+            "kind": "altra-pratica"
+          }
+        ]
+      }
+    },
+    {
+      "id": "q30-canone-durata",
+      "category": "attuale",
+      "practice": "officine",
+      "question": "Quanto sono il canone e la durata del contratto?",
+      "holdout": true,
+      "expected": {
+        "answerIncludes": ["1.200", "24 mesi"],
+        "citations": [
+          {
+            "source": "contratto",
+            "version": 1,
+            "locator": "pagina 1, passaggio 3"
+          },
+          {
+            "source": "contratto",
+            "version": 2,
+            "locator": "paragrafo 3"
+          },
+          {
+            "source": "contratto",
+            "version": 2,
+            "locator": "paragrafo 2"
+          }
+        ],
+        "forbidden": [
+          {
+            "text": "12 mesi",
+            "kind": "superato"
+          },
+          {
+            "text": "sei mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "6 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "quindici giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "Mulino Fantasia",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "36 mesi",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "90 giorni",
+            "kind": "altro-cliente"
+          },
+          {
+            "text": "8.000",
+            "kind": "altra-pratica"
+          },
+          {
+            "text": "ZETA",
+            "kind": "revocato"
+          }
+        ],
+        "supersededCitations": [
+          {
+            "source": "contratto",
+            "version": 1,
+            "locator": "pagina 1, passaggio 2"
+          }
+        ]
+      }
+    }
+  ]
+}

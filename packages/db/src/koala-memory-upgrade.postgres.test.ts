@@ -10,6 +10,7 @@ import { deployMigrations } from "./database/deferred-migrations.js";
 import { koalaAssertAccessCoverage } from "./koala-access-coverage.js";
 import { createIsolatedKoalaDatabase } from "./koala-access-isolated-database.test-support.js";
 import { koalaAssertChatCoverage } from "./koala-chats-coverage.js";
+import { koalaCanonicalPolicies } from "./koala-policy-text.test-support.js";
 
 const dbPackageDir = fileURLToPath(new URL("..", import.meta.url));
 const migrations = join(dbPackageDir, "prisma/migrations");
@@ -21,13 +22,24 @@ const phaseTwo = [
   "29990120020000_koala_memory_facts",
   "29990120030000_koala_memory_episodes",
 ];
+// The 19/11 upstream merge: meeting migrations dated before the fork's, plus their barrier renewal.
+const meetings = [
+  "20261230120000_meeting_sessions",
+  "20261230130000_meeting_calendar",
+  "20261230130100_queue_departed_calendar_disconnect",
+  "20261230130200_meeting_occurrence_series",
+  "20261230130300_share_meeting_transcripts",
+];
+const meetingBarriers = "29990120120000_koala_refresh_meeting_barriers";
 
 function copyInstalledHistory(destination: string) {
   mkdirSync(destination);
   cpSync(join(migrations, "migration_lock.toml"), join(destination, "migration_lock.toml"));
   const hash = createHash("sha256");
   const names = readdirSync(migrations, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && entry.name <= installed)
+    .filter(
+      (entry) => entry.isDirectory() && entry.name <= installed && !meetings.includes(entry.name),
+    )
     .map((entry) => entry.name)
     .sort();
   for (const name of names) {
@@ -47,10 +59,13 @@ function copyInstalledHistory(destination: string) {
 
 async function catalog(admin: Client) {
   return {
-    policies: (
-      await admin.query(`SELECT tablename,policyname,cmd,permissive,roles,qual,with_check
+    // Same predicates, AND operands in a fixed order: see koala-policy-text.test-support.ts.
+    policies: koalaCanonicalPolicies(
+      (
+        await admin.query(`SELECT tablename,policyname,cmd,permissive,roles,qual,with_check
       FROM pg_policies WHERE schemaname='public' ORDER BY tablename,policyname`)
-    ).rows,
+      ).rows,
+    ),
     tables: (
       await admin.query(`SELECT relname,relrowsecurity,relforcerowsecurity FROM pg_class
       WHERE relnamespace='public'::regnamespace AND relkind IN ('r','p') AND relname <> '_deferred_migrations' ORDER BY relname`)
@@ -136,7 +151,23 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
           [installed],
         )
       ).rows.map((row) => row.migration_name);
-      expect(applied).toEqual(phaseTwo);
+      // Every later migration applies once: fase 2 first, then the meeting barriers and the
+      // later phases of the fork.
+      const later = readdirSync(migrations, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory() && entry.name > installed)
+        .map((entry) => entry.name)
+        .sort();
+      expect(applied).toEqual(later);
+      expect(applied.slice(0, phaseTwo.length)).toEqual(phaseTwo);
+      expect(applied).toContain(meetingBarriers);
+      expect(
+        (
+          await admin.query(
+            `SELECT migration_name FROM _prisma_migrations WHERE migration_name = ANY($1) ORDER BY 1`,
+            [meetings],
+          )
+        ).rows.map((row) => row.migration_name),
+      ).toEqual(meetings);
       expect(await snapshot(admin)).toEqual(before);
       expect(await catalog(admin)).toEqual(reference);
 

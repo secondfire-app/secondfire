@@ -64,8 +64,6 @@ describe("right panel preferences", () => {
     expect(key).toBe("rakazo:right-panel-state:user-a:space-a:bot:bot-a");
     writeRightPanelState(key, "settings");
     writeRightPanelState(key, "create-group");
-    // An import is not reopened after a reload either.
-    writeRightPanelState(key, "import-agent");
     expect(readRightPanelState(key)).toEqual({ panel: "settings" });
   });
 });

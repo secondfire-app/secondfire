@@ -100,4 +100,18 @@ export const IT_MESSAGES: Record<string, string> = {
     "{inviter} ti invita nello spazio {space} su Koala Manager.",
   "Join {space}": "Entra in {space}",
   "This invitation expires in 7 days.": "Questo invito scade tra 7 giorni.",
+  "Connect a model to start using Rakazo": "Collega un modello per iniziare a usare Rakazo",
+  "Your Rakazo plan has started, but your bots can't reply until a model is connected.":
+    "Il tuo piano Rakazo è attivo, ma gli agenti possono rispondere solo dopo aver collegato un modello.",
+  "Sign in with your {subscriptions} subscription, or paste an API key.":
+    "Accedi con il tuo abbonamento {subscriptions} oppure incolla una chiave API.",
+  "Connect a model": "Collega un modello",
+  "Bring your old assistant to Rakazo": "Porta il tuo assistente in Rakazo",
+  "Already set up an assistant in {assistants}? Rakazo can bring over its instructions, memory, skills and routines as a new bot, so you don't start again.":
+    "Hai già un assistente in {assistants}? Rakazo può importare le sue istruzioni, la memoria, le capacità e le attività programmate in un nuovo agente, senza ricominciare da capo.",
+  "It works for any other assistant too: send it one prompt and paste its reply.":
+    "Funziona anche con altri assistenti: invia la richiesta guidata e incolla la risposta.",
+  "Import an agent": "Importa un agente",
+  "Your agents in Rakazo can reply once you connect a model.":
+    "I tuoi agenti in Rakazo possono rispondere dopo che hai collegato un modello.",
 };

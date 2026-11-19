@@ -196,15 +196,21 @@ export async function readFileFromTool(
   sandbox: SandboxProvider,
   workspace: RunWorkspace,
   args: Record<string, unknown>,
+  readStoppedFile?: (storedPath: string, maxBytes: number) => Promise<Uint8Array | undefined>,
 ) {
   const { runSecrets, computerMode, botId } = workspace;
   const filePath = String(args.path ?? "");
   const storedPath = resolveBotWorkspacePath(computerMode, botId, filePath);
   let bytes: Uint8Array;
   try {
-    bytes = await koalaUseReadFile(sandbox, workspace, filePath, {
-      maxBytes: READ_FILE_MAX_BYTES,
-    });
+    bytes =
+      // Koala chat files require the provenance and canonical-path checks on the live computer.
+      (!workspace.prisma || !workspace.context.runId
+        ? await readStoppedFile?.(storedPath, READ_FILE_MAX_BYTES)
+        : undefined) ??
+      (await koalaUseReadFile(sandbox, workspace, filePath, {
+        maxBytes: READ_FILE_MAX_BYTES,
+      }));
   } catch (error) {
     if (error instanceof SandboxFileTooLargeError) {
       return { error: fileTooLarge(computerMode, botId, storedPath), path: filePath };

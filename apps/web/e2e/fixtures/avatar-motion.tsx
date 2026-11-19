@@ -57,6 +57,16 @@ createRoot(document.getElementById("root")!).render(
       />
       <span>Idle shape</span>
     </div>
+    <div className="avatar-example">
+      <BotAvatar
+        color="#8B5CF6::shape_2"
+        identity="working-shape"
+        size={120}
+        status="running"
+        className="avatar-shape-working"
+      />
+      <span>Working shape</span>
+    </div>
     <OrganicExample />
   </>,
 );

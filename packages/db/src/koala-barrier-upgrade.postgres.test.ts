@@ -10,6 +10,7 @@ import { deployMigrations } from "./database/deferred-migrations.js";
 import { koalaAssertAccessCoverage } from "./koala-access-coverage.js";
 import { createIsolatedKoalaDatabase } from "./koala-access-isolated-database.test-support.js";
 import { koalaAssertChatCoverage } from "./koala-chats-coverage.js";
+import { koalaCanonicalPolicies } from "./koala-policy-text.test-support.js";
 
 const dbPackageDir = fileURLToPath(new URL("..", import.meta.url));
 const migrations = join(dbPackageDir, "prisma/migrations");
@@ -35,7 +36,9 @@ function copyHistory(destination: string, beforeMerge: boolean) {
     .filter((name) =>
       name.startsWith("2999")
         ? name <= lastFork
-        : name <= lastOfficial && !(beforeMerge && backdated.has(name)),
+        : name <= lastOfficial &&
+          name !== "20261230120000_meeting_sessions" &&
+          !(beforeMerge && backdated.has(name)),
     )
     .sort();
   for (const name of names) {
@@ -56,10 +59,13 @@ function copyHistory(destination: string, beforeMerge: boolean) {
 
 async function catalog(admin: Client) {
   return {
-    policies: (
-      await admin.query(`SELECT tablename,policyname,cmd,permissive,roles,qual,with_check
+    // Same predicates, AND operands in a fixed order: see koala-policy-text.test-support.ts.
+    policies: koalaCanonicalPolicies(
+      (
+        await admin.query(`SELECT tablename,policyname,cmd,permissive,roles,qual,with_check
       FROM pg_policies WHERE schemaname='public' ORDER BY tablename,policyname`)
-    ).rows,
+      ).rows,
+    ),
     tables: (
       await admin.query(`SELECT relname,relrowsecurity,relforcerowsecurity FROM pg_class
       WHERE relnamespace='public'::regnamespace AND relkind IN ('r','p') AND relname <> '_deferred_migrations' ORDER BY relname`)

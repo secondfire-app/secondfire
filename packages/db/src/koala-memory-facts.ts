@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import type { PrismaClient } from "./database/client.js";
 import { Prisma as Sql } from "./database/client.js";
 import { koalaText } from "./encryption/koala-text.js";
+import { koalaFactSearchText, koalaIndexMemoryWords } from "./koala-memory-words.js";
 import type { KoalaPracticeScope } from "./koala-practices.js";
 import { KoalaPracticeError } from "./koala-practices.js";
 import type { KoalaCitation } from "./koala-sources.js";
@@ -253,6 +254,9 @@ async function insertFact(
       ${input.supersedesId ?? null}, ${input.subject}, ${await fields.seal("statement", statement)},
       ${value === null ? null : await fields.seal("value", value)}, ${value === null ? null : koalaFactValueKey(value)},
       ${input.validFrom ?? null}, ${input.validTo ?? null}, ${input.origin}, ${status})`;
+  await koalaIndexMemoryWords(tx, scope.spaceId, input.practiceId, [
+    { kind: "fact", id, text: koalaFactSearchText({ subject: input.subject, statement, value }) },
+  ]);
   // The practice's client is written by the database from the practice itself.
   await linkKoalaMemory(tx, scope, input.practiceId, { kind: "fact", id }, input);
   return id;
@@ -416,6 +420,20 @@ export async function koalaFactsKnownAt(
           : Sql.empty
       }
     ORDER BY f.subject, f."activatedAt"`;
+  return openFacts(db, scope, rows);
+}
+
+/** Facts of a practice that meet `where` (on `f`), for the search chain of memoria fase 3. */
+export async function koalaPracticeFactsWhere(
+  db: Tx,
+  scope: KoalaPracticeScope,
+  practiceId: string,
+  where: Sql.Sql,
+  limit = 200,
+): Promise<KoalaFactView[]> {
+  const rows = await db.$queryRaw<FactRow[]>`${FACT_SELECT}
+    WHERE f."spaceId" = ${scope.spaceId} AND f."practiceId" = ${practiceId} AND ${where}
+    ORDER BY f.subject, f.version LIMIT ${limit}`;
   return openFacts(db, scope, rows);
 }
 
