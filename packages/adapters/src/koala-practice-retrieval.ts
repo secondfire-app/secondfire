@@ -409,6 +409,8 @@ export async function koalaAnswerFromEvidence(
   deps: KoalaRetrievalDeps,
   actor: KoalaRetrievalActor,
   pack: KoalaEvidencePack,
+  /** Koala fork, memoria fase 5: the confirmed lessons the answer follows (koalaActiveLessons). */
+  options: { lessons?: readonly string[] } = {},
 ): Promise<KoalaEvidenceAnswer> {
   const notes = pack.conflicts.map(koalaConflictNote);
   const empty = !pack.facts.length && !pack.passages.length && !pack.episodes.length;
@@ -436,6 +438,7 @@ export async function koalaAnswerFromEvidence(
       values: conflict.facts.map((fact) => fact.value ?? fact.statement),
     })),
     citable: pack.citations,
+    ...(options.lessons?.length ? { lessons: options.lessons } : {}),
   });
   const reply = await ask(deps, actor, KOALA_EVIDENCE_ANSWER_PURPOSE, {
     system: KOALA_EVIDENCE_ANSWER_SYSTEM,
