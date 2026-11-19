@@ -72,6 +72,7 @@ import { SpaceRpcProvider } from "../lib/query/space-rpc";
 import { errorText } from "../lib/query/user-error";
 import { routineNeedsOneShotArm } from "../lib/routines/routine-draft";
 import * as Away from "./away-summary/ShellAwaySummary";
+import { KoalaCollaboration, useKoalaCollaborationRoute } from "./collaboration/KoalaCollaboration";
 import { ConsultantCompany, useConsultantRoute } from "./consultant/ConsultantCompany";
 import { memoryReceiptPageProps } from "./memory/koala-memory-receipt-data";
 import { MemoryRoutePage as MemoryPage } from "./memory/koala-memory-route";
@@ -157,7 +158,9 @@ export function ShellPage({ memory = false, awaySummary = false }: Away.ShellRou
 function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRoute>) {
   const consultantRoute = useConsultantRoute();
   const practicesRoute = useKoalaPracticesRoute();
-  const memory = memoryRoute || awaySummary || consultantRoute || practicesRoute;
+  const collaborationRoute = useKoalaCollaborationRoute();
+  const memory =
+    memoryRoute || awaySummary || consultantRoute || practicesRoute || collaborationRoute;
   const { t } = useLingui();
   const routeParams = useParams();
   const lastChatParams = useRef(routeParams);
@@ -1144,6 +1147,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
             <Away.ShellAwaySummary card {...{ navigate, setMobileSidebarOpen }} />
             <ConsultantCompany card {...{ navigate, setMobileSidebarOpen }} />
             <KoalaPractices card {...{ navigate, setMobileSidebarOpen }} />
+            <KoalaCollaboration card {...{ navigate, setMobileSidebarOpen }} />
           </>
         }
         isMobile={isMobileSidebar}
@@ -1257,6 +1261,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
         <Away.ShellAwaySummary {...{ navigate, botId, groupId, setMobileSidebarOpen }} />
         <ConsultantCompany {...{ navigate, setMobileSidebarOpen }} />
         <KoalaPractices {...{ navigate, setMobileSidebarOpen }} />
+        <KoalaCollaboration {...{ navigate, setMobileSidebarOpen }} />
         {/* The header floats so the transcript scrolls under its buttons. */}
         <div
           ref={chatColumnRef}

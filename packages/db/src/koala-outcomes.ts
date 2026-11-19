@@ -155,7 +155,7 @@ export function listKoalaWorkEvents(
     WHERE "spaceId" = ${scope.spaceId}
       AND (${filter.category ?? null}::text IS NULL OR category = ${filter.category ?? null})
       AND (${filter.subjectId ?? null}::text IS NULL OR "subjectId" = ${filter.subjectId ?? null})
-    ORDER BY "at", id LIMIT ${limit}`;
+    ORDER BY "at" DESC, id DESC LIMIT ${limit}`;
 }
 
 const subjectWords = (subject: string) => subject.replace(/[._-]+/g, " ").trim();

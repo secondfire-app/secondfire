@@ -15984,3 +15984,420 @@ msgstr "Acercar"
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Zoom out"
 msgstr "Alejar"
+
+#. placeholder {0}: request.agent.name
+#. placeholder {1}: request.kind
+#. placeholder {2}: when(request.createdAt)
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "{0} asks to use {1}, {2}"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "{label}, {count} waiting"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "a citation"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "a client's name"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "a date"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "a person"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "a person's name"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "a phone number"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "a practice's title"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "a source's title"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "a tax code"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "a value from a practice"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "a VAT number"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "a web address"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Already there"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "an agent"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "an amount"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "an email address"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "an IBAN"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Approval asked"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Approval revoked"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Approval used"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Approved at installation"
+msgstr ""
+
+#. placeholder {0}: version.approverName
+#. placeholder {1}: when(version.decidedAt ?? version.createdAt)
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Approved by {0}, {1}"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Approved, not sent yet"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "Approved: it can be sent now."
+msgstr ""
+
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "Approved: the work resumes where it paused."
+msgstr ""
+
+#. placeholder {0}: request.kind
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Asks to use {0}"
+msgstr ""
+
+#. placeholder {0}: version.version
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "Back to v{0}: it is the active version now."
+msgstr ""
+
+#. placeholder {0}: versionLabel(active)
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Change of {0}"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Confirm"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "Could not load the versions."
+msgstr ""
+
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "Could not load this list."
+msgstr ""
+
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "Denied: the work resumes without that action."
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Differences between the versions"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Document approved"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Document for the client"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Document proposed"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Document rejected"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Document sent"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Email with an attachment"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Email with attachment sent"
+msgstr ""
+
+#. placeholder {0}: when(request.expiresAt)
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Ends {0}"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Event log"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Exam question added"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Fact active"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Fact confirmed"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Fact rejected"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Fact revoked"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "For every agent"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "From «Correct and remember»"
+msgstr ""
+
+#. placeholder {0}: request.id
+#. placeholder {1}: request.id
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "From email or WhatsApp, reply «sì {0}» or «no {1}»."
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Go back to this version"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Hide versions"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Important outcomes"
+msgstr ""
+
+#. placeholder {0}: privacy(lesson.privacyReasons)
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "It carries {0}: it cannot hold for everyone."
+msgstr ""
+
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "It did not go through. Try again."
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "It did not pass the exam."
+msgstr ""
+
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "Lesson confirmed."
+msgstr ""
+
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "Lesson rejected."
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Lessons"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Loop resumed"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Loop started"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Loop: budget spent"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Loop: goal reached"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Loop: no improvement"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "New procedure"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "No important outcome to approve."
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "No lesson proposed yet."
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "No procedure change is waiting."
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "No request is waiting for your answer."
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Nothing recorded yet."
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Only for its practice"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Outcomes"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Practice"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "Procedure approved: it is the active version now."
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Procedures"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "Proposal rejected."
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Proposed"
+msgstr ""
+
+#. placeholder {0}: version.byName
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Proposed by {0}"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Proposed by a person"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Proposed by an agent"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Proposed procedures"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "Rejected: it will not be sent."
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Removal"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Removed"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Replaced"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Request expired"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Requests waiting for you"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "The lesson stays proposed."
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "The owner or an administrator decides."
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "The procedure would be removed. Its versions stay in the history."
+msgstr ""
+
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "This request no longer waits for an answer."
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "To approve"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/KoalaCollaboration.tsx:
+msgid "What waits for a person: requests from the agents, changes to procedures, lessons and outcomes for clients. Every decision keeps your name, the time and where you answered."
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Work done"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Work failed"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Work queued"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Work started"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Work stopped"
+msgstr ""
+
+#: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
+msgid "Work waiting for an answer"
+msgstr ""

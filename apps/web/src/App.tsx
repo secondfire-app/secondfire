@@ -323,6 +323,7 @@ function SessionApp() {
                 ) : null}
                 <Route path="/app/consultant" element={<ShellPage />} />
                 <Route path="/app/practices" element={<ShellPage />} />
+                <Route path="/app/approvals" element={<ShellPage />} />
                 <Route path="/app/away" element={<ShellPage awaySummary />} />
                 <Route path="/app/g/:groupId" element={<ShellPage />} />
                 <Route path="/app/:botId" element={<ShellPage />} />
