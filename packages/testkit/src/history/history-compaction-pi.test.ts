@@ -4,7 +4,7 @@ import type { PrismaClient } from "@rakazo/db";
 import { withKoalaFullAccessFixture } from "@rakazo/db/koala-access-test-support";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { compactHistory } from "../../../adapters/src/runtime/context/history-compaction.js";
-import { startModelEmulator } from "../model-emulator.js";
+import { emuModelGateway, startModelEmulator } from "../model-emulator.js";
 
 const cleanups: Array<() => Promise<void>> = [];
 afterEach(async () => {
@@ -74,7 +74,7 @@ describe("history compaction with real Pi", () => {
     const jobs = { enqueue: vi.fn(async () => undefined) };
     const deps = {
       prisma: withKoalaFullAccessFixture(prisma) as unknown as PrismaClient,
-      runtime: new PiAgentRuntime(),
+      runtime: new PiAgentRuntime({ gateway: emuModelGateway }),
       jobs: jobs as unknown as JobPublisher,
       memoryProviders,
       resolveModel: async () => server.model,

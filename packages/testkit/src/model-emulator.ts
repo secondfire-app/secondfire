@@ -3,6 +3,25 @@ import type { ServerResponse } from "node:http";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
+import type { KoalaGatewayCall } from "../../adapters/src/koala-model-gateway.js";
+import {
+  KoalaModelGateway,
+  koalaUnclassifiedRule,
+} from "../../adapters/src/koala-model-gateway.js";
+
+const activeEndpoints = new Set<string>();
+/** The test gateway accepts only a live loopback emulator started by this process. */
+class EmulatorGateway extends KoalaModelGateway {
+  override async begin(call: KoalaGatewayCall) {
+    if (!call.endpoint || !activeEndpoints.has(call.endpoint))
+      throw new Error("Model endpoint is not a live fixture");
+    return async () => {};
+  }
+}
+export const emuModelGateway = new EmulatorGateway(
+  { begin: async () => {}, end: async () => {} },
+  koalaUnclassifiedRule,
+);
 
 export interface ModelEmulatorRequest {
   model: string;
@@ -178,6 +197,7 @@ export async function startModelEmulator(options: {
     });
   });
   const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`;
+  activeEndpoints.add(baseUrl);
   const model: AgentRunRequest["model"] = {
     provider: "openai-compatible",
     id: modelId,
@@ -196,6 +216,7 @@ export async function startModelEmulator(options: {
       assert.equal(stepIndex, options.steps.length, "Not all model fixture steps were consumed");
     },
     async close() {
+      activeEndpoints.delete(baseUrl);
       await new Promise<void>((resolve, reject) => {
         server.close((error) => (error ? reject(error) : resolve()));
         server.closeAllConnections();

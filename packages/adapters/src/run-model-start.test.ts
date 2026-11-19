@@ -122,7 +122,7 @@ it.each([
   ["xai", false],
   ["xai", true],
 ] as const)(
-  "uses deployment %s when a personal connection is disabled (bot override: %s)",
+  "refuses deployment %s when a personal connection is disabled (bot override: %s)",
   async (provider, override) => {
     vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
     vi.stubEnv("PI_DEFAULT_PROVIDER", provider);
@@ -164,9 +164,9 @@ it.each([
       deploymentModelKey: "invented-deployment-key",
       secretStore: { load: vi.fn(async (text: string) => text), put: vi.fn() },
     } as unknown as ExecutorDeps;
-    expect(
-      await resolveRunModel(deps, { ...run, ...(override ? { botId: "bot-test" } : {}) }),
-    ).toMatchObject({ provider, id: "deployment-model", apiKey: "invented-deployment-key" });
+    await expect(
+      resolveRunModel(deps, { ...run, ...(override ? { botId: "bot-test" } : {}) }),
+    ).rejects.toThrow(/not allowed/);
     expect(deps.secretStore.put).not.toHaveBeenCalled();
   },
 );

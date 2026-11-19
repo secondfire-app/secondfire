@@ -3,12 +3,14 @@ import type { VoiceTranscribeRequest } from "@rakazo/adapter-kit";
 import type { DefaultTranscription } from "@rakazo/adapters";
 import {
   createVoiceProvider,
+  koalaGateway,
   MAX_TRANSCRIBE_BYTES,
   OPENAI_COMPATIBLE_VOICE_PROVIDER_ID,
   serializeOpenAiCompatibleVoiceSecret,
   voiceCatalogEntry,
 } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
+import type { PrismaClient } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { voiceContext } from "./calls/voice.js";
 
@@ -31,7 +33,7 @@ export class DefaultTranscriptionError extends Error {
 
 /** Fork-only dictation fallback; undefined leaves the original personal-provider path intact. */
 export async function transcribeDefault(
-  deps: { env?: { defaultTranscription?: DefaultTranscription } },
+  deps: { prisma?: PrismaClient; env?: { defaultTranscription?: DefaultTranscription } },
   actor: Pick<Actor, "userId" | "spaceId">,
   input: Omit<VoiceTranscribeRequest, "apiKey"> & { purpose?: "call" },
   loaded: { cred: { provider: string } } | null,
@@ -57,6 +59,10 @@ export async function transcribeDefault(
     // credentials still go through voiceProviderFor and the installation's usual policy.
     const provider = createVoiceProvider(OPENAI_COMPATIBLE_VOICE_PROVIDER_ID, {
       allowPrivateEndpoint: true,
+      gateway: deps.prisma && koalaGateway(deps.prisma),
+      transcriptionDestinations: [
+        { provider: OPENAI_COMPATIBLE_VOICE_PROVIDER_ID, endpoint: fallback.baseUrl },
+      ],
     });
     return await provider.transcribe!(
       {

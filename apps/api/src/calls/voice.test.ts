@@ -887,6 +887,7 @@ describe("voiceCredentialPlaintext", () => {
       kind: "openai_compatible",
       baseUrl: "http://100.64.0.10:8810/v1",
       ttsModel: "kokoro",
+      explicitTtsModel: true,
       sttModel: adapters.DEFAULT_COMPATIBLE_STT_MODEL,
     });
   });

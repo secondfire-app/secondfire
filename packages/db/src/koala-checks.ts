@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "./database/client.js";
 import { Prisma as Sql } from "./database/client.js";
 import { runAsSystem, runAsSystemInTransaction } from "./database/row-security.js";
+import { koalaText } from "./encryption/koala-text.js";
 
 /** Koala fork: storage for checks and their results. Every call runs in the caller's tenant. */
 type Db = Pick<PrismaClient, "$queryRaw" | "$executeRaw" | "$transaction">;
@@ -19,6 +20,8 @@ export type KoalaCheckRow = {
   createdByUserId: string | null;
   createdByName: string;
   sourceMessageId: string | null;
+  ruleRemembered?: boolean | null;
+  ruleTimezone?: string | null;
   active: boolean;
   revision: number;
   createdAt: Date;
@@ -77,13 +80,30 @@ export const KOALA_CHECK_USAGE_PREFIX = "koala-check:";
 const USAGE_PREFIX = KOALA_CHECK_USAGE_PREFIX;
 
 const CHECK_COLUMNS = Sql.sql`c.id, c."spaceId", c."botId", c.situation, c."expectedRule",
-  c."createdByUserId", c."createdByName", c."sourceMessageId", c.active, c.revision,
+  c."createdByUserId", c."createdByName", c."sourceMessageId", c."ruleRemembered", c."ruleTimezone", c.active, c.revision,
   c."createdAt", c."updatedAt"`;
 const RESULT_COLUMNS = (withResponse: boolean) => Sql.sql`r.id, r."checkId", r."spaceId",
   r."botId", r."checkRevision", r."launchedByUserId", r."launchedByName", r."seriesId",
   r.position, r.status, r.verdict, r.reason, ${withResponse ? Sql.sql`r.response` : Sql.sql`NULL::text AS response`},
   r."modelProvider", r."modelId", r."thinkingLevel", r."promptVersion", r."createdAt",
   r."startedAt", r."finishedAt"`;
+
+async function openCheck(db: Tx, row: KoalaCheckRow) {
+  const fields = koalaText(db, "koala_checks", row.id, row.spaceId);
+  return {
+    ...row,
+    situation: await fields.open("situation", row.situation),
+    expectedRule: await fields.open("expectedRule", row.expectedRule),
+  };
+}
+async function openResult(db: Db, row: KoalaCheckResultRow) {
+  const fields = koalaText(db, "koala_check_results", row.id, row.spaceId);
+  return {
+    ...row,
+    reason: await fields.open("reason", row.reason),
+    response: await fields.open("response", row.response),
+  };
+}
 
 // Serializes writes that count before they insert: per agent for the active cap and series,
 // per person for the hourly limit. Transaction-scoped, so a crash never leaves one held.
@@ -92,26 +112,27 @@ async function lock(tx: Tx, key: string) {
 }
 
 export async function listKoalaChecks(
-  db: Db,
+  db: Tx,
   scope: KoalaCheckScope,
   botId: string,
   limit: number,
 ): Promise<KoalaCheckRow[]> {
   // Only active checks reach the screen, and an agent never has more than `limit` of them.
-  return db.$queryRaw<KoalaCheckRow[]>`SELECT ${CHECK_COLUMNS} FROM koala_checks c
+  const rows = await db.$queryRaw<KoalaCheckRow[]>`SELECT ${CHECK_COLUMNS} FROM koala_checks c
     WHERE c."spaceId" = ${scope.spaceId} AND c."botId" = ${botId} AND c.active
     ORDER BY c."createdAt" DESC, c.id DESC
     LIMIT ${limit}`;
+  return Promise.all(rows.map((row) => openCheck(db, row)));
 }
 
 export async function findKoalaCheck(
-  db: Db,
+  db: Tx,
   scope: KoalaCheckScope,
   checkId: string,
 ): Promise<KoalaCheckRow | null> {
   const [row] = await db.$queryRaw<KoalaCheckRow[]>`SELECT ${CHECK_COLUMNS} FROM koala_checks c
     WHERE c.id = ${checkId} AND c."spaceId" = ${scope.spaceId}`;
-  return row ?? null;
+  return row ? openCheck(db, row) : null;
 }
 
 /**
@@ -131,12 +152,15 @@ export async function koalaCheckOutcomes(
   const empty = { latest: new Map(), lastVerdict: new Map(), open: new Map() };
   if (!checkIds.length) return empty;
   const ids = Sql.join([...checkIds]);
-  const pick = (filter: Sql.Sql) => db.$queryRaw<KoalaCheckResultRow[]>`
+  const pick = (filter: Sql.Sql) =>
+    db.$queryRaw<KoalaCheckResultRow[]>`
     SELECT DISTINCT ON (r."checkId") ${RESULT_COLUMNS(withResponse)}
     FROM koala_check_results r
     JOIN koala_checks c ON c.id = r."checkId" AND c.revision = r."checkRevision"
     WHERE r."spaceId" = ${scope.spaceId} AND r."checkId" IN (${ids}) AND ${filter}
-    ORDER BY r."checkId", r."createdAt" DESC, r.id DESC`;
+    ORDER BY r."checkId", r."createdAt" DESC, r.id DESC`.then((rows) =>
+      Promise.all(rows.map((row) => openResult(db, row))),
+    );
   const [latest, lastVerdict, open] = await Promise.all([
     pick(Sql.sql`r.status = 'done'`),
     pick(Sql.sql`r.status = 'done' AND r.verdict IN ('passed', 'failed')`),
@@ -154,7 +178,7 @@ export async function findKoalaCheckResult(
   const [row] = await db.$queryRaw<KoalaCheckResultRow[]>`
     SELECT ${RESULT_COLUMNS(true)} FROM koala_check_results r
     WHERE r.id = ${resultId} AND r."spaceId" = ${scope.spaceId}`;
-  return row ?? null;
+  return row ? openResult(db, row) : null;
 }
 
 async function countActive(tx: Tx, scope: KoalaCheckScope, botId: string) {
@@ -164,8 +188,17 @@ async function countActive(tx: Tx, scope: KoalaCheckScope, botId: string) {
 }
 
 /** "full" when the agent already has `maxActive` active checks. */
-export async function createKoalaCheck(
+export function createKoalaCheck(
   db: Db,
+  scope: KoalaCheckScope,
+  input: Parameters<typeof createKoalaCheckInTransaction>[2],
+  maxActive: number,
+) {
+  return db.$transaction((tx) => createKoalaCheckInTransaction(tx, scope, input, maxActive));
+}
+
+export async function createKoalaCheckInTransaction(
+  tx: Tx,
   scope: KoalaCheckScope,
   input: {
     botId: string;
@@ -176,44 +209,53 @@ export async function createKoalaCheck(
   },
   maxActive: number,
 ): Promise<KoalaCheckRow | "full"> {
-  return db.$transaction(async (tx) => {
-    await lock(tx, `koala_checks:${input.botId}`);
-    if ((await countActive(tx, scope, input.botId)) >= maxActive) return "full" as const;
-    const [row] = await tx.$queryRaw<KoalaCheckRow[]>`INSERT INTO koala_checks AS c
+  await lock(tx, `koala_checks:${input.botId}`);
+  if ((await countActive(tx, scope, input.botId)) >= maxActive) return "full" as const;
+  const id = randomUUID();
+  const fields = koalaText(tx, "koala_checks", id, scope.spaceId);
+  const [row] = await tx.$queryRaw<KoalaCheckRow[]>`INSERT INTO koala_checks AS c
       (id, "spaceId", "botId", situation, "expectedRule", "createdByUserId", "createdByName",
        "sourceMessageId")
-      VALUES (${randomUUID()}, ${scope.spaceId}, ${input.botId}, ${input.situation},
-        ${input.expectedRule}, ${scope.userId}, ${input.createdByName}, ${input.sourceMessageId})
+      VALUES (${id}, ${scope.spaceId}, ${input.botId}, ${await fields.seal("situation", input.situation)},
+        ${await fields.seal("expectedRule", input.expectedRule)}, ${scope.userId}, ${input.createdByName}, ${input.sourceMessageId})
       RETURNING ${CHECK_COLUMNS}`;
-    return row!;
-  });
+  return openCheck(tx, row!);
 }
 
 /** Null when the check is not in this space. A new text makes earlier results stop counting. */
-export async function updateKoalaCheck(
+export function updateKoalaCheck(
   db: Db,
+  scope: KoalaCheckScope,
+  checkId: string,
+  patch: Parameters<typeof updateKoalaCheckInTransaction>[3],
+) {
+  return db.$transaction((tx) => updateKoalaCheckInTransaction(tx, scope, checkId, patch));
+}
+
+export async function updateKoalaCheckInTransaction(
+  tx: Tx,
   scope: KoalaCheckScope,
   checkId: string,
   patch: { situation?: string; expectedRule?: string },
 ): Promise<KoalaCheckRow | null> {
-  return db.$transaction(async (tx) => {
-    const [current] = await tx.$queryRaw<KoalaCheckRow[]>`SELECT ${CHECK_COLUMNS}
-      FROM koala_checks c WHERE c.id = ${checkId} AND c."spaceId" = ${scope.spaceId}`;
-    if (!current) return null;
-    const situation = patch.situation ?? current.situation;
-    const expectedRule = patch.expectedRule ?? current.expectedRule;
-    const textChanged = situation !== current.situation || expectedRule !== current.expectedRule;
-    const [row] = await tx.$queryRaw<KoalaCheckRow[]>`UPDATE koala_checks AS c SET
-        situation = ${situation}, "expectedRule" = ${expectedRule},
+  const [stored] = await tx.$queryRaw<KoalaCheckRow[]>`SELECT ${CHECK_COLUMNS}
+      FROM koala_checks c WHERE c.id = ${checkId} AND c."spaceId" = ${scope.spaceId} FOR UPDATE`;
+  if (!stored) return null;
+  const current = await openCheck(tx, stored);
+  const fields = koalaText(tx, "koala_checks", checkId, scope.spaceId);
+  const situation = patch.situation ?? current.situation;
+  const expectedRule = patch.expectedRule ?? current.expectedRule;
+  const textChanged = situation !== current.situation || expectedRule !== current.expectedRule;
+  const [row] = await tx.$queryRaw<KoalaCheckRow[]>`UPDATE koala_checks AS c SET
+        situation = ${await fields.seal("situation", situation)}, "expectedRule" = ${await fields.seal("expectedRule", expectedRule)},
         revision = c.revision + ${textChanged ? 1 : 0}, "updatedAt" = CURRENT_TIMESTAMP
       WHERE c.id = ${checkId} AND c."spaceId" = ${scope.spaceId}
       RETURNING ${CHECK_COLUMNS}`;
-    return row ?? null;
-  });
+  return row ? openCheck(tx, row) : null;
 }
 
 export async function removeKoalaCheck(
-  db: Db,
+  db: Tx,
   scope: KoalaCheckScope,
   checkId: string,
 ): Promise<boolean> {
@@ -380,13 +422,14 @@ export async function finishKoalaCheckTry(
 ): Promise<boolean> {
   const where = Sql.sql`WHERE id = ${resultId} AND "spaceId" = ${scope.spaceId} AND status = 'running'`;
   const model = outcome.model;
+  const fields = koalaText(db, "koala_check_results", resultId, scope.spaceId);
   // A try that failed before its model was known keeps the fields it started with.
   const modelFields = model
     ? Sql.sql`, "modelProvider" = ${model.provider}, "modelId" = ${model.id},
         "thinkingLevel" = ${model.thinkingLevel}`
     : Sql.empty;
   const count = await db.$executeRaw`UPDATE koala_check_results SET status = 'done',
-      verdict = ${outcome.verdict}, reason = ${outcome.reason}, response = ${outcome.response},
+      verdict = ${outcome.verdict}, reason = ${await fields.seal("reason", outcome.reason)}, response = ${await fields.seal("response", outcome.response)},
       "promptVersion" = COALESCE(${outcome.promptVersion}, "promptVersion"),
       "finishedAt" = ${now} ${modelFields}
     ${where}`;
@@ -446,10 +489,34 @@ export async function settleStaleKoalaCheckTries(
         WHERE s."seriesId" = q."seriesId" AND s."spaceId" = ${scope.spaceId}
           AND ((s.status = 'running' AND s."startedAt" >= ${before})
             OR s."createdAt" >= ${before} OR s."finishedAt" >= ${before}))`;
-  await db.$executeRaw`UPDATE koala_check_results SET status = 'done', verdict = 'error',
-      reason = ${input.reason}, "finishedAt" = ${input.now}
-    WHERE "spaceId" = ${scope.spaceId} AND "botId" = ${botId} AND status = 'running'
-      AND "startedAt" < ${before}`;
+  await finishAbandoned(
+    db,
+    before,
+    input,
+    Sql.sql`AND "spaceId"=${scope.spaceId} AND "botId"=${botId}`,
+  );
+}
+
+async function finishAbandoned(
+  db: Db,
+  before: Date,
+  input: { now: Date; reason: string },
+  scope: Sql.Sql,
+) {
+  const where = Sql.sql`status='running' AND "startedAt"<${before} ${scope}`;
+  const rows = await db.$queryRaw<
+    Array<{ id: string; spaceId: string }>
+  >`SELECT id,"spaceId" FROM koala_check_results WHERE ${where}`;
+  let ended = 0;
+  for (const row of rows) {
+    const reason = await koalaText(db, "koala_check_results", row.id, row.spaceId).seal(
+      "reason",
+      input.reason,
+    );
+    ended +=
+      await db.$executeRaw`UPDATE koala_check_results SET status='done',verdict='error',reason=${reason},"finishedAt"=${input.now} WHERE id=${row.id} AND ${where}`;
+  }
+  return ended;
 }
 
 /**
@@ -469,9 +536,7 @@ export async function recoverInterruptedKoalaCheckTries(
           WHERE s."seriesId" = q."seriesId"
             AND ((s.status = 'running' AND s."startedAt" >= ${before})
               OR s."createdAt" >= ${before} OR s."finishedAt" >= ${before}))`;
-    const ended = await db.$executeRaw`UPDATE koala_check_results SET status = 'done',
-        verdict = 'error', reason = ${input.reason}, "finishedAt" = ${input.now}
-      WHERE status = 'running' AND "startedAt" < ${before}`;
+    const ended = await finishAbandoned(db, before, input, Sql.empty);
     return { ended, dropped };
   });
 }

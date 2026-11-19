@@ -434,6 +434,7 @@ export async function compactHistory(
       botId: thread.botId,
       threadId,
       runId: `compact:${threadId}:${fromSeqExclusive}`,
+      gatewayPurpose: "riassunto",
       usageOperationKind: "compaction",
       onUsage: async (event) => {
         await recordUsage(deps.prisma, event, {

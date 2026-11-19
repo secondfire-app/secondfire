@@ -99,6 +99,7 @@ export async function failRunBeforeTurn(
   botName: string,
   lease: { attemptId: string; workerId: string; fence: number },
   message: string,
+  chatMessage?: string,
 ): Promise<boolean> {
   const failed = await deps.events.finalizeRun({
     spaceId: run.spaceId,
@@ -111,6 +112,7 @@ export async function failRunBeforeTurn(
     leaseFence: lease.fence,
     outcome: "failed",
     error: message,
+    ...(chatMessage ? { partialReply: [{ kind: "text" as const, text: chatMessage }] } : {}),
   });
   if (!failed) return false;
   await enqueueSteeringContinuation(deps, failed.continuationRunId);

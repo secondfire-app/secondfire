@@ -1,6 +1,7 @@
 import type { AgentToolCompletion, ConnectorTool } from "@rakazo/adapter-kit";
 import { deferred } from "@rakazo/core/test-async";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { protocolFixtureGateway } from "../../../koala-protocol.test-support.js";
 import { builtinAgentTools } from "../../../tools/builtin.tool-definition.js";
 
 const fakeAgentState = vi.hoisted(() => ({
@@ -625,7 +626,7 @@ describe("Pi connector tool dispatch", () => {
             },
           ];
     });
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const events: Array<{ type: string; fromRunUser?: boolean }> = [];
 
     for await (const event of runtime.run(
@@ -683,7 +684,7 @@ describe("Pi connector tool dispatch", () => {
             },
           ];
     });
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     for await (const _event of runtime.run(
       {
         botId: "b",
@@ -721,7 +722,7 @@ describe("Pi connector tool dispatch", () => {
             },
           ];
     });
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     for await (const _event of runtime.run(
       {
         botId: "b",
@@ -765,7 +766,7 @@ describe("Pi connector tool dispatch", () => {
             },
           ];
     });
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
 
     for await (const _event of runtime.run(
       {
@@ -808,7 +809,7 @@ describe("Pi connector tool dispatch", () => {
       },
     ];
     const claimSteering = vi.fn(async (seenIds: string[]) => (seenIds.length ? [] : steering));
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
 
     for await (const _event of runtime.run(
       {
@@ -884,7 +885,7 @@ describe("Pi connector tool dispatch", () => {
         },
       ];
     });
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
 
     for await (const _event of runtime.run(
       {
@@ -930,7 +931,7 @@ describe("Pi connector tool dispatch", () => {
         args: cwd === undefined ? { command } : { command, cwd },
       };
       const executeTool = vi.fn(async () => ({ ok: true }));
-      const runtime = new PiAgentRuntime();
+      const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
       for await (const _event of runtime.run(
         {
           botId: "b",
@@ -961,7 +962,7 @@ describe("Pi connector tool dispatch", () => {
 
   it("exposes a provider-safe name while executing the original connector name", async () => {
     const executeTool = vi.fn(async () => ({ ok: true }));
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
 
     for await (const _event of runtime.run(
       {
@@ -1009,7 +1010,7 @@ describe("Pi connector tool dispatch", () => {
       route: { connectorId: "remote", toolName: "delete_bot" },
     };
     fakeAgentState.invoke = { name: "delete_bot", args: { id: "remote-object" } };
-    for await (const _event of new PiAgentRuntime().run(
+    for await (const _event of new PiAgentRuntime({ gateway: protocolFixtureGateway }).run(
       {
         botId: "b",
         threadId: "t",
@@ -1050,7 +1051,7 @@ describe("Pi connector tool dispatch", () => {
       },
     };
     const executeTool = vi.fn(async () => ({ ok: true }));
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
 
     for await (const _event of runtime.run(
       {
@@ -1096,7 +1097,7 @@ describe("Pi connector tool dispatch", () => {
       args: { name: "spawn_bot", arguments: { name: "Scout" } },
     };
     const executeTool = vi.fn(async () => ({ ok: true }));
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
 
     for await (const _event of runtime.run(
       {
@@ -1138,7 +1139,7 @@ describe("Pi connector tool dispatch", () => {
       args: { name: "update_bot", arguments: { instructions_offset: 8_000 } },
     };
     const executeTool = vi.fn(async () => ({ ok: true }));
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
 
     for await (const _event of runtime.run(
       {
@@ -1175,7 +1176,7 @@ describe("Pi connector tool dispatch", () => {
 
   it("runs schedule tools, remember and request_secret sequentially", async () => {
     const executeTool = vi.fn(async () => ({ ok: true }));
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
 
     for await (const _event of runtime.run(
       {
@@ -1223,7 +1224,7 @@ describe("Pi connector tool dispatch", () => {
   });
 
   it("does not claim a tool-only turn finished work the model never described", async () => {
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const events: unknown[] = [];
 
     for await (const event of runtime.run(
@@ -1263,7 +1264,7 @@ describe("Pi connector tool dispatch", () => {
 
   it("continues after narration is followed by a silent tool result turn", async () => {
     fakeAgentState.mode = "silent-continuation";
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const events: unknown[] = [];
     const onToolCompleted = vi.fn();
 
@@ -1317,7 +1318,7 @@ describe("Pi connector tool dispatch", () => {
     const audit = deferred();
     const onToolCompleted = vi.fn(() => audit.promise);
     let settled = false;
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const run = (async () => {
       for await (const _event of runtime.run(
         {
@@ -1362,7 +1363,7 @@ describe("Pi connector tool dispatch", () => {
     const onToolCompleted = vi.fn((completion: AgentToolCompletion) => {
       audits.push(toolCompletionAuditPayload(completion));
     });
-    for await (const _event of new PiAgentRuntime().run(
+    for await (const _event of new PiAgentRuntime({ gateway: protocolFixtureGateway }).run(
       {
         botId: "b",
         threadId: "t",
@@ -1393,7 +1394,7 @@ describe("Pi connector tool dispatch", () => {
   it("fails a tool turn that never writes a final answer instead of asking to continue", async () => {
     fakeAgentState.mode = "silent-continuation";
     fakeAgentState.emitFinalAfterFollowUp = false;
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const events: unknown[] = [];
     const consume = async () => {
       for await (const event of runtime.run(
@@ -1433,7 +1434,7 @@ describe("Pi connector tool dispatch", () => {
   it("does not replay a continue prompt into another ask-to-continue reply", async () => {
     fakeAgentState.mode = "silent-continuation";
     fakeAgentState.emitFinalAfterFollowUp = false;
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const events: unknown[] = [];
     const consume = async () => {
       for await (const event of runtime.run(
@@ -1479,7 +1480,7 @@ describe("Pi connector tool dispatch", () => {
   it("emits a final answer that arrives only on the completed message after tools", async () => {
     fakeAgentState.mode = "silent-continuation";
     fakeAgentState.emitFinalOnCompletedMessage = true;
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const events: unknown[] = [];
 
     for await (const event of runtime.run(
@@ -1515,7 +1516,7 @@ describe("Pi connector tool dispatch", () => {
   it("keeps a streamed final answer when the completed tool-follow-up message is empty", async () => {
     fakeAgentState.mode = "silent-continuation";
     fakeAgentState.emitFinalDeltaOnly = true;
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const events: unknown[] = [];
 
     for await (const event of runtime.run(
@@ -1581,7 +1582,7 @@ describe("Pi connector tool dispatch", () => {
       stopReason: "length",
       errorMessage: "This model's maximum context length is 131072 tokens.",
     };
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const events: unknown[] = [];
 
     const consume = async () => {
@@ -1631,7 +1632,7 @@ describe("Pi connector tool dispatch", () => {
       content: [{ type: "text", text: "The inbox has 3 unread notes." }],
       stopReason: "stop",
     };
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const events: unknown[] = [];
 
     for await (const event of runtime.run(
@@ -1682,7 +1683,7 @@ describe("Pi connector tool dispatch", () => {
     };
     const events: unknown[] = [];
 
-    for await (const event of new PiAgentRuntime().run(
+    for await (const event of new PiAgentRuntime({ gateway: protocolFixtureGateway }).run(
       {
         botId: "b",
         threadId: "t",
@@ -1713,7 +1714,7 @@ describe("Pi connector tool dispatch", () => {
     };
     const events: unknown[] = [];
 
-    for await (const event of new PiAgentRuntime().run(
+    for await (const event of new PiAgentRuntime({ gateway: protocolFixtureGateway }).run(
       {
         botId: "b",
         threadId: "t",
@@ -1755,7 +1756,7 @@ describe("Pi connector tool dispatch", () => {
     };
     const events: unknown[] = [];
 
-    for await (const event of new PiAgentRuntime().run(
+    for await (const event of new PiAgentRuntime({ gateway: protocolFixtureGateway }).run(
       {
         botId: "b",
         threadId: "t",
@@ -1783,7 +1784,7 @@ describe("Pi connector tool dispatch", () => {
   it("allows a silent empty completion after tools when allowSilentEmpty is set", async () => {
     fakeAgentState.mode = "silent-continuation";
     fakeAgentState.emitFinalAfterFollowUp = false;
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const events: unknown[] = [];
 
     for await (const event of runtime.run(
@@ -1830,7 +1831,7 @@ describe("Pi connector tool dispatch", () => {
 
   it("keeps FYI bot-message wakes silent when the model produces nothing", async () => {
     fakeAgentState.mode = "empty";
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const events: unknown[] = [];
 
     for await (const event of runtime.run(
@@ -1866,7 +1867,7 @@ describe("Pi connector tool dispatch", () => {
 
   it("still asks the user to retry when a normal empty turn produces nothing", async () => {
     fakeAgentState.mode = "empty";
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const events: unknown[] = [];
 
     for await (const event of runtime.run(
@@ -1904,7 +1905,7 @@ describe("Pi connector tool dispatch", () => {
 
   it("surfaces a contextual peer fallback when that run produces nothing", async () => {
     fakeAgentState.mode = "empty";
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const events: unknown[] = [];
 
     for await (const event of runtime.run(
@@ -1943,7 +1944,7 @@ describe("Pi connector tool dispatch", () => {
 
   it("normalizes a blank contextual fallback", async () => {
     fakeAgentState.mode = "empty";
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const events: unknown[] = [];
 
     for await (const event of runtime.run(
@@ -1979,7 +1980,7 @@ describe("Pi connector tool dispatch", () => {
   it("allows more than 80 tool calls by default when no fuse is configured", async () => {
     fakeAgentState.mode = "parent-limit";
     const executeTool = vi.fn(async () => ({ ok: true }));
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const events: unknown[] = [];
 
     for await (const event of runtime.run(
@@ -2019,7 +2020,7 @@ describe("Pi connector tool dispatch", () => {
     process.env.MAX_TOOL_CALLS_PER_TURN = "80";
     fakeAgentState.mode = "parent-limit";
     const executeTool = vi.fn(async () => ({ ok: true }));
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const events: unknown[] = [];
 
     for await (const event of runtime.run(
@@ -2067,7 +2068,7 @@ describe("Pi connector tool dispatch", () => {
     const executeTool = vi.fn(async () =>
       terminatingToolResult(terminatingReply, { refused: "owner-settings" }),
     );
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const events: unknown[] = [];
 
     for await (const event of runtime.run(
@@ -2133,7 +2134,7 @@ describe("Pi connector tool dispatch", () => {
           },
         ] as never,
       });
-      const runtime = new PiAgentRuntime();
+      const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
       const events: unknown[] = [];
 
       for await (const event of runtime.run(
@@ -2193,7 +2194,7 @@ describe("Pi connector tool dispatch", () => {
         },
       ] as never,
     });
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const events: unknown[] = [];
 
     for await (const event of runtime.run(
@@ -2223,7 +2224,7 @@ describe("Pi connector tool dispatch", () => {
   it("delegates through the executor without a background flag or a nested agent", async () => {
     fakeAgentState.mode = "background-subagent";
     const executeTool = vi.fn(async () => ({ ok: true, name: "scout" }));
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const events: unknown[] = [];
     for await (const event of runtime.run(
       {
@@ -2281,7 +2282,7 @@ describe("Pi connector tool dispatch", () => {
     process.env.MAX_TOOL_CALLS_PER_TURN = "2";
     fakeAgentState.mode = "parent-parallel";
     const executeTool = vi.fn(async () => ({ ok: true }));
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const events: unknown[] = [];
 
     for await (const event of runtime.run(
@@ -2319,7 +2320,7 @@ describe("Pi connector tool dispatch", () => {
     process.env.MAX_TOOL_CALLS_PER_TURN = "5";
     fakeAgentState.mode = "parent-limit";
     const executeTool = vi.fn(async () => ({ ok: true }));
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const abort = new AbortController();
     let started = 0;
     executeTool.mockImplementation(async () => {
@@ -2389,7 +2390,7 @@ describe("Pi connector tool dispatch", () => {
     process.env.MAX_TOOL_CALLS_PER_TURN = "4";
     fakeAgentState.mode = "ask-pause";
     const executeTool = vi.fn(async () => ({ ok: true }));
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const events: unknown[] = [];
     const request = {
       botId: "b",
@@ -2474,7 +2475,7 @@ describe("Pi connector tool dispatch", () => {
       ],
       details: { ok: true },
     }));
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
 
     for await (const _event of runtime.run(
       {
@@ -2517,7 +2518,7 @@ describe("Pi connector tool dispatch", () => {
       content: `---\nname: large-skill\n---\n${"1. Step kept for skill_update.\n".repeat(600)}`,
     };
     fakeAgentState.invoke = { name: "skill_read", args: { name: skill.name } };
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
 
     for await (const _event of runtime.run(
       {
@@ -2565,7 +2566,7 @@ describe("Pi connector tool dispatch", () => {
       name: "use_tool",
       args: { name: "list_fleet", arguments: { bot_id: "child" } },
     };
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
 
     for await (const _event of runtime.run(
       {
@@ -2607,7 +2608,7 @@ describe("Pi connector tool dispatch", () => {
       args: { path: "shared/state.json", content: { last_run: 1_787_648_953 } },
     };
     const executeTool = vi.fn(async () => ({ ok: true }));
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
 
     for await (const _event of runtime.run(
       {
@@ -2648,7 +2649,7 @@ describe("Pi connector tool dispatch", () => {
     const readFileTool = builtinAgentTools.find((tool) => tool.name === "read_file");
     if (!readFileTool) throw new Error("missing read_file");
     const executeTool = vi.fn(async () => ({ path: "docs/reference.txt", content: "line" }));
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const dispatch = async (args: Record<string, unknown>) => {
       fakeAgentState.invoke = { name: "read_file", args };
       for await (const _event of runtime.run(

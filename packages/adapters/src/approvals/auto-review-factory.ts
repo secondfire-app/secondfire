@@ -4,6 +4,7 @@ import type {
   AutoReviewResult,
   DecisionProviderOptions,
 } from "@rakazo/adapter-kit";
+import type { KoalaModelGateway } from "../koala-model-gateway.js";
 import { JevAutoReviewProvider } from "../providers/decision/typesafe/jev-auto-review.js";
 import type { LlmAutoReviewOptions } from "./auto-review.js";
 import {
@@ -17,6 +18,7 @@ import {
 import { ScriptedAutoReviewProvider } from "./scripted-auto-review.js";
 
 export type CreateAutoReviewProviderOptions = {
+  gateway?: KoalaModelGateway;
   env?: NodeJS.ProcessEnv;
   fetch?: typeof fetch;
   apiKey?: string;
@@ -43,6 +45,7 @@ export function createAutoReviewProvider(
       const apiKey = options.apiKey ?? typesafeApiKey(env);
       if (!apiKey) throw new Error("TYPESAFE_API_KEY is required");
       return new JevAutoReviewProvider({
+        gateway: options.gateway,
         apiKey,
         callObserver: options.callObserver,
         onUsage: options.onUsage,

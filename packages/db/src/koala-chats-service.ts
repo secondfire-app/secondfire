@@ -12,6 +12,7 @@ import { ClientError } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "./database/client.js";
 import { runAsSystem } from "./database/row-security.js";
 import { IsolationError } from "./database/scope.js";
+import { koalaText } from "./encryption/koala-text.js";
 import type { KoalaAccessScope } from "./koala-access.js";
 import { koalaAccessForBot, koalaCompanyRole, requireKoalaBotAccess } from "./koala-access.js";
 
@@ -59,7 +60,17 @@ export function createKoalaChatsService(prisma: PrismaClient) {
         AND (${threadId ?? null}::text IS NOT NULL OR a.full_history OR EXISTS (
           SELECT 1 FROM messages m WHERE m."threadId"=c."threadId"
             AND m."createdAt">=(SELECT koala_chats_privacy_since(${scope.spaceId},${scope.userId}))))
-      ORDER BY c."updatedAt" DESC,c."threadId" DESC`;
+      ORDER BY c."updatedAt" DESC,c."threadId" DESC`.then((rows) =>
+      Promise.all(
+        rows.map(async (row) => ({
+          ...row,
+          title: await koalaText(prisma, "koala_chats", row.threadId, scope.spaceId).open(
+            "title",
+            row.title,
+          ),
+        })),
+      ),
+    );
   const load = async (tx: Tx, scope: KoalaAccessScope, threadId: string): Promise<ChatRow> => {
     const [row] = await loadRows(tx, scope, threadId);
     if (!row) throw new IsolationError();
@@ -273,7 +284,7 @@ export function createKoalaChatsService(prisma: PrismaClient) {
         const title = input.title.trim();
         if (!title || title.length > 160)
           throw new ClientError("BAD_REQUEST", "Choose a chat title");
-        await tx.$executeRaw`UPDATE koala_chats SET title=${title},"titleRenamed"=true,"updatedAt"=(clock_timestamp() AT TIME ZONE 'UTC') WHERE "threadId"=${input.threadId}`;
+        await tx.$executeRaw`UPDATE koala_chats SET title=${await koalaText(prisma, "koala_chats", input.threadId, scope.spaceId).seal("title", title)},"titleRenamed"=true,"updatedAt"=(clock_timestamp() AT TIME ZONE 'UTC') WHERE "threadId"=${input.threadId}`;
         await change(tx, scope, input.threadId, "renamed");
         return ok;
       }),

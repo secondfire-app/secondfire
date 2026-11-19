@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { HISTORY_EVAL_CASES } from "../evals/cases.js";
 import type { EvalJudge } from "../evals/judge.js";
 import { runTrial } from "../evals/runner.js";
-import { startModelEmulator } from "../model-emulator.js";
+import { emuModelGateway, startModelEmulator } from "../model-emulator.js";
 
 const enabled = process.env.VERIFY_DATABASE === "1" && Boolean(process.env.DATABASE_URL);
 
@@ -74,7 +74,7 @@ describe.skipIf(!enabled)("product history clarification eval boundary", () => {
               dataDir,
               sandboxProvider: "fake",
               agentRuntime: "pi",
-              runtime: new PiAgentRuntime(),
+              runtime: new PiAgentRuntime({ gateway: emuModelGateway }),
               contextStrategy: "snapshots",
               wakeupDriver: "memory",
               signupsEnabled: "true",

@@ -99,6 +99,7 @@ export class FishAudioVoiceProvider implements VoiceProvider {
     const model = resolveFishSpeechModel(request.model);
     const res = await fetch(`${API}/v1/tts`, {
       method: "POST",
+      redirect: "error",
       headers: {
         ...fishAudioHeaders(request.apiKey),
         "content-type": "application/json",
@@ -139,6 +140,7 @@ export class FishAudioVoiceProvider implements VoiceProvider {
     const model = resolveFishTranscriptionModel();
     const res = await fetch(`${API}/v1/asr`, {
       method: "POST",
+      redirect: "error",
       headers: { ...fishAudioHeaders(request.apiKey), model },
       body: form,
       signal: deadlineSignal(60_000, request.signal ?? context.signal),
@@ -398,5 +400,7 @@ export const fishAudioVoice: VoiceProviderDefinition = {
     speechModel: true,
     languages: true,
   },
+  transcriptionModelId: resolveFishTranscriptionModel,
+  synthesisModelId: resolveFishSpeechModel,
   create: () => new FishAudioVoiceProvider(),
 };

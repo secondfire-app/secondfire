@@ -29,7 +29,7 @@ import {
   KOALA_CHECK_LIMIT_REASON,
   KOALA_CHECK_RUNS_PER_HOUR,
 } from "@rakazo/contracts";
-import { createThreadMessage, runAsTenant } from "@rakazo/db";
+import { contentEncryptionOf, createThreadMessage, runAsTenant } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { sessionCookieHeader } from "./index.js";
 import { asSystem } from "./system-db.js";
@@ -40,6 +40,7 @@ const origin = "http://127.0.0.1:56671";
 /** Plays the agent and the judge; records what each check call was offered and ran. */
 function checkRuntime() {
   const calls: AgentRunRequest[] = [];
+  let failNextAnswer = false;
   const toolsRun = vi.fn();
   const inFlight = new Map<string, number>();
   const maxInFlight = new Map<string, number>();
@@ -55,7 +56,10 @@ function checkRuntime() {
         inputTokens: 3,
         outputTokens: 2,
       } as AgentRuntimeEvent;
-      if (request.prompt.includes("ERRORE")) throw new Error("provider overloaded");
+      if (failNextAnswer || request.prompt.includes("ERRORE")) {
+        failNextAnswer = false;
+        throw new Error("provider overloaded");
+      }
       if (request.prompt.includes("LENTO"))
         await new Promise((_, reject) =>
           signal.addEventListener("abort", () => reject(signal.reason), { once: true }),
@@ -111,7 +115,15 @@ function checkRuntime() {
         : agent(request, context.signal);
     },
   } as unknown as AgentRuntime;
-  return { runtime, calls, toolsRun, maxInFlight: (botId: string) => maxInFlight.get(botId) ?? 0 };
+  return {
+    runtime,
+    calls,
+    toolsRun,
+    failOnce: () => {
+      failNextAnswer = true;
+    },
+    maxInFlight: (botId: string) => maxInFlight.get(botId) ?? 0,
+  };
 }
 
 type Person = { cookie: string; actor: Actor };
@@ -310,6 +322,13 @@ type Person = { cookie: string; actor: Actor };
     const rows = await asSystem(handles.prisma).$queryRaw<Array<{ spaceId: string }>>`
       SELECT "spaceId" FROM koala_checks WHERE id = ${check.id}`;
     expect(rows).toEqual([{ spaceId: owner.actor.spaceId }]);
+    if (contentEncryptionOf(handles.prisma)?.ring.encryptWrites) {
+      const [stored] = await asSystem(handles.prisma).$queryRaw<
+        Array<{ situation: string; expectedRule: string }>
+      >`SELECT situation,"expectedRule" FROM koala_checks WHERE id=${check.id}`;
+      expect(stored?.situation).toMatch(/^rkz1:/);
+      expect(stored?.expectedRule).toMatch(/^rkz1:/);
+    }
     const memory = await asSystem(handles.prisma).memoryDocument.findFirstOrThrow({
       where: { botId, path: "MEMORY.md" },
     });
@@ -318,6 +337,43 @@ type Person = { cookie: string; actor: Actor };
     );
   });
 
+  it("updates and removes only the remembered line owned by the check, including old checks", async () => {
+    const db = asSystem(handles.prisma);
+    const first = await create(owner, "Promemoria A", "Firma con la matita blu.", fullBotId);
+    const second = await create(owner, "Promemoria B", "Firma con la matita blu.", fullBotId);
+    expect(first.ruleSaved && second.ruleSaved).toBe(true);
+    const read = () =>
+      db.memoryDocument.findFirstOrThrow({
+        where: { spaceId: owner.actor.spaceId, botId: fullBotId, path: "MEMORY.md" },
+      });
+    const old = await read();
+    const fact = old.content
+      .split("\n")
+      .find((line) => line.startsWith("Regola: Firma con la matita blu."));
+    expect(fact).toBeDefined();
+    const unrelated = `Nota manuale: ${fact}`;
+    await db.memoryDocument.update({
+      where: { id: old.id },
+      data: { content: `${old.content}${unrelated}\n` },
+    });
+    await db.$executeRaw`UPDATE koala_checks SET "ruleRemembered"=NULL, "ruleTimezone"=NULL WHERE id=${first.check.id}`;
+    await rpc(peer, "koalaChecks/update", {
+      checkId: first.check.id,
+      expectedRule: "Firma con la matita verde.",
+    });
+    const updated = (await read()).content;
+    expect(
+      updated.split("\n").filter((line) => line.startsWith("Regola: Firma con la matita")),
+    ).toHaveLength(2);
+    await rpc(peer, "koalaChecks/remove", { checkId: second.check.id });
+    const after = (await read()).content;
+    expect(after).not.toMatch(/^Regola: Firma con la matita blu/m);
+    expect(after).toContain("Regola: Firma con la matita verde.");
+    await rpc(peer, "koalaChecks/remove", { checkId: first.check.id });
+    const end = (await read()).content;
+    expect(end).not.toContain("Regola: Firma con la matita verde.");
+    expect(end).toContain(unrelated);
+  });
   it("keeps the check when the memory is full and says so", async () => {
     const full = `${"a".repeat(BOT_MEMORY_MAX_BYTES - 5)}\n`;
     const db = asSystem(handles.prisma);
@@ -459,8 +515,7 @@ type Person = { cookie: string; actor: Actor };
     const { check } = await create(owner, "Un cliente scrive in inglese. RISPETTA");
     await rpc(owner, "koalaChecks/run", { checkId: check.id });
     await finished(owner, check.id);
-    await asSystem(handles.prisma)
-      .$executeRaw`UPDATE koala_checks SET situation = situation || ' ERRORE' WHERE id = ${check.id}`;
+    fake.failOnce();
     await rpc(owner, "koalaChecks/run", { checkId: check.id });
     const view = await vi.waitFor(async () => {
       const result = await rpc<{

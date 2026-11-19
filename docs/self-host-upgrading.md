@@ -47,20 +47,14 @@ Releases with [database roles](./self-host-configuration.md#database-roles) need
 desktop app, `install-images.sh`, the updater sidecar and `infra/compose/deploy-main.sh` add it
 when it is missing.
 Elsewhere, add it yourself (`openssl rand -hex 16`) before you pull, or Compose stops at config
-validation with `Set POSTGRES_APP_PASSWORD in .env`. On first start, the API creates the
-`rakazo_app` login, and the API and worker then connect as it. Nothing else changes, and the
-upgrade does not rewrite any data.
+validation with `Set POSTGRES_APP_PASSWORD in .env`. The migration service provisions the runtime login. API and worker refuse to start
+with a superuser, a login with BYPASSRLS, an application table owner or the migration login.
 
-If a feature misbehaves under row-level security, run `ALTER ROLE <login> BYPASSRLS;` on the login
-in `DATABASE_URL` (`rakazo_app` in Compose) as a superuser (the Compose owner is one), then
-restart the API and worker. Role attributes are not inherited, so granting it to `rakazo_app` does
-nothing for a separate login. The app then runs as before, with a startup warning, and later
-migrations leave that login alone. Undo it with
-`NOBYPASSRLS` and another restart, then search the API and worker logs for
-`violates row-level security` and `without a tenant or system context`. An older release ignores
-the extra variable and connects as the owner, but releases from the same day also encrypt content
-at rest: run `content-encryption decrypt` before rolling back past them
-([content encryption](./content-encryption.md#rollout)), or older releases show ciphertext.
+If a previous installation granted BYPASSRLS to the runtime login, have the database administrator
+restore NOBYPASSRLS on that login. Give the migration service a separate owner login, run
+`pnpm db:migrate`, then restart API and worker. For a row-level security denial, check the API
+and worker logs for `violates row-level security` and `without a tenant or system` to identify
+the operation and its missing scope.
 
 ## Upgrading to Postgres 18
 

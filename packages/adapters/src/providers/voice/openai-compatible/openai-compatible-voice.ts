@@ -70,6 +70,8 @@ export interface OpenAiCompatibleVoiceSecret {
   apiKey?: string;
   /** Sent only to `sttBaseUrl`; `apiKey` never reaches the transcription server. */
   sttApiKey?: string;
+  /** Explicit choice for this server, including an explicitly selected default. */
+  explicitTtsModel?: true;
   ttsModel: string;
   sttModel: string;
 }
@@ -193,6 +195,9 @@ export function serializeOpenAiCompatibleVoiceSecret(
     ...(sttBaseUrl ? { sttBaseUrl: sttBaseUrl } : {}),
     ...(apiKey ? { apiKey } : {}),
     ...(sttApiKey ? { sttApiKey } : {}),
+    ...(input.ttsModel?.trim() || same?.explicitTtsModel
+      ? { explicitTtsModel: true as const }
+      : {}),
     ttsModel: modelIdOrDefault(
       input.ttsModel || same?.ttsModel,
       DEFAULT_COMPATIBLE_TTS_MODEL,
@@ -236,6 +241,7 @@ export function parseOpenAiCompatibleVoiceSecret(plaintext: string): OpenAiCompa
     ...(typeof record.sttApiKey === "string" && record.sttApiKey
       ? { sttApiKey: record.sttApiKey }
       : {}),
+    ...(record.explicitTtsModel === true ? { explicitTtsModel: true as const } : {}),
     ttsModel: typeof record.ttsModel === "string" ? record.ttsModel : DEFAULT_COMPATIBLE_TTS_MODEL,
     sttModel: typeof record.sttModel === "string" ? record.sttModel : DEFAULT_COMPATIBLE_STT_MODEL,
   };
@@ -253,9 +259,17 @@ export interface OpenAiCompatibleVoiceServer {
 /** Undefined when the saved secret is unreadable. Never includes the key. */
 export function openAiCompatibleVoiceServer(
   plaintext: string,
+  options?: { requireExplicitTtsModel?: boolean },
 ): OpenAiCompatibleVoiceServer | undefined {
   const secret = tryParseSecret(plaintext);
   if (!secret) return undefined;
+  // A legacy nondefault ID required an explicit selection. A legacy default is ambiguous.
+  if (
+    options?.requireExplicitTtsModel &&
+    !secret.explicitTtsModel &&
+    secret.ttsModel === DEFAULT_COMPATIBLE_TTS_MODEL
+  )
+    return undefined;
   try {
     return {
       endpoint: normalizeOpenAiCompatibleBaseUrl(secret.baseUrl),

@@ -1,14 +1,20 @@
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ThreadTarget } from "./thread-target.js";
 import { sendThreadMessage } from "./thread-target.js";
 
 // Exercise the shared production send entrypoint with an owned stored image.
 // No model transport or credential material is needed to reject known text-only input.
+beforeEach(() => {
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "openrouter:api-key,openai-codex:oauth");
+  vi.stubEnv("KOALA_MODEL_IDS", "");
+});
+afterEach(() => vi.unstubAllEnvs());
 function fixture(group = false) {
   const model = { modelProvider: "openrouter", modelId: "deepseek/deepseek-v4-pro" };
   const tx = {
+    chatModelPreference: { findFirst: vi.fn(async () => null) },
     space: { findUnique: vi.fn(async () => null) },
     user: { findMany: vi.fn().mockResolvedValue([]) },
     secret: { findFirst: vi.fn().mockResolvedValue({ id: "secret-1", ciphertext: "synthetic" }) },
@@ -80,7 +86,10 @@ function fixture(group = false) {
   const enqueue = vi.fn().mockResolvedValue(undefined);
   const releaseTakeover = vi.fn().mockResolvedValue(undefined);
   const send = (
-    imageAdmission?: Parameters<typeof sendThreadMessage>[0]["imageAdmission"],
+    imageAdmission: Parameters<typeof sendThreadMessage>[0]["imageAdmission"] = {
+      deployment: null,
+      secrets: { load: vi.fn(async () => "synthetic-key") },
+    },
     imageHandling: "confirm" | "file" | null = "confirm",
   ) =>
     sendThreadMessage(
@@ -146,43 +155,44 @@ describe("current image send admission", () => {
     );
   });
 
-  it.each([false, true])("honors scoped custom image configuration (%s)", async (images) => {
-    const { tx, send } = fixture();
-    tx.bot.findFirst.mockResolvedValue({
-      id: "bot-1",
-      modelProvider: "openai-compatible",
-      modelId: "custom-model",
-    });
-    tx.userModelCredential.findFirst.mockResolvedValue({
-      id: "credential-1",
-      provider: "openai-compatible",
-      secretId: "secret-1",
-      supportsImages: false,
-    });
-    const configuration = {
-      deployment: null,
-      secrets: {
-        load: vi.fn(async () =>
-          JSON.stringify({
-            kind: "openai_compatible",
-            baseUrl: "https://model.example.test/v1",
-            enabledModelIds: ["custom-model"],
-            visionModelIds: images ? ["custom-model"] : [],
-          }),
-        ),
-      },
-    };
-    if (images) await expect(send(configuration)).resolves.toMatchObject({ runId: "run-1" });
-    // A custom endpoint is never known to be text-only; image input is just not turned on.
-    else
-      await expect(send(configuration)).rejects.toMatchObject({
-        code: "CONFLICT",
-        message: "Image input is not configured for this model.",
+  it.each([false, true])(
+    "rejects a model absent from the build even with scoped image configuration (%s)",
+    async (images) => {
+      const { tx, send } = fixture();
+      tx.bot.findFirst.mockResolvedValue({
+        id: "bot-1",
+        modelProvider: "openai-compatible",
+        modelId: "custom-model",
       });
-  });
+      tx.userModelCredential.findFirst.mockResolvedValue({
+        id: "credential-1",
+        provider: "openai-compatible",
+        secretId: "secret-1",
+        supportsImages: false,
+      });
+      const configuration = {
+        deployment: null,
+        secrets: {
+          load: vi.fn(async () =>
+            JSON.stringify({
+              kind: "openai_compatible",
+              baseUrl: "https://model.example.test/v1",
+              enabledModelIds: ["custom-model"],
+              visionModelIds: images ? ["custom-model"] : [],
+            }),
+          ),
+        },
+      };
+      await expect(send(configuration)).rejects.toMatchObject({
+        code: "BAD_REQUEST",
+        message: "Koala Gateway: fuori catalogo.",
+      });
+      expect(tx.message.create).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([true, false])(
-    "uses the Codex account catalog for a live-only model's image input (%s)",
+    "uses the Codex account catalog for an approved bundled model's image input (%s)",
     async (supportsImages) => {
       const { tx, send } = fixture();
       tx.bot.findFirst.mockResolvedValue({
@@ -280,7 +290,7 @@ describe("current image send admission", () => {
     );
   });
 
-  it("asks to configure image input for a legacy custom connection that never set it", async () => {
+  it("rejects a legacy custom connection absent from the compiled catalog", async () => {
     const { tx, send } = fixture();
     tx.bot.findFirst.mockResolvedValue({
       id: "bot-1",
@@ -306,12 +316,12 @@ describe("current image send admission", () => {
       },
     };
     await expect(send(configuration)).rejects.toMatchObject({
-      code: "CONFLICT",
-      message: "Image input is not configured for this model.",
+      code: "BAD_REQUEST",
+      message: "Koala Gateway: fuori catalogo.",
     });
   });
 
-  it("follows a listed-only model's own image setting, but never over the catalog", async () => {
+  it("refuses live-only models and preserves the compiled text-only capability", async () => {
     const { tx, send } = fixture();
     const settingsFor = (modelId: string, images: boolean) => ({
       deployment: null,
@@ -330,13 +340,12 @@ describe("current image send admission", () => {
       modelProvider: "openrouter",
       modelId: "fixture/future-model",
     });
-    await expect(send(settingsFor("fixture/future-model", true))).resolves.toMatchObject({
-      runId: "run-1",
-    });
-    await expect(send(settingsFor("fixture/future-model", false))).rejects.toMatchObject({
-      code: "CONFLICT",
-      message: "This model cannot read images. Choose a model that supports images.",
-    });
+    for (const declared of [true, false]) {
+      await expect(send(settingsFor("fixture/future-model", declared))).rejects.toMatchObject({
+        code: "BAD_REQUEST",
+        message: "Koala Gateway: fuori catalogo.",
+      });
+    }
     tx.bot.findFirst.mockResolvedValue({
       id: "bot-1",
       modelProvider: "openrouter",
@@ -407,7 +416,7 @@ describe("current image send admission", () => {
     expect(tx.message.create).not.toHaveBeenCalled();
   });
 
-  it("matches a legacy image default with surrounding whitespace like the executor", async () => {
+  it("refuses an unlisted legacy image default even with whitespace", async () => {
     const { tx, send } = fixture();
     const stored = " custom-model ";
     tx.bot.findFirst.mockResolvedValue({
@@ -461,8 +470,11 @@ describe("current image send admission", () => {
         ),
       },
     };
-    await send(configuration);
-    expect(tx.message.create).toHaveBeenCalled();
+    await expect(send(configuration)).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: "Koala Gateway: fuori catalogo.",
+    });
+    expect(tx.message.create).not.toHaveBeenCalled();
   });
 
   it("uses a pinned waiting run rather than a vision bot setting", async () => {
@@ -518,7 +530,7 @@ describe("current image send admission", () => {
     tx.run.findFirst = vi.fn().mockResolvedValue(null);
     await expect(send()).resolves.toMatchObject({ runId: "run-1" });
   });
-  it("offers honest configuration confirmation for an unknown effective text-only transport", async () => {
+  it("refuses an unknown transport before storing an image", async () => {
     const { tx, send } = fixture();
     tx.bot.findFirst.mockResolvedValue({
       id: "bot-1",
@@ -526,8 +538,8 @@ describe("current image send admission", () => {
       modelId: "fixture/future-model",
     });
     await expect(send()).rejects.toMatchObject({
-      code: "CONFLICT",
-      message: "Image input is not configured for this model.",
+      code: "BAD_REQUEST",
+      message: "Koala Gateway: fuori catalogo.",
     });
   });
   it("follows the member's main model when the bot has none", async () => {

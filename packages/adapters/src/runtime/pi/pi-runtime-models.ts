@@ -14,10 +14,7 @@ import {
   canonicalPiProviderId,
   usableModelId,
 } from "@rakazo/contracts";
-import {
-  assertAnthropicEnvironment,
-  DEFAULT_OPENROUTER_MODEL_ID,
-} from "../../models/deployment-model.js";
+import { assertAnthropicEnvironment } from "../../models/deployment-model.js";
 import { withVertexRouting } from "../../models/endpoints/google-vertex-routing.js";
 import { PiRuntimeCredentialStore, toOAuthCredential } from "./models/pi-credentials.js";
 import {
@@ -97,14 +94,10 @@ export function resolveRuntimeModel(modelConfig: AgentRunRequest["model"]): {
   /** Live credential store; OAuth refreshes swap the credential mid-run. */
   credentials: PiRuntimeCredentialStore | undefined;
 } {
-  const provider = canonicalPiProviderId(
-    modelConfig.provider === "scripted" ? "openrouter" : modelConfig.provider,
-  );
+  const provider = canonicalPiProviderId(modelConfig.provider);
   const envDefaultModel = process.env.PI_DEFAULT_MODEL?.trim();
   const envDefaultProvider = process.env.PI_DEFAULT_PROVIDER?.trim() || "openrouter";
-  const requestedId =
-    modelConfig.id === "scripted" ? envDefaultModel || DEFAULT_OPENROUTER_MODEL_ID : modelConfig.id;
-  const modelId = usableModelId(requestedId) ?? "";
+  const modelId = usableModelId(modelConfig.id) ?? "";
   const credentials = credentialStoreForRequest({ model: modelConfig }, provider);
   const models = modelsForRequest({ model: modelConfig }, provider, credentials);
   let model = models.getModel(provider, modelId);

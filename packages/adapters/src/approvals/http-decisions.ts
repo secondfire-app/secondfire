@@ -10,6 +10,8 @@ import type {
 import { DecisionProviderError } from "@rakazo/adapter-kit";
 import { bestEffort } from "@rakazo/logging";
 import { z } from "zod";
+import type { KoalaModelGateway } from "../koala-model-gateway.js";
+import { koalaDecisionRequest } from "../koala-model-gateway.js";
 import { estimateTextTokens, lowTextTokens } from "../runtime/context/context-selection.js";
 import { readBodyCapped } from "../web/web-ssrf.js";
 import { decisionInputCost, decisionModel } from "./decision-models.js";
@@ -36,12 +38,23 @@ const responseSchema = z.object({
 export class HttpDecisionProvider implements DecisionProvider {
   constructor(
     private readonly provider: "openrouter" | "typesafe",
-    private readonly options: DecisionProviderOptions,
+    private readonly options: DecisionProviderOptions & { gateway?: KoalaModelGateway },
   ) {
     if (!options.apiKey.trim()) throw new DecisionProviderError("authentication");
   }
 
   async decide(request: DecisionRequest, context: AdapterContext): Promise<DecisionResult> {
+    return koalaDecisionRequest(
+      this.options.gateway,
+      context,
+      this.provider,
+      request.model,
+      () => this.send(request, context),
+      (result) => result.usage,
+    );
+  }
+
+  private async send(request: DecisionRequest, context: AdapterContext): Promise<DecisionResult> {
     context.signal.throwIfAborted();
     const body = JSON.stringify(request);
     const callId = randomUUID();

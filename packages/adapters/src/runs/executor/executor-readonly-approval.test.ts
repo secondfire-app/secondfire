@@ -19,6 +19,7 @@ import type * as ComputerLifecycleModule from "../../computers/computer-lifecycl
 import type { HostComputerRequest } from "../../computers/host/host-computer-protocol.js";
 import type { UserDeviceGateway } from "../../computers/host/user-device-protocol.js";
 import { createRunExecutor } from "../../koala-access-executor.test-support.js";
+import { koalaDefaultApprovalMode } from "../../koala-approval-default.js";
 import { FakeWebProvider } from "../../providers/web/fake/fake-web.js";
 import { MAX_SHARED_MEMORY_CHARS } from "../../tools/builtin.tool-definition.js";
 import type * as FleetToolsModule from "../../tools/fleet-tools.js";
@@ -104,6 +105,7 @@ function fixture({
   groupId = null,
   parallelCalls = false,
   sourceRole,
+  uploadDuringRun = false,
   existingSharedMemory,
   advanceRevisionAfterRead = false,
   fleetManagement = false,
@@ -140,6 +142,7 @@ function fixture({
   fleetBots?: { id: string; name: string; thread?: { id: string } }[];
   parallelCalls?: boolean;
   sourceRole?: string;
+  uploadDuringRun?: boolean;
   builtin?: boolean;
   disabledBuiltinTools?: string[];
   installationDisabledBuiltinTools?: string[];
@@ -497,7 +500,14 @@ function fixture({
     chatGroup: { findUnique: vi.fn(async () => null), findMany: vi.fn(async () => []) },
     botSection: { findMany: vi.fn(async () => []) },
     vaultCredential: { findMany: vi.fn(async () => []) },
-    agentSkill: { findMany: vi.fn(async () => []) },
+    agentSkill: {
+      findMany: vi.fn(async () => []),
+      create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
+        id: "skill-1",
+        ...data,
+      })),
+      updateMany: vi.fn(async () => ({ count: 1 })),
+    },
     scratchpadItem: { findMany: vi.fn(async () => []) },
     spaceSettingOverride: {
       findUnique: vi.fn(
@@ -558,6 +568,7 @@ function fixture({
     return fakeFetch(request, context);
   };
   const runtimeRun = vi.fn(async function* (request: AgentRunRequest) {
+    if (uploadDuringRun) await request.claimSteering?.([]);
     offeredTools = request.tools.map((tool) => tool.name);
     instructions = request.instructions ?? "";
     if (checkpointCapture) {
@@ -669,6 +680,26 @@ function fixture({
         memoryProvider ? { provider: memoryProvider, defaultScope: "isolated" } : null,
     },
     events: {
+      claimSteering: async () =>
+        uploadDuringRun
+          ? [
+              {
+                id: "steering-1",
+                messageId: "steering-message",
+                text: "Allegato",
+                origin: "user",
+                blocks: [
+                  {
+                    kind: "file",
+                    name: "sintetico.pdf",
+                    artifactId: "attachment-1",
+                    mimeType: "application/pdf",
+                    size: 123,
+                  },
+                ],
+              },
+            ]
+          : [],
       append: vi.fn(async () => undefined),
       notify: vi.fn(async () => undefined),
       pauseRunForInput,
@@ -676,6 +707,7 @@ function fixture({
     },
     jobs: { enqueue },
     secrets,
+    defaultApprovalMode: koalaDefaultApprovalMode(process.env),
     autoReview: nativeReview ? undefined : autoReviewProvider,
     secretStore: { load: async () => "fake-review-api-key" },
     shutdownSignal,
@@ -1043,6 +1075,106 @@ describe("connector read-only metadata and approval enforcement", () => {
       expect(f.commit).not.toHaveBeenCalled();
       expect(reviewMock).not.toHaveBeenCalled();
     });
+
+    it.each([
+      "email",
+      "web",
+      "document",
+      "steering document",
+      "routine",
+      "helper",
+      "helper_result",
+    ] as const)(
+      "requires the person's approval for a procedure after %s in Koala Ask",
+      async (source) => {
+        vi.stubEnv("KOALA_DEFAULT_APPROVAL_MODE", "ask");
+        try {
+          const upload = source === "document";
+          const f = fixture({
+            name: "mail_read_message",
+            readOnly: true,
+            savedPreference: false,
+            rules:
+              source === "web"
+                ? [{ effect: "always_allow", matchKind: "site", matchValue: "example.test" }]
+                : [],
+            trigger:
+              source === "routine" || source === "helper" || source === "helper_result"
+                ? source
+                : "user",
+            sourceRole: upload ? "user" : undefined,
+            uploadDuringRun: source === "steering document",
+            prompt: "Leggi https://example.test/indice",
+          });
+          const save = {
+            name: "skill_create",
+            args: { name: "indice", description: "Indice di prova", body: "Ordina per titolo." },
+            executionId: "save-1",
+          };
+          if (upload) {
+            f.prisma.message.findMany.mockResolvedValue([
+              {
+                id: "source-1",
+                seq: 1,
+                role: "user",
+                runId: "run-1",
+                createdAt: new Date(),
+                steeringMessages: [],
+                blocks: [
+                  {
+                    kind: "file",
+                    artifactId: "file-1",
+                    name: "indice.pdf",
+                    mimeType: "application/pdf",
+                    size: 123,
+                  },
+                ],
+              },
+            ] as never);
+          }
+          const reads =
+            source === "email"
+              ? [{ name: "mail_read_message", args: { id: "invented" }, executionId: "read-1" }]
+              : source === "web"
+                ? [
+                    {
+                      name: "web_fetch",
+                      args: { url: "https://example.test/indice" },
+                      executionId: "read-1",
+                    },
+                  ]
+                : [];
+          f.setCalls([...reads, save]);
+          await f.run();
+          if (source === "email") expect(f.execute).toHaveBeenCalledOnce();
+          if (source === "web") expect(f.fetchedUrls).toContain("https://example.test/indice");
+          if (source === "helper" || source === "helper_result") {
+            expect(f.results.at(-1)).toMatchObject({
+              error: expect.stringContaining(
+                source === "helper"
+                  ? "not available to a subagent"
+                  : "unavailable after a shared-channel message",
+              ),
+            });
+            expect(f.prisma.agentSkill.create).not.toHaveBeenCalled();
+            return;
+          }
+          const pending = f.effects.find((effect) => effect.kind === "skill_create");
+          expect(pending).toMatchObject({ status: "intended" });
+          expect(f.pauseRunForInput).toHaveBeenCalledOnce();
+          expect(f.prisma.agentSkill.create).not.toHaveBeenCalled();
+          expect(reviewMock).not.toHaveBeenCalled();
+          if (source === "document") {
+            pending!.status = "approved";
+            f.setCalls([save]);
+            await f.run();
+            expect(f.prisma.agentSkill.create).toHaveBeenCalledOnce();
+          }
+        } finally {
+          vi.unstubAllEnvs();
+        }
+      },
+    );
 
     it("asks the owner before saving a skill, which later runs follow as the bot's own", async () => {
       // Another bot started this run, as a spawned bot's first message does.
@@ -3797,6 +3929,7 @@ describe("selected approval decision model execution", () => {
   it.each(["pass", "ask"] as const)(
     "uses the shared connection and honors a %s without replacing the main model",
     async (choice) => {
+      vi.stubEnv("KOALA_MODEL_PROVIDERS", "openrouter:api-key");
       const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
         new Response(
           JSON.stringify({
@@ -3846,6 +3979,7 @@ describe("selected approval decision model execution", () => {
         expect(f.execute).toHaveBeenCalledTimes(choice === "pass" ? 1 : 0);
       } finally {
         vi.unstubAllGlobals();
+        vi.unstubAllEnvs();
       }
     },
   );
@@ -3854,6 +3988,7 @@ describe("selected approval decision model execution", () => {
 it("tries a connected approval backup when the deployment checker is unavailable", async () => {
   vi.stubEnv("RAKAZO_AUTO_REVIEW_PROVIDER", "missing-provider");
   vi.stubEnv("RAKAZO_AUTO_REVIEW_MODEL", "missing-model");
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "openrouter:api-key");
   const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
     new Response(
       JSON.stringify({
@@ -3883,6 +4018,7 @@ it("tries a connected approval backup when the deployment checker is unavailable
 });
 
 it("asks instead of using deployment credentials after a selected approval connection disappears", async () => {
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "openrouter:api-key");
   const fetchMock = vi.fn<typeof fetch>();
   vi.stubGlobal("fetch", fetchMock);
   try {
@@ -3904,6 +4040,7 @@ it("asks instead of using deployment credentials after a selected approval conne
     expect(f.pauseRunForInput).toHaveBeenCalledOnce();
   } finally {
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   }
 });
 
@@ -3912,6 +4049,7 @@ it("uses the OpenRouter environment key for a decision checker on another deploy
   vi.stubEnv("RAKAZO_AUTO_REVIEW_PROVIDER", "openrouter");
   vi.stubEnv("RAKAZO_AUTO_REVIEW_MODEL", "typesafe/jev-1.14");
   vi.stubEnv("OPENROUTER_API_KEY", "fake-environment-review-key");
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "openrouter:api-key");
   const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
     new Response(
       JSON.stringify({

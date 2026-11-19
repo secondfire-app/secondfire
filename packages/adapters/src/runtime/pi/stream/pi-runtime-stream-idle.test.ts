@@ -1,3 +1,4 @@
+import "./pi-stream-protocol.test-support.js";
 import type {
   Api,
   AssistantMessage,

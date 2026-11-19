@@ -1,5 +1,6 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { protocolFixtureGateway } from "../../koala-protocol.test-support.js";
 
 const captured = vi.hoisted(() => ({
   initialMessages: [] as Array<Record<string, unknown>>,
@@ -70,7 +71,7 @@ async function replay(overrides: Partial<AgentRunRequest>) {
     model: { provider: "test", id: "history-test-model" },
     ...overrides,
   };
-  for await (const _event of new PiAgentRuntime().run(request, {
+  for await (const _event of new PiAgentRuntime({ gateway: protocolFixtureGateway }).run(request, {
     operationId: "history-test",
     traceId: "history-test",
     spaceId: "workspace",

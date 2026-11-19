@@ -1,9 +1,10 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { PiAgentRuntime } from "@rakazo/adapters";
 import { describe, expect, it, vi } from "vitest";
 import type { ModelEmulatorRequest } from "../../model-emulator.js";
-import { startModelEmulator } from "../../model-emulator.js";
+import { emuModelGateway, startModelEmulator } from "../../model-emulator.js";
 import { EVAL_CASES, PRODUCT_JUDGE_VERSION } from "../cases.js";
 import type { EvalJudge } from "../judge.js";
 import { runTrial } from "../runner.js";
@@ -99,6 +100,7 @@ describe.skipIf(!databaseAvailable)("offline Slack customer-support eval", () =>
             dataDir,
             sandboxProvider: "fake",
             agentRuntime: "pi",
+            runtime: new PiAgentRuntime({ gateway: emuModelGateway }),
             wakeupDriver: "memory",
             signupsEnabled: "true",
             composio,

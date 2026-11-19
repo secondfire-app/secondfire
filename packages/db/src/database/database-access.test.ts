@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   databaseUrls,
   provisionRuntimeRole,
-  rowSecurityWarning,
+  requireRuntimeDatabaseAccess,
   scramSha256Verifier,
   timeZoneWarning,
 } from "./database-access.js";
@@ -55,22 +55,45 @@ describe("databaseUrls", () => {
   });
 });
 
-describe("rowSecurityWarning", () => {
-  it("is silent when the policies apply", () => {
-    expect(rowSecurityWarning({ enforced: true, role: "rakazo_app" })).toBeUndefined();
-  });
-
-  it("says to rerun db:migrate when the bypass key is stale", () => {
-    expect(rowSecurityWarning({ enforced: true, role: "rakazo_app", systemBlocked: true })).toMatch(
+describe("requireRuntimeDatabaseAccess", () => {
+  const restricted = {
+    role: "rakazo_dev",
+    rolsuper: false,
+    rolbypassrls: false,
+    migrates: false,
+    owns: false,
+  };
+  function runtime(roles: (typeof restricted)[], systemKey: boolean = true) {
+    // Roles, then the access and chat coverage checks, then the bypass-key probe.
+    const query = vi
+      .fn()
+      .mockResolvedValueOnce(roles)
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([{ ok: systemKey }]);
+    return { $queryRaw: query } as never;
+  }
+  it("accepts a restricted login and keeps the stale-key warning separate", async () => {
+    await expect(requireRuntimeDatabaseAccess(runtime([restricted]))).resolves.toBeUndefined();
+    await expect(requireRuntimeDatabaseAccess(runtime([restricted], false))).resolves.toMatch(
       /db:migrate/,
     );
   });
-
-  it("names the login and why it bypasses the policies", () => {
-    expect(
-      rowSecurityWarning({ enforced: false, role: "rakazo", reason: "is a superuser" }),
-    ).toContain("connects as rakazo, which is a superuser");
-  });
+  it.each([
+    [{ rolsuper: true }, "superuser"],
+    [{ rolbypassrls: true }, "BYPASSRLS"],
+    [{ owns: true }, "possiede tabelle"],
+    [{ migrates: true }, "ruolo delle migrazioni"],
+  ] as const)(
+    "rejects an unsafe login even with a restricted effective role",
+    async (flag, reason) => {
+      const check = requireRuntimeDatabaseAccess(
+        runtime([{ ...restricted, role: "unsafe", ...flag }, restricted]),
+      );
+      await expect(check).rejects.toThrow(reason);
+      await expect(check).rejects.toThrow(/DATABASE_URL.*rakazo_app.*DATABASE_MIGRATION_URL/);
+    },
+  );
 });
 
 describe("scramSha256Verifier", () => {

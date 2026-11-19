@@ -9,7 +9,7 @@ import { deferred } from "@rakazo/core/test-async";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { estimateTextTokens } from "../../../adapters/src/runtime/context/context-selection.js";
 import type { ModelEmulatorRequest } from "../model-emulator.js";
-import { startModelEmulator } from "../model-emulator.js";
+import { emuModelGateway, startModelEmulator } from "../model-emulator.js";
 
 const cleanups: Array<() => Promise<void>> = [];
 afterEach(async () => {
@@ -90,6 +90,7 @@ describe("real Pi against an offline model HTTP endpoint", () => {
       const executeTool = vi.fn(async () => ({ ok: true }));
       const events = await collect(
         new PiAgentRuntime({
+          gateway: emuModelGateway,
           modelCallObserver: {
             beforeCall: async () => "fixture-reservation",
             afterCall: async () => undefined,
@@ -147,7 +148,10 @@ describe("real Pi against an offline model HTTP endpoint", () => {
       });
       cleanups.push(() => server.close());
       const events = await collect(
-        new PiAgentRuntime({ onContextDecision: (decision) => decisions.push(decision) }).run(
+        new PiAgentRuntime({
+          gateway: emuModelGateway,
+          onContextDecision: (decision) => decisions.push(decision),
+        }).run(
           runRequest(
             { ...server.model, contextWindow: 8192, maxTokens: 1024 },
             {
@@ -207,7 +211,7 @@ describe("real Pi against an offline model HTTP endpoint", () => {
     }));
     for (const contextStrategy of [undefined, "retrieval"] as const)
       await collect(
-        new PiAgentRuntime().run(
+        new PiAgentRuntime({ gateway: emuModelGateway }).run(
           runRequest(
             { ...server.model, contextWindow: 8192, maxTokens: 1024 },
             { history, tools, executeTool: async () => ({}), contextStrategy },
@@ -258,7 +262,7 @@ describe("real Pi against an offline model HTTP endpoint", () => {
     });
     cleanups.push(() => server.close());
     await collect(
-      new PiAgentRuntime().run(
+      new PiAgentRuntime({ gateway: emuModelGateway }).run(
         runRequest(
           { ...server.model, contextWindow: 8192, maxTokens: 1024 },
           { history, executeTool: async () => ({ ok: true }) },
@@ -294,6 +298,7 @@ describe("real Pi against an offline model HTTP endpoint", () => {
       await expect(
         collect(
           new PiAgentRuntime({
+            gateway: emuModelGateway,
             modelCallObserver: {
               beforeCall: async () => {
                 reservations += 1;
@@ -365,6 +370,7 @@ describe("real Pi against an offline model HTTP endpoint", () => {
     });
     cleanups.push(() => server.close());
     const runtime = new PiAgentRuntime({
+      gateway: emuModelGateway,
       onContextDecision: (decision) => decisions.push(decision),
     });
     const model = { ...server.model, contextWindow: 8192, maxTokens: 1024 };
@@ -455,7 +461,7 @@ describe("real Pi against an offline model HTTP endpoint", () => {
     });
     cleanups.push(() => server.close());
     const events = await collect(
-      new PiAgentRuntime().run(
+      new PiAgentRuntime({ gateway: emuModelGateway }).run(
         runRequest(server.model, {
           async executeTool(name, args, id) {
             calls.push({ name, args, id });
@@ -513,7 +519,7 @@ describe("real Pi against an offline model HTTP endpoint", () => {
     });
     cleanups.push(() => server.close());
     const events = await collect(
-      new PiAgentRuntime().run(
+      new PiAgentRuntime({ gateway: emuModelGateway }).run(
         runRequest(server.model, {
           executeTool: async () => {
             calls++;
@@ -541,7 +547,7 @@ describe("real Pi against an offline model HTTP endpoint", () => {
     const events: AgentRuntimeEvent[] = [];
     await expect(
       collect(
-        new PiAgentRuntime().run(
+        new PiAgentRuntime({ gateway: emuModelGateway }).run(
           runRequest(server.model, {
             executeTool: async () => {
               calls++;
@@ -568,7 +574,10 @@ describe("real Pi against an offline model HTTP endpoint", () => {
     cleanups.push(() => server.close());
     const events: AgentRuntimeEvent[] = [];
     await expect(
-      collect(new PiAgentRuntime().run(runRequest(server.model)), events),
+      collect(
+        new PiAgentRuntime({ gateway: emuModelGateway }).run(runRequest(server.model)),
+        events,
+      ),
     ).rejects.toThrow();
     server.assertComplete();
     expect(events.some((event) => event.type === "done")).toBe(false);
@@ -593,7 +602,9 @@ describe("real Pi against an offline model HTTP endpoint", () => {
     const controller = new AbortController();
     const events: AgentRuntimeEvent[] = [];
     const work = collect(
-      new PiAgentRuntime().run(runRequest(server.model), { signal: controller.signal }),
+      new PiAgentRuntime({ gateway: emuModelGateway }).run(runRequest(server.model), {
+        signal: controller.signal,
+      }),
       events,
     );
     // Attach the rejection handler before aborting to avoid an unhandled rejection.
@@ -624,7 +635,7 @@ describe("real Pi against an offline model HTTP endpoint", () => {
       () => first.close(),
       () => second.close(),
     );
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: emuModelGateway });
     const results = await Promise.all(
       [first, second].map((server) => collect(runtime.run(runRequest(server.model)))),
     );

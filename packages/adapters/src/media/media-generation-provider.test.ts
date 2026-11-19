@@ -1,6 +1,7 @@
 import type { AdapterContext } from "@rakazo/adapter-kit";
 import { ATTACHMENT_MAX_BYTES } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
+import { protocolFixtureGateway } from "../koala-protocol.test-support.js";
 import { createMediaGenerationProvider } from "./media-generation-factory.js";
 import {
   FakeMediaGenerationProvider,
@@ -29,6 +30,7 @@ function setup(...responses: Response[]) {
   return {
     fetch,
     provider: new FalMediaGenerationProvider({
+      gateway: protocolFixtureGateway,
       apiKey: "fake-key",
       imageModel: "fal-ai/flux/schnell",
       videoModel: "fal-ai/wan/v2.2-a14b/text-to-video",

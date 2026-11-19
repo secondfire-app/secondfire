@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { protocolFixtureGateway } from "../../koala-protocol.test-support.js";
 
 const promptCalls = vi.hoisted(() => ({
   tools: [] as unknown[],
@@ -56,7 +57,7 @@ describe("Pi runtime attachments", () => {
   });
 
   it("forwards current-turn images to agent.prompt", async () => {
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     for await (const _event of runtime.run(
       {
         botId: "bot",
@@ -97,7 +98,7 @@ describe("Pi runtime attachments", () => {
   });
 
   it("keeps images from an earlier user turn in the conversation", async () => {
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     for await (const _event of runtime.run(
       {
         botId: "bot",

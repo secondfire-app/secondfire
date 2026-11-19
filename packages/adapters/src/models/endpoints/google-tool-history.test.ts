@@ -1,6 +1,7 @@
 import type { Api, AssistantMessage, Context, Model, ToolCall } from "@earendil-works/pi-ai";
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import { expect, it, vi } from "vitest";
+import { protocolFixtureScope } from "../../koala-protocol.test-support.js";
 import { observedPiStream } from "../../runtime/pi/usage/pi-usage.js";
 import { withGoogleToolHistory } from "./google-tool-history.js";
 
@@ -97,6 +98,9 @@ it.each(["google", "openai"])(
         context,
         { apiKey: "fixture-key", onPayload, maxRetries: 0 },
         () => undefined,
+        undefined,
+        undefined,
+        { gatewayScope: protocolFixtureScope },
       );
       const result = await events.result();
       expect(result.stopReason).toBe("stop");
@@ -148,6 +152,9 @@ async function wireCalls(context: Context): Promise<WirePart[]> {
       context,
       { apiKey: "fixture-key", maxRetries: 0 },
       () => undefined,
+      undefined,
+      undefined,
+      { gatewayScope: protocolFixtureScope },
     ).result();
     expect(result.stopReason).toBe("stop");
   } finally {

@@ -1,5 +1,6 @@
 import type { Api, Message, Model } from "@earendil-works/pi-ai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { protocolFixtureGateway } from "../../../koala-protocol.test-support.js";
 import { builtinAgentTools } from "../../../tools/builtin.tool-definition.js";
 import type * as RuntimeContext from "../../context/runtime-context.js";
 
@@ -132,7 +133,7 @@ async function runWithModel(
   maxImagesPerPrompt?: number,
   limits?: { contextWindow?: number; maxTokens?: number },
 ) {
-  const runtime = new PiAgentRuntime();
+  const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
   for await (const _event of runtime.run(
     {
       botId: "b",
@@ -330,12 +331,12 @@ describe("Pi agent thinking level", () => {
     expect(levels.every((level) => level !== "off")).toBe(true);
   });
 
-  it("uses the trimmed configured default for scripted requests", async () => {
+  it("keeps scripted requests from silently using the configured live model", async () => {
     vi.stubEnv("PI_DEFAULT_MODEL", "  stealth/ox-alpha  ");
 
     await runWithModel("scripted", "scripted");
 
-    expect(fakeAgentState.models[0]?.id).toBe("stealth/ox-alpha");
+    expect(fakeAgentState.models).toHaveLength(0);
   });
 
   it("removes the abort listener when prompting fails", async () => {

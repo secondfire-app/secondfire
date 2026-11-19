@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import type { ConnectorTool } from "@rakazo/adapter-kit";
 import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
+import { protocolFixtureGateway } from "../../koala-protocol.test-support.js";
 import {
   RAKAZO_PLATFORM_INSTRUCTION,
   userTurnInstructions,
@@ -59,6 +60,7 @@ describe("Pi outgoing provider prefixes", () => {
         });
         const events = [];
         for await (const event of new PiAgentRuntime({
+          gateway: protocolFixtureGateway,
           modelCallObserver: { beforeCall, afterCall: vi.fn() },
         }).run(
           {
@@ -122,7 +124,7 @@ describe("Pi outgoing provider prefixes", () => {
     const historyContent = "Synthetic prior discussion ".repeat(100);
     try {
       const events = [];
-      for await (const event of new PiAgentRuntime().run(
+      for await (const event of new PiAgentRuntime({ gateway: protocolFixtureGateway }).run(
         {
           botId: "bot-fixture",
           threadId: "thread-fixture",
@@ -200,7 +202,7 @@ describe("Pi outgoing provider prefixes", () => {
         { contextWindow: 32_768, maxTokens: 12_000 },
       ].entries()) {
         const events = [];
-        for await (const event of new PiAgentRuntime().run(
+        for await (const event of new PiAgentRuntime({ gateway: protocolFixtureGateway }).run(
           {
             botId: "bot-fixture",
             threadId: "thread-fixture",
@@ -274,7 +276,7 @@ describe("Pi outgoing provider prefixes", () => {
         required: ["a"],
       },
     });
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     try {
       for (const index of [0, 1]) {
         const tools = ["fixture read", "fixture.read", "fixture_read"].map((name) =>

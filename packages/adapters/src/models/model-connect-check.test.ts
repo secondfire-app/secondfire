@@ -1,6 +1,33 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { verifyModelServesAgents } from "./model-connect-check.js";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { KoalaModelGateway, koalaUnclassifiedRule } from "../koala-model-gateway.js";
+import { verifyModelServesAgents as verify } from "./model-connect-check.js";
 
+const gateway = new KoalaModelGateway(
+  { begin: async () => {}, end: async () => {} },
+  koalaUnclassifiedRule,
+);
+function verifyModelServesAgents(
+  config: Parameters<typeof verify>[0],
+  options: Parameters<typeof verify>[1] = {},
+) {
+  return verify(config, {
+    ...options,
+    gatewayScope: {
+      gateway,
+      actor: { userId: "synthetic", spaceId: "synthetic" },
+      method: "api-key",
+      purpose: "verifica connessione",
+    },
+  });
+}
+beforeEach(() => {
+  vi.stubEnv(
+    "KOALA_MODEL_PROVIDERS",
+    "groq:api-key,opencode:api-key,openrouter:api-key,google:api-key,anthropic:api-key",
+  );
+  vi.stubEnv("KOALA_MODEL_IDS", "");
+});
+afterEach(() => vi.unstubAllEnvs());
 const apiKey = "fixture-api-key";
 
 /** An accepted stream that never finishes: the check must stop at the first response. */

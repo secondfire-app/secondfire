@@ -102,69 +102,10 @@ export class MarkdownMemoryStore implements MemoryStore {
   }
 
   async commit(request: MemoryCommitRequest, context: AdapterContext): Promise<MemoryRevision> {
-    const rules = isSpaceRulesDocument(request);
-    if (
-      isSpaceRulesPath(request.path) &&
-      (context.botId || context.runId || request.sourceRunId || request.sourceThreadId)
-    ) {
-      throw new Error(SPACE_RULES_WRITE_ERROR);
-    }
-    // A save replaces the current content and appends its history atomically.
-    // Conflicts retry the whole transaction so revision numbers use fresh state.
     return withTransactionRetry(() =>
-      this.prisma.$transaction(
-        async (tx) => {
-          const origin = await koalaUseOrigin(tx, context, true);
-          const path = koalaUseMemoryPath(request.path, origin);
-          if (rules) {
-            const member = await tx.spaceMember.findUnique({
-              where: { spaceId_userId: { spaceId: context.spaceId, userId: context.userId } },
-            });
-            if (!member) throw new Error(SPACE_RULES_WRITE_ERROR);
-          }
-          const existing = await tx.memoryDocument.findFirst({
-            where: {
-              spaceId: context.spaceId,
-              scope: request.scope,
-              botId: request.botId ?? null,
-              path,
-            },
-          });
-          await koalaUseMemoryEdit(tx, context, request.path, existing);
-          if (request.expectedRevision !== undefined) {
-            const live = existing?.revision ?? 0;
-            if (live !== request.expectedRevision) throw new MemoryRevisionConflictError();
-          }
-          const doc = existing
-            ? await tx.memoryDocument.update({
-                where: { id: existing.id },
-                data: { content: request.content, revision: existing.revision + 1 },
-              })
-            : await tx.memoryDocument.create({
-                data: {
-                  ...(rules ? { id: spaceRulesDocumentId(context.spaceId) } : {}),
-                  spaceId: context.spaceId,
-                  userId: context.userId,
-                  botId: request.botId,
-                  scope: request.scope,
-                  path,
-                  content: request.content,
-                },
-              });
-          if (!existing) await koalaUseRecordOrigin(tx, "memory", doc.id, origin);
-          await tx.memoryRevision.create({
-            data: {
-              documentId: doc.id,
-              revision: doc.revision,
-              content: request.content,
-              sourceRunId: request.sourceRunId,
-              sourceThreadId: request.sourceThreadId,
-            },
-          });
-          return { id: doc.id, path: doc.path, revision: doc.revision, content: doc.content };
-        },
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-      ),
+      this.prisma.$transaction((tx) => commitMemoryInTransaction(tx, request, context), {
+        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+      }),
     );
   }
 
@@ -227,4 +168,67 @@ function snippet(content: string, q: string): string {
   const idx = content.toLowerCase().indexOf(q);
   if (idx < 0) return content.slice(0, 140);
   return content.slice(Math.max(0, idx - 40), idx + q.length + 80);
+}
+
+/** Share the document write and its revision with a change to the record that owns a fact. */
+export async function commitMemoryInTransaction(
+  tx: Prisma.TransactionClient,
+  request: MemoryCommitRequest,
+  context: AdapterContext,
+): Promise<MemoryRevision> {
+  const rules = isSpaceRulesDocument(request);
+  if (
+    isSpaceRulesPath(request.path) &&
+    (context.botId || context.runId || request.sourceRunId || request.sourceThreadId)
+  ) {
+    throw new Error(SPACE_RULES_WRITE_ERROR);
+  }
+  const origin = await koalaUseOrigin(tx, context, true);
+  const path = koalaUseMemoryPath(request.path, origin);
+  if (rules) {
+    const member = await tx.spaceMember.findUnique({
+      where: { spaceId_userId: { spaceId: context.spaceId, userId: context.userId } },
+    });
+    if (!member) throw new Error(SPACE_RULES_WRITE_ERROR);
+  }
+  const existing = await tx.memoryDocument.findFirst({
+    where: {
+      spaceId: context.spaceId,
+      scope: request.scope,
+      botId: request.botId ?? null,
+      path,
+    },
+  });
+  await koalaUseMemoryEdit(tx, context, request.path, existing);
+  if (request.expectedRevision !== undefined) {
+    const live = existing?.revision ?? 0;
+    if (live !== request.expectedRevision) throw new MemoryRevisionConflictError();
+  }
+  const doc = existing
+    ? await tx.memoryDocument.update({
+        where: { id: existing.id },
+        data: { content: request.content, revision: existing.revision + 1 },
+      })
+    : await tx.memoryDocument.create({
+        data: {
+          ...(rules ? { id: spaceRulesDocumentId(context.spaceId) } : {}),
+          spaceId: context.spaceId,
+          userId: context.userId,
+          botId: request.botId,
+          scope: request.scope,
+          path,
+          content: request.content,
+        },
+      });
+  if (!existing) await koalaUseRecordOrigin(tx, "memory", doc.id, origin);
+  await tx.memoryRevision.create({
+    data: {
+      documentId: doc.id,
+      revision: doc.revision,
+      content: request.content,
+      sourceRunId: request.sourceRunId,
+      sourceThreadId: request.sourceThreadId,
+    },
+  });
+  return { id: doc.id, path: doc.path, revision: doc.revision, content: doc.content };
 }

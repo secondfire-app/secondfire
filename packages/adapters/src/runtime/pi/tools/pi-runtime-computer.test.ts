@@ -1,5 +1,6 @@
 import type { ConnectorTool } from "@rakazo/adapter-kit";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { protocolFixtureGateway } from "../../../koala-protocol.test-support.js";
 
 const fakeAgentState = vi.hoisted(() => ({
   result: undefined as unknown,
@@ -78,7 +79,7 @@ describe("Pi computer tool dispatch", () => {
   });
 
   it("forwards screenshots as image content for any Pi model provider", async () => {
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     for await (const _event of runtime.run(
       {
         botId: "bot",
@@ -116,7 +117,7 @@ describe("Pi computer tool dispatch", () => {
   });
 
   it("keeps the run alive when a graphical tool returns an error object", async () => {
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const events: Array<{ type: string; text?: string }> = [];
     for await (const event of runtime.run(
       {

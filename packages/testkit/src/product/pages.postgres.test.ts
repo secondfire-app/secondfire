@@ -461,7 +461,11 @@ describePages("pages", () => {
     expect((await read(firstLink.shareUrl!)).status).toBe(404);
     expect((await read(secondLink.shareUrl!)).status).toBe(200);
     // Reads serve the code compiled when the page was saved; they never compile it again.
-    await db().pageVersion.updateMany({ where: { pageId: middle }, data: { code: "/* saved */" } });
+    const version = await db().pageVersion.findUniqueOrThrow({
+      where: { pageId_version: { pageId: middle!, version: 1 } },
+      select: { id: true },
+    });
+    await db().pageVersion.update({ where: { id: version.id }, data: { code: "/* saved */" } });
     expect(await (await read(secondLink.shareUrl!)).json()).toMatchObject({ code: "/* saved */" });
     expect(await rpc<PageDetail>(app, cookie, "pages/get", { pageId: middle })).toMatchObject({
       code: "/* saved */",
@@ -689,7 +693,7 @@ describePages("pages", () => {
       ),
     ).toEqual([expect.objectContaining({ label: "Message bot", outcomes: { failed: 1 } })]);
     expect(await db().run.count({ where: { botId: builder.id, trigger: "bot_message" } })).toBe(0);
-    expect(await db().page.count({ where: { title: "Peer report" } })).toBe(0);
+    expect(await db().page.count({ where: { botId: { in: [asker.id, builder.id] } } })).toBe(0);
 
     const askerThreadId = await principal(asker.id);
     await rpc(app, cookie, "threads/send", { botId: asker.id, threadId: askerThreadId, text });

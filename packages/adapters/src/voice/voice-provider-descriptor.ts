@@ -1,7 +1,13 @@
 import type { VoiceProvider, VoiceUsage } from "@rakazo/adapter-kit";
 import type { VoiceCatalogEntry } from "@rakazo/contracts";
+import type { KoalaModelGateway } from "../koala-model-gateway.js";
 
 export interface VoiceProviderOptions {
+  gateway?: KoalaModelGateway;
+  /** Configured by the operator. Personal URLs never supply this authority. */
+  synthesisDestinations?: { provider: string; endpoint?: string; model: string }[];
+  transcriptionDestinations?: { provider: string; endpoint?: string }[];
+
   /** The caller's decision that this connection may reach a private address. */
   allowPrivateEndpoint?: boolean;
 }
@@ -30,6 +36,9 @@ export interface VoiceProviderDefinition {
   validateConnection?(connection: VoiceConnectionFields, options: VoiceProviderOptions): void;
   /** A fixed synthesis model when the endpoint has no model selector. */
   synthesisModel?: string;
+  /** Default IDs used by the transport when a caller omits a model. */
+  synthesisModelId?(requested?: string): string;
+  transcriptionModelId?(requested?: string): string;
   /** A fixed recognition model when the deployment supports one model. */
   transcriptionModel?: string;
   /** A unit this model reliably reports and this deployment policy can price. */

@@ -1,8 +1,15 @@
-import type { DurableMemoryScope, SecretStore, SemanticMemoryProvider } from "@rakazo/adapter-kit";
+import type {
+  AdapterContext,
+  DurableMemoryScope,
+  SecretStore,
+  SemanticMemoryProvider,
+} from "@rakazo/adapter-kit";
 import type { MemoryProviderDescriptor } from "@rakazo/contracts";
 import { settingsFieldProblem, visibleSettingsFields } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
+import type { KoalaModelGateway } from "../koala-model-gateway.js";
+import { koalaGateway, requireKoalaGateway } from "../koala-model-gateway.js";
 import type { MemoryProviderDefinition } from "./memory-provider-descriptor.js";
 import { knownMemoryProvider, memoryProviders } from "./memory-providers.js";
 
@@ -150,9 +157,33 @@ export function createMemoryProvider(
   settings: Record<string, string>,
   credentials: Record<string, string>,
   connectionVersion?: string,
+  gateway?: KoalaModelGateway,
 ): SemanticMemoryProvider {
   requireExternalMemoryProvider();
-  return memoryProviderAdapter(provider).create(settings, credentials, connectionVersion);
+  const impl = memoryProviderAdapter(provider).create(settings, credentials, connectionVersion);
+  // Deletion and polling act on records already stored. Knowledge reads, writes
+  // and reflection may trigger remote embedding or inference with an undisclosed model.
+  const denied = async (context: AdapterContext): Promise<never> =>
+    requireKoalaGateway(gateway).call(
+      {
+        userId: context.userId,
+        spaceId: context.spaceId,
+        botId: context.botId,
+        provider,
+        model: "",
+        method: "api-key",
+        purpose: "memoria semantica",
+        operation: "semantic",
+      },
+      async () => {
+        throw new Error("Modello semantico non verificabile.");
+      },
+    );
+  impl.recall = (_request, context) => denied(context);
+  impl.save = (_request, context) => denied(context);
+  if (impl.reflect) impl.reflect = (_request, context) => denied(context);
+  if (impl.retainConversation) impl.retainConversation = (_request, context) => denied(context);
+  return impl;
 }
 
 export function toStringRecord(value: unknown): Record<string, string> {
@@ -187,7 +218,7 @@ export async function loadMemoryProviderCredentials(
 
 export class SpaceMemoryProviderResolver implements MemoryProviderResolver {
   constructor(
-    private readonly prisma: Pick<PrismaClient, "spaceMemoryConfig">,
+    private readonly prisma: Pick<PrismaClient, "spaceMemoryConfig" | "$executeRaw">,
     private readonly secrets: SecretStore,
   ) {}
 
@@ -222,6 +253,7 @@ export class SpaceMemoryProviderResolver implements MemoryProviderResolver {
         credentials,
         // Memory connection saves create a new secret ID when credentials change.
         JSON.stringify([config.id, config.secretId, config.provider]),
+        koalaGateway(this.prisma),
       ),
       defaultScope: config.defaultMemoryScope === "shared" ? "shared" : "isolated",
     };

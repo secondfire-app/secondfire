@@ -311,6 +311,7 @@ export async function runAutoReviewJudge(
           botId: input.botId,
           threadId: input.threadId,
           runId: `${input.runId}:auto-review`,
+          gatewayPurpose: "permessi",
           usageOperationKind: "setup",
           onUsage: async (event) => {
             await input.onUsage?.(event);

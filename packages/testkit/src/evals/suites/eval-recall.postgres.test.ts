@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import type { ModelEmulatorRequest, ModelEmulatorStep } from "../../model-emulator.js";
-import { startModelEmulator } from "../../model-emulator.js";
+import { emuModelGateway, startModelEmulator } from "../../model-emulator.js";
 import type { Evidence } from "../cases.js";
 import { runTrial } from "../runner.js";
 import { EvalSandboxProvider } from "../sandbox.js";
@@ -89,7 +89,11 @@ describe.skipIf(!databaseAvailable)("recall eval through the product", () => {
             createApp: async (composio, messaging) => {
               const toolCallObservations: ObservedToolCall[] = [];
               const handles = await createApp({
-                runtime: observeToolCalls(new PiAgentRuntime(), toolCallObservations, []),
+                runtime: observeToolCalls(
+                  new PiAgentRuntime({ gateway: emuModelGateway }),
+                  toolCallObservations,
+                  [],
+                ),
                 sandbox: new EvalSandboxProvider(),
                 databaseUrl: process.env.DATABASE_URL!,
                 realtimeDatabaseUrl: process.env.DATABASE_URL!,

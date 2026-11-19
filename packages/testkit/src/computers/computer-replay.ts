@@ -18,7 +18,7 @@ import type {
   ModelEmulatorResponse,
   ModelEmulatorStep,
 } from "../model-emulator.js";
-import { startModelEmulator } from "../model-emulator.js";
+import { emuModelGateway, startModelEmulator } from "../model-emulator.js";
 import { CONTACTS_CSV, CONTACTS_PATH, EXPORT_FIXTURE_URL } from "./computer-replay-fixture.js";
 
 export function computerReplayContext(): AdapterContext {
@@ -111,7 +111,7 @@ export async function runComputerReplay(
       "computer_observe",
       "read_file",
     ]);
-    for await (const event of new PiAgentRuntime().run(
+    for await (const event of new PiAgentRuntime({ gateway: emuModelGateway }).run(
       {
         botId: context.botId!,
         threadId: "fixture-thread",

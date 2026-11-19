@@ -14,6 +14,13 @@ export function decisionModelCatalog(): ModelCatalogEntry[] {
   return models.flatMap((model) => (model.catalog ? [{ ...model.catalog }] : []));
 }
 
+/** Includes direct decision protocols which the interactive connection picker does not display. */
+export function bundledDecisionTargets() {
+  return models.flatMap(({ provider, id, aliases }) =>
+    [id, ...(aliases ?? [])].map((model) => ({ provider, id: model, auth: "api-key" as const })),
+  );
+}
+
 /** Only a single explicitly designated, configured default can supply included checks. */
 export function includedDecisionModel(env: NodeJS.ProcessEnv = process.env) {
   const defaults = models.filter((model) => model.includedByDefault && model.deploymentApiKey(env));

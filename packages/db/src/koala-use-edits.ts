@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { Prisma, PrismaClient } from "./database/client.js";
+import { koalaText } from "./encryption/koala-text.js";
 import { koalaUseMetadata } from "./koala-use-metadata.js";
 import type { KoalaUseContext } from "./koala-use-origin.js";
 import { koalaUseOrigin } from "./koala-use-origin.js";
@@ -76,7 +77,13 @@ export async function koalaUseEditAudience(
   const audience = {
     common: !source?.chatScoped,
     sourceThreadId,
-    title: source?.chatScoped ? source.title : null,
+    title:
+      sourceThreadId && source
+        ? await koalaText(db, "koala_chats", sourceThreadId, context.spaceId).open(
+            "title",
+            source.title,
+          )
+        : null,
   };
   if (!current?.chatScoped) return { ...audience, requiresConsent: false };
   const [result] = await koalaUseMetadata(

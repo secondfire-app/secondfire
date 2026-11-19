@@ -2,6 +2,7 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import type { AgentRuntimeEvent } from "@rakazo/adapter-kit";
 import { expect, it, vi } from "vitest";
+import { protocolFixtureGateway } from "../../../koala-protocol.test-support.js";
 import { PiAgentRuntime } from "../pi-runtime.js";
 
 it("recovers from an empty truncated completion without replaying a completed tool", async () => {
@@ -45,7 +46,7 @@ it("recovers from an empty truncated completion without replaying a completed to
   const executeTool = vi.fn(async () => ({ ok: true }));
   const events: AgentRuntimeEvent[] = [];
   try {
-    for await (const event of new PiAgentRuntime().run(
+    for await (const event of new PiAgentRuntime({ gateway: protocolFixtureGateway }).run(
       {
         botId: "fixture-bot",
         threadId: "fixture-thread",

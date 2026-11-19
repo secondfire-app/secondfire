@@ -6,6 +6,9 @@ import {
   cloudAgentsEnabled,
   cloudAgentsForActor,
   externalMemoryProvidersEnabled,
+  KoalaModelDeniedError,
+  koalaCredentialTarget,
+  koalaGateway,
   parseModelSecret,
   resolveMemberMainModel,
   selectConfiguredModel,
@@ -200,25 +203,44 @@ export async function aiConsentStatus(
           },
         })
       : [];
-    const baseUrls = new Map(
+    const credentials = new Map(
       await Promise.all(
-        secrets.map(async (secret): Promise<[string, string | undefined]> => {
+        secrets.map(async (secret) => {
           try {
-            const parsed = parseModelSecret(await deps.secrets.load(secret.ciphertext, secret.id));
-            return [secret.id, parsed.kind === "openai_compatible" ? parsed.baseUrl : undefined];
+            return [
+              secret.id,
+              parseModelSecret(await deps.secrets.load(secret.ciphertext, secret.id)),
+            ] as const;
           } catch {
-            // Unreadable credentials still disclose by provider; the base URL is unknown.
-            return [secret.id, undefined];
+            return [secret.id, undefined] as const;
           }
         }),
       ),
     );
+    const gateway = koalaGateway(deps.prisma);
     for (const model of models) {
+      const target = koalaCredentialTarget(
+        model.credential ? credentials.get(model.credential.secretId) : undefined,
+        !!model.credential,
+      );
+      try {
+        await gateway.check({
+          ...actor,
+          ...target,
+          botId: query.botId,
+          provider: model.provider!,
+          model: model.id ?? "",
+          purpose: "verifica consenso",
+        });
+      } catch (error) {
+        if (error instanceof KoalaModelDeniedError) continue;
+        throw error;
+      }
       add(
         aiRecipient({
           provider: model.provider!,
           modelId: model.id!,
-          baseUrl: model.credential ? baseUrls.get(model.credential.secretId) : undefined,
+          baseUrl: target.endpoint,
           use: "model",
         }),
       );

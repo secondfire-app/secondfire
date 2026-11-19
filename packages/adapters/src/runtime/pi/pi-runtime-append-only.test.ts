@@ -3,6 +3,7 @@ import type { AssistantMessage, Context, Model } from "@earendil-works/pi-ai";
 import { AssistantMessageEventStream } from "@earendil-works/pi-ai/utils/event-stream";
 import type { AgentRunRequest, AgentRuntimeEvent } from "@rakazo/adapter-kit";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { protocolFixtureGateway } from "../../koala-protocol.test-support.js";
 import { providerContextPrefix } from "../context/context-selection.js";
 
 const providerState = vi.hoisted(() => ({
@@ -183,7 +184,7 @@ function request(history: AgentRunRequest["history"] = []): AgentRunRequest {
 
 async function run(input: AgentRunRequest) {
   const events: AgentRuntimeEvent[] = [];
-  for await (const event of new PiAgentRuntime().run(input, {
+  for await (const event of new PiAgentRuntime({ gateway: protocolFixtureGateway }).run(input, {
     operationId: "operation",
     traceId: "trace",
     spaceId: "space",

@@ -109,6 +109,7 @@ async function askAgent(input: TrialInput): Promise<string> {
         botId: input.bot.id,
         threadId: id,
         runId: id,
+        gatewayPurpose: "controllo",
         usageOperationKind: "setup",
         onUsage: input.onUsage,
         prompt: input.situation,
@@ -153,6 +154,7 @@ export async function runKoalaCheckTrial(input: TrialInput): Promise<KoalaCheckT
     response = cutText(answer, KOALA_CHECK_RESPONSE_MAX_CHARS);
     const judge = createEvalJudge(input.runtime, input.model, input.onUsage, {
       scope: { ...input.scope, botId: input.bot.id },
+      gatewayPurpose: "controllo",
       usageOperationKind: "setup",
     });
     const judgment = await judge(

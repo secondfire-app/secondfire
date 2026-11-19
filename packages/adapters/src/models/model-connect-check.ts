@@ -1,5 +1,6 @@
 import type { AgentRunModel } from "@rakazo/adapter-kit";
 import { MODEL_REQUEST_LIMIT_ERROR, normalizeRunError } from "@rakazo/core";
+import type { PiGatewayScope } from "../koala-model-gateway.js";
 import { withChatCompletionsCompatibility } from "../runtime/chat-completions-compat.js";
 import { resolveRuntimeModel } from "../runtime/pi/pi-runtime-models.js";
 import { reliableModelStream } from "../runtime/pi/stream/pi-runtime-stream.js";
@@ -31,7 +32,11 @@ export async function verifyModelServesAgents(
     AgentRunModel,
     "provider" | "id" | "apiKey" | "accountId" | "gatewayId" | "projectId" | "region" | "maxTokens"
   >,
-  options: { fetch?: typeof globalThis.fetch; signal?: AbortSignal } = {},
+  options: {
+    fetch?: typeof globalThis.fetch;
+    signal?: AbortSignal;
+    gatewayScope?: PiGatewayScope;
+  } = {},
 ): Promise<void> {
   const { models, model, apiKey } = resolveRuntimeModel(config);
   if (!model || !apiKey) return;
@@ -56,6 +61,10 @@ export async function verifyModelServesAgents(
       }) ?? {},
     ),
     config.maxTokens,
+    undefined,
+    undefined,
+    undefined,
+    options.gatewayScope,
   );
   // Providers emit `start` only after a successful HTTP response.
   for await (const event of stream) {
@@ -68,6 +77,7 @@ export async function verifyModelServesAgents(
   options.signal?.throwIfAborted();
   const result = await stream.result();
   if (result.stopReason !== "error" || !result.errorMessage) return;
+  if (result.errorMessage.includes("Koala Gateway:")) throw new Error(result.errorMessage);
   const failure = normalizeRunError(result.errorMessage);
   if (failure.kind === "context") throw new Error(MODEL_REQUEST_LIMIT_ERROR);
   if (failure.kind && BLOCKING_KINDS.has(failure.kind)) throw new Error(failure.summary);

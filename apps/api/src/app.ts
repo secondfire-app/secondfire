@@ -54,6 +54,7 @@ import {
   InMemoryRealtimeFanout,
   installedMessaging,
   isMessagingSurfaceEnabled,
+  koalaGateway,
   machineCleanupRecords,
   messagingAddresses,
   messagingPlatformsFromEnv,
@@ -104,7 +105,6 @@ import {
   createPool,
   createThreadEvents,
   databaseOutage,
-  describeRowSecurity,
   IsolationError,
   installAuditEventStore,
   installSecurityEventStore,
@@ -113,7 +113,7 @@ import {
   parsePositiveInteger,
   pushSessionExpiresAt,
   requireMembership,
-  rowSecurityWarning,
+  requireRuntimeDatabaseAccess,
   runAsSystem,
   timeZoneWarning,
   verifyContentKeys,
@@ -309,8 +309,13 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     trustedProxies: env.trustedProxies.length > 0 ? env.trustedProxies : defaultTrustedProxies(),
     header: env.clientIpHeader,
   });
-  const rowSecurity = rowSecurityWarning(await describeRowSecurity(prisma));
-  if (rowSecurity) logger.warn(rowSecurity);
+  try {
+    const keyWarning = await requireRuntimeDatabaseAccess(prisma);
+    if (keyWarning) logger.warn(keyWarning);
+  } catch (error) {
+    await created.pool?.end();
+    throw error;
+  }
   const timeZone = await bestEffort("database time zone check", timeZoneWarning(prisma));
   if (timeZone) logger.warn(timeZone);
   const weakEncryptionKey = encryptionKeyWarning(process.env);
@@ -483,6 +488,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     (env.agentRuntime === "scripted"
       ? new ScriptedAgentRuntime()
       : new PiAgentRuntime({
+          gateway: koalaGateway(prisma),
           sessionRoot: env.piSessionRecording ? piSessionsRoot(env.dataDir) : undefined,
         }));
   const pushTokens = new PrismaPushTokenStore(prisma, env.encryptionKey);
@@ -641,7 +647,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   // resolution alike, so a list call warms the run path in this process.
   const codexCatalog = new CodexCatalogCache();
   // One instance: chat runs submit videos and, in single-process mode, background polls finish them.
-  const mediaGeneration = createMediaGenerationProvider();
+  const mediaGeneration = createMediaGenerationProvider(process.env, koalaGateway(prisma));
   const { runtime, executor, jobHandlers, messagingDelivery, teamChat } = createRunRuntime(
     runtimeEnv,
     connectors,

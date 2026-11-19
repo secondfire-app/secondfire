@@ -172,14 +172,17 @@ suite("Koala review: archive privacy provenance", () => {
       )!;
       expect(doc).toBeDefined();
       const origin = await f.owner.query(
-        'SELECT o."chatScoped",o."sourceThreadId",c.title,c."ownerUserId" FROM koala_use_origins o JOIN koala_chats c ON c."threadId"=o."sourceThreadId" WHERE o.kind=\'memory\' AND o."itemId"=$1',
+        'SELECT o."chatScoped",o."sourceThreadId",c."ownerUserId" FROM koala_use_origins o JOIN koala_chats c ON c."threadId"=o."sourceThreadId" WHERE o.kind=\'memory\' AND o."itemId"=$1',
         [doc.id],
       );
       expect(origin.rows[0]).toMatchObject({
         chatScoped: true,
-        title: "Imported private archive",
         ownerUserId: f.id("T"),
       });
+      const { chats } = await createKoalaChatsService(f.db).list({ spaceId, userId: f.id("T") });
+      expect(chats.find((chat) => chat.threadId === origin.rows[0].sourceThreadId)?.title).toBe(
+        "Imported private archive",
+      );
       await f.db.spaceMember.create({
         data: {
           id: f.id("import-member-N"),

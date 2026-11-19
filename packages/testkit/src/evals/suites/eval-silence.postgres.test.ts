@@ -1,9 +1,10 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { PiAgentRuntime } from "@rakazo/adapters";
 import { describe, expect, it, vi } from "vitest";
 import type { ModelEmulatorStep } from "../../model-emulator.js";
-import { startModelEmulator } from "../../model-emulator.js";
+import { emuModelGateway, startModelEmulator } from "../../model-emulator.js";
 import type { Evidence } from "../cases.js";
 import { createEvalJudge } from "../judge.js";
 import { runTrial } from "../runner.js";
@@ -170,6 +171,7 @@ describe.skipIf(!databaseAvailable)("routine silence eval through the product", 
                 dataDir,
                 sandboxProvider: "fake",
                 agentRuntime: "pi",
+                runtime: new PiAgentRuntime({ gateway: emuModelGateway }),
                 wakeupDriver: "memory",
                 signupsEnabled: "true",
                 composio,
@@ -226,9 +228,8 @@ describe.skipIf(!databaseAvailable)("offline judge model protocol", () => {
         },
       ],
     });
-    const { PiAgentRuntime } = await import("@rakazo/adapters");
     try {
-      const judge = createEvalJudge(new PiAgentRuntime(), {
+      const judge = createEvalJudge(new PiAgentRuntime({ gateway: emuModelGateway }), {
         provider: model.model.provider,
         id: model.model.id,
         apiKey: "offline-judge-key",

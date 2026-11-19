@@ -2,6 +2,7 @@ import { DEFAULT_CONTEXT_STRATEGY } from "@rakazo/adapter-kit";
 import type { ThreadEvents } from "@rakazo/db";
 import { retryWhileDatabaseUnavailable } from "@rakazo/db";
 import { createBrowserProvider } from "../../browser/browser-provider-factory.js";
+import { koalaGateway } from "../../koala-model-gateway.js";
 import { createMediaGenerationProvider } from "../../media/media-generation-factory.js";
 import { createPaidServiceProvider } from "../../payments/paid-services-factory.js";
 import { holdRoutineRunForConversation } from "../../routines/routine-conversation.js";
@@ -27,7 +28,9 @@ import type { ExecutorDeps } from "./executor-deps.js";
 export function createRunExecutor(executorDeps: ExecutorDeps) {
   const contextStrategy = executorDeps.contextStrategy ?? DEFAULT_CONTEXT_STRATEGY;
   const web = executorDeps.web ?? createWebProvider();
-  const mediaGeneration = executorDeps.mediaGeneration ?? createMediaGenerationProvider();
+  const mediaGeneration =
+    executorDeps.mediaGeneration ??
+    createMediaGenerationProvider(process.env, koalaGateway(executorDeps.prisma));
   const paidServices = executorDeps.paidServices ?? createPaidServiceProvider();
   const browser =
     executorDeps.browser ?? createBrowserProvider(undefined, { sandbox: executorDeps.sandbox });

@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { ComposioConnector, FakeComposioClient } from "@rakazo/adapters";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { discardBotIntroRun } from "../discard-bot-intro.js";
 import { sessionCookieHeader } from "../index.js";
 import { startModelEmulator } from "../model-emulator.js";
@@ -39,6 +39,14 @@ describe.skipIf(!databaseAvailable)("offline Pi product journey", () => {
     const dataDir = await mkdtemp(path.join(tmpdir(), "rakazo-offline-product-"));
     let stop: (() => Promise<void>) | undefined;
     try {
+      // The operator selects the text-only loopback server for both admission and execution.
+      vi.stubEnv("RAKAZO_LOCAL_MODELS", model.model.id);
+      vi.stubEnv("RAKAZO_LOCAL_MODELS_URL", model.baseUrl);
+      vi.stubEnv("RAKAZO_LOCAL_MODELS_API_KEY", fixtureKey);
+      vi.stubEnv("RAKAZO_LOCAL_VISION_MODELS", "");
+      vi.stubEnv("PI_DEFAULT_PROVIDER", "local");
+      vi.stubEnv("PI_DEFAULT_MODEL", model.model.id);
+      vi.stubEnv("PI_DEFAULT_CREDENTIALS", "host");
       const { createApp } = await import("../../../../apps/api/src/app.ts");
       const handles = await createApp({
         databaseUrl: process.env.DATABASE_URL!,
@@ -65,14 +73,6 @@ describe.skipIf(!databaseAvailable)("offline Pi product journey", () => {
       });
       expect(signup.status).toBeLessThan(400);
       const cookie = sessionCookieHeader(signup);
-      await rpc(handles.app, cookie, "models/connect", {
-        provider: model.model.provider,
-        modelId: model.model.id,
-        baseUrl: model.baseUrl,
-        apiKey: fixtureKey,
-        contextWindow: 160_000,
-        maxTokens: 4096,
-      });
       const bot = await rpc<{ id: string }>(handles.app, cookie, "bots/create", {
         name: "File fixture",
         title: "",
@@ -81,11 +81,6 @@ describe.skipIf(!databaseAvailable)("offline Pi product journey", () => {
         notifyOnFinish: false,
       });
       await discardBotIntroRun(handles, cookie, bot.id);
-      await rpc(handles.app, cookie, "bots/update", {
-        botId: bot.id,
-        modelProvider: model.model.provider,
-        modelId: model.model.id,
-      });
       const artifact = await rpc<{ id: string }>(handles.app, cookie, "artifacts/create", {
         botId: bot.id,
         name: "picture.png",
@@ -154,6 +149,7 @@ describe.skipIf(!databaseAvailable)("offline Pi product journey", () => {
         await stop?.();
       } finally {
         await model.close();
+        vi.unstubAllEnvs();
         await rm(dataDir, { recursive: true, force: true });
       }
     }
@@ -171,8 +167,13 @@ async function rpc<T>(
     headers: { "content-type": "application/json", cookie, origin: fixtureOrigin },
     body: JSON.stringify({ json: input }),
   });
-  const body = (await response.json()) as { json?: T; error?: { message?: string } };
+  const body = (await response.json()) as {
+    json?: T & { message?: string };
+    error?: { message?: string };
+  };
   if (response.status >= 400 || body.error)
-    throw new Error(`${procedure}: ${body.error?.message ?? response.status}`);
+    throw new Error(
+      `${procedure}: ${body.error?.message ?? body.json?.message ?? response.status}`,
+    );
   return body.json as T;
 }

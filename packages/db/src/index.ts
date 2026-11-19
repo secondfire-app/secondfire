@@ -46,6 +46,8 @@ export * from "./encryption/content-encryption.js";
 export * from "./encryption/content-keys.js";
 export * from "./encryption/content-migration.js";
 export * from "./encryption/credential-secrets.js";
+export { migrateKoalaContent } from "./encryption/koala-content-migration.js";
+export * from "./encryption/koala-text.js";
 export * from "./history/content-export.js";
 export * from "./history/history-retention.js";
 export * from "./history/history-retrieval.js";

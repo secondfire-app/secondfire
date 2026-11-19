@@ -54,7 +54,7 @@ it.each(["removed connection", "undescribable model", "live-only model"])(
             thinkingLevel: null,
             credentialId: "owned",
           }
-        : bot;
+        : { modelId, unavailableReason: expect.any(String) };
     const admission = await koalaImageModelChoice(
       prisma,
       actor,

@@ -54,6 +54,42 @@ interface ModelSpec {
 
 /** Further content columns (external messages, steering, skills, …) add an entry here. */
 export const ENCRYPTED_MODELS: Record<string, ModelSpec> = {
+  ScratchpadItem: {
+    table: "scratchpad_items",
+    fields: { title: {}, notes: {} },
+    space: { column: "spaceId" },
+    ownerRelation: "bot",
+  },
+  Ticket: {
+    table: "tickets",
+    fields: { title: {}, description: {} },
+    space: { column: "spaceId" },
+    ownerRelation: "board",
+  },
+  TicketComment: {
+    table: "ticket_comments",
+    fields: { body: {} },
+    space: { column: "spaceId" },
+    ownerRelation: "ticket",
+  },
+  Page: {
+    table: "pages",
+    fields: { title: {} },
+    space: { column: "spaceId" },
+    ownerRelation: "user",
+  },
+  PageVersion: {
+    table: "page_versions",
+    fields: { title: {}, source: {}, code: {} },
+    space: { parent: "pages" },
+    ownerRelation: "page",
+  },
+  ConsultantComment: {
+    table: "koala_consultant_comments",
+    fields: { text: {} },
+    space: { parent: "koala_consultant_shares" },
+    ownerRelation: "share",
+  },
   Message: {
     table: "messages",
     fields: { blocks: { plainKeys: MESSAGE_BLOCK_PLAIN_KEYS }, toolHistory: { hidden: true } },
@@ -98,6 +134,8 @@ export const ENCRYPTED_MODELS: Record<string, ModelSpec> = {
 
 /** Rows whose id → space mapping the ring learns from results, for child writes. */
 const PARENT_SOURCES: Record<string, SpaceSource> = {
+  Page: "pages",
+  ConsultantShare: "koala_consultant_shares",
   Thread: "threads",
   MemoryDocument: "memory_documents",
   Event: "events",
@@ -489,6 +527,50 @@ export function withContentEncryption(prisma: PrismaClient, ring: ContentKeyRing
     operation: string,
     args: RecordValue,
   ): Promise<RecordValue> {
+    // Pages and their first version are created atomically. Bind the nested version
+    // to the final parent ID before either row is visible to the key lookup pool.
+    if (
+      model === "Page" &&
+      operation === "create" &&
+      isRecord(args.data) &&
+      isRecord(args.data.versions) &&
+      args.data.versions.create !== undefined
+    ) {
+      const { versions, ...parent } = args.data;
+      const { create, ...other } = versions;
+      assertNoNestedEncryptedWrites(model, { ...parent, versions: other });
+      assertNoNestedEncryptedWrites("PageVersion", create);
+      if (!ring.encryptWrites) {
+        const page = plainWrite(ENCRYPTED_MODELS.Page!, "create", { data: parent })
+          .data as RecordValue;
+        const child = plainWrite(ENCRYPTED_MODELS.PageVersion!, "create", { data: create }).data;
+        return { ...args, data: { ...page, versions: { ...other, create: child } } };
+      }
+      const context = await createContext(ENCRYPTED_MODELS.Page!, parent);
+      const id = typeof parent.id === "string" ? parent.id : createRowId();
+      const data = await seal(ENCRYPTED_MODELS.Page!, parent, id, context);
+      const version = async (row: unknown) => {
+        if (!isRecord(row)) throw new Error("Invalid page version");
+        const versionId = typeof row.id === "string" ? row.id : createRowId();
+        return seal(ENCRYPTED_MODELS.PageVersion!, { ...row, id: versionId }, versionId, {
+          spaceId: context.spaceId,
+          owner: id,
+        });
+      };
+      return {
+        ...args,
+        data: {
+          ...data,
+          id,
+          versions: {
+            ...other,
+            create: Array.isArray(create)
+              ? await Promise.all(create.map(version))
+              : await version(create),
+          },
+        },
+      };
+    }
     if (
       [
         "create",

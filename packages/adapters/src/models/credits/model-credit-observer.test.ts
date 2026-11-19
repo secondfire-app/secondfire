@@ -7,6 +7,7 @@ import {
 } from "@rakazo/db";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HttpDecisionProvider } from "../../approvals/http-decisions.js";
+import { KoalaModelGateway, koalaUnclassifiedRule } from "../../koala-model-gateway.js";
 import { hostedModelCreditObserver } from "./model-credit-observer.js";
 
 vi.mock("@rakazo/db", async (importOriginal) => ({
@@ -247,7 +248,12 @@ it.each([false, true])(
     const fetchMock = vi.fn(async () => {
       throw new TypeError("response lost");
     });
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "openrouter:api-key");
     const provider = new HttpDecisionProvider("openrouter", {
+      gateway: new KoalaModelGateway(
+        { begin: async () => {}, end: async () => {} },
+        koalaUnclassifiedRule,
+      ),
       apiKey: "fake-key",
       callObserver: observer,
       fetch: fetchMock,

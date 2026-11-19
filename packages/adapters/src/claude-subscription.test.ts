@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { protocolFixtureGateway } from "./koala-protocol.test-support.js";
 import { modelCredentialDto } from "./models/model-connect.js";
 import { serializeModelSecret } from "./models/model-secret.js";
 import { PiRuntimeCredentialStore } from "./runtime/pi/models/pi-credentials.js";
@@ -93,7 +94,7 @@ it("runs a Claude subscription turn through the real runtime without exposing cr
     );
   });
   const output = [];
-  for await (const event of new PiAgentRuntime().run(
+  for await (const event of new PiAgentRuntime({ gateway: protocolFixtureGateway }).run(
     {
       botId: "test-bot",
       threadId: "test-thread",

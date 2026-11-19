@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import type * as ComputerLifecycle from "../../../adapters/src/computers/computer-lifecycle.js";
 import { createRunExecutor } from "../../../adapters/src/runs/executor/executor.js";
 import { PiAgentRuntime } from "../../../adapters/src/runtime/pi/pi-runtime.js";
-import { startModelEmulator } from "../model-emulator.js";
+import { emuModelGateway, startModelEmulator } from "../model-emulator.js";
 
 vi.mock("../../../adapters/src/computers/computer-lifecycle.js", async (original) => ({
   ...(await original<typeof ComputerLifecycle>()),
@@ -288,7 +288,7 @@ function fixture(
   const executor = createRunExecutor({
     prisma: withKoalaFullAccessFixture(prisma),
     artifacts: { get: async () => new Uint8Array([137, 80, 78, 71]) },
-    runtime: new PiAgentRuntime(),
+    runtime: new PiAgentRuntime({ gateway: emuModelGateway }),
     mcpAllowPrivateEndpoint: true,
     deploymentModelKey: "fixture-key",
     secretStore: {

@@ -1,5 +1,6 @@
 import type { AgentRuntimeEvent, ConnectorTool } from "@rakazo/adapter-kit";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { protocolFixtureGateway } from "../../koala-protocol.test-support.js";
 
 const fakeAgentState = vi.hoisted(() => ({
   options: ["Berlin", "Seoul", "Toronto"],
@@ -104,7 +105,7 @@ describe("Pi choice asks", () => {
   });
 
   it("emits a tappable ask and stops without a finished-work fallback", async () => {
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const events: AgentRuntimeEvent[] = [];
 
     for await (const event of runtime.run(runRequest, runContext)) events.push(event);
@@ -125,7 +126,7 @@ describe("Pi choice asks", () => {
 
   it("carries the content the user is deciding on as the ask's detail", async () => {
     fakeAgentState.detail = "To: person@example.test\nSubject: Hello\n\nThe draft body.";
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const events: AgentRuntimeEvent[] = [];
 
     for await (const event of runtime.run(runRequest, runContext)) events.push(event);
@@ -144,7 +145,7 @@ describe("Pi choice asks", () => {
 
   it("rejects an empty choice set before emitting an ask", async () => {
     fakeAgentState.options = [];
-    const runtime = new PiAgentRuntime();
+    const runtime = new PiAgentRuntime({ gateway: protocolFixtureGateway });
     const events: AgentRuntimeEvent[] = [];
 
     await expect(async () => {

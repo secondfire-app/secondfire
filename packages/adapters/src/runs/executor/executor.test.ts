@@ -3405,16 +3405,20 @@ description: Prepare standup notes
         secrets: [],
       } as unknown as Parameters<typeof createRunExecutor>[0]);
 
+      const expectedError =
+        stored && plaintext === undefined
+          ? "La connessione salvata per questo modello non è più disponibile."
+          : "Connect a model in Settings before running bots.";
       await expect(
         executor.resolveModel({ userId: run.userId, spaceId: run.spaceId }),
-      ).rejects.toThrow("Connect a model in Settings before running bots.");
+      ).rejects.toThrow(expectedError);
       await executor.continueRun("run-1", "worker-1");
 
       expect(status).toBe("failed");
       expect(finalizeRun).toHaveBeenCalledWith(
         expect.objectContaining({
           outcome: "failed",
-          error: "Connect a model in Settings before running bots.",
+          error: expectedError,
         }),
       );
       expect(runtimeRun).not.toHaveBeenCalled();
@@ -4503,7 +4507,7 @@ description: Prepare standup notes
     expect(textOnly.acceptsImages).not.toBe(true);
   });
 
-  it("falls back to the Space default when the override provider has no credential", async () => {
+  it("stops when the selected bot model has no credential even with a space default", async () => {
     const findFirst = vi.fn(async (args: { where: { credential?: { provider?: string } } }) => {
       if (args.where.credential?.provider === "openrouter") {
         return modelPreference({
@@ -4536,18 +4540,13 @@ description: Prepare standup notes
       deploymentModelConfigured: true,
     } as unknown as Parameters<typeof createRunExecutor>[0]);
 
-    const model = await executor.resolveModel({
-      userId: "user-1",
-      spaceId: "ws-1",
-      botId: "bot-1",
-    });
-
-    expect(model).toMatchObject({
-      provider: "openrouter",
-      id: "deepseek/deepseek-v4-flash-0731",
-      // Override thinking must drop with the override provider/credential unit.
-      thinkingLevel: null,
-    });
+    await expect(
+      executor.resolveModel({
+        userId: "user-1",
+        spaceId: "ws-1",
+        botId: "bot-1",
+      }),
+    ).rejects.toThrow("Connect a model in Settings before running bots.");
     expect(findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ credential: { provider: "xai" } }),

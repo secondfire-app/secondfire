@@ -374,6 +374,17 @@ describe("a main model that cannot start runs on the member's backup", () => {
       modelId: BACKUP.modelId,
       promptVersion: promptVersion(),
     });
+    expect(finalizeRun).toHaveBeenCalledWith(
+      expect.objectContaining({
+        outcome: "completed",
+        blocks: expect.arrayContaining([
+          {
+            kind: "text",
+            text: `Riserva configurata in uso: ${BACKUP.provider}/${BACKUP.modelId}. Modello richiesto: ${PRIMARY.provider}/${PRIMARY.modelId}.`,
+          },
+        ]),
+      }),
+    );
     expect(finalizeRun).not.toHaveBeenCalledWith(expect.objectContaining({ outcome: "failed" }));
   });
 

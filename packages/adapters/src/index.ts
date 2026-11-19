@@ -90,6 +90,7 @@ export * from "./koala-check-judge.js";
 export * from "./koala-check-model.js";
 export * from "./koala-check-trial.js";
 export * from "./koala-checks-service.js";
+export * from "./koala-model-gateway.js";
 export * from "./koala-use-file-browser.js";
 export * from "./koala-use-file-cleanup.js";
 export * from "./locks/advisory-lock.js";
