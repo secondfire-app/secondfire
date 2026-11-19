@@ -83,10 +83,10 @@ export function PracticesPage() {
     <section className="min-h-0 flex-1 overflow-auto bg-background">
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6">
         <header className="flex flex-col gap-1">
-          <h1 className="font-semibold text-2xl">
+          <h1 className="font-medium text-foreground text-heading3">
             <Trans>Practices</Trans>
           </h1>
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground text-body-sm">
             <Trans>
               A practice belongs to one client. Only the people assigned to it, the owner and the
               administrators see it. Guests and consultants see it only when invited.
@@ -94,7 +94,7 @@ export function PracticesPage() {
           </p>
         </header>
         <NewPracticeForm />
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex items-center gap-2 text-body-sm">
           <input
             type="checkbox"
             checked={showArchived}
@@ -158,7 +158,7 @@ function NewPracticeForm() {
       <h2 className="font-medium">
         <Trans>New practice</Trans>
       </h2>
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="flex flex-col gap-1 text-body-sm">
         <Trans>Client</Trans>
         <input
           className="rounded-md border px-3 py-2"
@@ -167,7 +167,7 @@ function NewPracticeForm() {
           onChange={(event) => setClientName(event.target.value)}
         />
       </label>
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="flex flex-col gap-1 text-body-sm">
         <Trans>Practice title</Trans>
         <input
           className="rounded-md border px-3 py-2"
@@ -209,17 +209,17 @@ function PracticeCard({ practice }: { practice: KoalaPracticeDto }) {
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="font-medium">{practice.title}</h2>
-          <p className="text-muted-foreground text-sm">{practice.clientName}</p>
+          <p className="text-muted-foreground text-body-sm">{practice.clientName}</p>
         </div>
         {archived ? (
-          <span className="rounded-full border px-2 py-0.5 text-xs">
+          <span className="rounded-full border px-2 py-0.5 text-label">
             <Trans>Archived</Trans>
           </span>
         ) : null}
       </header>
       <ul className="flex flex-col gap-1" aria-label={t`People on this practice`}>
         {practice.members.map((member) => (
-          <li key={member.userId} className="flex items-center justify-between gap-2 text-sm">
+          <li key={member.userId} className="flex items-center justify-between gap-2 text-body-sm">
             <span>
               {member.name}{" "}
               <span className="text-muted-foreground">· {roleLabel(member.role)}</span>
@@ -292,7 +292,7 @@ function AddPerson({
     <div className="flex flex-wrap items-center gap-2">
       <select
         aria-label={t`Person to add`}
-        className="rounded-md border px-2 py-1 text-sm"
+        className="rounded-md border px-2 py-1 text-body-sm"
         value={chosen}
         onChange={(event) => setChosen(event.target.value)}
       >
