@@ -802,7 +802,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   );
 
   // Meeting requests use a runtime with no persistent session recording.
-  const meetingRuntime = new PiAgentRuntime();
+  // Koala: meeting replies and answers are model calls too, so they pass the Gateway.
+  const meetingRuntime = new PiAgentRuntime({ gateway: koalaGateway(prisma) });
   const meetingMedia =
     meetingMediaConfig &&
     meetingProvider &&
