@@ -158,6 +158,7 @@ export function practiceMemoryRoutes({ authed, deps }: RouterContext) {
               channel: "upload",
               origin: "person",
               broughtByName: person?.name.trim() || "Persona",
+              level: input.level,
               ...text,
             }),
           );

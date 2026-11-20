@@ -24,11 +24,7 @@ import {
   koalaMeaningSearch,
   koalaSearchPractice,
 } from "./koala-memory-meaning.js";
-import {
-  KoalaModelGateway,
-  koalaAuditStore,
-  koalaUnclassifiedRule,
-} from "./koala-model-gateway.js";
+import { KoalaModelGateway, koalaAdmitAllRule, koalaAuditStore } from "./koala-model-gateway.js";
 
 const endpoint = "http://127.0.0.1:9/v1";
 
@@ -50,7 +46,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala search by meaning, p
   };
   const deps = (meaning = true) => ({
     prisma: db.prisma,
-    gateway: new KoalaModelGateway(koalaAuditStore(db.prisma), koalaUnclassifiedRule),
+    gateway: new KoalaModelGateway(koalaAuditStore(db.prisma), koalaAdmitAllRule),
     meaning: meaning
       ? koalaMeaningSearch(koalaFakeFingerprintModel(endpoint), { measurement: true })
       : null,

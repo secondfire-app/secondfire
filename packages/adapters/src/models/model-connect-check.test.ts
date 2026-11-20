@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { KoalaModelGateway, koalaUnclassifiedRule } from "../koala-model-gateway.js";
+import { KoalaModelGateway, koalaAdmitAllRule } from "../koala-model-gateway.js";
 import { verifyModelServesAgents as verify } from "./model-connect-check.js";
 
 const gateway = new KoalaModelGateway(
   { begin: async () => {}, end: async () => {} },
-  koalaUnclassifiedRule,
+  koalaAdmitAllRule,
 );
 function verifyModelServesAgents(
   config: Parameters<typeof verify>[0],

@@ -1436,6 +1436,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
               fileInputRef={composer.fileInputRef}
               onAttachmentPick={composer.onAttachmentPick}
               onRemoveAttachment={composer.removeAttachment}
+              onAttachmentLevelChange={composer.setAttachmentLevel}
               onSend={composer.sendMessage}
               onStop={stopRun}
               phoneCallsEnabled={bootstrapMe?.phoneCallsEnabled === true}

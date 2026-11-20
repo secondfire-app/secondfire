@@ -18,6 +18,7 @@ import {
 import { isDatabaseUnavailable, retryWhileDatabaseUnavailable } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { sanitizedError } from "@rakazo/logging/monitoring";
+import { koalaLevelDenialChatText } from "../../koala-model-gateway.js";
 import { returnBotMessageOutcome } from "../../messaging/bot-messages.js";
 import { koalaModelFailureMessage } from "../../model-provider-policy.js";
 import {
@@ -132,7 +133,11 @@ export async function failRun(
     partialText && !containsSecret(partialText, ctx.secrets)
       ? [{ kind: "text" as const, text: partialText }]
       : [];
-  if (
+  // Koala fork, livelli: a call refused for its level says so in the chat, in plain words.
+  const levelRefusal = koalaLevelDenialChatText(message);
+  if (levelRefusal) {
+    partialReply.push({ kind: "text", text: levelRefusal });
+  } else if (
     error instanceof ModelAccountError ||
     error instanceof ModelOutputError ||
     error instanceof TransientModelError

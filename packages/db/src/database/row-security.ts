@@ -267,6 +267,11 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "koala_outcomes",
   "koala_exam_questions",
   "koala_work_events",
+  // Koala fork, livelli di riservatezza.
+  "koala_artifact_levels",
+  "koala_artifact_level_events",
+  "koala_level_rules",
+  "koala_run_levels",
   // Koala fork, chat di pratica (20/11/2026).
   "koala_practice_messages",
   "koala_practice_requests",

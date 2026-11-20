@@ -1,6 +1,18 @@
+import {
+  isModelCredentialRejected,
+  isRetryableProviderUnavailable,
+  isTransientModelError,
+} from "@rakazo/adapter-kit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { KoalaGatewayCall, KoalaGatewayRule } from "./koala-model-gateway.js";
-import { KoalaModelGateway, koalaUnclassifiedRule } from "./koala-model-gateway.js";
+import {
+  KoalaLevelDeniedError,
+  KoalaModelDeniedError,
+  KoalaModelGateway,
+  koalaAdmitAllRule,
+  koalaLevelDenialChatText,
+  koalaLevelTableRule,
+} from "./koala-model-gateway.js";
 import { koalaAllowedModels } from "./model-provider-policy.js";
 
 const call: KoalaGatewayCall = {
@@ -12,7 +24,7 @@ const call: KoalaGatewayCall = {
   method: "oauth",
   purpose: "answer",
 };
-function fixture(rule: KoalaGatewayRule | null = koalaUnclassifiedRule) {
+function fixture(rule: KoalaGatewayRule | null = koalaAdmitAllRule) {
   const store = {
     begin: vi.fn().mockResolvedValue(undefined),
     end: vi.fn().mockResolvedValue(undefined),
@@ -78,15 +90,102 @@ describe("Koala model gateway", () => {
       }),
     );
   });
-  it("requires a rule and applies class policy to synthetic data", async () => {
+  it("requires a rule and applies the level policy to synthetic data", async () => {
     for (const rule of [null, vi.fn(() => false)]) {
       const { gateway, send } = fixture(rule);
       await expect(gateway.call(call, send)).rejects.toThrow(
-        rule ? "regola di classe" : "regola mancante",
+        rule ? "regola di livello" : "regola mancante",
       );
-      if (rule) expect(rule).toHaveBeenCalledWith(call, "non classificato");
+      // A call that says nothing of its level is Privato: the level of anything unknown.
+      if (rule) expect(rule).toHaveBeenCalledWith(call, "privato", "esterno");
       expect(send).not.toHaveBeenCalled();
     }
+  });
+  it("records the level of the call: the caller's, its run's, never below Privato", async () => {
+    const { store, gateway, send } = fixture();
+    await gateway.call(call, send);
+    expect(store.begin).toHaveBeenLastCalledWith(expect.objectContaining({ dataLevel: "privato" }));
+    await gateway.call({ ...call, dataLevel: "pubblico" }, send);
+    expect(store.begin).toHaveBeenLastCalledWith(
+      expect.objectContaining({ dataLevel: "pubblico" }),
+    );
+    // The run's chat holds a Riservato file: every call of the run carries Riservato.
+    const runLevel = vi.fn(async () => "riservato" as const);
+    const withRun = new KoalaModelGateway({ ...store, runLevel }, koalaAdmitAllRule);
+    await withRun.call({ ...call, dataLevel: "pubblico", levelRunId: "invented-run" }, send);
+    expect(runLevel).toHaveBeenCalledWith("invented-run");
+    expect(store.begin).toHaveBeenLastCalledWith(
+      expect.objectContaining({ dataLevel: "riservato" }),
+    );
+    // A run whose level cannot be read sends nothing.
+    runLevel.mockRejectedValueOnce(new Error("registro offline"));
+    send.mockClear();
+    await expect(withRun.call({ ...call, levelRunId: "invented-run" }, send)).rejects.toThrow(
+      "registro delle decisioni non disponibile",
+    );
+    expect(send).not.toHaveBeenCalled();
+  });
+  it("blocks Riservato towards a provider a fake rule does not admit, with a clear refusal and no backup", async () => {
+    const rules = vi.fn(async (_spaceId: string, level: string) => ({
+      level,
+      providers: level === "riservato" ? ["local"] : null,
+      euOnly: false,
+    }));
+    // The same check the table rule makes, over an invented table.
+    const fakeRule: KoalaGatewayRule = async (target, level) => {
+      const rule = await rules(target.spaceId!, level);
+      return !rule.providers || rule.providers.includes(target.provider)
+        ? true
+        : `livello ${level === "riservato" ? "Riservato" : level} non ammesso verso ${target.provider} dalla regola dello spazio`;
+    };
+    const { store, gateway, send } = fixture(fakeRule);
+    await gateway.call({ ...call, dataLevel: "privato" }, send);
+    expect(send).toHaveBeenCalledTimes(1);
+    const refused = gateway.call({ ...call, dataLevel: "riservato" }, send);
+    await expect(refused).rejects.toBeInstanceOf(KoalaLevelDeniedError);
+    await expect(refused).rejects.toBeInstanceOf(KoalaModelDeniedError);
+    await expect(refused).rejects.toThrow(
+      "Koala Gateway: livello Riservato non ammesso verso openai-codex dalla regola dello spazio.",
+    );
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(store.begin).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        dataLevel: "riservato",
+        usedModel: null,
+        reason: "livello Riservato non ammesso verso openai-codex dalla regola dello spazio",
+      }),
+    );
+    const text = koalaLevelDenialChatText(
+      "Koala Gateway: livello Riservato non ammesso verso openai-codex dalla regola dello spazio.",
+    );
+    expect(text).toContain(
+      "Messaggio non inviato: livello Riservato non ammesso verso openai-codex",
+    );
+    expect(text).toContain("nessun altro modello è stato provato");
+    expect(koalaLevelDenialChatText("Koala Gateway: fuori catalogo.")).toBeUndefined();
+  });
+  it("reads the space's table: every level admitted today, a provider list or «solo Europa» refuse", async () => {
+    const table = new Map<string, { providers: string[] | null; euOnly: boolean }>();
+    const db = {
+      $executeRaw: vi.fn(),
+      $queryRaw: vi.fn(async (_strings: TemplateStringsArray, spaceId: string, level: string) => {
+        const rule = table.get(`${spaceId}/${level}`);
+        return rule ? [{ level, ...rule, updatedAt: new Date(0) }] : [];
+      }),
+    };
+    const rule = koalaLevelTableRule(db as never);
+    expect(await rule(call, "riservato", "esterno")).toBe(true);
+    table.set("invented-space/riservato", { providers: ["anthropic"], euOnly: false });
+    expect(await rule(call, "riservato", "esterno")).toBe(
+      "livello Riservato non ammesso verso openai-codex dalla regola dello spazio",
+    );
+    expect(await rule({ ...call, provider: "anthropic" }, "riservato", "esterno")).toBe(true);
+    expect(await rule(call, "privato", "esterno")).toBe(true);
+    table.set("invented-space/privato", { providers: null, euOnly: true });
+    expect(await rule(call, "privato", "esterno")).toBe(
+      "livello Privato solo su server in Europa, e per openai-codex non è verificabile",
+    );
+    expect(await rule({ ...call, provider: "local" }, "privato", "locale")).toBe(true);
   });
   it("requires the audit write to succeed before sending", async () => {
     const { store, gateway, send } = fixture();
@@ -282,4 +381,23 @@ it("passes the physical SDK request through admission and records a successful s
     expect.any(Object),
   );
   expect(JSON.stringify(store.begin.mock.calls)).not.toMatch(/dati inventati|invented-key/);
+});
+
+describe("Koala level refusal and backup models", () => {
+  it("is not a failure that moves a run to a backup model or retries it", () => {
+    // pi-runtime-fallback switches to a backup only on these three: a level refusal is none.
+    for (const error of [
+      new KoalaLevelDeniedError(
+        "Koala Gateway: livello Riservato non ammesso verso anthropic dalla regola dello spazio.",
+      ),
+      {
+        errorMessage:
+          "Koala Gateway: livello Riservato solo su server in Europa, e per anthropic non è verificabile.",
+      },
+    ]) {
+      expect(isRetryableProviderUnavailable(error)).toBe(false);
+      expect(isModelCredentialRejected(error)).toBe(false);
+      expect(isTransientModelError(error)).toBe(false);
+    }
+  });
 });

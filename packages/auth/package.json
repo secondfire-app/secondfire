@@ -15,16 +15,16 @@
     "test": "vitest run --root ../.. packages/auth/src"
   },
   "dependencies": {
-    "@better-auth/expo": "1.7.18",
-    "@better-auth/passkey": "1.7.18",
-    "@better-auth/scim": "1.7.18",
+    "@better-auth/expo": "1.7.26",
+    "@better-auth/passkey": "1.7.26",
+    "@better-auth/scim": "1.7.26",
     "@rakazo/adapter-kit": "workspace:*",
     "@rakazo/contracts": "workspace:*",
     "@rakazo/core": "workspace:*",
     "@rakazo/db": "workspace:*",
     "@rakazo/logging": "workspace:*",
     "@rakazo/ui-tokens": "workspace:*",
-    "better-auth": "1.7.18",
+    "better-auth": "1.7.26",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-email": "6.11.8"

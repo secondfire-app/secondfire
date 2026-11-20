@@ -16977,4 +16977,51 @@ msgstr ""
 
 #: apps/web/src/pages/practice-chat/ConsultantPractices.tsx:
 msgid "Your practices"
+
+#: apps/web/src/pages/shell/composer/koala-level-select.tsx
+msgctxt "koala data level"
+msgid "Public"
+msgstr ""
+
+#: apps/web/src/pages/shell/composer/koala-level-select.tsx
+msgctxt "koala data level"
+msgid "Private"
+msgstr ""
+
+#: apps/web/src/pages/shell/composer/koala-level-select.tsx
+msgctxt "koala data level"
+msgid "Confidential"
+msgstr ""
+
+#: apps/web/src/pages/space/koala-document-level.tsx
+#: apps/web/src/pages/shell/composer/koala-level-select.tsx
+msgid "Confidentiality level"
+msgstr ""
+
+#: apps/web/src/pages/shell/composer/koala-level-select.tsx
+msgid "Confidentiality level of {fileName}"
+msgstr ""
+
+#: apps/web/src/pages/space/koala-document-level.tsx
+msgid "Level"
+msgstr ""
+
+#: apps/web/src/pages/space/koala-document-level.tsx
+msgid "Level changed to {name}"
+msgstr ""
+
+#: apps/web/src/pages/space/koala-document-level.tsx
+msgid "Could not change the level."
+msgstr ""
+
+#: apps/web/src/pages/space/koala-document-level.tsx
+msgid "Nobody chose it: an unknown level counts as Private."
+msgstr ""
+
+#: apps/web/src/pages/space/koala-document-level.tsx
+msgid "{name} changed it from {from} to {to} · {at}"
+msgstr ""
+
+#: apps/web/src/pages/space/koala-document-level.tsx
+msgid "{name} chose {to} when uploading · {at}"
 msgstr ""

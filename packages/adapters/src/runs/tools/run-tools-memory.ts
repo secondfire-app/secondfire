@@ -4,7 +4,13 @@ import {
   HistorySearchInputSchema,
   MEMORY_INDEX_PATH,
 } from "@rakazo/contracts";
-import { koalaUseExplicitMemoryPath, koalaUseOrigin, readHistory, searchHistory } from "@rakazo/db";
+import {
+  koalaRaiseRunLevel,
+  koalaUseExplicitMemoryPath,
+  koalaUseOrigin,
+  readHistory,
+  searchHistory,
+} from "@rakazo/db";
 import { redactConnectorPayload } from "../../integrations/connector-safety.js";
 import { koalaUseSemanticReadAllowed } from "../../koala-use-semantic.js";
 import { editMemory } from "../../memory/memory-tools.js";
@@ -83,6 +89,7 @@ async function readHistoryTool(ctx: RunContext, call: ToolCall) {
         "Redacted history exceeds the response budget. Retry with limit 1 or a narrower linked run.",
     });
   }
+  await koalaRaiseHistoryLevel(ctx, response, crossChat ? args.threadId : undefined);
   // Files the bot can now see are copied before its next computer tool.
   ctx.computer.copyEarlierFiles(
     response.messages.flatMap((message) =>
@@ -96,6 +103,34 @@ async function readHistoryTool(ctx: RunContext, call: ToolCall) {
     ),
   );
   return call.finish(redacted);
+}
+
+/**
+ * Koala fork, livelli: another chat's history, and the files it lists, reach this run. The run,
+ * and every later call of its chat, carries their level from now on (raised, never lowered).
+ */
+async function koalaRaiseHistoryLevel(
+  ctx: RunContext,
+  response: {
+    messages: ReadonlyArray<{
+      threadId?: unknown;
+      attachments?: ReadonlyArray<{ artifactId: string }>;
+    }>;
+  },
+  readThreadId: unknown,
+) {
+  const own = ctx.source.conversationThreadId ?? ctx.run.threadId;
+  const threadIds = [
+    ...(typeof readThreadId === "string" ? [readThreadId] : []),
+    ...response.messages.flatMap((message) =>
+      typeof message.threadId === "string" ? [message.threadId] : [],
+    ),
+  ].filter((id) => id !== own);
+  const artifactIds = response.messages.flatMap((message) =>
+    (message.attachments ?? []).map((file) => file.artifactId),
+  );
+  if (!threadIds.length && !artifactIds.length) return;
+  await koalaRaiseRunLevel(ctx.deps.prisma, ctx.run, { artifactIds, threadIds });
 }
 
 /** Memory documents, semantic memory and thread history. */

@@ -5,10 +5,10 @@ import {
   KOALA_NO_EVIDENCE_ANSWER,
   KOALA_REREAD_PURPOSE,
   KoalaModelGateway,
+  koalaAdmitAllRule,
   koalaAnswerFromEvidence,
   koalaAuditStore,
   koalaPracticeEvidence,
-  koalaUnclassifiedRule,
 } from "@rakazo/adapters";
 import {
   createDb,
@@ -41,7 +41,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
     };
     const deps = (extra: Partial<KoalaRetrievalDeps> = {}): KoalaRetrievalDeps => ({
       prisma: db.prisma,
-      gateway: new KoalaModelGateway(koalaAuditStore(db.prisma), koalaUnclassifiedRule),
+      gateway: new KoalaModelGateway(koalaAuditStore(db.prisma), koalaAdmitAllRule),
       model: koalaCaseModel(endpoint, FAKE, calls),
       ...extra,
     });

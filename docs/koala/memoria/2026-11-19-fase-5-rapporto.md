@@ -2,7 +2,7 @@
 
 Base del ramo `matteoeusebi/koala-memoria-fase-5-20261119`: `9679f8fe3`. È la testa della fase 3: fasi 1, 2 e 3 della memoria più Rakazo `e7096b13f`, con 415 migrazioni. Tutte le prove usano dati inventati. Nessuna spesa, nessun servizio esterno nuovo, nessuna dipendenza nuova, nessuna cancellazione automatica di dati.
 
-Il piano approvato dall'owner il 19/11 chiede tre cose per questa fase: approvazioni con nome, lezioni comuni confermate, procedure con versioni. La condizione per chiuderla: prove di arresto e di doppioni verdi, esiti importanti approvati. La fase 4 (scelta dei modelli) aspetta le classi C0-C3 e non è toccata.
+Il piano approvato dall'owner il 19/11 chiede tre cose per questa fase: approvazioni con nome, lezioni comuni confermate, procedure con versioni. La condizione per chiuderla: prove di arresto e di doppioni verdi, esiti importanti approvati. La fase 4 (scelta dei modelli) aspetta le classi C0-C3 e non è toccata. (Nota del 20/11: le classi C0-C3 sono sostituite dai tre livelli Pubblico, Privato e Riservato, vedi [il rapporto dei livelli](2026-11-20-livelli-rapporto.md).)
 
 Le regole valgono per ogni chiamante, perché le fa rispettare il database. Il codice del server le usa, ma non è l'unico controllo.
 

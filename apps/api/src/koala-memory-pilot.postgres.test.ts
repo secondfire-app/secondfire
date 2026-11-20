@@ -6,10 +6,10 @@ import { createRouterClient } from "@orpc/server";
 import type { KoalaPracticeModel } from "@rakazo/adapters";
 import {
   KoalaModelGateway,
+  koalaAdmitAllRule,
   koalaAnswerPracticeQuestion,
   koalaAuditStore,
   koalaCompareSourceVersions,
-  koalaUnclassifiedRule,
   LocalArtifactStore,
 } from "@rakazo/adapters";
 import type { KoalaExamAnswer, KoalaExamQuestion } from "@rakazo/core";
@@ -147,7 +147,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
       );
     const deps = (lie = false) => ({
       prisma: db.prisma,
-      gateway: new KoalaModelGateway(koalaAuditStore(db.prisma), koalaUnclassifiedRule),
+      gateway: new KoalaModelGateway(koalaAuditStore(db.prisma), koalaAdmitAllRule),
       model: fakeModel(endpoint, prompts, lie),
     });
     /** The agent's run in the practice's chat, as the worker would start it. */

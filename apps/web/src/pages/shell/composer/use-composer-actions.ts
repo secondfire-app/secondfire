@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import type {
   Bot,
   ComputerStatus,
+  KoalaDataLevel,
   LoginFieldInput,
   Me,
   MessageReaction,
@@ -13,6 +14,7 @@ import {
   attachmentMaxCount,
   attachmentSizeLabel,
   isAttachmentImageMimeType,
+  KOALA_DEFAULT_DATA_LEVEL,
 } from "@rakazo/contracts";
 import type { ComposerMention } from "@rakazo/core";
 import {
@@ -124,7 +126,10 @@ export function useComposerActions({
   const setSendError = useCallback((message: string | null) => {
     setSendFailure(message === null ? null : { message, imageConfirmation: false });
   }, []);
-  const uploadedSendArtifacts = useRef(new Map<string, WeakMap<File, string>>());
+  // Koala fork, livelli: an upload counts as done only at the level it was made with.
+  const uploadedSendArtifacts = useRef(
+    new Map<string, WeakMap<File, { id: string; level: KoalaDataLevel }>>(),
+  );
   const [attachmentNotice, setAttachmentNotice] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [dismissedRunErrorIds, setDismissedRunErrorIds] =
@@ -328,6 +333,14 @@ export function useComposerActions({
   useEffect(() => {
     if (!pendingAttachments.length) uploadedSendArtifacts.current.clear();
   }, [pendingAttachments]);
+  /** Koala fork, livelli: the person picks each file's level before it is sent. */
+  const setAttachmentLevel = useCallback(
+    (attachment: PendingAttachment, level: KoalaDataLevel) =>
+      setPendingAttachments((current) =>
+        current.map((item) => (item.id === attachment.id ? { ...item, level } : item)),
+      ),
+    [],
+  );
   const removeAttachment = useCallback((attachment: PendingAttachment) => {
     revokePendingAttachmentPreviews([attachment]);
     setPendingAttachments((current) => current.filter((item) => item.id !== attachment.id));
@@ -427,12 +440,14 @@ export function useComposerActions({
         }
         const artifactIds: string[] = [];
         const uploaded =
-          uploadedSendArtifacts.current.get(clientNonce) ?? new WeakMap<File, string>();
+          uploadedSendArtifacts.current.get(clientNonce) ??
+          new WeakMap<File, { id: string; level: KoalaDataLevel }>();
         uploadedSendArtifacts.current.set(clientNonce, uploaded);
         for (const pending of attachments) {
+          const level = pending.level ?? KOALA_DEFAULT_DATA_LEVEL;
           const existing = uploaded.get(pending.file);
-          if (existing) {
-            artifactIds.push(existing);
+          if (existing?.level === level) {
+            artifactIds.push(existing.id);
             continue;
           }
           const mimeType = inferAttachmentMimeType(pending.file.name, pending.file.type);
@@ -445,7 +460,8 @@ export function useComposerActions({
           // (an edited draft) gets back the artifact this upload already made.
           // Scoped to the target: a retry rerouted to a group uploads afresh
           // rather than replaying another chat's artifact.
-          const uploadNonce = `attachment:${groupTarget ?? botTarget}:${pending.id}`;
+          // A file whose level changed after a failed send is uploaded again at its new level.
+          const uploadNonce = `attachment:${groupTarget ?? botTarget}:${pending.id}:${level}`;
           const artifact = await rpc.artifacts.create(
             groupTarget
               ? {
@@ -454,6 +470,7 @@ export function useComposerActions({
                   mimeType,
                   contentBase64,
                   clientNonce: uploadNonce,
+                  level,
                 }
               : {
                   botId: botTarget!,
@@ -461,9 +478,10 @@ export function useComposerActions({
                   mimeType,
                   contentBase64,
                   clientNonce: uploadNonce,
+                  level,
                 },
           );
-          uploaded.set(pending.file, artifact.id);
+          uploaded.set(pending.file, { id: artifact.id, level });
           artifactIds.push(artifact.id);
         }
         const payload = {
@@ -634,6 +652,7 @@ export function useComposerActions({
     fileInputRef,
     onAttachmentPick,
     removeAttachment,
+    setAttachmentLevel,
     discardThreadAttachments,
     replyTarget: activeReplyTarget,
     replyQuote: activeReplyQuote,

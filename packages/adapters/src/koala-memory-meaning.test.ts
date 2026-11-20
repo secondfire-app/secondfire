@@ -8,14 +8,14 @@ import {
   koalaMeaningSearch,
   koalaMeaningSearchSetting,
 } from "./koala-memory-meaning.js";
-import { KoalaModelGateway, koalaUnclassifiedRule } from "./koala-model-gateway.js";
+import { KoalaModelGateway, koalaAdmitAllRule } from "./koala-model-gateway.js";
 
 const endpoint = "http://127.0.0.1:9/v1";
 const actor = { spaceId: "space-1", userId: "user-1" };
 const saved = { models: process.env.RAKAZO_LOCAL_MODELS, url: process.env.RAKAZO_LOCAL_MODELS_URL };
 function gateway() {
   const store = { begin: vi.fn(async () => {}), end: vi.fn(async () => {}) };
-  return { store, gateway: new KoalaModelGateway(store, koalaUnclassifiedRule) };
+  return { store, gateway: new KoalaModelGateway(store, koalaAdmitAllRule) };
 }
 afterEach(() => {
   process.env.RAKAZO_LOCAL_MODELS = saved.models;
