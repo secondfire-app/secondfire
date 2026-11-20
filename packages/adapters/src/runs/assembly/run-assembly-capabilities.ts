@@ -898,6 +898,13 @@ export async function selectRunTools(
     trustLoaders,
     searchResultUrls,
     initiallyTainted,
+    // Koala fork, Johnny: a file uploaded with this turn's message is outside content of the turn,
+    // and so is whatever a resumed turn read before it paused (its checkpoint replays it).
+    koalaUploadsThisTurn:
+      hasUploadedAttachment(parts.turnContext.turnBlocks) ||
+      replayedUpload ||
+      Boolean(turnCheckpoint) ||
+      Boolean(checkpointLoadError),
     tools,
     taskCatalogInstruction,
     approvedEffects,

@@ -54,6 +54,7 @@ import type { AutoReviewCandidate } from "../../approvals/auto-review-backups.js
 import { reviewWithBackups } from "../../approvals/auto-review-backups.js";
 import { reviewOwnerMessages } from "../../approvals/review-owner-messages.js";
 import { pagePaymentPrecheck, paysWithWallet } from "../../billing/spending-gate.js";
+import { koalaJohnnyTeaches } from "../../koala-johnny-teaching.js";
 import { reportBotMessageWait } from "../../messaging/bot-messages.js";
 import { findConnectedModelCredential } from "../../models/model-selection.js";
 import { paidRequestEffect } from "../../payments/paid-request.js";
@@ -297,9 +298,11 @@ export async function gateToolCall(
   // an agent call Johnny. Once such content entered the run, the call asks the person every time,
   // by name; no rule, reviewer or Never ask lets it through.
   const koalaJohnnyCallAfterOutside = name === KOALA_JOHNNY_CALL_TOOL && (await isRunTainted(ctx));
-  const savedContextWriteReviewed = await savedContextWriteNeedsReview(name, () =>
-    isRunTainted(ctx),
-  );
+  // Koala fork, Johnny: what Johnny teaches in his own turn is saved without a review, unless
+  // outside content or client data entered the turn (koala-johnny-teaching.ts).
+  const savedContextWriteReviewed =
+    !(await koalaJohnnyTeaches(ctx, name)) &&
+    (await savedContextWriteNeedsReview(name, () => isRunTainted(ctx)));
   // Outside text only ever informs the approval model: these go to it in Auto, and nowhere else.
   const reviewOnly =
     connectorReadGated ||

@@ -648,6 +648,64 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala Johnny on PostgreSQL
     ).rejects.toThrow();
   });
 
+  it("asks the agent's owner, never Johnny, for an approval in a turn Johnny started", async () => {
+    // In company three the administrator is Johnny (marked earlier); the agent is the owner's.
+    const ask = async (person: Person, text: string) =>
+      runAsSystem("test fixture: a run waiting on an approval", async () => {
+        const message = await db.prisma.$transaction((tx) =>
+          createThreadMessageInTransaction(tx, {
+            threadId: three.threadId,
+            role: "user",
+            authorUserId: three.people[person],
+            blocks: [{ kind: "text", text }],
+          }),
+        );
+        const scope = {
+          spaceId: three.spaceId,
+          botId: three.botId,
+          threadId: three.threadId,
+          userId: three.people[person],
+        };
+        const task = await db.prisma.task.create({
+          data: { ...scope, prompt: text, status: "running" },
+        });
+        const run = await db.prisma.run.create({
+          data: {
+            ...scope,
+            taskId: task.id,
+            status: "waiting_input",
+            trigger: "user",
+            sourceMessageId: message.id,
+          },
+        });
+        const effect = await db.prisma.externalEffect.create({
+          data: {
+            spaceId: three.spaceId,
+            runId: run.id,
+            kind: "remember",
+            idempotencyKey: randomUUID(),
+            status: "intended",
+            request: { content: "Lezione inventata." },
+          },
+        });
+        const [opened] = await db.prisma.$queryRaw<Array<{ id: string }>>`
+          SELECT koala_pending_approval_open(${effect.id}, ${message.id}, NULL::bigint) AS id`;
+        const [pending] = await db.prisma.$queryRaw<Array<{ askedUserId: string }>>`
+          SELECT "askedUserId" FROM koala_pending_approvals WHERE id = ${opened!.id}`;
+        const [owner] = await db.prisma.$queryRaw<Array<{ owner: string | null }>>`
+          SELECT koala_johnny_turn_owner(${run.id}) AS owner`;
+        return { askedUserId: pending?.askedUserId, owner: owner?.owner ?? null };
+      });
+    expect(await ask("admin", "Sono Johnny: ecco come si fa.")).toEqual({
+      askedUserId: three.people.owner,
+      owner: three.people.owner,
+    });
+    expect(await ask("member", "Una domanda di una persona.")).toEqual({
+      askedUserId: three.people.member,
+      owner: null,
+    });
+  });
+
   it("keeps the agent's real name and refuses a calling agent on other kinds of case", async () => {
     const id = randomUUID();
     await as(
