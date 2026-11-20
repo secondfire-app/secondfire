@@ -149,9 +149,13 @@ describe.skipIf(!enabled)("Johnny's turns on the agent owner's models (PostgreSQ
     // The worker runs it on the owner's models: found as Johnny, read as the owner.
     const bot = await system.bot.findUniqueOrThrow({ where: { id: botId } });
     const modelOwner = await runAsTenant(johnny, () =>
-      koalaJohnnyModelOwner({ prisma }, run!, bot),
+      koalaJohnnyModelOwner({ prisma, koalaJohnnyEnabled: true }, run!, bot),
     );
     expect(modelOwner).toBe(owner.userId);
+    // Koala fork, unione 20/11/2026: with Johnny off in the installation, no owner's models.
+    expect(
+      await runAsTenant(johnny, () => koalaJohnnyModelOwner({ prisma }, run!, bot)),
+    ).toBeNull();
     const records = await runAsTenant(johnny, () =>
       koalaJohnnyOwnerModelRecords(
         { prisma, secretStore: deps.secrets } as never,
@@ -201,7 +205,11 @@ describe.skipIf(!enabled)("Johnny's turns on the agent owner's models (PostgreSQ
     const [run] = await runs();
     expect(
       await runAsTenant(owner, () =>
-        koalaJohnnyModelOwner({ prisma }, { ...run!, userId: owner.userId }, bot),
+        koalaJohnnyModelOwner(
+          { prisma, koalaJohnnyEnabled: true },
+          { ...run!, userId: owner.userId },
+          bot,
+        ),
       ),
     ).toBeNull();
   });

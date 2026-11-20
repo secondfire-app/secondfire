@@ -60,6 +60,8 @@ function gate(options: { outsideThisTurn: boolean; neverAsk?: boolean }) {
   };
   const ctx = {
     deps: {
+      // Koala fork, unione 20/11/2026: Johnny exists only once the installation turns him on.
+      koalaJohnnyEnabled: true,
       prisma: {
         attempt: { count: async () => 1 },
         message: { findUnique: async () => ({ authorUserId: "user-johnny", role: "user" }) },

@@ -12,9 +12,13 @@ const { koalaJohnnyTaughtContent, koalaJohnnyTaughtNote, koalaJohnnyTeaches } = 
 );
 
 /** Koala fork, Johnny (20/11/2026): what Johnny teaches is saved by the agent itself. Invented. */
-function turn(options: { author?: string; outside?: boolean; practices?: number } = {}) {
+function turn(
+  options: { author?: string; outside?: boolean; practices?: number; johnnyOn?: boolean } = {},
+) {
   return {
     deps: {
+      // Koala fork, unione 20/11/2026: Johnny exists only once the installation turns him on.
+      ...(options.johnnyOn === false ? {} : { koalaJohnnyEnabled: true }),
       prisma: {
         message: {
           findUnique: vi.fn(async () => ({
@@ -60,6 +64,29 @@ describe("Johnny teaches the agent", () => {
     expect(await koalaJohnnyTeaches(turn(), "remember")).toBe(false);
     db.koalaJohnnyWrote.mockResolvedValue(true);
     expect(await koalaJohnnyTeaches(turn({ author: "user-other" }), "remember")).toBe(false);
+  });
+
+  // Koala fork, unione 20/11/2026: the owner's copy has no Johnny; a memory write never asks.
+  it("finds no turn of Johnny while the installation has him off", async () => {
+    expect(await koalaJohnnyTeaches(turn({ johnnyOn: false }), "remember")).toBe(false);
+    expect(await koalaJohnnyTaughtContent(turn({ johnnyOn: false }), "remember", "Riprova.")).toBe(
+      "Riprova.",
+    );
+    expect(db.koalaJohnnyWrote).not.toHaveBeenCalled();
+  });
+
+  it("saves memory from a context without turn state instead of failing", async () => {
+    const { state: _state, ...stateless } = turn() as unknown as Record<string, unknown>;
+    expect(await koalaJohnnyTaughtContent(stateless as never, "remember", "Nota.")).toMatch(
+      /^Nota\. \(insegnato da Johnny il /,
+    );
+    const { state: _off, ...offStateless } = turn({ johnnyOn: false }) as unknown as Record<
+      string,
+      unknown
+    >;
+    expect(await koalaJohnnyTaughtContent(offStateless as never, "remember", "Nota.")).toBe(
+      "Nota.",
+    );
   });
 
   it("marks what Johnny taught with the date", async () => {

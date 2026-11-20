@@ -16,9 +16,16 @@ type TeachingContext = Pick<RunContext, "deps" | "run" | "runId" | "state" | "tr
 
 const johnnyTurns = new WeakMap<object, Promise<boolean>>();
 
-/** A turn its person started with a message of Johnny: Johnny's own words. */
+/**
+ * A turn its person started with a message of Johnny: Johnny's own words. Never one while the
+ * installation has Johnny off (unione 20/11/2026). The answer is kept per turn state; a context
+ * without one (a tool called outside a turn) asks again instead of failing the memory write.
+ */
 export function koalaJohnnyTurn(ctx: TeachingContext): Promise<boolean> {
-  const known = johnnyTurns.get(ctx.state);
+  if (ctx.deps.koalaJohnnyEnabled !== true) return Promise.resolve(false);
+  const state: object | undefined =
+    typeof ctx.state === "object" && ctx.state !== null ? ctx.state : undefined;
+  const known = state ? johnnyTurns.get(state) : undefined;
   if (known) return known;
   const found = (async () => {
     const sourceMessageId = ctx.run.sourceMessageId;
@@ -30,7 +37,7 @@ export function koalaJohnnyTurn(ctx: TeachingContext): Promise<boolean> {
     if (source?.role !== "user" || source.authorUserId !== ctx.run.userId) return false;
     return koalaJohnnyWrote(ctx.deps.prisma, sourceMessageId);
   })().catch(() => false);
-  johnnyTurns.set(ctx.state, found);
+  if (state) johnnyTurns.set(state, found);
   return found;
 }
 
@@ -46,7 +53,7 @@ async function koalaTurnHasClientData(ctx: TeachingContext): Promise<boolean> {
 export async function koalaJohnnyTeaches(ctx: TeachingContext, name: string): Promise<boolean> {
   if (!AGENT_MEMORY_WRITES.has(name)) return false;
   if (!(await koalaJohnnyTurn(ctx))) return false;
-  if (ctx.state.koalaOutsideThisTurn || (await ctx.trust.receivedOutsideMessage())) return false;
+  if (ctx.state?.koalaOutsideThisTurn || (await ctx.trust.receivedOutsideMessage())) return false;
   return !(await koalaTurnHasClientData(ctx).catch(() => true));
 }
 

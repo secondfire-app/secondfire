@@ -23,12 +23,16 @@ type Run = {
   sourceMessageId: string | null;
 };
 
-/** The agent's owner whose models run this turn, or null: only for a turn Johnny's words woke. */
+/**
+ * The agent's owner whose models run this turn, or null: only for a turn Johnny's words woke, and
+ * never while the installation has Johnny off (KOALA_JOHNNY_ENABLED, unione 20/11/2026).
+ */
 export async function koalaJohnnyModelOwner(
-  deps: { prisma: Pick<PrismaClient, "$queryRaw" | "message"> },
+  deps: { prisma: Pick<PrismaClient, "$queryRaw" | "message">; koalaJohnnyEnabled?: boolean },
   run: Run,
   bot: { userId: string | null },
 ): Promise<string | null> {
+  if (deps.koalaJohnnyEnabled !== true) return null;
   if (!run.sourceMessageId || !bot.userId || bot.userId === run.userId) return null;
   if (run.trigger !== "user" && run.trigger !== "follow_up") return null;
   const source = await deps.prisma.message.findUnique({
