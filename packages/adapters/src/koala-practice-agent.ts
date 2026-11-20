@@ -5,6 +5,7 @@ import {
   KoalaPracticeError,
   koalaCurrentFacts,
   koalaFactsKnownAt,
+  koalaSourceVersionsDataLevel,
   listKoalaConflicts,
   listKoalaPracticePassages,
   proposeKoalaFact,
@@ -52,6 +53,8 @@ async function ask(
   actor: KoalaPracticeActor,
   purpose: string,
   prompt: { system: string; user: string },
+  /** Koala fork, livelli: the source versions whose passages this call sends. */
+  versionIds: readonly string[],
 ) {
   return deps.gateway.call(
     {
@@ -63,6 +66,7 @@ async function ask(
       method: deps.model.method,
       endpoint: deps.model.endpoint,
       purpose,
+      dataLevel: await koalaSourceVersionsDataLevel(deps.prisma, actor.spaceId, versionIds),
     },
     () => deps.model.complete(prompt),
   );
@@ -115,15 +119,21 @@ export async function koalaCompareSourceVersions(
   const after = passages.filter((p) => p.version === input.toVersion);
   if (!before.length || !after.length)
     throw new KoalaPracticeError("NOT_FOUND", "Versioni non leggibili");
-  const reply = await ask(deps, actor, "confronto delle fonti", {
-    system: KOALA_COMPARE_SYSTEM,
-    user: JSON.stringify({
-      task: "compare",
-      source: after[0]!.sourceTitle,
-      before: before.map(passageView),
-      after: after.map(passageView),
-    }),
-  });
+  const reply = await ask(
+    deps,
+    actor,
+    "confronto delle fonti",
+    {
+      system: KOALA_COMPARE_SYSTEM,
+      user: JSON.stringify({
+        task: "compare",
+        source: after[0]!.sourceTitle,
+        before: before.map(passageView),
+        after: after.map(passageView),
+      }),
+    },
+    [...before, ...after].map((passage) => passage.versionId),
+  );
   const comparison = json(Comparison, reply);
   const ofBefore = new Set(before.map((p) => p.passageId));
   const ofAfter = new Set(after.map((p) => p.passageId));
@@ -236,7 +246,13 @@ export async function koalaAnswerPracticeQuestion(
   });
   const reply = json(
     Answer,
-    await ask(deps, actor, "domanda sulla pratica", { system: KOALA_ANSWER_SYSTEM, user }),
+    await ask(
+      deps,
+      actor,
+      "domanda sulla pratica",
+      { system: KOALA_ANSWER_SYSTEM, user },
+      facts.flatMap((fact) => fact.citations.map((citation) => citation.versionId)),
+    ),
   );
   const offered = new Map(
     facts.flatMap((fact) => fact.citations).map((citation) => [citation.passageId, citation]),
