@@ -5,6 +5,7 @@ import type { PrismaClient } from "@rakazo/db";
 import { recordUsage } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { koalaAllowedModels } from "./model-provider-policy.js";
+import { applyPiModelCompatibility } from "./runtime/pi/models/pi-model-compat.js";
 
 /**
  * Koala fork, custode della memoria: the model it asks. The cheapest model Koala Gateway admits
@@ -22,7 +23,8 @@ let prices: Map<string, number> | undefined;
 function catalogPrice(provider: string, id: string) {
   if (provider === "local") return 0;
   prices ??= new Map(
-    builtinModels()
+    // The catalog Koala Gateway admits from, with the Koala additions priced like the rest.
+    applyPiModelCompatibility(builtinModels())
       .getProviders()
       .flatMap((entry) =>
         entry

@@ -180,6 +180,36 @@ it("tells the accountant without a model how to connect one", async () => {
   await act(async () => root.unmount());
 });
 
+// Koala fork (20/11/2026): a saved model Koala Gateway no longer admits is named as unavailable,
+// with the admitted models to connect instead.
+it("tells the accountant their saved model is unavailable and offers the admitted ones", async () => {
+  const rpc = fakeRpc(chat("consultant", false));
+  rpc.practiceChat.model.mockResolvedValue({
+    side: "consultant",
+    model: { provider: "openai", modelId: "modello-ritirato", label: "Chiave", available: false },
+    choices: [{ provider: "openai", models: ["modello-inventato"] }],
+    subscriptions: [{ provider: "anthropic", label: "Claude", models: ["claude-inventato"] }],
+  } as never);
+  const root = await render(rpc, "azienda-1");
+  const box = document.querySelector("textarea")!;
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
+    setter.call(box, "Qual è il canone?");
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await act(async () => document.querySelector<HTMLInputElement>("input[type=checkbox]")!.click());
+  await act(async () => button("Send")!.click());
+  for (let tick = 0; tick < 4; tick++)
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+  expect(document.body.textContent).toContain(
+    "modello-ritirato is unavailable. Choose a model to continue.",
+  );
+  expect(document.body.textContent).not.toContain("Your model: modello-ritirato");
+  expect(document.querySelector("form[aria-label='Connect your model']")).not.toBeNull();
+  expect(button("Sign in with Claude")).toBeDefined();
+  await act(async () => root.unmount());
+});
+
 it("lets the company manager invite the accountant and move a request", async () => {
   const rpc = fakeRpc(chat("company", true));
   const root = await render(rpc);

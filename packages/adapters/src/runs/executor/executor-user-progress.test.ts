@@ -1883,6 +1883,30 @@ describe("a run that fails partway through its reply", () => {
     );
   });
 
+  // Koala fork (20/11/2026): a model the Gateway refuses is named in the chat, with why and the
+  // admitted models to choose instead; nothing else is tried.
+  it("says in the chat which model the Gateway refused, why, and what to choose instead", async () => {
+    const refusal =
+      "Koala Gateway: fuori catalogo. Il modello openai-codex/gpt-9-future non è nel catalogo di Koala. Koala non gli ha mandato nulla e non ha provato un altro modello al suo posto. Scegli al suo posto uno di questi: GPT-6.2 Astra, GPT-6.2 Sol.";
+    const { finalizeRun } = await runTurn("", false, "", [], "fyi", {
+      runtimeEvents: [],
+      runtimeFailure: true,
+      runtimeError: new Error(refusal),
+    });
+    expect(finalizeRun).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        outcome: "failed",
+        error: refusal,
+        partialReply: [
+          {
+            kind: "text",
+            text: "Messaggio non inviato. Il modello openai-codex/gpt-9-future non è nel catalogo di Koala. Koala non gli ha mandato nulla e non ha provato un altro modello al suo posto. Scegli al suo posto uno di questi: GPT-6.2 Astra, GPT-6.2 Sol.",
+          },
+        ],
+      }),
+    );
+  });
+
   it("keeps nothing when no reply text streamed", async () => {
     const { finalizeRun } = await runTurn("", false, "", [], "fyi", {
       runtimeEvents: [],

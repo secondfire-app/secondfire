@@ -572,6 +572,13 @@ msgstr "{memoryGb} ГБ ОЗУ и в {usage}× больше компьютерн
 msgid "{minutes}m ago"
 msgstr "{minutes} мин назад"
 
+#: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
+#: apps/web/src/pages/routines/routine-editor/model-settings.tsx
+#: apps/web/src/pages/shell/bots/bot-panel.tsx
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "{model} (unavailable)"
+msgstr ""
+
 #: apps/mobile/lib/routines/cron.ts
 msgid "{n} {unit}"
 msgstr "{n} {unit}"

@@ -120,6 +120,8 @@ export const KoalaPracticeChatModelSchema = z.object({
   provider: z.string(),
   modelId: z.string(),
   label: z.string(),
+  /** Koala fork: false when Koala Gateway no longer admits this saved model. */
+  available: z.boolean().optional(),
 });
 
 /** Which chat: the practice, and for a consultant the company it belongs to. */

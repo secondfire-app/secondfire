@@ -230,6 +230,16 @@ export function ModelRoleSettings({
   // return to from the picker.
   const deployment = settings?.deploymentPrimary ?? null;
   const modelLabel = (choice: ModelBackupChoice) => entryFor(choice)?.label ?? choice.modelId;
+  // Koala fork: a saved row no connection offers any more (Koala Gateway refuses it, or its
+  // connection is gone) reads as unavailable; the picker beside it lists the admitted models.
+  const rowLabel = (choice: ModelBackupChoice) => {
+    const model = modelLabel(choice);
+    return options.some(
+      (option) => option.provider === choice.provider && option.id === choice.modelId,
+    )
+      ? model
+      : t`${model} (unavailable)`;
+  };
   const busy = state.busy || state.stale || !settings;
   // Picks build their change from the settings loaded when they save, so a reload in flight
   // does not lock them; moves and removals use the rows on screen and wait for it.
@@ -378,7 +388,7 @@ export function ModelRoleSettings({
         {(drag?.order ?? rows).map((choice, index) => {
           const dragged = drag?.key === modelRoleChoiceKey(choice);
           const isPrimary = Boolean(primary) && index === 0;
-          const name = modelLabel(choice);
+          const name = rowLabel(choice);
           const offset = primary ? 0 : 1;
           const connection = connectionFor(choice);
           return (

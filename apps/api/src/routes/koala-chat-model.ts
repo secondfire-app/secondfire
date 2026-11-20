@@ -3,6 +3,7 @@ import {
   ChatModelUnavailableError,
   chatModelWhere,
   findConnectedModelCredential,
+  koalaPickerAdmits,
   loadChatModelConnections,
   readChatModelPreference,
   resolveMemberMainModel,
@@ -144,8 +145,13 @@ export function chatModelRoutes(ctx: RouterContext) {
           );
         }
         const effective = state.available && state.choice ? state.choice : defaultModel;
+        // Koala fork: a default Koala Gateway refuses is shown as unavailable, never as usable.
+        const defaultUnavailable = Boolean(
+          defaultModel && !koalaPickerAdmits(defaultModel.provider, defaultModel.modelId),
+        );
         return {
           choice: state.choice,
+          defaultUnavailable,
           unavailableModel: state.unavailableModel,
           noticeId: state.noticeId,
           unavailableChoice: state.choice && !state.available ? state.choice : null,

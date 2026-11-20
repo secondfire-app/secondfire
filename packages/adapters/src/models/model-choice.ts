@@ -3,6 +3,7 @@ import { canonicalPiProviderId, MODEL_PROVIDER_NOT_ALLOWED_MESSAGE } from "@raka
 import {
   allowedModelProviderCatalog,
   isModelProviderAllowed,
+  koalaPickerAdmits,
   modelProviderPolicy,
 } from "../model-provider-policy.js";
 import { listAvailablePiCatalog } from "../runtime/pi/models/pi-catalog-availability.js";
@@ -41,6 +42,8 @@ export async function connectedModelChoices(
   );
   return offeredCatalog(listAvailablePiCatalog(auth.byProvider, auth.byModel)).filter((entry) => {
     if (entry.placeholder || !spaceCanRunCatalogModel(auth, entry)) return false;
+    // Koala fork: only what Koala Gateway sends.
+    if (!koalaPickerAdmits(entry.provider, entry.id)) return false;
     const kind = auth.byModel[entry.provider]?.[entry.id] ?? auth.byProvider[entry.provider];
     return kind !== undefined && kind !== "disconnected";
   });

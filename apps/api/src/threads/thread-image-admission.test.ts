@@ -4,6 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ThreadTarget } from "./thread-target.js";
 import { sendThreadMessage } from "./thread-target.js";
 
+// Koala fork: the refusal names the model, why, and the admitted models to choose instead.
+const OUT_OF_CATALOG =
+  /^Koala Gateway: fuori catalogo\. Il modello \S+ non è nel catalogo di Koala[\s\S]*Scegli al suo posto/;
+
 // Exercise the shared production send entrypoint with an owned stored image.
 // No model transport or credential material is needed to reject known text-only input.
 beforeEach(() => {
@@ -185,7 +189,7 @@ describe("current image send admission", () => {
       };
       await expect(send(configuration)).rejects.toMatchObject({
         code: "BAD_REQUEST",
-        message: "Koala Gateway: fuori catalogo.",
+        message: expect.stringMatching(OUT_OF_CATALOG),
       });
       expect(tx.message.create).not.toHaveBeenCalled();
     },
@@ -317,7 +321,7 @@ describe("current image send admission", () => {
     };
     await expect(send(configuration)).rejects.toMatchObject({
       code: "BAD_REQUEST",
-      message: "Koala Gateway: fuori catalogo.",
+      message: expect.stringMatching(OUT_OF_CATALOG),
     });
   });
 
@@ -343,7 +347,7 @@ describe("current image send admission", () => {
     for (const declared of [true, false]) {
       await expect(send(settingsFor("fixture/future-model", declared))).rejects.toMatchObject({
         code: "BAD_REQUEST",
-        message: "Koala Gateway: fuori catalogo.",
+        message: expect.stringMatching(OUT_OF_CATALOG),
       });
     }
     tx.bot.findFirst.mockResolvedValue({
@@ -472,7 +476,7 @@ describe("current image send admission", () => {
     };
     await expect(send(configuration)).rejects.toMatchObject({
       code: "BAD_REQUEST",
-      message: "Koala Gateway: fuori catalogo.",
+      message: expect.stringMatching(OUT_OF_CATALOG),
     });
     expect(tx.message.create).not.toHaveBeenCalled();
   });
@@ -539,7 +543,7 @@ describe("current image send admission", () => {
     });
     await expect(send()).rejects.toMatchObject({
       code: "BAD_REQUEST",
-      message: "Koala Gateway: fuori catalogo.",
+      message: expect.stringMatching(OUT_OF_CATALOG),
     });
   });
   it("follows the member's main model when the bot has none", async () => {

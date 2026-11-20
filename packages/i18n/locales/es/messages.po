@@ -572,6 +572,13 @@ msgstr "{memoryGb} GB de RAM y {usage}× el tiempo de computadora de {0}. El tie
 msgid "{minutes}m ago"
 msgstr "hace {minutes} min"
 
+#: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
+#: apps/web/src/pages/routines/routine-editor/model-settings.tsx
+#: apps/web/src/pages/shell/bots/bot-panel.tsx
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "{model} (unavailable)"
+msgstr ""
+
 #: apps/mobile/lib/routines/cron.ts
 msgid "{n} {unit}"
 msgstr "{n} {unit}"
