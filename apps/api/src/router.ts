@@ -169,6 +169,8 @@ export interface RouterDeps {
    * connections only; null when they have none. Absent leaves the agent of the chat silent.
    */
   practiceChatModel?: import("./koala-practice-chat-model.js").KoalaPracticeChatModelResolver;
+  /** Koala fork, Johnny: cases passed to the direction, as they happen. */
+  koalaJohnnyEvents?: import("@rakazo/db").KoalaJohnnyEvents;
   env: {
     deploymentVoice?: NonNullable<VoiceDeps["env"]>["deploymentVoice"];
     /** Domain of bots' email addresses; unset when this server receives no email. */

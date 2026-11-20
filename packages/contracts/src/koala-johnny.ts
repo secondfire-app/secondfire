@@ -1,4 +1,4 @@
-import { oc } from "@orpc/contract";
+import { eventIterator, oc } from "@orpc/contract";
 import { z } from "zod";
 import { Id } from "./ids.js";
 
@@ -53,4 +53,17 @@ export type KoalaJohnnyCaseView = z.infer<typeof KoalaJohnnyCaseSchema>;
 export const koalaJohnnyContract = {
   /** Mark an agent of this company as Johnny. Owner and administrators only. */
   enable: oc.input(z.object({ botId: Id })).output(z.object({ ok: z.literal(true) })),
+  /** Open cases of this company, then each new or changed case as it happens. */
+  subscribe: oc.input(z.object({}).optional()).output(
+    eventIterator(
+      z.object({
+        type: z.enum(["case", "heartbeat"]),
+        case: KoalaJohnnyCaseSchema.optional(),
+      }),
+    ),
+  ),
+  /** The direction's answer, written in the case's chat by the caller; closes the case. */
+  answer: oc
+    .input(z.object({ id: Id, text: z.string().trim().min(1).max(4_000) }))
+    .output(z.object({ ok: z.literal(true), messageId: Id })),
 };

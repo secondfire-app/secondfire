@@ -1,0 +1,42 @@
+#!/bin/zsh
+# Koala fork, Johnny (20/11/2026): la regia risponde a un caso come Johnny, nella chat del caso,
+# e lo chiude. Il messaggio non sveglia l'agente della chat.
+#   johnny-rispondi.sh <id del caso> "<testo>"
+# Usa la sessione e la configurazione del ponte in ~/.koala-manager/johnny/. Non stampa segreti.
+set -euo pipefail
+if [[ $# -ne 2 || -z "$1" || -z "$2" ]]; then
+  echo "Uso: johnny-rispondi.sh <id del caso> \"<testo>\"" >&2
+  exit 2
+fi
+DIR="${KOALA_JOHNNY_DIR:-$HOME/.koala-manager/johnny}"
+NODE="${KOALA_JOHNNY_NODE:-$(command -v node)}"
+"$NODE" - "$DIR" "$1" "$2" <<'JS'
+const { readFileSync } = require("node:fs");
+const { join } = require("node:path");
+const [dir, id, text] = process.argv.slice(2);
+const config = JSON.parse(readFileSync(join(dir, "config.json"), "utf8"));
+const origin = new URL(config.origin).origin;
+const cookie = readFileSync(join(dir, "sessione"), "utf8").trim();
+fetch(`${origin}/rpc/koalaJohnny/answer`, {
+  method: "POST",
+  headers: {
+    origin,
+    "content-type": "application/json",
+    cookie,
+    "x-rakazo-space-id": String(config.spaceId),
+  },
+  body: JSON.stringify({ json: { id, text } }),
+})
+  .then(async (response) => {
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      console.error(`Risposta non scritta: HTTP ${response.status} ${(body.json ?? body).message ?? ""}`);
+      process.exit(1);
+    }
+    console.log(`Risposta scritta nella chat (messaggio ${body.json.messageId}); caso ${id} chiuso.`);
+  })
+  .catch((error) => {
+    console.error(`Risposta non scritta: ${error.message}`);
+    process.exit(1);
+  });
+JS

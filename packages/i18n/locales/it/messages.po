@@ -7816,6 +7816,10 @@ msgctxt "Koala tool name"
 msgid "Johnny turn log"
 msgstr "Johnny: registro del turno"
 
+#: apps/web/src/pages/shell/chat/message-view.tsx:
+msgid "Johnny replies in his own chat →"
+msgstr "Johnny ti risponde nella sua chat →"
+
 #: apps/web/src/lib/koala-tool-labels.ts:
 msgctxt "Koala tool name"
 msgid "Koala prepare email"

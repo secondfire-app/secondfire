@@ -1,83 +1,84 @@
-import type { Actor } from "@rakazo/contracts";
-import type { PrismaClient } from "@rakazo/db";
+import type { Actor, MessageBlock } from "@rakazo/contracts";
+import type { Prisma, PrismaClient } from "@rakazo/db";
 import {
+  appendEventInTransaction,
+  createThreadMessageInTransaction,
   isUniqueViolation,
-  koalaJohnnyAgents,
+  KoalaJohnnyLimitError,
+  koalaJohnnyPassCase,
   koalaJohnnyPostQuietMessage,
   koalaRequireWritableThread,
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
+import { getLogger } from "@rakazo/logging";
 import type { ThreadTarget } from "./threads/thread-target.js";
 
 /**
- * Koala fork, Johnny (20/11/2026). «@Johnny» written by the owner or an administrator in a chat
- * where Johnny is not (the chat of another agent, or a group without him) calls Johnny: the words
- * stay in that chat without waking its agent, and Johnny gets them in his own chat, with the name
- * and id of the chat they came from, and answers there with the model of who wrote. In his own
- * chat and in a group with him, the normal mechanism of Koala applies.
+ * Koala fork, Johnny (20/11/2026), second design: Johnny is one person, the direction of the
+ * project. «@Johnny» written by anyone of the company in any chat stays in that chat without
+ * waking its agent, and becomes a case for the direction: who wrote it, the words, the chat and
+ * its last failed turn. The direction answers in the same chat, as Johnny.
  */
 const TEXT_MENTION = /(^|[^\p{L}\p{N}_@])@johnny(?![\p{L}\p{N}_])/iu;
 
-type CallInput = {
-  text?: string;
-  artifactIds?: string[];
-  mentions?: Array<string | { kind: string; id: string }>;
-  clientNonce?: string;
-};
+type CallInput = { text?: string; artifactIds?: string[]; clientNonce?: string };
 
-/** The Johnny agent this message calls, when it calls one from a chat he is not in. */
-export async function koalaJohnnyCalled(
-  prisma: Pick<PrismaClient, "$queryRaw">,
-  target: ThreadTarget,
-  input: CallInput,
-): Promise<string | undefined> {
+/** Whether this message calls Johnny. A message with files stays a normal message. */
+export function koalaJohnnyCalled(input: CallInput): boolean {
   const text = input.text?.trim() ?? "";
-  // A message with files stays a normal message: they are never copied to another chat.
-  if (!text || input.artifactIds?.length) return undefined;
-  const chips = (input.mentions ?? []).flatMap((mention) =>
-    typeof mention === "string" ? [mention] : mention.kind === "bot" ? [mention.id] : [],
-  );
-  if (!chips.length && !TEXT_MENTION.test(text)) return undefined;
-  // Empty for anyone who is not owner or administrator: for them Johnny does not exist.
-  const agents = await koalaJohnnyAgents(prisma);
-  const johnny =
-    agents.find((id) => chips.includes(id)) ?? (TEXT_MENTION.test(text) ? agents[0] : undefined);
-  if (!johnny) return undefined;
-  if (target.kind === "bot" && target.botId === johnny) return undefined;
-  if (target.kind === "group" && target.memberBotIds.includes(johnny)) return undefined;
-  return johnny;
+  return Boolean(text) && !input.artifactIds?.length && TEXT_MENTION.test(text);
 }
 
-export function koalaJohnnyForwardText(target: ThreadTarget, text: string) {
-  const chat =
-    target.kind === "bot" ? `chat di ${target.bot.name}` : `gruppo «${target.groupName}»`;
-  return `${text}\n\n(Scritto nella ${chat}, id chat ${target.threadId}.)`;
+const NOTE = "Johnny ha ricevuto il messaggio: risponde qui.";
+
+async function postNote(
+  tx: Prisma.TransactionClient,
+  actor: Actor,
+  chat: { threadId: string; botId: string | null },
+) {
+  const blocks: MessageBlock[] = [{ kind: "meta", text: NOTE }];
+  const message = await createThreadMessageInTransaction(tx, {
+    threadId: chat.threadId,
+    role: "system",
+    blocks,
+    ...(chat.botId ? { botId: chat.botId } : {}),
+  });
+  const event = await appendEventInTransaction(tx, {
+    spaceId: actor.spaceId,
+    threadId: chat.threadId,
+    botId: chat.botId ?? chat.threadId,
+    type: "thread.message.created",
+    payload: { messageId: message.id, seq: message.seq, role: "system", blocks },
+  });
+  return event.seq;
 }
 
-/** The person's words in the chat they wrote in, without waking its agent. */
+/** The person's words in the chat, without waking its agent, and a note that Johnny has them. */
 export async function koalaJohnnyKeepInChat(
   prisma: PrismaClient,
   actor: Actor,
   target: ThreadTarget,
   input: CallInput,
-) {
+): Promise<{ seq: number; messageId?: string; eventSeq?: number }> {
   const clientNonce = input.clientNonce ? `koala-johnny-call:${input.clientNonce}` : undefined;
+  const chat = {
+    threadId: target.threadId,
+    botId: target.kind === "bot" ? target.botId : null,
+    groupId: target.kind === "group" ? target.groupId : null,
+  };
   try {
-    const posted = await prisma.$transaction(async (tx) => {
+    return await prisma.$transaction(async (tx) => {
       await koalaRequireWritableThread(tx, actor, target.threadId);
-      return koalaJohnnyPostQuietMessage(
+      const posted = await koalaJohnnyPostQuietMessage(
         tx,
         actor,
-        {
-          threadId: target.threadId,
-          botId: target.kind === "bot" ? target.botId : null,
-          groupId: target.kind === "group" ? target.groupId : null,
-        },
+        chat,
         [{ kind: "text", text: input.text?.trim() ?? "" }],
         clientNonce,
       );
+      const eventSeq = await postNote(tx, actor, chat);
+      return { seq: posted.message.seq, messageId: posted.message.id, eventSeq };
     }, THREAD_LOCK_TRANSACTION_OPTIONS);
-    return { seq: posted.message.seq, eventSeq: posted.eventSeq };
   } catch (error) {
     // A retried send finds the words it already kept.
     if (!clientNonce || !isUniqueViolation(error)) throw error;
@@ -86,6 +87,41 @@ export async function koalaJohnnyKeepInChat(
       select: { seq: true },
     });
     if (!kept) throw error;
-    return { seq: kept.seq, eventSeq: undefined };
+    return { seq: kept.seq };
+  }
+}
+
+/** The case for the direction. Past the hour's limit the words still stay in the chat. */
+export async function koalaJohnnyNoteCall(
+  prisma: PrismaClient,
+  actor: Actor,
+  target: ThreadTarget,
+  input: CallInput,
+  messageId: string | undefined,
+) {
+  try {
+    // The chat's last failed turn, as the person who wrote sees it.
+    const turn = await prisma.run.findFirst({
+      where: { threadId: target.threadId, status: "failed" },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, createdAt: true, error: true },
+    });
+    await koalaJohnnyPassCase(prisma, actor, {
+      kind: "mention",
+      chatThreadId: target.threadId,
+      chatBotId: target.kind === "bot" ? target.botId : null,
+      chatGroupId: target.kind === "group" ? target.groupId : null,
+      sourceMessageRef: messageId ?? null,
+      summary: input.text?.trim() ?? "",
+      checked:
+        target.kind === "bot" ? `chat di ${target.bot.name}` : `gruppo «${target.groupName}»`,
+      turnRunRef: turn?.id ?? null,
+      turnAt: turn?.createdAt ?? null,
+      turnError: turn?.error ?? null,
+    });
+  } catch (error) {
+    if (error instanceof KoalaJohnnyLimitError)
+      getLogger().warn("koala johnny call over the hour's limit", { "space.id": actor.spaceId });
+    else getLogger().error("koala johnny call not passed to the direction", error);
   }
 }

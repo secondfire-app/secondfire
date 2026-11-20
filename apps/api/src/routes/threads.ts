@@ -35,8 +35,8 @@ import { assertTeachingSendAllowed } from "../bots/taught-skills.js";
 import { answerComputerRequest } from "../computers/computer-control.js";
 import {
   koalaJohnnyCalled,
-  koalaJohnnyForwardText,
   koalaJohnnyKeepInChat,
+  koalaJohnnyNoteCall,
 } from "../koala-johnny-call.js";
 import { personCallModelVerdicts } from "../koala-person-call-send.js";
 import type { RouterDeps } from "../router.js";
@@ -135,17 +135,13 @@ export function threadsRoutes(ctx: RouterContext) {
     );
     const setup = await modelSetup(deps, actor);
     const target = await resolveThreadTarget(deps.prisma, actor, input);
-    // Koala fork: «@Johnny» from a chat he is not in reaches him in his own chat.
-    const johnny = await koalaJohnnyCalled(deps.prisma, target, input);
-    if (johnny) {
-      await send(actor, {
-        botId: johnny,
-        text: koalaJohnnyForwardText(target, input.text?.trim() ?? ""),
-        ...(input.clientNonce ? { clientNonce: `koala-johnny:${input.clientNonce}` } : {}),
-      });
+    // Koala fork: «@Johnny» stays in this chat without waking its agent and reaches the direction.
+    if (koalaJohnnyCalled(input)) {
       const kept = await koalaJohnnyKeepInChat(deps.prisma, actor, target, input);
-      if (kept.eventSeq !== undefined)
+      if (kept.eventSeq !== undefined) {
         await deps.events.notify(target.threadId, kept.eventSeq).catch(() => undefined);
+        await koalaJohnnyNoteCall(deps.prisma, actor, target, input, kept.messageId);
+      }
       return {
         personCallOnly: true as const,
         taskId: "" as const,

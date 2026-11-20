@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { RealtimeFanout } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "./database/client.js";
@@ -279,6 +280,32 @@ export async function koalaJohnnyPostQuietMessage(
   return { message, eventSeq: event.seq };
 }
 
+/** A note in the chat where Johnny was called: he answers in his own chat, opened by its link. */
+export async function koalaJohnnyPostElsewhereNote(
+  tx: Prisma.TransactionClient,
+  scope: KoalaJohnnyScope,
+  chat: { threadId: string; botId?: string | null },
+  johnnyBotId: string,
+) {
+  const blocks: MessageBlock[] = [
+    { kind: "meta", text: "Johnny ti risponde nella sua chat →", koalaJohnnyBotId: johnnyBotId },
+  ];
+  const message = await createThreadMessageInTransaction(tx, {
+    threadId: chat.threadId,
+    role: "system",
+    blocks,
+    ...(chat.botId ? { botId: chat.botId } : {}),
+  });
+  const event = await appendEventInTransaction(tx, {
+    spaceId: scope.spaceId,
+    threadId: chat.threadId,
+    botId: chat.botId ?? chat.threadId,
+    type: "thread.message.created",
+    payload: { messageId: message.id, seq: message.seq, role: "system", blocks },
+  });
+  return { message, eventSeq: event.seq };
+}
+
 /**
  * The direction's answer: one message in the case's chat, written by the person in the context,
  * and the case closed, in one transaction. The chat must be writable for them, as any message.
@@ -321,4 +348,58 @@ export async function koalaJohnnyAnswerCase(
       WHERE id = ${input.id}`;
     return { threadId: row.chatThreadId, eventSeq: posted.eventSeq, messageId: posted.message.id };
   }, THREAD_LOCK_TRANSACTION_OPTIONS);
+}
+
+/** The topic the case trigger announces on; the payload is only the case's id. */
+export function koalaJohnnyCaseTopic(spaceId: string) {
+  return `koala-support:${spaceId}`;
+}
+
+export const KOALA_JOHNNY_READY = Symbol("koala johnny follow ready");
+
+export interface KoalaJohnnyEvents {
+  /** First KOALA_JOHNNY_READY once listening, then each new or changed case id of the company. */
+  follow(spaceId: string, signal?: AbortSignal): AsyncGenerator<string | typeof KOALA_JOHNNY_READY>;
+}
+
+/** Without a realtime fanout the stream says ready and stays open and empty. */
+export function createKoalaJohnnyEvents(realtime?: RealtimeFanout): KoalaJohnnyEvents {
+  return {
+    async *follow(spaceId, signal) {
+      const queue: string[] = [];
+      const waiters = new Set<() => void>();
+      const unsubscribe = realtime
+        ? await realtime
+            .subscribe(koalaJohnnyCaseTopic(spaceId), (id) => {
+              if (!id || id.length > 64) return;
+              queue.push(id);
+              for (const wake of [...waiters]) wake();
+            })
+            .catch(() => async () => {})
+        : async () => {};
+      try {
+        yield KOALA_JOHNNY_READY;
+        while (!signal?.aborted) {
+          const next = queue.shift();
+          if (next) {
+            yield next;
+            continue;
+          }
+          await new Promise<void>((resolve) => {
+            const wake = () => {
+              waiters.delete(wake);
+              signal?.removeEventListener("abort", wake);
+              resolve();
+            };
+            waiters.add(wake);
+            signal?.addEventListener("abort", wake, { once: true });
+            if (signal?.aborted) wake();
+          });
+        }
+      } finally {
+        waiters.clear();
+        await unsubscribe();
+      }
+    },
+  };
 }
