@@ -417,6 +417,46 @@ it("names the open page only on text the chat itself sends", async () => {
   );
 });
 
+it("uploads each file at the level its menu shows, Private unless the person chose another", async () => {
+  const plain = new File(["a"], "nota.txt", { type: "text/plain" });
+  const secret = new File(["b"], "bilancio.txt", { type: "text/plain" });
+  rpc.artifacts.create.mockImplementation(async ({ name }: { name: string }) => ({
+    id: `artifact-${name}`,
+  }));
+  act(() => void latest.onAttachmentPick([plain, secret]));
+  expect(latest.activePendingAttachments.map((attachment) => attachment.level)).toEqual([
+    undefined,
+    undefined,
+  ]);
+  act(() => latest.setAttachmentLevel(latest.activePendingAttachments[1]!, "riservato"));
+  await act(async () => void (await latest.sendMessage("ecco", [], "nonce-levels")));
+  expect(rpc.artifacts.create).toHaveBeenCalledWith(
+    expect.objectContaining({ name: "nota.txt", level: "privato" }),
+  );
+  expect(rpc.artifacts.create).toHaveBeenCalledWith(
+    expect.objectContaining({ name: "bilancio.txt", level: "riservato" }),
+  );
+});
+
+it("uploads again when a failed send's file changes level", async () => {
+  const file = new File(["a"], "a.txt", { type: "text/plain" });
+  rpc.artifacts.create.mockResolvedValueOnce({ id: "artifact-private" });
+  rpc.artifacts.create.mockResolvedValueOnce({ id: "artifact-confidential" });
+  rpc.threads.send.mockRejectedValueOnce(new Error("offline"));
+  act(() => void latest.onAttachmentPick([file]));
+  await act(async () => void (await latest.sendMessage("hello", [], "nonce-1")));
+  act(() => latest.setAttachmentLevel(latest.activePendingAttachments[0]!, "riservato"));
+  expect(await latest.sendMessage("hello", [], "nonce-1")).toBe(true);
+  const [first, second] = rpc.artifacts.create.mock.calls.map(
+    (call) => call[0] as { clientNonce?: string; level?: string },
+  );
+  expect([first?.level, second?.level]).toEqual(["privato", "riservato"]);
+  expect(first?.clientNonce).not.toBe(second?.clientNonce);
+  expect(rpc.threads.send).toHaveBeenLastCalledWith(
+    expect.objectContaining({ artifactIds: ["artifact-confidential"] }),
+  );
+});
+
 it("reuses an attachment's upload nonce across send retries", async () => {
   const file = new File(["a"], "a.txt", { type: "text/plain" });
   rpc.artifacts.create.mockResolvedValue({ id: "artifact-1" });

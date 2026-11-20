@@ -4,10 +4,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import type { KoalaGatewayCall } from "../../adapters/src/koala-model-gateway.js";
-import {
-  KoalaModelGateway,
-  koalaUnclassifiedRule,
-} from "../../adapters/src/koala-model-gateway.js";
+import { KoalaModelGateway, koalaAdmitAllRule } from "../../adapters/src/koala-model-gateway.js";
 
 const activeEndpoints = new Set<string>();
 /** The test gateway accepts only a live loopback emulator started by this process. */
@@ -20,7 +17,7 @@ class EmulatorGateway extends KoalaModelGateway {
 }
 export const emuModelGateway = new EmulatorGateway(
   { begin: async () => {}, end: async () => {} },
-  koalaUnclassifiedRule,
+  koalaAdmitAllRule,
 );
 
 export interface ModelEmulatorRequest {

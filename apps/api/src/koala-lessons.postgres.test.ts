@@ -3,11 +3,11 @@ import { readFile } from "node:fs/promises";
 import type { KoalaEvidenceCitation, KoalaLessonExam, KoalaRetrievalDeps } from "@rakazo/adapters";
 import {
   KoalaModelGateway,
+  koalaAdmitAllRule,
   koalaAnswerFromEvidence,
   koalaAuditStore,
   koalaConfirmLesson,
   koalaPracticeEvidence,
-  koalaUnclassifiedRule,
 } from "@rakazo/adapters";
 import type { KoalaExamQuestion } from "@rakazo/core";
 import {
@@ -75,7 +75,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala lessons on PostgreSQ
     const base = koalaCaseModel(endpoint, FAKE);
     const deps: KoalaRetrievalDeps = {
       prisma: db.prisma,
-      gateway: new KoalaModelGateway(koalaAuditStore(db.prisma), koalaUnclassifiedRule),
+      gateway: new KoalaModelGateway(koalaAuditStore(db.prisma), koalaAdmitAllRule),
       model: {
         ...base,
         async complete(input) {

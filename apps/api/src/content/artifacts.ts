@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { ArtifactStore, MessagingInboundAttachment } from "@rakazo/adapter-kit";
 import { createAdapterContext } from "@rakazo/adapter-kit";
-import type { Actor } from "@rakazo/contracts";
+import type { Actor, KoalaDataLevel } from "@rakazo/contracts";
 import {
   ARTIFACT_NAME_MAX_LENGTH,
   ATTACHMENT_MAX_BYTES,
@@ -28,6 +28,7 @@ import {
   isRecordNotFound,
   koalaBindChatArtifact,
   koalaChatArtifactReplayMatches,
+  koalaChooseArtifactLevel,
   Prisma,
   withResolvedArtifactVersion,
 } from "@rakazo/db";
@@ -48,6 +49,8 @@ export async function createOwnedArtifact(
     mimeType: string;
     contentBase64: string;
     clientNonce?: string;
+    /** Koala fork, livelli: the level the uploader chose. Absent: the file stays Privato. */
+    level?: KoalaDataLevel;
   },
 ) {
   const replayed = await findReplayedArtifact(deps.prisma, actor, input);
@@ -146,6 +149,7 @@ async function storeOwnedArtifact(
     bytes: Uint8Array;
     clientNonce?: string;
     standalone?: boolean;
+    level?: KoalaDataLevel;
   },
 ) {
   const { mimeType, bytes } = input;
@@ -184,6 +188,8 @@ async function storeOwnedArtifact(
         },
       });
       if (input.threadId) await koalaBindChatArtifact(tx, input.threadId, created.id);
+      // Koala fork, livelli: the uploader's choice is stored with the file, or neither is.
+      if (input.level) await koalaChooseArtifactLevel(tx, actor, created.id, input.level);
       return { row: created, replay: false };
     },
   ).catch(async (error) => {

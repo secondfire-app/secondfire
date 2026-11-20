@@ -1,6 +1,6 @@
 # Destinatari dei dati di Koala Manager
 
-Inventario del ramo di lavoro del 19 novembre 2026, aggiornato con le fasi 2 e 3 della memoria e con il custode della memoria. Le destinazioni dipendono dalla configurazione dell’installazione, dai collegamenti della persona e dall’azione richiesta. I percorsi indicati sono relativi alla radice del repository.
+Inventario del ramo di lavoro del 19 novembre 2026, aggiornato con le fasi 2 e 3 della memoria, con il custode della memoria e, il 20 novembre, con i livelli di riservatezza. Le destinazioni dipendono dalla configurazione dell’installazione, dai collegamenti della persona e dall’azione richiesta. I percorsi indicati sono relativi alla radice del repository.
 
 ## Chiamate a modelli
 
@@ -21,6 +21,18 @@ Inventario del ramo di lavoro del 19 novembre 2026, aggiornato con le fasi 2 e 3
 | Honcho, Hindsight, Supermemory e Serenity                                                                    | Le operazioni semantiche prevedono testo, query, identificativi di ambito o estratti della conversazione. Il Gateway blocca quelle il cui modello resta sconosciuto. Le verifiche del collegamento e le cancellazioni per ID hanno richieste proprie.                                                                                                                                                                                                                                         | `packages/adapters/src/memory/memory-provider-factory.ts`, `packages/adapters/src/providers/memory/`                                                                                               |
 
 Nel catalogo Pi incorporato risultano questi identificativi di fornitore al 19 novembre: `amazon-bedrock`, `ant-ling`, `anthropic`, `azure`, `baseten`, `cerebras`, `cloudflare-ai-gateway`, `cloudflare-workers-ai`, `deepseek`, `fireworks`, `github-copilot`, `google`, `google-vertex`, `groq`, `huggingface`, `kimi-coding`, `meta`, `minimax`, `minimax-cn`, `mistral`, `moonshotai`, `moonshotai-cn`, `nvidia`, `openai`, `openai-codex`, `opencode`, `opencode-go`, `openrouter`, `qwen-token-plan`, `qwen-token-plan-cn`, `qwen-token-plan-individual`, `radius`, `together`, `vercel-ai-gateway`, `xai`, `xiaomi`, `xiaomi-token-plan-ams`, `xiaomi-token-plan-cn`, `xiaomi-token-plan-sgp`, `zai`, `zai-coding-cn`. La funzione `bundledPiCatalog()` in `packages/adapters/src/runtime/pi/models/pi-models.ts` rende l’elenco ripetibile con il lockfile del ramo.
+
+### Livelli di riservatezza (20 novembre)
+
+Ogni chiamata a un modello porta un livello: Pubblico, Privato o Riservato, in quest'ordine. Le classi C0-C3 non ci sono più. Il livello di una chiamata è il più alto fra tutto ciò che parte: storia della chat, memoria richiamata, allegati, risultati degli strumenti. Ciò che non ha un livello scelto vale Privato, quindi una chiamata non scende mai sotto Privato, salvo quando chi chiama dichiara che tutto ciò che manda è Pubblico.
+
+- Un file ha il livello scelto da chi lo carica (il menu parte da Privato). Un file arrivato da email, WhatsApp, web o da un agente, senza una persona che lo carica, è Privato. Lo cambiano chi l'ha caricato, il titolare o un amministratore, e ogni scelta o cambio resta registrato con nome e ora (`koala_artifact_levels`, `koala_artifact_level_events`).
+- Una chiamata di un agente prende il livello della sua chat: i file allegati alla chat, quelli delle chat delle esecuzioni che l'hanno delegata, e ciò che gli strumenti hanno portato da altre chat (`search_history`, `read_history`), che alza il livello per sempre (`koala_run_levels`, `koala_run_data_level()`).
+- Le chiamate della memoria delle pratiche prendono il livello delle versioni delle fonti che mandano; la rilettura dei risultati quello più alto delle fonti della pratica.
+- Koala Gateway scrive il livello nel registro (`koala_model_decisions."dataClass"`) e applica la regola del livello dello spazio (`koala_level_rules`): fornitori ammessi e «solo server in Europa». Oggi ogni livello ammette ogni fornitore, finché owner e Jack non decidono le destinazioni. Con «solo server in Europa» passa solo il server locale, perché il Gateway non può verificare dove stanno i server di un fornitore.
+- Un rifiuto per livello ferma la chiamata prima che parta: nessun modello di riserva è provato e la chat dice in chiaro che il messaggio non è partito e perché.
+
+Nessun destinatario nuovo e nessun servizio esterno nuovo: livelli, eventi e regole restano nel database dell'installazione.
 
 ## Altri servizi
 

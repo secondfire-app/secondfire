@@ -1,3 +1,4 @@
+import type { KoalaDataLevel } from "@rakazo/contracts";
 import type {
   KoalaCitation,
   KoalaFactView,
@@ -8,7 +9,9 @@ import type {
 import {
   getKoalaFact,
   KoalaPracticeError,
+  koalaPracticeDataLevel,
   koalaSearchHitKey,
+  koalaSourceVersionsDataLevel,
   listKoalaConflicts,
 } from "@rakazo/db";
 import * as z from "zod";
@@ -162,6 +165,8 @@ async function ask(
   actor: KoalaRetrievalActor,
   purpose: string,
   prompt: { system: string; user: string },
+  /** Koala fork, livelli: the highest level among the sources this call sends. */
+  dataLevel: KoalaDataLevel,
 ) {
   const model = deps.model!;
   return deps.gateway.call(
@@ -174,6 +179,7 @@ async function ask(
       method: model.method,
       endpoint: model.endpoint,
       purpose,
+      dataLevel,
     },
     () => model.complete(prompt),
   );
@@ -237,10 +243,14 @@ export async function koalaPracticeEvidence(
       knownAt: input.knownAt?.toISOString() ?? null,
       results: [...refs].map(([ref, hit]) => hitView(hit, ref)),
     });
-    const reply = await ask(deps, actor, KOALA_REREAD_PURPOSE, {
-      system: KOALA_REREAD_SYSTEM,
-      user,
-    });
+    // The best results may come from any source of the practice: the call takes their highest.
+    const reply = await ask(
+      deps,
+      actor,
+      KOALA_REREAD_PURPOSE,
+      { system: KOALA_REREAD_SYSTEM, user },
+      await koalaPracticeDataLevel(deps.prisma, actor.spaceId, input.practiceId),
+    );
     modelCalls++;
     trace.reread = { prompt: user, reply };
     const chosen = [...new Set(json(Reread, reply)?.chosen ?? [])]
@@ -440,10 +450,17 @@ export async function koalaAnswerFromEvidence(
     citable: pack.citations,
     ...(options.lessons?.length ? { lessons: options.lessons } : {}),
   });
-  const reply = await ask(deps, actor, KOALA_EVIDENCE_ANSWER_PURPOSE, {
-    system: KOALA_EVIDENCE_ANSWER_SYSTEM,
-    user,
-  });
+  const reply = await ask(
+    deps,
+    actor,
+    KOALA_EVIDENCE_ANSWER_PURPOSE,
+    { system: KOALA_EVIDENCE_ANSWER_SYSTEM, user },
+    await koalaSourceVersionsDataLevel(
+      deps.prisma,
+      actor.spaceId,
+      pack.citations.map((citation) => citation.versionId),
+    ),
+  );
   const parsed = json(Answer, reply);
   const offered = new Map(pack.citations.map((citation) => [citation.passageId, citation]));
   const asked = [...new Set(parsed?.citations ?? [])];

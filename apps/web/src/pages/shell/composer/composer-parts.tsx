@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import type { AgentSkillCatalogEntry } from "@rakazo/contracts";
+import type { AgentSkillCatalogEntry, KoalaDataLevel } from "@rakazo/contracts";
 import type { ComposerMention, SLASH_ACTIONS, SlashActionId } from "@rakazo/core";
 import { mentionChipKey, truncateSlashDescription } from "@rakazo/core";
 import { Button } from "@rakazo/ui-web";
@@ -11,14 +11,18 @@ import { PersonMentionList } from "../koala-person-call-view";
 import { MentionOptionIcon, slashActionLabel } from "./composer-mentions";
 import type { useHoldToTalk } from "./hold-to-talk";
 import { HoldToTalkControls } from "./hold-to-talk";
+import { KoalaLevelSelect } from "./koala-level-select";
 
 /** The files waiting to go with the next message, each with its remove button. */
 export function PendingAttachmentChips({
   attachments,
   onRemove,
+  onLevelChange,
 }: {
   attachments: PendingAttachment[];
   onRemove: (attachment: PendingAttachment) => void;
+  /** Koala fork, livelli: each file's level menu, starting from Privato. */
+  onLevelChange?: (attachment: PendingAttachment, level: KoalaDataLevel) => void;
 }) {
   const { t } = useLingui();
   if (!attachments.length) return null;
@@ -38,9 +42,16 @@ export function PendingAttachmentChips({
           ) : (
             <Paperclip size={14} strokeWidth={1.8} />
           )}
-          <span className="max-w-[180px] truncate" dir="auto">
+          <span className="max-w-[120px] truncate sm:max-w-[180px]" dir="auto">
             {attachment.file.name}
           </span>
+          {onLevelChange ? (
+            <KoalaLevelSelect
+              value={attachment.level}
+              fileName={attachment.file.name}
+              onChange={(level) => onLevelChange(attachment, level)}
+            />
+          ) : null}
           <button
             type="button"
             aria-label={t`Remove ${attachment.file.name}`}

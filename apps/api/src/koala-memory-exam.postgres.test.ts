@@ -8,12 +8,12 @@ import {
   KOALA_FAKE_FINGERPRINT_MODEL,
   KOALA_REREAD_PURPOSE,
   KoalaModelGateway,
+  koalaAdmitAllRule,
   koalaAnswerFromEvidence,
   koalaAuditStore,
   koalaFakeFingerprintModel,
   koalaMeaningSearch,
   koalaPracticeEvidence,
-  koalaUnclassifiedRule,
 } from "@rakazo/adapters";
 import type { KoalaExamLogRecord, KoalaExamQuestion, KoalaExamResult } from "@rakazo/core";
 import { rescoreKoalaExamLog, scoreKoalaExam } from "@rakazo/core";
@@ -101,7 +101,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala memory exam, fase 3 
         const calls: Array<{ user: string; reply: string }> = [];
         const deps: KoalaRetrievalDeps = {
           prisma: db.prisma,
-          gateway: new KoalaModelGateway(koalaAuditStore(db.prisma), koalaUnclassifiedRule),
+          gateway: new KoalaModelGateway(koalaAuditStore(db.prisma), koalaAdmitAllRule),
           model: koalaCaseModel(endpoint, FAKE, calls),
           meaning: mode.meaning
             ? koalaMeaningSearch(koalaFakeFingerprintModel(endpoint), { measurement: true })

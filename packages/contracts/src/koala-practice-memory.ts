@@ -1,6 +1,7 @@
 import { oc } from "@orpc/contract";
 import * as z from "zod";
 import { Id, IsoDate } from "./ids.js";
+import { KoalaDataLevelSchema } from "./koala-data-levels.js";
 
 /**
  * Koala fork, memoria fase 2: the memory of a practice. Sources with versions and citable
@@ -67,6 +68,8 @@ export const practiceSourcesContract = {
           .min(1)
           .max(Math.ceil(KOALA_SOURCE_MAX_BYTES / 3) * 4),
         documentDate: Day.optional(),
+        /** Koala fork, livelli: the level the person chose; absent means Privato. */
+        level: KoalaDataLevelSchema.optional(),
       }),
     )
     .output(

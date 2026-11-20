@@ -1,9 +1,9 @@
-import { KoalaModelGateway, koalaUnclassifiedRule } from "./koala-model-gateway.js";
+import { KoalaModelGateway, koalaAdmitAllRule } from "./koala-model-gateway.js";
 
 /** Protocol fixtures use invented model IDs and wire responses. Admission has its own integration suites. */
 class ProtocolFixtureGateway extends KoalaModelGateway {
   constructor() {
-    super({ begin: async () => {}, end: async () => {} }, koalaUnclassifiedRule);
+    super({ begin: async () => {}, end: async () => {} }, koalaAdmitAllRule);
   }
   override async begin() {
     return async () => {};

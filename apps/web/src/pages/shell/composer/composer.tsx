@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { useTimeout } from "@rakazo/chat-ui/hooks";
-import type { AgentSkillCatalogEntry, ThreadMessage } from "@rakazo/contracts";
+import type { AgentSkillCatalogEntry, KoalaDataLevel, ThreadMessage } from "@rakazo/contracts";
 import type { ComposerMention, ComposerMentionRange, SlashActionId } from "@rakazo/core";
 import {
   composerMentionQuery,
@@ -100,6 +100,7 @@ const ComposerBody = memo(function Composer({
   fileInputRef,
   onAttachmentPick,
   onRemoveAttachment,
+  onAttachmentLevelChange,
   onSend,
   onStop,
   phoneCallsEnabled,
@@ -139,6 +140,8 @@ const ComposerBody = memo(function Composer({
   fileInputRef: RefObject<HTMLInputElement | null>;
   onAttachmentPick: (files: FileList | readonly File[] | null) => boolean;
   onRemoveAttachment: (attachment: PendingAttachment) => void;
+  /** Koala fork, livelli: the level menu of each file waiting to be sent. */
+  onAttachmentLevelChange?: (attachment: PendingAttachment, level: KoalaDataLevel) => void;
   onSend: (
     text: string,
     mentions: ComposerMention[],
@@ -720,6 +723,7 @@ const ComposerBody = memo(function Composer({
           markEdited();
           onRemoveAttachment(attachment);
         }}
+        onLevelChange={onAttachmentLevelChange}
       />
       {mentionPickerOpen ? (
         <MentionPicker

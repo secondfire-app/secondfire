@@ -57,7 +57,7 @@ describe.skipIf(!enabled)("model decisions through the restricted PostgreSQL log
     const log = await runAsSystem("verify synthetic decisions", select);
     expect(log).toHaveLength(2);
     expect(log[0]).toMatchObject({
-      dataClass: "non classificato",
+      dataClass: "privato",
       usedModel: "asr",
       outcome: "completed",
       destination: "locale",

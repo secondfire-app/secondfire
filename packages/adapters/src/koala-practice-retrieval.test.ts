@@ -111,7 +111,8 @@ describe("evidence answers", () => {
     };
     const answer = await koalaAnswerFromEvidence(
       {
-        prisma: {} as never,
+        // Koala fork, livelli: no source of this invented pack has a level row, so Privato.
+        prisma: { $queryRaw: vi.fn(async () => []) } as never,
         gateway: gateway as never,
         model: {
           provider: "local",
@@ -128,7 +129,10 @@ describe("evidence answers", () => {
     expect(answer.droppedCitations).toBe(1);
     expect(answer.answer).toContain("conflitto aperto su contratto.foro");
     expect(gateway.call).toHaveBeenCalledWith(
-      expect.objectContaining({ purpose: "risposta sulla pratica con prove" }),
+      expect.objectContaining({
+        purpose: "risposta sulla pratica con prove",
+        dataLevel: "privato",
+      }),
       expect.any(Function),
     );
   });
