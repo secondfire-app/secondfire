@@ -77,6 +77,7 @@ export * from "./koala-outcomes.js";
 export * from "./koala-person-calls.js";
 export * from "./koala-practice-chat.js";
 export * from "./koala-practice-chat-activity.js";
+export * from "./koala-practice-chat-agent.js";
 export * from "./koala-practices.js";
 export * from "./koala-procedures.js";
 export * from "./koala-sources.js";

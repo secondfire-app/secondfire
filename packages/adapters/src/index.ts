@@ -96,6 +96,7 @@ export * from "./koala-memory-keeper-model.js";
 export * from "./koala-memory-meaning.js";
 export * from "./koala-model-gateway.js";
 export * from "./koala-practice-agent.js";
+export * from "./koala-practice-chat-agent.js";
 export * from "./koala-practice-retrieval.js";
 export * from "./koala-run-once.js";
 export * from "./koala-use-file-browser.js";

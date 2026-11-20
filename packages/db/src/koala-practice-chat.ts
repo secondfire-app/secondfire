@@ -34,6 +34,9 @@ export type KoalaPracticeChatView = {
   people: KoalaPracticeChatPerson[];
   openRequests: number;
   lastMessageAt: Date | null;
+  canManage: boolean;
+  /** Blocco B: the practice's agent, as the chat shows it. */
+  agent: { name: string; color: string | null; koalaAppearance: unknown } | null;
 };
 export type KoalaPracticeMessageView = {
   id: string;
@@ -87,12 +90,16 @@ type ChatRow = {
   consultant: boolean;
   openRequests: number;
   lastMessageAt: Date | null;
+  canManage: boolean;
+  agent: KoalaPracticeChatView["agent"];
 };
 const CHAT_SELECT = Sql.sql`SELECT p.id AS "practiceId", p."spaceId", p."clientId", p.title,
     c.name AS "clientName", p.status, koala_practice_chat_consultant(p.id) AS consultant,
     (SELECT count(*)::int FROM koala_practice_requests r
       WHERE r."practiceId" = p.id AND r.status <> 'done') AS "openRequests",
-    (SELECT max(m."createdAt") FROM koala_practice_messages m WHERE m."practiceId" = p.id) AS "lastMessageAt"
+    (SELECT max(m."createdAt") FROM koala_practice_messages m WHERE m."practiceId" = p.id) AS "lastMessageAt",
+    koala_practice_can_manage(p.id) AS "canManage",
+    (SELECT to_jsonb(card) FROM koala_practice_chat_agent_card(p.id) card) AS agent
   FROM koala_practices p JOIN koala_clients c ON c.id = p."clientId" AND c."spaceId" = p."spaceId"
   WHERE p.id IN (SELECT koala_practice_chat_visible())`;
 
@@ -133,6 +140,14 @@ async function openChats(db: Tx, rows: ChatRow[]): Promise<KoalaPracticeChatView
       people: people.get(row.practiceId) ?? [],
       openRequests: row.openRequests,
       lastMessageAt: row.lastMessageAt,
+      canManage: row.canManage,
+      agent: row.agent
+        ? {
+            name: row.agent.name,
+            color: row.agent.color ?? null,
+            koalaAppearance: row.agent.koalaAppearance ?? null,
+          }
+        : null,
     })),
   );
 }

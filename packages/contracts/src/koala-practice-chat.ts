@@ -26,6 +26,12 @@ export const KoalaPracticeChatSchema = z.object({
   people: z.array(z.object({ userId: Id, name: z.string(), side: KoalaChatSideSchema })),
   openRequests: z.number().int().nonnegative(),
   lastMessageAt: IsoDate.nullable(),
+  /** The person may put an agent in the chat and invite the consultant. */
+  canManage: z.boolean(),
+  /** The practice's agent, when the company put one in the chat. */
+  agent: z
+    .object({ name: z.string(), color: z.string().nullable(), koalaAppearance: z.unknown() })
+    .nullable(),
 });
 export type KoalaPracticeChatDto = z.infer<typeof KoalaPracticeChatSchema>;
 
@@ -79,6 +85,18 @@ export const KoalaPracticeActivitySchema = z.object({
 });
 export type KoalaPracticeActivityDto = z.infer<typeof KoalaPracticeActivitySchema>;
 
+/**
+ * What happened to a question for the agent: answered; no agent in the chat; the writer has no
+ * model connected (the consultant is shown how to connect theirs, nobody else's is used); failed.
+ */
+export const KoalaPracticeAgentStatusSchema = z.enum([
+  "answered",
+  "no_agent",
+  "no_model",
+  "failed",
+]);
+export type KoalaPracticeAgentStatus = z.infer<typeof KoalaPracticeAgentStatusSchema>;
+
 /** Which chat: the practice, and for a consultant the company it belongs to. */
 const Where = { spaceId: Id.optional(), practiceId: Id };
 
@@ -98,8 +116,31 @@ export const practiceChatContract = {
     }),
   ),
   send: oc
-    .input(z.object({ ...Where, text: z.string().trim().min(1).max(KOALA_PRACTICE_CHAT_TEXT_MAX) }))
-    .output(z.object({ message: KoalaPracticeMessageSchema })),
+    .input(
+      z.object({
+        ...Where,
+        text: z.string().trim().min(1).max(KOALA_PRACTICE_CHAT_TEXT_MAX),
+        /** Ask the practice's agent: it answers in the chat with the writer's own model. */
+        askAgent: z.boolean().optional(),
+      }),
+    )
+    .output(
+      z.object({
+        message: KoalaPracticeMessageSchema,
+        reply: KoalaPracticeMessageSchema.nullable(),
+        agent: z
+          .object({ status: KoalaPracticeAgentStatusSchema, detail: z.string().nullable() })
+          .nullable(),
+      }),
+    ),
+  /** Company side: the agents a practice manager may put in the chat. */
+  agentChoices: oc
+    .input(z.object({ practiceId: Id }))
+    .output(z.object({ agents: z.array(z.object({ botId: Id, name: z.string() })) })),
+  /** Company side: put an agent in the chat, or take it out with null. */
+  setAgent: oc
+    .input(z.object({ practiceId: Id, botId: Id.nullable() }))
+    .output(z.object({ chat: KoalaPracticeChatSchema })),
   documents: oc.input(z.object(Where)).output(z.object({ documents: z.array(KoalaSourceSchema) })),
   upload: oc
     .input(

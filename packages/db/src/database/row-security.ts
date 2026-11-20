@@ -270,6 +270,7 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   // Koala fork, chat di pratica (20/11/2026).
   "koala_practice_messages",
   "koala_practice_requests",
+  "koala_practice_chats",
 ]);
 
 /**

@@ -17,6 +17,7 @@ import {
   getKoalaPracticeChat,
   isConsultantAccount,
   KoalaPracticeError,
+  koalaPracticeChatAgentChoices,
   koalaSourceFile,
   listKoalaConsultantPracticeChats,
   listKoalaPracticeActivity,
@@ -27,8 +28,10 @@ import {
   openKoalaPracticeRequest,
   runAsTenant,
   sendKoalaPracticeMessage,
+  setKoalaPracticeChatAgent,
   setKoalaPracticeRequestStatus,
 } from "@rakazo/db";
+import { askKoalaPracticeAgent } from "../koala-practice-chat-ask.js";
 import type { RouterContext } from "./context.js";
 import {
   koalaDecodeSourceFile,
@@ -121,14 +124,39 @@ export function practiceChatRoutes({ authed, deps }: RouterContext) {
         })),
       ),
       send: authed.practiceChat.send.handler(({ context, input }) =>
-        within(context.actor, input.spaceId, async (scope) => ({
-          message: koalaPracticeMessageDto(
-            await sendKoalaPracticeMessage(deps.prisma, scope, {
-              practiceId: input.practiceId,
-              text: input.text,
-            }),
-          ),
-        })),
+        within(context.actor, input.spaceId, async (scope) => {
+          const message = await sendKoalaPracticeMessage(deps.prisma, scope, {
+            practiceId: input.practiceId,
+            text: input.text,
+          });
+          const asked = input.askAgent
+            ? await askKoalaPracticeAgent(deps, scope, input.practiceId, message)
+            : { reply: null, agent: null };
+          return {
+            message: koalaPracticeMessageDto(message),
+            reply: asked.reply ? koalaPracticeMessageDto(asked.reply) : null,
+            agent: asked.agent,
+          };
+        }),
+      ),
+      agentChoices: authed.practiceChat.agentChoices.handler(({ context, input }) =>
+        within(context.actor, undefined, async (scope) => {
+          if (scope.consultant) throw new KoalaPracticeError("NOT_FOUND", "Pratica non trovata");
+          return {
+            agents: await koalaPracticeChatAgentChoices(deps.prisma, scope, input.practiceId),
+          };
+        }),
+      ),
+      setAgent: authed.practiceChat.setAgent.handler(({ context, input }) =>
+        within(context.actor, undefined, async (scope) => {
+          if (scope.consultant) throw new KoalaPracticeError("NOT_FOUND", "Pratica non trovata");
+          await setKoalaPracticeChatAgent(deps.prisma, scope, input);
+          return {
+            chat: koalaPracticeChatDto(
+              await getKoalaPracticeChat(deps.prisma, scope, input.practiceId),
+            ),
+          };
+        }),
       ),
       documents: authed.practiceChat.documents.handler(({ context, input }) =>
         within(context.actor, input.spaceId, async (scope) => {

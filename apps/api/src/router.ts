@@ -157,6 +157,11 @@ export interface RouterDeps {
   speechSummary?: VoiceDeps["speechSummary"];
   /** Koala fork: corrections kept as checks; absent turns the calls off. */
   koalaChecks?: import("@rakazo/adapters").KoalaChecks;
+  /**
+   * Koala fork, chat di pratica: the model of whoever writes in a practice chat, from their own
+   * connections only; null when they have none. Absent leaves the agent of the chat silent.
+   */
+  practiceChatModel?: import("./koala-practice-chat-model.js").KoalaPracticeChatModelResolver;
   env: {
     deploymentVoice?: NonNullable<VoiceDeps["env"]>["deploymentVoice"];
     /** Domain of bots' email addresses; unset when this server receives no email. */
