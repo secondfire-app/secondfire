@@ -206,6 +206,17 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala practice chat proced
     );
   });
 
+  it("limits each person's messages and questions per minute", async () => {
+    const own = company(a, "owner");
+    for (let sent = 0; sent < 30; sent++)
+      await own.practiceChat.send({ practiceId: ids.p2, text: `Messaggio inventato ${sent}` });
+    await expect(
+      own.practiceChat.send({ practiceId: ids.p2, text: "Uno di troppo" }),
+    ).rejects.toMatchObject({ code: "TOO_MANY_REQUESTS" });
+    // Someone else is not slowed down by it.
+    await company(a, "memberA").practiceChat.send({ practiceId: ids.p2, text: "Io scrivo ancora" });
+  });
+
   it("closes the chat, the files and the list at once when the consultant is removed", async () => {
     const mine = consultant(a, "consultant");
     const where = { spaceId: a.spaceId, practiceId: ids.p1 };

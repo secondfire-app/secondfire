@@ -45,6 +45,7 @@ import {
   setKoalaPracticeChatAgent,
   setKoalaPracticeRequestStatus,
 } from "@rakazo/db";
+import { windowCounter } from "../http/window-counter.js";
 import { askKoalaPracticeAgent } from "../koala-practice-chat-ask.js";
 import {
   KOALA_CONSULTANT_MODEL_SPACE,
@@ -82,6 +83,17 @@ const activityDto = (activity: KoalaPracticeActivityView): KoalaPracticeActivity
 
 export function practiceChatRoutes({ authed, deps, connectModelCredential }: RouterContext) {
   const consultants = createConsultantService(deps.prisma);
+  // Per person, per minute: messages, questions to the agent, documents, invitations.
+  const sends = windowCounter(60_000);
+  const asks = windowCounter(60_000);
+  const uploads = windowCounter(60_000);
+  const invitations = windowCounter(60_000);
+  const limited = (count: number, max: number) => {
+    if (count > max)
+      throw new ORPCError("TOO_MANY_REQUESTS", {
+        message: "Troppi tentativi. Riprova fra un minuto.",
+      });
+  };
   /**
    * A company person works in their own space, whatever `spaceId` says. A consultant (whose
    * session has no space) enters the named company's space with their own identity: from there
@@ -154,8 +166,10 @@ export function practiceChatRoutes({ authed, deps, connectModelCredential }: Rou
           ).map(koalaPracticeMessageDto),
         })),
       ),
-      send: authed.practiceChat.send.handler(({ context, input }) =>
-        within(context.actor, input.spaceId, async (scope) => {
+      send: authed.practiceChat.send.handler(({ context, input }) => {
+        limited(sends(context.actor.userId), 30);
+        if (input.askAgent) limited(asks(context.actor.userId), 10);
+        return within(context.actor, input.spaceId, async (scope) => {
           const message = await sendKoalaPracticeMessage(deps.prisma, scope, {
             practiceId: input.practiceId,
             text: input.text,
@@ -168,8 +182,8 @@ export function practiceChatRoutes({ authed, deps, connectModelCredential }: Rou
             reply: asked.reply ? koalaPracticeMessageDto(asked.reply) : null,
             agent: asked.agent,
           };
-        }),
-      ),
+        });
+      }),
       model: authed.practiceChat.model.handler(async ({ context }) => {
         const actor = context.actor;
         if (await isConsultantAccount(deps.prisma, actor.userId)) {
@@ -217,8 +231,9 @@ export function practiceChatRoutes({ authed, deps, connectModelCredential }: Rou
         if (!own) throw new ORPCError("BAD_REQUEST", { message: "Collegamento non riuscito" });
         return { model: { provider: own.provider, modelId: own.modelId, label: own.label } };
       }),
-      inviteConsultant: authed.practiceChat.inviteConsultant.handler(({ context, input }) =>
-        within(context.actor, undefined, async (scope) => {
+      inviteConsultant: authed.practiceChat.inviteConsultant.handler(({ context, input }) => {
+        limited(invitations(context.actor.userId), 10);
+        return within(context.actor, undefined, async (scope) => {
           const practice = await managedPractice(scope, input.practiceId);
           if (practice.status !== "open")
             throw new KoalaPracticeError("BAD_REQUEST", "La pratica è archiviata");
@@ -256,8 +271,8 @@ export function practiceChatRoutes({ authed, deps, connectModelCredential }: Rou
             ),
           });
           return { status: "invited" as const, url: invite.url, expiresAt: invite.expiresAt };
-        }),
-      ),
+        });
+      }),
       invites: authed.practiceChat.invites.handler(({ context, input }) =>
         within(context.actor, undefined, async (scope) => {
           await managedPractice(scope, input.practiceId);
@@ -308,8 +323,9 @@ export function practiceChatRoutes({ authed, deps, connectModelCredential }: Rou
           };
         }),
       ),
-      upload: authed.practiceChat.upload.handler(({ context, input }) =>
-        within(context.actor, input.spaceId, async (scope) => {
+      upload: authed.practiceChat.upload.handler(({ context, input }) => {
+        limited(uploads(context.actor.userId), 10);
+        return within(context.actor, input.spaceId, async (scope) => {
           const chat = await getKoalaPracticeChat(deps.prisma, scope, input.practiceId);
           if (chat.status !== "open")
             throw new KoalaPracticeError("BAD_REQUEST", "La pratica è archiviata");
@@ -359,8 +375,8 @@ export function practiceChatRoutes({ authed, deps, connectModelCredential }: Rou
             await deps.artifacts.remove(stored.id, storage).catch(() => undefined);
             throw error;
           }
-        }),
-      ),
+        });
+      }),
       download: authed.practiceChat.download.handler(({ context, input }) =>
         within(context.actor, input.spaceId, async (scope) => {
           await getKoalaPracticeChat(deps.prisma, scope, input.practiceId);
