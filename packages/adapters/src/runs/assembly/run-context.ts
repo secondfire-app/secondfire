@@ -225,6 +225,12 @@ export interface RunState {
   ownInstructionsBaseline: string | undefined;
   earlierAttempt: Promise<boolean> | undefined;
   /**
+   * Koala fork, Johnny (20/11/2026): outside content entered this turn itself (a tool result, a
+   * channel message, a file uploaded with its message), not only the history it replays. A turn of
+   * Johnny without it saves what Johnny teaches without asking (koala-johnny-teaching.ts).
+   */
+  koalaOutsideThisTurn?: boolean;
+  /**
    * Hosts of the sites this run typed an approved wallet purchase into (fill_card, fill_pay_token):
    * the wallet owner approved paying there, so the pay click there asks nothing more.
    */
@@ -427,14 +433,15 @@ export async function isRunTainted(ctx: RunContext) {
   state.earlierAttempt ??= ctx.deps.prisma.attempt
     .count({ where: { runId: ctx.runId } })
     .then((count) => count > 1);
-  if ((await state.earlierAttempt) || (await ctx.trust.receivedOutsideMessage()))
-    state.tainted = true;
+  if (await ctx.trust.receivedOutsideMessage()) state.koalaOutsideThisTurn = true;
+  if ((await state.earlierAttempt) || state.koalaOutsideThisTurn) state.tainted = true;
   return state.tainted;
 }
 
 /** Fresh outside input applies the existing action protections for this run. */
 export async function markReadOutsideContent(ctx: RunContext) {
   ctx.state.tainted = true;
+  ctx.state.koalaOutsideThisTurn = true;
 }
 
 /** A change landed after this attempt's snapshot; only a fresh run can apply the rewrite. */

@@ -29,6 +29,7 @@ const practiceChat = [
   "29990125010000_koala_johnny_person",
   "29990125020000_koala_johnny_agents",
   "29990125030000_koala_johnny_references",
+  "29990125040000_koala_johnny_teaching",
 ];
 
 function copyInstalledHistory(destination: string) {

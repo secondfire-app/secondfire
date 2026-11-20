@@ -12,6 +12,7 @@ import {
   searchHistory,
 } from "@rakazo/db";
 import { redactConnectorPayload } from "../../integrations/connector-safety.js";
+import { koalaJohnnyTaughtContent } from "../../koala-johnny-teaching.js";
 import { koalaUseSemanticReadAllowed } from "../../koala-use-semantic.js";
 import { editMemory } from "../../memory/memory-tools.js";
 import { MAX_RECALLED_MEMORIES } from "../../runtime/context/history-compaction.prompt.js";
@@ -154,7 +155,8 @@ export const memoryTools: ToolHandlers = {
       if (args.read_only === true) return call.finish(existing ?? { error: "Resource not found" });
       const edit = editMemory(
         existing?.content ?? "",
-        String(args.content ?? ""),
+        // Koala fork, Johnny: a memory saved in a turn of Johnny says who taught it, and when.
+        await koalaJohnnyTaughtContent(ctx, "remember", String(args.content ?? "")),
         String(args.old_text ?? ""),
       );
       if ("error" in edit) return call.finish(edit);
@@ -263,7 +265,7 @@ export const memoryTools: ToolHandlers = {
     return call.finish(
       await ctx.memory.semantic!.save(
         {
-          content: String(args.content ?? ""),
+          content: await koalaJohnnyTaughtContent(ctx, "save_memory", String(args.content ?? "")),
           scope: ctx.memory.scope!,
           botId: bot.id,
           source: { kind: "durable" },
