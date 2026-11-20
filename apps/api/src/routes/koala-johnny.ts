@@ -1,14 +1,85 @@
-import { koalaJohnnyEnable, requireKoalaCompanyManager } from "@rakazo/db";
+import type { KoalaJohnnyCaseView } from "@rakazo/contracts";
+import type { KoalaJohnnyCase } from "@rakazo/db";
+import {
+  KOALA_JOHNNY_READY,
+  koalaJohnnyAnswerCase,
+  koalaJohnnyCases,
+  koalaJohnnyEnable,
+  requireKoalaCompanyManager,
+} from "@rakazo/db";
 import type { RouterContext } from "./context.js";
+import { HEARTBEAT, withHeartbeats } from "./shared.js";
 
-/** Koala fork, Johnny (20/11/2026): marking the company's support agent. */
+/** The chat's address in the app: an agent's chat or a group. */
+function chatLink(webOrigin: string, row: KoalaJohnnyCase) {
+  const path = row.chatGroupId
+    ? `/app/g/${encodeURIComponent(row.chatGroupId)}`
+    : row.chatBotId
+      ? `/app/${encodeURIComponent(row.chatBotId)}`
+      : null;
+  return path ? new URL(path, webOrigin).toString() : null;
+}
+
+function iso(value: Date | null) {
+  return value ? new Date(value).toISOString() : null;
+}
+
+export function koalaJohnnyCaseView(webOrigin: string, row: KoalaJohnnyCase): KoalaJohnnyCaseView {
+  return {
+    id: row.id,
+    spaceId: row.spaceId,
+    kind: row.kind,
+    status: row.status,
+    requestedByName: row.requestedByName,
+    summary: row.summary,
+    checked: row.checked,
+    turnRunRef: row.turnRunRef,
+    turnAt: iso(row.turnAt),
+    turnError: row.turnError,
+    chatLink: chatLink(webOrigin, row),
+    createdAt: new Date(row.createdAt).toISOString(),
+  };
+}
+
+/**
+ * Koala fork, Johnny (20/11/2026): marking the company's support agent, the cases passed to the
+ * direction as they happen, and the direction's answer. Owner and administrators only; the
+ * database policies say the same for every row.
+ */
 export function koalaJohnnyRoutes({ authed, deps }: RouterContext) {
+  const view = (row: KoalaJohnnyCase) => koalaJohnnyCaseView(deps.env.webOrigin, row);
   return {
     koalaJohnny: {
       enable: authed.koalaJohnny.enable.handler(async ({ context, input }) => {
         await requireKoalaCompanyManager(deps.prisma, context.actor);
         await koalaJohnnyEnable(deps.prisma, context.actor, input.botId);
         return { ok: true as const };
+      }),
+      subscribe: authed.koalaJohnny.subscribe.handler(async function* ({ context }) {
+        await requireKoalaCompanyManager(deps.prisma, context.actor);
+        const follow = deps.koalaJohnnyEvents;
+        if (!follow) return;
+        const events = withHeartbeats(context, (signal) =>
+          follow.follow(context.actor.spaceId, signal),
+        );
+        for await (const event of events) {
+          if (event === HEARTBEAT) {
+            yield { type: "heartbeat" as const };
+            continue;
+          }
+          // Listening first, then the open cases: none falls between the two.
+          const rows =
+            event === KOALA_JOHNNY_READY
+              ? await koalaJohnnyCases(deps.prisma, { openOnly: true })
+              : await koalaJohnnyCases(deps.prisma, { id: event });
+          for (const row of rows) yield { type: "case" as const, case: view(row) };
+        }
+      }),
+      answer: authed.koalaJohnny.answer.handler(async ({ context, input }) => {
+        await requireKoalaCompanyManager(deps.prisma, context.actor);
+        const answered = await koalaJohnnyAnswerCase(deps.prisma, context.actor, input);
+        await deps.events.notify(answered.threadId, answered.eventSeq).catch(() => undefined);
+        return { ok: true as const, messageId: answered.messageId };
       }),
     },
   };
