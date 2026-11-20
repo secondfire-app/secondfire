@@ -19,6 +19,8 @@ const TOOL_LABELS: Record<BuiltinToolName, () => string> = {
   browser_act: () => t({ context: "Koala tool name", message: "Browser act" }),
   list_files: () => t({ context: "Koala tool name", message: "List files" }),
   read_file: () => t({ context: "Koala tool name", message: "Read file" }),
+  read_attachment: () => t({ context: "Koala tool name", message: "Read attachment" }),
+  search_attachment: () => t({ context: "Koala tool name", message: "Search attachment" }),
   write_file: () => t({ context: "Koala tool name", message: "Write file" }),
   attach_file: () => t({ context: "Koala tool name", message: "Attach file" }),
   shell: () => t({ context: "Koala tool name", message: "Shell" }),

@@ -64,6 +64,8 @@ export const ATTACHMENT_FILE_MIME_TYPES = [
   "image/heic",
   "image/heif",
   "application/pdf",
+  // Koala fork, 20/11/2026: a Word document, readable by the agent without a computer.
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "text/plain",
   "text/markdown",
   "text/csv",

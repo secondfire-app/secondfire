@@ -1,6 +1,7 @@
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { Message, ToolCall } from "@earendil-works/pi-ai";
 import type { AgentRunModel } from "@rakazo/adapter-kit";
+import { KOALA_READ_ATTACHMENT_TOOL } from "@rakazo/contracts";
 import { TRANSCRIPT_RESULT_OMITTED } from "../../meetings/meeting-chat.prompt.js";
 import { READ_MEETING_TRANSCRIPT } from "../../meetings/meeting-chat.tool-definition.js";
 import { withoutThinkingFrom } from "../../runtime/thinking-signatures.js";
@@ -46,9 +47,29 @@ export interface TurnCheckpoint {
 export function serializeTurnCheckpoint(checkpoint: TurnCheckpoint): string {
   return JSON.stringify({
     ...checkpoint,
-    messages: checkpoint.messages.map(withoutSavedMeetingResult),
+    messages: checkpoint.messages.map((message) =>
+      koalaWithoutSavedAttachment(withoutSavedMeetingResult(message)),
+    ),
   });
 }
+
+/**
+ * Koala fork, 20/11/2026: a read_attachment result keeps its text in the saved turn, never the
+ * file itself (a PDF or an image of up to the upload limit). A resumed turn reads it again.
+ */
+export function koalaWithoutSavedAttachment<T extends AgentMessage>(message: T): T {
+  if (message.role !== "toolResult" || message.toolName !== KOALA_READ_ATTACHMENT_TOOL)
+    return message;
+  if (!message.content.some((part) => part.type === "image")) return message;
+  return {
+    ...message,
+    content: message.content.map((part) =>
+      part.type === "image" ? { type: "text", text: KOALA_ATTACHMENT_NOT_SAVED } : part,
+    ),
+  };
+}
+export const KOALA_ATTACHMENT_NOT_SAVED =
+  "[The attachment itself is not kept in the saved turn: call read_attachment again to read it.]";
 
 /** Keep the wire result paired with its call while leaving the transcript in its authorized store. */
 export function withoutSavedMeetingResult<T extends AgentMessage>(message: T): T {

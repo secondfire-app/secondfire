@@ -23,6 +23,8 @@ export const READ_ONLY_AGENT_TOOLS = new Set([
   "list_files",
   "list_fleet",
   "read_file",
+  "read_attachment",
+  "search_attachment",
   "read_history",
   READ_MEETING_TRANSCRIPT,
   "read_email",

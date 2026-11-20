@@ -16,6 +16,12 @@ import type {
   UsageOperationKind,
 } from "@rakazo/adapter-kit";
 import { getLogger } from "@rakazo/logging";
+import {
+  KOALA_PDF_READING_PURPOSE,
+  koalaContextHasDocument,
+  koalaDocumentsForModel,
+  withKoalaDocuments,
+} from "../../../koala-documents-payload.js";
 import type { PiGatewayScope } from "../../../koala-model-gateway.js";
 import {
   KoalaAuditUnavailable,
@@ -430,7 +436,11 @@ export function observedPiStream(
         options?.signal?.throwIfAborted();
         // Reject an unsupported declared control before reserving or making any request.
         const cacheRetention = resolvePiCacheRetention(model, options?.cacheRetention);
-        const preparedContext = hooks?.prepareContext?.(context, model) ?? context;
+        // Koala fork, 20/11/2026: a PDF read with read_attachment goes only to a model that reads it.
+        const preparedContext = koalaDocumentsForModel(
+          hooks?.prepareContext?.(context, model) ?? context,
+          model,
+        );
         inputTokensEstimate = observer
           ? estimateModelContextTokens(preparedContext, hooks?.imageTokens)
           : 0;
@@ -461,11 +471,14 @@ export function observedPiStream(
         // Each guarded reservation covers one HTTP attempt, not hidden SDK retries.
         const historyOptions = withGoogleToolHistory(
           model,
-          withChatCompletionsCompatibility(model, {
-            ...options,
-            ...(cacheRetention ? { cacheRetention } : {}),
-            ...(observer ? { maxRetries: 0 } : {}),
-          }),
+          withKoalaDocuments(
+            model,
+            withChatCompletionsCompatibility(model, {
+              ...options,
+              ...(cacheRetention ? { cacheRetention } : {}),
+              ...(observer ? { maxRetries: 0 } : {}),
+            }),
+          ),
         );
         // Innermost on the fetch chain, so a rejection records the body exactly as it was sent.
         const streamOptions = hooks?.onRejectedRequest
@@ -482,7 +495,9 @@ export function observedPiStream(
             reservation !== undefined ? observer?.onRequestId?.(reservation, id) : undefined;
           const callerOnProviderStreamEvent = streamOptions?.onProviderStreamEvent;
           upstream = await koalaPiSource(
-            hooks?.gatewayScope,
+            hooks?.gatewayScope && koalaContextHasDocument(preparedContext)
+              ? { ...hooks.gatewayScope, purpose: KOALA_PDF_READING_PURPOSE }
+              : hooks?.gatewayScope,
             models,
             model,
             preparedContext,

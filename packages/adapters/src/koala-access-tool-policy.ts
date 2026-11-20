@@ -13,6 +13,8 @@ export const KOALA_BUILTIN_TOOL_CATEGORIES = {
   browser_act: "computer",
   list_files: "read",
   read_file: "read",
+  read_attachment: "read",
+  search_attachment: "read",
   write_file: "file",
   attach_file: "draft",
   shell: "computer",

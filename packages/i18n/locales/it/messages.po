@@ -10635,6 +10635,11 @@ msgstr "Reazioni"
 
 #: apps/web/src/lib/koala-tool-labels.ts:
 msgctxt "Koala tool name"
+msgid "Read attachment"
+msgstr "Leggere un allegato"
+
+#: apps/web/src/lib/koala-tool-labels.ts:
+msgctxt "Koala tool name"
 msgid "Read email"
 msgstr "Leggere le email"
 
@@ -11918,6 +11923,11 @@ msgstr "Cerca agenti, azioni e impostazioni"
 #: apps/web/src/pages/plugins/domain-search.tsx:
 msgid "Search by domain"
 msgstr "Cerca per dominio"
+
+#: apps/web/src/lib/koala-tool-labels.ts:
+msgctxt "Koala tool name"
+msgid "Search attachment"
+msgstr "Cercare in un allegato"
 
 #: apps/web/src/lib/koala-tool-labels.ts:
 msgctxt "Koala tool name"

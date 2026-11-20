@@ -139,7 +139,7 @@ function modelTurnRequest(
     turnBlocks,
   } = turn.turnContext;
   const { scripted } = turn.model;
-  const { currentTurnFiles, pendingTurnFiles } = turn.computer;
+  const { currentTurnFiles, pendingTurnFiles, koalaNoComputer } = turn.computer;
   const {
     botEmail,
     computerModel,
@@ -413,6 +413,7 @@ function modelTurnRequest(
           onUpload: () => {
             state.tainted = true;
           },
+          koalaNoComputer,
         },
       ),
   };

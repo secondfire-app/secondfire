@@ -27,7 +27,35 @@ const BOT_COMPUTER_TOOLS: ReadonlySet<string> = new Set(KOALA_BOT_COMPUTER_TOOL_
 
 /** Told to the agent in place of the computer and workspace guidance. */
 export const KOALA_NO_COMPUTER_INSTRUCTION =
-  "You have no computer in this installation: you cannot run commands, read or write files, or use a browser. When a request needs a computer, say so in one sentence, then do what you can without one, such as writing the content or the steps in your reply.";
+  "You have no computer in this installation: you cannot run commands, write files, or use a browser. You can still read and search files attached to this chat with read_attachment and search_attachment. When a request needs a computer, say so in one sentence, then do what you can without one, such as writing the content or the steps in your reply.";
+
+/**
+ * In place of the computer paths of the chat's attachments: with no computer they are read with
+ * read_attachment, by name. An image visible in the input needs no tool.
+ */
+export function koalaNoComputerFilesInstruction(
+  current: ReadonlyArray<{ name: string; mimeType: string; size: number }>,
+  earlier: ReadonlyArray<{ name: string; mimeType: string; size: number }>,
+): string {
+  const line = (file: { name: string; mimeType: string; size: number }) =>
+    `- ${JSON.stringify(file.name)} (${file.mimeType}, ${file.size} bytes)`;
+  return [
+    current.length
+      ? [
+          "Attachments in this message. If an image is visible directly in your input, answer from it. Read any other attachment with read_attachment, passing its name, before answering about its contents; search a long one with search_attachment:",
+          ...current.map(line),
+        ].join("\n")
+      : "",
+    earlier.length
+      ? [
+          "Files attached earlier in this chat, readable with read_attachment and search_attachment:",
+          ...earlier.map(line),
+        ].join("\n")
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
 
 /**
  * Whether this agent's computer cannot start at all. Both the provider chosen for this agent and

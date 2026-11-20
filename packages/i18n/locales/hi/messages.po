@@ -10635,6 +10635,11 @@ msgstr "प्रतिक्रियाएँ"
 
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
+msgid "Read attachment"
+msgstr ""
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
 msgid "Read email"
 msgstr "Read email"
 
@@ -11918,6 +11923,11 @@ msgstr "बॉट, कार्रवाइयाँ और सेटिंग�
 #: apps/web/src/pages/plugins/domain-search.tsx
 msgid "Search by domain"
 msgstr "डोमेन से खोजें"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Search attachment"
+msgstr ""
 
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"

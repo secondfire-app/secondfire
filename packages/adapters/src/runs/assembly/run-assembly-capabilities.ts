@@ -38,6 +38,7 @@ import {
   KoalaNoComputerError,
   koalaBotHasNoComputer,
   koalaNoComputerDisabledTools,
+  koalaNoComputerFilesInstruction,
   koalaNoComputerToolError,
 } from "../../koala-no-computer.js";
 import { koalaUseFileInstructions } from "../../koala-use-files.js";
@@ -405,12 +406,15 @@ export async function prepareRunComputer(
     await workspaceCheckpoint.flush().catch(() => undefined);
     throw error;
   }
-  const attachedFilesPrompt = [
-    currentTurnFilesInstruction(currentTurnFiles),
-    recentThreadFilesInstruction(recentThreadFiles),
-  ]
-    .filter(Boolean)
-    .join("\n\n");
+  // Koala fork: with no computer the files are read with read_attachment, not from paths.
+  const attachedFilesPrompt = koalaNoComputer
+    ? koalaNoComputerFilesInstruction(currentTurnFiles, recentThreadFiles)
+    : [
+        currentTurnFilesInstruction(currentTurnFiles),
+        recentThreadFilesInstruction(recentThreadFiles),
+      ]
+        .filter(Boolean)
+        .join("\n\n");
   const graphical =
     !sandboxKindCapabilities(computerKind).runsOnUserMachine &&
     deps.sandbox.describe().capabilities.graphical;

@@ -1,4 +1,5 @@
 import type { AgentToolExecutionObserver } from "@rakazo/adapter-kit";
+import { KOALA_READ_ATTACHMENT_TOOL, KOALA_SEARCH_ATTACHMENT_TOOL } from "@rakazo/contracts";
 import {
   BACKGROUND_HELPER_TRIGGER,
   KOALA_NO_COMPUTER_TOOL_ERROR,
@@ -15,6 +16,7 @@ import { koalaBeforeTool, koalaResolvedTool } from "../../koala-access-execution
 import { koalaCompanyToolRefusal } from "../../koala-access-tools.js";
 import { koalaRecordChatTool } from "../../koala-chats-provenance.js";
 import { koalaBotHasNoComputer, koalaNoComputerToolRefused } from "../../koala-no-computer.js";
+import { koalaReadAttachmentTool, koalaSearchAttachmentTool } from "../../koala-read-attachment.js";
 import { koalaUseConsentedCall, koalaUsePrepareConsent } from "../../koala-use-consent.js";
 import { koalaUsePromotionTools } from "../../koala-use-promotion.js";
 import { listChatTranscripts, readChatMeeting } from "../../meetings/meeting-chat.js";
@@ -64,6 +66,8 @@ import {
 const TOOL_HANDLERS = new Map<string, ToolHandler>([
   ...Object.entries(koalaEmailDraftTools),
   ...Object.entries(koalaUsePromotionTools),
+  [KOALA_READ_ATTACHMENT_TOOL, koalaReadAttachmentTool],
+  [KOALA_SEARCH_ATTACHMENT_TOOL, koalaSearchAttachmentTool],
   ...Object.entries(computerTools),
   ...Object.entries(fileTools),
   ...Object.entries(pageTools),

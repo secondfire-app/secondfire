@@ -6,6 +6,7 @@ import {
   storedImageMimeType,
 } from "@rakazo/contracts";
 import { blocksToAgentHistoryText } from "@rakazo/core";
+import { koalaNoComputerFilesInstruction } from "../../koala-no-computer.js";
 import { detectImageMimeType } from "../../media/image-mime-type.js";
 import { listCurrentTurnFiles } from "../../storage/thread-artifacts.js";
 import { currentTurnFilesInstruction } from "../../storage/thread-artifacts.prompt.js";
@@ -366,7 +367,13 @@ export async function claimRunSteering(
   seenIds: string[],
   context: Parameters<typeof loadCurrentTurnImages>[2],
   pendingTurnFiles: MessageBlock[][],
-  currentTurn: { messageId?: string; hasImages: boolean; onUpload?: () => void },
+  currentTurn: {
+    messageId?: string;
+    hasImages: boolean;
+    onUpload?: () => void;
+    /** Koala fork: no computer, so the files are read with read_attachment. */
+    koalaNoComputer?: boolean;
+  },
 ): Promise<AgentSteeringMessage[]> {
   const steering = await deps.events.claimSteering({ ...lease, seenIds });
   if (steering.some((item) => hasUploadedAttachment(item.blocks))) currentTurn.onUpload?.();
@@ -379,7 +386,9 @@ export async function claimRunSteering(
         context.signal,
       );
       if (files.length) pendingTurnFiles.push(item.blocks);
-      const filesInstruction = currentTurnFilesInstruction(files);
+      const filesInstruction = currentTurn.koalaNoComputer
+        ? koalaNoComputerFilesInstruction(files, [])
+        : currentTurnFilesInstruction(files);
       return {
         id: item.id,
         messageId: item.messageId,

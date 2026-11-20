@@ -23,6 +23,9 @@ export const CORE_BUILTIN_TOOL_NAMES: ReadonlySet<string> = new Set([
   "user_computer_list",
   "user_computer_shell",
   "read_file",
+  // Koala fork: read and search a chat attachment without a computer.
+  "read_attachment",
+  "search_attachment",
   "write_file",
   "list_files",
   "attach_file",

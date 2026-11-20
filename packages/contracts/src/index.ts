@@ -64,6 +64,7 @@ export * from "./koala-access-rpc.js";
 export * from "./koala-appearance.js";
 export * from "./koala-appearance-choice.js";
 export * from "./koala-approval-summary.js";
+export * from "./koala-attachments.js";
 export * from "./koala-chat-model.js";
 export * from "./koala-chats.js";
 export * from "./koala-checks.js";
