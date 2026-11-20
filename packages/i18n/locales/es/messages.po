@@ -16620,3 +16620,361 @@ msgstr ""
 #: apps/web/src/pages/collaboration/koala-collaboration-views.tsx:
 msgid "wants to use the computer"
 msgstr ""
+
+#. placeholder {0}: item.label
+#: apps/web/src/pages/practice-chat/practice-chat-panels.tsx:
+msgid "{0} joined the practice"
+msgstr ""
+
+#. placeholder {0}: item.label
+#: apps/web/src/pages/practice-chat/practice-chat-panels.tsx:
+msgid "{0} left the practice"
+msgstr ""
+
+#. placeholder {0}: chat.openRequests
+#: apps/web/src/pages/practice-chat/ConsultantPractices.tsx:
+msgid "{0} open requests"
+msgstr ""
+
+#. placeholder {0}: message.agentName ?? "Agente"
+#. placeholder {1}: message.authorName
+#: apps/web/src/pages/practice-chat/practice-chat-messages.tsx:
+msgid "{0}, for {1}"
+msgstr ""
+
+#. placeholder {0}: item.label
+#: apps/web/src/pages/practice-chat/practice-chat-panels.tsx:
+msgid "{who} answered {0}"
+msgstr ""
+
+#. placeholder {0}: item.label
+#: apps/web/src/pages/practice-chat/practice-chat-panels.tsx:
+msgid "{who} asked: {0}"
+msgstr ""
+
+#. placeholder {0}: item.label
+#: apps/web/src/pages/practice-chat/practice-chat-panels.tsx:
+msgid "{who} marked as done: {0}"
+msgstr ""
+
+#. placeholder {0}: item.label
+#: apps/web/src/pages/practice-chat/practice-chat-panels.tsx:
+msgid "{who} put on hold: {0}"
+msgstr ""
+
+#. placeholder {0}: item.label
+#: apps/web/src/pages/practice-chat/practice-chat-panels.tsx:
+msgid "{who} reopened: {0}"
+msgstr ""
+
+#. placeholder {0}: item.label
+#: apps/web/src/pages/practice-chat/practice-chat-panels.tsx:
+msgid "{who} shared «{0}»"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/ConsultantPractices.tsx:
+msgid "1 open request"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-messages.tsx:
+msgid "Accountant"
+msgstr ""
+
+#. placeholder {0}: accountants.join(", ")
+#: apps/web/src/pages/practice-chat/PracticeChat.tsx:
+msgid "Accountant: {0}"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-manage.tsx:
+msgid "Accountants of the practice"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/PracticeChat.tsx:
+msgid "Agent of the practice"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-manage.tsx:
+msgid "Agent of the practice in the chat"
+msgstr ""
+
+#. placeholder {0}: chat.agent.name
+#: apps/web/src/pages/practice-chat/practice-chat-messages.tsx:
+msgid "Ask {0}"
+msgstr ""
+
+#. placeholder {0}: request.createdByName
+#: apps/web/src/pages/practice-chat/practice-chat-panels.tsx:
+msgid "Asked by {0} for {side}"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/PracticeChat.tsx:
+msgid "Back to the practices"
+msgstr ""
+
+#. placeholder {0}: message.citations.length
+#: apps/web/src/pages/practice-chat/practice-chat-messages.tsx:
+msgid "Based on {0} passages of the practice"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-messages.tsx:
+msgid "Based on 1 passage of the practice"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-manage.tsx:
+msgid "Chat updated"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/PracticeChat.tsx:
+#: apps/web/src/pages/practices/KoalaPractices.tsx:
+msgid "Chat with the accountant"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-model.tsx:
+msgid "Choose the model"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-model.tsx:
+msgid "Choose the provider"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-model.tsx:
+msgid "Connect your model"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-messages.tsx:
+msgid "Could not send the message."
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-messages.tsx:
+msgid "Could not share the document."
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-panels.tsx:
+msgid "Could not update the request."
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-messages.tsx:
+msgid "Document shared in the practice"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-messages.tsx:
+msgid "Document to share"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-panels.tsx:
+msgid "Documents of the practice"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-panels.tsx:
+msgctxt "request state"
+msgid "Done"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-manage.tsx:
+msgid "Email of the accountant"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-manage.tsx:
+msgid "In this chat the agent reads only this practice, and only what the accountant may read too. Whoever asks pays with their own model."
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-manage.tsx:
+msgid "Invitation cancelled"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-manage.tsx:
+msgid "Invitation ready"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-manage.tsx:
+msgid "Invitations waiting"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-manage.tsx:
+msgid "Invite the accountant"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-manage.tsx:
+msgid "Manage the chat"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-messages.tsx:
+msgid "Messages"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-model.tsx:
+msgid "Model connected to your account"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-panels.tsx:
+msgid "New request"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-panels.tsx:
+msgid "New request, for example: send the bank statements"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/PracticeChat.tsx:
+msgid "No accountant invited yet"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-manage.tsx:
+msgid "No agent"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-panels.tsx:
+msgid "No documents in the practice yet."
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-model.tsx:
+msgid "No model can be connected on this installation yet. Ask the company."
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/ConsultantPractices.tsx:
+msgid "No practice yet"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-panels.tsx:
+msgid "No requests yet."
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-manage.tsx:
+msgid "Not allowed"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-panels.tsx:
+msgid "Nothing yet."
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-messages.tsx:
+msgid "Only the company people of the practice, the owner and the invited accountant read it."
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-panels.tsx:
+msgctxt "request state"
+msgid "Open"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-panels.tsx:
+msgid "Recent activity"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-manage.tsx:
+msgid "Remove access"
+msgstr ""
+
+#: apps/web/src/pages/consultant/ConsultantShell.tsx:
+msgid "Sections"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/PracticeChat.tsx:
+msgid "Sections of the chat"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-manage.tsx:
+msgid "Send this link to the accountant. It is personal and works for 7 days:"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-messages.tsx:
+msgid "Share a document"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-panels.tsx:
+msgid "Someone"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-panels.tsx:
+msgid "State of the request"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-manage.tsx:
+msgid "Take the agent out"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-panels.tsx:
+msgid "the accountant"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-manage.tsx:
+msgid "The accountant no longer has access"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-messages.tsx:
+msgid "The chat of this practice is empty"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/ConsultantPractices.tsx:
+msgid "The companies that invited you to a practice. Each practice has its own chat with the company: messages, documents, requests and recent activity."
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-panels.tsx:
+msgid "the company"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-messages.tsx:
+#: apps/web/src/pages/practice-chat/practice-chat-panels.tsx:
+msgid "The document is not available."
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-model.tsx:
+msgid "The key stays in your account. Your questions to the agent use only your model."
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-model.tsx:
+msgid "The key was not accepted."
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-messages.tsx:
+msgid "The practice is archived: the chat can be read, not written."
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/ConsultantPractices.tsx:
+msgid "The practices are not available right now."
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/PracticeChat.tsx:
+msgid "This chat is not available. Your access may have been removed."
+msgstr ""
+
+#. placeholder {0}: latest.version
+#. placeholder {0}: message.document.version
+#: apps/web/src/pages/practice-chat/practice-chat-messages.tsx:
+#: apps/web/src/pages/practice-chat/practice-chat-panels.tsx:
+msgid "version {0}"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-panels.tsx:
+msgctxt "request state"
+msgid "Waiting"
+msgstr ""
+
+#. placeholder {0}: invite.email
+#: apps/web/src/pages/practice-chat/practice-chat-manage.tsx:
+msgid "Waiting: {0}"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/ConsultantPractices.tsx:
+msgid "When a company invites you to a practice, you will find its chat here."
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-messages.tsx:
+msgid "Write a message"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-messages.tsx:
+msgid "Write in the chat"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-model.tsx:
+msgid "Your API key"
+msgstr ""
+
+#. placeholder {0}: status.data.model.modelId
+#. placeholder {1}: status.data.model.label
+#: apps/web/src/pages/practice-chat/practice-chat-model.tsx:
+msgid "Your model: {0} ({1})."
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/ConsultantPractices.tsx:
+msgid "Your practices"
+msgstr ""

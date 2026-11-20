@@ -18,6 +18,10 @@ import { authClient } from "../../lib/auth/auth";
 import { usePageDocument } from "../../lib/pages/pages";
 import { QueryUserProvider } from "../../lib/query/query";
 import { rpc } from "../../lib/query/rpc";
+import {
+  ConsultantPractices,
+  useConsultantPracticeChats,
+} from "../practice-chat/ConsultantPractices";
 import { ConsultantProfile } from "./ConsultantProfile";
 import {
   AuthorAvatar,
@@ -100,6 +104,10 @@ export function ConsultantShell({ userId }: { userId: string }) {
   });
   const name = profile.data?.name ?? "";
   const count = documents.data?.length ?? 0;
+  // Koala fork, chat di pratica: at the entry, the practices they are invited to, when any.
+  const practiceChats = useConsultantPracticeChats(userId);
+  const [view, setView] = useState<"practices" | "documents" | null>(null);
+  const shown = view ?? (practiceChats.data?.companies.length ? "practices" : "documents");
   return (
     <div className="consultant-shell">
       <header className="consultant-header">
@@ -163,7 +171,27 @@ export function ConsultantShell({ userId }: { userId: string }) {
       {showProfile ? (
         <ConsultantProfile data={profile.data} onClose={() => setShowProfile(false)} />
       ) : null}
-      {companies.isError || documents.isError ? (
+      <nav className="flex gap-1 border-b px-4 py-1.5" aria-label={t`Sections`}>
+        {(
+          [
+            ["practices", t`Practices`],
+            ["documents", t`Shared documents`],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            aria-current={shown === id ? "page" : undefined}
+            className={`rounded-lg px-3 py-1.5 text-body-sm ${shown === id ? "bg-muted font-medium" : "text-muted-foreground"}`}
+            onClick={() => setView(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+      {shown === "practices" ? (
+        <ConsultantPractices userId={userId} />
+      ) : companies.isError || documents.isError ? (
         <div className="consultant-empty" role="alert">
           <p>
             <Trans>Documents are unavailable. Your access may have been revoked.</Trans>

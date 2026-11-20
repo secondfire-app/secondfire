@@ -6,12 +6,13 @@ import type {
 } from "@rakazo/contracts";
 import { Button, toast, useSidebar } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { FolderOpen } from "lucide-react";
+import { FolderOpen, MessagesSquare } from "lucide-react";
 import { useState } from "react";
 import type { NavigateFunction } from "react-router-dom";
 import { useMatch } from "react-router-dom";
 import { useSpaceQueries } from "../../lib/query/query";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
+import { PracticeChat } from "../practice-chat/PracticeChat";
 
 /** Koala fork, memoria fase 2: the minimal practices (pratiche) screen. */
 export const KOALA_PRACTICES_PATH = "/app/practices";
@@ -73,6 +74,15 @@ function useRoleLabel() {
 }
 
 export function PracticesPage() {
+  const rpc = useSpaceRpc();
+  // Koala fork, chat di pratica: the practice's chat with the accountant, opened from its card.
+  const [chat, setChat] = useState<string | null>(null);
+  if (chat)
+    return <PracticeChat rpc={rpc} target={{ practiceId: chat }} onBack={() => setChat(null)} />;
+  return <PracticesList onChat={setChat} />;
+}
+
+function PracticesList({ onChat }: { onChat: (practiceId: string) => void }) {
   const { t } = useLingui();
   const queries = useSpaceQueries();
   const [showArchived, setShowArchived] = useState(false);
@@ -112,7 +122,7 @@ export function PracticesPage() {
           <ul className="flex flex-col gap-4" aria-label={t`Practices`}>
             {list.data.practices.map((practice) => (
               <li key={practice.id}>
-                <PracticeCard practice={practice} />
+                <PracticeCard practice={practice} onChat={() => onChat(practice.id)} />
               </li>
             ))}
           </ul>
@@ -185,7 +195,7 @@ function NewPracticeForm() {
   );
 }
 
-function PracticeCard({ practice }: { practice: KoalaPracticeDto }) {
+function PracticeCard({ practice, onChat }: { practice: KoalaPracticeDto; onChat: () => void }) {
   const { t } = useLingui();
   const rpc = useSpaceRpc();
   const queries = useSpaceQueries();
@@ -211,11 +221,17 @@ function PracticeCard({ practice }: { practice: KoalaPracticeDto }) {
           <h2 className="font-medium">{practice.title}</h2>
           <p className="text-muted-foreground text-body-sm">{practice.clientName}</p>
         </div>
-        {archived ? (
-          <span className="rounded-full border px-2 py-0.5 text-label">
-            <Trans>Archived</Trans>
-          </span>
-        ) : null}
+        <div className="flex items-center gap-2">
+          {archived ? (
+            <span className="rounded-full border px-2 py-0.5 text-label">
+              <Trans>Archived</Trans>
+            </span>
+          ) : null}
+          <Button variant="outline" size="sm" onClick={onChat}>
+            <MessagesSquare size={16} />
+            <Trans>Chat with the accountant</Trans>
+          </Button>
+        </div>
       </header>
       <ul className="flex flex-col gap-1" aria-label={t`People on this practice`}>
         {practice.members.map((member) => (
