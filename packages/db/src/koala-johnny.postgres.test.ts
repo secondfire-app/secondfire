@@ -136,6 +136,14 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala Johnny on PostgreSQL
     await as(two, "owner", (scope) => koalaJohnnyEnable(db.prisma, scope, two.johnnyId));
   });
   afterAll(async () => {
+    // A shared test database outlives this file: no agent stays marked as Johnny, or a later
+    // suite that backfills access grants for every agent would meet Johnny's grant trigger.
+    const companies = [one, two, three].filter(Boolean);
+    if (db && companies.length)
+      await runAsSystem("test cleanup: Johnny marks", () =>
+        db.prisma.$executeRaw`DELETE FROM koala_support_agents
+          WHERE "botId" = ANY(${companies.map((company) => company.johnnyId)})`,
+      );
     await db?.prisma.$disconnect();
   });
 
