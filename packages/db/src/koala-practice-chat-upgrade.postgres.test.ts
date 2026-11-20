@@ -16,7 +16,8 @@ import { listKoalaPracticeChats, sendKoalaPracticeMessage } from "./koala-practi
 
 const dbPackageDir = fileURLToPath(new URL("..", import.meta.url));
 const migrations = join(dbPackageDir, "prisma/migrations");
-// The fork at a9293b6f5 (memoria fase 5, memory keeper, the three levels): 426 migrations.
+// The fork at bbd74b387 (memoria fase 5, memory keeper, the three levels, an agent without a
+// computer): 426 migrations, the same as a9293b6f5.
 const installed = "29990124000000_koala_data_levels";
 const practiceChat = [
   "29990124500000_koala_practice_chat",
@@ -41,7 +42,7 @@ function copyInstalledHistory(destination: string) {
       .update(readFileSync(join(destination, name, "migration.sql")))
       .update("\0");
   }
-  // History is immutable: names and SQL bytes are pinned to a9293b6f5.
+  // History is immutable: names and SQL bytes are pinned to bbd74b387.
   expect(names.length).toBe(426);
   expect(hash.digest("hex")).toBe(
     "9ce3db12eb2f0abbde27ef67d2444a13d57c8780e08940567fbc93a8f80b718c",
@@ -92,10 +93,10 @@ async function snapshot(admin: Client) {
 }
 
 it.skipIf(process.env.VERIFY_DATABASE !== "1")(
-  "upgrades the a9293b6f5 fork to the practice chat without touching a row",
+  "upgrades the bbd74b387 fork to the practice chat without touching a row",
   async () => {
     const dir = mkdtempSync(join(tmpdir(), "koala-practice-chat-upgrade-"));
-    const old = join(dir, "a9293b6f5");
+    const old = join(dir, "bbd74b387");
     const cleanup: (() => Promise<void>)[] = [];
     try {
       copyInstalledHistory(old);
