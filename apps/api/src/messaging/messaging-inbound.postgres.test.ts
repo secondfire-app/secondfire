@@ -884,6 +884,10 @@ describe.skipIf(!enabled)("settling a direct message after a restart (PostgreSQL
       [`messaging.inbound:${identity.id}`, locked],
     );
 
+  // Queue releases use PostgreSQL now(); the database may run on another machine.
+  const databaseNow = async () =>
+    (await db.pool.query<{ now: Date }>("select clock_timestamp() as now")).rows[0]!.now.getTime();
+
   const jobRow = async (key: string) =>
     (
       await db.pool.query<{ run_at: Date }>(
@@ -925,7 +929,7 @@ describe.skipIf(!enabled)("settling a direct message after a restart (PostgreSQL
         jobs,
         artifacts: { get: vi.fn() },
       });
-      const before = Date.now();
+      const before = await databaseNow();
       await runAsTenant(identity, () =>
         settleInboundMessage(
           { prisma: db.prisma, events: createThreadEvents(db.prisma), jobs, delivery },
@@ -934,7 +938,7 @@ describe.skipIf(!enabled)("settling a direct message after a restart (PostgreSQL
       );
       const due = (await jobRow(keys[1]!))!.run_at.getTime();
       expect(due).toBeGreaterThanOrEqual(before - 1_000);
-      expect(due).toBeLessThanOrEqual(Date.now());
+      expect(due).toBeLessThanOrEqual(await databaseNow());
     } finally {
       await db.pool.query("delete from graphile_worker._private_jobs where key = any($1)", [keys]);
       await holdQueue(false);
@@ -1022,14 +1026,14 @@ describe.skipIf(!enabled)("settling a direct message after a restart (PostgreSQL
           new Date(recorded + 1),
         ),
       );
-      const before = Date.now();
+      const before = await databaseNow();
       download.resolve();
 
       // Settled here: its own job is gone, and the follower is due now.
       await vi.waitFor(async () => expect(await jobRow(keys[0]!)).toBeUndefined());
       const due = (await jobRow(keys[1]!))!.run_at.getTime();
       expect(due).toBeGreaterThanOrEqual(before - 1_000);
-      expect(due).toBeLessThanOrEqual(Date.now());
+      expect(due).toBeLessThanOrEqual(await databaseNow());
       expect(
         await system.message.count({
           where: { threadId: identity.threadId, clientNonce: `messaging:test:${ahead}` },

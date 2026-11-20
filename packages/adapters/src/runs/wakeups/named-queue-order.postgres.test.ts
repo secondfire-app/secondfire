@@ -117,6 +117,11 @@ describePostgres("Graphile named-queue order (PostgreSQL contract)", () => {
       job("behind", base + hour + 1, true),
       job("elsewhere", base + 1, true, `${queueName}-other`),
     ];
+    // The release timestamp and its bounds must use the database's clock.
+    const databaseNow = async () =>
+      (
+        await testPool().query<{ now: Date }>("select clock_timestamp() as now")
+      ).rows[0]!.now.getTime();
     const runAt = async (key: string) =>
       (
         await testPool().query<{ run_at: Date }>(
@@ -134,9 +139,9 @@ describePostgres("Graphile named-queue order (PostgreSQL contract)", () => {
         "update graphile_worker._private_job_queues set locked_at = now(), locked_by = 'contract' where queue_name = any($1)",
         [[queueName, `${queueName}-other`]],
       );
-      const before = Date.now();
+      const before = await databaseNow();
       await publisher.releaseFollowersIn(tx, queueName, jobs[0]!.replaceKey);
-      const after = Date.now();
+      const after = await databaseNow();
       const first = await runAt(jobs[1]!.replaceKey);
       expect(first).toBeGreaterThanOrEqual(before - 1_000);
       expect(first).toBeLessThanOrEqual(after);
