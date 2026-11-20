@@ -325,12 +325,48 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala Johnny on PostgreSQL
           summary: "Caso inventato.",
         }),
       );
-    for (let i = 0; i < 5; i++) await pass();
+    const [limits] = await runAsSystem(
+      "test: limits",
+      () =>
+        db.prisma.$queryRaw<
+          Array<{ per_person: number }>
+        >`SELECT * FROM koala_support_request_limits()`,
+    );
+    for (let i = 0; i < (limits?.per_person ?? 0); i++) await pass();
     await expect(pass()).rejects.toBeInstanceOf(KoalaJohnnyLimitError);
     // Someone else of the same company still can, until the company's own limit.
     await as(two, "owner", (scope) =>
       koalaJohnnyPassCase(db.prisma, scope, { kind: "handoff", summary: "Caso del titolare." }),
     );
+  });
+
+  it("lets anyone of the company call Johnny for themselves, never read the calls", async () => {
+    const called = await as(one, "member", (scope) =>
+      koalaJohnnyPassCase(db.prisma, scope, {
+        kind: "mention",
+        chatThreadId: one.threadId,
+        chatBotId: one.botId,
+        summary: "@Johnny prova inventata",
+        turnRunRef: one.failedRunId,
+      }),
+    );
+    expect(await as(one, "member", () => koalaJohnnyCases(db.prisma, {}))).toEqual([]);
+    const [seen] = await as(one, "admin", () => koalaJohnnyCases(db.prisma, { id: called.id }));
+    expect(seen).toMatchObject({ kind: "mention", summary: "@Johnny prova inventata" });
+    // A member still passes no other kind of case, and nobody calls in another company.
+    await expect(
+      as(one, "member", (scope) =>
+        koalaJohnnyPassCase(db.prisma, scope, { kind: "handoff", summary: "x" }),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      as(
+        one,
+        "member",
+        (scope) => koalaJohnnyPassCase(db.prisma, scope, { kind: "mention", summary: "x" }),
+        two.spaceId,
+      ),
+    ).rejects.toThrow();
   });
 
   it("answers in the case's chat without waking the agent and closes the case", async () => {
