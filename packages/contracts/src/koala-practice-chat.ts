@@ -97,6 +97,12 @@ export const KoalaPracticeAgentStatusSchema = z.enum([
 ]);
 export type KoalaPracticeAgentStatus = z.infer<typeof KoalaPracticeAgentStatusSchema>;
 
+export const KoalaPracticeChatModelSchema = z.object({
+  provider: z.string(),
+  modelId: z.string(),
+  label: z.string(),
+});
+
 /** Which chat: the practice, and for a consultant the company it belongs to. */
 const Where = { spaceId: Id.optional(), practiceId: Id };
 
@@ -133,6 +139,27 @@ export const practiceChatContract = {
           .nullable(),
       }),
     ),
+  /**
+   * The writer's own model for the chat's agent. For a consultant: the model of their own
+   * account, and the models they may connect with a key of their own (Koala Gateway admits).
+   */
+  model: oc.input(z.object({ spaceId: Id.optional() }).optional()).output(
+    z.object({
+      side: KoalaChatSideSchema,
+      model: KoalaPracticeChatModelSchema.nullable(),
+      choices: z.array(z.object({ provider: z.string(), models: z.array(z.string()) })),
+    }),
+  ),
+  /** Consultant side: connect a model of their own account with their own key. */
+  connectModel: oc
+    .input(
+      z.object({
+        provider: z.string().trim().min(1).max(100),
+        modelId: z.string().trim().min(1).max(200),
+        apiKey: z.string().trim().min(1).max(8_000),
+      }),
+    )
+    .output(z.object({ model: KoalaPracticeChatModelSchema })),
   /** Company side: the agents a practice manager may put in the chat. */
   agentChoices: oc
     .input(z.object({ practiceId: Id }))

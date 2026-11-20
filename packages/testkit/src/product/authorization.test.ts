@@ -307,6 +307,8 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["practiceChat/openRequest", { practiceId: "missing", title: "inventata" }],
       ["practiceChat/setRequest", { practiceId: "missing", requestId: "missing", status: "done" }],
       ["practiceChat/activity", { practiceId: "missing" }],
+      ["practiceChat/model", {}],
+      ["practiceChat/connectModel", { provider: "openai", modelId: "inventato", apiKey: "x" }],
       ["practiceChat/agentChoices", { practiceId: "missing" }],
       ["practiceChat/setAgent", { practiceId: "missing", botId: null }],
       ["practiceSources/passages", { versionId: "missing" }],

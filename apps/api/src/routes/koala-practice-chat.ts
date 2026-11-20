@@ -14,6 +14,7 @@ import type {
 } from "@rakazo/db";
 import {
   addKoalaSourceVersion,
+  appliedModelRole,
   getKoalaPracticeChat,
   isConsultantAccount,
   KoalaPracticeError,
@@ -32,6 +33,11 @@ import {
   setKoalaPracticeRequestStatus,
 } from "@rakazo/db";
 import { askKoalaPracticeAgent } from "../koala-practice-chat-ask.js";
+import {
+  KOALA_CONSULTANT_MODEL_SPACE,
+  koalaConsultantModel,
+  koalaConsultantModelChoices,
+} from "../koala-practice-chat-model.js";
 import type { RouterContext } from "./context.js";
 import {
   koalaDecodeSourceFile,
@@ -61,7 +67,7 @@ const activityDto = (activity: KoalaPracticeActivityView): KoalaPracticeActivity
   at: activity.at.toISOString(),
 });
 
-export function practiceChatRoutes({ authed, deps }: RouterContext) {
+export function practiceChatRoutes({ authed, deps, connectModelCredential }: RouterContext) {
   /**
    * A company person works in their own space, whatever `spaceId` says. A consultant (whose
    * session has no space) enters the named company's space with their own identity: from there
@@ -139,6 +145,53 @@ export function practiceChatRoutes({ authed, deps }: RouterContext) {
           };
         }),
       ),
+      model: authed.practiceChat.model.handler(async ({ context }) => {
+        const actor = context.actor;
+        if (await isConsultantAccount(deps.prisma, actor.userId)) {
+          const own = await koalaConsultantModel(deps.prisma, actor.userId);
+          return {
+            side: "consultant" as const,
+            model: own ? { provider: own.provider, modelId: own.modelId, label: own.label } : null,
+            choices: koalaConsultantModelChoices(),
+          };
+        }
+        // A company person writes with their own connections, as in any chat: shown, not set here.
+        const { primary } = await appliedModelRole(deps.prisma, actor, "main");
+        return {
+          side: "company" as const,
+          model: primary
+            ? { provider: primary.provider, modelId: primary.modelId, label: primary.provider }
+            : null,
+          choices: [],
+        };
+      }),
+      connectModel: authed.practiceChat.connectModel.handler(async ({ context, input, signal }) => {
+        const actor = context.actor;
+        if (!(await isConsultantAccount(deps.prisma, actor.userId)))
+          throw new ORPCError("FORBIDDEN", {
+            message: "Collega i tuoi modelli da Impostazioni, Modelli",
+          });
+        const admitted = koalaConsultantModelChoices().some(
+          (choice) => choice.provider === input.provider && choice.models.includes(input.modelId),
+        );
+        if (!admitted)
+          throw new ORPCError("BAD_REQUEST", { message: "Modello non ammesso da Koala" });
+        // The consultant's own account: outside every company, as their session already is.
+        await connectModelCredential(
+          { ...actor, spaceId: KOALA_CONSULTANT_MODEL_SPACE },
+          {
+            provider: input.provider,
+            apiKey: input.apiKey,
+            modelId: input.modelId,
+            makeDefault: true,
+            scope: "account",
+          },
+          signal,
+        );
+        const own = await koalaConsultantModel(deps.prisma, actor.userId);
+        if (!own) throw new ORPCError("BAD_REQUEST", { message: "Collegamento non riuscito" });
+        return { model: { provider: own.provider, modelId: own.modelId, label: own.label } };
+      }),
       agentChoices: authed.practiceChat.agentChoices.handler(({ context, input }) =>
         within(context.actor, undefined, async (scope) => {
           if (scope.consultant) throw new KoalaPracticeError("NOT_FOUND", "Pratica non trovata");
