@@ -116,6 +116,34 @@ const KOALA_CATALOG_ADDITIONS: ReadonlyArray<Model<Api>> = [
 export const KOALA_CATALOG_ADDITION_IDS: ReadonlyArray<{ provider: string; id: string }> =
   KOALA_CATALOG_ADDITIONS.map(({ provider, id }) => ({ provider, id }));
 
+/** Whether the model lets its provider answer with another model, out of Koala Gateway's sight. */
+function hasProviderFallback(model: Model<Api>): boolean {
+  const compat = model.compat as { allowedFallbackModels?: unknown } | undefined;
+  return compat?.allowedFallbackModels !== undefined;
+}
+
+/**
+ * Koala fork, unione 20/11/2026: phase 1 forbids a silent fallback. pi-ai sends Anthropic's
+ * `allowedFallbackModels` as the request's `fallbacks`, so Anthropic's server may answer with
+ * another model that Koala Gateway never admitted. The bundled catalog gives it to
+ * claude-fable-5; this drops it from every model of every provider, today's and future ones.
+ */
+export function dropProviderFallbacks(models: MutableModels): void {
+  for (const provider of models.getProviders?.() ?? []) {
+    const listed = provider.getModels();
+    if (!listed.some(hasProviderFallback)) continue;
+    const entries = listed.map((model) => {
+      if (!hasProviderFallback(model)) return model;
+      const { allowedFallbackModels: _dropped, ...compat } = model.compat as Record<
+        string,
+        unknown
+      >;
+      return { ...model, compat } as Model<Api>;
+    });
+    models.setProvider({ ...provider, getModels: () => entries });
+  }
+}
+
 /** Add the models above to their providers, unless the bundled catalog already lists them. */
 export function addKoalaCatalogModels(models: MutableModels): void {
   const providers = new Set(KOALA_CATALOG_ADDITIONS.map((model) => model.provider));

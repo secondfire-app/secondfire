@@ -29,7 +29,7 @@ import {
 } from "./runtime/pi/models/koala-catalog-models.js";
 import { listPiCatalog } from "./runtime/pi/models/pi-models.js";
 import { modelFailure } from "./runtime/pi/pi-runtime-errors.js";
-import { modelsForRequest } from "./runtime/pi/pi-runtime-models.js";
+import { createRuntimeModels, modelsForRequest } from "./runtime/pi/pi-runtime-models.js";
 
 // Koala fork (20/11/2026): the selector offers only what Koala Gateway admits, the catalog has the
 // subscriptions' current models, and a refused model is named with why and what instead.
@@ -80,6 +80,39 @@ describe("catalog additions", () => {
       "anthropic",
     ).getModel("anthropic", "claude-fable-5-2") as Model<"anthropic-messages"> | undefined;
     expect(fable?.compat).not.toHaveProperty("allowedFallbackModels");
+  });
+
+  // Koala fork, unione 20/11/2026: phase 1 forbids a silent fallback. Anthropic's
+  // `allowedFallbackModels` lets its server answer with another model, which Koala Gateway never
+  // sees; the bundled claude-fable-5 carries it, and every catalog Koala builds drops it.
+  it("drops Anthropic's silent fallback from every model of every catalog Koala builds", () => {
+    const fallbackIds = (models: MutableModels) =>
+      (models.getProviders?.() ?? []).flatMap((provider) =>
+        provider
+          .getModels()
+          .filter((model) => {
+            const compat = model.compat as { allowedFallbackModels?: unknown[] } | undefined;
+            return compat?.allowedFallbackModels !== undefined;
+          })
+          .map((model) => `${provider.id}/${model.id}`),
+      );
+    // The bundled catalog really carries it, so this check proves the removal.
+    expect(fallbackIds(builtinModels())).toContain("anthropic/claude-fable-5");
+    expect(fallbackIds(createRuntimeModels())).toEqual([]);
+    const fable = modelsForRequest(
+      { model: { provider: "anthropic", id: "claude-fable-5" } } as Parameters<
+        typeof modelsForRequest
+      >[0],
+      "anthropic",
+    ).getModel("anthropic", "claude-fable-5") as Model<"anthropic-messages"> | undefined;
+    expect(fable?.id).toBe("claude-fable-5");
+    expect(fable?.compat).not.toHaveProperty("allowedFallbackModels");
+    // The rest of the model's own settings stay as the catalog has them.
+    const bundled = builtinModels().getModel("anthropic", "claude-fable-5") as
+      | Model<"anthropic-messages">
+      | undefined;
+    const { allowedFallbackModels: _dropped, ...kept } = bundled?.compat ?? {};
+    expect(fable?.compat).toEqual(kept);
   });
 
   it("prices the added models for the memory keeper like the rest of the catalog", () => {

@@ -1,11 +1,13 @@
 import type { Api, Model, MutableModels } from "@earendil-works/pi-ai";
 import { canonicalPiProviderId } from "@rakazo/contracts";
-import { addKoalaCatalogModels } from "./koala-catalog-models.js";
+import { addKoalaCatalogModels, dropProviderFallbacks } from "./koala-catalog-models.js";
 
 /** Apply provider protocol capabilities before catalog and runtime selection. */
 export function applyPiModelCompatibility(models: MutableModels): MutableModels {
   // Koala fork: the subscriptions' current models the bundled catalog does not list yet.
   addKoalaCatalogModels(models);
+  // Koala fork: no provider-side fallback to a model Koala Gateway never admitted.
+  dropProviderFallbacks(models);
   // Pi 1.5.x predates Hydrogen. Keep this override only until the bundled catalog catches up.
   // https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/4-hydrogen
   for (const id of ["google", "google-vertex"]) {
