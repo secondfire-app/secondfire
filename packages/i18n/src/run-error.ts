@@ -82,6 +82,14 @@ export const translateRunError: RunErrorTranslator = (message, values) => {
         message: "The model provider returned an error.",
         values,
       });
+    // Koala fork: the installation has no computer for its agents (see koala-no-computer.ts).
+    case "This agent has no computer turned on in this installation. Ask for something that does not need a computer, or ask the administrator to turn computers on.":
+      return i18n._({
+        id: "This agent has no computer turned on in this installation. Ask for something that does not need a computer, or ask the administrator to turn computers on.",
+        message:
+          "This agent has no computer turned on in this installation. Ask for something that does not need a computer, or ask the administrator to turn computers on.",
+        values,
+      });
     case "{provider} is rate limiting requests. Try again shortly.":
       return i18n._({
         id: "{provider} is rate limiting requests. Try again shortly.",

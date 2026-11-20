@@ -1,5 +1,9 @@
 import type { AgentToolExecutionObserver } from "@rakazo/adapter-kit";
-import { BACKGROUND_HELPER_TRIGGER, toolResultTaintsRun } from "@rakazo/core";
+import {
+  BACKGROUND_HELPER_TRIGGER,
+  KOALA_NO_COMPUTER_TOOL_ERROR,
+  toolResultTaintsRun,
+} from "@rakazo/core";
 import { koalaUseOperation } from "@rakazo/db";
 import {
   isInternalTermination,
@@ -10,6 +14,7 @@ import { koalaEmailDraftTools } from "../../koala-access-email.js";
 import { koalaBeforeTool, koalaResolvedTool } from "../../koala-access-execution.js";
 import { koalaCompanyToolRefusal } from "../../koala-access-tools.js";
 import { koalaRecordChatTool } from "../../koala-chats-provenance.js";
+import { koalaBotHasNoComputer, koalaNoComputerToolRefused } from "../../koala-no-computer.js";
 import { koalaUseConsentedCall, koalaUsePrepareConsent } from "../../koala-use-consent.js";
 import { koalaUsePromotionTools } from "../../koala-use-promotion.js";
 import { listChatTranscripts, readChatMeeting } from "../../meetings/meeting-chat.js";
@@ -246,6 +251,14 @@ async function dispatchTool(
         "This stage was handed off. End the turn without more tool calls.",
       ),
     );
+  }
+  // Koala fork: a computer tool the run was not offered says why, so the model can still answer.
+  if (
+    koalaNoComputerToolRefused(name, () =>
+      koalaBotHasNoComputer(ctx.deps.sandbox, ctx.computer.kind),
+    )
+  ) {
+    return refuse(refusal("computer_unavailable", KOALA_NO_COMPUTER_TOOL_ERROR));
   }
   if (ctx.tools.disabled.has(name)) {
     return refuse(refusal("tool_disabled", "This tool is disabled for this bot."));
