@@ -41,6 +41,7 @@ import {
   koalaJohnnyNoteCall,
   koalaJohnnyWithoutPersonMention,
 } from "../koala-johnny-call.js";
+import { koalaJohnnyOwnersCanRun } from "../koala-johnny-write.js";
 import { personCallModelVerdicts } from "../koala-person-call-send.js";
 import type { RouterDeps } from "../router.js";
 import {
@@ -150,7 +151,12 @@ export function threadsRoutes(ctx: RouterContext) {
     const noModel =
       !hasPeople &&
       setup.needsModel &&
-      !(await botsRunOwnModels(deps, actor, sendTargetBotIds(target, input, replied)));
+      !(await botsRunOwnModels(deps, actor, sendTargetBotIds(target, input, replied))) &&
+      // Koala fork, Johnny: his turns run on the agent owner's models (decision of the owner).
+      !(
+        (await koalaJohnnyIsPerson(deps.prisma, actor).catch(() => false)) &&
+        (await koalaJohnnyOwnersCanRun(deps, actor, sendTargetBotIds(target, input, replied)))
+      );
     const personCallModels =
       hasPeople && setup.needsModel
         ? await personCallModelVerdicts(
