@@ -186,7 +186,7 @@ async function ask(
       purpose: deps.purpose ?? purpose,
       dataLevel,
     },
-    () => model.complete(prompt),
+    () => model.complete(prompt, { dataLevel }),
   );
 }
 

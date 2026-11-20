@@ -15,6 +15,27 @@ vi.mock("@rakazo/ui-web", () => ({
   Button: (props: import("react").ButtonHTMLAttributes<HTMLButtonElement>) => <button {...props} />,
   BotAvatar: ({ identity }: { identity: string }) => <span data-testid="koala">{identity}</span>,
   LogoAvatar: () => <span />,
+  OptionSelect: ({
+    value,
+    options,
+    onValueChange,
+  }: {
+    value: string;
+    options: Array<{ value: string; label: string }>;
+    onValueChange: (value: string) => void;
+  }) => (
+    <select
+      data-testid="koala-level-select"
+      value={value}
+      onChange={(event) => onValueChange(event.target.value)}
+    >
+      {options.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </select>
+  ),
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 
@@ -77,6 +98,7 @@ function fakeRpc(view: KoalaPracticeChatDto) {
         side: "consultant",
         model: null,
         choices: [{ provider: "openai", models: ["modello-inventato"] }],
+        subscriptions: [{ provider: "anthropic", label: "Claude", models: ["claude-inventato"] }],
       })),
       send: vi.fn(async () => ({
         message,
@@ -84,6 +106,7 @@ function fakeRpc(view: KoalaPracticeChatDto) {
         agent: { status: "no_model", detail: "Serve un modello collegato al tuo account." },
       })),
       setRequest: vi.fn(async () => ({})),
+      upload: vi.fn(async () => ({ message })),
     },
   };
 }
@@ -152,6 +175,8 @@ it("tells the accountant without a model how to connect one", async () => {
   });
   expect(document.body.textContent).toContain("Serve un modello collegato al tuo account.");
   expect(document.querySelector("form[aria-label='Connect your model']")).not.toBeNull();
+  // A subscription of their own too, as the company's people sign in to theirs.
+  expect(button("Sign in with Claude")).toBeDefined();
   await act(async () => root.unmount());
 });
 
@@ -174,5 +199,33 @@ it("lets the company manager invite the accountant and move a request", async ()
     requestId: "r1",
     status: "done",
   });
+  await act(async () => root.unmount());
+});
+
+it("uploads a document with the level its uploader chose", async () => {
+  const rpc = fakeRpc(chat("consultant", false));
+  const root = await render(rpc, "azienda-1");
+  const level = document.querySelector<HTMLSelectElement>("[data-testid=koala-level-select]")!;
+  expect(level.value).toBe("privato");
+  await act(async () => {
+    level.value = "riservato";
+    level.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  const input = document.querySelector<HTMLInputElement>("input[type=file]")!;
+  const file = new File(["documento inventato"], "parere.txt", { type: "text/plain" });
+  await act(async () => {
+    Object.defineProperty(input, "files", { value: [file], configurable: true });
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  for (let tick = 0; tick < 6; tick++)
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+  expect(rpc.practiceChat.upload).toHaveBeenCalledWith(
+    expect.objectContaining({
+      spaceId: "azienda-1",
+      practiceId: "pratica-1",
+      fileName: "parere.txt",
+      level: "riservato",
+    }),
+  );
   await act(async () => root.unmount());
 });

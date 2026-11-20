@@ -113,6 +113,11 @@ export interface RouterDeps {
   home: AgentHomeStore;
   secrets: SecretStore;
   oauthLogins: PiOAuthLogins<ModelCredential>;
+  /**
+   * Koala fork, chat di pratica: the consultants' sign-ins to a subscription, in this process
+   * only, outside any company's space. Absent turns them off.
+   */
+  consultantOAuthLogins?: PiOAuthLogins<ModelCredential>;
   /** Live Codex catalog seam; defaults to the shared per-process cache. */
   codexCatalog?: CodexLiveCatalog;
   providerCatalog?: ProviderCatalogCache;

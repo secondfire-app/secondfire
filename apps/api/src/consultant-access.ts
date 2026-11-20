@@ -16,6 +16,11 @@ export const KOALA_PRACTICE_CHAT_CONSULTANT_PATHS = [
   "practiceChat/activity",
   "practiceChat/model",
   "practiceChat/connectModel",
+  "practiceChat/beginOAuth",
+  "practiceChat/submitOAuthCode",
+  "practiceChat/completeOAuth",
+  "practiceChat/finishOAuth",
+  "practiceChat/cancelOAuth",
 ] as const;
 
 /** Koala fork: explicit permissions; new upstream or fork procedures are closed automatically. */

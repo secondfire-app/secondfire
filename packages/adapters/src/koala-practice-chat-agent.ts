@@ -37,7 +37,7 @@ export function koalaRuntimePracticeModel(
     model: model.id,
     method: model.oauth ? "oauth" : "api-key",
     endpoint: model.baseUrl,
-    async complete(prompt) {
+    async complete(prompt, options) {
       const id = `${KOALA_PRACTICE_CHAT_BOT}:${randomUUID()}`;
       const controller = new AbortController();
       let streamed = "";
@@ -49,6 +49,8 @@ export function koalaRuntimePracticeModel(
             threadId: id,
             runId: id,
             gatewayPurpose: KOALA_PRACTICE_CHAT_PURPOSE,
+            // The highest level of what the chain sends, as the chain's own call carries it.
+            ...(options?.dataLevel ? { gatewayDataLevel: options.dataLevel } : {}),
             usageOperationKind: "setup",
             prompt: prompt.user,
             instructions: prompt.system,

@@ -189,7 +189,11 @@ export function addKoalaSourceVersion(
           ${input.documentDate ?? null}::date, ${scope.userId}, ${input.broughtByName.slice(0, 200)},
           ${input.channel}, ${input.origin}, ${input.extraction})`;
       // Only a person who brings the file chooses its level; the database checks it is them.
-      if (input.level && input.origin === "person")
+      // Koala fork, chat di pratica: the consultant's own upload (external, by upload) too.
+      if (
+        input.level &&
+        (input.origin === "person" || (input.origin === "external" && input.channel === "upload"))
+      )
         await koalaChooseArtifactLevel(tx, scope, artifactId, input.level);
       const passages = await insertPassages(
         tx,

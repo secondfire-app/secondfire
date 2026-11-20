@@ -5,7 +5,7 @@ import { createRouterClient } from "@orpc/server";
 import { LocalArtifactStore } from "@rakazo/adapters";
 import { KOALA_PDF_MIME_TYPE } from "@rakazo/core";
 import { inventedPdf } from "@rakazo/core/koala-sources-fixtures";
-import { createDb } from "@rakazo/db";
+import { createDb, runAsSystem, runAsTenant } from "@rakazo/db";
 import type {
   KoalaPracticeCompany,
   KoalaPracticePerson,
@@ -206,6 +206,82 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala practice chat proced
     );
   });
 
+  it("gives each document the level its uploader chose, company or consultant", async () => {
+    const mine = consultant(a, "consultant");
+    const where = { spaceId: a.spaceId, practiceId: ids.p1 };
+    const upload = (client: typeof mine, name: string, level?: "pubblico" | "riservato") =>
+      client.practiceChat.upload({
+        ...(client === mine ? where : { practiceId: ids.p1 }),
+        fileName: `${name}.pdf`,
+        mimeType: KOALA_PDF_MIME_TYPE,
+        contentBase64: pdf(`${name}: documento inventato.`),
+        ...(level ? { level } : {}),
+      });
+    const secret = await upload(mine, "parere-riservato", "riservato");
+    const plain = await upload(company(a, "memberA"), "nota-senza-livello");
+    const open = await upload(company(a, "memberA"), "avviso-pubblico", "pubblico");
+    expect(
+      [secret, plain, open].map((sent) => [
+        sent.message.document?.fileName,
+        sent.message.document?.level,
+      ]),
+    ).toEqual([
+      ["parere-riservato.pdf", "riservato"],
+      ["nota-senza-livello.pdf", "privato"],
+      ["avviso-pubblico.pdf", "pubblico"],
+    ]);
+    // Both sides see the same level on the document and in the list.
+    const levels = (
+      await company(a, "owner").practiceChat.documents({ practiceId: ids.p1 })
+    ).documents.flatMap((d) => d.versions.map((v) => [v.fileName, v.level]));
+    expect(levels).toEqual(
+      expect.arrayContaining([
+        ["parere-riservato.pdf", "riservato"],
+        ["nota-senza-livello.pdf", "privato"],
+        ["avviso-pubblico.pdf", "pubblico"],
+      ]),
+    );
+    expect(
+      (await mine.practiceChat.messages(where)).messages
+        .filter((m) => m.document)
+        .map((m) => m.document?.level),
+    ).toEqual(expect.arrayContaining(["riservato", "privato", "pubblico"]));
+    // The choice is an event with the consultant's name.
+    const [event] = await runAsSystem(
+      "test: the level event",
+      () =>
+        db.prisma.$queryRaw<Array<{ toLevel: string; actorName: string }>>`
+        SELECT e."toLevel", e."actorName" FROM koala_artifact_level_events e
+          JOIN koala_source_versions v ON v."artifactId" = e."artifactId"
+        WHERE v.id = ${secret.message.document!.versionId}`,
+    );
+    expect(event).toEqual({ toLevel: "riservato", actorName: "studio-alfa consultant" });
+    // The consultant chooses only for their own document, only at upload.
+    const artifactOf = (versionId: string) =>
+      runAsSystem("test: the file of a version", async () => {
+        const [row] = await db.prisma.$queryRaw<Array<{ artifactId: string }>>`
+          SELECT "artifactId" FROM koala_source_versions WHERE id = ${versionId}`;
+        return row!.artifactId;
+      });
+    const companyFile = await artifactOf(plain.message.document!.versionId);
+    const asConsultant = <T>(work: () => Promise<T>) =>
+      runAsTenant({ spaceId: a.spaceId, userId: a.people.consultant }, work);
+    await expect(
+      asConsultant(
+        () => db.prisma
+          .$executeRaw`INSERT INTO koala_artifact_levels ("artifactId", "spaceId", level, "uploadedByUserId")
+          VALUES (${companyFile}, ${a.spaceId}, 'pubblico', ${a.people.consultant})`,
+      ),
+    ).rejects.toThrow();
+    const ownFile = await artifactOf(secret.message.document!.versionId);
+    expect(
+      await asConsultant(
+        () => db.prisma.$executeRaw`UPDATE koala_artifact_levels SET level = 'pubblico'
+          WHERE "artifactId" = ${ownFile}`,
+      ),
+    ).toBe(0);
+  });
+
   it("limits each person's messages and questions per minute", async () => {
     const own = company(a, "owner");
     for (let sent = 0; sent < 30; sent++)
@@ -234,6 +310,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala practice chat proced
     expect((await mine.practiceChat.list()).companies).toEqual([]);
     // The company keeps the chat and the document the consultant brought.
     const kept = await company(a, "owner").practiceChat.messages({ practiceId: ids.p1 });
-    expect(kept.messages.filter((m) => m.side === "consultant").length).toBe(2);
+    // Two messages of the first test, one document of the levels' test.
+    expect(kept.messages.filter((m) => m.side === "consultant").length).toBe(3);
   });
 });

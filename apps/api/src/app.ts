@@ -424,6 +424,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     }));
   const memoryProviders = new SpaceMemoryProviderResolver(prisma, secrets);
   const oauthLogins = new PiOAuthLogins<ModelCredential>(undefined, { prisma, secrets });
+  // Koala, chat di pratica: a consultant's sign-ins, kept in this process only (no space of theirs).
+  const consultantOAuthLogins = new PiOAuthLogins<ModelCredential>();
   const home = createAgentHomeStore(env.dataDir, prisma, process.env, env.workspaceSaveLimits);
   void home.removeStaleStaging().catch((error) => getLogger().error("home staging cleanup", error));
   const artifacts = createArtifactStore(env.dataDir, prisma);
@@ -896,6 +898,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     home,
     secrets,
     oauthLogins,
+    consultantOAuthLogins,
     integrationSettings,
     mcpOAuth,
     mcp,
@@ -1345,6 +1348,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         auth.disposeOidcDiscovery();
         await userDeviceHub?.close();
         await oauthLogins.abortAll();
+        await consultantOAuthLogins.abortAll();
         await stopReferralEmails?.();
         await stopHomeRetention?.();
         await stopOrganizationDeletions();

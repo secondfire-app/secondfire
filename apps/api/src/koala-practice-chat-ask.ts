@@ -1,4 +1,9 @@
-import { koalaGateway, koalaPracticeChatAnswer } from "@rakazo/adapters";
+import {
+  KoalaLevelDeniedError,
+  koalaGateway,
+  koalaLevelDenialChatText,
+  koalaPracticeChatAnswer,
+} from "@rakazo/adapters";
 import type { KoalaPracticeAgentStatus } from "@rakazo/contracts";
 import type { KoalaPracticeMessageView, PrismaClient } from "@rakazo/db";
 import {
@@ -74,9 +79,15 @@ export async function askKoalaPracticeAgent(
     };
   } catch (error) {
     getLogger().warn("practice chat: the agent could not answer", { error });
+    // Livelli: a refusal for the level says so, as in every chat; nothing left, no backup.
+    const level =
+      error instanceof KoalaLevelDeniedError ? koalaLevelDenialChatText(error.message) : undefined;
     return {
       reply: null,
-      agent: { status: "failed", detail: "L'agente non è riuscito a rispondere. Riprova." },
+      agent: {
+        status: "failed",
+        detail: level ?? "L'agente non è riuscito a rispondere. Riprova.",
+      },
     };
   }
 }

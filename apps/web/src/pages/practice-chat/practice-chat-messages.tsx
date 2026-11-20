@@ -1,10 +1,17 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { KoalaPracticeChatDto, KoalaPracticeMessageDto } from "@rakazo/contracts";
+import type {
+  KoalaDataLevel,
+  KoalaPracticeChatDto,
+  KoalaPracticeMessageDto,
+} from "@rakazo/contracts";
+import { KOALA_DEFAULT_DATA_LEVEL } from "@rakazo/contracts";
 import { BotAvatar, Button, toast } from "@rakazo/ui-web";
 import { ArrowUp, FileText, Paperclip } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { RpcClient } from "../../lib/query/rpc";
+import { KoalaLevelSelect } from "../shell/composer/koala-level-select";
 import type { PracticeChatTarget } from "./PracticeChat";
+import { PracticeLevelBadge } from "./practice-chat-level";
 import { PracticeConnectModel } from "./practice-chat-model";
 import { downloadPracticeFile, readFileBase64, usePracticeTime } from "./practice-chat-util";
 
@@ -25,6 +32,8 @@ export function PracticeChatMessages({
   const { t } = useLingui();
   const [text, setText] = useState("");
   const [askAgent, setAskAgent] = useState(false);
+  // Livelli: whoever uploads chooses; the menu starts from Privato.
+  const [level, setLevel] = useState<KoalaDataLevel>(KOALA_DEFAULT_DATA_LEVEL);
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState<{ status: string; detail: string | null } | null>(null);
   const end = useRef<HTMLDivElement>(null);
@@ -56,6 +65,7 @@ export function PracticeChatMessages({
           mimeType: chosen.type || "application/octet-stream",
           contentBase64,
           text: text.trim() || undefined,
+          level,
         }),
       )
       .then(() => {
@@ -155,6 +165,7 @@ export function PracticeChatMessages({
                 <Trans>Share a document</Trans>
               </span>
             </Button>
+            <KoalaLevelSelect value={level} onChange={setLevel} disabled={pending} />
             {chat.agent ? (
               <label className="flex items-center gap-2 text-body-sm">
                 <input
@@ -225,16 +236,19 @@ function MessageBubble({
         {message.document ? (
           <button
             type="button"
-            className="flex items-center gap-2 rounded-xl border px-3 py-2 text-body-sm hover:bg-muted"
+            className="flex min-w-0 max-w-full items-center gap-2 rounded-xl border px-3 py-2 text-body-sm hover:bg-muted"
             onClick={() =>
               void downloadPracticeFile(rpc, target, message.document!.versionId).catch(() =>
                 toast.error(t`The document is not available.`),
               )
             }
           >
-            <FileText size={16} />
-            <span className="truncate">{message.document.fileName}</span>
-            <span className="text-muted-foreground">{t`version ${message.document.version}`}</span>
+            <FileText size={16} className="shrink-0" />
+            <span className="min-w-0 truncate">{message.document.fileName}</span>
+            <span className="hidden shrink-0 text-muted-foreground sm:inline">
+              {t`version ${message.document.version}`}
+            </span>
+            <PracticeLevelBadge level={message.document.level} />
           </button>
         ) : null}
         {agent && message.citations.length ? (

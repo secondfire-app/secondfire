@@ -1,6 +1,11 @@
 import type { AgentRunRequest, AgentRuntime } from "@rakazo/adapter-kit";
 import type { KoalaPracticeModel } from "@rakazo/adapters";
-import { koalaAllowedModels, koalaRuntimePracticeModel, koalaTargetDenial } from "@rakazo/adapters";
+import {
+  koalaAllowedModels,
+  koalaRuntimePracticeModel,
+  koalaTargetDenial,
+  SUBSCRIPTION_SIGN_IN_PROVIDERS,
+} from "@rakazo/adapters";
 import { canonicalPiProviderId, creditOfferingFromConnectionId } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { appliedModelRole, runAsTenant } from "@rakazo/db";
@@ -90,6 +95,42 @@ export function koalaConsultantModelChoices(): Array<{ provider: string; models:
   return [...byProvider]
     .map(([provider, models]) => ({ provider, models: [...new Set(models)].sort() }))
     .sort((a, b) => a.provider.localeCompare(b.provider));
+}
+
+/** The name a subscription is known by, for «Accedi con …». */
+const SUBSCRIPTION_NAMES: Record<string, string> = {
+  "openai-codex": "ChatGPT",
+  anthropic: "Claude",
+  xai: "Grok",
+  "github-copilot": "GitHub Copilot",
+};
+
+/**
+ * Subscriptions a consultant may sign in to (OAuth), owner's decision of 20/11: those company
+ * people may sign in to, with the models Koala Gateway admits by sign-in. The connection is saved
+ * in the consultant's own account, like a key.
+ */
+export function koalaConsultantSubscriptions(): Array<{
+  provider: string;
+  label: string;
+  models: string[];
+}> {
+  return Object.keys(SUBSCRIPTION_SIGN_IN_PROVIDERS)
+    .map((provider) => ({
+      provider,
+      label: SUBSCRIPTION_NAMES[provider] ?? provider,
+      models: [
+        ...new Set(
+          koalaAllowedModels()
+            .filter(
+              (entry) =>
+                entry.provider === provider && !koalaTargetDenial(provider, entry.id, "oauth"),
+            )
+            .map((entry) => entry.id),
+        ),
+      ].sort(),
+    }))
+    .filter((subscription) => subscription.models.length > 0);
 }
 
 /**

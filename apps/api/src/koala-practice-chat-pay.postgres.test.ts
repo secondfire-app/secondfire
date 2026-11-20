@@ -8,6 +8,7 @@ import {
   EncryptedSecretStore,
   KOALA_PRACTICE_CHAT_PURPOSE,
   LocalArtifactStore,
+  PiOAuthLogins,
 } from "@rakazo/adapters";
 import { KOALA_PDF_MIME_TYPE } from "@rakazo/core";
 import { inventedPdf } from "@rakazo/core/koala-sources-fixtures";
@@ -29,6 +30,13 @@ import { createRouter } from "./router.js";
 const COMPANY_KEY = "sk-chiave-inventata-dell-azienda-0001";
 const CONSULTANT_KEY = "sk-chiave-inventata-del-commercialista-0002";
 const OWNER_KEY = "sk-chiave-inventata-del-titolare-0003";
+/** The consultant's own subscription, signed in with OAuth (invented). */
+const CONSULTANT_OAUTH = {
+  type: "oauth" as const,
+  access: "sk-ant-oat-inventato-del-commercialista",
+  refresh: "rinnovo-inventato-del-commercialista",
+  expires: Date.now() + 3_600_000,
+};
 const LOCAL = "modello-locale-dell-installazione";
 
 /** Records each model request (with its key) and answers in the chain's JSON. */
@@ -63,6 +71,15 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala practice chat: who p
   let practiceId = "";
   const requests: AgentRunRequest[] = [];
   const secrets = new EncryptedSecretStore("chiave-inventata-del-registro-segreti");
+  /** The provider's sign-in, faked: a link, then the pasted code, then the subscription. */
+  const consultantOAuthLogins = new PiOAuthLogins<never>(async (_provider, _type, interaction) => {
+    interaction.notify?.({
+      type: "auth_url",
+      url: "https://claude.ai/oauth/authorize?inventato=1",
+    });
+    await interaction.prompt({ type: "manual_code", message: "Codice" } as never);
+    return CONSULTANT_OAUTH;
+  });
   const saved = {
     providers: process.env.KOALA_MODEL_PROVIDERS,
     local: process.env.RAKAZO_LOCAL_MODELS,
@@ -87,6 +104,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala practice chat: who p
       artifacts,
       env: {},
       modelConnectionFetch: async () => new Response("{}", { status: 200 }),
+      consultantOAuthLogins,
       practiceChatModel: koalaPracticeChatModelResolver({
         prisma: db.prisma,
         runtime: recordingRuntime(requests),
@@ -123,7 +141,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala practice chat: who p
     );
 
   beforeAll(async () => {
-    process.env.KOALA_MODEL_PROVIDERS = "openai:api-key";
+    process.env.KOALA_MODEL_PROVIDERS = "openai:api-key,anthropic:oauth";
     // The installation's own local model, and a deployment model the company pays for.
     process.env.RAKAZO_LOCAL_MODELS = LOCAL;
     process.env.RAKAZO_LOCAL_MODELS_URL = "http://127.0.0.1:9/v1";
@@ -261,6 +279,78 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala practice chat: who p
       }),
     );
     expect(stored).toEqual([{ spaceId: null }]);
+  });
+
+  it("lets the consultant sign in to a subscription of their own, never the company's", async () => {
+    const { subscriptions } = await consultant().practiceChat.model();
+    const claude = subscriptions.find((entry) => entry.provider === "anthropic");
+    expect(claude?.label).toBe("Claude");
+    // Company people sign in from Settings, not here.
+    await expect(
+      company("owner").practiceChat.beginOAuth({
+        provider: "anthropic",
+        modelId: claude!.models[0]!,
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    const begun = await consultant().practiceChat.beginOAuth({
+      provider: "anthropic",
+      modelId: claude!.models[0]!,
+      codePage: true,
+    });
+    expect(begun.mode).toBe("auth-url");
+    // Another consultant session cannot touch this sign-in.
+    await consultant().practiceChat.submitOAuthCode({
+      loginId: begun.loginId,
+      code: "codice-inventato",
+    });
+    let state = await consultant().practiceChat.completeOAuth({ loginId: begun.loginId });
+    for (let tries = 0; state.status === "pending" && tries < 100; tries++) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      state = await consultant().practiceChat.completeOAuth({ loginId: begun.loginId });
+    }
+    expect(state.status).toBe("ready");
+    const finished = await consultant().practiceChat.finishOAuth({ loginId: begun.loginId });
+    expect(finished.model).toMatchObject({ provider: "anthropic", modelId: claude!.models[0] });
+    // Saved in the consultant's account; the sign-in left no row in the company's space.
+    const own = await runAsSystem("test: the consultant's subscription", async () => ({
+      credentials: await db.prisma.userModelCredential.findMany({
+        where: { userId: a.people.consultant, provider: "anthropic" },
+        select: { id: true },
+      }),
+      secrets: await db.prisma.secret.findMany({
+        where: { userId: a.people.consultant },
+        select: { spaceId: true },
+      }),
+      sessions: await db.prisma.modelOAuthSession.count({ where: { userId: a.people.consultant } }),
+      companySessions: await db.prisma.modelOAuthSession.count({ where: { spaceId: a.spaceId } }),
+    }));
+    expect(own.credentials).toHaveLength(1);
+    expect(own.secrets.every((secret) => secret.spaceId === null)).toBe(true);
+    expect([own.sessions, own.companySessions]).toEqual([0, 0]);
+    requests.length = 0;
+    const sent = await consultant().practiceChat.send({
+      spaceId: a.spaceId,
+      practiceId,
+      text: "Qual è il canone inventato?",
+      askAgent: true,
+    });
+    expect(sent.agent?.status).toBe("answered");
+    expect(requests.length).toBeGreaterThan(0);
+    for (const request of requests) {
+      expect(request.model).toMatchObject({
+        provider: "anthropic",
+        connectionId: own.credentials[0]!.id,
+      });
+      expect(request.model.oauth?.credential.access).toBe(CONSULTANT_OAUTH.access);
+      const carried = JSON.stringify(request.model);
+      for (const other of [COMPANY_KEY, OWNER_KEY, CONSULTANT_KEY])
+        expect(carried).not.toContain(other);
+    }
+    const theirs = (await decisions()).filter((d) => d.userId === a.people.consultant).at(-1);
+    expect(theirs).toMatchObject({
+      purpose: KOALA_PRACTICE_CHAT_PURPOSE,
+      usedProvider: "anthropic",
+    });
   });
 
   it("never falls back on the company when the consultant's connection is gone", async () => {

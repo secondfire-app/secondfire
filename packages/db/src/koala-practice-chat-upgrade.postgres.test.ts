@@ -16,12 +16,13 @@ import { listKoalaPracticeChats, sendKoalaPracticeMessage } from "./koala-practi
 
 const dbPackageDir = fileURLToPath(new URL("..", import.meta.url));
 const migrations = join(dbPackageDir, "prisma/migrations");
-// The fork at 3cb782197 (memoria fase 5 and the memory keeper): 425 migrations.
-const installed = "29990123000000_koala_memory_keeper";
+// The fork at a9293b6f5 (memoria fase 5, memory keeper, the three levels): 426 migrations.
+const installed = "29990124000000_koala_data_levels";
 const practiceChat = [
   "29990124500000_koala_practice_chat",
   "29990124510000_koala_practice_chat_agent",
   "29990124530000_koala_practice_chat_invites",
+  "29990124540000_koala_practice_chat_levels",
 ];
 
 function copyInstalledHistory(destination: string) {
@@ -40,10 +41,10 @@ function copyInstalledHistory(destination: string) {
       .update(readFileSync(join(destination, name, "migration.sql")))
       .update("\0");
   }
-  // History is immutable: names and SQL bytes are pinned to 3cb782197.
-  expect(names.length).toBe(425);
+  // History is immutable: names and SQL bytes are pinned to a9293b6f5.
+  expect(names.length).toBe(426);
   expect(hash.digest("hex")).toBe(
-    "4e4b1d18cac8152459d786cefe5e026ea694fe2cfead027137e32946d929c2d7",
+    "9ce3db12eb2f0abbde27ef67d2444a13d57c8780e08940567fbc93a8f80b718c",
   );
 }
 
@@ -84,14 +85,17 @@ async function snapshot(admin: Client) {
     credentials: await rows(
       `SELECT id,"userId",provider,label FROM user_model_credentials ORDER BY id`,
     ),
+    levels: await rows(`SELECT * FROM koala_artifact_levels ORDER BY "artifactId"`),
+    levelEvents: await rows(`SELECT * FROM koala_artifact_level_events ORDER BY id`),
+    rules: await rows(`SELECT * FROM koala_level_rules ORDER BY "spaceId", level`),
   };
 }
 
 it.skipIf(process.env.VERIFY_DATABASE !== "1")(
-  "upgrades the 3cb782197 fork to the practice chat without touching a row",
+  "upgrades the a9293b6f5 fork to the practice chat without touching a row",
   async () => {
     const dir = mkdtempSync(join(tmpdir(), "koala-practice-chat-upgrade-"));
-    const old = join(dir, "3cb782197");
+    const old = join(dir, "a9293b6f5");
     const cleanup: (() => Promise<void>)[] = [];
     try {
       copyInstalledHistory(old);

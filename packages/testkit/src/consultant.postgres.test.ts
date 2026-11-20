@@ -41,6 +41,11 @@ const allowed = new Set(
         "activity",
         "model",
         "connectModel",
+        "beginOAuth",
+        "submitOAuthCode",
+        "completeOAuth",
+        "finishOAuth",
+        "cancelOAuth",
       ].map((p) => `practiceChat/${p}`),
     ),
 );

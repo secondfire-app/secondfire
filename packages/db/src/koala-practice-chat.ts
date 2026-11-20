@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import type { KoalaDataLevel } from "@rakazo/contracts";
+import { koalaDataLevel } from "@rakazo/contracts";
 import type { PrismaClient } from "./database/client.js";
 import { Prisma as Sql } from "./database/client.js";
 import { runAsSystem, runAsTenant } from "./database/row-security.js";
@@ -48,7 +50,14 @@ export type KoalaPracticeMessageView = {
   text: string;
   replyToId: string | null;
   citations: string[];
-  document: { sourceId: string; versionId: string; fileName: string; version: number } | null;
+  document: {
+    sourceId: string;
+    versionId: string;
+    fileName: string;
+    version: number;
+    /** Livelli: the level of that version's file; none chosen is Privato. */
+    level: KoalaDataLevel;
+  } | null;
   createdAt: Date;
   mine: boolean;
 };
@@ -210,17 +219,19 @@ type MessageRow = Omit<KoalaPracticeMessageView, "mine" | "document" | "citation
   versionId: string | null;
   fileName: string | null;
   version: number | null;
+  documentLevel: string | null;
 };
 
 async function openMessage(db: Tx, row: MessageRow, userId: string) {
-  const { spaceId, sourceId, versionId, fileName, version, citations, ...rest } = row;
+  const { spaceId, sourceId, versionId, fileName, version, citations, documentLevel, ...rest } =
+    row;
   return {
     ...rest,
     text: await koalaText(db, "koala_practice_messages", row.id, spaceId).open("text", row.text),
     citations: Array.isArray(citations) ? citations.filter((c) => typeof c === "string") : [],
     document:
       sourceId && versionId && fileName && version
-        ? { sourceId, versionId, fileName, version }
+        ? { sourceId, versionId, fileName, version, level: koalaDataLevel(documentLevel) }
         : null,
     mine: row.kind === "person" && row.authorUserId === userId,
   } satisfies KoalaPracticeMessageView;
@@ -229,10 +240,11 @@ async function openMessage(db: Tx, row: MessageRow, userId: string) {
 const MESSAGE_SELECT = Sql.sql`SELECT m.id, m."spaceId", m.kind, m.side, m."authorUserId",
     COALESCE(NULLIF(btrim(u.name), ''), 'Persona') AS "authorName", m."agentName", m.text,
     m."replyToId", m.citations, m."createdAt",
-    v."sourceId", v.id AS "versionId", v."fileName", v.version
+    v."sourceId", v.id AS "versionId", v."fileName", v.version, l.level AS "documentLevel"
   FROM koala_practice_messages m
     LEFT JOIN "user" u ON u.id = m."authorUserId"
-    LEFT JOIN koala_source_versions v ON v.id = m."sourceVersionId"`;
+    LEFT JOIN koala_source_versions v ON v.id = m."sourceVersionId"
+    LEFT JOIN koala_artifact_levels l ON l."artifactId" = v."artifactId"`;
 
 /** The latest messages of the chat, oldest first; `after` reads only what came since. */
 export async function listKoalaPracticeMessages(
@@ -365,4 +377,21 @@ export function setKoalaPracticeRequestStatus(
     if (!changed) throw new KoalaPracticeError("NOT_FOUND", "Richiesta non trovata");
     return requireRequest(tx, scope, input.requestId);
   });
+}
+
+/**
+ * Livelli: the level of each readable version of the practice's documents, by version. A file
+ * nobody labelled is Privato. Read under the caller's barriers, like the documents themselves.
+ */
+export async function koalaPracticeVersionLevels(
+  db: Tx,
+  scope: KoalaPracticeScope,
+  practiceId: string,
+): Promise<Map<string, KoalaDataLevel>> {
+  await getKoalaPracticeChat(db, scope, practiceId);
+  const rows = await db.$queryRaw<Array<{ id: string; level: string | null }>>`
+    SELECT v.id, l.level FROM koala_source_versions v
+      LEFT JOIN koala_artifact_levels l ON l."artifactId" = v."artifactId"
+    WHERE v."practiceId" = ${practiceId} AND v."spaceId" = ${scope.spaceId}`;
+  return new Map(rows.map((row) => [row.id, koalaDataLevel(row.level)]));
 }

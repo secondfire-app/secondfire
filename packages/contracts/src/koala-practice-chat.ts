@@ -1,7 +1,13 @@
 import { oc } from "@orpc/contract";
 import * as z from "zod";
 import { Id, IsoDate } from "./ids.js";
-import { KOALA_SOURCE_MAX_BYTES, KoalaSourceSchema } from "./koala-practice-memory.js";
+import { KoalaDataLevelSchema } from "./koala-data-levels.js";
+import {
+  KOALA_SOURCE_MAX_BYTES,
+  KoalaSourceSchema,
+  KoalaSourceVersionSchema,
+} from "./koala-practice-memory.js";
+import { ModelOAuthBeginSchema } from "./models/model-connections.js";
 
 /**
  * Koala fork, chat di pratica (20/11/2026): the dedicated chat of a practice between the company
@@ -46,7 +52,14 @@ export const KoalaPracticeMessageSchema = z.object({
   replyToId: Id.nullable(),
   citations: z.array(Id),
   document: z
-    .object({ sourceId: Id, versionId: Id, fileName: z.string(), version: z.number().int() })
+    .object({
+      sourceId: Id,
+      versionId: Id,
+      fileName: z.string(),
+      version: z.number().int(),
+      /** Livelli: the level of that file; none chosen is Privato. */
+      level: KoalaDataLevelSchema,
+    })
     .nullable(),
   createdAt: IsoDate,
   mine: z.boolean(),
@@ -96,6 +109,12 @@ export const KoalaPracticeAgentStatusSchema = z.enum([
   "failed",
 ]);
 export type KoalaPracticeAgentStatus = z.infer<typeof KoalaPracticeAgentStatusSchema>;
+
+/** A document of the practice as the chat shows it: each version with its level. */
+export const KoalaPracticeDocumentSchema = KoalaSourceSchema.extend({
+  versions: z.array(KoalaSourceVersionSchema.extend({ level: KoalaDataLevelSchema })),
+});
+export type KoalaPracticeDocumentDto = z.infer<typeof KoalaPracticeDocumentSchema>;
 
 export const KoalaPracticeChatModelSchema = z.object({
   provider: z.string(),
@@ -148,8 +167,44 @@ export const practiceChatContract = {
       side: KoalaChatSideSchema,
       model: KoalaPracticeChatModelSchema.nullable(),
       choices: z.array(z.object({ provider: z.string(), models: z.array(z.string()) })),
+      /** Subscriptions the consultant may sign in to (Claude, ChatGPT, Grok…), as admitted. */
+      subscriptions: z.array(
+        z.object({ provider: z.string(), label: z.string(), models: z.array(z.string()) }),
+      ),
     }),
   ),
+  /**
+   * Consultant side: sign in to a subscription of their own (OAuth), as company people do in
+   * Settings. The connection is saved in their account; the company's are never used.
+   */
+  beginOAuth: oc
+    .input(
+      z.object({
+        provider: z.string().trim().min(1).max(100),
+        modelId: z.string().trim().min(1).max(200),
+        /** No loopback listener: the provider shows a code to paste. */
+        codePage: z.boolean().optional(),
+      }),
+    )
+    .output(ModelOAuthBeginSchema),
+  submitOAuthCode: oc
+    .input(z.object({ loginId: z.string(), code: z.string().trim().min(1).max(8_192) }))
+    .output(z.object({ ok: z.literal(true) })),
+  completeOAuth: oc
+    .input(z.object({ loginId: z.string() }))
+    .output(
+      z.discriminatedUnion("status", [
+        z.object({ status: z.literal("pending") }),
+        z.object({ status: z.literal("ready") }),
+        z.object({ status: z.literal("error"), error: z.string() }),
+      ]),
+    ),
+  finishOAuth: oc
+    .input(z.object({ loginId: z.string() }))
+    .output(z.object({ model: KoalaPracticeChatModelSchema })),
+  cancelOAuth: oc
+    .input(z.object({ loginId: z.string() }))
+    .output(z.object({ ok: z.literal(true) })),
   /** Consultant side: connect a model of their own account with their own key. */
   connectModel: oc
     .input(
@@ -199,7 +254,9 @@ export const practiceChatContract = {
   setAgent: oc
     .input(z.object({ practiceId: Id, botId: Id.nullable() }))
     .output(z.object({ chat: KoalaPracticeChatSchema })),
-  documents: oc.input(z.object(Where)).output(z.object({ documents: z.array(KoalaSourceSchema) })),
+  documents: oc
+    .input(z.object(Where))
+    .output(z.object({ documents: z.array(KoalaPracticeDocumentSchema) })),
   upload: oc
     .input(
       z.object({
@@ -211,6 +268,8 @@ export const practiceChatContract = {
           .min(1)
           .max(Math.ceil(KOALA_SOURCE_MAX_BYTES / 3) * 4),
         text: z.string().trim().max(KOALA_PRACTICE_CHAT_TEXT_MAX).optional(),
+        /** Livelli: chosen by whoever uploads, company or consultant; absent means Privato. */
+        level: KoalaDataLevelSchema.optional(),
       }),
     )
     .output(z.object({ message: KoalaPracticeMessageSchema })),

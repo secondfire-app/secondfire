@@ -3,9 +3,9 @@ import { I18nProvider } from "@lingui/react";
 import type {
   KoalaPracticeActivityDto,
   KoalaPracticeChatDto,
+  KoalaPracticeDocumentDto,
   KoalaPracticeMessageDto,
   KoalaPracticeRequestDto,
-  KoalaSourceDto,
 } from "@rakazo/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRoot } from "react-dom/client";
@@ -81,6 +81,7 @@ const messages: KoalaPracticeMessageDto[] = [
       versionId: "versione-bozza",
       fileName: "bozza-bilancio-2026.pdf",
       version: 1,
+      level: "riservato",
     },
   }),
   message("m3", 2, "consultant", "Marco Bianchi", "Qual è il canone di locazione del capannone?"),
@@ -126,7 +127,14 @@ const requests: KoalaPracticeRequestDto[] = [
     updatedByName: "Anna Rossi",
   },
 ];
-const version = (id: string, fileName: string, by: string, origin: "person" | "external") => ({
+const version = (
+  id: string,
+  fileName: string,
+  by: string,
+  origin: "person" | "external",
+  level: "pubblico" | "privato" | "riservato",
+) => ({
+  level,
   id,
   version: 1,
   fileName,
@@ -141,14 +149,22 @@ const version = (id: string, fileName: string, by: string, origin: "person" | "e
   revokedAt: null,
   passageCount: 4,
 });
-const documents: KoalaSourceDto[] = [
+const documents: KoalaPracticeDocumentDto[] = [
   {
     id: "fonte-bozza",
     practiceId: chat.practiceId,
     title: "bozza-bilancio-2026.pdf",
     createdAt: at(1, 5),
     revokedAt: null,
-    versions: [version("versione-bozza", "bozza-bilancio-2026.pdf", "Marco Bianchi", "external")],
+    versions: [
+      version(
+        "versione-bozza",
+        "bozza-bilancio-2026.pdf",
+        "Marco Bianchi",
+        "external",
+        "riservato",
+      ),
+    ],
   },
   {
     id: "fonte-contratto",
@@ -156,7 +172,9 @@ const documents: KoalaSourceDto[] = [
     title: "contratto-locazione.pdf",
     createdAt: at(0, 5),
     revokedAt: null,
-    versions: [version("versione-contratto", "contratto-locazione.pdf", "Anna Rossi", "person")],
+    versions: [
+      version("versione-contratto", "contratto-locazione.pdf", "Anna Rossi", "person", "privato"),
+    ],
   },
 ];
 const activity: KoalaPracticeActivityDto[] = [
@@ -262,6 +280,11 @@ const fake = {
       side: "consultant",
       model: null,
       choices: [{ provider: "openai", models: ["gpt-inventato-1", "gpt-inventato-2"] }],
+      subscriptions: [
+        { provider: "anthropic", label: "Claude", models: ["claude-inventato"] },
+        { provider: "openai-codex", label: "ChatGPT", models: ["gpt-abbonamento-inventato"] },
+        { provider: "xai", label: "Grok", models: ["grok-inventato"] },
+      ],
     }),
     send: async () => ({
       message: messages[2],

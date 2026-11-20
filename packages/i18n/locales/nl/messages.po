@@ -16977,6 +16977,7 @@ msgstr ""
 
 #: apps/web/src/pages/practice-chat/ConsultantPractices.tsx:
 msgid "Your practices"
+msgstr ""
 
 #: apps/web/src/pages/shell/composer/koala-level-select.tsx
 msgctxt "koala data level"
@@ -17024,4 +17025,42 @@ msgstr ""
 
 #: apps/web/src/pages/space/koala-document-level.tsx
 msgid "{name} chose {to} when uploading · {at}"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-model.tsx:
+msgid "Code from the sign-in page"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-model.tsx:
+msgid "Enter this code there:"
+msgstr ""
+
+#. placeholder {0}: chosen?.label ?? ""
+#: apps/web/src/pages/practice-chat/practice-chat-model.tsx:
+msgid "Open the {0} sign-in page"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-model.tsx:
+msgid "Paste the code the page shows"
+msgstr ""
+
+#. placeholder {0}: subscription.label
+#: apps/web/src/pages/practice-chat/practice-chat-model.tsx:
+msgid "Sign in with {0}"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-model.tsx:
+msgid "Sign in with your subscription"
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-model.tsx:
+msgid "The code was not accepted."
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-model.tsx:
+msgid "The sign-in could not start. Try again."
+msgstr ""
+
+#: apps/web/src/pages/practice-chat/practice-chat-model.tsx:
+msgid "The subscription stays in your account: the company does not pay and its connections are never used."
 msgstr ""

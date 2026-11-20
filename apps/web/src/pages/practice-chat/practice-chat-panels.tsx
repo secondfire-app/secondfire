@@ -11,6 +11,7 @@ import { useState } from "react";
 import type { RpcClient } from "../../lib/query/rpc";
 import type { PracticeChatTarget } from "./PracticeChat";
 import { practiceChatKey } from "./PracticeChat";
+import { PracticeLevelBadge } from "./practice-chat-level";
 import { downloadPracticeFile, usePracticeTime } from "./practice-chat-util";
 
 /** Koala fork, chat di pratica, blocco E: requests, documents and activity of the practice. */
@@ -174,6 +175,7 @@ export function PracticeDocuments({ rpc, target }: { rpc: RpcClient; target: Pra
                     {t`version ${latest.version}`} · {latest.broughtByName} ·{" "}
                     {time(latest.receivedAt)}
                   </p>
+                  <PracticeLevelBadge level={latest.level} />
                 </div>
                 <button
                   type="button"
