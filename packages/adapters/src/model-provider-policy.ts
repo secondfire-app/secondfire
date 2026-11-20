@@ -2,6 +2,11 @@ import type { ModelCatalogEntry } from "@rakazo/contracts";
 import { canonicalPiProviderId, MODEL_PROVIDER_NOT_ALLOWED_MESSAGE } from "@rakazo/contracts";
 import { bundledDecisionTargets } from "./approvals/decision-models.js";
 import {
+  assertModelProviderAllowed as assertDeploymentProviderAllowed,
+  modelProviderAllowed,
+  modelProviderAllowlist,
+} from "./models/model-provider-allowlist.js";
+import {
   koalaLoopback,
   localBaseUrl,
   localModelIds,
@@ -9,7 +14,7 @@ import {
 import {
   bundledPiCatalog,
   isCatalogProviderBaseUrl,
-  listPiCatalog,
+  unfilteredPiCatalog,
 } from "./runtime/pi/models/pi-models.js";
 
 /** The catalog's existing connection kinds; stored secrets use api_key/openai_compatible. */
@@ -32,7 +37,7 @@ export function modelProviderPolicy(
 /** Empty means unrestricted. Validate against connection methods actually offered by the app. */
 function parseModelProviderPolicy(value: string | undefined): ReadonlySet<string> | undefined {
   if (!value?.trim()) return undefined;
-  const catalog = [...listPiCatalog(), ...bundledDecisionTargets()];
+  const catalog = [...unfilteredPiCatalog(), ...bundledDecisionTargets()];
   const allowed = new Set<string>();
   for (const raw of value.split(",")) {
     const entry = raw.trim();
@@ -83,9 +88,17 @@ export function isModelProviderAllowed(
 /** Personal connections only: deployment keys never pass through this policy. */
 export function assertModelProviderAllowed(
   provider: string,
-  type: ModelProviderConnectionType,
+  type?: ModelProviderConnectionType,
 ): void {
-  if (!isModelProviderAllowed(provider, type)) {
+  // New upstream callers check the deployment list without choosing a connection kind.
+  if (type === undefined) {
+    assertDeploymentProviderAllowed(provider);
+    return;
+  }
+  if (
+    !modelProviderAllowed(modelProviderAllowlist(), provider) ||
+    !isModelProviderAllowed(provider, type)
+  ) {
     throw new ModelProviderNotAllowedError();
   }
 }
@@ -96,8 +109,12 @@ export function allowedModelProviderCatalog<T extends ModelCatalogEntry>(
   deploymentProvider?: string,
 ): T[] {
   const allowed = modelProviderPolicy();
-  if (!allowed) return [...entries];
-  return entries.flatMap((entry): T[] => {
+  const deploymentAllowed = modelProviderAllowlist();
+  const offered = entries.filter((entry) =>
+    modelProviderAllowed(deploymentAllowed, entry.provider),
+  );
+  if (!allowed) return offered;
+  return offered.flatMap((entry): T[] => {
     const provider = canonicalPiProviderId(entry.provider);
     const oauth =
       allowed.has(`${provider}:oauth`) && (entry.auth === "oauth" || entry.auth === "both");

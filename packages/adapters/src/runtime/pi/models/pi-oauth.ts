@@ -21,6 +21,8 @@ import {
   assertModelProviderAllowed,
   ModelProviderNotAllowedError,
 } from "../../../model-provider-policy.js";
+import type { ModelProviderDefinition } from "../../../models/model-provider-registry.js";
+import { modelProviders } from "../../../models/model-provider-registry.js";
 import type { StoredModelSecret } from "../../../models/model-secret.js";
 import {
   isUnavailableModelSecret,

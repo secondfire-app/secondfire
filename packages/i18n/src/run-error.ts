@@ -7,6 +7,7 @@ import { MODEL_PROVIDER_NOT_ALLOWED_MESSAGE, UNAVAILABLE_SUBSCRIPTION_MESSAGE } 
 const retiredConnectionMessages: Record<keyof typeof APP_LOCALE_LABELS, string> = {
   it: UNAVAILABLE_SUBSCRIPTION_MESSAGE,
   en: "This connection is no longer available: use an API key",
+  th: "This connection is no longer available: use an API key",
   de: "Diese Verbindung ist nicht mehr verfügbar: Verwende einen API-Schlüssel",
   es: "Esta conexión ya no está disponible: usa una clave API",
   fr: "Cette connexion n’est plus disponible : utilise une clé API",

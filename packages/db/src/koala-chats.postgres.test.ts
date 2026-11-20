@@ -25,7 +25,7 @@ import { createKoalaChatsService } from "./koala-chats-service.js";
 import { koalaArchiveChatThreads, koalaLoadChatSummaries } from "./koala-chats-summaries.js";
 import { acceptSpaceInvite, createSpaceInvite } from "./spaces/space-members.js";
 import { followThreadEvents } from "./threads/event-stream.js";
-import { clearThread } from "./threads/events.js";
+import { clearThread, sendUserMessage } from "./threads/events.js";
 import { createThreadMessage } from "./threads/messages.js";
 
 const suite = process.env.VERIFY_DATABASE === "1" ? describe : describe.skip;
@@ -234,6 +234,57 @@ suite("Koala personal chats with the restricted PostgreSQL role", () => {
     await runtime?.prisma.$disconnect();
     await runtime?.pool.end();
     await database?.cleanup();
+  });
+
+  it("keeps a deleted message's nonce usable only inside its authorized chat", async () => {
+    const nonce = id("retained-delivery");
+    // Retention deliberately keeps this identifier after the message itself is gone.
+    await owner.query(
+      `INSERT INTO pruned_message_nonces ("threadId","clientNonce","messageId",seq)
+       VALUES ($1,$2,$3,7)`,
+      [id("private"), nonce, id("deleted-message")],
+    );
+    await asPerson("M");
+    expect(
+      (
+        await app.query('SELECT "messageId" FROM pruned_message_nonces WHERE "threadId"=$1', [
+          id("private"),
+        ])
+      ).rows,
+    ).toEqual([{ messageId: id("deleted-message") }]);
+    const replay = await runAsTenant({ spaceId: id("space"), userId: id("M") }, () =>
+      sendUserMessage(runtime.prisma, {
+        spaceId: id("space"),
+        threadId: id("private"),
+        botId: id("legal"),
+        userId: id("M"),
+        blocks: [{ kind: "text", text: "Invented repeated delivery" }],
+        prompt: "Invented repeated delivery",
+        trigger: "user",
+        clientNonce: nonce,
+      }),
+    );
+    expect(replay).toMatchObject({ messageId: id("deleted-message"), pruned: true, runId: null });
+    for (const person of ["L", "H", "X", "K"]) {
+      await asPerson(person);
+      expect(
+        (
+          await app.query('SELECT * FROM pruned_message_nonces WHERE "threadId"=$1', [
+            id("private"),
+          ])
+        ).rows,
+      ).toEqual([]);
+      expect(
+        (await app.query('DELETE FROM pruned_message_nonces WHERE "threadId"=$1', [id("private")]))
+          .rowCount,
+      ).toBe(0);
+      await expect(
+        app.query(
+          `INSERT INTO pruned_message_nonces ("threadId","clientNonce","messageId",seq) VALUES ($1,$2,$3,8)`,
+          [id("private"), id(`forged-${person}`), id("forged-message")],
+        ),
+      ).rejects.toThrow(/row-level security/);
+    }
   });
 
   it("gives an invited guest only the same agent and private-chat visibility as a member with the same grant", async () => {

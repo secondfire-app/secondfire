@@ -1,6 +1,11 @@
 import { normalizeRunError } from "@rakazo/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { allowedModelProviderCatalog, modelProviderPolicy } from "./model-provider-policy.js";
+import {
+  allowedModelProviderCatalog,
+  assertModelProviderAllowed,
+  ModelProviderNotAllowedError,
+  modelProviderPolicy,
+} from "./model-provider-policy.js";
 import { buildModelConnectPlaintext } from "./models/model-connect.js";
 import { serializeModelSecret } from "./models/model-secret.js";
 import { listPiCatalog } from "./runtime/pi/models/pi-models.js";
@@ -20,6 +25,25 @@ afterEach(() => {
 });
 
 describe("model provider policy", () => {
+  it("combines the deployment list with Koala's connection kinds and keeps the subscription refusal", () => {
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai-codex:oauth,xai:oauth");
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openai-codex");
+    expect(() => assertModelProviderAllowed("openai-codex", "oauth")).not.toThrow();
+    expect(() => assertModelProviderAllowed("xai", "oauth")).toThrow(ModelProviderNotAllowedError);
+    expect(() => assertModelProviderAllowed("xai", "oauth")).toThrow(message);
+    expect(() => assertModelProviderAllowed("openai-codex", "api-key")).toThrow(message);
+    const catalog = allowedModelProviderCatalog([
+      {
+        provider: "xai",
+        id: "invented-decision",
+        auth: "oauth" as const,
+        label: "Invented",
+        billing: "Invented",
+      },
+    ]);
+    expect(catalog).toEqual([]);
+  });
+
   it("offers only the three Koala subscriptions, without API-key fallbacks", async () => {
     vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai-codex:oauth,anthropic:oauth,xai:oauth");
     const catalog = allowedModelProviderCatalog(listPiCatalog());

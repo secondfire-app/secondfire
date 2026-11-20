@@ -36,6 +36,7 @@ const defaultCatalogLoaders: Record<UiLocale, CatalogLoader> = {
   ja: () => import("@rakazo/i18n/locales/ja/messages.po") as Promise<CatalogModule>,
   it: () => import("@rakazo/i18n/locales/it/messages.po") as Promise<CatalogModule>,
   pl: () => import("@rakazo/i18n/locales/pl/messages.po") as Promise<CatalogModule>,
+  th: () => import("@rakazo/i18n/locales/th/messages.po") as Promise<CatalogModule>,
 };
 
 let catalogLoaders: Record<UiLocale, CatalogLoader> = defaultCatalogLoaders;

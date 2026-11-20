@@ -179,6 +179,8 @@ async function runLoop(
   const prisma = {
     $contentEncryption: () => undefined,
     $queryRaw: vi.fn(async () => []),
+    // Ask: these cover loop guards and redaction, not what the approval model checks.
+    userActionAutoReviewPreference: { findUnique: vi.fn(async () => ({ enabled: false })) },
     externalEffect,
     steeringMessage: {
       findMany: vi.fn(async () => answeredMessageIds.map((messageId) => ({ messageId }))),

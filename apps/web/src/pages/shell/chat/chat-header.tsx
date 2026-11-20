@@ -67,48 +67,52 @@ export function ChatHeader({
         </Button>
       </div>
       {/* Koala: the capsule opens «Nuova chat», the agent's chats and the panel. */}
-      <KoalaChatNameMenu
-        inGroup={inGroup}
-        bot={active}
-        panelOpen={panelOpen}
-        onOpenPanel={onTogglePanel}
-      >
-        <Button
-          variant="floating"
-          data-testid="bot-settings-trigger"
-          data-koala-glass="capsule"
-          aria-expanded={panelOpen}
-          onClick={onTogglePanel}
-          className="app-no-drag h-auto min-w-0 gap-2 py-1 ps-1 pe-3.5"
+      {inGroup || active ? (
+        <KoalaChatNameMenu
+          inGroup={inGroup}
+          bot={active}
+          panelOpen={panelOpen}
+          onOpenPanel={onTogglePanel}
         >
-          {inGroup ? (
-            <GroupAvatar
-              members={activeSnapshot?.members ?? activeGroup?.members ?? []}
-              size={28}
-            />
-          ) : active ? (
-            <BotAvatar
-              avatarSet={active.avatarSet}
-              koalaAppearance={active.koalaAppearance}
-              color={active.color}
-              identity={active.id}
-              size={28}
-              status={active.status}
-            />
-          ) : null}
-          <span className="min-w-0">
-            <span
-              data-koala-name
-              className="block truncate text-body-lg font-medium text-foreground"
-              dir="auto"
-            >
-              {inGroup
-                ? (activeGroup?.name ?? activeSnapshot?.groupName ?? t`Group`)
-                : (active?.name ?? t`Select a bot`)}
+          <Button
+            variant="floating"
+            data-testid="bot-settings-trigger"
+            data-koala-glass="capsule"
+            aria-expanded={panelOpen}
+            onClick={onTogglePanel}
+            className="app-no-drag h-auto min-w-0 gap-2 py-1 ps-1 pe-3.5"
+          >
+            {inGroup ? (
+              <GroupAvatar
+                members={activeSnapshot?.members ?? activeGroup?.members ?? []}
+                size={28}
+              />
+            ) : active ? (
+              <BotAvatar
+                avatarSet={active.avatarSet}
+                koalaAppearance={active.koalaAppearance}
+                color={active.color}
+                identity={active.id}
+                size={28}
+                status={active.status}
+              />
+            ) : null}
+            <span className="min-w-0">
+              <span
+                data-koala-name
+                className="block truncate text-body-lg font-medium text-foreground"
+                dir="auto"
+              >
+                {inGroup
+                  ? (activeGroup?.name ?? activeSnapshot?.groupName ?? t`Group`)
+                  : (active?.name ?? t`Select a bot`)}
+              </span>
             </span>
-          </span>
-        </Button>
-      </KoalaChatNameMenu>
+          </Button>
+        </KoalaChatNameMenu>
+      ) : (
+        <div />
+      )}
       <div className="flex items-center justify-self-end gap-2">
         {phoneCallsEnabled && !inGroup && active ? (
           <IconTooltip label={inCall ? t`Open call` : t`Call`}>
@@ -123,7 +127,7 @@ export function ChatHeader({
               data-koala-glass="round"
               className="app-no-drag"
             >
-              <Phone strokeWidth={1.6} className="size-[17px]" />
+              <Phone strokeWidth={1.75} className="size-4.5" />
             </Button>
           </IconTooltip>
         ) : null}
@@ -140,7 +144,7 @@ export function ChatHeader({
               data-koala-glass="round"
               className="app-no-drag"
             >
-              <Gift strokeWidth={1.6} className="size-[17px]" />
+              <Gift strokeWidth={1.75} className="size-4.5" />
             </Button>
           </IconTooltip>
         ) : null}
@@ -178,7 +182,7 @@ function MeetingsControl({ botId }: { botId: string }) {
           onClick={() => setView("meetings")}
           className="app-no-drag"
         >
-          <Video strokeWidth={1.6} className="size-[17px]" />
+          <Video strokeWidth={1.75} className="size-4.5" />
         </Button>
       </IconTooltip>
       {view !== "closed" ? (

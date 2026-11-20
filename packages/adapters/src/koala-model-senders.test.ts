@@ -20,6 +20,7 @@ it("keeps model SDK and direct inference send sites inside their reviewed bounda
     ...[
       "openai",
       "openai-compatible",
+      "openrouter",
       "macos",
       "elevenlabs",
       "cartesia",

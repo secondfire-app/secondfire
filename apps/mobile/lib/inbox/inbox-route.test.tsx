@@ -30,6 +30,7 @@ const home = vi.hoisted(() => ({
   setOptions: vi.fn(),
   push: vi.fn(),
   insets: { top: 20, bottom: 30, left: 0, right: 12 },
+  inboxShown: true,
 }));
 const { styled } = vi.hoisted(() => ({
   styled:
@@ -54,6 +55,13 @@ vi.mock("../appearance/appearance", () => ({ mobileTokens: () => ({}) }));
 vi.mock("../native/native", () => ({
   native: { page: "white", secondaryLabel: "gray" },
   useThemedStyles: (factory: () => unknown) => factory(),
+}));
+vi.mock("../layout/split-view", () => ({ useSplitView: () => ({ inboxShown: home.inboxShown }) }));
+vi.mock("../../components/native/glass-surface", () => ({
+  GlassSurface: ({ children }: { children?: ReactNode }) => children,
+}));
+vi.mock("../../components/thread/header/chat-route-header", () => ({
+  ShowChatsButton: () => createElement("button", { type: "button", "aria-label": "Show chats" }),
 }));
 
 const toggleActivityMode = vi.fn();
@@ -167,3 +175,11 @@ it("shows a translated, safe-area-centred placeholder only in the split pane", (
 
 // These behavior fixtures assert the English catalog explicitly.
 beforeEach(() => resetI18nForTests("en"));
+it("offers to show the hidden chat list from the empty pane", () => {
+  act(() => root.render(<PickChatPane />));
+  expect(container.querySelector('[aria-label="Show chats"]')).toBeNull();
+  home.inboxShown = false;
+  act(() => root.render(<PickChatPane />));
+  expect(container.querySelector('[aria-label="Show chats"]')).not.toBeNull();
+  home.inboxShown = true;
+});

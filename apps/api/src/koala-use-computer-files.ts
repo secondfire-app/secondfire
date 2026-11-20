@@ -3,6 +3,7 @@ import {
   koalaUseBrowserRead,
   koalaUseBrowserWrite,
   toComputerRef,
+  wakeableComputerRef,
 } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 
@@ -31,9 +32,15 @@ export function koalaUseComputerFiles(
     running: computer.state === "running" && Boolean(computer.providerRef),
     context: computerContext(actor, bot.id, "files"),
   };
+  const liveInput = async () =>
+    input.running
+      ? { ...input, computer: await wakeableComputerRef(deps.prisma, computer) }
+      : input;
   return {
-    list: (path: string) => koalaUseBrowserList(input, path),
-    read: (path: string, maxBytes: number) => koalaUseBrowserRead(input, path, maxBytes),
-    write: (path: string, content: Uint8Array) => koalaUseBrowserWrite(input, path, content),
+    list: async (path: string) => koalaUseBrowserList(await liveInput(), path),
+    read: async (path: string, maxBytes: number) =>
+      koalaUseBrowserRead(await liveInput(), path, maxBytes),
+    write: async (path: string, content: Uint8Array) =>
+      koalaUseBrowserWrite(await liveInput(), path, content),
   };
 }

@@ -197,6 +197,8 @@ suite("Koala company access through HTTP and restricted PostgreSQL", () => {
         ["update", {}],
         ["boot", {}],
         ["stop", {}],
+        ["homeVersions", {}],
+        ["restoreHomeVersion", { versionId: "invented-version" }],
       ] as Array<[string, Record<string, unknown>]>)
         expect((await raw(person, `computer/${route}`, { botId, ...input })).status, route).toBe(
           person === "E" ? 404 : 403,

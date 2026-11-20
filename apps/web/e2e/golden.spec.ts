@@ -124,7 +124,7 @@ test("takeover, routine, plugins, and export are reachable", async ({ page }, te
   await page.getByRole("button", { name: "Back", exact: true }).click();
   // Koala, second look: back at the card, its «Routines» row lists them.
   await page.locator('[data-koala-card-row="routines"]').click();
-  await expect(page.getByText("Monday briefing")).toBeVisible();
+  await expect(page.getByText("Monday briefing", { exact: true })).toBeVisible();
   await captureScreenshot(page, testInfo, "10-routine-created");
 
   let releaseCatalog!: () => void;

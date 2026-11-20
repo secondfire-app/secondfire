@@ -12,9 +12,15 @@ Each bot keeps its own memory, computer and instructions; the group only shares 
 
 ## Who answers
 
-- A message with no mention reaches every member. Each bot decides whether the request fits its description. The first member is asked to answer when the request fits nobody. A request for each member to reply can receive several answers.
-- **@Name** wakes that bot. Mention several to wake them all.
-- **@everyone** wakes every member. **@all** and **@所有人** do the same unless a member has that name. In that case the alias addresses that member.
+- By default, a message that doesn't mention a group member reaches every member. Each can choose
+  whether to reply.
+- Without a mention, a direct reply to a member's message goes only to that member. If you're not
+  replying to a member and one or more members are waiting for your answer, the message goes only
+  to the member who asked most recently.
+- **@Name** sends the message to that bot. Mention several bots to send it to those bots. Mentions
+  take precedence over a direct reply or a pending question.
+- **@everyone** sends the message to every member. **@all** and **@所有人** also work, unless a
+  member has that name. In that case, the alias addresses just that member.
 
 To rename the group or change who is in it, open **Group settings** from the group's header.
 **Delete group** removes the group chat.

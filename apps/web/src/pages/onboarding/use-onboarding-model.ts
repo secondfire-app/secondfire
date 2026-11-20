@@ -1,9 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import {
-  compatibleEndpointPresets,
   isUnavailableSubscription,
   ModelHeaderRowsSchema,
-  matchCompatibleEndpointPreset,
   modelHeadersInput,
   modelRoutingInput,
   OPENAI_COMPATIBLE_PROVIDER_ID,
@@ -80,6 +78,8 @@ export function useOnboardingModel({
     apiProtocol,
     baseUrl,
     connectionErrorText,
+    compatibleKeyRequired,
+    endpointPreset,
     routingReady,
     gatewayId,
     projectId,
@@ -126,19 +126,12 @@ export function useOnboardingModel({
     !isUnavailableSubscription(selected.provider, "oauth");
   const acceptsKey = selected?.auth !== "oauth" && providerAuth !== "sign-in";
   const signInLabel = selected?.oauthLabel ?? t`Sign in`;
-  const endpointPresets = useMemo(
-    () => compatibleEndpointPresets(personalModelCatalog(catalog)),
-    [catalog],
-  );
-  const endpointPreset = isOpenAiCompatible
-    ? matchCompatibleEndpointPreset(endpointPresets, baseUrl)
-    : undefined;
   const openAiCompatibleReady = openAiCompatibleConnectReady({
     apiKey,
     baseUrl,
     modelId:
       headerRows !== null && !ModelHeaderRowsSchema.safeParse(headerRows).success ? "" : modelId,
-    keyRequired: Boolean(endpointPreset),
+    keyRequired: compatibleKeyRequired,
   });
   const canSaveModel = Boolean(
     selected &&
@@ -243,6 +236,7 @@ export function useOnboardingModel({
         modelId: nextModelId,
         presetBaseUrl,
       }),
+      presetBaseUrl,
     );
   }
 

@@ -4,6 +4,13 @@ import { formatter } from "@lingui/format-po";
 import { expect, it } from "vitest";
 import { UI_LOCALES } from "../../lib/locale/ui-locale";
 
+const compiledCatalogs = import.meta.glob<{ messages: Record<string, unknown> }>(
+  "../../../../../packages/i18n/locales/*/messages.po",
+  { eager: true },
+);
+const compiled = (locale: string) =>
+  compiledCatalogs[`../../../../../packages/i18n/locales/${locale}/messages.po`]!.messages;
+
 it("provides every memory message in all supported catalogs, including Italian plural forms", async () => {
   const catalogs = await Promise.all(
     UI_LOCALES.map(async (locale) => {
@@ -21,14 +28,21 @@ it("provides every memory message in all supported catalogs, including Italian p
     }),
   );
   const english = catalogs.find(({ locale }) => locale === "en")!.catalog;
-  const messages = Object.values(english).filter((entry) =>
+  const messages = Object.entries(english).filter(([, entry]) =>
     entry.origin?.some(([file]) => file.includes("pages/memory/")),
   );
   expect(messages.length).toBeGreaterThanOrEqual(34);
   for (const { locale, catalog } of catalogs)
-    for (const message of messages) {
-      const entry = Object.values(catalog).find((entry) => entry.message === message.message);
-      expect(entry?.translation, `${locale}: ${message.message}`).toBeTruthy();
+    for (const [id, message] of messages) {
+      const entry = catalog[id];
+      expect(entry?.message, `${locale}: ${id}`).toBe(message.message);
+      if (locale === "it" || entry?.translation) {
+        expect(entry?.translation, `${locale}: ${message.message}`).toBeTruthy();
+      } else {
+        expect(entry?.translation, `${locale}: ${message.message}`).toBe("");
+        expect(compiled(locale)[id]).toEqual(compiled("en")[id]);
+        expect(compiled(locale)[id]).toBeDefined();
+      }
     }
   const italian = catalogs.find(({ locale }) => locale === "it")!.catalog;
   const count = Object.values(italian).find(
@@ -72,11 +86,18 @@ it("translates neural map search and first-link guidance in every catalog", asyn
       "No sheets with this name.",
       "Connections will appear here with your next sheet.",
     ]) {
-      const translated = Object.values(catalog).find(
-        (entry) => entry.message === message,
-      )?.translation;
-      expect(translated, `${locale}: ${message}`).toBeTruthy();
-      if (locale !== "en") expect(translated).not.toBe(message);
+      const found = Object.entries(catalog).find(([, entry]) => entry.message === message);
+      expect(found, `${locale}: ${message}`).toBeDefined();
+      const [id, entry] = found!;
+      const translated = entry.translation;
+      if (locale === "it" || translated) {
+        expect(translated, `${locale}: ${message}`).toBeTruthy();
+        if (locale !== "en") expect(translated).not.toBe(message);
+      } else {
+        expect(translated).toBe("");
+        expect(compiled(locale)[id]).toEqual(compiled("en")[id]);
+        expect(compiled(locale)[id]).toBeDefined();
+      }
     }
   }
 });

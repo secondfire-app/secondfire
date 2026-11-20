@@ -239,7 +239,6 @@ export async function aiConsentStatus(
       add(
         aiRecipient({
           provider: model.provider!,
-          modelId: model.id!,
           baseUrl: target.endpoint,
           use: "model",
         }),

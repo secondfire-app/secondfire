@@ -196,6 +196,23 @@ describe("explicit model credit funding", () => {
     ).rejects.toThrow("unavailable");
     expect(load).not.toHaveBeenCalled();
   });
+  it("refuses a saved credit choice once the allowlist leaves its provider out", async () => {
+    const { deps, load } = setup();
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openrouter");
+    await expect(
+      resolveModelKey(
+        deps,
+        scope.userId,
+        scope.spaceId,
+        null,
+        offering.provider,
+        offering.modelId,
+        undefined,
+        { creditOfferingId: offering.id },
+      ),
+    ).rejects.toThrow("not allowed");
+    expect(load).not.toHaveBeenCalled();
+  });
 });
 
 it("leaves an unpinned backup unavailable when only a credit offering exists", async () => {

@@ -20,6 +20,7 @@ import {
 import { ES_MESSAGES } from "./locales/es.js";
 import { IT_MESSAGES } from "./locales/it.js";
 import { PL_MESSAGES } from "./locales/pl.js";
+import { TH_MESSAGES } from "./locales/th.js";
 import { readUiLocale, writeUiLocale } from "./setup/setup-store.js";
 
 const srcDir = path.resolve(import.meta.dirname, "..");
@@ -71,6 +72,10 @@ describe("desktop language", () => {
     [null, "pl-PL", "it"],
     [null, "pl_PL", "it"],
     ["en", "pl-PL", "en"],
+    ["th", "en-US", "th"],
+    [null, "th-TH", "th"],
+    [null, "th_TH", "th"],
+    ["en", "th-TH", "en"],
     ["it", "es-CL", "it"],
     [null, "it-IT", "it"],
     [null, undefined, "it"],
@@ -113,6 +118,15 @@ describe("desktop language", () => {
     expect(t("Check for Updates…")).toBe("Sprawdź aktualizacje…");
     expect(t("Rakazo {version} is ready to install.", { version: "1.2.0" })).toBe(
       "Koala 1.2.0 jest gotowe do zainstalowania.",
+    );
+  });
+
+  it("uses the Thai catalog at startup and interpolates native messages", () => {
+    expect(startDesktopLocale("th-TH", "en-US")).toBe("th");
+    expect(desktopMessages()).toBe(TH_MESSAGES);
+    expect(t("Check for Updates…")).toBe("ตรวจสอบการอัปเดต…");
+    expect(t("Rakazo {version} is ready to install.", { version: "1.2.0" })).toBe(
+      "Rakazo 1.2.0 พร้อมติดตั้งแล้ว",
     );
   });
 

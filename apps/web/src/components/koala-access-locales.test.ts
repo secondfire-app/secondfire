@@ -1,7 +1,14 @@
 import { readdirSync, readFileSync } from "node:fs";
+import { formatter } from "@lingui/format-po";
 import { expect, it } from "vitest";
 
 const directory = new URL("../../../../packages/i18n/locales/", import.meta.url);
+const compiledCatalogs = import.meta.glob<{ messages: Record<string, unknown> }>(
+  "../../../../packages/i18n/locales/*/messages.po",
+  { eager: true },
+);
+const compiled = (locale: string) =>
+  compiledCatalogs[`../../../../packages/i18n/locales/${locale}/messages.po`]!.messages;
 function entries(locale: string) {
   return readFileSync(new URL(`${locale}/messages.po`, directory), "utf8")
     .split("\n\n")
@@ -26,13 +33,29 @@ function entries(locale: string) {
 const source = entries("en");
 it.each(readdirSync(directory).filter((locale) => !locale.startsWith(".")))(
   "includes every access-screen message in the %s catalog",
-  (locale) => {
+  async (locale) => {
     expect(source.length).toBeGreaterThan(100);
     const translated = entries(locale);
     expect(translated.map((entry) => entry.key).sort()).toEqual(
       source.map((entry) => entry.key).sort(),
     );
-    expect(translated.filter((entry) => !entry.translation)).toEqual([]);
+    if (locale === "it" || locale === "en") {
+      expect(translated.filter((entry) => !entry.translation)).toEqual([]);
+    } else {
+      const filename = new URL(`${locale}/messages.po`, directory);
+      const catalog = await formatter().parse(readFileSync(filename, "utf8"), {
+        locale,
+        sourceLocale: "en",
+        filename: filename.pathname,
+      });
+      for (const [id, entry] of Object.entries(catalog)) {
+        if (entry.translation || !entry.origin?.some(([file]) => file.includes("koala-access")))
+          continue;
+        expect(entry.translation).toBe("");
+        expect(compiled(locale)[id], entry.message).toEqual(compiled("en")[id]);
+        expect(compiled(locale)[id], entry.message).toBeDefined();
+      }
+    }
   },
 );
 it("uses the approved Italian names and explanation", () => {

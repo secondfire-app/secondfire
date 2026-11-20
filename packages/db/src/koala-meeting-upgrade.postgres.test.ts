@@ -11,6 +11,7 @@ import { koalaAssertAccessCoverage } from "./koala-access-coverage.js";
 import { createIsolatedKoalaDatabase } from "./koala-access-isolated-database.test-support.js";
 import { koalaAssertChatCoverage } from "./koala-chats-coverage.js";
 import { koalaCanonicalPolicies } from "./koala-policy-text.test-support.js";
+import { NOVEMBER_20_UPSTREAM_MIGRATIONS } from "./koala-upstream-history.test-support.js";
 
 const dbPackageDir = fileURLToPath(new URL("..", import.meta.url));
 const migrations = join(dbPackageDir, "prisma/migrations");
@@ -37,7 +38,11 @@ function copyInstalledHistory(destination: string) {
   const hash = createHash("sha256");
   const names = readdirSync(migrations, { withFileTypes: true })
     .filter(
-      (entry) => entry.isDirectory() && !merged.includes(entry.name) && entry.name <= installedHead,
+      (entry) =>
+        entry.isDirectory() &&
+        !NOVEMBER_20_UPSTREAM_MIGRATIONS.has(entry.name) &&
+        !merged.includes(entry.name) &&
+        entry.name <= installedHead,
     )
     .map((entry) => entry.name)
     .sort();

@@ -18,6 +18,8 @@ const controls = new Set([
   "boot",
   "stop",
   "dismissDiskWarning",
+  "homeVersions",
+  "restoreHomeVersion",
 ]);
 
 export async function koalaComputerRpcGuard(
