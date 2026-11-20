@@ -3333,6 +3333,14 @@ button[data-koala-card-row]:focus-visible {
     height: 21px;
     stroke-width: 2;
   }
+  /* An open sheet: the round «<» on the same line as the list's keys, «Memoria» and «Modifica»
+     in its middle; no line under the head, as on the other pages. Heavier than memory.css's
+     `.memory-page.has-sheet:not(.showing-map) .memory-header`. */
+  section.memory-page.has-sheet[data-koala-memory="sheet"] > [data-koala-memory-head] {
+    height: 68px;
+    padding: 14px 16px 10px;
+    border-bottom: 0;
+  }
   [data-koala-memory="list"] :has(> [data-koala-memory-search]) {
     padding: 0 16px calc(92px + env(safe-area-inset-bottom));
   }
