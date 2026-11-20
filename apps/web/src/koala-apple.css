@@ -603,7 +603,12 @@
   z-index: 1;
   width: 288px;
   max-width: calc(100% - 24px);
-  max-height: min(60dvh, 32rem);
+  /* Koala (20/11/2026): only the room the screen shows above the field, keyboard and safe area
+     taken off (koala-mention-space.ts measures it); the rest scrolls inside the menu. */
+  max-height: min(
+    32rem,
+    max(0px, calc(var(--koala-mention-space, 60dvh) - env(safe-area-inset-top, 0px)))
+  );
   margin: 0;
   overflow-y: auto;
   overscroll-behavior: contain;

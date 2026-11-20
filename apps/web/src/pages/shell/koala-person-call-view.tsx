@@ -4,8 +4,16 @@ import type { PersonCall } from "@rakazo/contracts";
 import type { ComposerMention } from "@rakazo/core";
 import type { Query } from "@tanstack/react-query";
 import type { ComponentProps } from "react";
-import { Children, Fragment, isValidElement, useEffect, useRef, useSyncExternalStore } from "react";
+import {
+  Children,
+  Fragment,
+  isValidElement,
+  useLayoutEffect,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 import { queryClient } from "../../lib/query/query";
+import { revealMentionOption, useKoalaMentionSpace } from "./koala-mention-space";
 
 export function PersonCallText({
   text,
@@ -192,15 +200,19 @@ export function PersonMentionList({
   const list = useRef<HTMLDivElement>(null);
   const failed = useComposerPeopleFailed() && !hasPeople;
   const sectioned = hasPeople || failed;
-  useEffect(() => {
-    if (sectioned)
-      list.current
-        ?.querySelectorAll<HTMLElement>('[role="option"]')
-        [activeIndex]?.scrollIntoView?.({ block: "nearest" });
-  }, [activeIndex, sectioned]);
+  // Koala (20/11/2026): the menu keeps to the room the screen shows above the field, and the
+  // chosen row stays in sight inside it, with or without people (koala-mention-space.ts).
+  const space = useKoalaMentionSpace(list);
+  const style = space.style ? { ...props.style, ...space.style } : props.style;
+  const rowsKey = Children.toArray(children)
+    .map((child) => (isValidElement(child) ? child.key : ""))
+    .join("\n");
+  useLayoutEffect(() => {
+    if (list.current) revealMentionOption(list.current, activeIndex);
+  }, [activeIndex, rowsKey, sectioned, space.space]);
   if (!sectioned)
     return (
-      <div {...props} ref={list}>
+      <div {...props} style={style} ref={list}>
         {children}
       </div>
     );
@@ -220,7 +232,7 @@ export function PersonMentionList({
     );
   });
   return (
-    <div {...props} ref={list}>
+    <div {...props} style={style} ref={list}>
       <div
         data-person-mention-list
         className="max-h-[min(60dvh,32rem)] overflow-y-auto overscroll-contain"
