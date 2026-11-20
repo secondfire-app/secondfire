@@ -14,7 +14,7 @@ vi.mock("@rakazo/db", async (original) => ({
 const { KoalaJohnnyChatWaitError, KoalaJohnnyLimitError, KoalaJohnnyLoopError } = await import(
   "@rakazo/db"
 );
-const { koalaJohnnyCallDefinition, koalaJohnnyCallTools } = await import(
+const { koalaJohnnyCallDefinition, koalaJohnnyCallRefusal, koalaJohnnyCallTools } = await import(
   "./koala-johnny-call-tool.js"
 );
 const { KOALA_JOHNNY_INSTRUCTION } = await import("./koala-johnny-call.prompt.js");
@@ -90,6 +90,18 @@ describe("call_johnny", () => {
         turnError: "Errore inventato",
       }),
     );
+  });
+
+  it("refuses before any approval in a turn that answers Johnny, and only there", async () => {
+    const { ctx } = fakeTurn();
+    expect(await koalaJohnnyCallRefusal(ctx as never, "call_johnny")).toBeNull();
+    db.koalaJohnnyWrote.mockResolvedValue(true);
+    expect(await koalaJohnnyCallRefusal(ctx as never, "call_johnny")).toEqual({
+      error: expect.stringMatching(/messaggio di Johnny/),
+    });
+    expect(await koalaJohnnyCallRefusal(ctx as never, "shell")).toBeNull();
+    const { ctx: noSource } = fakeTurn({ sourceMessageId: null });
+    expect(await koalaJohnnyCallRefusal(noSource as never, "call_johnny")).toBeNull();
   });
 
   it("never calls Johnny in answer to a message of Johnny", async () => {
