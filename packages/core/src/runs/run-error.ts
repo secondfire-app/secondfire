@@ -9,6 +9,7 @@ import {
   UNAVAILABLE_SUBSCRIPTION_MESSAGE,
 } from "@rakazo/contracts";
 import { withBrandName } from "@rakazo/contracts/brand";
+import { isKoalaNoComputerRunError, KOALA_NO_COMPUTER_RUN_ERROR } from "./koala-no-computer.js";
 import { stuckWorkStatusMessages } from "./stuck-work.js";
 
 export {
@@ -274,6 +275,11 @@ export function normalizeRunError(
       recovery: "model",
       kind: "model",
     };
+  }
+  // Koala fork: no computer in this installation is not the model provider's error. The setting
+  // to change stays in the details, for the administrator.
+  if (isKoalaNoComputerRunError(trimmed)) {
+    return { summary: translate(KOALA_NO_COMPUTER_RUN_ERROR), details };
   }
   // "429: {...}", "429 {...}", or the model runtime's "<provider> API error (429): {...}".
   const prefix = trimmed.match(

@@ -13514,6 +13514,11 @@ msgstr "El proveedor de modelos devolvió un error."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
+msgid "This agent has no computer turned on in this installation. Ask for something that does not need a computer, or ask the administrator to turn computers on."
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-error.ts
 msgid "The model returned an unusable response. Try again."
 msgstr "El modelo devolvió una respuesta inutilizable. Inténtalo de nuevo."
 

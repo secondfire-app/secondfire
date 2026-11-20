@@ -32,6 +32,14 @@ import {
   koalaRunConnectorAllowed,
   koalaRunDisabledTools,
 } from "../../koala-access-execution.js";
+import {
+  isKoalaNoComputerError,
+  KOALA_NO_COMPUTER_INSTRUCTION,
+  KoalaNoComputerError,
+  koalaBotHasNoComputer,
+  koalaNoComputerDisabledTools,
+  koalaNoComputerToolError,
+} from "../../koala-no-computer.js";
 import { koalaUseFileInstructions } from "../../koala-use-files.js";
 import { approvedModelCreditOffering } from "../../model-credits/offerings.js";
 import { koalaModelFailureMessage } from "../../model-provider-policy.js";
@@ -275,8 +283,13 @@ export async function prepareRunComputer(
   };
   // Files from earlier messages that history tools surfaced this run.
   const earlierFiles = createEarlierFileQueue();
+  const computerKind =
+    (await deps.sandbox.provisionKind?.(storedComputer.homeKey)) ?? storedComputer.kind;
+  const koalaNoComputer = koalaBotHasNoComputer(deps.sandbox, computerKind);
   const runComputer = lazyRunComputer(
     async () => {
+      // Koala fork: nothing to start, so no lease is taken; the tool that asked gets the error.
+      if (koalaNoComputer) throw new KoalaNoComputerError();
       if (!hold.computerLease) {
         hold.computerLease = await waitForRunComputerLease(
           deps.prisma,
@@ -292,7 +305,11 @@ export async function prepareRunComputer(
         context.screenLeaseId = screenLeaseIdForRun(hold.computerLease, runId, hold.fence);
       }
       getLogger().info("computer.requested");
-      const computer = await provisionComputer(deps, storedComputer.id, context, "bot");
+      const computer = await provisionComputer(deps, storedComputer.id, context, "bot").catch(
+        (error: unknown) => {
+          throw koalaNoComputerToolError(error);
+        },
+      );
       earlierFiles.computerStarted();
       computerUse.screenRelease = { computer, context, keepWarm: false };
       recordComputerDisk(deps, storedComputer.id, computer, context);
@@ -308,9 +325,8 @@ export async function prepareRunComputer(
       return computer;
     },
     () => runAbortController?.abort(),
+    isKoalaNoComputerError,
   );
-  const computerKind =
-    (await deps.sandbox.provisionKind?.(storedComputer.homeKey)) ?? storedComputer.kind;
   const workspaceCheckpoint = createRunWorkspaceCheckpoint(
     async () => {
       if (!runComputer.ready) return;
@@ -411,6 +427,7 @@ export async function prepareRunComputer(
     earlierFiles,
     runComputer,
     computerKind,
+    koalaNoComputer,
     workspaceCheckpoint,
     pendingTurnFiles,
     getRunComputer,
@@ -449,7 +466,7 @@ export async function resolveRunCapabilities(
   const { people } = parts.thread;
   const { credential, resolved, runModelId, runModelProvider, scripted, thinkingLevel } =
     parts.model;
-  const { graphical, modelSeesImages } = parts.computer;
+  const { graphical, koalaNoComputer, modelSeesImages } = parts.computer;
   const groupContext = conversationThread.groupId
     ? await loadGroupContext(
         deps.prisma,
@@ -569,6 +586,7 @@ export async function resolveRunCapabilities(
     ...(await koalaRunDisabledTools(deps.prisma, run, koalaAccess)),
     ...(bot.disabledBuiltinTools ?? []),
     ...(deps.installationDisabledBuiltinTools ?? []),
+    ...koalaNoComputerDisabledTools(koalaNoComputer),
   ]);
   const replyMode = runReplyMode(run.trigger, bot.replyMode, disabledBuiltinTools);
   const emailName = deps.inboundEmailDomain
@@ -883,9 +901,18 @@ export async function loadComputerInstructions(
   const { heldForTakeover } = hold.takeover;
   const { bot } = parts.records;
   const { context } = parts.connected;
-  const { computerKind, computerMode, graphical, runComputer, storedComputer } = parts.computer;
+  const { computerKind, computerMode, graphical, koalaNoComputer, runComputer, storedComputer } =
+    parts.computer;
   const { disabledBuiltinTools, graphicalToolsAllowed } = parts.capabilities;
   const { tools } = parts.tools;
+  // Koala fork: no computer, so no computer or workspace guidance, only what to do without one.
+  if (koalaNoComputer) {
+    return {
+      hostEnvironment: undefined,
+      computerInstruction: KOALA_NO_COMPUTER_INSTRUCTION,
+      workspaceInstruction: "",
+    };
+  }
   const baseComputerInstruction = persistentComputerInstruction({
     heldForTakeover,
     graphicalToolsAllowed,
