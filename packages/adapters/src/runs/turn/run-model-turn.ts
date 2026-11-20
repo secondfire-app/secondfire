@@ -184,6 +184,8 @@ function modelTurnRequest(
     threadId: thread.id,
     runId,
     usageOperationKind: run.trigger === BACKGROUND_HELPER_TRIGGER ? "subagent" : "answer",
+    // Koala fork, Johnny: Koala Gateway records a turn Johnny's message woke as such.
+    ...(turn.model.koalaAnswerPurpose ? { koalaAnswerPurpose: turn.model.koalaAnswerPurpose } : {}),
     gatewayRequestedModel:
       turn.model.requestedProvider && turn.model.requestedModelId
         ? { provider: turn.model.requestedProvider, id: turn.model.requestedModelId }

@@ -36,6 +36,7 @@ function fakeDeps(sent: Array<{ id: string; runId: string | null }>) {
     deps: {
       prisma: {
         message: { findFirst },
+        bot: { findMany: vi.fn(async () => [{ id: "bot-1", userId: "user-owner" }]) },
         $transaction: async (work: (tx: unknown) => Promise<unknown>) => work({}),
       },
       events: { notify: vi.fn(async () => undefined) },
@@ -82,6 +83,25 @@ describe("koalaJohnnyWrite", () => {
       messageId: "message-2",
       woke: true,
     });
+  });
+
+  it("wakes the agent on its owner's models when Johnny's account has none", async () => {
+    mocks.modelSetup.mockImplementation(async (_deps: unknown, who: { userId: string }) => ({
+      needsModel: who.userId !== "user-owner",
+    }));
+    mocks.botsRunOwnModels.mockResolvedValue(false);
+    const { deps, findFirst } = fakeDeps([]);
+    findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: "message-3", runId: "run-3" });
+    expect(await koalaJohnnyWrite(deps, actor, target, "Ciao.", "nonce-owner")).toEqual({
+      messageId: "message-3",
+      woke: true,
+    });
+    expect(mocks.modelSetup).toHaveBeenLastCalledWith(
+      deps,
+      expect.objectContaining({ spaceId: "space-1", userId: "user-owner" }),
+    );
   });
 
   it("stays in the chat without waking anyone when no turn can start", async () => {

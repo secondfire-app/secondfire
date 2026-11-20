@@ -6,6 +6,7 @@ import {
   isUniqueViolation,
   koalaJohnnyPostQuietMessage,
   koalaRequireWritableThread,
+  runAsTenant,
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
 import type { RouterDeps } from "./router.js";
@@ -67,11 +68,40 @@ export function koalaJohnnyCaseTarget(
   throw new IsolationError();
 }
 
+/**
+ * Johnny has no model of his own (decision of the owner): a turn his message wakes runs on the
+ * models of each agent's owner. Whether every agent's owner can start one, read as that owner.
+ */
+export async function koalaJohnnyOwnersCanRun(
+  deps: RouterDeps,
+  actor: Actor,
+  botIds: readonly string[],
+): Promise<boolean> {
+  if (!botIds.length) return false;
+  const bots = await deps.prisma.bot.findMany({
+    where: { id: { in: [...botIds] }, spaceId: actor.spaceId },
+    select: { id: true, userId: true },
+  });
+  if (bots.length !== new Set(botIds).size) return false;
+  for (const bot of bots) {
+    const owner = { ...actor, userId: bot.userId };
+    const runs = await runAsTenant(owner, async () => {
+      const setup = await modelSetup(deps, owner);
+      return !setup.needsModel || botsRunOwnModels(deps, owner, [bot.id]);
+    });
+    if (!runs) return false;
+  }
+  return true;
+}
+
 async function canStartTurn(deps: RouterDeps, actor: Actor, target: ThreadTarget, text: string) {
   const setup = await modelSetup(deps, actor);
   if (!setup.needsModel) return true;
   const botIds = sendTargetBotIds(target, { text });
-  return botIds.length > 0 && botsRunOwnModels(deps, actor, botIds);
+  if (!botIds.length) return false;
+  return (
+    (await botsRunOwnModels(deps, actor, botIds)) || koalaJohnnyOwnersCanRun(deps, actor, botIds)
+  );
 }
 
 function isModelRequired(error: unknown) {

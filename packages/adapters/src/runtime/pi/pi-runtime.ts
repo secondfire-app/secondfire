@@ -32,6 +32,7 @@ import {
   uncertainEffectResult,
 } from "../../approvals/approval-effect.js";
 import { deliverFinishedShells } from "../../computers/sandbox/shell-command-stream.js";
+import { koalaGatewayCallPurpose } from "../../koala-gateway-purpose.js";
 import type { KoalaModelGateway } from "../../koala-model-gateway.js";
 import { withAutomatedLabels } from "../../messaging/automated-messages.js";
 import { withCloudflareAuth } from "../../models/endpoints/cloudflare-ai-gateway.js";
@@ -504,11 +505,8 @@ export class PiAgentRuntime implements AgentRuntime {
                       gatewayScope: {
                         gateway: this.gateway,
                         actor: context,
-                        purpose:
-                          request.gatewayPurpose ??
-                          (hasCurrentImages
-                            ? "lettura immagini"
-                            : (request.usageOperationKind ?? "answer")),
+                        // Koala fork, Johnny: a turn Johnny's message woke says so.
+                        purpose: koalaGatewayCallPurpose(request, hasCurrentImages),
                         method: target.config.oauth ? "oauth" : "api-key",
                         requestedProvider:
                           request.gatewayRequestedModel?.provider ?? request.model.provider,
