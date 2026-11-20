@@ -16649,8 +16649,8 @@ msgstr "{who} ha risposto a {0}"
 
 #. placeholder {0}: item.label
 #: apps/web/src/pages/practice-chat/practice-chat-panels.tsx:
-msgid "{who} asked: {0}"
-msgstr "{who} ha chiesto: {0}"
+msgid "{who} opened the request: {0}"
+msgstr "{who} ha aperto la richiesta: {0}"
 
 #. placeholder {0}: item.label
 #: apps/web/src/pages/practice-chat/practice-chat-panels.tsx:

@@ -16649,7 +16649,7 @@ msgstr ""
 
 #. placeholder {0}: item.label
 #: apps/web/src/pages/practice-chat/practice-chat-panels.tsx:
-msgid "{who} asked: {0}"
+msgid "{who} opened the request: {0}"
 msgstr ""
 
 #. placeholder {0}: item.label

@@ -208,7 +208,7 @@ function useActivityLine() {
       case "document":
         return t`${who} shared «${item.label}»`;
       case "request.opened":
-        return t`${who} asked: ${item.label}`;
+        return t`${who} opened the request: ${item.label}`;
       case "request.open":
         return t`${who} reopened: ${item.label}`;
       case "request.waiting":
