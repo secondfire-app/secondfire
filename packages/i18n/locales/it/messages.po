@@ -13514,6 +13514,11 @@ msgstr "Il fornitore del modello ha restituito un errore."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts:
+msgid "This agent has no computer turned on in this installation. Ask for something that does not need a computer, or ask the administrator to turn computers on."
+msgstr "Questo agente non ha un computer acceso in questa installazione. Chiedi un lavoro che non richiede un computer, oppure chiedi all'amministratore di accendere i computer."
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/run-error.ts:
 msgid "The model returned an unusable response. Try again."
 msgstr "Il modello ha restituito una risposta inutilizzabile. Riprova."
 

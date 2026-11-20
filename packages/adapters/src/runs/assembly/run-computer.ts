@@ -5,8 +5,14 @@ import type { ComputerRef } from "@rakazo/adapter-kit";
  *
  * Remote computers bill while they run, so a run that never touches its computer must not
  * create or resume one. A failed start is kept: every later use rethrows it as a setup failure.
+ * Koala fork: a failure `keepsRunGoing` accepts (no computer in this installation) is only the
+ * calling tool's error, so later uses rethrow it but the run is neither stopped nor failed.
  */
-export function lazyRunComputer(start: () => Promise<ComputerRef>, onFailure?: () => void) {
+export function lazyRunComputer(
+  start: () => Promise<ComputerRef>,
+  onFailure?: () => void,
+  keepsRunGoing?: (error: unknown) => boolean,
+) {
   let started: Promise<ComputerRef> | undefined;
   let ready: ComputerRef | undefined;
   let failed = false;
@@ -19,6 +25,7 @@ export function lazyRunComputer(start: () => Promise<ComputerRef>, onFailure?: (
           return computer;
         },
         (error: unknown) => {
+          if (keepsRunGoing?.(error)) throw error;
           failed = true;
           failure = error;
           onFailure?.();
