@@ -5,16 +5,7 @@ import { MEMORY_SHEET_MAX_BYTES } from "@rakazo/contracts";
 import { memoryWikiLinksAsMarkdown, resolveMemoryLink } from "@rakazo/core";
 import { LogoAvatar } from "@rakazo/ui-web";
 import { useIsMobile } from "@rakazo/ui-web/hooks/use-mobile";
-import {
-  ArrowLeft,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Pencil,
-  Plus,
-  Search,
-  X,
-} from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Pencil, Plus, Search, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useKoalaAccessMemoryRefresh } from "../../components/koala-access-live";
 import { KoalaUseOrigin } from "../../components/koala-use-origin";
@@ -310,11 +301,15 @@ export function MemoryPage({
             type="button"
             className="memory-back"
             data-koala-touch
+            data-koala-glass="round"
             disabled={Boolean(draft)}
             onClick={() => setSelected(null, "back")}
           >
-            <ArrowLeft size={18} />
-            <Trans>Sheets</Trans>
+            {/* Koala: the round «<» key of the other pages' heads; the name stays for screen readers. */}
+            <ChevronLeft size={20} />
+            <span className="sr-only">
+              <Trans>Sheets</Trans>
+            </span>
           </button>
         ) : (
           <button

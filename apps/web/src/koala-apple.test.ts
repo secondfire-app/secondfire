@@ -1327,5 +1327,10 @@ describe("koala-apple.css, Leonardo's comparison of the second look", () => {
     expect(look).toMatch(
       /\[data-koala-memory\] \[data-koala-memory-head\] > \[data-koala-glass="round"\] > svg \{[^}]*width: 21px;[^}]*height: 21px;[^}]*stroke-width: 2;/,
     );
+    // The open sheet's head: the same 14 from the top, no line under it. Heavier than
+    // memory.css's `.memory-page.has-sheet:not(.showing-map) .memory-header`.
+    expect(look).toMatch(
+      /section\.memory-page\.has-sheet\[data-koala-memory="sheet"\] > \[data-koala-memory-head\] \{[^}]*height: 68px;[^}]*padding: 14px 16px 10px;[^}]*border-bottom: 0;/,
+    );
   });
 });

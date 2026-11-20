@@ -144,6 +144,14 @@ it("opens the sheet named in the address, and closes it without leaving Memory",
   expect(openSheet(container)).toBe(false);
 });
 
+it("on a phone draws the open sheet's way back as the round «<» key of the other pages", async () => {
+  const container = await open(["/app/memory?sheet=legale%2Fsecondo.md"]);
+  const back = container.querySelector<HTMLButtonElement>(".memory-back");
+  expect(back?.dataset.koalaGlass).toBe("round");
+  // The name stays for screen readers; the key shows the arrow alone.
+  expect(back?.querySelector(".sr-only")?.textContent).toBe("Sheets");
+});
+
 const READ_ERRORS = ["Memory not found.", "Could not load or save the sheet. Try again."];
 const noReadError = (container: HTMLElement) => {
   for (const message of READ_ERRORS) expect(container.textContent).not.toContain(message);
