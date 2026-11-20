@@ -6,7 +6,7 @@ tags:
 ---
 # Prova a due utenti con agenti condivisi e memoria
 
-Richiesta dell'owner del 14/11/2026, con le sue parole nel [diario](../log.md): lui e il socio in una chat condivisa che resta salvata, più agenti ognuno con identità e addestramento propri, ognuno con il proprio abbonamento, memoria degli agenti con OpenKnowledge. Stato di oggi: [Stato](../STATO.md).
+Richiesta dell'owner del 14/11/2026, con le sue parole nel [diario](../log.md): lui e il socio in una chat condivisa che resta salvata, più agenti ognuno con identità e addestramento propri, ognuno con il proprio abbonamento, memoria degli agenti con OpenKnowledge. Stato di oggi: [Stato](2026-11-20-stato-fino-al-20-11.md).
 
 ## Che cosa c'era già nel prodotto
 

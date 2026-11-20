@@ -18,9 +18,9 @@ Il nucleo vive nel repository [koala-manager/koala-gateway](https://github.com/k
 
 ## Stato attuale
 
-Dal 13 novembre 2026 il prodotto si costruisce adattando una copia di Rakazo (Apache-2.0). Il codice vive nel ramo `matteoeusebi/koala-manager-fork` del repository `koala-manager/koala-manager`; il ramo `main` contiene impianto, wiki, design e piano. Dove siamo oggi: [Stato](./STATO.md). Che cosa abbiamo imparato: [Lezioni](./lezioni.md). Che cosa è stato deciso e chiuso: [Diario](./log.md). Lavoro in corso: [Koala sul fork di Rakazo](./compiti/2026-11-13-koala-sul-fork.md).
+Dal 13 novembre 2026 il prodotto si costruisce adattando una copia di Rakazo (Apache-2.0). Il codice vive nel ramo `matteoeusebi/koala-manager-fork` del repository `koala-manager/koala-manager`; il ramo `main` contiene impianto, wiki, design e piano. Dove siamo oggi: [Stato](./STATO.md) (storia fino al 20/11 in [archivio](compiti/2026-11-20-stato-fino-al-20-11.md)). Che cosa abbiamo imparato: [Lezioni](./lezioni.md). Che cosa è stato deciso e chiuso: [Diario](./log.md). Lavoro in corso: [Koala sul fork di Rakazo](./compiti/2026-11-13-koala-sul-fork.md).
 
-Come si avvia e come si prova: dal ramo del fork, con Node 24 e `corepack pnpm`; i comandi esatti sono in [Stato](./STATO.md), sezione «Come si accende il prodotto in locale». Prove: `corepack pnpm check --concurrency=2`, `corepack pnpm lint` e la serie Vitest scritta nei rapporti in `docs/koala/` del ramo.
+Come si avvia e come si prova: dal ramo del fork, con Node 24 e `corepack pnpm`; i comandi esatti sono in [Stato](compiti/2026-11-20-stato-fino-al-20-11.md), sezione «Come si accende il prodotto in locale». Prove: `corepack pnpm check --concurrency=2`, `corepack pnpm lint` e la serie Vitest scritta nei rapporti in `docs/koala/` del ramo.
 
 Storia: al 2026-11-05 l'impianto del repository è su `main` (PR #1, merge `78d7c4948293700389e052d7130c55a3eb29f129`). L'esplorazione grafica del 4 novembre è archiviata in `designs/`: 57 file, 7 sorgenti FigCraft, nessun PNG. Dettagli nella [scheda dell'impianto](compiti/2026-11-05-impianto.md). Il 12 e 13 novembre un primo tentativo su una base propria è arrivato a quattro passi ed è stato fermato: resta nel ramo `matteoeusebi/koala-manager-fase0-fondamenta`.
 
