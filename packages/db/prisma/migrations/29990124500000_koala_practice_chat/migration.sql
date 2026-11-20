@@ -1,7 +1,8 @@
 -- Koala fork, chat di pratica (20/11/2026), blocco A: the dedicated chat of a practice between
 -- the company and the consultant invited to that practice. Additive: new functions, tables and
--- policies. Three new permissive INSERT policies on the sources of a practice let an invited
--- consultant bring a document into the chat, only as external content. No row is changed.
+-- policies. New permissive INSERT policies on the sources of a practice (and their blind search
+-- words) let an invited consultant bring a document into the chat, only as external content.
+-- No row is changed.
 BEGIN;
 
 -- Who sees the chat of a practice: the owner and administrators of the company, the company
@@ -214,6 +215,16 @@ CREATE POLICY koala_practice_chat_upload ON koala_source_passages FOR INSERT WIT
   koala_practice_chat_consultant_upload("practiceId")
   AND "versionId" IN (SELECT v.id FROM koala_source_versions v
     WHERE v."practiceId" = koala_source_passages."practiceId" AND v.origin = 'external'
+      AND v."broughtByUserId" = NULLIF(current_setting('app.user_id', true), '')));
+
+-- With content encryption on, a passage brings its blind search words
+-- (koala_memory_search_terms): for the consultant's own external passages only.
+DROP POLICY IF EXISTS koala_practice_chat_upload ON koala_memory_search_terms;
+CREATE POLICY koala_practice_chat_upload ON koala_memory_search_terms FOR INSERT WITH CHECK (
+  kind = 'passage' AND koala_practice_chat_consultant_upload("practiceId")
+  AND "itemId" IN (SELECT p.id FROM koala_source_passages p
+    JOIN koala_source_versions v ON v.id = p."versionId"
+    WHERE p."practiceId" = koala_memory_search_terms."practiceId" AND v.origin = 'external'
       AND v."broughtByUserId" = NULLIF(current_setting('app.user_id', true), '')));
 
 REVOKE ALL ON FUNCTION koala_practice_chat_visible() FROM PUBLIC;
