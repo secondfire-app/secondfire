@@ -1300,4 +1300,32 @@ describe("koala-apple.css, Leonardo's comparison of the second look", () => {
     );
     expect(look).toMatch(/\[data-koala-new-agent\] \{[^}]*max-height: calc\(100dvh - 52px\);/);
   });
+
+  it("keeps every `translate` the build's minifier would drop", () => {
+    // Lightning CSS (the build) removes a `translate` that a later `transform` of the same rule
+    // follows: on the server the Memory selector lost its -50% and covered «+» (20/11/2026).
+    const translateThenTransform = /(?:^|[;\s])translate\s*:[^;]*;[\s\S]*(?:^|[;\s])transform\s*:/;
+    const rules = look.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]*)\{([^{}]*)\}/g);
+    const dropped = [...rules]
+      .filter(([, , body = ""]) => translateThenTransform.test(body))
+      .map(([, selector = ""]) => selector.trim());
+    expect(dropped).toEqual([]);
+  });
+
+  it("draws Memory's head on a phone like the other pages: round keys and the centred capsule", () => {
+    expect(look).toMatch(
+      /\[data-koala-memory\] \[data-koala-memory-tabs\] \{[^}]*inset: 14px auto auto 50%;[^}]*transform: translateX\(-50%\);/,
+    );
+    expect(look).toMatch(
+      /\[data-koala-memory="map"\] \[data-koala-memory-head\] \{[^}]*height: 68px;[^}]*padding: 14px 16px 10px;/,
+    );
+    // The key's icon in the middle, 21 with a 2 stroke like every round glass key; the first
+    // look's 20 and 1.6 (koala-theme.css) and the original's flex row stay for a wide screen.
+    expect(look).toMatch(
+      /\[data-koala-memory\] \[data-koala-memory-head\] > \[data-koala-glass="round"\] \{[^}]*display: grid;[^}]*place-items: center;[^}]*padding: 0;/,
+    );
+    expect(look).toMatch(
+      /\[data-koala-memory\] \[data-koala-memory-head\] > \[data-koala-glass="round"\] > svg \{[^}]*width: 21px;[^}]*height: 21px;[^}]*stroke-width: 2;/,
+    );
+  });
 });
