@@ -25,6 +25,23 @@ export function threadColumnPadding(
   };
 }
 
+/**
+ * Koala (20/11/2026): where the composer dock floats. It may grow up to the whole screen, its
+ * «@» and «/» lists scrolling inside, but never into the top safe area (clock, notch, island):
+ * there the first names of the list could not be seen nor reached. The padding is part of the
+ * height the dock may take (React Native counts it inside `maxHeight`).
+ */
+export function threadComposerDockFrame(topInset: number) {
+  return {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    maxHeight: "100%",
+    paddingTop: Math.max(0, topInset),
+  } as const;
+}
+
 // The pill bottoms sit 10pt above the native header bottom; content rests 14pt below them.
 export const THREAD_HEADER_PILL_BOTTOM_INSET = 10;
 const THREAD_HEADER_CONTENT_GAP = 14;

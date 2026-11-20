@@ -6,6 +6,7 @@ import {
   SandboxRateLimitError,
   TransientModelError,
 } from "@rakazo/adapter-kit";
+import { koalaModelDenialText } from "@rakazo/contracts";
 import {
   BACKGROUND_HELPER_TRIGGER,
   containsSecret,
@@ -135,8 +136,12 @@ export async function failRun(
       : [];
   // Koala fork, livelli: a call refused for its level says so in the chat, in plain words.
   const levelRefusal = koalaLevelDenialChatText(message);
+  // Koala fork: a model Koala Gateway refused is named in the chat, with why and what instead.
+  const modelRefusal = koalaModelDenialText(message);
   if (levelRefusal) {
     partialReply.push({ kind: "text", text: levelRefusal });
+  } else if (modelRefusal) {
+    partialReply.push({ kind: "text", text: `Messaggio non inviato. ${modelRefusal}` });
   } else if (
     error instanceof ModelAccountError ||
     error instanceof ModelOutputError ||

@@ -53,7 +53,13 @@ export async function koalaAnswerPendingApproval(
   if (pending.status === "expired" || (pending.status === "waiting" && pending.expired))
     return { ok: false, reason: "expired" };
   if (pending.status !== "waiting") return { ok: false, reason: "answered" };
-  const answered = await runAsTenant({ spaceId: pending.spaceId, userId: input.userId }, () =>
+  // Koala fork, Johnny: the agent's owner answers a turn of Johnny where that turn's chat is, as
+  // its person sees it; the database still checks the owner may answer (thread-ask.ts).
+  const readAs =
+    pending.runUserId && pending.askedUserId !== pending.runUserId
+      ? pending.runUserId
+      : input.userId;
+  const answered = await runAsTenant({ spaceId: pending.spaceId, userId: readAs }, () =>
     deps.events.answerRunInput({
       spaceId: pending.spaceId,
       threadId: pending.threadId,

@@ -61,6 +61,7 @@ import { koalaChatsRoutes } from "./routes/koala-chats.js";
 import { koalaChecksRoutes } from "./routes/koala-checks.js";
 import { koalaCollaborationRoutes } from "./routes/koala-collaboration.js";
 import { dataLevelRoutes } from "./routes/koala-data-levels.js";
+import { koalaJohnnyRoutes } from "./routes/koala-johnny.js";
 import { memoryKeeperRoutes } from "./routes/koala-memory-keeper.js";
 import { memoryReceiptsRoutes } from "./routes/koala-memory-receipts.js";
 import { personCallsRoutes } from "./routes/koala-person-calls.js";
@@ -168,6 +169,8 @@ export interface RouterDeps {
    * connections only; null when they have none. Absent leaves the agent of the chat silent.
    */
   practiceChatModel?: import("./koala-practice-chat-model.js").KoalaPracticeChatModelResolver;
+  /** Koala fork, Johnny: cases passed to the direction, as they happen. */
+  koalaJohnnyEvents?: import("@rakazo/db").KoalaJohnnyEvents;
   env: {
     deploymentVoice?: NonNullable<VoiceDeps["env"]>["deploymentVoice"];
     /** Domain of bots' email addresses; unset when this server receives no email. */
@@ -224,6 +227,7 @@ export function createRouter(deps: RouterDeps) {
     ...koalaAccessRoutes(ctx),
     ...koalaChatsRoutes(ctx),
     ...koalaChecksRoutes(ctx),
+    ...koalaJohnnyRoutes(ctx),
     ...botsRoutes(ctx),
     ...threadsRoutes(ctx),
     ...computerRoutes(ctx),

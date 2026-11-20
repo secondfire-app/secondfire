@@ -33,6 +33,13 @@ import {
   koalaRunDisabledTools,
 } from "../../koala-access-execution.js";
 import {
+  asModelOwner,
+  KOALA_JOHNNY_ANSWER_PURPOSE,
+  koalaJohnnyModelOwner,
+  koalaJohnnyOwnerModelRecords,
+} from "../../koala-johnny-model.js";
+import { koalaJohnnyToolsAllowed } from "../../koala-johnny-tools.js";
+import {
   isKoalaNoComputerError,
   KOALA_NO_COMPUTER_INSTRUCTION,
   KoalaNoComputerError,
@@ -131,7 +138,16 @@ export async function startTurnModel(
 ) {
   const { deps, run, runId, workerId, fence, attempt, secrets: runSecrets } = hold;
   const { pinnedComputerFailure, pinnedComputerModels } = parts.saved;
-  const { bot, main, modelChoice, overrideCredential, settings } = parts.records;
+  const { bot, settings } = parts.records;
+  // Koala fork, Johnny: a turn Johnny's message woke runs on the agent owner's models.
+  const modelOwner = pinnedComputerModels
+    ? null
+    : await koalaJohnnyModelOwner(deps, run, bot).catch(() => null);
+  const ownerModels = modelOwner
+    ? await koalaJohnnyOwnerModelRecords(deps, run, modelOwner, bot, parts.records.thread.groupId)
+    : undefined;
+  const { main, modelChoice, overrideCredential } = ownerModels ?? parts.records;
+  const modelRun = ownerModels?.modelRun ?? run;
   const runDeployment = deps.deploymentModelConfigured ? resolveDeploymentModel() : null;
   const runtimeFallback = runtimeFallbackModel(deps.runtime);
   const pinError =
@@ -202,25 +218,27 @@ export async function startTurnModel(
   const registerRunSecrets = (values: string[]) => runSecrets.push(...values);
   const backups = runModelBackups(
     deps,
-    run,
+    { ...modelRun, id: run.id, modelPinned: run.modelPinned },
     { settings, deployment: runDeployment },
     scripted,
     registerRunSecrets,
   );
-  const started = await startRunModel(
-    deps,
-    run,
-    {
-      provider: selectedProvider,
-      id: selectedModelId,
-      credential: selected.credential,
-      connectionId: modelChoice.credentialId ?? selected.connectionId,
-      unavailableReason: modelChoice.unavailableReason,
-      thinkingLevel: selected.thinkingLevel,
-    },
-    pinnedComputerModels?.main,
-    backups,
-    registerRunSecrets,
+  const started = await asModelOwner(run, modelOwner, () =>
+    startRunModel(
+      deps,
+      modelRun,
+      {
+        provider: selectedProvider,
+        id: selectedModelId,
+        credential: selected.credential,
+        connectionId: modelChoice.credentialId ?? selected.connectionId,
+        unavailableReason: modelChoice.unavailableReason,
+        thinkingLevel: selected.thinkingLevel,
+      },
+      pinnedComputerModels?.main,
+      backups,
+      registerRunSecrets,
+    ),
   );
   if (started.failure) {
     await failRunBeforeModel(started.failure.message, started.failure.accountFailure);
@@ -252,6 +270,7 @@ export async function startTurnModel(
     credential,
     thinkingLevel,
     resolved,
+    ...(modelOwner ? { koalaAnswerPurpose: KOALA_JOHNNY_ANSWER_PURPOSE } : {}),
   };
 }
 
@@ -752,6 +771,7 @@ export async function selectRunTools(
   const builtins = [
     ...selectBuiltinToolsForRun({
       koalaUseSharedCompany: Boolean(await koalaUseCommonLabel(deps.prisma, run)),
+      koalaJohnny: await koalaJohnnyToolsAllowed(deps.prisma, run, bot.id),
       ticketBoardEnabled,
       // A call rings the bot's own person in its own app chat, and only once they set up a voice
       // provider; other members of a shared Space reach it by message for now.
@@ -878,6 +898,13 @@ export async function selectRunTools(
     trustLoaders,
     searchResultUrls,
     initiallyTainted,
+    // Koala fork, Johnny: a file uploaded with this turn's message is outside content of the turn,
+    // and so is whatever a resumed turn read before it paused (its checkpoint replays it).
+    koalaUploadsThisTurn:
+      hasUploadedAttachment(parts.turnContext.turnBlocks) ||
+      replayedUpload ||
+      Boolean(turnCheckpoint) ||
+      Boolean(checkpointLoadError),
     tools,
     taskCatalogInstruction,
     approvedEffects,

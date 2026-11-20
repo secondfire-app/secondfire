@@ -26,7 +26,9 @@ vi.mock("@lingui/core/macro", () => ({
   t: (strings: TemplateStringsArray, ...values: unknown[]) =>
     `«${strings.reduce((text, part, index) => text + part + (values[index] ?? ""), "")}»`,
 }));
-vi.mock("./PdfViewer", () => ({ PdfViewer: () => null }));
+vi.mock("./PdfViewer", () => ({
+  PdfViewer: ({ title }: { title: string }) => <div data-testid="pdf-viewer">{title}</div>,
+}));
 vi.mock("@rakazo/chat-ui/web", () => ({
   ChatMarkdown: ({ children }: { children: ReactNode }) => <p>{children}</p>,
 }));
@@ -222,9 +224,7 @@ it("translates every size unit and rolls up instead of 1,024.0 KB or 1,536.0 MB"
       </>,
     ),
   );
-  const sizes = [...container.querySelectorAll("button span:last-child")].map(
-    (el) => el.textContent,
-  );
+  const sizes = [...container.querySelectorAll("[data-file-size]")].map((el) => el.textContent);
   expect(sizes).toEqual(["«512 B»", "«1 KB»", "«1 MB»", "«1.5 GB»", "«1.5 TB»"]);
 });
 
@@ -412,3 +412,114 @@ it.each(["input", "textarea", "contenteditable"])(
     expect(event.defaultPrevented).toBe(false);
   },
 );
+
+const LONG_PDF = "relazione-trimestrale-ferramenta-lucciola-terzo-trimestre-2026.pdf";
+
+function renderFile(name: string, mimeType: string, artifactId = "file-1") {
+  return act(async () =>
+    root?.render(
+      <ArtifactFileCard
+        target={{ botId: "bot-1" }}
+        artifactId={artifactId}
+        name={name}
+        mimeType={mimeType}
+        size={48_213}
+      />,
+    ),
+  );
+}
+
+it("keeps a long name inside the column and shortens it in the middle", async () => {
+  await renderFile(LONG_PDF, "application/pdf");
+  const card = container.querySelector<HTMLButtonElement>(
+    `button[aria-label="Preview ${LONG_PDF}"]`,
+  );
+  expect(card).not.toBeNull();
+  // The card can shrink to the message column instead of growing with the name.
+  const wrapper = container.firstElementChild as HTMLElement;
+  expect(wrapper.className).toContain("min-w-0");
+  expect(wrapper.className).toContain("w-full");
+  expect(wrapper.className).not.toMatch(/min-w-\[/);
+  const name = card!.querySelector<HTMLElement>("[data-file-name]")!;
+  expect(name.title).toBe(LONG_PDF);
+  const [head, tail] = [...name.children] as HTMLElement[];
+  expect(head!.className).toContain("truncate");
+  expect(tail!.textContent).toBe("e-2026.pdf");
+  expect(tail!.className).toContain("shrink-0");
+  expect(head!.textContent! + tail!.textContent).toBe(LONG_PDF);
+});
+
+it("opens a PDF in the app preview with visible Download and Close, never an iframe", async () => {
+  mocks.fetch.mockResolvedValue(new Uint8Array([37, 80, 68, 70]));
+  await renderFile(LONG_PDF, "application/pdf");
+  await act(async () =>
+    container.querySelector<HTMLButtonElement>(`button[aria-label="Preview ${LONG_PDF}"]`)!.click(),
+  );
+  const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
+  await vi.waitFor(() => expect(dialog.querySelector('[data-testid="pdf-viewer"]')).not.toBeNull());
+  expect(dialog.querySelector("iframe")).toBeNull();
+  const download = dialog.querySelector<HTMLButtonElement>(
+    `button[aria-label="Download ${LONG_PDF}"]`,
+  )!;
+  const close = dialog.querySelector<HTMLButtonElement>('button[aria-label="Close preview"]')!;
+  expect(download.textContent).toBe("Download");
+  expect(close.textContent).toBe("Close");
+  // Full-screen on a phone, so the bar with the buttons is never under the keyboard or notch.
+  expect(dialog.className).toContain("max-sm:h-dvh");
+  await act(async () => close.click());
+  await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull());
+});
+
+it("previews an image file in the app", async () => {
+  mocks.create.mockReturnValue("blob:image-preview");
+  await renderFile("ricevuta.png", "image/png");
+  await act(async () =>
+    container
+      .querySelector<HTMLButtonElement>('button[aria-label="Preview ricevuta.png"]')!
+      .click(),
+  );
+  await vi.waitFor(() =>
+    expect(
+      document.querySelector('[role="dialog"] img[alt="ricevuta.png"]')?.getAttribute("src"),
+    ).toBe("blob:image-preview"),
+  );
+  expect(mocks.create.mock.calls[0]?.[0].type).toBe("image/png");
+});
+
+it("explains other file types and offers the download instead of a blank page", async () => {
+  await renderFile("fatture.zip", "application/zip");
+  await act(async () =>
+    container.querySelector<HTMLButtonElement>('button[aria-label="Open fatture.zip"]')!.click(),
+  );
+  const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
+  expect(dialog.textContent).toContain(
+    "Preview isn't available for this file type — download it to view it.",
+  );
+  expect(mocks.fetch).not.toHaveBeenCalled();
+  const download = [...dialog.querySelectorAll("button")].find(
+    (button) => button.textContent === "Download",
+  )!;
+  await act(async () => download.click());
+  expect(mocks.download).toHaveBeenCalledExactlyOnceWith(
+    { botId: "bot-1" },
+    "file-1",
+    "fatture.zip",
+    "application/zip",
+  );
+});
+
+it("keeps the card's own download button separate from opening the file", async () => {
+  await renderFile(LONG_PDF, "application/pdf");
+  await act(async () =>
+    container
+      .querySelector<HTMLButtonElement>(`button[aria-label="Download ${LONG_PDF}"]`)!
+      .click(),
+  );
+  expect(mocks.download).toHaveBeenCalledExactlyOnceWith(
+    { botId: "bot-1" },
+    "file-1",
+    LONG_PDF,
+    "application/pdf",
+  );
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+});

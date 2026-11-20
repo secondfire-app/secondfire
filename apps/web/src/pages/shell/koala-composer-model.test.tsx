@@ -152,6 +152,28 @@ it("offers the agent default, other models and editable effort without a lock", 
   );
   expect(h.choose).toHaveBeenCalledWith(null);
 });
+// Koala fork (20/11/2026): the agent's model Koala Gateway refuses (gpt-6.2-astra before it
+// entered the catalog) reads as unavailable, with the admitted models listed under it.
+it("marks an agent default Koala Gateway refuses as unavailable, above the admitted models", async () => {
+  const state = view();
+  state.defaultFromAgent = true;
+  state.choice = null;
+  state.defaultUnavailable = true;
+  state.defaultModel = { ...state.defaultModel!, modelId: "gpt-9-future", name: "gpt-9-future" };
+  state.effective = state.defaultModel;
+  const h = await render(state);
+  expect(koalaModelDoorForTest()?.model).toBe("gpt-9-future (unavailable)");
+  await openChoice();
+  const notice = document.querySelector("[data-koala-default-unavailable]");
+  expect(notice?.textContent).toBe("gpt-9-future is unavailable. Choose a model to continue.");
+  const defaultRow = [...document.querySelectorAll('[role="option"]')].find((row) =>
+    row.textContent?.includes("Default"),
+  );
+  expect(defaultRow?.textContent).toContain("gpt-9-future is unavailable");
+  expect(defaultRow?.textContent).not.toContain("Agent default");
+  await click(document.querySelector('[role="option"][data-model="haiku"]'));
+  expect(h.choose).toHaveBeenCalledWith(expect.objectContaining({ modelId: "haiku" }));
+});
 it("describes the account default when the agent follows settings", async () => {
   await render();
   await openChoice();

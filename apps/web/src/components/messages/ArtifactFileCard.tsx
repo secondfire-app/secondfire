@@ -13,8 +13,8 @@ import {
   DialogTitle,
   Spinner,
 } from "@rakazo/ui-web";
-import { Check, Code2, Copy, Download, FileText, Play, X } from "lucide-react";
-import type { RefObject } from "react";
+import { Check, Code2, Copy, Download, FileText, ImageIcon, Play, X } from "lucide-react";
+import type { ReactNode, RefObject } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useCopyText } from "../../lib/copy-text";
 import type { ArtifactTarget } from "../../lib/pages/artifact-open";
@@ -24,9 +24,11 @@ import {
   fetchArtifactBytes,
 } from "../../lib/pages/artifact-open";
 import { selectFilePreviewContents } from "../../lib/pages/file-preview-selection";
+import { useObjectUrl } from "../../lib/pages/use-object-url";
 import { errorText } from "../../lib/query/user-error";
 import { BuiCard } from "../ai/primitives";
 import { IconTooltip } from "../IconTooltip";
+import { FileCardName } from "./koala-file-card-name";
 import { PdfViewer } from "./PdfViewer";
 import { SandboxedHtmlViewer } from "./SandboxedHtmlViewer";
 
@@ -44,12 +46,19 @@ function isTextPreview(mimeType: string) {
 }
 
 function isPreviewable(mimeType: string) {
-  return (
-    isTextPreview(mimeType) ||
-    artifactPreviewKind(mimeType) === "pdf" ||
-    artifactPreviewKind(mimeType) === "video"
-  );
+  return artifactPreviewKind(mimeType) !== "none";
 }
+
+/**
+ * Koala: the card fills the message column up to a fixed width and never grows past it, so a long
+ * name shortens in the middle instead of pushing the card out of a right-aligned message.
+ */
+const FILE_CARD_WIDTH = "w-full min-w-0 max-w-[22rem]";
+/** Previews fill the phone screen (no keyboard or notch over the buttons) and float on wider ones. */
+const PREVIEW_DIALOG =
+  "flex h-[min(88vh,900px)] w-[min(960px,94vw)] flex-col gap-0 overflow-hidden p-0 sm:max-w-none max-sm:top-0 max-sm:left-0 max-sm:h-dvh max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:ring-0";
+/** Files without a preview: a short message with the download, in a small dialog. */
+const NO_PREVIEW_DIALOG = "flex flex-col gap-0 overflow-hidden p-0 sm:max-w-md";
 
 export function ArtifactFileCard(props: ArtifactFileCardProps) {
   const { t } = useLingui();
@@ -70,7 +79,7 @@ export function ArtifactFileCard(props: ArtifactFileCardProps) {
 
   if (isAttachmentAudioMimeType(props.mimeType)) {
     return (
-      <BuiCard className="min-w-[280px] p-4 text-foreground">
+      <BuiCard className={`${FILE_CARD_WIDTH} p-4 text-foreground`}>
         <AudioArtifactPreview
           key={JSON.stringify([props.target, props.artifactId, props.mimeType])}
           {...props}
@@ -81,46 +90,30 @@ export function ArtifactFileCard(props: ArtifactFileCardProps) {
     );
   }
 
-  if (!previewable) {
-    return (
-      <div>
-        <button
-          type="button"
-          onClick={() => void startDownload()}
-          className="rounded-2xl bg-card px-4 py-3 text-left text-body text-foreground hover:bg-accent"
-        >
-          <div className="font-medium">{props.name}</div>
-          <div className="mt-1 flex gap-2 text-muted-foreground">
-            <span>{props.mimeType}</span>
-            <span>{formatSize(props.size)}</span>
-          </div>
-        </button>
-        {downloadError ? <DownloadError message={downloadError} /> : null}
-      </div>
-    );
-  }
-
+  const kind = artifactPreviewKind(props.mimeType);
   return (
     <>
-      <div>
-        <BuiCard className="flex min-w-[280px] overflow-hidden text-left text-foreground">
+      <div className={FILE_CARD_WIDTH}>
+        <BuiCard className="flex w-full min-w-0 overflow-hidden text-left text-foreground">
           <button
             ref={previewButton}
             type="button"
-            aria-label={t`Preview ${props.name}`}
+            aria-label={previewable ? t`Preview ${props.name}` : t`Open ${props.name}`}
             onClick={() => setPreviewOpen(true)}
             className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left hover:bg-accent"
           >
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-muted text-foreground">
-              {props.mimeType === "text/html" ? (
+              {kind === "html" ? (
                 <Code2 size={21} strokeWidth={1.8} />
+              ) : kind === "image" ? (
+                <ImageIcon size={21} strokeWidth={1.8} />
               ) : (
                 <FileText size={21} strokeWidth={1.8} />
               )}
             </span>
-            <span className="min-w-0">
-              <span className="block truncate text-body font-medium">{props.name}</span>
-              <span className="mt-0.5 block text-body-sm text-muted-foreground">
+            <span className="min-w-0 flex-1">
+              <FileCardName name={props.name} className="text-body font-medium" />
+              <span data-file-size className="mt-0.5 block text-body-sm text-muted-foreground">
                 {formatSize(props.size)}
               </span>
             </span>
@@ -149,9 +142,13 @@ export function ArtifactFileCard(props: ArtifactFileCardProps) {
           showCloseButton={false}
           initialFocus={closeButton}
           finalFocus={previewButton}
-          className="flex h-[min(88vh,900px)] w-[min(960px,94vw)] flex-col gap-0 overflow-hidden p-0 sm:max-w-none"
+          className={previewable ? PREVIEW_DIALOG : NO_PREVIEW_DIALOG}
         >
-          <FilePreview {...props} closeButtonRef={closeButton} />
+          {previewable ? (
+            <FilePreview {...props} closeButtonRef={closeButton} />
+          ) : (
+            <NoPreview {...props} closeButtonRef={closeButton} />
+          )}
         </DialogContent>
       </Dialog>
     </>
@@ -209,10 +206,19 @@ function FilePreview({
 
   return (
     <>
-      <header className="flex h-14 shrink-0 items-center gap-1 border-b border-border px-5">
-        <DialogTitle className="min-w-0 flex-1 truncate text-body font-medium text-foreground">
-          {name}
-        </DialogTitle>
+      <PreviewHeader
+        name={name}
+        closeButtonRef={closeButtonRef}
+        onDownload={async () => {
+          setDownloadError(null);
+          try {
+            if (state.status === "ready") downloadArtifactBytes(name, mimeType, state.bytes);
+            else await downloadArtifact(target, artifactId, name, mimeType);
+          } catch {
+            setDownloadError(t`Could not download ${name}. Try again.`);
+          }
+        }}
+      >
         {state.status === "ready" &&
         state.text !== undefined &&
         (kind === "markdown" || kind === "text") ? (
@@ -234,37 +240,7 @@ function FilePreview({
           text={copyFailedText}
           label={t`Copy ${name}`}
         />
-        <IconTooltip label={t`Download ${name}`}>
-          <Button
-            variant="ghost"
-            size="icon-lg"
-            className="rounded-full text-muted-foreground"
-            aria-label={t`Download ${name}`}
-            onClick={() =>
-              void (async () => {
-                setDownloadError(null);
-                try {
-                  if (state.status === "ready") downloadArtifactBytes(name, mimeType, state.bytes);
-                  else await downloadArtifact(target, artifactId, name, mimeType);
-                } catch {
-                  setDownloadError(t`Could not download ${name}. Try again.`);
-                }
-              })()
-            }
-          >
-            <Download />
-          </Button>
-        </IconTooltip>
-        <DialogClose
-          ref={closeButtonRef}
-          aria-label={t`Close preview`}
-          render={
-            <Button variant="ghost" size="icon-lg" className="rounded-full text-muted-foreground" />
-          }
-        >
-          <X />
-        </DialogClose>
-      </header>
+      </PreviewHeader>
       {downloadError ? (
         <div className="shrink-0 px-5 pt-4">
           <DownloadError message={downloadError} />
@@ -285,6 +261,8 @@ function FilePreview({
           <VideoPreview bytes={state.bytes} name={name} />
         ) : kind === "pdf" ? (
           <PdfViewer bytes={state.bytes} title={name} />
+        ) : kind === "image" ? (
+          <ImageFilePreview bytes={state.bytes} mimeType={mimeType} name={name} />
         ) : state.text !== undefined && kind === "text" ? (
           <pre
             data-file-preview-body
@@ -302,6 +280,108 @@ function FilePreview({
         ) : null}
       </div>
     </>
+  );
+}
+
+/**
+ * Koala: the preview's top bar. «Scarica» and «Chiudi» carry their words, not only an icon, so on a
+ * phone it is clear how to leave the preview; on iPhone the bar sits below the notch.
+ */
+function PreviewHeader({
+  name,
+  closeButtonRef,
+  onDownload,
+  children,
+}: {
+  name: string;
+  closeButtonRef: RefObject<HTMLButtonElement | null>;
+  /** Left out when the body already offers the download. */
+  onDownload?: () => Promise<void>;
+  children?: ReactNode;
+}) {
+  const { t } = useLingui();
+  return (
+    <header className="flex min-h-14 shrink-0 items-center gap-1 border-b border-border px-3 sm:px-5 max-sm:pt-[env(safe-area-inset-top)]">
+      <DialogTitle className="min-w-0 flex-1 text-body font-medium text-foreground">
+        <FileCardName name={name} />
+      </DialogTitle>
+      {children}
+      {onDownload ? (
+        <Button
+          variant="ghost"
+          className="shrink-0 rounded-full text-muted-foreground"
+          aria-label={t`Download ${name}`}
+          onClick={() => void onDownload()}
+        >
+          <Download />
+          {t`Download`}
+        </Button>
+      ) : null}
+      <DialogClose
+        ref={closeButtonRef}
+        aria-label={t`Close preview`}
+        render={<Button variant="ghost" className="shrink-0 rounded-full text-muted-foreground" />}
+      >
+        <X />
+        {t`Close`}
+      </DialogClose>
+    </header>
+  );
+}
+
+/** Koala: files the app cannot show get a clear message and the download, never a blank page. */
+function NoPreview({
+  target,
+  artifactId,
+  name,
+  mimeType,
+  closeButtonRef,
+}: ArtifactFileCardProps & { closeButtonRef: RefObject<HTMLButtonElement | null> }) {
+  const { t } = useLingui();
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+  async function download() {
+    setDownloadError(null);
+    try {
+      await downloadArtifact(target, artifactId, name, mimeType);
+    } catch {
+      setDownloadError(t`Could not download ${name}. Try again.`);
+    }
+  }
+  return (
+    <>
+      <PreviewHeader name={name} closeButtonRef={closeButtonRef} />
+      <div className="flex flex-col items-center gap-4 px-6 py-8 text-center">
+        <span className="grid h-12 w-12 place-items-center rounded-xl bg-muted text-muted-foreground">
+          <FileText size={24} strokeWidth={1.8} />
+        </span>
+        <p className="text-body text-foreground">
+          {t`Preview isn't available for this file type — download it to view it.`}
+        </p>
+        <Button onClick={() => void download()}>
+          <Download />
+          {t`Download`}
+        </Button>
+        {downloadError ? <DownloadError message={downloadError} /> : null}
+      </div>
+    </>
+  );
+}
+
+function ImageFilePreview({
+  bytes,
+  mimeType,
+  name,
+}: {
+  bytes: Uint8Array;
+  mimeType: string;
+  name: string;
+}) {
+  const url = useObjectUrl(bytes, mimeType);
+  if (!url) return null;
+  return (
+    <div className="grid h-full place-items-center overflow-auto bg-muted/40 p-4">
+      <img src={url} alt={name} className="max-h-full max-w-full rounded-lg object-contain" />
+    </div>
   );
 }
 

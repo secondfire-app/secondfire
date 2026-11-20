@@ -1,5 +1,9 @@
 import type { ConnectorTool } from "@rakazo/adapter-kit";
-import { FLEET_TOOL_NAMES } from "@rakazo/contracts";
+import {
+  FLEET_TOOL_NAMES,
+  KOALA_JOHNNY_CALL_TOOL,
+  KOALA_JOHNNY_TOOL_NAMES,
+} from "@rakazo/contracts";
 import { READ_MEETING_TRANSCRIPT } from "../meetings/meeting-chat.tool-definition.js";
 import { BUILTIN_AGENT_TOOL_NAMES } from "../runs/tools/run-tool-selection.js";
 import { bridgeToolDefinitions } from "./builtin.tool-definition.js";
@@ -19,6 +23,10 @@ const FIND_TOOL_LIMIT = 3;
  * use_tool, so the listed tools stay small and never change mid-run.
  */
 export const CORE_BUILTIN_TOOL_NAMES: ReadonlySet<string> = new Set([
+  // Koala fork: Johnny's own tools, offered only to Johnny, are its everyday work.
+  ...KOALA_JOHNNY_TOOL_NAMES,
+  // Koala fork: every agent sees how to call Johnny without searching for it.
+  KOALA_JOHNNY_CALL_TOOL,
   "shell",
   "user_computer_list",
   "user_computer_shell",

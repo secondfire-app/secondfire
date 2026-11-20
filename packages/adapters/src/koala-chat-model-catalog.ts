@@ -9,7 +9,7 @@ import type {
 import { canonicalPiProviderId } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
-import { isModelProviderAllowed } from "./model-provider-policy.js";
+import { isModelProviderAllowed, koalaPickerAdmits } from "./model-provider-policy.js";
 import { parseModelSecret } from "./models/model-secret.js";
 import type { ModelCredential } from "./models/model-selection.js";
 import {
@@ -71,8 +71,17 @@ export function chatConnectionModels(
   const connection = { credential, allowed, authKind: kind, modelSettings: secret.models };
   if (!allowed) return { ...connection, models: [] };
   if (kind === "openai_compatible") {
-    const models = enabledOpenAiCompatibleModelIds(secret, credential.defaultModel).map(
-      (modelId) => {
+    const models = enabledOpenAiCompatibleModelIds(secret, credential.defaultModel)
+      // Koala fork: only what Koala Gateway sends, to this connection's own address.
+      .filter((modelId) =>
+        koalaPickerAdmits(
+          provider,
+          modelId,
+          ["api-key"],
+          secret.kind === "openai_compatible" ? secret.baseUrl : undefined,
+        ),
+      )
+      .map((modelId) => {
         const thinkingLevels = (
           compatibleThinkingLevels(credential, plaintext, modelId).allowed ?? []
         ).filter((level) => level !== "off") as ThinkingLevel[];
@@ -84,8 +93,7 @@ export function chatConnectionModels(
           thinkingLevels,
           thinkingLevel: nearestChatThinkingLevel(credential.thinkingLevel, thinkingLevels),
         };
-      },
-    );
+      });
     return { ...connection, models };
   }
   const entries: readonly ModelCatalogEntry[] =
@@ -97,7 +105,9 @@ export function chatConnectionModels(
         !entry.placeholder &&
         entry.personalConnectionAllowed !== false &&
         (!entry.credentialIds || entry.credentialIds.includes(credential.id)) &&
-        (kind === "oauth" ? entry.auth !== "api-key" : entry.auth !== "oauth"),
+        (kind === "oauth" ? entry.auth !== "api-key" : entry.auth !== "oauth") &&
+        // Koala fork: only what Koala Gateway sends with this connection's method.
+        koalaPickerAdmits(provider, entry.id, [kind === "oauth" ? "oauth" : "api-key"]),
     )
     .map((entry) => {
       const thinkingLevels = (entry.thinkingLevels ?? []).filter((level) => level !== "off");
@@ -126,6 +136,13 @@ export function usableChatModel(
     if (canonicalPiProviderId(state.credential.provider) !== provider) return undefined;
     if (state.authKind === "openai_compatible")
       return state.models.find((model) => model.modelId === choice.modelId);
+    // Koala fork: a saved choice Koala Gateway no longer admits is unavailable, not usable.
+    if (
+      !koalaPickerAdmits(provider, choice.modelId, [
+        state.authKind === "oauth" ? "oauth" : "api-key",
+      ])
+    )
+      return undefined;
     const entry: ModelCatalogEntry | undefined =
       (catalog ?? listAvailablePiCatalog({ [provider]: state.authKind })).find(
         (entry) => entry.provider === provider && entry.id === choice.modelId && !entry.placeholder,

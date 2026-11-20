@@ -91,6 +91,7 @@ export * from "./koala-check-judge.js";
 export * from "./koala-check-model.js";
 export * from "./koala-check-trial.js";
 export * from "./koala-checks-service.js";
+export * from "./koala-johnny-model.js";
 export * from "./koala-lessons.js";
 export * from "./koala-memory-keeper-model.js";
 export * from "./koala-memory-meaning.js";

@@ -272,6 +272,15 @@ describe("shared role editor", () => {
       expect.anything(),
     );
   });
+  // Koala fork (20/11/2026): a saved row no connection offers (Koala Gateway refuses it) reads as
+  // unavailable, and its picker offers the admitted models.
+  it("names a saved model the list no longer offers as unavailable and replaces it", async () => {
+    saved = { primary: { provider: "openrouter", modelId: "gpt-9-future" }, backups: [] };
+    await render();
+    expect(rows()[0]).toContain("gpt-9-future (unavailable)");
+    await pick("Change gpt-9-future (unavailable)", "Chat");
+    expect(saved).toMatchObject({ primary: pin(chat) });
+  });
   it("names the deployment's model and resets to it, keeping the fallbacks", async () => {
     saved = { primary: jev, backups: [mini], deploymentPrimary: chat };
     await render({ modelRole: "approval", title: "Approval model" });

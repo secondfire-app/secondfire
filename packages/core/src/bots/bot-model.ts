@@ -23,12 +23,15 @@ export function botModelState({
   me,
   modelKey,
   spaceDefaultLabel,
+  unavailableLabel,
 }: {
   credentials: readonly ModelCredential[];
   catalog: readonly ModelCatalogEntry[];
   me: SpaceDefault | null;
   modelKey: string;
   spaceDefaultLabel: string;
+  /** Koala fork: names the bot's own model when no connection offers it any more. */
+  unavailableLabel?: (model: string) => string;
 }) {
   const stored = modelKey ? parseModelOptionKey(modelKey) : null;
   const selectedModel = stored
@@ -49,6 +52,7 @@ export function botModelState({
     selectedModelKey,
     spaceDefaultLabel,
     defaultEntry?.images,
+    unavailableLabel,
   );
 
   // The model in effect as its own row lists it: the bot's, or the Space default's when it follows it.

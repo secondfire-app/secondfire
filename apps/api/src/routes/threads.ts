@@ -20,6 +20,7 @@ import {
   createThreadMessageInTransaction,
   IsolationError,
   isUniqueViolation,
+  koalaJohnnyIsPerson,
   koalaRequireChatClear,
   koalaRequireWritableThread,
   koalaUseRecordWakeSource,
@@ -33,6 +34,14 @@ import { bestEffort, getLogger } from "@rakazo/logging";
 import { HANG_UP_PROMPT } from "../bots/hidden-turns.prompt.js";
 import { assertTeachingSendAllowed } from "../bots/taught-skills.js";
 import { answerComputerRequest } from "../computers/computer-control.js";
+import {
+  koalaJohnnyAfterSend,
+  koalaJohnnyCalled,
+  koalaJohnnyKeepInChat,
+  koalaJohnnyNoteCall,
+  koalaJohnnyWithoutPersonMention,
+} from "../koala-johnny-call.js";
+import { koalaJohnnyOwnersCanRun } from "../koala-johnny-write.js";
 import { personCallModelVerdicts } from "../koala-person-call-send.js";
 import type { RouterDeps } from "../router.js";
 import {
@@ -118,13 +127,19 @@ export function threadsRoutes(ctx: RouterContext) {
         )?.botId ?? target.memberBotIds[0]!);
   const send = async (
     actor: Actor,
-    input: Parameters<typeof sendThreadMessage>[3] & {
+    sent: Parameters<typeof sendThreadMessage>[3] & {
       botId?: string;
       groupId?: string;
       threadId?: string;
     },
     startRoutines?: Parameters<typeof sendThreadMessage>[5],
   ) => {
+    // Koala fork: «@Johnny» reaches the direction as a case and wakes the chat's agent as usual.
+    // Johnny's own account writing his name calls nobody.
+    const johnnyCalled =
+      koalaJohnnyCalled(sent) &&
+      !(await koalaJohnnyIsPerson(deps.prisma, actor).catch(() => false));
+    const input = johnnyCalled ? koalaJohnnyWithoutPersonMention(sent) : sent;
     const hasPeople = input.mentions?.some(
       (mention) => typeof mention !== "string" && mention.kind === "user",
     );
@@ -136,7 +151,12 @@ export function threadsRoutes(ctx: RouterContext) {
     const noModel =
       !hasPeople &&
       setup.needsModel &&
-      !(await botsRunOwnModels(deps, actor, sendTargetBotIds(target, input, replied)));
+      !(await botsRunOwnModels(deps, actor, sendTargetBotIds(target, input, replied))) &&
+      // Koala fork, Johnny: his turns run on the agent owner's models (decision of the owner).
+      !(
+        (await koalaJohnnyIsPerson(deps.prisma, actor).catch(() => false)) &&
+        (await koalaJohnnyOwnersCanRun(deps, actor, sendTargetBotIds(target, input, replied)))
+      );
     const personCallModels =
       hasPeople && setup.needsModel
         ? await personCallModelVerdicts(
@@ -144,6 +164,21 @@ export function threadsRoutes(ctx: RouterContext) {
             (botId) => botsRunOwnModels(deps, actor, [botId]),
           )
         : undefined;
+    // Koala fork: without a model to start a turn, «@Johnny» still stays in the chat quietly.
+    if (johnnyCalled && noModel) {
+      const kept = await koalaJohnnyKeepInChat(deps.prisma, actor, target, input);
+      if (kept.eventSeq !== undefined) {
+        await deps.events.notify(target.threadId, kept.eventSeq).catch(() => undefined);
+        await koalaJohnnyNoteCall(deps.prisma, actor, target, input, kept.messageId);
+      }
+      return {
+        personCallOnly: true as const,
+        taskId: "" as const,
+        runId: "" as const,
+        seq: kept.seq,
+        runIds: [] as [],
+      };
+    }
     if (noModel && !isStopMessage(input)) {
       throw new ORPCError("BAD_REQUEST", { message: MODEL_REQUIRED_SEND_ERROR });
     }
@@ -156,7 +191,7 @@ export function threadsRoutes(ctx: RouterContext) {
     const deployment = setup.hasDeployment
       ? { provider: deps.env.defaultProvider, model: deps.env.defaultModel }
       : null;
-    return sendThreadMessage(
+    const result = await sendThreadMessage(
       {
         ...deps,
         personCallModels,
@@ -181,6 +216,8 @@ export function threadsRoutes(ctx: RouterContext) {
       }
       throw error;
     });
+    if (johnnyCalled) await koalaJohnnyAfterSend(deps, actor, target, input, result.seq);
+    return result;
   };
   return {
     threads: {

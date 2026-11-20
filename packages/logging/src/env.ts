@@ -1,4 +1,5 @@
 import { createConsoleSink } from "./console-sink.js";
+import { koalaRecentLogSink } from "./koala-recent-logs.js";
 import { createLogger } from "./logger.js";
 import type { LogFormat, Logger, LogLevel, LogSink } from "./types.js";
 import { LOG_LEVELS } from "./types.js";
@@ -34,7 +35,12 @@ export function createServiceLogger(options: {
   return createLogger({
     service: options.service,
     level: resolved.level,
-    sinks: [createConsoleSink({ format: resolved.format }), ...(options.extraSinks ?? [])],
+    // Koala fork, Johnny: warnings and errors naming a company stay readable in this process.
+    sinks: [
+      createConsoleSink({ format: resolved.format }),
+      koalaRecentLogSink(),
+      ...(options.extraSinks ?? []),
+    ],
   });
 }
 

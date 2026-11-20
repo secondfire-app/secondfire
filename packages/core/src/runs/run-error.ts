@@ -4,6 +4,7 @@ import {
   COMPUTER_RATE_LIMIT_ERROR,
   COMPUTER_UNRESPONSIVE_ERROR,
   isComputerAllowanceUsed,
+  koalaModelDenialText,
   MODEL_PROVIDER_NOT_ALLOWED_MESSAGE,
   providerQuotaResetAt,
   UNAVAILABLE_SUBSCRIPTION_MESSAGE,
@@ -275,6 +276,12 @@ export function normalizeRunError(
       recovery: "model",
       kind: "model",
     };
+  }
+  // Koala fork: Koala Gateway refused the model itself. Its message already says, in Italian,
+  // which model, why and what to choose instead; the fix is choosing another model.
+  const koalaModelDenial = koalaModelDenialText(trimmed);
+  if (koalaModelDenial) {
+    return { summary: koalaModelDenial, details, recovery: "model", kind: "model" };
   }
   // Koala fork: no computer in this installation is not the model provider's error. The setting
   // to change stays in the details, for the administrator.
