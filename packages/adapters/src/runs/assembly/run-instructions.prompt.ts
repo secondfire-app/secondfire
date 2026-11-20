@@ -1,4 +1,4 @@
-import { FLEET_WRITE_TOOL_NAMES } from "@rakazo/contracts";
+import { FLEET_WRITE_TOOL_NAMES, KOALA_JOHNNY_CALL_TOOL } from "@rakazo/contracts";
 import { BRAND_NAME } from "@rakazo/contracts/brand";
 import {
   APP_LOCALE_LABELS,
@@ -6,6 +6,7 @@ import {
   runReadsThreadHistory,
   toolRequiresExplicitApproval,
 } from "@rakazo/core";
+import { KOALA_JOHNNY_INSTRUCTION } from "../../koala-johnny-call.prompt.js";
 import { MODEL_CANNOT_SEE_MESSAGE } from "../../models/model-vision.prompt.js";
 import { SCHEDULE_TOOL_NAMES } from "../../tools/schedule-tools.js";
 import type { UserComputerState } from "../tools/run-tools-user-computer.js";
@@ -477,6 +478,12 @@ export function userTurnInstructions(parts: {
         "For questions about the product, read the Koala skill first.",
       ),
     parts.taughtSkillsLine,
+    // Koala fork, Johnny (20/11/2026): every agent knows who Johnny is and when to call him.
+    offeredBuiltinClause(
+      parts.disabledBuiltinTools,
+      KOALA_JOHNNY_CALL_TOOL,
+      KOALA_JOHNNY_INSTRUCTION,
+    ),
     offeredBuiltinClause(
       parts.disabledBuiltinTools,
       "render_plot",

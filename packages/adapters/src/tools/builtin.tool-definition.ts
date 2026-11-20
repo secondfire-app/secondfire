@@ -1,6 +1,7 @@
 import type { ConnectorTool } from "@rakazo/adapter-kit";
 import { FLEET_TOOL_NAMES, isSpaceRulesPath, SPACE_RULES_WRITE_ERROR } from "@rakazo/contracts";
 import { koalaEmailDraftDefinition } from "../koala-access-email-definition.js";
+import { koalaJohnnyCallDefinition } from "../koala-johnny-call-tool.js";
 import { koalaJohnnyToolDefinitions } from "../koala-johnny-tools.js";
 import { koalaUsePromotionDefinition } from "../koala-use-definition.js";
 import { meetingTranscriptTool } from "../meetings/meeting-chat.tool-definition.js";
@@ -25,6 +26,8 @@ export const builtinAgentTools: ConnectorTool[] = [
   koalaEmailDraftDefinition,
   // Koala fork, Johnny: offered only to Johnny (see selectBuiltinToolsForRun).
   ...koalaJohnnyToolDefinitions,
+  // Koala fork, Johnny: every agent may call Johnny (koala-johnny-call-tool.ts).
+  koalaJohnnyCallDefinition,
   ...computerTools,
   ...conversationTools,
   meetingTranscriptTool,

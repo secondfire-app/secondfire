@@ -15,18 +15,40 @@ import type { ThreadTarget } from "./threads/thread-target.js";
 
 /**
  * Koala fork, Johnny (20/11/2026), second design: Johnny is one person, the direction of the
- * project. «@Johnny» written by anyone of the company in any chat stays in that chat without
- * waking its agent, and becomes a case for the direction: who wrote it, the words, the chat and
- * its last failed turn. The direction answers in the same chat, as Johnny.
+ * project. «@Johnny» written by anyone of the company in any chat becomes a case for the
+ * direction: who wrote it, the words, the chat and its last failed turn. The direction answers in
+ * the same chat, as Johnny. Third step (owner, 20/11): the words also wake the chat's agent, as
+ * any message does; only without a model to start a turn they stay in the chat quietly.
  */
 const TEXT_MENTION = /(^|[^\p{L}\p{N}_@])@johnny(?![\p{L}\p{N}_])/iu;
+const JOHNNY_LABEL = /^@?johnny$/iu;
 
 type CallInput = { text?: string; artifactIds?: string[]; clientNonce?: string };
+type MentionInput = { kind?: string; ranges?: Array<{ start: number; end: number }> } | string;
 
 /** Whether this message calls Johnny. A message with files stays a normal message. */
 export function koalaJohnnyCalled(input: CallInput): boolean {
   const text = input.text?.trim() ?? "";
   return Boolean(text) && !input.artifactIds?.length && TEXT_MENTION.test(text);
+}
+
+/**
+ * Johnny picked from the people menu is a person call, which in a group holds the agents back.
+ * The case already calls him, so his own mention leaves the message: the agent wakes as usual.
+ */
+export function koalaJohnnyWithoutPersonMention<
+  T extends { text?: string; mentions?: MentionInput[] },
+>(input: T): T {
+  if (!input.mentions?.length) return input;
+  const text = input.text ?? "";
+  const mentions = input.mentions.filter(
+    (mention) =>
+      typeof mention === "string" ||
+      mention.kind !== "user" ||
+      !mention.ranges?.length ||
+      !mention.ranges.every((range) => JOHNNY_LABEL.test(text.slice(range.start, range.end))),
+  );
+  return mentions.length === input.mentions.length ? input : { ...input, mentions };
 }
 
 const NOTE = "Johnny ha ricevuto il messaggio: risponde qui.";
@@ -51,6 +73,36 @@ async function postNote(
     payload: { messageId: message.id, seq: message.seq, role: "system", blocks },
   });
   return event.seq;
+}
+
+/**
+ * After the person's words went out as a normal message: the note that Johnny has them, then the
+ * case. The note never fails the send; the words are already in the chat.
+ */
+export async function koalaJohnnyAfterSend(
+  deps: {
+    prisma: PrismaClient;
+    events: { notify(threadId: string, seq: number): Promise<unknown> };
+  },
+  actor: Actor,
+  target: ThreadTarget,
+  input: CallInput,
+  sentSeq: number,
+) {
+  try {
+    const message = await deps.prisma.message.findFirst({
+      where: { threadId: target.threadId, seq: sentSeq, authorUserId: actor.userId },
+      select: { id: true },
+    });
+    // A retried send finds its case already passed: no second note.
+    const passed = await koalaJohnnyNoteCall(deps.prisma, actor, target, input, message?.id);
+    if (passed?.already) return;
+    const chat = { threadId: target.threadId, botId: target.kind === "bot" ? target.botId : null };
+    const eventSeq = await deps.prisma.$transaction((tx) => postNote(tx, actor, chat));
+    await deps.events.notify(target.threadId, eventSeq).catch(() => undefined);
+  } catch (error) {
+    getLogger().error("koala johnny call after send", error);
+  }
 }
 
 /** The person's words in the chat, without waking its agent, and a note that Johnny has them. */
@@ -106,7 +158,7 @@ export async function koalaJohnnyNoteCall(
       orderBy: { createdAt: "desc" },
       select: { id: true, createdAt: true, error: true },
     });
-    await koalaJohnnyPassCase(prisma, actor, {
+    return await koalaJohnnyPassCase(prisma, actor, {
       kind: "mention",
       chatThreadId: target.threadId,
       chatBotId: target.kind === "bot" ? target.botId : null,
@@ -123,5 +175,6 @@ export async function koalaJohnnyNoteCall(
     if (error instanceof KoalaJohnnyLimitError)
       getLogger().warn("koala johnny call over the hour's limit", { "space.id": actor.spaceId });
     else getLogger().error("koala johnny call not passed to the direction", error);
+    return undefined;
   }
 }

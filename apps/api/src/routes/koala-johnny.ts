@@ -1,12 +1,20 @@
+import { randomUUID } from "node:crypto";
 import type { KoalaJohnnyCaseView } from "@rakazo/contracts";
 import type { KoalaJohnnyCase } from "@rakazo/db";
 import {
   KOALA_JOHNNY_READY,
-  koalaJohnnyAnswerCase,
   koalaJohnnyCases,
+  koalaJohnnyCloseCase,
   koalaJohnnyEnable,
+  koalaJohnnyMarkPerson,
+  koalaJohnnyOpenCase,
   requireKoalaCompanyManager,
 } from "@rakazo/db";
+import {
+  koalaJohnnyCaseTarget,
+  koalaJohnnyChatTarget,
+  koalaJohnnyWrite,
+} from "../koala-johnny-write.js";
 import type { RouterContext } from "./context.js";
 import { HEARTBEAT, withHeartbeats } from "./shared.js";
 
@@ -31,6 +39,7 @@ export function koalaJohnnyCaseView(webOrigin: string, row: KoalaJohnnyCase): Ko
     kind: row.kind,
     status: row.status,
     requestedByName: row.requestedByName,
+    callerName: row.callerName,
     summary: row.summary,
     checked: row.checked,
     turnRunRef: row.turnRunRef,
@@ -44,7 +53,8 @@ export function koalaJohnnyCaseView(webOrigin: string, row: KoalaJohnnyCase): Ko
 /**
  * Koala fork, Johnny (20/11/2026): marking the company's support agent, the cases passed to the
  * direction as they happen, and the direction's answer. Owner and administrators only; the
- * database policies say the same for every row.
+ * database policies say the same for every row. The account that follows the cases, answers or
+ * writes as Johnny is remembered as Johnny's: an agent never calls Johnny back from its messages.
  */
 export function koalaJohnnyRoutes({ authed, deps }: RouterContext) {
   const view = (row: KoalaJohnnyCase) => koalaJohnnyCaseView(deps.env.webOrigin, row);
@@ -57,6 +67,7 @@ export function koalaJohnnyRoutes({ authed, deps }: RouterContext) {
       }),
       subscribe: authed.koalaJohnny.subscribe.handler(async function* ({ context }) {
         await requireKoalaCompanyManager(deps.prisma, context.actor);
+        await koalaJohnnyMarkPerson(deps.prisma, context.actor);
         const follow = deps.koalaJohnnyEvents;
         if (!follow) return;
         const events = withHeartbeats(context, (signal) =>
@@ -76,10 +87,38 @@ export function koalaJohnnyRoutes({ authed, deps }: RouterContext) {
         }
       }),
       answer: authed.koalaJohnny.answer.handler(async ({ context, input }) => {
-        await requireKoalaCompanyManager(deps.prisma, context.actor);
-        const answered = await koalaJohnnyAnswerCase(deps.prisma, context.actor, input);
-        await deps.events.notify(answered.threadId, answered.eventSeq).catch(() => undefined);
-        return { ok: true as const, messageId: answered.messageId };
+        const actor = context.actor;
+        await requireKoalaCompanyManager(deps.prisma, actor);
+        await koalaJohnnyMarkPerson(deps.prisma, actor);
+        const chat = await koalaJohnnyOpenCase(deps.prisma, actor, input.id);
+        const target = await koalaJohnnyCaseTarget(deps, actor, chat);
+        const written = await koalaJohnnyWrite(
+          deps,
+          actor,
+          target,
+          input.text,
+          `koala-johnny-answer:${input.id}`,
+        );
+        await koalaJohnnyCloseCase(deps.prisma, actor, {
+          id: input.id,
+          text: input.text,
+          messageId: written.messageId,
+        });
+        return { ok: true as const, messageId: written.messageId, woke: written.woke };
+      }),
+      write: authed.koalaJohnny.write.handler(async ({ context, input }) => {
+        const actor = context.actor;
+        await requireKoalaCompanyManager(deps.prisma, actor);
+        await koalaJohnnyMarkPerson(deps.prisma, actor);
+        const target = await koalaJohnnyChatTarget(deps, actor, input.chatId);
+        const written = await koalaJohnnyWrite(
+          deps,
+          actor,
+          target,
+          input.text,
+          `koala-johnny-write:${randomUUID()}`,
+        );
+        return { ok: true as const, ...written };
       }),
     },
   };

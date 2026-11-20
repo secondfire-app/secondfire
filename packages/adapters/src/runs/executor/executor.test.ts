@@ -9,6 +9,7 @@ import { createLogger, createTestSink, installLogger } from "@rakazo/logging";
 import { describe, expect, it, vi } from "vitest";
 import { parseUpdateBotPatch } from "../../bots/update-bot-patch.js";
 import { createRunExecutor as createExecutor } from "../../koala-access-executor.test-support.js";
+import { KOALA_JOHNNY_INSTRUCTION } from "../../koala-johnny-call.prompt.js";
 import {
   CLOUDFLARE_AI_GATEWAY_CONFIG_MESSAGE,
   CLOUDFLARE_WORKERS_AI_PROVIDER_ID,
@@ -1506,6 +1507,8 @@ describe("userTurnInstructions", () => {
   const replyGuidance =
     "Send progress updates only when the work will take minutes — long computer tasks or multi-step jobs — never for quick replies and never to announce that you are starting. The one exception: once you are working in a browser or on a desktop on a task that will take a few minutes, tell the person right away with message_user that it will take a while. Even then send at most a few brief updates (a sentence or two each), not one per tool call, and do not narrate routine steps. Thinking stays private. message_user is capped at 500 characters and will be silently cut off if you exceed it \u2014 never put your final answer, a report, or any long-form deliverable in it. Always put the complete final answer in your normal reply, never split across message_user calls, and never assume a message_user update already delivered your content.";
   const stableTail = [
+    // Koala fork, Johnny (20/11/2026): every agent knows who Johnny is.
+    KOALA_JOHNNY_INSTRUCTION,
     'For charts and data visualization, use the render_plot tool: it renders bar, line, scatter, histogram, heatmap, faceted and many more chart types from a JSON spec and attaches the PNG to the chat. Call render_plot with {"help": true} before your first chart to read the full guide.',
     'For a dashboard, report, tracker or comparison, build a page with save_page (call it with {"help": true} first for the kit guide). To change a page, pass its pageId with edits or new source instead of making a new page. In your reply, mention the page by its title; never paste its source.',
     "When the user asks you to add or connect an MCP server (and gives you its details), use add_mcp_server. When add_mcp_server posts an approval card, end with one short sentence asking the user to approve it. You will be told when they connect it.",
@@ -1544,6 +1547,13 @@ describe("userTurnInstructions", () => {
     ]);
     expect(RAKAZO_PLATFORM_INSTRUCTION).toContain("Koala Manager");
     expect(RAKAZO_PLATFORM_INSTRUCTION).not.toMatch(/Rakazo|OpenAI|Anthropic|Grok/);
+  });
+
+  it("tells every agent who Johnny is, unless the agent turned call_johnny off", () => {
+    expect(userTurnInstructions(base)).toContain(KOALA_JOHNNY_INSTRUCTION);
+    expect(
+      userTurnInstructions({ ...base, disabledBuiltinTools: new Set(["call_johnny"]) }),
+    ).not.toContain(KOALA_JOHNNY_INSTRUCTION);
   });
 
   it.each([undefined, ""])("preserves every instruction byte without rules: %j", (spaceRules) => {

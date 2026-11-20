@@ -27,6 +27,20 @@ export function isKoalaJohnnyTool(name: string): name is KoalaJohnnyToolName {
   return johnnyToolNames.has(name);
 }
 
+/**
+ * Koala fork, Johnny (20/11/2026), third step: every agent knows Johnny and may call him with this
+ * tool, for an error it cannot solve, a function that does not work or a problem of the app. Not
+ * one of Johnny's own tools: it is offered to every agent.
+ */
+export const KOALA_JOHNNY_CALL_TOOL = "call_johnny";
+export const KOALA_JOHNNY_CALL_LINKS_MAX = 5;
+
+export const KoalaJohnnyCallInputSchema = z.object({
+  problem: z.string().trim().min(1).max(600),
+  evidence: z.string().trim().max(1_000).optional(),
+  links: z.array(z.string().trim().min(1).max(300)).max(KOALA_JOHNNY_CALL_LINKS_MAX).optional(),
+});
+
 export const KoalaJohnnyHandoffInputSchema = z.object({
   summary: z.string().trim().min(1).max(600),
   checked: z.string().trim().max(1_500).optional(),
@@ -37,9 +51,11 @@ export const KoalaJohnnyHandoffInputSchema = z.object({
 export const KoalaJohnnyCaseSchema = z.object({
   id: Id,
   spaceId: Id,
-  kind: z.enum(["handoff", "mention"]),
+  kind: z.enum(["handoff", "mention", "agent"]),
   status: z.enum(["open", "closed"]),
   requestedByName: z.string().nullable(),
+  /** The agent that called Johnny, for a case of kind "agent". */
+  callerName: z.string().nullable().optional(),
   summary: z.string(),
   checked: z.string(),
   turnRunRef: z.string().nullable(),
@@ -62,8 +78,15 @@ export const koalaJohnnyContract = {
       }),
     ),
   ),
-  /** The direction's answer, written in the case's chat by the caller; closes the case. */
+  /**
+   * The direction's answer, written in the case's chat by the caller; closes the case. It wakes
+   * the chat's agent when a turn can start (woke), otherwise it only stays in the chat.
+   */
   answer: oc
     .input(z.object({ id: Id, text: z.string().trim().min(1).max(4_000) }))
-    .output(z.object({ ok: z.literal(true), messageId: Id })),
+    .output(z.object({ ok: z.literal(true), messageId: Id, woke: z.boolean().optional() })),
+  /** Johnny writes in a chat without a case (an agent's main chat, a group or a chat id). */
+  write: oc
+    .input(z.object({ chatId: Id, text: z.string().trim().min(1).max(4_000) }))
+    .output(z.object({ ok: z.literal(true), messageId: Id, woke: z.boolean() })),
 };

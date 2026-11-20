@@ -4,7 +4,6 @@ import type { MessageBlock } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "./database/client.js";
 import { IsolationError } from "./database/scope.js";
-import { THREAD_LOCK_TRANSACTION_OPTIONS } from "./database/transaction-retry.js";
 import { appendEventInTransaction } from "./threads/events.js";
 import { createThreadMessageInTransaction, loadMessageAuthor } from "./threads/messages.js";
 
@@ -28,6 +27,22 @@ export class KoalaJohnnyLimitError extends Error {
   constructor() {
     super("Hand-off limit reached for this hour");
     this.name = "KoalaJohnnyLimitError";
+  }
+}
+
+/** An agent already called Johnny, or a person wrote «@Johnny», in this chat a moment ago. */
+export class KoalaJohnnyChatWaitError extends Error {
+  constructor() {
+    super("Johnny was called from this chat in the last 10 minutes");
+    this.name = "KoalaJohnnyChatWaitError";
+  }
+}
+
+/** The turn answers a message of Johnny: an agent never calls him back from it. */
+export class KoalaJohnnyLoopError extends Error {
+  constructor() {
+    super("An agent never calls Johnny in answer to Johnny");
+    this.name = "KoalaJohnnyLoopError";
   }
 }
 
@@ -140,8 +155,10 @@ export async function koalaJohnnyQueue(tx: Reader) {
 }
 
 export type KoalaJohnnyCaseInput = {
-  kind: "handoff" | "mention";
+  kind: "handoff" | "mention" | "agent";
   agentBotId?: string | null;
+  /** The agent that calls Johnny, for a case of kind "agent". */
+  callerBotId?: string | null;
   chatThreadId?: string | null;
   chatBotId?: string | null;
   chatGroupId?: string | null;
@@ -175,16 +192,19 @@ export async function koalaJohnnyPassCase(
   const id = randomUUID();
   try {
     await db.$executeRaw`INSERT INTO koala_support_requests (id,"spaceId",kind,"agentBotId",
-      "chatThreadId","chatBotId","chatGroupId","sourceRunRef","sourceMessageRef","requestedByUserId",
-      summary,checked,"turnRunRef","turnAt","turnError")
-      VALUES (${id},${scope.spaceId},${input.kind},${input.agentBotId ?? null},${input.chatThreadId ?? null},
-        ${input.chatBotId ?? null},${input.chatGroupId ?? null},${input.sourceRunRef ?? null},
+      "callerBotId","chatThreadId","chatBotId","chatGroupId","sourceRunRef","sourceMessageRef",
+      "requestedByUserId",summary,checked,"turnRunRef","turnAt","turnError")
+      VALUES (${id},${scope.spaceId},${input.kind},${input.agentBotId ?? null},${input.callerBotId ?? null},
+        ${input.chatThreadId ?? null},${input.chatBotId ?? null},${input.chatGroupId ?? null},${input.sourceRunRef ?? null},
         ${input.sourceMessageRef ?? null},${scope.userId},
         ${clip(input.summary, KOALA_JOHNNY_SUMMARY_MAX)},${clip(input.checked, KOALA_JOHNNY_CHECKED_MAX)},
         ${input.turnRunRef ? clip(input.turnRunRef, 64) : null},${input.turnAt ?? null},
         ${input.turnError ? clip(input.turnError, KOALA_JOHNNY_ERROR_MAX) : null})`;
   } catch (error) {
-    if (errorText(error).includes("hand-off limit reached")) throw new KoalaJohnnyLimitError();
+    const text = errorText(error);
+    if (text.includes("hand-off limit reached")) throw new KoalaJohnnyLimitError();
+    if (text.includes("one call per chat every")) throw new KoalaJohnnyChatWaitError();
+    if (text.includes("never calls Johnny in answer to Johnny")) throw new KoalaJohnnyLoopError();
     if (input.sourceMessageRef && /23505|unique/i.test(errorText(error))) {
       const [existing] = await db.$queryRaw<Array<{ id: string }>>`
         SELECT id FROM koala_support_requests WHERE "sourceMessageRef" = ${input.sourceMessageRef}
@@ -205,8 +225,10 @@ function errorText(error: unknown): string {
 export type KoalaJohnnyCase = {
   id: string;
   spaceId: string;
-  kind: "handoff" | "mention";
+  kind: "handoff" | "mention" | "agent";
   agentBotId: string | null;
+  callerBotId: string | null;
+  callerName: string | null;
   chatThreadId: string | null;
   chatBotId: string | null;
   chatGroupId: string | null;
@@ -228,7 +250,8 @@ export function koalaJohnnyCases(
   options: { id?: string; openOnly?: boolean } = {},
 ): Promise<KoalaJohnnyCase[]> {
   return db.$queryRaw<KoalaJohnnyCase[]>`
-    SELECT r.id, r."spaceId", r.kind, r."agentBotId", r."chatThreadId", r."chatBotId", r."chatGroupId",
+    SELECT r.id, r."spaceId", r.kind, r."agentBotId", r."callerBotId", r."callerName",
+      r."chatThreadId", r."chatBotId", r."chatGroupId",
       r."requestedByUserId", u.name AS "requestedByName", r.summary, r.checked, r."turnRunRef",
       r."turnAt", r."turnError", r.status, r."createdAt", r."closedAt"
     FROM koala_support_requests r LEFT JOIN "user" u ON u.id = r."requestedByUserId"
@@ -306,48 +329,75 @@ export async function koalaJohnnyPostElsewhereNote(
   return { message, eventSeq: event.seq };
 }
 
-/**
- * The direction's answer: one message in the case's chat, written by the person in the context,
- * and the case closed, in one transaction. The chat must be writable for them, as any message.
- */
-export async function koalaJohnnyAnswerCase(
-  db: Pick<PrismaClient, "$transaction">,
+/** Remember that the person in the context is Johnny in this company (owner or admin only). */
+export async function koalaJohnnyMarkPerson(
+  db: Pick<PrismaClient, "$executeRaw">,
   scope: KoalaJohnnyScope,
-  input: { id: string; text: string },
 ) {
-  const text = input.text.trim();
-  if (!text) throw new ClientError("BAD_REQUEST", "The answer is empty");
-  if (text.length > KOALA_JOHNNY_REPLY_MAX)
-    throw new ClientError("BAD_REQUEST", "The answer is too long");
-  return db.$transaction(async (tx) => {
-    const [row] = await tx.$queryRaw<
-      Array<{
-        status: string;
-        chatThreadId: string | null;
-        chatBotId: string | null;
-        chatGroupId: string | null;
-      }>
-    >`SELECT status, "chatThreadId", "chatBotId", "chatGroupId" FROM koala_support_requests
-      WHERE id = ${input.id} AND "spaceId" = ${scope.spaceId} FOR UPDATE`;
-    if (!row) throw new IsolationError();
-    if (row.status !== "open") throw new ClientError("CONFLICT", "The case is already closed");
-    if (!row.chatThreadId) throw new ClientError("CONFLICT", "The case's chat no longer exists");
-    const [writable] = await tx.$queryRaw<Array<{ ok: boolean }>>`
-      SELECT koala_chats_thread_space(${row.chatThreadId},${scope.userId})=${scope.spaceId}
-        AND koala_can_write_thread(${row.chatThreadId},${scope.userId}) AS ok`;
-    if (!writable?.ok) throw new ClientError("FORBIDDEN", "This chat is read-only for you");
-    const posted = await koalaJohnnyPostQuietMessage(
-      tx,
-      scope,
-      { threadId: row.chatThreadId, botId: row.chatBotId, groupId: row.chatGroupId },
-      [{ kind: "text", text }],
-      `koala-johnny-answer:${input.id}`,
-    );
-    await tx.$executeRaw`UPDATE koala_support_requests SET status = 'closed', reply = ${text},
-      "repliedByUserId" = ${scope.userId}, "replyMessageRef" = ${posted.message.id}
-      WHERE id = ${input.id}`;
-    return { threadId: row.chatThreadId, eventSeq: posted.eventSeq, messageId: posted.message.id };
-  }, THREAD_LOCK_TRANSACTION_OPTIONS);
+  await db.$executeRaw`INSERT INTO koala_support_people ("spaceId","userId")
+    VALUES (${scope.spaceId},${scope.userId}) ON CONFLICT DO NOTHING`;
+}
+
+/** Whether Johnny wrote this message of the company in the context: never answered back to. */
+export async function koalaJohnnyWrote(
+  db: Pick<PrismaClient, "$queryRaw"> | Reader,
+  messageId: string,
+): Promise<boolean> {
+  const [row] = await db.$queryRaw<
+    Array<{ ok: boolean }>
+  >`SELECT koala_johnny_wrote(${messageId}) AS ok`;
+  return row?.ok === true;
+}
+
+/** Whether this account acts as Johnny in the company of the context. Owner and admins only. */
+export async function koalaJohnnyIsPerson(
+  db: Pick<PrismaClient, "$queryRaw">,
+  scope: KoalaJohnnyScope,
+): Promise<boolean> {
+  const rows = await db.$queryRaw<Array<{ userId: string }>>`
+    SELECT "userId" FROM koala_support_people
+    WHERE "spaceId" = ${scope.spaceId} AND "userId" = ${scope.userId}`;
+  return rows.length > 0;
+}
+
+export type KoalaJohnnyOpenCase = {
+  chatThreadId: string;
+  chatBotId: string | null;
+  chatGroupId: string | null;
+};
+
+/** The chat of an open case of this company, for the direction's answer. */
+export async function koalaJohnnyOpenCase(
+  db: Pick<PrismaClient, "$queryRaw">,
+  scope: KoalaJohnnyScope,
+  id: string,
+): Promise<KoalaJohnnyOpenCase> {
+  const [row] = await db.$queryRaw<
+    Array<{
+      status: string;
+      chatThreadId: string | null;
+      chatBotId: string | null;
+      chatGroupId: string | null;
+    }>
+  >`SELECT status, "chatThreadId", "chatBotId", "chatGroupId" FROM koala_support_requests
+    WHERE id = ${id} AND "spaceId" = ${scope.spaceId}`;
+  if (!row) throw new IsolationError();
+  if (row.status !== "open") throw new ClientError("CONFLICT", "The case is already closed");
+  if (!row.chatThreadId) throw new ClientError("CONFLICT", "The case's chat no longer exists");
+  return { chatThreadId: row.chatThreadId, chatBotId: row.chatBotId, chatGroupId: row.chatGroupId };
+}
+
+/** Close an open case with the answer already written in its chat, by who wrote it. */
+export async function koalaJohnnyCloseCase(
+  db: Pick<PrismaClient, "$executeRaw">,
+  scope: KoalaJohnnyScope,
+  input: { id: string; text: string; messageId: string },
+) {
+  const changed = await db.$executeRaw`UPDATE koala_support_requests SET status = 'closed',
+    reply = ${clip(input.text, KOALA_JOHNNY_REPLY_MAX)}, "repliedByUserId" = ${scope.userId},
+    "replyMessageRef" = ${input.messageId}
+    WHERE id = ${input.id} AND "spaceId" = ${scope.spaceId} AND status = 'open'`;
+  if (changed !== 1) throw new ClientError("CONFLICT", "The case is already closed");
 }
 
 /** The topic the case trigger announces on; the payload is only the case's id. */

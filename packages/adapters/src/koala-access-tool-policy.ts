@@ -41,6 +41,8 @@ export const KOALA_BUILTIN_TOOL_CATEGORIES = {
   johnny_service_health: "read",
   johnny_turn_log: "read",
   johnny_pass_to_direction: "draft",
+  // Anyone of the company may call Johnny; the database limits how often.
+  call_johnny: "draft",
   generate_image: "other",
   generate_video: "other",
   add_mcp_server: "other",

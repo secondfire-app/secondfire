@@ -1,6 +1,8 @@
 #!/bin/zsh
 # Koala fork, Johnny (20/11/2026): la regia risponde a un caso come Johnny, nella chat del caso,
-# e lo chiude. Il messaggio non sveglia l'agente della chat.
+# e lo chiude. Il messaggio sveglia l'agente della chat come quello di ogni persona (l'agente legge,
+# risponde se serve e impara); se l'account di Johnny non ha un modello per avviare un turno, il
+# messaggio resta in chat senza svegliarlo.
 #   johnny-rispondi.sh <id del caso> "<testo>"
 # Usa la sessione e la configurazione del ponte in ~/.koala-manager/johnny/. Non stampa segreti.
 set -euo pipefail
@@ -33,7 +35,8 @@ fetch(`${origin}/rpc/koalaJohnny/answer`, {
       console.error(`Risposta non scritta: HTTP ${response.status} ${(body.json ?? body).message ?? ""}`);
       process.exit(1);
     }
-    console.log(`Risposta scritta nella chat (messaggio ${body.json.messageId}); caso ${id} chiuso.`);
+    const woke = body.json.woke ? "agente svegliato" : "agente non svegliato (nessun modello per l'account di Johnny)";
+    console.log(`Risposta scritta nella chat (messaggio ${body.json.messageId}, ${woke}); caso ${id} chiuso.`);
   })
   .catch((error) => {
     console.error(`Risposta non scritta: ${error.message}`);
