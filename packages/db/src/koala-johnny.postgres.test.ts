@@ -140,8 +140,10 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala Johnny on PostgreSQL
     // suite that backfills access grants for every agent would meet Johnny's grant trigger.
     const companies = [one, two, three].filter(Boolean);
     if (db && companies.length)
-      await runAsSystem("test cleanup: Johnny marks", () =>
-        db.prisma.$executeRaw`DELETE FROM koala_support_agents
+      await runAsSystem(
+        "test cleanup: Johnny marks",
+        () =>
+          db.prisma.$executeRaw`DELETE FROM koala_support_agents
           WHERE "botId" = ANY(${companies.map((company) => company.johnnyId)})`,
       );
     await db?.prisma.$disconnect();
@@ -550,6 +552,100 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala Johnny on PostgreSQL
     );
     expect(await as(three, "member", () => koalaJohnnyWrote(db.prisma, answer.id))).toBe(true);
     await expect(agentCall(three, "owner", answer.id)).rejects.toBeInstanceOf(KoalaJohnnyLoopError);
+  });
+
+  it("lets an agent and its chats be deleted, clearing only the cases' references", async () => {
+    const extra = await runAsSystem("test fixture: an agent to delete", async () => {
+      const bot = await db.prisma.bot.create({
+        data: {
+          id: randomUUID(),
+          spaceId: three.spaceId,
+          userId: three.people.owner,
+          name: "Agente da togliere",
+          color: "#33aa66",
+        },
+      });
+      const thread = await db.prisma.thread.create({
+        data: {
+          spaceId: three.spaceId,
+          botId: bot.id,
+          userId: three.people.owner,
+          isPrimary: false,
+        },
+      });
+      return { botId: bot.id, threadId: thread.id };
+    });
+    const called = await as(three, "member", (scope) =>
+      koalaJohnnyPassCase(db.prisma, scope, {
+        kind: "agent",
+        callerBotId: extra.botId,
+        chatThreadId: extra.threadId,
+        chatBotId: extra.botId,
+        summary: "Chiamata inventata di un agente che sarà tolto.",
+      }),
+    );
+    const mention = await as(three, "admin", (scope) =>
+      koalaJohnnyPassCase(db.prisma, scope, {
+        kind: "mention",
+        chatBotId: extra.botId,
+        summary: "@Johnny caso inventato su un agente che sarà tolto",
+      }),
+    );
+    await as(three, "admin", (scope) =>
+      koalaJohnnyCloseCase(db.prisma, scope, {
+        id: mention.id,
+        text: "Risposta inventata.",
+        messageId: randomUUID(),
+      }),
+    );
+    await runAsSystem("test: delete the agent and its chat", () =>
+      db.prisma.bot.delete({ where: { id: extra.botId } }),
+    );
+    const rows = await runAsSystem(
+      "test: cases after the deletion",
+      () =>
+        db.prisma.$queryRaw<
+          Array<{
+            id: string;
+            status: string;
+            callerBotId: string | null;
+            callerName: string | null;
+            chatBotId: string | null;
+            chatThreadId: string | null;
+            summary: string;
+          }>
+        >`SELECT id, status, "callerBotId", "callerName", "chatBotId", "chatThreadId", summary
+          FROM koala_support_requests WHERE id IN (${called.id}, ${mention.id}) ORDER BY status DESC`,
+    );
+    expect(rows).toEqual([
+      expect.objectContaining({
+        id: called.id,
+        status: "open",
+        callerBotId: null,
+        callerName: "Agente da togliere",
+        chatBotId: null,
+        chatThreadId: null,
+        summary: "Chiamata inventata di un agente che sarà tolto.",
+      }),
+      expect.objectContaining({ id: mention.id, status: "closed", chatBotId: null }),
+    ]);
+    // Clearing a reference is the only change a case takes besides closing.
+    await expect(
+      runAsSystem(
+        "test: change a case",
+        () =>
+          db.prisma
+            .$executeRaw`UPDATE koala_support_requests SET summary = 'cambiato' WHERE id = ${called.id}`,
+      ),
+    ).rejects.toThrow(/does not change/);
+    await expect(
+      runAsSystem(
+        "test: reopen a case",
+        () =>
+          db.prisma
+            .$executeRaw`UPDATE koala_support_requests SET status = 'open', "closedAt" = NULL WHERE id = ${mention.id}`,
+      ),
+    ).rejects.toThrow();
   });
 
   it("keeps the agent's real name and refuses a calling agent on other kinds of case", async () => {

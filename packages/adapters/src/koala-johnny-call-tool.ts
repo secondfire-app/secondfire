@@ -10,6 +10,7 @@ import {
 import { z } from "zod";
 import type { RunContext } from "./runs/assembly/run-context.js";
 import type { ToolHandlers } from "./runs/tools/run-tool-gate.js";
+import { refusal } from "./runs/turn/tool-refusal.js";
 
 /**
  * Koala fork, Johnny (20/11/2026), third step: every agent knows who Johnny is and calls him with
@@ -38,6 +39,17 @@ function callContext(ctx: RunContext, evidence?: string, links?: string[]) {
   ]
     .filter(Boolean)
     .join(" · ");
+}
+
+/**
+ * Before any approval: a turn that answers Johnny never calls him, so the person is not asked to
+ * allow a call that would be refused anyway. The handler and the database check it again.
+ */
+export async function koalaJohnnyCallRefusal(ctx: RunContext, name: string) {
+  if (name !== KOALA_JOHNNY_CALL_TOOL) return null;
+  const sourceMessageId = ctx.run.sourceMessageId;
+  if (!sourceMessageId || !(await koalaJohnnyWrote(ctx.deps.prisma, sourceMessageId))) return null;
+  return refusal("koala_johnny_answers_johnny", ANSWERS_JOHNNY);
 }
 
 export const koalaJohnnyCallTools: ToolHandlers = {
