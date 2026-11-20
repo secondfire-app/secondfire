@@ -1,3 +1,4 @@
+import type { KoalaDataLevel } from "@rakazo/contracts";
 import type { KoalaCitation, KoalaFactView, KoalaPracticeScope, PrismaClient } from "@rakazo/db";
 import {
   addKoalaDerivation,
@@ -29,7 +30,11 @@ export type KoalaPracticeModel = {
   model: string;
   method: ModelProviderConnectionType;
   endpoint?: string;
-  complete(prompt: { system: string; user: string }): Promise<string>;
+  /** Koala fork, chat di pratica: `dataLevel`, the level of what this call sends. */
+  complete(
+    prompt: { system: string; user: string },
+    options?: { dataLevel?: KoalaDataLevel },
+  ): Promise<string>;
 };
 export type KoalaPracticeAgentDeps = {
   prisma: Db;

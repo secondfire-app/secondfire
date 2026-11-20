@@ -449,6 +449,8 @@ export type PiGatewayScope = {
   turnRunId?: string;
   /** The run whose chat the call carries: the call takes that run's level. */
   levelRunId?: string;
+  /** Koala fork, chat di pratica: the level the caller knows the call sends. */
+  dataLevel?: KoalaDataLevel;
 };
 export function koalaPiStream(
   scope: PiGatewayScope | undefined,
@@ -480,6 +482,7 @@ export async function koalaPiSource(
     requestedModel: scope?.requestedModel,
     turnRunId: scope?.turnRunId,
     levelRunId: scope?.levelRunId,
+    dataLevel: scope?.dataLevel,
   });
   let inner: ReturnType<Models["streamSimple"]>;
   try {

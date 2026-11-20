@@ -64,6 +64,7 @@ import { dataLevelRoutes } from "./routes/koala-data-levels.js";
 import { memoryKeeperRoutes } from "./routes/koala-memory-keeper.js";
 import { memoryReceiptsRoutes } from "./routes/koala-memory-receipts.js";
 import { personCallsRoutes } from "./routes/koala-person-calls.js";
+import { practiceChatRoutes } from "./routes/koala-practice-chat.js";
 import { practiceMemoryRoutes } from "./routes/koala-practice-memory.js";
 import { practicesRoutes } from "./routes/koala-practices.js";
 import { mcpRoutes } from "./routes/mcp.js";
@@ -112,6 +113,11 @@ export interface RouterDeps {
   home: AgentHomeStore;
   secrets: SecretStore;
   oauthLogins: PiOAuthLogins<ModelCredential>;
+  /**
+   * Koala fork, chat di pratica: the consultants' sign-ins to a subscription, in this process
+   * only, outside any company's space. Absent turns them off.
+   */
+  consultantOAuthLogins?: PiOAuthLogins<ModelCredential>;
   /** Live Codex catalog seam; defaults to the shared per-process cache. */
   codexCatalog?: CodexLiveCatalog;
   providerCatalog?: ProviderCatalogCache;
@@ -157,6 +163,11 @@ export interface RouterDeps {
   speechSummary?: VoiceDeps["speechSummary"];
   /** Koala fork: corrections kept as checks; absent turns the calls off. */
   koalaChecks?: import("@rakazo/adapters").KoalaChecks;
+  /**
+   * Koala fork, chat di pratica: the model of whoever writes in a practice chat, from their own
+   * connections only; null when they have none. Absent leaves the agent of the chat silent.
+   */
+  practiceChatModel?: import("./koala-practice-chat-model.js").KoalaPracticeChatModelResolver;
   env: {
     deploymentVoice?: NonNullable<VoiceDeps["env"]>["deploymentVoice"];
     /** Domain of bots' email addresses; unset when this server receives no email. */
@@ -224,6 +235,7 @@ export function createRouter(deps: RouterDeps) {
     ...memoryReceiptsRoutes(ctx),
     ...practicesRoutes(ctx),
     ...practiceMemoryRoutes(ctx),
+    ...practiceChatRoutes(ctx),
     ...koalaCollaborationRoutes(ctx),
     ...awaySummaryRoutes(ctx),
     ...routinesRoutes(ctx),

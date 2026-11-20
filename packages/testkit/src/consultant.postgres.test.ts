@@ -24,7 +24,30 @@ const allowed = new Set(
     "markRead",
     "previewInvite",
     "acceptInvite",
-  ].map((p) => `consultant/${p}`),
+  ]
+    .map((p) => `consultant/${p}`)
+    // Koala fork, chat di pratica: each one checks the invitation to the practice in the database.
+    .concat(
+      [
+        "list",
+        "messages",
+        "send",
+        "documents",
+        "upload",
+        "download",
+        "requests",
+        "openRequest",
+        "setRequest",
+        "activity",
+        "model",
+        "connectModel",
+        "beginOAuth",
+        "submitOAuthCode",
+        "completeOAuth",
+        "finishOAuth",
+        "cancelOAuth",
+      ].map((p) => `practiceChat/${p}`),
+    ),
 );
 function paths(node: object, prefix = ""): string[] {
   if ("~orpc" in node) return [prefix];
@@ -328,6 +351,17 @@ suite("Koala consultant isolation through real HTTP and PostgreSQL", () => {
   });
   it("refuses invitations to a non-owner", async () => {
     expect((await raw(peer, "consultantAdmin/invite")).status).toBe(403);
+  });
+  it("lets the consultant reach the practice chat, which then finds nothing not shared", async () => {
+    expect((await raw(consultant, "practiceChat/list", {})).status).toBe(200);
+    expect(
+      (
+        await raw(consultant, "practiceChat/messages", {
+          spaceId: "missing",
+          practiceId: "missing",
+        })
+      ).status,
+    ).toBe(404);
   });
   it.each(paths(appContract).filter((p) => !allowed.has(p)))(
     "rejects consultant RPC %s before the handler",

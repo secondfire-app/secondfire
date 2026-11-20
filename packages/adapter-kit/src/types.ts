@@ -673,6 +673,12 @@ export const DEFAULT_CONTEXT_STRATEGY: AgentContextStrategy = "retrieval";
 export interface AgentRunRequest {
   /** Service-defined purpose for the content-free model audit. */
   gatewayPurpose?: string;
+  /**
+   * Koala fork, chat di pratica: the level of what this call sends, when its caller knows it
+   * (the practice chat's agent, which is not a run). The Gateway takes the higher of this and
+   * the run's.
+   */
+  gatewayDataLevel?: "pubblico" | "privato" | "riservato";
   gatewayRequestedModel?: { provider: string; id: string };
   /** Awaited producer-side accounting, independent of event-consumer cancellation. */
   onUsage?: (event: Extract<AgentRuntimeEvent, { type: "usage" }>) => void | Promise<void>;

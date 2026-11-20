@@ -65,7 +65,7 @@ import {
 } from "../models/model-credentials.js";
 import type { RouterContext } from "./context.js";
 
-function assertAllowedConnection(provider: string, type: "oauth" | "api-key") {
+export function assertAllowedConnection(provider: string, type: "oauth" | "api-key") {
   try {
     assertModelProviderAllowed(provider, type);
   } catch (error) {
@@ -93,22 +93,13 @@ function probeRefusal(
     : error;
 }
 
-export function modelsRoutes(ctx: RouterContext) {
-  const {
-    deps,
-    codexCatalog,
-    connectModelCredential,
-    refreshExpiredCredential,
-    chatCatalog,
-    withServingConnections,
-    deploymentDefault,
-    withImageInput,
-    modelRoleCatalog,
-    validateRoleChoices,
-    authed,
-  } = ctx;
-  const saveSignIn =
-    (actor: Actor): PiOAuthPersist<ModelCredential> =>
+/**
+ * Saves a finished sign-in as the person's connection. Koala fork, chat di pratica: shared with
+ * the consultant's own sign-in, which saves into their account only.
+ */
+export function koalaModelSignInSaver(ctx: Pick<RouterContext, "deps" | "codexCatalog">) {
+  const { deps, codexCatalog } = ctx;
+  return (actor: Actor): PiOAuthPersist<ModelCredential> =>
     async (login) => {
       try {
         assertAllowedConnection(login.provider, "oauth");
@@ -146,6 +137,23 @@ export function modelsRoutes(ctx: RouterContext) {
         throw error;
       }
     };
+}
+
+export function modelsRoutes(ctx: RouterContext) {
+  const {
+    deps,
+    codexCatalog,
+    connectModelCredential,
+    refreshExpiredCredential,
+    chatCatalog,
+    withServingConnections,
+    deploymentDefault,
+    withImageInput,
+    modelRoleCatalog,
+    validateRoleChoices,
+    authed,
+  } = ctx;
+  const saveSignIn = koalaModelSignInSaver(ctx);
   return {
     models: {
       list: authed.models.list.handler(async ({ context }) => modelRoleCatalog(context.actor)),

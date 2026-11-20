@@ -186,6 +186,7 @@ import { moveMcpArgsIntoSecrets } from "./integrations/mcp-args-migration.js";
 import { pluginSubmissionRoutes } from "./integrations/plugin-submissions.js";
 import { createAppKoalaChecks } from "./koala-checks.js";
 import { koalaMemoryKeeperSweep } from "./koala-memory-keeper.js";
+import { koalaPracticeChatModelResolver } from "./koala-practice-chat-model.js";
 import { mountMeetingCalendarHttp } from "./meetings/calendar/calendar-routes.js";
 import { createMeetingAnswers } from "./meetings/meeting-answers.js";
 import { mountMeetingWebhook } from "./meetings/meeting-routes.js";
@@ -423,6 +424,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     }));
   const memoryProviders = new SpaceMemoryProviderResolver(prisma, secrets);
   const oauthLogins = new PiOAuthLogins<ModelCredential>(undefined, { prisma, secrets });
+  // Koala, chat di pratica: a consultant's sign-ins, kept in this process only (no space of theirs).
+  const consultantOAuthLogins = new PiOAuthLogins<ModelCredential>();
   const home = createAgentHomeStore(env.dataDir, prisma, process.env, env.workspaceSaveLimits);
   void home.removeStaleStaging().catch((error) => getLogger().error("home staging cleanup", error));
   const artifacts = createArtifactStore(env.dataDir, prisma);
@@ -846,6 +849,13 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
 
   const router = createRouter({
     koalaChecks: createAppKoalaChecks({ prisma, secrets, runtime, memory, executor }),
+    // Koala: the practice chat's agent, with the writer's own model, through the Gateway only.
+    practiceChatModel: koalaPracticeChatModelResolver({
+      prisma,
+      runtime: new PiAgentRuntime({ gateway: koalaGateway(prisma) }),
+      resolveModel: executor.resolveModel,
+      resolveConnectedModel: executor.resolveConnectedModel,
+    }),
     meetings,
     meetingCalendar,
     meetingAnswers: createMeetingAnswers({
@@ -888,6 +898,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     home,
     secrets,
     oauthLogins,
+    consultantOAuthLogins,
     integrationSettings,
     mcpOAuth,
     mcp,
@@ -1337,6 +1348,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         auth.disposeOidcDiscovery();
         await userDeviceHub?.close();
         await oauthLogins.abortAll();
+        await consultantOAuthLogins.abortAll();
         await stopReferralEmails?.();
         await stopHomeRetention?.();
         await stopOrganizationDeletions();

@@ -38,6 +38,11 @@ export type KoalaRetrievalDeps = {
   /** The model that rereads and answers. Without it, no rereading and no model answer. */
   model?: KoalaPracticeModel;
   meaning?: KoalaMeaningSearch | null;
+  /**
+   * Koala fork, chat di pratica: one purpose for every call of the chain (the Gateway records
+   * it), instead of the rereading's and the answer's own.
+   */
+  purpose?: string;
   /** Prepared for the «regole dello spazio» layer; never called while the layer is off. */
   spaceRules?: (actor: KoalaRetrievalActor) => Promise<Array<{ path: string; text: string }>>;
 };
@@ -178,10 +183,10 @@ async function ask(
       model: model.model,
       method: model.method,
       endpoint: model.endpoint,
-      purpose,
+      purpose: deps.purpose ?? purpose,
       dataLevel,
     },
-    () => model.complete(prompt),
+    () => model.complete(prompt, { dataLevel }),
   );
 }
 
@@ -216,18 +221,46 @@ const hitView = (hit: KoalaSearchHit, ref: string) =>
 export async function koalaPracticeEvidence(
   deps: KoalaRetrievalDeps,
   actor: KoalaRetrievalActor,
-  input: { practiceId: string; question: string; knownAt?: Date; reread?: boolean },
+  input: {
+    practiceId: string;
+    question: string;
+    knownAt?: Date;
+    reread?: boolean;
+    /**
+     * Koala fork, chat di pratica: leave out what an agent produced (facts, episodes, sides of
+     * a conflict), so that the answer rests only on what every person of the chat may read,
+     * the invited consultant included (the agent barrier, scelta A of 19/11).
+     */
+    withoutAgentWork?: boolean;
+  },
 ): Promise<KoalaEvidencePack> {
   const started = performance.now();
   const question = input.question.replace(/\s+/g, " ").trim().slice(0, 2_000);
   if (!question) throw new KoalaPracticeError("BAD_REQUEST", "Domanda vuota");
-  const search = await koalaSearchPractice(deps, actor, {
+  const found = await koalaSearchPractice(deps, actor, {
     practiceId: input.practiceId,
     query: question,
     knownAt: input.knownAt,
   });
+  const agentWork = (hit: KoalaSearchHit) =>
+    Boolean(input.withoutAgentWork) &&
+    ((hit.kind === "fact" && Boolean(hit.fact.botId)) ||
+      (hit.kind === "episode" && Boolean(hit.episode.botId)));
+  const search = {
+    ...found,
+    hits: found.hits.filter((hit) => !agentWork(hit)),
+    keyword: found.keyword.filter((hit) => !agentWork(hit)),
+  };
   let modelCalls = search.modelCalls;
   const excluded = [...search.excluded];
+  for (const hit of found.hits)
+    if (agentWork(hit))
+      excluded.push({
+        kind: hit.kind,
+        id: hit.id,
+        label: label(hit),
+        reason: "prodotto da un agente: fuori dalla chat di pratica",
+      });
   const trace: KoalaEvidencePack["trace"] = {};
 
   // 4. Rereading: the model sees the best results only, never what the search excluded.
@@ -306,7 +339,7 @@ export async function koalaPracticeEvidence(
           if (error instanceof KoalaPracticeError) return null;
           throw error;
         });
-        if (!fact) hiddenSides++;
+        if (!fact || (input.withoutAgentWork && fact.botId)) hiddenSides++;
         else if (fact.status !== "revoked" && fact.status !== "rejected")
           sides.push(evidenceFact(fact));
       }

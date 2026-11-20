@@ -1,0 +1,202 @@
+import { createHash } from "node:crypto";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { Client } from "pg";
+import { expect, it } from "vitest";
+import { createDb } from "./database/client.js";
+import { deployMigrations } from "./database/deferred-migrations.js";
+import { runAsTenant } from "./database/row-security.js";
+import { koalaAssertAccessCoverage } from "./koala-access-coverage.js";
+import { createIsolatedKoalaDatabase } from "./koala-access-isolated-database.test-support.js";
+import { koalaAssertChatCoverage } from "./koala-chats-coverage.js";
+import { koalaCanonicalPolicies } from "./koala-policy-text.test-support.js";
+import { listKoalaPracticeChats, sendKoalaPracticeMessage } from "./koala-practice-chat.js";
+
+const dbPackageDir = fileURLToPath(new URL("..", import.meta.url));
+const migrations = join(dbPackageDir, "prisma/migrations");
+// The fork at bbd74b387 (memoria fase 5, memory keeper, the three levels, an agent without a
+// computer): 426 migrations, the same as a9293b6f5.
+const installed = "29990124000000_koala_data_levels";
+const practiceChat = [
+  "29990124500000_koala_practice_chat",
+  "29990124510000_koala_practice_chat_agent",
+  "29990124530000_koala_practice_chat_invites",
+  "29990124540000_koala_practice_chat_levels",
+];
+
+function copyInstalledHistory(destination: string) {
+  mkdirSync(destination);
+  cpSync(join(migrations, "migration_lock.toml"), join(destination, "migration_lock.toml"));
+  const hash = createHash("sha256");
+  const names = readdirSync(migrations, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && entry.name <= installed)
+    .map((entry) => entry.name)
+    .sort();
+  for (const name of names) {
+    cpSync(join(migrations, name), join(destination, name), { recursive: true });
+    hash
+      .update(name)
+      .update("\0")
+      .update(readFileSync(join(destination, name, "migration.sql")))
+      .update("\0");
+  }
+  // History is immutable: names and SQL bytes are pinned to bbd74b387.
+  expect(names.length).toBe(426);
+  expect(hash.digest("hex")).toBe(
+    "9ce3db12eb2f0abbde27ef67d2444a13d57c8780e08940567fbc93a8f80b718c",
+  );
+}
+
+async function catalog(admin: Client) {
+  return {
+    policies: koalaCanonicalPolicies(
+      (
+        await admin.query(`SELECT tablename,policyname,cmd,permissive,roles,qual,with_check
+      FROM pg_policies WHERE schemaname='public' ORDER BY tablename,policyname`)
+      ).rows,
+    ),
+    tables: (
+      await admin.query(`SELECT relname,relrowsecurity,relforcerowsecurity FROM pg_class
+      WHERE relnamespace='public'::regnamespace AND relkind IN ('r','p') AND relname <> '_deferred_migrations' ORDER BY relname`)
+    ).rows,
+    triggers: (
+      await admin.query(`SELECT c.relname, t.tgname FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid
+      WHERE c.relnamespace='public'::regnamespace AND NOT t.tgisinternal ORDER BY 1,2`)
+    ).rows,
+  };
+}
+
+// What the upgrade must leave exactly as it was: the practices, their people and sources, the
+// consultants of the company and what was shared with them.
+async function snapshot(admin: Client) {
+  const rows = async (sql: string) => (await admin.query(sql)).rows;
+  return {
+    clients: await rows(`SELECT * FROM koala_clients ORDER BY id`),
+    practices: await rows(`SELECT * FROM koala_practices ORDER BY id`),
+    members: await rows(`SELECT * FROM koala_practice_members ORDER BY id`),
+    sources: await rows(`SELECT * FROM koala_sources ORDER BY id`),
+    versions: await rows(`SELECT * FROM koala_source_versions ORDER BY id`),
+    assignments: await rows(`SELECT * FROM koala_consultant_assignments ORDER BY id`),
+    invites: await rows(`SELECT * FROM koala_consultant_invites ORDER BY id`),
+    artifacts: await rows(
+      `SELECT id,"spaceId","userId",name,"storageKey" FROM artifacts ORDER BY id`,
+    ),
+    credentials: await rows(
+      `SELECT id,"userId",provider,label FROM user_model_credentials ORDER BY id`,
+    ),
+    levels: await rows(`SELECT * FROM koala_artifact_levels ORDER BY "artifactId"`),
+    levelEvents: await rows(`SELECT * FROM koala_artifact_level_events ORDER BY id`),
+    rules: await rows(`SELECT * FROM koala_level_rules ORDER BY "spaceId", level`),
+  };
+}
+
+it.skipIf(process.env.VERIFY_DATABASE !== "1")(
+  "upgrades the bbd74b387 fork to the practice chat without touching a row",
+  async () => {
+    const dir = mkdtempSync(join(tmpdir(), "koala-practice-chat-upgrade-"));
+    const old = join(dir, "bbd74b387");
+    const cleanup: (() => Promise<void>)[] = [];
+    try {
+      copyInstalledHistory(old);
+      const fresh = await createIsolatedKoalaDatabase();
+      cleanup.unshift(fresh.drop);
+      const freshAdmin = new Client({ connectionString: fresh.migrationUrl });
+      await freshAdmin.connect();
+      cleanup.unshift(() => freshAdmin.end());
+      const reference = await catalog(freshAdmin);
+
+      const upgraded = await createIsolatedKoalaDatabase(old);
+      cleanup.unshift(upgraded.drop);
+      const admin = new Client({ connectionString: upgraded.migrationUrl });
+      await admin.connect();
+      cleanup.unshift(() => admin.end());
+      expect(
+        (await admin.query("SELECT to_regclass('public.koala_practice_messages') AS t")).rows[0].t,
+      ).toBeNull();
+      // Invented data of an installation: a company, a practice with a person and a consultant
+      // already invited to it, a consultant invitation still open.
+      await admin.query(`INSERT INTO "user" (id,name,email,"updatedAt") VALUES
+        ('upc-owner','Titolare inventato','upc-owner@example.test',now()),
+        ('upc-member','Persona inventata','upc-member@example.test',now()),
+        ('upc-consultant','Commercialista inventato','upc-consultant@example.test',now())`);
+      await admin.query(
+        `INSERT INTO organization (id,name,slug,"createdAt") VALUES ('upc-org','Azienda inventata','upc-org',now())`,
+      );
+      await admin.query(
+        `INSERT INTO spaces (id,"organizationId",name) VALUES ('upc-space','upc-org','Azienda inventata')`,
+      );
+      await admin.query(`INSERT INTO member (id,"organizationId","userId",role,"createdAt") VALUES
+        ('upc-m1','upc-org','upc-owner','owner',now()),('upc-m2','upc-org','upc-member','member',now())`);
+      await admin.query(`INSERT INTO space_members (id,"spaceId","organizationId","userId",role,"createdAt") VALUES
+        ('upc-s1','upc-space','upc-org','upc-owner','owner',now()),('upc-s2','upc-space','upc-org','upc-member','member',now())`);
+      await admin.query(
+        `INSERT INTO koala_consultant_accounts ("userId", firm, profession) VALUES ('upc-consultant','Studio inventato','Commercialista')`,
+      );
+      await admin.query(`INSERT INTO koala_consultant_assignments (id,"spaceId","consultantId","invitedByUserId")
+        VALUES ('upc-assignment','upc-space','upc-consultant','upc-owner')`);
+      await admin.query(`INSERT INTO koala_consultant_invites (id,"tokenHash",email,"spaceId","createdByUserId","expiresAt")
+        VALUES ('upc-invite','${"a".repeat(64)}','altro@example.test','upc-space','upc-owner',now() + interval '7 days')`);
+      await admin.query(`INSERT INTO koala_clients (id,"spaceId",name,"createdByUserId")
+        VALUES ('upc-client','upc-space','Cliente inventato','upc-owner')`);
+      await admin.query(`INSERT INTO koala_practices (id,"spaceId","clientId",title,"createdByUserId")
+        VALUES ('upc-practice','upc-space','upc-client','Pratica inventata','upc-member')`);
+      await admin.query(`INSERT INTO koala_practice_members (id,"spaceId","practiceId","userId",role,"addedByUserId")
+        VALUES ('upc-pm','upc-space','upc-practice','upc-consultant','consultant','upc-member')`);
+      const before = await snapshot(admin);
+
+      const deploy = () =>
+        deployMigrations({
+          migrationUrl: upgraded.migrationUrl,
+          migrationsDir: migrations,
+          dbPackageDir,
+        });
+      await deploy();
+      await deploy(); // A second run has nothing to apply.
+      const applied = (
+        await admin.query(
+          `SELECT migration_name FROM _prisma_migrations WHERE migration_name > $1 ORDER BY 1`,
+          [installed],
+        )
+      ).rows.map((row) => row.migration_name);
+      expect(applied).toEqual(practiceChat);
+      expect(await snapshot(admin)).toEqual(before);
+      for (const table of [
+        "koala_practice_messages",
+        "koala_practice_requests",
+        "koala_practice_chats",
+        "koala_practice_invites",
+      ])
+        expect(
+          (await admin.query(`SELECT count(*)::int AS n FROM ${table}`)).rows[0].n,
+          table,
+        ).toBe(0);
+      expect(await catalog(admin)).toEqual(reference);
+
+      const runtime = createDb(upgraded.runtimeUrl, { encryptContent: false });
+      cleanup.unshift(() => runtime.pool.end());
+      await koalaAssertAccessCoverage(runtime.prisma);
+      await koalaAssertChatCoverage(runtime.prisma);
+      // The chat of the existing practice opens at once for its people and its consultant.
+      const as = (userId: string) => ({ spaceId: "upc-space", userId });
+      for (const userId of ["upc-owner", "upc-member", "upc-consultant"])
+        expect(
+          (
+            await runAsTenant(as(userId), () => listKoalaPracticeChats(runtime.prisma, as(userId)))
+          ).map((chat) => chat.practiceId),
+        ).toEqual(["upc-practice"]);
+      const message = await runAsTenant(as("upc-consultant"), () =>
+        sendKoalaPracticeMessage(runtime.prisma, as("upc-consultant"), {
+          practiceId: "upc-practice",
+          text: "Primo messaggio dopo l'aggiornamento.",
+        }),
+      );
+      expect(message.side).toBe("consultant");
+    } finally {
+      for (const step of cleanup) await step().catch(() => undefined);
+      rmSync(dir, { recursive: true, force: true });
+    }
+  },
+  300_000,
+);

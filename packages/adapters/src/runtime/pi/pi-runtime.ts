@@ -515,6 +515,10 @@ export class PiAgentRuntime implements AgentRuntime {
                         requestedModel: request.gatewayRequestedModel?.id ?? request.model.id,
                         // Koala fork, livelli: every call of a run carries its chat's level.
                         ...(request.runId ? { levelRunId: request.runId } : {}),
+                        // Koala fork, chat di pratica: the level its caller knows it sends.
+                        ...(request.gatewayDataLevel
+                          ? { dataLevel: request.gatewayDataLevel }
+                          : {}),
                         // Koala fork, memoria fase 5: an answer call of a run is a step of its turn.
                         ...(request.runId &&
                         !request.gatewayPurpose &&
