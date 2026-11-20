@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { ORPCError } from "@orpc/server";
 import { createAdapterContext } from "@rakazo/adapter-kit";
 import type {
@@ -6,6 +7,7 @@ import type {
   KoalaPracticeMessageDto,
   KoalaPracticeRequestDto,
 } from "@rakazo/contracts";
+import { ConsultantEmail } from "@rakazo/contracts";
 import type {
   KoalaPracticeActivityView,
   KoalaPracticeChatView,
@@ -13,21 +15,32 @@ import type {
   KoalaPracticeRequestView,
 } from "@rakazo/db";
 import {
+  addKoalaPracticePerson,
   addKoalaSourceVersion,
   appliedModelRole,
+  ConsultantError,
+  cancelKoalaPracticeInvite,
+  claimKoalaPracticeInvites,
+  createConsultantService,
+  getKoalaPractice,
   getKoalaPracticeChat,
+  inviteKoalaPracticeConsultant,
   isConsultantAccount,
   KoalaPracticeError,
+  koalaCompanyConsultantByEmail,
+  koalaConsultantInviteId,
   koalaPracticeChatAgentChoices,
   koalaSourceFile,
   listKoalaConsultantPracticeChats,
   listKoalaPracticeActivity,
   listKoalaPracticeChats,
+  listKoalaPracticeInvites,
   listKoalaPracticeMessages,
   listKoalaPracticeRequests,
   listKoalaSources,
   openKoalaPracticeRequest,
   runAsTenant,
+  SpaceOwnerRequiredError,
   sendKoalaPracticeMessage,
   setKoalaPracticeChatAgent,
   setKoalaPracticeRequestStatus,
@@ -68,6 +81,7 @@ const activityDto = (activity: KoalaPracticeActivityView): KoalaPracticeActivity
 });
 
 export function practiceChatRoutes({ authed, deps, connectModelCredential }: RouterContext) {
+  const consultants = createConsultantService(deps.prisma);
   /**
    * A company person works in their own space, whatever `spaceId` says. A consultant (whose
    * session has no space) enters the named company's space with their own identity: from there
@@ -90,17 +104,28 @@ export function practiceChatRoutes({ authed, deps, connectModelCredential }: Rou
       koalaPracticeCall(() => work(scope)),
     );
   };
+  /** A practice the company person manages; the consultant and everyone else get «not found». */
+  const managedPractice = async (scope: KoalaPracticeChatScope, practiceId: string) => {
+    const practice = scope.consultant
+      ? null
+      : await getKoalaPractice(deps.prisma, scope, practiceId);
+    if (!practice?.canManage) throw new KoalaPracticeError("NOT_FOUND", "Pratica non trovata");
+    return practice;
+  };
   return {
     practiceChat: {
       list: authed.practiceChat.list.handler(async ({ context }) => {
         const actor = context.actor;
-        if (await isConsultantAccount(deps.prisma, actor.userId))
+        if (await isConsultantAccount(deps.prisma, actor.userId)) {
+          // Practices they were invited to since: taken now, checked by the database.
+          await claimKoalaPracticeInvites(deps.prisma);
           return {
             side: "consultant" as const,
             companies: (await listKoalaConsultantPracticeChats(deps.prisma, actor.userId)).map(
               (company) => ({ ...company, chats: company.chats.map(koalaPracticeChatDto) }),
             ),
           };
+        }
         const chats = await listKoalaPracticeChats(deps.prisma, actor);
         const space = await deps.prisma.space.findUnique({
           where: { id: actor.spaceId },
@@ -192,6 +217,68 @@ export function practiceChatRoutes({ authed, deps, connectModelCredential }: Rou
         if (!own) throw new ORPCError("BAD_REQUEST", { message: "Collegamento non riuscito" });
         return { model: { provider: own.provider, modelId: own.modelId, label: own.label } };
       }),
+      inviteConsultant: authed.practiceChat.inviteConsultant.handler(({ context, input }) =>
+        within(context.actor, undefined, async (scope) => {
+          const practice = await managedPractice(scope, input.practiceId);
+          if (practice.status !== "open")
+            throw new KoalaPracticeError("BAD_REQUEST", "La pratica è archiviata");
+          const email = ConsultantEmail.safeParse(input.email);
+          if (!email.success)
+            throw new KoalaPracticeError("BAD_REQUEST", "Indica un indirizzo email valido");
+          const known = await koalaCompanyConsultantByEmail(deps.prisma, scope.spaceId, email.data);
+          if (known) {
+            await addKoalaPracticePerson(deps.prisma, scope, {
+              practiceId: input.practiceId,
+              userId: known,
+              role: "consultant",
+            });
+            return { status: "added" as const, url: null, expiresAt: null };
+          }
+          // A new consultant of the company: the owner's invitation, exactly as today.
+          let invite: { token: string; url: string; expiresAt: string };
+          try {
+            invite = await consultants.invite(context.actor, deps.env.webOrigin, email.data);
+          } catch (error) {
+            if (error instanceof SpaceOwnerRequiredError)
+              throw new ORPCError("FORBIDDEN", {
+                message: "Solo il titolare può invitare un nuovo commercialista nell'azienda",
+              });
+            if (error instanceof ConsultantError)
+              throw new ORPCError(error.code, { message: error.message });
+            throw error;
+          }
+          await inviteKoalaPracticeConsultant(deps.prisma, scope, {
+            practiceId: input.practiceId,
+            email: email.data,
+            consultantInviteId: await koalaConsultantInviteId(
+              deps.prisma,
+              createHash("sha256").update(invite.token).digest("hex"),
+            ),
+          });
+          return { status: "invited" as const, url: invite.url, expiresAt: invite.expiresAt };
+        }),
+      ),
+      invites: authed.practiceChat.invites.handler(({ context, input }) =>
+        within(context.actor, undefined, async (scope) => {
+          await managedPractice(scope, input.practiceId);
+          return {
+            invites: (await listKoalaPracticeInvites(deps.prisma, scope, input.practiceId)).map(
+              (invite) => ({
+                ...invite,
+                createdAt: invite.createdAt.toISOString(),
+                expiresAt: invite.expiresAt.toISOString(),
+              }),
+            ),
+          };
+        }),
+      ),
+      cancelInvite: authed.practiceChat.cancelInvite.handler(({ context, input }) =>
+        within(context.actor, undefined, async (scope) => {
+          await managedPractice(scope, input.practiceId);
+          await cancelKoalaPracticeInvite(deps.prisma, scope, input);
+          return { ok: true as const };
+        }),
+      ),
       agentChoices: authed.practiceChat.agentChoices.handler(({ context, input }) =>
         within(context.actor, undefined, async (scope) => {
           if (scope.consultant) throw new KoalaPracticeError("NOT_FOUND", "Pratica non trovata");

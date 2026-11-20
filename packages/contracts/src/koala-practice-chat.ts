@@ -160,6 +160,37 @@ export const practiceChatContract = {
       }),
     )
     .output(z.object({ model: KoalaPracticeChatModelSchema })),
+  /**
+   * Company side, «Invita il commercialista»: a consultant of the company with that email joins
+   * the practice at once; anyone else gets the company's consultant invitation (the owner's, as
+   * today) and joins this practice, and only it, when they accept.
+   */
+  inviteConsultant: oc
+    .input(z.object({ practiceId: Id, email: z.string().trim().min(3).max(320) }))
+    .output(
+      z.object({
+        status: z.enum(["added", "invited"]),
+        /** The link to send, for a new consultant. */
+        url: z.string().nullable(),
+        expiresAt: IsoDate.nullable(),
+      }),
+    ),
+  invites: oc.input(z.object({ practiceId: Id })).output(
+    z.object({
+      invites: z.array(
+        z.object({
+          id: Id,
+          email: z.string(),
+          createdAt: IsoDate,
+          expiresAt: IsoDate,
+          invitedByName: z.string().nullable(),
+        }),
+      ),
+    }),
+  ),
+  cancelInvite: oc
+    .input(z.object({ practiceId: Id, inviteId: Id }))
+    .output(z.object({ ok: z.literal(true) })),
   /** Company side: the agents a practice manager may put in the chat. */
   agentChoices: oc
     .input(z.object({ practiceId: Id }))

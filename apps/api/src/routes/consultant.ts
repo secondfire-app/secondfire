@@ -1,6 +1,7 @@
 import { ORPCError } from "@orpc/server";
 import {
   ConsultantError,
+  claimKoalaPracticeInvites,
   createConsultantService,
   isConsultantAccount,
   SpaceOwnerRequiredError,
@@ -72,9 +73,12 @@ export function consultantRoutes({ deps, os, authed }: RouterContext) {
         limited(invites(throttleKey(securityRequestCaller()?.ip)), 30);
         return call(() => service.previewInvite(input.token));
       }),
-      acceptInvite: authed.consultant.acceptInvite.handler(({ context, input }) => {
+      acceptInvite: authed.consultant.acceptInvite.handler(async ({ context, input }) => {
         limited(invites(context.actor.userId), 10);
-        return call(() => service.acceptInvite(context.actor.userId, input.token));
+        const accepted = await call(() => service.acceptInvite(context.actor.userId, input.token));
+        // Koala fork, chat di pratica: the practice this invitation was for, if any.
+        await claimKoalaPracticeInvites(deps.prisma);
+        return accepted;
       }),
     },
     consultantAdmin: {
