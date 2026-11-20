@@ -26,7 +26,7 @@ Decisioni di Jack del 20/11, riportate dall'owner:
 | ------ | ----------- | --------------------------------------------------------------------------------------------- |
 | 1 e 4  | `067903d33` | Migrazione, registro, livello nel Gateway, tabella delle regole, rifiuto chiaro senza riserva |
 | 3      | `534baaa31` | Livello di una chiamata: esecuzione, strumenti, memoria delle pratiche                        |
-| 2      | `73a9da378` | Scelta al caricamento, livello sul documento, cambio con eventi, chiamate, testi              |
+| 2      | `86f49c06e` | Scelta al caricamento, livello sul documento, cambio con eventi, chiamate, testi              |
 | 2      | `57dd0ad7e` | Pagina di prova e schermate a 393 e 1280, chiaro e scuro                                      |
 | 5      | `5a392359d` | Documentazione e rapporto                                                                     |
 | prove  | `9f10689c3` | Seme della prova delle barriere delle chat per `koala_run_levels` (trovato dalla serie larga) |
