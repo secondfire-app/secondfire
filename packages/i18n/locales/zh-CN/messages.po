@@ -7788,6 +7788,36 @@ msgstr "Koala 不发送电子邮件：请自行将链接发给顾问。此地址
 
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
+msgid "Johnny computers"
+msgstr ""
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Johnny gateway decisions"
+msgstr ""
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Johnny pass to direction"
+msgstr ""
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Johnny service health"
+msgstr ""
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Johnny turn errors"
+msgstr ""
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Johnny turn log"
+msgstr ""
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
 msgid "Koala prepare email"
 msgstr "Koala prepare email"
 

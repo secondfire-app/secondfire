@@ -14,6 +14,7 @@ import { koalaEmailDraftTools } from "../../koala-access-email.js";
 import { koalaBeforeTool, koalaResolvedTool } from "../../koala-access-execution.js";
 import { koalaCompanyToolRefusal } from "../../koala-access-tools.js";
 import { koalaRecordChatTool } from "../../koala-chats-provenance.js";
+import { koalaJohnnyToolRefusal, koalaJohnnyTools } from "../../koala-johnny-tools.js";
 import { koalaBotHasNoComputer, koalaNoComputerToolRefused } from "../../koala-no-computer.js";
 import { koalaUseConsentedCall, koalaUsePrepareConsent } from "../../koala-use-consent.js";
 import { koalaUsePromotionTools } from "../../koala-use-promotion.js";
@@ -64,6 +65,7 @@ import {
 const TOOL_HANDLERS = new Map<string, ToolHandler>([
   ...Object.entries(koalaEmailDraftTools),
   ...Object.entries(koalaUsePromotionTools),
+  ...Object.entries(koalaJohnnyTools),
   ...Object.entries(computerTools),
   ...Object.entries(fileTools),
   ...Object.entries(pageTools),
@@ -234,6 +236,8 @@ async function dispatchTool(
   };
   const companyRefusal = await koalaCompanyToolRefusal(ctx.deps.prisma, ctx.run, name);
   if (companyRefusal) return refuse(companyRefusal);
+  const johnnyRefusal = await koalaJohnnyToolRefusal(ctx, name);
+  if (johnnyRefusal) return refuse(johnnyRefusal);
   const boundaryRefusal = await koalaBeforeTool(ctx, name, args);
   if (boundaryRefusal) return refuse(boundaryRefusal);
   if (!strategicInitiativeToolAllowed(name, ctx.run)) {

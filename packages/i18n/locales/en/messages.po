@@ -7788,6 +7788,36 @@ msgstr "Koala does not send email: send the link to the consultant yourself. The
 
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
+msgid "Johnny computers"
+msgstr "Johnny computers"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Johnny gateway decisions"
+msgstr "Johnny gateway decisions"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Johnny pass to direction"
+msgstr "Johnny pass to direction"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Johnny service health"
+msgstr "Johnny service health"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Johnny turn errors"
+msgstr "Johnny turn errors"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Johnny turn log"
+msgstr "Johnny turn log"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
 msgid "Koala prepare email"
 msgstr "Koala prepare email"
 

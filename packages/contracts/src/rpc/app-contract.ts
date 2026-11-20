@@ -27,6 +27,7 @@ import {
   koalaWorkEventsContract,
 } from "../koala-collaboration.js";
 import { koalaDataLevelsContract } from "../koala-data-levels.js";
+import { koalaJohnnyContract } from "../koala-johnny.js";
 import { koalaMemoryKeeperContract } from "../koala-memory-keeper.js";
 import { memoryReceiptsContract } from "../koala-memory-receipts.js";
 import { personCallsContract } from "../koala-person-calls.js";
@@ -58,6 +59,7 @@ export const appContract = {
   koalaOutcomes: koalaOutcomesContract,
   koalaWorkEvents: koalaWorkEventsContract,
   koalaDataLevels: koalaDataLevelsContract,
+  koalaJohnny: koalaJohnnyContract,
   memorySheets: memorySheetsContract,
   memoryKeeper: koalaMemoryKeeperContract,
   memoryReceipts: memoryReceiptsContract,

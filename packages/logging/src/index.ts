@@ -27,6 +27,12 @@ export {
   unwrapJobPayload,
   wrapJobPayload,
 } from "./jobs.js";
+export {
+  clearKoalaRecentLogLines,
+  type KoalaRecentLogLine,
+  koalaRecentLogLines,
+  koalaRecentLogSink,
+} from "./koala-recent-logs.js";
 export { createLogger, getLogger, installLogger } from "./logger.js";
 export {
   isMonitoringUserId,

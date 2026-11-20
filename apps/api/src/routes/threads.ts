@@ -33,6 +33,11 @@ import { bestEffort, getLogger } from "@rakazo/logging";
 import { HANG_UP_PROMPT } from "../bots/hidden-turns.prompt.js";
 import { assertTeachingSendAllowed } from "../bots/taught-skills.js";
 import { answerComputerRequest } from "../computers/computer-control.js";
+import {
+  koalaJohnnyCalled,
+  koalaJohnnyForwardText,
+  koalaJohnnyKeepInChat,
+} from "../koala-johnny-call.js";
 import { personCallModelVerdicts } from "../koala-person-call-send.js";
 import type { RouterDeps } from "../router.js";
 import {
@@ -130,6 +135,25 @@ export function threadsRoutes(ctx: RouterContext) {
     );
     const setup = await modelSetup(deps, actor);
     const target = await resolveThreadTarget(deps.prisma, actor, input);
+    // Koala fork: «@Johnny» from a chat he is not in reaches him in his own chat.
+    const johnny = await koalaJohnnyCalled(deps.prisma, target, input);
+    if (johnny) {
+      await send(actor, {
+        botId: johnny,
+        text: koalaJohnnyForwardText(target, input.text?.trim() ?? ""),
+        ...(input.clientNonce ? { clientNonce: `koala-johnny:${input.clientNonce}` } : {}),
+      });
+      const kept = await koalaJohnnyKeepInChat(deps.prisma, actor, target, input);
+      if (kept.eventSeq !== undefined)
+        await deps.events.notify(target.threadId, kept.eventSeq).catch(() => undefined);
+      return {
+        personCallOnly: true as const,
+        taskId: "" as const,
+        runId: "" as const,
+        seq: kept.seq,
+        runIds: [] as [],
+      };
+    }
     // A bot with its own runnable model needs no main model, and stopping work needs none.
     const replied =
       target.kind === "group" ? await replyParentBotId(deps.prisma, target, input) : undefined;

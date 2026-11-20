@@ -1,0 +1,56 @@
+import { oc } from "@orpc/contract";
+import { z } from "zod";
+import { Id } from "./ids.js";
+
+/**
+ * Koala fork, Johnny (20/11/2026): the support agent of a company. Johnny reads, never writes:
+ * five diagnosis tools in read only, and one tool that passes a case to the direction of the
+ * project when a person asks for it. Offered only to Johnny, only in a turn of the owner or of an
+ * administrator of the company.
+ */
+export const KOALA_JOHNNY_READ_TOOL_NAMES = [
+  "johnny_turn_errors",
+  "johnny_gateway_decisions",
+  "johnny_computers",
+  "johnny_service_health",
+  "johnny_turn_log",
+] as const;
+export const KOALA_JOHNNY_HANDOFF_TOOL = "johnny_pass_to_direction";
+export const KOALA_JOHNNY_TOOL_NAMES = [
+  ...KOALA_JOHNNY_READ_TOOL_NAMES,
+  KOALA_JOHNNY_HANDOFF_TOOL,
+] as const;
+export type KoalaJohnnyToolName = (typeof KOALA_JOHNNY_TOOL_NAMES)[number];
+
+const johnnyToolNames: ReadonlySet<string> = new Set(KOALA_JOHNNY_TOOL_NAMES);
+export function isKoalaJohnnyTool(name: string): name is KoalaJohnnyToolName {
+  return johnnyToolNames.has(name);
+}
+
+export const KoalaJohnnyHandoffInputSchema = z.object({
+  summary: z.string().trim().min(1).max(600),
+  checked: z.string().trim().max(1_500).optional(),
+  run_id: z.string().trim().min(1).max(64).optional(),
+  error: z.string().trim().max(1_000).optional(),
+});
+
+export const KoalaJohnnyCaseSchema = z.object({
+  id: Id,
+  spaceId: Id,
+  kind: z.enum(["handoff", "mention"]),
+  status: z.enum(["open", "closed"]),
+  requestedByName: z.string().nullable(),
+  summary: z.string(),
+  checked: z.string(),
+  turnRunRef: z.string().nullable(),
+  turnAt: z.string().nullable(),
+  turnError: z.string().nullable(),
+  chatLink: z.string().nullable(),
+  createdAt: z.string(),
+});
+export type KoalaJohnnyCaseView = z.infer<typeof KoalaJohnnyCaseSchema>;
+
+export const koalaJohnnyContract = {
+  /** Mark an agent of this company as Johnny. Owner and administrators only. */
+  enable: oc.input(z.object({ botId: Id })).output(z.object({ ok: z.literal(true) })),
+};

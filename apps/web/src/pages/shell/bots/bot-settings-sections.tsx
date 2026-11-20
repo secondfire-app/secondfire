@@ -4,6 +4,7 @@ import {
   BOT_COMPUTER_MODES,
   BOT_DESCRIPTION_MAX_LENGTH,
   BUILTIN_TOOL_NAMES,
+  isKoalaJohnnyTool,
 } from "@rakazo/contracts";
 import type { ChatModelChoice } from "@rakazo/core";
 import { Button, OptionSelect, SectionHeading, Switch, Textarea, Toggle } from "@rakazo/ui-web";
@@ -248,9 +249,10 @@ export function ToolsGroup({
               }}
               options={[
                 { value: "", label: t`Disable a tool` },
-                ...BUILTIN_TOOL_NAMES.filter((name) => !disabledTools.includes(name)).map(
-                  (name) => ({ value: name, label: humanizeTool(name) }),
-                ),
+                // Koala fork: Johnny's tools are never offered to another agent.
+                ...BUILTIN_TOOL_NAMES.filter(
+                  (name) => !disabledTools.includes(name) && !isKoalaJohnnyTool(name),
+                ).map((name) => ({ value: name, label: humanizeTool(name) })),
               ]}
             />
           </div>
