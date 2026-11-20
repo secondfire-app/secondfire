@@ -135,8 +135,11 @@ export function threadsRoutes(ctx: RouterContext) {
     startRoutines?: Parameters<typeof sendThreadMessage>[5],
   ) => {
     // Koala fork: «@Johnny» reaches the direction as a case and wakes the chat's agent as usual.
-    // Johnny's own account writing his name calls nobody.
+    // Johnny's own account writing his name calls nobody. Without Johnny turned on in this
+    // installation (KOALA_JOHNNY_ENABLED), it is a normal message.
+    const johnnyOn = deps.env.koalaJohnnyEnabled === true;
     const johnnyCalled =
+      johnnyOn &&
       koalaJohnnyCalled(sent) &&
       !(await koalaJohnnyIsPerson(deps.prisma, actor).catch(() => false));
     const input = johnnyCalled ? koalaJohnnyWithoutPersonMention(sent) : sent;
@@ -154,6 +157,7 @@ export function threadsRoutes(ctx: RouterContext) {
       !(await botsRunOwnModels(deps, actor, sendTargetBotIds(target, input, replied))) &&
       // Koala fork, Johnny: his turns run on the agent owner's models (decision of the owner).
       !(
+        johnnyOn &&
         (await koalaJohnnyIsPerson(deps.prisma, actor).catch(() => false)) &&
         (await koalaJohnnyOwnersCanRun(deps, actor, sendTargetBotIds(target, input, replied)))
       );

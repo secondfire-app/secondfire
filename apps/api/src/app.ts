@@ -929,6 +929,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       memorySheets: env.memorySheets,
       defaultApprovalMode: env.defaultApprovalMode,
       installationDisabledBuiltinTools: env.installationDisabledBuiltinTools,
+      koalaJohnnyEnabled: env.koalaJohnnyEnabled,
       inboundEmailDomain: env.inboundEmail?.domain,
       deploymentLabs: env.deploymentLabs,
       deploymentVoice: env.deploymentVoice,

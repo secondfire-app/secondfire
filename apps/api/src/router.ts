@@ -177,6 +177,8 @@ export interface RouterDeps {
     inboundEmailDomain?: string;
     defaultApprovalMode?: "ask" | "auto";
     installationDisabledBuiltinTools?: string[];
+    /** Koala fork: the installation turned Johnny on; absent, «@Johnny» opens no case. */
+    koalaJohnnyEnabled?: boolean;
     memorySheets?: { directory: string; spaceId: string };
     navLinks?: NavLink[];
     adminEmails?: string[];

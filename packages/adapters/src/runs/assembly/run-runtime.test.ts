@@ -89,6 +89,28 @@ it("rejects an unknown model provider when loading the worker environment", () =
   ).toThrow("typo:oauth");
 });
 
+// Koala fork, unione 20/11/2026: Johnny is off unless the installation turns him on.
+describe("Johnny's switch", () => {
+  it("leaves Johnny off when absent, empty or false", () => {
+    const before = runRuntimeEnvFromProcess({ NODE_ENV: "test" });
+    expect(before).not.toHaveProperty("koalaJohnnyEnabled");
+    for (const value of ["", " ", "false", "0"])
+      expect(runRuntimeEnvFromProcess({ NODE_ENV: "test", KOALA_JOHNNY_ENABLED: value })).toEqual(
+        before,
+      );
+  });
+  it("turns Johnny on only with an explicit true", () => {
+    expect(
+      runRuntimeEnvFromProcess({ NODE_ENV: "test", KOALA_JOHNNY_ENABLED: "true" }),
+    ).toHaveProperty("koalaJohnnyEnabled", true);
+  });
+  it("refuses a misspelled value at startup", () => {
+    expect(() =>
+      runRuntimeEnvFromProcess({ NODE_ENV: "test", KOALA_JOHNNY_ENABLED: "si" }),
+    ).toThrow(/KOALA_JOHNNY_ENABLED/);
+  });
+});
+
 describe("installation-disabled built-in tools", () => {
   it("keeps the environment unchanged when absent or empty", () => {
     const before = runRuntimeEnvFromProcess({ NODE_ENV: "test" });

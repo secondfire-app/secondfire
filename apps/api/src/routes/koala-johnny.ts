@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { ORPCError } from "@orpc/server";
 import type { KoalaJohnnyCaseView } from "@rakazo/contracts";
 import type { KoalaJohnnyCase } from "@rakazo/db";
 import {
@@ -50,6 +51,8 @@ export function koalaJohnnyCaseView(webOrigin: string, row: KoalaJohnnyCase): Ko
   };
 }
 
+const JOHNNY_OFF = "Johnny is not turned on in this installation.";
+
 /**
  * Koala fork, Johnny (20/11/2026): marking the company's support agent, the cases passed to the
  * direction as they happen, and the direction's answer. Owner and administrators only; the
@@ -58,14 +61,22 @@ export function koalaJohnnyCaseView(webOrigin: string, row: KoalaJohnnyCase): Ko
  */
 export function koalaJohnnyRoutes({ authed, deps }: RouterContext) {
   const view = (row: KoalaJohnnyCase) => koalaJohnnyCaseView(deps.env.webOrigin, row);
+  // Koala fork, unione 20/11/2026: without Johnny turned on (KOALA_JOHNNY_ENABLED) there is no
+  // Johnny in this installation: no agent to mark, no case to follow, no answer to write.
+  const requireJohnnyOn = () => {
+    if (deps.env.koalaJohnnyEnabled !== true)
+      throw new ORPCError("NOT_FOUND", { message: JOHNNY_OFF });
+  };
   return {
     koalaJohnny: {
       enable: authed.koalaJohnny.enable.handler(async ({ context, input }) => {
+        requireJohnnyOn();
         await requireKoalaCompanyManager(deps.prisma, context.actor);
         await koalaJohnnyEnable(deps.prisma, context.actor, input.botId);
         return { ok: true as const };
       }),
       subscribe: authed.koalaJohnny.subscribe.handler(async function* ({ context }) {
+        requireJohnnyOn();
         await requireKoalaCompanyManager(deps.prisma, context.actor);
         await koalaJohnnyMarkPerson(deps.prisma, context.actor);
         const follow = deps.koalaJohnnyEvents;
@@ -87,6 +98,7 @@ export function koalaJohnnyRoutes({ authed, deps }: RouterContext) {
         }
       }),
       answer: authed.koalaJohnny.answer.handler(async ({ context, input }) => {
+        requireJohnnyOn();
         const actor = context.actor;
         await requireKoalaCompanyManager(deps.prisma, actor);
         await koalaJohnnyMarkPerson(deps.prisma, actor);
@@ -107,6 +119,7 @@ export function koalaJohnnyRoutes({ authed, deps }: RouterContext) {
         return { ok: true as const, messageId: written.messageId, woke: written.woke };
       }),
       write: authed.koalaJohnny.write.handler(async ({ context, input }) => {
+        requireJohnnyOn();
         const actor = context.actor;
         await requireKoalaCompanyManager(deps.prisma, actor);
         await koalaJohnnyMarkPerson(deps.prisma, actor);

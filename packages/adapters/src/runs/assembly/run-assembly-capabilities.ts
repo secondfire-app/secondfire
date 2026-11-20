@@ -1,6 +1,10 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
-import { disabledBuiltinToolSet, modelRoleConnectionId } from "@rakazo/contracts";
+import {
+  disabledBuiltinToolSet,
+  koalaJohnnyDisabledTools,
+  modelRoleConnectionId,
+} from "@rakazo/contracts";
 import {
   BACKGROUND_HELPER_TRIGGER,
   chatAppConnectNote,
@@ -606,6 +610,8 @@ export async function resolveRunCapabilities(
     ...(bot.disabledBuiltinTools ?? []),
     ...(deps.installationDisabledBuiltinTools ?? []),
     ...koalaNoComputerDisabledTools(koalaNoComputer),
+    // Koala fork: without Johnny's account and bridge, no agent calls him or hears of him.
+    ...koalaJohnnyDisabledTools(deps.koalaJohnnyEnabled === true),
   ]);
   const replyMode = runReplyMode(run.trigger, bot.replyMode, disabledBuiltinTools);
   const emailName = deps.inboundEmailDomain

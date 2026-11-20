@@ -92,7 +92,13 @@ describe.skipIf(!enabled)("Johnny's turns on the agent owner's models (PostgreSQ
       jobs: { enqueue, cancel: vi.fn(), close: async () => undefined },
       secrets: { load: vi.fn() },
       sandbox: {},
-      env: { agentRuntime: "pi", deploymentModelConfigured: false, webOrigin: "http://x" },
+      // Koala fork, unione 20/11/2026: Johnny exists only once the installation turns him on.
+      env: {
+        agentRuntime: "pi",
+        deploymentModelConfigured: false,
+        webOrigin: "http://x",
+        koalaJohnnyEnabled: true,
+      },
     } as unknown as RouterDeps;
   });
   afterEach(async () => {

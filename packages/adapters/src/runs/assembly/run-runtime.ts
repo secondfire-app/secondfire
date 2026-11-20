@@ -9,7 +9,10 @@ import type {
   WorkspaceExportLimits,
 } from "@rakazo/adapter-kit";
 import type { LabFeature } from "@rakazo/contracts";
-import { parseInstallationDisabledBuiltinTools } from "@rakazo/contracts";
+import {
+  koalaJohnnyEnabledFromEnv,
+  parseInstallationDisabledBuiltinTools,
+} from "@rakazo/contracts";
 import {
   availableChatApps,
   messagingProviderName,
@@ -99,6 +102,8 @@ export interface RunRuntimeEnv extends PipedreamEnvironmentValues {
   defaultTranscription?: ReturnType<typeof defaultTranscriptionFromEnv>;
   defaultApprovalMode?: "ask" | "auto";
   installationDisabledBuiltinTools?: string[];
+  /** Koala fork: KOALA_JOHNNY_ENABLED=true; absent leaves Johnny off for every agent. */
+  koalaJohnnyEnabled?: boolean;
   deploymentLabs: LabFeature[];
   phoneCallsEnabled: boolean;
   phoneCallRingSeconds: number;
@@ -118,6 +123,7 @@ export function runRuntimeEnvFromProcess(source: NodeJS.ProcessEnv): RunRuntimeE
   const installationDisabledBuiltinTools = parseInstallationDisabledBuiltinTools(
     source.KOALA_DISABLED_BUILTIN_TOOLS,
   );
+  const koalaJohnnyEnabled = koalaJohnnyEnabledFromEnv(source.KOALA_JOHNNY_ENABLED);
   modelProviderPolicy(source.KOALA_MODEL_PROVIDERS ?? "");
   // Same resolver the API uses, so both processes agree on provider, model and key.
   const deploymentModel = resolveDeploymentModel(source);
@@ -145,6 +151,7 @@ export function runRuntimeEnvFromProcess(source: NodeJS.ProcessEnv): RunRuntimeE
     pipedreamProjectId: source.PIPEDREAM_PROJECT_ID,
     pipedreamEnvironment: source.PIPEDREAM_ENVIRONMENT,
     ...(installationDisabledBuiltinTools.length ? { installationDisabledBuiltinTools } : {}),
+    ...(koalaJohnnyEnabled ? { koalaJohnnyEnabled } : {}),
     ...(spaceMemory ? { spaceMemory } : {}),
     ...(defaultTranscription ? { defaultTranscription } : {}),
     deploymentLabs: deploymentLabsFromEnv(source),
@@ -262,6 +269,7 @@ type SetByRunRuntime =
   | "dataDir"
   | "defaultApprovalMode"
   | "installationDisabledBuiltinTools"
+  | "koalaJohnnyEnabled"
   | "deploymentLabs"
   | "phoneCallsEnabled"
   | "phoneCallRingSeconds"
@@ -348,6 +356,7 @@ export function createRunRuntime(
     dataDir: env.dataDir,
     defaultApprovalMode: env.defaultApprovalMode,
     installationDisabledBuiltinTools: env.installationDisabledBuiltinTools,
+    koalaJohnnyEnabled: env.koalaJohnnyEnabled,
     deploymentLabs: env.deploymentLabs,
     phoneCallsEnabled: env.phoneCallsEnabled,
     phoneCallRingSeconds: env.phoneCallRingSeconds,
