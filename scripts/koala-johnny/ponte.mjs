@@ -80,15 +80,29 @@ function lineFor(item) {
   return clean(parts.join(" · "), MAX_LINE);
 }
 
-function send(line) {
+function sendOnce(line) {
   return new Promise((resolve, reject) => {
     execFile(
       ORCA,
       ["terminal", "send", "--terminal", TERMINAL, "--text", line, "--enter"],
       { timeout: 20_000 },
-      (error) => (error ? reject(error) : resolve()),
+      (error, _stdout, stderr) =>
+        error ? reject(new Error(clean(stderr || error.message, 200))) : resolve(),
     );
   });
+}
+
+// Orca può essere occupata per qualche secondo: tre tentativi prima di arrendersi.
+async function send(line) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await sendOnce(line);
+    } catch (error) {
+      if (attempt >= 3) throw error;
+      log(`invio a Orca non riuscito (tentativo ${attempt}): ${error.message}`);
+      await new Promise((resolve) => setTimeout(resolve, attempt * 3_000));
+    }
+  }
 }
 
 async function deliver(item) {
@@ -143,7 +157,9 @@ async function listen(signal) {
     if (!message.data) continue;
     const payload = JSON.parse(message.data).json;
     if (payload?.type === "case")
-      await deliver(payload.case).catch((error) => log(`consegna non riuscita: ${error.message}`));
+      await deliver(payload.case).catch((error) =>
+        log(`consegna non riuscita del caso ${clean(payload.case?.id, 40)}: ${error.message}`),
+      );
   }
 }
 

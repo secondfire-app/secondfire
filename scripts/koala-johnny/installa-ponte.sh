@@ -36,5 +36,7 @@ cat > "$PLIST" <<PL
 </plist>
 PL
 launchctl bootout "gui/$(id -u)/$LABEL" >/dev/null 2>&1 || true
+# Il vecchio servizio si ferma in modo asincrono: si aspetta che sparisca prima di riavviarlo.
+for _ in {1..20}; do launchctl print "gui/$(id -u)/$LABEL" >/dev/null 2>&1 || break; sleep 0.5; done
 launchctl bootstrap "gui/$(id -u)" "$PLIST"
 echo "Ponte installato e avviato ($LABEL). Registro: $DIR/ponte.log"
