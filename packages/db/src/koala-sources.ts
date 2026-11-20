@@ -1,9 +1,11 @@
 import { createHash, randomUUID } from "node:crypto";
+import type { KoalaDataLevel } from "@rakazo/contracts";
 import type { KoalaSourcePassageText } from "@rakazo/core";
 import type { PrismaClient } from "./database/client.js";
 import { Prisma as Sql } from "./database/client.js";
 import { runAsSystem } from "./database/row-security.js";
 import { koalaText } from "./encryption/koala-text.js";
+import { koalaChooseArtifactLevel } from "./koala-data-levels.js";
 import type { KoalaMemoryWords } from "./koala-memory-words.js";
 import { koalaIndexMemoryWords } from "./koala-memory-words.js";
 import type { KoalaPracticeScope } from "./koala-practices.js";
@@ -36,6 +38,8 @@ export type KoalaSourceVersionInput = {
   broughtByName: string;
   extraction: KoalaSourceExtraction;
   passages: readonly KoalaSourcePassageText[];
+  /** Koala fork, livelli: the level a person chose at upload. Absent: the version is Privato. */
+  level?: KoalaDataLevel;
 };
 
 export type KoalaSourcePassageRef = { id: string; ordinal: number; locator: string };
@@ -184,6 +188,9 @@ export function addKoalaSourceVersion(
           ${fileName}, ${input.file.mimeType}, ${input.file.bytes.byteLength}, ${digest},
           ${input.documentDate ?? null}::date, ${scope.userId}, ${input.broughtByName.slice(0, 200)},
           ${input.channel}, ${input.origin}, ${input.extraction})`;
+      // Only a person who brings the file chooses its level; the database checks it is them.
+      if (input.level && input.origin === "person")
+        await koalaChooseArtifactLevel(tx, scope, artifactId, input.level);
       const passages = await insertPassages(
         tx,
         scope,

@@ -31,6 +31,8 @@ vi.mock("../../lib/pages/artifact-open", () => ({
   downloadArtifactBytes: vi.fn(),
 }));
 vi.mock("../../lib/locale/relative-time", () => ({ formatRelativeTime: () => "just now" }));
+// Koala fork, livelli: the document's level has its own tests (koala-document-level.test.tsx).
+vi.mock("./koala-document-level", () => ({ KoalaDocumentLevel: () => null }));
 vi.mock("@lingui/react/macro", () => {
   const t = (parts: TemplateStringsArray, ...values: unknown[]) =>
     parts.reduce((text, part, index) => text + part + (values[index] ?? ""), "");

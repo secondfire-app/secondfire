@@ -65,6 +65,7 @@ import { createStoredPreference } from "../../lib/preferences/stored-preference"
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import { errorText } from "../../lib/query/user-error";
 import { useRedrawAtMidnight } from "../shell/chat/use-redraw-at-midnight";
+import { KoalaDocumentLevel } from "./koala-document-level";
 
 type ViewMode = "grid" | "list";
 type DateFilter = "all" | "today" | "week" | "month";
@@ -1007,6 +1008,7 @@ function PreviewPane({
           </>
         ) : null}
       </header>
+      {selectedVersionId ? <KoalaDocumentLevel artifactId={selectedVersionId} /> : null}
 
       <div className="min-h-0 flex-1 p-5">
         {state.status === "loading" ? (

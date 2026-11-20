@@ -1,5 +1,5 @@
 import { t } from "@lingui/core/macro";
-import type { ThreadMessage } from "@rakazo/contracts";
+import type { KoalaDataLevel, ThreadMessage } from "@rakazo/contracts";
 import { previewMessageText as previewText } from "@rakazo/core";
 
 export type PendingAttachment = {
@@ -7,6 +7,8 @@ export type PendingAttachment = {
   threadKey: string;
   file: File;
   previewUrl?: string;
+  /** Koala fork, livelli: the level the person chose; unset is Privato. */
+  level?: KoalaDataLevel;
 };
 
 /** Identity colour for bots the roster no longer knows about. */
