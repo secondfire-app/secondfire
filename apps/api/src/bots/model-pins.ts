@@ -1,6 +1,10 @@
 import { ORPCError } from "@orpc/server";
 import type { CodexLiveCatalog, parseModelSecret } from "@rakazo/adapters";
-import { findConnectedModelCredential, validateConnectedModelChoice } from "@rakazo/adapters";
+import {
+  findConnectedModelCredential,
+  koalaModelChoiceError,
+  validateConnectedModelChoice,
+} from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { OPENAI_COMPATIBLE_PROVIDER_ID, usableModelId } from "@rakazo/contracts";
 import { modelRoleTarget, runAsSystem } from "@rakazo/db";
@@ -142,6 +146,9 @@ export async function assertRoutineModel(
   codexCatalog: CodexLiveCatalog,
 ) {
   if (!model.modelProvider || !model.modelId) return;
+  // Koala fork: a model Koala Gateway would refuse is not saved on a routine.
+  const refused = koalaModelChoiceError(model.modelProvider, model.modelId);
+  if (refused) throw new ORPCError("BAD_REQUEST", { message: refused });
   const message = await validateConnectedModelChoice(
     deps.prisma,
     deps.secrets,

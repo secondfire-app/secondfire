@@ -24,6 +24,8 @@ export const ChatModelViewSchema = z.object({
   unavailableModel: z.string().nullable(),
   noticeId: z.string().nullable(),
   unavailableChoice: ChatModelOptionSchema.nullable().optional(),
+  /** Koala fork: the default (the agent's model, or the one from settings) Koala Gateway refuses. */
+  defaultUnavailable: z.boolean().optional(),
 });
 export type ChatModelView = z.infer<typeof ChatModelViewSchema>;
 export const ChatModelRequestSchema = z.object({

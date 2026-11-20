@@ -20,7 +20,11 @@ import {
 } from "@rakazo/db";
 import { approvedModelCreditOffering, modelCreditOfferings } from "../model-credits/offerings.js";
 import { availableModelCreditOfferings } from "../model-credits/routing.js";
-import { isModelProviderAllowed, modelProviderPolicy } from "../model-provider-policy.js";
+import {
+  isModelProviderAllowed,
+  koalaModelChoiceError,
+  modelProviderPolicy,
+} from "../model-provider-policy.js";
 import type { ModelCredentialAuthKind } from "../runtime/pi/models/pi-catalog-availability.js";
 import {
   catalogModelAvailableForAuth,
@@ -875,6 +879,9 @@ export async function validateBotModelChange(
     if (error) return { ok: false, error };
   }
   if (changing && provider && model) {
+    // Koala fork: a model Koala Gateway would refuse is not saved, whatever list offered it.
+    const gatewayError = koalaModelChoiceError(provider, model);
+    if (gatewayError) return { ok: false, error: gatewayError };
     const hosted =
       Boolean(deps.hostedProvider) && (await hasHostedModelCredits(deps.prisma, scope, provider));
     const credential = hosted

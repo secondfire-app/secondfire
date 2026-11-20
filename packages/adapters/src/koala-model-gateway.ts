@@ -5,13 +5,14 @@ import type { AgentUsage } from "@rakazo/adapter-kit";
 import type { KoalaDataLevel } from "@rakazo/contracts";
 import {
   canonicalPiProviderId,
+  isKoalaModelDenialReason,
   KOALA_DEFAULT_DATA_LEVEL,
   koalaMaxDataLevel,
 } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { koalaLevelRuleForCall, koalaRunDataLevel, runAsSystem } from "@rakazo/db";
 import type { ModelProviderConnectionType } from "./model-provider-policy.js";
-import { koalaTargetDenial } from "./model-provider-policy.js";
+import { koalaModelDenialMessage, koalaTargetDenial } from "./model-provider-policy.js";
 import { koalaLoopback, localBaseUrl } from "./runtime/pi/models/pi-local-provider-id.js";
 
 type Identity = { userId?: string; spaceId?: string; botId?: string };
@@ -333,7 +334,12 @@ export class KoalaModelGateway {
     if (reason)
       throw levelDenied
         ? new KoalaLevelDeniedError(`Koala Gateway: ${reason}.`)
-        : new KoalaModelDeniedError(`Koala Gateway: ${reason}.`);
+        : new KoalaModelDeniedError(
+            // A refusal of the model itself says which model, why and what to choose instead.
+            isKoalaModelDenialReason(reason)
+              ? koalaModelDenialMessage(call.provider, call.model, reason, call.method)
+              : `Koala Gateway: ${reason}.`,
+          );
     return async (outcome: "completed" | "failed", usage?: Partial<Usage>) => {
       await this.store.end(id, outcome, Math.round(performance.now() - started), usage);
       const tokens = (usage?.inputTokens ?? 0) + (usage?.outputTokens ?? 0);
