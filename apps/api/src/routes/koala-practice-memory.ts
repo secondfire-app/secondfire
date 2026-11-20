@@ -114,6 +114,11 @@ function readText(bytes: Uint8Array, mimeType: string, fileName: string) {
   }
 }
 
+/** Koala fork, chat di pratica: the same checks for a document shared in the practice chat. */
+export const koalaDecodeSourceFile = decode;
+export const koalaReadSourceText = readText;
+export const koalaSourceDto = sourceDto;
+
 export function practiceMemoryRoutes({ authed, deps }: RouterContext) {
   const scope = (actor: { spaceId: string; userId: string }) => ({
     spaceId: actor.spaceId,

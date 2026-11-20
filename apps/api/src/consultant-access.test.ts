@@ -1,6 +1,10 @@
 import { appContract } from "@rakazo/contracts";
 import { describe, expect, it } from "vitest";
-import { consultantHttpAllowed, consultantRpcAllowed } from "./consultant-access.js";
+import {
+  consultantHttpAllowed,
+  consultantRpcAllowed,
+  KOALA_PRACTICE_CHAT_CONSULTANT_PATHS,
+} from "./consultant-access.js";
 
 function contractPaths(node: object, prefix: string[] = []): string[][] {
   if ("~orpc" in node) return [prefix];
@@ -21,6 +25,7 @@ const allowed = [
   "consultant/markRead",
   "consultant/previewInvite",
   "consultant/acceptInvite",
+  ...KOALA_PRACTICE_CHAT_CONSULTANT_PATHS,
 ];
 
 describe("consultant deny-by-default boundary", () => {
@@ -32,6 +37,18 @@ describe("consultant deny-by-default boundary", () => {
   );
   it.each(allowed)("allows exactly the consultant procedure %s", (path) => {
     expect(consultantRpcAllowed(path.split("/"))).toBe(true);
+  });
+  it("opens only the practice chat, not the practices themselves or their memory", () => {
+    for (const path of [
+      "practices/list",
+      "practiceSources/list",
+      "practiceFacts/list",
+      "threads/list",
+    ])
+      expect(consultantRpcAllowed(path.split("/"))).toBe(false);
+    expect(
+      KOALA_PRACTICE_CHAT_CONSULTANT_PATHS.every((path) => path.startsWith("practiceChat/")),
+    ).toBe(true);
   });
   it("denies new upstream procedures by default", () => {
     expect(consultantRpcAllowed(["consultant", "runAgent"])).toBe(false);
