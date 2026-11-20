@@ -2,8 +2,14 @@ import { randomUUID } from "node:crypto";
 import type { Api, Context, Model, Models, ModelsSimpleStreamOptions } from "@earendil-works/pi-ai";
 import { lazyStream } from "@earendil-works/pi-ai";
 import type { AgentUsage } from "@rakazo/adapter-kit";
+import type { KoalaDataLevel } from "@rakazo/contracts";
+import {
+  canonicalPiProviderId,
+  KOALA_DEFAULT_DATA_LEVEL,
+  koalaMaxDataLevel,
+} from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
+import { koalaLevelRuleForCall, koalaRunDataLevel, runAsSystem } from "@rakazo/db";
 import type { ModelProviderConnectionType } from "./model-provider-policy.js";
 import { koalaTargetDenial } from "./model-provider-policy.js";
 import { koalaLoopback, localBaseUrl } from "./runtime/pi/models/pi-local-provider-id.js";
@@ -34,19 +40,74 @@ export type KoalaGatewayTarget = {
    * the run's turn loop (koala_turn_step): only the goal and the budget end it.
    */
   turnRunId?: string;
+  /**
+   * Koala fork, livelli: the highest level of what this call sends, when the caller knows it
+   * (for example the sources of a practice). Unknown parts count as Privato, so a call never
+   * goes below Privato unless the caller says everything it sends is Pubblico.
+   */
+  dataLevel?: KoalaDataLevel;
+  /** The run whose chat this call carries: the level of its chat, files and tools is read. */
+  levelRunId?: string;
 };
 export interface KoalaGatewayCall extends Identity, KoalaGatewayTarget {}
+export type KoalaGatewayDestination = "locale" | "esterno";
+/**
+ * The rule per level. True admits; false or a reason refuses, and the reason is shown to the
+ * person. Today every level admits every provider until the owner and Jack decide.
+ */
 export type KoalaGatewayRule = (
   call: Readonly<KoalaGatewayCall>,
-  dataClass: "non classificato",
-) => boolean;
-export const koalaUnclassifiedRule: KoalaGatewayRule = () => true;
+  level: KoalaDataLevel,
+  destination: KoalaGatewayDestination,
+) => boolean | string | Promise<boolean | string>;
+export const koalaAdmitAllRule: KoalaGatewayRule = () => true;
 
-function denial(call: KoalaGatewayCall, rule?: KoalaGatewayRule): string | undefined {
+const LEVEL_NAMES: Record<KoalaDataLevel, string> = {
+  pubblico: "Pubblico",
+  privato: "Privato",
+  riservato: "Riservato",
+};
+/** Every level refusal starts with this, so the chat can say why nothing was sent. */
+export const KOALA_LEVEL_DENIAL_PREFIX = "livello ";
+
+/** The space's table of rules (koala_level_rules), read at every call. */
+export function koalaLevelTableRule(db: Pick<PrismaClient, "$queryRaw" | "$executeRaw">) {
+  return (async (call, level, destination) => {
+    const rule = await koalaLevelRuleForCall(db, call.spaceId!, level);
+    const provider = canonicalPiProviderId(call.provider) || call.provider;
+    if (rule.providers && !rule.providers.includes(provider))
+      return `${KOALA_LEVEL_DENIAL_PREFIX}${LEVEL_NAMES[level]} non ammesso verso ${provider} dalla regola dello spazio`;
+    // Koala Gateway cannot tell where a provider's servers are: only the local server passes.
+    if (rule.euOnly && destination !== "locale")
+      return `${KOALA_LEVEL_DENIAL_PREFIX}${LEVEL_NAMES[level]} solo su server in Europa, e per ${provider} non è verificabile`;
+    return true;
+  }) satisfies KoalaGatewayRule;
+}
+
+/** What the chat shows when a call was refused for its level: nothing left, no backup tried. */
+export function koalaLevelDenialChatText(message: string): string | undefined {
+  const match = /Koala Gateway: (livello [^\n]*?)\.?(?:\n|$)/.exec(message);
+  if (!match) return undefined;
+  return `Messaggio non inviato: ${match[1]}. Il modello non ha ricevuto nulla e nessun altro modello è stato provato. Il titolare o un amministratore può cambiare la regola del livello, oppure si può cambiare il livello del documento.`;
+}
+
+function destinationOf(call: KoalaGatewayCall): KoalaGatewayDestination {
+  return call.localProcess ||
+    koalaLoopback(call.endpoint ?? (call.provider === "local" ? localBaseUrl() : undefined))
+    ? "locale"
+    : "esterno";
+}
+
+async function denial(
+  call: KoalaGatewayCall,
+  level: KoalaDataLevel,
+  rule?: KoalaGatewayRule,
+): Promise<string | undefined> {
   if (!call.userId?.trim()) return "identità mancante";
   if (!call.spaceId?.trim()) return "spazio mancante";
   if (!rule) return "regola mancante";
-  if (!rule(call, "non classificato")) return "regola di classe";
+  const verdict = await rule(call, level, destinationOf(call));
+  if (verdict !== true) return typeof verdict === "string" ? verdict : "regola di livello";
   if (call.operation === "semantic") return "modello non verificabile";
   if (call.operation === "mcp") {
     if (
@@ -82,7 +143,9 @@ export type KoalaDecision = {
   botId: string | null;
   toolName: string | null;
   purpose: string;
-  destination: "locale" | "esterno";
+  /** Koala fork, livelli: the highest level of what the call sends. */
+  dataLevel: KoalaDataLevel;
+  destination: KoalaGatewayDestination;
   requestedProvider: string;
   requestedModel: string;
   usedProvider: string | null;
@@ -94,6 +157,8 @@ export type KoalaDecision = {
 type Usage = Pick<AgentUsage, "inputTokens" | "outputTokens" | "costUsd">;
 export type KoalaAuditStore = {
   begin(record: KoalaDecision): Promise<void>;
+  /** The level of a call a run makes (its chat, its files, what its tools reached). */
+  runLevel?(runId: string): Promise<KoalaDataLevel>;
   /** Why a loop's call may not go (null when it may): its exits are the database's. */
   loopAdmits?(loopId: string): Promise<string | null>;
   loopCharge?(loopId: string, tokens: number): Promise<void>;
@@ -120,7 +185,7 @@ export function koalaAuditStore(prisma: Pick<PrismaClient, "$executeRaw">): Koal
         () => prisma.$executeRaw`
         INSERT INTO koala_model_decisions (id,"userId","spaceId","botId",purpose,"toolName","dataClass",destination,
           "requestedProvider","requestedModel","usedProvider","usedModel",excluded,outcome,reason,"durationMs","loopId")
-        VALUES (${r.id},${r.userId},${r.spaceId},${r.botId},${r.purpose},${r.toolName},'non classificato',${r.destination},
+        VALUES (${r.id},${r.userId},${r.spaceId},${r.botId},${r.purpose},${r.toolName},${r.dataLevel},${r.destination},
           ${r.requestedProvider},${r.requestedModel},${r.usedProvider},${r.usedModel},${JSON.stringify(r.excluded)}::jsonb,
           ${r.reason ? "denied" : "started"},${r.reason},${r.reason ? 0 : null}::bigint,${r.loopId ?? null})`,
       );
@@ -135,6 +200,8 @@ export function koalaAuditStore(prisma: Pick<PrismaClient, "$executeRaw">): Koal
     },
     ...(typeof reader.$queryRaw === "function"
       ? {
+          runLevel: (runId: string) =>
+            koalaRunDataLevel(reader as Pick<PrismaClient, "$queryRaw" | "$executeRaw">, runId),
           async turnStep(runId: string, budget: KoalaTurnBudget) {
             const [row] = await runAsSystem(
               "koala turn: one step of a run's answer",
@@ -186,6 +253,8 @@ export function koalaTurnBudget(env: NodeJS.ProcessEnv = process.env): KoalaTurn
 }
 
 export class KoalaModelDeniedError extends Error {}
+/** A refusal of the rule of a level: final, no backup model is tried. */
+export class KoalaLevelDeniedError extends KoalaModelDeniedError {}
 export class KoalaAuditUnavailable extends Error {
   constructor(cause?: unknown) {
     super("Koala Gateway: registro delle decisioni non disponibile.", { cause });
@@ -197,8 +266,20 @@ export class KoalaModelGateway {
     private readonly store: KoalaAuditStore,
     private readonly rule?: KoalaGatewayRule,
   ) {}
+  /** The level a call carries: what the caller knows, its run's level, never below Privato. */
+  private async levelOf(call: KoalaGatewayCall): Promise<KoalaDataLevel> {
+    if (!call.levelRunId) return call.dataLevel ?? KOALA_DEFAULT_DATA_LEVEL;
+    if (!this.store.runLevel) return koalaMaxDataLevel([call.dataLevel, KOALA_DEFAULT_DATA_LEVEL]);
+    try {
+      return koalaMaxDataLevel([call.dataLevel, await this.store.runLevel(call.levelRunId)]);
+    } catch (error) {
+      throw new KoalaAuditUnavailable(error);
+    }
+  }
   async begin(call: KoalaGatewayCall, preflight = false) {
-    let reason = denial(call, this.rule);
+    const dataLevel = await this.levelOf(call);
+    let reason = await denial(call, dataLevel, this.rule);
+    const levelDenied = reason?.startsWith(KOALA_LEVEL_DENIAL_PREFIX) ?? false;
     let chargedLoop = call.loopId;
     if (!reason && call.turnRunId && !call.loopId && this.store.turnStep) {
       try {
@@ -236,11 +317,8 @@ export class KoalaModelGateway {
         purpose: call.purpose,
         toolName:
           call.toolName && /^[a-zA-Z0-9_.-]{1,128}$/.test(call.toolName) ? call.toolName : null,
-        destination:
-          call.localProcess ||
-          koalaLoopback(call.endpoint ?? (call.provider === "local" ? localBaseUrl() : undefined))
-            ? "locale"
-            : "esterno",
+        dataLevel,
+        destination: destinationOf(call),
         requestedProvider,
         requestedModel,
         usedProvider: reason || preflight ? null : call.provider,
@@ -252,7 +330,10 @@ export class KoalaModelGateway {
     } catch (error) {
       throw new KoalaAuditUnavailable(error);
     }
-    if (reason) throw new KoalaModelDeniedError(`Koala Gateway: ${reason}.`);
+    if (reason)
+      throw levelDenied
+        ? new KoalaLevelDeniedError(`Koala Gateway: ${reason}.`)
+        : new KoalaModelDeniedError(`Koala Gateway: ${reason}.`);
     return async (outcome: "completed" | "failed", usage?: Partial<Usage>) => {
       await this.store.end(id, outcome, Math.round(performance.now() - started), usage);
       const tokens = (usage?.inputTokens ?? 0) + (usage?.outputTokens ?? 0);
@@ -281,7 +362,12 @@ export class KoalaModelGateway {
   }
 }
 export function koalaGateway(prisma: Pick<PrismaClient, "$executeRaw">) {
-  return new KoalaModelGateway(koalaAuditStore(prisma), koalaUnclassifiedRule);
+  // Clients without reads (narrow test stores) keep the phase-1 rule: every level admitted.
+  const reader = prisma as unknown as Pick<PrismaClient, "$queryRaw" | "$executeRaw">;
+  return new KoalaModelGateway(
+    koalaAuditStore(prisma),
+    typeof reader.$queryRaw === "function" ? koalaLevelTableRule(reader) : koalaAdmitAllRule,
+  );
 }
 /** Preflights and the sender use the actual saved credential kind, including expired connections. */
 export function koalaCredentialTarget(
@@ -361,6 +447,8 @@ export type PiGatewayScope = {
   requestedModel?: string;
   /** The run whose answer this is: each call is a step of its turn loop. */
   turnRunId?: string;
+  /** The run whose chat the call carries: the call takes that run's level. */
+  levelRunId?: string;
 };
 export function koalaPiStream(
   scope: PiGatewayScope | undefined,
@@ -391,6 +479,7 @@ export async function koalaPiSource(
     requestedProvider: scope?.requestedProvider,
     requestedModel: scope?.requestedModel,
     turnRunId: scope?.turnRunId,
+    levelRunId: scope?.levelRunId,
   });
   let inner: ReturnType<Models["streamSimple"]>;
   try {

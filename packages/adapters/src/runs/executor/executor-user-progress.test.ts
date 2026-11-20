@@ -1859,6 +1859,30 @@ describe("a run that fails partway through its reply", () => {
     },
   );
 
+  it("says in the chat that a call refused for its level was not sent, and tries no other model", async () => {
+    const refusal =
+      "Koala Gateway: livello Riservato non ammesso verso anthropic dalla regola dello spazio.";
+    const { finalizeRun } = await runTurn("", false, "", [], "fyi", {
+      runtimeEvents: [],
+      runtimeFailure: true,
+      runtimeError: new Error(refusal),
+    });
+    expect(finalizeRun).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        outcome: "failed",
+        error: refusal,
+        partialReply: [
+          {
+            kind: "text",
+            text: expect.stringMatching(
+              /^Messaggio non inviato: livello Riservato non ammesso verso anthropic dalla regola dello spazio\. Il modello non ha ricevuto nulla e nessun altro modello è stato provato\./,
+            ),
+          },
+        ],
+      }),
+    );
+  });
+
   it("keeps nothing when no reply text streamed", async () => {
     const { finalizeRun } = await runTurn("", false, "", [], "fyi", {
       runtimeEvents: [],

@@ -1,12 +1,12 @@
 import type { AdapterContext, DecisionRequest } from "@rakazo/adapter-kit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { KoalaModelGateway, koalaUnclassifiedRule } from "../koala-model-gateway.js";
+import { KoalaModelGateway, koalaAdmitAllRule } from "../koala-model-gateway.js";
 import { estimateTextTokens } from "../runtime/context/context-selection.js";
 import { HttpDecisionProvider } from "./http-decisions.js";
 
 const gateway = new KoalaModelGateway(
   { begin: async () => {}, end: async () => {} },
-  koalaUnclassifiedRule,
+  koalaAdmitAllRule,
 );
 beforeEach(() => {
   vi.stubEnv("KOALA_MODEL_PROVIDERS", "typesafe:api-key,openrouter:api-key");

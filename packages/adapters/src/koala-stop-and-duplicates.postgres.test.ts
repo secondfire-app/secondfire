@@ -11,11 +11,7 @@ import { seedKoalaPracticeCompany } from "@rakazo/db/koala-practices-test-suppor
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { claimApprovedEffect } from "./approvals/approval-effect.js";
 import { koalaApprovalFixture } from "./koala-approvals.test-support.js";
-import {
-  KoalaModelGateway,
-  koalaAuditStore,
-  koalaUnclassifiedRule,
-} from "./koala-model-gateway.js";
+import { KoalaModelGateway, koalaAdmitAllRule, koalaAuditStore } from "./koala-model-gateway.js";
 import { koalaRunOnce } from "./koala-run-once.js";
 import type { KoalaLoopDefinition } from "./koala-work-loop.js";
 import { openKoalaLoopRound, runKoalaLoop, startKoalaLoop } from "./koala-work-loop.js";
@@ -78,7 +74,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
       process.env.RAKAZO_LOCAL_MODELS_URL = LOCAL;
       db = createDb(process.env.DATABASE_URL!);
       company = await seedKoalaPracticeCompany(db.prisma, "arresti");
-      gateway = new KoalaModelGateway(koalaAuditStore(db.prisma), koalaUnclassifiedRule);
+      gateway = new KoalaModelGateway(koalaAuditStore(db.prisma), koalaAdmitAllRule);
     });
     afterAll(async () => {
       process.env.RAKAZO_LOCAL_MODELS = saved.models;
