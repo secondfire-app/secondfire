@@ -1,6 +1,6 @@
 import * as z from "zod";
 import { KOALA_ACCESS_DRAFT_TOOL_NAMES } from "../koala-access-email.js";
-import { KOALA_JOHNNY_TOOL_NAMES } from "../koala-johnny.js";
+import { KOALA_JOHNNY_CALL_TOOL, KOALA_JOHNNY_TOOL_NAMES } from "../koala-johnny.js";
 import { KOALA_USE_TOOL_NAMES } from "../koala-use-tools.js";
 
 /** Fleet management tools. Only list_fleet is read-only. */
@@ -27,6 +27,7 @@ export const BUILTIN_TOOL_NAMES = [
   ...KOALA_ACCESS_DRAFT_TOOL_NAMES,
   ...KOALA_USE_TOOL_NAMES,
   ...KOALA_JOHNNY_TOOL_NAMES,
+  KOALA_JOHNNY_CALL_TOOL,
   "computer_observe",
   "computer_act",
   "browser_navigate",

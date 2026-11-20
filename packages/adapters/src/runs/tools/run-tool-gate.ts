@@ -4,6 +4,7 @@ import type {
   AutoReviewRequest,
   ConnectorCall,
 } from "@rakazo/adapter-kit";
+import { KOALA_JOHNNY_CALL_TOOL } from "@rakazo/contracts";
 import {
   applyJudgeDecision,
   approvalModeFromPreference,
@@ -292,6 +293,10 @@ export async function gateToolCall(
       ),
     )
   ).some(Boolean);
+  // Koala fork, Johnny (20/11/2026): an email, a web page or any outside content must not make
+  // an agent call Johnny. Once such content entered the run, the call asks the person every time,
+  // by name; no rule, reviewer or Never ask lets it through.
+  const koalaJohnnyCallAfterOutside = name === KOALA_JOHNNY_CALL_TOOL && (await isRunTainted(ctx));
   const savedContextWriteReviewed = await savedContextWriteNeedsReview(name, () =>
     isRunTainted(ctx),
   );
@@ -310,6 +315,7 @@ export async function gateToolCall(
     routineWrittenAfterOutside ||
     koalaSkillWrittenAfterOutside ||
     koalaPracticeEmail ||
+    koalaJohnnyCallAfterOutside ||
     siteGate === "new" ||
     unidentifiedAction ||
     (!catalogControlRead &&
@@ -329,14 +335,19 @@ export async function gateToolCall(
     paying ||
     unattendedWatch ||
     koalaPracticeEmail ||
+    koalaJohnnyCallAfterOutside ||
     toolRequiresExplicitApproval(name);
   // No allow rule skips these, and without them the tool needs no approval, so "Always allow"
   // on their card would save a rule that never takes effect.
   const ignoresAllowRules =
-    routineWrittenAfterOutside || koalaPracticeEmail || request.ignoresAllowRules;
+    routineWrittenAfterOutside ||
+    koalaPracticeEmail ||
+    koalaJohnnyCallAfterOutside ||
+    request.ignoresAllowRules;
   const asksEveryTime =
     requiresHumanConsent ||
     koalaPracticeEmail ||
+    koalaJohnnyCallAfterOutside ||
     ((unattendedWatch || scheduleNamesNewSite || routineAddsEvents || ignoresAllowRules) &&
       !toolRequiresApproval(name, viaConnector));
   // Never ask runs everything else: only another owner's connection could have been steered into it.
@@ -405,10 +416,13 @@ export async function gateToolCall(
           resolved: approvalResolved,
           mode,
           mandatory: mandatoryInAnyRun,
+          // Koala fork, Johnny: Never ask refuses a call outside content may have asked for.
           steerable:
-            guardedInNeverAsk && mode === "never"
-              ? !ctx.source.ownerStartedRun || (await isRunTainted(ctx))
-              : undefined,
+            koalaJohnnyCallAfterOutside && mode === "never"
+              ? true
+              : guardedInNeverAsk && mode === "never"
+                ? !ctx.source.ownerStartedRun || (await isRunTainted(ctx))
+                : undefined,
           consequential: requiresApprovalByDefault,
           reviewOnly,
           checkerConfigured,

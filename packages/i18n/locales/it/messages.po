@@ -7810,6 +7810,11 @@ msgstr "Johnny: passare il caso alla regia"
 
 #: apps/web/src/lib/koala-tool-labels.ts:
 msgctxt "Koala tool name"
+msgid "Call Johnny"
+msgstr "Chiama Johnny"
+
+#: apps/web/src/lib/koala-tool-labels.ts:
+msgctxt "Koala tool name"
 msgid "Johnny service health"
 msgstr "Johnny: salute dei servizi"
 

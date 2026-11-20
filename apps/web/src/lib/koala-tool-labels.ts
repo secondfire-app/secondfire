@@ -20,6 +20,7 @@ const TOOL_LABELS: Record<BuiltinToolName, () => string> = {
   johnny_turn_log: () => t({ context: "Koala tool name", message: "Johnny turn log" }),
   johnny_pass_to_direction: () =>
     t({ context: "Koala tool name", message: "Johnny pass to direction" }),
+  call_johnny: () => t({ context: "Koala tool name", message: "Call Johnny" }),
   computer_observe: () => t({ context: "Koala tool name", message: "Computer observe" }),
   computer_act: () => t({ context: "Koala tool name", message: "Computer act" }),
   browser_navigate: () => t({ context: "Koala tool name", message: "Browser navigate" }),

@@ -10,20 +10,27 @@ import {
   seedKoalaCompanyMember,
 } from "./koala-access-fixtures.test-support.js";
 import {
+  KoalaJohnnyChatWaitError,
   KoalaJohnnyLimitError,
+  KoalaJohnnyLoopError,
   koalaJohnnyAgents,
-  koalaJohnnyAnswerCase,
   koalaJohnnyCases,
+  koalaJohnnyCloseCase,
   koalaJohnnyComputers,
   koalaJohnnyEnable,
+  koalaJohnnyMarkPerson,
   koalaJohnnyMayUse,
   koalaJohnnyModelDecisions,
+  koalaJohnnyOpenCase,
   koalaJohnnyPassCase,
+  koalaJohnnyPostQuietMessage,
   koalaJohnnyQueue,
   koalaJohnnyRead,
   koalaJohnnyTurnErrors,
+  koalaJohnnyWrote,
 } from "./koala-johnny.js";
 import { provisionMessagingIdentity } from "./messaging/messaging.js";
+import { createThreadMessageInTransaction } from "./threads/messages.js";
 
 type Person = "owner" | "admin" | "member";
 type Company = {
@@ -43,6 +50,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala Johnny on PostgreSQL
   let db: ReturnType<typeof createDb>;
   let one: Company;
   let two: Company;
+  let three: Company;
   const as = <T>(
     company: Company,
     person: Person,
@@ -123,10 +131,19 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala Johnny on PostgreSQL
     db = createDb(process.env.DATABASE_URL!);
     one = await seed("johnny-uno");
     two = await seed("johnny-due");
+    three = await seed("johnny-tre");
     await as(one, "admin", (scope) => koalaJohnnyEnable(db.prisma, scope, one.johnnyId));
     await as(two, "owner", (scope) => koalaJohnnyEnable(db.prisma, scope, two.johnnyId));
   });
   afterAll(async () => {
+    // A shared test database outlives this file: no agent stays marked as Johnny, or a later
+    // suite that backfills access grants for every agent would meet Johnny's grant trigger.
+    const companies = [one, two, three].filter(Boolean);
+    if (db && companies.length)
+      await runAsSystem("test cleanup: Johnny marks", () =>
+        db.prisma.$executeRaw`DELETE FROM koala_support_agents
+          WHERE "botId" = ANY(${companies.map((company) => company.johnnyId)})`,
+      );
     await db?.prisma.$disconnect();
   });
 
@@ -325,13 +342,66 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala Johnny on PostgreSQL
           summary: "Caso inventato.",
         }),
       );
-    for (let i = 0; i < 5; i++) await pass();
+    const [limits] = await runAsSystem(
+      "test: limits",
+      () =>
+        db.prisma.$queryRaw<
+          Array<{ per_person: number }>
+        >`SELECT * FROM koala_support_request_limits()`,
+    );
+    for (let i = 0; i < (limits?.per_person ?? 0); i++) await pass();
     await expect(pass()).rejects.toBeInstanceOf(KoalaJohnnyLimitError);
     // Someone else of the same company still can, until the company's own limit.
     await as(two, "owner", (scope) =>
       koalaJohnnyPassCase(db.prisma, scope, { kind: "handoff", summary: "Caso del titolare." }),
     );
   });
+
+  it("lets anyone of the company call Johnny for themselves, never read the calls", async () => {
+    const called = await as(one, "member", (scope) =>
+      koalaJohnnyPassCase(db.prisma, scope, {
+        kind: "mention",
+        chatThreadId: one.threadId,
+        chatBotId: one.botId,
+        summary: "@Johnny prova inventata",
+        turnRunRef: one.failedRunId,
+      }),
+    );
+    expect(await as(one, "member", () => koalaJohnnyCases(db.prisma, {}))).toEqual([]);
+    const [seen] = await as(one, "admin", () => koalaJohnnyCases(db.prisma, { id: called.id }));
+    expect(seen).toMatchObject({ kind: "mention", summary: "@Johnny prova inventata" });
+    // A member still passes no other kind of case, and nobody calls in another company.
+    await expect(
+      as(one, "member", (scope) =>
+        koalaJohnnyPassCase(db.prisma, scope, { kind: "handoff", summary: "x" }),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      as(
+        one,
+        "member",
+        (scope) => koalaJohnnyPassCase(db.prisma, scope, { kind: "mention", summary: "x" }),
+        two.spaceId,
+      ),
+    ).rejects.toThrow();
+  });
+
+  /** The direction's answer when no turn can start: quiet words in the case's chat, then closed. */
+  const answerQuietly = (company: Company, person: Person, id: string, text: string) =>
+    as(company, person, async (scope) => {
+      const chat = await koalaJohnnyOpenCase(db.prisma, scope, id);
+      const posted = await db.prisma.$transaction((tx) =>
+        koalaJohnnyPostQuietMessage(
+          tx,
+          scope,
+          { threadId: chat.chatThreadId, botId: chat.chatBotId, groupId: chat.chatGroupId },
+          [{ kind: "text", text }],
+          `koala-johnny-answer:${id}`,
+        ),
+      );
+      await koalaJohnnyCloseCase(db.prisma, scope, { id, text, messageId: posted.message.id });
+      return { messageId: posted.message.id };
+    });
 
   it("answers in the case's chat without waking the agent and closes the case", async () => {
     const passed = await as(one, "owner", (scope) =>
@@ -346,14 +416,8 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala Johnny on PostgreSQL
     const before = await runAsSystem("test: runs before", () =>
       db.prisma.run.count({ where: { threadId: one.threadId } }),
     );
-    await expect(
-      as(one, "member", (scope) =>
-        koalaJohnnyAnswerCase(db.prisma, scope, { id: passed.id, text: "Risposta inventata." }),
-      ),
-    ).rejects.toThrow();
-    const answered = await as(one, "admin", (scope) =>
-      koalaJohnnyAnswerCase(db.prisma, scope, { id: passed.id, text: "Risposta inventata." }),
-    );
+    await expect(answerQuietly(one, "member", passed.id, "Risposta inventata.")).rejects.toThrow();
+    const answered = await answerQuietly(one, "admin", passed.id, "Risposta inventata.");
     const message = await runAsSystem("test: answer", () =>
       db.prisma.message.findUniqueOrThrow({ where: { id: answered.messageId } }),
     );
@@ -369,10 +433,153 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala Johnny on PostgreSQL
     expect(after).toBe(before);
     const [closed] = await as(one, "owner", () => koalaJohnnyCases(db.prisma, { id: passed.id }));
     expect(closed?.status).toBe("closed");
+    await expect(answerQuietly(one, "admin", passed.id, "Di nuovo.")).rejects.toThrow(
+      /already closed/,
+    );
+    // A case is closed once, by who answers it.
     await expect(
-      as(one, "admin", (scope) =>
-        koalaJohnnyAnswerCase(db.prisma, scope, { id: passed.id, text: "Di nuovo." }),
+      as(one, "owner", (scope) =>
+        koalaJohnnyCloseCase(db.prisma, scope, {
+          id: passed.id,
+          text: "x",
+          messageId: answered.messageId,
+        }),
       ),
     ).rejects.toThrow(/already closed/);
+  });
+
+  /** A message written in a company's chat by one of its people. */
+  const writeMessage = (company: Company, person: Person, text: string) =>
+    runAsSystem("test fixture: invented message", () =>
+      db.prisma.$transaction((tx) =>
+        createThreadMessageInTransaction(tx, {
+          threadId: company.threadId,
+          role: "user",
+          authorUserId: company.people[person],
+          blocks: [{ kind: "text", text }],
+        }),
+      ),
+    );
+  const agentCall = (company: Company, person: Person, sourceMessageRef: string | null) =>
+    as(company, person, (scope) =>
+      koalaJohnnyPassCase(db.prisma, scope, {
+        kind: "agent",
+        callerBotId: company.botId,
+        chatThreadId: company.threadId,
+        chatBotId: company.botId,
+        sourceMessageRef,
+        summary: "Il computer non parte: chiamata inventata di un agente.",
+        checked: "chat dell'agente · prove: errore inventato",
+      }),
+    );
+
+  it("lets an agent call Johnny for the person of the turn, once per chat every 10 minutes", async () => {
+    const message = await writeMessage(three, "member", "Puoi controllare il computer?");
+    const called = await agentCall(three, "member", message.id);
+    expect(called.already).toBe(false);
+    const [seen] = await as(three, "admin", () => koalaJohnnyCases(db.prisma, { id: called.id }));
+    const bot = await runAsSystem("test: bot name", () =>
+      db.prisma.bot.findUniqueOrThrow({ where: { id: three.botId } }),
+    );
+    expect(seen).toMatchObject({
+      kind: "agent",
+      status: "open",
+      callerBotId: three.botId,
+      callerName: bot.name,
+      requestedByUserId: three.people.member,
+      chatThreadId: three.threadId,
+    });
+    // The person who started the turn still reads no case.
+    expect(await as(three, "member", () => koalaJohnnyCases(db.prisma, {}))).toEqual([]);
+    // Again from the same chat, from another message, within 10 minutes: refused.
+    const later = await writeMessage(three, "owner", "Ancora niente?");
+    await expect(agentCall(three, "owner", later.id)).rejects.toBeInstanceOf(
+      KoalaJohnnyChatWaitError,
+    );
+    const [window] = await runAsSystem(
+      "test: chat window",
+      () =>
+        db.prisma.$queryRaw<
+          Array<{ minutes: number }>
+        >`SELECT extract(epoch FROM koala_support_chat_window()) / 60 AS minutes`,
+    );
+    expect(Number(window?.minutes)).toBe(10);
+    // An agent of another company is never the caller.
+    await expect(
+      as(three, "member", (scope) =>
+        koalaJohnnyPassCase(db.prisma, scope, {
+          kind: "agent",
+          callerBotId: one.botId,
+          chatThreadId: three.threadId,
+          summary: "x",
+        }),
+      ),
+    ).rejects.toThrow(/not of this company/);
+  });
+
+  it("never lets an agent call Johnny in answer to Johnny", async () => {
+    // Only an owner or administrator becomes Johnny, and only themselves.
+    await expect(
+      as(three, "member", (scope) => koalaJohnnyMarkPerson(db.prisma, scope)),
+    ).rejects.toThrow();
+    await as(three, "admin", (scope) => koalaJohnnyMarkPerson(db.prisma, scope));
+    await as(three, "admin", (scope) => koalaJohnnyMarkPerson(db.prisma, scope));
+    const fromJohnny = await writeMessage(three, "admin", "Sono Johnny: riprova adesso.");
+    const fromMember = await writeMessage(three, "member", "Grazie.");
+    expect(await as(three, "member", () => koalaJohnnyWrote(db.prisma, fromJohnny.id))).toBe(true);
+    expect(await as(three, "member", () => koalaJohnnyWrote(db.prisma, fromMember.id))).toBe(false);
+    // Another company asking about the message learns nothing.
+    expect(await as(one, "member", () => koalaJohnnyWrote(db.prisma, fromJohnny.id))).toBe(false);
+    await expect(agentCall(three, "member", fromJohnny.id)).rejects.toBeInstanceOf(
+      KoalaJohnnyLoopError,
+    );
+    // The answer to a case counts as Johnny's too, whoever wrote it.
+    const passed = await as(three, "owner", (scope) =>
+      koalaJohnnyPassCase(db.prisma, scope, {
+        kind: "mention",
+        summary: "@Johnny caso inventato",
+      }),
+    );
+    const answer = await writeMessage(three, "owner", "Risposta inventata della regia.");
+    await as(three, "owner", (scope) =>
+      koalaJohnnyCloseCase(db.prisma, scope, {
+        id: passed.id,
+        text: "Risposta inventata della regia.",
+        messageId: answer.id,
+      }),
+    );
+    expect(await as(three, "member", () => koalaJohnnyWrote(db.prisma, answer.id))).toBe(true);
+    await expect(agentCall(three, "owner", answer.id)).rejects.toBeInstanceOf(KoalaJohnnyLoopError);
+  });
+
+  it("keeps the agent's real name and refuses a calling agent on other kinds of case", async () => {
+    const id = randomUUID();
+    await as(
+      two,
+      "member",
+      (scope) =>
+        db.prisma.$executeRaw`INSERT INTO koala_support_requests (id,"spaceId",kind,"callerBotId",
+        "callerName","chatThreadId","requestedByUserId",summary)
+        VALUES (${id},${two.spaceId},'agent',${two.botId},'Nome falso',${two.threadId},
+          ${scope.userId},'x')`,
+    );
+    const [row] = await runAsSystem(
+      "test: caller name",
+      () =>
+        db.prisma.$queryRaw<
+          Array<{ callerName: string; name: string }>
+        >`SELECT r."callerName", b.name FROM koala_support_requests r JOIN bots b ON b.id = r."callerBotId"
+          WHERE r.id = ${id}`,
+    );
+    expect(row?.callerName).toBe(row?.name);
+    await expect(
+      as(two, "member", (scope) =>
+        koalaJohnnyPassCase(db.prisma, scope, {
+          kind: "mention",
+          callerBotId: two.botId,
+          summary: "x",
+        }),
+      ),
+    ).rejects.toThrow(/only an agent case names a calling agent/);
   });
 });

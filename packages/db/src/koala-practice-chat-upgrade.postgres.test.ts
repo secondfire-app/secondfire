@@ -24,6 +24,10 @@ const practiceChat = [
   "29990124510000_koala_practice_chat_agent",
   "29990124530000_koala_practice_chat_invites",
   "29990124540000_koala_practice_chat_levels",
+  // Koala fork, Johnny (20/11/2026): newer migrations the same upgrade applies; none changes a row.
+  "29990125000000_koala_johnny",
+  "29990125010000_koala_johnny_person",
+  "29990125020000_koala_johnny_agents",
 ];
 
 function copyInstalledHistory(destination: string) {

@@ -20,6 +20,7 @@ import {
   createThreadMessageInTransaction,
   IsolationError,
   isUniqueViolation,
+  koalaJohnnyIsPerson,
   koalaRequireChatClear,
   koalaRequireWritableThread,
   koalaUseRecordWakeSource,
@@ -34,9 +35,11 @@ import { HANG_UP_PROMPT } from "../bots/hidden-turns.prompt.js";
 import { assertTeachingSendAllowed } from "../bots/taught-skills.js";
 import { answerComputerRequest } from "../computers/computer-control.js";
 import {
+  koalaJohnnyAfterSend,
   koalaJohnnyCalled,
   koalaJohnnyKeepInChat,
   koalaJohnnyNoteCall,
+  koalaJohnnyWithoutPersonMention,
 } from "../koala-johnny-call.js";
 import { personCallModelVerdicts } from "../koala-person-call-send.js";
 import type { RouterDeps } from "../router.js";
@@ -123,33 +126,24 @@ export function threadsRoutes(ctx: RouterContext) {
         )?.botId ?? target.memberBotIds[0]!);
   const send = async (
     actor: Actor,
-    input: Parameters<typeof sendThreadMessage>[3] & {
+    sent: Parameters<typeof sendThreadMessage>[3] & {
       botId?: string;
       groupId?: string;
       threadId?: string;
     },
     startRoutines?: Parameters<typeof sendThreadMessage>[5],
   ) => {
+    // Koala fork: «@Johnny» reaches the direction as a case and wakes the chat's agent as usual.
+    // Johnny's own account writing his name calls nobody.
+    const johnnyCalled =
+      koalaJohnnyCalled(sent) &&
+      !(await koalaJohnnyIsPerson(deps.prisma, actor).catch(() => false));
+    const input = johnnyCalled ? koalaJohnnyWithoutPersonMention(sent) : sent;
     const hasPeople = input.mentions?.some(
       (mention) => typeof mention !== "string" && mention.kind === "user",
     );
     const setup = await modelSetup(deps, actor);
     const target = await resolveThreadTarget(deps.prisma, actor, input);
-    // Koala fork: «@Johnny» stays in this chat without waking its agent and reaches the direction.
-    if (koalaJohnnyCalled(input)) {
-      const kept = await koalaJohnnyKeepInChat(deps.prisma, actor, target, input);
-      if (kept.eventSeq !== undefined) {
-        await deps.events.notify(target.threadId, kept.eventSeq).catch(() => undefined);
-        await koalaJohnnyNoteCall(deps.prisma, actor, target, input, kept.messageId);
-      }
-      return {
-        personCallOnly: true as const,
-        taskId: "" as const,
-        runId: "" as const,
-        seq: kept.seq,
-        runIds: [] as [],
-      };
-    }
     // A bot with its own runnable model needs no main model, and stopping work needs none.
     const replied =
       target.kind === "group" ? await replyParentBotId(deps.prisma, target, input) : undefined;
@@ -164,6 +158,21 @@ export function threadsRoutes(ctx: RouterContext) {
             (botId) => botsRunOwnModels(deps, actor, [botId]),
           )
         : undefined;
+    // Koala fork: without a model to start a turn, «@Johnny» still stays in the chat quietly.
+    if (johnnyCalled && noModel) {
+      const kept = await koalaJohnnyKeepInChat(deps.prisma, actor, target, input);
+      if (kept.eventSeq !== undefined) {
+        await deps.events.notify(target.threadId, kept.eventSeq).catch(() => undefined);
+        await koalaJohnnyNoteCall(deps.prisma, actor, target, input, kept.messageId);
+      }
+      return {
+        personCallOnly: true as const,
+        taskId: "" as const,
+        runId: "" as const,
+        seq: kept.seq,
+        runIds: [] as [],
+      };
+    }
     if (noModel && !isStopMessage(input)) {
       throw new ORPCError("BAD_REQUEST", { message: MODEL_REQUIRED_SEND_ERROR });
     }
@@ -176,7 +185,7 @@ export function threadsRoutes(ctx: RouterContext) {
     const deployment = setup.hasDeployment
       ? { provider: deps.env.defaultProvider, model: deps.env.defaultModel }
       : null;
-    return sendThreadMessage(
+    const result = await sendThreadMessage(
       {
         ...deps,
         personCallModels,
@@ -201,6 +210,8 @@ export function threadsRoutes(ctx: RouterContext) {
       }
       throw error;
     });
+    if (johnnyCalled) await koalaJohnnyAfterSend(deps, actor, target, input, result.seq);
+    return result;
   };
   return {
     threads: {

@@ -14,6 +14,7 @@ import { koalaEmailDraftTools } from "../../koala-access-email.js";
 import { koalaBeforeTool, koalaResolvedTool } from "../../koala-access-execution.js";
 import { koalaCompanyToolRefusal } from "../../koala-access-tools.js";
 import { koalaRecordChatTool } from "../../koala-chats-provenance.js";
+import { koalaJohnnyCallTools } from "../../koala-johnny-call-tool.js";
 import { koalaJohnnyToolRefusal, koalaJohnnyTools } from "../../koala-johnny-tools.js";
 import { koalaBotHasNoComputer, koalaNoComputerToolRefused } from "../../koala-no-computer.js";
 import { koalaUseConsentedCall, koalaUsePrepareConsent } from "../../koala-use-consent.js";
@@ -66,6 +67,7 @@ const TOOL_HANDLERS = new Map<string, ToolHandler>([
   ...Object.entries(koalaEmailDraftTools),
   ...Object.entries(koalaUsePromotionTools),
   ...Object.entries(koalaJohnnyTools),
+  ...Object.entries(koalaJohnnyCallTools),
   ...Object.entries(computerTools),
   ...Object.entries(fileTools),
   ...Object.entries(pageTools),
