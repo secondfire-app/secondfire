@@ -4,8 +4,8 @@ import { recognitionLocaleTag, speechLocaleTag } from "./calls/speech-locale.js"
 import { APP_LOCALE_LABELS, matchUiLocale } from "./locale/ui-locale.js";
 
 describe("Italian app language", () => {
-  it("ships alongside the fifteen existing languages", () => {
-    expect(AppLocaleSchema.options).toHaveLength(16);
+  it("ships alongside the sixteen other languages", () => {
+    expect(AppLocaleSchema.options).toHaveLength(17);
     expect(AppLocaleSchema.safeParse("it").success).toBe(true);
     expect(APP_LOCALE_LABELS).toHaveProperty("it", "Italiano");
     for (const tag of ["it", "it-IT", " IT_it "]) {

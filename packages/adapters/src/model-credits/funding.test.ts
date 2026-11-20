@@ -196,7 +196,7 @@ describe("explicit model credit funding", () => {
     ).rejects.toThrow("unavailable");
     expect(load).not.toHaveBeenCalled();
   });
-  it("refuses a saved credit choice once the allowlist leaves its provider out", async () => {
+  it("keeps credit offerings unavailable even when the allowlist leaves their provider out", async () => {
     const { deps, load } = setup();
     vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openrouter");
     await expect(
@@ -210,7 +210,7 @@ describe("explicit model credit funding", () => {
         undefined,
         { creditOfferingId: offering.id },
       ),
-    ).rejects.toThrow("not allowed");
+    ).rejects.toThrow("Selected credit offering is unavailable");
     expect(load).not.toHaveBeenCalled();
   });
 });

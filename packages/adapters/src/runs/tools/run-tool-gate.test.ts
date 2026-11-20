@@ -164,6 +164,7 @@ describe("gateToolCall: typing into a page after outside content, in Auto", () =
         effects: { consumedIds: new Set(), counts: new Map(), occurrences: [] },
       },
       trust: {
+        needsEventApproval: async () => false,
         searchResultUrls: new Set<string>(),
         loadTrustedSites: async () => new Set(["example.com"]),
         loadApprovalRules: async () => [],

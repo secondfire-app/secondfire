@@ -497,7 +497,7 @@ it("names a decision reviewer built without a key as an authentication failure",
 });
 
 const checkerDeps = {
-  prisma: {},
+  prisma: { $executeRaw: vi.fn(async () => 1) },
   secretStore: {},
   runtime: { describe: () => ({ capabilities: { scripted: false } }), run: vi.fn() },
 } as unknown as ExecutorDeps;
@@ -580,6 +580,7 @@ function shadowedDeps(billingEnabled: boolean, createUsage = vi.fn()) {
   return {
     billingEnabled,
     prisma: {
+      $executeRaw: vi.fn(async () => 1),
       $transaction: async (work: (tx: unknown) => unknown) =>
         work({
           usageRecord: { createMany: createUsage, updateMany: vi.fn() },

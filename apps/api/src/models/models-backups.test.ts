@@ -1161,6 +1161,7 @@ it("rejects a saved personal key even when the same provider is offered with sub
     const saved = {
       id: "xai-key",
       userId: owner.userId,
+      userPreferences: [],
       provider: "xai",
       secretId: "secret-one",
       createdAt: new Date(0),

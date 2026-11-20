@@ -258,6 +258,7 @@ describe("decision provider failures", () => {
       await new HttpDecisionProvider("openrouter", {
         apiKey: "fake-key",
         fetch: fetchMock,
+        gateway,
         zeroDataRetention,
       }).decide(request, context);
     const bodies = fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init?.body)));

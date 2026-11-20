@@ -60,7 +60,7 @@ describe("Koala conservative approval summaries", () => {
     });
     expect(card("send_email", args)).toHaveProperty(
       "detail",
-      `${`to: ${args.to}\nsubject: ${args.subject}\ntext: ${args.text}`.slice(0, 4000)}…`,
+      `${`To: ${args.to}\nSubject: ${args.subject}\nText: ${args.text}`.slice(0, 4000)}…`,
     );
   });
   it("never truncates recipients, including long valid addresses", () => {
@@ -123,12 +123,16 @@ describe("Koala conservative approval summaries", () => {
       expect(summary("delete_email", args)).toBeUndefined();
     },
   );
-  it.each(["mcp__gmail__send_email", "mcp__drive__delete_file", "mcp__a__b__c"])(
-    "keeps the original card for %s without inferring a server",
-    (tool) => {
+  it.each([
+    ["mcp__gmail__send_email", "Gmail send email"],
+    ["mcp__drive__delete_file", "Drive delete file"],
+    ["mcp__a__b__c", "A b c"],
+  ])(
+    "keeps the default card for %s without inferring a structured server summary",
+    (tool, label) => {
       const block = card(tool, email);
       expect(block).not.toHaveProperty("approvalSummary");
-      expect(block.text).toContain(tool);
+      expect(block.text).toBe(`Allow ${label} → ${email.to.join(",")}?`);
       expect(block.detail).toContain("alice@example.test");
     },
   );

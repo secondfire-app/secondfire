@@ -263,7 +263,17 @@ describe("current image send admission", () => {
       });
       const configuration = {
         deployment: null,
-        secrets: { load: vi.fn() },
+        secrets: {
+          load: vi.fn(async () =>
+            JSON.stringify({
+              type: "oauth",
+              access: "access-token",
+              refresh: "refresh-token",
+              expires: Date.now() + 3_600_000,
+              accountId: "acct-fixture",
+            }),
+          ),
+        },
         codexCatalog: { read: vi.fn() },
       };
       await expect(send(configuration)).resolves.toMatchObject({ runId: "run-1" });

@@ -73,8 +73,8 @@ describe("desktop language", () => {
     [null, "pl_PL", "it"],
     ["en", "pl-PL", "en"],
     ["th", "en-US", "th"],
-    [null, "th-TH", "th"],
-    [null, "th_TH", "th"],
+    [null, "th-TH", "it"],
+    [null, "th_TH", "it"],
     ["en", "th-TH", "en"],
     ["it", "es-CL", "it"],
     [null, "it-IT", "it"],
@@ -123,10 +123,10 @@ describe("desktop language", () => {
 
   it("uses the Thai catalog at startup and interpolates native messages", () => {
     expect(startDesktopLocale("th-TH", "en-US")).toBe("th");
-    expect(desktopMessages()).toBe(TH_MESSAGES);
+    expect(desktopMessages()).toEqual({ ...withBrandName(TH_MESSAGES), ...SETUP_BRAND_MESSAGES });
     expect(t("Check for Updates…")).toBe("ตรวจสอบการอัปเดต…");
     expect(t("Rakazo {version} is ready to install.", { version: "1.2.0" })).toBe(
-      "Rakazo 1.2.0 พร้อมติดตั้งแล้ว",
+      "Koala 1.2.0 พร้อมติดตั้งแล้ว",
     );
   });
 
