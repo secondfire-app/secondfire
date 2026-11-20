@@ -285,60 +285,91 @@ it("does not cache connection material across menu requests", async () => {
   expect(h.secrets.load).toHaveBeenCalledTimes(loads * 2);
 });
 
-it.each(["available", "offline"] as const)(
-  "saves and runs the Grok model offered by the menu (%s)",
-  async (status) => {
-    vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
-    vi.stubEnv("RAKAZO_LIVE_MODEL_CATALOG", "on");
-    const grok = listPiCatalog().find(
-      (m) => m.provider === "xai" && !m.placeholder && (m.auth === "oauth" || m.auth === "both"),
-    )!;
-    const modelId = status === "available" ? "grok-koala-future-test" : grok.id;
-    const fetch = vi.fn(async () =>
-      status === "available"
-        ? Response.json({ models: [{ id: modelId, aliases: [grok.id] }] })
-        : new Response(null, { status: 503 }),
-    );
-    const h = setup(null, grok, new ProviderCatalogCache({ enabled: true, fetch }));
-    vi.mocked(h.secrets.load).mockResolvedValue(
-      JSON.stringify({
-        kind: "oauth",
-        credential: {
-          type: "oauth",
-          access: "invented",
-          refresh: "invented-refresh",
-          expires: Date.now() + 3600000,
-        },
-      }),
-    );
-    const menu = await h.call("get", { target: { botId: "agent" } });
-    expect(h.secrets.load).toHaveBeenCalledTimes(1);
-    const offered = menu.data.connections
-      .flatMap((c: { models: Array<{ modelId: string }> }) => c.models)
-      .find((m: { modelId: string }) => m.modelId === modelId);
-    expect(offered).toBeTruthy();
-    const saved = {
-      provider: grok.provider,
-      modelId,
-      credentialId: "alice-connection",
-      thinkingLevel: offered.thinkingLevel,
-    };
-    expect((await h.call("set", { target: { botId: "agent" }, choice: saved })).status).toBe(200);
-    const bot = { modelProvider: null, modelId: null, thinkingLevel: null };
-    expect(
-      await resolveChatModelPreference(
-        { prisma: h.prisma, secretStore: h.secrets },
-        {
-          run: { ...actor, ...bot, botId: "agent", trigger: "user" },
-          bot,
-          groupId: null,
-          fromUser: true,
-        },
-      ),
-    ).toMatchObject({ modelProvider: "xai", modelId });
-    expect(fetch).toHaveBeenCalledTimes(1);
-  },
-);
+// Koala fork (20/11/2026): with the provider's live list available, an id only that list names
+// is not offered: Koala Gateway would refuse it (fuori catalogo). The menu still offers and runs
+// the catalog's own Grok model, live or offline.
+it("keeps a Grok id only the provider's live list names out of the menu and the saves", async () => {
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
+  vi.stubEnv("RAKAZO_LIVE_MODEL_CATALOG", "on");
+  const grok = listPiCatalog().find(
+    (m) => m.provider === "xai" && !m.placeholder && (m.auth === "oauth" || m.auth === "both"),
+  )!;
+  const modelId = "grok-koala-future-test";
+  const fetch = vi.fn(async () =>
+    Response.json({ models: [{ id: modelId, aliases: [grok.id] }, { id: grok.id }] }),
+  );
+  const h = setup(null, grok, new ProviderCatalogCache({ enabled: true, fetch }));
+  vi.mocked(h.secrets.load).mockResolvedValue(
+    JSON.stringify({
+      kind: "oauth",
+      credential: {
+        type: "oauth",
+        access: "invented",
+        refresh: "invented-refresh",
+        expires: Date.now() + 3600000,
+      },
+    }),
+  );
+  const menu = await h.call("get", { target: { botId: "agent" } });
+  const offered = menu.data.connections.flatMap(
+    (c: { models: Array<{ modelId: string }> }) => c.models,
+  );
+  expect(offered.map((m: { modelId: string }) => m.modelId)).not.toContain(modelId);
+  expect(offered.map((m: { modelId: string }) => m.modelId)).toContain(grok.id);
+  const refused = await h.call("set", {
+    target: { botId: "agent" },
+    choice: { provider: "xai", modelId, credentialId: "alice-connection", thinkingLevel: null },
+  });
+  expect(refused.status).toBe(400);
+  expect(h.rows()).toEqual([]);
+});
+it("saves and runs the Grok model offered by the menu (offline)", async () => {
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
+  vi.stubEnv("RAKAZO_LIVE_MODEL_CATALOG", "on");
+  const grok = listPiCatalog().find(
+    (m) => m.provider === "xai" && !m.placeholder && (m.auth === "oauth" || m.auth === "both"),
+  )!;
+  const modelId = grok.id;
+  const fetch = vi.fn(async () => new Response(null, { status: 503 }));
+  const h = setup(null, grok, new ProviderCatalogCache({ enabled: true, fetch }));
+  vi.mocked(h.secrets.load).mockResolvedValue(
+    JSON.stringify({
+      kind: "oauth",
+      credential: {
+        type: "oauth",
+        access: "invented",
+        refresh: "invented-refresh",
+        expires: Date.now() + 3600000,
+      },
+    }),
+  );
+  const menu = await h.call("get", { target: { botId: "agent" } });
+  expect(h.secrets.load).toHaveBeenCalledTimes(1);
+  const offered = menu.data.connections
+    .flatMap((c: { models: Array<{ modelId: string }> }) => c.models)
+    .find((m: { modelId: string }) => m.modelId === modelId);
+  expect(offered).toBeTruthy();
+  const saved = {
+    provider: grok.provider,
+    modelId,
+    credentialId: "alice-connection",
+    thinkingLevel: offered.thinkingLevel,
+  };
+  expect((await h.call("set", { target: { botId: "agent" }, choice: saved })).status).toBe(200);
+  const bot = { modelProvider: null, modelId: null, thinkingLevel: null };
+  expect(
+    await resolveChatModelPreference(
+      { prisma: h.prisma, secretStore: h.secrets },
+      {
+        run: { ...actor, ...bot, botId: "agent", trigger: "user" },
+        bot,
+        groupId: null,
+        fromUser: true,
+      },
+    ),
+  ).toMatchObject({ modelProvider: "xai", modelId });
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
 it("retains an unavailable preferred model in the menu until Default is chosen", async () => {
   const h = setup();
   await h.call("set", { target: { botId: "agent" }, choice });

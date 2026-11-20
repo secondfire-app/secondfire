@@ -22,17 +22,31 @@ export function PracticeConnectModel({
   });
   const choices = status.data?.choices ?? [];
   const subscriptions = status.data?.subscriptions ?? [];
-  if (status.data?.model)
+  // Koala fork: a saved model Koala Gateway no longer admits is named as unavailable, with the
+  // admitted ones to connect instead.
+  const unavailableModel =
+    status.data?.model?.available === false ? status.data.model.modelId : null;
+  if (status.data?.model && !unavailableModel)
     return (
       <p className="text-body-sm">
         {t`Your model: ${status.data.model.modelId} (${status.data.model.label}).`}
       </p>
     );
+  const gone = unavailableModel ? (
+    <p role="status" className="text-body-sm">
+      {t`${unavailableModel} is unavailable. Choose a model to continue.`}
+    </p>
+  ) : null;
   if (!choices.length && !subscriptions.length)
     return (
-      <p className="text-body-sm text-muted-foreground">
-        <Trans>No model can be connected on this installation yet. Ask the company.</Trans>
-      </p>
+      <div className="flex flex-col gap-2">
+        {gone}
+        {gone && status.data?.side === "company" ? null : (
+          <p className="text-body-sm text-muted-foreground">
+            <Trans>No model can be connected on this installation yet. Ask the company.</Trans>
+          </p>
+        )}
+      </div>
     );
   const connected = async () => {
     await status.refetch();
@@ -41,6 +55,7 @@ export function PracticeConnectModel({
   };
   return (
     <div className="flex flex-col gap-4">
+      {gone}
       {subscriptions.length ? (
         <PracticeSubscriptionSignIn
           rpc={rpc}

@@ -164,7 +164,14 @@ export function ComposerModelPickerView({
     document.addEventListener("focusin", focus);
     return () => document.removeEventListener("focusin", focus);
   });
-  const name = selected?.name ?? t`Model`;
+  // Koala fork: the model in effect is a default Koala Gateway refuses; the door says so too.
+  const defaultInEffect = !value?.choice || Boolean(value?.unavailableChoice);
+  const model = selected?.name ?? "";
+  const name = !selected
+    ? t`Model`
+    : value?.defaultUnavailable && defaultInEffect
+      ? t`${model} (unavailable)`
+      : model;
   // Since the second look the choice has no key of its own in the field: it says what it holds
   // to the «…» key at the top of the chat (koala-chat-model-door.ts), which opens it.
   const openChoice = useRef(() => {});
@@ -309,6 +316,8 @@ export function ComposerModelPickerView({
   const choiceNotice = (unavailableModel: string) =>
     t`${unavailableModel} is unavailable. Choose a model to continue.`;
   const unavailableChoiceMessage = unavailableChoice ? choiceNotice(unavailableChoice) : null;
+  // Koala fork: the default Koala Gateway refuses reads as unavailable, with the admitted models below.
+  const defaultUnavailableMessage = value?.defaultUnavailable ? choiceNotice(defaultName) : null;
   const contents = (
     <>
       {error ? (
@@ -343,6 +352,11 @@ export function ComposerModelPickerView({
             ) : null}
             {unavailableModel ? (
               <p className="mt-2">{t`${unavailableModel} is unavailable. Choose a model to continue.`}</p>
+            ) : null}
+            {defaultUnavailableMessage && defaultInEffect ? (
+              <p className="mt-2" data-koala-default-unavailable="">
+                {defaultUnavailableMessage}
+              </p>
             ) : null}
           </div>
           <div
@@ -386,13 +400,15 @@ export function ComposerModelPickerView({
                 <span className="block text-label font-normal text-muted-foreground">
                   {group
                     ? t`Each agent uses its own model, or the one from your settings`
-                    : value.defaultFromAgent
-                      ? defaultEffort
-                        ? t`Agent default: ${defaultName} with ${defaultEffort} effort`
-                        : t`Agent default: ${defaultName}`
-                      : defaultEffort
-                        ? t`${defaultName} with ${defaultEffort} effort, from settings`
-                        : t`${defaultName}, from settings`}
+                    : defaultUnavailableMessage
+                      ? defaultUnavailableMessage
+                      : value.defaultFromAgent
+                        ? defaultEffort
+                          ? t`Agent default: ${defaultName} with ${defaultEffort} effort`
+                          : t`Agent default: ${defaultName}`
+                        : defaultEffort
+                          ? t`${defaultName} with ${defaultEffort} effort, from settings`
+                          : t`${defaultName}, from settings`}
                 </span>
               </span>
               {!value.choice ? <Check size={16} /> : null}

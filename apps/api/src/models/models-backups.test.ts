@@ -1025,8 +1025,10 @@ it("lets a deployment-managed model lead the main model like any other purpose",
 describe("operator model provider catalog policy", () => {
   afterEach(() => vi.unstubAllEnvs());
 
+  // Koala fork (20/11/2026): a managed model outside KOALA_MODEL_PROVIDERS is one Koala Gateway
+  // refuses (the deployment's key goes through the same check), so the pickers leave it out.
   it.each(["models/list", "models/forRole"])(
-    "filters personal choices in %s while preserving managed models",
+    "filters personal choices in %s and leaves out managed models Koala Gateway refuses",
     async (procedure) => {
       vi.stubEnv("KOALA_MODEL_PROVIDERS", "openai-codex:oauth,xai:oauth");
       vi.stubEnv("PI_DEFAULT_PROVIDER", "openrouter");
@@ -1040,7 +1042,7 @@ describe("operator model provider catalog policy", () => {
       const { json } = await response.json();
       expect(
         [...new Set(json.map((entry: { provider: string }) => entry.provider))].sort(),
-      ).toEqual(["openai-codex", "openrouter", "xai"]);
+      ).toEqual(["openai-codex", "xai"]);
       expect(
         json
           .filter((entry: { provider: string }) => entry.provider !== "openrouter")
@@ -1078,7 +1080,9 @@ describe("operator model provider catalog policy", () => {
   });
 });
 
-it("keeps deployment-managed models selectable under a personal-only allowlist", async () => {
+// Koala fork (20/11/2026): Koala Gateway refuses the deployment's openrouter key when the
+// allowlist names only xai, so the managed model is no longer a choice.
+it("refuses a deployment-managed model Koala Gateway refuses under a personal-only allowlist", async () => {
   vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
   try {
     vi.stubEnv("PI_DEFAULT_PROVIDER", "openrouter");
@@ -1088,15 +1092,35 @@ it("keeps deployment-managed models selectable under a personal-only allowlist",
       role: "main",
       primary: { provider: "openrouter", modelId: availableModel.id },
     });
-    expect(response.status).toBe(200);
-    const { json } = await response.json();
-    expect(json.primary).toMatchObject({ provider: "openrouter", modelId: availableModel.id });
+    expect(response.status).toBe(400);
   } finally {
     vi.unstubAllEnvs();
   }
 });
 
-it.each(["openrouter", "local"])(
+it("leaves the configured openrouter deployment out of catalogs when Koala Gateway refuses it", async () => {
+  vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
+  try {
+    vi.resetModules();
+    const { createRouter: routerFactory } = await import("../router.js");
+    const { call } = setup({
+      routerFactory,
+      deployment: { provider: "openrouter", model: availableModel.id },
+    });
+    for (const procedure of ["models/list", "models/forRole"]) {
+      const { response } = await call(
+        procedure,
+        procedure === "models/list" ? null : { role: "main" },
+      );
+      const { json } = await response.json();
+      expect(json).not.toContainEqual(expect.objectContaining({ provider: "openrouter" }));
+    }
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+it.each(["local"])(
   "retains the configured deployment provider %s in model catalogs",
   async (provider) => {
     vi.stubEnv("KOALA_MODEL_PROVIDERS", "xai:oauth");
