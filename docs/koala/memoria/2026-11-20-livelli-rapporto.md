@@ -28,7 +28,9 @@ Decisioni di Jack del 20/11, riportate dall'owner:
 | 3      | `534baaa31` | Livello di una chiamata: esecuzione, strumenti, memoria delle pratiche                        |
 | 2      | `73a9da378` | Scelta al caricamento, livello sul documento, cambio con eventi, chiamate, testi              |
 | 2      | `57dd0ad7e` | Pagina di prova e schermate a 393 e 1280, chiaro e scuro                                      |
-| 5      | (questo)    | Documentazione e rapporto                                                                     |
+| 5      | `5a392359d` | Documentazione e rapporto                                                                     |
+| prove  | `9f10689c3` | Seme della prova delle barriere delle chat per `koala_run_levels` (trovato dalla serie larga) |
+| esiti  | (questo)    | Esiti delle verifiche nel rapporto                                                            |
 
 ### 1. Il campo
 
@@ -97,7 +99,30 @@ Migrazione `29990124000000_koala_data_levels`:
 
 ### Verifiche
 
-Da completare con gli esiti di `verifica.sh` e `verifica-db.sh`.
+Lanciate una alla volta, dalle copie con contenitore, porte e cartella Docker miei (`memoria-livelli/verifica-copia.sh`, `verifica-db-copia.sh`: contenitore `koala-livelli-prova-db`, porte 55491-55493, immagine `postgres:18`; il contenitore del titolare non è stato toccato).
+
+**`verifica.sh`** su `5a392359d`, seme 20261120, cartella `memoria-livelli/prove-completa/`:
+
+| Comando                         | Uscita | Note                                                                                                                                      |
+| ------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| install                         | 0      |                                                                                                                                           |
+| check                           | 0      |                                                                                                                                           |
+| lint                            | 0      |                                                                                                                                           |
+| vitest                          | 1      | 31.884 superate, 36 rosse, solo le attese: `backup-scripts.test.ts` (35) e `compose-installer-smoke.test.ts` (1), script per server Linux |
+| vitest mescolato                | 1      | stesse 36 rosse negli stessi due file                                                                                                     |
+| updater                         | 1      | 247 su 248: rossa solo `apt-security`, attesa                                                                                             |
+| sei controlli dell'installatore | 0      | tutti                                                                                                                                     |
+
+Albero pulito alla fine. Il commit successivo `9f10689c3` tocca solo un file di supporto delle prove PostgreSQL (saltate senza banca dati).
+
+**`verifica-db.sh`**, primo giro su `5a392359d` (`memoria-livelli/prove-db-1/`): migrazioni 0 e 0; `postgres-db` 0 (291 superate); `postgres-app` 0 (764 su 764); serie larga 1 con tre rosse. Due erano mie: la prova «independent review» di `koala-chats.postgres.test.ts` semina una riga in ogni tabella che punta a una chat e non conosceva il vincolo di livello di `koala_run_levels`. Corretto in `9f10689c3`. La terza era un tempo: `koala-chats-performance` (13,5 ms contro 10).
+
+**`verifica-db.sh`**, secondo giro su `9f10689c3` (`memoria-livelli/prove-db/`): migrazioni 0 e 0; `postgres-db` 0 (291 superate); serie larga 1 e `postgres-app` 1, con rosse solo di tempo o di orologio:
+
+- `koala-chats-performance.postgres.test.ts`: letture di `events` e `artifacts` oltre il budget (17 ms contro 10, 33 contro 30), col computer sotto pressione di memoria (semaforo giallo). Le politiche di `artifacts` ed `events` non cambiano con la migrazione dei livelli (nessuna nomina livelli). Ripetuta da sola tre volte: verde due volte su tre.
+- `packages/testkit/src/koala-access.postgres.test.ts`, «keeps owner oversight explicit, dated and read-only» (due casi): verde nel primo giro e nella serie larga del secondo, rossa nel `postgres-app` del secondo e da sola. La prova lascia 20 ms fra un messaggio scritto con l'ora del Mac e l'inizio della supervisione scritto con l'ora del database; l'orologio del Mac è avanti di circa 50 ms rispetto a quello del contenitore (`prove-db/orologi.txt`). Non riguarda i livelli e non ho toccato la macchina virtuale condivisa.
+
+Nessuna altra rossa. Nessun contenitore mio resta acceso.
 
 ## Migrazione
 
