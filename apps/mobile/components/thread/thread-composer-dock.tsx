@@ -12,6 +12,7 @@ import { mobileTokens } from "../../lib/appearance/appearance";
 import type { MobileArtifactTarget } from "../../lib/artifacts/artifact-open";
 import { CallKeyboardContext } from "../../lib/calls/call-keyboard-context";
 import type { ThreadColumnPadding } from "../../lib/thread/scroll/thread-edges";
+import { threadComposerDockFrame } from "../../lib/thread/scroll/thread-edges";
 import type { PendingAttachment } from "../../lib/thread/send/thread-attachments";
 import { previewMessageText } from "../../lib/thread/thread-message-text";
 import { ComposerReplyPreview } from "../composer/composer-reply-preview";
@@ -110,13 +111,7 @@ export function ThreadComposerDock({
 
   return (
     // Floats over the messages, which scroll underneath it; only its controls take touches.
-    <View
-      pointerEvents="box-none"
-      style={[
-        { position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "100%" },
-        columnPadding,
-      ]}
-    >
+    <View pointerEvents="box-none" style={[threadComposerDockFrame(insets.top), columnPadding]}>
       {controlsShown ? <ThreadEdgeFade edge="bottom" style={fadeHeight} /> : null}
       <View
         pointerEvents="box-none"
