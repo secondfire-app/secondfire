@@ -4,6 +4,7 @@ import { koalaEmailDraftDefinition } from "../koala-access-email-definition.js";
 import { koalaChatAgentDefinitions } from "../koala-chat-agents-tool.js";
 import { koalaJohnnyCallDefinition } from "../koala-johnny-call-tool.js";
 import { koalaJohnnyToolDefinitions } from "../koala-johnny-tools.js";
+import { koalaProjectDefinitions } from "../koala-projects-tool.js";
 import { koalaSharedChatDefinition } from "../koala-shared-chat-tool.js";
 import { koalaTeamDefinitions } from "../koala-teams-tool.js";
 import { koalaUsePromotionDefinition } from "../koala-use-definition.js";
@@ -37,6 +38,8 @@ export const builtinAgentTools: ConnectorTool[] = [
   ...koalaChatAgentDefinitions,
   // Koala fork, team: departments of agents (koala-teams-tool.ts).
   ...koalaTeamDefinitions,
+  // Koala fork, progetti: projects on the person's request (koala-projects-tool.ts).
+  ...koalaProjectDefinitions,
   ...computerTools,
   ...conversationTools,
   meetingTranscriptTool,

@@ -197,7 +197,10 @@ export async function seedKoalaCase(prisma: PrismaClient, label: string): Promis
     }),
   );
   const preventivo = await as("memberA", (scope) =>
-    createKoalaPractice(prisma, scope, { clientId: officine.clientId, title: "Impianto nuovo" }),
+    createKoalaPractice(prisma, scope, {
+      clientId: officine.clientId ?? undefined,
+      title: "Impianto nuovo",
+    }),
   );
   const panificio = await as("memberA", (scope) =>
     createKoalaPractice(prisma, scope, {

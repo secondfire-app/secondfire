@@ -68,6 +68,7 @@ export * from "./integrations/mcp-app.js";
 export * from "./integrations/plugin-catalog.js";
 export * from "./integrations/vault.js";
 export * from "./koala-approval-kind.js";
+export * from "./koala-company-glasses.js";
 export * from "./koala-forms.js";
 export * from "./koala-lessons.js";
 export * from "./koala-memory-exam.js";

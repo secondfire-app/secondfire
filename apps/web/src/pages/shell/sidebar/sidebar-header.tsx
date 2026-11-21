@@ -79,10 +79,12 @@ export function SidebarHeader({
       {hasWindowChrome ? (
         <span className="flex items-center gap-2">
           <WindowChrome />
-          {mini ? null : <KoalaProductMark />}
+          {mini ? null : (
+            <KoalaProductMark agents={bots.length} onNewSpace={() => setNewSpaceOpen(true)} />
+          )}
         </span>
       ) : mini ? null : (
-        <KoalaProductMark />
+        <KoalaProductMark agents={bots.length} onNewSpace={() => setNewSpaceOpen(true)} />
       )}
       <div
         data-koala-menu-keys
