@@ -38,6 +38,12 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     "data-koala-open",
     "[data-koala-open]",
   ],
+  // The account key of the pages before the app (collaudo 21/11/2026).
+  [
+    "apps/web/src/components/account/AccountMenu.tsx",
+    'data-testid="account-menu"',
+    '[data-testid="account-menu"]',
+  ],
   // A section of the settings (comparison, point 8 and ritocco 18).
   [
     "apps/web/src/pages/settings/AccountSettingsOverlay.tsx",
@@ -1320,6 +1326,14 @@ describe("koala-apple.css, Leonardo's comparison of the second look", () => {
   it("paints Memory's grey under the status bar and Safari's bar on a phone", () => {
     expect(look).toMatch(
       /:is\(html, body, #root\):has\(section\[data-koala-memory="list"\]\) \{[^}]*background: var\(--koala-groups\);/,
+    );
+  });
+
+  // Collaudo 21/11/2026 (point 7): before the app opens («Collega un modello»), the account key
+  // stood 16 from the top, under the iPhone's status bar (`fixed top-4` ignores the safe area).
+  it("keeps the account key of the pages before the app out of the status bar", () => {
+    expect(look).toMatch(
+      /\[data-testid="account-menu"\] \{[^}]*top: calc\(env\(safe-area-inset-top, 0px\) \+ 1rem\);[^}]*right: calc\(env\(safe-area-inset-right, 0px\) \+ 1\.5rem\);/,
     );
   });
 

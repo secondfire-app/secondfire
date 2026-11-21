@@ -4205,3 +4205,11 @@ html[data-koala-mac][dir="rtl"]:not([data-koala-full-screen]) [data-koala-chat-h
   margin-top: 18px;
   padding-inline: 4px;
 }
+
+/* Collaudo 21/11/2026: the account key of the pages before the app (onboarding «Collega un
+   modello», plan choice) is `fixed top-4 right-6`, 16 from the top: on an iPhone it sat under
+   the status bar. It keeps its place below the safe area. */
+[data-testid="account-menu"] {
+  top: calc(env(safe-area-inset-top, 0px) + 1rem);
+  right: calc(env(safe-area-inset-right, 0px) + 1.5rem);
+}
