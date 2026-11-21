@@ -52,6 +52,6 @@ Nella stessa sezione «Agenti» puoi aggiungere un team intero. Risponde il capo
 
 ## Chi legge una chat privata
 
-In cima a ogni chat privata Koala dice chi la legge: tu, e secondo le regole dello spazio anche il titolare, o il titolare e gli amministratori. Oggi Johnny non legge le chat private (capitolo «Johnny e assistenza»).
+In cima a ogni chat privata Koala dice chi la legge: tu, e secondo le regole dello spazio anche il titolare, o il titolare e gli amministratori. Johnny non legge le chat private, a meno che il titolare o un amministratore accenda la funzione sperimentale «Johnny legge le chat per trovare errori»: in quel caso ogni chat lo dice con una riga sopra la casella di scrittura (capitolo «Johnny e assistenza»).
 
 **In arrivo.** Nella barra il tasto «N chat» accanto a un agente aprirà l'elenco delle sue chat, con «Nuova chat con <nome>»; scorrendo a sinistra si archivierà, come nella posta del telefono.

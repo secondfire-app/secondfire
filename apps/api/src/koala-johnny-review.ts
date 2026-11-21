@@ -185,7 +185,7 @@ export function koalaJohnnyChatLabel(chat: KoalaJohnnyReviewChat) {
   const agent = chat.botName ?? "un agente";
   if (chat.kind === "group") return `gruppo «${chat.groupName ?? "senza nome"}»`;
   if (chat.kind === "primary") return `chat principale di ${agent}`;
-  const title = chat.title ? ` «${chat.title}»` : "";
+  const title = chat.title ? ` «${chat.title}»` : " senza titolo";
   return `chat privata${title} di ${chat.ownerName ?? "una persona"} con ${agent}`;
 }
 
