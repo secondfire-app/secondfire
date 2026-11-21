@@ -527,8 +527,9 @@
 }
 
 /* A glass menu: 288 wide (the component sets it), radius 26, rows 46 tall with 17px text; a
-   value on the right in grey. More opaque than a key, because text over it must always read:
-   it opens over whatever the page shows. */
+   value on the right in grey. Its ground is full, white or #2C2C2E: it opens over whatever the
+   page shows, and at 95% the chat's text read between the names of «@» where no blur is drawn
+   (collaudo 21/11/2026, decision of the direction). */
 [data-koala-glass-menu] {
   padding: 8px;
   border-radius: 26px;
@@ -538,13 +539,6 @@
     inset 0 0 0 0.5px var(--koala-glass-border);
   --tw-ring-shadow: 0 0 #0000;
   color: var(--foreground);
-}
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  [data-koala-glass-menu] {
-    background: color-mix(in srgb, var(--koala-menu) 95%, transparent);
-    -webkit-backdrop-filter: blur(22px) saturate(1.7);
-    backdrop-filter: blur(22px) saturate(1.7);
-  }
 }
 [data-koala-glass-menu] [data-slot="dropdown-menu-item"] {
   min-height: 46px;

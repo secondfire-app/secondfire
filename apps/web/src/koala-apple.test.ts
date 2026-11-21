@@ -1263,11 +1263,14 @@ describe("koala-apple.css, Leonardo's comparison of the second look", () => {
     );
   });
 
-  it("11. gives the menus a ground of 95%, white or #2C2C2E, blurred 22", () => {
+  // Collaudo 21/11/2026, decision of the direction: at 95% the chat's text read between the names
+  // of «@» (WebKit draws no blur there); the menus' ground is now full, white or #2C2C2E.
+  it("11. gives the menus a full ground, white or #2C2C2E, the chat never showing through", () => {
     expect(look).toContain("--koala-menu: #ffffff;");
     expect(look).toContain("--koala-menu: #2c2c2e;");
-    expect(look).toMatch(
-      /\[data-koala-glass-menu\] \{\s*background: color-mix\(in srgb, var\(--koala-menu\) 95%, transparent\);\s*-webkit-backdrop-filter: blur\(22px\)/,
+    expect(look).toMatch(/\n\[data-koala-glass-menu\] \{[^}]*background: var\(--koala-menu\);/);
+    expect(look).not.toMatch(
+      /\[data-koala-glass-menu\] \{[^}]*color-mix\(in srgb, var\(--koala-menu\) \d+%, transparent\)/,
     );
   });
 
