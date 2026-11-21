@@ -4207,3 +4207,12 @@ html[data-koala-mac][dir="rtl"]:not([data-koala-full-screen]) [data-koala-chat-h
   top: calc(env(safe-area-inset-top, 0px) + 1rem);
   right: calc(env(safe-area-inset-right, 0px) + 1.5rem);
 }
+
+/* Collaudo 21/11/2026: on a phone the two columns of «Sfoglia» in Competenze left each skill pack
+   only its icon and «Aggiungi», the name and description squeezed to nothing. One column, as the
+   rows of Collegamenti; two from a wide screen, as before. */
+@media (max-width: 767px) {
+  [data-testid="skill-packs"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

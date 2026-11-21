@@ -38,6 +38,12 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     "data-koala-open",
     "[data-koala-open]",
   ],
+  // The skill packs of Competenze (collaudo 21/11/2026).
+  [
+    "apps/web/src/components/integrations/skills-dialog.tsx",
+    'data-testid="skill-packs"',
+    '[data-testid="skill-packs"]',
+  ],
   // The account key of the pages before the app (collaudo 21/11/2026).
   [
     "apps/web/src/components/account/AccountMenu.tsx",
@@ -1334,6 +1340,14 @@ describe("koala-apple.css, Leonardo's comparison of the second look", () => {
 
   // Collaudo 21/11/2026 (point 7): before the app opens («Collega un modello»), the account key
   // stood 16 from the top, under the iPhone's status bar (`fixed top-4` ignores the safe area).
+  // Collaudo 21/11/2026: on a phone the two columns of «Sfoglia» in Competenze left each pack only
+  // its icon and «Aggiungi»: name and description were cut to nothing. One column, as Collegamenti.
+  it("gives the skill packs of Competenze one column on a phone", () => {
+    expect(look).toMatch(
+      /@media \(max-width: 767px\) \{\s*\[data-testid="skill-packs"\] \{\s*grid-template-columns: minmax\(0, 1fr\);/,
+    );
+  });
+
   it("keeps the account key of the pages before the app out of the status bar", () => {
     expect(look).toMatch(
       /\[data-testid="account-menu"\] \{[^}]*top: calc\(env\(safe-area-inset-top, 0px\) \+ 1rem\);[^}]*right: calc\(env\(safe-area-inset-right, 0px\) \+ 1\.5rem\);/,
