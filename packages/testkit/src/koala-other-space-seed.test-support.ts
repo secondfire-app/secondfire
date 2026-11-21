@@ -58,10 +58,22 @@ export async function seedSpace(caller: Caller, system: PrismaClient, marker: st
   book.artifactBase64 = base64(`Contenuto del file ${marker}`);
   // A file's versions are listed by the identifier of any one of them.
   book.familyId = book.artifactId;
-  // A person's own `computer/boot` is refused by the chat barrier on this base (its lease names
-  // a run `boot:<uuid>` that no chat holds), so the computer stays off and only its path is
-  // named; any reply other than «not found» for it still shows in the comparison.
+  // The agent's computer is on and holds a file with the marker, so its files, screen and
+  // terminal are real content of this space.
   book.computerPath = `${marker}.txt`;
+  await rpc("computer/boot", { botId: book.botId });
+  const control = await rpc<{ leaseId: string }>("computer/takeover", { botId: book.botId });
+  await rpc("computer/uploadFile", {
+    botId: book.botId,
+    path: book.computerPath,
+    contentBase64: base64(`File del computer ${marker}`),
+  });
+  const onComputer = await rpc<{ content: string }>("computer/readFile", {
+    botId: book.botId,
+    path: book.computerPath,
+  });
+  if (!onComputer.content.includes(marker)) throw new Error("the computer file was not written");
+  await rpc("computer/release", { botId: book.botId, leaseId: control.leaseId });
   const send = async (input: Record<string, unknown>) => {
     const sent = await rpc<{ runId: string; seq: number }>("threads/send", {
       ...input,

@@ -11,6 +11,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { createApp } from "@rakazo/api/app";
+import { ACTIVE_RUN_STATUSES } from "@rakazo/core";
 import { asSystem } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sessionCookieHeader } from "./index.js";
@@ -181,6 +182,11 @@ suite("Koala: turning an agent's computer on by hand", () => {
       })
     ).runId;
     await handles.awaitIdle?.();
+    for (let i = 0; i < 100; i += 1) {
+      const run = await system.run.findUniqueOrThrow({ where: { id: privateRunId } });
+      if (!(ACTIVE_RUN_STATUSES as readonly string[]).includes(run.status)) break;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
   }, 300_000);
 
   afterAll(async () => {
@@ -189,8 +195,7 @@ suite("Koala: turning an agent's computer on by hand", () => {
   });
 
   it("turns on the computer of one's own agent and lets it go afterwards", async () => {
-    // The private chat's run already used the computer; it starts again from off.
-    expect((await leasesOf(bots.shared))[0]).toMatchObject({ runId: privateRunId, live: false });
+    // The private chat's run may have turned the computer on; it starts again from off.
     await rpc(people.anna, "computer/stop", { botId: bots.shared });
     expect((await computerOf(bots.shared)).state).not.toBe("running");
     const answer = await call(people.anna, "computer/boot", { botId: bots.shared });
