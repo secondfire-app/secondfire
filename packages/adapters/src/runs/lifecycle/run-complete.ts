@@ -13,6 +13,7 @@ import {
 } from "@rakazo/core";
 import { koalaUseOrigin } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
+import { koalaChatFilesAfterTurn } from "../../koala-chat-files.js";
 import { koalaJohnnyAfterAgentReply } from "../../koala-johnny-agent-mention.js";
 import { koalaUseWriteFile } from "../../koala-use-files.js";
 import {
@@ -127,6 +128,9 @@ export async function completeRun(ctx: RunContext) {
   await flushProgress(ctx);
 
   await applyScriptedTurns(ctx);
+  // Koala fork, revisione coordinatore (21/11/2026): what changed in the chat's shared/ folder
+  // becomes the chat's, for its other agents. Never fatal.
+  await koalaChatFilesAfterTurn(ctx);
 
   await ctx.computer.checkpoint.flush();
   ctx.state.terminalCheckpointComplete = true;

@@ -233,6 +233,8 @@ export interface ComputerFileEntry {
   kind: "file" | "dir";
   size: number;
   executable?: boolean;
+  /** Koala fork: last change, in milliseconds, when the computer reports it. */
+  modified?: number;
 }
 
 export type AgentToolResultContent =

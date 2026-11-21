@@ -843,7 +843,9 @@ app.get("/computers/:id/files", async (c) => {
       "  if item.is_symlink(): continue",
       "  info = item.stat(follow_symlinks=False)",
       "  child = '/'.join(x for x in (rel, item.name) if x)",
-      "  out.append({'path': child, 'kind': 'dir' if item.is_dir(follow_symlinks=False) else 'file', 'size': info.st_size, **({'executable': True} if item.is_file(follow_symlinks=False) and bool(info.st_mode & stat.S_IXUSR) else {})})",
+      // Koala fork, revisione coordinatore (21/11/2026): the last change, so a chat's shared files
+      // are read again only when they changed (koala-chat-files.ts).
+      "  out.append({'path': child, 'kind': 'dir' if item.is_dir(follow_symlinks=False) else 'file', 'size': info.st_size, 'modified': int(info.st_mtime * 1000), **({'executable': True} if item.is_file(follow_symlinks=False) and bool(info.st_mode & stat.S_IXUSR) else {})})",
       "print(json.dumps(sorted(out, key=lambda x: x['path'])))",
     ].join("\n");
     const result = await runContainerCommand(container, [

@@ -179,7 +179,8 @@ export async function listFilesFromTool(
   const entries = await koalaUseListFiles(sandbox, workspace, requestedPath);
   return {
     path: requestedPath,
-    entries: entries.map((entry) => ({
+    // Koala fork, revisione coordinatore (21/11/2026): the change time is for Koala, not the model.
+    entries: entries.map(({ modified: _modified, ...entry }) => ({
       ...entry,
       // A file name can carry a value an earlier command or page wrote.
       path: redactSecrets(
