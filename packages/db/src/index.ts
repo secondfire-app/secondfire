@@ -58,6 +58,7 @@ export * from "./koala-access-facets.js";
 export * from "./koala-access-service.js";
 export * from "./koala-access-tickets.js";
 export * from "./koala-access-visibility.js";
+export * from "./koala-agent-teams.js";
 export * from "./koala-approvals.js";
 export * from "./koala-chats-artifact-versions.js";
 export * from "./koala-chats-guards.js";

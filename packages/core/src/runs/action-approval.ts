@@ -268,6 +268,9 @@ const OWN_STATE_RESULT_TOOLS = new Set([
   // Koala fork, agenti nella chat: only confirms the agent it added or removed.
   "add_chat_agent",
   "remove_chat_agent",
+  // Koala fork, team: only confirms the team it created or changed.
+  "create_team",
+  "update_team",
   // Only confirms what the bot itself sent.
   "send_email",
   "connect_app",

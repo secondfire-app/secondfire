@@ -38,6 +38,7 @@ import {
   practiceSourcesContract,
 } from "../koala-practice-memory.js";
 import { practicesContract } from "../koala-practices.js";
+import { koalaTeamsContract } from "../koala-teams.js";
 import { koalaWebReadingContract } from "../koala-web-reading.js";
 import { meetingCalendarRpc } from "../meetings/calendar.js";
 import { meetingsRpc } from "../meetings/meetings.js";
@@ -53,6 +54,7 @@ export const appContract = {
   personCalls: personCallsContract,
   koalaAccess: koalaAccessContract,
   koalaChats: koalaChatsContract,
+  koalaTeams: koalaTeamsContract,
   koalaChecks: koalaChecksContract,
   koalaApprovals: koalaApprovalsContract,
   koalaProcedures: koalaProceduresContract,

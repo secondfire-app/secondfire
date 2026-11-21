@@ -277,7 +277,7 @@ export const fleetTools: ConnectorTool[] = [
   {
     name: "create_group",
     description:
-      "Create a team: a group chat where 2 to 10 agents of this space work together. Every person who can see all its agents finds it in their list. Pass bot_ids or bot_names (exact). For a chat with people by name, use create_shared_chat.",
+      "Create a group chat where 2 to 10 agents of this space work together. Kept for compatibility: for a team of agents use create_team. Pass bot_ids or bot_names (exact). For a chat with people by name, use create_shared_chat.",
     inputSchema: {
       type: "object",
       properties: {

@@ -5,6 +5,7 @@ import { koalaChatAgentDefinitions } from "../koala-chat-agents-tool.js";
 import { koalaJohnnyCallDefinition } from "../koala-johnny-call-tool.js";
 import { koalaJohnnyToolDefinitions } from "../koala-johnny-tools.js";
 import { koalaSharedChatDefinition } from "../koala-shared-chat-tool.js";
+import { koalaTeamDefinitions } from "../koala-teams-tool.js";
 import { koalaUsePromotionDefinition } from "../koala-use-definition.js";
 import { meetingTranscriptTool } from "../meetings/meeting-chat.tool-definition.js";
 import { computerTools } from "./builtin-computer.tool-definition.js";
@@ -34,6 +35,8 @@ export const builtinAgentTools: ConnectorTool[] = [
   koalaSharedChatDefinition,
   // Koala fork, agenti nella chat: another agent joins this chat (koala-chat-agents-tool.ts).
   ...koalaChatAgentDefinitions,
+  // Koala fork, team: departments of agents (koala-teams-tool.ts).
+  ...koalaTeamDefinitions,
   ...computerTools,
   ...conversationTools,
   meetingTranscriptTool,

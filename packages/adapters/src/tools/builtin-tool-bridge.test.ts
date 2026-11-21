@@ -69,8 +69,8 @@ describe("built-in tool bridge", () => {
     // routine can start on, saying a Git event needs no connected app.
     // Koala fork, Johnny (20/11/2026): call_johnny is listed to every agent, 507 bytes more.
     // Koala fork, chat condivisa (21/11/2026): create_shared_chat is listed too, 806 bytes more,
-    // and add_chat_agent, 580 more.
-    expect(definitionBytes(listed)).toBeLessThanOrEqual(37_449);
+    // and add_chat_agent, 580 more; it also takes a team (team, 21/11/2026), 102 more.
+    expect(definitionBytes(listed)).toBeLessThanOrEqual(37_551);
     expect(deferred.map((tool) => tool.name)).toEqual(
       expect.arrayContaining(["render_plot", "create_space", "generate_secret", "scratchpad_add"]),
     );

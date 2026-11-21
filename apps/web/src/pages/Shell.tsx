@@ -118,6 +118,7 @@ import { usePersonComposerMentions as useComposerMentions } from "./shell/koala-
 import { ComposerModelPicker } from "./shell/koala-composer-model";
 import { PersonCallsProvider, usePersonCallsData } from "./shell/koala-person-calls";
 import { KoalaRosterProvider } from "./shell/koala-roster";
+import { KoalaTeamsSidebar } from "./shell/koala-teams";
 import { rightPanelStorageKey } from "./shell/right-panel-state";
 import { ShellDialogs, useShellDialogs } from "./shell/shell-dialogs";
 import type { SettingsSection } from "./shell/shell-overlay-url";
@@ -1180,35 +1181,39 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
         setCreateBotOpen={dialogs.setCreateBotOpen}
         chatMenu={chatMenu}
         roster={
-          <SidebarRoster
-            mini={miniSidebar}
-            sidebarGroups={sidebarGroups}
-            collapsedSidebarSections={collapsedSidebarSections}
-            bootstrapMe={bootstrapMe}
-            botSections={botSections}
-            spaces={spaces}
-            rosterDropKey={rosterDrop.rosterDropKey}
-            setRosterDropKey={rosterDrop.setRosterDropKey}
-            rosterDropAction={rosterDrop.rosterDropAction}
-            applyRosterDrop={rosterDrop.applyRosterDrop}
-            openSpaceChat={openSpaceChat}
-            spaceMenuAnchor={dialogs.spaceMenuAnchor}
-            setSpaceMenu={dialogs.setSpaceMenu}
-            setRenameSectionTarget={dialogs.setRenameSectionTarget}
-            setDeleteSectionTarget={dialogs.setDeleteSectionTarget}
-            toggleSidebarSection={toggleSidebarSection}
-            inGroup={inGroup}
-            active={memory ? undefined : active}
-            activeGroup={memory ? undefined : activeGroup}
-            botsSidebarDensity={botsSidebarDensity}
-            dismissedRunErrorIds={composer.dismissedRunErrorIds}
-            displayedRunError={composer.displayedRunError}
-            draggedBotId={rosterDrop.draggedBotId}
-            setDraggedBotId={rosterDrop.setDraggedBotId}
-            chatMenu={chatMenu}
-            reorderRosterBot={roster.reorderRosterBot}
-            activeSnapshot={activeSnapshot}
-          />
+          <>
+            <SidebarRoster
+              mini={miniSidebar}
+              sidebarGroups={sidebarGroups}
+              collapsedSidebarSections={collapsedSidebarSections}
+              bootstrapMe={bootstrapMe}
+              botSections={botSections}
+              spaces={spaces}
+              rosterDropKey={rosterDrop.rosterDropKey}
+              setRosterDropKey={rosterDrop.setRosterDropKey}
+              rosterDropAction={rosterDrop.rosterDropAction}
+              applyRosterDrop={rosterDrop.applyRosterDrop}
+              openSpaceChat={openSpaceChat}
+              spaceMenuAnchor={dialogs.spaceMenuAnchor}
+              setSpaceMenu={dialogs.setSpaceMenu}
+              setRenameSectionTarget={dialogs.setRenameSectionTarget}
+              setDeleteSectionTarget={dialogs.setDeleteSectionTarget}
+              toggleSidebarSection={toggleSidebarSection}
+              inGroup={inGroup}
+              active={memory ? undefined : active}
+              activeGroup={memory ? undefined : activeGroup}
+              botsSidebarDensity={botsSidebarDensity}
+              dismissedRunErrorIds={composer.dismissedRunErrorIds}
+              displayedRunError={composer.displayedRunError}
+              draggedBotId={rosterDrop.draggedBotId}
+              setDraggedBotId={rosterDrop.setDraggedBotId}
+              chatMenu={chatMenu}
+              reorderRosterBot={roster.reorderRosterBot}
+              activeSnapshot={activeSnapshot}
+            />
+            {/* Koala fork, team: the teams of agents, below the agents. */}
+            <KoalaTeamsSidebar mini={miniSidebar} />
+          </>
         }
         archived={
           <>

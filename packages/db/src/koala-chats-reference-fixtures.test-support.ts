@@ -38,6 +38,8 @@ export async function seedKoalaChatReferenceRows(owner: Client, id: (name: strin
     expiresAt: new Date("2026-11-16T23:00:00Z"),
     // Memoria fase 2: practice work and episodes belong to a practice of the company.
     practiceId: id("reference-practice"),
+    // Koala fork, team (21/11/2026): a chat's team is a team of the company.
+    teamId: id("reference-team"),
   };
   const overrides: Record<string, Record<string, unknown>> = {
     computers: { id: common.computerId, kind: "fake" },
@@ -54,6 +56,12 @@ export async function seedKoalaChatReferenceRows(owner: Client, id: (name: strin
       title: "Pratica inventata",
     },
     koala_memory_episodes: { kind: "action", origin: "agent" },
+    koala_agent_teams: {
+      id: common.teamId,
+      name: "Team inventato",
+      leaderBotId: common.botId,
+      createdByName: "M",
+    },
     // Memoria fase 5: a named approval of an action, and the pending id its run waited on.
     external_effects: { id: id("reference-effect") },
     koala_pending_approvals: {
@@ -149,6 +157,7 @@ export async function seedKoalaChatReferenceRows(owner: Client, id: (name: strin
     "model_credit_accounts",
     "koala_clients",
     "koala_practices",
+    "koala_agent_teams",
   ])
     await insert(table);
   const tables = await owner.query<{ table_name: string; columns: string[] }>(

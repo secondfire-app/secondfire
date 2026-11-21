@@ -48,6 +48,9 @@ export const KOALA_BUILTIN_TOOL_CATEGORIES = {
   // Koala fork, agenti nella chat: the chat service checks who may join.
   add_chat_agent: "other",
   remove_chat_agent: "other",
+  // Koala fork, team: the teams service checks who may create or change a team.
+  create_team: "other",
+  update_team: "other",
   generate_image: "other",
   generate_video: "other",
   add_mcp_server: "other",
