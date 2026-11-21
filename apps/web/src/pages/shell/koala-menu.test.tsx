@@ -103,6 +103,19 @@ describe("«2 chat» on a row", () => {
     await act(async () => root.render(<KoalaChatCount botId="legal" />));
     expect(host.querySelector("[data-koala-chat-count]")?.textContent).toBe("2 chats");
   });
+
+  it("leaves out the chats of a team the agent leads, which stand under the team", async () => {
+    // Case ba494642 (21/11/2026): the row said «9 chat», its «All chats» listed 6; the other 3
+    // were the team's, whose chats carry the leader as their agent.
+    const team = { id: "team-1", name: "Sito web" };
+    const teamChats = ["a", "b", "c"].map((id) => chat({ threadId: `team ${id}`, team }));
+    context.state = { list: { data: { chats: [older, ...teamChats] } } };
+    await act(async () => root.render(<KoalaChatCount botId="legal" />));
+    expect(host.textContent).toBe("");
+    context.state = { list: { data: { chats: [older, newer, ...teamChats] } } };
+    await act(async () => root.render(<KoalaChatCount botId="legal" />));
+    expect(host.querySelector("[data-koala-chat-count]")?.textContent).toBe("2 chats");
+  });
 });
 
 describe("the capsule at the top of the list", () => {

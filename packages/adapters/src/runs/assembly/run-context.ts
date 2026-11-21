@@ -84,6 +84,8 @@ export interface RunComputerUseState {
   tool: string | undefined;
   /** Set once the computer started, so cleanup releases its screen. */
   screenRelease: ScreenRelease | undefined;
+  /** Koala fork: the stored computer a tool used, whose idle time restarts when the turn ends. */
+  koalaUsedComputerId?: string;
 }
 
 export interface ReplyState {

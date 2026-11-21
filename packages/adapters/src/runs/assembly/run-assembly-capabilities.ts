@@ -37,6 +37,7 @@ import {
   koalaRunDisabledTools,
 } from "../../koala-access-execution.js";
 import { koalaChatFilesDown, koalaChatFilesSafely } from "../../koala-chat-files.js";
+import { koalaRestartIdleOnUse } from "../../koala-computer-idle.js";
 import {
   asModelOwner,
   KOALA_JOHNNY_ANSWER_PURPOSE,
@@ -310,7 +311,7 @@ export async function prepareRunComputer(
   const computerKind =
     (await deps.sandbox.provisionKind?.(storedComputer.homeKey)) ?? storedComputer.kind;
   const koalaNoComputer = koalaBotHasNoComputer(deps.sandbox, computerKind);
-  const runComputer = lazyRunComputer(
+  const startedComputer = lazyRunComputer(
     async () => {
       // Koala fork: nothing to start, so no lease is taken; the tool that asked gets the error.
       if (koalaNoComputer) throw new KoalaNoComputerError();
@@ -366,6 +367,15 @@ export async function prepareRunComputer(
     () => runAbortController?.abort(),
     isKoalaNoComputerError,
   );
+  // Koala fork: every use of the computer by the turn restarts its idle time.
+  const runComputer = koalaRestartIdleOnUse(startedComputer, {
+    jobs: deps.jobs,
+    computerId: storedComputer.id,
+    schedule: (jobs, computerId) => {
+      computerUse.koalaUsedComputerId = computerId;
+      scheduleComputerSleep(jobs, computerId);
+    },
+  });
   const workspaceCheckpoint = createRunWorkspaceCheckpoint(
     async () => {
       if (!runComputer.ready) return;
