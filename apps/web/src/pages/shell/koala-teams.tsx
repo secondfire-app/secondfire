@@ -1,8 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { KoalaAgentTeamView } from "@rakazo/contracts";
-import { Button } from "@rakazo/ui-web";
+import { Button, GroupAvatar } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
-import { Pencil, Plus, Users } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import {
   KOALA_ACCESS_NOTE,
@@ -11,6 +11,9 @@ import {
 } from "../../components/koala-access-ui";
 import { queryClient } from "../../lib/query/query";
 import { useKoalaChatsContext } from "./koala-chats-data";
+import { useKoalaAgentRow } from "./koala-menu";
+import type { KoalaTeamFaceBot } from "./koala-team-faces";
+import { koalaTeamFaces } from "./koala-team-faces";
 
 const TEAMS_KEY = ["koala-teams"] as const;
 
@@ -37,9 +40,17 @@ export function useKoalaTeams() {
 
 const refreshTeams = () => queryClient.invalidateQueries({ queryKey: TEAMS_KEY });
 
-export function KoalaTeamsSidebar({ mini = false }: { mini?: boolean }) {
+export function KoalaTeamsSidebar({
+  mini = false,
+  bots = [],
+}: {
+  mini?: boolean;
+  /** The agents' faces, so a team shows its members' koalas like a group. */
+  bots?: readonly KoalaTeamFaceBot[];
+}) {
   const state = useKoalaChatsContext();
   const teams = useKoalaTeams();
+  const koalaRow = useKoalaAgentRow();
   const { t } = useLingui();
   const mutation = useKoalaAccessMutation();
   const [editing, setEditing] = useState<KoalaAgentTeamView | "new" | null>(null);
@@ -88,9 +99,10 @@ export function KoalaTeamsSidebar({ mini = false }: { mini?: boolean }) {
               disabled={mutation.busy}
               onClick={() => void open(team)}
             >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">
-                <Users size={18} aria-hidden="true" />
-              </span>
+              <GroupAvatar
+                members={koalaTeamFaces(team, bots)}
+                size={koalaRow.avatar(false, false)}
+              />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{team.name}</span>
                 <span className="block truncate text-body-sm text-muted-foreground">
