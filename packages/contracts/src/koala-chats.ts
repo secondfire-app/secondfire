@@ -38,6 +38,18 @@ export const KoalaChatSummarySchema = z.object({
   createdAt: IsoDate.optional(),
   /** Koala fork, team: the team this chat belongs to; its leader is the chat's agent. */
   team: z.object({ id: Id, name: z.string() }).nullable().optional(),
+  /**
+   * Koala fork, chat nella barra (21/11/2026): where this person keeps the chat in their sidebar.
+   * Pinned chats lead their agent's list and the pinned row at the top; an archived chat is in
+   * «Archiviato» only; a chat moved into a section is listed there.
+   */
+  pinnedAt: IsoDate.nullable().optional(),
+  archived: z.boolean().optional(),
+  sectionId: Id.nullable().optional(),
+  /** Messages this person has not read yet (at most 99), for the number beside the title. */
+  unreadCount: z.number().int().nonnegative().optional(),
+  /** The person opened it or administers the company: «Elimina» deletes it for everyone. */
+  canDelete: z.boolean().optional(),
 });
 export type KoalaChatSummary = z.infer<typeof KoalaChatSummarySchema>;
 export const KoalaChatCandidateSchema = KoalaChatRecipientSchema.extend({
@@ -85,6 +97,26 @@ export const KoalaChatShareResultSchema = z.object({
 });
 export type KoalaChatShareResult = z.infer<typeof KoalaChatShareResultSchema>;
 const Thread = z.object({ threadId: Id });
+/** Koala fork, chat nella barra: a chat in «Eliminati di recente», until it is removed. */
+export const KoalaDeletedChatSchema = z.object({
+  threadId: Id,
+  botId: Id,
+  title: z.string(),
+  team: z.object({ id: Id, name: z.string() }).nullable(),
+  deletedAt: IsoDate,
+  deletedByName: z.string(),
+  /** When it is removed for good: 30 days after it was deleted. */
+  purgeAt: IsoDate,
+});
+export type KoalaDeletedChat = z.infer<typeof KoalaDeletedChatSchema>;
+export const KOALA_CHAT_TRASH_DAYS = 30;
+export const KoalaChatPlaceInputSchema = Thread.extend({
+  pinned: z.boolean().optional(),
+  archived: z.boolean().optional(),
+  /** A section of this person's sidebar; null brings the chat back under its agent. */
+  sectionId: Id.nullable().optional(),
+});
+export type KoalaChatPlaceInput = z.infer<typeof KoalaChatPlaceInputSchema>;
 export const koalaChatsContract = {
   list: oc.input(z.object({ botId: Id.optional(), teamId: Id.optional() })).output(
     z.object({
@@ -118,6 +150,15 @@ export const koalaChatsContract = {
     .input(Thread.extend({ teamId: Id }))
     .output(z.object({ added: z.boolean(), name: z.string() })),
   removeTeam: oc.input(Thread.extend({ teamId: Id })).output(z.object({ removed: z.boolean() })),
+  /** Koala fork, chat nella barra: pin, archive or move a chat in this person's sidebar. */
+  place: oc.input(KoalaChatPlaceInputSchema).output(z.object({ ok: z.literal(true) })),
+  /**
+   * «Elimina»: whoever opened the chat, or a company administrator, deletes it for everyone (30
+   * days in «Eliminati di recente»); for anyone else it is only archived for them.
+   */
+  remove: oc.input(Thread).output(z.object({ outcome: z.enum(["deleted", "hidden"]) })),
+  restore: oc.input(Thread).output(z.object({ ok: z.literal(true) })),
+  deleted: oc.input(z.object({})).output(z.object({ chats: z.array(KoalaDeletedChatSchema) })),
   traces: oc.input(Thread).output(
     z.object({
       reads: z.array(

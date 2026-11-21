@@ -3,7 +3,7 @@ import type { KoalaAgentTeamView } from "@rakazo/contracts";
 import { Button, GroupAvatar } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { Pencil, Plus } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { Fragment, useEffect, useId, useState } from "react";
 import {
   KOALA_ACCESS_NOTE,
   KoalaAccessDialog,
@@ -12,6 +12,7 @@ import {
 import { queryClient } from "../../lib/query/query";
 import { useKoalaChatsContext } from "./koala-chats-data";
 import { useKoalaAgentRow } from "./koala-menu";
+import { KoalaRowChatsKey, KoalaRowChatsList } from "./koala-sidebar-chats";
 import type { KoalaTeamFaceBot } from "./koala-team-faces";
 import { koalaTeamFaces } from "./koala-team-faces";
 
@@ -24,12 +25,16 @@ const TEAMS_KEY = ["koala-teams"] as const;
  */
 export function useKoalaTeams() {
   const state = useKoalaChatsContext();
-  const teams = useQuery({
-    queryKey: [...TEAMS_KEY, state?.list.data?.company.name ?? ""],
-    queryFn: () => state!.rpc.koalaTeams.list(),
-    enabled: Boolean(state),
-    staleTime: 0,
-  });
+  // The app's own client: the team labels also show in places drawn outside its provider.
+  const teams = useQuery(
+    {
+      queryKey: [...TEAMS_KEY, state?.list.data?.company?.name ?? ""],
+      queryFn: () => state!.rpc.koalaTeams.list(),
+      enabled: Boolean(state),
+      staleTime: 0,
+    },
+    queryClient,
+  );
   useEffect(() => {
     const changed = () => void queryClient.invalidateQueries({ queryKey: TEAMS_KEY });
     window.addEventListener("koala-access:changed", changed);
@@ -83,49 +88,54 @@ export function KoalaTeamsSidebar({
         ) : null}
       </div>
       {teams.data.teams.map((team) => {
-        const mine = chats.filter((chat) => chat.team?.id === team.id && chat.owned).length;
         const open_ = chats.some(
           (chat) => chat.team?.id === team.id && chat.threadId === state.threadId,
         );
+        const target = { teamId: team.id };
         return (
-          <div
-            key={team.id}
-            data-koala-team={team.id}
-            className={`group flex items-center gap-2 rounded-xl px-2 py-1.5 ${open_ ? "bg-sidebar-accent" : ""}`}
-          >
-            <button
-              type="button"
-              className="flex min-w-0 flex-1 items-center gap-3 text-start"
-              disabled={mutation.busy}
-              onClick={() => void open(team)}
+          <Fragment key={team.id}>
+            <div
+              data-koala-team={team.id}
+              className={`group flex items-center gap-2 rounded-xl px-2 py-1.5 ${open_ ? "bg-sidebar-accent" : ""}`}
             >
-              <GroupAvatar
-                members={koalaTeamFaces(team, bots)}
-                size={koalaRow.avatar(false, false)}
-              />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium">{team.name}</span>
-                <span className="block truncate text-body-sm text-muted-foreground">
-                  {team.members.map((member) => member.name).join(", ")}
-                </span>
-              </span>
-              {mine ? (
-                <span className="rounded-full bg-muted px-2 text-body-sm text-muted-foreground">
-                  <Trans>{mine} chats</Trans>
-                </span>
-              ) : null}
-            </button>
-            {team.canEdit ? (
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t`Edit ${team.name}`}
-                onClick={() => setEditing(team)}
+              <button
+                type="button"
+                className="flex min-w-0 flex-1 items-center gap-3 text-start"
+                disabled={mutation.busy}
+                onClick={() => void open(team)}
               >
-                <Pencil aria-hidden="true" />
-              </Button>
-            ) : null}
-          </div>
+                <GroupAvatar
+                  members={koalaTeamFaces(team, bots)}
+                  size={koalaRow.avatar(false, false)}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{team.name}</span>
+                  <span className="block truncate text-body-sm text-muted-foreground">
+                    {team.members.map((member) => member.name).join(", ")}
+                  </span>
+                </span>
+              </button>
+              {/* Koala fork, chat nella barra: the team's chats open under its row, as an agent's. */}
+              <span data-koala-team-chats-key="">
+                <KoalaRowChatsKey target={target} name={team.name} />
+              </span>
+              {team.canEdit ? (
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t`Edit ${team.name}`}
+                  onClick={() => setEditing(team)}
+                >
+                  <Pencil aria-hidden="true" />
+                </Button>
+              ) : null}
+            </div>
+            <KoalaRowChatsList
+              target={target}
+              name={team.name}
+              onNew={() => void mutation.run(() => state.createTeamChat(team.id))}
+            />
+          </Fragment>
         );
       })}
       {mutation.error ? (

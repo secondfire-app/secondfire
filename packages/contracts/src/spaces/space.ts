@@ -19,6 +19,7 @@ export const SpaceBotSchema = BotSchema.pick({
   color: true,
   avatarSet: true,
   koalaAppearance: true,
+  koalaRole: true,
   notifyOnFinish: true,
   pinned: true,
   sectionId: true,

@@ -158,6 +158,8 @@ describe("the card's rows", () => {
   it("counts only the person's own chats, and asks Memoria nothing of its own", async () => {
     await act(async () => root.render(card()));
     expect(rows()).toEqual([
+      // Koala fork, nome e ruolo (draft 4): the name heads the card; no role or team here.
+      ["name", "Legale"],
       ["chats", "2"],
       ["activity", null],
       ["memory", null],

@@ -339,6 +339,7 @@ export function ShellDialogs({
         <CreateBotDialog
           avatarSet={botAvatarSet}
           roster={bots}
+          takenNames={bots.map((bot) => bot.name)}
           onCancel={() => setCreateBotOpen(false)}
           onCreate={createBot}
         />

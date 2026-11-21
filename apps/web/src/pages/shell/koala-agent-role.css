@@ -1,0 +1,389 @@
+/*
+ * Koala fork, nome e ruolo e chat nella barra (21/11/2026), from Leonardo's drafts
+ * (grafica/nome-ruolo-menu/html/bozze.html): the role label, the team label, the chats key and
+ * the chats opened under a row. Values are the drafts' (12 semibold on a soft grey, 20 tall).
+ */
+:root,
+[data-theme="dark"] {
+  --koala-tag-ground: #242426;
+  --koala-tag-text: #a1a1a6;
+  --koala-tag-line: rgb(255 255 255 / 0.12);
+  --koala-key-on: #f5f5f7;
+  --koala-key-on-text: #121212;
+  --koala-count-dot: #f5f5f7;
+}
+[data-theme="light"] {
+  --koala-tag-ground: #efeff1;
+  --koala-tag-text: #6e6e73;
+  --koala-tag-line: rgb(0 0 0 / 0.1);
+  --koala-key-on: #1d1d1f;
+  --koala-key-on-text: #ffffff;
+  --koala-count-dot: #1d1d1f;
+}
+
+/* --- The role, a grey label beside the name ----------------------------------------------- */
+[data-koala-role] {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  max-width: 11em;
+  height: 20px;
+  padding: 0 7px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--koala-tag-ground);
+  color: var(--koala-tag-text);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+[data-koala-role="card"] {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--koala-card);
+  font-size: 13px;
+}
+[data-koala-team-tag] {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px 0 5px;
+  border-radius: 6px;
+  border: 0.5px solid var(--koala-tag-line);
+  color: var(--koala-tag-text);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+[data-koala-team-tag] svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.7;
+}
+/* On a wide screen's column the label is a size smaller (draft 5, 1280). */
+@media (min-width: 768px) {
+  [data-koala-row-name-line] [data-koala-role] {
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 5px;
+    font-size: 11px;
+  }
+}
+
+/* --- The header of a chat: the labels under the capsule ----------------------------------- */
+[data-koala-chat-title] {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+[data-koala-chat-tags] {
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+/* --- A message in a chat with more agents: koala, name in bold, role in grey --------------- */
+[data-koala-speaker] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 6px 4px;
+  font-size: 13px;
+  line-height: 18px;
+  letter-spacing: 0;
+  color: var(--foreground);
+}
+[data-koala-speaker] b {
+  font-weight: 600;
+}
+[data-koala-speaker] [data-koala-speaker-role] {
+  color: var(--koala-tag-text);
+}
+
+/* --- The «@» menu: name and role on two lines ---------------------------------------------- */
+[data-koala-mention-heading] {
+  padding: 8px 10px 4px;
+  font-size: 13px;
+  color: var(--koala-tag-text);
+}
+
+/* --- The chats key of a row: «3 chat» with its arrow, a real key ------------------------- */
+[data-koala-chats-key] {
+  flex: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 28px;
+  padding: 0 8px 0 10px;
+  border-radius: 14px;
+  background: var(--koala-tag-ground);
+  color: var(--koala-tag-text);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+/* The touch area reaches 44 px tall, as the drafts ask (point 3 of the note). */
+[data-koala-chats-key]::before {
+  content: "";
+  position: absolute;
+  inset: -8px -6px;
+}
+[data-koala-chats-key] svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2;
+  transition: rotate 160ms var(--koala-ease, ease);
+}
+[data-koala-chats-key][aria-expanded="true"] {
+  background: var(--koala-key-on);
+  color: var(--koala-key-on-text);
+}
+[data-koala-chats-key][aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+[data-koala-chats-key]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+@media (min-width: 768px) {
+  [data-koala-chats-key] {
+    height: 22px;
+    padding: 0 6px 0 8px;
+    border-radius: 11px;
+    font-size: 12px;
+  }
+  [data-koala-chats-key]::before {
+    inset: -11px -6px;
+  }
+}
+
+/* --- The chats under an open row ----------------------------------------------------------- */
+[data-koala-chat-list] {
+  margin: 0 16px 6px 70px;
+}
+[data-koala-chat-list] > li {
+  position: relative;
+  list-style: none;
+}
+[data-koala-chat-list] > li + li::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  border-top: 0.5px solid var(--koala-hairline, var(--koala-tag-line));
+  z-index: 1;
+  pointer-events: none;
+}
+[data-koala-chat-item] {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 20px;
+  text-align: start;
+  color: var(--foreground);
+  background: var(--koala-list, var(--background));
+}
+/* The open chat: a soft box a little wider than the text, as in draft 11. */
+[data-koala-chat-list]
+  > li:has([data-koala-chat-item][aria-current="page"])
+  > [data-koala-row-actions] {
+  margin: 0 -10px;
+  border-radius: 10px;
+  background: var(--koala-row-pressed);
+}
+[data-koala-chat-item][aria-current="page"] {
+  padding: 0 10px;
+  background: transparent;
+}
+[data-koala-chat-item-title] {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+[data-koala-chat-item][data-unread] [data-koala-chat-item-title] {
+  font-weight: 600;
+}
+[data-koala-chat-item-time] {
+  flex: none;
+  color: var(--koala-tag-text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+[data-koala-chat-item-count] {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--koala-count-dot);
+  color: var(--koala-key-on-text);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+[data-koala-chat-item-pin] {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--koala-tag-text);
+}
+[data-koala-chat-more],
+[data-koala-chat-new] {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  color: var(--koala-tag-text);
+  font-size: 15px;
+  text-align: start;
+}
+[data-koala-chat-more] svg,
+[data-koala-chat-new] svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.7;
+}
+@media (min-width: 768px) {
+  [data-koala-chat-list] {
+    margin: 0 8px 6px 64px;
+  }
+  [data-koala-chat-item],
+  [data-koala-chat-more],
+  [data-koala-chat-new] {
+    min-height: 34px;
+    font-size: 13px;
+  }
+  [data-koala-chat-item-time] {
+    font-size: 12px;
+  }
+  [data-koala-chat-item-count] {
+    min-width: 18px;
+    height: 18px;
+    font-size: 11px;
+  }
+}
+
+/* --- Pinned chats at the top of the sidebar and the «Archiviato» / «Eliminati» shelves ----- */
+[data-koala-pinned-chats],
+[data-koala-chat-shelf] {
+  display: flex;
+  flex-direction: column;
+}
+[data-koala-pinned-chats] h2,
+[data-koala-chat-shelf] h2 {
+  padding: 12px 10px 4px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--koala-tag-text);
+}
+[data-koala-chat-shelf] [data-koala-chat-list],
+[data-koala-pinned-chats] [data-koala-chat-list] {
+  margin: 0 10px 6px;
+}
+[data-koala-chat-who] {
+  flex: none;
+  color: var(--koala-tag-text);
+  font-size: 13px;
+}
+
+/* --- A row with a chats key: the key over the second line, the dot at its left ------------- */
+[data-koala-chats-key-slot] {
+  position: absolute;
+  inset-inline-end: 10px;
+  top: 50%;
+  translate: 0 calc(-50% + 11px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 1;
+}
+[data-koala-chats-dot] {
+  width: 9px;
+  height: 9px;
+  border-radius: 5px;
+  background: var(--koala-count-dot);
+}
+[data-koala-has-chats] [data-koala-row-side] [data-roster-unread-dot] {
+  display: none;
+}
+@media (max-width: 767px) {
+  [data-koala-menu="page"] [data-koala-has-chats] [data-koala-row="agent"] {
+    padding-inline-end: 132px;
+  }
+  /* The name line keeps its room for the time: only the second line gives way to the key. */
+  [data-koala-menu="page"] [data-koala-has-chats] [data-koala-row="agent"] [data-koala-row-side] {
+    inset-inline-end: 10px;
+  }
+  [data-koala-chats-dot] {
+    width: 10px;
+    height: 10px;
+  }
+}
+@media (min-width: 768px) {
+  [data-koala-chats-key-slot] {
+    translate: 0 calc(-50% + 10px);
+    gap: 6px;
+  }
+  [data-koala-chats-dot] {
+    width: 7px;
+    height: 7px;
+  }
+  [data-koala-has-chats] [data-koala-row="agent"] {
+    padding-inline-end: 112px;
+  }
+  /* The «…» key of a row with chats covers only the time on the first line. */
+  [data-koala-has-chats] > [data-koala-row-key] {
+    top: 8px;
+    translate: 0 0;
+    height: 24px;
+  }
+}
+
+[data-koala-unread-dot] {
+  flex: none;
+}
+/* A team's key sits in the row's flow, beside the pencil. */
+[data-koala-team-chats-key] [data-koala-chats-key-slot] {
+  position: static;
+  translate: none;
+}
+
+/* --- The «@» menu: an agent's role (and «N agenti» under «Tutto il team») on a second line -- */
+[data-koala-mention-kind="bot"] [data-koala-mention-subtitle],
+[data-koala-mention-kind="everyone"] [data-koala-mention-subtitle] {
+  display: block;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--koala-tag-text);
+}
+[data-koala-mention-kind="bot"] [data-koala-mention-name],
+[data-koala-mention-kind="everyone"] [data-koala-mention-name] {
+  font-weight: 600;
+}
+@media (min-width: 768px) {
+  [data-koala-mention-kind="bot"] [data-koala-mention-subtitle],
+  [data-koala-mention-kind="everyone"] [data-koala-mention-subtitle] {
+    font-size: 12px;
+    line-height: 16px;
+  }
+}

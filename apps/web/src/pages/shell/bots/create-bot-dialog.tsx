@@ -1,6 +1,11 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { BotAvatarSet, KoalaAppearance, KoalaRosterLook } from "@rakazo/contracts";
-import { BOT_NAME_MAX_LENGTH, chooseKoalaAppearance, koalaCreationLook } from "@rakazo/contracts";
+import {
+  BOT_NAME_MAX_LENGTH,
+  chooseKoalaAppearance,
+  KOALA_ROLE_MAX_LENGTH,
+  koalaCreationLook,
+} from "@rakazo/contracts";
 import {
   newBotLook,
   newBotLookInput,
@@ -17,11 +22,14 @@ import {
   DialogTitle,
   Input,
 } from "@rakazo/ui-web";
+import { RefreshCw } from "lucide-react";
 import { useRef, useState } from "react";
 import { useSave } from "../../../lib/query/query";
 import type { RpcClient } from "../../../lib/query/rpc";
 import { errorText } from "../../../lib/query/user-error";
+import { useKoalaSuggestedName } from "../koala-agent-name-field";
 import { KoalaSurpriseButton } from "../koala-appearance-picker";
+import { KoalaRoleField } from "../koala-role-field";
 import { KoalaSheetClose, useKoalaNewAgentKoala } from "../koala-sheet";
 import { BotLookPicker } from "./avatar-studio-popover";
 
@@ -36,17 +44,22 @@ export interface CreateBotDialogInput {
   koalaAppearance?: KoalaAppearance;
   /** Koala fork: the look the dialog only showed; the server keeps it if it is still free. */
   koalaAppearanceProposal?: KoalaAppearance;
+  /** Koala fork, nome e ruolo: the role beside the name. */
+  koalaRole?: string;
 }
 
 /** Mounted only while open; the parent unmounts it from `onCancel` or after `onCreate`. */
 export function CreateBotDialog({
   avatarSet,
   roster = [],
+  takenNames = [],
   onCancel,
   onCreate,
 }: {
   /** Koala fork: the looks already worn in the company, so the proposal is one nobody has. */
   roster?: readonly KoalaRosterLook[];
+  /** Koala fork, nome suggerito: the names of the space's agents, which are never proposed. */
+  takenNames?: readonly string[];
   /** The account's set: the server gives it to the new bot, so the preview draws it too. */
   avatarSet: BotAvatarSet;
   onCancel: () => void;
@@ -54,7 +67,10 @@ export function CreateBotDialog({
 }) {
   const { t } = useLingui();
   const nameRef = useRef<HTMLInputElement>(null);
-  const [name, setName] = useState("");
+  const roleRef = useRef<HTMLInputElement>(null);
+  const [role, setRole] = useState("");
+  // Koala fork, nome suggerito: a person's name proposed once a role is chosen or written.
+  const { name, setName, another } = useKoalaSuggestedName(takenNames, role);
   const [look, setLook] = useState(newBotLook);
   const identity = newBotPreviewIdentity(avatarSet, look);
   // Koala fork: the dialog proposes a free look; the person can change it or ask for another.
@@ -74,6 +90,7 @@ export function CreateBotDialog({
     if (!trimmed || submitting) return;
     save.run({
       name: trimmed,
+      ...(role.trim() ? { koalaRole: role.trim() } : {}),
       ...newBotLookInput(avatarSet, look),
       ...koalaCreationLook(koalaAppearance, chosen),
     });
@@ -89,7 +106,7 @@ export function CreateBotDialog({
       <DialogContent
         showCloseButton={false}
         aria-describedby={undefined}
-        initialFocus={nameRef}
+        initialFocus={roleRef}
         className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md"
         data-testid="create-bot-dialog"
         data-koala-new-agent=""
@@ -128,16 +145,38 @@ export function CreateBotDialog({
               }}
             />
           </div>
-          <Input
-            ref={nameRef}
-            aria-label={t`Name`}
-            placeholder={t`Bot name`}
-            value={name}
-            maxLength={BOT_NAME_MAX_LENGTH}
-            onChange={(event) => setName(event.target.value)}
-            data-koala-new-agent-name=""
-            className="text-center"
+          <KoalaRoleField
+            ref={roleRef}
+            value={role}
+            maxLength={KOALA_ROLE_MAX_LENGTH}
+            onChange={setRole}
+            disabled={submitting}
           />
+          <div data-koala-new-agent-name-row="" className="flex items-center gap-2">
+            <Input
+              ref={nameRef}
+              aria-label={t`Name`}
+              placeholder={t`Bot name`}
+              value={name}
+              maxLength={BOT_NAME_MAX_LENGTH}
+              onChange={(event) => setName(event.target.value)}
+              data-koala-new-agent-name=""
+              className="text-center"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              disabled={submitting}
+              aria-label={t`Suggest another name`}
+              title={t`Suggest another name`}
+              onClick={another}
+              data-koala-new-agent-another-name=""
+              className="size-11 shrink-0"
+            >
+              <RefreshCw aria-hidden="true" />
+            </Button>
+          </div>
           {error ? (
             <p
               role="alert"

@@ -13,6 +13,7 @@ import {
   BOT_DESCRIPTION_MAX_LENGTH,
   BOT_INSTRUCTIONS_MAX_LENGTH,
   GROUP_MEMBER_MIN,
+  KOALA_ROLE_MAX_LENGTH,
 } from "@rakazo/contracts";
 import { ACTIVE_RUN_STATUSES, retry } from "@rakazo/core";
 import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
@@ -80,6 +81,8 @@ export async function spawnBot(
     instructions?: string;
     prompt?: string;
     computerMode?: ComputerMode;
+    /** Koala fork, nome e ruolo: the role beside the new agent's person name. */
+    role?: string;
   },
 ) {
   const name = input.name.trim();
@@ -99,6 +102,10 @@ export async function spawnBot(
       description: (input.description ?? "").trim().slice(0, BOT_DESCRIPTION_MAX_LENGTH),
       instructions: (input.instructions ?? "").trim().slice(0, BOT_INSTRUCTIONS_MAX_LENGTH),
       notifyOnFinish: true,
+      koalaRole: (input.role ?? "")
+        .replace(/[\r\n]+/g, " ")
+        .trim()
+        .slice(0, KOALA_ROLE_MAX_LENGTH),
       // Creation provenance only; bots remain peers in the roster.
       parentBotId: input.spawnedBy.id,
       spawnKey: input.spawnKey,

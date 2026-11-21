@@ -4,6 +4,7 @@ import { BACKGROUND_HELPER_TRIGGER, redactSecrets } from "@rakazo/core";
 import { isDatabaseUnavailable, recordUsage } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { koalaRunInstruction } from "../../koala-access-execution.js";
+import { koalaIdentityInstruction } from "../../koala-identity.prompt.js";
 import { isStrategicInitiativeRun } from "../../routines/strategic-initiative.js";
 import { personSpeaker } from "../../runtime/context/history-speakers.js";
 import { backgroundHelpersAllowed } from "../../tasks/background-helpers.js";
@@ -214,6 +215,8 @@ function modelTurnRequest(
     instructions: userTurnInstructions({
       botInstructions: [
         runIdentityInstruction(bot, run.trigger),
+        // Koala fork, nome e ruolo (21/11/2026): name, role and how the agent signs.
+        koalaIdentityInstruction(bot, bot.koalaCompanyName),
         botEmail
           ? botEmailInstruction(botEmail, {
               // Only the tools this bot has: its owner may turn any of them off.

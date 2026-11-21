@@ -488,6 +488,8 @@ export function botsRoutes(ctx: RouterContext) {
               input,
             ),
             avatarSetPinned,
+            // Koala fork, nome e ruolo: the role beside the name, changed from the card.
+            ...(input.koalaRole !== undefined ? { koalaRole: input.koalaRole } : {}),
             pinned: input.pinned,
             memoryScope: input.memoryScope,
             sectionId: input.sectionId,

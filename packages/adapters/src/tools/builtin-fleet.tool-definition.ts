@@ -158,7 +158,16 @@ export const fleetTools: ConnectorTool[] = [
     inputSchema: {
       type: "object",
       properties: {
-        name: { type: "string" },
+        name: {
+          type: "string",
+          description:
+            "A person's first name that no other agent of this space has, such as «Giulia» or «Marco»: never the job, the project or the team.",
+        },
+        role: {
+          type: "string",
+          maxLength: 60,
+          description: "The job, shown beside the name, such as «Designer» or «Coordinatore».",
+        },
         description: {
           type: "string",
           maxLength: BOT_DESCRIPTION_MAX_LENGTH,

@@ -111,6 +111,7 @@ export function MentionPicker({
             // Opening the list under a stationary pointer must not steal the keyboard highlight.
             onMouseMove={() => onHighlight(mention)}
             data-koala-mention-row=""
+            data-koala-mention-kind={mention.kind}
             className={`flex w-full items-center gap-3 px-4 py-2.5 text-start hover:bg-accent ${
               highlighted ? "bg-accent" : ""
             }`}

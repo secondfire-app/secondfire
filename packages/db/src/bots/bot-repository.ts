@@ -91,6 +91,7 @@ function mapBot(
     color: string;
     avatarSet?: string;
     koalaAppearance?: unknown;
+    koalaRole?: string;
     notifyOnFinish: boolean;
     pinned: boolean;
     sectionId: string | null;
@@ -136,6 +137,7 @@ function mapBot(
     color: bot.color,
     avatarSet: resolveBotAvatarSet(bot.avatarSet),
     koalaAppearance: readKoalaAppearance(bot.koalaAppearance),
+    koalaRole: bot.koalaRole ?? "",
     notifyOnFinish: bot.notifyOnFinish,
     pinned: bot.pinned,
     sectionId: bot.sectionId,
@@ -225,6 +227,7 @@ export function createRepos(
         color: true,
         avatarSet: true,
         koalaAppearance: true,
+        koalaRole: true,
         notifyOnFinish: true,
         pinned: true,
         sectionId: true,
@@ -251,6 +254,7 @@ export function createRepos(
         color: bot.color,
         avatarSet: resolveBotAvatarSet(bot.avatarSet),
         koalaAppearance: readKoalaAppearance(bot.koalaAppearance),
+        koalaRole: bot.koalaRole,
         notifyOnFinish: bot.notifyOnFinish,
         pinned: bot.pinned,
         sectionId: bot.sectionId,
@@ -483,6 +487,8 @@ export function createRepos(
         koalaAppearance?: KoalaAppearance;
         /** Koala fork: the look a creation sheet showed; kept only if nobody took it meanwhile. */
         koalaAppearanceProposal?: KoalaAppearance;
+        /** Koala fork, nome e ruolo: the role beside the name. */
+        koalaRole?: string;
         /** Copy a pin as is (duplicates); otherwise a set other than the default pins the bot. */
         avatarSetPinned?: boolean;
         avatarFamily?: number;
@@ -605,6 +611,7 @@ export function createRepos(
                 input.koalaAppearanceProposal,
               ),
               avatarSetPinned: input.avatarSetPinned ?? avatarSet !== defaultSet,
+              koalaRole: input.koalaRole?.trim() ?? "",
               position: (positions._max.position ?? -1) + 1,
               parentBotId: input.parentBotId ?? null,
               computerId: computer.id,

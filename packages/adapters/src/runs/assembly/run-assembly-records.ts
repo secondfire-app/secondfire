@@ -27,6 +27,7 @@ import {
   selectRunConnections,
 } from "../../integrations/connection-context.js";
 import { resolveChatModelPreference } from "../../koala-chat-model.js";
+import { koalaCompanyName } from "../../koala-identity.prompt.js";
 import { loadBotMessageContext } from "../../messaging/bot-messages.js";
 import { resolveMemberMainModel } from "../../models/model-roles.js";
 import { findConnectedModelCredential, runModelChoice } from "../../models/model-selection.js";
@@ -192,7 +193,8 @@ export async function loadRunRecords(
         include: { computer: true },
       })
       .then(async (bot) => ({
-        bot,
+        // Koala fork, nome e ruolo: the company the agent signs for («Giulia, assistente AI di …»).
+        bot: { ...bot, koalaCompanyName: await koalaCompanyName(deps.prisma, bot.spaceId) },
         ownerLabs: (
           await deps.prisma.user.findUnique({
             where: { id: bot.userId },

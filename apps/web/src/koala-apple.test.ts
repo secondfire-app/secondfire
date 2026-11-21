@@ -409,11 +409,9 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     "data-koala-row-side",
     "[data-koala-row-side]",
   ],
-  [
-    "apps/web/src/pages/shell/sidebar/sidebar-roster.tsx",
-    "<KoalaChatCount",
-    "[data-koala-chat-count]",
-  ],
+  // Koala fork, chat nella barra (21/11/2026): the row's «N chat» is now a key of its own
+  // (koala-sidebar-chats.tsx, koala-agent-role.css); the old badge keeps its rule.
+  ["apps/web/src/pages/shell/koala-menu.tsx", "data-koala-chat-count", "[data-koala-chat-count]"],
   ["apps/web/src/pages/shell/sidebar/sidebar-roster.tsx", "koalaRow.avatar(", "koala 48"],
   ["apps/web/src/pages/away-summary/AwaySummaryPage.tsx", "data-koala-away=", "[data-koala-away]"],
   // 1. The original's own names the list's rules still lean on (fragile).
