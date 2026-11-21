@@ -14,9 +14,11 @@ import { koalaCanonicalPolicies } from "./koala-policy-text.test-support.js";
 
 const dbPackageDir = fileURLToPath(new URL("..", import.meta.url));
 const migrations = join(dbPackageDir, "prisma/migrations");
-// Koala fork, unione Rakazo del 21/11/2026 sul server di prova: the test server runs aabdd15c2,
-// 438 migrations ending with the agent teams. The merge brings the 15 upstream migrations of
-// 21/11/2026, which sort before 2999, and the Koala barrier refresh that sorts before 29990126.
+// Koala fork, unione Rakazo del 21/11/2026 sul server di prova: the test server has 444
+// migrations, ending with the news board (integrazione del 21/11: Johnny revisore, projects, the
+// company's koala, name and role, chats in the sidebar, news). The merge brings the 15 upstream
+// migrations of 21/11/2026, which sort before 2999, and the Koala barrier refresh that sorts
+// before 29990126: on the server they all run after the Koala migrations of the day.
 const added = [
   "20261230130400_computer_size_allowance",
   "20261230130400_native_calendar",
@@ -56,11 +58,12 @@ function copyServerHistory(destination: string) {
       .update(readFileSync(join(destination, name, "migration.sql")))
       .update("\0");
   }
-  // History is immutable: names and SQL bytes are pinned to aabdd15c2.
-  expect(names).toHaveLength(438);
-  expect(names.at(-1)).toBe("29990127000000_koala_agent_teams");
+  // History is immutable: names and SQL bytes are pinned to what the server applied (read on
+  // the server on 21/11/2026: 444 migrations, the last one the news board).
+  expect(names).toHaveLength(444);
+  expect(names.at(-1)).toBe("29990129300000_koala_news");
   expect(hash.digest("hex")).toBe(
-    "52f71b7503a8ae4874ad13dbadea14cbf7173f93b453f1cf265c4432a7be87e3",
+    "41fc207edb5cf74fb3afb787ed1d7af5baa14aa5a974459ec7aaa768fd70d2cd",
   );
 }
 
@@ -106,7 +109,7 @@ async function snapshot(admin: Client) {
 }
 
 it.skipIf(process.env.VERIFY_DATABASE !== "1")(
-  "upgrades the test server at aabdd15c2 to the November 21 upstream like a fresh installation",
+  "upgrades the test server of 21/11 to the November 21 upstream like a fresh installation",
   async () => {
     const old = mkdtempSync(join(tmpdir(), "koala-server-nov21-"));
     const cleanup: (() => Promise<void>)[] = [];
