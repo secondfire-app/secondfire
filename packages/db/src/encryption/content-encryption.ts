@@ -175,6 +175,12 @@ function stringsIn(value: unknown, out: string[] = []): string[] {
 }
 
 const ownerOf = (spec: ModelSpec) => ROW_OWNER[spec.table];
+/** Koala fork: tables whose AAD owner is a person (`userId`), who can change. */
+const OWNER_IS_A_PERSON = new Set<string>(
+  Object.values(ENCRYPTED_MODELS)
+    .filter((spec) => ROW_OWNER[spec.table] === "userId")
+    .map((spec) => spec.table),
+);
 
 /** Columns a row needs beside its encrypted fields to be decrypted and verified. */
 function contextColumns(spec: ModelSpec): string[] {
@@ -616,7 +622,11 @@ export function withContentEncryption(prisma: PrismaClient, ring: ContentKeyRing
       const where = isRecord(args.where) ? args.where : {};
       if (typeof where.id !== "string")
         throw new Error(`Encrypted ${model} content must be updated by id`);
-      const context = await ring.rowContext(spec.table, where.id);
+      // Koala fork, collaudo 21/11/2026: an owner that is a person can change (a removed
+      // member's chats pass to the owner), so it is read again rather than taken from the cache.
+      const context = OWNER_IS_A_PERSON.has(spec.table)
+        ? await ring.freshRowContext(spec.table, where.id)
+        : await ring.rowContext(spec.table, where.id);
       return { ...args, data: await seal(spec, args.data as RecordValue, where.id, context) };
     }
     return args;

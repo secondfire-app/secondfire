@@ -460,6 +460,19 @@ export class ContentKeyRing {
     return context;
   }
 
+  /**
+   * Koala fork, collaudo 21/11/2026: a row's owner straight from the database, for a write. The
+   * cache above keeps an owner for an hour, and a row can pass to another person meanwhile (a
+   * removed member's chats): sealing for the remembered owner made the text unreadable. A row
+   * the database does not show yet (created in a transaction still open) keeps the cached one.
+   */
+  async freshRowContext(source: SpaceSource, id: string): Promise<RowContext> {
+    const context = await this.store.rowContext(source, id);
+    if (!context) return this.rowContext(source, id);
+    this.rows.set(`${source}:${id}`, context);
+    return context;
+  }
+
   async spaceOf(source: SpaceSource, id: string): Promise<string> {
     return (await this.rowContext(source, id)).spaceId;
   }

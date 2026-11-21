@@ -6,6 +6,7 @@ import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { runAsSystem } from "../database/row-security.js";
 import { withTransactionRetry } from "../database/transaction-retry.js";
+import { koalaKeepSealedThroughOwnerMove } from "../encryption/koala-owner-move.js";
 import { cancelRunsInTransaction } from "../runs/cancel-runs.js";
 import { appendEventInTransaction } from "../threads/events.js";
 import { activeRunStatuses } from "../threads/thread-listing.js";
@@ -730,7 +731,18 @@ async function departSpace(
           await moveSections(tx, { spaceId, fromUserId: userId, toUserId: ownerId });
           const reassign = { where: { spaceId, userId }, data: { userId: ownerId } };
           await tx.bot.updateMany(reassign);
-          await tx.thread.updateMany(reassign);
+          // Koala fork, collaudo 21/11/2026: a chat's compacted history is sealed with its owner;
+          // it is sealed again for the owner who receives the chat, in this same transaction.
+          const theirChats = await tx.thread.findMany({
+            where: { spaceId, userId },
+            select: { id: true },
+          });
+          await koalaKeepSealedThroughOwnerMove(
+            tx,
+            "Thread",
+            theirChats.map((chat) => chat.id),
+            () => tx.thread.updateMany(reassign),
+          );
           await tx.chatGroup.updateMany(reassign);
           // A screen they hold is no one's to release now: end the lease so others can take it.
           // Found before their computers change hands, so a lease from before holders were

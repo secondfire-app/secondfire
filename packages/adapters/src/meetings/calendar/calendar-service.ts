@@ -10,7 +10,13 @@ import type { Actor, MeetingCalendarUpcoming } from "@rakazo/contracts";
 import { BRAND_NAME } from "@rakazo/contracts/brand";
 import { ClientError, deadlineSignal } from "@rakazo/core";
 import type { HeldLease, Prisma, PrismaClient } from "@rakazo/db";
-import { assertLeaseHeld, LeaseHeldError, runAsSystem, withLease } from "@rakazo/db";
+import {
+  assertLeaseHeld,
+  koalaKeepSealedThroughOwnerMove,
+  LeaseHeldError,
+  runAsSystem,
+  withLease,
+} from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import { parseMeetingUrl } from "../meeting-link.js";
 import {
@@ -899,7 +905,11 @@ export class MeetingCalendarService {
     const active = new Set(members.map(({ userId }) => userId));
     const owner = bookers.find(({ userId }) => active.has(userId));
     if (owner) {
-      await tx.meetingSession.update({ where: { id: sessionId }, data: owner });
+      // Koala fork, collaudo 21/11/2026: the meeting's link is sealed with its person; it is
+      // sealed again for the person who receives the meeting, in this same transaction.
+      await koalaKeepSealedThroughOwnerMove(tx, "MeetingSession", [sessionId], () =>
+        tx.meetingSession.update({ where: { id: sessionId }, data: owner }),
+      );
     }
   }
 
