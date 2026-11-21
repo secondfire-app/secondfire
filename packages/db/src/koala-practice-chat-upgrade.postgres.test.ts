@@ -174,7 +174,10 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
           [installed],
         )
       ).rows.map((row) => row.migration_name);
-      expect(applied).toEqual([...practiceChat, "29990125050000_koala_refresh_upstream_barriers"]);
+      // The upstream barrier refresh sorts between Johnny and the chat agents of 21/11/2026.
+      expect(applied).toEqual(
+        [...practiceChat, "29990125050000_koala_refresh_upstream_barriers"].sort(),
+      );
       expect(await snapshot(admin)).toEqual(before);
       for (const table of [
         "koala_practice_messages",
