@@ -103,3 +103,14 @@ describe("remember with the memory full", () => {
     expect(commits.at(-1)?.content).toContain("Palette scelta: Salvia.");
   });
 });
+
+describe("the answer of a save past the cap", () => {
+  it("stays small enough to reach the agent whole", () => {
+    const full = `${"- una decisione già presa e da non perdere\n".repeat(Math.ceil(BOT_MEMORY_MAX_BYTES / 43))}`;
+    const edit = koalaMemoryEdit(full, "- un fatto nuovo");
+    if ("error" in edit) throw new Error(edit.error);
+    expect(Buffer.byteLength(JSON.stringify(edit.entries))).toBeLessThan(4_000);
+    expect(edit.entriesOmitted).toBeGreaterThan(0);
+    expect(edit.entries?.[0]).toBe("- una decisione già presa e da non perdere");
+  });
+});
