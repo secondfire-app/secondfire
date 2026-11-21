@@ -1758,7 +1758,7 @@ msgstr "Consenti l'accesso al microfono per dettare."
 #: apps/mobile/lib/cards/ask-action-label.ts:
 #: apps/web/src/components/messages/AskCard.tsx:
 msgid "Allow once"
-msgstr "Consenti una volta"
+msgstr "Solo questa volta"
 
 #: apps/web/src/lib/calls/dictation.ts:
 msgid "Allow Rakazo to use Speech Recognition and the microphone in System Settings."
@@ -1826,12 +1826,12 @@ msgstr "Consenti sempre"
 #: apps/mobile/lib/cards/ask-action-label.ts:
 #: apps/web/src/components/messages/AskCard.tsx:
 msgid "Always allow {site}"
-msgstr "Consenti sempre {site}"
+msgstr "Sempre per {site}"
 
 #: apps/mobile/lib/cards/ask-action-label.ts:
 #: apps/web/src/components/messages/AskCard.tsx:
 msgid "Always allow this tool"
-msgstr "Consenti sempre questo strumento"
+msgstr "Sempre per questo strumento"
 
 #: apps/mobile/components/thread/message-bubble.tsx:
 #: apps/web/src/components/messages/AskCard.tsx:
@@ -7828,6 +7828,16 @@ msgctxt "Koala tool name"
 msgid "Remove chat agent"
 msgstr "Togli agente dalla chat"
 
+#: apps/web/src/lib/koala-tool-labels.ts:
+msgctxt "Koala tool name"
+msgid "Create team"
+msgstr "Crea team"
+
+#: apps/web/src/lib/koala-tool-labels.ts:
+msgctxt "Koala tool name"
+msgid "Update team"
+msgstr "Modifica team"
+
 #: apps/web/src/pages/shell/koala-chats-agents.tsx:
 msgid "{agent} was not added: {who} can read this chat but cannot use {agent}."
 msgstr "{agent} non è stato aggiunto: {who} può leggere questa chat ma non può usare {agent}."
@@ -7859,6 +7869,30 @@ msgstr "Non c'è un altro agente che puoi usare."
 #: apps/web/src/pages/shell/koala-chats-agents.tsx:
 msgid "Everyone who can read this chat must be able to use the agent. The chat shows who added it."
 msgstr "Chi legge questa chat deve poter usare l'agente. La chat mostra chi l'ha aggiunto."
+
+#: apps/web/src/pages/shell/koala-teams.tsx:
+msgid "{mine} chats"
+msgstr "{mine} chat"
+
+#: apps/web/src/pages/shell/koala-teams.tsx:
+msgid "Its chats stay, as chats with its leader. Its agents are not touched."
+msgstr "Le sue chat restano, come chat con il suo capo. I suoi agenti non cambiano."
+
+#: apps/web/src/pages/shell/koala-teams.tsx:
+msgid "Agents in the team"
+msgstr "Agenti del team"
+
+#: apps/web/src/pages/shell/koala-teams.tsx:
+msgid "Leader"
+msgstr "Capo"
+
+#: apps/web/src/pages/shell/koala-teams.tsx:
+msgid "In a team's chat the leader always answers; the other agents answer when you name them, when you reply to them, or when the leader hands them the work."
+msgstr "Nella chat del team risponde sempre il capo; gli altri agenti rispondono se li nomini, se rispondi a un loro messaggio o se il capo passa loro il lavoro."
+
+#: apps/web/src/pages/shell/koala-chats-agents.tsx:
+msgid "This chat's team"
+msgstr "Team della chat"
 
 #: apps/web/src/lib/koala-tool-labels.ts:
 msgctxt "Koala tool name"
@@ -17257,3 +17291,95 @@ msgstr "Johnny ha controllato meno di 15 minuti fa. Puoi chiederlo di nuovo dall
 #: apps/web/src/pages/settings/koala-johnny-review-settings.tsx:
 msgid "Could not ask Johnny for a check. Try again."
 msgstr "Non è stato possibile chiedere il controllo a Johnny. Riprova."
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Review before {action}"
+msgstr "Controlla prima: {action}"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Review before {action} → {target}"
+msgstr "Controlla prima: {action} · {target}"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Run on your computer?"
+msgstr "Eseguire sul tuo computer?"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Use {app} on your computer?"
+msgstr "Usare {app} sul tuo computer?"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Complete a payment on this page?"
+msgstr "Completare un pagamento su questa pagina?"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Create space “{name}”?"
+msgstr "Creare lo spazio «{name}»?"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Create group “{name}”?"
+msgstr "Creare il gruppo «{name}»?"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Update group “{name}”?"
+msgstr "Cambiare il gruppo «{name}»?"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Change the model of {agent}?"
+msgstr "Cambiare il modello di {agent}?"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Schedule “{name}” for {agent}?"
+msgstr "Programmare «{name}» per {agent}?"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Replace the instructions of {agent}?"
+msgstr "Sostituire le istruzioni di {agent}?"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Update shared page “{name}”?"
+msgstr "Cambiare la pagina condivisa «{name}»?"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Pay on {site}?"
+msgstr "Pagare su {site}?"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Sign in to {site} with {login}?"
+msgstr "Accedere a {site} con {login}?"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Pay with {card} on {site}?"
+msgstr "Pagare con {card} su {site}?"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Only this time: it is a payment."
+msgstr "Solo questa volta: è un pagamento."
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Only this time: it deletes something or cannot be undone."
+msgstr "Solo questa volta: cancella qualcosa o non si può annullare."
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Only this time: outside content (a web page, an email or a file) entered this turn."
+msgstr "Solo questa volta: in questo turno è entrato un contenuto esterno (una pagina web, un'email o un file)."
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Only this time: it sends a message to a recipient."
+msgstr "Solo questa volta: manda un messaggio a un destinatario."
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Only this time: it would repeat later without you."
+msgstr "Solo questa volta: si ripeterebbe più tardi senza di te."
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Always allow this kind of action"
+msgstr "Sempre per questo tipo di azione"
+
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx:
+msgid "Every read of a web page"
+msgstr "Tutte le letture dei siti web"
+
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx:
+msgid "Every action of {app}"
+msgstr "Tutte le azioni di {app}"

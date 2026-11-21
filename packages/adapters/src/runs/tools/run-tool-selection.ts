@@ -86,6 +86,8 @@ export const SUBAGENT_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
   "create_shared_chat",
   "add_chat_agent",
   "remove_chat_agent",
+  "create_team",
+  "update_team",
 ]);
 
 /** Cross-owner agent connections only exist for chat-linked bots, in turns that can talk. */

@@ -6,7 +6,7 @@ import { koalaCompanyMayManage } from "./koala-access.js";
 
 /**
  * Koala fork, Johnny revisore (21/11/2026), experimental: «Johnny legge le chat per trovare
- * errori». One switch per space, off by default (migration 29990126040000). The database decides
+ * errori». One switch per space, off by default (migration 29990127010000). The database decides
  * who changes it; the reviewer's reads run as the system only after the API's own checks
  * (apps/api/src/koala-johnny-review.ts): Johnny's account, the installation's Johnny, the switch on.
  */

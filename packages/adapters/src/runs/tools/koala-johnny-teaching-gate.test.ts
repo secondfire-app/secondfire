@@ -128,9 +128,11 @@ describe("gateToolCall: what Johnny teaches", () => {
     expect(plans).toEqual(["judge"]);
   });
 
-  it("keeps the review in any other person's turn", async () => {
+  // Revisione coordinatore (21/11/2026): any person's own words are remembered without a review
+  // when only earlier turns held outside content (koala-revisione-conferme-gate.test.ts).
+  it("keeps the review in any other person's turn with outside content of the turn", async () => {
     johnny.wrote = false;
-    await gate({ outsideThisTurn: false });
+    await gate({ outsideThisTurn: true });
     expect(plans).toEqual(["judge"]);
   });
 });

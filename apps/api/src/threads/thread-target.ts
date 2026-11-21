@@ -53,6 +53,7 @@ import {
   resolveGroupSendAttachments,
   resolveSendAttachments,
 } from "../content/artifacts.js";
+import { koalaChatNamedAgents, koalaStartNamedRuns } from "../koala-chat-team-send.js";
 import { koalaChatTarget } from "../koala-chats-target.js";
 import {
   commitPersonCallOnly,
@@ -549,8 +550,11 @@ export async function sendThreadMessage(
     throw new ORPCError("BAD_REQUEST", { message: "replyQuote requires replyToMessageId." });
   }
 
+  // Koala fork, team: other agents of the chat this send names; woken after the commit.
+  let koalaNamedRuns: Array<{ id: string; status: string }> = [];
   const commit = () =>
     commitWithPersonCalls(deps.prisma, actor, input, async (tx, routedInput) => {
+      koalaNamedRuns = [];
       await koalaRequireWritableThread(tx, actor, target.threadId);
       // A Space being deleted takes no new turns; its lock comes before the group and thread rows.
       if (!(await spaceTakesWork(tx, actor.spaceId))) throw new SpaceDeletionInProgressError();
@@ -702,6 +706,18 @@ export async function sendThreadMessage(
           replyQuote,
           clientNonce: input.clientNonce,
         });
+        // Koala fork, team: the chat's agent answers as always; another agent of the chat answers
+        // only when named or replied to (koala-chat-team-send.ts).
+        if (!input.noModel)
+          koalaNamedRuns = await koalaStartNamedRuns(
+            tx,
+            actor,
+            target,
+            message,
+            await koalaChatNamedAgents(tx, actor, target, routedInput, replyToMessageId),
+            buildSendPrompt(input.text, artifacts, connectorNames),
+            (botId) => sendRunClientNonce(input.clientNonce, message.id, botId),
+          );
         // A bare "stop" from the owner while work is active is the Stop button, not a reply.
         const stopping = activeRuns.length > 0 && !routineRuns.length && isStopMessage(input);
         if (
@@ -1195,7 +1211,11 @@ export async function sendThreadMessage(
       if (steersMessageFrom(run, actor)) await releaseTakeover(run.id);
     }
   }
-  await enqueueRunsNeedingContinue(deps.jobs, [...committed.routineRuns, ...committed.runs]);
+  await enqueueRunsNeedingContinue(deps.jobs, [
+    ...committed.routineRuns,
+    ...committed.runs,
+    ...koalaNamedRuns,
+  ]);
   return (
     personCallReceipt(committed.message, committed) ?? sendResult(committed.message, committed.runs)
   );

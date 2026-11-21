@@ -21,6 +21,7 @@ import {
   isApprovalAskBlock,
   isConversationalRun,
   isSecretAskBlock,
+  KOALA_ALWAYS_KIND,
   koalaChoiceAnswer,
   messageReaction,
   resolveAskChoice,
@@ -386,8 +387,10 @@ async function commitAnswerRunInput(
       )
         return null;
     }
-    if (input.answer === "always") {
+    // Koala fork, caso d991b41d (21/11/2026): «Sempre per questo tipo di azione» saves a rule too.
+    if (input.answer === "always" || input.answer === KOALA_ALWAYS_KIND) {
       if (run.userId !== input.answeredByUserId) return null;
+      if (input.answer === KOALA_ALWAYS_KIND && !pendingAsk.koalaKindRule) return null;
       approvalUserId = input.answeredByUserId;
     }
   }
@@ -473,7 +476,10 @@ async function commitAnswerRunInput(
         });
       }
     }
-    const allowed = approvalAnswer === "allow" || approvalAnswer === "always";
+    const allowed =
+      approvalAnswer === "allow" ||
+      approvalAnswer === "always" ||
+      approvalAnswer === KOALA_ALWAYS_KIND;
     await tx.externalEffect.update({
       where: { id: approvalEffect!.id },
       // An expired card carries a result, so a later call may ask again: nobody denied it.
@@ -513,6 +519,18 @@ async function commitAnswerRunInput(
     // reach, and on a batch allows each action in it, never every action the batch tool can run.
     const site = alwaysAllowedSite(approvalEffect!);
     const tools = storedBatchActions(approvalEffect!.batchActions) ?? [approvalEffect!.kind];
+    // The kind of action is the one the server wrote on the card, never one the client chose.
+    if (input.answer === KOALA_ALWAYS_KIND && pendingAsk.koalaKindRule) {
+      await saveApprovalRule(
+        tx,
+        { userId: approvalUserId!, spaceId: input.spaceId },
+        {
+          effect: "always_allow",
+          matchKind: pendingAsk.koalaKindRule.matchKind,
+          matchValue: pendingAsk.koalaKindRule.matchValue,
+        },
+      );
+    }
     if (input.answer === "always" && (site || approvalEffect!.kind !== "web_fetch")) {
       // Saved where the member's confirmations apply in this Space: the account or its override.
       for (const tool of site ? [site] : tools) {

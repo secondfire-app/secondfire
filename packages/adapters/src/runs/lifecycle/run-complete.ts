@@ -13,6 +13,8 @@ import {
 } from "@rakazo/core";
 import { koalaUseOrigin } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
+import { koalaChatFilesAfterTurn } from "../../koala-chat-files.js";
+import { koalaJohnnyAfterAgentReply } from "../../koala-johnny-agent-mention.js";
 import { koalaUseWriteFile } from "../../koala-use-files.js";
 import {
   answeredSteeringMessageIds,
@@ -126,6 +128,9 @@ export async function completeRun(ctx: RunContext) {
   await flushProgress(ctx);
 
   await applyScriptedTurns(ctx);
+  // Koala fork, revisione coordinatore (21/11/2026): what changed in the chat's shared/ folder
+  // becomes the chat's, for its other agents. Never fatal.
+  await koalaChatFilesAfterTurn(ctx);
 
   await ctx.computer.checkpoint.flush();
   ctx.state.terminalCheckpointComplete = true;
@@ -156,6 +161,8 @@ export async function completeRun(ctx: RunContext) {
   });
   if (!completed) return;
   ctx.stopHeartbeatAfterCompletion();
+  // Koala fork, revisione coordinatore (21/11/2026): «@Johnny» in the reply counts as call_johnny.
+  await koalaJohnnyAfterAgentReply(ctx, text);
   if (run.trigger === "routine" && run.routineId) {
     await clearRoutineBackoff(deps, { routineId: run.routineId, userId: run.userId });
     await deleteSpentOneShotRoutine(deps, {

@@ -917,6 +917,28 @@ function hangDuration(prompt: string): number | undefined {
 function chatAgentCall(
   prompt: string,
 ): { name: string; args: Record<string, unknown> } | undefined {
+  // Koala fork, team: "add the team named X to this chat and ask: ...", "create a team named X
+  // with A, B and leader A".
+  const team = /add the team named\s+([^\n<&]+?)\s+to this chat and ask:\s*([^\n<&]+)/i.exec(
+    prompt,
+  );
+  if (team)
+    return { name: "add_chat_agent", args: { team: clean(team[1]!), request: clean(team[2]!) } };
+  const created =
+    /create a team named\s+([^\n<&]+?)\s+with\s+([^\n<&]+?)\s+and leader\s+([^\n<&]+)/i.exec(
+      prompt,
+    );
+  if (created)
+    return {
+      name: "create_team",
+      args: {
+        name: clean(created[1]!),
+        agents: clean(created[2]!)
+          .split(/\s*,\s*/)
+          .filter(Boolean),
+        leader: clean(created[3]!),
+      },
+    };
   const added = /add the agent named\s+([^\n<&]+?)\s+to this chat and ask:\s*([^\n<&]+)/i.exec(
     prompt,
   );

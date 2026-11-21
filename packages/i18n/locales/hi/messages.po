@@ -7828,6 +7828,16 @@ msgctxt "Koala tool name"
 msgid "Remove chat agent"
 msgstr ""
 
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Create team"
+msgstr ""
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Update team"
+msgstr ""
+
 #: apps/web/src/pages/shell/koala-chats-agents.tsx
 msgid "{agent} was not added: {who} can read this chat but cannot use {agent}."
 msgstr ""
@@ -7858,6 +7868,30 @@ msgstr ""
 
 #: apps/web/src/pages/shell/koala-chats-agents.tsx
 msgid "Everyone who can read this chat must be able to use the agent. The chat shows who added it."
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-teams.tsx
+msgid "{mine} chats"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-teams.tsx
+msgid "Its chats stay, as chats with its leader. Its agents are not touched."
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-teams.tsx
+msgid "Agents in the team"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-teams.tsx
+msgid "Leader"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-teams.tsx
+msgid "In a team's chat the leader always answers; the other agents answer when you name them, when you reply to them, or when the leader hands them the work."
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-chats-agents.tsx
+msgid "This chat's team"
 msgstr ""
 
 #: apps/web/src/lib/koala-tool-labels.ts
@@ -17256,4 +17290,95 @@ msgstr ""
 
 #: apps/web/src/pages/settings/koala-johnny-review-settings.tsx:
 msgid "Could not ask Johnny for a check. Try again."
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Review before {action}"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Review before {action} → {target}"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Run on your computer?"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Use {app} on your computer?"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Complete a payment on this page?"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Create space “{name}”?"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Create group “{name}”?"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Update group “{name}”?"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Change the model of {agent}?"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Schedule “{name}” for {agent}?"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Replace the instructions of {agent}?"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Update shared page “{name}”?"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Pay on {site}?"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Sign in to {site} with {login}?"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Pay with {card} on {site}?"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Only this time: it is a payment."
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Only this time: it deletes something or cannot be undone."
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Only this time: outside content (a web page, an email or a file) entered this turn."
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Only this time: it sends a message to a recipient."
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Only this time: it would repeat later without you."
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Always allow this kind of action"
+msgstr ""
+
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx:
+msgid "Every read of a web page"
+msgstr ""
+
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx:
+msgid "Every action of {app}"
 msgstr ""

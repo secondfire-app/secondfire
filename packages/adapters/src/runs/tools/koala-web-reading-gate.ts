@@ -1,4 +1,8 @@
-import { koalaReadAllSitesAllows, koalaUrlCarriesData } from "@rakazo/core";
+import {
+  koalaReadAllSitesAllows,
+  koalaRulesAllowWebReads,
+  koalaUrlCarriesData,
+} from "@rakazo/core";
 import type { RunContext } from "../assembly/run-context.js";
 import { isRunTainted } from "../assembly/run-context.js";
 
@@ -15,7 +19,13 @@ export async function koalaWebReadingSiteGate(
 ): Promise<"allow" | "new"> {
   const readOnlyFetch = input.name === "web_fetch";
   if (input.siteGate === "allow" || !readOnlyFetch) return input.siteGate;
-  if (!(await ctx.trust.loadKoalaReadAllSites())) return "new";
+  // Revisione coordinatore, caso d991b41d (21/11/2026): the person's «Sempre per questo tipo di
+  // azione» on a web read works like the space setting, with the same check on outside content.
+  if (
+    !(await ctx.trust.loadKoalaReadAllSites()) &&
+    !koalaRulesAllowWebReads(await ctx.trust.loadApprovalRules())
+  )
+    return "new";
   const tainted = await isRunTainted(ctx);
   const carriesData =
     tainted &&

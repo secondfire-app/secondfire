@@ -4,6 +4,7 @@ import type { LoginFieldInput } from "@rakazo/contracts";
 import { normalizeOneTimeCode, vaultKind } from "@rakazo/contracts";
 import { isQuestionAskBlock, isSecretAskBlock } from "@rakazo/core";
 import {
+  koalaApprovalCardTitle,
   koalaApprovalSummaryText,
   koalaApprovalSummaryTitle,
 } from "@rakazo/i18n/koala-approval-summary";
@@ -266,7 +267,9 @@ export function AskBlock({
           ...typeScale.cardTitle,
         }}
       >
-        {koalaApprovalSummaryTitle(ask.approvalSummary) ?? plainAskTitle(ask.text)}
+        {koalaApprovalSummaryTitle(ask.approvalSummary) ??
+          koalaApprovalCardTitle(ask.text) ??
+          plainAskTitle(ask.text)}
       </Text>
       {secretInput && destination ? (
         <Text style={{ color: tokens.mutedForeground, ...typeScale.secondary }}>{destination}</Text>

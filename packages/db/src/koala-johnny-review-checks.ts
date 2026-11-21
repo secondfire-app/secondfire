@@ -6,7 +6,7 @@ import { runAsSystem } from "./database/row-security.js";
  * Koala fork, Johnny revisore (21/11/2026), experimental: the checks of a space. The daily one at
  * 07:00, the direction's own (johnny-revisione.sh), and a check asked now: from the button in
  * Labs (owner and administrators) or from a chat («@Johnny controlla le chat»). A check asked now
- * reaches the bridge on the topic it already follows (trigger of migration 29990126040000); at
+ * reaches the bridge on the topic it already follows (trigger of migration 29990127010000); at
  * most one every 15 minutes per space. Written as the system, after the API's checks.
  */
 type Db = Pick<PrismaClient, "$queryRaw" | "$executeRaw" | "$transaction">;

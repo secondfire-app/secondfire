@@ -9,6 +9,8 @@ import {
   KOALA_CHAT_AGENT_REMOVE_TOOL,
   KOALA_JOHNNY_CALL_TOOL,
   KOALA_SHARED_CHAT_TOOL,
+  KOALA_TEAM_CREATE_TOOL,
+  KOALA_TEAM_UPDATE_TOOL,
 } from "@rakazo/contracts";
 import {
   applyJudgeDecision,
@@ -59,7 +61,9 @@ import type { AutoReviewCandidate } from "../../approvals/auto-review-backups.js
 import { reviewWithBackups } from "../../approvals/auto-review-backups.js";
 import { reviewOwnerMessages } from "../../approvals/review-owner-messages.js";
 import { pagePaymentPrecheck, paysWithWallet } from "../../billing/spending-gate.js";
-import { koalaJohnnyTeaches } from "../../koala-johnny-teaching.js";
+import { koalaCardChoices } from "../../koala-approval-card.js";
+import { koalaJohnnyTeaches, koalaJohnnyTurn } from "../../koala-johnny-teaching.js";
+import { koalaOutsideThisTurn } from "../../koala-outside-this-turn.js";
 import { reportBotMessageWait } from "../../messaging/bot-messages.js";
 import { findConnectedModelCredential } from "../../models/model-selection.js";
 import { paidRequestEffect } from "../../payments/paid-request.js";
@@ -104,6 +108,8 @@ const KOALA_ASKS_AFTER_OUTSIDE: ReadonlySet<string> = new Set([
   KOALA_SHARED_CHAT_TOOL,
   KOALA_CHAT_AGENT_ADD_TOOL,
   KOALA_CHAT_AGENT_REMOVE_TOOL,
+  KOALA_TEAM_CREATE_TOOL,
+  KOALA_TEAM_UPDATE_TOOL,
 ]);
 
 export type AppliedEffect = Awaited<ReturnType<typeof recordEffect>>;
@@ -317,7 +323,9 @@ export async function gateToolCall(
   // Koala fork, Johnny (20/11/2026): an email, a web page or any outside content must not make
   // an agent call Johnny. Once such content entered the run, the call asks the person every time,
   // by name; no rule, reviewer or Never ask lets it through.
-  const koalaJohnnyCallAfterOutside = name === KOALA_JOHNNY_CALL_TOOL && (await isRunTainted(ctx));
+  // Revisione coordinatore (21/11/2026): outside content of this turn, not the chat's earlier ones.
+  const koalaJohnnyCallAfterOutside =
+    name === KOALA_JOHNNY_CALL_TOOL && (await koalaOutsideThisTurn(ctx));
   // Koala fork, chat condivisa (21/11/2026): the same for creating a chat shared with people or
   // inviting them, and for adding an agent to a chat or removing it. Once outside content entered
   // the run, it asks the person every time, by name.
@@ -327,9 +335,16 @@ export async function gateToolCall(
   const koalaAsksByName = koalaJohnnyCallAfterOutside || koalaSharedChatAfterOutside;
   // Koala fork, Johnny: what Johnny teaches in his own turn is saved without a review, unless
   // outside content or client data entered the turn (koala-johnny-teaching.ts).
+  // Koala fork, revisione coordinatore (21/11/2026): remembering what the person said is reviewed
+  // only when outside content entered this turn (koala-outside-this-turn.ts). A turn of Johnny
+  // keeps its own rules above (client data too).
   const savedContextWriteReviewed =
     !(await koalaJohnnyTeaches(ctx, name)) &&
-    (await savedContextWriteNeedsReview(name, () => isRunTainted(ctx)));
+    (await savedContextWriteNeedsReview(name, async () =>
+      name === "remember" && !(await koalaJohnnyTurn(ctx))
+        ? koalaOutsideThisTurn(ctx)
+        : isRunTainted(ctx),
+    ));
   // Outside text only ever informs the approval model: these go to it in Auto, and nowhere else.
   const reviewOnly =
     connectorReadGated ||
@@ -638,11 +653,23 @@ export async function gateToolCall(
     bypassApproval: gateDecision === "allow" && gated,
     spend: spends,
   });
+  // Koala fork, caso d991b41d (21/11/2026): three choices on every card, one for danger.
+  const koalaChoices = await koalaCardChoices(ctx, {
+    name,
+    connectorKind: viaConnector ? connectorKind : undefined,
+    asksEveryTime,
+    paying,
+    practiceEmail: koalaPracticeEmail,
+    scheduled: unattendedWatch || scheduleNamesNewSite || routineAddsEvents,
+    outsideByName: koalaAsksByName,
+  });
   const card = {
     reviewReason,
     summary: request.fleetSummary,
     batch: connectorTool?.batch,
-    onceOnly: asksEveryTime,
+    onceOnly: koalaChoices.onceOnly,
+    koalaOnceReason: koalaChoices.koalaOnceReason,
+    koalaKindRule: batch ? undefined : koalaChoices.koalaKindRule,
     eventDomainConsent,
     outgoingDraft: connectorTool?.outgoingDraft,
     allowOutgoingDraft:

@@ -75,8 +75,14 @@ export function isSpaceRulesDocument(document: {
 }): boolean {
   return document.scope === "user" && document.botId == null && document.path === SPACE_RULES_PATH;
 }
-/** What a bot may write to its memory. People can still write more by hand. */
-export const BOT_MEMORY_MAX_BYTES = 4 * 1024;
+/**
+ * What a bot may write to its memory. People can still write more by hand.
+ * Koala fork, revisione della chat del Coordinatore (21/11/2026): 4 KB filled up in one morning
+ * of project work and the agent forgot what the owner had decided. 16 KB (about 4,000 tokens in
+ * every turn) holds a project's decisions and still fits the 32 KB memory context with the
+ * space rules (8 KB); past it the agent merges entries by itself (koala-memory-room.ts).
+ */
+export const BOT_MEMORY_MAX_BYTES = 16 * 1024;
 export function isDeletableMemoryDocument(document: {
   scope: string;
   botId?: string | null;

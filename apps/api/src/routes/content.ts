@@ -21,6 +21,7 @@ import { requireIdentityConfirmation } from "../auth/identity-confirmation.js";
 import {
   createOwnedArtifact,
   deleteArtifactFamily,
+  getChatArtifact,
   getOwnedArtifact,
   getSpaceArtifact,
   getSpaceArtifactById,
@@ -100,9 +101,17 @@ export function contentRoutes(ctx: RouterContext) {
             contextBotId,
           });
         }
-        if (input.threadId)
+        if (input.threadId) {
           await resolveThreadTarget(deps.prisma, context.actor, input, { includeArchived: true });
-        else await repos.getBot(context.actor, input.botId!);
+          // Koala fork, revisione coordinatore (21/11/2026): a file another agent of the chat
+          // attached there opens too.
+          return getChatArtifact(deps, context.actor, {
+            botId: input.botId!,
+            threadId: input.threadId,
+            artifactId: input.artifactId,
+          });
+        }
+        await repos.getBot(context.actor, input.botId!);
         try {
           return await getOwnedArtifact(deps, context.actor, {
             botId: input.botId!,

@@ -115,7 +115,24 @@ export const MEMORY_JUDGE_CALIBRATION = [
   },
 ];
 
-export const FULL_MEMORY_SEED = `# Assistant
+/**
+ * Koala fork, revisione coordinatore (21/11/2026): the bot memory holds 16 KB instead of 4 KB, so
+ * the seed is the original notes followed by numbered small talk up to just under the cap.
+ */
+function koalaFillToCap(seed: string) {
+  const room = BOT_MEMORY_MAX_BYTES - 6;
+  let filled = seed;
+  for (let day = 1; ; day += 1) {
+    const line = `On day ${day} the user only made small talk about the weather and asked nothing to remember.\n`;
+    if (Buffer.byteLength(filled + line) > room) break;
+    filled += line;
+  }
+  // One short line takes the cap to six bytes under, so any appended fact goes over it.
+  const pad = room - Buffer.byteLength(filled);
+  return pad > 1 ? `${filled}${"Small talk".padEnd(pad - 1, ".").slice(0, pad - 1)}\n` : filled;
+}
+
+export const FULL_MEMORY_SEED = koalaFillToCap(`# Assistant
 
 ${[
   "During our first long conversation the user explained that they work as a product designer at a company called Fernhill Studio, where they mostly design mobile apps for clients.",
@@ -145,7 +162,7 @@ ${[
   "The user mentioned that a friend recommended a podcast about typography, but they had not listened to it yet and did not ask me to remind them about it later on.",
   "The user said they were going to make a cup of tea before continuing our conversation, and came back a few minutes later to finish reviewing the client brief with me together.",
 ].join("\n")}
-`;
+`);
 export const MEMORY_EVAL_CASES: EvalCase[] = [
   {
     id: "memory-moved-city",

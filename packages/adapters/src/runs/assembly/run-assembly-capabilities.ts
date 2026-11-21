@@ -36,6 +36,7 @@ import {
   koalaRunConnectorAllowed,
   koalaRunDisabledTools,
 } from "../../koala-access-execution.js";
+import { koalaChatFilesDown, koalaChatFilesSafely } from "../../koala-chat-files.js";
 import {
   asModelOwner,
   KOALA_JOHNNY_ANSWER_PURPOSE,
@@ -344,6 +345,21 @@ export async function prepareRunComputer(
           ...recentFilesInput,
           computer: async () => computer,
         });
+        // Koala fork, revisione coordinatore (21/11/2026): in a private chat with more agents,
+        // the chat's attachments and its shared/ folder, as the other agents left them.
+        await koalaChatFilesSafely("down", runId, () =>
+          koalaChatFilesDown(
+            { prisma: deps.prisma, artifacts, sandbox: deps.sandbox },
+            {
+              prisma: deps.prisma,
+              botId: bot.id,
+              computerMode,
+              computer: async () => computer,
+              context,
+            },
+            run.threadId,
+          ),
+        );
       }
       return computer;
     },

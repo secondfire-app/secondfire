@@ -43,6 +43,29 @@ export function koalaChatsRoutes({ authed, deps }: RouterContext) {
           });
         }
       }),
+      createTeamChat: api.createTeamChat.handler(({ context, input }) =>
+        service.createTeamChat(context.actor, input),
+      ),
+      addTeam: api.addTeam.handler(async ({ context, input }) => {
+        try {
+          const added = await service.addTeam(context.actor, input);
+          if (added.eventSeq !== null)
+            await deps.events.notify(input.threadId, added.eventSeq).catch(() => undefined);
+          return { added: added.added, name: added.name };
+        } catch (error) {
+          if (!(error instanceof KoalaChatAgentRefusedError)) throw error;
+          throw new ORPCError("BAD_REQUEST", {
+            message: "Everyone who sees this chat must be able to use the agent",
+            data: { names: await service.namesOf(context.actor, error.userIds) },
+          });
+        }
+      }),
+      removeTeam: api.removeTeam.handler(async ({ context, input }) => {
+        const removed = await service.removeTeam(context.actor, input);
+        if (removed.eventSeq !== null)
+          await deps.events.notify(input.threadId, removed.eventSeq).catch(() => undefined);
+        return { removed: removed.removed };
+      }),
       removeAgent: api.removeAgent.handler(async ({ context, input }) => {
         const removed = await service.removeAgent(context.actor, input);
         if (removed.eventSeq !== null)

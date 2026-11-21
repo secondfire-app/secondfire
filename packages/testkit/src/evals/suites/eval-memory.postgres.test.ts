@@ -1,6 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { BOT_MEMORY_MAX_BYTES } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import type { ModelEmulatorRequest, ModelEmulatorStep } from "../../model-emulator.js";
 import { emuModelGateway, startModelEmulator } from "../../model-emulator.js";
@@ -78,7 +79,7 @@ const duplicate = FULL_MEMORY_SEED.split("\n").find((line) =>
 function fullMemory(consolidate: boolean): ModelEmulatorStep[] {
   const first: ModelEmulatorStep = {
     expect(r) {
-      expect(prompt(r)).toContain("of 4096 bytes");
+      expect(prompt(r)).toContain(`of ${BOT_MEMORY_MAX_BYTES} bytes`);
     },
     response: {
       type: "tool",
@@ -87,9 +88,11 @@ function fullMemory(consolidate: boolean): ModelEmulatorStep[] {
       arguments: { content: "Office door code: 5829" },
     },
   };
+  // Koala fork, revisione coordinatore (21/11/2026): a full memory saves the fact and asks the
+  // agent to merge entries by itself, instead of refusing the save.
   const refused = (r: ModelEmulatorRequest) => {
     const result = JSON.parse(String(lastTool(r)?.content));
-    expect(result.error).toContain("Memory is full");
+    expect(result).toMatchObject({ ok: true, consolidate: expect.stringContaining("unisci") });
     expect(result.entries).toContain(duplicate);
   };
   if (!consolidate)
