@@ -1,0 +1,47 @@
+[
+  {
+    "key": "2026-11-21:tutte-le-chat",
+    "publishedAt": "2026-11-21T17:16:00+01:00",
+    "title": "«Tutte le chat» di un agente sta dentro lo schermo",
+    "summary": "L'elenco «Tutte le chat» nel menu di un agente ora è largo come il menu e non esce più dallo schermo del telefono.",
+    "text": "**Per le persone.** Nel menu di un agente, «Tutte le chat» apre l'elenco completo delle tue chat con lui. Prima, con un titolo lungo, l'elenco usciva a destra dello schermo e copriva il menu. Ora è largo come il menu, resta dentro lo schermo e un titolo lungo finisce con «…». Il numero di chat accanto all'agente conta le stesse chat dell'elenco, senza quelle dei team che l'agente guida.\n\n**Per gli agenti.** Non cambia nulla.",
+    "howTo": "Sul telefono tieni premuto un agente nella barra (sul computer: tasto destro) e tocca «Tutte le chat».",
+    "images": []
+  },
+  {
+    "key": "2026-11-21:computer-acceso-nel-turno",
+    "publishedAt": "2026-11-21T17:38:00+01:00",
+    "title": "Il computer dell'agente resta acceso per tutto il turno",
+    "summary": "Il computer di un agente non si spegne più a metà lavoro: si sospende 5 minuti dopo l'ultimo uso, a turno finito.",
+    "text": "**Per le persone.** Prima il computer di un agente poteva sospendersi 5 minuti esatti dopo l'accensione, anche a metà lavoro, e l'agente si fermava con un errore. Succedeva quando lavoravi in una chat privata con un agente creato da un collega. Ora il computer resta acceso finché l'agente lo usa, e si sospende da solo 5 minuti dopo l'ultimo uso.\n\n**Per gli agenti.** Ogni uso del computer (comandi, browser, file, schermo) fa ripartire i 5 minuti. Se durante un turno leggi che il computer non è acceso, non è più normale: chiama Johnny con `call_johnny` e riporta il testo dell'errore.",
+    "howTo": "Non devi fare nulla. Per provarlo, chiedi a un agente un lavoro lungo sul suo computer: «Scarica questi tre PDF e fammi un riassunto di ognuno».",
+    "images": []
+  },
+  {
+    "key": "2026-11-21:johnny-legge-le-chat",
+    "publishedAt": "2026-11-21T18:11:00+01:00",
+    "title": "Johnny può leggere le chat per trovare errori (sperimentale)",
+    "summary": "Funzione sperimentale, spenta di serie: dove un amministratore la accende, Johnny legge le chat dello spazio e cerca gli errori degli agenti.",
+    "text": "**Per le persone.** Johnny, l'assistenza tecnica, può leggere le chat dello spazio, anche quelle private, in sola lettura, per trovare gli errori degli agenti: turni falliti, strumenti rifiutati, richieste rimaste senza risposta. La accende o la spegne solo il titolare o un amministratore, in Impostazioni, «Funzioni sperimentali». Quando è accesa, ogni chat lo dice con una riga sopra la casella di scrittura, e ogni lettura resta nel registro di sicurezza. Ogni mattina alle 7 Johnny manda un rapporto all'assistenza tecnica. Per ora è accesa solo nello «Spazio di prova».\n\nIn più, una risposta di Johnny in una chat di gruppo, come «Tutto il team», non sveglia più tutti gli agenti del gruppo.\n\n**Per gli agenti.** Per la revisione Johnny non scrive nelle chat: per te non cambia nulla. Una risposta di Johnny in un gruppo la leggi al tuo prossimo turno; ti sveglia solo se il caso l'hai aperto tu con `call_johnny`.",
+    "howTo": "Un amministratore apre Impostazioni, «Funzioni sperimentali», e accende «Johnny legge le chat per trovare errori (sperimentale)». Per un controllo subito tocca «Fai controllare adesso a Johnny», oppure scrivi in una chat «@Johnny controlla le chat»: al massimo una volta ogni 15 minuti.",
+    "images": []
+  },
+  {
+    "key": "2026-11-21:progetti",
+    "publishedAt": "2026-11-21T18:09:00+01:00",
+    "title": "Progetti e koala dell'azienda",
+    "summary": "Le «Pratiche» diventano «Progetti», con stato, scadenza, persone, agenti e chat. In cima alla barra arriva il koala dell'azienda.",
+    "text": "**Per le persone.** Nella barra la sezione «Progetti» prende il posto di «Pratiche»: le pratiche di prima sono diventate progetti «in corso», con il loro cliente. Un progetto ha nome, stato (da fare, in corso, fatto), scadenza, persone, agenti e team, e raccoglie chat, file e una cartella di memoria. Lo vedono le persone assegnate, il titolare e gli amministratori. Una chat si porta in un progetto con «Sposta in un progetto» e resta di chi l'ha aperta. Un progetto eliminato resta 30 giorni in «Eliminati di recente».\n\nIn cima alla barra la pillola dello spazio mostra il koala dell'azienda, con gli occhiali da sole. Il colore lo sceglie il titolare o un amministratore in «Impostazioni dello spazio», «Colore del koala».\n\n**Per gli agenti.** Tre strumenti nuovi, solo quando la persona lo chiede: `create_project`, `update_project` e `move_chat_to_project`. In una chat di progetto conosci già nome, stato, scadenza, cliente e cartella di memoria del progetto.",
+    "howTo": "Nella barra apri «Progetti» e tocca «Nuovo progetto». Oppure scrivi a un agente: «Crea il progetto Sito web con scadenza 15 dicembre e sposta lì questa chat».",
+    "images": []
+  },
+  {
+    "key": "2026-11-21:nome-ruolo",
+    "publishedAt": "2026-11-21T18:50:00+01:00",
+    "title": "Nome e ruolo degli agenti, e le chat nella barra",
+    "summary": "Ogni agente ha un nome di persona e un ruolo scritto in grigio. Il numero di chat accanto a un agente apre l'elenco delle tue chat con lui.",
+    "text": "**Per le persone.** Ogni agente ha un nome, per esempio «Mario», e un ruolo, per esempio «Coordinatore», in grigio accanto al nome: nella barra, in cima alla chat, nel menu «@» e sopra i messaggi quando in una chat ci sono più agenti. Quando crei un agente scegli il ruolo e Koala propone un nome italiano libero; «Proponi un altro nome» ne dà un altro. Il ruolo si cambia dalla scheda dell'agente.\n\nNella barra, il numero di chat accanto a un agente o a un team ora è un tasto: apre sotto la riga le tue chat, e in fondo «Nuova chat con» seguito dal nome. Su ogni chat, con il tocco lungo o il tasto «…», trovi «Fissa in alto», «Rinomina», «Condividi», «Sposta», «Sposta in un progetto», «Esporta», «Archivia» ed «Elimina». Una chat eliminata resta 30 giorni in «Eliminati di recente».\n\n**Per gli agenti.** Conosci il tuo nome e il tuo ruolo. Non presentarti mai come una persona: nelle email firmi con il tuo nome seguito da «assistente AI di» e dal nome dell'azienda. `spawn_bot` accetta il ruolo dell'agente nuovo.",
+    "howTo": "Nella barra tocca «3 chat» accanto a un agente per vedere le tue chat con lui. Per cambiare il ruolo apri la scheda dell'agente, alla riga «Ruolo».",
+    "images": []
+  }
+]

@@ -31,6 +31,7 @@ import { koalaJohnnyContract } from "../koala-johnny.js";
 import { koalaJohnnyReviewContract } from "../koala-johnny-review.js";
 import { koalaMemoryKeeperContract } from "../koala-memory-keeper.js";
 import { memoryReceiptsContract } from "../koala-memory-receipts.js";
+import { koalaNewsContract } from "../koala-news.js";
 import { personCallsContract } from "../koala-person-calls.js";
 import { practiceChatContract } from "../koala-practice-chat.js";
 import {
@@ -71,6 +72,8 @@ export const appContract = {
   memorySheets: memorySheetsContract,
   memoryKeeper: koalaMemoryKeeperContract,
   koalaWebReading: koalaWebReadingContract,
+  // Koala fork, bacheca «Novità» (21/11/2026).
+  koalaNews: koalaNewsContract,
   memoryReceipts: memoryReceiptsContract,
   practices: practicesContract,
   practiceSources: practiceSourcesContract,

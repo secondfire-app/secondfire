@@ -300,6 +300,10 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "koala_johnny_review_settings",
   "koala_johnny_reviews",
   "koala_johnny_review_checks",
+  // Koala fork, bacheca «Novità» (21/11/2026): one board for the installation, own read marks.
+  "koala_news",
+  "koala_news_reads",
+  "koala_news_people",
 ]);
 
 /**

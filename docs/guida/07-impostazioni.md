@@ -1,0 +1,35 @@
+---
+id: impostazioni
+titolo: Impostazioni
+pubblico: persone
+riassunto: Dove si trovano le impostazioni e che cosa c'è in ogni sezione.
+stato: pronto
+aggiornato: 2026-11-21
+---
+
+Le impostazioni si aprono dal menu dell'account, in fondo alla barra (sul telefono in alto a sinistra), voce «Impostazioni».
+
+## Le sezioni
+
+- **Generali:** il tuo nome, la lingua dell'app e il fuso orario. La lingua vale per te: gli agenti ti rispondono nella tua lingua.
+- **Organizzazione** e **Spazio:** il nome dell'azienda e dello spazio, le persone, i ruoli e chi può usare ogni agente. Le cambiano il titolare e gli amministratori.
+- **Modelli:** i modelli che gli agenti possono usare.
+- **Memoria:** la memoria comune dello spazio e come la usano gli agenti.
+- **Voce:** la dettatura e la lettura ad alta voce.
+- **Conferme:** le regole «sempre» e l'interruttore «Consenti sempre la lettura dei siti web» (capitolo «Conferme e Approvazioni»).
+- **Cassaforte:** password e chiavi che gli agenti possono usare senza vederle scritte in chat.
+- **Utilizzo:** quanto lavorano gli agenti, giorno per giorno.
+- **Computer:** i computer degli agenti e il computer di squadra.
+- **Funzioni sperimentali:** prove di funzioni nuove, spente di serie.
+- **Aggiornamenti:** la versione di Koala installata.
+
+## Aspetto
+
+In «Generali», la riga «Aspetto» sceglie chiaro, scuro o come il telefono. Il koala di ogni agente si cambia dalla sua scheda, toccando la figura: ogni agente ha la sua, che vedi nella barra e nella chat.
+
+## Competenze e Collegamenti
+
+Sempre dal menu dell'account:
+
+- **Competenze:** le ricette di lavoro degli agenti (capitolo «Agenti»).
+- **Collegamenti:** le app esterne collegate, come la posta o il calendario. Un agente usa un collegamento con i permessi della persona che gli scrive.

@@ -5,6 +5,7 @@ import {
   KoalaJohnnyReviewRequestSchema,
   koalaJohnnyReviewerContract,
 } from "./koala-johnny-review.js";
+import { koalaJohnnyNewsContract } from "./koala-news.js";
 
 /**
  * Koala fork, Johnny (20/11/2026): the support agent of a company. Johnny reads, never writes:
@@ -109,4 +110,6 @@ export const koalaJohnnyContract = {
   // Koala fork, Johnny revisore (21/11/2026): Johnny's account reads the chats of a space whose
   // switch is on, in read only (daily report and full read on request).
   ...koalaJohnnyReviewerContract,
+  /** Koala fork, bacheca «Novità» (21/11/2026): Johnny writes an entry of the board. */
+  ...koalaJohnnyNewsContract,
 };

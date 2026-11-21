@@ -4,6 +4,7 @@ import {
   FLEET_WRITE_TOOL_NAMES,
   isKoalaJohnnyTool,
   KOALA_JOHNNY_READ_TOOL_NAMES,
+  KOALA_NEWS_READ_TOOL,
 } from "@rakazo/contracts";
 import { BACKGROUND_HELPER_TRIGGER, isBackgroundRunTrigger, isOwnerStartedRun } from "@rakazo/core";
 import { selectCloudAgentTools } from "../../cloud-agents/cloud-agent-tools-select.js";
@@ -23,6 +24,8 @@ import { USER_COMPUTER_SCREEN_TOOLS } from "./run-tools-user-computer.js";
 export const READ_ONLY_AGENT_TOOLS = new Set([
   // Koala fork: Johnny's diagnosis reads record no effect; they cannot change anything.
   ...KOALA_JOHNNY_READ_TOOL_NAMES,
+  // Koala fork, bacheca «Novità» (21/11/2026): reads the board, changes nothing.
+  KOALA_NEWS_READ_TOOL,
   "computer_observe",
   "list_files",
   "list_fleet",

@@ -255,6 +255,30 @@ describe.skipIf(!enabled)("Johnny reads the chats to find errors (PostgreSQL)", 
     expect(row?.old).toBe(false);
   });
 
+  // 21/11/2026, prova dal vivo: with the contents encrypted the report showed «rkz1:…» as title.
+  it("names a private chat by its readable title, or says it has none", async () => {
+    const { threadId } = await privateChatWithFailedTurn();
+    await call(owner, "koalaJohnnyReview/set", { enabled: true });
+    const label = async () =>
+      (
+        (await call(johnny, "koalaJohnny/readChat", { chatId: threadId, last: 1 })).body as {
+          chat: { label: string };
+        }
+      ).chat.label;
+    expect(await label()).toMatch(/^chat privata senza titolo di .+ con .+$/);
+    await createKoalaChatsService(prisma).rename(owner, {
+      threadId,
+      title: "Fatture inventate di novembre",
+    });
+    const [stored] = await system.$queryRaw<Array<{ title: string }>>`
+      SELECT title FROM koala_chats WHERE "threadId" = ${threadId}`;
+    // With CONTENT_ENCRYPTION=on the column holds the envelope, never the words.
+    if (process.env.CONTENT_ENCRYPTION === "on") expect(stored?.title).toMatch(/^rkz1:/);
+    const named = await label();
+    expect(named).toMatch(/^chat privata «Fatture inventate di novembre» di .+ con .+$/);
+    expect(named).not.toContain("rkz1:");
+  });
+
   it("with the switch on, Johnny reads a private chat of his space, and the read is logged", async () => {
     const { threadId, runId } = await privateChatWithFailedTurn();
     await call(owner, "koalaJohnnyReview/set", { enabled: true });

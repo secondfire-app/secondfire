@@ -59,7 +59,7 @@ export function KoalaProjectsSection({ nav }: { nav: KoalaProjectsNav }) {
     );
   return (
     <section data-koala-projects="" aria-label={t`Projects`} className="mb-2 flex flex-col">
-      <div className="flex items-center justify-between px-2.5 pt-3 pb-0.5">
+      <div className="flex items-center justify-between pt-3 pb-0.5">
         <h2 className="px-2.5 py-1 font-medium text-label text-muted-foreground">
           <Trans>Projects</Trans>
         </h2>
@@ -84,7 +84,7 @@ export function KoalaProjectsSection({ nav }: { nav: KoalaProjectsNav }) {
       <button
         type="button"
         onClick={nav.openArchive}
-        className="mx-2.5 mt-1 flex min-h-11 items-center gap-2 rounded-lg px-3 text-left text-body-sm text-muted-foreground hover:bg-sidebar-accent"
+        className="mt-1 flex min-h-11 items-center gap-2 rounded-lg px-3 text-left text-body-sm text-muted-foreground hover:bg-sidebar-accent"
       >
         <Trans>Archived and recently deleted</Trans>
         <ChevronRight size={14} aria-hidden="true" className="ms-auto" />
@@ -147,7 +147,7 @@ function KoalaProjectRow({ project, nav }: { project: KoalaProjectDto; nav: Koal
             {line}
           </span>
         }
-        className="mx-2.5 rounded-xl bg-sidebar hover:bg-sidebar-accent"
+        className="rounded-xl [@media(hover:hover)]:hover:bg-sidebar-accent"
       >
         <div className="flex min-h-16 items-center gap-3 px-1.5 py-2">
           <button

@@ -61,6 +61,8 @@ type Props = {
   activeOrganizationId?: string | null;
   onSwitchOrganization?: (organization: Organization) => void;
   onCreateOrganization?: () => void;
+  /** Koala fork, bacheca «Novità»: the dot over the account key when news waits unread. */
+  accountDot?: ReactNode;
 };
 
 export function SidebarFooter({
@@ -89,6 +91,7 @@ export function SidebarFooter({
   activeOrganizationId,
   onSwitchOrganization,
   onCreateOrganization,
+  accountDot,
 }: Props) {
   const { t } = useLingui();
   const update = useSidebarUpdate();
@@ -108,13 +111,14 @@ export function SidebarFooter({
           data-testid="user-menu-trigger"
           data-koala-menu-key="account"
           aria-label={t`Account menu for ${name}`}
-          className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-secondary text-body font-semibold text-secondary-foreground outline-none hover:ring-2 hover:ring-foreground/15 focus-visible:ring-2 focus-visible:ring-ring"
+          className="relative grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-body font-semibold text-secondary-foreground outline-none hover:ring-2 hover:ring-foreground/15 focus-visible:ring-2 focus-visible:ring-ring"
         >
+          {/* Koala fork, bacheca «Novità»: the image is round itself, so a dot can sit outside. */}
           {image && failedImage !== image ? (
             <img
               src={image}
               alt=""
-              className="size-full object-cover"
+              className="size-full rounded-full object-cover"
               onError={() => setFailedImage(image)}
             />
           ) : initials ? (
@@ -122,6 +126,7 @@ export function SidebarFooter({
           ) : (
             <UserRound size={18} aria-hidden="true" />
           )}
+          {accountDot}
         </PopoverTrigger>
         {open ? (
           <PopoverContent

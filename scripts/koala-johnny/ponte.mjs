@@ -15,6 +15,7 @@ import { execFile } from "node:child_process";
 import { chmodSync, existsSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { chunksOrIdle } from "./flusso.mjs";
 import { createReviewer } from "./revisione.mjs";
 
 // biome-ignore lint/suspicious/noUndeclaredEnvVars: launchd sets it for this script alone.
@@ -164,7 +165,10 @@ async function* events(body) {
   }
 }
 
-async function listen(signal) {
+async function listen(stop) {
+  // Un collegamento alla volta: si chiude da solo se il server tace (flusso.mjs).
+  const connection = new AbortController();
+  const signal = AbortSignal.any([stop, connection.signal]);
   const response = await fetch(`${ORIGIN}/rpc/koalaJohnny/subscribe`, {
     method: "POST",
     headers: {
@@ -180,7 +184,8 @@ async function listen(signal) {
   if (!response.ok || !response.body)
     throw new Error(`collegamento rifiutato: HTTP ${response.status}`);
   log("collegato in diretta");
-  for await (const message of events(response.body)) {
+  const chunks = chunksOrIdle(response.body, undefined, () => connection.abort());
+  for await (const message of events(chunks)) {
     if (message.event === "done") return;
     if (message.event === "error")
       throw new Error(`errore dal server: ${clean(message.data, 200)}`);
