@@ -269,6 +269,66 @@ it("wires actual space members into the composer hook, excluding self and disamb
   ]);
 });
 
+// Koala fork, collaudo 21/11/2026 (point 1): with Johnny on, «@» lists him before the owner.
+it.each([
+  [true, ["johnny", "owner"]],
+  [false, ["owner", "johnny"]],
+])("puts Johnny first among the people of «@» only while he is on (%s)", async (on, order) => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const members = vi.fn(async () => ({
+    members: [
+      { userId: "self", name: "Me", email: "me@koala.test", image: null },
+      { userId: "owner", name: "Matteo", email: "owner@koala.test", image: null },
+      { userId: "johnny", name: "Johnny", email: "johnny@koala.test", image: null },
+    ],
+  }));
+  let latest: ReturnType<typeof usePersonComposerMentions>;
+  function Probe() {
+    latest = usePersonComposerMentions({
+      userId: "self",
+      spaceId: "space",
+      johnnyFirst: on,
+      rpc: {
+        spaces: { members: { list: members } },
+        routines: { listForMentions: async () => [], list: async () => [] },
+        connections: { catalog: async () => [], list: async () => [] },
+      },
+      queries: {
+        routines: {
+          list: { queryOptions: () => ({ queryKey: ["routines"], queryFn: async () => [] }) },
+        },
+        connections: { catalog: { queryKey: () => ["connections"] }, key: () => ["connections"] },
+      },
+      bots: [{ id: "bot", name: "Ada" }],
+      groups: [],
+      inGroup: false,
+      integrationsOpen: false,
+      initialBotsLoaded: true,
+    } as never);
+    return null;
+  }
+  const root = createRoot(document.createElement("div"));
+  roots.push(root);
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Probe />
+      </QueryClientProvider>,
+    ),
+  );
+  await act(async () => {
+    await latest!.onMentionOpen();
+  });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+  expect(
+    latest!.composerMentionTargets
+      .filter((target) => target.kind === "user")
+      .map((target) => target.id),
+  ).toEqual(order);
+});
+
 it("keeps ten original results and puts people first in the real composer picker", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const { useComposerTriggers } = await import("./composer/use-composer-triggers");

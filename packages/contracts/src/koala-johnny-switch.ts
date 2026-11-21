@@ -26,3 +26,14 @@ export const KOALA_JOHNNY_BUILTIN_TOOL_NAMES: readonly string[] = [
 export function koalaJohnnyDisabledTools(enabled: boolean): readonly string[] {
   return enabled ? [] : KOALA_JOHNNY_BUILTIN_TOOL_NAMES;
 }
+
+/**
+ * Koala fork, collaudo 21/11/2026: the name that calls Johnny. «@Johnny» written in any chat opens
+ * his case (apps/api/src/koala-johnny-call.ts reads the same word), so the people of the «@» menu
+ * put him first while the installation has him on.
+ */
+export const KOALA_JOHNNY_NAME = "Johnny";
+
+export function isKoalaJohnnyName(name: string): boolean {
+  return name.trim().toLocaleLowerCase("it") === KOALA_JOHNNY_NAME.toLocaleLowerCase("it");
+}

@@ -66,6 +66,9 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     ...(deps.env.installationDisabledBuiltinTools?.length
       ? { installationDisabledBuiltinTools: deps.env.installationDisabledBuiltinTools }
       : {}),
+    // Koala fork, collaudo 21/11/2026: the screens hide «Call Johnny» and keep Johnny off the top
+    // of «@» unless the installation turned him on.
+    ...(deps.env.koalaJohnnyEnabled === true ? { koalaJohnnyEnabled: true } : {}),
     labs,
     labsAvailable: LAB_FEATURES.filter((feature) => !deploymentLabs.includes(feature)),
     ticketBoardEnabled: labs.includes("board"),

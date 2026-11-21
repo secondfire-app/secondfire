@@ -909,6 +909,7 @@ function BotManagementSettings({
                     installationDisabledBuiltinTools={
                       meQuery.data?.installationDisabledBuiltinTools
                     }
+                    johnnyEnabled={meQuery.data?.koalaJohnnyEnabled === true}
                     onDisable={disableBuiltinTool}
                     onEnable={(toolName) => {
                       const next = disabledBuiltinTools.filter((entry) => entry !== toolName);

@@ -3,12 +3,15 @@ import type { ComposerMention } from "@rakazo/core";
 import { withPersonMentionOptions } from "@rakazo/core";
 import { useMemo } from "react";
 import { useComposerMentions } from "./composer/use-composer-mentions";
+import { koalaJohnnyFirst } from "./koala-johnny-mention";
 import { useComposerPeople } from "./koala-person-calls";
 
 export function usePersonComposerMentions(
   props: Parameters<typeof useComposerMentions>[0] & {
     userId?: string;
     spaceId?: string | null;
+    /** Koala fork, collaudo 21/11/2026: the installation turned Johnny on; he leads the people. */
+    johnnyFirst?: boolean;
   },
 ) {
   const { t } = useLingui();
@@ -17,7 +20,10 @@ export function usePersonComposerMentions(
   const composerMentionTargets = useMemo(
     () =>
       personMentionSubtitles(
-        withPersonMentionOptions(original.composerMentionTargets, people, props.userId),
+        koalaJohnnyFirst(
+          withPersonMentionOptions(original.composerMentionTargets, people, props.userId),
+          props.johnnyFirst === true,
+        ),
         t({ id: "koala.person", message: "Person" }),
         {
           bot: t`Agent`,
@@ -27,7 +33,7 @@ export function usePersonComposerMentions(
           needsAuth: t`Needs sign-in`,
         },
       ),
-    [original.composerMentionTargets, people, props.userId, t],
+    [original.composerMentionTargets, people, props.userId, props.johnnyFirst, t],
   );
   return { ...original, composerMentionTargets, onMentionOpen: loadPeople };
 }

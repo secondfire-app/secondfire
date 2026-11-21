@@ -567,3 +567,25 @@ it("shows installation-disabled tools as locked without saving them on the bot",
     expect.objectContaining({ disabledBuiltinTools: ["remember", "web_search"] }),
   );
 });
+
+// Koala fork, collaudo 21/11/2026 (point 8): with Johnny off the installation never offers his
+// call, so the tools menu does not list it either; with him on it is a tool like the others.
+it.each([
+  [undefined, false],
+  [true, true],
+])(
+  "lists «Call Johnny» among the tools to disable only while Johnny is on (%s)",
+  async (on, listed) => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    vi.mocked(rpc.me).mockResolvedValue({
+      installationDisabledBuiltinTools: ["remember"],
+      ...(on ? { koalaJohnnyEnabled: on } : {}),
+    } as never);
+    const onSave = vi.fn<(patch: SavePatch) => Promise<void>>(async () => undefined);
+    await renderSettings(onSave);
+    const picker = container.querySelector<HTMLElement>('[id$="-disabled-tools"]')!;
+    const offered = (await toolOptions(picker)).map((option) => option.textContent);
+    expect(offered).toContain("Web search");
+    expect(offered.includes("Call Johnny")).toBe(listed);
+  },
+);

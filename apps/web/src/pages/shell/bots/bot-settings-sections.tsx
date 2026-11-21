@@ -5,6 +5,7 @@ import {
   BOT_DESCRIPTION_MAX_LENGTH,
   BUILTIN_TOOL_NAMES,
   isKoalaJohnnyTool,
+  KOALA_JOHNNY_CALL_TOOL,
 } from "@rakazo/contracts";
 import type { ChatModelChoice } from "@rakazo/core";
 import { Button, OptionSelect, SectionHeading, Switch, Textarea, Toggle } from "@rakazo/ui-web";
@@ -222,19 +223,26 @@ export function ToolsGroup({
   ids,
   disabledBuiltinTools,
   installationDisabledBuiltinTools = [],
+  johnnyEnabled = false,
   onDisable,
   onEnable,
 }: {
   ids: string;
   disabledBuiltinTools: string[];
   installationDisabledBuiltinTools?: string[];
+  /** Koala fork, collaudo 21/11/2026: the installation turned Johnny on (`me.koalaJohnnyEnabled`). */
+  johnnyEnabled?: boolean;
   onDisable: (name: string) => void;
   onEnable: (name: string) => void;
 }) {
   const { t } = useLingui();
+  // Koala fork: Johnny's own tools are never offered to another agent, and while he is off no
+  // agent is offered his call either, so «Call Johnny» is neither listed nor shown as disabled.
+  const offered = (name: string) =>
+    !isKoalaJohnnyTool(name) && (johnnyEnabled || name !== KOALA_JOHNNY_CALL_TOOL);
   const disabledTools = [
     ...new Set([...disabledBuiltinTools, ...installationDisabledBuiltinTools]),
-  ];
+  ].filter(offered);
   return (
     <PanelSection label={t`Tools`}>
       <section data-testid="bot-settings-tools">
@@ -249,9 +257,8 @@ export function ToolsGroup({
               }}
               options={[
                 { value: "", label: t`Disable a tool` },
-                // Koala fork: Johnny's tools are never offered to another agent.
                 ...BUILTIN_TOOL_NAMES.filter(
-                  (name) => !disabledTools.includes(name) && !isKoalaJohnnyTool(name),
+                  (name) => !disabledTools.includes(name) && offered(name),
                 ).map((name) => ({ value: name, label: humanizeTool(name) })),
               ]}
             />

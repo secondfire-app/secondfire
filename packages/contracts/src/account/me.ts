@@ -13,6 +13,11 @@ import { AvatarStyleSchema } from "./preferences.js";
 
 export const MeSchema = z.object({
   installationDisabledBuiltinTools: DisabledBuiltinToolsSchema.optional(),
+  /**
+   * Koala fork, collaudo 21/11/2026: the installation turned Johnny on (KOALA_JOHNNY_ENABLED).
+   * Absent while he is off: no «Call Johnny» among an agent's tools, Johnny not first in «@».
+   */
+  koalaJohnnyEnabled: z.boolean().optional(),
   memorySheetsEnabled: z.boolean().optional(),
   meetingsEnabled: z.boolean().optional(),
   maxUploadSizeBytes: z.number().int().positive().optional(),

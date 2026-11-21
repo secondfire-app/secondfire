@@ -796,6 +796,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     groupId,
     integrationsOpen: overlay?.kind === "integrations",
     initialBotsLoaded,
+    johnnyFirst: bootstrapMe?.koalaJohnnyEnabled === true,
   });
   const { composerMentionTargets, footerLogos, setFooterLogos } = composerMentions;
   // Not while the shell is leaving: a roster with nothing anywhere is on its way to onboarding,
