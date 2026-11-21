@@ -66,7 +66,11 @@ export async function koalaPracticeCall<T>(work: () => Promise<T>): Promise<T> {
     if (!(error instanceof KoalaPracticeError)) throw error;
     if (error.code === "BAD_REQUEST")
       throw new ORPCError("BAD_REQUEST", { message: error.message });
-    if (error.code === "FORBIDDEN") throw new ORPCError("FORBIDDEN", { message: error.message });
+    // «Non permesso» only to who sees the project and may not manage it. A write the database
+    // refused says no more than a missing row: an identifier of another space answers like one
+    // that never existed (koala-other-space.postgres.test.ts).
+    if (error.code === "FORBIDDEN" && !error.refusedWrite)
+      throw new ORPCError("FORBIDDEN", { message: error.message });
     throw new ORPCError("NOT_FOUND", { message: "Progetto non trovato" });
   }
 }

@@ -31,7 +31,7 @@ export type KoalaDerivationView = {
 function refused(error: unknown): never {
   const message = error instanceof Error ? error.message : String(error);
   if (/row-level security|koala memory|koala practice|23514|42501/i.test(message))
-    throw new KoalaPracticeError("FORBIDDEN", "Non permesso");
+    throw new KoalaPracticeError("FORBIDDEN", "Non permesso", true);
   throw error;
 }
 

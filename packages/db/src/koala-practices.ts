@@ -39,6 +39,12 @@ export class KoalaPracticeError extends Error {
   constructor(
     readonly code: "NOT_FOUND" | "FORBIDDEN" | "BAD_REQUEST",
     message: string,
+    /**
+     * The database refused the write (row security, a check, a trigger): the row may be missing
+     * or out of the person's reach, and the API answers it like a missing one (sicurezza fra
+     * spazi, 21/11/2026). A refusal to who sees the project and may not manage it leaves it false.
+     */
+    readonly refusedWrite = false,
   ) {
     super(message);
   }
@@ -105,7 +111,7 @@ function refused(error: unknown): never {
   const code = (error as { code?: string; meta?: { code?: string } })?.meta?.code ?? "";
   const message = error instanceof Error ? error.message : String(error);
   if (/row-level security|42501|23514|koala practice/i.test(`${code} ${message}`))
-    throw new KoalaPracticeError("FORBIDDEN", "Non permesso");
+    throw new KoalaPracticeError("FORBIDDEN", "Non permesso", true);
   throw error;
 }
 

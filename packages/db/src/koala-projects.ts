@@ -68,7 +68,7 @@ function refused(error: unknown): never {
   if (/already in another project/i.test(message))
     throw new KoalaPracticeError("BAD_REQUEST", "La chat è già in un altro progetto");
   if (/row-level security|42501|23514|koala (practice|project)/i.test(`${code} ${message}`))
-    throw new KoalaPracticeError("FORBIDDEN", "Non permesso");
+    throw new KoalaPracticeError("FORBIDDEN", "Non permesso", true);
   throw error;
 }
 const guard = async <T>(work: () => Promise<T>) => {

@@ -64,7 +64,7 @@ const EFFECT_OUTCOMES: Record<string, string> = {
 function refused(error: unknown): never {
   const message = error instanceof Error ? error.message : String(error);
   if (/row-level security|koala memory|koala practice|23514|42501/i.test(message))
-    throw new KoalaPracticeError("FORBIDDEN", "Non permesso");
+    throw new KoalaPracticeError("FORBIDDEN", "Non permesso", true);
   if (/unique constraint|23505/i.test(message))
     throw new KoalaPracticeError("BAD_REQUEST", "Episodio già registrato");
   throw error;
