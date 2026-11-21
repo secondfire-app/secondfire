@@ -7,7 +7,7 @@ import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { KoalaChatCount, KoalaCompanyCapsule, koalaCloseListOnOpenRow } from "./koala-menu";
+import { KoalaChatCount, koalaCloseListOnOpenRow } from "./koala-menu";
 
 const context = vi.hoisted(() => ({
   state: null as unknown,
@@ -115,33 +115,6 @@ describe("«2 chat» on a row", () => {
     context.state = { list: { data: { chats: [older, newer, ...teamChats] } } };
     await act(async () => root.render(<KoalaChatCount botId="legal" />));
     expect(host.querySelector("[data-koala-chat-count]")?.textContent).toBe("2 chats");
-  });
-});
-
-describe("the capsule at the top of the list", () => {
-  it("names the company and opens the account menu from its own key", async () => {
-    context.organizations = [{ id: "o1", name: "Officine Rossi" }];
-    const account = document.createElement("button");
-    account.setAttribute("data-koala-menu-key", "account");
-    const opened = vi.fn();
-    account.addEventListener("click", opened);
-    document.body.append(account);
-    await act(async () => root.render(<KoalaCompanyCapsule />));
-    const capsule = host.querySelector<HTMLButtonElement>("[data-koala-company]")!;
-    expect(capsule.textContent).toBe("Officine Rossi");
-    expect(capsule.getAttribute("aria-label")).toBe("Account and settings of Officine Rossi");
-    await act(async () => capsule.click());
-    expect(opened).toHaveBeenCalledOnce();
-    account.remove();
-  });
-  it("shows «Agents» for a company still called by the original's default name", async () => {
-    context.organizations = [{ id: "o1", name: "Personal" }];
-    await act(async () => root.render(<KoalaCompanyCapsule />));
-    expect(host.querySelector("[data-koala-name]")?.textContent).toBe("Agents");
-  });
-  it("falls back to the product's name before the company is known", async () => {
-    await act(async () => root.render(<KoalaCompanyCapsule />));
-    expect(host.querySelector("[data-koala-name]")?.textContent).toBe("Koala Manager");
   });
 });
 
