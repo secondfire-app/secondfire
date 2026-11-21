@@ -13,8 +13,8 @@ import {
 } from "@rakazo/db";
 import { redactConnectorPayload } from "../../integrations/connector-safety.js";
 import { koalaJohnnyTaughtContent } from "../../koala-johnny-teaching.js";
+import { koalaMemoryEdit } from "../../koala-memory-room.js";
 import { koalaUseSemanticReadAllowed } from "../../koala-use-semantic.js";
-import { editMemory } from "../../memory/memory-tools.js";
 import { MAX_RECALLED_MEMORIES } from "../../runtime/context/history-compaction.prompt.js";
 import { sharedMemorySaveError } from "../../tools/builtin.tool-definition.js";
 import type { RunContext } from "../assembly/run-context.js";
@@ -140,6 +140,37 @@ async function koalaRaiseHistoryLevel(
   await koalaRaiseRunLevel(ctx.deps.prisma, ctx.run, { artifactIds, threadIds });
 }
 
+/** Koala fork, revisione coordinatore: the oldest entries go on at the end of the archive. */
+async function koalaArchiveMemory(
+  ctx: RunContext,
+  scope: "bot" | "user",
+  path: string,
+  added: string,
+) {
+  const where = { scope, ...(scope === "bot" ? { botId: ctx.bot.id } : {}), path };
+  for (let attempt = 1; ; attempt += 1) {
+    const archive = (await ctx.deps.memory.read(where, ctx.context)).documents[0];
+    const before = archive?.content ?? "# Memoria precedente\n";
+    // A retried save after a revision conflict archives the same lines only once.
+    if (before.endsWith(added)) return;
+    try {
+      await ctx.deps.memory.commit(
+        {
+          ...where,
+          content: `${before}${before.endsWith("\n") ? "" : "\n"}${added}`,
+          expectedRevision: archive?.revision ?? 0,
+          sourceRunId: ctx.runId,
+          sourceThreadId: ctx.thread.id,
+        },
+        ctx.context,
+      );
+      return;
+    } catch (error) {
+      if (!(error instanceof MemoryRevisionConflictError) || attempt >= 3) throw error;
+    }
+  }
+}
+
 /** Memory documents, semantic memory and thread history. */
 export const memoryTools: ToolHandlers = {
   async remember(ctx, call) {
@@ -159,7 +190,8 @@ export const memoryTools: ToolHandlers = {
       );
       const existing = snapshot.documents[0];
       if (args.read_only === true) return call.finish(existing ?? { error: "Resource not found" });
-      const edit = editMemory(
+      // Koala fork, revisione coordinatore (21/11/2026): a full memory never refuses the save.
+      const edit = koalaMemoryEdit(
         existing?.content ?? "",
         // Koala fork, Johnny: a memory saved in a turn of Johnny says who taught it, and when.
         await koalaJohnnyTaughtContent(ctx, "remember", String(args.content ?? "")),
@@ -168,7 +200,12 @@ export const memoryTools: ToolHandlers = {
       if ("error" in edit) return call.finish(edit);
       const { content } = edit;
       if (content === (existing?.content ?? "")) return call.finish({ ok: true });
+      const done = edit.consolidate
+        ? { ok: true, consolidate: edit.consolidate, entries: edit.entries }
+        : { ok: true };
       try {
+        if (edit.archive?.added)
+          await koalaArchiveMemory(ctx, scope, edit.archive.path, edit.archive.added);
         await deps.memory.commit(
           {
             scope,
@@ -181,7 +218,7 @@ export const memoryTools: ToolHandlers = {
           },
           context,
         );
-        return call.finish({ ok: true });
+        return call.finish(edit.archive?.added ? { ...done, archived: edit.archive.path } : done);
       } catch (error) {
         if (!(error instanceof MemoryRevisionConflictError) || attempt >= 3) throw error;
       }
