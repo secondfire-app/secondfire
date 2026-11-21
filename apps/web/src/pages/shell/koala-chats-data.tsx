@@ -119,6 +119,15 @@ export function useKoalaChats(input: {
       input.onSelect(botId, chat.threadId);
     },
     select: (chat: KoalaChatSummary) => input.onSelect(chat.botId, chat.threadId),
+    /** Koala fork, team: a new chat with a team, opened on its leader. */
+    createTeamChat: async (teamId: string) => {
+      const chat = await rpc.koalaChats.createTeamChat({
+        teamId,
+        clientNonce: crypto.randomUUID(),
+      });
+      await refresh();
+      input.onSelect(chat.botId, chat.threadId);
+    },
   };
 }
 export type KoalaChatsState = ReturnType<typeof useKoalaChats>;

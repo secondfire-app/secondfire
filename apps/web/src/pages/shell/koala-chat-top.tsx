@@ -47,8 +47,16 @@ import { formatRosterTime } from "./sidebar/sidebar-roster";
  * supervisor. A chat read in supervision is never «shared with me»: opening it records a
  * supervisor's reading, so it stands in a group of its own that says whose it is.
  */
-export function koalaAgentChats(chats: KoalaChatSummary[] | undefined, botId: string) {
-  const all = chats?.filter((chat) => chat.botId === botId) ?? [];
+export function koalaAgentChats(
+  chats: KoalaChatSummary[] | undefined,
+  botId: string,
+  /** Koala fork, team: a team's chats instead; an agent's own list leaves them out. */
+  teamId?: string,
+) {
+  const all =
+    chats?.filter((chat) =>
+      teamId ? chat.team?.id === teamId : chat.botId === botId && !chat.team,
+    ) ?? [];
   const others = all.filter((chat) => chat.kind === "personal" && !chat.owned);
   return {
     own: [
@@ -187,8 +195,10 @@ export function KoalaChatNameMenu({
   const [open, setOpen] = useState(false);
   const agent = bot ? state?.list.data?.agents.find((entry) => entry.id === bot.id) : undefined;
   if (inGroup || !bot || !state || state.removed || !agent) return children;
-  const { own, shared, supervised } = koalaAgentChats(state.list.data?.chats, bot.id);
-  const agentName = bot.name;
+  // Koala fork, team: in a team's chat the menu is the team's.
+  const team = state.chat?.team ?? null;
+  const { own, shared, supervised } = koalaAgentChats(state.list.data?.chats, bot.id, team?.id);
+  const agentName = team?.name ?? bot.name;
   const row = (chat: KoalaChatSummary) => (
     <KoalaChatMenuRow
       key={chat.threadId}
@@ -215,7 +225,11 @@ export function KoalaChatNameMenu({
               <DropdownMenuItem
                 data-koala-menu-action="new-chat"
                 disabled={mutation.busy}
-                onClick={() => void mutation.run(() => state.create(bot.id))}
+                onClick={() =>
+                  void mutation.run(() =>
+                    team ? state.createTeamChat(team.id) : state.create(bot.id),
+                  )
+                }
               >
                 <Plus aria-hidden="true" />
                 {t`New chat`}
@@ -302,7 +316,12 @@ export function KoalaChatEndKeys({
           data-testid="koala-new-chat"
           aria-label={t`New chat`}
           disabled={mutation.busy}
-          onClick={() => void mutation.run(() => state.create(botId))}
+          onClick={() =>
+            void mutation.run(() =>
+              // Koala fork, team: in a team's chat «Nuova chat» opens another chat with the team.
+              chat?.team ? state.createTeamChat(chat.team.id) : state.create(botId),
+            )
+          }
           className="app-no-drag"
         >
           <Plus aria-hidden="true" />

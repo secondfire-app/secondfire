@@ -79,7 +79,8 @@ describe("create_shared_chat", () => {
     expect(koalaSharedChatDefinition.description).toMatch(/^Create a chat shared with people/);
     expect(koalaSharedChatDefinition.description).toContain("Say who sees it");
     const about = (name: string) => fleetTools.find((tool) => tool.name === name)!.description;
-    expect(about("create_group")).toMatch(/^Create a team: a group chat/);
+    expect(about("create_group")).toMatch(/^Create a group chat/);
+    expect(about("create_group")).toContain("for a team of agents use create_team");
     expect(about("create_group")).toContain("create_shared_chat");
     expect(about("spawn_bot")).toContain("It shares nothing with people");
   });

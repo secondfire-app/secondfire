@@ -7828,6 +7828,16 @@ msgctxt "Koala tool name"
 msgid "Remove chat agent"
 msgstr "Togli agente dalla chat"
 
+#: apps/web/src/lib/koala-tool-labels.ts:
+msgctxt "Koala tool name"
+msgid "Create team"
+msgstr "Crea team"
+
+#: apps/web/src/lib/koala-tool-labels.ts:
+msgctxt "Koala tool name"
+msgid "Update team"
+msgstr "Modifica team"
+
 #: apps/web/src/pages/shell/koala-chats-agents.tsx:
 msgid "{agent} was not added: {who} can read this chat but cannot use {agent}."
 msgstr "{agent} non è stato aggiunto: {who} può leggere questa chat ma non può usare {agent}."
@@ -7859,6 +7869,30 @@ msgstr "Non c'è un altro agente che puoi usare."
 #: apps/web/src/pages/shell/koala-chats-agents.tsx:
 msgid "Everyone who can read this chat must be able to use the agent. The chat shows who added it."
 msgstr "Chi legge questa chat deve poter usare l'agente. La chat mostra chi l'ha aggiunto."
+
+#: apps/web/src/pages/shell/koala-teams.tsx:
+msgid "{mine} chats"
+msgstr "{mine} chat"
+
+#: apps/web/src/pages/shell/koala-teams.tsx:
+msgid "Its chats stay, as chats with its leader. Its agents are not touched."
+msgstr "Le sue chat restano, come chat con il suo capo. I suoi agenti non cambiano."
+
+#: apps/web/src/pages/shell/koala-teams.tsx:
+msgid "Agents in the team"
+msgstr "Agenti del team"
+
+#: apps/web/src/pages/shell/koala-teams.tsx:
+msgid "Leader"
+msgstr "Capo"
+
+#: apps/web/src/pages/shell/koala-teams.tsx:
+msgid "In a team's chat the leader always answers; the other agents answer when you name them, when you reply to them, or when the leader hands them the work."
+msgstr "Nella chat del team risponde sempre il capo; gli altri agenti rispondono se li nomini, se rispondi a un loro messaggio o se il capo passa loro il lavoro."
+
+#: apps/web/src/pages/shell/koala-chats-agents.tsx:
+msgid "This chat's team"
+msgstr "Team della chat"
 
 #: apps/web/src/lib/koala-tool-labels.ts:
 msgctxt "Koala tool name"

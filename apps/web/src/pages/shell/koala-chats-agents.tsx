@@ -62,6 +62,11 @@ export function useKoalaChatAgents(
       change(() => api.addAgent({ threadId, botId: agent.id }), agent.name),
     remove: (agent: { id: string; name: string }) =>
       change(() => api.removeAgent({ threadId, botId: agent.id }), agent.name),
+    // Koala fork, team: a whole team joins or leaves, with the same rules.
+    addTeam: (team: { id: string; name: string }) =>
+      change(() => api.addTeam({ threadId, teamId: team.id }), team.name),
+    removeTeam: (team: { id: string; name: string }) =>
+      change(() => api.removeTeam({ threadId, teamId: team.id }), team.name),
   };
 }
 
@@ -85,7 +90,9 @@ export function KoalaChatAgentsSection({
     <section data-koala-chat-agents className="space-y-3">
       <h3 className="text-body font-medium">
         <Trans>Agents</Trans>{" "}
-        <span className="ms-2 text-muted-foreground">{view.agents.length + 1}</span>
+        <span className="ms-2 text-muted-foreground">
+          {view.agents.length + view.teams.length + 1}
+        </span>
       </h3>
       <div className="flex items-center gap-3">
         <KoalaAccessAvatar name={agentName} />
@@ -105,6 +112,27 @@ export function KoalaChatAgentsSection({
               disabled={agents.busy}
               aria-label={t`Remove ${agent.name} from this chat`}
               onClick={() => void agents.remove(agent)}
+            >
+              <Trans>Remove</Trans>
+            </Button>
+          ) : null}
+        </div>
+      ))}
+      {view.teams.map((team) => (
+        <div key={team.id} data-koala-touch-rows className="flex items-center gap-3">
+          <KoalaAccessAvatar name={team.name} kind="team" />
+          <span className="min-w-0 flex-1 truncate">{team.name}</span>
+          {view.chat.team?.id === team.id ? (
+            <span className="text-body-sm text-muted-foreground">
+              <Trans>This chat's team</Trans>
+            </span>
+          ) : owned ? (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={agents.busy}
+              aria-label={t`Remove ${team.name} from this chat`}
+              onClick={() => void agents.removeTeam(team)}
             >
               <Trans>Remove</Trans>
             </Button>
@@ -157,6 +185,30 @@ export function KoalaChatAgentPicker({
         </Button>
       }
     >
+      {view.teamChoices.length ? (
+        <section className="space-y-1">
+          <h3 className="text-body-sm text-muted-foreground">
+            <Trans>Teams</Trans>
+          </h3>
+          {view.teamChoices.map((team) => (
+            <button
+              key={team.id}
+              type="button"
+              data-koala-touch
+              disabled={agents.busy}
+              className="flex min-h-12 w-full items-center gap-3 py-2 text-start"
+              onClick={() => void agents.addTeam(team).then((done) => done && onClose())}
+            >
+              <KoalaAccessAvatar name={team.name} kind="team" />
+              <span className="min-w-0 flex-1 truncate">{team.name}</span>
+              <Plus size={18} aria-hidden />
+            </button>
+          ))}
+          <h3 className="pt-2 text-body-sm text-muted-foreground">
+            <Trans>Agents</Trans>
+          </h3>
+        </section>
+      ) : null}
       {view.agentChoices.length ? (
         view.agentChoices.map((agent) => (
           <button
