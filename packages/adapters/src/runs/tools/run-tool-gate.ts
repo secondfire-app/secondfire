@@ -654,15 +654,17 @@ export async function gateToolCall(
     spend: spends,
   });
   // Koala fork, caso d991b41d (21/11/2026): three choices on every card, one for danger.
-  const koalaChoices = await koalaCardChoices(ctx, {
-    name,
-    connectorKind: viaConnector ? connectorKind : undefined,
-    asksEveryTime,
-    paying,
-    practiceEmail: koalaPracticeEmail,
-    scheduled: unattendedWatch || scheduleNamesNewSite || routineAddsEvents,
-    outsideByName: koalaAsksByName,
-  });
+  const koalaChoices = !needsApproval
+    ? { onceOnly: asksEveryTime }
+    : await koalaCardChoices(ctx, {
+        name,
+        connectorKind: viaConnector ? connectorKind : undefined,
+        asksEveryTime,
+        paying,
+        practiceEmail: koalaPracticeEmail,
+        scheduled: unattendedWatch || scheduleNamesNewSite || routineAddsEvents,
+        outsideByName: koalaAsksByName,
+      });
   const card = {
     reviewReason,
     summary: request.fleetSummary,

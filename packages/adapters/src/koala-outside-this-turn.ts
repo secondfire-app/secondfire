@@ -26,6 +26,7 @@ export async function koalaOutsideThisTurn(ctx: OutsideContext): Promise<boolean
     state.koalaOutsideThisTurn = true;
     return true;
   }
+  // The same check isRunTainted makes, shared through the turn's state.
   state.earlierAttempt ??= ctx.deps.prisma.attempt
     .count({ where: { runId: ctx.runId } })
     .then((count) => count > 1);
