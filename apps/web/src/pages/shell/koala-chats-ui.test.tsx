@@ -68,6 +68,8 @@ const view: KoalaChatSharing = {
   privacy: { policy: "nobody", readers: [] },
   agents: [],
   agentChoices: [],
+  teams: [],
+  teamChoices: [],
   access: {
     level: "full",
     reason: "owner",

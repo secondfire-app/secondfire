@@ -1,6 +1,11 @@
 import * as z from "zod";
 import { KOALA_ACCESS_DRAFT_TOOL_NAMES } from "../koala-access-email.js";
-import { KOALA_CHAT_AGENT_ADD_TOOL, KOALA_CHAT_AGENT_REMOVE_TOOL } from "../koala-chat-agents.js";
+import {
+  KOALA_CHAT_AGENT_ADD_TOOL,
+  KOALA_CHAT_AGENT_REMOVE_TOOL,
+  KOALA_TEAM_CREATE_TOOL,
+  KOALA_TEAM_UPDATE_TOOL,
+} from "../koala-chat-agents.js";
 import { KOALA_JOHNNY_CALL_TOOL, KOALA_JOHNNY_TOOL_NAMES } from "../koala-johnny.js";
 import { KOALA_SHARED_CHAT_TOOL } from "../koala-shared-chat.js";
 import { KOALA_USE_TOOL_NAMES } from "../koala-use-tools.js";
@@ -33,6 +38,8 @@ export const BUILTIN_TOOL_NAMES = [
   KOALA_SHARED_CHAT_TOOL,
   KOALA_CHAT_AGENT_ADD_TOOL,
   KOALA_CHAT_AGENT_REMOVE_TOOL,
+  KOALA_TEAM_CREATE_TOOL,
+  KOALA_TEAM_UPDATE_TOOL,
   "computer_observe",
   "computer_act",
   "browser_navigate",

@@ -25,6 +25,8 @@ const TOOL_LABELS: Record<BuiltinToolName, () => string> = {
   create_shared_chat: () => t({ context: "Koala tool name", message: "Create shared chat" }),
   add_chat_agent: () => t({ context: "Koala tool name", message: "Add chat agent" }),
   remove_chat_agent: () => t({ context: "Koala tool name", message: "Remove chat agent" }),
+  create_team: () => t({ context: "Koala tool name", message: "Create team" }),
+  update_team: () => t({ context: "Koala tool name", message: "Update team" }),
   computer_observe: () => t({ context: "Koala tool name", message: "Computer observe" }),
   computer_act: () => t({ context: "Koala tool name", message: "Computer act" }),
   browser_navigate: () => t({ context: "Koala tool name", message: "Browser navigate" }),

@@ -19,6 +19,7 @@ import { koalaJohnnyCallRefusal, koalaJohnnyCallTools } from "../../koala-johnny
 import { koalaJohnnyToolRefusal, koalaJohnnyTools } from "../../koala-johnny-tools.js";
 import { koalaBotHasNoComputer, koalaNoComputerToolRefused } from "../../koala-no-computer.js";
 import { koalaSharedChatRefusal, koalaSharedChatTools } from "../../koala-shared-chat-tool.js";
+import { koalaTeamRefusal, koalaTeamTools } from "../../koala-teams-tool.js";
 import { koalaUseConsentedCall, koalaUsePrepareConsent } from "../../koala-use-consent.js";
 import { koalaUsePromotionTools } from "../../koala-use-promotion.js";
 import { listChatTranscripts, readChatMeeting } from "../../meetings/meeting-chat.js";
@@ -72,6 +73,7 @@ const TOOL_HANDLERS = new Map<string, ToolHandler>([
   ...Object.entries(koalaJohnnyCallTools),
   ...Object.entries(koalaSharedChatTools),
   ...Object.entries(koalaChatAgentTools),
+  ...Object.entries(koalaTeamTools),
   ...Object.entries(computerTools),
   ...Object.entries(fileTools),
   ...Object.entries(pageTools),
@@ -253,6 +255,8 @@ async function dispatchTool(
   // Koala fork, agenti nella chat: only the person's own message adds an agent to their chat.
   const chatAgentRefusal = await koalaChatAgentRefusal(ctx, name);
   if (chatAgentRefusal) return refuse(chatAgentRefusal);
+  const teamRefusal = await koalaTeamRefusal(ctx, name);
+  if (teamRefusal) return refuse(teamRefusal);
   const boundaryRefusal = await koalaBeforeTool(ctx, name, args);
   if (boundaryRefusal) return refuse(boundaryRefusal);
   if (!strategicInitiativeToolAllowed(name, ctx.run)) {

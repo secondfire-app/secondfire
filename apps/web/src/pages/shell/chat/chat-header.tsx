@@ -11,6 +11,7 @@ import { InviteDialog } from "../../../components/spaces/InviteDialog";
 import { WindowChrome } from "../../../components/WindowChrome";
 import { desktopBridge, windowChromeKind } from "../../../lib/platform/desktop";
 import { KoalaChatEndKeys, KoalaChatNameMenu } from "../koala-chat-top";
+import { useKoalaChatsContext } from "../koala-chats-data";
 
 const MeetingsDialog = lazy(() => import("../meetings/meetings-dialog"));
 
@@ -44,6 +45,9 @@ export function ChatHeader({
   onCall: (bot: Bot) => void;
 }) {
   const { t } = useLingui();
+  // Koala fork, team: a team's chat is named after the team.
+  const koalaChats = useKoalaChatsContext();
+  const koalaTeam = inGroup || koalaChats?.removed ? null : koalaChats?.chat?.team;
   const referral = useBilling().status?.referral;
   const [inviteOpen, setInviteOpen] = useState(false);
   const macChrome = windowChromeKind(desktopBridge()) === "darwin";
@@ -104,7 +108,7 @@ export function ChatHeader({
             >
               {inGroup
                 ? (activeGroup?.name ?? activeSnapshot?.groupName ?? t`Group`)
-                : (active?.name ?? t`Select a bot`)}
+                : (koalaTeam?.name ?? active?.name ?? t`Select a bot`)}
             </span>
           </span>
         </Button>

@@ -9,6 +9,7 @@ import {
 import { ClientError, nextBotMessageHop } from "@rakazo/core";
 import {
   appendEventInTransaction,
+  createKoalaAgentTeamsService,
   createKoalaChatsService,
   createThreadMessageInTransaction,
   IsolationError,
@@ -38,12 +39,13 @@ export const koalaChatAgentDefinitions: ConnectorTool[] = [
   {
     name: KOALA_CHAT_AGENT_ADD_TOOL,
     description:
-      "Add another agent of this space to this chat and hand it the request here, when the person asks in their message to involve it (e.g. «fagliela fare a Legale»). agent: its exact name; request: what it should do. Nothing leaves this chat; never use message_bot for it.",
+      "Add another agent of this space, or a whole team (team), to this chat and hand it the request here, when the person asks in their message to involve it (e.g. «fagliela fare a Legale»). agent or team: exact name; request: what it should do. Nothing leaves this chat; never use message_bot for it.",
     inputSchema: z.toJSONSchema(KoalaChatAgentAddInputSchema, { io: "input" }),
   },
   {
     name: KOALA_CHAT_AGENT_REMOVE_TOOL,
-    description: "Remove an agent added to this chat, when the person asks. agent: its exact name.",
+    description:
+      "Remove an agent or a team (team) added to this chat, when the person asks. Exact name.",
     inputSchema: z.toJSONSchema(KoalaChatAgentRemoveInputSchema, { io: "input" }),
   },
 ];
@@ -68,7 +70,14 @@ export async function koalaChatAgentRefusal(ctx: RunContext, name: string) {
   });
   if (!source || (await koalaJohnnyWrote(ctx.deps.prisma, sourceMessageId)))
     return refusal("koala_chat_agent_not_person", NOT_PERSON);
-  if (thread.groupId || thread.botId !== bot.id)
+  if (thread.groupId) return refusal("koala_chat_agent_not_here", NOT_HERE);
+  // Koala fork, team: in a team's chat its current leader is the chat's agent.
+  if (
+    thread.botId !== bot.id &&
+    (await createKoalaChatsService(ctx.deps.prisma)
+      .leaderOf({ spaceId: run.spaceId, userId: run.userId }, run.threadId)
+      .catch(() => null)) !== bot.id
+  )
     return refusal("koala_chat_agent_not_here", NOT_HERE);
   return null;
 }
@@ -105,6 +114,19 @@ async function peopleNames(ctx: RunContext, userIds: readonly string[]) {
     ctx.deps.prisma.user.findMany({ where: { id: { in: [...userIds] } }, select: { name: true } }),
   );
   return rows.map((row) => row.name);
+}
+
+/** Koala fork, team: one team of the space the person can use whole, by exact name or id. */
+async function personTeam(ctx: RunContext, value: string) {
+  const { teams } = await createKoalaAgentTeamsService(ctx.deps.prisma).list({
+    spaceId: ctx.run.spaceId,
+    userId: ctx.run.userId,
+  });
+  const matches = teams.filter((team) => team.id === value || same(team.name, value));
+  if (matches.length === 1 && matches[0]) return matches[0];
+  return {
+    error: `Nello spazio non c'è nessun team «${value}» che la persona possa usare. Dillo alla persona e chiedi come procedere.`,
+  };
 }
 
 /** A failure the person should hear about, in Italian, or the error to rethrow. */
@@ -201,6 +223,54 @@ async function handOff(
   if (committed.runId) await wakeRun(deps.jobs, committed.runId);
 }
 
+/** Koala fork, team: the whole team joins this chat; its leader gets the request here. */
+async function addTeam(ctx: RunContext, value: string, request: string, key: string) {
+  const team = await personTeam(ctx, value);
+  if ("error" in team) return team;
+  const scope = { spaceId: ctx.run.spaceId, userId: ctx.run.userId };
+  let added: Awaited<ReturnType<ReturnType<typeof createKoalaChatsService>["addTeam"]>>;
+  try {
+    added = await createKoalaChatsService(ctx.deps.prisma).addTeam(scope, {
+      threadId: ctx.run.threadId,
+      teamId: team.id,
+    });
+  } catch (error) {
+    return refused(ctx, `il team ${team.name}`, error);
+  }
+  if (added.eventSeq !== null)
+    await ctx.deps.events.notify(ctx.run.threadId, added.eventSeq).catch((error) => {
+      getLogger().error("koala chat team note notification", error);
+    });
+  const leader = team.members.find((member) => member.id === team.leaderBotId);
+  if (leader && leader.id !== ctx.bot.id) await handOff(ctx, leader, request, key);
+  return {
+    added: added.added,
+    team: team.name,
+    say: `${added.added ? `Ho aggiunto il team ${team.name} a questa chat` : `Il team ${team.name} è già in questa chat`}${leader && leader.id !== ctx.bot.id ? ` e ho passato la richiesta a ${leader.name}, il suo capo: risponde qui` : ""}. Gli altri agenti del team rispondono se li nomini.`,
+    note: "End this turn without doing the request yourself; the team answers in this chat.",
+  };
+}
+
+async function removeTeam(ctx: RunContext, value: string) {
+  const team = await personTeam(ctx, value);
+  if ("error" in team) return team;
+  try {
+    const removed = await createKoalaChatsService(ctx.deps.prisma).removeTeam(
+      { spaceId: ctx.run.spaceId, userId: ctx.run.userId },
+      { threadId: ctx.run.threadId, teamId: team.id },
+    );
+    if (removed.eventSeq !== null)
+      await ctx.deps.events.notify(ctx.run.threadId, removed.eventSeq).catch((error) => {
+        getLogger().error("koala chat team note notification", error);
+      });
+    return removed.removed
+      ? { removed: true, team: team.name, say: `Ho tolto il team ${team.name} da questa chat.` }
+      : { error: `Il team ${team.name} non è fra quelli aggiunti a questa chat.` };
+  } catch (error) {
+    return refused(ctx, `il team ${team.name}`, error);
+  }
+}
+
 export const koalaChatAgentTools: ToolHandlers = {
   async [KOALA_CHAT_AGENT_ADD_TOOL](ctx, call) {
     if (await koalaChatAgentRefusal(ctx, KOALA_CHAT_AGENT_ADD_TOOL))
@@ -208,9 +278,11 @@ export const koalaChatAgentTools: ToolHandlers = {
     const parsed = KoalaChatAgentAddInputSchema.safeParse(call.args);
     if (!parsed.success)
       return call.finish({
-        error: "agent and request are required (request at most 8000 characters).",
+        error: "agent or team, and request, are required (request at most 8000 characters).",
       });
-    const agent = await personAgent(ctx, parsed.data.agent);
+    if (parsed.data.team)
+      return call.finish(await addTeam(ctx, parsed.data.team, parsed.data.request, call.effectKey));
+    const agent = await personAgent(ctx, parsed.data.agent ?? "");
     if ("error" in agent) return call.finish(agent);
     const scope = { spaceId: ctx.run.spaceId, userId: ctx.run.userId };
     let added: Awaited<ReturnType<ReturnType<typeof createKoalaChatsService>["addAgent"]>>;
@@ -238,8 +310,9 @@ export const koalaChatAgentTools: ToolHandlers = {
     if (await koalaChatAgentRefusal(ctx, KOALA_CHAT_AGENT_REMOVE_TOOL))
       return call.finish({ error: NOT_PERSON });
     const parsed = KoalaChatAgentRemoveInputSchema.safeParse(call.args);
-    if (!parsed.success) return call.finish({ error: "agent is required." });
-    const agent = await personAgent(ctx, parsed.data.agent);
+    if (!parsed.success) return call.finish({ error: "agent or team is required." });
+    if (parsed.data.team) return call.finish(await removeTeam(ctx, parsed.data.team));
+    const agent = await personAgent(ctx, parsed.data.agent ?? "");
     if ("error" in agent) return call.finish(agent);
     try {
       const removed = await createKoalaChatsService(ctx.deps.prisma).removeAgent(

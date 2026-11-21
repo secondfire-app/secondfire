@@ -36,6 +36,8 @@ export const KoalaChatSummarySchema = z.object({
   updatedAt: IsoDate,
   /** When the chat was opened: a chat without a title is named by this day. */
   createdAt: IsoDate.optional(),
+  /** Koala fork, team: the team this chat belongs to; its leader is the chat's agent. */
+  team: z.object({ id: Id, name: z.string() }).nullable().optional(),
 });
 export type KoalaChatSummary = z.infer<typeof KoalaChatSummarySchema>;
 export const KoalaChatCandidateSchema = KoalaChatRecipientSchema.extend({
@@ -58,6 +60,9 @@ export const KoalaChatSharingSchema = z.object({
   agents: z.array(z.object({ id: Id, name: z.string() })).default([]),
   /** For the chat's owner: the other agents they can use, which they may add. */
   agentChoices: z.array(z.object({ id: Id, name: z.string() })).default([]),
+  /** Koala fork, team: teams in this chat, and for its owner the teams they may add. */
+  teams: z.array(z.object({ id: Id, name: z.string() })).default([]),
+  teamChoices: z.array(z.object({ id: Id, name: z.string() })).default([]),
 });
 export type KoalaChatSharing = z.infer<typeof KoalaChatSharingSchema>;
 export const KoalaChatShareInputSchema = z.strictObject({
@@ -81,7 +86,7 @@ export const KoalaChatShareResultSchema = z.object({
 export type KoalaChatShareResult = z.infer<typeof KoalaChatShareResultSchema>;
 const Thread = z.object({ threadId: Id });
 export const koalaChatsContract = {
-  list: oc.input(z.object({ botId: Id.optional() })).output(
+  list: oc.input(z.object({ botId: Id.optional(), teamId: Id.optional() })).output(
     z.object({
       chats: z.array(KoalaChatSummarySchema),
       agents: z.array(z.object({ id: Id, name: z.string(), canCreate: z.boolean() })),
@@ -105,6 +110,14 @@ export const koalaChatsContract = {
     .input(Thread.extend({ botId: Id }))
     .output(z.object({ added: z.boolean(), name: z.string() })),
   removeAgent: oc.input(Thread.extend({ botId: Id })).output(z.object({ removed: z.boolean() })),
+  /** Koala fork, team: a new chat with a team, and a whole team joining or leaving a chat. */
+  createTeamChat: oc
+    .input(z.strictObject({ teamId: Id, clientNonce: z.string().min(1).max(200) }))
+    .output(z.object({ threadId: Id, botId: Id })),
+  addTeam: oc
+    .input(Thread.extend({ teamId: Id }))
+    .output(z.object({ added: z.boolean(), name: z.string() })),
+  removeTeam: oc.input(Thread.extend({ teamId: Id })).output(z.object({ removed: z.boolean() })),
   traces: oc.input(Thread).output(
     z.object({
       reads: z.array(

@@ -19,6 +19,7 @@ export function koalaTeamInstruction(offered: {
   sharedChat: boolean;
   group: boolean;
   chatAgent?: boolean;
+  team?: boolean;
 }) {
   return [
     offered.chatAgent
@@ -27,9 +28,11 @@ export function koalaTeamInstruction(offered: {
     offered.sharedChat
       ? `Per una chat condivisa con persone dello spazio («con Jack», «con tutto il team») usa ${KOALA_SHARED_CHAT_TOOL}: con un solo agente è una chat condivisa come quelle della app, con più agenti una chat di gruppo. Riferisci chi la vede con le parole del risultato.`
       : undefined,
-    offered.group
-      ? "Un team di agenti che lavorano insieme è un gruppo: crealo con create_group quando la persona lo chiede."
-      : undefined,
+    offered.team
+      ? "Un team è un reparto di agenti con un capo (per esempio «Sito web»): crealo con create_team e cambialo con update_team quando la persona lo chiede; per aggiungerlo a una chat usa add_chat_agent con team. create_group e update_group restano solo per compatibilità: non usarli per un team."
+      : offered.group
+        ? "Un team di agenti che lavorano insieme è un gruppo: crealo con create_group quando la persona lo chiede."
+        : undefined,
   ]
     .filter(Boolean)
     .join(" ");
