@@ -17203,3 +17203,63 @@ msgstr ""
 #: apps/web/src/pages/settings/koala-web-reading-settings.tsx
 msgid "Could not change website reading. Try again."
 msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Review before {action}"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Review before {action} → {target}"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Run on your computer?"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Use {app} on your computer?"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Complete a payment on this page?"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Create space “{name}”?"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Create group “{name}”?"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Update group “{name}”?"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Change the model of {agent}?"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Schedule “{name}” for {agent}?"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Replace the instructions of {agent}?"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Update shared page “{name}”?"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Pay on {site}?"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Sign in to {site} with {login}?"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Pay with {card} on {site}?"
+msgstr ""

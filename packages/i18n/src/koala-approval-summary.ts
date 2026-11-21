@@ -1,4 +1,5 @@
 import { ph, t } from "@lingui/core/macro";
+import { CARD_TITLE_ESCAPED_CHARACTERS } from "@rakazo/core";
 
 type Summary =
   | {
@@ -72,4 +73,67 @@ export function koalaApprovalSummaryTitle(summary: Summary | undefined): string 
     default:
       return undefined;
   }
+}
+
+/**
+ * Koala fork, revisione della chat del Coordinatore (21/11/2026): the card titles the server writes
+ * in English («Review before web_fetch → sintra.ai», «Run on your computer?», a group or a
+ * payment to approve) in the reader's language. Cards already in the chat are translated too, and
+ * the English wording stays the same. `label` names a tool in the reader's language; without it
+ * the tool's own name stays.
+ */
+const CARD_TITLES: ReadonlyArray<readonly [RegExp, (found: string[]) => string]> = [
+  [/^Run on your computer\?$/su, () => t`Run on your computer?`],
+  [/^Complete a payment on this page\?$/su, () => t`Complete a payment on this page?`],
+  [/^Use (.+) on your computer\?$/su, ([app]) => t`Use ${ph({ app })} on your computer?`],
+  [/^Create space “(.+)”\?$/su, ([name]) => t`Create space “${ph({ name })}”?`],
+  [/^Create group “(.+)”\?$/su, ([name]) => t`Create group “${ph({ name })}”?`],
+  [/^Update group “(.+)”\?$/su, ([name]) => t`Update group “${ph({ name })}”?`],
+  [/^Change the model of (.+)\?$/su, ([agent]) => t`Change the model of ${ph({ agent })}?`],
+  [
+    /^Schedule “(.+)” for (.+)\?$/su,
+    ([name, agent]) => t`Schedule “${ph({ name })}” for ${ph({ agent })}?`,
+  ],
+  [
+    /^Replace the instructions of (.+)\?$/su,
+    ([agent]) => t`Replace the instructions of ${ph({ agent })}?`,
+  ],
+  [/^Update shared page “(.+)”\?$/su, ([name]) => t`Update shared page “${ph({ name })}”?`],
+  [/^Pay on (.+)\?$/su, ([site]) => t`Pay on ${ph({ site })}?`],
+  [
+    /^Sign in to (.+) with (.+)\?$/su,
+    ([site, login]) => t`Sign in to ${ph({ site })} with ${ph({ login })}?`,
+  ],
+  [
+    /^Pay with (.+) on (.+)\?$/su,
+    ([card, site]) => t`Pay with ${ph({ card })} on ${ph({ site })}?`,
+  ],
+];
+
+export function koalaApprovalCardTitle(
+  raw: string | undefined,
+  label: (tool: string) => string = (tool) => tool,
+): string | undefined {
+  if (!raw) return undefined;
+  // Names in a card title were escaped for web's Markdown; the translated title is plain text.
+  const text = raw.replace(new RegExp(`\\\\(${CARD_TITLE_ESCAPED_CHARACTERS})`, "g"), "$1");
+  const review = /^Review before (.+)$/su.exec(text);
+  if (review) {
+    const [head = "", target] = review[1]!.split(" → ", 2);
+    const archive = /^archive bot(?: \((.+)\))?$/u.exec(head);
+    const action = archive
+      ? `${label("archive_bot")}${archive[1] ? ` (${archive[1]})` : ""}`
+      : head
+          .split(", ")
+          .map((part) => (/^[A-Za-z][\w.-]*$/u.test(part) ? label(part) : part))
+          .join(", ");
+    return target
+      ? t`Review before ${ph({ action })} → ${ph({ target })}`
+      : t`Review before ${ph({ action })}`;
+  }
+  for (const [pattern, title] of CARD_TITLES) {
+    const found = pattern.exec(text);
+    if (found) return title(found.slice(1).map((value) => value ?? ""));
+  }
+  return undefined;
 }

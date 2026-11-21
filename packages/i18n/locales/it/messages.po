@@ -17202,3 +17202,63 @@ msgstr "Vale per tutto lo spazio. Solo un amministratore la può cambiare."
 #: apps/web/src/pages/settings/koala-web-reading-settings.tsx:
 msgid "Could not change website reading. Try again."
 msgstr "Non è stato possibile cambiare la lettura dei siti web. Riprova."
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Review before {action}"
+msgstr "Controlla prima: {action}"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Review before {action} → {target}"
+msgstr "Controlla prima: {action} · {target}"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Run on your computer?"
+msgstr "Eseguire sul tuo computer?"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Use {app} on your computer?"
+msgstr "Usare {app} sul tuo computer?"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Complete a payment on this page?"
+msgstr "Completare un pagamento su questa pagina?"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Create space “{name}”?"
+msgstr "Creare lo spazio «{name}»?"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Create group “{name}”?"
+msgstr "Creare il gruppo «{name}»?"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Update group “{name}”?"
+msgstr "Cambiare il gruppo «{name}»?"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Change the model of {agent}?"
+msgstr "Cambiare il modello di {agent}?"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Schedule “{name}” for {agent}?"
+msgstr "Programmare «{name}» per {agent}?"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Replace the instructions of {agent}?"
+msgstr "Sostituire le istruzioni di {agent}?"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Update shared page “{name}”?"
+msgstr "Cambiare la pagina condivisa «{name}»?"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Pay on {site}?"
+msgstr "Pagare su {site}?"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Sign in to {site} with {login}?"
+msgstr "Accedere a {site} con {login}?"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Pay with {card} on {site}?"
+msgstr "Pagare con {card} su {site}?"

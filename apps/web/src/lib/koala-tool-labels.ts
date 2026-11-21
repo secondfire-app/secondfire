@@ -1,3 +1,4 @@
+import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import type { BuiltinToolName } from "@rakazo/contracts";
 
@@ -133,4 +134,12 @@ function plainToolName(name: string) {
 export function koalaToolLabel(name: string): string {
   const label = Object.hasOwn(TOOL_LABELS, name) ? TOOL_LABELS[name as BuiltinToolName] : undefined;
   return label ? label() : plainToolName(name);
+}
+
+/**
+ * Koala fork, revisione coordinatore (21/11/2026): the tool a confirmation card names. An English
+ * screen keeps the tool's own name, as the original card showed it; other languages read a label.
+ */
+export function koalaCardToolLabel(name: string): string {
+  return i18n.locale?.startsWith("en") ? name : koalaToolLabel(name);
 }

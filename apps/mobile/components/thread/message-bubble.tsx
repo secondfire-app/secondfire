@@ -13,6 +13,7 @@ import {
   selectedAskActionLabel,
 } from "@rakazo/core";
 import {
+  koalaApprovalCardTitle,
   koalaApprovalSummaryText,
   koalaApprovalSummaryTitle,
 } from "@rakazo/i18n/koala-approval-summary";
@@ -474,6 +475,7 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
                   {askBlock.instructionUpdate
                     ? t`Update instructions?`
                     : (koalaApprovalSummaryTitle(askBlock.approvalSummary) ??
+                      koalaApprovalCardTitle(askBlock.text) ??
                       plainAskTitle(askBlock.text))}
                 </Text>
               ) : null}

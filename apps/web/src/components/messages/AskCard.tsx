@@ -12,12 +12,14 @@ import {
   selectedAskActionLabel,
 } from "@rakazo/core";
 import {
+  koalaApprovalCardTitle,
   koalaApprovalSummaryText,
   koalaApprovalSummaryTitle,
 } from "@rakazo/i18n/koala-approval-summary";
 import { Button, cn, Textarea } from "@rakazo/ui-web";
 import { Check } from "lucide-react";
 import { useState } from "react";
+import { koalaCardToolLabel } from "../../lib/koala-tool-labels";
 import type { RpcClient } from "../../lib/query/rpc";
 import { rpc as selectedSpaceRpc } from "../../lib/query/rpc";
 import { errorText } from "../../lib/query/user-error";
@@ -267,7 +269,9 @@ function PromptAskCard({
           <Trans>Update instructions?</Trans>
         ) : (
           (useConsent?.title ??
-          koalaApprovalSummaryTitle(block.approvalSummary) ?? (
+          koalaApprovalSummaryTitle(block.approvalSummary) ??
+          // Koala fork, revisione coordinatore (21/11/2026): English card titles translated.
+          koalaApprovalCardTitle(block.text, koalaCardToolLabel) ?? (
             <ChatMarkdown>{block.text}</ChatMarkdown>
           ))
         )}
