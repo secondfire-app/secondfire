@@ -18,6 +18,7 @@ import { useState } from "react";
 import { authClient } from "../../lib/auth/auth";
 import { useSpaceQueries } from "../../lib/query/query";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
+import { KoalaRoleTag } from "../shell/koala-agent-role";
 import { KoalaActionsButton } from "../shell/sidebar/koala-row-actions";
 import { useKoalaProjectActions } from "./koala-project-actions";
 import { KoalaProjectPeopleDialog } from "./koala-project-dialogs";
@@ -122,19 +123,6 @@ function Card({ label, children }: { label?: string; children: ReactNode }) {
       <div className="overflow-hidden rounded-2xl bg-background">{children}</div>
     </section>
   );
-}
-
-/**
- * The role beside an agent's name («Coordinatore»), as the draft shows. Agents get their role
- * with the «nome e ruolo» work (`koalaRole`); until then the place stays empty.
- */
-function KoalaAgentRole({ bot }: { bot: { id: string; koalaRole?: string } | undefined }) {
-  const role = bot?.koalaRole?.trim();
-  return role ? (
-    <span data-koala-agent-role="" className="min-w-0 shrink truncate text-muted-foreground">
-      {role}
-    </span>
-  ) : null;
 }
 
 function Row({
@@ -436,7 +424,8 @@ function PeopleCard({ project, onAdd }: { project: KoalaProjectDto; onAdd: () =>
       <Row key={`${agent.kind}:${agent.id}`}>
         {face(agent)}
         <span className="min-w-0 truncate">{agent.name}</span>
-        {agent.kind === "agent" ? <KoalaAgentRole bot={byId.get(agent.id)} /> : null}
+        {/* Nome e ruolo: the grey role beside the agent's name, as in the draft. */}
+        {agent.kind === "agent" ? <KoalaRoleTag role={byId.get(agent.id)?.koalaRole} /> : null}
         {agent.kind === "team" ? (
           <span className="rounded-md bg-muted px-1.5 py-0.5 font-semibold text-label text-muted-foreground">
             {t({ message: "Team", context: "Koala project tag" })}
