@@ -72,6 +72,7 @@ describe("three choices on a confirmation card", () => {
     });
     expect(choices).toEqual({ onceOnly: true, koalaOnceReason: reason });
     const block = buildApprovalAskBlock("effect-1", name, {}, [], choices) as {
+      actions?: Array<{ id: string }>;
       koalaOnceReason?: string;
     };
     expect(ids(block)).toEqual(["allow", "deny"]);

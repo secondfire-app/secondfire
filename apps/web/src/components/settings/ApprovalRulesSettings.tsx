@@ -338,7 +338,9 @@ function RuleControls({
  * Koala fork, caso d991b41d (21/11/2026): a rule a card's «Sempre per questo tipo di azione» saved
  * reads as the kind of action it allows.
  */
-function koalaRuleLabel(rule: Pick<ActionApprovalRule, "matchKind" | "matchValue">): string {
+function koalaRuleLabel(
+  rule: Pick<ActionApprovalRule, "effect" | "matchKind" | "matchValue">,
+): string {
   if (rule.matchKind === "category" && rule.matchValue.toLowerCase() === "web_read")
     return coreT`Every read of a web page`;
   const app = approvalRuleLabel(rule);
