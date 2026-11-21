@@ -82,31 +82,31 @@ export function koalaApprovalSummaryTitle(summary: Summary | undefined): string 
  * the English wording stays the same. `label` names a tool in the reader's language; without it
  * the tool's own name stays.
  */
-const CARD_TITLES: ReadonlyArray<readonly [RegExp, (found: string[]) => string]> = [
+const CARD_TITLES: ReadonlyArray<readonly [RegExp, (part: (index: number) => string) => string]> = [
   [/^Run on your computer\?$/su, () => t`Run on your computer?`],
   [/^Complete a payment on this page\?$/su, () => t`Complete a payment on this page?`],
-  [/^Use (.+) on your computer\?$/su, ([app]) => t`Use ${ph({ app })} on your computer?`],
-  [/^Create space “(.+)”\?$/su, ([name]) => t`Create space “${ph({ name })}”?`],
-  [/^Create group “(.+)”\?$/su, ([name]) => t`Create group “${ph({ name })}”?`],
-  [/^Update group “(.+)”\?$/su, ([name]) => t`Update group “${ph({ name })}”?`],
-  [/^Change the model of (.+)\?$/su, ([agent]) => t`Change the model of ${ph({ agent })}?`],
+  [/^Use (.+) on your computer\?$/su, (part) => t`Use ${ph({ app: part(0) })} on your computer?`],
+  [/^Create space “(.+)”\?$/su, (part) => t`Create space “${ph({ name: part(0) })}”?`],
+  [/^Create group “(.+)”\?$/su, (part) => t`Create group “${ph({ name: part(0) })}”?`],
+  [/^Update group “(.+)”\?$/su, (part) => t`Update group “${ph({ name: part(0) })}”?`],
+  [/^Change the model of (.+)\?$/su, (part) => t`Change the model of ${ph({ agent: part(0) })}?`],
   [
     /^Schedule “(.+)” for (.+)\?$/su,
-    ([name, agent]) => t`Schedule “${ph({ name })}” for ${ph({ agent })}?`,
+    (part) => t`Schedule “${ph({ name: part(0) })}” for ${ph({ agent: part(1) })}?`,
   ],
   [
     /^Replace the instructions of (.+)\?$/su,
-    ([agent]) => t`Replace the instructions of ${ph({ agent })}?`,
+    (part) => t`Replace the instructions of ${ph({ agent: part(0) })}?`,
   ],
-  [/^Update shared page “(.+)”\?$/su, ([name]) => t`Update shared page “${ph({ name })}”?`],
-  [/^Pay on (.+)\?$/su, ([site]) => t`Pay on ${ph({ site })}?`],
+  [/^Update shared page “(.+)”\?$/su, (part) => t`Update shared page “${ph({ name: part(0) })}”?`],
+  [/^Pay on (.+)\?$/su, (part) => t`Pay on ${ph({ site: part(0) })}?`],
   [
     /^Sign in to (.+) with (.+)\?$/su,
-    ([site, login]) => t`Sign in to ${ph({ site })} with ${ph({ login })}?`,
+    (part) => t`Sign in to ${ph({ site: part(0) })} with ${ph({ login: part(1) })}?`,
   ],
   [
     /^Pay with (.+) on (.+)\?$/su,
-    ([card, site]) => t`Pay with ${ph({ card })} on ${ph({ site })}?`,
+    (part) => t`Pay with ${ph({ card: part(0) })} on ${ph({ site: part(1) })}?`,
   ],
 ];
 
@@ -133,7 +133,7 @@ export function koalaApprovalCardTitle(
   }
   for (const [pattern, title] of CARD_TITLES) {
     const found = pattern.exec(text);
-    if (found) return title(found.slice(1).map((value) => value ?? ""));
+    if (found) return title((index) => found[index + 1] ?? "");
   }
   return undefined;
 }

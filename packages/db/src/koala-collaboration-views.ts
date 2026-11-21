@@ -71,6 +71,10 @@ export async function listKoalaPendingRequests(
     LEFT JOIN bots b ON b.id = r."botId"
     WHERE p."spaceId" = ${scope.spaceId} AND p."askedUserId" = ${scope.userId} AND p.status = 'waiting'
       AND (p."expiresAt" IS NULL OR p."expiresAt" > CURRENT_TIMESTAMP)
+      -- Koala fork, revisione coordinatore (21/11/2026): a request is listed only while its turn
+      -- still waits for it; one whose turn ended or was cancelled is not needed any more.
+      AND r.status = 'waiting_input'
+      AND EXISTS (SELECT 1 FROM external_effects e WHERE e.id = p."effectId" AND e.status = 'intended')
     ORDER BY p."createdAt" DESC, p.id LIMIT 200`;
   // Read through the client, which opens sealed message content.
   const messages = rows.length

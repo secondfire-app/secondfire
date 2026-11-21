@@ -4,6 +4,7 @@ import {
   findKoalaPendingApproval,
   findKoalaPendingApprovalByCode,
   isKoalaApprovalChannel,
+  runAsSystem,
   runAsTenant,
 } from "@rakazo/db";
 import { wakeRun } from "./runs/wakeups/wake-run.js";
@@ -59,10 +60,14 @@ export async function koalaAnswerPendingApproval(
     pending.runUserId && pending.askedUserId !== pending.runUserId
       ? pending.runUserId
       : input.userId;
+  // Koala fork, revisione coordinatore (21/11/2026): a helper's card is posted in the chat it
+  // helps, not in the helper's own thread; the answer from Approvazioni looked for it there,
+  // failed in silence and the request stayed in the list.
+  const cardThreadId = (await koalaCardThread(deps.prisma, pending.messageId)) ?? pending.threadId;
   const answered = await runAsTenant({ spaceId: pending.spaceId, userId: readAs }, () =>
     deps.events.answerRunInput({
       spaceId: pending.spaceId,
-      threadId: pending.threadId,
+      threadId: cardThreadId,
       runId: pending.runId,
       messageId: pending.messageId,
       answeredByUserId: input.userId,
@@ -73,6 +78,9 @@ export async function koalaAnswerPendingApproval(
   // Two answers that arrive together: the thread lock lets one through, the other finds the
   // run no longer waiting and changes nothing.
   if (!answered) {
+    // Koala fork, revisione coordinatore: a request whose turn no longer waits is not needed any
+    // more, so it leaves the list instead of staying there.
+    await koalaCloseUnneededPending(deps.prisma, pending);
     const now = await findKoalaPendingApproval(deps.prisma, pending.id);
     return {
       ok: false,
@@ -81,4 +89,32 @@ export async function koalaAnswerPendingApproval(
   }
   await wakeRun(deps.jobs, pending.runId);
   return { ok: true, runId: pending.runId };
+}
+
+/** The chat the card was posted in, read as the system: only its id. */
+async function koalaCardThread(prisma: PrismaClient, messageId: string) {
+  const [row] = await runAsSystem(
+    "koala approvals: the chat of a request's card",
+    () =>
+      prisma.$queryRaw<Array<{ threadId: string }>>`
+      SELECT "threadId" FROM messages WHERE id = ${messageId}`,
+  );
+  return row?.threadId;
+}
+
+/** Closes a waiting request whose turn ended or whose action was already decided. */
+export async function koalaCloseUnneededPending(
+  prisma: PrismaClient,
+  pending: { runId: string; effectId: string },
+) {
+  await runAsSystem(
+    "koala approvals: close a request that is no longer needed",
+    () =>
+      prisma.$queryRaw`
+      SELECT koala_pending_approval_expire(p."effectId") AS ended
+      FROM koala_pending_approvals p
+      WHERE p."effectId" = ${pending.effectId} AND p.status = 'waiting'
+        AND (NOT EXISTS (SELECT 1 FROM runs r WHERE r.id = ${pending.runId} AND r.status = 'waiting_input')
+          OR NOT EXISTS (SELECT 1 FROM external_effects e WHERE e.id = p."effectId" AND e.status = 'intended'))`,
+  );
 }
