@@ -17395,7 +17395,7 @@ msgid "{0} files"
 msgstr ""
 
 #: apps/web/src/pages/shell/koala-space-pill.tsx:
-msgid "{agents} agents"
+msgid "{agentCount} agents"
 msgstr ""
 
 #: apps/web/src/pages/projects/koala-projects-section.tsx:

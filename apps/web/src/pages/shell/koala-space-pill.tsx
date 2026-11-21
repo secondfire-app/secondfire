@@ -44,11 +44,19 @@ export function KoalaSpacePill({
     spaceIds
       .map((id) => looks.data?.looks.find((look) => look.spaceId === id)?.color)
       .find(Boolean) ?? KOALA_SPACE_DEFAULT_COLOR;
+  // The pill names the space the person is in (the company), as the owner asked: «Studio Rossi».
+  const navigation = useQuery(queries.spaces.list.queryOptions());
+  const space = navigation.data?.current;
   const active = organizations.find((item) => item.id === activeOrganizationId);
-  const name = active ? koalaSpaceLabel(active.name, t`Agents`) : KOALA_PRODUCT_NAME;
+  const name = space?.name
+    ? koalaSpaceLabel(space.name, t`Agents`)
+    : active
+      ? koalaSpaceLabel(active.name, t`Agents`)
+      : KOALA_PRODUCT_NAME;
+  const agentCount = agents ?? space?.bots.filter((bot) => !bot.archivedAt).length;
   const count = projects.data?.projects.length;
   const activeLine = [
-    agents !== undefined ? (agents === 1 ? t`1 agent` : t`${agents} agents`) : null,
+    agentCount !== undefined ? (agentCount === 1 ? t`1 agent` : t`${agentCount} agents`) : null,
     count !== undefined ? (count === 1 ? t`1 project` : t`${count} projects`) : null,
   ]
     .filter(Boolean)
@@ -86,7 +94,7 @@ export function KoalaSpacePill({
         <ul aria-label={t`Spaces`}>
           {organizations.map((organization) => {
             const current = organization.id === activeOrganizationId;
-            const label = koalaSpaceLabel(organization.name, t`Agents`);
+            const label = current ? name : koalaSpaceLabel(organization.name, t`Agents`);
             return (
               <li key={organization.id}>
                 <button
