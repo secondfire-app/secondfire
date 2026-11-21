@@ -227,7 +227,43 @@ Prova dal vivo: un agente di prova apre 15 pagine, ognuna in una scheda nuova, e
 
 Nella prima prova dopo la correzione il cgroup ha toccato il limite 4 volte, senza OOM. Il cgroup conta anche la cache dei file, che il kernel libera prima di fermare un processo; nelle due prove dopo, il limite non è stato toccato.
 
-Visto, non toccato: il computer di prova si sospende come «idle» dopo 5 minuti esatti dall'accensione anche mentre il turno lo usa (`computer.suspended`, `reason: idle`, alle 14:31:46, 14:38:04, 15:00:23 e 15:16:39). Il turno trova il computer spento a metà («container … is not running»). Nessun turno risulta trattenerlo; l'ho segnalato alla regia.
+Visto in questa prova: il computer di prova si sospendeva come «idle» dopo 5 minuti esatti dall'accensione anche mentre il turno lo usava (`computer.suspended`, `reason: idle`, alle 14:31:46, 14:38:04, 15:00:23 e 15:16:39). Corretto subito dopo: vedi la sezione seguente.
+
+### Sospensione del computer a metà turno (incarico `task_8965053bf4b8`)
+
+Il computer di un agente veniva sospeso per inattività 5 minuti esatti dopo l'accensione anche a metà turno, e l'agente leggeva «container … is not running».
+
+**Causa.** Il controllo d'inattività (`computer.sleep`) gira come il proprietario del computer, cioè chi ha creato l'agente. La barriera delle chat gli nasconde il turno e il permesso d'uso (`computer_execution_leases`) della chat privata di un'altra persona su quel computer. Non vedendo nessun turno, il controllo spegneva il computer. Prima della correzione il computer restava acceso solo se in quel momento girava un comando (`reason: background_work`).
+
+**Correzione** (commit `e9fa6079c`, installata `263d6a186`), nel file nuovo `packages/adapters/src/koala-computer-idle.ts`:
+
+- **Turno in corso:** il controllo vede i turni, i permessi d'uso e le richieste di controllo di tutte le chat sul computer, come sistema, e solo per id, stati e orari, mai per il contenuto delle chat. Anche la prenotazione della sospensione controlla i permessi d'uso di tutte le chat.
+- **Ogni uso:** ogni uso del computer da parte di un turno (shell, browser, file, schermo) fa ripartire il tempo d'inattività, al massimo una volta ogni 15 s per turno, perché ogni strumento chiede il computer più volte. Schermo, file e terminale usati da una persona lo facevano già ripartire.
+- **Fine del turno:** il tempo riparte da capo, quindi la sospensione arriva 5 minuti dopo l'ultimo uso.
+
+Un turno in attesa (di un'approvazione o della persona) non tiene acceso il computer, come nell'originale: lo riaccende quando riprende.
+
+**Prove.**
+
+- `koala-computer-idle.postgres.test.ts`, su PostgreSQL vero con il ruolo ristretto: il computer di un collega, usato dalla chat privata di un'altra persona. Rossa prima della correzione («expected 'suspended' to be 'running'»), verde dopo, insieme alle prove del computer su PostgreSQL (4 file, 44 prove).
+- `executor-lazy-computer.test.ts`: il tempo riparte all'uso e alla fine del turno. Rossa prima (1 riprogrammazione invece di 3), verde dopo. Due conteggi dell'originale sono cambiati, perché ora i lavori di sospensione sono di più.
+- `koala-computer-idle.test.ts`: un solo riavvio per raffica di usi, nessuno se il computer non parte, uno alla fine del turno.
+- Prove unitarie di computer e turni: 2359 verdi; `tsc` del pacchetto `adapters` senza errori.
+
+**Prova dal vivo.** Agente di prova nella chat privata di «Prova Collaudo», computer di un altro account. Nel turno il modello finto «pensa» 320 s senza usare il computer e senza comandi accesi. Misure ogni 20 s nel database e nei registri del worker; esiti in `revisione-coordinatore/prova-pausa-*.txt`.
+
+|                         | Prima (`89613276a`)                                                                                   | Dopo (`263d6a186`)                                          |
+| ----------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Computer acceso         | 16:03:15                                                                                              | 16:45:54                                                    |
+| Controllo dopo 5 minuti | nessun turno visto: sospeso fra le 16:08:15 e le 16:08:35 con il turno «running» e il permesso valido fino alle 16:13 | `computer.sleep_held`, `reason: computer_run` alle 16:50:54 |
+| Fine del turno          | dopo 367 s                                                                                            | dopo 367 s, alle 16:51:57                                   |
+| Sospensione             | a metà turno                                                                                          | alle 16:56:58, 5 min 1 s dopo la fine del turno             |
+
+In una prova di prima senza pausa (`prova-lungo-prima.txt`) il computer è restato acceso solo per il comando `sleep 285`. Poi è stato sospeso 3 min 21 s dopo la fine del turno, quindi prima dei 5 minuti.
+
+In tutte e due le prove con la pausa il turno è finito «failed» per `Model stream idle timeout`: il flusso del modello finto è rimasto 320 s senza dati, oltre il tempo massimo. È un limite della prova, non del computer: un modello vero non tace per 5 minuti.
+
+L'installazione è uscita con 2 solo per la voce della bacheca «Novità» (`Cannot find module '/app/apps/api/dist/cli/koala-news.js'`): il programma della bacheca non c'è ancora in questa versione. L'installazione e l'annuncio con la spiegazione sono a posto.
 
 ### A. Richieste che restano in Approvazioni
 
