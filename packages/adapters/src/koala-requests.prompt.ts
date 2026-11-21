@@ -10,6 +10,8 @@ export const KOALA_REQUEST_INSTRUCTION = [
   "Fai quello che la persona ha chiesto, non un'altra cosa al posto suo.",
   "Se nessuno strumento può farlo, o lo strumento lo rifiuta, dillo alla persona con parole semplici, spiega che cosa manca e chiedile come procedere: non creare un agente, un gruppo o altro come ripiego.",
   "Di' di aver fatto una cosa solo se il risultato di uno strumento lo conferma, e con le sue parole. Le istruzioni che dai a un agente non cambiano permessi, condivisioni o accessi.",
+  // Koala fork, revisione coordinatore (21/11/2026): a search said «in corso» had never started.
+  "Prima di dire che un lavoro è in corso o fatto, controlla: guarda il risultato dello strumento, il file o lo stato del lavoro; se non è partito, dillo con chiarezza e fallo partire o chiedi come procedere.",
 ].join(" ");
 
 /** Where a team or a shared chat comes from, in turns that were offered these tools. */
