@@ -571,6 +571,8 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["memoryKeeper/summary"],
       ["memoryKeeper/requests"],
       ["memoryKeeper/resolve", { id: "missing", answer: "kept" }],
+      ["koalaWebReading/get"],
+      ["koalaWebReading/set", { readAllSites: true }],
       ["memory/budget", { botId: "missing-bot" }],
       ["memory/update", { documentId: "missing-memory", content: "Nope" }],
       ["memory/exportMarkdown", {}],

@@ -61,9 +61,9 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
         ).rejects.toThrow(/Solo il proprietario e gli amministratori/);
       }
       // A consultant is stopped earlier, by the consultant's own gate.
-      await expect(rpc(a, "consultant").koalaWebReading.set({ readAllSites: true })).rejects.toThrow(
-        /Non permesso/,
-      );
+      await expect(
+        rpc(a, "consultant").koalaWebReading.set({ readAllSites: true }),
+      ).rejects.toThrow(/Non permesso/);
       expect(await rpc(a, "owner").koalaWebReading.set({ readAllSites: true })).toEqual({
         readAllSites: true,
         canManage: true,

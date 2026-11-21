@@ -5,7 +5,7 @@ import { koalaCompanyRole } from "./koala-access.js";
 /**
  * Koala fork, «Consenti sempre la lettura dei siti web» (21/11/2026): one switch per space.
  * Off by default: a space without a row reads as off. The database decides who reads and writes
- * the row (migration 29990126000000); these functions only shape the queries.
+ * the row (migration 29990126010000); these functions only shape the queries.
  */
 type Db = Pick<PrismaClient, "$queryRaw" | "$executeRaw">;
 export type KoalaWebReadingScope = { spaceId: string; userId: string };
