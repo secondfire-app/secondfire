@@ -117,6 +117,7 @@ const card = (over: Partial<Parameters<typeof KoalaCardRows>[0]> = {}) => (
     onView={() => {}}
     model={{ label: "Space default", open: () => {} }}
     onLeave={() => {}}
+    onRole={async () => {}}
     {...over}
   />
 );
@@ -155,11 +156,20 @@ describe("the card's rows", () => {
     setKoalaModelDoor(null);
   });
 
+  it("leaves name and role out for someone who cannot change the agent (21/11/2026)", async () => {
+    await act(async () => root.render(card({ onRole: undefined })));
+    const names = rows().map(([row]) => row);
+    expect(names).not.toContain("name");
+    expect(names).not.toContain("role");
+  });
+
   it("counts only the person's own chats, and asks Memoria nothing of its own", async () => {
     await act(async () => root.render(card()));
     expect(rows()).toEqual([
-      // Koala fork, nome e ruolo (draft 4): the name heads the card; no role or team here.
+      // Koala fork, nome e ruolo (draft 4): for who may change the agent, the name heads the
+      // card and the role row offers «Add»; no team here.
       ["name", "Legale"],
+      ["role", "Add"],
       ["chats", "2"],
       ["activity", null],
       ["memory", null],

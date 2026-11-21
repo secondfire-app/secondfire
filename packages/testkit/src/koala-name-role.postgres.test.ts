@@ -179,6 +179,20 @@ type Bot = { id: string; name: string; koalaRole?: string };
     await rpc(owner, "bots/update", { botId: agent.id, koalaRole: "Designer" });
   });
 
+  it("refuses a role change from someone who cannot change the agent", async () => {
+    // Decision of the direction (21/11/2026): a member uses the agent (here with full access) but
+    // does not change its name or role; the card does not offer it and the server refuses it.
+    await expect(
+      rpc(member, "bots/update", { botId: agent.id, koalaRole: "Ruolo non suo" }),
+    ).rejects.toThrow();
+    await expect(
+      rpc(member, "bots/update", { botId: agent.id, name: "Nome non suo" }),
+    ).rejects.toThrow();
+    const row = await db().bot.findUniqueOrThrow({ where: { id: agent.id } });
+    expect(row.koalaRole).toBe("Designer");
+    expect(row.name).toBe("Giulia");
+  });
+
   it("keeps an agent without a role working as before", async () => {
     const plain = await rpc<Bot>(owner, "bots/create", {
       name: "Agente Senza Ruolo",

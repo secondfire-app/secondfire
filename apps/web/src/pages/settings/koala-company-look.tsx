@@ -67,7 +67,9 @@ export function KoalaCompanyLookSettings({ name }: { name: string }) {
     >
       <div className="flex flex-col items-center gap-3 rounded-3xl bg-background px-4 py-8 text-center">
         <KoalaCompanyFace size={112} color={color} label={t`Company koala`} />
-        <p className="font-bold text-[28px] leading-tight">{name}</p>
+        {/* The company's name under its koala, between heading1 (26) and display (32). */}
+        {/* off-scale: Leonardo's draft «koala dell'azienda» (azienda.html, .ritratto h1) asks 28/34. */}
+        <p className="font-bold text-[28px] leading-[34px]">{name}</p>
         <p className="text-muted-foreground">
           <Trans>This is how it shows at the top of the sidebar</Trans>
         </p>

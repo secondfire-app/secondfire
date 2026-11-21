@@ -342,8 +342,10 @@ export function KoalaCardRows({
         : t({ message: "None", context: "routines" });
   return (
     <div data-koala-card-body="">
-      {/* Koala fork, nome e ruolo (draft 4): name, role and team, at the head of the card. */}
-      <KoalaCardIdentity bot={bot} onRole={onRole} />
+      {/* Koala fork, nome e ruolo (draft 4): name, role and team, at the head of the card, only
+          for who may change the agent. A limited member does not change name and role: for them
+          this part is not there, and they read name and role in the card's head only. */}
+      {onRole ? <KoalaCardIdentity bot={bot} onRole={onRole} /> : null}
       <div data-koala-card-group="">
         {access ? (
           <Row
