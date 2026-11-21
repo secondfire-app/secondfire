@@ -17262,3 +17262,35 @@ msgstr "Sign in to {site} with {login}?"
 #: packages/i18n/src/koala-approval-summary.ts:
 msgid "Pay with {card} on {site}?"
 msgstr "Pay with {card} on {site}?"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Only this time: it is a payment."
+msgstr "Only this time: it is a payment."
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Only this time: it deletes something or cannot be undone."
+msgstr "Only this time: it deletes something or cannot be undone."
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Only this time: outside content (a web page, an email or a file) entered this turn."
+msgstr "Only this time: outside content (a web page, an email or a file) entered this turn."
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Only this time: it sends a message to a recipient."
+msgstr "Only this time: it sends a message to a recipient."
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Only this time: it would repeat later without you."
+msgstr "Only this time: it would repeat later without you."
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Always allow this kind of action"
+msgstr "Always allow this kind of action"
+
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx:
+msgid "Every read of a web page"
+msgstr "Every read of a web page"
+
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx:
+msgid "Every action of {app}"
+msgstr "Every action of {app}"

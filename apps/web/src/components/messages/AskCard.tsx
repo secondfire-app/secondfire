@@ -12,9 +12,11 @@ import {
   selectedAskActionLabel,
 } from "@rakazo/core";
 import {
+  koalaAlwaysKindLabel,
   koalaApprovalCardTitle,
   koalaApprovalSummaryText,
   koalaApprovalSummaryTitle,
+  koalaOnceReasonText,
 } from "@rakazo/i18n/koala-approval-summary";
 import { Button, cn, Textarea } from "@rakazo/ui-web";
 import { Check } from "lucide-react";
@@ -93,7 +95,7 @@ function formatAnsweredState(
   if (outcome === "created") return t`Created`;
   if (outcome === "cancelled") return t`Cancelled`;
   if (answer === "allow") return allowsSpace(actions) ? t`Allowed in this space` : t`Allowed once`;
-  if (answer === "always") return t`Always allowed`;
+  if (answer === "always" || answer === "always_kind") return t`Always allowed`;
   if (answer === "deny") return t`Denied`;
   return t`Answered: ${answer}`;
 }
@@ -118,6 +120,8 @@ function approvalActionLabel(
   if (outcome === "cancelled") return t`Cancel`;
   if (id === "allow") return ALLOW_IN_SPACE.has(fallback) ? t`Allow in this space` : t`Allow once`;
   if (id === "always") return site ? t`Always allow ${site}` : t`Always allow this tool`;
+  // Koala fork, caso d991b41d (21/11/2026): the third choice.
+  if (id === "always_kind") return koalaAlwaysKindLabel();
   if (id === "deny") return t`Deny`;
   return fallback;
 }
@@ -278,6 +282,11 @@ function PromptAskCard({
       </div>
       {useConsent ? (
         <p className="mt-3 whitespace-pre-wrap break-words text-body-lg">{useConsent.audience}</p>
+      ) : null}
+      {koalaOnceReasonText(block.koalaOnceReason) ? (
+        <p data-koala-once-reason="" className="mt-2 text-body-sm text-muted-foreground">
+          {koalaOnceReasonText(block.koalaOnceReason)}
+        </p>
       ) : null}
       {koalaApprovalSummaryText(block.approvalSummary) ? (
         <p

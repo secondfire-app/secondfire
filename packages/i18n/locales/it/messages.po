@@ -1758,7 +1758,7 @@ msgstr "Consenti l'accesso al microfono per dettare."
 #: apps/mobile/lib/cards/ask-action-label.ts:
 #: apps/web/src/components/messages/AskCard.tsx:
 msgid "Allow once"
-msgstr "Consenti una volta"
+msgstr "Solo questa volta"
 
 #: apps/web/src/lib/calls/dictation.ts:
 msgid "Allow Rakazo to use Speech Recognition and the microphone in System Settings."
@@ -1826,12 +1826,12 @@ msgstr "Consenti sempre"
 #: apps/mobile/lib/cards/ask-action-label.ts:
 #: apps/web/src/components/messages/AskCard.tsx:
 msgid "Always allow {site}"
-msgstr "Consenti sempre {site}"
+msgstr "Sempre per {site}"
 
 #: apps/mobile/lib/cards/ask-action-label.ts:
 #: apps/web/src/components/messages/AskCard.tsx:
 msgid "Always allow this tool"
-msgstr "Consenti sempre questo strumento"
+msgstr "Sempre per questo strumento"
 
 #: apps/mobile/components/thread/message-bubble.tsx:
 #: apps/web/src/components/messages/AskCard.tsx:
@@ -17262,3 +17262,35 @@ msgstr "Accedere a {site} con {login}?"
 #: packages/i18n/src/koala-approval-summary.ts:
 msgid "Pay with {card} on {site}?"
 msgstr "Pagare con {card} su {site}?"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Only this time: it is a payment."
+msgstr "Solo questa volta: è un pagamento."
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Only this time: it deletes something or cannot be undone."
+msgstr "Solo questa volta: cancella qualcosa o non si può annullare."
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Only this time: outside content (a web page, an email or a file) entered this turn."
+msgstr "Solo questa volta: in questo turno è entrato un contenuto esterno (una pagina web, un'email o un file)."
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Only this time: it sends a message to a recipient."
+msgstr "Solo questa volta: manda un messaggio a un destinatario."
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Only this time: it would repeat later without you."
+msgstr "Solo questa volta: si ripeterebbe più tardi senza di te."
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Always allow this kind of action"
+msgstr "Sempre per questo tipo di azione"
+
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx:
+msgid "Every read of a web page"
+msgstr "Tutte le letture dei siti web"
+
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx:
+msgid "Every action of {app}"
+msgstr "Tutte le azioni di {app}"

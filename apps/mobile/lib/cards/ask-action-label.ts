@@ -1,4 +1,5 @@
 import { t } from "@lingui/core/macro";
+import { koalaAlwaysKindLabel } from "@rakazo/i18n/koala-approval-summary";
 
 export type AskAction = { id: string; label: string; outcome?: "created" | "cancelled" };
 
@@ -22,6 +23,8 @@ export function askActionLabel(
   if (action.id === "allow")
     return ALLOW_IN_SPACE.has(action.label) ? t`Allow in this space` : t`Allow once`;
   if (action.id === "always") return site ? t`Always allow ${site}` : t`Always allow this tool`;
+  // Koala fork, caso d991b41d (21/11/2026): the third choice.
+  if (action.id === "always_kind") return koalaAlwaysKindLabel();
   if (action.id === "deny") return t`Deny`;
   return action.label;
 }

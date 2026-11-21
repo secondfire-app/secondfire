@@ -79,7 +79,7 @@ function formatApprovalAnswer(
   if (approval && outcome === "cancelled") return t`Cancelled`;
   if (approval && answer === "allow")
     return allowsSpace(actions) ? t`Allowed in this space` : t`Allowed once`;
-  if (approval && answer === "always") return t`Always allowed`;
+  if (approval && (answer === "always" || answer === "always_kind")) return t`Always allowed`;
   if (approval && answer === "deny") return t`Denied`;
   return t`Answered: ${ph({ answer: selectedAskActionLabel(answer, actions) })}`;
 }

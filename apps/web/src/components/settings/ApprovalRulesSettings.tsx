@@ -1,3 +1,4 @@
+import { t as coreT } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type {
   ActionApprovalRule,
@@ -191,7 +192,7 @@ export function ApprovalRulesSettings({ scope }: { scope: SettingsScope }) {
               {matching.map((rule) => (
                 <SettingsRow
                   key={rule.id}
-                  label={approvalRuleLabel(rule)}
+                  label={koalaRuleLabel(rule)}
                   control={
                     <RuleControls
                       rule={rule}
@@ -291,7 +292,7 @@ function RuleControls({
   onRemove: () => void;
 }) {
   const { t } = useLingui();
-  const label = approvalRuleLabel(rule);
+  const label = koalaRuleLabel(rule);
   const effects = approvalRuleEffectChoices(rule);
   const options: Record<ActionApprovalRule["effect"], string> = {
     always_allow: t`Allow`,
@@ -331,4 +332,16 @@ function RuleControls({
       </Button>
     </>
   );
+}
+
+/**
+ * Koala fork, caso d991b41d (21/11/2026): a rule a card's «Sempre per questo tipo di azione» saved
+ * reads as the kind of action it allows.
+ */
+function koalaRuleLabel(rule: Pick<ActionApprovalRule, "matchKind" | "matchValue">): string {
+  if (rule.matchKind === "category" && rule.matchValue.toLowerCase() === "web_read")
+    return coreT`Every read of a web page`;
+  const app = approvalRuleLabel(rule);
+  if (rule.matchKind === "connector") return coreT`Every action of ${app}`;
+  return app;
 }

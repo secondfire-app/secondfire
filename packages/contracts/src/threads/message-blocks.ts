@@ -145,6 +145,20 @@ export const MessageBlock = z.discriminatedUnion("kind", [
     sharedBrowser: z.literal(true).optional(),
     /** On a fetch approval, the site an "always" answer allows. */
     site: z.string().optional(),
+    /**
+     * Koala fork, caso d991b41d (21/11/2026): the kind of action «Sempre per questo tipo di
+     * azione» allows (always_kind), written by the server with the card.
+     */
+    koalaKindRule: z
+      .object({
+        matchKind: z.enum(["category", "connector"]),
+        matchValue: z.string().max(128),
+      })
+      .optional(),
+    /** Why the card offers only «Solo questa volta». */
+    koalaOnceReason: z
+      .enum(["payment", "irreversible", "outside", "email", "scheduled"])
+      .optional(),
     status: z.enum(["pending", "answered"]).optional(),
     answer: z.string().optional(),
     /** Composer message that durably records this answer; absent on older or card-only replies. */

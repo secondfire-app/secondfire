@@ -137,3 +137,28 @@ export function koalaApprovalCardTitle(
   }
   return undefined;
 }
+
+/**
+ * Koala fork, caso dell'owner d991b41d (21/11/2026): why a card offers only «Solo questa volta»,
+ * and the label of «Sempre per questo tipo di azione», for web and app alike.
+ */
+export function koalaOnceReasonText(reason: string | undefined): string | undefined {
+  switch (reason) {
+    case "payment":
+      return t`Only this time: it is a payment.`;
+    case "irreversible":
+      return t`Only this time: it deletes something or cannot be undone.`;
+    case "outside":
+      return t`Only this time: outside content (a web page, an email or a file) entered this turn.`;
+    case "email":
+      return t`Only this time: it sends a message to a recipient.`;
+    case "scheduled":
+      return t`Only this time: it would repeat later without you.`;
+    default:
+      return undefined;
+  }
+}
+
+export function koalaAlwaysKindLabel(): string {
+  return t`Always allow this kind of action`;
+}

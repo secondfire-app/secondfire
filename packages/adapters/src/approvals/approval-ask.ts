@@ -1,10 +1,12 @@
 import type { ConnectorTool, ToolBatch } from "@rakazo/adapter-kit";
 import type { AskReceipt, KoalaUseConsent, MessageBlock } from "@rakazo/contracts";
 import { BOT_INSTRUCTIONS_MAX_LENGTH, draftBatchEntry, OutgoingDraft } from "@rakazo/contracts";
+import type { KoalaKindRule, KoalaOnceReason } from "@rakazo/core";
 import {
   batchActions,
   CARD_TITLE_ESCAPED_CHARACTERS,
   instructionUpdateDiff,
+  KOALA_ALWAYS_KIND,
   messagingProviderName,
   redactSecrets,
   SITE_SENDING_TOOLS,
@@ -64,6 +66,10 @@ export type ApprovalCardOptions = {
   batch?: ToolBatch;
   /** The approval asks every time, so the card never offers Always allow. */
   onceOnly?: boolean;
+  /** Koala fork, caso d991b41d: why it asks every time, shown on the card. */
+  koalaOnceReason?: KoalaOnceReason;
+  /** Koala fork, caso d991b41d: what «Sempre per questo tipo di azione» allows. */
+  koalaKindRule?: KoalaKindRule;
   outgoingDraft?: ConnectorTool["outgoingDraft"];
   allowOutgoingDraft?: boolean;
 };
@@ -246,6 +252,11 @@ export function buildApprovalAskBlock(
     ...(fetchSite && toolName === "web_fetch" && options?.eventDomainConsent
       ? { eventDomainConsent: true as const }
       : {}),
+    // Koala fork, caso d991b41d (21/11/2026): the kind of action, and why a card asks every time.
+    ...(onceOnly && toolName !== "create_space" && options?.koalaOnceReason
+      ? { koalaOnceReason: options.koalaOnceReason }
+      : {}),
+    ...(!onceOnly && options?.koalaKindRule ? { koalaKindRule: options.koalaKindRule } : {}),
     status: "pending",
     actions:
       toolName === "create_space"
@@ -264,6 +275,9 @@ export function buildApprovalAskBlock(
                 id: "always",
                 label: fetchSite ? `Always allow ${fetchSite}` : "Always allow this tool",
               },
+              ...(options?.koalaKindRule
+                ? [{ id: KOALA_ALWAYS_KIND, label: "Always allow this kind of action" }]
+                : []),
               { id: "deny", label: "Deny" },
             ],
   };

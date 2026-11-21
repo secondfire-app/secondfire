@@ -59,6 +59,7 @@ import type { AutoReviewCandidate } from "../../approvals/auto-review-backups.js
 import { reviewWithBackups } from "../../approvals/auto-review-backups.js";
 import { reviewOwnerMessages } from "../../approvals/review-owner-messages.js";
 import { pagePaymentPrecheck, paysWithWallet } from "../../billing/spending-gate.js";
+import { koalaCardChoices } from "../../koala-approval-card.js";
 import { koalaJohnnyTeaches, koalaJohnnyTurn } from "../../koala-johnny-teaching.js";
 import { koalaOutsideThisTurn } from "../../koala-outside-this-turn.js";
 import { reportBotMessageWait } from "../../messaging/bot-messages.js";
@@ -648,11 +649,23 @@ export async function gateToolCall(
     bypassApproval: gateDecision === "allow" && gated,
     spend: spends,
   });
+  // Koala fork, caso d991b41d (21/11/2026): three choices on every card, one for danger.
+  const koalaChoices = await koalaCardChoices(ctx, {
+    name,
+    connectorKind: viaConnector ? connectorKind : undefined,
+    asksEveryTime,
+    paying,
+    practiceEmail: koalaPracticeEmail,
+    scheduled: unattendedWatch || scheduleNamesNewSite || routineAddsEvents,
+    outsideByName: koalaAsksByName,
+  });
   const card = {
     reviewReason,
     summary: request.fleetSummary,
     batch: connectorTool?.batch,
-    onceOnly: asksEveryTime,
+    onceOnly: koalaChoices.onceOnly,
+    koalaOnceReason: koalaChoices.koalaOnceReason,
+    koalaKindRule: batch ? undefined : koalaChoices.koalaKindRule,
     eventDomainConsent,
     outgoingDraft: connectorTool?.outgoingDraft,
     allowOutgoingDraft:

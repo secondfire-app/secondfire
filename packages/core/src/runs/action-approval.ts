@@ -1,5 +1,6 @@
 import type { ActionApprovalRule as StoredActionApprovalRule } from "@rakazo/contracts";
 import { BUILTIN_TOOL_NAMES } from "@rakazo/contracts";
+import { koalaCategoryMatches } from "../koala-approval-kind.js";
 
 export { isSecretAskBlock } from "../asks/ask-kind.js";
 
@@ -381,6 +382,9 @@ function categoryMatches(
   readOnly: boolean | undefined,
 ): boolean {
   const normalized = category.toLowerCase();
+  // Koala fork, caso d991b41d (21/11/2026): «Sempre per questo tipo di azione» on a web read.
+  const koala = koalaCategoryMatches(normalized, toolName);
+  if (koala !== undefined) return koala;
   const consequential = connectorToolRequiresApproval(toolName, readOnly);
   if (normalized === "email") {
     if (EMAIL_CONNECTOR_SLUGS.has(connectorKind.toLowerCase())) return consequential;
