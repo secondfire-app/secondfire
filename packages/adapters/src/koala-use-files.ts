@@ -480,7 +480,12 @@ export async function koalaUseWriteFile(
 /** File tools have private compartments; shell and desktop apps still share the actual computer. */
 export async function koalaUseFileInstructions(db: PrismaClient, context: AdapterContext) {
   const origin = await koalaUseOrigin(db, context);
-  return origin?.chatScoped
-    ? "File tools use this chat's private folder. Paths must be relative; common/ reads the agent's common files. Publishing with write_file at common/... asks the person first. Other chats' folders are unavailable. Paths returned by attachment tools are ready to use. Shell commands and desktop apps share one computer and have no chat isolation."
-    : undefined;
+  if (!origin?.chatScoped) return undefined;
+  const files =
+    "File tools use this chat's private folder. Paths must be relative; common/ reads the agent's common files. Publishing with write_file at common/... asks the person first. Other chats' folders are unavailable. Paths returned by attachment tools are ready to use. Shell commands and desktop apps share one computer and have no chat isolation.";
+  if (!origin.personal) return files;
+  // Koala fork, collaudo 21/11/2026: a shell command starts in the workspace (the bot's folder on
+  // a Team Computer), outside the private folder, so «attachments/x.pdf» was not found there.
+  const folder = koalaUseChatFolder("", origin.sourceThreadId, origin.fileGeneration);
+  return `${files} A shell command starts outside this chat's folder: from there its files are under ${folder}/, attachments at ${folder}/attachments/.`;
 }
