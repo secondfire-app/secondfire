@@ -152,7 +152,7 @@ describe("the chats key", () => {
     const { select } = state([chat(1, { unread: true, unreadCount: 2 }), chat(2)]);
     koalaToggleRow("bot:mario", true);
     await render(<KoalaRowChatsList target={{ botId: "mario" }} name="Mario" />);
-    const first = items()[0] as HTMLButtonElement;
+    const first = host.querySelector<HTMLButtonElement>('[data-koala-chat-item="chat-1"]')!;
     expect(
       first.querySelector('[data-koala-chat-item-count] [aria-hidden="true"]')?.textContent,
     ).toBe("2");
