@@ -7,19 +7,23 @@ import { useModelOAuthSignIn } from "./use-model-oauth-signin";
 
 const models = vi.hoisted(() => ({ beginOAuth: vi.fn(), cancelOAuth: vi.fn() }));
 const analytics = vi.hoisted(() => ({ modelSignInStep: vi.fn() }));
+const desktop = vi.hoisted(() => ({ bridge: undefined as unknown }));
 vi.mock("../query/space-rpc", () => ({ useSpaceRpc: () => ({ models, analytics }) }));
 vi.mock("../platform/desktop", () => ({
   analyticsSurface: () => "web",
-  desktopBridge: () => undefined,
+  desktopBridge: () => desktop.bridge,
   oauthStateOf: () => undefined,
   onDesktopOAuthCallback: vi.fn(),
 }));
-vi.mock("./model-auth", () => ({
-  waitForModelOAuth: (_loginId: string, signal: AbortSignal) =>
-    new Promise<void>((resolve) =>
-      signal.addEventListener("abort", () => resolve(), { once: true }),
-    ),
-}));
+const waitForModelOAuth = vi.hoisted(() =>
+  vi.fn(
+    (_login: unknown, signal: AbortSignal) =>
+      new Promise<void>((resolve) =>
+        signal.addEventListener("abort", () => resolve(), { once: true }),
+      ),
+  ),
+);
+vi.mock("./model-auth", () => ({ waitForModelOAuth }));
 
 const verificationUri = "https://example.test/device";
 let latest: ReturnType<typeof useModelOAuthSignIn>;
@@ -32,6 +36,7 @@ function Harness() {
 }
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.spyOn(window, "open").mockReturnValue(null);
   models.beginOAuth.mockResolvedValue({
     mode: "device-code",
     loginId: "login",
@@ -47,6 +52,7 @@ beforeEach(() => {
   act(() => root.render(<Harness />));
 });
 afterEach(() => {
+  desktop.bridge = undefined;
   act(() => root.unmount());
   container.remove();
   vi.restoreAllMocks();
@@ -54,42 +60,112 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-it("reports an opened tab without treating noopener's null result as a block", async () => {
-  const document = window.document.implementation.createHTMLDocument();
-  const popup = { opener: window, document };
-  const navigate = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
-    this: HTMLAnchorElement,
-  ) {
-    expect(popup.opener).toBeNull();
-    expect(this.rel).toBe("noreferrer");
-    expect(this.href).toBe(verificationUri);
+it("keeps Koala's link sign-in and exposes a blocked popup", async () => {
+  models.beginOAuth.mockResolvedValue({
+    mode: "auth-url",
+    loginId: "login",
+    verificationUri,
+    expiresInSeconds: 300,
   });
-  // A browser opens the tab but returns null when noopener/noreferrer is requested.
-  vi.spyOn(window, "open").mockImplementation((_url, _target, features) =>
-    features?.includes("noopener") || features?.includes("noreferrer")
-      ? null
-      : (popup as unknown as Window),
-  );
+  const open = vi.spyOn(window, "open");
   await act(async () => {
     void latest.startSubscriptionSignIn({ provider: "subscription" });
   });
-  expect(latest.popupBlocked).toBe(false);
-  expect(navigate).toHaveBeenCalledOnce();
+  expect(open).toHaveBeenCalledWith("about:blank", "_blank");
+  expect(latest.popupBlocked).toBe(true);
+  expect(latest.oauth).toMatchObject({ mode: "auth-url", verificationUri });
   expect(onError).not.toHaveBeenCalled();
-  expect(models.beginOAuth.mock.calls[0]?.[0]).toMatchObject({ surface: "web" });
+  expect(models.beginOAuth.mock.calls[0]?.[0]).toMatchObject({ surface: "web", codePage: true });
   expect(analytics.modelSignInStep).not.toHaveBeenCalled();
 });
 
-it("reports a blocked tab and keeps the manual sign-in details", async () => {
-  vi.spyOn(window, "open").mockReturnValue(null);
+it("keeps Koala's desktop callback mode when a desktop bridge is present", async () => {
+  desktop.bridge = { oauth: { onCallback: () => () => undefined } };
   await act(async () => {
     void latest.startSubscriptionSignIn({ provider: "subscription" });
   });
+  expect(models.beginOAuth.mock.calls[0]?.[0]).toMatchObject({ codePage: false });
+});
+
+it("keeps the device code available when Koala cannot open its page", async () => {
+  const open = vi.spyOn(window, "open");
+  await act(async () => {
+    void latest.startSubscriptionSignIn({ provider: "subscription" });
+  });
+  expect(open).toHaveBeenCalledWith("about:blank", "_blank");
   expect(latest.popupBlocked).toBe(true);
-  expect(latest.oauth?.verificationUri).toBe(verificationUri);
+  expect(latest.oauth).toMatchObject({ userCode: "ABCD-1234", verificationUri });
   expect(onError).not.toHaveBeenCalled();
   expect(analytics.modelSignInStep).not.toHaveBeenCalled();
 
   expect(latest.oauth?.loginId).toBe("login");
   expect(analytics.modelSignInStep).not.toHaveBeenCalled();
+});
+
+it("keeps Koala's paste workflow under the person's control and retains the server lifetime", async () => {
+  vi.useFakeTimers();
+  try {
+    models.beginOAuth.mockResolvedValue({
+      mode: "auth-url",
+      loginId: "login",
+      verificationUri,
+      expiresInSeconds: 300,
+    });
+    vi.spyOn(window, "open").mockReturnValue(null);
+    await act(async () => {
+      void latest.startSubscriptionSignIn({ provider: "subscription" });
+    });
+    expect(latest.oauth).toMatchObject({ mode: "auth-url" });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(299_999);
+    });
+    expect(onError).not.toHaveBeenCalled();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+
+    expect(onError).not.toHaveBeenCalled();
+    expect(latest.oauth).toMatchObject({ mode: "auth-url", expiresInSeconds: 300 });
+    act(() => latest.cancelOAuthAttempt());
+    expect(latest.oauth).toBeNull();
+    expect(models.cancelOAuth).toHaveBeenCalledExactlyOnceWith({ loginId: "login" });
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("cancels each Koala attempt with the existing cancellation payload", async () => {
+  await act(async () => {
+    void latest.startSubscriptionSignIn({ provider: "subscription" });
+  });
+  act(() => latest.cancelOAuthAttempt());
+  expect(latest.oauth).toBeNull();
+
+  await act(async () => {
+    void latest.startSubscriptionSignIn({ provider: "subscription" });
+  });
+  act(() => latest.cancelOAuthAttempt());
+
+  await act(async () => {
+    void latest.startSubscriptionSignIn({ provider: "subscription" });
+  });
+  act(() => root.unmount());
+  root = createRoot(container);
+
+  expect(models.cancelOAuth.mock.calls).toEqual([
+    [{ loginId: "login" }],
+    [{ loginId: "login" }],
+    [{ loginId: "login" }],
+  ]);
+});
+
+it("reports a failed Koala sign-in and cancels its server attempt", async () => {
+  waitForModelOAuth.mockRejectedValueOnce(new Error("Sign-in timed out"));
+  await act(async () => {
+    await latest.startSubscriptionSignIn({ provider: "subscription" });
+  });
+
+  expect(onError).toHaveBeenCalledWith("Sign-in timed out");
+  expect(models.cancelOAuth.mock.calls).toEqual([[{ loginId: "login" }]]);
 });

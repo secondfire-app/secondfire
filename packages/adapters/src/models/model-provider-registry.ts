@@ -35,9 +35,18 @@ export interface ModelProviderDefinition {
     resolvedAtRequest?: boolean;
   };
   /** Subscription sign-in Rakazo offers. */
-  signIn?: { mode: ModelOAuthSignInMode; loginLabel: string; hint: string; billing: string };
+  signIn?: {
+    mode: ModelOAuthSignInMode;
+    loginLabel: string;
+    hint: string;
+    billing: string;
+    /** A setting the account must turn on first, or the provider refuses the sign-in. */
+    setup?: { label: string; url: string };
+  };
   /** Ids each connection supplies to route its requests. */
   routingFields?: ModelRoutingField[];
+  /** A connection can ask that requests only reach endpoints that keep no prompts or replies. */
+  dataRetentionControl?: true;
 }
 
 const bearer = (apiKey: string) => ({ Authorization: `Bearer ${apiKey}` });
@@ -66,6 +75,7 @@ export const modelProviders = {
       rejected: unauthorized,
     },
     deployment: { keyEnv: "OPENROUTER_API_KEY", defaultModel: "anthropic/claude-haiku-5.5" },
+    dataRetentionControl: true,
   },
   anthropic: {
     recommendedModel: "claude-haiku-5-5",

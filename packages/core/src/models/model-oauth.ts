@@ -28,7 +28,12 @@ export function finishModelOAuthAttempt(
 
 export async function waitForModelOAuthCompletion(
   complete: () => Promise<ModelOAuthCompletion>,
-  options: { signal?: AbortSignal; attempts?: number; pollIntervalMs?: number } = {},
+  options: {
+    expiresInSeconds?: number;
+    signal?: AbortSignal;
+    attempts?: number;
+    pollIntervalMs?: number;
+  } = {},
 ): Promise<{ status: "ready" }> {
   const attempts = options.attempts ?? 180;
   const pollIntervalMs = options.pollIntervalMs ?? 5000;

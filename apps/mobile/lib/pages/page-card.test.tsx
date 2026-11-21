@@ -139,3 +139,16 @@ it("drops a shown preview when a refresh of the page fails", async () => {
 
 // These behavior fixtures assert the English catalog explicitly.
 beforeEach(() => resetI18nForTests("en"));
+it("shows the Specific people audience on a Page card", async () => {
+  host.runtimeFails = false;
+  host.detail = {
+    id: "page-1",
+    title: "Plan",
+    code: "code",
+    currentVersion: 1,
+    visibility: "people",
+  };
+  const shown = await card();
+  expect(shown.container.textContent).toContain("Specific people");
+  await shown.unmount();
+});

@@ -1,6 +1,14 @@
 import { ORPCError } from "@orpc/server";
 import { createAdapterContext, runJobKey } from "@rakazo/adapter-kit";
-import { getActiveTeachingSession, settleCallRequest, wakeRun } from "@rakazo/adapters";
+import {
+  claimNativeCalendar,
+  finishNativeCalendar,
+  getActiveTeachingSession,
+  nativeCalendarDeviceDigest,
+  pendingNativeCalendar,
+  settleCallRequest,
+  wakeRun,
+} from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import {
   AttachmentValidationError,
@@ -117,6 +125,20 @@ export function takeoverReleaser(deps: RouterDeps, actor: Actor, target: ThreadT
   };
 }
 
+function calendarDevice(
+  { actor, nativeSessionId }: { actor: Actor; nativeSessionId?: string },
+  key: string,
+) {
+  return nativeSessionId
+    ? {
+        spaceId: actor.spaceId,
+        userId: actor.userId,
+        sessionId: nativeSessionId,
+        deviceDigest: nativeCalendarDeviceDigest(key),
+      }
+    : undefined;
+}
+
 export function threadsRoutes(ctx: RouterContext) {
   const { deps, authed, callsEnabled, codexCatalog, repos, agentSkills } = ctx;
   /** The bot a reaction can wake: the thread's bot, or in a group the bot that wrote the message. */
@@ -135,8 +157,10 @@ export function threadsRoutes(ctx: RouterContext) {
       botId?: string;
       groupId?: string;
       threadId?: string;
+      nativeCalendarDeviceKey?: string;
     },
     startRoutines?: Parameters<typeof sendThreadMessage>[5],
+    nativeSessionId?: string,
   ) => {
     // Koala fork: «@Johnny» reaches the direction as a case and wakes the chat's agent as usual.
     // Johnny's own account writing his name calls nobody. Without Johnny turned on in this
@@ -214,6 +238,7 @@ export function threadsRoutes(ctx: RouterContext) {
     const deployment = setup.hasDeployment
       ? { provider: deps.env.defaultProvider, model: deps.env.defaultModel }
       : null;
+    const deviceKey = nativeSessionId && target.kind === "bot" && input.nativeCalendarDeviceKey;
     const result = await sendThreadMessage(
       {
         ...deps,
@@ -230,7 +255,12 @@ export function threadsRoutes(ctx: RouterContext) {
       },
       actor,
       target,
-      { ...input, noModel },
+      {
+        ...input,
+        noModel,
+        nativeCalendarSessionId: deviceKey ? nativeSessionId : undefined,
+        nativeCalendarDeviceDigest: deviceKey ? nativeCalendarDeviceDigest(deviceKey) : undefined,
+      },
       takeoverReleaser(deps, actor, target),
       startRoutines,
     ).catch((error: unknown) => {
@@ -298,7 +328,27 @@ export function threadsRoutes(ctx: RouterContext) {
           yield event;
         }
       }),
-      send: authed.threads.send.handler(({ context, input }) => send(context.actor, input)),
+      send: authed.threads.send.handler(({ context, input }) =>
+        send(context.actor, input, undefined, context.nativeSessionId),
+      ),
+      nativeCalendarPending: authed.threads.nativeCalendarPending.handler(({ context, input }) => {
+        const device = calendarDevice(context, input.deviceKey);
+        return device ? pendingNativeCalendar(deps.prisma, device, input.botId) : [];
+      }),
+      nativeCalendarClaim: authed.threads.nativeCalendarClaim.handler(({ context, input }) => {
+        const device = calendarDevice(context, input.deviceKey);
+        return device ? claimNativeCalendar(deps.prisma, device, input) : null;
+      }),
+      nativeCalendarResult: authed.threads.nativeCalendarResult.handler(
+        async ({ context, input }) => {
+          const device = calendarDevice(context, input.deviceKey);
+          return {
+            accepted: device
+              ? await finishNativeCalendar(deps, device, input, input.response)
+              : false,
+          };
+        },
+      ),
       sendWithRoutines: authed.threads.sendWithRoutines.handler(async ({ context, input }) => {
         const { actor } = context;
         // The same checks as routines/testRun, all before anything is written.
@@ -339,7 +389,7 @@ export function threadsRoutes(ctx: RouterContext) {
         try {
           if (input.text?.trim() || input.artifactIds?.length) {
             // A saved message for this nonce is replayed before any of this runs.
-            sent = await send(actor, input, startRoutines);
+            sent = await send(actor, input, startRoutines, context.nativeSessionId);
           } else {
             // Only the routines: they all commit or none does.
             const started = await withTransactionRetry(() =>

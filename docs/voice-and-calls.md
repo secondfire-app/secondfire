@@ -10,6 +10,11 @@ pick a **Provider** and add its **API key**:
 - **ElevenLabs**, **OpenAI**, **Fish Audio** and **xAI** can speak and transcribe. If xAI is
   connected in **Models**, with a SuperGrok or X Premium sign-in or a key, leave the **API key**
   empty to use that connection.
+- **OpenRouter** speaks and transcribes with models from many providers. If OpenRouter is
+  connected in **Models**, leave the **API key** empty to use that connection. **Speech model**
+  suggests the models OpenRouter lists, and each model has its own voices. A model that returns
+  only raw audio is converted to WAV, so it still plays. Speech is billed on your OpenRouter
+  account; Rakazo does not track that spend.
 - **Cartesia** speaks only.
 - **Self-hosted** uses your own OpenAI-compatible speech server, such as Kokoro or Whisper. Enter its
   **Server URL**. If another server transcribes, enter it as **Transcription server URL**, with its own
@@ -70,8 +75,11 @@ il server di trascrizione. Sul web, quando la dettatura dell'installazione è at
 passa dall'API senza usare il riconoscimento vocale del browser; il microfono è disponibile
 anche se le chiamate sono disattivate.
 
-Hold the microphone in the composer and speak; release to send. Slide up to lock recording so you
-don't have to keep holding.
+On web and desktop, hold the microphone in the composer and speak; release to send. Slide up to
+lock recording so you don't have to keep holding.
+
+On mobile, tap the microphone to dictate into the message box. Tap **Stop dictating** to finish,
+then review or send the text.
 
 ## Hear replies
 
@@ -81,7 +89,9 @@ don't have to keep holding.
 
 ## Call a bot
 
-Choose **Call** at the top of the chat to talk with the bot in real time. During a call you can
+On web and desktop, choose **Call** at the top of the chat. On mobile, open a one-to-one bot chat
+and tap the waveform **Call** button beside the empty message box. **Send** appears there instead
+when there's something to send. During a call you can
 **Mute**, open the **Transcript**, minimize the call and keep using the app, or **Hang up**. The
 transcript stays in the chat afterwards.
 

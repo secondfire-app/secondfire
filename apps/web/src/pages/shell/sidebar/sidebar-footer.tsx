@@ -47,6 +47,7 @@ type Props = {
   links?: NavLink[];
   onLink?: (link: NavLink) => void;
   onArtifacts: () => void;
+  onSharedPages?: () => void;
   onSettings: () => void;
   /** Koala: rows the fork adds right under Settings. */
   extra?: ReactNode;
@@ -79,6 +80,7 @@ export function SidebarFooter({
   links = [],
   onLink,
   onArtifacts,
+  onSharedPages,
   onSettings,
   extra,
   usage,
@@ -204,11 +206,23 @@ export function SidebarFooter({
               <FolderOpen className="text-muted-foreground" strokeWidth={1.75} />
               <Trans>Artifacts</Trans>
             </Button>
-            {onBoard ? (
+            {onSharedPages ? (
               <Button
                 variant="ghost"
                 size="lg"
                 className="w-full justify-start gap-2.5 font-normal"
+                onClick={onSharedPages}
+              >
+                <BookOpen className="text-muted-foreground" strokeWidth={1.75} />
+                <Trans>Pages shared with you</Trans>
+              </Button>
+            ) : null}
+            {/* From md up the rail opens the Board, so only the phone drawer lists it here. */}
+            {onBoard ? (
+              <Button
+                variant="ghost"
+                size="lg"
+                className="w-full justify-start gap-2.5 font-normal md:hidden"
                 onClick={onBoard}
               >
                 <SquareKanban className="text-muted-foreground" strokeWidth={1.75} />

@@ -32,6 +32,7 @@ import {
 } from "../../news/koala-news-entry-points";
 import { ActivityList } from "../../space/ActivityList";
 import { SpaceSearchResults } from "../../space/SpaceSearch";
+import { useAppRail } from "../app-rail";
 import type { ChatMenuState } from "../chat/chat-context-menu";
 import { useKoalaCloseListOnOpenRow } from "../koala-menu";
 import type { Panel } from "../right-panel-state";
@@ -142,6 +143,7 @@ export function ShellSidebar({
   const { t } = useLingui();
   // Koala: on a phone, where the list is a page, a tap on the open agent's row closes it.
   useKoalaCloseListOnOpenRow(isMobile && mobileOpen, setMobileOpen);
+  const rail = useAppRail();
   const {
     query,
     setQuery,
@@ -189,7 +191,8 @@ export function ShellSidebar({
         className={
           isMobile
             ? `absolute inset-y-0 start-0 z-40 flex w-[calc(100%-48px)] max-w-[316px] shrink-0 flex-col border-e border-sidebar-border bg-sidebar transition-transform duration-200 ease-out motion-reduce:transition-none ${mobileOpen ? "translate-x-0" : "-translate-x-full rtl:translate-x-full"}`
-            : "h-full overflow-hidden border-sidebar-border"
+            : // The sidebar is fixed to the window edge, so it steps aside for the rail there.
+              `h-full overflow-hidden border-sidebar-border ${rail ? "data-[side=left]:left-18 data-[side=right]:right-18" : ""}`
         }
       >
         <SidebarHeader
@@ -266,6 +269,8 @@ export function ShellSidebar({
                   event.keyCode === 229
                 )
                   return;
+                // Handled here, so an open phone drawer stays open for this keypress.
+                event.preventDefault();
                 if (activityMode) setActivityFilters({ ...activityFilters, query: "" });
                 else setQuery("");
                 setSearchOpen(false);
@@ -475,6 +480,11 @@ function ShellSidebarFooter({
           setMenuOpen(false);
           closeMobileSidebar();
           navigate(`/app/x/${link.id}`);
+        }}
+        onSharedPages={() => {
+          setMenuOpen(false);
+          closeMobileSidebar();
+          navigate("/review");
         }}
         onArtifacts={() => {
           setMenuOpen(false);

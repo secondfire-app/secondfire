@@ -205,7 +205,7 @@ describe("consent grants", () => {
       expect.arrayContaining([
         expect.objectContaining({
           name: "Anthropic",
-          detail: "claude-opus-5-5",
+          detail: "",
           use: "model",
           allowed: false,
         }),

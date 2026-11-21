@@ -3,6 +3,7 @@ import type { KoalaUseArchiveSkipped } from "@rakazo/contracts";
 import { isIdentityConfirmationRequired, KoalaUseArchiveSkippedSchema } from "@rakazo/contracts";
 import { Button, Spinner } from "@rakazo/ui-web";
 import { useRef, useState } from "react";
+import { reportClientError } from "../../lib/platform/monitoring";
 import { useSave } from "../../lib/query/query";
 import { recheckSessionOnUnauthorized } from "../../lib/query/rpc";
 import { errorText } from "../../lib/query/user-error";
@@ -55,7 +56,10 @@ export function AccountDataSettings({
       const body = await response.json().catch(() => null);
       const result = KoalaUseArchiveSkippedSchema.safeParse(body?.koalaUseSkipped);
       setSkipped(result.success ? result.data : []);
-      await onImported?.().catch(() => undefined);
+      // The import worked; a failed refresh only delays the new Spaces, so report it, don't fail.
+      await onImported?.().catch((error: unknown) =>
+        reportClientError(error, "account.import.refresh"),
+      );
       return true;
     },
     onSaved: setImported,

@@ -65,6 +65,7 @@ export function ChatHeader({
         <Button
           variant="floating"
           size="icon-lg"
+          data-navigation-trigger=""
           aria-label={t`Open navigation`}
           onClick={onOpenNavigation}
           data-koala-glass="round"
@@ -135,7 +136,7 @@ export function ChatHeader({
               data-koala-glass="round"
               className="app-no-drag"
             >
-              <Phone strokeWidth={1.6} className="size-[17px]" />
+              <Phone strokeWidth={1.75} className="size-4.5" />
             </Button>
           </IconTooltip>
         ) : null}
@@ -152,7 +153,7 @@ export function ChatHeader({
               data-koala-glass="round"
               className="app-no-drag"
             >
-              <Gift strokeWidth={1.6} className="size-[17px]" />
+              <Gift strokeWidth={1.75} className="size-4.5" />
             </Button>
           </IconTooltip>
         ) : null}
@@ -190,7 +191,7 @@ function MeetingsControl({ botId }: { botId: string }) {
           onClick={() => setView("meetings")}
           className="app-no-drag"
         >
-          <Video strokeWidth={1.6} className="size-[17px]" />
+          <Video strokeWidth={1.75} className="size-4.5" />
         </Button>
       </IconTooltip>
       {view !== "closed" ? (

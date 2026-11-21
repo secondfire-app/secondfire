@@ -129,6 +129,7 @@ export async function createRunContext(
     connectorTools,
     initiallyTainted,
     koalaUploadsThisTurn,
+    initialOutsideText,
     searchResultUrls,
     strategicBuiltins,
     tools,
@@ -161,6 +162,7 @@ export async function createRunContext(
     toolResults: new Map(),
     tainted: initiallyTainted,
     koalaOutsideThisTurn: koalaUploadsThisTurn,
+    outsideText: initialOutsideText,
     // A resumed turn replaces this with the baseline its saved prompt was built from.
     ownInstructionsBaseline: bot.instructions ?? "",
     earlierAttempt: undefined,

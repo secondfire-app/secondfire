@@ -20,6 +20,8 @@ vi.mock("../../../lib/query/rpc", async () => {
       company: vi.fn(async () => koalaOwnerCompany),
       agent: vi.fn(async () => koalaOwnerAgent),
     },
+    // No earlier versions of the computer's files to restore.
+    computer: { homeVersions: vi.fn(async () => []) },
     voice: { voices: vi.fn(async () => []) },
     models: {
       credentials: vi.fn(async () => []),

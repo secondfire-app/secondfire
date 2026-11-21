@@ -126,10 +126,10 @@ function connected(providers: string[]) {
     secretId: `secret-${provider}`,
     createdAt: new Date(0),
     updatedAt: new Date(0),
+    userPreferences: [],
   }));
   const prisma = {
     userModelCredential: { findMany: vi.fn(async () => credentials) },
-    userModelPreference: { findMany: vi.fn(async () => []) },
     secret: {
       findFirst: vi.fn(async ({ where }: { where: { id: string } }) => ({
         id: where.id,

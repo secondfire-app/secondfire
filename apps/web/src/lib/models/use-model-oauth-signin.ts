@@ -72,8 +72,9 @@ export function useModelOAuthSignIn(options: {
     if (loginId) void rpc.models.cancelOAuth({ loginId }).catch(() => undefined);
   }
 
-  async function finishSubscriptionSignIn(loginId: string, controller: AbortController) {
-    await waitForModelOAuth(loginId, controller.signal, rpc);
+  async function finishSubscriptionSignIn(attempt: ModelOAuthBegin, controller: AbortController) {
+    const { loginId } = attempt;
+    await waitForModelOAuth(attempt, controller.signal, rpc);
     if (controller.signal.aborted) return;
     const saved = await rpc.models.finishOAuth({ loginId }, { signal: controller.signal });
     if (controller.signal.aborted) return;
@@ -107,7 +108,7 @@ export function useModelOAuthSignIn(options: {
         { signal: controller.signal },
       );
       submitted = true;
-      await finishSubscriptionSignIn(attempt.loginId, controller);
+      await finishSubscriptionSignIn(attempt, controller);
     } catch (err) {
       if (controller.signal.aborted) return;
       if (submitted) {
@@ -199,7 +200,7 @@ export function useModelOAuthSignIn(options: {
         }
       }
       waitingForCode = started.mode === "auth-url";
-      if (!waitingForCode) await finishSubscriptionSignIn(started.loginId, controller);
+      if (!waitingForCode) await finishSubscriptionSignIn(started, controller);
     } catch (err) {
       if (controller.signal.aborted) return;
       const loginId = oauthLoginIdRef.current;

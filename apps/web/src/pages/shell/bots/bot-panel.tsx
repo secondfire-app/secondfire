@@ -28,6 +28,7 @@ import { ChevronRight, MoreHorizontal, Plus, X } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { BotEmailAddressField } from "../../../components/BotEmailAddressField";
+import { ComputerHomeVersions } from "../../../components/computers/ComputerHomeVersions";
 import { ErrorBoundary, SectionLoadFailed } from "../../../components/ErrorBoundary";
 import { KoalaAccessEntry, koalaAccessBotSettings } from "../../../components/koala-access-panel";
 import { PagesList } from "../../../components/pages/PagesList";
@@ -543,13 +544,13 @@ function BotManagementSettings({
   const headerButtons = (
     <Button
       variant="ghost"
-      size="icon-sm"
+      size="icon"
       className="text-muted-foreground"
       data-koala-glass="round"
       aria-label={t`Close panel`}
       onClick={onClose}
     >
-      <X size={16} strokeWidth={1.8} />
+      <X className="size-4.5" strokeWidth={1.75} />
     </Button>
   );
 
@@ -561,7 +562,7 @@ function BotManagementSettings({
         render={
           <Button
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             className="text-muted-foreground"
             data-koala-glass="round"
             aria-label={t`More actions`}
@@ -841,6 +842,9 @@ function BotManagementSettings({
                     disabled={saving}
                     onChange={(checked) => setComputerMode(checked ? "dedicated" : "team")}
                   />
+                  {!computer || !koalaComputersOff(computer) ? (
+                    <ComputerHomeVersions botId={bot.id} />
+                  ) : null}
                   {changed.readAloud ? (
                     <SwitchRow
                       id={`${ids}-auto-speak`}

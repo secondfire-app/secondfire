@@ -1,6 +1,11 @@
 import type { MemoryPromptBudget, MemoryPromptDocumentUse } from "@rakazo/contracts";
-import { BOT_MEMORY_MAX_BYTES, SPACE_RULES_MAX_BYTES, SPACE_RULES_PATH } from "@rakazo/contracts";
-import { byteLength, truncateUtf8 } from "@rakazo/core";
+import {
+  BOT_MEMORY_MAX_BYTES,
+  MEMORY_INDEX_PATH,
+  SPACE_RULES_MAX_BYTES,
+  SPACE_RULES_PATH,
+} from "@rakazo/contracts";
+import { byteLength, escapePromptData, truncateUtf8 } from "@rakazo/core";
 
 /** How much durable memory a prompt carries before the rest is left out. */
 export const AGENT_MEMORY_MAX_BYTES = 32 * 1024;
@@ -78,7 +83,7 @@ export function buildAgentMemoryPrompt(
       document.scope === "bot" && /^(?:@common\/)?MEMORY\.md$/.test(document.path)
         ? `, ${byteLength(document.content)} of ${BOT_MEMORY_MAX_BYTES} bytes`
         : "";
-    const heading = `${sections.length === 0 ? "" : "\n\n"}## ${document.scope}: ${document.path}${document.koalaUse ? ` [${document.koalaUse.label}]` : ""} (revision ${document.revision}${usage})\n`;
+    const heading = `${sections.length === 0 ? "" : "\n\n"}## ${document.scope}: ${escapePromptData(document.path)}${document.koalaUse ? ` [${escapePromptData(document.koalaUse.label)}]` : ""} (revision ${document.revision}${usage})\n`;
     const headingBytes = byteLength(heading);
     if (headingBytes > remainingBytes) {
       ranOut = true;
@@ -88,8 +93,10 @@ export function buildAgentMemoryPrompt(
     sections.push(heading);
     remainingBytes -= headingBytes;
 
+    // Memory is data inside the block: a closing tag in it must not end the block.
+    const escaped = escapePromptData(document.content);
     const content = truncateUtf8(
-      document.content,
+      escaped,
       remainingBytes,
       document.scope === "bot" && !document.koalaUse ? "end" : "start",
     );
@@ -99,13 +106,13 @@ export function buildAgentMemoryPrompt(
       scope: document.scope,
       path: document.path,
       revision: document.revision,
-      totalBytes: byteLength(document.content),
+      totalBytes: byteLength(escaped),
       includedBytes: byteLength(content),
-      truncated: content !== document.content,
+      truncated: content !== escaped,
     });
     // Nothing starts after a split document: a partial one is the last thing
     // the prompt sees.
-    if (content !== document.content) ranOut = true;
+    if (content !== escaped) ranOut = true;
   }
 
   const text = `${PREAMBLE}${sections.join("")}${CLOSING}`;
@@ -136,7 +143,7 @@ function leaveOut(document: MemoryPromptDocument): MemoryPromptDocumentUse {
     scope: document.scope,
     path: document.path,
     revision: document.revision,
-    totalBytes: byteLength(document.content),
+    totalBytes: byteLength(escapePromptData(document.content)),
     includedBytes: 0,
     truncated: false,
   };

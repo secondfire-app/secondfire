@@ -1,0 +1,231 @@
+import { createHash } from "node:crypto";
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { Client } from "pg";
+import { expect, it } from "vitest";
+import { createDb } from "./database/client.js";
+import { deployMigrations } from "./database/deferred-migrations.js";
+import { koalaAssertAccessCoverage } from "./koala-access-coverage.js";
+import { createIsolatedKoalaDatabase } from "./koala-access-isolated-database.test-support.js";
+import { koalaAssertChatCoverage } from "./koala-chats-coverage.js";
+import { koalaCanonicalPolicies } from "./koala-policy-text.test-support.js";
+
+const dbPackageDir = fileURLToPath(new URL("..", import.meta.url));
+const migrations = join(dbPackageDir, "prisma/migrations");
+// Koala fork, unione Rakazo del 21/11/2026 sul server di prova: the test server runs aabdd15c2,
+// 438 migrations ending with the agent teams. The merge brings the 15 upstream migrations of
+// 21/11/2026, which sort before 2999, and the Koala barrier refresh that sorts before 29990126.
+const added = [
+  "20261230130400_computer_size_allowance",
+  "20261230130400_native_calendar",
+  "20261230130400_page_collaboration",
+  "20261230130400_routine_resume_on_restore",
+  "20261230130500_meeting_allowance_uses",
+  "20261230130500_page_revision_consent",
+  "20261230130600_page_section_occurrence",
+  "20261231120000_computer_home_versions",
+  "20261231120000_pruned_message_nonces",
+  "20261231130000_push_registrations_unmirror",
+  "20261231130100_drop_push_registrations_unmirror",
+  "20261231140000_computer_allowance_grants",
+  "20261231140000_computer_size_per_computer",
+  "20261231140100_drop_organization_computer_size",
+  "20261231150000_usage_record_billing",
+  "29990125050000_koala_refresh_upstream_barriers",
+];
+// Two upstream migrations are `-- deferred`: the first run after the install holds them back.
+const deferred = [
+  "20261231130100_drop_push_registrations_unmirror",
+  "20261231140100_drop_organization_computer_size",
+];
+
+function copyServerHistory(destination: string) {
+  cpSync(join(migrations, "migration_lock.toml"), join(destination, "migration_lock.toml"));
+  const names = readdirSync(migrations, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && !added.includes(entry.name))
+    .map((entry) => entry.name)
+    .sort();
+  const hash = createHash("sha256");
+  for (const name of names) {
+    cpSync(join(migrations, name), join(destination, name), { recursive: true });
+    hash
+      .update(name)
+      .update("\0")
+      .update(readFileSync(join(destination, name, "migration.sql")))
+      .update("\0");
+  }
+  // History is immutable: names and SQL bytes are pinned to aabdd15c2.
+  expect(names).toHaveLength(438);
+  expect(names.at(-1)).toBe("29990127000000_koala_agent_teams");
+  expect(hash.digest("hex")).toBe(
+    "52f71b7503a8ae4874ad13dbadea14cbf7173f93b453f1cf265c4432a7be87e3",
+  );
+}
+
+async function catalog(admin: Client) {
+  const rows = async (sql: string) => (await admin.query(sql)).rows;
+  return {
+    policies: koalaCanonicalPolicies(
+      await rows(`SELECT tablename,policyname,cmd,permissive,roles,qual,with_check
+        FROM pg_policies WHERE schemaname='public' ORDER BY tablename,policyname`),
+    ),
+    tables: await rows(`SELECT relname,relrowsecurity,relforcerowsecurity FROM pg_class
+      WHERE relnamespace='public'::regnamespace AND relkind IN ('r','p') AND relname <> '_deferred_migrations' ORDER BY relname`),
+    columns: await rows(`SELECT table_name,column_name,data_type,is_nullable,column_default
+      FROM information_schema.columns WHERE table_schema='public' AND table_name <> '_deferred_migrations'
+      ORDER BY table_name,column_name`),
+    triggers:
+      await rows(`SELECT c.relname, t.tgname FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid
+      WHERE c.relnamespace='public'::regnamespace AND NOT t.tgisinternal ORDER BY 1,2`),
+    functions: await rows(`SELECT p.proname, md5(pg_get_functiondef(p.oid)) AS body FROM pg_proc p
+      WHERE p.pronamespace='public'::regnamespace AND p.proname LIKE 'koala%' AND p.prokind = 'f'
+      ORDER BY 1,2`),
+  };
+}
+
+// The rows an installation already has: the company, its people, an agent, who sees it, its chat,
+// its team, a computer and a routine. The upgrade adds columns with defaults and must not change them.
+async function snapshot(admin: Client) {
+  const rows = async (sql: string) => (await admin.query(sql)).rows;
+  return {
+    users: await rows(`SELECT id,name,email FROM "user" ORDER BY id`),
+    members: await rows(`SELECT id,"spaceId","userId",role FROM space_members ORDER BY id`),
+    bots: await rows(`SELECT id,"spaceId","userId",name,"archivedAt" FROM bots ORDER BY id`),
+    grants: await rows(`SELECT * FROM koala_access_grants ORDER BY id`),
+    teams: await rows(`SELECT * FROM koala_agent_teams ORDER BY id`),
+    teamMembers: await rows(`SELECT * FROM koala_agent_team_members ORDER BY "teamId","botId"`),
+    computers: await rows(
+      `SELECT id,"spaceId","userId","scopeKey","homeKey",kind FROM computers ORDER BY id`,
+    ),
+    routines: await rows(
+      `SELECT id,"spaceId","botId","userId",name,prompt FROM routines ORDER BY id`,
+    ),
+  };
+}
+
+it.skipIf(process.env.VERIFY_DATABASE !== "1")(
+  "upgrades the test server at aabdd15c2 to the November 21 upstream like a fresh installation",
+  async () => {
+    const old = mkdtempSync(join(tmpdir(), "koala-server-nov21-"));
+    const cleanup: (() => Promise<void>)[] = [];
+    try {
+      copyServerHistory(old);
+      const fresh = await createIsolatedKoalaDatabase();
+      cleanup.unshift(fresh.drop);
+      const freshAdmin = new Client({ connectionString: fresh.migrationUrl });
+      await freshAdmin.connect();
+      cleanup.unshift(() => freshAdmin.end());
+
+      const upgraded = await createIsolatedKoalaDatabase(old);
+      cleanup.unshift(upgraded.drop);
+      const admin = new Client({ connectionString: upgraded.migrationUrl });
+      await admin.connect();
+      cleanup.unshift(() => admin.end());
+      expect(
+        (await admin.query("SELECT to_regclass('public.native_calendar_requests') AS t")).rows[0].t,
+      ).toBeNull();
+
+      // Invented data only.
+      await admin.query(`INSERT INTO "user" (id,name,email,"updatedAt") VALUES
+        ('srv-owner','Titolare inventato','srv-owner@example.test',now()),
+        ('srv-member','Persona inventata','srv-member@example.test',now())`);
+      await admin.query(
+        `INSERT INTO organization (id,name,slug,"createdAt") VALUES ('srv-org','Azienda inventata','srv-org',now())`,
+      );
+      await admin.query(
+        `INSERT INTO spaces (id,"organizationId",name) VALUES ('srv-space','srv-org','Azienda inventata')`,
+      );
+      await admin.query(`INSERT INTO member (id,"organizationId","userId",role,"createdAt") VALUES
+        ('srv-m1','srv-org','srv-owner','owner',now()),('srv-m2','srv-org','srv-member','member',now())`);
+      await admin.query(`INSERT INTO space_members (id,"spaceId","organizationId","userId",role,"createdAt") VALUES
+        ('srv-s1','srv-space','srv-org','srv-owner','owner',now()),('srv-s2','srv-space','srv-org','srv-member','member',now())`);
+      await admin.query(`INSERT INTO bots (id,"spaceId","userId",name,color,"updatedAt") VALUES
+        ('srv-lead','srv-space','srv-owner','Capo inventato','#3366ff',now()),
+        ('srv-helper','srv-space','srv-owner','Aiutante inventato','#33aa66',now())`);
+      await admin.query(`INSERT INTO koala_access_grants (id,"spaceId","botId",recipient,level) VALUES
+        ('srv-grant','srv-space','srv-lead','everyone','full')`);
+      await admin.query(`INSERT INTO koala_agent_teams (id,"spaceId",name,"leaderBotId","createdByUserId","createdByName")
+        VALUES ('srv-team','srv-space','Team inventato','srv-lead','srv-owner','Titolare inventato')`);
+      await admin.query(`INSERT INTO koala_agent_team_members ("spaceId","teamId","botId") VALUES
+        ('srv-space','srv-team','srv-lead'),('srv-space','srv-team','srv-helper')`);
+      await admin.query(`INSERT INTO computers (id,"spaceId","userId","scopeKey","homeKey",kind,"updatedAt")
+        VALUES ('srv-computer','srv-space','srv-owner','srv-scope','srv-home','cloud',now())`);
+      await admin.query(`INSERT INTO routines (id,"spaceId","botId","userId",name,prompt,crons,"updatedAt")
+        VALUES ('srv-routine','srv-space','srv-lead','srv-owner','Routine inventata','Controlla la posta',ARRAY['0 9 * * 1'],now())`);
+      const before = await snapshot(admin);
+
+      const deploy = () =>
+        deployMigrations({
+          migrationUrl: upgraded.migrationUrl,
+          migrationsDir: migrations,
+          dbPackageDir,
+        });
+      const appliedAfter = async () =>
+        (
+          await admin.query(
+            `SELECT migration_name FROM _prisma_migrations
+            WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL AND migration_name = ANY($1) ORDER BY 1`,
+            [added],
+          )
+        ).rows.map((row) => row.migration_name);
+      // The install's run: everything but the two deferred migrations, which wait one release.
+      await deploy();
+      expect(await appliedAfter()).toEqual(added.filter((name) => !deferred.includes(name)));
+      expect(
+        (await admin.query(`SELECT "computerSize" FROM organization WHERE id='srv-org'`)).rows[0]
+          .computerSize,
+      ).toBe("standard");
+      // The next run applies them; a third has nothing left.
+      await deploy();
+      expect(await appliedAfter()).toEqual(added);
+      await deploy();
+      expect(await appliedAfter()).toEqual(added);
+      expect(
+        (
+          await admin.query(
+            "SELECT count(*)::int AS n FROM _prisma_migrations WHERE finished_at IS NULL OR rolled_back_at IS NOT NULL",
+          )
+        ).rows[0].n,
+      ).toBe(0);
+
+      // The rows are those of before; the new columns hold their defaults.
+      expect(await snapshot(admin)).toEqual(before);
+      expect(
+        (await admin.query(`SELECT size,"runningSize" FROM computers WHERE id='srv-computer'`))
+          .rows[0],
+      ).toEqual({ size: "standard", runningSize: null });
+      expect(
+        (await admin.query(`SELECT "resumeOnRestore" FROM routines WHERE id='srv-routine'`)).rows[0]
+          .resumeOnRestore,
+      ).toBe(false);
+      for (const table of [
+        "native_calendar_requests",
+        "page_grants",
+        "page_comments",
+        "page_revision_requests",
+        "meeting_allowance_uses",
+        "computer_home_versions",
+        "pruned_message_nonces",
+        "computer_allowance_grants",
+      ]) {
+        expect(
+          (await admin.query(`SELECT count(*)::int AS n FROM "${table}"`)).rows[0].n,
+          table,
+        ).toBe(0);
+      }
+
+      // Same catalog as a fresh installation: policies, tables, columns, triggers, Koala functions.
+      expect(await catalog(admin)).toEqual(await catalog(freshAdmin));
+      const runtime = createDb(upgraded.runtimeUrl, { encryptContent: false });
+      cleanup.unshift(() => runtime.pool.end());
+      await koalaAssertAccessCoverage(runtime.prisma);
+      await koalaAssertChatCoverage(runtime.prisma);
+    } finally {
+      for (const step of cleanup) await step().catch(() => undefined);
+      rmSync(old, { recursive: true, force: true });
+    }
+  },
+  300_000,
+);

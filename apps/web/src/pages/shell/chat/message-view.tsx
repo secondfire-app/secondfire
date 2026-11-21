@@ -59,6 +59,7 @@ import {
   McpApprovalCard,
 } from "./message-cards";
 import { MessageHoverActions } from "./message-hover-actions";
+import { RoutineEventRow } from "./routine-event-row";
 
 export const MessageView = memo(function MessageView({
   artifactTarget,
@@ -74,6 +75,7 @@ export const MessageView = memo(function MessageView({
   onOpenBot,
   onOpenPeerMessages,
   peerExchange,
+  hideSenderLabel,
   speakerName,
   memberName,
   peerBot,
@@ -120,6 +122,7 @@ export const MessageView = memo(function MessageView({
   onOpenPeerMessages: (peer: { peerBotId: string; peerBotName: string }) => void;
   /** The adjacent receipts represented by this peer line. */
   peerExchange?: PeerExchange;
+  hideSenderLabel?: boolean;
   speakerName?: string;
   memberName?: (botId: string | undefined) => string | undefined;
   peerBot: (botId: string) =>
@@ -220,7 +223,7 @@ export const MessageView = memo(function MessageView({
   );
   const messageContext = (
     <>
-      {speakerName ? (
+      {hideSenderLabel ? null : speakerName ? (
         // Koala fork, nome e ruolo (drafts 3 and 5): the koala, the name in bold and the role in
         // grey; the name keeps the text colour, as the agent's colour does not read on white.
         <div data-koala-speaker="" dir="auto" data-speaker-color={speakerColorDef.hex}>
@@ -271,6 +274,7 @@ export const MessageView = memo(function MessageView({
     <MessageHoverActions
       message={message}
       side={message.role === "user" ? "start" : "end"}
+      speakerName={speakerName ?? author?.name}
       onReply={onReply}
       onMarkUnread={onMarkUnread}
       markedUnread={markedUnread}
@@ -460,6 +464,7 @@ export const MessageView = memo(function MessageView({
               </div>
             );
           }
+          if (block.kind === "routine_event") return <RoutineEventRow key={i} block={block} />;
           if (block.kind === "meta") {
             return (
               <div
@@ -635,7 +640,7 @@ export const MessageView = memo(function MessageView({
                   data-koala-bubble="user"
                   data-quote-message-id={quoteMessageId}
                   className={cn(
-                    "max-w-full whitespace-pre-wrap wrap-anywhere rounded-2xl px-[18px] py-3 text-body-lg",
+                    "max-w-full whitespace-pre-wrap wrap-anywhere rounded-2xl px-4 py-2.5 text-body-lg",
                     author
                       ? "bg-muted text-foreground/90"
                       : "bg-chat-user text-chat-user-foreground",

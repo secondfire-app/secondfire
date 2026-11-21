@@ -5,8 +5,7 @@
 import { BUILTIN_AGENT_SKILLS } from "@rakazo/adapters";
 import { findSkillByName } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
-import { AVAILABILITY_SELECT, runAsSystem } from "@rakazo/db";
-import { assertNameFreeWhereAvailable } from "../spaces/name-claims.js";
+import { AVAILABILITY_SELECT, assertNameFreeWhereAvailable, runAsSystem } from "@rakazo/db";
 import type { SkillFolder } from "./koala-skill-folder.js";
 
 export type SkillImportChange = "created" | "updated" | "unchanged";
