@@ -333,7 +333,9 @@ function DueCard({
             : t`${-days} days ago`;
   return (
     <Card>
-      <div className="flex min-h-14 items-start gap-3 px-4 py-3">
+      {/* The whole row opens the date picker (bozza 3 shows only the date): an invisible native
+          input over it, so the phone's own picker opens. */}
+      <div className="relative flex min-h-14 items-start gap-3 px-4 py-3">
         <Calendar size={20} strokeWidth={1.6} aria-hidden="true" className="mt-0.5 shrink-0" />
         <span className="flex-1">
           <Trans>Due date</Trans>
@@ -357,7 +359,7 @@ function DueCard({
               aria-label={t`Change the due date`}
               value={project.dueDate ?? ""}
               onChange={(event) => onChange(event.target.value || null)}
-              className="mt-1 max-w-[11rem] rounded-md border bg-background px-2 py-1 text-body-sm"
+              className="absolute inset-0 size-full cursor-pointer opacity-0"
             />
           ) : null}
         </div>

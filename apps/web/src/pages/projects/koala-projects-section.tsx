@@ -147,7 +147,7 @@ function KoalaProjectRow({ project, nav }: { project: KoalaProjectDto; nav: Koal
             {line}
           </span>
         }
-        className="mx-2.5 rounded-xl bg-sidebar hover:bg-sidebar-accent"
+        className="mx-2.5 rounded-xl [@media(hover:hover)]:hover:bg-sidebar-accent"
       >
         <div className="flex min-h-16 items-center gap-3 px-1.5 py-2">
           <button
