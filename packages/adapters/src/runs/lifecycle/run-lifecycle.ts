@@ -14,13 +14,14 @@ import type { PrismaClient } from "@rakazo/db";
 import { databaseOutage, retryWhileDatabaseUnavailable, spaceTakesWork } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { sanitizedError } from "@rakazo/logging/monitoring";
-import { sleepDeferReason } from "../../computers/computer-idle.js";
+import { scheduleComputerSleep, sleepDeferReason } from "../../computers/computer-idle.js";
 import type { ComputerExecutionLease } from "../../computers/computer-lifecycle.js";
 import {
   ComputerBusyError,
   releaseComputerExecutionLease,
 } from "../../computers/computer-lifecycle.js";
 import { withComputerScreenAvailability } from "../../computers/screens/computer-screens.js";
+import { koalaRestartIdleAfterTurn } from "../../koala-computer-idle.js";
 import { returnBotMessageOutcome } from "../../messaging/bot-messages.js";
 import {
   routineClaimWaitsForConversation,
@@ -604,6 +605,12 @@ export async function finishRunAttempt(
     await bestEffort(
       "release computer execution lease",
       releaseComputerExecutionLease(deps.prisma, computerLease),
+    );
+    // Koala fork: the computer sleeps only 5 minutes after the turn that used it ends.
+    koalaRestartIdleAfterTurn(
+      deps.jobs,
+      computerUse.koalaUsedComputerId ?? computerLease?.computerId,
+      scheduleComputerSleep,
     );
     // A stopping process requeues this run instead, and a run handed back after a database
     // outage resumes here; either must keep its turn.

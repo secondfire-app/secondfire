@@ -28,6 +28,7 @@ import {
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { activeCodingAgent } from "../cloud-agents/coding-agent-activity.js";
+import { koalaClaimIdleComputer, koalaReadComputerHolds } from "../koala-computer-idle.js";
 import { HomeSaveConflictError } from "../storage/home-object-store.js";
 import { diskUpdate, measureComputerDisk } from "./computer-disk.js";
 import { screenLeaseIdForRun, toComputerRef } from "./computer-lifecycle.js";
@@ -531,17 +532,20 @@ export async function sleepComputerIfIdle(
   }
 
   const checkpointedAt = new Date();
-  const recorded = await deps.prisma.computer.updateMany({
-    where: {
-      id: computerId,
-      state: computer.state,
-      maintenanceId: null,
-      providerRef: computer.providerRef,
-      updatedAt: computer.updatedAt,
-      executionLeases: await noBlockingExecutionLease(deps.prisma, computerId, checkpointedAt),
-    },
-    data: { state: "suspending", updatedAt: checkpointedAt },
-  });
+  // Koala fork: no turn of any chat may hold the computer, even one its owner cannot read.
+  const recorded = await koalaClaimIdleComputer(async () =>
+    deps.prisma.computer.updateMany({
+      where: {
+        id: computerId,
+        state: computer.state,
+        maintenanceId: null,
+        providerRef: computer.providerRef,
+        updatedAt: computer.updatedAt,
+        executionLeases: await noBlockingExecutionLease(deps.prisma, computerId, checkpointedAt),
+      },
+      data: { state: "suspending", updatedAt: checkpointedAt },
+    }),
+  );
   if (recorded.count !== 1) {
     logHold("suspension_claim_unavailable", "before_checkpoint");
     scheduleComputerSleep(deps.jobs, computerId);
@@ -763,25 +767,28 @@ async function suspendStoppedComputer(
   if (!deps.sandbox.isStopped || !savedAt) return false;
   if (!(await deps.sandbox.isStopped(ref, ctx).catch(() => false))) return false;
   if (await changedSinceSave(deps.prisma, computer, savedAt)) return false;
-  const suspended = await deps.prisma.computer.updateMany({
-    where: {
-      id: computer.id,
-      state: computer.state,
-      maintenanceId: null,
-      providerRef: computer.providerRef,
-      updatedAt: computer.updatedAt,
-      executionLeases: await noBlockingExecutionLease(deps.prisma, computer.id, new Date()),
-    },
-    data: {
-      state: "suspended",
-      runningSince: null,
-      controlHolder: "none",
-      controlLeaseId: null,
-      controlUserId: null,
-      controlLeaseExpiresAt: null,
-      controlBotId: null,
-    },
-  });
+  // Koala fork: no turn of any chat may hold the computer, even one its owner cannot read.
+  const suspended = await koalaClaimIdleComputer(async () =>
+    deps.prisma.computer.updateMany({
+      where: {
+        id: computer.id,
+        state: computer.state,
+        maintenanceId: null,
+        providerRef: computer.providerRef,
+        updatedAt: computer.updatedAt,
+        executionLeases: await noBlockingExecutionLease(deps.prisma, computer.id, new Date()),
+      },
+      data: {
+        state: "suspended",
+        runningSince: null,
+        controlHolder: "none",
+        controlLeaseId: null,
+        controlUserId: null,
+        controlLeaseExpiresAt: null,
+        controlBotId: null,
+      },
+    }),
+  );
   if (suspended.count !== 1) return false;
   await recordComputerRunEnd(deps.prisma, computer, "gone");
   await endTeachingWithLease(deps, computer.spaceId, computer.controlLeaseId);
@@ -804,6 +811,15 @@ async function changedSinceSave(
   savedAt: Date,
 ): Promise<boolean> {
   if (computer.controlHolder === "user") return true;
+  // Koala fork: a turn in a private chat its owner cannot read changes the computer too.
+  return koalaReadComputerHolds(() => changedSinceSaveInAnyChat(prisma, computer, savedAt));
+}
+
+async function changedSinceSaveInAnyChat(
+  prisma: PrismaClient,
+  computer: { id: string; spaceId: string },
+  savedAt: Date,
+): Promise<boolean> {
   const bots = await prisma.bot.findMany({
     where: { computerId: computer.id },
     select: { id: true },
@@ -1046,6 +1062,17 @@ async function findComputerHoldingRun(
   computerId: string,
   controlledTakeover: boolean,
 ) {
+  // Koala fork: the turn of any chat on the computer holds it, even one its owner cannot read.
+  return koalaReadComputerHolds(() =>
+    findHoldingRunInAnyChat(prisma, computerId, controlledTakeover),
+  );
+}
+
+async function findHoldingRunInAnyChat(
+  prisma: PrismaClient,
+  computerId: string,
+  controlledTakeover: boolean,
+) {
   const now = new Date();
   const leases = await liveComputerExecutionLeases(prisma, computerId, now);
   return prisma.run.findFirst({
@@ -1098,6 +1125,14 @@ async function noBlockingExecutionLease(prisma: PrismaClient, computerId: string
 
 /** When the newest takeover request of a run still waiting on this computer stops holding it. */
 async function takeoverGraceEndsAt(prisma: PrismaClient, computerId: string): Promise<Date | null> {
+  // Koala fork: a takeover asked in a private chat its owner cannot read holds it too.
+  return koalaReadComputerHolds(() => takeoverGraceEndsInAnyChat(prisma, computerId));
+}
+
+async function takeoverGraceEndsInAnyChat(
+  prisma: PrismaClient,
+  computerId: string,
+): Promise<Date | null> {
   const waiting = await prisma.run.findMany({
     where: { bot: { computerId }, status: "waiting_takeover" },
     select: { id: true },

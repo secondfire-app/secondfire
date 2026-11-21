@@ -567,8 +567,28 @@ describe("run computer provisioning", () => {
     expect(sandbox.listFiles).toHaveBeenCalledTimes(2);
     expect(sandbox.listFiles).toHaveBeenCalledWith(COMPUTER, expect.any(String), expect.anything());
     expect(toolResults[0]).toMatchObject({ entries: [{ path: "notes.txt" }] });
-    expect(sleepJobs).toHaveLength(1);
+    // Koala fork: starting the computer, the uses and the end of the turn restart the idle time.
+    expect(sleepJobs).toHaveLength(3);
     expect(sandbox.releaseScreen).toHaveBeenCalledWith(COMPUTER, expect.anything());
+  });
+
+  // Koala fork, revisione del Coordinatore (21/11/2026): the idle time restarts at every use of
+  // the computer, and again when the turn ends, so it sleeps only 5 minutes after its last use.
+  it("restarts the idle timer at every use of the computer and when the turn ends", async () => {
+    const { sleepJobs } = await runRoutine([
+      { name: "list_files", args: { path: "" } },
+      { name: "list_files", args: { path: "" } },
+      { name: "list_files", args: { path: "" } },
+    ]);
+    const finished = Date.now();
+
+    // One when the computer starts, one for the burst of uses, one when the turn ends.
+    expect(sleepJobs).toHaveLength(3);
+    const times = (sleepJobs as unknown as Array<{ availableAt: Date }>).map((job) =>
+      job.availableAt.getTime(),
+    );
+    expect(times).toEqual([...times].sort((a, b) => a - b));
+    expect(times.at(-1)).toBeGreaterThan(finished + 4 * 60_000);
   });
 
   it("completes the run when its closing workspace checkpoint fails", async () => {
@@ -612,8 +632,9 @@ describe("run computer provisioning", () => {
   it("restarts the idle timer when it asks the user to take over", async () => {
     const { sleepJobs } = await runRoutine([], { takeover: true });
 
-    // One from starting the computer, one from the takeover request.
-    expect(sleepJobs).toHaveLength(2);
+    // One from starting the computer, one from the takeover request. Koala fork: one from the
+    // use of the computer and one from the end of the turn.
+    expect(sleepJobs).toHaveLength(4);
   });
 
   it("keeps setup-failure retry semantics when the computer cannot start", async () => {
