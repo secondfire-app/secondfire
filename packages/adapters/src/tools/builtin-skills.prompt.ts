@@ -30,8 +30,10 @@ const SKILLS: Array<{ name: string; description: string; body: string }> = [
   {
     // Koala fork, Guida di Koala (21/11/2026): the same guide people read on the «Guida» page,
     // from docs/guida/*.md (one source, no second copy of the text).
+    // The description is listed in every turn's context: it names no Johnny, who exists only
+    // where the installation turns him on (executor-readonly-approval.test.ts).
     name: "Koala",
-    description: "Guida di Koala: agenti, chat, team, conferme, Johnny e come lavorare",
+    description: "Guida di Koala: agenti, chat, team, conferme, assistenza e come lavorare",
     body: koalaGuideSkillBody(),
   },
 ];

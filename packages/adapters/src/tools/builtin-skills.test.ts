@@ -20,7 +20,7 @@ describe("built-in skills", () => {
       },
       {
         name: "Koala",
-        description: "Guida di Koala: agenti, chat, team, conferme, Johnny e come lavorare",
+        description: "Guida di Koala: agenti, chat, team, conferme, assistenza e come lavorare",
       },
     ]);
   });

@@ -713,7 +713,9 @@ describe("send_email", () => {
       subject: "Order 42",
       text: expect.not.stringContaining("hunter2-secret"),
     });
-    expect(send.mock.calls[0]?.[0].text).toMatch(/\n\n-- \nScout Bot, assistente AI$/);
+    // The signature carries the agent's name as it is (here with quotes); only the sender's
+    // header drops them.
+    expect(send.mock.calls[0]?.[0].text).toMatch(/\n\n-- \nScout "Bot", assistente AI$/);
     expect(saved).toEqual([
       expect.objectContaining({ sent: true, fromAddress: "scout@bots.test", key: "sent:effect-1" }),
     ]);
