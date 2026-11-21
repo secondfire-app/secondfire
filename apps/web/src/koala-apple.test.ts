@@ -497,6 +497,12 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     'data-koala-glass-menu="agent"',
     '[data-koala-glass-menu="agent"]',
   ],
+  // Its «All chats» (case ba494642).
+  [
+    "apps/web/src/pages/shell/koala-menu.tsx",
+    'data-koala-glass-menu="chats"',
+    '[data-koala-glass-menu="chats"]',
+  ],
   [
     "apps/web/src/pages/shell/chat/bot-context-menu.tsx",
     "<KoalaMenuMore>",
@@ -1081,6 +1087,14 @@ describe("koala-apple.css, what the review of groups 2 and 3 asked for", () => {
     expect(block("[data-koala-row-key]")).toContain("pointer-events: none");
     expect(look).toMatch(/\[data-koala-row-key\]:focus-visible \{[^}]*pointer-events: auto/);
     expect(look).toMatch(/:hover > \[data-koala-row-key\] \{[^}]*pointer-events: auto/);
+  });
+
+  it("keeps an agent's «All chats» as wide as its menu and inside the screen (case ba494642)", () => {
+    // The list took the width of its longest title: 1253 wide on a 393 screen, it ran past the
+    // right edge, covered the agent's menu and cut every title.
+    const chats = block('[data-koala-glass-menu="chats"]');
+    expect(chats).toContain("width: 288px;");
+    expect(chats).toContain("max-width: calc(100vw - 16px);");
   });
 });
 

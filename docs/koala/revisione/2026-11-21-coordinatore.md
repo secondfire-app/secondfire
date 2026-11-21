@@ -16,11 +16,11 @@ Durante il lavoro la regia ha aggiunto due punti dal caso dell'owner `d991b41d`:
   - «@Johnny» scritto da un agente;
   - la scheda con tre scelte e «Sempre per questo tipo di azione»;
   - un ciclo con variabile nella shell.
-- Installazioni sul server dal ramo unico, entrambe con uscita 0, annunciate prima e dopo:
+- Installazioni sul server dal ramo unico, tutte con uscita 0, annunciate prima e dopo:
   - `6938705e3 → 0eca22703`, 154 s;
-  - `0eca22703 → 72ec1be9a`, 148 s.
-
-  L'ultima correzione (`c0553b904`) è nella sezione «Prove».
+  - `0eca22703 → 72ec1be9a`, 148 s;
+  - `08ee915c2 → aabdd15c2`, 143 s: le ultime correzioni (`c0553b904`, `09a68cdf5`) unite sopra la testa del ramo unico, che intanto era andato avanti con il lavoro di chat-team.
+- Dopo l'installazione Johnny ha scritto il riassunto nella chat del Coordinatore (messaggio `cmwqhjrm587kyab3yxte6d78u`, agente svegliato).
 
 ## I 9 punti e i due aggiunti
 
@@ -204,6 +204,31 @@ Proposta, non fatta perché è una scelta di risorse:
 
 Il rischio di memoria del server, con più computer accesi insieme, è già nel rapporto del server.
 
+### 9. Decisione dell'owner e correzione (incarico `task_b200f02099dd`)
+
+L'owner ha scelto la prima e la seconda proposta e ha lasciato la memoria dei computer a 1536m, perché il server ha 8 GB e fino a 8 computer. Commit `89613276a`, installata con avviso, nota e spiegazione (`aabdd15c2 → 89613276a`, 164 s).
+
+1. **Schede in sottofondo.** Quando lo strumento del browser apre una pagina (`browser_navigate`), oltre 6 schede dietro quella davanti si chiudono le più vecchie, cioè quelle fuori vista da più tempo, chiunque le abbia aperte. Restano sempre la scheda davanti e quella del turno. L'agente lo legge nella nota del risultato. Gli altri strumenti delle pagine (lettura, azioni) non chiudono niente. Prova: `test_page_browser.py` (`BackgroundTabsTest`), rossa prima e verde dopo.
+2. **Processi di rendering.** Chromium parte con `--renderer-process-limit=4`. Il computer ha 1536 MB, swap compreso. Il browser, i suoi processi di sistema e il desktop prendono circa 450 MB; un renderer di un sito moderno 150-250 MB, quindi ne stanno quattro. L'isolamento dei siti resta acceso: Chromium dà comunque a ogni sito il suo processo, quindi il limite è un tetto alla condivisione, non al numero. Dal vivo i renderer sono stati 7-11; il numero lo tiene basso il limite delle schede. Prova: `computer-spec.test.ts`, rossa prima e verde dopo.
+3. **Due Chromium?** No. Nel computer gira un solo Chromium, quello del desktop. agent-browser non avvia un browser suo: è un demone (circa 113 MB) che si collega via CDP al Chromium del desktop. Tutti e due partono già solo quando serve:
+   - con un turno di sola shell il computer usa 142 MB, senza Chromium;
+   - agent-browser parte alla prima chiamata degli strumenti delle pagine e si ferma dopo 15 minuti senza uso (`AGENT_BROWSER_IDLE_TIMEOUT_MS`), mentre il computer si sospende già dopo 5.
+
+   Non c'è niente da far partire più tardi.
+
+Prova dal vivo: un agente di prova apre 15 pagine, ognuna in una scheda nuova, e il server legge il cgroup del computer ogni 15 secondi. Esiti in `revisione-coordinatore/prova-schede-*.txt`.
+
+| Prova                   | Schede                                                             | Renderer  | Picco della memoria                                    | Eventi «max» (failcnt) | OOM |
+| ----------------------- | ------------------------------------------------------------------ | --------- | ------------------------------------------------------ | ---------------------- | --- |
+| Prima, immagine vecchia | fino a 21 (11 ripristinate all'avvio con `--restore-last-session`) | fino a 26 | 1518 MB su 1536                                        | 0                      | 0   |
+| Dopo, computer nuovo    | 7-9                                                                | 7-11      | 1536 MB                                                | 4                      | 0   |
+| Dopo, stesso computer   | 7-9                                                                | 7-11      | 1102 MB                                                | 0                      | 0   |
+| Dopo, computer nuovo    | 7-8                                                                | 9-10      | 1379 MB (processi circa 1 GB, il resto cache dei file) | 0                      | 0   |
+
+Nella prima prova dopo la correzione il cgroup ha toccato il limite 4 volte, senza OOM. Il cgroup conta anche la cache dei file, che il kernel libera prima di fermare un processo; nelle due prove dopo, il limite non è stato toccato.
+
+Visto, non toccato: il computer di prova si sospende come «idle» dopo 5 minuti esatti dall'accensione anche mentre il turno lo usa (`computer.suspended`, `reason: idle`, alle 14:31:46, 14:38:04, 15:00:23 e 15:16:39). Il turno trova il computer spento a metà («container … is not running»). Nessun turno risulta trattenerlo; l'ho segnalato alla regia.
+
 ### A. Richieste che restano in Approvazioni
 
 La voce rimasta era `kp_f2156ceb…`, «web_fetch → x.ai» delle 07:17. Veniva da un aiutante del Coordinatore (turno `helper` in una chat sua), con la scheda pubblicata nella chat principale. `koalaAnswerPendingApproval` passava la chat dell'aiutante. `answerRunInput` non trovava la scheda lì e restituiva falso. Il menu riceveva «answered» e la voce restava.
@@ -252,7 +277,11 @@ La prima prova dal vivo ha trovato un difetto, corretto in `72ec1be9a` e reinsta
     - attese: `backup-scripts` (35) e `compose-installer-smoke` (1);
     - `KoalaCollaboration.test.tsx`, instabile noto;
     - executor e `parallel-web`, mie, corrette in `c0553b904`. La regola sul contenuto esterno contava i tentativi del turno a ogni passaggio del cancello. Ora le scelte della scheda si calcolano solo quando serve una scheda, senza query.
-- **`verifica.sh` e `verifica-db.sh` sulla testa finale:** vedi `revisione-coordinatore/esito.md`.
+- **`verifica.sh` su `c0553b904`** (`prove-2/esiti.txt`): install, check e lint 0; Vitest 36 rosse e Vitest mescolata 37, solo le attese (`backup-scripts` 35, `compose-installer-smoke` 1) più `KoalaCollaboration.test.tsx` nella mescolata, instabile noto; aggiornatore solo `apt-security`; sei controlli dell'installatore 0.
+- **`verifica-db.sh` su `c0553b904`** (`prove-db/esiti.txt`): db-migrate 0, migrate-again 0, postgres-db 0. Due rosse:
+  - `eval-memory.postgres.test.ts` «memory-full», mia: con 16 KB l'elenco di tutte le voci nel risultato di `remember` superava il limite di un risultato ed era tagliato, anche a metà della frase che chiede di unire. Corretta in `09a68cdf5` (voci più vecchie fino a 3 KB e quante ne mancano) e prova adattata: su PostgreSQL vero, contenitore mio, verde;
+  - `authorization.test.ts` «batches routine mentions…», l'instabile nota (`listForMentions` senza ordine): da sola 3 volte su 3 verde.
+- **`verifica.sh` sulla testa finale `624e7e0b3`:** vedi `revisione-coordinatore/esito.md`.
 - **Dal vivo:** `revisione-coordinatore/prova-*.txt`, script in `revisione-coordinatore/script/`:
   - `prova-revisione.mjs`, sul server come root;
   - `modello-finto-revisione.mjs`;
@@ -295,3 +324,4 @@ Nessuna migrazione nuova, nessuna dipendenza nuova.
 
 - In una chat con più agenti, l'agente principale risponde anche ai messaggi che nominano solo l'agente aggiunto. Un agente si sveglia anche per la risposta di un altro agente, a volte prima di vedere il messaggio della persona. È il funzionamento delle chat con più agenti (incarico chat-team), non di questa revisione. Il modello finto delle prove ne tiene conto.
 - Su questo Mac WebKit di Playwright non è installato e non l'ho scaricato, per la regola sui programmi dalla rete. Le prove dal vivo sono passate dall'API, come la app; nessuna schermata.
+- Con una memoria di 16 KB nel contesto, un modello locale con una finestra piccola può non bastare: il modello finto delle prove, alla fine, ha risposto «This model's context window is too small» in una chat con la memoria piena. I modelli della copia owner hanno finestre da 128k e più; il contesto della memoria resta comunque al massimo 32 KB.

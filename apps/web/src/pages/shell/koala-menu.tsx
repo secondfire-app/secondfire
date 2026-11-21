@@ -29,14 +29,6 @@ import { useKoalaChatTitle } from "./koala-chats-ui";
 import { KOALA_PRODUCT_NAME, koalaSpaceLabel, useKoalaListPage } from "./koala-look";
 
 /**
- * The person's own chats with one agent. Chats others shared with them, and the ones they may
- * read as a supervisor, are not theirs: they are never counted here and never opened by a tap
- * on the agent (opening one records a reading), only by choosing them by name.
- */
-const ownChats = (chats: KoalaChatSummary[] | undefined, botId: string) =>
-  chats?.filter((chat) => chat.botId === botId && chat.kind === "personal" && chat.owned) ?? [];
-
-/**
  * What the roster asks for each row: the koala's size. A tap on the row opens the agent's own
  * address, and the server chooses the person's chat, as it always did.
  */
@@ -67,9 +59,15 @@ export function useKoalaCloseListOnOpenRow(active: boolean, setOpen: (open: bool
   }, [active, setOpen]);
 }
 
-/** «2 chat» on an agent's row, when the person holds more than one chat of their own with it. */
+/**
+ * «2 chat» on an agent's row, when the person holds more than one chat of their own with it.
+ * It is the number «All chats» shows: chats others shared with the person, the ones they may
+ * read as a supervisor, and a team's chats (they stand under the team, case ba494642) are not
+ * counted. The first two are not theirs: a tap on the agent never opens them either (opening
+ * one records a reading), only choosing them by name.
+ */
 export function KoalaChatCount({ botId }: { botId: string }) {
-  const count = ownChats(useKoalaChatsContext()?.list.data?.chats, botId).length;
+  const { count } = koalaAgentChats(useKoalaChatsContext()?.list.data?.chats, botId);
   if (count < 2) return null;
   return <span data-koala-chat-count>{plural(count, { one: "# chat", other: "# chats" })}</span>;
 }
