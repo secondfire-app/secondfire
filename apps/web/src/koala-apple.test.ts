@@ -1414,7 +1414,7 @@ describe("koala-apple.css, the account key beside the space's pill (Progetti, 21
 
   it("puts the pill after the account key in the column, also beside the Mac's lights", () => {
     expect(look).toMatch(
-      /\[data-koala-menu="column"\]\[data-koala-menu\]:not\(\[data-collapsed="true"\]\) \[data-koala-company\] \{[^}]*inset-inline-start: 66px;[^}]*max-width: calc\(100% - 132px\);/,
+      /\[data-koala-menu="column"\]\[data-koala-menu\]:not\(\[data-collapsed="true"\]\) \[data-koala-company\] \{[^}]*inset-inline-start: 66px;[^}]*max-width: calc\(100% - 176px\);/,
     );
     expect(look).toMatch(
       /html\[data-koala-mac\]:not\(\[data-koala-full-screen\], \[dir="rtl"\]\)\s+\[data-koala-menu="column"\]\[data-koala-menu\]:not\(\[data-collapsed="true"\]\)\s+\[data-koala-company\] \{[^}]*left: 136px;/,

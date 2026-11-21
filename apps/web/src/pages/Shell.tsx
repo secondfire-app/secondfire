@@ -82,7 +82,11 @@ import { MemoryRoutePage as MemoryPage } from "./memory/koala-memory-route";
 import { KoalaNews } from "./news/KoalaNews";
 import { useKoalaNewsRoute } from "./news/koala-news-data";
 import { KoalaNewsTodayCard } from "./news/koala-news-entry-points";
-import { KoalaPractices, useKoalaPracticesRoute } from "./practices/KoalaPractices";
+import {
+  KOALA_PROJECTS_PATH,
+  KoalaPractices,
+  useKoalaPracticesRoute,
+} from "./practices/KoalaPractices";
 import type { CreateBotDialogInput } from "./shell/bots/create-bot-dialog";
 import type { ImportSetupTarget } from "./shell/bots/import-setup-card";
 import { useTeaching } from "./shell/bots/use-teaching";
@@ -105,12 +109,9 @@ import { useComputerControls, useComputerState } from "./shell/computers/use-com
 import { HostComputerPrompt } from "./shell/host-computer-prompt";
 import { KeyboardShortcutsDialog } from "./shell/keyboard-shortcuts-dialog";
 import { KoalaChatPlacesContext } from "./shell/koala-chat-actions";
-import {
-  KoalaArchivedChatsShelf,
-  KoalaDeletedChatsShelf,
-  KoalaPinnedChats,
-} from "./shell/koala-chat-shelves";
+import { KoalaPinnedChats } from "./shell/koala-chat-shelves";
 import { KoalaChatViewport } from "./shell/koala-chat-viewport";
+import { KoalaArchiveRow } from "./shell/koala-chats-archive";
 import { KoalaChatComposer as Composer } from "./shell/koala-chats-composer";
 import {
   KoalaChatsContext,
@@ -1275,9 +1276,15 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
               setDeleteTarget={dialogs.setDeleteTarget}
               setDeleteGroupTarget={dialogs.setDeleteGroupTarget}
             />
-            {/* Koala fork, chat nella barra: archived and recently deleted chats. */}
-            <KoalaArchivedChatsShelf />
-            <KoalaDeletedChatsShelf />
+            {/* Koala fork, rifinitura della barra: one «Archivio» for chats and projects. */}
+            {miniSidebar ? null : (
+              <KoalaArchiveRow
+                onOpen={() => {
+                  setMobileSidebarOpen(false);
+                  navigate(KOALA_PROJECTS_PATH);
+                }}
+              />
+            )}
           </KoalaChatPlacesContext.Provider>
         }
         footerLogos={footerLogos}
@@ -1313,7 +1320,9 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
         ) : null}
         <Away.ShellAwaySummary {...{ navigate, botId, groupId, setMobileSidebarOpen }} />
         <ConsultantCompany {...{ navigate, setMobileSidebarOpen }} />
-        <KoalaPractices {...{ navigate, setMobileSidebarOpen }} />
+        <KoalaChatPlacesContext.Provider value={koalaChatPlaces}>
+          <KoalaPractices {...{ navigate, setMobileSidebarOpen }} />
+        </KoalaChatPlacesContext.Provider>
         <KoalaCollaboration {...{ navigate, setMobileSidebarOpen }} />
         <KoalaNews {...{ navigate, setMobileSidebarOpen }} />
         <KoalaGuide {...{ navigate, setMobileSidebarOpen }} />

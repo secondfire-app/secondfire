@@ -6,6 +6,7 @@ import { ChevronLeft, Folder } from "lucide-react";
 import type { ReactNode } from "react";
 import { useSpaceQueries } from "../../lib/query/query";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
+import { KoalaChatsArchiveSections } from "../shell/koala-chats-archive";
 
 /** «Eliminati di recente» keeps a project this many days. */
 const TRASH_DAYS = 30;
@@ -21,7 +22,8 @@ export function koalaDaysLeft(deletedAt: string, now = new Date()) {
 
 /**
  * Koala fork, progetti (21/11/2026): archived projects, to reopen, and «Eliminati di recente», to
- * restore within 30 days. Only the owner and the administrators see deleted projects.
+ * restore within 30 days. Only the owner and the administrators see deleted projects. With the
+ * sidebar's refinement this page is «Archivio»: the person's archived and deleted chats come first.
  */
 export function KoalaProjectsArchive({
   onBack,
@@ -77,10 +79,12 @@ export function KoalaProjectsArchive({
           <ChevronLeft size={22} aria-hidden="true" />
         </button>
         <h1 className="font-semibold text-heading3">
-          <Trans>Archived and recently deleted</Trans>
+          {t({ message: "Archive", context: "place" })}
         </h1>
       </header>
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pb-12">
+        {/* Koala fork, rifinitura della barra: «Archivio» holds the chats too, before projects. */}
+        <KoalaChatsArchiveSections />
         <section className="flex flex-col gap-2" aria-label={t`Archived projects`}>
           <h2 className="px-3 text-label text-muted-foreground">
             <Trans>Archived projects</Trans>
@@ -114,9 +118,9 @@ export function KoalaProjectsArchive({
           </ul>
         </section>
         {deleted.data?.projects.length ? (
-          <section className="flex flex-col gap-2" aria-label={t`Recently deleted`}>
+          <section className="flex flex-col gap-2" aria-label={t`Recently deleted projects`}>
             <h2 className="px-3 text-label text-muted-foreground">
-              <Trans>Recently deleted</Trans>
+              <Trans>Recently deleted projects</Trans>
             </h2>
             <ul className="overflow-hidden rounded-2xl bg-background">
               {deleted.data.projects.map((project) => {

@@ -128,6 +128,11 @@ async function render(userId = "owner") {
       />,
     ),
   );
+  // Koala fork, rifinitura (21/11/2026): the settings open on «Azienda»; these screens are «Persone».
+  const people = [...document.querySelectorAll<HTMLElement>('[role="tab"]')].find(
+    (tab) => tab.textContent === "People",
+  );
+  if (people) await act(async () => people.click());
 }
 const text = () => document.body.textContent ?? "";
 const buttons = () => [

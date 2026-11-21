@@ -43,7 +43,7 @@ import { KoalaRoleTag } from "../koala-agent-role";
 import { KoalaSectionChats } from "../koala-chat-shelves";
 import { useKoalaChatsContext } from "../koala-chats-data";
 import { KoalaRetainedAgents } from "../koala-chats-ui";
-import { koalaAgentsHeading } from "../koala-look";
+import { koalaAgentsHeading, koalaSectionHeading } from "../koala-look";
 import { KoalaRowMenuKey, useKoalaAgentRow } from "../koala-menu";
 import { SavedPersonCallIndicator } from "../koala-person-calls";
 import { KoalaRowChatsKey, KoalaRowChatsList, koalaRowChats } from "../koala-sidebar-chats";
@@ -119,7 +119,12 @@ export function SidebarRoster({
     <>
       {sidebarGroups.map((savedGroup, groupIndex) => {
         // Koala: the original's default space name is shown as «Agenti»; the saved name stays.
-        const group = koalaAgentsHeading(savedGroup, t`Agents`);
+        // Koala fork, rifinitura della barra: the open space's headings say only the section.
+        const group = koalaSectionHeading(
+          koalaAgentsHeading(savedGroup, t`Agents`),
+          bootstrapMe?.spaceId,
+          t`Agents`,
+        );
         const collapsed = Boolean(group.title) && collapsedSidebarSections.has(group.key);
         const groupBotIds = group.bots.flatMap((item) =>
           item.kind === "bot" ? [item.chat.id] : [],
@@ -318,7 +323,11 @@ export function SidebarRoster({
                   : (workStatusLabel ??
                     waitingLabel ??
                     (item.kind === "bot"
-                      ? item.chat.preview || koalaRosterFallback(item.chat.status)
+                      ? // Koala fork, rifinitura della barra: an agent that has said nothing yet
+                        // keeps the row's second line instead of a gap.
+                        item.chat.preview ||
+                        koalaRosterFallback(item.chat.status) ||
+                        t`No messages yet`
                       : item.chat.preview ||
                         item.chat.members.map((member) => member.name).join(", ")));
                 const rowDropTarget: RosterDropTarget | null =

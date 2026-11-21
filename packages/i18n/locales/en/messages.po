@@ -18093,3 +18093,29 @@ msgstr "You did not open this chat, so it is archived only for you and stays for
 msgctxt "agent team"
 msgid "Team"
 msgstr "Team"
+
+#: apps/web/src/pages/projects/koala-projects-archive.tsx:
+#: apps/web/src/pages/shell/koala-chats-archive.tsx:
+msgctxt "place"
+msgid "Archive"
+msgstr "Archive"
+
+#: apps/web/src/pages/shell/koala-chats-archive.tsx:
+msgid "erased in {days} days"
+msgstr "erased in {days} days"
+
+#: apps/web/src/pages/shell/koala-chats-archive.tsx:
+msgid "No archived chats."
+msgstr "No archived chats."
+
+#: apps/web/src/pages/projects/koala-projects-section.tsx:
+msgid "No projects"
+msgstr "No projects"
+
+#: apps/web/src/pages/shell/koala-chats-archive.tsx:
+msgid "Recently deleted chats"
+msgstr "Recently deleted chats"
+
+#: apps/web/src/pages/projects/koala-projects-archive.tsx:
+msgid "Recently deleted projects"
+msgstr "Recently deleted projects"
