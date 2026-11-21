@@ -41,6 +41,8 @@ function copyInstalledHistory(destination: string) {
       (entry) => entry.isDirectory() && entry.name <= installed && !meetings.includes(entry.name),
     )
     .map((entry) => entry.name)
+    // Later upstream migrations sort before 2999, but were not in the pinned installation.
+    .filter((name) => name.startsWith("2999") || name < "20261230130400")
     .sort();
   for (const name of names) {
     cpSync(join(migrations, name), join(destination, name), { recursive: true });

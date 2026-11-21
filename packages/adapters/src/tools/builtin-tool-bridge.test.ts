@@ -68,10 +68,13 @@ describe("built-in tool bridge", () => {
     // whether a routine runs in its chat, and takes the events (webhook, Git, chat, email) a
     // routine can start on, saying a Git event needs no connected app.
     // Koala fork, Johnny (20/11/2026): call_johnny is listed to every agent, 507 bytes more.
+    // The old allowance reused upstream's spare room. The merged definitions add 651 bytes:
+    // Johnny 628 + separator 1; list_files -34; read_file -93; remember +99; find_tool +50.
     // Koala fork, chat condivisa (21/11/2026): create_shared_chat is listed too, 806 bytes more,
     // and add_chat_agent, 580 more; it also takes a team (team, 21/11/2026), 102 more.
     // Revisione coordinatore (21/11/2026): remember holds 16 KB, one byte more than 4 KB.
-    expect(definitionBytes(listed)).toBeLessThanOrEqual(37_552);
+    // Keep the upstream 36,154-byte budget and its remaining room.
+    expect(definitionBytes(listed)).toBeLessThanOrEqual(36_154 + 651 + 806 + 580 + 102 + 1);
     expect(deferred.map((tool) => tool.name)).toEqual(
       expect.arrayContaining(["render_plot", "create_space", "generate_secret", "scratchpad_add"]),
     );
@@ -151,7 +154,7 @@ describe("bridge tool definitions", () => {
       {
         name: "find_tool",
         description:
-          "Get the parameters of built-in tools not in your tool list, including ones your instructions name. Call this before use_tool. Pass names for exact tools or query to search.\nmedia:\n  render_plot\nsecrets:\n  list_secrets",
+          "Find deferred tool parameters by name or query before calling use_tool.\nmedia:\n  render_plot\nsecrets:\n  list_secrets",
         inputSchema: {
           type: "object",
           properties: {
@@ -163,7 +166,7 @@ describe("bridge tool definitions", () => {
       },
       {
         name: "use_tool",
-        description: "Run a built-in tool whose parameters find_tool returned in this turn.",
+        description: "Run a tool returned by find_tool this turn.",
         inputSchema: {
           type: "object",
           properties: {

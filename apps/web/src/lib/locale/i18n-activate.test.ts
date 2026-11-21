@@ -61,6 +61,7 @@ describe("activateUiLocale", () => {
       ja: async () => ({ messages: { Settings: "設定" } }),
       pl: async () => ({ messages: { Settings: "Ustawienia" } }),
       it: async () => ({ messages: { Settings: "Ustawienia" } }),
+      th: async () => ({ messages: { Settings: "การตั้งค่า" } }),
     });
 
     const locale = await activateUiLocale("de");
@@ -120,6 +121,9 @@ describe("activateUiLocale", () => {
       it: async () => {
         throw new Error("it missing");
       },
+      th: async () => {
+        throw new Error("th missing");
+      },
     });
 
     const locale = await activateUiLocale("ko");
@@ -147,6 +151,7 @@ describe("activateUiLocale", () => {
       ja: async () => ({ messages: { Settings: "設定" } }),
       pl: async () => ({ messages: { Settings: "Ustawienia" } }),
       it: async () => ({ messages: { Settings: "Ustawienia" } }),
+      th: async () => ({ messages: { Settings: "การตั้งค่า" } }),
     });
 
     const first = activateUiLocale("de");
@@ -179,6 +184,7 @@ describe("activateUiLocale", () => {
       ja: async () => ({ messages: { Settings: "設定" } }),
       pl: async () => ({ messages: { Settings: "Ustawienia" } }),
       it: async () => ({ messages: { Settings: "Ustawienia" } }),
+      th: async () => ({ messages: { Settings: "การตั้งค่า" } }),
     });
 
     await activateUiLocale("en");
@@ -216,6 +222,7 @@ describe("activateUiLocale", () => {
       ja: async () => ({ messages: { Settings: "設定" } }),
       pl: async () => ({ messages: { Settings: "Ustawienia" } }),
       it: async () => ({ messages: { Settings: "Ustawienia" } }),
+      th: async () => ({ messages: { Settings: "การตั้งค่า" } }),
     });
 
     await activateUiLocale("en");

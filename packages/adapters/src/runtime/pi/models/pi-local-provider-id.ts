@@ -1,3 +1,4 @@
+import { normalizeOpenAiCompatibleBaseUrl } from "@rakazo/contracts";
 /**
  * Local OpenAI-compatible model server (Ollama, LM Studio, llama.cpp, MLX).
  * Kept apart from pi-local-provider.ts so the runtime limits can name it without loading the provider.
@@ -42,7 +43,12 @@ export function localBaseUrl(): string {
   if (url.protocol !== "http:" && url.protocol !== "https:") {
     throw new Error("RAKAZO_LOCAL_MODELS_URL must be an absolute HTTP(S) URL");
   }
-  return value;
+  if (url.username || url.password) {
+    throw new Error(
+      "RAKAZO_LOCAL_MODELS_URL must not contain credentials; set RAKAZO_LOCAL_MODELS_API_KEY instead",
+    );
+  }
+  return normalizeOpenAiCompatibleBaseUrl(value);
 }
 
 export function koalaLoopback(endpoint?: string) {

@@ -33,6 +33,19 @@ describe.skipIf(!databaseAvailable)("offline Pi product journey", () => {
             arguments: { command: `wc -c ${attachmentPath}` },
           }),
         },
+        {
+          // Reading an attachment makes the later shell action subject to automatic review.
+          expect(request) {
+            expect(JSON.stringify(request.messages)).toContain(`wc -c ${attachmentPath}`);
+            expect(JSON.stringify(request.messages)).toContain(
+              "Process the attached image as a file",
+            );
+          },
+          response: {
+            type: "text",
+            text: '{"decision":"pass","reason":"Reads only the attached file byte count."}',
+          },
+        },
         { expect() {}, response: { type: "text", text: "File workflow completed." } },
       ],
     });

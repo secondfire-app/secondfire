@@ -39,6 +39,8 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
       enqueueIn: vi.fn(async () => undefined),
       cancel: vi.fn(async () => undefined),
       cancelIn: vi.fn(async () => undefined),
+      pendingUntil: vi.fn(async () => ({ until: null, own: false })),
+      releaseFollowersIn: vi.fn(async () => undefined),
     };
     const owner = () => ({ spaceId: company.spaceId, userId: company.people.owner });
     const card = (runId: string) =>

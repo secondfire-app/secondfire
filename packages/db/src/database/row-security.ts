@@ -152,6 +152,7 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "ExternalEffect",
   "ModelCreditEntry",
   "BillingAuditEvent",
+  "ComputerAllowanceGrant",
   "PushRegistration",
   "CallPushDevice",
   "WorkActivityToken",
@@ -160,14 +161,17 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "Thread",
   "ThreadRead",
   "Message",
+  "PrunedMessageNonce",
   "Event",
   "MemoryDocument",
   "MemoryReceipt",
   "MeetingSession",
+  "MeetingAllowanceUse",
   "MeetingCalendarAuthorization",
   "MeetingCalendarBooking",
   "MeetingCalendarConnection",
   "MeetingCalendarRule",
+  "NativeCalendarRequest",
   "MemoryRevision",
   "Artifact",
   "Secret",
@@ -201,6 +205,7 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "BotMcpServer",
   "Computer",
   "ComputerRun",
+  "ComputerHomeVersion",
   "HomeDeletionNotice",
   "Board",
   "Ticket",
@@ -289,6 +294,9 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "koala_support_people",
   // Koala fork, lettura dei siti web (21/11/2026).
   "koala_web_reading_settings",
+  "PageGrant",
+  "PageComment",
+  "PageRevisionRequest",
 ]);
 
 /**

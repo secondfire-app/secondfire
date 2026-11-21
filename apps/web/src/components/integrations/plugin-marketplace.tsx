@@ -70,6 +70,7 @@ export function PluginLogo({
   ) : (
     <div
       data-koala-tile-icon=""
+      aria-hidden="true"
       className={`${box} grid shrink-0 place-items-center border border-border/60 bg-favicon-plate font-semibold text-foreground`}
     >
       {Array.from(name)[0]?.toUpperCase()}
@@ -106,6 +107,7 @@ export function PluginRow({
   actionLabel?: ReactNode;
 }) {
   const shown = useKoalaCatalogDescription();
+  const { t } = useLingui();
   return (
     <div data-testid="plugin-row" data-koala-tile="" className={`${ROW_SHELL} ${ROW_HOVER}`}>
       <button type="button" onClick={onOpen} className={ROW_BUTTON}>
@@ -131,6 +133,13 @@ export function PluginRow({
         type="button"
         variant="secondary"
         size="sm"
+        aria-label={
+          typeof actionLabel === "string"
+            ? actionLabel
+            : installed
+              ? t`Added: ${name}`
+              : t`Add ${name}`
+        }
         onClick={onOpen}
         data-koala-tile-action=""
       >

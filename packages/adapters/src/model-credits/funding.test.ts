@@ -94,6 +94,7 @@ describe("explicit model credit funding", () => {
     expect(registerSecrets).toHaveBeenCalledWith(["fake-included-checker-key"]);
     expect(result.callObserver).toBeUndefined();
     expect(result.connectionId).toBeUndefined();
+    expect(result.billing).toBe("deployment");
     expect(load).not.toHaveBeenCalled();
     expect(findUnique).not.toHaveBeenCalled();
   });
@@ -127,6 +128,7 @@ describe("explicit model credit funding", () => {
       apiKey: "fake-personal-key",
       connectionId: personal.id,
       ownCredential: true,
+      billing: "api_key",
     });
     expect(result.callObserver).toBeUndefined();
     expect(findUnique).not.toHaveBeenCalled();
@@ -194,6 +196,23 @@ describe("explicit model credit funding", () => {
         { creditOfferingId: offering.id },
       ),
     ).rejects.toThrow("unavailable");
+    expect(load).not.toHaveBeenCalled();
+  });
+  it("refuses a saved credit choice once the allowlist leaves its provider out", async () => {
+    const { deps, load } = setup();
+    vi.stubEnv("RAKAZO_MODEL_PROVIDER_ALLOWLIST", "openrouter");
+    await expect(
+      resolveModelKey(
+        deps,
+        scope.userId,
+        scope.spaceId,
+        null,
+        offering.provider,
+        offering.modelId,
+        undefined,
+        { creditOfferingId: offering.id },
+      ),
+    ).rejects.toThrow("Selected credit offering is unavailable");
     expect(load).not.toHaveBeenCalled();
   });
 });

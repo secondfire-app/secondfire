@@ -527,6 +527,8 @@ export async function sendThreadMessage(
     replyQuote?: string;
     fromPage?: true;
     clientNonce?: string;
+    nativeCalendarSessionId?: string;
+    nativeCalendarDeviceDigest?: string;
     /** No model to start a turn: the send may only stop active work. */
     noModel?: boolean;
   },
@@ -705,6 +707,8 @@ export async function sendThreadMessage(
           replyToMessageId,
           replyQuote,
           clientNonce: input.clientNonce,
+          nativeCalendarSessionId: input.nativeCalendarSessionId,
+          nativeCalendarDeviceDigest: input.nativeCalendarDeviceDigest,
         });
         // Koala fork, team: the chat's agent answers as always; another agent of the chat answers
         // only when named or replied to (koala-chat-team-send.ts).

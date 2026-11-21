@@ -2,7 +2,15 @@ import type { DecisionProvider, DecisionProviderOptions } from "@rakazo/adapter-
 import type { ModelCatalogEntry } from "@rakazo/contracts";
 import type { KoalaModelGateway } from "../koala-model-gateway.js";
 
-/** Provider-owned decision protocol identifiers and pricing provenance. */
+/** How a decision model's `confidence` relates to p, the probability of the answer it chose. */
+export interface DecisionCalibration {
+  /** `linear`: confidence is 2p - 1. */
+  confidenceScale: "linear";
+  /** The p a pass needs before the action runs without asking, tuned for this model. */
+  minPassProbability: number;
+}
+
+/** Provider-owned decision protocol identifiers, pricing provenance and calibration. */
 export interface DecisionModelDescriptor {
   provider: string;
   id: string;
@@ -10,8 +18,11 @@ export interface DecisionModelDescriptor {
   inputUsdPerMillion: number;
   pricingVersion: string;
   pricingUrl: string;
+  calibration: DecisionCalibration;
   catalog?: ModelCatalogEntry;
   create: (options: DecisionProviderOptions & { gateway?: KoalaModelGateway }) => DecisionProvider;
   deploymentApiKey: (env: NodeJS.ProcessEnv) => string | undefined;
+  /** Whether its host can keep requests to endpoints that retain no prompts. */
+  dataRetentionControl?: true;
   includedByDefault?: boolean;
 }

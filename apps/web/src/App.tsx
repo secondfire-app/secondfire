@@ -16,8 +16,8 @@ import {
 import { Navigate, Outlet, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
 import { LoadingState } from "./components/ai/primitives";
 import { SubscriptionGate } from "./components/billing/SubscriptionGate";
+import { AiDataConsentPrompt } from "./components/call/AiDataConsentPrompt";
 import { CallLayout } from "./components/call/CallLayout";
-import { VoiceConsentPrompt } from "./components/call/VoiceConsentPrompt";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { MarkdownLinkPrompt } from "./components/messages/markdown-link-prompt";
 import { PageLoading } from "./components/PageLoading";
@@ -56,7 +56,11 @@ import { McpOAuthCallbackPage } from "./pages/integrations/McpOAuthCallback";
 import { SlackInstallCallbackPage } from "./pages/integrations/SlackInstallCallback";
 import { SharedPagePage } from "./pages/SharedPage";
 import { ShellPage } from "./pages/Shell";
+import { AppRailLayout } from "./pages/shell/app-rail";
 
+const PageReviewHost = lazyComponent(() =>
+  import("./components/pages/PageReviewHost").then((module) => module.default),
+);
 const AuthPage = lazyComponent(() => import("./pages/auth/Auth").then((module) => module.AuthPage));
 const PasswordResetPage = lazyComponent(() =>
   import("./pages/auth/Auth").then((module) => module.PasswordResetPage),
@@ -193,153 +197,175 @@ function SessionApp() {
   const user = session.data?.user;
   return (
     <ConsultantAccountBoundary user={user}>
-      <VoiceConsentPrompt key={user?.id ?? "anonymous"} />
-      <MarkdownLinkPrompt>
-        <div className="h-full" data-rakazo-app-state="ready">
-          <Suspense fallback={<PageLoading />}>
-            <Routes>
-              <Route path="/" element={<Navigate to={user ? "/app" : "/sign-in"} replace />} />
-              {["/sign-in", "/sign-in/email"].map((path) => (
+      <QueryUserProvider value={user?.id ?? null}>
+        <AiDataConsentPrompt key={user?.id ?? "anonymous"} />
+        <MarkdownLinkPrompt>
+          <div className="h-full" data-rakazo-app-state="ready">
+            <Suspense fallback={<PageLoading />}>
+              <Routes>
+                <Route path="/" element={<Navigate to={user ? "/app" : "/sign-in"} replace />} />
+                {["/sign-in", "/sign-in/email"].map((path) => (
+                  <Route
+                    key={path}
+                    path={path}
+                    element={
+                      user ? (
+                        <Navigate to={next ?? "/app"} replace />
+                      ) : (
+                        <AuthPage key={path} mode="in" />
+                      )
+                    }
+                  />
+                ))}
+                {["/sign-up", "/sign-up/email"].map((path) => (
+                  <Route
+                    key={path}
+                    path={path}
+                    element={
+                      user ? (
+                        <Navigate to={newAccountDestination(next)} replace />
+                      ) : (
+                        <AuthPage key={path} mode="up" />
+                      )
+                    }
+                  />
+                ))}
                 <Route
-                  key={path}
-                  path={path}
+                  path="/forgot-password"
+                  element={
+                    user ? <Navigate to="/app" replace /> : <AuthPage key="forgot" mode="forgot" />
+                  }
+                />
+                <Route path="/reset-password" element={<PasswordResetPage />} />
+                <Route path="/p/:slugToken" element={<SharedPagePage />} />
+                <Route
+                  path="/review/:pageId?"
                   element={
                     user ? (
-                      <Navigate to={next ?? "/app"} replace />
+                      <PageReviewHost />
                     ) : (
-                      <AuthPage key={path} mode="in" />
+                      <Navigate to={`/sign-in?next=${encodeURIComponent(pathname)}`} replace />
                     )
                   }
                 />
-              ))}
-              {["/sign-up", "/sign-up/email"].map((path) => (
                 <Route
-                  key={path}
-                  path={path}
+                  path={MCP_OAUTH_CALLBACK_PATH}
                   element={
-                    user ? (
-                      <Navigate to={newAccountDestination(next)} replace />
+                    // A sign-in the mobile app started goes back to the app, signed in here or not.
+                    user || mobileMcpOAuthReturnUrl(new URLSearchParams(search)) ? (
+                      <McpOAuthCallbackPage />
                     ) : (
-                      <AuthPage key={path} mode="up" />
+                      <Navigate
+                        to={`/sign-in?next=${encodeURIComponent(pathname + search)}`}
+                        replace
+                      />
                     )
                   }
                 />
-              ))}
-              <Route
-                path="/forgot-password"
-                element={
-                  user ? <Navigate to="/app" replace /> : <AuthPage key="forgot" mode="forgot" />
-                }
-              />
-              <Route path="/reset-password" element={<PasswordResetPage />} />
-              <Route path="/p/:slugToken" element={<SharedPagePage />} />
-              <Route
-                path={MCP_OAUTH_CALLBACK_PATH}
-                element={
-                  // A sign-in the mobile app started goes back to the app, signed in here or not.
-                  user || mobileMcpOAuthReturnUrl(new URLSearchParams(search)) ? (
-                    <McpOAuthCallbackPage />
-                  ) : (
-                    <Navigate
-                      to={`/sign-in?next=${encodeURIComponent(pathname + search)}`}
-                      replace
-                    />
-                  )
-                }
-              />
-              <Route
-                path={SLACK_INSTALL_CALLBACK_PATH}
-                element={
-                  user ? (
-                    <SlackInstallCallbackPage />
-                  ) : (
-                    <Navigate
-                      to={`/sign-in?next=${encodeURIComponent(pathname + search)}`}
-                      replace
-                    />
-                  )
-                }
-              />
-              <Route
-                path="/integrations/setup"
-                element={
-                  user ? (
-                    <IntegrationSetupPage />
-                  ) : (
-                    <Navigate to="/sign-in?next=/integrations/setup" replace />
-                  )
-                }
-              />
-              <Route
-                path="/admin/plugins"
-                element={
-                  user ? (
-                    <AdminPluginsPage />
-                  ) : (
-                    <Navigate to="/sign-in?next=/admin/plugins" replace />
-                  )
-                }
-              />
-              <Route
-                path="/join/:invitationId"
-                element={
-                  user ? (
-                    <JoinOrganizationPage />
-                  ) : (
-                    <Navigate to={`/sign-in?next=${encodeURIComponent(pathname)}`} replace />
-                  )
-                }
-              />
-              <Route
-                path="/invite/:token"
-                element={
-                  user ? (
-                    <InvitePage />
-                  ) : (
-                    <Navigate to={`/sign-in?next=${encodeURIComponent(pathname)}`} replace />
-                  )
-                }
-              />
-              <Route
-                path="/admin/access"
-                element={
-                  user ? <AdminAccessPage /> : <Navigate to="/sign-in?next=/admin/access" replace />
-                }
-              />
-              <Route
-                element={
-                  user ? (
-                    <SubscriptionGate fallback={<PageLoading />}>
-                      <Outlet />
-                    </SubscriptionGate>
-                  ) : (
-                    <Navigate to="/sign-in" replace />
-                  )
-                }
-              >
-                <Route path="/app" element={<ShellPage />} />
-                {memorySheetsEnabled ? (
-                  <Route path="/app/memory" element={<ShellPage memory />} />
-                ) : null}
-                <Route path="/app/consultant" element={<ShellPage />} />
-                <Route path="/app/practices" element={<ShellPage />} />
-                <Route path="/app/approvals" element={<ShellPage />} />
-                <Route path="/app/away" element={<ShellPage awaySummary />} />
-                <Route path="/app/g/:groupId" element={<ShellPage />} />
-                <Route path="/app/:botId" element={<ShellPage />} />
-                <Route element={<CallLayout />}>
-                  <Route path="/onboarding/:step?" element={<OnboardingPage />} />
-                  <Route path="/app/artifacts" element={<ArtifactsPage />} />
-                  <Route path="/app/artifacts/:artifactId" element={<ArtifactsPage />} />
-                  {boardEnabled ? <Route path="/app/board" element={<BoardPage />} /> : null}
-                  <Route path="/app/x/:linkId" element={<NavLinkPage />} />
+                <Route
+                  path={SLACK_INSTALL_CALLBACK_PATH}
+                  element={
+                    user ? (
+                      <SlackInstallCallbackPage />
+                    ) : (
+                      <Navigate
+                        to={`/sign-in?next=${encodeURIComponent(pathname + search)}`}
+                        replace
+                      />
+                    )
+                  }
+                />
+                <Route
+                  path="/integrations/setup"
+                  element={
+                    user ? (
+                      <IntegrationSetupPage />
+                    ) : (
+                      <Navigate to="/sign-in?next=/integrations/setup" replace />
+                    )
+                  }
+                />
+                <Route
+                  path="/admin/plugins"
+                  element={
+                    user ? (
+                      <AdminPluginsPage />
+                    ) : (
+                      <Navigate to="/sign-in?next=/admin/plugins" replace />
+                    )
+                  }
+                />
+                <Route
+                  path="/join/:invitationId"
+                  element={
+                    user ? (
+                      <JoinOrganizationPage />
+                    ) : (
+                      <Navigate to={`/sign-in?next=${encodeURIComponent(pathname)}`} replace />
+                    )
+                  }
+                />
+                <Route
+                  path="/invite/:token"
+                  element={
+                    user ? (
+                      <InvitePage />
+                    ) : (
+                      <Navigate to={`/sign-in?next=${encodeURIComponent(pathname)}`} replace />
+                    )
+                  }
+                />
+                <Route
+                  path="/admin/access"
+                  element={
+                    user ? (
+                      <AdminAccessPage />
+                    ) : (
+                      <Navigate to="/sign-in?next=/admin/access" replace />
+                    )
+                  }
+                />
+                <Route
+                  element={
+                    user ? (
+                      <SubscriptionGate fallback={<PageLoading />}>
+                        <Outlet />
+                      </SubscriptionGate>
+                    ) : (
+                      <Navigate to="/sign-in" replace />
+                    )
+                  }
+                >
+                  <Route element={<AppRailLayout enabled={boardEnabled} />}>
+                    <Route path="/app" element={<ShellPage />} />
+                    {memorySheetsEnabled ? (
+                      <Route path="/app/memory" element={<ShellPage memory />} />
+                    ) : null}
+                    <Route path="/app/consultant" element={<ShellPage />} />
+                    <Route path="/app/practices" element={<ShellPage />} />
+                    <Route path="/app/approvals" element={<ShellPage />} />
+                    <Route path="/app/away" element={<ShellPage awaySummary />} />
+                    <Route path="/app/g/:groupId" element={<ShellPage />} />
+                    <Route path="/app/:botId" element={<ShellPage />} />
+                    {boardEnabled ? (
+                      <Route element={<CallLayout />}>
+                        <Route path="/app/board" element={<BoardPage />} />
+                      </Route>
+                    ) : null}
+                  </Route>
+                  <Route element={<CallLayout />}>
+                    <Route path="/onboarding/:step?" element={<OnboardingPage />} />
+                    <Route path="/app/artifacts" element={<ArtifactsPage />} />
+                    <Route path="/app/artifacts/:artifactId" element={<ArtifactsPage />} />
+                    <Route path="/app/x/:linkId" element={<NavLinkPage />} />
+                  </Route>
                 </Route>
-              </Route>
-              <Route path="*" element={<NotFoundPage />} />
-            </Routes>
-          </Suspense>
-        </div>
-      </MarkdownLinkPrompt>
+                <Route path="*" element={<NotFoundPage />} />
+              </Routes>
+            </Suspense>
+          </div>
+        </MarkdownLinkPrompt>
+      </QueryUserProvider>
     </ConsultantAccountBoundary>
   );
 }

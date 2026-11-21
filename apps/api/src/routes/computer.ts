@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { ORPCError } from "@orpc/server";
+import type { AgentHomeStore } from "@rakazo/adapter-kit";
 import { computerControlExpireJobKey, SandboxFileTooLargeError } from "@rakazo/adapter-kit";
 import {
   applyTeachingDesktopInput,
@@ -11,6 +12,7 @@ import {
   endTeachingWithLease,
   ensureComputerWorkspaceLayout,
   isSandboxGoneError,
+  ObjectAgentHomeStore,
   provisionComputer,
   queueComputerUpdate,
   rateLimitEnds,
@@ -22,6 +24,8 @@ import {
   sleepDeferReason,
   toComputerRef,
   touchRunningComputer,
+  WorkspacePathError,
+  wakeableComputerRef,
 } from "@rakazo/adapters";
 import {
   attachmentMaxBytes,
@@ -68,6 +72,34 @@ const MAX_COMPUTER_TEXT_FILE_BYTES = 2 * 1024 * 1024;
 /** Each command writes a running and a done event, so this keeps about 100 commands. */
 const COMPUTER_COMMAND_HISTORY_EVENTS = 200;
 
+/**
+ * The store that keeps earlier versions of this computer's home. A computer that works in a copy
+ * on a host keeps its own files there, so restoring a stored version could not reach them.
+ */
+function versionedHomeStore(home: AgentHomeStore, kind: string) {
+  if (!(home instanceof ObjectAgentHomeStore)) return undefined;
+  if (sandboxKindCapabilities(kind).storedHomeIsBackup) return undefined;
+  return home;
+}
+
+/** A path the caller typed that leaves the workspace is theirs to fix. */
+function callerWorkspacePath(resolve: () => string): string {
+  try {
+    return resolve();
+  } catch (error) {
+    if (error instanceof WorkspacePathError) throw new ClientError("BAD_REQUEST", error.message);
+    throw error;
+  }
+}
+
+/** The server's file limit, lowered to what the computer's own transport can carry. */
+function transferMaxBytes(deps: RouterContext["deps"], kind: string) {
+  return Math.min(
+    attachmentMaxBytes(deps.env),
+    sandboxKindCapabilities(kind).maxFileBytes ?? Number.POSITIVE_INFINITY,
+  );
+}
+
 export function computerRoutes(ctx: RouterContext) {
   const { deps, repos, taughtSkills, authed } = ctx;
   return {
@@ -82,7 +114,7 @@ export function computerRoutes(ctx: RouterContext) {
           try {
             await ensureComputerWorkspaceLayout(
               deps.sandbox,
-              toComputerRef(bot.computer),
+              await wakeableComputerRef(deps.prisma, bot.computer),
               parseComputerMode(bot.computer.scope),
               bot.id,
               computerContext(context.actor, bot.id, "boot"),
@@ -334,6 +366,28 @@ export function computerRoutes(ctx: RouterContext) {
         }
         return { ok: true as const };
       }),
+      homeVersions: authed.computer.homeVersions.handler(async ({ context, input }) => {
+        const computer = (await repos.getBot(context.actor, input.botId)).computer;
+        if (!computer) return [];
+        const store = versionedHomeStore(deps.home, computer.kind);
+        if (!store) return [];
+        const versions = await store.earlierVersions(computer.homeKey);
+        return versions.map((version) => ({
+          id: version.revision,
+          savedAt: version.savedAt.toISOString(),
+        }));
+      }),
+      restoreHomeVersion: authed.computer.restoreHomeVersion.handler(async ({ context, input }) => {
+        const computer = (await repos.getBot(context.actor, input.botId)).computer;
+        if (!computer) throw new IsolationError();
+        assertNotAnotherPersonsControl(computer, context.actor);
+        const store = versionedHomeStore(deps.home, computer.kind);
+        if (!store)
+          throw new ClientError("BAD_REQUEST", "Earlier versions are not kept for this computer");
+        await store.restoreVersion(computer.homeKey, input.versionId);
+        getLogger().info("computer.home_version_restored", { "computer.id": computer.id });
+        return { ok: true as const };
+      }),
       takeover: authed.computer.takeover.handler(async ({ context, input }) =>
         takeComputerControl(deps, context.actor, input.botId),
       ),
@@ -420,7 +474,7 @@ export function computerRoutes(ctx: RouterContext) {
         if (outcome === "stale") return { ok: true as const };
         if (outcome !== "recorded") {
           await applyTeachingDesktopInput(
-            deps.sandbox,
+            deps,
             computer,
             mapped,
             computerContext(context.actor, bot.id, "input"),
@@ -493,12 +547,12 @@ export function computerRoutes(ctx: RouterContext) {
         }
         await keepComputerAwake(deps, computer.id);
         const bytes = await koalaUseComputerFiles(deps, context.actor, bot)
-          .read(input.path, attachmentMaxBytes(deps.env))
+          .read(input.path, transferMaxBytes(deps, computer.kind))
           .catch((error: unknown) => {
             if (error instanceof SandboxFileTooLargeError) {
               throw new ClientError(
                 "BAD_REQUEST",
-                `File exceeds the ${attachmentSizeLabel(attachmentMaxBytes(deps.env))} download limit.`,
+                `File exceeds the ${attachmentSizeLabel(error.maxBytes)} download limit.`,
               );
             }
             throw error;
@@ -518,7 +572,7 @@ export function computerRoutes(ctx: RouterContext) {
         if (!holdsComputerControl(computer, bot.id, context.actor)) {
           throw new ORPCError("FORBIDDEN", { message: "Take control first." });
         }
-        const maxBytes = attachmentMaxBytes(deps.env);
+        const maxBytes = transferMaxBytes(deps, computer.kind);
         if (input.contentBase64.length > Math.ceil(maxBytes / 3) * 4) {
           throw new ORPCError("BAD_REQUEST", {
             message: `File exceeds the ${attachmentSizeLabel(maxBytes)} upload limit.`,
@@ -571,7 +625,7 @@ export function computerRoutes(ctx: RouterContext) {
         }
         const session = await deps.sandbox
           .connectTerminal(
-            toComputerRef(computer),
+            await wakeableComputerRef(deps.prisma, computer),
             {
               controlToken: computer.controlLeaseId,
               cwd: resolveBotWorkspaceCwd(parseComputerMode(computer.scope), bot.id, undefined),
@@ -625,7 +679,7 @@ export function computerRoutes(ctx: RouterContext) {
         );
         const session = await deps.sandbox
           .connectScreen(
-            toComputerRef(computer),
+            await wakeableComputerRef(deps.prisma, computer),
             {
               view: "stream",
               interactive: holder,
@@ -678,7 +732,7 @@ export function computerRoutes(ctx: RouterContext) {
         if (!(await stillWaiting())) return { image: null };
         const observation = await deps.sandbox
           .observe(
-            toComputerRef(computer),
+            await wakeableComputerRef(deps.prisma, computer),
             await computerScreenContext(deps.prisma, context.actor, computer.id, bot.id, "screen"),
           )
           .catch(async (error: unknown) => {

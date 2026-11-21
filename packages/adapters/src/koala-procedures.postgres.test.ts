@@ -155,6 +155,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
           db.prisma,
           scope("owner"),
           { skillId, body: "Testo scritto dopo una email esterna." },
+          undefined,
           { botId: company.botId, runId: undefined },
         ),
       );
@@ -238,6 +239,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
           db.prisma,
           scope("owner"),
           { skillId, body: "Secondo testo approvato." },
+          undefined,
           { botId: company.botId, runId: action.runId },
         ),
       );

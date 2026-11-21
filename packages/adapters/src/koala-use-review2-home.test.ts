@@ -23,7 +23,13 @@ it("does not upload an unchanged home when the private folder never existed", as
       stored.revision = to;
       return true;
     },
-    revisions: async () => new Map(stored ? [[stored.storageId, stored.revision]] : []),
+    revisions: async () =>
+      new Map(
+        stored ? [[stored.storageId, new Set(stored.revision ? [stored.revision] : [])]] : [],
+      ),
+    prune: async () => [],
+    versions: async () => undefined,
+    restore: async () => undefined,
     kinds: async () => new Map([["home", "fake"]]),
   };
   const context = {

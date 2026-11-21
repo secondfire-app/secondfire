@@ -14,6 +14,7 @@ import {
   compatibleModelRows,
   connectionFormFields,
   connectionFormModelId,
+  dataRetentionDirty,
   modelConnectRequest,
   personalModelCatalog,
   popularModelProvidersFirst,
@@ -117,6 +118,7 @@ export function useModelSettings(onClose: () => void, scope: SettingsScope) {
     setProvider,
     setThinkingLevel,
     thinkingLevel,
+    zeroDataRetention,
   } = form;
   const [codeCopied, copyText] = useCopyText();
   const [loading, setLoading] = useState(
@@ -317,8 +319,8 @@ export function useModelSettings(onClose: () => void, scope: SettingsScope) {
   const settingsDirty =
     !isOpenAiCompatible &&
     Boolean(credential) &&
-    needsRouting &&
-    modelRoutingDirty({ accountId, gatewayId, projectId, region }, credential);
+    ((needsRouting && modelRoutingDirty({ accountId, gatewayId, projectId, region }, credential)) ||
+      (selected !== undefined && dataRetentionDirty(selected, zeroDataRetention, credential)));
 
   /** Opens a connection (by id) or a new one (null) for the provider. */
   function chooseProvider(
@@ -371,6 +373,7 @@ export function useModelSettings(onClose: () => void, scope: SettingsScope) {
         gatewayId,
         projectId,
         region,
+        zeroDataRetention,
       },
       selected,
       credential,

@@ -11,6 +11,8 @@ import {
   koalaCredentialTarget,
   koalaGateway,
   modelAcceptsImageInput,
+  modelProviderAllowed,
+  modelProviderAllowlist,
   parseModelSecret,
   resolveMemberMainModel,
   runModelChoice,
@@ -119,6 +121,8 @@ export async function assertThreadImageInput(
     throw error;
   }
   if (!provider || !id) return;
+  // A refused provider's run fails with the allowlist's own refusal, so it is not probed here.
+  if (!modelProviderAllowed(modelProviderAllowlist(), provider)) return;
   let supportsImages = knownModelImageInput(provider, id);
   if (supportsImages === undefined && configuration && credential) {
     // A model the catalog cannot describe reads images when its settings say so; without

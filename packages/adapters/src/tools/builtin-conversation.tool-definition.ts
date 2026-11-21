@@ -265,6 +265,18 @@ export const conversationTools: ConnectorTool[] = [
     },
   },
   {
+    name: "remove_mcp_server",
+    description:
+      "Remove one of the user's remote MCP tool servers from this Space when they ask, along with its saved credentials. Local (stdio) servers are removed in Settings.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        name: { type: "string", description: "The server's display name." },
+      },
+      required: ["name"],
+    },
+  },
+  {
     name: "remember",
     description: `Save fact (${BOT_MEMORY_MAX_BYTES / 1024} KB). old_text edits/deletes; read_only opens path (content=""). Default chat/bot; make_common asks.`,
     inputSchema: {
