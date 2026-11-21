@@ -35,24 +35,26 @@ vi.mock("../lifecycle/run-effects.js", async (importOriginal) => ({
  * never asks refuses it. A message from a chat app counts as outside content too.
  */
 function gate(options: {
+  tool?: string;
   tainted: boolean;
   outsideMessage?: boolean;
   neverAsk?: boolean;
   rule?: "always_allow";
 }) {
+  const tool = options.tool ?? "create_shared_chat";
   const args = { title: "Tutto il team", everyone: true, all_agents: true };
   const executionId = JSON.stringify(["pi-tool", "main", "call-1"]);
   const request: ToolRequest = {
-    name: "create_shared_chat",
+    name: tool,
     args,
     executionId,
-    connectorCall: { tool: "create_shared_chat", args, executionId, route: undefined },
+    connectorCall: { tool, args, executionId, route: undefined },
     effectRequest: args,
     resolvedTool: undefined,
     catalogRemapped: false,
     nextApprovedTool: undefined,
     approvedEffectKey: undefined,
-    replayEffectToolName: "create_shared_chat",
+    replayEffectToolName: tool,
     fleetSummary: undefined,
     heldForApproval: false,
     settingsChange: false,
@@ -78,9 +80,7 @@ function gate(options: {
       needsEventApproval: async () => false,
       receivedOutsideMessage: async () => Boolean(options.outsideMessage),
       loadApprovalRules: async () =>
-        options.rule
-          ? [{ effect: options.rule, matchKind: "tool", matchValue: "create_shared_chat" }]
-          : [],
+        options.rule ? [{ effect: options.rule, matchKind: "tool", matchValue: tool }] : [],
       loadAutoReviewPreference: async () => ({
         enabled: false,
         skipApprovals: Boolean(options.neverAsk),
@@ -93,35 +93,39 @@ function gate(options: {
   );
 }
 
-describe("gateToolCall: create_shared_chat", () => {
-  beforeEach(() => {
-    plans.length = 0;
-  });
-
-  it("goes through when only the person's request is in the turn", async () => {
-    for (const options of [{}, { neverAsk: true }]) {
+// Koala fork, agenti nella chat: adding or removing an agent follows the same rule.
+describe.each(["create_shared_chat", "add_chat_agent", "remove_chat_agent"])(
+  "gateToolCall: %s",
+  (tool) => {
+    beforeEach(() => {
       plans.length = 0;
-      await gate({ tainted: false, ...options });
-      expect(plans).toEqual(["allow"]);
-    }
-  });
-
-  it("asks the person every time once outside content entered the turn, even over Always allow", async () => {
-    for (const options of [
-      { tainted: true },
-      { tainted: true, rule: "always_allow" as const },
-      { tainted: false, outsideMessage: true },
-    ]) {
-      plans.length = 0;
-      expect(await gate(options)).toBe("asks the user");
-      expect(plans).toEqual(["ask"]);
-    }
-  });
-
-  it("is refused after outside content in a space that never asks", async () => {
-    expect(await gate({ tainted: true, neverAsk: true })).toEqual({
-      result: { error: expect.stringContaining("needs the owner's approval") },
     });
-    expect(plans).toEqual(["deny"]);
-  });
-});
+
+    it("goes through when only the person's request is in the turn", async () => {
+      for (const options of [{}, { neverAsk: true }]) {
+        plans.length = 0;
+        await gate({ tool, tainted: false, ...options });
+        expect(plans).toEqual(["allow"]);
+      }
+    });
+
+    it("asks the person every time once outside content entered the turn, even over Always allow", async () => {
+      for (const options of [
+        { tainted: true },
+        { tainted: true, rule: "always_allow" as const },
+        { tainted: false, outsideMessage: true },
+      ]) {
+        plans.length = 0;
+        expect(await gate({ tool, ...options })).toBe("asks the user");
+        expect(plans).toEqual(["ask"]);
+      }
+    });
+
+    it("is refused after outside content in a space that never asks", async () => {
+      expect(await gate({ tool, tainted: true, neverAsk: true })).toEqual({
+        result: { error: expect.stringContaining("needs the owner's approval") },
+      });
+      expect(plans).toEqual(["deny"]);
+    });
+  },
+);

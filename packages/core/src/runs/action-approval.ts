@@ -265,6 +265,9 @@ const OWN_STATE_RESULT_TOOLS = new Set([
   "call_johnny",
   // Koala fork, chat condivisa: only confirms the chat it created and who sees it.
   "create_shared_chat",
+  // Koala fork, agenti nella chat: only confirms the agent it added or removed.
+  "add_chat_agent",
+  "remove_chat_agent",
   // Only confirms what the bot itself sent.
   "send_email",
   "connect_app",

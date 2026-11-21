@@ -85,8 +85,18 @@ export const koalaJohnnyContract = {
   answer: oc
     .input(z.object({ id: Id, text: z.string().trim().min(1).max(4_000) }))
     .output(z.object({ ok: z.literal(true), messageId: Id, woke: z.boolean().optional() })),
-  /** Johnny writes in a chat without a case (an agent's main chat, a group or a chat id). */
+  /**
+   * Johnny writes in a chat without a case (an agent's main chat, a group or a chat id).
+   * Koala fork, avvisi (21/11/2026): quiet leaves only his message, waking no agent; the agents
+   * read it in the chat's history on their next turn.
+   */
   write: oc
-    .input(z.object({ chatId: Id, text: z.string().trim().min(1).max(4_000) }))
+    .input(
+      z.object({
+        chatId: Id,
+        text: z.string().trim().min(1).max(4_000),
+        quiet: z.boolean().optional(),
+      }),
+    )
     .output(z.object({ ok: z.literal(true), messageId: Id, woke: z.boolean() })),
 };

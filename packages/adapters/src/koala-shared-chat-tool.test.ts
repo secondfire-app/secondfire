@@ -1,5 +1,6 @@
 import { KOALA_SHARED_CHAT_TOOL, KoalaSharedChatInputSchema } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
+import { koalaChatAgentRefusal } from "./koala-chat-agents-tool.js";
 import {
   koalaSharedChatDefinition,
   koalaSharedChatRefusal,
@@ -81,5 +82,51 @@ describe("create_shared_chat", () => {
     expect(about("create_group")).toMatch(/^Create a team: a group chat/);
     expect(about("create_group")).toContain("create_shared_chat");
     expect(about("spawn_bot")).toContain("It shares nothing with people");
+  });
+});
+
+describe("add_chat_agent", () => {
+  function chatContext(patch: {
+    trigger?: string;
+    ownerStartedRun?: boolean;
+    johnnyWrote?: boolean;
+    author?: string | null;
+    groupId?: string | null;
+    chatBot?: string;
+  }) {
+    return {
+      run: {
+        trigger: patch.trigger ?? "user",
+        sourceMessageId: "message-1",
+        spaceId: "space-1",
+        userId: "user-1",
+        threadId: "thread-1",
+      },
+      bot: { id: "bot-1" },
+      thread: { id: "thread-1", botId: patch.chatBot ?? "bot-1", groupId: patch.groupId ?? null },
+      source: { ownerStartedRun: patch.ownerStartedRun ?? true },
+      deps: {
+        prisma: {
+          $queryRaw: vi.fn(async () => [{ ok: patch.johnnyWrote === true }]),
+          message: {
+            findFirst: vi.fn(async () => (patch.author === null ? null : { id: "message-1" })),
+          },
+        },
+      },
+    };
+  }
+  it("is allowed only for the person's own message in their chat with this agent", async () => {
+    expect(await koalaChatAgentRefusal(chatContext({}) as never, "add_chat_agent")).toBeNull();
+    for (const [patch, code] of [
+      [{ trigger: "routine" }, "koala_chat_agent_not_person"],
+      [{ trigger: "bot_message", ownerStartedRun: false }, "koala_chat_agent_not_person"],
+      [{ johnnyWrote: true }, "koala_chat_agent_not_person"],
+      [{ author: null }, "koala_chat_agent_not_person"],
+      [{ groupId: "group-1" }, "koala_chat_agent_not_here"],
+      [{ chatBot: "another-bot" }, "koala_chat_agent_not_here"],
+    ] as const) {
+      const refused = await koalaChatAgentRefusal(chatContext(patch) as never, "remove_chat_agent");
+      expect(refusalCode(refused), JSON.stringify(patch)).toBe(code);
+    }
   });
 });

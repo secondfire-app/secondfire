@@ -70,6 +70,12 @@ async function readHistoryTool(ctx: RunContext, call: ToolCall) {
     searchAt: run.createdAt,
     ...(run.trigger === "routine" ? { ownerOnly: run.userId } : {}),
   };
+  // Koala fork, agenti nella chat: an agent added to a person's chat never reads their others.
+  if (crossChat && ctx.source.koalaAddedAgent)
+    return call.finish({
+      error:
+        "You were added to this chat for one request: read only this chat (scope this_chat), never the person's other chats.",
+    });
   const given = withoutBlankFields(args);
   let response: Awaited<ReturnType<typeof searchHistory | typeof readHistory>>;
   if (name === "search_history") {

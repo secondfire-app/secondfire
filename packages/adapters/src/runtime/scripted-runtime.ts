@@ -332,6 +332,12 @@ export function inferScript(
   if (childEdit) {
     return [{ assistant: "updating your bots.", toolCalls: childEdit, complete: true }];
   }
+  const chatAgent = chatAgentCall(prompt);
+  if (chatAgent) {
+    return [
+      { assistant: "involving the other agent here.", toolCalls: [chatAgent], complete: true },
+    ];
+  }
   const sharedChat = sharedChatCall(prompt);
   if (sharedChat) {
     return [{ assistant: "creating the shared chat.", toolCalls: [sharedChat], complete: true }];
@@ -901,6 +907,27 @@ function hangDuration(prompt: string): number | undefined {
     lower.includes("hang until stopped")
     ? Number.POSITIVE_INFINITY
     : undefined;
+}
+
+/**
+ * Koala fork, agenti nella chat (21/11/2026): "add the agent named Legale to this chat and ask:
+ * ...", "remove the agent named Legale from this chat", and "search my chats for ..." to check
+ * which chats a run may read.
+ */
+function chatAgentCall(
+  prompt: string,
+): { name: string; args: Record<string, unknown> } | undefined {
+  const added = /add the agent named\s+([^\n<&]+?)\s+to this chat and ask:\s*([^\n<&]+)/i.exec(
+    prompt,
+  );
+  if (added)
+    return { name: "add_chat_agent", args: { agent: clean(added[1]!), request: clean(added[2]!) } };
+  const removed = /remove the agent named\s+([^\n<&]+?)\s+from this chat/i.exec(prompt);
+  if (removed) return { name: "remove_chat_agent", args: { agent: clean(removed[1]!) } };
+  const searched = /search my chats for\s+([A-Za-z0-9_-]+)/i.exec(prompt);
+  if (searched)
+    return { name: "search_history", args: { queries: [searched[1]!], scope: "my_chats" } };
+  return undefined;
 }
 
 /**

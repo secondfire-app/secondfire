@@ -1,5 +1,5 @@
 import { ORPCError } from "@orpc/server";
-import { createKoalaChatsService } from "@rakazo/db";
+import { createKoalaChatsService, KoalaChatAgentRefusedError } from "@rakazo/db";
 import { windowCounter } from "../http/window-counter.js";
 import type { RouterContext } from "./context.js";
 
@@ -28,6 +28,27 @@ export function koalaChatsRoutes({ authed, deps }: RouterContext) {
       setSharing: api.setSharing.handler(({ context, input }) =>
         service.setSharing(context.actor, input),
       ),
+      // Koala fork, agenti nella chat: the same service as the agent's add_chat_agent tool.
+      addAgent: api.addAgent.handler(async ({ context, input }) => {
+        try {
+          const added = await service.addAgent(context.actor, input);
+          if (added.eventSeq !== null)
+            await deps.events.notify(input.threadId, added.eventSeq).catch(() => undefined);
+          return { added: added.added, name: added.name };
+        } catch (error) {
+          if (!(error instanceof KoalaChatAgentRefusedError)) throw error;
+          throw new ORPCError("BAD_REQUEST", {
+            message: "Everyone who sees this chat must be able to use the agent",
+            data: { names: await service.namesOf(context.actor, error.userIds) },
+          });
+        }
+      }),
+      removeAgent: api.removeAgent.handler(async ({ context, input }) => {
+        const removed = await service.removeAgent(context.actor, input);
+        if (removed.eventSeq !== null)
+          await deps.events.notify(input.threadId, removed.eventSeq).catch(() => undefined);
+        return { removed: removed.removed };
+      }),
       leave: api.leave.handler(({ context, input }) =>
         service.leave(context.actor, input.threadId),
       ),

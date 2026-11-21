@@ -15,6 +15,8 @@ import { IsolationError } from "./database/scope.js";
 import { koalaText } from "./encryption/koala-text.js";
 import type { KoalaAccessScope } from "./koala-access.js";
 import { koalaAccessForBot, koalaCompanyRole, requireKoalaBotAccess } from "./koala-access.js";
+import { appendEventInTransaction } from "./threads/events.js";
+import { createThreadMessageInTransaction } from "./threads/messages.js";
 
 type Tx = Prisma.TransactionClient;
 type ChatRow = Omit<KoalaChatSummary, "updatedAt" | "createdAt"> & {
@@ -37,6 +39,14 @@ export class KoalaSharedChatRefusedError extends Error {
   constructor(readonly userIds: string[]) {
     super("Choose only people who can use this agent");
     this.name = "KoalaSharedChatRefusedError";
+  }
+}
+
+/** Koala fork, agenti nella chat: people who see the chat but may not use the agent; nothing changed. */
+export class KoalaChatAgentRefusedError extends Error {
+  constructor(readonly userIds: string[]) {
+    super("Everyone who sees this chat must be able to use the agent");
+    this.name = "KoalaChatAgentRefusedError";
   }
 }
 
@@ -151,6 +161,7 @@ export function createKoalaChatsService(prisma: PrismaClient) {
     scope: KoalaAccessScope,
     botId: string,
     recipients: KoalaChatRecipient[],
+    guestIds: string[] = [],
   ) => {
     const people = await tx.$queryRaw<Array<{ userId: string; teamIds: string[] }>>`
       SELECT m."userId",COALESCE(array_agg(tm."teamId") FILTER(WHERE tm."teamId" IS NOT NULL),'{}') AS "teamIds"
@@ -168,9 +179,56 @@ export function createKoalaChatsService(prisma: PrismaClient) {
       )
         continue;
       const access = await koalaAccessForBot(tx, { ...scope, userId: person.userId }, botId);
-      if (access.level !== "hidden") result.push({ userId: person.userId, access });
+      if (access.level !== "hidden" && (await usesAll(tx, scope, person.userId, guestIds)))
+        result.push({ userId: person.userId, access });
     }
     return result;
+  };
+  /** Koala fork, agenti nella chat: the agents added to a chat besides its own. */
+  const guests = (tx: Tx, threadId: string) =>
+    tx.$queryRaw<Array<{ botId: string; name: string }>>`
+      SELECT ka."botId",b.name FROM koala_chats_agents ka JOIN bots b ON b.id=ka."botId"
+      WHERE ka."threadId"=${threadId} ORDER BY ka."createdAt",ka."botId"`;
+  /** A person may join a chat only while they can use every agent in it, as with a group. */
+  const usesAll = async (tx: Tx, scope: KoalaAccessScope, userId: string, botIds: string[]) => {
+    for (const botId of botIds)
+      if ((await koalaAccessForBot(tx, { ...scope, userId }, botId)).level === "hidden")
+        return false;
+    return true;
+  };
+  /** The space's active agents the owner can use, other than those already in the chat. */
+  const agentChoices = async (
+    tx: Tx,
+    scope: KoalaAccessScope,
+    botId: string,
+    present: readonly string[],
+  ) => {
+    const bots = await tx.$queryRaw<Array<{ id: string; name: string }>>`
+      SELECT id,name FROM bots WHERE "spaceId"=${scope.spaceId} AND "archivedAt" IS NULL
+        AND id<>${botId} ORDER BY lower(name),id`;
+    const choices = [];
+    for (const bot of bots)
+      if (!present.includes(bot.id) && (await usesAll(tx, scope, scope.userId, [bot.id])))
+        choices.push(bot);
+    return choices;
+  };
+  /** The visible line every reader of the chat sees, attributed to the chat's own agent. */
+  const note = async (tx: Tx, scope: KoalaAccessScope, chat: ChatRow, text: string) => {
+    const blocks = [{ kind: "meta" as const, text }];
+    const message = await createThreadMessageInTransaction(tx, {
+      threadId: chat.threadId,
+      role: "system",
+      blocks,
+      botId: chat.botId,
+    });
+    const event = await appendEventInTransaction(tx, {
+      spaceId: scope.spaceId,
+      threadId: chat.threadId,
+      botId: chat.botId,
+      type: "thread.message.created",
+      payload: { messageId: message.id, seq: message.seq, role: "system", blocks },
+    });
+    return event.seq;
   };
   const sharing = async (tx: Tx, scope: KoalaAccessScope, threadId: string) => {
     const chat = await load(tx, scope, threadId);
@@ -181,14 +239,16 @@ export function createKoalaChatsService(prisma: PrismaClient) {
       SELECT m."userId",u.name,e."leftAt",e."acknowledgedAt" FROM space_members m JOIN "user" u ON u.id=m."userId"
       LEFT JOIN koala_chats_exits e ON e."threadId"=${threadId} AND e."userId"=m."userId"
       WHERE m."spaceId"=${scope.spaceId} AND m."userId"<>${chat.ownerUserId} ORDER BY lower(u.name),u.id`;
+    const guestIds = (await guests(tx, threadId)).map((row) => row.botId);
     for (const person of people) {
-      const access = await koalaAccessForBot(tx, { ...scope, userId: person.userId }, chat.botId);
       candidates.push({
         kind: "user",
         id: person.userId,
         name: person.name,
         people: 1,
-        eligible: access.level !== "hidden",
+        eligible:
+          (await koalaAccessForBot(tx, { ...scope, userId: person.userId }, chat.botId)).level !==
+            "hidden" && (await usesAll(tx, scope, person.userId, guestIds)),
         leftAt: person.leftAt?.toISOString() ?? null,
       });
     }
@@ -200,7 +260,18 @@ export function createKoalaChatsService(prisma: PrismaClient) {
       FROM koala_access_teams t LEFT JOIN koala_access_grants g ON g."botId"=${chat.botId} AND g."teamId"=t.id
       LEFT JOIN koala_access_grants e ON e."botId"=${chat.botId} AND e.recipient='everyone'
       WHERE t."spaceId"=${scope.spaceId} ORDER BY lower(t.name),t.id`;
-    for (const team of teams) candidates.push({ ...team, kind: "team", leftAt: null });
+    // Koala fork, agenti nella chat: with agents added, a team is offered only if every member
+    // can use each of them; without, the team's own grant decides, as before.
+    for (const team of teams) {
+      let eligible = team.eligible;
+      if (eligible && guestIds.length) {
+        const members = await tx.$queryRaw<Array<{ userId: string }>>`
+          SELECT "userId" FROM koala_access_team_members WHERE "teamId"=${team.id}`;
+        for (const member of members)
+          eligible = eligible && (await usesAll(tx, scope, member.userId, guestIds));
+      }
+      candidates.push({ ...team, eligible, kind: "team", leftAt: null });
+    }
     const grants = await tx.$queryRaw<
       KoalaChatRecipient[]
     >`SELECT recipient AS kind,COALESCE("teamId","userId",'everyone') AS id FROM koala_chats_shares WHERE "threadId"=${threadId}`;
@@ -243,6 +314,8 @@ export function createKoalaChatsService(prisma: PrismaClient) {
         : [],
       access: await koalaAccessForBot(tx, scope, chat.botId),
       ...(await company(tx, scope)),
+      agents: (await guests(tx, threadId)).map((row) => ({ id: row.botId, name: row.name })),
+      agentChoices: chat.owned ? await agentChoices(tx, scope, chat.botId, guestIds) : [],
     };
   };
   const retitle = async (tx: Tx, scope: KoalaAccessScope, threadId: string, value: string) => {
@@ -461,6 +534,83 @@ export function createKoalaChatsService(prisma: PrismaClient) {
         if (!shared.saved) throw new ClientError("CONFLICT", "The chat was not shared");
         return { threadId, userIds: wanted.map((row) => row.id) };
       }),
+    /** Names of people of the space, for a refusal that says who cannot use the agent. */
+    namesOf: (scope: KoalaAccessScope, userIds: readonly string[]) =>
+      transaction(scope, async (tx) =>
+        (
+          await tx.$queryRaw<Array<{ name: string }>>`
+            SELECT u.name FROM space_members m JOIN "user" u ON u.id=m."userId"
+            WHERE m."spaceId"=${scope.spaceId} AND m."userId"=ANY(${[...userIds]}::text[]) ORDER BY u.name`
+        ).map((row) => row.name),
+      ),
+    /** Koala fork, agenti nella chat: the agents added to this chat, for its readers. */
+    agents: (scope: KoalaAccessScope, threadId: string) =>
+      transaction(scope, async (tx) => {
+        await load(tx, scope, threadId);
+        return guests(tx, threadId);
+      }),
+    /**
+     * Koala fork, agenti nella chat (21/11/2026): on the owner's explicit request in their turn,
+     * another agent joins their chat, so the request stays in it. Only the chat's owner; only an
+     * agent the owner can use and every person who sees the chat can use. Nothing is forwarded.
+     */
+    addAgent: (scope: KoalaAccessScope, input: { threadId: string; botId: string }) =>
+      transaction(scope, async (tx) => {
+        await tx.$queryRaw`SELECT "threadId" FROM koala_chats WHERE "threadId"=${input.threadId} AND "spaceId"=${scope.spaceId} FOR UPDATE`;
+        const chat = await own(tx, scope, input.threadId);
+        if (chat.kind !== "personal")
+          throw new ClientError("BAD_REQUEST", "Agents join only a person's own chat");
+        const [bot] = await tx.$queryRaw<Array<{ name: string }>>`
+          SELECT name FROM bots WHERE id=${input.botId} AND "spaceId"=${scope.spaceId} AND "archivedAt" IS NULL`;
+        if (!bot || input.botId === chat.botId) throw new IsolationError();
+        await requireKoalaBotAccess(tx, scope, input.botId);
+        const [present] = await tx.$queryRaw<Array<{ botId: string }>>`
+          SELECT "botId" FROM koala_chats_agents WHERE "threadId"=${input.threadId} AND "botId"=${input.botId}`;
+        if (present) return { added: false, name: bot.name, eventSeq: null };
+        const readers = await tx.$queryRaw<Array<{ userId: string }>>`
+          SELECT m."userId" FROM space_members m
+          WHERE m."spaceId"=${scope.spaceId} AND koala_can_read_thread(${input.threadId},m."userId")
+          ORDER BY m."userId"`;
+        const refused: string[] = [];
+        for (const reader of readers)
+          if (!(await usesAll(tx, scope, reader.userId, [input.botId])))
+            refused.push(reader.userId);
+        if (refused.length) throw new KoalaChatAgentRefusedError(refused);
+        await tx.$executeRaw`INSERT INTO koala_chats_agents ("threadId","spaceId","botId","addedByUserId","addedByName")
+          SELECT ${input.threadId},${scope.spaceId},${input.botId},${scope.userId},name FROM "user" WHERE id=${scope.userId}`;
+        await change(tx, scope, input.threadId, "agent_added", { botId: input.botId });
+        const [person] = await tx.$queryRaw<
+          Array<{ name: string }>
+        >`SELECT name FROM "user" WHERE id=${scope.userId}`;
+        const eventSeq = await note(
+          tx,
+          scope,
+          chat,
+          `${bot.name} aggiunto alla chat su richiesta di ${person?.name ?? chat.ownerName}`,
+        );
+        return { added: true, name: bot.name, eventSeq };
+      }),
+    removeAgent: (scope: KoalaAccessScope, input: { threadId: string; botId: string }) =>
+      transaction(scope, async (tx) => {
+        await tx.$queryRaw`SELECT "threadId" FROM koala_chats WHERE "threadId"=${input.threadId} AND "spaceId"=${scope.spaceId} FOR UPDATE`;
+        const chat = await own(tx, scope, input.threadId);
+        const [removed] = await tx.$queryRaw<Array<{ name: string }>>`
+          DELETE FROM koala_chats_agents ka USING bots b
+          WHERE ka."threadId"=${input.threadId} AND ka."botId"=${input.botId} AND b.id=ka."botId"
+          RETURNING b.name`;
+        if (!removed) return { removed: false, name: null, eventSeq: null };
+        await change(tx, scope, input.threadId, "agent_removed", { botId: input.botId });
+        const [person] = await tx.$queryRaw<
+          Array<{ name: string }>
+        >`SELECT name FROM "user" WHERE id=${scope.userId}`;
+        const eventSeq = await note(
+          tx,
+          scope,
+          chat,
+          `${removed.name} tolto dalla chat su richiesta di ${person?.name ?? chat.ownerName}`,
+        );
+        return { removed: true, name: removed.name, eventSeq };
+      }),
     leave: (scope: KoalaAccessScope, threadId: string) =>
       transaction(scope, async (tx) => {
         const chat = await load(tx, scope, threadId);
@@ -493,7 +643,8 @@ export function createKoalaChatsService(prisma: PrismaClient) {
             createdAt: Date;
           }>
         >`
-        SELECT id,"actorName",kind,"createdAt" FROM koala_chats_changes WHERE "threadId"=${threadId} AND
+        SELECT id,"actorName",kind,"createdAt" FROM koala_chats_changes WHERE "threadId"=${threadId}
+          AND kind IN ('created','renamed','shared','left') AND
           (${!chat.oversight} OR "createdAt">=koala_chats_privacy_since(${scope.spaceId},${scope.userId})) ORDER BY "createdAt",id`;
         return {
           reads: reads.map((row) => ({ ...row, firstOpenedAt: row.firstOpenedAt.toISOString() })),

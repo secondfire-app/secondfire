@@ -1504,7 +1504,7 @@ describe("userTurnInstructions", () => {
     "run_subagent delegates work independently and returns immediately. Use it for work another agent can complete. Its result comes back later; end your turn when nothing else needs doing, and remain available for new user messages. Wait for the needed results before giving a final answer, combine related results, and honor newer instructions or cancellation. Subagents can act under the applicable permissions and request approval in this chat.",
   ];
   // Koala fork, chat condivisa: a shared chat comes from create_shared_chat.
-  const koalaTeam = koalaTeamInstruction({ sharedChat: true, group: false });
+  const koalaTeam = koalaTeamInstruction({ sharedChat: true, group: false, chatAgent: true });
   const archiveBot =
     "archive_bot safely archives another bot in this space. Use it when the user asks to remove that bot or when it is finished and unused. The user can restore it or permanently delete it later. confirm_name must exactly match its name.";
   const replyGuidance =

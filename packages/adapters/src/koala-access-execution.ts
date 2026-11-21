@@ -109,7 +109,8 @@ export async function koalaRunToolRefusal(
     )
       return refusal(
         "koala_chat_private_context",
-        "Continue this work in this chat. Chat contents cannot be forwarded to another agent's conversation.",
+        // Koala fork, agenti nella chat (21/11/2026): the right way, on the person's own request.
+        "Continue this work in this chat. Chat contents cannot be forwarded to another agent's conversation. If the person asked you to involve another agent, add it to this chat with add_chat_agent; for a chat with the team, use create_shared_chat. Tell the person why in their language.",
       );
   }
 

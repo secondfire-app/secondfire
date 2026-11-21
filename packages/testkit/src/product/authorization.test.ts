@@ -262,6 +262,8 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["koalaChats/sharing", { threadId: "missing" }],
       ["koalaChats/setSharing", { threadId: "missing", version: 0, recipients: [] }],
       ["koalaChats/leave", { threadId: "missing" }],
+      ["koalaChats/addAgent", { threadId: "missing", botId: "missing" }],
+      ["koalaChats/removeAgent", { threadId: "missing", botId: "missing" }],
       ["koalaChats/traces", { threadId: "missing" }],
       ["koalaApprovals/pending", {}],
       ["koalaApprovals/answer", { pendingId: `kp_${"0".repeat(32)}`, decision: "allow" }],

@@ -1,5 +1,6 @@
 import {
   FLEET_WRITE_TOOL_NAMES,
+  KOALA_CHAT_AGENT_ADD_TOOL,
   KOALA_JOHNNY_CALL_TOOL,
   KOALA_SHARED_CHAT_TOOL,
 } from "@rakazo/contracts";
@@ -478,6 +479,7 @@ export function userTurnInstructions(parts: {
     koalaTeamInstruction({
       sharedChat: builtinOffered(parts.disabledBuiltinTools, KOALA_SHARED_CHAT_TOOL),
       group: Boolean(parts.offeredFleetTools?.includes("create_group")),
+      chatAgent: builtinOffered(parts.disabledBuiltinTools, KOALA_CHAT_AGENT_ADD_TOOL),
     }) || undefined,
     parts.pluginLine,
     parts.agentSkillsLine,

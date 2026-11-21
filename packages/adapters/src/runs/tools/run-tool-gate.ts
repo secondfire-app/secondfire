@@ -4,7 +4,12 @@ import type {
   AutoReviewRequest,
   ConnectorCall,
 } from "@rakazo/adapter-kit";
-import { KOALA_JOHNNY_CALL_TOOL, KOALA_SHARED_CHAT_TOOL } from "@rakazo/contracts";
+import {
+  KOALA_CHAT_AGENT_ADD_TOOL,
+  KOALA_CHAT_AGENT_REMOVE_TOOL,
+  KOALA_JOHNNY_CALL_TOOL,
+  KOALA_SHARED_CHAT_TOOL,
+} from "@rakazo/contracts";
 import {
   applyJudgeDecision,
   approvalModeFromPreference,
@@ -92,6 +97,13 @@ import { BUILTIN_AGENT_TOOL_NAMES, READ_ONLY_AGENT_TOOLS } from "./run-tool-sele
 import { callMediaTool } from "./run-tools-files.js";
 import { callPaidService } from "./run-tools-integrations.js";
 import { USER_COMPUTER_TOOLS, userComputerGate } from "./run-tools-user-computer.js";
+
+/** Koala fork: who is in a chat changes only on the person's own words, never on outside text. */
+const KOALA_ASKS_AFTER_OUTSIDE: ReadonlySet<string> = new Set([
+  KOALA_SHARED_CHAT_TOOL,
+  KOALA_CHAT_AGENT_ADD_TOOL,
+  KOALA_CHAT_AGENT_REMOVE_TOOL,
+]);
 
 export type AppliedEffect = Awaited<ReturnType<typeof recordEffect>>;
 
@@ -299,9 +311,10 @@ export async function gateToolCall(
   // by name; no rule, reviewer or Never ask lets it through.
   const koalaJohnnyCallAfterOutside = name === KOALA_JOHNNY_CALL_TOOL && (await isRunTainted(ctx));
   // Koala fork, chat condivisa (21/11/2026): the same for creating a chat shared with people or
-  // inviting them. Once outside content entered the run, it asks the person every time, by name.
+  // inviting them, and for adding an agent to a chat or removing it. Once outside content entered
+  // the run, it asks the person every time, by name.
   const koalaSharedChatAfterOutside =
-    name === KOALA_SHARED_CHAT_TOOL &&
+    KOALA_ASKS_AFTER_OUTSIDE.has(name) &&
     ((await isRunTainted(ctx)) || (await ctx.trust.receivedOutsideMessage()));
   const koalaAsksByName = koalaJohnnyCallAfterOutside || koalaSharedChatAfterOutside;
   // Koala fork, Johnny: what Johnny teaches in his own turn is saved without a review, unless

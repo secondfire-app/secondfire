@@ -214,6 +214,23 @@ describe.skipIf(!enabled)("Johnny's turns on the agent owner's models (PostgreSQ
     ).toBeNull();
   });
 
+  // Koala fork, avvisi (21/11/2026): the server's notices for the whole team wake no agent.
+  it("only leaves the words in the chat, waking nobody, when Johnny writes quietly", async () => {
+    const response = await call(johnny, "koalaJohnny/write", {
+      chatId: botId,
+      text: "Koala è aggiornato.",
+      quiet: true,
+    });
+    expect(response.status).toBe(200);
+    const written = ((await response.json()) as { json: { messageId: string; woke: boolean } })
+      .json;
+    expect(written.woke).toBe(false);
+    expect(await runs()).toHaveLength(0);
+    expect(enqueue).not.toHaveBeenCalled();
+    const message = await system.message.findUniqueOrThrow({ where: { id: written.messageId } });
+    expect(message).toMatchObject({ role: "user", authorUserId: johnny.userId, runId: null });
+  });
+
   it("only leaves the words in the chat when the owner cannot start a turn either", async () => {
     await system.userModelCredential.deleteMany({ where: { userId: owner.userId } });
     const response = await call(johnny, "koalaJohnny/write", {
