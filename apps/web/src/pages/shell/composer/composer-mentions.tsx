@@ -39,6 +39,8 @@ export function MentionOptionIcon({
     return <GroupAvatar members={[]} size={16} />;
   }
   if (mention.kind === "everyone") {
+    // Koala fork (bozza del menu @): a team's «Tutto il team» shows the team's koalas.
+    if (mention.faces?.length) return <GroupAvatar members={[...mention.faces]} size={size} />;
     return (
       <span
         // off-scale: glyph must fit the small icon dot

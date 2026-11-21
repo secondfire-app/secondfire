@@ -1376,6 +1376,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
             active={koalaChats.removed ? undefined : active}
             activeGroup={activeGroup}
             activeSnapshot={activeSnapshot}
+            koalaBots={bots}
             phoneCallsEnabled={
               Boolean(bootstrapMe?.phoneCallsEnabled) &&
               !koalaChats.chat?.readOnly &&

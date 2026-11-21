@@ -1,6 +1,6 @@
 import type { ComposerMention } from "@rakazo/core";
 import { describe, expect, it } from "vitest";
-import { koalaAgentRoles, koalaTeamMentions } from "./koala-composer-mentions";
+import { koalaAgentRoles, koalaTeamEveryone, koalaTeamMentions } from "./koala-composer-mentions";
 
 /** Koala fork, nome e ruolo (draft 3): the «@» menu shows each agent's role under its name. */
 const bot = (id: string, name: string): ComposerMention => ({
@@ -48,6 +48,26 @@ describe("the @ menu with roles", () => {
       "Tutto il team",
       "Jack",
     ]);
+  });
+
+  it("gives «Tutto il team» the team's koalas, the leader in front", () => {
+    const everyone = koalaTeamEveryone(
+      {
+        leaderBotId: "mario",
+        members: [
+          { id: "mario", name: "Mario" },
+          { id: "giulia", name: "Giulia" },
+        ],
+      },
+      [
+        { id: "mario", name: "Mario", color: "#3366ff" },
+        { id: "giulia", name: "Giulia", color: "#33aa66" },
+      ],
+      { name: "Tutto il team", subtitle: "2 agenti" },
+    );
+    expect(everyone).toMatchObject({ kind: "everyone", id: "everyone", name: "Tutto il team" });
+    // GroupAvatar stacks later members over earlier ones: the leader goes last.
+    expect(everyone.faces?.map((face) => face.botId)).toEqual(["giulia", "mario"]);
   });
 
   it("leaves the menu as it is outside a team's chat", () => {

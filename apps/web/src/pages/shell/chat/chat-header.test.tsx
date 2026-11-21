@@ -11,6 +11,16 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const billing = vi.hoisted(() => ({ status: null as Partial<BillingStatus> | null }));
 const writeText = vi.hoisted(() => vi.fn(async () => undefined));
+// Koala fork: the open chat's team, when a test gives one.
+const koala = vi.hoisted(() => ({
+  chat: null as { team: { id: string; name: string } } | null,
+  teams: [] as Array<{
+    id: string;
+    name: string;
+    leaderBotId: string;
+    members: Array<{ id: string; name: string }>;
+  }>,
+}));
 
 vi.mock("@lingui/react/macro", () => ({
   useLingui: () => ({
@@ -28,7 +38,9 @@ vi.mock("@rakazo/ui-web", async (importOriginal) => {
     useCopyText,
     BotAvatar: () => null,
     Input: (props: Record<string, unknown>) => <input {...props} />,
-    GroupAvatar: () => null,
+    GroupAvatar: ({ members }: { members: Array<{ botId?: string }> }) => (
+      <i data-testid="group-avatar" data-members={members.map((m) => m.botId).join(",")} />
+    ),
     Button: ({
       variant: _v,
       size: _s,
@@ -41,6 +53,17 @@ vi.mock("@rakazo/ui-web", async (importOriginal) => {
     DialogTitle: Plain,
   };
 });
+vi.mock("../koala-chats-data", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  // Only what the header itself reads: the chat and its team; the list holds no agent, so the
+  // name menu stays the plain button.
+  useKoalaChatsContext: () =>
+    koala.chat ? { removed: false, chat: koala.chat, list: { data: { agents: [] } } } : null,
+}));
+vi.mock("../koala-teams", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  useKoalaTeams: () => ({ data: { teams: koala.teams } }),
+}));
 vi.mock("../../../components/IconTooltip", () => ({
   IconTooltip: ({ children }: { children: ReactNode }) => children,
 }));
@@ -65,12 +88,20 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   billing.status = null;
+  koala.chat = null;
+  koala.teams = [];
   writeText.mockClear();
   delete window.rakazoDesktop;
   vi.unstubAllGlobals();
 });
 
-function renderHeader({ inGroup = false } = {}) {
+function renderHeader({
+  inGroup = false,
+  koalaBots,
+}: {
+  inGroup?: boolean;
+  koalaBots?: ComponentProps<typeof ChatHeader>["koalaBots"];
+} = {}) {
   act(() =>
     root.render(
       <ChatHeader
@@ -80,6 +111,7 @@ function renderHeader({ inGroup = false } = {}) {
         }
         activeGroup={undefined}
         activeSnapshot={null}
+        koalaBots={koalaBots}
         phoneCallsEnabled={false}
         voiceReady={false}
         inCall={false}
@@ -147,4 +179,30 @@ it("opens the invite with both rewards and copies the link", async () => {
   await act(async () => copy.click());
   expect(writeText).toHaveBeenCalledWith("https://example.test/sign-up?ref=abc");
   expect(dialog.textContent).toContain("Copied");
+});
+
+// Integrazione del 21/11/2026 (bozza della testata): a team's chat shows the team's koalas
+// overlapped, the leader in front, as the sidebar does; an agent's own chat keeps its koala.
+it("shows the team's koalas, the leader in front, in the header of a team's chat", () => {
+  renderHeader();
+  expect(container.querySelector('[data-testid="group-avatar"]')).toBeNull();
+
+  koala.chat = { team: { id: "team-1", name: "Sito web" } };
+  koala.teams = [
+    {
+      id: "team-1",
+      name: "Sito web",
+      leaderBotId: "bot-1",
+      members: [
+        { id: "bot-1", name: "Helper" },
+        { id: "bot-2", name: "Designer" },
+      ],
+    },
+  ];
+  renderHeader({ koalaBots: [{ id: "bot-2", name: "Designer", color: "#33aa66" }] });
+  // GroupAvatar stacks later members over earlier ones: the leader goes last.
+  expect(
+    container.querySelector('[data-testid="group-avatar"]')?.getAttribute("data-members"),
+  ).toBe("bot-2,bot-1");
+  expect(container.textContent).toContain("Sito web");
 });

@@ -13,6 +13,8 @@ import { desktopBridge, windowChromeKind } from "../../../lib/platform/desktop";
 import { KoalaChatTags } from "../koala-chat-tags";
 import { KoalaChatEndKeys, KoalaChatNameMenu } from "../koala-chat-top";
 import { useKoalaChatsContext } from "../koala-chats-data";
+import type { KoalaTeamFaceBot } from "../koala-team-faces";
+import { koalaTeamFaces } from "../koala-team-faces";
 import { useKoalaTeams } from "../koala-teams";
 
 const MeetingsDialog = lazy(() => import("../meetings/meetings-dialog"));
@@ -23,6 +25,7 @@ export function ChatHeader({
   active,
   activeGroup,
   activeSnapshot,
+  koalaBots,
   phoneCallsEnabled,
   meetingsEnabled,
   voiceReady,
@@ -36,6 +39,8 @@ export function ChatHeader({
   active: Bot | undefined;
   activeGroup: Group | undefined;
   activeSnapshot: ThreadSnapshot | null;
+  /** Koala fork: the space's agents, for the koalas of a team's chat. */
+  koalaBots?: readonly KoalaTeamFaceBot[];
   phoneCallsEnabled: boolean;
   meetingsEnabled?: boolean;
   /** False while the voice status loads or no voice is connected; the button then opens voice settings. */
@@ -50,8 +55,11 @@ export function ChatHeader({
   // Koala fork, team: a team's chat is named after the team.
   const koalaChats = useKoalaChatsContext();
   const koalaTeam = inGroup || koalaChats?.removed ? null : koalaChats?.chat?.team;
-  const koalaTeamMembers = useKoalaTeams().data?.teams.find((team) => team.id === koalaTeam?.id)
-    ?.members.length;
+  const koalaTeamView = useKoalaTeams().data?.teams.find((team) => team.id === koalaTeam?.id);
+  const koalaTeamMembers = koalaTeamView?.members.length;
+  // Integrazione del 21/11/2026 (bozza della testata): a team's chat shows the team's koalas
+  // overlapped, the leader in front, as the sidebar does.
+  const koalaFaces = koalaTeamView ? koalaTeamFaces(koalaTeamView, koalaBots ?? []) : [];
   const referral = useBilling().status?.referral;
   const [inviteOpen, setInviteOpen] = useState(false);
   const macChrome = windowChromeKind(desktopBridge()) === "darwin";
@@ -96,6 +104,8 @@ export function ChatHeader({
                 members={activeSnapshot?.members ?? activeGroup?.members ?? []}
                 size={28}
               />
+            ) : koalaFaces.length ? (
+              <GroupAvatar members={koalaFaces} size={28} />
             ) : active ? (
               <BotAvatar
                 avatarSet={active.avatarSet}

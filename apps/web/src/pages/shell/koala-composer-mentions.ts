@@ -9,6 +9,8 @@ import type { KoalaChatsState } from "./koala-chats-data";
 import { useKoalaChatsContext } from "./koala-chats-data";
 import { koalaJohnnyFirst } from "./koala-johnny-mention";
 import { useComposerPeople } from "./koala-person-calls";
+import type { KoalaTeamFaceBot } from "./koala-team-faces";
+import { koalaTeamFaces } from "./koala-team-faces";
 import { useKoalaTeams } from "./koala-teams";
 
 export function usePersonComposerMentions(
@@ -49,13 +51,10 @@ export function usePersonComposerMentions(
         ),
         team && {
           memberIds: team.memberIds,
-          everyone: {
-            kind: "everyone",
-            id: "everyone",
+          everyone: koalaTeamEveryone(team, props.bots, {
             name: t`Everyone on the team`,
             subtitle: plural(team.memberIds.length, { one: "# agent", other: "# agents" }),
-            aliases: ["everyone"],
-          },
+          }),
         },
       ),
     [original.composerMentionTargets, people, props.userId, props.johnnyFirst, props.bots, team, t],
@@ -71,10 +70,37 @@ function useKoalaMentionTeam(given?: KoalaChatsState | null) {
   const id = chats?.removed ? undefined : chats?.chat?.team?.id;
   const team = id ? teams.data?.teams.find((entry) => entry.id === id) : undefined;
   const memberIds = team?.members.map((member) => member.id).join("\n");
-  return useMemo(
-    () => (team && memberIds ? { name: team.name, memberIds: memberIds.split("\n") } : null),
-    [team?.name, memberIds],
-  );
+  const memberNames = team?.members.map((member) => member.name).join("\n");
+  return useMemo(() => {
+    if (!team || !memberIds) return null;
+    const ids = memberIds.split("\n");
+    const names = (memberNames ?? "").split("\n");
+    return {
+      name: team.name,
+      memberIds: ids,
+      leaderBotId: team.leaderBotId,
+      members: ids.map((id, index) => ({ id, name: names[index] ?? "" })),
+    };
+  }, [team?.name, team?.leaderBotId, memberIds, memberNames]);
+}
+
+/**
+ * Integrazione del 21/11/2026 (bozza del menu @): «Tutto il team» carries the team's koalas, the
+ * leader in front, so the menu draws them overlapped as the sidebar does.
+ */
+export function koalaTeamEveryone(
+  team: { leaderBotId: string; members: ReadonlyArray<{ id: string; name: string }> },
+  bots: readonly KoalaTeamFaceBot[],
+  words: { name: string; subtitle: string },
+): ComposerMention {
+  return {
+    kind: "everyone",
+    id: "everyone",
+    name: words.name,
+    subtitle: words.subtitle,
+    aliases: ["everyone"],
+    faces: koalaTeamFaces(team, bots),
+  };
 }
 
 /** Koala fork, nome e ruolo: an agent's line under its name is its role, when it has one. */

@@ -158,3 +158,25 @@ it("reports only the failure of the company on screen, not another one's", async
   expect(failedRow()).toBeNull();
   expect(options()).toEqual(["@Bob"]);
 });
+
+// Integrazione del 21/11/2026 (bozza del menu @): «Tutto il team» shows the team's koalas, the
+// leader in front, as the sidebar does; outside a team it keeps the small @.
+it("draws the team's koalas beside «Tutto il team», and the small @ where no team is given", () => {
+  const everyone: ComposerMention = { kind: "everyone", id: "everyone", name: "Tutto il team" };
+  const faces = [
+    { botId: "bot-3", name: "Giulia", color: "#33aa66" },
+    { botId: "bot-2", name: "Bob", color: "#3366ff" },
+  ];
+  const row = () => container.querySelector('[role="option"][aria-label="@Tutto il team"]');
+  type(compose([bob, { ...everyone, faces }]), "@");
+  // The small @ of the original is a round dot on the accent colour.
+  const dot = () => Boolean(row()?.querySelector("span.rounded-full.bg-accent"));
+  expect(row()?.querySelector(".rakazo-group-avatar")).not.toBeNull();
+  expect(dot()).toBe(false);
+
+  act(() => root.unmount());
+  root = createRoot(container);
+  type(compose([bob, everyone]), "@");
+  expect(row()?.querySelector(".rakazo-group-avatar")).toBeNull();
+  expect(dot()).toBe(true);
+});

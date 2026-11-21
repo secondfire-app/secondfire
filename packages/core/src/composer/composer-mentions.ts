@@ -43,6 +43,14 @@ export type ComposerMention = {
   authStatus?: "connected" | "needs_auth";
   /** On `everyone`: the words that name it in this group (see everyoneWords). */
   aliases?: readonly string[];
+  /** Koala fork: on a team's `everyone`, the team's koalas, the leader in front. */
+  faces?: ReadonlyArray<{
+    botId?: string;
+    name?: string;
+    color: string;
+    koalaAppearance?: KoalaAppearance;
+    avatarSet?: BotAvatarSet;
+  }>;
 };
 
 export type MentionPickerBot = {
