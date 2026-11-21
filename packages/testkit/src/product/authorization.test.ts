@@ -287,6 +287,11 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["koalaJohnny/subscribe", {}],
       ["koalaJohnny/answer", { id: "missing", text: "Risposta inventata." }],
       ["koalaJohnny/write", { chatId: "missing", text: "Messaggio inventato." }],
+      // Koala fork, bacheca «Novità» (21/11/2026).
+      [
+        "koalaJohnny/publishNews",
+        { key: "prova", title: "Voce", summary: "Riga", text: "Testo inventato." },
+      ],
       ["koalaLessons/reject", { lessonId: "missing" }],
       ["koalaOutcomes/list", {}],
       ["koalaOutcomes/decide", { outcomeId: "missing", approve: true }],
@@ -582,6 +587,12 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["memoryKeeper/resolve", { id: "missing", answer: "kept" }],
       ["koalaWebReading/get"],
       ["koalaWebReading/set", { readAllSites: true }],
+      // Koala fork, bacheca «Novità» (21/11/2026).
+      ["koalaNews/list", {}],
+      ["koalaNews/unread"],
+      ["koalaNews/get", { id: "missing" }],
+      ["koalaNews/markRead", {}],
+      ["koalaNews/card"],
       ["memory/budget", { botId: "missing-bot" }],
       ["memory/update", { documentId: "missing-memory", content: "Nope" }],
       ["memory/exportMarkdown", {}],

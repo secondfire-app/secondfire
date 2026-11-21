@@ -289,6 +289,10 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "koala_support_people",
   // Koala fork, lettura dei siti web (21/11/2026).
   "koala_web_reading_settings",
+  // Koala fork, bacheca «Novità» (21/11/2026): one board for the installation, own read marks.
+  "koala_news",
+  "koala_news_reads",
+  "koala_news_people",
 ]);
 
 /**

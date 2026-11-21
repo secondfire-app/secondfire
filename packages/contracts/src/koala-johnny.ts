@@ -1,6 +1,7 @@
 import { eventIterator, oc } from "@orpc/contract";
 import { z } from "zod";
 import { Id } from "./ids.js";
+import { koalaJohnnyNewsContract } from "./koala-news.js";
 
 /**
  * Koala fork, Johnny (20/11/2026): the support agent of a company. Johnny reads, never writes:
@@ -99,4 +100,6 @@ export const koalaJohnnyContract = {
       }),
     )
     .output(z.object({ ok: z.literal(true), messageId: Id, woke: z.boolean() })),
+  /** Koala fork, bacheca «Novità» (21/11/2026): Johnny writes an entry of the board. */
+  ...koalaJohnnyNewsContract,
 };

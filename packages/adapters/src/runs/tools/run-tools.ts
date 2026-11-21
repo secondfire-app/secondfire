@@ -17,6 +17,7 @@ import { koalaChatAgentRefusal, koalaChatAgentTools } from "../../koala-chat-age
 import { koalaRecordChatTool } from "../../koala-chats-provenance.js";
 import { koalaJohnnyCallRefusal, koalaJohnnyCallTools } from "../../koala-johnny-call-tool.js";
 import { koalaJohnnyToolRefusal, koalaJohnnyTools } from "../../koala-johnny-tools.js";
+import { koalaNewsTools } from "../../koala-news-tool.js";
 import { koalaBotHasNoComputer, koalaNoComputerToolRefused } from "../../koala-no-computer.js";
 import { koalaSharedChatRefusal, koalaSharedChatTools } from "../../koala-shared-chat-tool.js";
 import { koalaTeamRefusal, koalaTeamTools } from "../../koala-teams-tool.js";
@@ -71,6 +72,8 @@ const TOOL_HANDLERS = new Map<string, ToolHandler>([
   ...Object.entries(koalaUsePromotionTools),
   ...Object.entries(koalaJohnnyTools),
   ...Object.entries(koalaJohnnyCallTools),
+  // Koala fork, bacheca «Novità» (21/11/2026).
+  ...Object.entries(koalaNewsTools),
   ...Object.entries(koalaSharedChatTools),
   ...Object.entries(koalaChatAgentTools),
   ...Object.entries(koalaTeamTools),

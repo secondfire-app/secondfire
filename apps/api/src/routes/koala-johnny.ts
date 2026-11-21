@@ -8,8 +8,11 @@ import {
   koalaJohnnyCases,
   koalaJohnnyCloseCase,
   koalaJohnnyEnable,
+  koalaJohnnyIsPerson,
   koalaJohnnyMarkPerson,
   koalaJohnnyOpenCase,
+  koalaNewsPublish,
+  recordAuditEvent,
   requireKoalaCompanyManager,
 } from "@rakazo/db";
 import {
@@ -143,6 +146,32 @@ export function koalaJohnnyRoutes({ authed, deps }: RouterContext) {
           `koala-johnny-write:${randomUUID()}`,
           { quiet: input.quiet === true },
         );
+        return { ok: true as const, ...written };
+      }),
+      /**
+       * Koala fork, bacheca «Novità» (21/11/2026): Johnny's account writes an entry of the board.
+       * Only an account already acting as Johnny in this company (it followed the cases or wrote
+       * as Johnny): this procedure never makes anyone Johnny. The database checks the same.
+       */
+      publishNews: authed.koalaJohnny.publishNews.handler(async ({ context, input }) => {
+        requireJohnnyOn();
+        const actor = context.actor;
+        await requireKoalaCompanyManager(deps.prisma, actor);
+        if (!(await koalaJohnnyIsPerson(deps.prisma, actor)))
+          throw new ORPCError("FORBIDDEN", {
+            message: "Only Johnny's account writes the board.",
+          });
+        const written = await koalaNewsPublish(deps.prisma, input, {
+          kind: "johnny",
+          userId: actor.userId,
+        });
+        await recordAuditEvent({
+          action: written.created ? "koala.news.published" : "koala.news.updated",
+          actor: { type: "user", id: actor.userId },
+          spaceId: actor.spaceId,
+          target: { type: "koala_news", id: written.id },
+          metadata: { key: input.key, by: "johnny" },
+        });
         return { ok: true as const, ...written };
       }),
     },
