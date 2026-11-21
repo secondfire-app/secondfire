@@ -8,6 +8,9 @@ import {
   KOALA_CHAT_AGENT_ADD_TOOL,
   KOALA_CHAT_AGENT_REMOVE_TOOL,
   KOALA_JOHNNY_CALL_TOOL,
+  KOALA_PROJECT_CREATE_TOOL,
+  KOALA_PROJECT_MOVE_CHAT_TOOL,
+  KOALA_PROJECT_UPDATE_TOOL,
   KOALA_SHARED_CHAT_TOOL,
   KOALA_TEAM_CREATE_TOOL,
   KOALA_TEAM_UPDATE_TOOL,
@@ -110,6 +113,10 @@ const KOALA_ASKS_AFTER_OUTSIDE: ReadonlySet<string> = new Set([
   KOALA_CHAT_AGENT_REMOVE_TOOL,
   KOALA_TEAM_CREATE_TOOL,
   KOALA_TEAM_UPDATE_TOOL,
+  // Koala fork, progetti: who works on a project changes only on the person's own words too.
+  KOALA_PROJECT_CREATE_TOOL,
+  KOALA_PROJECT_UPDATE_TOOL,
+  KOALA_PROJECT_MOVE_CHAT_TOOL,
 ]);
 
 export type AppliedEffect = Awaited<ReturnType<typeof recordEffect>>;

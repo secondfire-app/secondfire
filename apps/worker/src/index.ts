@@ -46,6 +46,7 @@ import {
   InMemoryJobQueue,
   installedMessaging,
   isMessagingSurfaceEnabled,
+  koalaProjectsSweeper,
   koalaUseHomeSweeper,
   MeetingCalendarService,
   MeetingService,
@@ -364,9 +365,10 @@ async function main() {
         : createRoutineRetryNoticeReconciler(pool, (runId) =>
             executor.notifyRoutineRetryAttemptsExhausted(runId),
           ),
-      reconcileHomeStorage: koalaUseHomeSweeper(
-        { prisma, home, sandbox, artifacts },
-        homeStorageSweeper(home),
+      // Koala fork, progetti (21/11/2026): projects past 30 days in «Eliminati di recente» go.
+      reconcileHomeStorage: koalaProjectsSweeper(
+        { prisma, artifacts },
+        koalaUseHomeSweeper({ prisma, home, sandbox, artifacts }, homeStorageSweeper(home)),
       ),
       reconcileDeadJobs: inMemoryJobs ? undefined : createDeadJobPruner(pool),
     },

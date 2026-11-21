@@ -88,7 +88,11 @@ async function snapshot(admin: Client) {
     ).rows,
     members: (await admin.query(`SELECT "spaceId","userId",role FROM space_members ORDER BY 1,2`))
       .rows,
-    practices: (await admin.query(`SELECT * FROM koala_practices ORDER BY id`)).rows,
+    practices: (
+      await admin.query(
+        `SELECT id,"spaceId","clientId",title,status,"createdByUserId","createdAt","archivedAt","archivedByUserId" FROM koala_practices ORDER BY id`,
+      )
+    ).rows,
     passages: (await admin.query(`SELECT * FROM koala_source_passages ORDER BY id`)).rows,
     facts: (await admin.query(`SELECT * FROM koala_memory_facts ORDER BY id`)).rows,
     episodes: (await admin.query(`SELECT * FROM koala_memory_episodes ORDER BY id`)).rows,

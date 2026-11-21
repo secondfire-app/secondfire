@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { useSyncExternalStore } from "react";
 import { isKoalaEmailDraft } from "../../components/koala-access-email";
 import { desktopBridge } from "../../lib/platform/desktop";
-import { KoalaCompanyCapsule } from "./koala-menu";
+import { KoalaSpacePill } from "./koala-space-pill";
 
 // Inside the Mac app the page says so on its root, so koala-apple.css can keep the top of the
 // window draggable (the web app in a browser has no window to drag) and leave room for the
@@ -35,10 +35,11 @@ export const KOALA_PRODUCT_NAME = "Koala Manager";
 
 /**
  * The top of the menu: the capsule with the company's name (second look, 17/11/2026), on a phone
- * and on a wide screen alike. It opens the account and the settings.
+ * and on a wide screen alike. Koala fork, progetti (21/11/2026), bozza 8: it shows the space with
+ * an arrow and opens the list of spaces, «Nuovo spazio» and «Impostazioni dello spazio».
  */
-export function KoalaProductMark() {
-  return <KoalaCompanyCapsule />;
+export function KoalaProductMark(props: { agents?: number; onNewSpace?: () => void }) {
+  return <KoalaSpacePill {...props} />;
 }
 
 const noMedia = { matches: false, addEventListener() {}, removeEventListener() {} };

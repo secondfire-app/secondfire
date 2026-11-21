@@ -1509,6 +1509,8 @@ describe("userTurnInstructions", () => {
     group: false,
     chatAgent: true,
     team: true,
+    // Koala fork, progetti (21/11/2026): projects on the person's request.
+    project: true,
   });
   const archiveBot =
     "archive_bot safely archives another bot in this space. Use it when the user asks to remove that bot or when it is finished and unused. The user can restore it or permanently delete it later. confirm_name must exactly match its name.";
@@ -1575,6 +1577,13 @@ describe("userTurnInstructions", () => {
     expect(KOALA_REQUEST_INSTRUCTION).toMatch(/chiedile come procedere/);
     expect(KOALA_REQUEST_INSTRUCTION).toMatch(/solo se il risultato di uno strumento lo conferma/);
     expect(text).toContain("usa create_shared_chat");
+    // Koala fork, progetti (21/11/2026): projects only on the person's explicit request.
+    expect(text).toContain("crealo con create_project");
+    expect(
+      userTurnInstructions({ ...base, disabledBuiltinTools: new Set(["create_project"]) })
+        .filter(Boolean)
+        .join("\n\n"),
+    ).not.toContain("crealo con create_project");
     expect(text).toContain("Creating a bot shares nothing with people and makes no group.");
     expect(
       userTurnInstructions({ ...base, disabledBuiltinTools: new Set(["create_shared_chat"]) })

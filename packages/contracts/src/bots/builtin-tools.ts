@@ -7,6 +7,11 @@ import {
   KOALA_TEAM_UPDATE_TOOL,
 } from "../koala-chat-agents.js";
 import { KOALA_JOHNNY_CALL_TOOL, KOALA_JOHNNY_TOOL_NAMES } from "../koala-johnny.js";
+import {
+  KOALA_PROJECT_CREATE_TOOL,
+  KOALA_PROJECT_MOVE_CHAT_TOOL,
+  KOALA_PROJECT_UPDATE_TOOL,
+} from "../koala-project-tools.js";
 import { KOALA_SHARED_CHAT_TOOL } from "../koala-shared-chat.js";
 import { KOALA_USE_TOOL_NAMES } from "../koala-use-tools.js";
 
@@ -40,6 +45,9 @@ export const BUILTIN_TOOL_NAMES = [
   KOALA_CHAT_AGENT_REMOVE_TOOL,
   KOALA_TEAM_CREATE_TOOL,
   KOALA_TEAM_UPDATE_TOOL,
+  KOALA_PROJECT_CREATE_TOOL,
+  KOALA_PROJECT_UPDATE_TOOL,
+  KOALA_PROJECT_MOVE_CHAT_TOOL,
   "computer_observe",
   "computer_act",
   "browser_navigate",

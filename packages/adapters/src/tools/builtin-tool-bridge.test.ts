@@ -71,7 +71,9 @@ describe("built-in tool bridge", () => {
     // Koala fork, chat condivisa (21/11/2026): create_shared_chat is listed too, 806 bytes more,
     // and add_chat_agent, 580 more; it also takes a team (team, 21/11/2026), 102 more.
     // Revisione coordinatore (21/11/2026): remember holds 16 KB, one byte more than 4 KB.
-    expect(definitionBytes(listed)).toBeLessThanOrEqual(37_552);
+    // Koala fork, progetti (21/11/2026): the three project tools are names an agent may disable
+    // (update_bot lists them), 54 bytes more; the tools themselves are found, not listed.
+    expect(definitionBytes(listed)).toBeLessThanOrEqual(37_606);
     expect(deferred.map((tool) => tool.name)).toEqual(
       expect.arrayContaining(["render_plot", "create_space", "generate_secret", "scratchpad_add"]),
     );
