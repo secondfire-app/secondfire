@@ -1420,4 +1420,11 @@ describe("koala-apple.css, the account key beside the space's pill (Progetti, 21
       /html\[data-koala-mac\]:not\(\[data-koala-full-screen\], \[dir="rtl"\]\)\s+\[data-koala-menu="column"\]\[data-koala-menu\]:not\(\[data-collapsed="true"\]\)\s+\[data-koala-company\] \{[^}]*left: 136px;/,
     );
   });
+
+  it("gives the pill the folding key's room only while that key is hidden (rifinitura)", () => {
+    // With a mouse the key shows while the column is pointed at; the pill then ends before it.
+    expect(look).toMatch(
+      /:not\(\s*:hover,\s*:has\(\[data-koala-menu-key="collapse"\]:focus-visible\)\s*\)\s+\[data-koala-company\] \{\s*max-width: calc\(100% - 132px\);/,
+    );
+  });
 });

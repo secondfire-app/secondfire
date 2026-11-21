@@ -327,7 +327,9 @@
   border-radius: 5px;
   background: var(--koala-count-dot);
 }
-[data-koala-has-chats] [data-koala-row-side] [data-roster-unread-dot] {
+/* The dot at the left of the key stands for the row's unread mark: the row's own dot (in its side
+   column, or on the second line on a phone, under the key) is not drawn twice. */
+[data-koala-has-chats] [data-koala-row="agent"] [data-roster-unread-dot] {
   display: none;
 }
 @media (max-width: 767px) {
