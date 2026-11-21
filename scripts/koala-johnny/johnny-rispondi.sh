@@ -3,6 +3,9 @@
 # e lo chiude. Il messaggio sveglia l'agente della chat come quello di ogni persona (l'agente legge,
 # risponde se serve e impara); se l'account di Johnny non ha un modello per avviare un turno, il
 # messaggio resta in chat senza svegliarlo.
+# In un gruppo (21/11/2026) la risposta è silenziosa come gli avvisi: non sveglia nessun agente, che
+# la legge nella storia della chat al suo prossimo turno. Sveglia il gruppo solo se il caso l'ha
+# aperto un agente, che aspetta la risposta.
 #   johnny-rispondi.sh <id del caso> "<testo>"
 # Usa la sessione e la configurazione del ponte in ~/.koala-manager/johnny/. Non stampa segreti.
 set -euo pipefail
@@ -35,7 +38,7 @@ fetch(`${origin}/rpc/koalaJohnny/answer`, {
       console.error(`Risposta non scritta: HTTP ${response.status} ${(body.json ?? body).message ?? ""}`);
       process.exit(1);
     }
-    const woke = body.json.woke ? "agente svegliato" : "agente non svegliato (nessun modello per l'account di Johnny)";
+    const woke = body.json.woke ? "agente svegliato" : "nessun agente svegliato (risposta silenziosa in un gruppo, oppure nessun modello per l'account di Johnny)";
     console.log(`Risposta scritta nella chat (messaggio ${body.json.messageId}, ${woke}); caso ${id} chiuso.`);
   })
   .catch((error) => {

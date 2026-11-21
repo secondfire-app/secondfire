@@ -16,6 +16,21 @@ export function koalaJohnnyEnabledFromEnv(value: string | undefined): boolean {
   throw new Error(`Invalid ${KOALA_JOHNNY_ENABLED_ENV}: use true or false`);
 }
 
+/**
+ * Koala fork, Johnny revisore (21/11/2026): the account that is Johnny in this installation, by its
+ * user id (KOALA_JOHNNY_REVIEWER_USER_ID). Only that account may read the chats of a space whose
+ * switch is on; an administrator who follows the cases is not Johnny for this. Absent: nobody reads.
+ */
+export const KOALA_JOHNNY_REVIEWER_ENV = "KOALA_JOHNNY_REVIEWER_USER_ID";
+
+export function koalaJohnnyReviewerFromEnv(value: string | undefined): string | undefined {
+  const id = value?.trim() ?? "";
+  if (!id) return undefined;
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(id))
+    throw new Error(`Invalid ${KOALA_JOHNNY_REVIEWER_ENV}: use the user id of Johnny's account`);
+  return id;
+}
+
 /** The built-ins Johnny brings: his own tools, offered only to him, and every agent's call. */
 export const KOALA_JOHNNY_BUILTIN_TOOL_NAMES: readonly string[] = [
   ...KOALA_JOHNNY_TOOL_NAMES,

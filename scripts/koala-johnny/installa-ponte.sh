@@ -1,7 +1,8 @@
 #!/bin/zsh
 # Koala fork, Johnny (20/11/2026): installa il ponte come servizio launchd dell'utente.
 #   installa-ponte.sh <origin> <id dello spazio> <terminale della regia>
-# Copia ponte.mjs, johnny-rispondi.sh e johnny-scrivi.sh in ~/.koala-manager/johnny/ (700), scrive config.json e
+# Copia ponte.mjs, revisione.mjs, johnny-rispondi.sh, johnny-scrivi.sh, johnny-leggi.sh e
+# johnny-revisione.sh in ~/.koala-manager/johnny/ (700), scrive config.json e
 # ~/Library/LaunchAgents/com.koalamanager.johnny-ponte.plist, poi avvia il servizio.
 # La sessione (~/.koala-manager/johnny/sessione, 600) si mette a parte: questo script non la tocca.
 set -euo pipefail
@@ -14,8 +15,11 @@ NODE="${KOALA_JOHNNY_NODE:-$(command -v node)}"
 ORCA="${KOALA_JOHNNY_ORCA:-$(command -v orca)}"
 mkdir -p "$DIR" && chmod 700 "$DIR"
 install -m 0600 "$HERE/ponte.mjs" "$DIR/ponte.mjs"
+install -m 0600 "$HERE/revisione.mjs" "$DIR/revisione.mjs"
 install -m 0700 "$HERE/johnny-rispondi.sh" "$DIR/johnny-rispondi.sh"
 install -m 0700 "$HERE/johnny-scrivi.sh" "$DIR/johnny-scrivi.sh"
+install -m 0700 "$HERE/johnny-leggi.sh" "$DIR/johnny-leggi.sh"
+install -m 0700 "$HERE/johnny-revisione.sh" "$DIR/johnny-revisione.sh"
 "$NODE" -e 'const [o,s,t,orca]=process.argv.slice(1);process.stdout.write(JSON.stringify({origin:new URL(o).origin,spaceId:s,terminal:t,orca},null,2)+"\n")' "$1" "$2" "$3" "$ORCA" > "$DIR/config.json"
 chmod 600 "$DIR/config.json"
 cat > "$PLIST" <<PL

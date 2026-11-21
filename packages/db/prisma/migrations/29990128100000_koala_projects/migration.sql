@@ -87,9 +87,13 @@ BEGIN
         IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['deletedAt'] - forgotten) THEN
       RAISE EXCEPTION 'koala project: delete or restore alone' USING ERRCODE = '23514';
     END IF;
-    NEW."deletedAt" := CASE WHEN NEW."deletedAt" IS NOT NULL THEN CURRENT_TIMESTAMP END;
-    NEW."deletedByUserId" := CASE WHEN NEW."deletedAt" IS NOT NULL
-      THEN NULLIF(current_setting('app.user_id', true), '') END;
+    -- A person's deletion is dated by the database; the system (the worker, a repair) keeps
+    -- the time it writes.
+    IF NOT public.app_rls_bypass() THEN
+      NEW."deletedAt" := CASE WHEN NEW."deletedAt" IS NOT NULL THEN CURRENT_TIMESTAMP END;
+      NEW."deletedByUserId" := CASE WHEN NEW."deletedAt" IS NOT NULL
+        THEN NULLIF(current_setting('app.user_id', true), '') END;
+    END IF;
     RETURN NEW;
   END IF;
   IF OLD."deletedAt" IS NOT NULL AND NOT public.app_rls_bypass()

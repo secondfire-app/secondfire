@@ -107,8 +107,13 @@ export async function appendToolCompletionAudit(
   target: { spaceId: string; threadId: string; botId: string; runId: string },
   completion: AgentToolCompletion,
   secrets: string[] = [],
+  /** Koala fork, Johnny revisore: the fixed code of a refusal, kept for the daily review. */
+  refusal?: ToolRefusal,
 ): Promise<void> {
-  const payload = toolCompletionAuditPayload(completion, secrets);
+  const payload: Record<string, unknown> = {
+    ...toolCompletionAuditPayload(completion, secrets),
+    ...(refusal ? { refusal: redactSecrets(refusal.code, secrets) } : {}),
+  };
   getLogger().info("agent.tool.completed", {
     "run.id": target.runId,
     "space.id": target.spaceId,

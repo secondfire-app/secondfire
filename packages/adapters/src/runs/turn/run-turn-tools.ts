@@ -146,7 +146,13 @@ export async function onToolCalled(ctx: RunContext, event: RuntimeEvent<"tool">)
     const outcome = toolCompletionOutcome(completion);
     if (outcome) reply.toolOutcomes.set(event.executionId, outcome);
     keepToolStepResult(reply, completion, ctx.secrets);
-    await appendToolCompletionAudit(deps, audit, completion, ctx.secrets);
+    await appendToolCompletionAudit(
+      deps,
+      audit,
+      completion,
+      ctx.secrets,
+      ctx.state.toolRefusals?.get(event.executionId),
+    );
     return isToolPauseResult(result);
   } catch (error) {
     reply.toolOutcomes.set(event.executionId, "failed");

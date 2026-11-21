@@ -41,6 +41,10 @@ import {
   koalaJohnnyNoteCall,
   koalaJohnnyWithoutPersonMention,
 } from "../koala-johnny-call.js";
+import {
+  koalaJohnnyReviewAskedInChat,
+  koalaJohnnyReviewFromChat,
+} from "../koala-johnny-review-mention.js";
 import { koalaJohnnyOwnersCanRun } from "../koala-johnny-write.js";
 import { personCallModelVerdicts } from "../koala-person-call-send.js";
 import type { RouterDeps } from "../router.js";
@@ -148,6 +152,21 @@ export function threadsRoutes(ctx: RouterContext) {
     );
     const setup = await modelSetup(deps, actor);
     const target = await resolveThreadTarget(deps.prisma, actor, input);
+    // Koala fork, Johnny revisore: «@Johnny controlla le chat» asks Johnny for a check now.
+    if (johnnyCalled && koalaJohnnyReviewAskedInChat(input.text)) {
+      const kept = await koalaJohnnyReviewFromChat(deps, actor, target, input);
+      if (kept) {
+        if (kept.eventSeq !== undefined)
+          await deps.events.notify(target.threadId, kept.eventSeq).catch(() => undefined);
+        return {
+          personCallOnly: true as const,
+          taskId: "" as const,
+          runId: "" as const,
+          seq: kept.seq,
+          runIds: [] as [],
+        };
+      }
+    }
     // A bot with its own runnable model needs no main model, and stopping work needs none.
     const replied =
       target.kind === "group" ? await replyParentBotId(deps.prisma, target, input) : undefined;

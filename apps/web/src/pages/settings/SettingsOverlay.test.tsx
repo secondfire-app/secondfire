@@ -95,6 +95,9 @@ vi.mock("../../components/vault/VaultSettings", () => ({ VaultSettings: recordSc
 vi.mock("./LabsSettingsPanel", () => ({ LabsSettingsPanel: () => null }));
 // Koala fork: the space switch above the account's approvals has its own test.
 vi.mock("./koala-web-reading-settings", () => ({ KoalaWebReadingSettings: () => null }));
+vi.mock("./koala-johnny-review-settings", () => ({
+  KoalaJohnnyReviewSettings: () => <div data-testid="koala-johnny-review-row" />,
+}));
 vi.mock("../../components/computers/ComputersUnavailableHint", () => ({
   computersAreUnavailable: () => false,
 }));
@@ -314,6 +317,21 @@ it("hides Labs when the deployment turns every feature on", async () => {
     await rerender({ section: "labs", labsAvailable: ["board"] });
     expect(container.querySelector('[data-testid="settings-nav-labs"]')).not.toBeNull();
     expect(shown()).toBe("labs");
+  } finally {
+    await cleanup();
+  }
+});
+
+// Koala fork, Johnny revisore (21/11/2026): Labs holds the space switch that lets Johnny read chats.
+it("keeps Labs for Johnny's switch where the installation has a Johnny", async () => {
+  const { container, cleanup } = await render({
+    section: "labs",
+    labsAvailable: [],
+    koalaJohnnyReview: true,
+  });
+  try {
+    expect(container.querySelector('[data-testid="settings-nav-labs"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="koala-johnny-review-row"]')).not.toBeNull();
   } finally {
     await cleanup();
   }
