@@ -17328,3 +17328,438 @@ msgstr "Tutte le letture dei siti web"
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx:
 msgid "Every action of {app}"
 msgstr "Tutte le azioni di {app}"
+
+#. placeholder {0}: -days
+#: apps/web/src/pages/projects/koala-project-page.tsx:
+msgid "{0} days ago"
+msgstr "{0} giorni fa"
+
+#. placeholder {0}: project.fileCount
+#: apps/web/src/pages/projects/koala-projects-section.tsx:
+msgid "{0} files"
+msgstr "{0} file"
+
+#: apps/web/src/pages/shell/koala-space-pill.tsx:
+msgid "{agents} agents"
+msgstr "{agents} agenti"
+
+#: apps/web/src/pages/projects/koala-projects-section.tsx:
+msgid "{count} chat"
+msgstr "{count} chat"
+
+#: apps/web/src/pages/shell/koala-space-pill.tsx:
+msgid "{count} projects"
+msgstr "{count} progetti"
+
+#: apps/web/src/pages/projects/koala-project-new-chat.tsx:
+msgid "{names} see the files and the memory folder of the project <0>{projectName}</0>. The chat stays in the project."
+msgstr "{names} vedono i file e la cartella di memoria del progetto <0>{projectName}</0>. La chat resta nel progetto."
+
+#: apps/web/src/pages/projects/koala-project-new-chat.tsx:
+msgid "{names} sees the files and the memory folder of the project <0>{projectName}</0>. The chat stays in the project."
+msgstr "{names} vede i file e la cartella di memoria del progetto <0>{projectName}</0>. La chat resta nel progetto."
+
+#: apps/web/src/pages/shell/koala-space-pill.tsx:
+msgid "1 agent"
+msgstr "1 agente"
+
+#: apps/web/src/pages/shell/koala-space-pill.tsx:
+msgid "1 project"
+msgstr "1 progetto"
+
+#: apps/web/src/pages/projects/koala-project-dialogs.tsx:
+msgid "A project is the work place of one goal, with its chats, files and memory."
+msgstr "Un progetto è il posto di lavoro di un obiettivo, con le sue chat, i suoi file e la sua memoria."
+
+#: apps/web/src/pages/projects/koala-projects-section.tsx:
+msgid "Actions for {title}"
+msgstr "Azioni per {title}"
+
+#: apps/web/src/pages/projects/koala-project-dialogs.tsx:
+msgid "Add a person"
+msgstr "Aggiungi una persona"
+
+#: apps/web/src/pages/projects/koala-project-dialogs.tsx:
+msgid "Add an agent or a team"
+msgstr "Aggiungi un agente o un team"
+
+#: apps/web/src/pages/projects/koala-project-page.tsx:
+msgid "Add people or agents"
+msgstr "Aggiungi persone o agenti"
+
+#: apps/web/src/pages/projects/koala-project-dialogs.tsx:
+msgid "Agents and teams"
+msgstr "Agenti e team"
+
+#. placeholder {0}: files.length
+#: apps/web/src/pages/projects/koala-project-page.tsx:
+msgid "All {0} files"
+msgstr "Tutti i {0} file"
+
+#: apps/web/src/pages/projects/koala-projects-archive.tsx:
+#: apps/web/src/pages/projects/koala-projects-section.tsx:
+msgid "Archived and recently deleted"
+msgstr "Archiviati ed eliminati di recente"
+
+#: apps/web/src/pages/projects/koala-projects-archive.tsx:
+msgid "Archived projects"
+msgstr "Progetti archiviati"
+
+#: apps/web/src/pages/projects/koala-project-page.tsx:
+msgid "Change the due date"
+msgstr "Cambia la scadenza"
+
+#: apps/web/src/pages/projects/koala-project-move.tsx:
+msgid "Chat moved out of projects"
+msgstr "Chat tolta dai progetti"
+
+#: apps/web/src/pages/projects/koala-project-move.tsx:
+msgid "Chat moved to {name}"
+msgstr "Chat spostata in {name}"
+
+#: apps/web/src/pages/projects/koala-project-dialogs.tsx:
+msgid "Chat name"
+msgstr "Nome della chat"
+
+#. placeholder {0}: project.title
+#: apps/web/src/pages/projects/koala-projects-section.tsx:
+msgid "Chats of {0}"
+msgstr "Chat di {0}"
+
+#: apps/web/src/pages/projects/koala-project-dialogs.tsx:
+msgid "Client (optional)"
+msgstr "Cliente (facoltativo)"
+
+#: apps/web/src/pages/projects/koala-project-dialogs.tsx:
+msgid "Could not create the project."
+msgstr "Non è stato possibile creare il progetto."
+
+#: apps/web/src/pages/projects/koala-project-dialogs.tsx:
+msgid "Could not delete the project."
+msgstr "Non è stato possibile eliminare il progetto."
+
+#: apps/web/src/pages/projects/koala-project-actions.tsx:
+msgid "Could not export the project."
+msgstr "Non è stato possibile esportare il progetto."
+
+#: apps/web/src/pages/projects/koala-project-move.tsx:
+msgid "Could not move the chat."
+msgstr "Non è stato possibile spostare la chat."
+
+#: apps/web/src/pages/projects/koala-project-dialogs.tsx:
+msgid "Could not rename the chat."
+msgstr "Non è stato possibile rinominare la chat."
+
+#: apps/web/src/pages/projects/koala-project-dialogs.tsx:
+msgid "Could not rename the project."
+msgstr "Non è stato possibile rinominare il progetto."
+
+#: apps/web/src/pages/projects/koala-project-new-chat.tsx:
+msgid "Could not start the chat."
+msgstr "Non è stato possibile avviare la chat."
+
+#: apps/web/src/pages/projects/koala-project-actions.tsx:
+#: apps/web/src/pages/projects/koala-project-dialogs.tsx:
+#: apps/web/src/pages/projects/koala-project-page.tsx:
+#: apps/web/src/pages/projects/koala-projects-archive.tsx:
+msgid "Could not update the project."
+msgstr "Non è stato possibile aggiornare il progetto."
+
+#: apps/web/src/pages/projects/koala-project-dialogs.tsx:
+msgid "Create project"
+msgstr "Crea progetto"
+
+#: apps/web/src/lib/koala-tool-labels.ts:
+msgctxt "Koala tool name"
+msgid "Create project"
+msgstr "Crea progetto"
+
+#: apps/web/src/pages/projects/koala-project-dialogs.tsx:
+msgid "Delete «{name}»?"
+msgstr "Eliminare «{name}»?"
+
+#: apps/web/src/pages/projects/koala-projects-archive.tsx:
+msgid "deleted for good in {days} days"
+msgstr "si cancella per sempre tra {days} giorni"
+
+#: apps/web/src/pages/projects/koala-project-stage.tsx:
+msgid "due {when}"
+msgstr "scade {when}"
+
+#: apps/web/src/pages/projects/koala-project-page.tsx:
+msgid "Due date"
+msgstr "Scadenza"
+
+#: apps/web/src/pages/projects/koala-project-dialogs.tsx:
+msgid "Due date (optional)"
+msgstr "Scadenza (facoltativa)"
+
+#: apps/web/src/pages/projects/koala-project-stage.tsx:
+msgid "due today"
+msgstr "scade oggi"
+
+#: apps/web/src/pages/projects/koala-project-stage.tsx:
+msgid "finished on {when}"
+msgstr "finito il {when}"
+
+#: apps/web/src/pages/projects/koala-project-page.tsx:
+msgid "Guest, reads"
+msgstr "Ospite, legge"
+
+#: apps/web/src/pages/projects/koala-projects-section.tsx:
+msgid "Hide the chats of {name}"
+msgstr "Nascondi le chat di {name}"
+
+#: apps/web/src/pages/projects/koala-project-page.tsx:
+msgid "in {days} days"
+msgstr "tra {days} giorni"
+
+#: apps/web/src/pages/projects/koala-project-page.tsx:
+msgid "Memory folder"
+msgstr "Cartella di memoria"
+
+#: apps/web/src/lib/koala-tool-labels.ts:
+msgctxt "Koala tool name"
+msgid "Move chat to project"
+msgstr "Sposta la chat in un progetto"
+
+#: apps/web/src/pages/projects/koala-project-move.tsx:
+msgid "Move to a project"
+msgstr "Sposta in un progetto"
+
+#: apps/web/src/pages/projects/koala-project-page.tsx:
+#: apps/web/src/pages/projects/koala-projects-section.tsx:
+msgid "New chat in the project"
+msgstr "Nuova chat nel progetto"
+
+#: apps/web/src/pages/projects/koala-project-dialogs.tsx:
+#: apps/web/src/pages/projects/koala-projects-section.tsx:
+msgid "New project"
+msgstr "Nuovo progetto"
+
+#: apps/web/src/pages/projects/koala-projects-archive.tsx:
+msgid "No archived projects."
+msgstr "Nessun progetto archiviato."
+
+#: apps/web/src/pages/projects/koala-project-page.tsx:
+msgid "No files yet."
+msgstr "Ancora nessun file."
+
+#: apps/web/src/pages/projects/koala-project-dialogs.tsx:
+msgid "Only the people of the project, the owner and the administrators see it. Each chat keeps its own sharing."
+msgstr "Lo vedono solo le persone del progetto, il titolare e gli amministratori. Ogni chat mantiene la sua condivisione."
+
+#: apps/web/src/pages/projects/koala-project-move.tsx:
+msgid "Out of projects"
+msgstr "Fuori dai progetti"
+
+#: apps/web/src/pages/projects/koala-project-actions.tsx:
+msgid "Pin to top"
+msgstr "Fissa in alto"
+
+#: apps/web/src/pages/projects/koala-project-actions.tsx:
+msgid "Project archived"
+msgstr "Progetto archiviato"
+
+#: apps/web/src/pages/projects/koala-project-dialogs.tsx:
+msgid "Project moved to Recently deleted"
+msgstr "Progetto spostato in «Eliminati di recente»"
+
+#: apps/web/src/pages/projects/koala-project-dialogs.tsx:
+msgid "Project name"
+msgstr "Nome del progetto"
+
+#: apps/web/src/pages/projects/koala-project-dialogs.tsx:
+msgid "Project name to confirm"
+msgstr "Nome del progetto per confermare"
+
+#: apps/web/src/pages/projects/koala-project-page.tsx:
+msgid "Project owner"
+msgstr "Proprietario"
+
+#: apps/web/src/pages/projects/koala-projects-section.tsx:
+msgid "Project page"
+msgstr "Pagina del progetto"
+
+#: apps/web/src/pages/projects/koala-project-actions.tsx:
+#: apps/web/src/pages/projects/koala-projects-archive.tsx:
+msgid "Project reopened"
+msgstr "Progetto riaperto"
+
+#: apps/web/src/pages/projects/koala-projects-archive.tsx:
+msgid "Project restored"
+msgstr "Progetto ripristinato"
+
+#: apps/web/src/pages/projects/koala-projects-section.tsx:
+msgid "Projects"
+msgstr "Progetti"
+
+#: apps/web/src/pages/projects/koala-projects-archive.tsx:
+msgid "Recently deleted"
+msgstr "Eliminati di recente"
+
+#: apps/web/src/pages/projects/koala-project-dialogs.tsx:
+msgid "Rename project"
+msgstr "Rinomina il progetto"
+
+#: apps/web/src/pages/shell/koala-space-pill.tsx:
+msgid "Shared with you"
+msgstr "Condiviso con te"
+
+#: apps/web/src/pages/projects/koala-projects-section.tsx:
+msgid "Show {more} more"
+msgstr "Mostra altre {more}"
+
+#: apps/web/src/pages/projects/koala-projects-section.tsx:
+msgid "Show the chats of {name}"
+msgstr "Mostra le chat di {name}"
+
+#: apps/web/src/pages/shell/koala-space-pill.tsx:
+msgid "Space settings"
+msgstr "Impostazioni dello spazio"
+
+#: apps/web/src/pages/shell/koala-space-pill.tsx:
+msgid "Spaces: {name}"
+msgstr "Spazi: {name}"
+
+#: apps/web/src/pages/projects/koala-project-dialogs.tsx:
+msgid "The project stays 30 days in Recently deleted, then it is deleted for good with its files. Its chats stay, outside projects. Write the project's name to confirm."
+msgstr "Il progetto resta 30 giorni in «Eliminati di recente», poi si cancella per sempre con i suoi file. Le sue chat restano, fuori dai progetti. Scrivi il nome del progetto per confermare."
+
+#: apps/web/src/pages/projects/koala-project-page.tsx:
+msgid "This project is not available."
+msgstr "Questo progetto non è disponibile."
+
+#: apps/web/src/pages/projects/koala-project-page.tsx:
+msgid "today"
+msgstr "oggi"
+
+#: apps/web/src/pages/projects/koala-project-page.tsx:
+msgid "tomorrow"
+msgstr "domani"
+
+#: apps/web/src/lib/koala-tool-labels.ts:
+msgctxt "Koala tool name"
+msgid "Update project"
+msgstr "Aggiorna progetto"
+
+#: apps/web/src/pages/projects/koala-project-stage.tsx:
+msgid "was due {when}"
+msgstr "scadeva il {when}"
+
+#: apps/web/src/pages/projects/koala-project-new-chat.tsx:
+msgid "Who do you want to talk to?"
+msgstr "Con chi vuoi parlare?"
+
+#. placeholder {0}: project.title
+#: apps/web/src/pages/projects/koala-project-dialogs.tsx:
+msgid "Who works on {0}"
+msgstr "Chi lavora a {0}"
+
+#: apps/web/src/pages/projects/koala-project-page.tsx:
+msgid "Who works on it"
+msgstr "Chi ci lavora"
+
+#: apps/web/src/pages/projects/koala-project-page.tsx:
+msgid "Works on it"
+msgstr "Ci lavora"
+
+#: apps/web/src/pages/projects/koala-project-new-chat.tsx:
+msgid "Write"
+msgstr "Scrivi"
+
+#. placeholder {0}: first.name
+#: apps/web/src/pages/projects/koala-project-new-chat.tsx:
+msgid "Write to {0}"
+msgstr "Scrivi a {0}"
+
+#: apps/web/src/pages/projects/koala-project-page.tsx:
+#: apps/web/src/pages/projects/koala-projects-section.tsx:
+msgid "yesterday"
+msgstr "ieri"
+
+#: apps/web/src/pages/projects/koala-project-page.tsx:
+msgctxt "Koala due date"
+msgid "None"
+msgstr "Nessuna"
+
+#: apps/web/src/pages/projects/koala-project-dialogs.tsx:
+#: apps/web/src/pages/projects/koala-project-page.tsx:
+msgctxt "Koala project tag"
+msgid "Team"
+msgstr "Team"
+
+#: apps/web/src/pages/settings/koala-company-look.tsx:
+msgid "Could not change the koala's color."
+msgstr "Non è stato possibile cambiare il colore del koala."
+
+#: apps/web/src/pages/settings/koala-company-look.tsx:
+msgid "Company koala"
+msgstr "Koala dell’azienda"
+
+#: apps/web/src/pages/settings/koala-company-look.tsx:
+msgid "This is how it shows at the top of the sidebar"
+msgstr "Così appare in alto nella barra"
+
+#: apps/web/src/pages/settings/koala-company-look.tsx:
+msgid "Koala color"
+msgstr "Colore del koala"
+
+#: apps/web/src/pages/settings/koala-company-look.tsx:
+msgid "The sunglasses always stay: they are the company's mark, agents never wear them."
+msgstr "Gli occhiali da sole restano sempre: sono il segno dell’azienda, gli agenti non li portano."
+
+#: apps/web/src/pages/settings/koala-company-look.tsx:
+msgctxt "Koala company color"
+msgid "Turquoise"
+msgstr "Turchese"
+
+#: apps/web/src/pages/settings/koala-company-look.tsx:
+msgctxt "Koala company color"
+msgid "Blue"
+msgstr "Blu"
+
+#: apps/web/src/pages/settings/koala-company-look.tsx:
+msgctxt "Koala company color"
+msgid "Violet"
+msgstr "Viola"
+
+#: apps/web/src/pages/settings/koala-company-look.tsx:
+msgctxt "Koala company color"
+msgid "Pink"
+msgstr "Rosa"
+
+#: apps/web/src/pages/settings/koala-company-look.tsx:
+msgctxt "Koala company color"
+msgid "Red"
+msgstr "Rosso"
+
+#: apps/web/src/pages/settings/koala-company-look.tsx:
+msgctxt "Koala company color"
+msgid "Orange"
+msgstr "Arancio"
+
+#: apps/web/src/pages/settings/koala-company-look.tsx:
+msgctxt "Koala company color"
+msgid "Gold"
+msgstr "Oro"
+
+#: apps/web/src/pages/settings/koala-company-look.tsx:
+msgctxt "Koala company color"
+msgid "Green"
+msgstr "Verde"
+
+#: apps/web/src/pages/settings/koala-company-look.tsx:
+msgctxt "Koala company color"
+msgid "Brown"
+msgstr "Marrone"
+
+#: apps/web/src/pages/settings/koala-company-look.tsx:
+msgctxt "Koala company color"
+msgid "Grey"
+msgstr "Grigio"
+
+#: apps/web/src/pages/settings/koala-company-look.tsx:
+msgctxt "Koala company color"
+msgid "No color"
+msgstr "Senza colore"

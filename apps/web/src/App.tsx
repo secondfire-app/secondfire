@@ -323,6 +323,8 @@ function SessionApp() {
                 ) : null}
                 <Route path="/app/consultant" element={<ShellPage />} />
                 <Route path="/app/practices" element={<ShellPage />} />
+                {/* Koala fork, progetti (21/11/2026). */}
+                <Route path="/app/projects/*" element={<ShellPage />} />
                 <Route path="/app/approvals" element={<ShellPage />} />
                 <Route path="/app/away" element={<ShellPage awaySummary />} />
                 <Route path="/app/g/:groupId" element={<ShellPage />} />

@@ -146,7 +146,8 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
         siblingId = (
           await as("memberA", (scope) =>
             createKoalaPractice(db.prisma, scope, {
-              clientId: practice.clientId,
+              // Koala fork, progetti: the client is optional; this one has it.
+              clientId: practice.clientId ?? undefined,
               title: "Altra pratica",
             }),
           )

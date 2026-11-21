@@ -15,7 +15,13 @@ import {
   messagingDmSurfaceNote,
   nonOwnerChatPrivacyBlock,
 } from "@rakazo/core";
-import { availableInSpace, koalaUseCommonLabel, parseComputerMode } from "@rakazo/db";
+import {
+  availableInSpace,
+  koalaProjectInstruction,
+  koalaProjectOfThread,
+  koalaUseCommonLabel,
+  parseComputerMode,
+} from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { createApprovedEffectReplayQueue } from "../../approvals/approval-effect.js";
 import { loadGroupContext } from "../../bots/group-handoff.js";
@@ -506,7 +512,7 @@ export async function resolveRunCapabilities(
   const { credential, resolved, runModelId, runModelProvider, scripted, thinkingLevel } =
     parts.model;
   const { graphical, koalaNoComputer, modelSeesImages } = parts.computer;
-  const groupContext = conversationThread.groupId
+  const chatGroupContext = conversationThread.groupId
     ? await loadGroupContext(
         deps.prisma,
         conversationThread.groupId,
@@ -514,6 +520,21 @@ export async function resolveRunCapabilities(
         Boolean(people),
       )
     : undefined;
+  // Koala fork, progetti (21/11/2026): in a project's chat the agent knows the project's name,
+  // status, due date and memory folder. Read in the run's own scope: its chat's projects only.
+  const projectContext = koalaProjectInstruction(
+    await koalaProjectOfThread(
+      deps.prisma,
+      { spaceId: run.spaceId, userId: run.userId },
+      conversationThread.id,
+    ).catch((error: unknown) => {
+      getLogger().warn("koala.project.context_unavailable", {
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return null;
+    }),
+  );
+  const groupContext = [chatGroupContext, projectContext].filter(Boolean).join("\n") || undefined;
   const hasMessagingIdentity = deps.messaging ? await deps.messaging.hasIdentity(bot.id) : false;
   const paymentWallet = deps.paymentWallet;
   const paymentWalletEnabled = paymentWallet

@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   KoalaEmptyPage,
@@ -111,7 +113,17 @@ describe("the fork's shared pieces", () => {
           removeEventListener() {},
         }) as unknown as MediaQueryList,
     );
-    await act(async () => root.render(<KoalaProductMark />));
+    // Koala fork, progetti: the pill reads the space's projects and opens the settings by address.
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await act(async () =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <MemoryRouter>
+            <KoalaProductMark />
+          </MemoryRouter>
+        </QueryClientProvider>,
+      ),
+    );
     expect(host.querySelector("[data-koala-company]")).not.toBeNull();
   });
   it("draws a head with a key on each side and the title between", async () => {

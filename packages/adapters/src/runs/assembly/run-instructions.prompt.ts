@@ -481,6 +481,7 @@ export function userTurnInstructions(parts: {
       group: Boolean(parts.offeredFleetTools?.includes("create_group")),
       chatAgent: builtinOffered(parts.disabledBuiltinTools, KOALA_CHAT_AGENT_ADD_TOOL),
       team: builtinOffered(parts.disabledBuiltinTools, "create_team"),
+      project: builtinOffered(parts.disabledBuiltinTools, "create_project"),
     }) || undefined,
     parts.pluginLine,
     parts.agentSkillsLine,

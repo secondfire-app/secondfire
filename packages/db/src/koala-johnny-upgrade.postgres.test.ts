@@ -29,6 +29,11 @@ const johnny = [
   "29990126010000_koala_web_reading",
   // Koala fork, team (21/11/2026): new tables, a column and the chat barrier; no row changes.
   "29990127000000_koala_agent_teams",
+  // Koala fork, progetti (21/11/2026): new columns of the practices with fill values, new tables;
+  // no row rewritten.
+  "29990128100000_koala_projects",
+  // Koala fork, koala dell'azienda (21/11/2026): a new table and its policies; no row changes.
+  "29990128200000_koala_space_look",
 ];
 
 function copyInstalledHistory(destination: string) {

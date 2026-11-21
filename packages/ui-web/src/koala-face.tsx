@@ -45,7 +45,7 @@ import {
   koalaFacetPaths,
   koalaSmilePath,
 } from "@rakazo/core";
-import type { CSSProperties, Ref } from "react";
+import type { CSSProperties, ReactNode, Ref } from "react";
 import { memo, useId, useMemo } from "react";
 import { cn } from "./lib/utils.js";
 import "./koala-face.css";
@@ -80,6 +80,8 @@ export const KoalaFace = memo(function KoalaFace({
   label,
   className,
   svgRef,
+  eyesClassName,
+  children,
 }: {
   appearance?: KoalaAppearance;
   /**
@@ -99,6 +101,13 @@ export const KoalaFace = memo(function KoalaFace({
   label?: string;
   className?: string;
   svgRef?: Ref<SVGSVGElement>;
+  /**
+   * Koala fork, koala dell'azienda (21/11/2026): a class for one group around both eyes, so a
+   * company's koala can move them together with its sunglasses.
+   */
+  eyesClassName?: string;
+  /** Drawn last, on the koala's grid: the company koala's sunglasses. */
+  children?: ReactNode;
 }) {
   const gradient = `koala-${useId().replace(/[^a-zA-Z0-9-_]/g, "")}`;
   // Koala fork: an agent's koala is colored (Leonardo, 19/11/2026); the logo stays white.
@@ -112,6 +121,33 @@ export const KoalaFace = memo(function KoalaFace({
   const bare = size >= KOALA_BARE_FROM;
   const smiles = "smile" in KOALA_MOTION[shown];
   const { nose } = drawing;
+  const eyes = KOALA_EYES.centers.map(([cx, cy], index) => (
+    <g
+      key={cx}
+      className="koala-occhio"
+      data-parte={index === 0 ? "occhio-sinistro" : "occhio-destro"}
+    >
+      <rect
+        className="koala-quadro"
+        x={cx - KOALA_EYES.side / 2}
+        y={cy - KOALA_EYES.side / 2}
+        width={KOALA_EYES.side}
+        height={KOALA_EYES.side}
+        rx={KOALA_EYES.radius}
+        fill={KOALA_EYES.fill}
+      />
+      {smiles ? (
+        <path
+          className="koala-sorriso"
+          d={koalaSmilePath(cx, cy)}
+          fill="none"
+          stroke={KOALA_EYES.fill}
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+      ) : null}
+    </g>
+  ));
   return (
     <svg
       ref={svgRef}
@@ -180,33 +216,7 @@ export const KoalaFace = memo(function KoalaFace({
             />
           ) : null}
         </g>
-        {KOALA_EYES.centers.map(([cx, cy], index) => (
-          <g
-            key={cx}
-            className="koala-occhio"
-            data-parte={index === 0 ? "occhio-sinistro" : "occhio-destro"}
-          >
-            <rect
-              className="koala-quadro"
-              x={cx - KOALA_EYES.side / 2}
-              y={cy - KOALA_EYES.side / 2}
-              width={KOALA_EYES.side}
-              height={KOALA_EYES.side}
-              rx={KOALA_EYES.radius}
-              fill={KOALA_EYES.fill}
-            />
-            {smiles ? (
-              <path
-                className="koala-sorriso"
-                d={koalaSmilePath(cx, cy)}
-                fill="none"
-                stroke={KOALA_EYES.fill}
-                strokeWidth="1.5"
-                strokeLinecap="round"
-              />
-            ) : null}
-          </g>
-        ))}
+        {eyesClassName ? <g className={eyesClassName}>{eyes}</g> : eyes}
       </g>
       {moving && shown === "dorme"
         ? [43, 48.5].map((x) => (
@@ -235,6 +245,7 @@ export const KoalaFace = memo(function KoalaFace({
             />
           ))
         : null}
+      {children}
     </svg>
   );
 });

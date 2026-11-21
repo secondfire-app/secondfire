@@ -62,6 +62,8 @@ export async function seedKoalaChatReferenceRows(owner: Client, id: (name: strin
       leaderBotId: common.botId,
       createdByName: "M",
     },
+    // Koala fork, progetti (21/11/2026): a project names an agent or a team, never both.
+    koala_project_agents: { teamId: null },
     // Memoria fase 5: a named approval of an action, and the pending id its run waited on.
     external_effects: { id: id("reference-effect") },
     koala_pending_approvals: {

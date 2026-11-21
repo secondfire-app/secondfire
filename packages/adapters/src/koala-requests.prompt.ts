@@ -20,6 +20,7 @@ export function koalaTeamInstruction(offered: {
   group: boolean;
   chatAgent?: boolean;
   team?: boolean;
+  project?: boolean;
 }) {
   return [
     offered.chatAgent
@@ -33,6 +34,10 @@ export function koalaTeamInstruction(offered: {
       : offered.group
         ? "Un team di agenti che lavorano insieme è un gruppo: crealo con create_group quando la persona lo chiede."
         : undefined,
+    // Koala fork, progetti (21/11/2026).
+    offered.project
+      ? "Un progetto è il posto di lavoro di un obiettivo (per esempio «Sito web»), con le sue chat, i suoi file e la sua cartella di memoria. Solo quando la persona lo chiede esplicitamente: crealo con create_project, cambiane stato, scadenza o persone con update_project, sposta questa chat in un progetto con move_chat_to_project."
+      : undefined,
   ]
     .filter(Boolean)
     .join(" ");

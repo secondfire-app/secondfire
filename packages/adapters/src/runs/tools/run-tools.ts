@@ -18,6 +18,7 @@ import { koalaRecordChatTool } from "../../koala-chats-provenance.js";
 import { koalaJohnnyCallRefusal, koalaJohnnyCallTools } from "../../koala-johnny-call-tool.js";
 import { koalaJohnnyToolRefusal, koalaJohnnyTools } from "../../koala-johnny-tools.js";
 import { koalaBotHasNoComputer, koalaNoComputerToolRefused } from "../../koala-no-computer.js";
+import { koalaProjectRefusal, koalaProjectTools } from "../../koala-projects-tool.js";
 import { koalaSharedChatRefusal, koalaSharedChatTools } from "../../koala-shared-chat-tool.js";
 import { koalaTeamRefusal, koalaTeamTools } from "../../koala-teams-tool.js";
 import { koalaUseConsentedCall, koalaUsePrepareConsent } from "../../koala-use-consent.js";
@@ -74,6 +75,7 @@ const TOOL_HANDLERS = new Map<string, ToolHandler>([
   ...Object.entries(koalaSharedChatTools),
   ...Object.entries(koalaChatAgentTools),
   ...Object.entries(koalaTeamTools),
+  ...Object.entries(koalaProjectTools),
   ...Object.entries(computerTools),
   ...Object.entries(fileTools),
   ...Object.entries(pageTools),
@@ -257,6 +259,8 @@ async function dispatchTool(
   if (chatAgentRefusal) return refuse(chatAgentRefusal);
   const teamRefusal = await koalaTeamRefusal(ctx, name);
   if (teamRefusal) return refuse(teamRefusal);
+  const projectRefusal = await koalaProjectRefusal(ctx, name);
+  if (projectRefusal) return refuse(projectRefusal);
   const boundaryRefusal = await koalaBeforeTool(ctx, name, args);
   if (boundaryRefusal) return refuse(boundaryRefusal);
   if (!strategicInitiativeToolAllowed(name, ctx.run)) {
