@@ -218,3 +218,67 @@ describe("the bridge's review of the chats (invented data)", () => {
     expect(ponte.romeClock(new Date("2026-07-01T05:00:00.000Z")).hour).toBe(7);
   });
 });
+
+/**
+ * Koala fork, Johnny (21/11/2026), prova dal vivo: after a restart of the API alone the stream of
+ * cases stayed half open and the bridge noticed only after almost two minutes. The server sends a
+ * heartbeat every 20 seconds: with none for 45 the bridge drops the stream and connects again.
+ */
+describe("the bridge's stream of cases", () => {
+  type Flusso = {
+    IDLE_MS: number;
+    chunksOrIdle(
+      body: AsyncIterable<string>,
+      idleMs?: number,
+      cancel?: () => void,
+    ): AsyncGenerator<string>;
+  };
+  let flusso: Flusso;
+  beforeAll(async () => {
+    const file = fileURLToPath(
+      new URL("../../../scripts/koala-johnny/flusso.mjs", import.meta.url),
+    );
+    flusso = (await import(pathToFileURL(file).href)) as Flusso;
+  });
+  const collect = async (chunks: AsyncGenerator<string>) => {
+    const seen: string[] = [];
+    for await (const chunk of chunks) seen.push(chunk);
+    return seen;
+  };
+
+  it("waits two heartbeats and a margin, like the app", () => {
+    expect(flusso.IDLE_MS).toBe(45_000);
+  });
+
+  it("passes every chunk on while the server keeps talking", async () => {
+    async function* talking() {
+      for (const chunk of ["uno", "due", "tre"]) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        yield chunk;
+      }
+    }
+    let cancelled = 0;
+    expect(await collect(flusso.chunksOrIdle(talking(), 200, () => cancelled++))).toEqual([
+      "uno",
+      "due",
+      "tre",
+    ]);
+    expect(cancelled).toBe(1);
+  });
+
+  it("drops a stream that went silent, so the bridge connects again", async () => {
+    async function* halfOpen() {
+      yield "primo";
+      await new Promise(() => undefined);
+    }
+    let cancelled = 0;
+    const seen: string[] = [];
+    const reading = (async () => {
+      for await (const chunk of flusso.chunksOrIdle(halfOpen(), 40, () => cancelled++))
+        seen.push(chunk);
+    })();
+    await expect(reading).rejects.toThrow("nessun segnale dal server");
+    expect(seen).toEqual(["primo"]);
+    expect(cancelled).toBe(1);
+  });
+});
