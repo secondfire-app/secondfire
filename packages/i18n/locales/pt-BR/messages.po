@@ -17290,6 +17290,7 @@ msgstr ""
 
 #: apps/web/src/pages/settings/koala-johnny-review-settings.tsx:
 msgid "Could not ask Johnny for a check. Try again."
+msgstr ""
 
 #: packages/i18n/src/koala-approval-summary.ts:
 msgid "Review before {action}"
