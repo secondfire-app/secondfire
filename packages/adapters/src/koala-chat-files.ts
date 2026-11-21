@@ -70,7 +70,9 @@ export async function koalaChatFilesApply(
   const origin = await koalaUseOrigin(prisma, context);
   if (!origin?.chatScoped || origin.sourceThreadId !== threadId) return false;
   const [row] = await prisma.$queryRaw<Array<{ shared: boolean }>>`
-    SELECT EXISTS(SELECT 1 FROM koala_chats_agents WHERE "threadId"=${threadId}) AS shared`;
+    SELECT (EXISTS(SELECT 1 FROM koala_chats_agents WHERE "threadId"=${threadId})
+      OR EXISTS(SELECT 1 FROM koala_chats_teams WHERE "threadId"=${threadId})
+      OR EXISTS(SELECT 1 FROM koala_chats WHERE "threadId"=${threadId} AND "teamId" IS NOT NULL)) AS shared`;
   return row?.shared === true;
 }
 

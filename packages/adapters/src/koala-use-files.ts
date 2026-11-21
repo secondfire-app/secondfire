@@ -492,7 +492,9 @@ export async function koalaUseFileInstructions(db: PrismaClient, context: Adapte
   const shell = `${files} A shell command starts outside this chat's folder: from there its files are under ${folder}/, attachments at ${folder}/attachments/.`;
   // Koala fork, revisione coordinatore (21/11/2026): the agents of one chat see the same files.
   const [row] = await db.$queryRaw<Array<{ shared: boolean }>>`
-    SELECT EXISTS(SELECT 1 FROM koala_chats_agents WHERE "threadId"=${origin.sourceThreadId}) AS shared`;
+    SELECT (EXISTS(SELECT 1 FROM koala_chats_agents WHERE "threadId"=${origin.sourceThreadId})
+      OR EXISTS(SELECT 1 FROM koala_chats_teams WHERE "threadId"=${origin.sourceThreadId})
+      OR EXISTS(SELECT 1 FROM koala_chats WHERE "threadId"=${origin.sourceThreadId} AND "teamId" IS NOT NULL)) AS shared`;
   if (row?.shared !== true) return shell;
   return `${shell} In questa chat ci sono più agenti, ognuno con il suo computer. I file che servono anche agli altri agenti mettili in shared/ (per la shell ${folder}/shared/): Koala lo copia a ogni agente della chat quando inizia a usare il computer nel suo turno e prende le modifiche alla fine del turno. Gli allegati della chat li trovi in attachments/. Non usare la cartella shared/ del computer fuori da questa chat: gli altri agenti non la vedono.`;
 }
