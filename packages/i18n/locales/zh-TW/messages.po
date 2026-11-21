@@ -7816,6 +7816,11 @@ msgstr ""
 
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
+msgid "Create shared chat"
+msgstr ""
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
 msgid "Johnny service health"
 msgstr ""
 

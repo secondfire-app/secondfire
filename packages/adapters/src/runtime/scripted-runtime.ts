@@ -332,6 +332,10 @@ export function inferScript(
   if (childEdit) {
     return [{ assistant: "updating your bots.", toolCalls: childEdit, complete: true }];
   }
+  const sharedChat = sharedChatCall(prompt);
+  if (sharedChat) {
+    return [{ assistant: "creating the shared chat.", toolCalls: [sharedChat], complete: true }];
+  }
   const fleet = fleetCall(prompt);
   if (fleet) {
     return [{ assistant: "updating your bots.", toolCalls: [fleet], complete: true }];
@@ -897,6 +901,37 @@ function hangDuration(prompt: string): number | undefined {
     lower.includes("hang until stopped")
     ? Number.POSITIVE_INFINITY
     : undefined;
+}
+
+/**
+ * Koala fork, chat condivisa (21/11/2026): one create_shared_chat call, so tests can ask for a
+ * shared chat in plain words: "create a shared chat named X with Luca, Ada and agents A, B",
+ * "... with everyone and agents all", or the owner's own words for the whole team.
+ */
+function sharedChatCall(
+  prompt: string,
+): { name: string; args: Record<string, unknown> } | undefined {
+  if (/crea una chat condivisa con tutto il team/i.test(prompt))
+    return {
+      name: "create_shared_chat",
+      args: { title: "Tutto il team", everyone: true, all_agents: true },
+    };
+  const asked = /create a shared chat named\s+([^\n<&]+?)\s+with\s+([^\n<&]+)/i.exec(prompt);
+  if (!asked) return undefined;
+  const [people = "", agents] = clean(asked[2]!).split(/\s+and agents\s+/i);
+  const list = (value: string) => value.split(/\s*,\s*|\s+and\s+/).filter(Boolean);
+  return {
+    name: "create_shared_chat",
+    args: {
+      title: clean(asked[1]!),
+      ...(/^everyone$/i.test(people.trim()) ? { everyone: true } : { people: list(people) }),
+      ...(agents === undefined
+        ? {}
+        : /^all$/i.test(agents.trim())
+          ? { all_agents: true }
+          : { agents: list(agents) }),
+    },
+  };
 }
 
 /** One fleet tool call per prompt, so journeys can drive each tool in plain words. */

@@ -82,6 +82,8 @@ export const SUBAGENT_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
   "update_bot",
   "update_preferences",
   "feedback",
+  // Koala fork, chat condivisa: shared on the person's own request only.
+  "create_shared_chat",
 ]);
 
 /** Cross-owner agent connections only exist for chat-linked bots, in turns that can talk. */

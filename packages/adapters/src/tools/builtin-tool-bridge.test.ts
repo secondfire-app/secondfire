@@ -34,6 +34,8 @@ describe("built-in tool bridge", () => {
       // Koala fork, Johnny: every agent sees how to call Johnny.
       "call_johnny",
       "connect_app",
+      // Koala fork, chat condivisa (21/11/2026): a person's basic app action, never searched for.
+      "create_shared_chat",
       "find_tool",
       "list_files",
       "message_bot",
@@ -64,7 +66,8 @@ describe("built-in tool bridge", () => {
     // whether a routine runs in its chat, and takes the events (webhook, Git, chat, email) a
     // routine can start on, saying a Git event needs no connected app.
     // Koala fork, Johnny (20/11/2026): call_johnny is listed to every agent, 507 bytes more.
-    expect(definitionBytes(listed)).toBeLessThanOrEqual(36_063);
+    // Koala fork, chat condivisa (21/11/2026): create_shared_chat is listed too, 806 bytes more.
+    expect(definitionBytes(listed)).toBeLessThanOrEqual(36_869);
     expect(deferred.map((tool) => tool.name)).toEqual(
       expect.arrayContaining(["render_plot", "create_space", "generate_secret", "scratchpad_add"]),
     );

@@ -154,7 +154,7 @@ export const fleetTools: ConnectorTool[] = [
   {
     name: "spawn_bot",
     description:
-      "Create a full, regular bot — the same kind the user creates from the + button. It gets its own thread, computer, and memory, and appears as a peer in the bot list. Do not also call run_subagent. To give the new bot more than instructions (skills, routines, memories, apps to connect) or a task the user wants started, put it in prompt; the bot sets itself up from it. Otherwise creating the bot is the whole action.",
+      "Create a full, regular bot — the same kind the user creates from the + button. It gets its own thread, computer, and memory, and appears as a peer in the bot list. Do not also call run_subagent. To give the new bot more than instructions (skills, routines, memories, apps to connect) or a task the user wants started, put it in prompt; the bot sets itself up from it. Otherwise creating the bot is the whole action. It shares nothing with people: for a shared chat use create_shared_chat.",
     inputSchema: {
       type: "object",
       properties: {
@@ -277,7 +277,7 @@ export const fleetTools: ConnectorTool[] = [
   {
     name: "create_group",
     description:
-      "Create a group of 2 to 10 of this user's bots. Pass bot_ids or bot_names (exact).",
+      "Create a team: a group chat where 2 to 10 agents of this space work together. Every person who can see all its agents finds it in their list. Pass bot_ids or bot_names (exact). For a chat with people by name, use create_shared_chat.",
     inputSchema: {
       type: "object",
       properties: {
