@@ -193,6 +193,10 @@ def front_tab(port: int) -> tuple[str, str]:
 # opened, at most MAX_OPENED_TABS stay open; the ones longest out of sight are closed first.
 MAX_NEW_TABS = 3
 MAX_OPENED_TABS = 8
+# Koala fork, revisione del Coordinatore (21/11/2026): about 12 renderers filled the computer's 1536 MB
+# and the kernel killed Chromium. When the browser tool opens a page, at most this many tabs stay behind
+# the one in front, whoever opened them; the ones longest out of sight close first.
+MAX_BACKGROUND_TABS = 6
 # agent-browser stops answering for good when the tab its session reads is closed under it, so the
 # session moves to a tab that stays before any is closed. Closing tabs, moving the session and reading
 # the bot's tab again share one deadline per step, so a flood never holds a call much longer.
@@ -223,7 +227,7 @@ class Tabs:
             self.opened: list[Any] = list(last.get("opened") or []) if self.known is not None else []
         except (OSError, ValueError, TypeError, KeyError, AttributeError):
             self.known, self.opened = None, []
-        self.closed = self.trimmed = 0
+        self.closed = self.trimmed = self.limited = 0
         self.start: set[Any] = set()
         self.deadline: float | None = None
 
@@ -239,7 +243,8 @@ class Tabs:
             tabs = self.close_flood(tabs, self.known, keep)
         self.start = {tab.get("id") for tab in tabs}
 
-    def end(self, own: str, ours: str | None = None) -> tuple[list[dict[str, Any]], list[dict[str, Any]], bool]:
+    def end(self, own: str, ours: str | None = None,
+            navigated: bool = False) -> tuple[list[dict[str, Any]], list[dict[str, Any]], bool]:
         """The tabs now, the ones opened since the last call (or, for a browser started again, every
         tab but this call's own), and whether tabs opened during the call were closed. The call's own
         tab is never closed."""
@@ -252,6 +257,8 @@ class Tabs:
             ids = {tab.get("id") for tab in tabs}
             self.opened = [tab for tab in self.opened if tab in ids] + [tab.get("id") for tab in opened]
             tabs = self.trim(tabs, own)
+        if navigated:
+            tabs = self.limit_background(tabs, own)
         flooded = self.closed > closed
         if flooded:
             with contextlib.suppress(OSError):
@@ -304,13 +311,33 @@ class Tabs:
         self.opened = [tab for tab in self.opened if tab not in closed]
         return page_tabs(self.port)
 
+    def limit_background(self, tabs: list[dict[str, Any]], own: str) -> list[dict[str, Any]]:
+        """Close the tabs behind the one in front beyond MAX_BACKGROUND_TABS, longest out of sight first.
+        The tab in front and the call's own tab stay; the call's own counts among those behind."""
+        if not tabs:
+            return tabs
+        front = tabs[0].get("id")
+        behind = [tab.get("id") for tab in tabs[1:]]
+        room = MAX_BACKGROUND_TABS - (1 if own in behind else 0)
+        extra = [tab for tab in behind if tab != own][max(room, 0):]
+        if not extra:
+            return tabs
+        closed = self.close(extra, front)
+        self.limited += len(closed)
+        self.opened = [tab for tab in self.opened if tab not in closed]
+        return page_tabs(self.port)
+
     def note(self, tabs: list[dict[str, Any]], opened: list[dict[str, Any]], shown_url: Any) -> str | None:
         closed = (f"The page opened {self.closed} tabs at once, more than {MAX_NEW_TABS}, so they were closed."
                   if self.closed else None)
         trimmed = None if not self.trimmed else (
             f"Closed the oldest tab a page had opened, to keep at most {MAX_OPENED_TABS}." if self.trimmed == 1
             else f"Closed the {self.trimmed} oldest tabs pages had opened, to keep at most {MAX_OPENED_TABS}.")
-        return " ".join(filter(None, [closed, trimmed, tab_note(opened, tabs, shown_url)])) or None
+        limited = None if not self.limited else (
+            f"Closed the oldest background tab, to keep at most {MAX_BACKGROUND_TABS} behind this one."
+            if self.limited == 1 else
+            f"Closed the {self.limited} oldest background tabs, to keep at most {MAX_BACKGROUND_TABS} behind this one.")
+        return " ".join(filter(None, [closed, trimmed, limited, tab_note(opened, tabs, shown_url)])) or None
 
 
 def tab_named(tab: dict[str, Any]) -> str:
@@ -2701,7 +2728,8 @@ def run(argv: list[str]) -> int:
             new: list[dict[str, Any]] = []
             browser.deadline = tabs.deadline = tab_deadline()
             try:
-                now, new, _ = tabs.end(target, ours=target if opened else None)
+                now, new, _ = tabs.end(target, ours=target if opened else None,
+                                       navigated=command == "navigate")
             except Exception:  # noqa: BLE001
                 pass  # The tabs it closed before failing are still counted below.
             try:

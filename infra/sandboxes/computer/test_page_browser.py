@@ -1647,6 +1647,51 @@ class NewTabTest(unittest.TestCase):
             result = self.run_call(FakeTabs("a"), reports)[0]
         self.assertEqual(result, {**reports, "url": "https://portal.example.test/a"})
 
+class BackgroundTabsTest(unittest.TestCase):
+    """Koala fork, revisione del Coordinatore (21/11/2026): about 12 renderers filled the computer's
+    1536 MB and the kernel killed Chromium. When the browser tool opens a page, at most
+    MAX_BACKGROUND_TABS tabs stay behind the one in front; the oldest out of sight close first."""
+
+    def setUp(self):
+        home = tempfile.TemporaryDirectory()
+        self.addCleanup(home.cleanup)
+        self.home = home.name
+
+    def navigate(self, chromium, own, navigated=True):
+        with patch.object(helper, "page_tabs", chromium.list), \
+                patch.object(helper.urllib.request, "urlopen", chromium.urlopen):
+            tabs = helper.Tabs(self.home, 9222, "browser-1", chromium.select)
+            tabs.begin()
+            now, opened, _ = tabs.end(own, navigated=navigated)
+        return now, tabs.note(now, opened, now[0]["url"])
+
+    def test_opening_a_page_keeps_six_tabs_behind_the_front_one(self):
+        # The front tab, then nine behind it, from the most recently seen to the oldest.
+        chromium = FakeTabs("front", *[f"t{index}" for index in range(1, 10)])
+        now, note = self.navigate(chromium, "front")
+        self.assertEqual([tab["id"] for tab in now], ["front", "t1", "t2", "t3", "t4", "t5", "t6"])
+        self.assertEqual(chromium.closed, ["t7", "t8", "t9"])
+        # agent-browser's session is on the tab in front before any tab closes.
+        self.assertEqual(chromium.events[0], ("select", "front"))
+        self.assertIn("Closed the 3 oldest background tabs, to keep at most 6", note)
+
+    def test_six_or_fewer_tabs_behind_stay_and_other_calls_close_none(self):
+        chromium = FakeTabs("front", *[f"t{index}" for index in range(1, 7)])
+        self.navigate(chromium, "front")
+        self.assertEqual(chromium.closed, [])
+        # A snapshot or an action opens no page: the person's tabs are left as they are.
+        crowded = FakeTabs("front", *[f"t{index}" for index in range(1, 10)])
+        self.navigate(crowded, "front", navigated=False)
+        self.assertEqual(crowded.closed, [])
+
+    def test_the_call_s_own_tab_stays_even_when_it_is_not_in_front(self):
+        chromium = FakeTabs("popup", *[f"t{index}" for index in range(1, 8)], "own")
+        now, _ = self.navigate(chromium, "own")
+        self.assertIn("own", [tab["id"] for tab in now])
+        self.assertNotIn("own", chromium.closed)
+        self.assertNotIn("popup", chromium.closed)
+
+
 class RunTest(unittest.TestCase):
     def test_without_a_browser_falls_back_to_the_desktop_without_doubt(self):
         with patch.dict(os.environ, {"RAKAZO_CDP_PORT": "1"}), patch.object(helper, "wait_for_cdp",
