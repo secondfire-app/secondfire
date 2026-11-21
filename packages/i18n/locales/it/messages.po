@@ -17947,3 +17947,8 @@ msgstr "Proponi un altro nome"
 #: apps/web/src/pages/shell/koala-chat-actions.tsx:
 msgid "You did not open this chat, so it is archived only for you and stays for the others. You find it in «Archived chats»."
 msgstr "Non hai aperto tu questa chat: la archiviamo solo per te e per gli altri resta. La trovi in «Chat archiviate»."
+
+#: apps/web/src/pages/shell/koala-card-identity.tsx:
+msgctxt "agent team"
+msgid "Team"
+msgstr "Team"

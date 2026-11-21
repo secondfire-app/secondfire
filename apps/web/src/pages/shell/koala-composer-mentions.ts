@@ -5,6 +5,7 @@ import type { ComposerMention } from "@rakazo/core";
 import { withPersonMentionOptions } from "@rakazo/core";
 import { useMemo } from "react";
 import { useComposerMentions } from "./composer/use-composer-mentions";
+import type { KoalaChatsState } from "./koala-chats-data";
 import { useKoalaChatsContext } from "./koala-chats-data";
 import { koalaJohnnyFirst } from "./koala-johnny-mention";
 import { useComposerPeople } from "./koala-person-calls";
@@ -16,6 +17,8 @@ export function usePersonComposerMentions(
     spaceId?: string | null;
     /** Koala fork, collaudo 21/11/2026: the installation turned Johnny on; he leads the people. */
     johnnyFirst?: boolean;
+    /** The shell's chats, which it provides to its children but cannot read from the context. */
+    koalaChats?: KoalaChatsState | null;
   },
 ) {
   const { t } = useLingui();
@@ -23,7 +26,7 @@ export function usePersonComposerMentions(
   const { people, loadPeople } = useComposerPeople(props.rpc, props.spaceId, props.userId);
   // Koala fork, nome e ruolo (draft 3): in a team's chat the menu lists the team's agents with
   // their roles, then «Tutto il team».
-  const team = useKoalaMentionTeam();
+  const team = useKoalaMentionTeam(props.koalaChats);
   const composerMentionTargets = useMemo(
     () =>
       koalaTeamMentions(
@@ -61,9 +64,10 @@ export function usePersonComposerMentions(
 }
 
 /** The team of the open chat, when it is a team's chat. */
-function useKoalaMentionTeam() {
-  const chats = useKoalaChatsContext();
-  const teams = useKoalaTeams();
+function useKoalaMentionTeam(given?: KoalaChatsState | null) {
+  const context = useKoalaChatsContext();
+  const chats = given ?? context;
+  const teams = useKoalaTeams(chats);
   const id = chats?.removed ? undefined : chats?.chat?.team?.id;
   const team = id ? teams.data?.teams.find((entry) => entry.id === id) : undefined;
   const memberIds = team?.members.map((member) => member.id).join("\n");

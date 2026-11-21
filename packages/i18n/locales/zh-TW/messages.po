@@ -17948,3 +17948,8 @@ msgstr ""
 #: apps/web/src/pages/shell/koala-chat-actions.tsx:
 msgid "You did not open this chat, so it is archived only for you and stays for the others. You find it in «Archived chats»."
 msgstr ""
+
+#: apps/web/src/pages/shell/koala-card-identity.tsx:
+msgctxt "agent team"
+msgid "Team"
+msgstr ""

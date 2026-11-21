@@ -820,6 +820,8 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     integrationsOpen: overlay?.kind === "integrations",
     initialBotsLoaded,
     johnnyFirst: bootstrapMe?.koalaJohnnyEnabled === true,
+    // Koala fork, nome e ruolo: the open chat's team, for «Nel team» and «Tutto il team».
+    koalaChats: groupId ? null : koalaChats,
   });
   const { composerMentionTargets, footerLogos, setFooterLogos } = composerMentions;
   // Not while the shell is leaving: a roster with nothing anywhere is on its way to onboarding,
