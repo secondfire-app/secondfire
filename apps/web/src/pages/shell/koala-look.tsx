@@ -99,6 +99,33 @@ export function koalaAgentsHeading<
 }
 
 /**
+ * Koala fork, rifinitura della barra (21/11/2026): the open space's name is in the capsule, so its
+ * headings say only the section, and «Agenti» where there is none. The headings of the person's
+ * other spaces keep the space's name, which tells them apart.
+ */
+export function koalaSectionHeading<
+  G extends {
+    key: string;
+    title?: string | null;
+    subtitle?: string;
+    sectionId?: string | null;
+    spaceId: string;
+    emptySpaceId?: string;
+    showLock?: boolean;
+  },
+>(group: G, currentSpaceId: string | null | undefined, agents: string): G {
+  if (!currentSpaceId || group.spaceId !== currentSpaceId || group.emptySpaceId) return group;
+  const section = group.subtitle ?? group.title ?? null;
+  const pinned = group.key.endsWith("pinned");
+  return {
+    ...group,
+    title: group.sectionId || pinned ? section : agents,
+    subtitle: undefined,
+    showLock: false,
+  };
+}
+
+/**
  * Marks a message's frame for koala-theme.css: who wrote it, and whether it holds a card that
  * takes the chat's width (the same blocks transcript.tsx gives the full width). Question and
  * approval cards keep the original's own width and are not marked.

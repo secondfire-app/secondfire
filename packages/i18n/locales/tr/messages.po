@@ -58,8 +58,10 @@ msgstr "{0, plural, one {# kontrol, hiç denenmedi} other {# kontrol, hiç denen
 msgid "{0, plural, one {# connector} other {# connectors}}"
 msgstr "{0, plural, one {# bağlayıcı} other {# bağlayıcı}}"
 
+#. placeholder {0}: project.fileCount
 #. placeholder {0}: skill.files.length
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
+#: apps/web/src/pages/projects/koala-projects-section.tsx
 msgid "{0, plural, one {# file} other {# files}}"
 msgstr "{0, plural, one {# dosya} other {# dosya}}"
 
@@ -202,11 +204,6 @@ msgstr "{0} does not use any agents yet."
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
 msgid "{0} draft"
-msgstr ""
-
-#. placeholder {0}: project.fileCount
-#: apps/web/src/pages/projects/koala-projects-section.tsx
-msgid "{0} files"
 msgstr ""
 
 #. placeholder {0}: parts.amount
@@ -557,6 +554,7 @@ msgid "{count} tools"
 msgstr "{count} araç"
 
 #: apps/mobile/components/inbox/unread-jump-overlay.tsx
+#: apps/web/src/pages/projects/koala-projects-section.tsx
 #: apps/web/src/pages/shell/koala-chat-actions.tsx
 msgid "{count} unread"
 msgstr "{count} okunmamış"
@@ -1491,10 +1489,6 @@ msgstr "Erişim token'ı (isteğe bağlı)"
 msgid "Account"
 msgstr "Hesap"
 
-#: apps/web/src/pages/shell/koala-menu.tsx
-msgid "Account and settings of {name}"
-msgstr "{name} hesabı ve ayarları"
-
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
 msgid "Account default"
 msgstr "Hesap varsayılanı"
@@ -1994,7 +1988,6 @@ msgstr "agent/yeni-sayfa.md"
 #: apps/web/src/pages/koala-settings-sheet.tsx
 #: apps/web/src/pages/settings/SettingsOverlay.tsx
 #: apps/web/src/pages/shell/koala-chats-agents.tsx
-#: apps/web/src/pages/shell/koala-menu.tsx
 #: apps/web/src/pages/shell/koala-person-call-view.tsx
 #: apps/web/src/pages/shell/koala-space-pill.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
@@ -2537,6 +2530,12 @@ msgstr "Uygulamalar"
 msgid "Archive"
 msgstr "Arşivle"
 
+#: apps/web/src/pages/projects/koala-projects-archive.tsx
+#: apps/web/src/pages/shell/koala-chats-archive.tsx
+msgctxt "place"
+msgid "Archive"
+msgstr ""
+
 #: apps/web/src/pages/shell/koala-chat-actions.tsx
 msgid "Archive «{title}»?"
 msgstr ""
@@ -2559,12 +2558,7 @@ msgstr "arşivlendi"
 msgid "Archived"
 msgstr "Arşivlendi"
 
-#: apps/web/src/pages/projects/koala-projects-archive.tsx
-#: apps/web/src/pages/projects/koala-projects-section.tsx
-msgid "Archived and recently deleted"
-msgstr ""
-
-#: apps/web/src/pages/shell/koala-chat-shelves.tsx
+#: apps/web/src/pages/shell/koala-chats-archive.tsx
 msgid "Archived chats"
 msgstr ""
 
@@ -7562,8 +7556,8 @@ msgstr "Ortam değişkenleri"
 msgid "Environment variables: {names}"
 msgstr "Ortam değişkenleri: {names}"
 
-#: apps/web/src/pages/shell/koala-chat-shelves.tsx
-msgid "Erased in {days} days"
+#: apps/web/src/pages/shell/koala-chats-archive.tsx
+msgid "erased in {days} days"
 msgstr ""
 
 #: apps/web/src/lib/chat/roster-status.ts
@@ -10842,6 +10836,10 @@ msgstr "Aramanla eşleşen uygulama yok."
 msgid "No archived chats"
 msgstr "Arşivlenmiş sohbet yok"
 
+#: apps/web/src/pages/shell/koala-chats-archive.tsx
+msgid "No archived chats."
+msgstr ""
+
 #: apps/web/src/pages/projects/koala-projects-archive.tsx
 msgid "No archived projects."
 msgstr ""
@@ -10990,6 +10988,7 @@ msgstr "{peerBotName} ile henüz mesaj yok."
 #: apps/mobile/components/inbox/inbox-chat-preview.tsx
 #: apps/mobile/components/inbox/inbox-rows.tsx
 #: apps/mobile/lib/search/search-sheet.ts
+#: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
 msgid "No messages yet"
 msgstr "Henüz mesaj yok"
 
@@ -11050,6 +11049,10 @@ msgstr "Bu dosya türü için önizleme yok."
 
 #: apps/web/src/pages/collaboration/koala-collaboration-views.tsx
 msgid "No procedure change is waiting."
+msgstr ""
+
+#: apps/web/src/pages/projects/koala-projects-section.tsx
+msgid "No projects"
 msgstr ""
 
 #: apps/web/src/components/integrations/IntegrationSetup.tsx
@@ -12848,9 +12851,12 @@ msgstr "Son ödemeler"
 msgid "Recent servers"
 msgstr ""
 
+#: apps/web/src/pages/shell/koala-chats-archive.tsx
+msgid "Recently deleted chats"
+msgstr ""
+
 #: apps/web/src/pages/projects/koala-projects-archive.tsx
-#: apps/web/src/pages/shell/koala-chat-shelves.tsx
-msgid "Recently deleted"
+msgid "Recently deleted projects"
 msgstr ""
 
 #: apps/web/src/pages/plugins/plugin-browse.tsx
@@ -13572,23 +13578,14 @@ msgstr "Güncellemek için yeniden başlat"
 #: apps/web/src/components/computers/ComputerHomeVersions.tsx
 #: apps/web/src/pages/projects/koala-projects-archive.tsx
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
-#: apps/web/src/pages/shell/koala-chat-shelves.tsx
+#: apps/web/src/pages/shell/koala-chats-archive.tsx
 #: apps/web/src/pages/shell/sidebar/archived-chats.tsx
 msgid "Restore"
 msgstr "Geri yükle"
 
-#. placeholder {0}: chatTitle(chat)
-#: apps/web/src/pages/shell/koala-chat-shelves.tsx
-msgid "Restore {0}"
-msgstr ""
-
 #: apps/web/src/pages/shell/sidebar/archived-chats.tsx
 msgid "Restore {name}"
 msgstr "Geri yükle: {name}"
-
-#: apps/web/src/pages/shell/koala-chat-shelves.tsx
-msgid "Restore {title}"
-msgstr ""
 
 #: apps/mobile/components/computers/computer-home-versions.tsx
 #: apps/web/src/components/computers/ComputerHomeVersions.tsx

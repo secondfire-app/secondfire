@@ -182,7 +182,7 @@ function ProjectBody({
       actions={<KoalaActionsButton label={t`Actions for ${name}`} groups={actions.groups} />}
     >
       <div className="mx-auto w-full max-w-5xl px-4 pb-12">
-        <h1 className="mt-4 break-words font-bold text-[32px] leading-tight">{project.title}</h1>
+        <h1 className="mt-4 break-words font-bold text-display">{project.title}</h1>
         {project.clientName ? (
           <p className="mt-1 flex items-center gap-2 text-muted-foreground">
             <Building2 size={16} strokeWidth={1.7} aria-hidden="true" />

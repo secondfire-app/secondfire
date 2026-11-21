@@ -1,11 +1,14 @@
+import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { KoalaProjectChatDto, KoalaProjectDto } from "@rakazo/contracts";
+import type { KoalaChatSummary, KoalaProjectChatDto, KoalaProjectDto } from "@rakazo/contracts";
 import { cn, useSidebar } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, ChevronUp, Folder, Pencil, Pin, Plus } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useSpaceQueries } from "../../lib/query/query";
+import { useKoalaChatRowActions } from "../shell/koala-chat-actions";
+import { useKoalaChatsContext } from "../shell/koala-chats-data";
 import { KoalaRowActions } from "../shell/sidebar/koala-row-actions";
 import { useKoalaProjectActions } from "./koala-project-actions";
 import { KoalaChatRenameDialog, KoalaNewProjectDialog } from "./koala-project-dialogs";
@@ -74,21 +77,21 @@ export function KoalaProjectsSection({ nav }: { nav: KoalaProjectsNav }) {
           </button>
         ) : null}
       </div>
-      <ul className="flex flex-col">
-        {projects.map((project) => (
-          <li key={project.id}>
-            <KoalaProjectRow project={project} nav={nav} />
-          </li>
-        ))}
-      </ul>
-      <button
-        type="button"
-        onClick={nav.openArchive}
-        className="mt-1 flex min-h-11 items-center gap-2 rounded-lg px-3 text-left text-body-sm text-muted-foreground hover:bg-sidebar-accent"
-      >
-        <Trans>Archived and recently deleted</Trans>
-        <ChevronRight size={14} aria-hidden="true" className="ms-auto" />
-      </button>
+      {/* Koala fork, rifinitura della barra: archived and deleted projects are in «Archivio», at
+          the bottom of the sidebar; an empty section says so in one light line. */}
+      {projects.length ? (
+        <ul className="flex flex-col">
+          {projects.map((project) => (
+            <li key={project.id}>
+              <KoalaProjectRow project={project} nav={nav} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p data-koala-projects-empty="" className="px-2.5 pb-1 text-body-sm text-muted-foreground">
+          <Trans>No projects</Trans>
+        </p>
+      )}
       {creating ? (
         <KoalaNewProjectDialog
           onClose={() => setCreating(false)}
@@ -124,7 +127,9 @@ function KoalaProjectRow({ project, nav }: { project: KoalaProjectDto; nav: Koal
           />
         ) : null}
       </span>
-      <span className="truncate text-body-sm text-muted-foreground">
+      <span
+        className={cn("truncate text-body-sm text-muted-foreground", count ? "pe-[108px]" : "")}
+      >
         {project.clientName}
         {project.clientName && due ? ", " : null}
         {due ? (
@@ -149,7 +154,7 @@ function KoalaProjectRow({ project, nav }: { project: KoalaProjectDto; nav: Koal
         }
         className="rounded-xl [@media(hover:hover)]:hover:bg-sidebar-accent"
       >
-        <div className="flex min-h-16 items-center gap-3 px-1.5 py-2">
+        <div className="relative flex min-h-16 items-center gap-3 px-1.5 py-2">
           <button
             type="button"
             className="flex min-w-0 flex-1 items-center gap-3 text-left"
@@ -158,14 +163,17 @@ function KoalaProjectRow({ project, nav }: { project: KoalaProjectDto; nav: Koal
             <ProjectTile />
             {line}
           </button>
+          {/* Koala fork, rifinitura: «N chat» sits on the second line, as in drafts 2 and 9, so
+              the project's name keeps the whole first line. */}
           {count ? (
             <button
               type="button"
+              data-koala-project-chats-key=""
               aria-expanded={open}
               aria-label={open ? t`Hide the chats of ${name}` : t`Show the chats of ${name}`}
               onClick={() => setOpen((value) => !value)}
               className={cn(
-                "flex min-h-11 shrink-0 items-center gap-1 self-end rounded-full px-3 font-semibold text-body-sm",
+                "absolute end-1.5 bottom-2 flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 font-semibold text-body-sm before:absolute before:-inset-x-1.5 before:-inset-y-2 before:content-['']",
                 open ? "bg-foreground text-background" : "bg-muted text-muted-foreground",
               )}
             >
@@ -209,11 +217,10 @@ function ProjectChats({ project, nav }: { project: KoalaProjectDto; nav: KoalaPr
           <span className="flex-1">
             <Trans>Project page</Trans>
           </span>
-          {project.fileCount ? (
-            <span className="text-body-sm text-muted-foreground">
-              <Trans>{project.fileCount} files</Trans>
-            </span>
-          ) : null}
+          {/* Koala fork, rifinitura: the number of files is always there, as in draft 1. */}
+          <span data-koala-project-files="" className="text-body-sm text-muted-foreground">
+            {plural(project.fileCount, { one: "# file", other: "# files" })}
+          </span>
           <ChevronRight size={16} aria-hidden="true" className="text-muted-foreground" />
         </button>
       </li>
@@ -249,8 +256,86 @@ function ProjectChats({ project, nav }: { project: KoalaProjectDto; nav: KoalaPr
   );
 }
 
-/** A chat inside a project; its menu gains «Sposta in un progetto». */
+/**
+ * A chat inside a project. Koala fork, rifinitura della barra: when the chat is in the person's
+ * list of chats, it has the whole menu of a chat in the sidebar (Fissa, Rinomina, Condividi,
+ * Sposta in un progetto, Esporta, Archivia, Elimina) and the number of its unread messages.
+ */
 function ProjectChatRow({ chat, nav }: { chat: KoalaProjectChatDto; nav: KoalaProjectsNav }) {
+  const summary = useKoalaChatsContext()?.list.data?.chats.find(
+    (entry) => entry.threadId === chat.threadId,
+  );
+  return summary ? (
+    <ProjectChatRowFull chat={chat} summary={summary} nav={nav} />
+  ) : (
+    <ProjectChatRowSimple chat={chat} nav={nav} />
+  );
+}
+
+function ProjectChatRowFull({
+  chat,
+  summary,
+  nav,
+}: {
+  chat: KoalaProjectChatDto;
+  summary: KoalaChatSummary;
+  nav: KoalaProjectsNav;
+}) {
+  const { t, i18n } = useLingui();
+  const [searchParams] = useSearchParams();
+  const move = useKoalaMoveToProject(chat.threadId);
+  const actions = useKoalaChatRowActions(summary, { move });
+  const active = searchParams.get("chat") === chat.threadId;
+  const title = chat.title || t`Chat`;
+  const time = koalaChatTime(chat.updatedAt, new Date(), i18n.locale, { yesterday: t`yesterday` });
+  const count = summary.unreadCount ?? 0;
+  const row = (
+    <span className="flex min-w-0 flex-1 items-center gap-2">
+      <span className={cn("min-w-0 flex-1 truncate", summary.unread && "font-semibold")}>
+        {title}
+      </span>
+      {summary.unread && count > 0 ? (
+        <span data-koala-chat-item-count="">
+          <span aria-hidden="true">{count > 98 ? "99+" : count}</span>
+          <span className="sr-only">{t`${count} unread`}</span>
+        </span>
+      ) : summary.unread ? (
+        <span
+          role="img"
+          aria-label={t`Unread`}
+          className="size-2.5 shrink-0 rounded-full bg-foreground"
+        />
+      ) : null}
+      <span className="shrink-0 text-body-sm text-muted-foreground">{time}</span>
+    </span>
+  );
+  return (
+    <>
+      <KoalaRowActions
+        label={t`Actions for ${title}`}
+        groups={actions.groups}
+        leading={actions.leading}
+        trailing={actions.trailing}
+        preview={row}
+        moreButton
+        className={cn("border-border border-b", active && "rounded-lg bg-sidebar-accent")}
+      >
+        <button
+          type="button"
+          aria-current={active ? "page" : undefined}
+          onClick={() => nav.openChat(chat)}
+          className="flex min-h-11 w-full items-center py-2 text-left"
+        >
+          {row}
+        </button>
+      </KoalaRowActions>
+      {actions.dialogs}
+    </>
+  );
+}
+
+/** A chat of the project not in the person's list (shared by the project only). */
+function ProjectChatRowSimple({ chat, nav }: { chat: KoalaProjectChatDto; nav: KoalaProjectsNav }) {
   const { t, i18n } = useLingui();
   const [searchParams] = useSearchParams();
   const [renaming, setRenaming] = useState(false);

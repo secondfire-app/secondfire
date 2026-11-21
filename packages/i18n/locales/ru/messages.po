@@ -58,8 +58,10 @@ msgstr "{0, plural, one {# проверка, ни разу не запускал
 msgid "{0, plural, one {# connector} other {# connectors}}"
 msgstr "{0, plural, one {# коннектор} few {# коннектора} many {# коннекторов} other {# коннектора}}"
 
+#. placeholder {0}: project.fileCount
 #. placeholder {0}: skill.files.length
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
+#: apps/web/src/pages/projects/koala-projects-section.tsx
 msgid "{0, plural, one {# file} other {# files}}"
 msgstr "{0, plural, one {# файл} few {# файла} many {# файлов} other {# файла}}"
 
@@ -202,11 +204,6 @@ msgstr "{0} does not use any agents yet."
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
 msgid "{0} draft"
-msgstr ""
-
-#. placeholder {0}: project.fileCount
-#: apps/web/src/pages/projects/koala-projects-section.tsx
-msgid "{0} files"
 msgstr ""
 
 #. placeholder {0}: parts.amount
@@ -557,6 +554,7 @@ msgid "{count} tools"
 msgstr "Инструментов: {count}"
 
 #: apps/mobile/components/inbox/unread-jump-overlay.tsx
+#: apps/web/src/pages/projects/koala-projects-section.tsx
 #: apps/web/src/pages/shell/koala-chat-actions.tsx
 msgid "{count} unread"
 msgstr "Непрочитанных: {count}"
@@ -1491,10 +1489,6 @@ msgstr "Токен доступа (необязательно)"
 msgid "Account"
 msgstr "Аккаунт"
 
-#: apps/web/src/pages/shell/koala-menu.tsx
-msgid "Account and settings of {name}"
-msgstr "Аккаунт и настройки: {name}"
-
 #: apps/web/src/pages/shell/bots/bot-settings-sections.tsx
 msgid "Account default"
 msgstr "Учетная запись по умолчанию"
@@ -1994,7 +1988,6 @@ msgstr "agent/new-sheet.md"
 #: apps/web/src/pages/koala-settings-sheet.tsx
 #: apps/web/src/pages/settings/SettingsOverlay.tsx
 #: apps/web/src/pages/shell/koala-chats-agents.tsx
-#: apps/web/src/pages/shell/koala-menu.tsx
 #: apps/web/src/pages/shell/koala-person-call-view.tsx
 #: apps/web/src/pages/shell/koala-space-pill.tsx
 #: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx
@@ -2537,6 +2530,12 @@ msgstr "Приложения"
 msgid "Archive"
 msgstr "Архивировать"
 
+#: apps/web/src/pages/projects/koala-projects-archive.tsx
+#: apps/web/src/pages/shell/koala-chats-archive.tsx
+msgctxt "place"
+msgid "Archive"
+msgstr ""
+
 #: apps/web/src/pages/shell/koala-chat-actions.tsx
 msgid "Archive «{title}»?"
 msgstr ""
@@ -2559,12 +2558,7 @@ msgstr "в архиве"
 msgid "Archived"
 msgstr "В архиве"
 
-#: apps/web/src/pages/projects/koala-projects-archive.tsx
-#: apps/web/src/pages/projects/koala-projects-section.tsx
-msgid "Archived and recently deleted"
-msgstr ""
-
-#: apps/web/src/pages/shell/koala-chat-shelves.tsx
+#: apps/web/src/pages/shell/koala-chats-archive.tsx
 msgid "Archived chats"
 msgstr ""
 
@@ -7562,8 +7556,8 @@ msgstr "Переменные окружения"
 msgid "Environment variables: {names}"
 msgstr "Переменные окружения: {names}"
 
-#: apps/web/src/pages/shell/koala-chat-shelves.tsx
-msgid "Erased in {days} days"
+#: apps/web/src/pages/shell/koala-chats-archive.tsx
+msgid "erased in {days} days"
 msgstr ""
 
 #: apps/web/src/lib/chat/roster-status.ts
@@ -10842,6 +10836,10 @@ msgstr "Нет приложений, соответствующих вашему
 msgid "No archived chats"
 msgstr "Нет архивированных чатов"
 
+#: apps/web/src/pages/shell/koala-chats-archive.tsx
+msgid "No archived chats."
+msgstr ""
+
 #: apps/web/src/pages/projects/koala-projects-archive.tsx
 msgid "No archived projects."
 msgstr ""
@@ -10990,6 +10988,7 @@ msgstr "Сообщений с {peerBotName} пока нет."
 #: apps/mobile/components/inbox/inbox-chat-preview.tsx
 #: apps/mobile/components/inbox/inbox-rows.tsx
 #: apps/mobile/lib/search/search-sheet.ts
+#: apps/web/src/pages/shell/sidebar/sidebar-roster.tsx
 msgid "No messages yet"
 msgstr "Сообщений пока нет"
 
@@ -11050,6 +11049,10 @@ msgstr "Для этого типа файла нет предпросмотра.
 
 #: apps/web/src/pages/collaboration/koala-collaboration-views.tsx
 msgid "No procedure change is waiting."
+msgstr ""
+
+#: apps/web/src/pages/projects/koala-projects-section.tsx
+msgid "No projects"
 msgstr ""
 
 #: apps/web/src/components/integrations/IntegrationSetup.tsx
@@ -12848,9 +12851,12 @@ msgstr "Последние платежи"
 msgid "Recent servers"
 msgstr ""
 
+#: apps/web/src/pages/shell/koala-chats-archive.tsx
+msgid "Recently deleted chats"
+msgstr ""
+
 #: apps/web/src/pages/projects/koala-projects-archive.tsx
-#: apps/web/src/pages/shell/koala-chat-shelves.tsx
-msgid "Recently deleted"
+msgid "Recently deleted projects"
 msgstr ""
 
 #: apps/web/src/pages/plugins/plugin-browse.tsx
@@ -13572,23 +13578,14 @@ msgstr "Перезапустить для обновления"
 #: apps/web/src/components/computers/ComputerHomeVersions.tsx
 #: apps/web/src/pages/projects/koala-projects-archive.tsx
 #: apps/web/src/pages/shell/bots/instruction-settings.tsx
-#: apps/web/src/pages/shell/koala-chat-shelves.tsx
+#: apps/web/src/pages/shell/koala-chats-archive.tsx
 #: apps/web/src/pages/shell/sidebar/archived-chats.tsx
 msgid "Restore"
 msgstr "Восстановить"
 
-#. placeholder {0}: chatTitle(chat)
-#: apps/web/src/pages/shell/koala-chat-shelves.tsx
-msgid "Restore {0}"
-msgstr ""
-
 #: apps/web/src/pages/shell/sidebar/archived-chats.tsx
 msgid "Restore {name}"
 msgstr "Восстановить {name}"
-
-#: apps/web/src/pages/shell/koala-chat-shelves.tsx
-msgid "Restore {title}"
-msgstr ""
 
 #: apps/mobile/components/computers/computer-home-versions.tsx
 #: apps/web/src/components/computers/ComputerHomeVersions.tsx

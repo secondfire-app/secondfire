@@ -296,6 +296,7 @@ export function KoalaAccessMemberPanel({
             <KoalaCardName
               name={<h2 className="koala-head-title">{bot.name}</h2>}
               duty={bot.description}
+              role={bot.koalaRole}
               status={bot.status}
               extra={limitedPill}
             />

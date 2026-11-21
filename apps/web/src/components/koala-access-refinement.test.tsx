@@ -122,8 +122,8 @@ async function choose(label: string) {
   if (!item) throw new Error(`Missing choice: ${label}`);
   await act(async () => item.click());
 }
-const companyView = (userId = "owner") =>
-  show(
+const companyView = async (userId = "owner") => {
+  await show(
     <KoalaAccessCompanyView
       company={company}
       userId={userId}
@@ -132,6 +132,12 @@ const companyView = (userId = "owner") =>
       profile={<p>Existing company settings</p>}
     />,
   );
+  // Koala fork, rifinitura (21/11/2026): the settings open on «Azienda»; these screens are «Persone».
+  const people = [...document.querySelectorAll<HTMLElement>('[role="tab"]')].find(
+    (tab) => tab.textContent === "People",
+  );
+  if (people) await act(async () => people.click());
+};
 
 // Every stored combination, including flags left behind under "Only respond".
 const flags = [false, true];

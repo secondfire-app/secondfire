@@ -12,7 +12,7 @@
  */
 import { useLingui } from "@lingui/react/macro";
 import type { Bot, BotSection, KoalaChatSummary } from "@rakazo/contracts";
-import { Button } from "@rakazo/ui-web";
+import { BotAvatar, Button } from "@rakazo/ui-web";
 import { Archive, Download, FolderInput, Pencil, Pin, PinOff, Share, Trash2 } from "lucide-react";
 import { createContext, useContext, useState } from "react";
 import { KoalaAccessDialog, useKoalaAccessMutation } from "../../components/koala-access-ui";
@@ -22,9 +22,11 @@ import {
   koalaExportFileName,
 } from "../../lib/koala-chat-export";
 import { useKoalaMoveToProject } from "../projects/koala-project-move";
+import { FALLBACK_BOT_COLOR } from "./chat/chat-shared";
 import { koalaRoleOf } from "./koala-agent-role";
 import { koalaShareChatWhenOpen, useKoalaChatsContext } from "./koala-chats-data";
 import { KoalaChatRename, useKoalaChatTitle } from "./koala-chats-ui";
+import { useKoalaAgentRow } from "./koala-menu";
 import type { KoalaRowAction } from "./sidebar/koala-row-actions";
 import { KoalaRowActions } from "./sidebar/koala-row-actions";
 import { formatRosterTime } from "./sidebar/sidebar-roster";
@@ -32,7 +34,10 @@ import { formatRosterTime } from "./sidebar/sidebar-roster";
 /** What the sidebar knows that a chat's actions need: the person's sections and the agents. */
 export type KoalaChatPlaces = {
   sections: readonly Pick<BotSection, "id" | "name">[];
-  bots: readonly Pick<Bot, "id" | "name" | "koalaRole">[];
+  bots: readonly Pick<
+    Bot,
+    "id" | "name" | "koalaRole" | "color" | "avatarSet" | "koalaAppearance"
+  >[];
 };
 export const KoalaChatPlacesContext = createContext<KoalaChatPlaces>({ sections: [], bots: [] });
 
@@ -276,16 +281,70 @@ export function KoalaChatDeleteDialog({
  * One chat under an open row, in the pinned chats or in a section: title, unread number, time.
  * A tap opens it; pressing and holding (right click, or «…» on a wide screen) offers its actions.
  */
-export function KoalaChatItem({ chat, who }: { chat: KoalaChatSummary; who?: string }) {
+export function KoalaChatItem({
+  chat,
+  who,
+  placed = false,
+}: {
+  chat: KoalaChatSummary;
+  who?: string;
+  /** Pinned at the top or moved into a section: drawn like an agent's row, with its koala. */
+  placed?: boolean;
+}) {
   const { t } = useLingui();
   const state = useKoalaChatsContext();
   const chatTitle = useKoalaChatTitle();
+  const { bots } = useContext(KoalaChatPlacesContext);
+  const koalaSize = useKoalaAgentRow().avatar(false, false);
+  const bot = bots.find((entry) => entry.id === chat.botId);
   const project = useKoalaMoveToProject(chat.threadId);
   const actions = useKoalaChatRowActions(chat, { project });
   if (!state) return null;
   const title = chatTitle(chat);
   const count = chat.unreadCount ?? 0;
-  const line = (
+  const marks = (
+    <>
+      {chat.pinnedAt ? (
+        <Pin data-koala-chat-item-pin="" role="img" aria-label={t`Pinned chat`} />
+      ) : null}
+      {chat.unread && count > 0 ? (
+        <span data-koala-chat-item-count="">
+          <span aria-hidden="true">{count > 98 ? "99+" : count}</span>
+          <span className="sr-only">{t`${count} unread`}</span>
+        </span>
+      ) : chat.unread ? (
+        <span role="img" aria-label={t`Unread`} data-koala-unread-dot="" />
+      ) : null}
+    </>
+  );
+  const placedLine = (
+    <>
+      <BotAvatar
+        avatarSet={bot?.avatarSet}
+        koalaAppearance={bot?.koalaAppearance}
+        color={bot?.color ?? FALLBACK_BOT_COLOR}
+        identity={chat.botId}
+        size={koalaSize}
+      />
+      <span data-koala-chat-item-lines="">
+        <span data-koala-chat-item-first="">
+          <span data-koala-chat-item-title="" dir="auto">
+            {title}
+          </span>
+          <span data-koala-chat-item-time="">{formatRosterTime(chat.updatedAt)}</span>
+        </span>
+        <span data-koala-chat-item-second="">
+          <span data-koala-chat-who="" dir="auto">
+            {who}
+          </span>
+          {marks}
+        </span>
+      </span>
+    </>
+  );
+  const line = placed ? (
+    placedLine
+  ) : (
     <>
       <span data-koala-chat-item-title="" dir="auto">
         {title}
@@ -324,6 +383,7 @@ export function KoalaChatItem({ chat, who }: { chat: KoalaChatSummary; who?: str
         <button
           type="button"
           data-koala-chat-item={chat.threadId}
+          data-koala-chat-item-placed={placed ? "" : undefined}
           data-unread={chat.unread ? "" : undefined}
           aria-current={state.threadId === chat.threadId ? "page" : undefined}
           onClick={() => state.select(chat)}

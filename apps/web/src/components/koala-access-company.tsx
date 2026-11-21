@@ -77,9 +77,9 @@ export function KoalaAccessCompanyView({
   const { t } = useLingui();
   const manager = company.me.canManageTeams;
   const canSeeTeams = manager || company.me.ledTeamIds.length > 0;
-  const [chosen, setChosen] = useState<"people" | "teams" | "privacy" | "profile">(
-    manager ? "people" : "profile",
-  );
+  // Koala fork, rifinitura (21/11/2026): the space's settings open on its company, with the
+  // koala's color in sight, as in the drafts «koala dell'azienda» 4 and 5.
+  const [chosen, setChosen] = useState<"people" | "teams" | "privacy" | "profile">("profile");
   const [editing, setEditing] = useState<{
     person: KoalaAccessPerson;
     suggestAdmin?: boolean;
@@ -89,11 +89,13 @@ export function KoalaAccessCompanyView({
   if (!company.me.shared) return profile;
   const tabs: Array<{ id: typeof tab; label: ReactNode }> = [
     ...(manager
-      ? [{ id: "people" as const, label: <Trans>People</Trans> }]
+      ? [
+          { id: "profile" as const, label: <Trans>Company</Trans> },
+          { id: "people" as const, label: <Trans>People</Trans> },
+        ]
       : [{ id: "profile" as const, label: <Trans>Profile</Trans> }]),
     ...(canSeeTeams ? [{ id: "teams" as const, label: <Trans>Teams</Trans> }] : []),
     { id: "privacy", label: <Trans>Privacy</Trans> },
-    ...(manager ? [{ id: "profile" as const, label: <Trans>Company</Trans> }] : []),
   ];
   return (
     <div data-testid="koala-access-company" className="space-y-6">

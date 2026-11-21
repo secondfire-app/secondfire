@@ -23,9 +23,11 @@
 
 /* --- The role, a grey label beside the name ----------------------------------------------- */
 [data-koala-role] {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
+  /* On a narrow phone the label gives way with «…» instead of being cut. */
+  flex: 0 1 auto;
+  min-width: 0;
+  display: inline-block;
+  vertical-align: middle;
   max-width: 11em;
   height: 20px;
   padding: 0 7px;
@@ -34,7 +36,7 @@
   background: var(--koala-tag-ground);
   color: var(--koala-tag-text);
   font-size: 12px;
-  line-height: 16px;
+  line-height: 20px;
   font-weight: 600;
   letter-spacing: 0;
   white-space: nowrap;
@@ -42,6 +44,7 @@
 }
 [data-koala-role="card"] {
   height: 26px;
+  line-height: 26px;
   padding: 0 10px;
   border-radius: 8px;
   background: var(--koala-card);
@@ -71,6 +74,7 @@
 @media (min-width: 768px) {
   [data-koala-row-name-line] [data-koala-role] {
     height: 18px;
+    line-height: 18px;
     padding: 0 6px;
     border-radius: 5px;
     font-size: 11px;
@@ -265,7 +269,7 @@
 }
 @media (min-width: 768px) {
   [data-koala-chat-list] {
-    margin: 0 8px 6px 64px;
+    margin: 0 8px 6px 60px;
   }
   [data-koala-chat-item],
   [data-koala-chat-more],
@@ -327,7 +331,7 @@
   display: none;
 }
 @media (max-width: 767px) {
-  [data-koala-menu="page"] [data-koala-has-chats] [data-koala-row="agent"] {
+  [data-koala-menu="page"][data-koala-menu] [data-koala-has-chats] [data-koala-row="agent"] {
     padding-inline-end: 132px;
   }
   /* The name line keeps its room for the time: only the second line gives way to the key. */
@@ -348,8 +352,9 @@
     width: 7px;
     height: 7px;
   }
-  [data-koala-has-chats] [data-koala-row="agent"] {
-    padding-inline-end: 112px;
+  /* As specific as the column's own rule (koala-apple.css), so the line stops before the key. */
+  [data-koala-menu] [data-koala-has-chats] [data-koala-row="agent"] {
+    padding-inline-end: 118px;
   }
   /* The «…» key of a row with chats covers only the time on the first line. */
   [data-koala-has-chats] > [data-koala-row-key] {
@@ -385,5 +390,112 @@
   [data-koala-mention-kind="everyone"] [data-koala-mention-subtitle] {
     font-size: 12px;
     line-height: 16px;
+  }
+}
+
+/* --- Rifinitura della barra (21/11/2026) -------------------------------------------------- */
+/* The title of a chat over its menu (press and hold): title, then the time, apart. */
+[data-koala-chat-item-preview] {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+}
+[data-koala-chat-item-preview] [data-koala-chat-item-title] {
+  flex: 1;
+}
+
+/* A pinned chat, or one moved into a section, is drawn like an agent's row: koala, the chat's
+   title with the time, then with whom. */
+[data-koala-pinned-chats] [data-koala-chat-list],
+[data-koala-section-chats][data-koala-chat-list] {
+  margin: 0;
+}
+[data-koala-pinned-chats] [data-koala-chat-list] > li + li::before,
+[data-koala-section-chats][data-koala-chat-list] > li + li::before {
+  display: none;
+}
+[data-koala-chat-item][data-koala-chat-item-placed] {
+  min-height: 76px;
+  gap: 14px;
+  padding-inline: 8px 10px;
+  border-radius: 16px;
+}
+[data-koala-chat-item-lines] {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+}
+[data-koala-chat-item-first],
+[data-koala-chat-item-second] {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+[data-koala-chat-item-placed] [data-koala-chat-item-title] {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+[data-koala-chat-item-placed] [data-koala-chat-who] {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 15px;
+  line-height: 20px;
+}
+@media (min-width: 768px) {
+  [data-koala-chat-item][data-koala-chat-item-placed] {
+    min-height: 66px;
+    gap: 12px;
+  }
+  [data-koala-chat-item-placed] [data-koala-chat-item-title] {
+    font-size: 15px;
+    line-height: 20px;
+  }
+  [data-koala-chat-item-placed] [data-koala-chat-who] {
+    font-size: 13px;
+    line-height: 17px;
+  }
+}
+
+/* «Archivio» at the bottom of the sidebar: one row for archived and deleted chats and projects. */
+[data-koala-archive-row] {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  border-radius: 12px;
+  color: var(--koala-tag-text);
+  font-size: 15px;
+  text-align: start;
+}
+[data-koala-archive-row] svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.7;
+}
+[data-koala-archive-row] [data-koala-archive-row-arrow] {
+  margin-inline-start: auto;
+  width: 16px;
+  height: 16px;
+}
+@media (hover: hover) {
+  [data-koala-archive-row]:hover {
+    background: var(--koala-row-pressed);
+  }
+}
+@media (min-width: 768px) {
+  [data-koala-archive-row] {
+    min-height: 36px;
+    font-size: 13px;
   }
 }

@@ -227,6 +227,8 @@ describe("the people list on a phone (point 10)", () => {
         profile={null}
       />,
     );
+    // The settings open on «Azienda» (rifinitura, 21/11/2026); the people are one tab away.
+    await click("People");
     const row = [...document.querySelectorAll('[data-testid="koala-access-person"]')].find((item) =>
       item.textContent?.includes("Elena Fontana"),
     )!;
