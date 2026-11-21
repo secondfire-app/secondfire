@@ -87,6 +87,7 @@ export const koalaJohnnyContract = {
   /**
    * The direction's answer, written in the case's chat by the caller; closes the case. It wakes
    * the chat's agent when a turn can start (woke), otherwise it only stays in the chat.
+   * In a group (21/11/2026) it stays quiet, waking nobody, unless an agent opened the case.
    */
   answer: oc
     .input(z.object({ id: Id, text: z.string().trim().min(1).max(4_000) }))

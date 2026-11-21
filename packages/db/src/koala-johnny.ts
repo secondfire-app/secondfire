@@ -391,6 +391,8 @@ export type KoalaJohnnyOpenCase = {
   chatThreadId: string;
   chatBotId: string | null;
   chatGroupId: string | null;
+  /** The agent that opened the case with call_johnny; null when a person did. */
+  callerBotId: string | null;
 };
 
 /** The chat of an open case of this company, for the direction's answer. */
@@ -405,13 +407,19 @@ export async function koalaJohnnyOpenCase(
       chatThreadId: string | null;
       chatBotId: string | null;
       chatGroupId: string | null;
+      callerBotId: string | null;
     }>
-  >`SELECT status, "chatThreadId", "chatBotId", "chatGroupId" FROM koala_support_requests
-    WHERE id = ${id} AND "spaceId" = ${scope.spaceId}`;
+  >`SELECT status, "chatThreadId", "chatBotId", "chatGroupId", "callerBotId"
+    FROM koala_support_requests WHERE id = ${id} AND "spaceId" = ${scope.spaceId}`;
   if (!row) throw new IsolationError();
   if (row.status !== "open") throw new ClientError("CONFLICT", "The case is already closed");
   if (!row.chatThreadId) throw new ClientError("CONFLICT", "The case's chat no longer exists");
-  return { chatThreadId: row.chatThreadId, chatBotId: row.chatBotId, chatGroupId: row.chatGroupId };
+  return {
+    chatThreadId: row.chatThreadId,
+    chatBotId: row.chatBotId,
+    chatGroupId: row.chatGroupId,
+    callerBotId: row.callerBotId,
+  };
 }
 
 /** Close an open case with the answer already written in its chat, by who wrote it. */

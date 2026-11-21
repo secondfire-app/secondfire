@@ -97,6 +97,19 @@ export async function koalaJohnnyOwnersCanRun(
   return true;
 }
 
+/**
+ * Koala fork, Johnny (21/11/2026), decision of the direction: a message in a group wakes every
+ * agent of the group, so an answer to a case there cost one turn per agent on the owner's
+ * subscriptions. In a group the answer stays quiet like the notices; the agents read it in the
+ * history on their next turn. Only a case an agent opened wakes the chat: that agent waits for it.
+ */
+export function koalaJohnnyAnswerIsQuiet(chat: {
+  chatGroupId: string | null;
+  callerBotId: string | null;
+}): boolean {
+  return Boolean(chat.chatGroupId) && !chat.callerBotId;
+}
+
 async function canStartTurn(deps: RouterDeps, actor: Actor, target: ThreadTarget, text: string) {
   const setup = await modelSetup(deps, actor);
   if (!setup.needsModel) return true;

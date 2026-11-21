@@ -420,6 +420,10 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala Johnny on PostgreSQL
     const before = await runAsSystem("test: runs before", () =>
       db.prisma.run.count({ where: { threadId: one.threadId } }),
     );
+    // A person's case names no calling agent: in a group its answer stays quiet.
+    expect(
+      await as(one, "admin", (scope) => koalaJohnnyOpenCase(db.prisma, scope, passed.id)),
+    ).toMatchObject({ chatBotId: one.botId, chatGroupId: null, callerBotId: null });
     await expect(answerQuietly(one, "member", passed.id, "Risposta inventata.")).rejects.toThrow();
     const answered = await answerQuietly(one, "admin", passed.id, "Risposta inventata.");
     const message = await runAsSystem("test: answer", () =>
@@ -493,6 +497,10 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala Johnny on PostgreSQL
       requestedByUserId: three.people.member,
       chatThreadId: three.threadId,
     });
+    // The answer knows an agent opened the case: it wakes the chat even in a group.
+    expect(
+      await as(three, "admin", (scope) => koalaJohnnyOpenCase(db.prisma, scope, called.id)),
+    ).toMatchObject({ callerBotId: three.botId });
     // The person who started the turn still reads no case.
     expect(await as(three, "member", () => koalaJohnnyCases(db.prisma, {}))).toEqual([]);
     // Again from the same chat, from another message, within 10 minutes: refused.

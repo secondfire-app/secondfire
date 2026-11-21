@@ -15,6 +15,7 @@ import {
   requireKoalaCompanyManager,
 } from "@rakazo/db";
 import {
+  koalaJohnnyAnswerIsQuiet,
   koalaJohnnyAnswerThroughItsCase,
   koalaJohnnyCaseTarget,
   koalaJohnnyChatTarget,
@@ -145,6 +146,8 @@ export function koalaJohnnyRoutes(ctx: RouterContext) {
           target,
           input.text,
           `koala-johnny-answer:${input.id}`,
+          // 21/11/2026: in a group the answer wakes nobody, unless an agent opened the case.
+          { quiet: koalaJohnnyAnswerIsQuiet(chat) },
         );
         await koalaJohnnyCloseCase(deps.prisma, actor, {
           id: input.id,

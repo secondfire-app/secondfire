@@ -24,7 +24,7 @@ vi.mock("@rakazo/db", async (original) => ({
   koalaRequireWritableThread: mocks.requireWritable,
 }));
 
-const { koalaJohnnyWrite } = await import("./koala-johnny-write.js");
+const { koalaJohnnyAnswerIsQuiet, koalaJohnnyWrite } = await import("./koala-johnny-write.js");
 
 /**
  * Koala fork, Johnny (20/11/2026), third step: what Johnny writes wakes the chat's agent like a
@@ -141,5 +141,25 @@ describe("koalaJohnnyWrite", () => {
     });
     expect(mocks.sendThreadMessage).not.toHaveBeenCalled();
     expect(mocks.postQuiet).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * Koala fork, Johnny (21/11/2026), decision of the direction: an answer to a case in a group would
+ * wake every agent of the group, one turn each on the owner's subscriptions. In a group it stays
+ * quiet like the notices, unless an agent opened the case and waits for it. Invented.
+ */
+describe("koalaJohnnyAnswerIsQuiet", () => {
+  it("keeps the answer to a person's case in a group quiet", () => {
+    expect(koalaJohnnyAnswerIsQuiet({ chatGroupId: "group-1", callerBotId: null })).toBe(true);
+  });
+
+  it("wakes the group when an agent opened the case", () => {
+    expect(koalaJohnnyAnswerIsQuiet({ chatGroupId: "group-1", callerBotId: "bot-1" })).toBe(false);
+  });
+
+  it("wakes the agent of its own chat as before", () => {
+    expect(koalaJohnnyAnswerIsQuiet({ chatGroupId: null, callerBotId: null })).toBe(false);
+    expect(koalaJohnnyAnswerIsQuiet({ chatGroupId: null, callerBotId: "bot-1" })).toBe(false);
   });
 });
