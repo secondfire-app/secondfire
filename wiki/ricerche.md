@@ -8,6 +8,28 @@ tags:
 
 Scritte ogni mattina dall'automazione `koala-ricerche` seguendo la procedura «Ricerche quotidiane di un progetto» della skill Director (`references/ricerche-progetto.md`). Le ricerche propongono soltanto: niente qui è deciso.
 
+## 21/11/2026
+
+1. **Vercel Private Inference non ospita modelli: instrada verso un servizio tuo**
+   - **Che cosa:** dal 16/11 l'AI Gateway di Vercel accetta «private provider»: un indirizzo HTTPS pubblico con la sua chiave, che espone modelli tuoi (ospitati da te o da un fornitore). Vercel non fa pagare i token di questi modelli; senza un modello di riserva del suo catalogo prende 0,20 $ ogni 1.000 richieste. La conservazione zero è un interruttore che dichiari tu, «solo se il tuo servizio non conserva i dati». La pagina non dice in quale regione passano le richieste.
+   - **Perché conta:** risponde alla richiesta di Koala Manager del 20/11 su dove gira, conservazione e prezzo. Dove gira: dove gira il tuo servizio. Conservazione: quella del tuo servizio. Prezzo: il tuo fornitore più la quota per richiesta. Non è inferenza protetta: è un instradatore, lo stesso mestiere di Koala Gateway.
+   - **Proposta:** togliere Vercel Private Inference dai candidati per l'inferenza protetta in Europa; l'ambiente protetto va cercato nei fornitori (Privatemode, Phala, Tinfoil, OVHcloud, Scaleway).
+   - **Fonti:** [changelog Vercel, AI Gateway now supports Private Inference](https://vercel.com/changelog/ai-gateway-now-supports-private-inference), 16/11/2026; [documentazione Private Inference](https://vercel.com/docs/ai-gateway/security-and-compliance/private-inference), aggiornata il 16/09/2026, letta il 21/11/2026.
+
+2. **Garante: multato anche il fornitore informatico per referti aperti cambiando un numero nell'indirizzo**
+   - **Che cosa:** il Garante ha multato un centro di radiologia (16.000 €) e il fornitore della piattaforma dei referti, nominato responsabile del trattamento (12.000 €). Cambiando le ultime cifre dell'indirizzo si vedevano i referti di altri pazienti senza accesso; la cancellazione automatica non funzionava e restavano referti dal 2020; il fornitore non aveva installato subito un aggiornamento di sicurezza già disponibile. Violati gli articoli 5, 25 e 32 del GDPR.
+   - **Perché conta:** per gli studi Koala sarà il fornitore informatico, nella stessa posizione. Le tre cause sono quelle da cui il prodotto deve difendersi: documenti raggiungibili per identificativo, cancellazione che si ferma in silenzio, aggiornamenti di sicurezza rimandati.
+   - **Proposta:** una prova automatica che chiede un documento e un allegato di un altro spazio cambiando solo l'identificativo e si aspetta un rifiuto, da sola o accanto ai livelli di riservatezza; e scrivere fra le regole del server di prova che gli aggiornamenti di sicurezza si installano entro un termine fisso.
+   - **Fonte:** [EDPB, Italian DPA fines radiology centre and IT provider](https://www.edpb.europa.eu/news/italian-dpa-fines-radiology-centre-and-it-provider-a-combined-eur-28-000-for-exposing-patient_en), 18/11/2026.
+
+3. **ChatGPT Space per tutti gli utenti Plus: pagine e presentazioni condivise che si aggiornano da sole**
+   - **Che cosa:** dal 20/11 Space arriva in tutto il mondo agli utenti Plus maggiorenni. Si creano pagine e presentazioni con ChatGPT, si invitano altre persone a lavorarci e le pagine si aggiornano dalle app collegate (per esempio un piano di progetto che segue le decisioni prese su Slack); si chiede una modifica citando ChatGPT in un commento. Per aprire una pagina condivisa serve un account Plus, Pro, Business o Enterprise; niente link pubblici. Il 19/11 la nuova app per telefono, con i «dots», è partita per i Pro, ma non nello Spazio economico europeo.
+   - **Perché conta:** è la stessa idea di uno spazio di lavoro con documenti vivi e agenti, venduta a chi ha già ChatGPT. Per uno studio piccolo è l'alternativa più facile a Koala, ma senza livelli di riservatezza e senza un fornitore europeo.
+   - **Proposta:** solo da sapere.
+   - **Fonte:** [ChatGPT release notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes), 19/11 e 20/11/2026.
+
+**Altro visto:** better-auth 1.7.27 (20/11, verificata): le correzioni toccano plugin che il fork non usa (accesso anonimo, provider OAuth, JWT), quindi nessuna urgenza dopo la 1.7.26 installata; API di xAI: `grok-build-0.1` ritirato il 19/11 (verificata, Koala Gateway non lo usa); Phala dstack 0.6.6 (20/11, verificata): chiavi di prima di una rotazione e controllo delle versioni minime dei processori AMD; OpenMed GLiNER2.5 e mmBERT per i dati personali in 7 lingue con l'italiano (Apache-2.0, schede aggiornate il 18/11, verificate), ma nel loro esempio italiano il codice fiscale non viene coperto; Garante, 805 milioni a Meta per le gallerie fotografiche (14/11, verificata, non riguarda l'addestramento); Anthropic in borsa a 83 $ per azione (18–19/11, notizie di agenzia e post di Anthropic, nessun comunicato letto); OpenAI apre le schede delle aziende e gli agenti in ChatGPT anche fuori dagli Stati Uniti (20/11, da un post, non confermato); OpenRouter: Gemini 4 Neon e sconti a tempo su alcuni modelli (18–20/11, da un post, non confermato). Nessuna novità nella settimana per deontologia di avvocati e commercialisti, linee guida EDPB sulla pseudonimizzazione, condizioni degli abbonamenti Claude, ChatGPT e Grok, impronte locali per il Mac, prezzi di DeepInfra, Together, Groq e Fireworks, Rakazo (ultima v0.13.0, già nel fork), Electron (45.4.1 già installata) ed Expo.
+
 ## 20/11/2026
 
 1. **Claude: l'abbonamento non paga l'uso dentro le app di terzi; OpenAI apre «Sign in with ChatGPT»**
