@@ -87,6 +87,7 @@ import { enqueueSteeringContinuation, renewRunLease } from "../lifecycle/run-lif
 import { notifyRun } from "../lifecycle/run-notifications.js";
 import { autoReviewCheckerProvider, includedAutoReviewChecker } from "../turn/run-auto-review.js";
 import { refusal } from "../turn/tool-refusal.js";
+import { koalaWebReadingSiteGate } from "./koala-web-reading-gate.js";
 import type { ToolRequest } from "./run-tool-request.js";
 import { BUILTIN_AGENT_TOOL_NAMES, READ_ONLY_AGENT_TOOLS } from "./run-tool-selection.js";
 import { callMediaTool } from "./run-tools-files.js";
@@ -213,15 +214,22 @@ export async function gateToolCall(
     connectorKind,
     connectorProviders,
   );
+  // Koala fork: with «Consenti sempre la lettura dei siti web» on, a plain read of a new site
+  // passes unless outside content entered the turn and the address carries data.
   const siteGate =
     fetchUrl && fetchSite
-      ? outboundSiteGate({
+      ? await koalaWebReadingSiteGate(ctx, {
+          name,
+          url: fetchUrl,
           site: fetchSite,
-          trusted:
-            ctx.trust.searchResultUrls.has(fetchUrl) ||
-            (name === "web_fetch" && RAKAZO_DOCS_URLS.includes(fetchUrl)) ||
-            (await ctx.trust.loadTrustedSites()).has(fetchSite),
-          rules: await ctx.trust.loadApprovalRules(),
+          siteGate: outboundSiteGate({
+            site: fetchSite,
+            trusted:
+              ctx.trust.searchResultUrls.has(fetchUrl) ||
+              (name === "web_fetch" && RAKAZO_DOCS_URLS.includes(fetchUrl)) ||
+              (await ctx.trust.loadTrustedSites()).has(fetchSite),
+            rules: await ctx.trust.loadApprovalRules(),
+          }),
         })
       : "allow";
   // A tool watch repeats its read unattended, so it passes the read check that call would now.

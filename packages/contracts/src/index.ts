@@ -80,6 +80,7 @@ export * from "./koala-practice-memory.js";
 export * from "./koala-practices.js";
 export * from "./koala-use-archive.js";
 export * from "./koala-use-ui.js";
+export * from "./koala-web-reading.js";
 export * from "./labs.js";
 export * from "./meetings/calendar.js";
 export * from "./meetings/meetings.js";

@@ -11,6 +11,7 @@ import {
 import { sitesInText, urlSite } from "@rakazo/core/egress";
 import {
   findAutoReviewPreference,
+  getKoalaWebReading,
   listApprovalRules,
   readMessageBlocks,
   storedBatchActions,
@@ -92,6 +93,8 @@ export function createRunTrustLoaders(
     /** The owner's own chat-app message that started a messaging run; absent for anyone else. */
     ownerChatMessageBlocks?: MessageBlock[];
     connectedPlugins: readonly { provider: string }[];
+    /** Koala fork: the chat's messages this turn sees, for «Consenti sempre la lettura dei siti». */
+    koalaChatMessages?: readonly { blocks: readonly MessageBlock[] }[];
   },
 ) {
   const {
@@ -104,6 +107,7 @@ export function createRunTrustLoaders(
     sourceMessage,
     ownerChatMessageBlocks,
     connectedPlugins,
+    koalaChatMessages,
   } = input;
   let approvalRulesPromise: Promise<ActionApprovalRule[]> | undefined;
   const loadApprovalRules = () => {
@@ -335,6 +339,25 @@ export function createRunTrustLoaders(
     );
     return eventRoutine;
   };
+  // Koala fork, «Consenti sempre la lettura dei siti web»: the space switch, read as the run's
+  // person (a guest or a consultant reads it as off), and the chat's own text, which an address
+  // must not carry out after outside content entered the turn (koala-web-reading-gate.ts).
+  let koalaReadAllSitesPromise: Promise<boolean> | undefined;
+  const loadKoalaReadAllSites = () =>
+    (koalaReadAllSitesPromise ??= getKoalaWebReading(deps.prisma, {
+      userId: run.userId,
+      spaceId: run.spaceId,
+    }).then((setting) => setting.readAllSites));
+  let koalaChatTextPromise: Promise<string> | undefined;
+  const loadKoalaChatText = () =>
+    (koalaChatTextPromise ??= loadOwnerWords().then((ownerWords) =>
+      [
+        ownerWords,
+        ...(koalaChatMessages ?? []).flatMap((message) =>
+          message.blocks.flatMap((block) => (block.kind === "text" ? [block.text] : [])),
+        ),
+      ].join("\n"),
+    ));
   return {
     loadApprovalRules,
     loadApprovalModel,
@@ -346,5 +369,7 @@ export function createRunTrustLoaders(
     loadTrustedConnectors,
     receivedOutsideMessage,
     needsEventApproval,
+    loadKoalaReadAllSites,
+    loadKoalaChatText,
   };
 }
