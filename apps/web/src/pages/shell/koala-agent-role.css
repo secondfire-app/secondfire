@@ -327,7 +327,9 @@
   border-radius: 5px;
   background: var(--koala-count-dot);
 }
-[data-koala-has-chats] [data-koala-row-side] [data-roster-unread-dot] {
+/* The dot at the left of the key stands for the row's unread mark: the row's own dot (in its side
+   column, or on the second line on a phone, under the key) is not drawn twice. */
+[data-koala-has-chats] [data-koala-row="agent"] [data-roster-unread-dot] {
   display: none;
 }
 @media (max-width: 767px) {
@@ -420,6 +422,28 @@
   gap: 14px;
   padding-inline: 8px 10px;
   border-radius: 16px;
+}
+/* In the computer's column the agents' rows lie on the column's own grey; a placed chat does too
+   (opaque, so a finger's slide still hides the actions under it), and the open one is a card,
+   as the open agent's row. */
+[data-koala-menu="column"] [data-koala-chat-item][data-koala-chat-item-placed] {
+  background: var(--koala-groups, var(--background));
+}
+[data-koala-menu="column"]
+  [data-koala-chat-item][data-koala-chat-item-placed][aria-current="page"] {
+  padding-inline: 8px 10px;
+  background: var(--koala-card, var(--background));
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.06);
+}
+[data-koala-pinned-chats]
+  [data-koala-chat-list]
+  > li:has([data-koala-chat-item][aria-current="page"])
+  > [data-koala-row-actions],
+[data-koala-section-chats][data-koala-chat-list]
+  > li:has([data-koala-chat-item][aria-current="page"])
+  > [data-koala-row-actions] {
+  margin: 0;
+  background: transparent;
 }
 [data-koala-chat-item-lines] {
   display: flex;

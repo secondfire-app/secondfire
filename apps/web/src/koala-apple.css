@@ -3717,8 +3717,10 @@ section[data-koala-away-page] [data-koala-away-group] > h2 > span {
     top: 14px;
     inset-inline-start: 66px;
     /* Koala fork, rifinitura della barra: it ends 8 before the key that folds the column (36,
-       at 66 from the end), which shows when the column is pointed at; it never covers it. */
+       at 66 from the end), so the key never covers it; with a mouse, while the key is hidden,
+       the pill takes the key's room too (below). */
     max-width: calc(100% - 176px);
+    transition: max-width var(--koala-t-small) var(--koala-ease);
   }
   /* The traffic lights are always at the window's left: the room for them is a physical left,
      and only where the column is at the left (not in a right-to-left language). The account
@@ -3805,6 +3807,24 @@ section[data-koala-away-page] [data-koala-away-group] > h2 > span {
     [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]):hover
       [data-koala-menu-key="collapse"] {
       opacity: 1;
+    }
+    /* Koala fork, rifinitura della barra: at rest, with the key hidden, the pill has its whole
+       room up to 8 before «+»; while the key shows, the pill ends 8 before it and never sits
+       under it. */
+    [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]):not(
+        :hover,
+        :has([data-koala-menu-key="collapse"]:focus-visible)
+      )
+      [data-koala-company] {
+      max-width: calc(100% - 132px);
+    }
+    html[data-koala-mac]:not([data-koala-full-screen], [dir="rtl"])
+      [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]):not(
+        :hover,
+        :has([data-koala-menu-key="collapse"]:focus-visible)
+      )
+      [data-koala-company] {
+      max-width: calc(100% - 201px);
     }
   }
   [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
