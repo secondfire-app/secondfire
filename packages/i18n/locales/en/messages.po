@@ -17328,3 +17328,144 @@ msgstr "Every read of a web page"
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx:
 msgid "Every action of {app}"
 msgstr "Every action of {app}"
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Read news"
+msgstr "Read news"
+
+#: apps/web/src/pages/news/KoalaNews.tsx
+msgid "News"
+msgstr "News"
+
+#: apps/web/src/pages/news/KoalaNews.tsx
+msgid "What changes in Koala, for people and for agents, and how to use it. The agents read the same entries."
+msgstr "What changes in Koala, for people and for agents, and how to use it. The agents read the same entries."
+
+#: apps/web/src/pages/news/KoalaNews.tsx
+msgid "Open the Guide"
+msgstr "Open the Guide"
+
+#: apps/web/src/pages/news/KoalaNews.tsx
+msgid "Mark all as read"
+msgstr "Mark all as read"
+
+#: apps/web/src/pages/news/KoalaNews.tsx
+msgid "No news yet. Every update of Koala will be told here."
+msgstr "No news yet. Every update of Koala will be told here."
+
+#: apps/web/src/pages/news/KoalaNews.tsx
+msgid "Not read"
+msgstr "Not read"
+
+#: apps/web/src/pages/news/KoalaNews.tsx
+msgid "Only the operator of this installation writes the news."
+msgstr "Only the operator of this installation writes the news."
+
+#: apps/web/src/pages/news/KoalaNews.tsx
+msgid "Back to the news"
+msgstr "Back to the news"
+
+#: apps/web/src/pages/news/KoalaNews.tsx
+msgid "This entry is not on the board any more."
+msgstr "This entry is not on the board any more."
+
+#: apps/web/src/pages/news/KoalaNews.tsx
+msgid "How to use it"
+msgstr "How to use it"
+
+#: apps/web/src/pages/news/koala-news-entry-points.tsx
+msgid "{news}, {unread} not read"
+msgstr "{news}, {unread} not read"
+
+#: apps/web/src/pages/news/koala-news-entry-points.tsx
+msgid "Guide"
+msgstr "Guide"
+
+#: apps/web/src/pages/news/koala-news-entry-points.tsx
+msgid "Koala news"
+msgstr "Koala news"
+
+#: apps/web/src/pages/news/koala-news-entry-points.tsx
+msgid "{label}, {unread} not read"
+msgstr "{label}, {unread} not read"
+
+#: apps/web/src/pages/news/koala-news-entry-points.tsx
+msgid "{unread} not read"
+msgstr "{unread} not read"
+
+#: apps/web/src/pages/news/koala-news-entry-points.tsx
+msgid "What changed in Koala"
+msgstr "What changed in Koala"
+
+#: apps/web/src/pages/news/koala-news-entry-points.tsx
+msgid "Today's news"
+msgstr "Today's news"
+
+#: apps/web/src/pages/news/koala-news-entry-points.tsx
+msgid "And {more} more on the board"
+msgstr "And {more} more on the board"
+
+#: apps/web/src/pages/news/koala-news-entry-points.tsx
+msgid "Open the board"
+msgstr "Open the board"
+
+#: apps/web/src/pages/guide/KoalaGuidePage.tsx
+msgid "How Koala works, for the people who use it and for the agents, who read the same guide."
+msgstr "How Koala works, for the people who use it and for the agents, who read the same guide."
+
+#: apps/web/src/pages/guide/KoalaGuidePage.tsx
+msgid "This chapter is not in the guide. Here are all the chapters."
+msgstr "This chapter is not in the guide. Here are all the chapters."
+
+#: apps/web/src/pages/guide/KoalaGuidePage.tsx
+msgid "Search the guide"
+msgstr "Search the guide"
+
+#: apps/web/src/pages/guide/KoalaGuidePage.tsx
+msgid "Clear the search"
+msgstr "Clear the search"
+
+#: apps/web/src/pages/guide/KoalaGuidePage.tsx
+msgid "Search results"
+msgstr "Search results"
+
+#: apps/web/src/pages/guide/KoalaGuidePage.tsx
+msgid "Nothing found. Try another word, such as «chat» or «team»."
+msgstr "Nothing found. Try another word, such as «chat» or «team»."
+
+#: apps/web/src/pages/guide/KoalaGuidePage.tsx
+msgid "For people"
+msgstr "For people"
+
+#: apps/web/src/pages/guide/KoalaGuidePage.tsx
+msgid "For agents"
+msgstr "For agents"
+
+#: apps/web/src/pages/guide/KoalaGuidePage.tsx
+msgid "What the agents read about how to work: useful to know what to expect from them."
+msgstr "What the agents read about how to work: useful to know what to expect from them."
+
+#: apps/web/src/pages/guide/KoalaGuidePage.tsx
+msgid "Link copied."
+msgstr "Link copied."
+
+#: apps/web/src/pages/guide/KoalaGuidePage.tsx
+msgid "Back to the guide"
+msgstr "Back to the guide"
+
+#: apps/web/src/pages/guide/KoalaGuidePage.tsx
+msgid "Guide · for agents"
+msgstr "Guide · for agents"
+
+#: apps/web/src/pages/guide/KoalaGuidePage.tsx
+msgid "Parts of the chapter"
+msgstr "Parts of the chapter"
+
+#: apps/web/src/pages/guide/KoalaGuidePage.tsx
+msgid "Related chapters"
+msgstr "Related chapters"
+
+#: apps/web/src/pages/guide/KoalaGuidePage.tsx
+msgid "Other chapters"
+msgstr "Other chapters"
