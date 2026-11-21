@@ -1,6 +1,6 @@
 # Nessuno apre contenuti di un altro spazio cambiando l'identificativo (21/11/2026)
 
-Incarico `task_3ce6cb8c5e61`. Ramo `matteoeusebi/koala-altro-spazio-20261121`, base `ddf244d8e`.
+Incarichi `task_3ce6cb8c5e61` e, per la seconda parte, `task_b0aa131b052c`. Ramo `matteoeusebi/koala-altro-spazio-20261121`, base `ddf244d8e`.
 Solo dati inventati: Anna Inventata (titolare dello spazio A) e Bruno Inventato (titolare dello
 spazio B e membro semplice di A).
 
@@ -23,8 +23,9 @@ spazio B e membro semplice di A).
 - Restano solo risposte che non dipendono dall'identificativo (elenco più sotto): rifiuti di
   un'intera funzione a chi non ha il ruolo, e procedure dell'originale che per scelta rispondono
   «ok» o una lista vuota anche per identificativi inventati.
-- Trovato a margine, non corretto (fuori incarico): l'accensione manuale del computer
-  (`computer/boot`) fallisce sempre con il ruolo ristretto del database. Dettagli in fondo.
+- Trovato a margine e poi corretto (seconda parte, più sotto): l'accensione manuale del computer
+  (`computer/boot`), l'azzeramento e l'avvio dell'insegnamento fallivano con il ruolo ristretto
+  del database su un computer di squadra.
 
 ## Come è fatta la prova automatica
 
@@ -39,7 +40,8 @@ File nuovi in `packages/testkit/src/`:
 Ogni spazio riceve: due agenti, un gruppo, la chat principale, una chat privata con titolo, un file
 allegato nella chat privata, messaggi, un lavoro e una routine, un documento di memoria, una
 competenza insegnata e una ricetta, una pagina, un controllo, una pratica con cliente, fonte,
-passaggi, fatto ed episodio, una squadra, un caso di Johnny.
+passaggi, fatto ed episodio, una squadra, un caso di Johnny. Dalla seconda parte anche il computer
+dell'agente acceso, con dentro un file che porta il marcatore.
 
 Quattro prove:
 
@@ -235,14 +237,121 @@ Le attese sui rifiuti di ruolo per un membro semplice (`koalaJohnny/write`, `bot
 `mcp/assignments/approve`, `dismiss`) sono state scritte dopo aver visto la prima corsa della
 prova 2: sono funzioni del titolare, rifiutate a Bruno anche con identificativi inventati.
 
+## Seconda parte: accensione manuale del computer (corretta)
+
+**Il difetto.** Un computer di squadra (`scope = team`, condiviso dagli agenti di uno spazio) si
+prenota con una riga in `computer_execution_leases`. Le operazioni a mano hanno un lavoro che
+nessuna chat possiede:
+
+- l'accensione (`computer/boot`) usa `boot:<uuid>`;
+- l'azzeramento (`computer/reset`) usa `reset:<uuid>`;
+- l'avvio dell'insegnamento (`skills/start`) usa `teach:<uuid>`.
+
+La barriera delle chat sulla tabella (`koala_chats_insert`, `koala_chats_update`,
+`koala_chats_parent_visibility`, scritte da `koala_refresh_barriers`) accetta solo lavori di una
+chat che la persona può scrivere. Con il ruolo ristretto, quindi:
+
+- la prenotazione dava errore interno (`42501`) anche al titolare;
+- la prenotazione scaduta di una chat privata di un collega non si poteva riprendere;
+- il rilascio non trovava la riga, e la prenotazione restava valida fino alla scadenza.
+
+Sui computer «dedicati» (uno per agente) non c'è prenotazione: lì l'accensione funzionava già.
+
+**La correzione** (`33b1233b4`):
+
+- `packages/adapters/src/koala-use-computer-lease.ts` (file Koala). Per un'operazione a mano
+  nello spazio di una persona, senza lavoro di chat, si controlla prima, con le regole di quello
+  spazio, che la persona veda l'agente su quel computer. Se non lo vede risponde «non trovato».
+  Se lo vede, si scrive come sistema solo la riga della prenotazione (computer, agente, contatore,
+  scadenza: nessun contenuto), e la si rilascia allo stesso modo.
+- `packages/adapters/src/computers/computer-lifecycle.ts` (file dell'originale): le due funzioni
+  di prenotazione e rilascio passano da lì.
+- Restano davanti i controlli che c'erano già: l'agente cercato nello spazio della persona (404
+  se non lo vede) e il permesso «computer» di Koala per l'accensione e l'azzeramento (403 se il
+  suo accesso non lo comprende).
+- I lavori delle chat (con il lavoratore) non cambiano.
+
+**La prova** (`92c1d58b8`, `packages/testkit/src/koala-computer-boot.postgres.test.ts`). App
+intera su PostgreSQL con il ruolo ristretto, computer finto, Anna titolare di A, Bruno titolare
+di B e membro semplice di A:
+
+1. Anna accende il computer del suo agente: acceso, e prenotazione rilasciata.
+2. Anna lo azzera.
+3. Bruno accende l'agente che Anna condivide con tutti, dopo che una chat privata di Anna ha
+   usato il computer. La risposta non contiene nulla di quella chat.
+4. Anna avvia l'insegnamento a computer spento.
+5. Anna con l'agente di B, e Bruno con l'agente riservato di Anna: `computer/boot`,
+   `computer/reset` e `computer/status` rispondono 404, uguale a un identificativo inventato. Nulla
+   di quei computer cambia. Per Bruno, `skills/start` dà il rifiuto di ruolo (insegnare è del
+   titolare e degli amministratori), uguale per ogni identificativo.
+
+Esiti:
+
+- prima della correzione 4 rosse su 5: errore interno `42501`; la quinta (404) era già verde.
+  Registro in `/Users/matteolavoro/orca/artifacts/koala-manager/altro-spazio/avvio-computer/prima-della-correzione.log`;
+- dopo, 5 verdi in tre corse di fila (`dopo-la-correzione.log`);
+- la prova fra spazi ora accende anche il computer di B e ci mette un file (`78d93eee2`): 4 verdi,
+  21 chiamate al computer di B con 404 e nessun contenuto (`esiti-scansione.json`).
+
+**Dal vivo** (server di prova a `376e67fc2`). Script `prova-avvio-computer.sh` e `.mjs` in
+`/Users/matteolavoro/orca/artifacts/koala-manager/altro-spazio/script/`, con le persone inventate
+della prima parte e tre agenti nuovi con il computer di squadra:
+
+| Controllo                                                   | Esito                                           |
+| ----------------------------------------------------------- | ----------------------------------------------- |
+| Anna accende il computer del suo agente, poi lo spegne      | 200, acceso (962 ms); 200, spento               |
+| Bruno (membro di A) accende l'agente condiviso, Anna spegne | 200, acceso (801 ms); 200, spento               |
+| Anna sull'agente di B, Bruno sull'agente riservato di Anna  | 6 × 404, identici a un identificativo inventato |
+| Prenotazione dell'agente condiviso alla fine                | `boot`, rilasciata                              |
+| Impronta dello spazio B prima e dopo (con le prenotazioni)  | identica (141 righe)                            |
+
+Alla fine gli agenti inventati sono stati tolti e le sessioni chiuse. Negli spazi inventati di Anna
+e Bruno restano i due computer di squadra, spenti e senza agenti. Il difetto toccava solo i
+computer di squadra (senza, il codice non prenota), e sul server i computer erano quasi tutti
+dedicati (8 dedicati e 1 di squadra prima della prova): per questo la prima prova dal vivo, con
+agenti dedicati, non lo mostrava e l'ho ripetuta con il computer di squadra.
+
+**Verifiche complete** su `78d93eee2`. Esiti in
+`/Users/matteolavoro/orca/artifacts/koala-manager/altro-spazio/avvio-computer/` (`prove-verifica/`,
+`prove-db/`):
+
+| Comando                              | Esito                                                                                                                                                          |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `verifica.sh`                        | install 0, check 0, lint 0, sei smoke 0; vitest 1, vitest mescolato 1, aggiornatore 1 (sotto)                                                                  |
+| — vitest e vitest mescolato          | 35.000 prove: 37 rosse, uguali nei due ordini. 36 attese su questo Mac (`backup-scripts.test.ts` 35, `compose-installer-smoke.test.ts` 1), 1 instabile (sotto) |
+| — aggiornatore                       | 248 prove: 1 rossa, quella attesa (`apt-security`)                                                                                                             |
+| `verifica-db.sh`                     | db-migrate 0, migrate-again 0, postgres-tutte 1, postgres-db 0, postgres-app 1 (sotto)                                                                         |
+| — postgres-tutte (24 gruppi di file) | 2.577 prove: 2.573 verdi, 1 saltata, 3 rosse                                                                                                                   |
+| — postgres-db                        | 316 prove (1 saltata), tutte verdi                                                                                                                             |
+| — postgres-app                       | 816 prove: 3 rosse; dentro la prova nuova (5 verdi) e la prova fra spazi (4 verdi)                                                                             |
+
+Le rosse fuori da quelle attese, nessuna nei file toccati:
+
+- `apps/web/src/pages/collaboration/KoalaCollaboration.test.tsx` › «is one tap from the phone's
+  menu, with the number of requests waiting» (`expected 'Approvals' to contain '3'`). Da sola è
+  verde 3 volte su 3, e l'intera cartella `apps/web` è verde (347 file). Quel giorno era rossa allo
+  stesso modo nella serie completa anche in altri lavori: lettura-web, chat-team,
+  chat-commercialista, collaudo-20261121, modelli-catalogo, sicurezza-20261120. Registri in
+  `prove-verifica/collaborazione-da-sola/`.
+- `packages/testkit/src/koala-access.postgres.test.ts` › «independent review: keeps owner
+  oversight explicit, dated and read-only», nei due casi (`owner`, `owner_and_admins`); rossa in
+  postgres-tutte e in postgres-app. La prova lascia 20 ms (`pg_sleep(0.02)`) fra un'ora scritta dal
+  Mac (il messaggio, da Prisma) e una scritta dal database (l'inizio della supervisione). Misurato
+  subito dopo su un contenitore nuovo: l'orologio del database è avanti di 44 ms sul Mac
+  (`prove-db/orologi.txt`). Il messaggio risulta così di 12 ms prima della supervisione. Rossa allo
+  stesso modo il 20/11 in sicurezza-20261120 e memoria-livelli, prima di questa correzione.
+- `packages/db/src/koala-chats.postgres.test.ts` › «records indexed plans for 5,000 messages with
+  200 agents, 50 teams and 10,000 grants»: limite di tempo, rossa solo in postgres-tutte (con altri
+  contenitori accesi), verde nel passo postgres-db sullo stesso commit e contenitore.
+- `packages/testkit/src/product/authorization.test.ts` › «batches routine mentions…»: l'ordine di
+  `routines/listForMentions` non è fissato (legge gli agenti senza `orderBy`); già nota.
+
+Il contenitore di `verifica-db.sh` (`koala-altro-spazio-20261121-db`, porta 55875) e quello della
+misura degli orologi (`koala-altro-spazio-20261121-orologi`, porta 55787) sono stati creati da zero
+e tolti alla fine.
+
 ## Trovato a margine, non corretto
 
-- **`computer/boot` (accensione manuale) rifiutato dalla banca dati.** La prenotazione del computer
-  scrive `computer_execution_leases.runId = boot:<uuid>`, che non è un lavoro di nessuna chat; la
-  politica `koala_chats_insert` (migrazione `29990117210000_koala_chats_review_barrier`) vuole un
-  lavoro in una chat scrivibile, quindi con il ruolo ristretto l'accensione dà errore interno
-  (`42501`). Visto nella prova automatica; dal vivo il computer di B non è stato acceso. Da
-  decidere a parte: eccezione per `boot:` nella politica, oppure prenotazione scritta come sistema.
 - **`apps/api/src/koala-person-calls.test.ts`** («replays a person-only receipt…») è rossa da sola
   già su `ddf244d8e` (il finto `prisma` non ha `$queryRaw`, che `koalaRequireWritableThread`
   usa); nella serie completa passa.
@@ -250,8 +359,11 @@ prova 2: sono funzioni del titolare, rifiutate a Bruno anche con identificativi 
 ## Non provato
 
 - Dal vivo: messaggi e casi di Johnny reali (nessun modello collegato); file nel computer di B
-  (accensione manuale, punto sopra). I casi di Johnny dal vivo sono provati solo con identificativi
-  inventati (Johnny acceso: risposta «Resource not found» dai controlli veri).
+  (dal vivo il computer di B non è stato acceso; nella prova automatica sì, dalla seconda parte).
+  I casi di Johnny dal vivo sono provati solo con identificativi inventati (Johnny acceso: risposta
+  «Resource not found» dai controlli veri).
+- Dal vivo, l'azzeramento e l'insegnamento sul computer di squadra: provati solo nella prova
+  automatica, con il computer finto.
 - Indirizzi della voce con l'agente di B: letto nel codice, non chiamato.
 - Il consulente (account esterno) contro lo spazio di B con `spaceId` nell'ingresso: qui Anna non
   è consulente e riceve il rifiuto di ruolo. Coperto solo in parte dalle prove esistenti
