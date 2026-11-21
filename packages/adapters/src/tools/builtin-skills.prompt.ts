@@ -1,3 +1,4 @@
+import { koalaGuideSkillBody } from "@rakazo/contracts/koala-guide";
 import { buildSkillMd } from "@rakazo/core";
 
 const RAKAZO_DOCS: ReadonlyArray<readonly [topics: string, url: string]> = [];
@@ -27,9 +28,11 @@ const SKILLS: Array<{ name: string; description: string; body: string }> = [
 4. Synthesize a verdict: ship, ship after fixes, or do not ship. List the confirmed findings ordered by severity, each with its location and failure scenario, then any open questions. If nothing survived verification, say so plainly instead of inventing nitpicks.`,
   },
   {
+    // Koala fork, Guida di Koala (21/11/2026): the same guide people read on the «Guida» page,
+    // from docs/guida/*.md (one source, no second copy of the text).
     name: "Koala",
-    description: "How Koala agents, chats, space permissions and shared memory work",
-    body: "Koala is a private workspace where people work with agents in chats and schedule routines. Each space defines who can use each agent. Personal conversations follow their own access rules. Shared memory belongs to the space. Ask for permission before acting on behalf of a person. Describe only features available in the current installation.",
+    description: "Guida di Koala: agenti, chat, team, conferme, Johnny e come lavorare",
+    body: koalaGuideSkillBody(),
   },
 ];
 

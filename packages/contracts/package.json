@@ -35,7 +35,12 @@
       "development": "./src/clients/content-security-policy.ts",
       "default": "./src/clients/content-security-policy.ts"
     },
-    "./brand": "./src/brand.ts"
+    "./brand": "./src/brand.ts",
+    "./koala-guide": {
+      "types": "./src/koala-guide.ts",
+      "development": "./src/koala-guide.ts",
+      "default": "./src/koala-guide.ts"
+    }
   },
   "scripts": {
     "check": "tsc --noEmit -p tsconfig.json",

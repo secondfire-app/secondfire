@@ -1,3 +1,4 @@
+import { KOALA_GUIDE_CHAPTERS } from "@rakazo/contracts/koala-guide";
 import { describe, expect, it } from "vitest";
 import { BUILTIN_AGENT_SKILLS, RAKAZO_DOCS_URLS } from "./builtin-skills.prompt.js";
 
@@ -19,7 +20,7 @@ describe("built-in skills", () => {
       },
       {
         name: "Koala",
-        description: "How Koala agents, chats, space permissions and shared memory work",
+        description: "Guida di Koala: agenti, chat, team, conferme, Johnny e come lavorare",
       },
     ]);
   });
@@ -31,6 +32,15 @@ describe("built-in skills", () => {
     );
     expect(otherSkills).toHaveLength(1);
     expect(otherSkills[0]?.name).toBe("Koala");
-    expect(otherSkills[0]?.content).toContain("Personal conversations");
+    // Koala fork, Guida di Koala (21/11/2026): the skill is the guide of docs/guida, whole.
+    const koala = otherSkills[0]?.content ?? "";
+    expect(koala).toContain("Guida di Koala");
+    for (const chapter of KOALA_GUIDE_CHAPTERS) {
+      expect(koala, chapter.id).toContain(`## ${chapter.title}`);
+      expect(koala, chapter.id).toContain(`/app/guide/${chapter.id}`);
+    }
+    // The chapters for agents come before the ones for people.
+    expect(koala.indexOf("## Regole")).toBeLessThan(koala.indexOf("## Primi passi"));
+    expect(koala.length).toBeLessThan(100_000);
   });
 });
