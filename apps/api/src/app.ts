@@ -188,6 +188,7 @@ import { pluginSubmissionRoutes } from "./integrations/plugin-submissions.js";
 import { createAppKoalaChecks } from "./koala-checks.js";
 import { koalaMemoryKeeperSweep } from "./koala-memory-keeper.js";
 import { koalaPracticeChatModelResolver } from "./koala-practice-chat-model.js";
+import { mountKoalaUserDevicesOff } from "./koala-user-devices-off.js";
 import { mountMeetingCalendarHttp } from "./meetings/calendar/calendar-routes.js";
 import { createMeetingAnswers } from "./meetings/meeting-answers.js";
 import { mountMeetingWebhook } from "./meetings/meeting-routes.js";
@@ -1173,6 +1174,12 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         return found ? { userId: found.user.id, sessionId: found.session.id } : null;
       },
       trustedOrigin: (origin) => isTrustedOrigin(origin, env),
+    });
+  } else {
+    // Koala fork, collaudo 21/11/2026: devices off, the settings' list answers empty, not 404.
+    mountKoalaUserDevicesOff(app, async (request) => {
+      const found = await consultant.deviceSession(request);
+      return found ? { userId: found.user.id } : null;
     });
   }
   if (messagingInstallations) {

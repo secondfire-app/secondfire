@@ -312,8 +312,12 @@ function OrganizationRow({
   onSwitch?: (organization: Organization) => void;
   onCreate?: () => void;
 }) {
+  const { t } = useLingui();
   const active = organizations.find((organization) => organization.id === activeOrganizationId);
   if (!active) return null;
+  // Koala fork, collaudo 21/11/2026: a company still called «Personal» (the original's default)
+  // is shown as «Agents», as the space menus and the settings do; a name a person gave stays.
+  const label = (organization: Organization) => koalaSpaceLabel(organization.name, t`Agents`);
   return (
     <>
       <Popover>
@@ -330,7 +334,7 @@ function OrganizationRow({
           }
         >
           <Building2 className="text-muted-foreground" strokeWidth={1.75} />
-          <span className="min-w-0 truncate">{active.name}</span>
+          <span className="min-w-0 truncate">{label(active)}</span>
           <ChevronRight className="ms-auto text-muted-foreground" strokeWidth={1.75} />
         </PopoverTrigger>
         <PopoverContent
@@ -350,7 +354,7 @@ function OrganizationRow({
                 className="w-full justify-between gap-2.5 font-normal"
                 onClick={() => onSwitch?.(organization)}
               >
-                <span className="min-w-0 truncate">{organization.name}</span>
+                <span className="min-w-0 truncate">{label(organization)}</span>
                 {current ? <Check aria-hidden="true" strokeWidth={1.75} /> : null}
               </Button>
             );

@@ -1301,6 +1301,28 @@ describe("koala-apple.css, Leonardo's comparison of the second look", () => {
     expect(look).toMatch(/\[data-koala-new-agent\] \{[^}]*max-height: calc\(100dvh - 52px\);/);
   });
 
+  // Collaudo 21/11/2026 (point 7): on a phone the description under a section's title was cut on
+  // one line («Quello che i tuoi agenti ricordano tra u…»); it now goes on two, centred on the keys.
+  it("8. lets a section's description in the settings head go on two lines instead of cutting it", () => {
+    const description =
+      /\[data-koala-settings="section"\] \[data-testid="settings-header"\] \[data-slot="dialog-description"\] \{([^}]*)\}/.exec(
+        look,
+      )?.[1] ?? "";
+    expect(description).toContain("-webkit-line-clamp: 2;");
+    expect(description).not.toContain("white-space: nowrap");
+    expect(look).toMatch(
+      /:has\(> \[data-slot="dialog-title"\]\) \{[^}]*top: 36px;[^}]*min-height: 44px;[^}]*transform: translateY\(-50%\);/,
+    );
+  });
+
+  // Collaudo 21/11/2026 (point 5): under the status bar and Safari's bar the list of sheets showed
+  // the white of the page; the chat is grey to the edges. The map is near white, as the page.
+  it("paints Memory's grey under the status bar and Safari's bar on a phone", () => {
+    expect(look).toMatch(
+      /:is\(html, body, #root\):has\(section\[data-koala-memory="list"\]\) \{[^}]*background: var\(--koala-groups\);/,
+    );
+  });
+
   it("keeps every `translate` the build's minifier would drop", () => {
     // Lightning CSS (the build) removes a `translate` that a later `transform` of the same rule
     // follows: on the server the Memory selector lost its -50% and covered «+» (20/11/2026).

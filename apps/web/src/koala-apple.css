@@ -2572,12 +2572,15 @@ button[data-koala-card-row]:focus-visible {
     [data-testid="settings-header"]
     :has(> [data-slot="dialog-title"]) {
     position: absolute;
-    top: 14px;
+    /* Centred on the keys (14 + 44 / 2); a description on two lines grows it both ways
+       (collaudo 21/11/2026: one line cut «Quello che i tuoi agenti ricordano tra u…»). */
+    top: 36px;
     inset-inline: 72px;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    height: 44px;
+    min-height: 44px;
+    transform: translateY(-50%);
     text-align: center;
   }
   [data-koala-settings="section"] [data-testid="settings-header"] [data-slot="dialog-title"] {
@@ -2589,13 +2592,14 @@ button[data-koala-card-row]:focus-visible {
     white-space: nowrap;
   }
   [data-koala-settings="section"] [data-testid="settings-header"] [data-slot="dialog-description"] {
+    display: -webkit-box;
     overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
     margin: 0;
     font-size: 13px;
     line-height: 16px;
     color: var(--koala-text-2);
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   /* Its groups: white, radius 18, no border; rows 52 with 17 text; small grey titles. */
   [data-koala-settings="section"] [data-koala-settings-scroll=""] {
@@ -3263,6 +3267,11 @@ button[data-koala-card-row]:focus-visible {
    heavier than memory.css's own, which the page loads after this file. */
 @media (max-width: 767px) {
   section[data-koala-memory="list"] {
+    background: var(--koala-groups);
+  }
+  /* Collaudo 21/11/2026: the list's grey also under the status bar and Safari's bar, where the
+     page's white showed; the chat is grey to the edges. The map stays near white, as the page. */
+  :is(html, body, #root):has(section[data-koala-memory="list"]) {
     background: var(--koala-groups);
   }
   [data-koala-memory="list"] [data-koala-memory-head],

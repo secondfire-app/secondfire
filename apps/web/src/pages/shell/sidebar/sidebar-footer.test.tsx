@@ -270,18 +270,28 @@ async function openOrganizations() {
   return [...menus[menus.length - 1]!.querySelectorAll("button")];
 }
 
+// Koala fork, collaudo 21/11/2026: a company still called by the original's default «Personal»
+// is shown as «Agents» (koalaSpaceLabel), as everywhere else; the original showed «Personal».
 it("shows the active organization as one row, even when it is the only one", async () => {
   const rows = await renderOrganizations([personal]);
-  expect(rows.map((row) => row.textContent).slice(0, 2)).toEqual(["Personal", "Connect apps"]);
+  expect(rows.map((row) => row.textContent).slice(0, 2)).toEqual(["Agents", "Connect apps"]);
+});
+
+it("keeps the name a person gave the company in the account menu", async () => {
+  const rows = await renderOrganizations([{ ...personal, name: "Ferramenta Lucciola" }]);
+  expect(rows.map((row) => row.textContent).slice(0, 2)).toEqual([
+    "Ferramenta Lucciola",
+    "Connect apps",
+  ]);
 });
 
 it("lists organizations in a submenu with the active one checked, then New organization", async () => {
   const onSwitch = vi.fn();
   const onCreate = vi.fn();
   const rows = await renderOrganizations([personal, work], onSwitch, onCreate);
-  expect(rows.map((row) => row.textContent).slice(0, 2)).toEqual(["Personal", "Connect apps"]);
+  expect(rows.map((row) => row.textContent).slice(0, 2)).toEqual(["Agents", "Connect apps"]);
   const items = await openOrganizations();
-  expect(items.map((item) => item.textContent)).toEqual(["Personal", "Work", "New organization"]);
+  expect(items.map((item) => item.textContent)).toEqual(["Agents", "Work", "New organization"]);
   expect(items[0]!.getAttribute("aria-current")).toBe("true");
   expect(items[0]!.querySelector("svg")).not.toBeNull();
   expect(items[1]!.hasAttribute("aria-current")).toBe(false);
