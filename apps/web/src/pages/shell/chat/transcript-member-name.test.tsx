@@ -130,8 +130,11 @@ function renderTranscript(messages: ThreadMessage[], roster: Roster) {
 
 function header(messageId: string): string | null {
   const row = container.querySelector(`[data-message-id="${messageId}"]`);
-  // Koala fork, nome e ruolo: the speaker's name is the bold part of the line (koala, name, role).
-  const name = row?.querySelector("[data-koala-speaker] b");
+  // Koala fork, nome e ruolo: an agent's name is the bold part of its line (koala, name, role);
+  // a person's name keeps the original's line.
+  const name =
+    row?.querySelector("[data-koala-speaker] b") ??
+    row?.querySelector(".font-semibold.tracking-tight");
   const text = name?.textContent?.replace(/\s+/g, " ").trim();
   return text || null;
 }
