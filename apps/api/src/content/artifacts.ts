@@ -260,6 +260,34 @@ export async function getOwnedArtifact(
   return readArtifact(deps.artifacts, actor, row, input.botId);
 }
 
+/**
+ * Koala fork, revisione della chat del Coordinatore (21/11/2026): in a chat with more agents, a
+ * file another agent of the chat attached there opens too, read under that agent. The caller has
+ * already authorized the chat (resolveThreadTarget); the file must come from a run of this chat.
+ */
+export async function getChatArtifact(
+  deps: {
+    prisma: PrismaClient;
+    artifacts: ArtifactStore;
+  },
+  actor: Actor,
+  input: { botId: string; threadId: string; artifactId: string },
+) {
+  const row = await deps.prisma.artifact.findFirst({
+    where: { id: input.artifactId, groupId: null, spaceId: actor.spaceId },
+  });
+  if (!row?.botId) throw new IsolationError();
+  if (row.botId === input.botId) return readArtifact(deps.artifacts, actor, row, input.botId);
+  const fromChat =
+    row.runId !== null &&
+    (await deps.prisma.run.findFirst({
+      where: { id: row.runId, threadId: input.threadId, spaceId: actor.spaceId, botId: row.botId },
+      select: { id: true },
+    }));
+  if (!fromChat) throw new IsolationError();
+  return readArtifact(deps.artifacts, actor, row, row.botId);
+}
+
 export async function getSpaceArtifact(
   deps: {
     prisma: PrismaClient;
