@@ -64,7 +64,10 @@ describe("built-in tool bridge", () => {
     // whether a routine runs in its chat, and takes the events (webhook, Git, chat, email) a
     // routine can start on, saying a Git event needs no connected app.
     // Koala fork, Johnny (20/11/2026): call_johnny is listed to every agent, 507 bytes more.
-    expect(definitionBytes(listed)).toBeLessThanOrEqual(36_063);
+    // The old allowance reused upstream's spare room. The merged definitions add 651 bytes:
+    // Johnny 628 + separator 1; list_files -34; read_file -93; remember +99; find_tool +50.
+    // Keep the upstream 36,154-byte budget and its remaining 95 bytes of room.
+    expect(definitionBytes(listed)).toBeLessThanOrEqual(36_154 + 651);
     expect(deferred.map((tool) => tool.name)).toEqual(
       expect.arrayContaining(["render_plot", "create_space", "generate_secret", "scratchpad_add"]),
     );
@@ -144,7 +147,7 @@ describe("bridge tool definitions", () => {
       {
         name: "find_tool",
         description:
-          "Get the parameters of built-in tools not in your tool list, including ones your instructions name. Call this before use_tool. Pass names for exact tools or query to search.\nmedia:\n  render_plot\nsecrets:\n  list_secrets",
+          "Find deferred tool parameters by name or query before calling use_tool.\nmedia:\n  render_plot\nsecrets:\n  list_secrets",
         inputSchema: {
           type: "object",
           properties: {
@@ -156,7 +159,7 @@ describe("bridge tool definitions", () => {
       },
       {
         name: "use_tool",
-        description: "Run a built-in tool whose parameters find_tool returned in this turn.",
+        description: "Run a tool returned by find_tool this turn.",
         inputSchema: {
           type: "object",
           properties: {

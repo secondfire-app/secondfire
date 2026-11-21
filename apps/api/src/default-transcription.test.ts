@@ -389,7 +389,7 @@ describe("installation dictation through the real self-hosted adapter", () => {
     await transcribe();
     expect(
       sink.events.find((event) => event.message === "default transcription failed"),
-    ).toMatchObject({ reason: "Error", status: 500 });
+    ).toMatchObject({ reason: "VoiceProviderUnavailableError", status: 500 });
     expect(JSON.stringify(sink.events)).not.toContain("internal-only failure");
     expect(JSON.stringify(sink.events)).not.toContain(url);
   });

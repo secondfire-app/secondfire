@@ -1,6 +1,8 @@
 import { ORPCError } from "@orpc/server";
 import type { CodexLiveCatalog, parseModelSecret } from "@rakazo/adapters";
 import {
+  assertModelProviderAllowed,
+  assertUpstreamModelProviderAllowed,
   findConnectedModelCredential,
   koalaModelChoiceError,
   validateConnectedModelChoice,
@@ -149,6 +151,7 @@ export async function assertRoutineModel(
   // Koala fork: a model Koala Gateway would refuse is not saved on a routine.
   const refused = koalaModelChoiceError(model.modelProvider, model.modelId);
   if (refused) throw new ORPCError("BAD_REQUEST", { message: refused });
+  assertUpstreamModelProviderAllowed(model.modelProvider);
   const message = await validateConnectedModelChoice(
     deps.prisma,
     deps.secrets,

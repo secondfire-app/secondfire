@@ -95,12 +95,15 @@ it("ships a complete Italian catalog with matching placeholders and plural forms
         const values = Object.fromEntries(
           [...original.matchAll(/\{(\w+)(?=\s*[,}])/g)].map((match) => [
             match[1],
-            ["peer", "name"].includes(match[1]!) ? "Prova" : count,
+            ["peer", "name", "names"].includes(match[1]!) ? "Prova" : count,
           ]),
         );
         const rendered = local._({ id, values });
         expect(rendered, original).not.toMatch(/[{}]/);
-        expect(rendered, original).toContain(new Intl.NumberFormat("it").format(count));
+        // A plural may select grammar while displaying names, without displaying a number.
+        if (translated.includes("#") || /\{(?:count|0)\}/.test(translated))
+          expect(rendered, original).toContain(new Intl.NumberFormat("it").format(count));
+        if ("names" in values) expect(rendered).toContain("Prova");
       }
     }
     expect(withBrandName(translated), original).not.toContain("Rakazo");

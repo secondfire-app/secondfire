@@ -27,6 +27,8 @@ function copyInstalledHistory(destination: string) {
   const names = readdirSync(migrations, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && entry.name <= installed)
     .map((entry) => entry.name)
+    // Later upstream migrations sort before 2999, but were not in the pinned installation.
+    .filter((name) => name.startsWith("2999") || name < "20261230130400")
     .sort();
   for (const name of names) {
     cpSync(join(migrations, name), join(destination, name), { recursive: true });

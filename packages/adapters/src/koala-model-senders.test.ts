@@ -19,6 +19,7 @@ it("keeps model SDK and direct inference send sites inside their reviewed bounda
     ["packages/adapters/src/approvals/http-decisions.ts", 2],
     ...[
       "openai",
+      "openrouter",
       "openai-compatible",
       "macos",
       "elevenlabs",

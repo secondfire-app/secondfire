@@ -5,6 +5,7 @@ import { Bell, PanelLeftClose, PanelLeftOpen, Plus, Search } from "lucide-react"
 import { IconTooltip } from "../../../components/IconTooltip";
 import { WindowChrome } from "../../../components/WindowChrome";
 import { desktopBridge } from "../../../lib/platform/desktop";
+import { useAppRail } from "../app-rail";
 import { BotCreatePicker } from "../bots/bot-picker";
 import { KoalaProductMark } from "../koala-look";
 import type { Panel } from "../right-panel-state";
@@ -46,6 +47,8 @@ export function SidebarHeader({
 }) {
   const { t } = useLingui();
   const hasWindowChrome = Boolean(desktopBridge());
+  // The rail holds the window controls from md up; the phone drawer still needs them.
+  const rail = useAppRail();
   const toggleLabel = mini ? t`Show bots` : t`Minimize bots`;
   // In the icon rail the actions stack, so a label above or below covers its neighbour.
   const labelSide = mini ? "inline-end" : undefined;

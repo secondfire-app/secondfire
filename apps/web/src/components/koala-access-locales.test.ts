@@ -1,7 +1,14 @@
 import { readdirSync, readFileSync } from "node:fs";
+import { formatter } from "@lingui/format-po";
 import { expect, it } from "vitest";
 
 const directory = new URL("../../../../packages/i18n/locales/", import.meta.url);
+const compiledCatalogs = import.meta.glob<{ messages: Record<string, unknown> }>(
+  "../../../../packages/i18n/locales/*/messages.po",
+  { eager: true },
+);
+const compiled = (locale: string) =>
+  compiledCatalogs[`../../../../packages/i18n/locales/${locale}/messages.po`]!.messages;
 function entries(locale: string) {
   return readFileSync(new URL(`${locale}/messages.po`, directory), "utf8")
     .split("\n\n")
@@ -26,13 +33,29 @@ function entries(locale: string) {
 const source = entries("en");
 it.each(readdirSync(directory).filter((locale) => !locale.startsWith(".")))(
   "includes every access-screen message in the %s catalog",
-  (locale) => {
+  async (locale) => {
     expect(source.length).toBeGreaterThan(100);
     const translated = entries(locale);
     expect(translated.map((entry) => entry.key).sort()).toEqual(
       source.map((entry) => entry.key).sort(),
     );
-    expect(translated.filter((entry) => !entry.translation)).toEqual([]);
+    const missing = translated.filter((entry) => !entry.translation);
+    if (locale === "th") {
+      const filename = new URL(`${locale}/messages.po`, directory);
+      const catalog = await formatter().parse(readFileSync(filename, "utf8"), {
+        locale,
+        sourceLocale: "en",
+        filename: filename.pathname,
+      });
+      for (const entry of missing) {
+        const pair = Object.entries(catalog).find(
+          ([, value]) => `${value.context ?? ""}\n${value.message}` === entry.key,
+        );
+        expect(pair, entry.key).toBeDefined();
+        expect(compiled(locale)[pair![0]], entry.key).toBeDefined();
+        expect(compiled(locale)[pair![0]], entry.key).toEqual(compiled("en")[pair![0]]);
+      }
+    } else expect(missing).toEqual([]);
   },
 );
 it("uses the approved Italian names and explanation", () => {

@@ -94,6 +94,7 @@ import { useReadAloud } from "./shell/chat/use-read-aloud";
 import { useThreadState } from "./shell/chat/use-thread-state";
 import { useThreadSync } from "./shell/chat/use-thread-sync";
 import { useComposerActions } from "./shell/composer/use-composer-actions";
+import { useComposerModelShortcuts } from "./shell/composer/use-composer-model-shortcuts";
 import { ComputerOverlay } from "./shell/computers/computer-overlay";
 import { ComputerPanel } from "./shell/computers/computer-panel";
 import { useComputerControls, useComputerState } from "./shell/computers/use-computer";
@@ -230,6 +231,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     botSections,
     spaces,
     setSpaces,
+    firstBotDue,
     archivedBots,
     archivedGroups,
     initialBotsLoaded,
@@ -253,10 +255,15 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     refreshBots,
   });
   const { collapsedSidebarSections, toggleSidebarSection } = useSidebarExpansion(userId);
-  const [botsSidebarCollapsed, setBotsSidebarCollapsed] = useState(false);
-  useEffect(() => {
+  // Read while rendering, so returning to chats does not animate the sidebar shut.
+  const [botsSidebarCollapsed, setBotsSidebarCollapsed] = useState(() =>
+    readBotsSidebarCollapsed(userId),
+  );
+  const [sidebarCollapsedFor, setSidebarCollapsedFor] = useState(userId);
+  if (sidebarCollapsedFor !== userId) {
+    setSidebarCollapsedFor(userId);
     setBotsSidebarCollapsed(readBotsSidebarCollapsed(userId));
-  }, [userId]);
+  }
   const search = useSidebarSearch({ rpc, navigate });
   const thread = useThreadState();
   const { snapshot } = thread;
@@ -303,6 +310,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     useQuery(queries.voice.status.queryOptions()).data ?? null;
   const { mobileSidebarOpen, setMobileSidebarOpen, swipeHandlers } = useMobileSidebar();
   const isMobileSidebar = useIsMobile();
+  const [panelCoversChat, setPanelCoversChat] = useState(false);
   const pages = usePagesForChat();
   const miniSidebar = botsSidebarCollapsed && !isMobileSidebar;
   const [botMenu, setBotMenu] = useState<ChatMenuTarget | null>(null);
@@ -459,6 +467,13 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
         focusSidebarSearch();
         return true;
       }
+      // The open model list is a dialog too, but its own chords still close it or step its thinking.
+      if (
+        (shortcut.type === "model-picker" || shortcut.type === "thinking-level") &&
+        modelShortcuts.open
+      ) {
+        return modelShortcuts.run(shortcut.type);
+      }
       // The command menu picks its own Cmd/Ctrl+1–9 from what it lists.
       if (hasOpenDialog(document, true)) return false;
       switch (shortcut.type) {
@@ -476,6 +491,9 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
           return toggleChatPanel();
         case "focus-composer":
           return focusComposer();
+        case "model-picker":
+        case "thinking-level":
+          return modelShortcuts.run(shortcut.type);
         case "quote-selection":
           if (mobileSidebarOpen || (isMobileSidebar && panel)) return false;
           return quoteShortcutRef.current?.() ?? false;
@@ -653,6 +671,10 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
       : (queryClient.getQueryData(queries.skills.list.queryKey({ input: { botId: active.id } })) ??
         []);
   const recordingSkill = activeTaughtSkills.find((skill) => skill.status === "recording") ?? null;
+  const modelShortcuts = useComposerModelShortcuts({
+    botId: inGroup ? undefined : active?.id,
+    enabled: showComposerModel && !recordingSkill,
+  });
 
   const sidebarSpaces = useMemo(
     () =>
@@ -808,7 +830,9 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     (groups.length > 0 ||
       archivedBots.length > 0 ||
       archivedGroups.length > 0 ||
-      spaces.some((space) => space.hasContent));
+      spaces.some((space) => space.hasContent) ||
+      // Someone who has chatted before, in a new organization: nothing is on its way to them.
+      !firstBotDue);
   const shellReady =
     initialBotsLoaded &&
     (inGroup
@@ -1246,7 +1270,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
         enabled={!memory}
         data-space-switch="main"
         aria-hidden={mobileSidebarOpen || undefined}
-        inert={mobileSidebarOpen}
+        inert={mobileSidebarOpen || panelCoversChat}
         className="isolate flex min-w-0 flex-1 flex-col bg-background"
       >
         {/* Inside main so the composer and its menus stay above it. */}
@@ -1495,6 +1519,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
         refreshBots={refreshBots}
         refreshGroupThread={refreshGroupThread}
         discardChatAttachments={composer.discardThreadAttachments}
+        onCoversChat={setPanelCoversChat}
         computerOpen={!memory && !koalaChats.removed && computerOpen}
         computerPanel={
           active ? (
@@ -1667,6 +1692,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
         dictation={
           Boolean(bootstrapMe?.phoneCallsEnabled) || voiceStatus?.dictationTranscribe === true
         }
+        modelPicker={showComposerModel}
       />
 
       {computerOpen && computerBot ? (
@@ -1699,7 +1725,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     </BotsSidebarLayout>
   );
 
-  // Empty chrome until the first bot list lands would flash "Select a bot" before the chat.
+  // Render nothing until the first bot list lands so the chat chrome does not flash a bot-less state.
   return (
     <SpaceRpcProvider spaceId={shellSpaceId}>
       <KoalaChatsContext.Provider value={koalaChats}>

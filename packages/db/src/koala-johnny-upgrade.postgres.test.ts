@@ -32,6 +32,8 @@ function copyInstalledHistory(destination: string) {
   const names = readdirSync(migrations, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && entry.name <= installed)
     .map((entry) => entry.name)
+    // Later upstream migrations sort before 2999, but were not in the pinned installation.
+    .filter((name) => name.startsWith("2999") || name < "20261230130400")
     .sort();
   for (const name of names) {
     cpSync(join(migrations, name), join(destination, name), { recursive: true });
@@ -137,7 +139,7 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
           [installed],
         )
       ).rows.map((row) => row.migration_name);
-      expect(applied).toEqual(johnny);
+      expect(applied).toEqual([...johnny, "29990125050000_koala_refresh_upstream_barriers"]);
       expect(
         (
           await admin.query(

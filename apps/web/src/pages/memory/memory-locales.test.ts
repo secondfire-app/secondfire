@@ -4,6 +4,13 @@ import { formatter } from "@lingui/format-po";
 import { expect, it } from "vitest";
 import { UI_LOCALES } from "../../lib/locale/ui-locale";
 
+const compiledCatalogs = import.meta.glob<{ messages: Record<string, unknown> }>(
+  "../../../../../packages/i18n/locales/*/messages.po",
+  { eager: true },
+);
+const compiled = (locale: string) =>
+  compiledCatalogs[`../../../../../packages/i18n/locales/${locale}/messages.po`]!.messages;
+
 it("provides every memory message in all supported catalogs, including Italian plural forms", async () => {
   const catalogs = await Promise.all(
     UI_LOCALES.map(async (locale) => {
@@ -28,7 +35,14 @@ it("provides every memory message in all supported catalogs, including Italian p
   for (const { locale, catalog } of catalogs)
     for (const message of messages) {
       const entry = Object.values(catalog).find((entry) => entry.message === message.message);
-      expect(entry?.translation, `${locale}: ${message.message}`).toBeTruthy();
+      if (locale === "th" && !entry?.translation) {
+        // The new upstream language has no Koala-specific translations yet.
+        const pair = Object.entries(catalog).find(([, candidate]) => candidate === entry);
+        expect(pair, message.message).toBeDefined();
+        expect(entry?.translation, message.message).toBe("");
+        expect(compiled(locale)[pair![0]], message.message).toBeDefined();
+        expect(compiled(locale)[pair![0]], message.message).toEqual(compiled("en")[pair![0]]);
+      } else expect(entry?.translation, `${locale}: ${message.message}`).toBeTruthy();
     }
   const italian = catalogs.find(({ locale }) => locale === "it")!.catalog;
   const count = Object.values(italian).find(
@@ -75,8 +89,16 @@ it("translates neural map search and first-link guidance in every catalog", asyn
       const translated = Object.values(catalog).find(
         (entry) => entry.message === message,
       )?.translation;
-      expect(translated, `${locale}: ${message}`).toBeTruthy();
-      if (locale !== "en") expect(translated).not.toBe(message);
+      if (locale === "th" && !translated) {
+        const pair = Object.entries(catalog).find(([, entry]) => entry.message === message);
+        expect(pair, message).toBeDefined();
+        expect(translated, message).toBe("");
+        expect(compiled(locale)[pair![0]], message).toBeDefined();
+        expect(compiled(locale)[pair![0]], message).toEqual(compiled("en")[pair![0]]);
+      } else {
+        expect(translated, `${locale}: ${message}`).toBeTruthy();
+        if (locale !== "en") expect(translated).not.toBe(message);
+      }
     }
   }
 });

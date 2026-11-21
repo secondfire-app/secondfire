@@ -396,13 +396,16 @@ it("renders Polish plural categories and interpolated values in every counted me
       const values = Object.fromEntries(
         [...(entry.message ?? "").matchAll(/\{(\w+)(?=\s*[,}])/g)].map((match) => [
           match[1],
-          match[1] === "peer" || match[1] === "name" ? "Locale QA" : count,
+          ["peer", "name", "names"].includes(match[1]!) ? "Locale QA" : count,
         ]),
       );
       const rendered = local._({ id, values });
-      expect(rendered, `${entry.message}: ${count}`).toContain(number.format(count));
+      // Count-selecting messages may show names alone, without printing their count.
+      if (translation.includes("#") || /\{(?:count|0)\}/.test(translation))
+        expect(rendered, `${entry.message}: ${count}`).toContain(number.format(count));
       expect(rendered).not.toMatch(/[{}]/);
-      if ("peer" in values || "name" in values) expect(rendered).toContain("Locale QA");
+      if ("peer" in values || "name" in values || "names" in values)
+        expect(rendered).toContain("Locale QA");
     }
   }
 });

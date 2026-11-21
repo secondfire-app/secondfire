@@ -1,6 +1,11 @@
 import type { ConnectorTool, ToolBatch } from "@rakazo/adapter-kit";
 import type { AskReceipt, KoalaUseConsent, MessageBlock } from "@rakazo/contracts";
-import { BOT_INSTRUCTIONS_MAX_LENGTH, draftBatchEntry, OutgoingDraft } from "@rakazo/contracts";
+import {
+  BOT_INSTRUCTIONS_MAX_LENGTH,
+  draftBatchEntry,
+  OutgoingDraft,
+  TEAM_CHAT_RULES_MAX_LENGTH,
+} from "@rakazo/contracts";
 import {
   batchActions,
   CARD_TITLE_ESCAPED_CHARACTERS,
@@ -9,6 +14,7 @@ import {
   redactSecrets,
   SITE_SENDING_TOOLS,
   sanitizeMessagingLabel,
+  sliceWellFormed,
   toolRequiresExplicitApproval,
 } from "@rakazo/core";
 import { httpRequestHost, urlSite } from "@rakazo/core/egress";
@@ -38,12 +44,14 @@ export type FleetCardSummary = {
 
 /**
  * The child instruction card shows the whole new text, so its detail holds the longest
- * instructions plus the two length lines above them.
+ * instructions plus the two length lines above them. A child settings card holds the longest
+ * team chat rules beside its other lines.
  */
 export function approvalDetailLength(toolName: string): number {
-  return toolName === "set_child_instructions"
-    ? BOT_INSTRUCTIONS_MAX_LENGTH + MAX_APPROVAL_SUMMARY_LENGTH
-    : MAX_APPROVAL_DETAIL_LENGTH;
+  if (toolName === "set_child_instructions")
+    return BOT_INSTRUCTIONS_MAX_LENGTH + MAX_APPROVAL_SUMMARY_LENGTH;
+  if (toolName === "update_bot") return TEAM_CHAT_RULES_MAX_LENGTH + MAX_APPROVAL_DETAIL_LENGTH;
+  return MAX_APPROVAL_DETAIL_LENGTH;
 }
 
 function redactReceipt(receipt: AskReceipt, secrets: string[]): AskReceipt {
@@ -220,13 +228,19 @@ export function buildApprovalAskBlock(
     options?.eventDomainConsent && toolName === "web_fetch" && typeof args.url === "string"
       ? httpRequestHost(args.url)
       : webFetchSite(toolName, args);
-  const summary = describeApprovalAction(toolName, args, options?.batch);
+  // Koala keeps the exact internal email fields and opaque MCP names beside its conservative summary.
+  const preserveKoalaDetail =
+    toolName === "send_email" || toolName === "delete_email" || toolName.startsWith("mcp__");
+  const summary = toolName.startsWith("mcp__")
+    ? toolName
+    : describeApprovalAction(toolName, args, options?.batch, secrets);
   const detail = formatApprovalDetail(
     toolName,
     args,
     options?.reviewReason,
     options?.batch,
     secrets,
+    preserveKoalaDetail,
   );
   const safeDetail = detail ? redactSecrets(detail, secrets) : undefined;
   const approvalSummary = koalaApprovalSummary(toolName, args, secrets);
@@ -234,10 +248,7 @@ export function buildApprovalAskBlock(
     kind: "ask",
     approvalEffectId: effectId,
     text: truncate(
-      redactSecrets(
-        toolName === "create_space" ? `${summary}?` : `Review before ${summary}`,
-        secrets,
-      ),
+      redactSecrets(toolName === "create_space" ? `${summary}?` : `Allow ${summary}?`, secrets),
       MAX_APPROVAL_SUMMARY_LENGTH,
     ),
     detail: safeDetail ? truncate(safeDetail, MAX_APPROVAL_DETAIL_LENGTH) : undefined,
@@ -275,26 +286,54 @@ function webFetchSite(toolName: string, args: Record<string, unknown>): string |
     : undefined;
 }
 
+/** A batch is named by the actions it runs; "…" stands for an entry that names none. */
+function batchActionNames(
+  args: Record<string, unknown>,
+  batchShape: ToolBatch | undefined,
+  secrets: string[],
+): string | undefined {
+  const batch = batchShape && batchActions(batchShape, args);
+  if (!batch?.actions.length) return undefined;
+  return [
+    ...batch.actions.map((action) => readableToolName(redactSecrets(action, secrets))),
+    ...(batch.complete ? [] : ["…"]),
+  ].join(", ");
+}
+
+/**
+ * What an approval is for, in words and without its arguments, for an alert that leaves the card:
+ * a batch call's actions, otherwise the tool itself.
+ */
+export function approvalActionName(
+  toolName: string,
+  args: Record<string, unknown>,
+  batch: ToolBatch | undefined,
+  secrets: string[],
+): string {
+  return (
+    batchActionNames(args, batch, secrets) ?? readableToolName(redactSecrets(toolName, secrets))
+  );
+}
+
 function describeApprovalAction(
   toolName: string,
   args: Record<string, unknown>,
   batchShape: ToolBatch | undefined,
+  secrets: string[],
 ): string {
-  // A batch is named by the actions it runs; "…" stands for an entry that names none.
-  const batch = batchShape && batchActions(batchShape, args);
-  if (batch?.actions.length) {
-    return [...batch.actions, ...(batch.complete ? [] : ["…"])].join(", ");
-  }
+  const batchName = batchActionNames(args, batchShape, secrets);
+  if (batchName) return batchName;
   if (toolName === "archive_bot") {
     const name = args.confirm_name ?? args.confirmName;
-    return name ? `${toolName.replace("_", " ")} (${String(name)})` : toolName.replace("_", " ");
+    return name ? `Archive bot (${String(name)})` : "Archive bot";
   }
   if (toolName === "create_space") {
     const name = args.name ? String(args.name) : "Untitled";
     return `Create space “${name}”`;
   }
   const target = webFetchSite(toolName, args) ?? pickScopeLabel(args);
-  return target ? `${toolName} → ${target}` : toolName;
+  const action = readableToolName(redactSecrets(toolName, secrets));
+  return target ? `${action} → ${target}` : action;
 }
 
 function formatApprovalDetail(
@@ -303,6 +342,7 @@ function formatApprovalDetail(
   reviewReason: string | undefined,
   batch: ToolBatch | undefined,
   secrets: string[],
+  preserveNames = false,
 ): string | undefined {
   const lines: string[] = [];
   if (reviewReason?.trim()) {
@@ -317,19 +357,46 @@ function formatApprovalDetail(
   const shown = (values: Record<string, unknown>) =>
     argumentLines(
       redactLeaves(values, secrets) as Record<string, unknown>,
+      secrets,
       SITE_SENDING_TOOLS.has(toolName) ? ["url", "method", "body"] : undefined,
+      preserveNames,
     );
   const items = batch ? args[batch.items] : undefined;
   if (batch && Array.isArray(items)) {
-    // Every action and its destinations first, then each action's long text.
-    const later: string[] = [];
+    // An entry repeated back to back with the same action and arguments is shown once, with how
+    // many times it runs; entries are compared as sent, since two raw names can read the same.
+    const entries: Array<{
+      key: string;
+      name: string;
+      args: Record<string, unknown>;
+      runs: number;
+    }> = [];
     for (const item of items) {
       const entry = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
       const action = entry[batch.action];
-      const name = (typeof action === "string" && action.trim()) || "…";
-      const { first, last } = shown(objectArguments(entry[batch.arguments]));
-      lines.push(name, ...first);
-      later.push(...last.map((line) => `${name} ${line}`));
+      const raw = typeof action === "string" ? action.trim() : "";
+      const entryArgs = objectArguments(entry[batch.arguments]);
+      // The raw entry, as sent: arguments that cannot be shown all read as none.
+      const key = JSON.stringify(item) ?? "";
+      const previous = entries.at(-1);
+      if (previous?.key === key) previous.runs++;
+      else
+        entries.push({
+          key,
+          name: raw ? readableToolName(redactSecrets(raw, secrets)) : "…",
+          args: entryArgs,
+          runs: 1,
+        });
+    }
+    // The title already names a lone named action that runs once, so its arguments need no heading.
+    // An unnamed entry keeps its "…" heading, so the card shows the action is unknown.
+    const single = entries.length === 1 && entries[0]?.runs === 1 && entries[0].name !== "…";
+    // Every action and its destinations first, then each action's long text.
+    const later: string[] = [];
+    for (const { name, args: entryArgs, runs } of entries) {
+      const { first, last } = shown(entryArgs);
+      lines.push(...(single ? [] : [runs > 1 ? `${name} ×${runs}` : name]), ...first);
+      later.push(...last.map((line) => (single ? line : `${name} ${line}`)));
     }
     lines.push(...later);
   } else {
@@ -350,16 +417,20 @@ const SHORT_ARGUMENT_LENGTH = 200;
  */
 function argumentLines(
   values: Record<string, unknown>,
+  secrets: string[],
   keys = Object.keys(values),
+  preserveNames = false,
 ): { first: string[]; last: string[] } {
   const short: string[] = [];
   const structured: string[] = [];
   const last: string[] = [];
   for (const key of keys) {
     const value = values[key];
-    const text = argumentText(value);
+    const text = preserveNames && typeof value === "boolean" ? String(value) : argumentText(value);
     if (!text) continue;
-    const line = `${key}: ${text}`;
+    // A key is redacted only as shown, so values are still read by their real keys.
+    const safeKey = redactSecrets(key, secrets);
+    const line = `${preserveNames ? safeKey : readableArgumentName(safeKey)}: ${text}`;
     if (text.length <= SHORT_ARGUMENT_LENGTH) short.push(line);
     else (typeof value === "string" ? last : structured).push(line);
   }
@@ -369,10 +440,37 @@ function argumentLines(
 function argumentText(value: unknown): string {
   if (value == null) return "";
   if (typeof value === "string") return value;
-  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (typeof value === "number") return String(value);
   if (Array.isArray(value) && value.every((item) => item === null || typeof item !== "object"))
     return value.map(String).join(", ");
   return JSON.stringify(value) ?? "";
+}
+
+/**
+ * A tool or action name as words, since the card is read by people who never see tool names:
+ * `GMAIL_FETCH_EMAILS` reads "Gmail fetch emails" and `createIssue` reads "Create issue".
+ */
+export function readableToolName(name: string): string {
+  const words = name
+    // A connected server's tools carry our `mcp__` namespace, which means nothing to the reader.
+    .replace(/^mcp__/, "")
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .split(/[\s_.-]+/)
+    .filter(Boolean);
+  if (words.length === 0) return name;
+  const text = words.join(" ").toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+const UPPERCASE_ARGUMENT_WORDS = new Set(["id", "ids", "url", "urls"]);
+
+/** An argument name as words: `max_results` reads "Max results". */
+function readableArgumentName(key: string): string {
+  return readableToolName(key)
+    .split(" ")
+    .map((word) => (UPPERCASE_ARGUMENT_WORDS.has(word.toLowerCase()) ? word.toUpperCase() : word))
+    .join(" ");
 }
 
 /** Redacts every string inside a value, since JSON escaping could hide a secret from the card. */
@@ -410,7 +508,7 @@ function pickScopeLabel(args: Record<string, unknown>): string | undefined {
 }
 
 export function truncate(value: string, maxLength: number): string {
-  return value.length > maxLength ? `${value.slice(0, maxLength)}…` : value;
+  return value.length > maxLength ? `${sliceWellFormed(value, maxLength)}…` : value;
 }
 
 function screenActionLine(value: unknown): string {

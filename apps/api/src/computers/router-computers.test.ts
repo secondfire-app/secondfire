@@ -60,7 +60,7 @@ describe("computer screen url", () => {
           computer: computerRow,
         }),
       },
-      computer: { updateMany },
+      computer: { updateMany, findUnique: vi.fn().mockResolvedValue(null) },
       $executeRaw: endRun,
       computerExecutionLease: { findUnique: vi.fn().mockResolvedValue(null) },
     } as unknown as PrismaClient;
@@ -270,6 +270,7 @@ describe("computer terminal and file transfer", () => {
       computer: {
         updateMany: vi.fn().mockResolvedValue({ count: 1 }),
         findUniqueOrThrow: vi.fn(),
+        findUnique: vi.fn().mockResolvedValue(null),
       },
       computerExecutionLease: { findUnique: vi.fn().mockResolvedValue(null) },
       run: { findFirst: vi.fn().mockResolvedValue(null) },
@@ -627,6 +628,18 @@ describe("computer terminal and file transfer", () => {
     );
   });
 
+  it.each(["files", "readFile", "downloadFile"] as const)(
+    "conceals paths outside the workspace with Koala's 404 response for %s",
+    async (procedure) => {
+      const { sandbox, call } = setup(controlled);
+      await expect(call(procedure, { path: "../x" })).resolves.toMatchObject({
+        status: 404,
+        body: { json: { code: "NOT_FOUND", message: "file not found" } },
+      });
+      expect(sandbox.readFile).not.toHaveBeenCalled();
+    },
+  );
+
   it("rejects team uploads into another bot workspace", async () => {
     const contentBase64 = Buffer.from("x").toString("base64");
     const { sandbox, call } = setup(controlled);
@@ -717,6 +730,44 @@ describe("computer terminal and file transfer", () => {
     });
   });
 
+  it("reports the limit the sandbox itself enforced when a download is too large", async () => {
+    const { sandbox, call } = setup();
+    sandbox.readFile.mockRejectedValueOnce(new SandboxFileTooLargeError(8 * 1024 * 1024));
+    await expect(call("downloadFile", { path: "big.zip" })).resolves.toMatchObject({
+      status: 400,
+      body: { json: { message: "File exceeds the 8 MiB download limit." } },
+    });
+  });
+
+  it("holds host computers to their transfer limit and other kinds to the server limit", async () => {
+    const hostLimit = adapters.sandboxKindCapabilities("desktop").maxFileBytes ?? 0;
+    expect(hostLimit).toBeGreaterThan(0);
+    expect(hostLimit).toBeLessThan(10 * 1024 * 1024);
+    const over = Buffer.alloc(hostLimit + 1).toString("base64");
+    const host = setup({ ...controlled, kind: "desktop" });
+    await expect(
+      host.call("uploadFile", { path: "a.bin", contentBase64: over }),
+    ).resolves.toMatchObject({
+      status: 400,
+      body: { json: { message: "File exceeds the 8 MiB upload limit." } },
+    });
+    expect(host.sandbox.writeFile).not.toHaveBeenCalled();
+    await host.call("downloadFile", { path: "a.bin" });
+    expect(host.sandbox.readFile).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      expect.anything(),
+      { maxBytes: hostLimit },
+    );
+
+    const other = setup(controlled);
+    await expect(
+      other.call("uploadFile", { path: "a.bin", contentBase64: over }),
+    ).resolves.toMatchObject({
+      status: 200,
+    });
+  });
+
   it.each(["readFile", "downloadFile"] as const)(
     "reports a computer failure that only mentions a size as a fault from %s",
     async (route) => {
@@ -769,7 +820,7 @@ describe("quarantined computer stop", () => {
             };
           }),
         },
-        computer: { updateMany },
+        computer: { updateMany, findUnique: vi.fn(async () => null) },
         computerRun: { updateMany: endRun },
         computerExecutionLease: {
           updateMany: vi.fn(async () => ({ count: 0 })),
@@ -848,6 +899,7 @@ describe("bot restore computer quota", () => {
     const prisma = {
       bot: botApi,
       computer,
+      routine: { findMany: vi.fn(async () => []) },
       $queryRaw,
       $transaction: vi.fn(async (callback: (tx: unknown) => Promise<unknown>) =>
         callback({ $queryRaw, computer, bot: botApi }),
