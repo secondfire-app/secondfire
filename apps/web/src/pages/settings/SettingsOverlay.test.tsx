@@ -93,6 +93,8 @@ vi.mock("../../components/settings/ApprovalRulesSettings", () => ({
 }));
 vi.mock("../../components/vault/VaultSettings", () => ({ VaultSettings: recordScope("vault") }));
 vi.mock("./LabsSettingsPanel", () => ({ LabsSettingsPanel: () => null }));
+// Koala fork: the space switch above the account's approvals has its own test.
+vi.mock("./koala-web-reading-settings", () => ({ KoalaWebReadingSettings: () => null }));
 vi.mock("../../components/computers/ComputersUnavailableHint", () => ({
   computersAreUnavailable: () => false,
 }));

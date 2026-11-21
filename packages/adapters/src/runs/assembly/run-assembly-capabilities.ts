@@ -862,6 +862,7 @@ export async function selectRunTools(
     sourceMessage,
     ownerChatMessageBlocks: nonOwnerChatRun ? undefined : sourceBlocks,
     connectedPlugins,
+    koalaChatMessages: parts.turnContext.historyMessages,
   });
   // Outbound destinations this run may reach without asking. See outboundSiteGate and
   // connectorReadRequiresApproval; approvals from earlier attempts are read back from effects.

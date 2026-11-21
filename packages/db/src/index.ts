@@ -97,6 +97,7 @@ export * from "./koala-use-origin.js";
 export * from "./koala-use-promotion.js";
 export * from "./koala-use-records.js";
 export * from "./koala-use-wakes.js";
+export * from "./koala-web-reading.js";
 export * from "./messaging/messaging.js";
 export * from "./models/model-credentials.js";
 export * from "./models/model-roles.js";

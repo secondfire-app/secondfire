@@ -17182,3 +17182,23 @@ msgstr "L'accesso non è partito. Riprova."
 #: apps/web/src/pages/practice-chat/practice-chat-model.tsx:
 msgid "The subscription stays in your account: the company does not pay and its connections are never used."
 msgstr "L'abbonamento resta nel tuo account: l'azienda non paga e le sue connessioni non vengono mai usate."
+
+#: apps/web/src/pages/settings/koala-web-reading-settings.tsx:
+msgid "Always allow reading websites"
+msgstr "Consenti sempre la lettura dei siti web"
+
+#: apps/web/src/pages/settings/koala-web-reading-settings.tsx:
+msgid "Agents can open and read any site without asking."
+msgstr "Gli agenti possono aprire e leggere qualunque sito senza chiedere."
+
+#: apps/web/src/pages/settings/koala-web-reading-settings.tsx:
+msgid "A question remains only when an agent, after reading an email or a page, wants to open an address that contains data."
+msgstr "Resta una domanda solo quando un agente, dopo aver letto un'email o una pagina, vuole aprire un indirizzo che contiene dati."
+
+#: apps/web/src/pages/settings/koala-web-reading-settings.tsx:
+msgid "Applies to the whole space. Only an administrator can change it."
+msgstr "Vale per tutto lo spazio. Solo un amministratore la può cambiare."
+
+#: apps/web/src/pages/settings/koala-web-reading-settings.tsx:
+msgid "Could not change website reading. Try again."
+msgstr "Non è stato possibile cambiare la lettura dei siti web. Riprova."

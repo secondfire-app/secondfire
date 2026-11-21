@@ -17182,3 +17182,23 @@ msgstr "The sign-in could not start. Try again."
 #: apps/web/src/pages/practice-chat/practice-chat-model.tsx:
 msgid "The subscription stays in your account: the company does not pay and its connections are never used."
 msgstr "The subscription stays in your account: the company does not pay and its connections are never used."
+
+#: apps/web/src/pages/settings/koala-web-reading-settings.tsx
+msgid "Always allow reading websites"
+msgstr "Always allow reading websites"
+
+#: apps/web/src/pages/settings/koala-web-reading-settings.tsx
+msgid "Agents can open and read any site without asking."
+msgstr "Agents can open and read any site without asking."
+
+#: apps/web/src/pages/settings/koala-web-reading-settings.tsx
+msgid "A question remains only when an agent, after reading an email or a page, wants to open an address that contains data."
+msgstr "A question remains only when an agent, after reading an email or a page, wants to open an address that contains data."
+
+#: apps/web/src/pages/settings/koala-web-reading-settings.tsx
+msgid "Applies to the whole space. Only an administrator can change it."
+msgstr "Applies to the whole space. Only an administrator can change it."
+
+#: apps/web/src/pages/settings/koala-web-reading-settings.tsx
+msgid "Could not change website reading. Try again."
+msgstr "Could not change website reading. Try again."

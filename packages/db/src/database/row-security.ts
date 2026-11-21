@@ -281,6 +281,8 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "koala_support_agents",
   "koala_support_requests",
   "koala_support_people",
+  // Koala fork, lettura dei siti web (21/11/2026).
+  "koala_web_reading_settings",
 ]);
 
 /**

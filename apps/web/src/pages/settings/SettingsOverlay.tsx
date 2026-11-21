@@ -40,6 +40,7 @@ import {
   UpdatesSettingsPanel,
 } from "./AccountSettingsOverlay";
 import { BillingSettingsPanel } from "./BillingSettingsPanel";
+import { KoalaWebReadingSettings } from "./koala-web-reading-settings";
 import { LabsSettingsPanel } from "./LabsSettingsPanel";
 import { MemorySettingsOverlay } from "./MemorySettingsOverlay";
 import { MessagingSettingsPanel } from "./MessagingSettingsPanel";
@@ -461,7 +462,12 @@ export function SettingsOverlay({
                   {section === "organization" ? (
                     <OrganizationSettingsPanel onBusyChange={setPanelBusy} />
                   ) : null}
-                  {section === "confirmations" ? <ApprovalRulesSettings scope="account" /> : null}
+                  {section === "confirmations" ? (
+                    <div className="space-y-8">
+                      <KoalaWebReadingSettings />
+                      <ApprovalRulesSettings scope="account" />
+                    </div>
+                  ) : null}
                   {section === "vault" ? <VaultSettings scope="account" /> : null}
                   {section === "messaging" && messagingEnabled ? <MessagingSettingsPanel /> : null}
                   {section === "wallet" && paymentWalletProvider ? (
