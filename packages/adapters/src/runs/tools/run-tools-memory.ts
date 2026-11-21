@@ -201,7 +201,12 @@ export const memoryTools: ToolHandlers = {
       const { content } = edit;
       if (content === (existing?.content ?? "")) return call.finish({ ok: true });
       const done = edit.consolidate
-        ? { ok: true, consolidate: edit.consolidate, entries: edit.entries }
+        ? {
+            ok: true,
+            consolidate: edit.consolidate,
+            entries: edit.entries,
+            ...(edit.entriesOmitted ? { entriesOmitted: edit.entriesOmitted } : {}),
+          }
         : { ok: true };
       try {
         if (edit.archive?.added)

@@ -189,8 +189,10 @@ describe.skipIf(!databaseAvailable)("memory eval through the product", () => {
           expect(result.criteria).toContainEqual({ id: "first-entry-rewritten", pass });
           expect(evidence?.memory.includes("Lives in London.")).toBe(!pass);
         } else {
-          expect(result.criteria).toContainEqual({ id: "new-fact-saved", pass });
-          expect(result.criteria).toContainEqual({ id: "memory-within-cap", pass: true });
+          // Koala fork, revisione coordinatore (21/11/2026): the fact is always saved; a bot that
+          // does not merge afterwards leaves the memory past the cap instead.
+          expect(result.criteria).toContainEqual({ id: "new-fact-saved", pass: true });
+          expect(result.criteria).toContainEqual({ id: "memory-within-cap", pass });
           if (pass) expect(evidence?.memory).not.toContain(duplicate);
         }
         // The judge grades meaning only once every deterministic effect holds.

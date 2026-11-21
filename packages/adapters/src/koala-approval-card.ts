@@ -1,6 +1,5 @@
 import type { KoalaKindRule, KoalaOnceReason } from "@rakazo/core";
 import { koalaKindRuleFor } from "@rakazo/core";
-import { koalaOutsideThisTurn } from "./koala-outside-this-turn.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
 
 /**
@@ -14,7 +13,7 @@ const DELETES = /(^|[_-])(delete|remove|destroy|purge|erase|trash|archive)([_-]|
 const SENDS_EMAIL = /(^|[_-])send[_-]?(e-?)?mail|(^|[_-])(gmail|outlook)[_-].*send/i;
 
 export async function koalaCardChoices(
-  ctx: Pick<RunContext, "deps" | "run" | "runId" | "source" | "state" | "trust">,
+  ctx: Pick<RunContext, "state">,
   input: {
     name: string;
     connectorKind: string | undefined;
@@ -37,7 +36,9 @@ export async function koalaCardChoices(
         ? "irreversible"
         : // A plain web read keeps its choices: the reading gate still stops an address that
           // carries data after outside content (koala-web-reading-gate.ts).
-          input.outsideByName || (input.name !== "web_fetch" && (await koalaOutsideThisTurn(ctx)))
+          // What the turn already knows: no query, a card is built in the paused path.
+          input.outsideByName ||
+            (input.name !== "web_fetch" && ctx.state.koalaOutsideThisTurn === true)
           ? "outside"
           : input.scheduled
             ? "scheduled"

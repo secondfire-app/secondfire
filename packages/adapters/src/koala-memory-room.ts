@@ -23,6 +23,8 @@ export type KoalaMemoryEdit =
       content: string;
       consolidate?: string;
       entries?: string[];
+      /** Entries left out of `entries`: the memory itself is in the agent's context. */
+      entriesOmitted?: number;
       archive?: { path: string; added: string };
     }
   | { error: string; entries: string[] };
@@ -64,6 +66,23 @@ function entriesOf(content: string) {
   return linesOf(content).filter((line) => line.trim());
 }
 
+// A tool result past about 12 KB is cut, the merge request too; the oldest entries are the ones to
+// merge first, and the whole memory is in the agent's context anyway.
+const ENTRIES_BYTES = 3_000;
+function someEntries(content: string) {
+  const all = entriesOf(content);
+  const kept: string[] = [];
+  let bytes = 0;
+  for (const entry of all) {
+    bytes += byteLength(entry) + 4;
+    if (bytes > ENTRIES_BYTES) break;
+    kept.push(entry);
+  }
+  return kept.length < all.length
+    ? { entries: kept, entriesOmitted: all.length - kept.length }
+    : { entries: kept };
+}
+
 /** Oldest entries (the first lines after a title) go to the archive until the cap holds. */
 function archiveOldest(content: string, keep: string) {
   const lines = linesOf(content);
@@ -91,13 +110,13 @@ export function koalaMemoryEdit(existing: string, fact: string, oldText = ""): K
   const bytes = byteLength(content);
   if (bytes <= BOT_MEMORY_MAX_BYTES || bytes <= byteLength(existing)) return { content };
   if (bytes <= KOALA_MEMORY_HARD_BYTES)
-    return { content, consolidate: KOALA_MEMORY_CONSOLIDATE, entries: entriesOf(content) };
+    return { content, consolidate: KOALA_MEMORY_CONSOLIDATE, ...someEntries(content) };
   const newest = fact.trim().split("\n").at(-1) ?? "";
   const archived = archiveOldest(content, newest);
   return {
     content: archived.content,
     consolidate: KOALA_MEMORY_CONSOLIDATE,
-    entries: entriesOf(archived.content),
+    ...someEntries(archived.content),
     archive: { path: KOALA_MEMORY_ARCHIVE_PATH, added: archived.added },
   };
 }

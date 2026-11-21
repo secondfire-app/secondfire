@@ -1,0 +1,297 @@
+# Revisione della chat del Coordinatore sito web (21/11/2026)
+
+Incarico `task_b7af02a3494e`. Base: ramo unico `matteoeusebi/koala-server-prova-20261120` a `376e67fc2`, poi unita la sua testa `6938705e3` (team di agenti). Ramo: `matteoeusebi/koala-revisione-coordinatore-20261121`.
+
+La chat esaminata è quella dell'owner con Coordinatore sito web (thread `d1c492ed-961f-43c9-adf0-9cac0e8bbdea`), con Designer sito web aggiunto alle 08:04 UTC. L'owner ha dato il permesso di leggerne messaggi ed eventi. Li ho decifrati nel contenitore api con il codice del progetto, solo per la diagnosi: qui ci sono solo ore, nomi di strumenti ed errori, nessun testo intero. Gli estratti sul Mac sono stati cancellati.
+
+Durante il lavoro la regia ha aggiunto due punti dal caso dell'owner `d991b41d`: A (richieste che restano in Approvazioni) e B (tre scelte su ogni scheda di conferma).
+
+## In breve
+
+- Tutti i 9 punti e i due aggiunti hanno una correzione, tranne il 9, che è una diagnosi con una proposta.
+- Ogni correzione ha una prova scritta prima, rossa sul codice di prima e verde dopo.
+- Prove dal vivo sul server di prova, con il modello finto, nello spazio «Prove tecniche» (solo persone e agenti inventati), tutte verdi:
+  - due agenti nella stessa chat leggono lo stesso file;
+  - `remember` con la memoria piena;
+  - «@Johnny» scritto da un agente;
+  - la scheda con tre scelte e «Sempre per questo tipo di azione»;
+  - un ciclo con variabile nella shell.
+- Installazioni sul server dal ramo unico, entrambe con uscita 0, annunciate prima e dopo:
+  - `6938705e3 → 0eca22703`, 154 s;
+  - `0eca22703 → 72ec1be9a`, 148 s.
+
+  L'ultima correzione (`c0553b904`) è nella sezione «Prove».
+
+## I 9 punti e i due aggiunti
+
+| Punto                                | Causa                                                                                                                                                                                                                                                                                                                                                       | Correzione                                                                                                                                                                                                                                              | Commit                                | Prova (rossa, poi verde)                                     | Dal vivo                      |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------ | ----------------------------- |
+| 1. File fra agenti della stessa chat | Ogni agente ha il suo computer. Il Designer lavorava su un computer nuovo, senza i file del Coordinatore. Nella chat privata `shared/` degli strumenti è dentro la cartella della chat, la shell del Coordinatore scriveva invece nella `shared/` del computer di squadra. `list_files` su una cartella che non c'è dava «sandbox file listing failed: 404» | Cartella `shared/` comune agli agenti della chat, copiata a ognuno quando inizia a usare il computer nel turno e ripresa alla fine del turno; allegati recenti della chat a tutti gli agenti; elenco vuoto invece del 404; il contesto dei file lo dice | `63982c2f8`, `0eca22703`              | `koala-chat-files.test.ts`, `koala-use-shell-folder.test.ts` | verde                         |
+| 2. Allegato che l'owner non vede     | L'app chiede un file della chat a nome dell'agente della chat. Il server cercava solo i file del Coordinatore, quindi l'anteprima e lo ZIP del Designer (08:08) non si aprivano. Lo ZIP del Coordinatore delle 08:11 era suo e si apriva                                                                                                                    | Un file allegato nella chat da un altro agente della chat si apre, letto a nome di chi l'ha allegato; un file che non viene dalla chat resta rifiutato                                                                                                  | `0bd63338d`                           | `koala-chat-artifact.test.ts`                                | con il punto 1                |
+| 3. Memoria piena                     | 4 KB pieni in una mattina. Un `old_text` con spazi o virgolette diversi falliva                                                                                                                                                                                                                                                                             | Memoria da 16 KB. Oltre il limite il fatto si salva e l'agente unisce le voci da solo; oltre 20 KB le voci più vecchie vanno in `MEMORY-archivio.md`. `old_text` più tollerante                                                                         | `9b8c21978`                           | `koala-memory-room.test.ts`                                  | verde                         |
+| 4. Conferme inutili                  | File e pagine web dei turni di prima rendevano «contaminato» ogni turno nuovo, quindi `remember` e `call_johnny` chiedevano un sì                                                                                                                                                                                                                           | Contano solo i contenuti esterni di questo turno; le altre regole restano                                                                                                                                                                               | `9ce832488`                           | `koala-revisione-conferme-gate.test.ts`                      | verde (nessuna scheda)        |
+| 5. Schede in inglese                 | Il server scrive i titoli in inglese; il web li mostrava così                                                                                                                                                                                                                                                                                               | Web e app traducono i titoli, anche quelli già in chat: «Controlla prima: Leggere una pagina dal web · sintra.ai», computer, spazio, gruppo, modello, istruzioni, pagine, pagamenti, accessi. I pulsanti erano già tradotti                             | `1b41c3bdf`                           | `koala-approval-card-title.test.ts`                          | titoli verificati nelle prove |
+| 6. @Johnny dagli agenti              | Non c'era                                                                                                                                                                                                                                                                                                                                                   | Una riga della risposta che comincia con «@Johnny» vale come `call_johnny`, con gli stessi limiti; il contesto di sistema lo dice                                                                                                                       | `4c7945546`                           | `koala-johnny-agent-mention.test.ts`                         | verde                         |
+| 7. Onestà sullo stato                | La regola mancava                                                                                                                                                                                                                                                                                                                                           | Nel contesto di sistema, nel punto che Koala ha già: prima di dire «in corso» o «fatto» si controlla, e se non è partito lo si dice                                                                                                                     | `575939017`                           | `koala-requests-status.test.ts`                              | —                             |
+| 8. Guardia della shell               | Variabili dei cicli «non risolte»; `--user-data-dir` vietato anche per un profilo nuovo in `/tmp`                                                                                                                                                                                                                                                           | I cicli su parole o glob semplici passano, con i valori controllati; un profilo nuovo in `/tmp` passa; il profilo del desktop resta protetto                                                                                                            | `35b478464`                           | `koala-guard-loops.test.ts`                                  | verde                         |
+| 9. Browser del computer              | Memoria del computer finita: vedi sotto                                                                                                                                                                                                                                                                                                                     | Proposta, nessun codice                                                                                                                                                                                                                                 | —                                     | —                                                            | diagnosi sul server           |
+| A. Approvazioni che restano          | La richiesta di un aiutante del Coordinatore ha la scheda nella chat principale; la risposta dal menu la cercava nella chat dell'aiutante, falliva in silenzio                                                                                                                                                                                              | La risposta cerca la scheda dove è stata pubblicata; una richiesta il cui turno non aspetta più si chiude; l'elenco mostra solo turni che aspettano                                                                                                     | `ec9c4dd7c`                           | `koala-approval-helper-card.test.ts`                         | richiesta appesa pulita       |
+| B. Tre scelte sulle schede           | C'erano solo «Consenti una volta» e «Consenti sempre»                                                                                                                                                                                                                                                                                                       | «Solo questa volta», «Sempre per <bersaglio>», «Sempre per questo tipo di azione»; solo la prima per le azioni pericolose, con il motivo                                                                                                                | `e04c921b4`, `72ec1be9a`, `c0553b904` | `koala-approval-card.test.ts`, `koala-approval-kind.test.ts` | verde                         |
+
+## Dettagli
+
+### 1. File fra agenti della stessa chat
+
+Che cosa è successo nella chat:
+
+- **07:31.** Il Coordinatore salva i loghi con la shell in `../../shared/sito-koala/...`, cioè nella cartella `shared/` del suo computer di squadra.
+- **07:36.** `list_files` su `shared/sito-koala/ricerca` dà 404. Nella chat privata quel percorso è dentro la cartella della chat, dove la cartella non c'è.
+- **08:04.** Il Designer parte su un computer suo, appena creato. Non trova `shared/sito-koala/consegne/01-designer.md` («File not found»). `list_files` sulla radice dà 404 alle 08:05, perché la cartella della chat non esiste ancora. Non c'è neppure la cartella `attachments/`: gli allegati della chat erano più vecchi dei turni recenti che Koala copia.
+
+Correzione (`koala-chat-files.ts`), solo nelle chat private con più agenti (agenti aggiunti, un team aggiunto o la chat di un team):
+
+1. **Inizio del turno.** La prima volta che un agente usa il computer nel turno, Koala gli copia:
+   - gli ultimi 30 allegati della chat, di persone e agenti, in `attachments/`;
+   - l'ultima versione dei file di `shared/` della chat.
+2. **Fine del turno.** Se il turno ha usato il computer, ciò che l'agente ha cambiato in `shared/` diventa la versione della chat.
+3. **Modifiche non riconsegnate.** Un file cambiato dall'agente e non ancora riconsegnato non viene mai sovrascritto.
+4. **Dove stanno i file.** Sono file della chat: artifact di un turno della chat, segnati `koala:file-della-chat`, in nessun messaggio. Hanno la stessa visibilità e la stessa cancellazione degli allegati e si vedono negli Artifacts della chat. Nessuna tabella nuova, nessuna migrazione.
+5. **File non cambiati.** Una piccola nota nella cartella della chat (`.koala-file-della-chat.json`) evita di rileggerli. Per questo il supervisore ora dà anche l'ora di modifica nell'elenco dei file. Il modello non la vede.
+6. **Contesto dell'agente.** Il contesto dei file della chat dice che gli altri agenti hanno computer separati, che i file comuni vanno in `shared/` (per la shell `<cartella della chat>/shared/`) e che la `shared/` del computer fuori dalla chat non la vede nessun altro.
+7. **404.** `list_files` su una cartella che non c'è dà un elenco vuoto.
+
+Limiti:
+
+- valgono solo le chat private: una chat condivisa con tutti usa la casa comune dell'agente;
+- al massimo 100 file e 50 MB per copia;
+- un file di un tipo che non si può allegare non viene riconsegnato;
+- un file cancellato da un agente non sparisce dagli altri.
+
+Dal vivo (`prova-file.txt`):
+
+1. «Agente Revisione Uno» scrive `shared/consegne/brief-123832.md`.
+2. «Agente Revisione Due», aggiunto alla chat dalla «Condivisa», lo legge: «Brief di prova del Coordinatore 123832 (scritto da Agente Revisione Uno)».
+3. Due vede la cartella; una cartella che non c'è risponde con un elenco vuoto, senza 404.
+4. Due cambia il file.
+5. Uno legge «Versione del Designer 123832 (scritto da Agente Revisione Due)».
+
+Esito: VERDE.
+
+### 2. Allegato che l'owner non vede
+
+Le due schede del Designer delle 08:08 (anteprima HTML e ZIP) appartengono all'agente Designer. L'app le chiede indicando l'agente della chat (il Coordinatore) e la chat. `artifacts.get` cercava solo file del Coordinatore e rispondeva «non trovato». Lo ZIP del Coordinatore delle 08:11 si apriva. L'owner alle 08:15 ha scritto «Non vedo l'allegato» dopo che il Coordinatore lo mandava all'«allegato del Designer». Alle 08:16 il Coordinatore ha riallegato l'anteprima come file suo, e l'owner l'ha aperta.
+
+Ora `getChatArtifact` apre un file di un altro agente solo se:
+
+- la chat è già autorizzata;
+- il file viene da un turno di questa stessa chat.
+
+Il file si legge a nome dell'agente che l'ha allegato.
+
+### 3. Memoria piena
+
+Che cosa è successo:
+
+- alle 06:26 e alle 07:31 `remember` falliva con «No entry contains old_text»;
+- alle 08:12 e alle 09:58 falliva con «Memory is full (4096 bytes)».
+
+Il nuovo limite è **16 KB** (`BOT_MEMORY_MAX_BYTES`):
+
+- sono circa 4.000 token nel contesto di ogni turno;
+- bastano per le decisioni di un progetto (circa quattro volte la mattina del Coordinatore);
+- stanno nei 32 KB del contesto della memoria anche con le regole dello spazio, che arrivano a 8 KB.
+
+Oltre i 16 KB il fatto si salva comunque. Il risultato chiede all'agente di unire e accorciare le voci da solo, nello stesso turno, senza chiedere alla persona, e gli dà l'elenco delle voci.
+
+Se la memoria arriva oltre 20 KB, Koala sposta le voci più vecchie in `MEMORY-archivio.md` dello stesso agente e della stessa chat. Niente si perde; l'agente le rilegge con `remember read_only`.
+
+`old_text` ora trova la voce anche con spazi, virgolette, maiuscole o la nota «(insegnato da Johnny il …)» diversi, quando la voce è una sola.
+
+Dal vivo: con la memoria oltre i 16 KB, «Matteo ha scelto la palette Salvia…» si salva con `ok` e con la richiesta di unire, senza nessuna scheda di conferma. Le voci più vecchie sono passate nell'archivio. Esito: VERDE.
+
+### 4. Conferme inutili
+
+La chat aveva file e pagine web nei turni di prima. Ogni turno nuovo partiva «contaminato»:
+
+- `remember` andava alla revisione automatica, che nello spazio non c'è, e quindi chiedeva all'owner;
+- `call_johnny` chiedeva ogni volta.
+
+Ora, per `remember` (fuori dai turni di Johnny, che hanno già le loro regole) e per `call_johnny`, contano solo i contenuti esterni **di questo turno**:
+
+- un turno non avviato dalla persona;
+- una pagina, un'email o un file letti nel turno;
+- un messaggio da fuori;
+- un tentativo ripreso.
+
+Le altre regole sui contenuti esterni non cambiano.
+
+Il turno in `waiting_input` dalle 08:11 (`cmwq4pva1001207vr604q8k3g`, un `remember` nel turno di Johnny) era già chiuso quando ho iniziato. L'owner ha risposto dall'app alle 09:58:17 e il turno è finito alle 09:58:34.
+
+### 5. Schede di conferma in italiano
+
+Titoli tradotti in italiano, uguali a prima in inglese, e validi anche per le schede già nelle chat:
+
+- «Review before …» diventa «Controlla prima: <azione> · <bersaglio>», con il nome dello strumento in italiano;
+- «Run on your computer?» e «Use … on your computer?»;
+- creazione di uno spazio o di un gruppo, cambio di gruppo, modello, programmazione, istruzioni, pagina condivisa;
+- pagamento, «Pay on/with …», «Sign in to …».
+
+Erano già tradotti: email, cancellazioni, Johnny, istruzioni, file e memoria condivisi e i pulsanti.
+
+In italiano i pulsanti ora dicono «Solo questa volta», «Sempre per <sito>» e «Sempre per questo strumento».
+
+Non toccati:
+
+- il dettaglio grezzo sotto il titolo (`url: …`, `content: …`), lasciato così dai giri precedenti per trasparenza;
+- la notifica sul telefono «… needs approval / Review before …», che non è una scheda.
+
+### 6. «@Johnny» dagli agenti
+
+Funziona così:
+
+- a turno finito, una riga della risposta che comincia con «@Johnny» (anche in grassetto, in un elenco o in una citazione) apre un caso come `call_johnny`;
+- in chat compare la nota «Johnny ha ricevuto il messaggio: risponde qui.»;
+- un «@Johnny» dentro una frase che spiega come si chiama Johnny non chiama nessuno.
+
+I limiti sono quelli di `call_johnny`:
+
+- una chiamata ogni 10 minuti per chat, dal database;
+- mai in risposta a Johnny;
+- mai dopo un contenuto esterno di questo turno; non c'è una scheda su cui chiedere, quindi in quel caso non si chiama.
+
+Il contesto di sistema lo dice.
+
+Dal vivo:
+
+- il caso `cb05f62b` (di prova, nello spazio «Prove tecniche») si è aperto e in chat è comparsa la nota;
+- la seconda risposta con «@Johnny» entro 10 minuti non ha aperto un caso né la nota.
+
+Il caso di prova è stato chiuso alla fine.
+
+### 7. Onestà sullo stato
+
+Alle 07:36 e prima l'agente diceva che la ricerca era «in corso», ma non era mai partita; lo ha ammesso alle 07:42.
+
+La regola è entrata in `KOALA_REQUEST_INSTRUCTION`, il punto del contesto di sistema dove Koala ha già la regola «di' di aver fatto una cosa solo se uno strumento lo conferma». Dice: «Prima di dire che un lavoro è in corso o fatto, controlla: guarda il risultato dello strumento, il file o lo stato del lavoro; se non è partito, dillo con chiarezza e fallo partire o chiedi come procedere.»
+
+### 8. Guardia della shell
+
+- **07:31, «unresolved variable $f».** Era un `for f in <4 file>.png; do identify $f …; done` sui loghi della chat. Ora un ciclo `for NOME in PAROLE` con parole letterali o glob semplici dà alla variabile quelle parole, e la guardia le controlla come ogni altra parola. Restano rifiutati, per esempio:
+  - un ciclo su `pkill`;
+  - un ciclo su `~/.browser-profiles/*`;
+  - le variabili che la guardia non può conoscere (`$(…)`, `read`, `$HOME`).
+- **08:08, «browser profile path».** Era uno screenshot con `chromium --headless --user-data-dir=/tmp/koala-design-review-large`. Un profilo nuovo sotto `/tmp` (non `/tmp/rakazo`, senza `..`) ora passa. Il profilo del desktop sta in `~/.browser-profiles` e resta protetto.
+- **08:04, «This operation was aborted».** Non viene dalla guardia. Il primo tentativo del turno del Designer è stato interrotto e ripreso 4 secondi dopo, e lo stesso comando è riuscito alle 08:05.
+
+Dal vivo: `for f in uno due; do echo == $f; done` dà «== uno», «== due». Esito: VERDE.
+
+### 9. Browser del computer (diagnosi)
+
+Alle 07:20:17 UTC `browser_navigate` ha dato «CDP call timed out: Page.getFrameTree». Il registro del kernel del server mostra la causa: alle 07:19:22 UTC (08:19 ora del server) il cgroup del computer del Coordinatore era al limite.
+
+- Il limite è `RAKAZO_COMPUTER_MEMORY=1536m` e comprende lo swap.
+- Il contatore `failcnt` era a 415.301: il computer è rimasto a lungo al limite.
+- Il kernel ha ucciso due processi di Chromium (circa 400 MB ciascuno).
+- Nel computer c'erano due Chromium (quello del desktop e quello di `agent-browser`) e circa 12 schede aperte dalle ricerche sui siti.
+
+Lo stesso spiega il comando delle 07:15: un `curl -m 20` è durato 285 secondi. Era il computer di squadra del Coordinatore, con una sola persona.
+
+Proposta, non fatta perché è una scelta di risorse:
+
+- chiudere le schede in sottofondo oltre un numero (per esempio 6) quando lo strumento del browser apre una pagina nuova;
+- oppure dare a Chromium `--renderer-process-limit`;
+- oppure alzare la memoria del computer di squadra a 2 GB.
+
+Il rischio di memoria del server, con più computer accesi insieme, è già nel rapporto del server.
+
+### A. Richieste che restano in Approvazioni
+
+La voce rimasta era `kp_f2156ceb…`, «web_fetch → x.ai» delle 07:17. Veniva da un aiutante del Coordinatore (turno `helper` in una chat sua), con la scheda pubblicata nella chat principale. `koalaAnswerPendingApproval` passava la chat dell'aiutante. `answerRunInput` non trovava la scheda lì e restituiva falso. Il menu riceveva «answered» e la voce restava.
+
+Correzioni:
+
+- la risposta, da qualunque canale, usa la chat dove è stata pubblicata la scheda;
+- se il turno non aspetta più o l'azione è già decisa, la richiesta si chiude (scaduta);
+- l'elenco mostra solo le richieste il cui turno aspetta ancora quella risposta.
+
+Pulizia nello Spazio di prova: il turno dell'aiutante, fermo da quattro ore, è stato annullato come fa «Ferma» nella app, e la sua richiesta è chiusa. Ora non resta nessuna richiesta in attesa (24 con risposta e 1 scaduta).
+
+### B. Tre scelte su ogni scheda
+
+- **«Solo questa volta».**
+- **«Sempre per <il bersaglio>».** Il sito per una lettura web; lo strumento o l'azione del connettore per gli altri. Sono le regole `site` e `tool` di prima.
+- **«Sempre per questo tipo di azione», quando c'è.**
+  - Per tutte le letture dei siti web: regola `category` `web_read`. Passa anche il controllo dei siti nuovi, come «Consenti sempre la lettura dei siti web», con lo stesso controllo degli indirizzi che portano dati dopo un contenuto esterno.
+  - Per tutte le azioni di un connettore: regola `connector`.
+  - Per uno strumento di Koala il tipo coincide con lo strumento, quindi la scheda ha due scelte più «Rifiuta».
+- **Solo «Solo questa volta», con il motivo scritto sotto il titolo:**
+  - pagamenti;
+  - cancellazioni;
+  - invii di email: Koala non sa quali destinatari sono nuovi, quindi tutti contano come nuovi;
+  - azioni che si ripeterebbero senza la persona;
+  - ogni azione dopo un contenuto esterno di questo turno, tranne una semplice lettura web.
+
+Come funziona:
+
+- la regola del tipo la scrive il server nella scheda (`koalaKindRule`); il client manda solo la scelta;
+- si usano le regole che Koala ha già (`action_approval_rules` o la copia dell'account, effetto `always_allow`): nessuna tabella nuova;
+- in Impostazioni → Conferme le regole nuove si leggono «Tutte le letture dei siti web» e «Tutte le azioni di <app>» e si tolgono con il cestino.
+
+Dal vivo (`prova-web.txt`): la scheda «web_fetch → example.com» ha le scelte `allow, always, always_kind, deny`. Dopo «Sempre per questo tipo di azione» è nata la regola `category web_read` e la lettura di un altro sito è passata senza chiedere. Esito: VERDE.
+
+La prima prova dal vivo ha trovato un difetto, corretto in `72ec1be9a` e reinstallato: con il terzo pulsante la scheda non contava più come conferma (`isApprovalAskBlock`), quindi il turno chiedeva di nuovo.
+
+## Prove
+
+- **Prove mirate.** Vitest su api, adapters, core, i18n, web e app, con i file `.test` nuovi e quelli adattati: tutte verdi dopo le correzioni.
+- **`verifica.sh` sulla testa `0eca22703`** (prima di `72ec1be9a` e `c0553b904`), esiti in `revisione-coordinatore/prove/esiti.txt`:
+  - install 0, check 0, lint 0;
+  - aggiornatore: solo `apt-security`, attesa;
+  - sei controlli dell'installatore: 0.
+  - Vitest con 88 rosse:
+    - attese: `backup-scripts` (35) e `compose-installer-smoke` (1);
+    - `KoalaCollaboration.test.tsx`, instabile noto;
+    - executor e `parallel-web`, mie, corrette in `c0553b904`. La regola sul contenuto esterno contava i tentativi del turno a ogni passaggio del cancello. Ora le scelte della scheda si calcolano solo quando serve una scheda, senza query.
+- **`verifica.sh` e `verifica-db.sh` sulla testa finale:** vedi `revisione-coordinatore/esito.md`.
+- **Dal vivo:** `revisione-coordinatore/prova-*.txt`, script in `revisione-coordinatore/script/`:
+  - `prova-revisione.mjs`, sul server come root;
+  - `modello-finto-revisione.mjs`;
+  - `finestra.sh`;
+  - `pulisci-richiesta.ts`.
+
+Prove dell'originale adattate al fork, come scritto nei commit:
+
+- `packages/testkit/src/evals/suites/memory.ts` e `eval-memory.postgres.test.ts`: memoria da 16 KB; il salvataggio riesce e chiede di unire;
+- `builtin-tool-bridge.test.ts`: un byte in più per «16 KB»;
+- `desktop-command-guard.test.ts`: il ciclo su un glob passa; quello su `pkill` è rifiutato come comando protetto;
+- `executor-readonly-approval.test.ts`: la terza scelta, e «Solo questa volta» dopo un contenuto esterno.
+
+Prove Koala adattate:
+
+- `koala-johnny-call-gate.test.ts`;
+- `koala-johnny-teaching-gate.test.ts`;
+- `koala-use-shell-folder.test.ts`.
+
+## File dell'originale modificati
+
+- `infra/sandboxes/supervisor/src/routes.ts`
+- `packages/adapter-kit/src/types.ts`
+- `packages/contracts/src/bots/bot-memory.ts`, `packages/contracts/src/threads/message-blocks.ts`
+- `packages/core/src/runs/action-approval.ts`, `packages/core/src/index.ts`
+- `packages/db/src/threads/thread-ask.ts`
+- `packages/adapters/src/approvals/approval-ask.ts`
+- `packages/adapters/src/runs/tools/run-tool-gate.ts`, `run-tools-memory.ts`
+- `packages/adapters/src/runs/lifecycle/run-complete.ts`
+- `packages/adapters/src/runs/assembly/run-assembly-capabilities.ts`
+- `packages/adapters/src/tools/workspace-file-tools.ts`
+- `apps/api/src/content/artifacts.ts`, `apps/api/src/routes/content.ts`
+- `apps/web/src/components/messages/AskCard.tsx`, `apps/web/src/components/settings/ApprovalRulesSettings.tsx`
+- `apps/mobile/components/thread/ask-block.tsx`, `message-bubble.tsx`, `apps/mobile/lib/cards/ask-action-label.ts`
+- i 16 cataloghi `.po`
+
+Nessuna migrazione nuova, nessuna dipendenza nuova.
+
+## Visto, non toccato
+
+- In una chat con più agenti, l'agente principale risponde anche ai messaggi che nominano solo l'agente aggiunto. Un agente si sveglia anche per la risposta di un altro agente, a volte prima di vedere il messaggio della persona. È il funzionamento delle chat con più agenti (incarico chat-team), non di questa revisione. Il modello finto delle prove ne tiene conto.
+- Su questo Mac WebKit di Playwright non è installato e non l'ho scaricato, per la regola sui programmi dalla rete. Le prove dal vivo sono passate dall'API, come la app; nessuna schermata.
