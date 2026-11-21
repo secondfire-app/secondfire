@@ -50,6 +50,16 @@ Una competenza è una ricetta scritta: come fare un lavoro passo per passo, con 
 - Koala ha due competenze integrate: «Koala», che spiega l'app agli agenti, e «Interrogate», per far ricontrollare un lavoro.
 - Una cartella di competenze con i suoi file (per esempio quelle grafiche) la installa l'operatore del server.
 
+## Le pagine fatte da un agente
+
+Un agente può preparare una pagina, per esempio un riepilogo o un preventivo.
+
+- Con «Condividi» scegli «Chi può vedere»: «Solo tu», «Persone specifiche» oppure «Chiunque abbia il link».
+- Sulla pagina si lasciano commenti e si chiede all'agente una revisione. La revisione resta da controllare prima di pubblicarla.
+- Di una pagina si vedono anche le versioni precedenti, e se ne può fare una copia.
+
+Esempio: apri la pagina, condividila con un collega e scrivi all'agente «Rivedi questa pagina con i commenti di Jack».
+
 ## Il computer dell'agente
 
 Un agente può avere un computer suo, oppure usare il computer di squadra dello spazio. Con il computer apre siti nel browser, scarica e prepara file, usa programmi.
