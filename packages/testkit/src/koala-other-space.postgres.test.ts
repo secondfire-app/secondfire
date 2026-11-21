@@ -76,12 +76,21 @@ const ROLE_REFUSALS = new Set([
   "practiceChat/submitOAuthCode",
   "security/events",
 ]);
+/** Functions for the owner and administrators, refused to a plain member whatever the input. */
+const MEMBER_REFUSALS = new Set([
+  "botSections/create",
+  "koalaJohnny/write",
+  "mcp/assignments/approve",
+  "mcp/assignments/dismiss",
+]);
+/** The field a replaced identifier belongs to: `artifactIds.[]` is an item of `artifactIds`. */
+const fieldOf = (path: string) => path.replace(/\.\[\]$/, "");
 /** What belongs to one person's private chat: the rest of the agent is shared in space A. */
 const PRIVATE_KINDS = new Set(["threadId", "messageId", "artifactId", "familyId", "runId"]);
 
 suite("Koala: nobody opens content of another space by changing an identifier", () => {
   let handles: Awaited<ReturnType<typeof createApp>>;
-  let system: ReturnType<typeof asSystem>;
+  let system: typeof handles.prisma;
   const tag = randomUUID().replaceAll("-", "").slice(0, 12);
   const markerA = `annaspazioa${tag}`;
   const markerB = `brunospaziob${tag}`;
@@ -266,7 +275,7 @@ suite("Koala: nobody opens content of another space by changing an identifier", 
   });
 
   it("answers another space's identifiers exactly as identifiers that never existed", async () => {
-    const before = await fingerprint(foreign.spaceId);
+    const before = await fingerprint(foreign.spaceId!);
     const start = outcomes.length;
     for (const procedure of procedures()) {
       const value = (book: Book, path: string) => {
@@ -291,8 +300,10 @@ suite("Koala: nobody opens content of another space by changing an identifier", 
             people.anna,
             procedure,
             `mixed:${field}`,
-            replaceIds(input, (path) => (path === field ? value(foreign, path)! : around(path))),
-            replaceIds(input, (path) => (path === field ? ghostId() : around(path))),
+            replaceIds(input, (path) =>
+              field === fieldOf(path) ? value(foreign, path)! : around(path),
+            ),
+            replaceIds(input, (path) => (field === fieldOf(path) ? ghostId() : around(path))),
           );
         }
       }
@@ -314,7 +325,7 @@ suite("Koala: nobody opens content of another space by changing an identifier", 
       .filter((o) => o.real.status >= 500 && o.path !== "models/beginOAuth")
       .map((o) => `${o.path} ${o.mode}: ${o.real.text.slice(0, 160)}`);
     expect(failed).toEqual([]);
-    expect(await fingerprint(foreign.spaceId)).toEqual(before);
+    expect(await fingerprint(foreign.spaceId!)).toEqual(before);
   }, 900_000);
 
   it("keeps a person's private chat closed to a colleague of the same space", async () => {
@@ -336,8 +347,8 @@ suite("Koala: nobody opens content of another space by changing an identifier", 
             people.bruno,
             procedure,
             `private:${field}`,
-            replaceIds(input, (path) => (path === field ? own[kind]! : shared(path))),
-            replaceIds(input, (path) => (path === field ? ghostId() : shared(path))),
+            replaceIds(input, (path) => (field === fieldOf(path) ? own[kind]! : shared(path))),
+            replaceIds(input, (path) => (field === fieldOf(path) ? ghostId() : shared(path))),
           );
         }
       }
@@ -350,6 +361,13 @@ suite("Koala: nobody opens content of another space by changing an identifier", 
       .map((o) => `${o.path} ${o.mode} ${o.real.status}: ${o.found.join(", ")}`);
     expect(leaked).toEqual([]);
     expect(differing(sweep)).toEqual([]);
+    // Bruno is a plain member: functions kept for the owner and administrators refuse him before
+    // they look at any identifier.
+    const forbidden = sweep
+      .filter((o) => o.real.status === 403 && !MEMBER_REFUSALS.has(o.path))
+      .map((o) => `${o.path} ${o.mode}: ${o.real.text.slice(0, 160)}`);
+    expect(forbidden).toEqual([]);
+    expect(sweep.filter((o) => o.real.status >= 500).map((o) => o.path)).toEqual([]);
     expect(await privateChat(own.threadId!)).toBe(before);
   }, 900_000);
 
@@ -418,6 +436,14 @@ suite("Koala: nobody opens content of another space by changing an identifier", 
       ["practiceChat/messages", { practiceId: b.practiceId }],
       ["practiceChat/documents", { practiceId: b.practiceId }],
       ["practiceChat/download", { practiceId: b.practiceId, versionId: b.sourceVersionId }],
+      // Calls whose input the generator cannot build, by hand.
+      ["koalaChecks/update", { checkId: b.checkId, situation: text }],
+      ["groups/create", { name: text, botIds: [a.botId, b.botId] }],
+      [
+        "routines/create",
+        { botId: b.botId, name: text, prompt: text, crons: ["0 9 * * 1"], timezone: "UTC" },
+      ],
+      ["agentSkills/update", { skillId: b.agentSkillId, description: text }],
       // Exports.
       ["export/bot", { botId: b.botId }],
       // Decisions, procedure versions and lessons nobody in A sees.
