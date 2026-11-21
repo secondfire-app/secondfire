@@ -18,6 +18,8 @@ import {
  * opens the list of the person's chats with the agent; with one chat there is no key.
  */
 const context = vi.hoisted(() => ({ state: null as unknown }));
+// The projects' «Sposta in un progetto» reads the space's projects; not in these tests.
+vi.mock("../projects/koala-project-move", () => ({ useKoalaMoveToProject: () => undefined }));
 vi.mock("./koala-chats-data", () => ({
   useKoalaChatsContext: () => context.state,
   koalaShareChatWhenOpen: () => undefined,

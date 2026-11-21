@@ -21,6 +21,7 @@ import {
   koalaDownloadText,
   koalaExportFileName,
 } from "../../lib/koala-chat-export";
+import { useKoalaMoveToProject } from "../projects/koala-project-move";
 import { koalaRoleOf } from "./koala-agent-role";
 import { koalaShareChatWhenOpen, useKoalaChatsContext } from "./koala-chats-data";
 import { KoalaChatRename, useKoalaChatTitle } from "./koala-chats-ui";
@@ -93,9 +94,13 @@ export function useKoalaChatExport() {
  * The actions of a chat, ready for a menu and for sliding: groups (Fissa / Rinomina, Condividi,
  * Sposta, Esporta / Archivia, Elimina), the slide to the right (Fissa) and to the left (Archivia,
  * Elimina). `dialogs` is drawn beside the row: Rinomina and Elimina ask in a window.
- * `extra.move` replaces «Sposta» (for instance «Sposta in un progetto»).
+ * `extra.move` replaces «Sposta» (a project's own chats use «Sposta in un progetto» there);
+ * `extra.project` adds «Sposta in un progetto» after «Sposta» (the sidebar's chats).
  */
-export function useKoalaChatRowActions(chat: KoalaChatSummary, extra?: { move?: KoalaRowAction }) {
+export function useKoalaChatRowActions(
+  chat: KoalaChatSummary,
+  extra?: { move?: KoalaRowAction; project?: KoalaRowAction },
+) {
   const { t } = useLingui();
   const state = useKoalaChatsContext();
   const place = useKoalaChatPlace();
@@ -185,6 +190,8 @@ export function useKoalaChatRowActions(chat: KoalaChatSummary, extra?: { move?: 
       },
       ...share,
       move,
+      // «Sposta in un progetto», from the projects' own hook, where there is a project to go to.
+      ...(extra?.project ? [extra.project] : []),
       {
         id: "export",
         label: t`Export`,
@@ -273,7 +280,8 @@ export function KoalaChatItem({ chat, who }: { chat: KoalaChatSummary; who?: str
   const { t } = useLingui();
   const state = useKoalaChatsContext();
   const chatTitle = useKoalaChatTitle();
-  const actions = useKoalaChatRowActions(chat);
+  const project = useKoalaMoveToProject(chat.threadId);
+  const actions = useKoalaChatRowActions(chat, { project });
   if (!state) return null;
   const title = chatTitle(chat);
   const count = chat.unreadCount ?? 0;
