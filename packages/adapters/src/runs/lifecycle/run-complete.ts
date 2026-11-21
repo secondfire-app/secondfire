@@ -13,6 +13,7 @@ import {
 } from "@rakazo/core";
 import { koalaUseOrigin } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
+import { koalaJohnnyAfterAgentReply } from "../../koala-johnny-agent-mention.js";
 import { koalaUseWriteFile } from "../../koala-use-files.js";
 import {
   answeredSteeringMessageIds,
@@ -156,6 +157,8 @@ export async function completeRun(ctx: RunContext) {
   });
   if (!completed) return;
   ctx.stopHeartbeatAfterCompletion();
+  // Koala fork, revisione coordinatore (21/11/2026): «@Johnny» in the reply counts as call_johnny.
+  await koalaJohnnyAfterAgentReply(ctx, text);
   if (run.trigger === "routine" && run.routineId) {
     await clearRoutineBackoff(deps, { routineId: run.routineId, userId: run.userId });
     await deleteSpentOneShotRoutine(deps, {
