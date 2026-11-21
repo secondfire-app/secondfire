@@ -74,6 +74,31 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
       });
     });
 
+    // Seen on the test server (21/11/2026): a guest of the company also listed among its
+    // administrators. The database never lets a guest change the switch, so the screen and the API
+    // must say so in Italian instead of failing with an internal error.
+    it("tells a guest listed as administrator that only the owner or an administrator may", async () => {
+      await runAsSystem(
+        "test: un ospite segnato amministratore",
+        () =>
+          db.prisma.$executeRaw`INSERT INTO koala_company_admins ("spaceId", "userId")
+          VALUES (${a.spaceId}, ${a.people.guest}) ON CONFLICT DO NOTHING`,
+      );
+      try {
+        expect(await rpc(a, "guest").koalaWebReading.get()).toMatchObject({ canManage: false });
+        await expect(rpc(a, "guest").koalaWebReading.set({ readAllSites: false })).rejects.toThrow(
+          /Solo il proprietario e gli amministratori/,
+        );
+      } finally {
+        await runAsSystem(
+          "test: tolgo l'ospite dagli amministratori",
+          () =>
+            db.prisma.$executeRaw`DELETE FROM koala_company_admins
+            WHERE "spaceId" = ${a.spaceId} AND "userId" = ${a.people.guest}`,
+        );
+      }
+    });
+
     it("refuses a direct write by a company person, even past the API check", async () => {
       await expect(
         asPerson(

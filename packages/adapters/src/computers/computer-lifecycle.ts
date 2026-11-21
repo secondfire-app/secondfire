@@ -37,7 +37,11 @@ import {
   withTransactionRetry,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
-import { koalaUseReclaimExecutionLease } from "../koala-use-computer-lease.js";
+import {
+  koalaUseManualExecutionLease,
+  koalaUseManualLeaseRelease,
+  koalaUseReclaimExecutionLease,
+} from "../koala-use-computer-lease.js";
 import { resolveAgentHomePath } from "../storage/home.js";
 import { ObjectAgentHomeStore } from "../storage/home-object-store.js";
 import {
@@ -930,13 +934,23 @@ async function lockOwnedRun(
   if (currentRun.length !== 1) throw new ComputerBusyError();
 }
 
+type ExecutionLeaseInput = {
+  computerId: string;
+  runId: string;
+  botId: string;
+} & ({ workerId: string; runFence: number } | { workerId?: never; runFence?: never });
+
 export async function acquireComputerExecutionLease(
   prisma: PrismaClient,
-  input: {
-    computerId: string;
-    runId: string;
-    botId: string;
-  } & ({ workerId: string; runFence: number } | { workerId?: never; runFence?: never }),
+  input: ExecutionLeaseInput,
+): Promise<ComputerExecutionLease | null> {
+  // Koala fork: a manual operation holds the computer under a run that no chat owns.
+  return koalaUseManualExecutionLease(prisma, input, () => acquireExecutionLease(prisma, input));
+}
+
+async function acquireExecutionLease(
+  prisma: PrismaClient,
+  input: ExecutionLeaseInput,
 ): Promise<ComputerExecutionLease | null> {
   const computer = await prisma.computer.findUniqueOrThrow({ where: { id: input.computerId } });
   if (computer.maintenanceId && computer.maintenanceId !== input.runId)
@@ -1108,12 +1122,14 @@ export async function releaseComputerExecutionLease(
   // Keep the row as an expired tombstone so the next run for this bot increments
   // its fence. Deleting it resets the fence to 1, which lets a still-open screen
   // session from the previous run reject the new run as stale.
-  await expireComputerExecutionLeases(prisma, {
-    computerId: lease.computerId,
-    botId: lease.botId,
-    runId: lease.runId,
-    fence: lease.fence,
-  });
+  await koalaUseManualLeaseRelease(lease, () =>
+    expireComputerExecutionLeases(prisma, {
+      computerId: lease.computerId,
+      botId: lease.botId,
+      runId: lease.runId,
+      fence: lease.fence,
+    }),
+  );
 }
 
 export type ComputerReplaceMode = "recover" | "reset" | "update";
