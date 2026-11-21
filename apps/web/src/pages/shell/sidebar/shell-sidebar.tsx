@@ -23,6 +23,13 @@ import { formatBillingDate } from "../../../lib/billing/billing";
 import type { BotsSidebarDensity } from "../../../lib/preferences/bots-sidebar-density-pref";
 import { useQueryUserId } from "../../../lib/query/query";
 import { switchOrganization, useOrganizations } from "../../../lib/spaces/organizations";
+import { KOALA_GUIDE_ROUTE } from "../../guide/koala-guide-route";
+import { KOALA_NEWS_PATH } from "../../news/koala-news-data";
+import {
+  KoalaNewsActivityRow,
+  KoalaNewsDot,
+  KoalaNewsMenuItems,
+} from "../../news/koala-news-entry-points";
 import { ActivityList } from "../../space/ActivityList";
 import { SpaceSearchResults } from "../../space/SpaceSearch";
 import type { ChatMenuState } from "../chat/chat-context-menu";
@@ -293,6 +300,15 @@ export function ShellSidebar({
           className="rk-scroll scroll-fade-y scroll-fade-12 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2.5 pb-2.5"
         >
           {activityMode && !mini && !showSpaceSearch ? <KoalaActivityTitle /> : null}
+          {/* Koala fork, bacheca «Novità» (21/11/2026): the board at the top of the bell's list. */}
+          {activityMode && !mini && !showSpaceSearch ? (
+            <KoalaNewsActivityRow
+              onOpen={() => {
+                setMobileOpen(false);
+                navigate(KOALA_NEWS_PATH);
+              }}
+            />
+          ) : null}
           {showSpaceSearch && !mini ? (
             <SpaceSearchResults
               hits={searchHits}
@@ -465,13 +481,29 @@ function ShellSidebarFooter({
           openSettings("general");
         }}
         extra={
-          <KoalaCompanyMenuItem
-            onOpen={() => {
-              setMenuOpen(false);
-              openSettings("space");
-            }}
-          />
+          <>
+            <KoalaCompanyMenuItem
+              onOpen={() => {
+                setMenuOpen(false);
+                openSettings("space");
+              }}
+            />
+            {/* Koala fork, bacheca «Novità» e Guida (21/11/2026). */}
+            <KoalaNewsMenuItems
+              onOpenNews={() => {
+                setMenuOpen(false);
+                closeMobileSidebar();
+                navigate(KOALA_NEWS_PATH);
+              }}
+              onOpenGuide={() => {
+                setMenuOpen(false);
+                closeMobileSidebar();
+                navigate(KOALA_GUIDE_ROUTE);
+              }}
+            />
+          </>
         }
+        accountDot={<KoalaNewsDot className="-top-0.5 -right-0.5" />}
         usage={usage}
         onUsage={() => {
           setMenuOpen(false);

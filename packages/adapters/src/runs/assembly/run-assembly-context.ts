@@ -1,4 +1,5 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
+import { KOALA_NEWS_READ_TOOL } from "@rakazo/contracts";
 import {
   expandSkillReferencesInPrompt,
   formatSkillRunPrompt,
@@ -7,10 +8,11 @@ import {
   redactSecrets,
   renderBotDirectory,
 } from "@rakazo/core";
-import { koalaVisibleBots, mayBeChannelMessage } from "@rakazo/db";
+import { koalaNewsForAgents, koalaVisibleBots, mayBeChannelMessage } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import { loadBotGroupDirectory } from "../../bots/group-handoff.js";
 import { parsePlaybook } from "../../bots/teaching-session.js";
+import { koalaNewsInstruction } from "../../koala-news-tool.js";
 import { lateRoutineRunInstruction } from "../../routines/routine-lateness.prompt.js";
 import { routineRunInstruction } from "../../routines/routine-run.prompt.js";
 import { formatCompactedSummary } from "../../runtime/context/history-compaction.prompt.js";
@@ -447,6 +449,16 @@ export async function buildTurnPrompt(
     ]
       .filter(Boolean)
       .join("\n\n") || undefined;
+  // Koala fork, bacheca «Novità» (21/11/2026): every agent knows what changed in the app. A board
+  // that cannot be read leaves the turn without the block, never without an answer.
+  const koalaNewsEntries = await bestEffort(
+    "load the news board for the agent's context",
+    koalaNewsForAgents(deps.prisma),
+  );
+  const koalaNewsLine = koalaNewsInstruction(
+    koalaNewsEntries ?? [],
+    !disabledBuiltinTools?.has(KOALA_NEWS_READ_TOOL),
+  );
   return {
     pluginLine,
     taughtSkillsLine,
@@ -456,6 +468,7 @@ export async function buildTurnPrompt(
     historicalContext,
     runtimeHistory,
     botDirectory,
+    koalaNewsLine,
     turnCheckpoint,
   };
 }

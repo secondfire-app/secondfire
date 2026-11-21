@@ -160,6 +160,7 @@ function modelTurnRequest(
     agentSkillsLine,
     botDirectory,
     historicalContext,
+    koalaNewsLine,
     pluginLine,
     prompt,
     runtimeHistory,
@@ -251,6 +252,7 @@ function modelTurnRequest(
       pluginLine,
       agentSkillsLine,
       taughtSkillsLine,
+      koalaNewsContext: koalaNewsLine,
       replyGuidance: runReplyGuidance(run.trigger, replyMode),
       // These runs get a narrow tool set, so guidance names only the tools they have.
       disabledBuiltinTools:

@@ -4,6 +4,7 @@ import type {
   AgentRuntime,
   AgentRuntimeEvent,
 } from "@rakazo/adapter-kit";
+import { KOALA_NEWS_READ_TOOL } from "@rakazo/contracts";
 import { BRAND_NAME } from "@rakazo/contracts/brand";
 import {
   APPROVED_ACTION_NOT_RUN_ERROR,
@@ -18,6 +19,9 @@ import {
 } from "@rakazo/core";
 
 import { BACKGROUND_HELPER_TASK_CUE } from "../tasks/background-helpers.prompt.js";
+
+/** Koala fork, bacheca «Novità»: the words a test writes to hear the agent's news. */
+const KOALA_NEWS_CUE = /che cosa c.è di nuovo in koala/i;
 
 const running = new Map<string, AbortController>();
 
@@ -80,6 +84,26 @@ export class ScriptedAgentRuntime implements AgentRuntime {
           yield { type: "progress", text: "still working…", activity: true };
         }
         yield { type: "done", text: Number.isFinite(hangMs) ? "done." : "stopped" };
+        return;
+      }
+      // Koala fork, bacheca «Novità» (21/11/2026): «che cosa c'è di nuovo in Koala» answers with
+      // the news lines of this turn's system context, then reads the board with read_news, so a
+      // test sees both what the agent was told and what the tool gives.
+      if (KOALA_NEWS_CUE.test(prompt)) {
+        const lines = request.instructions
+          .split("\n")
+          .filter((line) => line.startsWith("- ") && line.includes(" (id "));
+        const told = request.instructions.includes("Novità di Koala degli ultimi");
+        const said = told && lines.length ? lines.join("\n") : "nessuna novità nel contesto";
+        yield { type: "progress", text: "working…", activity: true };
+        yield { type: "text", text: said };
+        yield {
+          type: "tool",
+          name: KOALA_NEWS_READ_TOOL,
+          args: {},
+          executionId: `${request.runId}:${KOALA_NEWS_READ_TOOL}:0`,
+        };
+        yield { type: "done", text: said };
         return;
       }
       const script =

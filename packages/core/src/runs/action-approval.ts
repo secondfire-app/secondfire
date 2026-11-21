@@ -33,6 +33,8 @@ const APPROVAL_EXEMPT_TOOLS = new Set([
   "schedule_cancel",
   "list_fleet",
   "organize_bot",
+  // Koala fork, bacheca «Novità» (21/11/2026): reads the board the operator writes.
+  "read_news",
   // The wallet owner approves every purchase in the wallet itself; a card here would ask twice.
   "request_purchase",
 ]);
@@ -56,6 +58,8 @@ const OUTSIDE_RUN_SAFE_BUILTIN_TOOLS = new Set([
   "read_email",
   "read_file",
   "read_history",
+  // Koala fork, bacheca «Novità» (21/11/2026): only looks at the board.
+  "read_news",
   "recall_memory",
   "reflect_memory",
   "request_takeover",
@@ -264,6 +268,8 @@ const OWN_STATE_RESULT_TOOLS = new Set([
   "ask_user",
   // Koala fork, Johnny: only confirms the case it passed (or why it was refused).
   "call_johnny",
+  // Koala fork, bacheca «Novità»: the product's own board, written only by the operator.
+  "read_news",
   // Koala fork, chat condivisa: only confirms the chat it created and who sees it.
   "create_shared_chat",
   // Koala fork, agenti nella chat: only confirms the agent it added or removed.

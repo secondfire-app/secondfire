@@ -4,6 +4,7 @@ import {
   KOALA_CHAT_AGENT_ADD_TOOL,
   KOALA_JOHNNY_CALL_TOOL,
   KOALA_JOHNNY_TOOL_NAMES,
+  KOALA_NEWS_READ_TOOL,
   KOALA_SHARED_CHAT_TOOL,
 } from "@rakazo/contracts";
 import { READ_MEETING_TRANSCRIPT } from "../meetings/meeting-chat.tool-definition.js";
@@ -33,6 +34,8 @@ export const CORE_BUILTIN_TOOL_NAMES: ReadonlySet<string> = new Set([
   KOALA_SHARED_CHAT_TOOL,
   // Koala fork, agenti nella chat: «fagliela fare a Legale» is found without searching.
   KOALA_CHAT_AGENT_ADD_TOOL,
+  // Koala fork, bacheca «Novità»: the context names it, so it is there without searching.
+  KOALA_NEWS_READ_TOOL,
   "shell",
   "user_computer_list",
   "user_computer_shell",
