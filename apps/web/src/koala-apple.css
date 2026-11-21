@@ -1696,6 +1696,13 @@ html[data-koala-mac] [data-koala-company] [data-koala-name] {
   width: 288px;
   max-height: var(--available-height);
 }
+/* Its «All chats», and the capsule's menu of chats: 288 wide too, never past the screen; a long
+   title ends in «…». Without a width the list took its longest title's (1253 on a 393 screen,
+   case ba494642): it ran past the right edge, covered the menu and cut every title. */
+[data-koala-glass-menu="chats"] {
+  width: 288px;
+  max-width: calc(100vw - 16px);
+}
 /* A look at the agent, and the veil that blurs the rest: on a phone only. */
 [data-koala-peek],
 [data-koala-peek-veil] {
