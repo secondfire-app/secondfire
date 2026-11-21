@@ -781,8 +781,13 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
         members: transcriptMembers,
         bots,
         archivedBots,
-      }),
-    [archivedBots, bots, transcriptMembers],
+      }) ??
+      // Koala fork, agenti nella chat: in a chat with one agent, an added agent's messages say
+      // who wrote them; the chat's own agent keeps no header, as before.
+      (!inGroup && botId && botId !== active?.id
+        ? bots.find((bot) => bot.id === botId)?.name
+        : undefined),
+    [archivedBots, bots, transcriptMembers, inGroup, active?.id],
   );
   const composerMentions = useComposerMentions({
     rpc,
