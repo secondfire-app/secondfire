@@ -2,25 +2,43 @@
 id: progetti
 titolo: Progetti
 pubblico: persone
-riassunto: Il posto di lavoro di un obiettivo, con chat, file, persone e scadenza. In arrivo.
-stato: in-arrivo
+riassunto: Il posto di lavoro di un obiettivo, con chat, file, persone e scadenza.
+stato: pronto
 aggiornato: 2026-11-21
 ---
 
-**In arrivo.** I progetti sono in costruzione. Questo capitolo si aggiorna quando la funzione è pronta.
+Un progetto è il posto di lavoro di un obiettivo, per esempio «Sito web». Le «Pratiche» di prima sono diventate progetti, con il loro cliente e nello stato «in corso».
 
-## Che cosa sarà un progetto
+## Che cosa contiene
 
-Un progetto è il posto di lavoro di un obiettivo, per esempio «Sito web». Contiene:
-
-- nome e cliente;
+- nome e, se serve, un cliente: si sceglie quando crei il progetto e poi non cambia;
 - stato: da fare, in corso o fatto;
 - scadenza;
 - chi ci lavora: persone, agenti e team;
 - le chat, i file e la cartella di memoria del progetto.
 
-Nella barra la sezione «Progetti» prenderà il posto di «Pratiche». Un agente del progetto vedrà i file e la memoria del progetto.
+## Dove si trova
 
-## Oggi
+Nella barra c'è la sezione «Progetti», al posto di «Pratiche». Per crearne uno tocca «Nuovo progetto». Oppure chiedilo a un agente: «Crea il progetto Sito web con scadenza 15 dicembre».
 
-Oggi nella barra ci sono le «Pratiche»: il fascicolo di un cliente o di un lavoro, con le sue fonti e i suoi fatti. Quando arrivano i progetti, le pratiche diventano progetti.
+## Chi lo vede
+
+Le persone assegnate, il titolare e gli amministratori. Ospiti e consulenti lo vedono solo se invitati.
+
+## Le chat di un progetto
+
+- Dalla pagina del progetto apri una chat nuova con un agente, un team o più agenti.
+- Una chat che esiste già si porta dentro con «Sposta in un progetto». Una chat sta in un solo progetto alla volta.
+- Una chat del progetto resta di chi l'ha aperta. Per farla leggere agli altri usa «Condividi», come per ogni chat.
+- In una chat di progetto l'agente conosce il nome, lo stato, la scadenza, il cliente e la cartella di memoria del progetto.
+
+## Azioni su un progetto
+
+Con il tocco lungo sul telefono, o con il tasto «…», trovi: «Fissa in alto», «Rinomina», «Condividi», «Esporta», «Archivia» ed «Elimina».
+
+- «Esporta» scarica un file con il riepilogo, le chat e i file del progetto.
+- «Elimina» lo fanno solo il titolare e gli amministratori. Il progetto resta 30 giorni in «Eliminati di recente», da dove si ripristina. Dopo si cancella per sempre con i suoi documenti; le chat restano, fuori dai progetti.
+
+## Il koala dell'azienda
+
+In cima alla barra, la pillola dello spazio mostra il koala dell'azienda: ha sempre gli occhiali da sole, che gli agenti non portano. Toccala per vedere gli altri spazi, «Nuovo spazio» e «Impostazioni dello spazio». Il colore del koala lo scelgono il titolare o un amministratore, in «Impostazioni dello spazio», «Colore del koala».
