@@ -349,4 +349,6 @@ Costruito dalla chat Codex dell'owner, riletto, corretto una volta, verificato e
 - 21/11 — Nome e ruolo degli agenti («Mario» con l'etichetta «Coordinatore»), nome suggerito in base al ruolo, firma «assistente AI»: bozze di Leonardo approvate. Azioni sulle chat chieste dall'owner: «archiviare/nascondere, esportare, eliminare, fissare o spostare».
 - 21/11 — Progetti approvati («perfetto implementa pure»): le Pratiche diventano Progetti, con cliente facoltativo, stato, scadenza, membri, chat, file e memoria. La pillola «Agenti» in alto va cambiata («o non mettiamo nulla o cambiamo»): bozza di Leonardo.
 - 21/11 — Owner: «ogni volta che fai un aggiornamento devi spiegarlo a tutti». aggiorna-server.sh non installa senza KOALA_AGGIORNA_SPIEGAZIONE.
+- 21/11 — Owner: «ogni volta che fai un aggiornamento lo devi comunicare a tutti, tipo una bacheca … una guida che spieghi sia agli agenti come lavorare e fare le cose ma altrettanto alle persone». Si fanno la pagina «Novità», che anche gli agenti leggono, e la «Guida», con un'unica fonte per l'app e per la competenza degli agenti.
+- 21/11 — Koala dell'azienda nella pillola: senza sfondo, con colore e accessorio personalizzabili, bozza di Leonardo.
 - 21/11 — Owner: trasferire le competenze di Leonardo al reparto grafico dentro Koala («il livello è veramente basso … sembra un sito fatto da AI»).
