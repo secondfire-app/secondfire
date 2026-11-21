@@ -36,6 +36,11 @@ export const SECURITY_EVENT_TYPES = [
   "consultant.assignment.removed",
   "egress.refused",
   "rate_limit.hit",
+  // Koala fork, Johnny revisore (21/11/2026): Johnny's account read a chat, and who changed the
+  // space switch that lets him.
+  "koala.johnny.chat_read",
+  "koala.johnny.review.enabled",
+  "koala.johnny.review.disabled",
 ] as const;
 
 export const SecurityEventTypeSchema = z.enum(SECURITY_EVENT_TYPES);

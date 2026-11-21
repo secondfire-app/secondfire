@@ -1,6 +1,10 @@
 import { eventIterator, oc } from "@orpc/contract";
 import { z } from "zod";
 import { Id } from "./ids.js";
+import {
+  KoalaJohnnyReviewRequestSchema,
+  koalaJohnnyReviewerContract,
+} from "./koala-johnny-review.js";
 
 /**
  * Koala fork, Johnny (20/11/2026): the support agent of a company. Johnny reads, never writes:
@@ -73,8 +77,10 @@ export const koalaJohnnyContract = {
   subscribe: oc.input(z.object({}).optional()).output(
     eventIterator(
       z.object({
-        type: z.enum(["case", "heartbeat"]),
+        // Koala fork, Johnny revisore: «review» is a check of the chats asked now.
+        type: z.enum(["case", "heartbeat", "review"]),
         case: KoalaJohnnyCaseSchema.optional(),
+        review: KoalaJohnnyReviewRequestSchema.optional(),
       }),
     ),
   ),
@@ -99,4 +105,7 @@ export const koalaJohnnyContract = {
       }),
     )
     .output(z.object({ ok: z.literal(true), messageId: Id, woke: z.boolean() })),
+  // Koala fork, Johnny revisore (21/11/2026): Johnny's account reads the chats of a space whose
+  // switch is on, in read only (daily report and full read on request).
+  ...koalaJohnnyReviewerContract,
 };

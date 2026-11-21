@@ -4,12 +4,14 @@ import type { KoalaJohnnyCaseView } from "@rakazo/contracts";
 import type { KoalaJohnnyCase } from "@rakazo/db";
 import {
   IsolationError,
+  KOALA_JOHNNY_CHECK_EVENT,
   KOALA_JOHNNY_READY,
   koalaJohnnyCases,
   koalaJohnnyCloseCase,
   koalaJohnnyEnable,
   koalaJohnnyMarkPerson,
   koalaJohnnyOpenCase,
+  koalaJohnnyReviewWaiting,
   requireKoalaCompanyManager,
 } from "@rakazo/db";
 import {
@@ -19,6 +21,7 @@ import {
   koalaJohnnyWrite,
 } from "../koala-johnny-write.js";
 import type { RouterContext } from "./context.js";
+import { koalaJohnnyReviewerHandlers } from "./koala-johnny-review.js";
 import { HEARTBEAT, withHeartbeats } from "./shared.js";
 
 /** The chat's address in the app: an agent's chat or a group. */
@@ -61,7 +64,8 @@ const JOHNNY_OFF = "Johnny is not turned on in this installation.";
  * database policies say the same for every row. The account that follows the cases, answers or
  * writes as Johnny is remembered as Johnny's: an agent never calls Johnny back from its messages.
  */
-export function koalaJohnnyRoutes({ authed, deps }: RouterContext) {
+export function koalaJohnnyRoutes(ctx: RouterContext) {
+  const { authed, deps } = ctx;
   const view = (row: KoalaJohnnyCase) => koalaJohnnyCaseView(deps.env.webOrigin, row);
   // Koala fork, unione 20/11/2026: without Johnny turned on (KOALA_JOHNNY_ENABLED) there is no
   // Johnny in this installation: no agent to mark, no case to follow, no answer to write.
@@ -81,6 +85,7 @@ export function koalaJohnnyRoutes({ authed, deps }: RouterContext) {
         requireJohnnyOn();
         await requireKoalaCompanyManager(deps.prisma, context.actor);
         await koalaJohnnyMarkPerson(deps.prisma, context.actor);
+        const reviewer = context.actor.userId === deps.env.koalaJohnnyReviewerUserId;
         const follow = deps.koalaJohnnyEvents;
         if (!follow) return;
         const events = withHeartbeats(context, (signal) =>
@@ -90,6 +95,25 @@ export function koalaJohnnyRoutes({ authed, deps }: RouterContext) {
           if (event === HEARTBEAT) {
             yield { type: "heartbeat" as const };
             continue;
+          }
+          // Koala fork, Johnny revisore: a check of the chats asked now, for Johnny's account.
+          if (event === KOALA_JOHNNY_READY || event.startsWith(KOALA_JOHNNY_CHECK_EVENT)) {
+            const checkId =
+              event === KOALA_JOHNNY_READY
+                ? undefined
+                : event.slice(KOALA_JOHNNY_CHECK_EVENT.length);
+            for (const check of reviewer
+              ? await koalaJohnnyReviewWaiting(deps.prisma, context.actor.spaceId, checkId)
+              : [])
+              yield {
+                type: "review" as const,
+                review: {
+                  id: check.id,
+                  source: check.source,
+                  requestedAt: new Date(check.requestedAt).toISOString(),
+                },
+              };
+            if (event !== KOALA_JOHNNY_READY) continue;
           }
           // Listening first, then the open cases: none falls between the two.
           const rows =
@@ -145,6 +169,8 @@ export function koalaJohnnyRoutes({ authed, deps }: RouterContext) {
         );
         return { ok: true as const, ...written };
       }),
+      // Koala fork, Johnny revisore (21/11/2026): reading chats, only with the space's switch on.
+      ...koalaJohnnyReviewerHandlers(ctx),
     },
   };
 }

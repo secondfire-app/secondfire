@@ -62,6 +62,7 @@ import { koalaChecksRoutes } from "./routes/koala-checks.js";
 import { koalaCollaborationRoutes } from "./routes/koala-collaboration.js";
 import { dataLevelRoutes } from "./routes/koala-data-levels.js";
 import { koalaJohnnyRoutes } from "./routes/koala-johnny.js";
+import { koalaJohnnyReviewRoutes } from "./routes/koala-johnny-review.js";
 import { memoryKeeperRoutes } from "./routes/koala-memory-keeper.js";
 import { memoryReceiptsRoutes } from "./routes/koala-memory-receipts.js";
 import { personCallsRoutes } from "./routes/koala-person-calls.js";
@@ -181,6 +182,8 @@ export interface RouterDeps {
     installationDisabledBuiltinTools?: string[];
     /** Koala fork: the installation turned Johnny on; absent, «@Johnny» opens no case. */
     koalaJohnnyEnabled?: boolean;
+    /** Koala fork, Johnny revisore: the account that may read the chats of a space that allows it. */
+    koalaJohnnyReviewerUserId?: string;
     memorySheets?: { directory: string; spaceId: string };
     navLinks?: NavLink[];
     adminEmails?: string[];
@@ -233,6 +236,7 @@ export function createRouter(deps: RouterDeps) {
     ...koalaTeamsRoutes(ctx),
     ...koalaChecksRoutes(ctx),
     ...koalaJohnnyRoutes(ctx),
+    ...koalaJohnnyReviewRoutes(ctx),
     ...botsRoutes(ctx),
     ...threadsRoutes(ctx),
     ...computerRoutes(ctx),

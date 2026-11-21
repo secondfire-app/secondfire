@@ -57,8 +57,9 @@ async function postNote(
   tx: Prisma.TransactionClient,
   actor: Actor,
   chat: { threadId: string; botId: string | null },
+  text = NOTE,
 ) {
-  const blocks: MessageBlock[] = [{ kind: "meta", text: NOTE }];
+  const blocks: MessageBlock[] = [{ kind: "meta", text }];
   const message = await createThreadMessageInTransaction(tx, {
     threadId: chat.threadId,
     role: "system",
@@ -105,12 +106,16 @@ export async function koalaJohnnyAfterSend(
   }
 }
 
-/** The person's words in the chat, without waking its agent, and a note that Johnny has them. */
+/**
+ * The person's words in the chat, without waking its agent, and a note that Johnny has them.
+ * Koala fork, Johnny revisore: a check of the chats asked from the chat brings its own note.
+ */
 export async function koalaJohnnyKeepInChat(
   prisma: PrismaClient,
   actor: Actor,
   target: ThreadTarget,
   input: CallInput,
+  note = NOTE,
 ): Promise<{ seq: number; messageId?: string; eventSeq?: number }> {
   const clientNonce = input.clientNonce ? `koala-johnny-call:${input.clientNonce}` : undefined;
   const chat = {
@@ -128,7 +133,7 @@ export async function koalaJohnnyKeepInChat(
         [{ kind: "text", text: input.text?.trim() ?? "" }],
         clientNonce,
       );
-      const eventSeq = await postNote(tx, actor, chat);
+      const eventSeq = await postNote(tx, actor, chat, note);
       return { seq: posted.message.seq, messageId: posted.message.id, eventSeq };
     }, THREAD_LOCK_TRANSACTION_OPTIONS);
   } catch (error) {

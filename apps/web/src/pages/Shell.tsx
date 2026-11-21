@@ -116,6 +116,7 @@ import {
 import { KoalaCheckProvider, useKoalaCheckScope } from "./shell/koala-check-scope";
 import { usePersonComposerMentions as useComposerMentions } from "./shell/koala-composer-mentions";
 import { ComposerModelPicker } from "./shell/koala-composer-model";
+import { KoalaJohnnyReviewNotice } from "./shell/koala-johnny-review-notice";
 import { PersonCallsProvider, usePersonCallsData } from "./shell/koala-person-calls";
 import { KoalaRosterProvider } from "./shell/koala-roster";
 import { KoalaTeamsSidebar } from "./shell/koala-teams";
@@ -1407,6 +1408,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
                 <Trans>Teaching in progress. Stop teaching before sending a new message.</Trans>
               </div>
             ) : null}
+            <KoalaJohnnyReviewNotice />
             {!inGroup ? <KoalaChatWritingNotice /> : null}
             <Composer
               key={inGroup ? `group:${groupId}` : `chat:${chatThreadId ?? active?.id}`}

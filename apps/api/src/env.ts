@@ -28,6 +28,7 @@ import type { LabFeature, MinimumClientBuilds, NavLink } from "@rakazo/contracts
 import {
   isPrivateNetworkHost,
   koalaJohnnyEnabledFromEnv,
+  koalaJohnnyReviewerFromEnv,
   parseInstallationDisabledBuiltinTools,
   parseMinimumClientBuilds,
   parseNavLinks,
@@ -91,6 +92,8 @@ export interface AppEnv extends MessagingEnvironmentValues {
   installationDisabledBuiltinTools?: string[];
   /** Koala fork: KOALA_JOHNNY_ENABLED=true; absent leaves Johnny off (no case, no tool). */
   koalaJohnnyEnabled?: boolean;
+  /** Koala fork, Johnny revisore: KOALA_JOHNNY_REVIEWER_USER_ID, the account that may read chats. */
+  koalaJohnnyReviewerUserId?: string;
   /** Labs features this deployment turns on for every account. */
   deploymentLabs: LabFeature[];
   /** USER_DEVICES_ENABLED=false stops users connecting their own computers. Default on. */
@@ -230,6 +233,9 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     source.KOALA_DISABLED_BUILTIN_TOOLS,
   );
   const koalaJohnnyEnabled = koalaJohnnyEnabledFromEnv(source.KOALA_JOHNNY_ENABLED);
+  const koalaJohnnyReviewerUserId = koalaJohnnyReviewerFromEnv(
+    source.KOALA_JOHNNY_REVIEWER_USER_ID,
+  );
   modelProviderPolicy(source.KOALA_MODEL_PROVIDERS ?? "");
   secretStoreOptionsFromEnv(source);
   const issuer = optional(source.OIDC_ISSUER);
@@ -327,6 +333,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     ...(defaultApprovalMode ? { defaultApprovalMode } : {}),
     ...(installationDisabledBuiltinTools.length ? { installationDisabledBuiltinTools } : {}),
     ...(koalaJohnnyEnabled ? { koalaJohnnyEnabled } : {}),
+    ...(koalaJohnnyReviewerUserId ? { koalaJohnnyReviewerUserId } : {}),
     ...(spaceMemory ? { spaceMemory } : {}),
     ...(defaultTranscription ? { defaultTranscription } : {}),
     deploymentLabs: deploymentLabsFromEnv(source),
