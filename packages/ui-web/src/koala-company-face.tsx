@@ -2,6 +2,7 @@ import {
   KOALA_COMPANY_GLASSES as GLASSES,
   KOALA_COLORLESS_FUR,
   KOALA_PLAIN_BELOW,
+  koalaCompanyFur as koalaCompanyFurFor,
   KOALA_COMPANY_GLASSES_SMALL as SMALL_GLASSES,
 } from "@rakazo/core";
 import type { Ref } from "react";
