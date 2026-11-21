@@ -32,6 +32,14 @@ const ok = { ok: true as const };
 const forbidden = () =>
   new ClientError("FORBIDDEN", "Only the person who opened this chat can change its sharing");
 
+/** Koala fork, chat condivisa: people the chat's owner may not invite; nothing was created. */
+export class KoalaSharedChatRefusedError extends Error {
+  constructor(readonly userIds: string[]) {
+    super("Choose only people who can use this agent");
+    this.name = "KoalaSharedChatRefusedError";
+  }
+}
+
 /** Explicit actor checks also cover callers running as system; no user-supplied identity is accepted by RPC. */
 export function createKoalaChatsService(prisma: PrismaClient) {
   const transaction = <T>(scope: KoalaAccessScope, work: (tx: Tx) => Promise<T>) =>
@@ -237,6 +245,115 @@ export function createKoalaChatsService(prisma: PrismaClient) {
       ...(await company(tx, scope)),
     };
   };
+  const retitle = async (tx: Tx, scope: KoalaAccessScope, threadId: string, value: string) => {
+    await own(tx, scope, threadId);
+    const title = value.trim();
+    if (!title || title.length > 160) throw new ClientError("BAD_REQUEST", "Choose a chat title");
+    await tx.$executeRaw`UPDATE koala_chats SET title=${await koalaText(prisma, "koala_chats", threadId, scope.spaceId).seal("title", title)},"titleRenamed"=true,"updatedAt"=(clock_timestamp() AT TIME ZONE 'UTC') WHERE "threadId"=${threadId}`;
+    await change(tx, scope, threadId, "renamed");
+  };
+  const share = async (
+    tx: Tx,
+    scope: KoalaAccessScope,
+    input: KoalaChatShareInput,
+  ): Promise<KoalaChatShareResult> => {
+    await tx.$queryRaw`SELECT "threadId" FROM koala_chats WHERE "threadId"=${input.threadId} AND "spaceId"=${scope.spaceId} FOR UPDATE`;
+    const chat = await own(tx, scope, input.threadId);
+    const view = await sharing(tx, scope, input.threadId);
+    const requested = [
+      ...new Map(input.recipients.map((row) => [recipientKey(row), row])).values(),
+    ];
+    for (const target of requested) {
+      const candidate = view.candidates.find((row) => recipientKey(row) === recipientKey(target));
+      const existingCompany =
+        target.kind === "everyone" &&
+        target.id === "everyone" &&
+        view.recipients.some((row) => row.kind === "everyone");
+      if (!existingCompany && !candidate?.eligible)
+        throw new ClientError("BAD_REQUEST", "Choose only people and teams who can use this agent");
+    }
+    for (const userId of input.readdUserIds)
+      if (!requested.some((row) => row.kind === "user" && row.id === userId))
+        throw new ClientError("BAD_REQUEST", "Add the person before inviting them back");
+    // The migrated history predates tool/context provenance. Never present its absence as zero.
+    const [legacy] = await tx.$queryRaw<Array<{ unrecorded: boolean }>>`
+      SELECT EXISTS(SELECT 1 FROM messages m CROSS JOIN koala_chats_installation i
+        WHERE m."threadId"=${input.threadId} AND m.role='bot' AND m."createdAt"<i."installedAt") AND ${chat.isLegacy} AS unrecorded`;
+    const unrecorded = legacy?.unrecorded ?? false;
+    const readded = input.readdUserIds.filter((userId) =>
+      view.candidates.some((row) => row.id === userId && row.kind === "user" && row.leftAt),
+    );
+    if (
+      JSON.stringify(keys(requested)) === JSON.stringify(keys(view.recipients)) &&
+      !readded.length
+    )
+      return {
+        saved: !input.preview,
+        version: chat.version,
+        warnings: [],
+        warningToken: null,
+        provenance: unrecorded ? "unrecorded" : "recorded_zero",
+      };
+    if (input.version !== chat.version)
+      throw new ClientError("CONFLICT", "Sharing changed. Open it again before saving");
+    const recipients = await audience(tx, scope, chat.botId, requested);
+    const newReaders: Awaited<ReturnType<typeof audience>> = [];
+    for (const person of recipients) {
+      if (person.userId === scope.userId) continue;
+      const departed = view.candidates.find(
+        (row) => row.kind === "user" && row.id === person.userId,
+      )?.leftAt;
+      if (departed && !readded.includes(person.userId)) continue;
+      const [current] = await tx.$queryRaw<
+        Array<{ full: boolean }>
+      >`SELECT full_history AS full FROM koala_chats_access_rows(${person.userId}) WHERE thread_id=${input.threadId}`;
+      if (!current?.full) newReaders.push(person);
+    }
+    const lacks = (feature: KoalaChatFeature) =>
+      newReaders.some(({ access }) =>
+        feature === "actions" ? access.boundaries.mode !== "act" : !access.boundaries[feature],
+      );
+    const used = await tx.$queryRaw<
+      Array<{ feature: KoalaChatFeature; responses: number }>
+    >`SELECT feature,count(DISTINCT "messageId")::int AS responses
+    FROM koala_chats_response_features WHERE "threadId"=${input.threadId} GROUP BY feature ORDER BY feature`;
+    const warnings = used.filter((row) => lacks(row.feature));
+    const provenance = unrecorded
+      ? ("unrecorded" as const)
+      : warnings.length
+        ? ("recorded" as const)
+        : ("recorded_zero" as const);
+    const token =
+      warnings.length || (unrecorded && newReaders.length)
+        ? createHash("sha256")
+            .update(
+              JSON.stringify({
+                threadId: input.threadId,
+                version: chat.version,
+                recipients: keys(requested),
+                readded: readded.sort(),
+                warnings,
+                provenance,
+              }),
+            )
+            .digest("hex")
+        : null;
+    if (input.preview || (token && input.warningToken !== token))
+      return { saved: false, version: chat.version, warnings, warningToken: token, provenance };
+    await tx.$executeRaw`DELETE FROM koala_chats_shares WHERE "threadId"=${input.threadId}`;
+    for (const target of requested)
+      await tx.$executeRaw`INSERT INTO koala_chats_shares (id,"spaceId","threadId",recipient,"teamId","userId")
+    VALUES (${randomUUID()},${scope.spaceId},${input.threadId},${target.kind},${target.kind === "team" ? target.id : null},${target.kind === "user" ? target.id : null})`;
+    if (readded.length)
+      await tx.$executeRaw`DELETE FROM koala_chats_exits WHERE "threadId"=${input.threadId} AND "userId"=ANY(${readded}::text[])`;
+    await tx.$executeRaw`UPDATE koala_chats_exits SET "acknowledgedAt"=(clock_timestamp() AT TIME ZONE 'UTC') WHERE "threadId"=${input.threadId}`;
+    await tx.$executeRaw`UPDATE koala_chats SET version=version+1,"updatedAt"=(clock_timestamp() AT TIME ZONE 'UTC') WHERE "threadId"=${input.threadId}`;
+    for (const person of newReaders)
+      await tx.$executeRaw`INSERT INTO thread_reads ("threadId","spaceId","userId",unread,"lastReadSeq")
+    VALUES (${input.threadId},${scope.spaceId},${person.userId},true,-1) ON CONFLICT("threadId","userId") DO UPDATE SET unread=true`;
+    await change(tx, scope, input.threadId, "shared", { recipients: requested });
+    return { saved: true, version: chat.version + 1, warnings, warningToken: null, provenance };
+  };
   const existingTarget = async (tx: Tx, scope: KoalaAccessScope, botId: string) => {
     const [migrated] = await tx.$queryRaw<
       Array<{ threadId: string }>
@@ -280,12 +397,7 @@ export function createKoalaChatsService(prisma: PrismaClient) {
       }),
     rename: (scope: KoalaAccessScope, input: { threadId: string; title: string }) =>
       transaction(scope, async (tx) => {
-        await own(tx, scope, input.threadId);
-        const title = input.title.trim();
-        if (!title || title.length > 160)
-          throw new ClientError("BAD_REQUEST", "Choose a chat title");
-        await tx.$executeRaw`UPDATE koala_chats SET title=${await koalaText(prisma, "koala_chats", input.threadId, scope.spaceId).seal("title", title)},"titleRenamed"=true,"updatedAt"=(clock_timestamp() AT TIME ZONE 'UTC') WHERE "threadId"=${input.threadId}`;
-        await change(tx, scope, input.threadId, "renamed");
+        await retitle(tx, scope, input.threadId, input.title);
         return ok;
       }),
     open: (scope: KoalaAccessScope, threadId: string) =>
@@ -305,109 +417,49 @@ export function createKoalaChatsService(prisma: PrismaClient) {
     setSharing: (
       scope: KoalaAccessScope,
       input: KoalaChatShareInput,
-    ): Promise<KoalaChatShareResult> =>
+    ): Promise<KoalaChatShareResult> => transaction(scope, (tx) => share(tx, scope, input)),
+    /**
+     * Koala fork, chat condivisa (21/11/2026): what a person does in the app with a new chat and
+     * Share, in one transaction, so a person who may not be invited leaves no chat behind.
+     * `everyone` means every person the chat's owner could pick in the Share sheet.
+     */
+    createShared: (
+      scope: KoalaAccessScope,
+      input: {
+        botId: string;
+        clientNonce: string;
+        title: string;
+        people: readonly string[] | "everyone";
+      },
+    ) =>
       transaction(scope, async (tx) => {
-        await tx.$queryRaw`SELECT "threadId" FROM koala_chats WHERE "threadId"=${input.threadId} AND "spaceId"=${scope.spaceId} FOR UPDATE`;
-        const chat = await own(tx, scope, input.threadId);
-        const view = await sharing(tx, scope, input.threadId);
-        const requested = [
-          ...new Map(input.recipients.map((row) => [recipientKey(row), row])).values(),
-        ];
-        for (const target of requested) {
-          const candidate = view.candidates.find(
-            (row) => recipientKey(row) === recipientKey(target),
-          );
-          const existingCompany =
-            target.kind === "everyone" &&
-            target.id === "everyone" &&
-            view.recipients.some((row) => row.kind === "everyone");
-          if (!existingCompany && !candidate?.eligible)
-            throw new ClientError(
-              "BAD_REQUEST",
-              "Choose only people and teams who can use this agent",
-            );
-        }
-        for (const userId of input.readdUserIds)
-          if (!requested.some((row) => row.kind === "user" && row.id === userId))
-            throw new ClientError("BAD_REQUEST", "Add the person before inviting them back");
-        // The migrated history predates tool/context provenance. Never present its absence as zero.
-        const [legacy] = await tx.$queryRaw<Array<{ unrecorded: boolean }>>`
-          SELECT EXISTS(SELECT 1 FROM messages m CROSS JOIN koala_chats_installation i
-            WHERE m."threadId"=${input.threadId} AND m.role='bot' AND m."createdAt"<i."installedAt") AND ${chat.isLegacy} AS unrecorded`;
-        const unrecorded = legacy?.unrecorded ?? false;
-        const readded = input.readdUserIds.filter((userId) =>
-          view.candidates.some((row) => row.id === userId && row.kind === "user" && row.leftAt),
-        );
-        if (
-          JSON.stringify(keys(requested)) === JSON.stringify(keys(view.recipients)) &&
-          !readded.length
-        )
-          return {
-            saved: !input.preview,
-            version: chat.version,
-            warnings: [],
-            warningToken: null,
-            provenance: unrecorded ? "unrecorded" : "recorded_zero",
-          };
-        if (input.version !== chat.version)
-          throw new ClientError("CONFLICT", "Sharing changed. Open it again before saving");
-        const recipients = await audience(tx, scope, chat.botId, requested);
-        const newReaders: Awaited<ReturnType<typeof audience>> = [];
-        for (const person of recipients) {
-          if (person.userId === scope.userId) continue;
-          const departed = view.candidates.find(
-            (row) => row.kind === "user" && row.id === person.userId,
-          )?.leftAt;
-          if (departed && !readded.includes(person.userId)) continue;
-          const [current] = await tx.$queryRaw<
-            Array<{ full: boolean }>
-          >`SELECT full_history AS full FROM koala_chats_access_rows(${person.userId}) WHERE thread_id=${input.threadId}`;
-          if (!current?.full) newReaders.push(person);
-        }
-        const lacks = (feature: KoalaChatFeature) =>
-          newReaders.some(({ access }) =>
-            feature === "actions" ? access.boundaries.mode !== "act" : !access.boundaries[feature],
-          );
-        const used = await tx.$queryRaw<
-          Array<{ feature: KoalaChatFeature; responses: number }>
-        >`SELECT feature,count(DISTINCT "messageId")::int AS responses
-        FROM koala_chats_response_features WHERE "threadId"=${input.threadId} GROUP BY feature ORDER BY feature`;
-        const warnings = used.filter((row) => lacks(row.feature));
-        const provenance = unrecorded
-          ? ("unrecorded" as const)
-          : warnings.length
-            ? ("recorded" as const)
-            : ("recorded_zero" as const);
-        const token =
-          warnings.length || (unrecorded && newReaders.length)
-            ? createHash("sha256")
-                .update(
-                  JSON.stringify({
-                    threadId: input.threadId,
-                    version: chat.version,
-                    recipients: keys(requested),
-                    readded: readded.sort(),
-                    warnings,
-                    provenance,
-                  }),
-                )
-                .digest("hex")
-            : null;
-        if (input.preview || (token && input.warningToken !== token))
-          return { saved: false, version: chat.version, warnings, warningToken: token, provenance };
-        await tx.$executeRaw`DELETE FROM koala_chats_shares WHERE "threadId"=${input.threadId}`;
-        for (const target of requested)
-          await tx.$executeRaw`INSERT INTO koala_chats_shares (id,"spaceId","threadId",recipient,"teamId","userId")
-        VALUES (${randomUUID()},${scope.spaceId},${input.threadId},${target.kind},${target.kind === "team" ? target.id : null},${target.kind === "user" ? target.id : null})`;
-        if (readded.length)
-          await tx.$executeRaw`DELETE FROM koala_chats_exits WHERE "threadId"=${input.threadId} AND "userId"=ANY(${readded}::text[])`;
-        await tx.$executeRaw`UPDATE koala_chats_exits SET "acknowledgedAt"=(clock_timestamp() AT TIME ZONE 'UTC') WHERE "threadId"=${input.threadId}`;
-        await tx.$executeRaw`UPDATE koala_chats SET version=version+1,"updatedAt"=(clock_timestamp() AT TIME ZONE 'UTC') WHERE "threadId"=${input.threadId}`;
-        for (const person of newReaders)
-          await tx.$executeRaw`INSERT INTO thread_reads ("threadId","spaceId","userId",unread,"lastReadSeq")
-        VALUES (${input.threadId},${scope.spaceId},${person.userId},true,-1) ON CONFLICT("threadId","userId") DO UPDATE SET unread=true`;
-        await change(tx, scope, input.threadId, "shared", { recipients: requested });
-        return { saved: true, version: chat.version + 1, warnings, warningToken: null, provenance };
+        const threadId = await create(tx, scope, input.botId, input.clientNonce);
+        await tx.$queryRaw`SELECT "threadId" FROM koala_chats WHERE "threadId"=${threadId} AND "spaceId"=${scope.spaceId} FOR UPDATE`;
+        const chat = await own(tx, scope, threadId);
+        if (chat.title !== input.title.trim()) await retitle(tx, scope, threadId, input.title);
+        const view = await sharing(tx, scope, threadId);
+        const people = view.candidates.filter((row) => row.kind === "user");
+        const wanted =
+          input.people === "everyone"
+            ? people.filter((row) => row.eligible)
+            : [...new Set(input.people)]
+                .filter((userId) => userId !== scope.userId)
+                .map((userId) => people.find((row) => row.id === userId) ?? { id: userId });
+        const refused = wanted.filter((row) => !("eligible" in row) || !row.eligible);
+        if (refused.length) throw new KoalaSharedChatRefusedError(refused.map((row) => row.id));
+        // A person who left an earlier version of this chat is asked back, as the Share sheet does.
+        const readdUserIds = people
+          .filter((row) => row.leftAt && wanted.some((person) => person.id === row.id))
+          .map((row) => row.id);
+        const shared = await share(tx, scope, {
+          threadId,
+          version: (await load(tx, scope, threadId)).version,
+          recipients: wanted.map((row) => ({ kind: "user" as const, id: row.id })),
+          readdUserIds,
+          preview: false,
+        });
+        if (!shared.saved) throw new ClientError("CONFLICT", "The chat was not shared");
+        return { threadId, userIds: wanted.map((row) => row.id) };
       }),
     leave: (scope: KoalaAccessScope, threadId: string) =>
       transaction(scope, async (tx) => {

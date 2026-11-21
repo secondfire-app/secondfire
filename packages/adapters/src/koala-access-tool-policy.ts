@@ -43,6 +43,8 @@ export const KOALA_BUILTIN_TOOL_CATEGORIES = {
   johnny_pass_to_direction: "draft",
   // Anyone of the company may call Johnny; the database limits how often.
   call_johnny: "draft",
+  // Koala fork, chat condivisa: shares a chat with people; the tool checks who may be invited.
+  create_shared_chat: "other",
   generate_image: "other",
   generate_video: "other",
   add_mcp_server: "other",

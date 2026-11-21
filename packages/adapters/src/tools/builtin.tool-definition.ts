@@ -3,6 +3,7 @@ import { FLEET_TOOL_NAMES, isSpaceRulesPath, SPACE_RULES_WRITE_ERROR } from "@ra
 import { koalaEmailDraftDefinition } from "../koala-access-email-definition.js";
 import { koalaJohnnyCallDefinition } from "../koala-johnny-call-tool.js";
 import { koalaJohnnyToolDefinitions } from "../koala-johnny-tools.js";
+import { koalaSharedChatDefinition } from "../koala-shared-chat-tool.js";
 import { koalaUsePromotionDefinition } from "../koala-use-definition.js";
 import { meetingTranscriptTool } from "../meetings/meeting-chat.tool-definition.js";
 import { computerTools } from "./builtin-computer.tool-definition.js";
@@ -28,6 +29,8 @@ export const builtinAgentTools: ConnectorTool[] = [
   ...koalaJohnnyToolDefinitions,
   // Koala fork, Johnny: every agent may call Johnny (koala-johnny-call-tool.ts).
   koalaJohnnyCallDefinition,
+  // Koala fork, chat condivisa: a chat shared with people (koala-shared-chat-tool.ts).
+  koalaSharedChatDefinition,
   ...computerTools,
   ...conversationTools,
   meetingTranscriptTool,

@@ -3,6 +3,7 @@ import {
   FLEET_TOOL_NAMES,
   KOALA_JOHNNY_CALL_TOOL,
   KOALA_JOHNNY_TOOL_NAMES,
+  KOALA_SHARED_CHAT_TOOL,
 } from "@rakazo/contracts";
 import { READ_MEETING_TRANSCRIPT } from "../meetings/meeting-chat.tool-definition.js";
 import { BUILTIN_AGENT_TOOL_NAMES } from "../runs/tools/run-tool-selection.js";
@@ -27,6 +28,8 @@ export const CORE_BUILTIN_TOOL_NAMES: ReadonlySet<string> = new Set([
   ...KOALA_JOHNNY_TOOL_NAMES,
   // Koala fork: every agent sees how to call Johnny without searching for it.
   KOALA_JOHNNY_CALL_TOOL,
+  // Koala fork, chat condivisa (21/11/2026): a person's basic app action, found without searching.
+  KOALA_SHARED_CHAT_TOOL,
   "shell",
   "user_computer_list",
   "user_computer_shell",
