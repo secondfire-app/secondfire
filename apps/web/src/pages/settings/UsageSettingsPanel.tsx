@@ -66,6 +66,16 @@ export function UsageSettingsPanel({ panelRef }: { panelRef?: RefObject<HTMLDivE
   const models = fresh?.models ?? [];
   const overTime = fresh?.overTime ?? [];
   const monthly = fresh?.overTimeUnit === "month";
+  // Koala fork, collaudo 21/11/2026: past 8 bars each column is too narrow for a date («2» for
+  // «23 ott» on a phone); the first and last are written whole under the chart's two ends.
+  const longRange = overTime.length > 8;
+  const dayLabel = (date: string) =>
+    new Date(`${date}T00:00:00Z`).toLocaleDateString(
+      i18n.locale,
+      monthly
+        ? { month: "short", year: "numeric", timeZone: "UTC" }
+        : { month: "short", day: "numeric", timeZone: "UTC" },
+    );
   const totals = fresh?.totals;
   const modelNames = data?.modelOptions ?? [];
   const modelOptions = data
@@ -192,13 +202,9 @@ export function UsageSettingsPanel({ panelRef }: { panelRef?: RefObject<HTMLDivE
                 : value === 0
                   ? 0
                   : Math.max(4, Math.round((value / maxTokens) * 100));
-              const day = new Date(`${point.date}T00:00:00Z`).toLocaleDateString(
-                i18n.locale,
-                monthly
-                  ? { month: "short", year: "numeric", timeZone: "UTC" }
-                  : { month: "short", day: "numeric", timeZone: "UTC" },
-              );
-              const labelled = overTime.length <= 8 || index === 0 || index === overTime.length - 1;
+              const day = dayLabel(point.date);
+              // Koala fork, collaudo 21/11/2026: a long range writes its two ends under the chart.
+              const labelled = !longRange;
               const label = t`${day}: ${number(point.totalTokens)} tokens, ${cost(point.costUsd)}`;
               return (
                 <Tooltip key={point.date}>
@@ -212,15 +218,26 @@ export function UsageSettingsPanel({ panelRef }: { panelRef?: RefObject<HTMLDivE
                         style={{ height: `${height}%` }}
                       />
                     </span>
-                    <span className="w-full truncate text-center text-caption text-muted-foreground">
-                      {labelled ? day : null}
-                    </span>
+                    {labelled ? (
+                      <span className="w-full truncate text-center text-caption text-muted-foreground">
+                        {day}
+                      </span>
+                    ) : null}
                   </TooltipTrigger>
                   <TooltipContent>{label}</TooltipContent>
                 </Tooltip>
               );
             })}
           </div>
+          {longRange ? (
+            <div
+              data-koala-usage-ends=""
+              className="mt-1 flex justify-between gap-2 text-caption text-muted-foreground"
+            >
+              <span>{dayLabel(overTime[0]!.date)}</span>
+              <span>{dayLabel(overTime[overTime.length - 1]!.date)}</span>
+            </div>
+          ) : null}
         </div>
       ) : null}
 

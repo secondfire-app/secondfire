@@ -254,3 +254,29 @@ it("tells apart a model name that two providers share", async () => {
     await panel.unmount();
   }
 });
+
+// Koala fork, collaudo 21/11/2026: with 30 days each bar is a thirtieth of the card, and the first
+// and last dates written under their bars were cut to «2» on a phone. They now stand under the
+// whole chart, at its two ends, never inside a bar's narrow column.
+it("writes the first and last day of a long range whole, under the chart's two ends", async () => {
+  const panel = await renderPanel();
+  breakdown.fetch.mockImplementation(async (input: Input) => ({
+    ...usageFor(input),
+    overTime: Array.from({ length: 30 }, (_, day) => ({
+      date: `2026-10-${String(day + 1).padStart(2, "0")}`,
+      ...point(1, 10 + day, 0.001),
+    })),
+  }));
+  // The panel opened on 30 days with one day; the next range read returns thirty bars.
+  await panel.pick("All time");
+  const ends = panel.container.querySelector("[data-koala-usage-ends]");
+  expect(ends?.children).toHaveLength(2);
+  expect(ends?.className).not.toContain("truncate");
+  expect(ends?.firstElementChild?.textContent).toMatch(/1/);
+  expect(ends?.lastElementChild?.textContent).toMatch(/30/);
+  // No date is written inside a bar's own column any more.
+  const bars = panel.container.querySelectorAll('[aria-label*="tokens"]');
+  expect(bars).toHaveLength(30);
+  for (const bar of bars) expect(bar.textContent).toBe("");
+  await panel.unmount();
+});
