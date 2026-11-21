@@ -36,6 +36,11 @@ import {
   STATIC_SHELL_EXPANSIONS,
   unresolvedVariableReason,
 } from "./desktop-guard-words.js";
+import {
+  koalaForLoopBinding,
+  koalaFreshProfileDir,
+  koalaUserDataDirAt,
+} from "./koala-guard-loop.js";
 
 type ShellSeparator = "pipe" | "and" | "or" | "seq" | "background";
 
@@ -169,6 +174,11 @@ function prepareDesktopGuardCommand(source: string): PreparedDesktopCommand {
     // A builtin, loop, or sourced script can replace a literal this command still trusts.
     forgetExternalAssignments(words);
     const pipeMember = inPipeline || kind === "pipe";
+    // Koala fork, revisione coordinatore (21/11/2026): a loop over literal words or plain globs
+    // gives its variable those words, which the guard checks like any other word.
+    const loop = koalaForLoopBinding(words);
+    if (loop && !pipeMember && kind !== "background" && substituteLiterals)
+      env.set(loop.name, loop.value);
     if (!pipeMember && kind !== "background") {
       if (entries) {
         for (const entry of entries) {
@@ -603,9 +613,15 @@ function protectedWordRefusal(words: readonly string[]): string | undefined {
     const action = words.find((word) => /^(?:stop|restart|kill)$/.test(word.toLowerCase()));
     if (action) return `${service} ${action.toLowerCase()}`;
   }
-  for (const word of words) {
+  for (const [index, word] of words.entries()) {
     const folded = word.toLowerCase();
-    if (BROWSER_PROFILE_PATH.test(folded)) return "browser profile path";
+    // Koala fork, revisione coordinatore (21/11/2026): a new profile of its own under /tmp (a
+    // headless screenshot) is not the desktop's browser profile.
+    const freshProfile =
+      folded.startsWith("--user-data-dir") &&
+      !folded.includes(".browser-profiles") &&
+      koalaFreshProfileDir(koalaUserDataDirAt(words, index));
+    if (BROWSER_PROFILE_PATH.test(folded) && !freshProfile) return "browser profile path";
     if (X11_PATH.test(folded)) return "X11 path";
   }
   for (let index = 0; index < words.length; index += 1) {

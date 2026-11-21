@@ -101,7 +101,12 @@ describe("computer lifecycle command guard", () => {
     expect(protectedComputerLifecycleRefusal('rm -rf "$TARGET/.browser-profiles/chromium"')).toBe(
       "unresolved variable $TARGET",
     );
+    // Koala fork, revisione coordinatore (21/11/2026): a loop over a plain glob runs
+    // (koala-guard-loops.test.ts); a variable the guard cannot know is still refused.
     expect(protectedComputerLifecycleRefusal('for f in *.log; do wc -l "$f"; done')).toBe(
+      undefined,
+    );
+    expect(protectedComputerLifecycleRefusal('ls | while read f; do wc -l "$f"; done')).toBe(
       "unresolved variable $f",
     );
     expect(protectedComputerLifecycleRefusal('echo "built at $(date)"')).toBe(
@@ -277,12 +282,16 @@ connection.close()`;
       "dir=x; mapfile -t dir < /tmp/cmd; $dir chromium",
       "dir=x; readarray -t dir < /tmp/cmd; $dir chromium",
       "dir=x; getopts ab dir; $dir chromium",
-      "dir=x; for dir in 'pkill chromium'; do $dir; done",
       "dir=x; source venv/bin/activate; $dir chromium",
       "dir=x; . ./bin/activate; $dir chromium",
     ]) {
       expect(protectedComputerLifecycleRefusal(command), command).toBe("unresolved variable $dir");
     }
+    // Koala fork, revisione coordinatore (21/11/2026): the loop gives $dir its literal words,
+    // which name a lifecycle command.
+    expect(
+      protectedComputerLifecycleRefusal("dir=x; for dir in 'pkill chromium'; do $dir; done"),
+    ).toBe("protected command pkill");
   });
 
   it("clears every tracked literal when a nameref can retarget one", () => {
