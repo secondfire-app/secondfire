@@ -30,6 +30,8 @@ const practiceChat = [
   "29990125020000_koala_johnny_agents",
   "29990125030000_koala_johnny_references",
   "29990125040000_koala_johnny_teaching",
+  // Koala fork, agenti nella chat (21/11/2026): a new table and the chat barrier; no row changes.
+  "29990126000000_koala_chat_agents",
 ];
 
 function copyInstalledHistory(destination: string) {
