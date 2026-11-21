@@ -14,6 +14,7 @@ import { ArrowUpRight, Check, ChevronLeft, FileText, Plug } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { connectMcpOauth } from "../../lib/integrations/mcp-connect";
+import { useKoalaCatalogDescription } from "../../lib/koala-catalog-it";
 import { rpc } from "../../lib/query/rpc";
 import type { ErrorDetails } from "../../lib/query/user-error";
 import { errorDetails } from "../../lib/query/user-error";
@@ -104,6 +105,7 @@ export function PluginRow({
   /** Koala: the word of the row's key where a window gives its own (the connections window). */
   actionLabel?: ReactNode;
 }) {
+  const shown = useKoalaCatalogDescription();
   return (
     <div data-testid="plugin-row" data-koala-tile="" className={`${ROW_SHELL} ${ROW_HOVER}`}>
       <button type="button" onClick={onOpen} className={ROW_BUTTON}>
@@ -120,7 +122,7 @@ export function PluginRow({
               data-koala-tile-note=""
               className="block truncate text-body-sm text-muted-foreground"
             >
-              {description}
+              {shown(description)}
             </span>
           ) : null}
         </span>
@@ -178,6 +180,7 @@ export function PluginDetail({
   onChanged: () => Promise<unknown>;
 }) {
   const { t } = useLingui();
+  const catalogText = useKoalaCatalogDescription();
   const [preview, setPreview] = useState<PluginPreview | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
@@ -445,7 +448,7 @@ export function PluginDetail({
 
       {detail?.description || selection.description ? (
         <p className="text-body-lg leading-6 text-muted-foreground">
-          {detail?.description || selection.description}
+          {catalogText(detail?.description || selection.description)}
         </p>
       ) : null}
 

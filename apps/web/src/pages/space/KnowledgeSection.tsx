@@ -19,6 +19,7 @@ import {
   reachesOtherSpaces,
   useOwnSpaces,
 } from "../../components/integrations/space-availability";
+import { useKoalaCatalogDescription } from "../../lib/koala-catalog-it";
 import { downloadArtifactBytes } from "../../lib/pages/artifact-open";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
@@ -360,6 +361,8 @@ Steps the agent should follow.
 export function AgentSkills() {
   const rpc = useSpaceRpc();
   const { t } = useLingui();
+  // Koala fork, collaudo 21/11/2026: the built-in skills' descriptions in Italian.
+  const catalogText = useKoalaCatalogDescription();
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
   // The same list the composer offers as skill mentions, so a change here shows there at once.
@@ -488,7 +491,7 @@ export function AgentSkills() {
                 </span>
               </span>
               <span className="mt-0.5 block truncate text-body-sm text-muted-foreground" dir="auto">
-                {entry.description}
+                {catalogText(entry.description)}
               </span>
             </Button>
           ))
