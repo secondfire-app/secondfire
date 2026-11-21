@@ -16,17 +16,15 @@ import {
   ContextMenuSub,
   ContextMenuSubContent,
   ContextMenuSubTrigger,
-  LogoAvatar,
 } from "@rakazo/ui-web";
 import { Check, MessageCircle, MoreHorizontal, Plus } from "lucide-react";
 import type { ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { useOrganizations } from "../../lib/spaces/organizations";
 import { KoalaChatOwner, koalaAgentChats } from "./koala-chat-top";
 import { useKoalaChatsContext } from "./koala-chats-data";
 import { useKoalaChatTitle } from "./koala-chats-ui";
-import { KOALA_PRODUCT_NAME, koalaSpaceLabel, useKoalaListPage } from "./koala-look";
+import { useKoalaListPage } from "./koala-look";
 
 /**
  * What the roster asks for each row: the koala's size. A tap on the row opens the agent's own
@@ -70,53 +68,6 @@ export function KoalaChatCount({ botId }: { botId: string }) {
   const { count } = koalaAgentChats(useKoalaChatsContext()?.list.data?.chats, botId);
   if (count < 2) return null;
   return <span data-koala-chat-count>{plural(count, { one: "# chat", other: "# chats" })}</span>;
-}
-
-/**
- * The capsule at the top of the list: the logo's koala and the company's name. It opens the
- * account menu, which holds the companies, the settings and «Esci».
- */
-export function KoalaCompanyCapsule() {
-  const { t } = useLingui();
-  const { organizations, activeOrganizationId } = useOrganizations();
-  const capsule = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
-  const company = organizations.find((item) => item.id === activeOrganizationId)?.name;
-  const name = company ? koalaSpaceLabel(company, t`Agents`) : KOALA_PRODUCT_NAME;
-  return (
-    <button
-      type="button"
-      ref={capsule}
-      data-koala-glass="capsule"
-      data-koala-company
-      data-koala-press
-      aria-expanded={open}
-      aria-label={t`Account and settings of ${name}`}
-      onClick={() => {
-        // The account menu hangs from its own key (SidebarFooter.tsx); the capsule opens it there,
-        // says while it is open, and takes the focus back when it closes.
-        const key = document.querySelector<HTMLElement>('[data-koala-menu-key="account"]');
-        if (!key) return;
-        key.click();
-        const watch = new MutationObserver(() => {
-          const now = key.getAttribute("aria-expanded") === "true";
-          setOpen(now);
-          if (now) return;
-          watch.disconnect();
-          capsule.current?.focus();
-        });
-        watch.observe(key, { attributes: true, attributeFilter: ["aria-expanded"] });
-      }}
-      className="app-no-drag"
-    >
-      <LogoAvatar size={28} motion={false} className="koala-mark" />
-      {/* No arrow (comparison v3, point D): the capsule is touched all the same, and the name
-          keeps the room. */}
-      <span data-koala-name dir="auto">
-        {name}
-      </span>
-    </button>
-  );
 }
 
 /**

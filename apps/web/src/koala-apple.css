@@ -3708,22 +3708,25 @@ section[data-koala-away-page] [data-koala-away-group] > h2 > span {
     height: 72px;
     padding: 0;
   }
+  /* Koala fork, Progetti (21/11/2026): the space's pill opens the spaces, no longer the account
+     menu, so the account key is seen here as on a phone: the key (14 + 44), 8 of room, then the
+     pill, which ends 8 before «+». */
   [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]) [data-koala-company] {
     position: absolute;
     z-index: 6;
     top: 14px;
-    inset-inline-start: 14px;
-    max-width: calc(100% - 80px);
+    inset-inline-start: 66px;
+    max-width: calc(100% - 132px);
   }
   /* The traffic lights are always at the window's left: the room for them is a physical left,
-     and only where the column is at the left (not in a right-to-left language). The capsule
-     may come 7 from «+», not 8: at 326 that gives the name 118, and the 15 letters of
-     «Amministrazione» ask for 117.2 (comparison v4, point D). */
+     and only where the column is at the left (not in a right-to-left language). The account
+     key stands at 84, the pill after it at 136; it may come 7 from «+», not 8 (comparison v4,
+     point D). */
   html[data-koala-mac]:not([data-koala-full-screen], [dir="rtl"])
     [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
     [data-koala-company] {
-    left: 84px;
-    max-width: calc(100% - 149px);
+    left: 136px;
+    max-width: calc(100% - 201px);
   }
   [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]) [data-koala-menu-keys] {
     position: static;
@@ -3806,7 +3809,6 @@ section[data-koala-away-page] [data-koala-away-group] > h2 > span {
     [data-koala-menu-key="account"] {
     top: 14px;
     inset-inline-start: 14px;
-    visibility: hidden;
   }
   html[data-koala-mac]:not([data-koala-full-screen], [dir="rtl"])
     [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
@@ -4142,23 +4144,20 @@ html[data-koala-mac] [data-koala-chat-header] :where(input, textarea, select, [c
    round of the list (the chat's back key already stands after the lights' room); right to
    left, the list's «+» and the chat's keys at the end of its head. */
 @media (max-width: 767px) {
-  /* Left to right the round with the initial would sit under the lights: as on a wide screen,
-     the company's capsule opens the account menu, and the round stays unseen at 84 as the place
-     the menu hangs from. Right to left, «+» moves to 84 and the capsule makes room for it. */
+  /* Left to right the round with the initial would sit under the lights: it moves to 84 and is
+     seen (Progetti, 21/11/2026: the space's pill opens the spaces, no longer the account menu).
+     Right to left, «+» moves to 84. Either way the pill makes room for the key at 84. */
   html[data-koala-mac]:not([data-koala-full-screen], [dir="rtl"])
     [data-koala-menu="page"]
     [data-koala-menu-key="account"] {
     left: 84px;
-    visibility: hidden;
   }
   html[data-koala-mac][dir="rtl"]:not([data-koala-full-screen])
     [data-koala-menu="page"]
     [data-koala-menu-key="create"] {
     left: 84px;
   }
-  html[data-koala-mac][dir="rtl"]:not([data-koala-full-screen])
-    [data-koala-menu="page"]
-    [data-koala-company] {
+  html[data-koala-mac]:not([data-koala-full-screen]) [data-koala-menu="page"] [data-koala-company] {
     translate: calc(-50% + 34px) 0;
     max-width: calc(100% - 220px);
   }
