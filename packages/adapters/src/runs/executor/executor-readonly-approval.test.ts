@@ -7,7 +7,11 @@ import type {
 } from "@rakazo/adapter-kit";
 import { MEMORY_REVISION_CONFLICT_ERROR, MemoryRevisionConflictError } from "@rakazo/adapter-kit";
 import type { ModelRoleSettings, SpendingLimit } from "@rakazo/contracts";
-import { BOT_INSTRUCTIONS_MAX_LENGTH } from "@rakazo/contracts";
+import {
+  BOT_INSTRUCTIONS_MAX_LENGTH,
+  KOALA_JOHNNY_BUILTIN_TOOL_NAMES,
+  KOALA_JOHNNY_CALL_TOOL,
+} from "@rakazo/contracts";
 import type { ActionApprovalRule } from "@rakazo/core";
 import { inboundRoutineBlock } from "@rakazo/core";
 import { approvalEffectKey, toolEffectIdempotencyKey } from "@rakazo/core/node/approval-effect-key";
@@ -21,6 +25,7 @@ import type { HostComputerRequest } from "../../computers/host/host-computer-pro
 import type { UserDeviceGateway } from "../../computers/host/user-device-protocol.js";
 import { createRunExecutor } from "../../koala-access-executor.test-support.js";
 import { koalaDefaultApprovalMode } from "../../koala-approval-default.js";
+import { KOALA_JOHNNY_INSTRUCTION } from "../../koala-johnny-call.prompt.js";
 import { FakeWebProvider } from "../../providers/web/fake/fake-web.js";
 import { MAX_SHARED_MEMORY_CHARS } from "../../tools/builtin.tool-definition.js";
 import type * as FleetToolsModule from "../../tools/fleet-tools.js";
@@ -103,6 +108,7 @@ function fixture({
   builtin = false,
   disabledBuiltinTools = [],
   installationDisabledBuiltinTools,
+  koalaJohnnyEnabled,
   groupId = null,
   parallelCalls = false,
   sourceRole,
@@ -147,6 +153,8 @@ function fixture({
   builtin?: boolean;
   disabledBuiltinTools?: string[];
   installationDisabledBuiltinTools?: string[];
+  /** Koala fork: the installation turned Johnny on (KOALA_JOHNNY_ENABLED). */
+  koalaJohnnyEnabled?: boolean;
   groupId?: string | null;
   existingSharedMemory?: string;
   /** Simulates another writer landing between the save's read and its commit. */
@@ -609,6 +617,7 @@ function fixture({
   const enqueue = vi.fn(async (_job: unknown) => undefined);
   const executor = createRunExecutor({
     installationDisabledBuiltinTools,
+    ...(koalaJohnnyEnabled === undefined ? {} : { koalaJohnnyEnabled }),
     deploymentModelKey: "fixture-model-key",
     prisma: transactionalPrisma,
     runtime: { describe: () => ({ capabilities: { scripted: false } }), run: runtimeRun },
@@ -950,6 +959,47 @@ describe("disabled builtins", () => {
     expect(f.commit).not.toHaveBeenCalled();
     expect(f.execute).not.toHaveBeenCalled();
     expect(f.effects).toEqual([]);
+  });
+});
+
+// Koala fork, unione 20/11/2026: the owner's copy has no Johnny account and no bridge. Without
+// KOALA_JOHNNY_ENABLED no agent gets call_johnny or Johnny's own tools, and its system context
+// never speaks of Johnny.
+describe("Johnny off unless the installation turns him on", () => {
+  const johnnyTools = [...KOALA_JOHNNY_BUILTIN_TOOL_NAMES];
+
+  it.each([{ trigger: "user" }, { trigger: "user", groupId: "group-1" }, { trigger: "routine" }])(
+    "offers no Johnny tool and says nothing of Johnny in %j",
+    async (options) => {
+      const f = fixture({ ...options, builtin: true, name: KOALA_JOHNNY_CALL_TOOL });
+      f.setCalls([
+        {
+          name: KOALA_JOHNNY_CALL_TOOL,
+          args: { problem: "Problema inventato" },
+          executionId: "johnny-off",
+        },
+      ]);
+      await f.run();
+      for (const name of johnnyTools) expect(f.offeredTools()).not.toContain(name);
+      expect(f.instructions()).not.toMatch(/johnny/i);
+      // A direct call the model was never offered is refused before any effect.
+      expect(f.results).toEqual([{ error: "This tool is disabled for this bot." }]);
+      expect(f.effects).toEqual([]);
+    },
+  );
+
+  it("offers call_johnny and tells the agent who Johnny is once the switch is on", async () => {
+    const f = fixture({ koalaJohnnyEnabled: true });
+    await f.run();
+    expect(f.offeredTools()).toContain(KOALA_JOHNNY_CALL_TOOL);
+    expect(f.instructions()).toContain(KOALA_JOHNNY_INSTRUCTION);
+  });
+
+  it("keeps an explicit off the same as no setting", async () => {
+    const off = fixture({ koalaJohnnyEnabled: false });
+    await off.run();
+    expect(off.offeredTools()).not.toContain(KOALA_JOHNNY_CALL_TOOL);
+    expect(off.instructions()).not.toMatch(/johnny/i);
   });
 });
 

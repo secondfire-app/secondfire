@@ -261,6 +261,8 @@ export function approvalCardExpires(trigger: string): boolean {
  */
 const OWN_STATE_RESULT_TOOLS = new Set([
   "ask_user",
+  // Koala fork, Johnny: only confirms the case it passed (or why it was refused).
+  "call_johnny",
   // Only confirms what the bot itself sent.
   "send_email",
   "connect_app",

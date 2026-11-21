@@ -1,7 +1,11 @@
 import { createHash } from "node:crypto";
 import { ORPCError } from "@orpc/server";
 import { createAdapterContext } from "@rakazo/adapter-kit";
-import { ModelProviderNotAllowedError, ModelSignInError } from "@rakazo/adapters";
+import {
+  koalaPickerAdmits,
+  ModelProviderNotAllowedError,
+  ModelSignInError,
+} from "@rakazo/adapters";
 import type {
   Actor,
   KoalaPracticeActivityDto,
@@ -220,7 +224,15 @@ export function practiceChatRoutes(ctx: RouterContext) {
           const own = await koalaConsultantModel(deps.prisma, actor.userId);
           return {
             side: "consultant" as const,
-            model: own ? { provider: own.provider, modelId: own.modelId, label: own.label } : null,
+            model: own
+              ? {
+                  provider: own.provider,
+                  modelId: own.modelId,
+                  label: own.label,
+                  // Koala fork: a saved model Koala Gateway refuses reads as unavailable.
+                  available: koalaPickerAdmits(own.provider, own.modelId),
+                }
+              : null,
             choices: koalaConsultantModelChoices(),
             subscriptions: koalaConsultantSubscriptions(),
           };
@@ -230,7 +242,12 @@ export function practiceChatRoutes(ctx: RouterContext) {
         return {
           side: "company" as const,
           model: primary
-            ? { provider: primary.provider, modelId: primary.modelId, label: primary.provider }
+            ? {
+                provider: primary.provider,
+                modelId: primary.modelId,
+                label: primary.provider,
+                available: koalaPickerAdmits(primary.provider, primary.modelId),
+              }
             : null,
           choices: [],
           subscriptions: [],

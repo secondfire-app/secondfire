@@ -308,7 +308,15 @@ function BotManagementSettings({
     choices: modelChoices,
     thinkingLevels: thinkingOptions,
     defaultThinkingLevel,
-  } = botModelState({ credentials, catalog, me, modelKey, spaceDefaultLabel: t`Space default` });
+  } = botModelState({
+    credentials,
+    catalog,
+    me,
+    modelKey,
+    spaceDefaultLabel: t`Space default`,
+    // Koala fork: a saved model Koala Gateway no longer admits, or no connection offers.
+    unavailableLabel: (model) => t`${model} (unavailable)`,
+  });
 
   async function executeSave(
     patchOverrides?: {

@@ -595,6 +595,25 @@ describe("KOALA_MODEL_PROVIDERS startup validation", () => {
   });
 });
 
+// Koala fork, unione 20/11/2026: Johnny is off unless the installation turns him on.
+describe("Johnny's switch", () => {
+  it("leaves Johnny off when absent, empty or false", () => {
+    const before = loadEnv(base);
+    expect(before).not.toHaveProperty("koalaJohnnyEnabled");
+    for (const value of ["", " ", "false", "0"])
+      expect(loadEnv({ ...base, KOALA_JOHNNY_ENABLED: value })).toEqual(before);
+  });
+  it("turns Johnny on only with an explicit true", () => {
+    expect(loadEnv({ ...base, KOALA_JOHNNY_ENABLED: "true" })).toHaveProperty(
+      "koalaJohnnyEnabled",
+      true,
+    );
+  });
+  it("refuses a misspelled value at startup", () => {
+    expect(() => loadEnv({ ...base, KOALA_JOHNNY_ENABLED: "si" })).toThrow(/KOALA_JOHNNY_ENABLED/);
+  });
+});
+
 describe("installation-disabled built-in tools", () => {
   it("keeps the environment unchanged when absent or empty", () => {
     const before = loadEnv(base);

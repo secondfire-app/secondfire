@@ -65,6 +65,8 @@ export type KoalaPendingApproval = {
   threadId: string;
   messageId: string;
   askedUserId: string | null;
+  /** The person whose run it is: the agent's owner answers a turn of Johnny in that person's name. */
+  runUserId?: string | null;
   kind: string;
   status: "waiting" | "answered" | "expired" | "revoked";
   expired: boolean;
@@ -286,7 +288,8 @@ export async function findKoalaPendingApproval(
     "koala approvals: resolve a pending id a channel answers",
     () => db.$queryRaw<KoalaPendingApproval[]>`
       SELECT id, "spaceId", "runId", "effectId", "threadId", "messageId", "askedUserId", kind, status,
-        COALESCE("expiresAt" <= CURRENT_TIMESTAMP, false) AS expired, "shortCode"
+        COALESCE("expiresAt" <= CURRENT_TIMESTAMP, false) AS expired, "shortCode",
+        (SELECT r."userId" FROM runs r WHERE r.id = "runId") AS "runUserId"
       FROM koala_pending_approvals WHERE id = ${pendingId}`,
   );
   return rows[0];
@@ -306,7 +309,8 @@ export async function findKoalaPendingApprovalByCode(
     "koala approvals: resolve a short code a channel answers",
     () => db.$queryRaw<KoalaPendingApproval[]>`
       SELECT id, "spaceId", "runId", "effectId", "threadId", "messageId", "askedUserId", kind, status,
-        COALESCE("expiresAt" <= CURRENT_TIMESTAMP, false) AS expired, "shortCode"
+        COALESCE("expiresAt" <= CURRENT_TIMESTAMP, false) AS expired, "shortCode",
+        (SELECT r."userId" FROM runs r WHERE r.id = "runId") AS "runUserId"
       FROM koala_pending_approvals
       WHERE "spaceId" = ${input.spaceId} AND "shortCode" = ${code} AND status = 'waiting'
         AND "askedUserId" = ${input.userId}`,

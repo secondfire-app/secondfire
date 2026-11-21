@@ -37,6 +37,26 @@ describe("botModelState", () => {
     expect(state.thinkingLevels).toEqual([]);
   });
 
+  // Koala fork (20/11/2026): a saved model the catalog no longer offers (Koala Gateway refuses
+  // it) is named as unavailable, and the offered models stay listed after it.
+  it("names a saved model no connection offers as unavailable, above the alternatives", () => {
+    const state = botModelState({
+      credentials,
+      catalog,
+      me,
+      modelKey: "acme::gone",
+      spaceDefaultLabel: "Space default",
+      unavailableLabel: (model) => `${model} (non disponibile)`,
+    });
+    expect(state.choices.map((choice) => [choice.key, choice.label])).toEqual([
+      ["", "Space default"],
+      ["acme::gone", "gone (non disponibile)"],
+      ["acme::fast", "Fast (acme)"],
+      ["acme::plain", "Plain (acme)"],
+    ]);
+    expect(state.selectedName).toBe("gone (non disponibile)");
+  });
+
   it("names the model without its catalog vendor prefix", () => {
     const state = botModelState({
       credentials,

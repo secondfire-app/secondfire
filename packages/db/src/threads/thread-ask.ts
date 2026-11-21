@@ -270,7 +270,17 @@ async function commitAnswerRunInput(
     pendingAsk.eventDomainConsent === true &&
     (input.answer === "allow" || input.answer === "deny") &&
     Boolean(pendingAsk.site);
-  if (run.userId !== input.answeredByUserId && !sharesDomainConsent) return null;
+  // Koala fork, Johnny (20/11/2026): a turn a message of Johnny woke asks the agent's owner,
+  // never Johnny, for an approval (koala_johnny_turn_owner); the owner may answer that card.
+  const johnnyTurnOwnerAnswers =
+    approvalAsk &&
+    run.userId !== input.answeredByUserId &&
+    (
+      await tx.$queryRaw<Array<{ owner: string | null }>>`
+        SELECT koala_johnny_turn_owner(${input.runId}) AS owner`
+    )[0]?.owner === input.answeredByUserId;
+  if (run.userId !== input.answeredByUserId && !sharesDomainConsent && !johnnyTurnOwnerAnswers)
+    return null;
   if (pendingAsk.eventDomainConsent && !sharesDomainConsent) return null;
   const secretAsk = isSecretAskBlock(pendingAsk);
   const choiceAsk = !approvalAsk && !secretAsk && Boolean(pendingAsk.actions?.length);

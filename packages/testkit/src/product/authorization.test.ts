@@ -273,6 +273,11 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["koalaProcedures/restore", { versionId: "missing" }],
       ["koalaLessons/list", {}],
       ["koalaLessons/confirm", { lessonId: "missing" }],
+      // Koala fork, Johnny (20/11/2026): owner and administrators only, after sign-in.
+      ["koalaJohnny/enable", { botId: "missing" }],
+      ["koalaJohnny/subscribe", {}],
+      ["koalaJohnny/answer", { id: "missing", text: "Risposta inventata." }],
+      ["koalaJohnny/write", { chatId: "missing", text: "Messaggio inventato." }],
       ["koalaLessons/reject", { lessonId: "missing" }],
       ["koalaOutcomes/list", {}],
       ["koalaOutcomes/decide", { outcomeId: "missing", approve: true }],

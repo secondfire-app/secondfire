@@ -441,6 +441,21 @@ export const MessageView = memo(function MessageView({
               </div>
             );
           }
+          if (block.kind === "meta" && block.koalaJohnnyBotId) {
+            const johnnyBotId = block.koalaJohnnyBotId;
+            return (
+              <div key={i} className="flex items-center justify-center py-1">
+                <button
+                  type="button"
+                  data-testid="koala-johnny-elsewhere"
+                  className="rounded-full px-3 py-1 text-body text-primary underline-offset-4 hover:underline"
+                  onClick={() => onOpenBot(johnnyBotId)}
+                >
+                  <Trans>Johnny replies in his own chat →</Trans>
+                </button>
+              </div>
+            );
+          }
           if (block.kind === "meta") {
             return (
               <div

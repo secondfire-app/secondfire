@@ -1,0 +1,28 @@
+import { KOALA_JOHNNY_CALL_TOOL, KOALA_JOHNNY_TOOL_NAMES } from "./koala-johnny.js";
+
+/**
+ * Koala fork, unione 20/11/2026: Johnny needs his account and the direction's bridge, which only
+ * the test server has. Every other installation, the owner's copy on the Mac first, runs without
+ * him: no call_johnny, no word of Johnny in the agents' system context, no case from «@Johnny».
+ * The installation turns him on with KOALA_JOHNNY_ENABLED=true, for the API and the worker alike.
+ */
+export const KOALA_JOHNNY_ENABLED_ENV = "KOALA_JOHNNY_ENABLED";
+
+/** Off when absent, empty, "false" or "0"; on with "true" or "1". Anything else stops startup. */
+export function koalaJohnnyEnabledFromEnv(value: string | undefined): boolean {
+  const normalized = value?.trim().toLowerCase() ?? "";
+  if (normalized === "" || normalized === "false" || normalized === "0") return false;
+  if (normalized === "true" || normalized === "1") return true;
+  throw new Error(`Invalid ${KOALA_JOHNNY_ENABLED_ENV}: use true or false`);
+}
+
+/** The built-ins Johnny brings: his own tools, offered only to him, and every agent's call. */
+export const KOALA_JOHNNY_BUILTIN_TOOL_NAMES: readonly string[] = [
+  ...KOALA_JOHNNY_TOOL_NAMES,
+  KOALA_JOHNNY_CALL_TOOL,
+];
+
+/** The built-ins to turn off for every run while Johnny is off. */
+export function koalaJohnnyDisabledTools(enabled: boolean): readonly string[] {
+  return enabled ? [] : KOALA_JOHNNY_BUILTIN_TOOL_NAMES;
+}

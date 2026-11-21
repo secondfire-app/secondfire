@@ -674,6 +674,11 @@ export interface AgentRunRequest {
   /** Service-defined purpose for the content-free model audit. */
   gatewayPurpose?: string;
   /**
+   * Koala fork, Johnny (20/11/2026): the purpose this run's answer calls record instead of
+   * «answer» («risposta a Johnny»). Unlike gatewayPurpose, each call stays a step of the turn.
+   */
+  koalaAnswerPurpose?: string;
+  /**
    * Koala fork, chat di pratica: the level of what this call sends, when its caller knows it
    * (the practice chat's agent, which is not a run). The Gateway takes the higher of this and
    * the run's.

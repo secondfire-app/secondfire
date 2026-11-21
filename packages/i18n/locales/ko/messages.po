@@ -572,6 +572,13 @@ msgstr "RAM {memoryGb} GB와 {0}의 {usage}배 컴퓨터 시간. 시간은 봇�
 msgid "{minutes}m ago"
 msgstr "{minutes}분 전"
 
+#: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
+#: apps/web/src/pages/routines/routine-editor/model-settings.tsx
+#: apps/web/src/pages/shell/bots/bot-panel.tsx
+#: apps/web/src/pages/shell/koala-composer-model.tsx
+msgid "{model} (unavailable)"
+msgstr ""
+
 #: apps/mobile/lib/routines/cron.ts
 msgid "{n} {unit}"
 msgstr "{n} {unit}"
@@ -7784,6 +7791,45 @@ msgstr ""
 
 #: apps/web/src/pages/consultant/ConsultantSettings.tsx
 msgid "Koala does not send email: send the link to the consultant yourself. The address is not verified."
+msgstr ""
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Johnny computers"
+msgstr ""
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Johnny gateway decisions"
+msgstr ""
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Johnny pass to direction"
+msgstr ""
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Call Johnny"
+msgstr ""
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Johnny service health"
+msgstr ""
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Johnny turn errors"
+msgstr ""
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Johnny turn log"
+msgstr ""
+
+#: apps/web/src/pages/shell/chat/message-view.tsx
+msgid "Johnny replies in his own chat →"
 msgstr ""
 
 #: apps/web/src/lib/koala-tool-labels.ts

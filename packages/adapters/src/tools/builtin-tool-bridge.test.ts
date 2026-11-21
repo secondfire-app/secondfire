@@ -31,6 +31,8 @@ describe("built-in tool bridge", () => {
     expect(listed.map((tool) => tool.name).sort()).toEqual([
       "ask_user",
       "attach_file",
+      // Koala fork, Johnny: every agent sees how to call Johnny.
+      "call_johnny",
       "connect_app",
       "find_tool",
       "list_files",
@@ -61,7 +63,8 @@ describe("built-in tool bridge", () => {
     // most used deferred tool, and a lookup before each message cost a step; schedule_create says
     // whether a routine runs in its chat, and takes the events (webhook, Git, chat, email) a
     // routine can start on, saying a Git event needs no connected app.
-    expect(definitionBytes(listed)).toBeLessThanOrEqual(35_556);
+    // Koala fork, Johnny (20/11/2026): call_johnny is listed to every agent, 507 bytes more.
+    expect(definitionBytes(listed)).toBeLessThanOrEqual(36_063);
     expect(deferred.map((tool) => tool.name)).toEqual(
       expect.arrayContaining(["render_plot", "create_space", "generate_secret", "scratchpad_add"]),
     );

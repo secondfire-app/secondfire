@@ -27,6 +27,7 @@ import { socialAuthFromFields } from "@rakazo/auth";
 import type { LabFeature, MinimumClientBuilds, NavLink } from "@rakazo/contracts";
 import {
   isPrivateNetworkHost,
+  koalaJohnnyEnabledFromEnv,
   parseInstallationDisabledBuiltinTools,
   parseMinimumClientBuilds,
   parseNavLinks,
@@ -88,6 +89,8 @@ export interface AppEnv extends MessagingEnvironmentValues {
   piSessionRecording: boolean;
   defaultApprovalMode?: "ask" | "auto";
   installationDisabledBuiltinTools?: string[];
+  /** Koala fork: KOALA_JOHNNY_ENABLED=true; absent leaves Johnny off (no case, no tool). */
+  koalaJohnnyEnabled?: boolean;
   /** Labs features this deployment turns on for every account. */
   deploymentLabs: LabFeature[];
   /** USER_DEVICES_ENABLED=false stops users connecting their own computers. Default on. */
@@ -226,6 +229,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   const installationDisabledBuiltinTools = parseInstallationDisabledBuiltinTools(
     source.KOALA_DISABLED_BUILTIN_TOOLS,
   );
+  const koalaJohnnyEnabled = koalaJohnnyEnabledFromEnv(source.KOALA_JOHNNY_ENABLED);
   modelProviderPolicy(source.KOALA_MODEL_PROVIDERS ?? "");
   secretStoreOptionsFromEnv(source);
   const issuer = optional(source.OIDC_ISSUER);
@@ -322,6 +326,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     piSessionRecording: source.PI_SESSION_RECORDING === "true",
     ...(defaultApprovalMode ? { defaultApprovalMode } : {}),
     ...(installationDisabledBuiltinTools.length ? { installationDisabledBuiltinTools } : {}),
+    ...(koalaJohnnyEnabled ? { koalaJohnnyEnabled } : {}),
     ...(spaceMemory ? { spaceMemory } : {}),
     ...(defaultTranscription ? { defaultTranscription } : {}),
     deploymentLabs: deploymentLabsFromEnv(source),

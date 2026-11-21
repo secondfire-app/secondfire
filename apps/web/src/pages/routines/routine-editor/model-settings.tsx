@@ -58,6 +58,8 @@ export function RoutineModelSettings({
     selectedModel?.modelId,
   ).filter((level) => level !== "off");
   const defaultThinkingLevel = selectedCredential?.thinkingLevel ?? "medium";
+  // Koala fork: a saved model the list no longer offers (Koala Gateway refuses it) is unavailable.
+  const model = selectedModel?.modelId ?? draft.modelKey;
 
   return (
     <Popover>
@@ -91,7 +93,7 @@ export function RoutineModelSettings({
             options={[
               { value: "", label: t`Bot's model` },
               ...(draft.modelKey && !modelOptions.some((option) => option.key === draft.modelKey)
-                ? [{ value: draft.modelKey, label: selectedModel?.modelId ?? draft.modelKey }]
+                ? [{ value: draft.modelKey, label: t`${model} (unavailable)` }]
                 : []),
               ...modelOptions.map((option) => ({ value: option.key, label: option.label })),
             ]}

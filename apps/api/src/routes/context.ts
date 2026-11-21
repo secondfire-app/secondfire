@@ -23,6 +23,7 @@ import {
   hiddenCatalogModel,
   isAutoReviewCheckerConfigured,
   kickModelCredentialRefresh,
+  koalaModelChoiceError,
   listAvailablePiCatalog,
   McpOAuthBroker,
   modelCredentialAuthKindsForSpace,
@@ -563,7 +564,11 @@ export function createRouterContext(deps: RouterDeps) {
       );
       if (error || choice.provider !== OPENAI_COMPATIBLE_PROVIDER_ID)
         throw new ORPCError("BAD_REQUEST", {
-          message: error ?? "That model is not available for this connection",
+          message:
+            error ??
+            // Koala fork: say why when Koala Gateway is what leaves the model out.
+            koalaModelChoiceError(choice.provider, choice.modelId) ??
+            "That model is not available for this connection",
         });
     }
   };

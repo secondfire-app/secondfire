@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ThreadScrollSurface } from "../../../components/thread/thread-scroll-surface";
 import {
   threadColumnPadding,
+  threadComposerDockFrame,
   threadEdgeOptions,
   threadHeaderClearance,
   threadHeaderFloats,
@@ -97,5 +98,21 @@ it("keeps a physical cutout on its own side when the layout is right to left", (
   expect(threadColumnPadding({ left: 40, right: 8 }, true)).toEqual({
     paddingStart: 28,
     paddingEnd: 60,
+  });
+});
+
+describe("composer dock frame", () => {
+  it("lets the dock and its «@» list grow to the screen, but never into the top safe area", () => {
+    // iPhone 15: 59pt of status bar and island above the content.
+    expect(threadComposerDockFrame(59)).toEqual({
+      position: "absolute",
+      left: 0,
+      right: 0,
+      bottom: 0,
+      maxHeight: "100%",
+      paddingTop: 59,
+    });
+    expect(threadComposerDockFrame(0).paddingTop).toBe(0);
+    expect(threadComposerDockFrame(-4).paddingTop).toBe(0);
   });
 });

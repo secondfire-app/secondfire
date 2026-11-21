@@ -2,6 +2,8 @@ import {
   disabledBuiltinToolSet,
   FLEET_TOOL_NAMES,
   FLEET_WRITE_TOOL_NAMES,
+  isKoalaJohnnyTool,
+  KOALA_JOHNNY_READ_TOOL_NAMES,
 } from "@rakazo/contracts";
 import { BACKGROUND_HELPER_TRIGGER, isBackgroundRunTrigger, isOwnerStartedRun } from "@rakazo/core";
 import { selectCloudAgentTools } from "../../cloud-agents/cloud-agent-tools-select.js";
@@ -19,6 +21,8 @@ import { SKILL_TOOL_NAMES } from "../../tools/skill-tools.js";
 import { USER_COMPUTER_SCREEN_TOOLS } from "./run-tools-user-computer.js";
 
 export const READ_ONLY_AGENT_TOOLS = new Set([
+  // Koala fork: Johnny's diagnosis reads record no effect; they cannot change anything.
+  ...KOALA_JOHNNY_READ_TOOL_NAMES,
   "computer_observe",
   "list_files",
   "list_fleet",
@@ -97,6 +101,8 @@ export function offersAgentConnectionTools(options: {
 
 export function selectBuiltinToolsForRun(options: {
   koalaUseSharedCompany?: boolean;
+  /** Koala fork: this agent is Johnny and the turn's person may use it (koalaJohnnyToolsAllowed). */
+  koalaJohnny?: boolean;
   ticketBoardEnabled?: boolean;
   phoneCallsEnabled?: boolean;
   historyRetrievalEnabled?: boolean;
@@ -178,6 +184,7 @@ export function selectBuiltinToolsForRun(options: {
     ).filter(
       (tool) =>
         !disabled.has(tool.name) &&
+        (options.koalaJohnny === true || !isKoalaJohnnyTool(tool.name)) &&
         (options.trigger !== "created" || CREATED_RUN_TOOL_NAMES.has(tool.name)) &&
         (options.trigger !== BACKGROUND_HELPER_TRIGGER || !SUBAGENT_HIDDEN_TOOLS.has(tool.name)) &&
         (!FLEET_TOOL_NAMES_SET.has(tool.name) ||

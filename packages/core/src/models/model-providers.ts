@@ -421,15 +421,18 @@ export function chatModelChoices(
   spaceDefaultLabel: string,
   /** Whether the space's default model reads images, when the catalog knows. */
   spaceDefaultImages?: boolean,
+  /** Koala fork: how a saved model no connection offers any more is named («… non disponibile»). */
+  unavailableLabel?: (model: string) => string,
 ): ChatModelChoice[] {
   const choices: ChatModelChoice[] = [
     { key: "", label: spaceDefaultLabel, images: spaceDefaultImages },
   ];
   if (selectedKey && !connected.some((option) => option.key === selectedKey)) {
     const saved = parseModelOptionKey(selectedKey);
+    const model = saved?.modelId ?? selectedKey;
     choices.push({
       key: selectedKey,
-      label: saved?.modelId ?? selectedKey,
+      label: unavailableLabel ? unavailableLabel(model) : model,
       provider: saved?.provider,
       modelId: saved?.modelId,
     });

@@ -63,6 +63,8 @@ export interface ExecutorDeps {
   defaultApprovalMode?: "ask" | "auto";
   /** Built-ins disabled for every agent by the installation operator. */
   installationDisabledBuiltinTools?: readonly string[];
+  /** Koala fork: the installation turned Johnny on; absent offers no Johnny tool to any agent. */
+  koalaJohnnyEnabled?: boolean;
   /** Labs features this deployment turns on for every account. */
   deploymentLabs?: readonly LabFeature[];
   phoneCallsEnabled?: boolean;
