@@ -381,8 +381,9 @@ export const MessageView = memo(function MessageView({
           }
           if (isToolActivityBlock(block)) return null;
           if (block.kind === "handoff") {
-            const from = memberName?.(block.fromBotId) ?? t`bot`;
-            const to = memberName?.(block.toBotId) ?? t`bot`;
+            // Koala fork, agenti nella chat: a chat with one agent has no roster; use the space's.
+            const from = memberName?.(block.fromBotId) ?? peerBot(block.fromBotId)?.name ?? t`bot`;
+            const to = memberName?.(block.toBotId) ?? peerBot(block.toBotId)?.name ?? t`bot`;
             return (
               <div
                 key={i}
