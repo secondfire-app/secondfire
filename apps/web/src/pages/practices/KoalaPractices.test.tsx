@@ -92,7 +92,9 @@ vi.mock("../../lib/query/query", () => {
       },
       koalaChats: { list: options("chats", () => ({ agents: [] })) },
       koalaTeams: { list: options("teams", () => ({ teams: [], canCreate: false })) },
-      bots: { list: options("bots", () => []) },
+      bots: {
+        list: options("bots", () => [{ id: "bot-1", name: "Coordinatore", koalaRole: "Regista" }]),
+      },
     }),
   };
 });
@@ -223,6 +225,8 @@ it("shows a project's page: stage, due date, people, chats, files and memory fol
   expect(page.textContent).toContain("Who works on it");
   // Agents before teams; «Tu» for the person, «Proprietario» for who created the project.
   expect(page.textContent).toMatch(/Coordinatore[\s\S]*Sito webTeam/);
+  // Nome e ruolo: the agent's role beside its name.
+  expect(page.querySelector("[data-koala-role]")?.textContent).toBe("Regista");
   expect(page.textContent).toContain("YouProject owner");
   expect(page.textContent).toContain("home-v3.png");
   expect(page.textContent).toContain("progetti/sito-web/");

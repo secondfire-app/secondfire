@@ -18,6 +18,7 @@ import { useState } from "react";
 import { authClient } from "../../lib/auth/auth";
 import { useSpaceQueries } from "../../lib/query/query";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
+import { KoalaRoleTag } from "../shell/koala-agent-role";
 import { KoalaActionsButton } from "../shell/sidebar/koala-row-actions";
 import { useKoalaProjectActions } from "./koala-project-actions";
 import { KoalaProjectPeopleDialog } from "./koala-project-dialogs";
@@ -333,7 +334,9 @@ function DueCard({
             : t`${-days} days ago`;
   return (
     <Card>
-      <div className="flex min-h-14 items-start gap-3 px-4 py-3">
+      {/* The whole row opens the date picker (bozza 3 shows only the date): an invisible native
+          input over it, so the phone's own picker opens. */}
+      <div className="relative flex min-h-14 items-start gap-3 px-4 py-3">
         <Calendar size={20} strokeWidth={1.6} aria-hidden="true" className="mt-0.5 shrink-0" />
         <span className="flex-1">
           <Trans>Due date</Trans>
@@ -357,7 +360,7 @@ function DueCard({
               aria-label={t`Change the due date`}
               value={project.dueDate ?? ""}
               onChange={(event) => onChange(event.target.value || null)}
-              className="mt-1 max-w-[11rem] rounded-md border bg-background px-2 py-1 text-body-sm"
+              className="absolute inset-0 size-full cursor-pointer opacity-0"
             />
           ) : null}
         </div>
@@ -421,6 +424,8 @@ function PeopleCard({ project, onAdd }: { project: KoalaProjectDto; onAdd: () =>
       <Row key={`${agent.kind}:${agent.id}`}>
         {face(agent)}
         <span className="min-w-0 truncate">{agent.name}</span>
+        {/* Nome e ruolo: the grey role beside the agent's name, as in the draft. */}
+        {agent.kind === "agent" ? <KoalaRoleTag role={byId.get(agent.id)?.koalaRole} /> : null}
         {agent.kind === "team" ? (
           <span className="rounded-md bg-muted px-1.5 py-0.5 font-semibold text-label text-muted-foreground">
             {t({ message: "Team", context: "Koala project tag" })}

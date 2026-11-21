@@ -17536,8 +17536,8 @@ msgid "{0} files"
 msgstr "{0} file"
 
 #: apps/web/src/pages/shell/koala-space-pill.tsx:
-msgid "{agents} agents"
-msgstr "{agents} agenti"
+msgid "{agentCount} agents"
+msgstr "{agentCount} agenti"
 
 #: apps/web/src/pages/projects/koala-projects-section.tsx:
 msgid "{count} chat"
