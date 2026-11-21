@@ -240,6 +240,11 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     refreshBots,
   } = roster;
   const memoryProps = memoryReceiptPageProps(rpc, roster, navigate);
+  // Koala fork, team (21/11/2026): every agent's face, for the teams' overlapped koalas.
+  const teamFaceBots = useMemo(
+    () => [...bots, ...spaces.flatMap((space) => space.bots)],
+    [bots, spaces],
+  );
   const snoozeNow = useSnoozeClock([
     ...bots,
     ...groups,
@@ -1212,7 +1217,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
               activeSnapshot={activeSnapshot}
             />
             {/* Koala fork, team: the teams of agents, below the agents. */}
-            <KoalaTeamsSidebar mini={miniSidebar} />
+            <KoalaTeamsSidebar mini={miniSidebar} bots={teamFaceBots} />
           </>
         }
         archived={
