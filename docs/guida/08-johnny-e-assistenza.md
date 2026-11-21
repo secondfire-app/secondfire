@@ -24,8 +24,21 @@ Un agente chiama Johnny da solo quando trova un errore che non sa risolvere, per
 ## Che cosa vede Johnny
 
 - Vede il caso: chi l'ha chiamato, il problema, la chat e gli errori dei turni.
-- Oggi non legge le chat private: se il caso viene da una chat privata, risponde attraverso il caso.
-- **In arrivo.** Una funzione sperimentale, che il titolare o un amministratore può accendere nelle «Funzioni sperimentali», permetterà a Johnny di leggere le chat dello spazio per trovare errori. Con la funzione accesa ogni chat lo dirà in una riga fissa.
+- Di serie non legge le chat private: se il caso viene da una chat privata, risponde attraverso il caso.
+
+## Johnny legge le chat per trovare errori (sperimentale)
+
+È una funzione sperimentale, spenta di serie. La accende o la spegne solo il titolare o un amministratore: Impostazioni, «Funzioni sperimentali», «Johnny legge le chat per trovare errori (sperimentale)».
+
+- Quando è accesa, Johnny legge tutte le chat dello spazio, anche quelle private, in sola lettura. Cerca gli errori degli agenti: turni falliti, strumenti rifiutati, richieste rimaste senza risposta.
+- Ogni chat lo dice con una riga sopra la casella di scrittura: «Johnny (assistenza tecnica) legge questa chat per trovare errori».
+- Ogni mattina alle 7 Johnny manda un rapporto all'assistenza tecnica.
+- Per un controllo subito, un amministratore tocca «Fai controllare adesso a Johnny» nelle «Funzioni sperimentali». Oppure chiunque scrive in una chat «@Johnny controlla le chat». Al massimo un controllo ogni 15 minuti.
+- Per la revisione Johnny non scrive nelle chat, e per gli agenti non cambia nulla.
+
+## Le risposte di Johnny nei gruppi
+
+In una chat di gruppo, per esempio «Tutto il team», la risposta di Johnny a una persona non sveglia gli agenti: la leggono al loro prossimo turno. Se il caso l'ha aperto un agente, la risposta lo sveglia, perché quell'agente la aspetta.
 
 ## Gli avvisi degli aggiornamenti
 
