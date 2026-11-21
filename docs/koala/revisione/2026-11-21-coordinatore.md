@@ -16,11 +16,11 @@ Durante il lavoro la regia ha aggiunto due punti dal caso dell'owner `d991b41d`:
   - «@Johnny» scritto da un agente;
   - la scheda con tre scelte e «Sempre per questo tipo di azione»;
   - un ciclo con variabile nella shell.
-- Installazioni sul server dal ramo unico, entrambe con uscita 0, annunciate prima e dopo:
+- Installazioni sul server dal ramo unico, tutte con uscita 0, annunciate prima e dopo:
   - `6938705e3 → 0eca22703`, 154 s;
-  - `0eca22703 → 72ec1be9a`, 148 s.
-
-  L'ultima correzione (`c0553b904`) è nella sezione «Prove».
+  - `0eca22703 → 72ec1be9a`, 148 s;
+  - `08ee915c2 → aabdd15c2`, 143 s: le ultime correzioni (`c0553b904`, `09a68cdf5`) unite sopra la testa del ramo unico, che intanto era andato avanti con il lavoro di chat-team.
+- Dopo l'installazione Johnny ha scritto il riassunto nella chat del Coordinatore (messaggio `cmwqhjrm587kyab3yxte6d78u`, agente svegliato).
 
 ## I 9 punti e i due aggiunti
 
@@ -252,7 +252,11 @@ La prima prova dal vivo ha trovato un difetto, corretto in `72ec1be9a` e reinsta
     - attese: `backup-scripts` (35) e `compose-installer-smoke` (1);
     - `KoalaCollaboration.test.tsx`, instabile noto;
     - executor e `parallel-web`, mie, corrette in `c0553b904`. La regola sul contenuto esterno contava i tentativi del turno a ogni passaggio del cancello. Ora le scelte della scheda si calcolano solo quando serve una scheda, senza query.
-- **`verifica.sh` e `verifica-db.sh` sulla testa finale:** vedi `revisione-coordinatore/esito.md`.
+- **`verifica.sh` su `c0553b904`** (`prove-2/esiti.txt`): install, check e lint 0; Vitest 36 rosse e Vitest mescolata 37, solo le attese (`backup-scripts` 35, `compose-installer-smoke` 1) più `KoalaCollaboration.test.tsx` nella mescolata, instabile noto; aggiornatore solo `apt-security`; sei controlli dell'installatore 0.
+- **`verifica-db.sh` su `c0553b904`** (`prove-db/esiti.txt`): db-migrate 0, migrate-again 0, postgres-db 0. Due rosse:
+  - `eval-memory.postgres.test.ts` «memory-full», mia: con 16 KB l'elenco di tutte le voci nel risultato di `remember` superava il limite di un risultato ed era tagliato, anche a metà della frase che chiede di unire. Corretta in `09a68cdf5` (voci più vecchie fino a 3 KB e quante ne mancano) e prova adattata: su PostgreSQL vero, contenitore mio, verde;
+  - `authorization.test.ts` «batches routine mentions…», l'instabile nota (`listForMentions` senza ordine): da sola 3 volte su 3 verde.
+- **`verifica.sh` sulla testa finale `624e7e0b3`:** vedi `revisione-coordinatore/esito.md`.
 - **Dal vivo:** `revisione-coordinatore/prova-*.txt`, script in `revisione-coordinatore/script/`:
   - `prova-revisione.mjs`, sul server come root;
   - `modello-finto-revisione.mjs`;
@@ -295,3 +299,4 @@ Nessuna migrazione nuova, nessuna dipendenza nuova.
 
 - In una chat con più agenti, l'agente principale risponde anche ai messaggi che nominano solo l'agente aggiunto. Un agente si sveglia anche per la risposta di un altro agente, a volte prima di vedere il messaggio della persona. È il funzionamento delle chat con più agenti (incarico chat-team), non di questa revisione. Il modello finto delle prove ne tiene conto.
 - Su questo Mac WebKit di Playwright non è installato e non l'ho scaricato, per la regola sui programmi dalla rete. Le prove dal vivo sono passate dall'API, come la app; nessuna schermata.
+- Con una memoria di 16 KB nel contesto, un modello locale con una finestra piccola può non bastare: il modello finto delle prove, alla fine, ha risposto «This model's context window is too small» in una chat con la memoria piena. I modelli della copia owner hanno finestre da 128k e più; il contesto della memoria resta comunque al massimo 32 KB.

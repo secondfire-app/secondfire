@@ -1106,6 +1106,8 @@ describe("graphical computer spec", () => {
         expect(run(":1")).toContain("--restore-last-session");
         expect(run(":1")).toContain("--disable-gpu");
         expect(run(":1")).toContain("--enable-unsafe-swiftshader");
+        // Koala fork, revisione del Coordinatore (21/11/2026): a ceiling on renderer processes.
+        expect(run(":1")).toContain("--renderer-process-limit=4");
         expect(run(":1")).not.toContain("--disable-software-rasterizer");
         expect(run(":1").some((arg) => arg.startsWith("--remote-debugging-port="))).toBe(true);
         expect(run(":2")).toContain(`--user-data-dir=${home}/.browser-profiles/chromium-screen-2`);
