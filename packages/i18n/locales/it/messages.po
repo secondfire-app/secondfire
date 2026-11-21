@@ -17202,3 +17202,58 @@ msgstr "Vale per tutto lo spazio. Solo un amministratore la può cambiare."
 #: apps/web/src/pages/settings/koala-web-reading-settings.tsx:
 msgid "Could not change website reading. Try again."
 msgstr "Non è stato possibile cambiare la lettura dei siti web. Riprova."
+
+#: apps/web/src/pages/settings/koala-johnny-review-settings.tsx:
+msgid "Johnny reads the chats to find errors (experimental)"
+msgstr "Johnny legge le chat per trovare errori (sperimentale)"
+
+#: apps/web/src/pages/settings/koala-johnny-review-settings.tsx:
+msgid "Johnny, Koala's technical support, reads every chat of this space, private ones too, in read only, and once a day looks for errors. While it is on, every chat says so."
+msgstr "Johnny, l'assistenza tecnica di Koala, legge tutte le chat di questo spazio, anche quelle private, in sola lettura, e una volta al giorno cerca gli errori. Finché è acceso, ogni chat lo dice."
+
+#: apps/web/src/pages/settings/koala-johnny-review-settings.tsx:
+msgid "Could not change Johnny's reading. Try again."
+msgstr "Non è stato possibile cambiare la lettura di Johnny. Riprova."
+
+#: apps/web/src/pages/shell/koala-johnny-review-notice.tsx:
+msgid "Johnny (technical support) reads this chat to find errors"
+msgstr "Johnny (assistenza tecnica) legge questa chat per trovare errori"
+
+#: apps/web/src/pages/settings/koala-johnny-review-settings.tsx:
+msgid "Have Johnny check now"
+msgstr "Fai controllare adesso a Johnny"
+
+#: apps/web/src/pages/settings/koala-johnny-review-settings.tsx:
+msgid "No check yet."
+msgstr "Nessun controllo finora."
+
+#: apps/web/src/pages/settings/koala-johnny-review-settings.tsx:
+msgctxt "check"
+msgid "in progress"
+msgstr "in corso"
+
+#: apps/web/src/pages/settings/koala-johnny-review-settings.tsx:
+msgctxt "check"
+msgid "done"
+msgstr "fatto"
+
+#: apps/web/src/pages/settings/koala-johnny-review-settings.tsx:
+msgctxt "check"
+msgid "failed"
+msgstr "fallito"
+
+#: apps/web/src/pages/settings/koala-johnny-review-settings.tsx:
+msgid "Last check: {when} · {state}"
+msgstr "Ultimo controllo: {when} · {state}"
+
+#: apps/web/src/pages/settings/koala-johnny-review-settings.tsx:
+msgid "Johnny is checking the chats now: the report goes to the technical team."
+msgstr "Johnny controlla le chat adesso: il rapporto arriva all'assistenza tecnica."
+
+#: apps/web/src/pages/settings/koala-johnny-review-settings.tsx:
+msgid "Johnny checked less than 15 minutes ago. You can ask again from {time}."
+msgstr "Johnny ha controllato meno di 15 minuti fa. Puoi chiederlo di nuovo dalle {time}."
+
+#: apps/web/src/pages/settings/koala-johnny-review-settings.tsx:
+msgid "Could not ask Johnny for a check. Try again."
+msgstr "Non è stato possibile chiedere il controllo a Johnny. Riprova."

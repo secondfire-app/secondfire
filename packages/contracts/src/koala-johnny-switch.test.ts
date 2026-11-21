@@ -5,6 +5,7 @@ import {
   KOALA_JOHNNY_BUILTIN_TOOL_NAMES,
   koalaJohnnyDisabledTools,
   koalaJohnnyEnabledFromEnv,
+  koalaJohnnyReviewerFromEnv,
 } from "./koala-johnny-switch.js";
 
 /**
@@ -18,6 +19,17 @@ describe("Johnny's switch", () => {
 
   it.each(["true", "1", " TRUE "])("reads %j as on", (value) => {
     expect(koalaJohnnyEnabledFromEnv(value)).toBe(true);
+  });
+
+  it("names Johnny's reading account only by a plain user id", () => {
+    expect(koalaJohnnyReviewerFromEnv(undefined)).toBeUndefined();
+    expect(koalaJohnnyReviewerFromEnv("  ")).toBeUndefined();
+    expect(koalaJohnnyReviewerFromEnv(" cmwq3t0aa000078lg7vm5abcd ")).toBe(
+      "cmwq3t0aa000078lg7vm5abcd",
+    );
+    expect(() => koalaJohnnyReviewerFromEnv("johnny@example.com")).toThrow(
+      /KOALA_JOHNNY_REVIEWER_USER_ID/,
+    );
   });
 
   it("refuses a misspelled value instead of guessing", () => {

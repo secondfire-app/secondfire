@@ -8,10 +8,14 @@
 // Legge da ~/.koala-manager/johnny/: config.json (origin, spaceId, terminal, orca), sessione
 // (il cookie di accesso, permessi 600). Scrive: consegnati.json (casi già consegnati) e il
 // registro ponte.log (via launchd). Non stampa mai la sessione.
+// Johnny revisore (21/11/2026, sperimentale): una volta al giorno, alle 07:00 ora italiana, e quando
+// qualcuno lo chiede dall'app o da una chat, la revisione (revisione.mjs) consegna alla regia il
+// rapporto delle ultime 24 ore.
 import { execFile } from "node:child_process";
 import { chmodSync, existsSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { createReviewer } from "./revisione.mjs";
 
 // biome-ignore lint/suspicious/noUndeclaredEnvVars: launchd sets it for this script alone.
 const DIR = process.env.KOALA_JOHNNY_DIR || join(homedir(), ".koala-manager", "johnny");
@@ -182,6 +186,11 @@ async function listen(signal) {
       throw new Error(`errore dal server: ${clean(message.data, 200)}`);
     if (!message.data) continue;
     const payload = JSON.parse(message.data).json;
+    // Johnny revisore: un controllo delle chat chiesto adesso, dall'app o da una chat.
+    if (payload?.type === "review") {
+      void reviewer.ask(payload.review);
+      continue;
+    }
     if (payload?.type === "case")
       await deliver(payload.case).catch((error) =>
         log(`consegna non riuscita del caso ${clean(payload.case?.id, 40)}: ${error.message}`),
@@ -196,6 +205,9 @@ for (const signal of ["SIGINT", "SIGTERM"])
     stopping = true;
     controller.abort();
   });
+
+const reviewer = createReviewer({ dir: DIR, log, stopped: () => stopping });
+const stopReview = reviewer.start();
 
 let wait = 1_000;
 while (!stopping) {
@@ -212,4 +224,5 @@ while (!stopping) {
   await new Promise((resolve) => setTimeout(resolve, wait));
   wait = Math.min(wait * 2, 60_000);
 }
+stopReview();
 log("fermo");

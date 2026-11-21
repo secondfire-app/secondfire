@@ -21,6 +21,7 @@ import {
 import { GUEST_ROLE } from "@rakazo/db";
 import { isAdmin } from "../auth/admins.js";
 import { effectiveSandboxProvider } from "../computers/computer-provider-config.js";
+import { koalaJohnnyReviewAvailable } from "../koala-johnny-review.js";
 import type { RouterDeps } from "../router.js";
 
 export { createAdapterContext as computerContext } from "@rakazo/adapter-kit";
@@ -69,6 +70,8 @@ export async function meDto(deps: RouterDeps, actor: Actor): Promise<Me> {
     // Koala fork, collaudo 21/11/2026: the screens hide «Call Johnny» and keep Johnny off the top
     // of «@» unless the installation turned him on.
     ...(deps.env.koalaJohnnyEnabled === true ? { koalaJohnnyEnabled: true } : {}),
+    // Koala fork, Johnny revisore (21/11/2026): Settings → Labs shows the switch only here.
+    ...(koalaJohnnyReviewAvailable(deps.env) ? { koalaJohnnyReviewAvailable: true } : {}),
     labs,
     labsAvailable: LAB_FEATURES.filter((feature) => !deploymentLabs.includes(feature)),
     ticketBoardEnabled: labs.includes("board"),

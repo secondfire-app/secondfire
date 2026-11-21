@@ -18,6 +18,11 @@ export const MeSchema = z.object({
    * Absent while he is off: no «Call Johnny» among an agent's tools, Johnny not first in «@».
    */
   koalaJohnnyEnabled: z.boolean().optional(),
+  /**
+   * Koala fork, Johnny revisore (21/11/2026): the installation names Johnny's account, so a space
+   * may let him read its chats (Settings → Labs). Absent otherwise.
+   */
+  koalaJohnnyReviewAvailable: z.boolean().optional(),
   memorySheetsEnabled: z.boolean().optional(),
   meetingsEnabled: z.boolean().optional(),
   maxUploadSizeBytes: z.number().int().positive().optional(),

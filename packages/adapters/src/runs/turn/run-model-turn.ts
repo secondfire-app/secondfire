@@ -389,6 +389,7 @@ function modelTurnRequest(
         },
         completion,
         runSecrets,
+        state.toolRefusals?.get(completion.executionId),
       );
       state.toolResults.set(
         completion.executionId,

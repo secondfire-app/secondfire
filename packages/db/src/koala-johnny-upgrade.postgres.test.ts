@@ -23,6 +23,10 @@ const johnny = [
   "29990125020000_koala_johnny_agents",
   "29990125030000_koala_johnny_references",
   "29990125040000_koala_johnny_teaching",
+  // 21/11/2026: agents added to a chat, website reading, Johnny revisore; none changes a row.
+  "29990126000000_koala_chat_agents",
+  "29990126010000_koala_web_reading",
+  "29990126040000_koala_johnny_review",
 ];
 
 function copyInstalledHistory(destination: string) {

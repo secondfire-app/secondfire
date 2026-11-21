@@ -40,6 +40,7 @@ import {
   UpdatesSettingsPanel,
 } from "./AccountSettingsOverlay";
 import { BillingSettingsPanel } from "./BillingSettingsPanel";
+import { KoalaJohnnyReviewSettings } from "./koala-johnny-review-settings";
 import { KoalaWebReadingSettings } from "./koala-web-reading-settings";
 import { LabsSettingsPanel } from "./LabsSettingsPanel";
 import { MemorySettingsOverlay } from "./MemorySettingsOverlay";
@@ -71,6 +72,7 @@ export function SettingsOverlay({
   labs,
   labsAvailable,
   onLabsChange,
+  koalaJohnnyReview = false,
   billingEnabled = false,
   sandboxProvider,
   onSandboxProviderChange,
@@ -105,6 +107,8 @@ export function SettingsOverlay({
   /** The Labs features this account can switch; Labs is hidden when there are none. */
   labsAvailable: readonly LabFeature[];
   onLabsChange: (labs: LabFeature[], client: RpcClient) => Promise<void>;
+  /** Koala fork, Johnny revisore: the installation has a Johnny who may read this space's chats. */
+  koalaJohnnyReview?: boolean;
   billingEnabled?: boolean;
   sandboxProvider?: string | null;
   onSandboxProviderChange?: (sandboxProvider: string) => void;
@@ -139,6 +143,8 @@ export function SettingsOverlay({
       keepComputerRecovery ||
       computersAreUnavailable(sandboxProvider));
   const showUpdates = Boolean(desktopBridge()?.update);
+  // Koala fork, Johnny revisore: Labs also holds the space switch that lets Johnny read chats.
+  const showLabs = labsAvailable.length > 0 || koalaJohnnyReview;
   // A section that isn't available yet (billing before its flag loads) shows General until it is.
   const section =
     (requestedSection === "computer" && !showComputer) ||
@@ -146,7 +152,7 @@ export function SettingsOverlay({
     (requestedSection === "messaging" && !messagingEnabled) ||
     (requestedSection === "wallet" && !paymentWalletProvider) ||
     (requestedSection === "updates" && !showUpdates) ||
-    (requestedSection === "labs" && labsAvailable.length === 0)
+    (requestedSection === "labs" && !showLabs)
       ? "general"
       : requestedSection;
   // Only a space's own page binds to it; every other section, memory included, acts on the
@@ -172,7 +178,7 @@ export function SettingsOverlay({
     computer: showComputer,
     billing: billingEnabled,
     updates: showUpdates,
-    labs: labsAvailable.length > 0,
+    labs: showLabs,
   });
 
   const measureNav = () => {
@@ -492,11 +498,16 @@ export function SettingsOverlay({
                     />
                   ) : null}
                   {section === "labs" ? (
-                    <LabsSettingsPanel
-                      labs={labs}
-                      available={labsAvailable}
-                      onLabsChange={onLabsChange}
-                    />
+                    <div className="space-y-4">
+                      {labsAvailable.length > 0 ? (
+                        <LabsSettingsPanel
+                          labs={labs}
+                          available={labsAvailable}
+                          onLabsChange={onLabsChange}
+                        />
+                      ) : null}
+                      {koalaJohnnyReview ? <KoalaJohnnyReviewSettings /> : null}
+                    </div>
                   ) : null}
                   {section === "billing" && billingEnabled ? (
                     <BillingSettingsPanel client={shellRpc} />
