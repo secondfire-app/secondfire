@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { KOALA_GUIDE_CHAPTERS } from "@rakazo/contracts/koala-guide";
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -42,11 +43,28 @@ it("lists the chapters for people and for agents, and opens one with a tap", asy
   expect(chapters[0]?.textContent).toContain("Primi passi");
   expect(page.textContent).toContain("For people");
   expect(page.textContent).toContain("For agents");
-  // A chapter still being built says so.
+  // Projects were installed on 21/11/2026: the chapter is ready, with no «Coming soon».
   const projects = chapters.find((chapter) => chapter.textContent?.includes("Progetti"));
-  expect(projects?.textContent).toContain("Coming soon");
+  expect(projects?.textContent).not.toContain("Coming soon");
   await act(async () => (chapters[2] as HTMLButtonElement).click());
   expect(navigate).toHaveBeenCalledWith("/app/guide/chat");
+});
+
+it("says so on a chapter that is still being built", async () => {
+  // Today no chapter is «in-arrivo»: one is marked for this test alone, then put back.
+  const chapter = KOALA_GUIDE_CHAPTERS.find((entry) => entry.id === "progetti") as {
+    status: "pronto" | "in-arrivo";
+  };
+  const before = chapter.status;
+  chapter.status = "in-arrivo";
+  try {
+    const { page } = await render(undefined);
+    const chapters = [...page.querySelectorAll('[data-testid="koala-guide-chapter"]')];
+    const projects = chapters.find((entry) => entry.textContent?.includes("Progetti"));
+    expect(projects?.textContent).toContain("Coming soon");
+  } finally {
+    chapter.status = before;
+  }
 });
 
 it("searches every chapter and links to the part where the words are", async () => {

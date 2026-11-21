@@ -68,7 +68,8 @@ describe("Guida di Koala", () => {
   it("marks what is still being built as «In arrivo»", () => {
     for (const chapter of KOALA_GUIDE_CHAPTERS.filter((c) => c.status === "in-arrivo"))
       expect(chapter.body, chapter.id).toMatch(/^\*\*In arrivo\.\*\*/);
-    expect(koalaGuideChapter("progetti")?.status).toBe("in-arrivo");
+    // Projects were installed on 21/11/2026: the chapter no longer says «In arrivo».
+    expect(koalaGuideChapter("progetti")?.status).toBe("pronto");
     expect(koalaGuideChapter("agenti")?.body).toMatch(
       /\*\*In arrivo\.\*\* Ogni agente avrà un nome/,
     );
@@ -100,7 +101,12 @@ describe("Guida di Koala", () => {
     expect(body.indexOf("## Come lavorare con le persone")).toBeLessThan(
       body.indexOf("## Primi passi"),
     );
-    expect(body).toContain("## Progetti (in arrivo)");
+    expect(body).toContain("## Progetti\n");
+    // A chapter still being built says so in its title (an invented one: today none is).
+    const first = KOALA_GUIDE_CHAPTERS[0]!;
+    expect(
+      koalaGuideSkillBody([{ ...first, title: "Capitolo inventato", status: "in-arrivo" }]),
+    ).toContain("## Capitolo inventato (in arrivo)");
     expect(body).toContain("/app/guide/chat");
     // A chapter's own parts sit one level under the chapter.
     expect(body).toContain("### Chat condivisa");
