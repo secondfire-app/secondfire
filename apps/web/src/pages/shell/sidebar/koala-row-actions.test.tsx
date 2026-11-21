@@ -16,13 +16,7 @@ vi.mock("@rakazo/ui-web", () => {
     DropdownMenuLabel: Pass,
     DropdownMenuSeparator: () => null,
     DropdownMenuSubContent: Pass,
-    DropdownMenuTrigger: ({
-      render,
-      children,
-    }: {
-      render: ReactElement;
-      children: ReactNode;
-    }) => (
+    DropdownMenuTrigger: ({ render, children }: { render: ReactElement; children: ReactNode }) => (
       <button type="button" aria-label={(render.props as { "aria-label"?: string })["aria-label"]}>
         {children}
       </button>
