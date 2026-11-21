@@ -255,7 +255,7 @@ export function KoalaRowActions({
                   type="button"
                   aria-label={label}
                   data-koala-row-more=""
-                  className="grid h-11 w-0 shrink-0 place-items-center overflow-hidden rounded-lg text-muted-foreground opacity-0 transition-[width,opacity] hover:bg-sidebar-accent focus-visible:w-8 focus-visible:opacity-100 group-focus-within/row:w-8 group-focus-within/row:opacity-100 group-hover/row:w-8 group-hover/row:opacity-100 data-popup-open:w-8 data-popup-open:opacity-100"
+                  className="hidden h-11 w-0 shrink-0 place-items-center overflow-hidden rounded-lg text-muted-foreground opacity-0 [@media(hover:hover)]:grid transition-[width,opacity] hover:bg-sidebar-accent focus-visible:w-8 focus-visible:opacity-100 group-focus-within/row:w-8 group-focus-within/row:opacity-100 group-hover/row:w-8 group-hover/row:opacity-100 data-popup-open:w-8 data-popup-open:opacity-100"
                 />
               }
             >
