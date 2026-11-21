@@ -43,6 +43,8 @@ export const KOALA_BUILTIN_TOOL_CATEGORIES = {
   johnny_pass_to_direction: "draft",
   // Anyone of the company may call Johnny; the database limits how often.
   call_johnny: "draft",
+  // Koala fork, bacheca «Novità»: reads the installation's news board, written by the operator.
+  read_news: "read",
   // Koala fork, chat condivisa: shares a chat with people; the tool checks who may be invited.
   create_shared_chat: "other",
   // Koala fork, agenti nella chat: the chat service checks who may join.

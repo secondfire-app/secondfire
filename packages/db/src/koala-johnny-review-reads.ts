@@ -2,6 +2,7 @@ import type { KoalaReviewToolCall } from "@rakazo/core";
 import { ACTIVE_RUN_STATUSES } from "@rakazo/core";
 import type { PrismaClient } from "./database/client.js";
 import { runAsSystem } from "./database/row-security.js";
+import { koalaText } from "./encryption/koala-text.js";
 
 /**
  * Koala fork, Johnny revisore (21/11/2026), experimental: what Johnny's account reads of a space's
@@ -80,7 +81,11 @@ async function chatOf(db: Reader, spaceId: string, threadId: string) {
     groupName: thread.group?.name ?? null,
     ownerUserId: thread.userId,
     ownerName: chat?.ownerName ?? owner?.name ?? null,
-    title: chat?.title || null,
+    // The title is content: the column holds its envelope, opened like the chats' own list does.
+    title:
+      (chat?.title &&
+        (await koalaText(db, "koala_chats", thread.id, spaceId).open("title", chat.title))) ||
+      null,
   } satisfies KoalaJohnnyReviewChat;
 }
 

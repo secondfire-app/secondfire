@@ -40,6 +40,8 @@ const johnny = [
   "29990128300000_koala_agent_role",
   // Koala fork, chat nella barra (21/11/2026): a table, three columns and the chat barrier.
   "29990128310000_koala_chat_places",
+  // Koala fork, bacheca «Novità» (21/11/2026): three new tables and their policies; no row changes.
+  "29990129300000_koala_news",
 ];
 
 function copyInstalledHistory(destination: string) {

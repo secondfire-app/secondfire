@@ -326,6 +326,11 @@ function SessionApp() {
                 {/* Koala fork, progetti (21/11/2026). */}
                 <Route path="/app/projects/*" element={<ShellPage />} />
                 <Route path="/app/approvals" element={<ShellPage />} />
+                {/* Koala fork, bacheca «Novità» e Guida (21/11/2026). */}
+                <Route path="/app/news" element={<ShellPage />} />
+                <Route path="/app/news/:newsId" element={<ShellPage />} />
+                <Route path="/app/guide" element={<ShellPage />} />
+                <Route path="/app/guide/:chapterId" element={<ShellPage />} />
                 <Route path="/app/away" element={<ShellPage awaySummary />} />
                 <Route path="/app/g/:groupId" element={<ShellPage />} />
                 <Route path="/app/:botId" element={<ShellPage />} />

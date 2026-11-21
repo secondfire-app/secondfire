@@ -35,7 +35,7 @@ export function KoalaPinnedChats() {
   if (!pinned.length) return null;
   return (
     <section data-koala-pinned-chats="" aria-label={t`Pinned chats`}>
-      <h2>{t`Pinned`}</h2>
+      <h2>{t`Pinned chats`}</h2>
       <ul data-koala-chat-list="">
         {pinned.map((chat) => (
           <li key={chat.threadId}>

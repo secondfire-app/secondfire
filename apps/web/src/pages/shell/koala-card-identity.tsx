@@ -58,7 +58,7 @@ export function KoalaCardIdentity({
       {team ? (
         <div data-koala-card-row="team" data-koala-card-row-static="">
           <Users aria-hidden="true" />
-          <span data-koala-card-row-label="">{t`Team`}</span>
+          <span data-koala-card-row-label="">{t({ message: "Team", context: "agent team" })}</span>
           <span data-koala-card-row-value="" dir="auto">
             {team.name}
           </span>

@@ -10,6 +10,7 @@ import {
   useKoalaAccessMutation,
 } from "../../components/koala-access-ui";
 import { queryClient } from "../../lib/query/query";
+import type { KoalaChatsState } from "./koala-chats-data";
 import { useKoalaChatsContext } from "./koala-chats-data";
 import { useKoalaAgentRow } from "./koala-menu";
 import { KoalaRowChatsKey, KoalaRowChatsList } from "./koala-sidebar-chats";
@@ -23,8 +24,9 @@ const TEAMS_KEY = ["koala-teams"] as const;
  * agents (name, members, leader). The sidebar lists teams below the agents; a team opens its
  * latest chat (or a new one), and its page creates or changes it.
  */
-export function useKoalaTeams() {
-  const state = useKoalaChatsContext();
+export function useKoalaTeams(given?: KoalaChatsState | null) {
+  const context = useKoalaChatsContext();
+  const state = given ?? context;
   // The app's own client: the team labels also show in places drawn outside its provider.
   const teams = useQuery(
     {

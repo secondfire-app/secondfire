@@ -74,9 +74,14 @@ import { routineNeedsOneShotArm } from "../lib/routines/routine-draft";
 import * as Away from "./away-summary/ShellAwaySummary";
 import { KoalaCollaboration, useKoalaCollaborationRoute } from "./collaboration/KoalaCollaboration";
 import { ConsultantCompany, useConsultantRoute } from "./consultant/ConsultantCompany";
+import { KoalaGuide } from "./guide/KoalaGuide";
+import { useKoalaGuideRoute } from "./guide/koala-guide-route";
 import { memoryReceiptPageProps } from "./memory/koala-memory-receipt-data";
 import { KoalaMemoryReviewBadge } from "./memory/koala-memory-review-badge";
 import { MemoryRoutePage as MemoryPage } from "./memory/koala-memory-route";
+import { KoalaNews } from "./news/KoalaNews";
+import { useKoalaNewsRoute } from "./news/koala-news-data";
+import { KoalaNewsTodayCard } from "./news/koala-news-entry-points";
 import { KoalaPractices, useKoalaPracticesRoute } from "./practices/KoalaPractices";
 import type { CreateBotDialogInput } from "./shell/bots/create-bot-dialog";
 import type { ImportSetupTarget } from "./shell/bots/import-setup-card";
@@ -168,8 +173,17 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
   const consultantRoute = useConsultantRoute();
   const practicesRoute = useKoalaPracticesRoute();
   const collaborationRoute = useKoalaCollaborationRoute();
+  // Koala fork, bacheca «Novità» e Guida (21/11/2026): two more pages in place of the chat.
+  const newsRoute = useKoalaNewsRoute().active;
+  const guideRoute = useKoalaGuideRoute().active;
   const memory =
-    memoryRoute || awaySummary || consultantRoute || practicesRoute || collaborationRoute;
+    memoryRoute ||
+    awaySummary ||
+    consultantRoute ||
+    practicesRoute ||
+    collaborationRoute ||
+    newsRoute ||
+    guideRoute;
   const { t } = useLingui();
   const routeParams = useParams();
   const lastChatParams = useRef(routeParams);
@@ -820,6 +834,8 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     integrationsOpen: overlay?.kind === "integrations",
     initialBotsLoaded,
     johnnyFirst: bootstrapMe?.koalaJohnnyEnabled === true,
+    // Koala fork, nome e ruolo: the open chat's team, for «Nel team» and «Tutto il team».
+    koalaChats: groupId ? null : koalaChats,
   });
   const { composerMentionTargets, footerLogos, setFooterLogos } = composerMentions;
   // Not while the shell is leaving: a roster with nothing anywhere is on its way to onboarding,
@@ -1299,6 +1315,10 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
         <ConsultantCompany {...{ navigate, setMobileSidebarOpen }} />
         <KoalaPractices {...{ navigate, setMobileSidebarOpen }} />
         <KoalaCollaboration {...{ navigate, setMobileSidebarOpen }} />
+        <KoalaNews {...{ navigate, setMobileSidebarOpen }} />
+        <KoalaGuide {...{ navigate, setMobileSidebarOpen }} />
+        {/* Koala fork, bacheca «Novità»: once after an update, above the chat or the page. */}
+        <KoalaNewsTodayCard navigate={navigate} covered={mobileSidebarOpen} />
         {/* The header floats so the transcript scrolls under its buttons. */}
         <div
           ref={chatColumnRef}

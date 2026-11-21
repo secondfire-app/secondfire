@@ -5,6 +5,7 @@ import { Bell, PanelLeftClose, PanelLeftOpen, Plus, Search } from "lucide-react"
 import { IconTooltip } from "../../../components/IconTooltip";
 import { WindowChrome } from "../../../components/WindowChrome";
 import { desktopBridge } from "../../../lib/platform/desktop";
+import { KoalaNewsDot } from "../../news/koala-news-entry-points";
 import { BotCreatePicker } from "../bots/bot-picker";
 import { KoalaProductMark } from "../koala-look";
 import type { Panel } from "../right-panel-state";
@@ -115,7 +116,7 @@ export function SidebarHeader({
             data-activity-mode={activityMode ? "on" : "off"}
             data-koala-menu-key="activity"
             onClick={toggleActivityMode}
-            className={`app-no-drag ${activityMode ? "bg-accent text-foreground" : "text-muted-foreground"}`}
+            className={`app-no-drag relative ${activityMode ? "bg-accent text-foreground" : "text-muted-foreground"}`}
           >
             {/* A filled bell marks Activity on, so on and hovered never look alike. */}
             <Bell
@@ -124,6 +125,8 @@ export function SidebarHeader({
               fill={activityMode ? "currentColor" : "none"}
               aria-hidden="true"
             />
+            {/* Koala fork, bacheca «Novità» (21/11/2026): news waits unread. */}
+            <KoalaNewsDot className="top-0.5 right-0.5" />
           </Button>
         </IconTooltip>
         <IconTooltip label={toggleLabel}>
