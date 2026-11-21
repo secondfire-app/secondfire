@@ -7,6 +7,13 @@ import { queryClient } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
 import { koalaChatQueryKeyMatches } from "./koala-chats-rpc";
 
+/** The chat whose Share sheet opens once the chat is open (see koalaShareChatWhenOpen). */
+let pendingShare: string | null = null;
+/** Koala fork, chat nella barra: «Condividi» from the sidebar, before the chat is open. */
+export function koalaShareChatWhenOpen(threadId: string) {
+  pendingShare = threadId;
+}
+
 export function useKoalaChats(input: {
   rpc: RpcClient;
   queries: SpaceQueries;
@@ -65,6 +72,14 @@ export function useKoalaChats(input: {
   useEffect(() => {
     setSheet(false);
   }, [input.threadId]);
+  // Koala fork, chat nella barra: «Condividi» on a chat in the sidebar opens it, then its sheet.
+  useEffect(() => {
+    if (!input.threadId || pendingShare !== input.threadId) return;
+    const listed = list.data?.chats.find((entry) => entry.threadId === input.threadId);
+    if (!listed) return;
+    pendingShare = null;
+    if (listed.owned) setSheet(true);
+  }, [input.threadId, list.data]);
   const chat =
     sharing.data?.chat ?? list.data?.chats.find((chat) => chat.threadId === input.threadId);
   const removed = Boolean(

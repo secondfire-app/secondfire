@@ -12,6 +12,23 @@ import { koalaChatOtherAgents } from "@rakazo/db";
 type Tx = Prisma.TransactionClient;
 type MentionInput = { text?: string; mentions?: unknown[] };
 
+/**
+ * Koala fork, nome e ruolo (draft 3): «@Tutto il team» (or its chip, or «@everyone») in the menu
+ * of a team's chat names every agent of the chat, as the person chose it by hand.
+ */
+const EVERYONE = /(^|\s)@(tutto il team|everyone on the team|everyone)(?=$|[\s.,;:!?])/iu;
+function namesEveryone(input: MentionInput) {
+  return (
+    EVERYONE.test(input.text ?? "") ||
+    (input.mentions ?? []).some(
+      (mention) =>
+        mention !== null &&
+        typeof mention === "object" &&
+        (mention as { kind?: string }).kind === "everyone",
+    )
+  );
+}
+
 function chipIds(mentions: unknown[] | undefined) {
   return (mentions ?? []).flatMap((mention) =>
     typeof mention === "string"
@@ -36,7 +53,9 @@ export async function koalaChatNamedAgents(
   const members = await koalaChatOtherAgents(tx, target.threadId);
   if (!members.length) return [];
   const named = new Set(
-    mentionedGroupBotIds({ text: input.text ?? "", members, explicitMentions: chips }),
+    namesEveryone(input)
+      ? members.map((member) => member.id)
+      : mentionedGroupBotIds({ text: input.text ?? "", members, explicitMentions: chips }),
   );
   if (replyToMessageId) {
     const [parent] = await tx.$queryRaw<Array<{ botId: unknown }>>`

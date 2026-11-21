@@ -62,6 +62,7 @@ export * from "./koala-agent-teams.js";
 export * from "./koala-approvals.js";
 export * from "./koala-chats-artifact-versions.js";
 export * from "./koala-chats-guards.js";
+export { koalaPurgeDeletedChats } from "./koala-chats-places.js";
 export * from "./koala-chats-provenance.js";
 export * from "./koala-chats-receipts.js";
 export * from "./koala-chats-service.js";

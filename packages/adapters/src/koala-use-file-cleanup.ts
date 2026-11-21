@@ -5,7 +5,7 @@ import type {
   SandboxProvider,
 } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
+import { koalaPurgeDeletedChats, runAsSystem } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { toComputerRef } from "./computers/screens/computer-support.js";
 import { koalaUseChatFolder } from "./koala-use-file-folders.js";
@@ -161,11 +161,21 @@ export function koalaUsePurgeFiles(deps: Deps, spaceId?: string) {
     },
   );
 }
+/** Koala fork, chat nella barra: chats deleted 30 days ago go for good, at most every 10 minutes. */
+const KOALA_CHAT_PURGE_EVERY_MS = 10 * 60 * 1000;
+
 export function koalaUseHomeSweeper(deps: Deps, sweep?: () => Promise<void>) {
+  let lastChatPurge = 0;
   return async () => {
     try {
       await koalaUsePurgeFiles(deps);
     } finally {
+      if (Date.now() - lastChatPurge >= KOALA_CHAT_PURGE_EVERY_MS) {
+        lastChatPurge = Date.now();
+        await koalaPurgeDeletedChats(deps.prisma, (error, threadId) =>
+          getLogger().error("koala deleted chat purge", { error, threadId }),
+        ).catch((error) => getLogger().error("koala deleted chat purge", error));
+      }
       await sweep?.();
     }
   };

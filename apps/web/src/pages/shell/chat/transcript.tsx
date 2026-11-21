@@ -168,6 +168,8 @@ export const Transcript = memo(function Transcript({
         status?: string;
         koalaAppearance?: KoalaAppearance;
         avatarSet?: BotAvatarSet;
+        /** Koala fork, nome e ruolo: the role in grey beside the name. */
+        koalaRole?: string;
       }
     | undefined;
   onRefresh: () => Promise<void>;

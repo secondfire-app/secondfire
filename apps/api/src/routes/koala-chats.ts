@@ -7,7 +7,7 @@ export function koalaChatsRoutes({ authed, deps }: RouterContext) {
   const service = createKoalaChatsService(deps.prisma);
   const reads = windowCounter(60_000),
     writes = windowCounter(60_000);
-  const readMethods = new Set(["list", "open", "sharing", "traces"]);
+  const readMethods = new Set(["list", "open", "sharing", "traces", "deleted"]);
   const api = authed.use(async ({ context, path, next }) => {
     const read = readMethods.has(path.at(-1) ?? "");
     if ((read ? reads : writes)(context.actor.userId) > (read ? 300 : 60))
@@ -75,6 +75,15 @@ export function koalaChatsRoutes({ authed, deps }: RouterContext) {
       leave: api.leave.handler(({ context, input }) =>
         service.leave(context.actor, input.threadId),
       ),
+      // Koala fork, chat nella barra (21/11/2026): pin, archive, move, delete and restore.
+      place: api.place.handler(({ context, input }) => service.place(context.actor, input)),
+      remove: api.remove.handler(({ context, input }) =>
+        service.remove(context.actor, input.threadId),
+      ),
+      restore: api.restore.handler(({ context, input }) =>
+        service.restore(context.actor, input.threadId),
+      ),
+      deleted: api.deleted.handler(({ context }) => service.deleted(context.actor)),
       traces: api.traces.handler(({ context, input }) =>
         service.traces(context.actor, input.threadId),
       ),

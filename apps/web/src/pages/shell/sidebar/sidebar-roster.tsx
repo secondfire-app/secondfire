@@ -28,6 +28,7 @@ import {
   Users,
 } from "lucide-react";
 import type { RefObject } from "react";
+import { Fragment } from "react";
 import {
   compactRosterStatusLabel,
   rosterHasUndismissedRunError,
@@ -38,10 +39,14 @@ import type { BotsSidebarDensity } from "../../../lib/preferences/bots-sidebar-d
 import type { ChatMenuState } from "../chat/chat-context-menu";
 import { ChatMenu } from "../chat/chat-context-menu";
 import { useRedrawAtMidnight } from "../chat/use-redraw-at-midnight";
+import { KoalaRoleTag } from "../koala-agent-role";
+import { KoalaSectionChats } from "../koala-chat-shelves";
+import { useKoalaChatsContext } from "../koala-chats-data";
 import { KoalaRetainedAgents } from "../koala-chats-ui";
 import { koalaAgentsHeading } from "../koala-look";
-import { KoalaChatCount, KoalaRowMenuKey, useKoalaAgentRow } from "../koala-menu";
+import { KoalaRowMenuKey, useKoalaAgentRow } from "../koala-menu";
 import { SavedPersonCallIndicator } from "../koala-person-calls";
+import { KoalaRowChatsKey, KoalaRowChatsList, koalaRowChats } from "../koala-sidebar-chats";
 import type { RosterDropAction, RosterDropTarget } from "./roster-drop";
 import type { sidebarGroupsForSpaces } from "./space-sidebar";
 
@@ -108,6 +113,8 @@ export function SidebarRoster({
   const { t } = useLingui();
   // Koala: the koala's size on a row (larger on a phone's full-page list).
   const koalaRow = useKoalaAgentRow();
+  // Koala fork, chat nella barra: the chats a row opens on, and «Nuova chat con <nome>».
+  const koalaChats = useKoalaChatsContext();
   return (
     <>
       {sidebarGroups.map((savedGroup, groupIndex) => {
@@ -478,7 +485,10 @@ export function SidebarRoster({
                     {!mini ? (
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-1.5">
-                          <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
+                          <div
+                            data-koala-row-name-line=""
+                            className="flex min-w-0 items-center gap-1.5 overflow-hidden"
+                          >
                             <span
                               dir="auto"
                               data-roster-bot-name={item.kind === "bot" ? "" : undefined}
@@ -489,6 +499,10 @@ export function SidebarRoster({
                             >
                               {item.chat.name}
                             </span>
+                            {/* Koala fork, nome e ruolo: the role, a grey label beside the name. */}
+                            {item.kind === "bot" ? (
+                              <KoalaRoleTag role={item.chat.koalaRole} />
+                            ) : null}
                             {item.chat.unread ? (
                               <span className="sr-only">
                                 <Trans> (unread)</Trans>
@@ -523,7 +537,6 @@ export function SidebarRoster({
                                 className="inline-block h-2 w-2 rounded-full bg-unread"
                               />
                             </SavedPersonCallIndicator>
-                            {item.kind === "bot" ? <KoalaChatCount botId={item.chat.id} /> : null}
                           </div>
                         </div>
                         {compact ? (
@@ -570,73 +583,103 @@ export function SidebarRoster({
                     ) : null}
                   </ContextMenuTrigger>
                 );
+                const koalaTarget = item.kind === "bot" ? { botId: item.chat.id } : null;
+                const koalaHasChats =
+                  !mini &&
+                  koalaTarget !== null &&
+                  koalaRowChats(koalaChats?.list.data?.chats, koalaTarget).length > 1;
+                const koalaCanCreate = koalaChats?.list.data?.agents.some(
+                  (agent) => agent.id === item.chat.id && agent.canCreate,
+                );
                 return (
-                  <div
-                    key={`${item.kind}:${item.chat.id}`}
-                    className="group/row relative"
-                    style={{
-                      opacity: item.kind === "bot" && draggedBotId === item.chat.id ? 0.55 : 1,
-                    }}
-                  >
-                    <ChatMenu
-                      target={{ kind: item.kind, id: item.chat.id }}
-                      state={chatMenu}
-                      disabled={item.chat.spaceId !== bootstrapMe?.spaceId}
+                  <Fragment key={`${item.kind}:${item.chat.id}`}>
+                    <div
+                      className="group/row relative"
+                      data-koala-has-chats={koalaHasChats ? "" : undefined}
+                      style={{
+                        opacity: item.kind === "bot" && draggedBotId === item.chat.id ? 0.55 : 1,
+                      }}
                     >
-                      {mini ? (
-                        <Tooltip>
-                          <TooltipTrigger render={chatTrigger} />
-                          <TooltipContent
-                            side="inline-end"
-                            sideOffset={8}
-                            arrow={false}
-                            className="w-64 max-w-64 flex-col items-stretch gap-1 rounded-xl border border-border bg-popover px-3 py-2.5 text-popover-foreground shadow-md"
-                          >
-                            <span className="flex min-w-0 items-center gap-2">
-                              {item.kind === "bot" ? (
-                                <BotAvatar
-                                  avatarSet={item.chat.avatarSet}
-                                  color={item.chat.color}
-                                  identity={item.chat.id}
-                                  size={18}
-                                  status={item.chat.status}
-                                />
-                              ) : (
-                                <GroupAvatar members={groupMembers} size={18} />
-                              )}
-                              <span
-                                dir="auto"
-                                className="truncate text-body-sm font-medium text-foreground"
-                              >
-                                {item.chat.name}
+                      <ChatMenu
+                        target={{ kind: item.kind, id: item.chat.id }}
+                        state={chatMenu}
+                        disabled={item.chat.spaceId !== bootstrapMe?.spaceId}
+                      >
+                        {mini ? (
+                          <Tooltip>
+                            <TooltipTrigger render={chatTrigger} />
+                            <TooltipContent
+                              side="inline-end"
+                              sideOffset={8}
+                              arrow={false}
+                              className="w-64 max-w-64 flex-col items-stretch gap-1 rounded-xl border border-border bg-popover px-3 py-2.5 text-popover-foreground shadow-md"
+                            >
+                              <span className="flex min-w-0 items-center gap-2">
+                                {item.kind === "bot" ? (
+                                  <BotAvatar
+                                    avatarSet={item.chat.avatarSet}
+                                    color={item.chat.color}
+                                    identity={item.chat.id}
+                                    size={18}
+                                    status={item.chat.status}
+                                  />
+                                ) : (
+                                  <GroupAvatar members={groupMembers} size={18} />
+                                )}
+                                <span
+                                  dir="auto"
+                                  className="truncate text-body-sm font-medium text-foreground"
+                                >
+                                  {item.chat.name}
+                                </span>
                               </span>
-                            </span>
-                            {compactStatusLabel || rosterLine ? (
-                              <span
-                                dir="auto"
-                                className={`line-clamp-2 text-body-sm ${
-                                  rowError
-                                    ? "text-destructive"
-                                    : workStatusLabel
-                                      ? "font-medium text-status-working"
-                                      : compactStatusLabel
-                                        ? "font-medium text-foreground"
-                                        : "text-muted-foreground"
-                                }`}
-                              >
-                                {compactStatusLabel ?? rosterLine}
-                              </span>
-                            ) : null}
-                          </TooltipContent>
-                        </Tooltip>
-                      ) : (
-                        chatTrigger
-                      )}
-                    </ChatMenu>
-                    {!mini ? <KoalaRowMenuKey name={item.chat.name} /> : null}
-                  </div>
+                              {compactStatusLabel || rosterLine ? (
+                                <span
+                                  dir="auto"
+                                  className={`line-clamp-2 text-body-sm ${
+                                    rowError
+                                      ? "text-destructive"
+                                      : workStatusLabel
+                                        ? "font-medium text-status-working"
+                                        : compactStatusLabel
+                                          ? "font-medium text-foreground"
+                                          : "text-muted-foreground"
+                                  }`}
+                                >
+                                  {compactStatusLabel ?? rosterLine}
+                                </span>
+                              ) : null}
+                            </TooltipContent>
+                          </Tooltip>
+                        ) : (
+                          chatTrigger
+                        )}
+                      </ChatMenu>
+                      {!mini ? <KoalaRowMenuKey name={item.chat.name} /> : null}
+                      {koalaHasChats && koalaTarget ? (
+                        <KoalaRowChatsKey
+                          target={koalaTarget}
+                          name={item.chat.name}
+                          unread={Boolean(item.chat.unread)}
+                        />
+                      ) : null}
+                    </div>
+                    {koalaHasChats && koalaTarget ? (
+                      <KoalaRowChatsList
+                        target={koalaTarget}
+                        name={item.chat.name}
+                        onNew={
+                          koalaCanCreate && koalaChats
+                            ? () => void koalaChats.create(item.chat.id)
+                            : undefined
+                        }
+                      />
+                    ) : null}
+                  </Fragment>
                 );
               })}
+              {/* Koala fork, chat nella barra: chats the person moved into this section. */}
+              {mini ? null : <KoalaSectionChats sectionId={group.sectionId} />}
             </CollapsibleContent>
           </Collapsible>
         );

@@ -99,6 +99,12 @@ import { ComputerPanel } from "./shell/computers/computer-panel";
 import { useComputerControls, useComputerState } from "./shell/computers/use-computer";
 import { HostComputerPrompt } from "./shell/host-computer-prompt";
 import { KeyboardShortcutsDialog } from "./shell/keyboard-shortcuts-dialog";
+import { KoalaChatPlacesContext } from "./shell/koala-chat-actions";
+import {
+  KoalaArchivedChatsShelf,
+  KoalaDeletedChatsShelf,
+  KoalaPinnedChats,
+} from "./shell/koala-chat-shelves";
 import { KoalaChatViewport } from "./shell/koala-chat-viewport";
 import { KoalaChatComposer as Composer } from "./shell/koala-chats-composer";
 import {
@@ -245,6 +251,11 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
   const teamFaceBots = useMemo(
     () => [...bots, ...spaces.flatMap((space) => space.bots)],
     [bots, spaces],
+  );
+  // Koala fork, chat nella barra: the sections and agents a chat's actions and shelves need.
+  const koalaChatPlaces = useMemo(
+    () => ({ sections: botSections, bots: teamFaceBots }),
+    [botSections, teamFaceBots],
   );
   const snoozeNow = useSnoozeClock([
     ...bots,
@@ -1187,7 +1198,9 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
         setCreateBotOpen={dialogs.setCreateBotOpen}
         chatMenu={chatMenu}
         roster={
-          <>
+          <KoalaChatPlacesContext.Provider value={koalaChatPlaces}>
+            {/* Koala fork, chat nella barra: the pinned chats lead the sidebar. */}
+            {miniSidebar ? null : <KoalaPinnedChats />}
             <SidebarRoster
               mini={miniSidebar}
               sidebarGroups={sidebarGroups}
@@ -1219,10 +1232,10 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
             />
             {/* Koala fork, team: the teams of agents, below the agents. */}
             <KoalaTeamsSidebar mini={miniSidebar} bots={teamFaceBots} />
-          </>
+          </KoalaChatPlacesContext.Provider>
         }
         archived={
-          <>
+          <KoalaChatPlacesContext.Provider value={koalaChatPlaces}>
             <SnoozedChats
               snoozed={sidebarSpaces.flatMap((space) => [
                 ...space.bots
@@ -1246,7 +1259,10 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
               setDeleteTarget={dialogs.setDeleteTarget}
               setDeleteGroupTarget={dialogs.setDeleteGroupTarget}
             />
-          </>
+            {/* Koala fork, chat nella barra: archived and recently deleted chats. */}
+            <KoalaArchivedChatsShelf />
+            <KoalaDeletedChatsShelf />
+          </KoalaChatPlacesContext.Provider>
         }
         footerLogos={footerLogos}
         user={session.data?.user}

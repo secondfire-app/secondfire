@@ -17819,3 +17819,132 @@ msgstr ""
 msgctxt "Koala company color"
 msgid "No color"
 msgstr ""
+
+#. placeholder {0}: team.memberIds.length
+#: apps/web/src/pages/shell/koala-composer-mentions.ts:
+msgid "{0, plural, one {# agent} other {# agents}}"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-sidebar-chats.tsx:
+msgid "{more, plural, one {Show # more chat} other {Show # more chats}}"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-chat-tags.tsx:
+msgid "{teamMembers, plural, one {# agent} other {# agents}}"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-chat-shelves.tsx:
+msgid "Archived chats"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-chat-actions.tsx:
+msgid "Back under the agent"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-chat-actions.tsx:
+msgid "Chat with {agentName}"
+msgstr ""
+
+#. placeholder {0}: chat.team.name
+#: apps/web/src/pages/shell/koala-chat-actions.tsx:
+msgid "Chat with the team {0}"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-chat-shelves.tsx:
+msgid "Chats in this section"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-sidebar-chats.tsx:
+msgid "Chats with {name}"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-role-field.tsx:
+msgid "Choose a role below or write your own."
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-sidebar-chats.tsx:
+msgid "Close the chats with {name}"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-role-field.tsx:
+msgid "Common roles"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-chat-actions.tsx:
+msgid "Delete «{title}»?"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-chat-shelves.tsx:
+msgid "Erased in {days} days"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-composer-mentions.ts:
+msgid "Everyone on the team"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-chat-actions.tsx:
+msgid "Exported on"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-chat-actions.tsx:
+msgid "Archive «{title}»?"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-person-call-view.tsx:
+msgid "In the team {team}"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-chat-actions.tsx:
+msgid "It cannot be undone: the chat disappears for everyone who sees it. For 30 days it stays in «Recently deleted», where you can restore it; then it is erased for good."
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-chat-actions.tsx:
+msgid "Move"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-sidebar-chats.tsx:
+msgid "New chat with {name}"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-chat-actions.tsx:
+msgid "No sections yet"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-sidebar-chats.tsx:
+msgid "Open the {label} with {name}"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-chat-actions.tsx:
+#: apps/web/src/pages/shell/koala-sidebar-chats.tsx:
+msgid "Pinned chat"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-chat-shelves.tsx:
+msgid "Pinned chats"
+msgstr ""
+
+#. placeholder {0}: chatTitle(chat)
+#: apps/web/src/pages/shell/koala-chat-shelves.tsx:
+msgid "Restore {0}"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-chat-shelves.tsx:
+msgid "Restore {title}"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-card-identity.tsx:
+#: apps/web/src/pages/shell/koala-role-field.tsx:
+msgid "Role"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-role-field.tsx:
+msgid "Role, for example Coordinator"
+msgstr ""
+
+#: apps/web/src/pages/shell/bots/create-bot-dialog.tsx:
+msgid "Suggest another name"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-chat-actions.tsx:
+msgid "You did not open this chat, so it is archived only for you and stays for the others. You find it in «Archived chats»."
+msgstr ""

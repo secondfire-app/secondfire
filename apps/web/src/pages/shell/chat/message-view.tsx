@@ -129,6 +129,8 @@ export const MessageView = memo(function MessageView({
         status?: string;
         koalaAppearance?: KoalaAppearance;
         avatarSet?: BotAvatarSet;
+        /** Koala fork, nome e ruolo: the role in grey beside the name. */
+        koalaRole?: string;
       }
     | undefined;
   replyParent?: ThreadMessage;
@@ -219,19 +221,20 @@ export const MessageView = memo(function MessageView({
   const messageContext = (
     <>
       {speakerName ? (
-        <div
-          className="mb-1.5 flex items-center gap-2 text-body-sm font-semibold tracking-tight"
-          dir="auto"
-          style={{ color: speakerColorDef.hex }}
-        >
+        // Koala fork, nome e ruolo (drafts 3 and 5): the koala, the name in bold and the role in
+        // grey; the name keeps the text colour, as the agent's colour does not read on white.
+        <div data-koala-speaker="" dir="auto" data-speaker-color={speakerColorDef.hex}>
           <BotAvatar
             color={speakerBot?.color ?? FALLBACK_BOT_COLOR}
             avatarSet={speakerBot?.avatarSet}
             koalaAppearance={speakerBot?.koalaAppearance}
             identity={message.botId}
-            size={22}
+            size={18}
           />
-          {speakerName}
+          <b>{speakerName}</b>
+          {speakerBot?.koalaRole?.trim() ? (
+            <span data-koala-speaker-role="">{speakerBot.koalaRole.trim()}</span>
+          ) : null}
         </div>
       ) : author ? (
         <div

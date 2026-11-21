@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import type {
   KoalaChatCandidate,
   KoalaChatFeature,
+  KoalaChatPlaceInput,
   KoalaChatRecipient,
   KoalaChatShareInput,
   KoalaChatShareResult,
@@ -16,21 +17,29 @@ import { koalaText } from "./encryption/koala-text.js";
 import type { KoalaAccessScope } from "./koala-access.js";
 import { koalaAccessForBot, koalaCompanyRole, requireKoalaBotAccess } from "./koala-access.js";
 import { koalaTeamMembers } from "./koala-agent-teams.js";
+import {
+  koalaDeleteChat,
+  koalaDeletedChats,
+  koalaPlaceChat,
+  koalaRestoreChat,
+} from "./koala-chats-places.js";
 import { appendEventInTransaction } from "./threads/events.js";
 import { createThreadMessageInTransaction } from "./threads/messages.js";
 
 type Tx = Prisma.TransactionClient;
-type ChatRow = Omit<KoalaChatSummary, "updatedAt" | "createdAt" | "team"> & {
+type ChatRow = Omit<KoalaChatSummary, "updatedAt" | "createdAt" | "team" | "pinnedAt"> & {
   updatedAt: Date;
   createdAt: Date;
   teamId: string | null;
   teamName: string | null;
+  pinnedAt: Date | null;
 };
 const summary = ({ teamId, teamName, ...row }: ChatRow): KoalaChatSummary => ({
   ...row,
   updatedAt: row.updatedAt.toISOString(),
   createdAt: row.createdAt.toISOString(),
   team: teamId ? { id: teamId, name: teamName ?? "" } : null,
+  pinnedAt: row.pinnedAt?.toISOString() ?? null,
 });
 const recipientKey = (row: KoalaChatRecipient) => `${row.kind}:${row.id}`;
 const keys = (rows: KoalaChatRecipient[]) => [...new Set(rows.map(recipientKey))].sort();
@@ -100,9 +109,18 @@ export function createKoalaChatsService(prisma: PrismaClient) {
         EXISTS(SELECT 1 FROM koala_chats_shares s WHERE s."threadId"=c."threadId") AS shared,
         NOT a.full_history AS oversight,NOT a.writable AS "readOnly",(COALESCE(r.unread,false) AND a.full_history) AS unread,
         (a.full_history AND EXISTS(SELECT 1 FROM koala_use_origins o WHERE o."sourceThreadId"=c."threadId"
-          AND o."chatScoped" AND o."removedAt" IS NULL)) AS "hasPrivateData"
+          AND o."chatScoped" AND o."removedAt" IS NULL)) AS "hasPrivateData",
+        -- Koala fork, chat nella barra (21/11/2026): this person's place for the chat.
+        p."pinnedAt",p."archivedAt" IS NOT NULL AS archived,p."sectionId",
+        CASE WHEN COALESCE(r.unread,false) AND a.full_history THEN (SELECT count(*)::int FROM (
+          SELECT 1 FROM messages m WHERE m."threadId"=c."threadId" AND m.seq>r."lastReadSeq"
+            AND m.role IN ('bot','user') AND m."authorUserId" IS DISTINCT FROM ${scope.userId} LIMIT 99) unread)
+          ELSE 0 END AS "unreadCount",
+        c.kind='personal' AND (c."ownerUserId"=${scope.userId}
+          OR koala_company_role(c."spaceId",${scope.userId}) IN ('owner','companyAdmin')) AS "canDelete"
       FROM koala_chats c JOIN koala_chats_access_rows(${scope.userId}) a ON a.thread_id=c."threadId"
       LEFT JOIN thread_reads r ON r."threadId"=c."threadId" AND r."userId"=${scope.userId}
+      LEFT JOIN koala_chats_places p ON p."threadId"=c."threadId" AND p."userId"=${scope.userId}
       WHERE c."spaceId"=${scope.spaceId}
         AND (${threadId ?? null}::text IS NULL OR c."threadId"=${threadId ?? null})
         AND (${botId ?? null}::text IS NULL OR (c."botId"=${botId ?? null} AND c."teamId" IS NULL))
@@ -506,7 +524,11 @@ export function createKoalaChatsService(prisma: PrismaClient) {
       Array<{ threadId: string }>
     >`SELECT c."threadId" FROM koala_chats c
         WHERE c."spaceId"=${scope.spaceId} AND c."botId"=${botId} AND c.kind='personal' AND c."ownerUserId"=${scope.userId} AND c."teamId" IS NULL
-          AND koala_can_read_thread(c."threadId",${scope.userId}) ORDER BY c."updatedAt" DESC,c."threadId" DESC LIMIT 1`;
+          AND koala_can_read_thread(c."threadId",${scope.userId})
+          -- Koala fork, chat nella barra: an archived chat waits in «Archiviato», a tap on the agent does not reopen it.
+          AND NOT EXISTS (SELECT 1 FROM koala_chats_places p WHERE p."threadId"=c."threadId"
+            AND p."userId"=${scope.userId} AND p."archivedAt" IS NOT NULL)
+          ORDER BY c."updatedAt" DESC,c."threadId" DESC LIMIT 1`;
     return recent?.threadId ?? null;
   };
   return {
@@ -514,8 +536,18 @@ export function createKoalaChatsService(prisma: PrismaClient) {
       transaction(scope, (tx) => existingTarget(tx, scope, botId)),
     legacyTarget: (scope: KoalaAccessScope, botId: string) =>
       transaction(scope, async (tx) => {
-        return (
-          (await existingTarget(tx, scope, botId)) ?? create(tx, scope, botId, `legacy:${botId}`)
+        const found = await existingTarget(tx, scope, botId);
+        if (found) return found;
+        // Koala fork, chat nella barra: once the first chat is archived or deleted, a tap on the
+        // agent opens a new one instead of bringing that one back.
+        const [first] = await tx.$queryRaw<Array<{ threadId: string }>>`
+          SELECT c."threadId" FROM koala_chats c WHERE c."spaceId"=${scope.spaceId}
+            AND c."ownerUserId"=${scope.userId} AND c."creationNonce"=${`legacy:${botId}`}`;
+        return create(
+          tx,
+          scope,
+          botId,
+          first ? `legacy:${botId}:${randomUUID()}` : `legacy:${botId}`,
         );
       }),
     create: (scope: KoalaAccessScope, input: { botId: string; clientNonce: string }) =>
@@ -794,6 +826,40 @@ export function createKoalaChatsService(prisma: PrismaClient) {
         await change(tx, scope, threadId, "left");
         return ok;
       }),
+    /** Koala fork, chat nella barra (21/11/2026): pin, archive or move a chat for this person. */
+    place: (scope: KoalaAccessScope, input: KoalaChatPlaceInput) =>
+      transaction(scope, async (tx) => {
+        await load(tx, scope, input.threadId);
+        await koalaPlaceChat(tx, scope, input);
+        return ok;
+      }),
+    /**
+     * «Elimina»: whoever opened the chat, or a company administrator, deletes it for everyone;
+     * anyone else only hides it for themselves.
+     */
+    remove: (scope: KoalaAccessScope, threadId: string) =>
+      transaction(scope, async (tx) => {
+        const chat = await load(tx, scope, threadId);
+        if (!chat.canDelete) {
+          await koalaPlaceChat(tx, scope, { threadId, archived: true });
+          return { outcome: "hidden" as const };
+        }
+        await koalaDeleteChat(tx, scope, threadId);
+        await change(tx, scope, threadId, "deleted");
+        return { outcome: "deleted" as const };
+      }),
+    restore: (scope: KoalaAccessScope, threadId: string) =>
+      transaction(scope, async (tx) => {
+        await koalaRestoreChat(tx, scope, threadId);
+        await change(tx, scope, threadId, "restored");
+        return ok;
+      }),
+    deleted: (scope: KoalaAccessScope) =>
+      transaction(scope, async (tx) => ({
+        chats: await koalaDeletedChats(tx, scope, (threadId, title) =>
+          koalaText(prisma, "koala_chats", threadId, scope.spaceId).open("title", title),
+        ),
+      })),
     traces: (scope: KoalaAccessScope, threadId: string) =>
       transaction(scope, async (tx) => {
         const chat = await load(tx, scope, threadId);

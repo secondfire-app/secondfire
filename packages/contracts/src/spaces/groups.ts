@@ -10,6 +10,8 @@ export const GroupMemberSchema = z.object({
   color: z.string(),
   avatarSet: BotAvatarSetSchema.optional(),
   koalaAppearance: KoalaAppearanceSchema.optional(),
+  /** Koala fork, nome e ruolo: the role beside the name in a chat with more agents. */
+  koalaRole: z.string().optional(),
   status: z.string().optional(),
 });
 export type GroupMember = z.infer<typeof GroupMemberSchema>;

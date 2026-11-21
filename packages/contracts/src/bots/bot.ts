@@ -42,6 +42,8 @@ export const BotSchema = z.object({
   color: z.string(),
   avatarSet: BotAvatarSetSchema.optional(),
   koalaAppearance: KoalaAppearanceSchema.optional(),
+  /** Koala fork, nome e ruolo: the role beside the person's name; empty when not given. */
+  koalaRole: z.string().optional(),
   notifyOnFinish: z.boolean(),
   pinned: z.boolean(),
   sectionId: Id.nullable(),
@@ -121,6 +123,13 @@ export const BotSectionSchema = z.object({
 export type BotSection = z.infer<typeof BotSectionSchema>;
 
 export const BOT_NAME_MAX_LENGTH = 80;
+/** Koala fork, nome e ruolo: «Coordinatore», «Designer»; one short line. */
+export const KOALA_ROLE_MAX_LENGTH = 60;
+export const KoalaRoleSchema = z
+  .string()
+  .trim()
+  .max(KOALA_ROLE_MAX_LENGTH)
+  .refine((value) => !/[\r\n]/.test(value), "A role is one line");
 export const BOT_DESCRIPTION_MAX_LENGTH = 4000;
 export const BOT_INSTRUCTIONS_MAX_LENGTH = 20000;
 
@@ -143,6 +152,8 @@ export const CreateBotInput = z.object({
   koalaAppearance: KoalaAppearanceSchema.optional(),
   /** Koala fork: the look the creation sheet showed; kept only if nobody took it meanwhile. */
   koalaAppearanceProposal: KoalaAppearanceSchema.optional(),
+  /** Koala fork, nome e ruolo: the role chosen or written when the agent is made. */
+  koalaRole: KoalaRoleSchema.optional(),
   /** Organic body family (0-9); the server picks a matching id unless one is reserved. */
   avatarFamily: z.number().int().min(0).max(9).optional(),
   /** Unset follows the deployment's default computer. */
@@ -165,6 +176,8 @@ export const UpdateBotInput = z
     color: BotAvatarValueSchema.optional(),
     avatarSet: BotAvatarSetSchema.optional(),
     koalaAppearance: KoalaAppearanceSchema.optional(),
+    /** Koala fork, nome e ruolo: changed from the agent's card; empty takes it away. */
+    koalaRole: KoalaRoleSchema.optional(),
     pinned: z.boolean().optional(),
     memoryScope: MemoryScopeSchema.nullable().optional(),
     sectionId: Id.nullable().optional(),

@@ -1,10 +1,14 @@
+import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
+import type { Bot } from "@rakazo/contracts";
 import type { ComposerMention } from "@rakazo/core";
 import { withPersonMentionOptions } from "@rakazo/core";
 import { useMemo } from "react";
 import { useComposerMentions } from "./composer/use-composer-mentions";
+import { useKoalaChatsContext } from "./koala-chats-data";
 import { koalaJohnnyFirst } from "./koala-johnny-mention";
 import { useComposerPeople } from "./koala-person-calls";
+import { useKoalaTeams } from "./koala-teams";
 
 export function usePersonComposerMentions(
   props: Parameters<typeof useComposerMentions>[0] & {
@@ -17,25 +21,86 @@ export function usePersonComposerMentions(
   const { t } = useLingui();
   const original = useComposerMentions(props);
   const { people, loadPeople } = useComposerPeople(props.rpc, props.spaceId, props.userId);
+  // Koala fork, nome e ruolo (draft 3): in a team's chat the menu lists the team's agents with
+  // their roles, then «Tutto il team».
+  const team = useKoalaMentionTeam();
   const composerMentionTargets = useMemo(
     () =>
-      personMentionSubtitles(
-        koalaJohnnyFirst(
-          withPersonMentionOptions(original.composerMentionTargets, people, props.userId),
-          props.johnnyFirst === true,
+      koalaTeamMentions(
+        koalaAgentRoles(
+          personMentionSubtitles(
+            koalaJohnnyFirst(
+              withPersonMentionOptions(original.composerMentionTargets, people, props.userId),
+              props.johnnyFirst === true,
+            ),
+            t({ id: "koala.person", message: "Person" }),
+            {
+              bot: t`Agent`,
+              group: t`Group`,
+              everyone: t`Everyone in this group`,
+              connected: t`Connected`,
+              needsAuth: t`Needs sign-in`,
+            },
+          ),
+          props.bots,
         ),
-        t({ id: "koala.person", message: "Person" }),
-        {
-          bot: t`Agent`,
-          group: t`Group`,
-          everyone: t`Everyone in this group`,
-          connected: t`Connected`,
-          needsAuth: t`Needs sign-in`,
+        team && {
+          memberIds: team.memberIds,
+          everyone: {
+            kind: "everyone",
+            id: "everyone",
+            name: t`Everyone on the team`,
+            subtitle: plural(team.memberIds.length, { one: "# agent", other: "# agents" }),
+            aliases: ["everyone"],
+          },
         },
       ),
-    [original.composerMentionTargets, people, props.userId, props.johnnyFirst, t],
+    [original.composerMentionTargets, people, props.userId, props.johnnyFirst, props.bots, team, t],
   );
   return { ...original, composerMentionTargets, onMentionOpen: loadPeople };
+}
+
+/** The team of the open chat, when it is a team's chat. */
+function useKoalaMentionTeam() {
+  const chats = useKoalaChatsContext();
+  const teams = useKoalaTeams();
+  const id = chats?.removed ? undefined : chats?.chat?.team?.id;
+  const team = id ? teams.data?.teams.find((entry) => entry.id === id) : undefined;
+  const memberIds = team?.members.map((member) => member.id).join("\n");
+  return useMemo(
+    () => (team && memberIds ? { name: team.name, memberIds: memberIds.split("\n") } : null),
+    [team?.name, memberIds],
+  );
+}
+
+/** Koala fork, nome e ruolo: an agent's line under its name is its role, when it has one. */
+export function koalaAgentRoles(
+  options: readonly ComposerMention[],
+  bots: readonly Pick<Bot, "id" | "koalaRole">[],
+): ComposerMention[] {
+  return options.map((option) => {
+    if (option.kind !== "bot") return option;
+    // Without a role the line stays empty, as before (the kind's word was never shown).
+    const role = bots.find((bot) => bot.id === option.id)?.koalaRole?.trim();
+    return { ...option, subtitle: role || undefined };
+  });
+}
+
+/**
+ * Koala fork, nome e ruolo (draft 3): in a team's chat the team's agents lead, in the team's
+ * order, then «Tutto il team»; agents outside the team are left out, people stay after.
+ */
+export function koalaTeamMentions(
+  options: readonly ComposerMention[],
+  team: { memberIds: readonly string[]; everyone: ComposerMention } | null,
+): ComposerMention[] {
+  if (!team) return [...options];
+  const members = team.memberIds.flatMap((id) =>
+    options.filter((option) => option.kind === "bot" && option.id === id),
+  );
+  const rest = options.filter((option) => option.kind !== "bot" && option.kind !== "everyone");
+  const query = options.length ? [team.everyone] : [];
+  return [...members, ...(members.length ? query : []), ...rest];
 }
 
 /** The words under a name in the `@` list that the original builds in English, in the reader's language. */

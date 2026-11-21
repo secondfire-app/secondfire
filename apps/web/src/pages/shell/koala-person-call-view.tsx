@@ -13,6 +13,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { queryClient } from "../../lib/query/query";
+import { useKoalaChatsContext } from "./koala-chats-data";
 import { revealMentionOption, useKoalaMentionSpace } from "./koala-mention-space";
 
 export function PersonCallText({
@@ -199,7 +200,10 @@ export function PersonMentionList({
 }) {
   const list = useRef<HTMLDivElement>(null);
   const failed = useComposerPeopleFailed() && !hasPeople;
-  const sectioned = hasPeople || failed;
+  // Koala fork, nome e ruolo (draft 3): in a team's chat the agents stand under «Nel team <nome>».
+  const chats = useKoalaChatsContext();
+  const team = chats?.removed ? undefined : chats?.chat?.team?.name;
+  const sectioned = hasPeople || failed || Boolean(team);
   // Koala (20/11/2026): the menu keeps to the room the screen shows above the field, and the
   // chosen row stays in sight inside it, with or without people (koala-mention-space.ts).
   const space = useKoalaMentionSpace(list);
@@ -224,7 +228,13 @@ export function PersonMentionList({
       <Fragment key={isValidElement(child) ? child.key : index}>
         {starts ? (
           <div role="presentation" data-mention-heading className={MENTION_HEADING}>
-            {people ? t`People` : onlyAgents ? t`Agents` : t`Agents and more`}
+            {people
+              ? t`People`
+              : team
+                ? t`In the team ${team}`
+                : onlyAgents
+                  ? t`Agents`
+                  : t`Agents and more`}
           </div>
         ) : null}
         {child}
