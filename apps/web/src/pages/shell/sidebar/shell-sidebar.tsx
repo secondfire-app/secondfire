@@ -91,6 +91,7 @@ export function ShellSidebar({
   memoryActive = false,
   memoryBadge,
   awaySummaryCard,
+  listLead,
 }: {
   isMobile: boolean;
   mobileOpen: boolean;
@@ -127,6 +128,9 @@ export function ShellSidebar({
   /** Koala: what waits beside «Memoria», such as the memory keeper's questions. */
   memoryBadge?: ReactNode;
   awaySummaryCard?: ReactNode;
+  /** Koala fork, Progetti: what leads the scrolling list (the projects), so a long list of
+   *  projects scrolls with the agents and its last row never stays under the search bar. */
+  listLead?: ReactNode;
 }) {
   const { t } = useLingui();
   // Koala: on a phone, where the list is a page, a tap on the open agent's row closes it.
@@ -293,6 +297,7 @@ export function ShellSidebar({
           className="rk-scroll scroll-fade-y scroll-fade-12 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2.5 pb-2.5"
         >
           {activityMode && !mini && !showSpaceSearch ? <KoalaActivityTitle /> : null}
+          {(showSpaceSearch || activityMode) && !mini ? null : listLead}
           {showSpaceSearch && !mini ? (
             <SpaceSearchResults
               hits={searchHits}

@@ -124,6 +124,19 @@ function Card({ label, children }: { label?: string; children: ReactNode }) {
   );
 }
 
+/**
+ * The role beside an agent's name («Coordinatore»), as the draft shows. Agents get their role
+ * with the «nome e ruolo» work (`koalaRole`); until then the place stays empty.
+ */
+function KoalaAgentRole({ bot }: { bot: { id: string; koalaRole?: string } | undefined }) {
+  const role = bot?.koalaRole?.trim();
+  return role ? (
+    <span data-koala-agent-role="" className="min-w-0 shrink truncate text-muted-foreground">
+      {role}
+    </span>
+  ) : null;
+}
+
 function Row({
   children,
   onClick,
@@ -423,6 +436,7 @@ function PeopleCard({ project, onAdd }: { project: KoalaProjectDto; onAdd: () =>
       <Row key={`${agent.kind}:${agent.id}`}>
         {face(agent)}
         <span className="min-w-0 truncate">{agent.name}</span>
+        {agent.kind === "agent" ? <KoalaAgentRole bot={byId.get(agent.id)} /> : null}
         {agent.kind === "team" ? (
           <span className="rounded-md bg-muted px-1.5 py-0.5 font-semibold text-label text-muted-foreground">
             {t({ message: "Team", context: "Koala project tag" })}

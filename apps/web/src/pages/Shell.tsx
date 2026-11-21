@@ -1163,10 +1163,10 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
           <>
             <Away.ShellAwaySummary card {...{ navigate, setMobileSidebarOpen }} />
             <ConsultantCompany card {...{ navigate, setMobileSidebarOpen }} />
-            <KoalaPractices card {...{ navigate, setMobileSidebarOpen }} />
             <KoalaCollaboration card {...{ navigate, setMobileSidebarOpen }} />
           </>
         }
+        listLead={<KoalaPractices card {...{ navigate, setMobileSidebarOpen }} />}
         isMobile={isMobileSidebar}
         mobileOpen={mobileSidebarOpen}
         setMobileOpen={setMobileSidebarOpen}
