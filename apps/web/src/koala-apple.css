@@ -3722,6 +3722,24 @@ section[data-koala-away-page] [data-koala-away-group] > h2 > span {
     max-width: calc(100% - 176px);
     transition: max-width var(--koala-t-small) var(--koala-ease);
   }
+  /* Integrazione del 21/11/2026: in the column the pill has 184 at most at rest (from 66 to 8
+     before «+»). The name is 15 semibold as on the Mac, with no arrow and a little less room
+     around it, so a name of up to 18 letters stands whole («Spazio di prova» was cut at 17). */
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"]) [data-koala-company] {
+    padding-inline: 8px 12px;
+    gap: 8px;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-company]
+    [data-koala-name] {
+    font-size: 15px;
+    line-height: 20px;
+  }
+  [data-koala-menu="column"][data-koala-menu]:not([data-collapsed="true"])
+    [data-koala-company]
+    > svg:last-child {
+    display: none;
+  }
   /* The traffic lights are always at the window's left: the room for them is a physical left,
      and only where the column is at the left (not in a right-to-left language). The account
      key stands at 84, the pill after it at 136; it may come 7 from «+», not 8 (comparison v4,

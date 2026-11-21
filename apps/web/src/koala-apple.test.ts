@@ -1421,6 +1421,14 @@ describe("koala-apple.css, the account key beside the space's pill (Progetti, 21
     );
   });
 
+  it("keeps a space's name of 15 letters whole in the column's pill (integrazione 21/11)", () => {
+    // 15 semibold as on the Mac, no arrow, 8 and 12 around: 126 of 184 are the name's.
+    const column = String.raw`\[data-koala-menu="column"\]\[data-koala-menu\]:not\(\[data-collapsed="true"\]\)\s+\[data-koala-company\]`;
+    expect(look).toMatch(new RegExp(`${column} \\{\\s*padding-inline: 8px 12px;\\s*gap: 8px;`));
+    expect(look).toMatch(new RegExp(`${column}\\s+\\[data-koala-name\\] \\{\\s*font-size: 15px;`));
+    expect(look).toMatch(new RegExp(`${column}\\s+> svg:last-child \\{\\s*display: none;`));
+  });
+
   it("gives the pill the folding key's room only while that key is hidden (rifinitura)", () => {
     // With a mouse the key shows while the column is pointed at; the pill then ends before it.
     expect(look).toMatch(
