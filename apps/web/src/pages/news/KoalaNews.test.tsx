@@ -65,20 +65,29 @@ vi.mock("../../lib/query/space-rpc", () => ({
 }));
 
 let host: HTMLDivElement;
+const roots: Array<import("react-dom/client").Root> = [];
 beforeEach(() => {
   markRead.mockReset().mockResolvedValue({ unread: 0 });
   board.entries = [entry("n-1"), entry("n-2", true)];
   board.unread = 1;
   board.card = [];
 });
-afterEach(() => host?.remove());
+afterEach(async () => {
+  // Unmounted, so nothing of one test answers in the next.
+  await act(async () => {
+    for (const root of roots.splice(0)) root.unmount();
+  });
+  host?.remove();
+});
 
 async function render(node: ReactNode, path = "/app") {
   host = document.createElement("div");
   document.body.append(host);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const root = createRoot(host);
+  roots.push(root);
   await act(async () =>
-    createRoot(host).render(
+    root.render(
       <QueryClientProvider client={client}>
         <MemoryRouter initialEntries={[path]}>{node}</MemoryRouter>
       </QueryClientProvider>,
@@ -86,6 +95,10 @@ async function render(node: ReactNode, path = "/app") {
   );
   await act(async () => {
     await client.refetchQueries();
+  });
+  // The query cache tells the components on a timer: let it run inside act.
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
   });
   return host;
 }

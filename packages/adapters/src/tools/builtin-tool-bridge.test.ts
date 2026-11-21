@@ -44,6 +44,8 @@ describe("built-in tool bridge", () => {
       "message_user",
       "read_file",
       "read_history",
+      // Koala fork, bacheca «Novità» (21/11/2026): the context names it, never searched for.
+      "read_news",
       "remember",
       "request_secret",
       "request_takeover",
@@ -71,7 +73,8 @@ describe("built-in tool bridge", () => {
     // Koala fork, chat condivisa (21/11/2026): create_shared_chat is listed too, 806 bytes more,
     // and add_chat_agent, 580 more; it also takes a team (team, 21/11/2026), 102 more.
     // Revisione coordinatore (21/11/2026): remember holds 16 KB, one byte more than 4 KB.
-    expect(definitionBytes(listed)).toBeLessThanOrEqual(37_552);
+    // Koala fork, bacheca «Novità» (21/11/2026): read_news is listed too, 512 bytes more.
+    expect(definitionBytes(listed)).toBeLessThanOrEqual(38_064);
     expect(deferred.map((tool) => tool.name)).toEqual(
       expect.arrayContaining(["render_plot", "create_space", "generate_secret", "scratchpad_add"]),
     );

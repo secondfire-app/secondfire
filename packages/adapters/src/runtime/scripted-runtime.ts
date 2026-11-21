@@ -94,18 +94,16 @@ export class ScriptedAgentRuntime implements AgentRuntime {
           .split("\n")
           .filter((line) => line.startsWith("- ") && line.includes(" (id "));
         const told = request.instructions.includes("Novità di Koala degli ultimi");
+        const said = told && lines.length ? lines.join("\n") : "nessuna novità nel contesto";
         yield { type: "progress", text: "working…", activity: true };
-        yield {
-          type: "text",
-          text: told && lines.length ? lines.join("\n") : "nessuna novità nel contesto",
-        };
+        yield { type: "text", text: said };
         yield {
           type: "tool",
           name: KOALA_NEWS_READ_TOOL,
           args: {},
           executionId: `${request.runId}:${KOALA_NEWS_READ_TOOL}:0`,
         };
-        yield { type: "done", text: "lette le novità." };
+        yield { type: "done", text: said };
         return;
       }
       const script =

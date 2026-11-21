@@ -68,8 +68,7 @@ ALTER TABLE koala_news_reads ENABLE ROW LEVEL SECURITY;
 ALTER TABLE koala_news_people ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS koala_news_system ON koala_news;
-CREATE POLICY koala_news_system ON koala_news USING ((SELECT app_rls_bypass()))
-  WITH CHECK ((SELECT app_rls_bypass()));
+CREATE POLICY koala_news_system ON koala_news USING ((SELECT app_rls_bypass()));
 DROP POLICY IF EXISTS koala_news_read ON koala_news;
 CREATE POLICY koala_news_read ON koala_news FOR SELECT
   USING (NULLIF(current_setting('app.user_id', true), '') IS NOT NULL);
@@ -84,8 +83,7 @@ CREATE POLICY koala_news_johnny_update ON koala_news FOR UPDATE
     AND "writtenByUserId" = NULLIF(current_setting('app.user_id', true), ''));
 
 DROP POLICY IF EXISTS koala_news_reads_system ON koala_news_reads;
-CREATE POLICY koala_news_reads_system ON koala_news_reads USING ((SELECT app_rls_bypass()))
-  WITH CHECK ((SELECT app_rls_bypass()));
+CREATE POLICY koala_news_reads_system ON koala_news_reads USING ((SELECT app_rls_bypass()));
 DROP POLICY IF EXISTS koala_news_reads_own ON koala_news_reads;
 CREATE POLICY koala_news_reads_own ON koala_news_reads FOR SELECT
   USING ("userId" = NULLIF(current_setting('app.user_id', true), ''));
@@ -95,8 +93,7 @@ CREATE POLICY koala_news_reads_insert ON koala_news_reads FOR INSERT
     AND "userId" = NULLIF(current_setting('app.user_id', true), ''));
 
 DROP POLICY IF EXISTS koala_news_people_system ON koala_news_people;
-CREATE POLICY koala_news_people_system ON koala_news_people USING ((SELECT app_rls_bypass()))
-  WITH CHECK ((SELECT app_rls_bypass()));
+CREATE POLICY koala_news_people_system ON koala_news_people USING ((SELECT app_rls_bypass()));
 DROP POLICY IF EXISTS koala_news_people_own ON koala_news_people;
 CREATE POLICY koala_news_people_own ON koala_news_people FOR SELECT
   USING ("userId" = NULLIF(current_setting('app.user_id', true), ''));
