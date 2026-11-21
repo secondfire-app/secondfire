@@ -1399,3 +1399,25 @@ describe("koala-apple.css, Leonardo's comparison of the second look", () => {
     );
   });
 });
+
+describe("koala-apple.css, the account key beside the space's pill (Progetti, 21/11/2026)", () => {
+  // The space's pill opens the spaces, no longer the account menu: the account key is seen on a
+  // wide screen too, at the left of the pill, as on a phone.
+  const accountRules = [
+    ...look.matchAll(/([^{}]*\[data-koala-menu-key="account"\][^{}]*)\{([^}]*)\}/g),
+  ].map(([, selector = "", body = ""]) => ({ selector: selector.trim(), body }));
+
+  it("never hides the account key", () => {
+    expect(accountRules.length).toBeGreaterThan(0);
+    for (const rule of accountRules) expect(rule.body).not.toMatch(/visibility:\s*hidden/);
+  });
+
+  it("puts the pill after the account key in the column, also beside the Mac's lights", () => {
+    expect(look).toMatch(
+      /\[data-koala-menu="column"\]\[data-koala-menu\]:not\(\[data-collapsed="true"\]\) \[data-koala-company\] \{[^}]*inset-inline-start: 66px;[^}]*max-width: calc\(100% - 132px\);/,
+    );
+    expect(look).toMatch(
+      /html\[data-koala-mac\]:not\(\[data-koala-full-screen\], \[dir="rtl"\]\)\s+\[data-koala-menu="column"\]\[data-koala-menu\]:not\(\[data-collapsed="true"\]\)\s+\[data-koala-company\] \{[^}]*left: 136px;/,
+    );
+  });
+});
