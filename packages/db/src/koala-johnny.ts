@@ -80,10 +80,15 @@ export async function koalaJohnnyAgents(db: Pick<PrismaClient, "$queryRaw">): Pr
 
 /** Mark an agent of the company as Johnny. Owner or administrator only (the policies say so). */
 export async function koalaJohnnyEnable(
-  db: Pick<PrismaClient, "$executeRaw">,
+  db: Pick<PrismaClient, "$executeRaw" | "$queryRaw">,
   scope: KoalaJohnnyScope,
   botId: string,
 ) {
+  // Koala fork, altro spazio (21/11/2026): an agent this space does not see is «not found», not
+  // the database's refusal surfacing as an internal error.
+  const [bot] = await db.$queryRaw<Array<{ id: string }>>`
+    SELECT id FROM bots WHERE id = ${botId} AND "spaceId" = ${scope.spaceId}`;
+  if (!bot) throw new IsolationError();
   await db.$executeRaw`INSERT INTO koala_support_agents ("botId","spaceId","createdByUserId")
     VALUES (${botId},${scope.spaceId},${scope.userId}) ON CONFLICT ("botId") DO NOTHING`;
 }

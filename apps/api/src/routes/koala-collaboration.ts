@@ -73,6 +73,26 @@ export function koalaCollaborationRoutes({ authed, deps }: RouterContext) {
     spaceId: actor.spaceId,
     userId: actor.userId,
   });
+  // Koala fork, altro spazio (21/11/2026): a decision, a procedure version or a lesson this
+  // person does not see in this space is «not found»; «Non permesso» stays for one they see.
+  const notFound = () => new ORPCError("NOT_FOUND", { message: "Non trovato" });
+  const seen = {
+    approval: async (actor: { spaceId: string }, id: string) => {
+      const [row] = await deps.prisma.$queryRaw<Array<{ id: string }>>`
+        SELECT id FROM koala_approvals WHERE id = ${id} AND "spaceId" = ${actor.spaceId}`;
+      if (!row) throw notFound();
+    },
+    version: async (actor: { spaceId: string }, id: string) => {
+      const [row] = await deps.prisma.$queryRaw<Array<{ id: string }>>`
+        SELECT id FROM koala_procedure_versions WHERE id = ${id} AND "spaceId" = ${actor.spaceId}`;
+      if (!row) throw notFound();
+    },
+    lesson: async (actor: { spaceId: string }, id: string) => {
+      const [row] = await deps.prisma.$queryRaw<Array<{ id: string }>>`
+        SELECT id FROM koala_lessons WHERE id = ${id} AND "spaceId" = ${actor.spaceId}`;
+      if (!row) throw notFound();
+    },
+  };
   const lessonDto = (
     lesson: Awaited<ReturnType<typeof listKoalaLessons>>[number],
   ): KoalaLessonDto => ({
@@ -147,16 +167,17 @@ export function koalaCollaborationRoutes({ authed, deps }: RouterContext) {
           state: approval.state,
         })),
       })),
-      revoke: authed.koalaApprovals.revoke.handler(({ context, input }) =>
-        call(async () => ({
+      revoke: authed.koalaApprovals.revoke.handler(async ({ context, input }) => {
+        await seen.approval(context.actor, input.approvalId);
+        return call(async () => ({
           state: await revokeKoalaApproval(
             deps.prisma,
             scope(context.actor),
             input.approvalId,
             input.reason,
           ),
-        })),
-      ),
+        }));
+      }),
     },
     koalaProcedures: {
       proposals: authed.koalaProcedures.proposals.handler(async ({ context }) => {
@@ -200,16 +221,18 @@ export function koalaCollaborationRoutes({ authed, deps }: RouterContext) {
         );
         return { versions: versions.map((version) => versionDto(version, names)) };
       }),
-      decide: authed.koalaProcedures.decide.handler(({ input }) =>
-        call(async () => ({
+      decide: authed.koalaProcedures.decide.handler(async ({ context, input }) => {
+        await seen.version(context.actor, input.versionId);
+        return call(async () => ({
           status: await decideKoalaProcedure(deps.prisma, input.versionId, input.approve, "app"),
-        })),
-      ),
-      restore: authed.koalaProcedures.restore.handler(({ input }) =>
-        call(async () => ({
+        }));
+      }),
+      restore: authed.koalaProcedures.restore.handler(async ({ context, input }) => {
+        await seen.version(context.actor, input.versionId);
+        return call(async () => ({
           status: await restoreKoalaProcedureVersion(deps.prisma, input.versionId, "app"),
-        })),
-      ),
+        }));
+      }),
     },
     koalaLessons: {
       list: authed.koalaLessons.list.handler(async ({ context }) => ({
@@ -233,12 +256,13 @@ export function koalaCollaborationRoutes({ authed, deps }: RouterContext) {
           };
         }),
       ),
-      reject: authed.koalaLessons.reject.handler(({ context, input }) =>
-        call(async () => {
+      reject: authed.koalaLessons.reject.handler(async ({ context, input }) => {
+        await seen.lesson(context.actor, input.lessonId);
+        return call(async () => {
           await rejectKoalaLesson(deps.prisma, scope(context.actor), input.lessonId);
           return { ok: true as const };
-        }),
-      ),
+        });
+      }),
     },
     koalaOutcomes: {
       list: authed.koalaOutcomes.list.handler(async ({ context }) => ({

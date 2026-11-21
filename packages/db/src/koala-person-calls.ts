@@ -3,6 +3,7 @@ import type { PersonMention } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "./database/client.js";
 import { Prisma as Sql } from "./database/client.js";
 import { runAsSystem, runAsSystemInTransaction } from "./database/row-security.js";
+import { IsolationError } from "./database/scope.js";
 
 export type PersonCallMentionInput =
   | string
@@ -143,7 +144,17 @@ export async function listPersonCalls(
       where: { id: threadId, spaceId: actor.spaceId },
       select: { id: true },
     }));
-  if (!thread || !messageIds.length) return [];
+  // Koala fork, altro spazio (21/11/2026): another space's chat, or a colleague's private chat,
+  // is «not found» here as everywhere else, not an empty list.
+  if (!thread) throw new IsolationError();
+  const [readable] = await runAsSystem(
+    "check that this space member reads the chat",
+    () =>
+      prisma.$queryRaw<Array<{ ok: boolean }>>`
+      SELECT koala_can_read_thread(${threadId}, ${actor.userId}) AS ok`,
+  );
+  if (!readable?.ok) throw new IsolationError();
+  if (!messageIds.length) return [];
   return runAsSystem("render saved person calls in a chat visible to this space member", () =>
     prisma.$queryRaw<PersonCall[]>(Sql.sql`
     SELECT c."messageId", c."userId", c.ranges FROM koala_person_calls c

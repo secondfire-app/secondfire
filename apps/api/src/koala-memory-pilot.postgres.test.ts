@@ -485,25 +485,32 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
         expect((await client.practices.list({})).practices.map((p) => p.id)).not.toContain(
           ids.officine,
         );
-        expect((await client.practiceSources.list({ practiceId: ids.officine })).sources).toEqual(
-          [],
-        );
+        // Altro spazio (21/11/2026): a practice they are not in is «not found», like its files.
+        const notFound = { code: "NOT_FOUND" };
+        await expect(
+          client.practiceSources.list({ practiceId: ids.officine }),
+        ).rejects.toMatchObject(notFound);
         await expect(client.practiceSources.cite({ passageId: v1 })).rejects.toMatchObject({
           code: "NOT_FOUND",
         });
         await expect(client.practiceSources.file({ versionId: v1Version })).rejects.toMatchObject({
           code: "NOT_FOUND",
         });
-        expect((await client.practiceFacts.list({ practiceId: ids.officine })).facts).toEqual([]);
-        expect((await client.practiceFacts.current({ practiceId: ids.officine })).facts).toEqual(
-          [],
+        await expect(
+          client.practiceSources.passages({ versionId: v1Version }),
+        ).rejects.toMatchObject(notFound);
+        await expect(client.practiceFacts.list({ practiceId: ids.officine })).rejects.toMatchObject(
+          notFound,
         );
-        expect(
-          (await client.practiceFacts.derivations({ practiceId: ids.officine })).derivations,
-        ).toEqual([]);
-        expect((await client.practiceEpisodes.list({ practiceId: ids.officine })).episodes).toEqual(
-          [],
-        );
+        await expect(
+          client.practiceFacts.current({ practiceId: ids.officine }),
+        ).rejects.toMatchObject(notFound);
+        await expect(
+          client.practiceFacts.derivations({ practiceId: ids.officine }),
+        ).rejects.toMatchObject(notFound);
+        await expect(
+          client.practiceEpisodes.list({ practiceId: ids.officine }),
+        ).rejects.toMatchObject(notFound);
         expect(
           await querySpaceSearch(
             db.prisma,
@@ -566,10 +573,11 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
           listKoalaPracticePassages(db.prisma, actor, ids.officine),
         ),
       ).toEqual([]);
-      // And the first practice does not see the second client's source.
-      expect(
-        (await rpc("memberA").practiceSources.list({ practiceId: ids.panificio })).sources,
-      ).toEqual([]);
+      // And the first practice does not see the second client's source: for it the second
+      // practice is «not found» (altro spazio, 21/11/2026).
+      await expect(
+        rpc("memberA").practiceSources.list({ practiceId: ids.panificio }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
     });
 
     it("7. revokes the source and its derivations with it", async () => {

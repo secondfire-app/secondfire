@@ -20,11 +20,13 @@ import {
   addKoalaSourceVersion,
   confirmKoalaFact,
   correctKoalaFact,
+  getKoalaPractice,
   koalaCurrentFacts,
   koalaEpisodeFromAction,
   koalaEpisodeFromReceipt,
   koalaFactsKnownAt,
   koalaSourceFile,
+  koalaSourceVersionReadable,
   listKoalaConflicts,
   listKoalaDerivations,
   listKoalaEpisodes,
@@ -124,6 +126,17 @@ export function practiceMemoryRoutes({ authed, deps }: RouterContext) {
     spaceId: actor.spaceId,
     userId: actor.userId,
   });
+  // Koala fork, altro spazio (21/11/2026): a practice or a document version this person does not
+  // see (another space's, or a practice they are not in) is «not found», never an empty list.
+  // Without a practice the facts are the space's own, which every member reads.
+  const seen = async (actor: { spaceId: string; userId: string }, practiceId: string | null) => {
+    if (practiceId && !(await getKoalaPractice(deps.prisma, scope(actor), practiceId)))
+      throw new ORPCError("NOT_FOUND", { message: "Pratica non trovata" });
+  };
+  const versionSeen = async (actor: { spaceId: string; userId: string }, versionId: string) => {
+    if (!(await koalaSourceVersionReadable(deps.prisma, scope(actor), versionId)))
+      throw new ORPCError("NOT_FOUND", { message: "File non trovato" });
+  };
   return {
     practiceSources: {
       add: authed.practiceSources.add.handler(async ({ context, input }) => {
@@ -175,16 +188,22 @@ export function practiceMemoryRoutes({ authed, deps }: RouterContext) {
           throw error;
         }
       }),
-      list: authed.practiceSources.list.handler(async ({ context, input }) => ({
-        sources: (await listKoalaSources(deps.prisma, scope(context.actor), input.practiceId)).map(
-          sourceDto,
-        ),
-      })),
-      passages: authed.practiceSources.passages.handler(async ({ context, input }) => ({
-        passages: (await listKoalaPassages(deps.prisma, scope(context.actor), input.versionId)).map(
-          koalaCitationDto,
-        ),
-      })),
+      list: authed.practiceSources.list.handler(async ({ context, input }) => {
+        await seen(context.actor, input.practiceId);
+        return {
+          sources: (
+            await listKoalaSources(deps.prisma, scope(context.actor), input.practiceId)
+          ).map(sourceDto),
+        };
+      }),
+      passages: authed.practiceSources.passages.handler(async ({ context, input }) => {
+        await versionSeen(context.actor, input.versionId);
+        return {
+          passages: (
+            await listKoalaPassages(deps.prisma, scope(context.actor), input.versionId)
+          ).map(koalaCitationDto),
+        };
+      }),
       cite: authed.practiceSources.cite.handler(async ({ context, input }) => {
         const citation = await openKoalaCitation(
           deps.prisma,
@@ -209,24 +228,33 @@ export function practiceMemoryRoutes({ authed, deps }: RouterContext) {
       }),
     },
     practiceFacts: {
-      list: authed.practiceFacts.list.handler(async ({ context, input }) => ({
-        facts: (await listKoalaFacts(deps.prisma, scope(context.actor), input)).map(koalaFactDto),
-      })),
-      current: authed.practiceFacts.current.handler(async ({ context, input }) => ({
-        facts: (await koalaCurrentFacts(deps.prisma, scope(context.actor), input)).map(
-          koalaFactDto,
-        ),
-      })),
-      knownAt: authed.practiceFacts.knownAt.handler(async ({ context, input }) => ({
-        facts: (
-          await koalaFactsKnownAt(deps.prisma, scope(context.actor), {
-            practiceId: input.practiceId,
-            subject: input.subject,
-            knownAt: new Date(input.knownAt),
-            validAt: input.validAt ? new Date(input.validAt) : undefined,
-          })
-        ).map(koalaFactDto),
-      })),
+      list: authed.practiceFacts.list.handler(async ({ context, input }) => {
+        await seen(context.actor, input.practiceId);
+        return {
+          facts: (await listKoalaFacts(deps.prisma, scope(context.actor), input)).map(koalaFactDto),
+        };
+      }),
+      current: authed.practiceFacts.current.handler(async ({ context, input }) => {
+        await seen(context.actor, input.practiceId);
+        return {
+          facts: (await koalaCurrentFacts(deps.prisma, scope(context.actor), input)).map(
+            koalaFactDto,
+          ),
+        };
+      }),
+      knownAt: authed.practiceFacts.knownAt.handler(async ({ context, input }) => {
+        await seen(context.actor, input.practiceId);
+        return {
+          facts: (
+            await koalaFactsKnownAt(deps.prisma, scope(context.actor), {
+              practiceId: input.practiceId,
+              subject: input.subject,
+              knownAt: new Date(input.knownAt),
+              validAt: input.validAt ? new Date(input.validAt) : undefined,
+            })
+          ).map(koalaFactDto),
+        };
+      }),
       propose: authed.practiceFacts.propose.handler(async ({ context, input }) => {
         const proposed = await koalaPracticeCall(() =>
           proposeKoalaFact(deps.prisma, scope(context.actor), {
@@ -265,16 +293,22 @@ export function practiceMemoryRoutes({ authed, deps }: RouterContext) {
           resolvedConflictId: corrected.resolvedConflictId,
         };
       }),
-      conflicts: authed.practiceFacts.conflicts.handler(async ({ context, input }) => ({
-        conflicts: (await listKoalaConflicts(deps.prisma, scope(context.actor), input)).map(
-          conflictDto,
-        ),
-      })),
-      derivations: authed.practiceFacts.derivations.handler(async ({ context, input }) => ({
-        derivations: (await listKoalaDerivations(deps.prisma, scope(context.actor), input)).map(
-          derivationDto,
-        ),
-      })),
+      conflicts: authed.practiceFacts.conflicts.handler(async ({ context, input }) => {
+        await seen(context.actor, input.practiceId);
+        return {
+          conflicts: (await listKoalaConflicts(deps.prisma, scope(context.actor), input)).map(
+            conflictDto,
+          ),
+        };
+      }),
+      derivations: authed.practiceFacts.derivations.handler(async ({ context, input }) => {
+        await seen(context.actor, input.practiceId);
+        return {
+          derivations: (await listKoalaDerivations(deps.prisma, scope(context.actor), input)).map(
+            derivationDto,
+          ),
+        };
+      }),
       revoke: authed.practiceFacts.revoke.handler(async ({ context, input }) => ({
         revoked: await koalaPracticeCall(() =>
           revokeKoalaMemory(deps.prisma, scope(context.actor), input),
@@ -282,11 +316,14 @@ export function practiceMemoryRoutes({ authed, deps }: RouterContext) {
       })),
     },
     practiceEpisodes: {
-      list: authed.practiceEpisodes.list.handler(async ({ context, input }) => ({
-        episodes: (
-          await listKoalaEpisodes(deps.prisma, scope(context.actor), input.practiceId)
-        ).map(koalaEpisodeDto),
-      })),
+      list: authed.practiceEpisodes.list.handler(async ({ context, input }) => {
+        await seen(context.actor, input.practiceId);
+        return {
+          episodes: (
+            await listKoalaEpisodes(deps.prisma, scope(context.actor), input.practiceId)
+          ).map(koalaEpisodeDto),
+        };
+      }),
       record: authed.practiceEpisodes.record.handler(async ({ context, input }) => ({
         episode: koalaEpisodeDto(
           await koalaPracticeCall(() =>

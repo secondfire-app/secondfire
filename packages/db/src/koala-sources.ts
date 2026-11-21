@@ -344,6 +344,21 @@ export async function listKoalaPracticePassages(
  * Source files are hidden from every ordinary file path, so after the practice check the
  * storage key is read with one narrow system query.
  */
+/**
+ * Koala fork, altro spazio (21/11/2026): whether this person reads a source version, so a version
+ * of another space or of a practice they are not in is «not found» rather than an empty list.
+ */
+export async function koalaSourceVersionReadable(
+  db: Tx,
+  scope: KoalaPracticeScope,
+  versionId: string,
+): Promise<boolean> {
+  const [version] = await db.$queryRaw<{ id: string }[]>`SELECT v.id FROM koala_source_versions v
+    WHERE v.id = ${versionId} AND v."spaceId" = ${scope.spaceId}
+      AND v.id IN (SELECT koala_source_readable_versions())`;
+  return Boolean(version);
+}
+
 export async function koalaSourceFile(
   db: Tx,
   scope: KoalaPracticeScope,

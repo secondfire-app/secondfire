@@ -65,6 +65,7 @@ import {
   appliedModelRole,
   createGroupRepos,
   createRepos,
+  IsolationError,
   recordSecurityEvent,
   runAsTenant,
 } from "@rakazo/db";
@@ -102,7 +103,7 @@ export async function asTenant<T extends { output: unknown }>(
   if (!output || typeof output !== "object" || !(Symbol.asyncIterator in output)) return result;
   const iterator = output as AsyncIterator<unknown> & AsyncIterable<unknown>;
   const scoped: AsyncIterableIterator<unknown> = {
-    next: (...args) => runAsTenant(actor, () => iterator.next(...args)),
+    next: (...args) => koalaStreamNotFound(runAsTenant(actor, () => iterator.next(...args))),
     return: (value) =>
       runAsTenant(actor, () => iterator.return?.(value) ?? { done: true as const, value }),
     throw: (error) =>
@@ -112,6 +113,19 @@ export async function asTenant<T extends { output: unknown }>(
     },
   };
   return { ...result, output: scoped };
+}
+
+/**
+ * Koala fork, altro spazio (21/11/2026): a stream has already answered 200 when its first step
+ * looks the chat up, past the RPC error translation. Another space's chat, or a person's private
+ * chat, then said «Internal server error»; like every other call it now says «not found».
+ */
+function koalaStreamNotFound<T>(step: Promise<T>): Promise<T> {
+  return step.catch((error: unknown) => {
+    if (error instanceof IsolationError)
+      throw new ORPCError("NOT_FOUND", { message: error.message, cause: error });
+    throw error;
+  });
 }
 
 export function createRouterContext(deps: RouterDeps) {

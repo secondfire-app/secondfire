@@ -164,12 +164,13 @@ const origin = "http://127.0.0.1:56645";
         owner.actor.spaceId,
       ),
     ).toEqual(rows);
-    expect(
-      await rpc(outsider.cookie, "personCalls/list", {
+    // Altro spazio (21/11/2026): another space's chat is «not found», not an empty list.
+    await expect(
+      rpc(outsider.cookie, "personCalls/list", {
         threadId: message.threadId,
         messageIds: [message.id],
       }),
-    ).toEqual([]);
+    ).rejects.toThrow(/personCalls\/list 404/);
     expect(await rpc(outsider.cookie, "personCalls/unread")).toEqual([]);
     expect(
       await personCallChatIndex(handles.prisma, outsider.actor.userId, owner.actor.spaceId),
@@ -506,8 +507,9 @@ const origin = "http://127.0.0.1:56645";
       await db.$queryRaw`SELECT * FROM koala_person_calls WHERE "userId" = ${peer.actor.userId} AND "spaceId" = ${owner.actor.spaceId}`,
     ).toEqual([]);
     const { listPersonCalls } = await import("@rakazo/db");
-    expect(
-      await runAsTenant({ userId: peer.actor.userId, spaceId: owner.actor.spaceId }, () =>
+    // Altro spazio (21/11/2026): a chat of a space the person left is «not found».
+    await expect(
+      runAsTenant({ userId: peer.actor.userId, spaceId: owner.actor.spaceId }, () =>
         listPersonCalls(
           handles.prisma,
           { ...peer.actor, spaceId: owner.actor.spaceId },
@@ -515,7 +517,7 @@ const origin = "http://127.0.0.1:56645";
           messages.map((message) => message.id),
         ),
       ),
-    ).toEqual([]);
+    ).rejects.toThrow(/not found/i);
     await expect(
       rpc(
         peer.cookie,
