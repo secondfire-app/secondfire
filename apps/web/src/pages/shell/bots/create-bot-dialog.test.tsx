@@ -235,3 +235,54 @@ function createRoot(container: Element) {
     unmount: () => root.unmount(),
   };
 }
+
+describe("CreateBotDialog, nome e ruolo (Koala fork, 21/11/2026)", () => {
+  async function renderTaken(onCreate: (input: CreateBotDialogInput) => Promise<void>) {
+    await act(async () => {
+      root.render(
+        <CreateBotDialog
+          avatarSet="organic"
+          takenNames={["Mario", "Luca"]}
+          onCancel={() => undefined}
+          onCreate={onCreate}
+        />,
+      );
+    });
+  }
+  const nameField = () =>
+    document.querySelector<HTMLInputElement>('input[placeholder="Bot name"]')!;
+
+  it("proposes a free person's name once a role is chosen, and another on request", async () => {
+    const onCreate = vi.fn(async (_input: CreateBotDialogInput) => undefined);
+    await renderTaken(onCreate);
+    expect(nameField().value).toBe("");
+    await click(button("Designer"));
+    const first = nameField().value;
+    expect(first).not.toBe("");
+    expect(["Mario", "Luca"]).not.toContain(first);
+    await click(button("Suggest another name"));
+    const second = nameField().value;
+    expect(second).not.toBe(first);
+    expect(["Mario", "Luca"]).not.toContain(second);
+    await click(button("Create"));
+    expect(onCreate.mock.lastCall?.[0]).toMatchObject({ name: second, koalaRole: "Designer" });
+  });
+
+  it("never replaces a name the person typed", async () => {
+    const onCreate = vi.fn(async (_input: CreateBotDialogInput) => undefined);
+    await renderTaken(onCreate);
+    await typeName("Paola");
+    await click(button("Legale"));
+    expect(nameField().value).toBe("Paola");
+    await click(button("Create"));
+    expect(onCreate.mock.lastCall?.[0]).toMatchObject({ name: "Paola", koalaRole: "Legale" });
+  });
+
+  it("creates an agent without a role as before", async () => {
+    const onCreate = vi.fn(async (_input: CreateBotDialogInput) => undefined);
+    await renderTaken(onCreate);
+    await typeName("Scout");
+    await click(button("Create"));
+    expect(onCreate.mock.lastCall?.[0]).not.toHaveProperty("koalaRole");
+  });
+});

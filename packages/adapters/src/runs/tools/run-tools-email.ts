@@ -13,6 +13,7 @@ import {
 } from "@rakazo/db";
 import { z } from "zod";
 import { redactConnectorPayload } from "../../integrations/connector-safety.js";
+import { koalaCompanyName, koalaSignature } from "../../koala-identity.prompt.js";
 import type { RunContext } from "../assembly/run-context.js";
 import { argsError } from "../turn/tool-args.js";
 import type { ToolCall, ToolHandlers } from "./run-tool-gate.js";
@@ -345,8 +346,12 @@ async function sendEmail(ctx: RunContext, call: ToolCall) {
     .replace(/[\r\n]+/g, " ")
     .slice(0, SUBJECT_MAX_CHARS);
   if (!subject) return call.finish({ error: "Give the email a subject." });
+  // Koala fork, nome e ruolo (21/11/2026): an email says it comes from an AI assistant, in the
+  // sender's name and in a signature at the end («Giulia, assistente AI di <azienda>»).
+  const signature = koalaSignature(bot.name, await koalaCompanyName(deps.prisma, bot.spaceId));
   // Secrets this run has used never leave in an email, whatever the bot was asked to write.
-  const text = redactSecrets(input.text, ctx.secrets);
+  const written = redactSecrets(input.text, ctx.secrets);
+  const text = written.includes(signature) ? written : `${written.trimEnd()}\n\n-- \n${signature}`;
   if (text.length > SEND_TEXT_MAX_CHARS) {
     return call.finish({ error: "The email is too long once secrets are removed. Shorten it." });
   }
@@ -407,7 +412,7 @@ async function sendEmail(ctx: RunContext, call: ToolCall) {
       key,
       references,
       fromAddress: address,
-      fromName: bot.name,
+      fromName: signature,
       verified: true,
       sent: true,
       to: input.to,
@@ -419,7 +424,7 @@ async function sendEmail(ctx: RunContext, call: ToolCall) {
   });
   try {
     await deps.email.send({
-      from: `"${bot.name.replace(/["\\\r\n]/g, "")}" <${address}>`,
+      from: `"${signature.replace(/["\\\r\n]/g, "")}" <${address}>`,
       replyTo: address,
       to: input.to,
       ...(cc.length ? { cc } : {}),

@@ -43,6 +43,8 @@ import { getMemorySheetsEnabled, subscribeLabs } from "../../lib/bootstrap";
 import { compactRosterStatusLabel } from "../../lib/chat/roster-status";
 import { runsOnUserMachine } from "../../lib/computers/computer-sandbox";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
+import { KoalaRoleTag } from "./koala-agent-role";
+import { KoalaCardIdentity } from "./koala-card-identity";
 import { KoalaChatMenuRow, koalaAgentChats } from "./koala-chat-top";
 import { useKoalaChatsContext } from "./koala-chats-data";
 import { useKoalaListPage } from "./koala-look";
@@ -117,19 +119,23 @@ export function koalaCardState(status: string, atRest: string): { label: string;
 }
 
 /**
- * Under the koala: the agent's name (it stays editable in place), its role in one line when it
- * has a description, the «Edit» pill, which opens the card's settings, and the state.
+ * Under the koala: the agent's name (it stays editable in place), its role as a label (or, for an
+ * agent without a role, its description in one line, as before), the «Edit» pill, which opens
+ * the card's settings, and the state.
  */
 export function KoalaCardName({
   name,
   duty,
+  role,
   status,
   onEdit,
   extra,
 }: {
   name: ReactNode;
-  /** The agent's description, shown as its role in one line. */
+  /** The agent's description, shown in one line when the agent has no role. */
   duty: string | null | undefined;
+  /** Koala fork, nome e ruolo: the role, a label under the name. */
+  role?: string | null;
   status?: string;
   /** Given where the person may edit the agent: «Edit» opens the card's settings. */
   onEdit?: () => void;
@@ -142,7 +148,9 @@ export function KoalaCardName({
   return (
     <div data-koala-card-name="">
       {name}
-      {line ? (
+      {role?.trim() ? (
+        <KoalaRoleTag role={role} size="card" />
+      ) : line ? (
         <p data-koala-card-role="" dir="auto">
           {line}
         </p>
@@ -244,8 +252,14 @@ export function KoalaCardRows({
   onLeave,
   access: accessOverride,
   more = [],
+  onRole,
 }: {
-  bot: Pick<Bot, "id" | "name">;
+  bot: Pick<Bot, "id" | "name" | "koalaRole">;
+  /**
+   * Koala fork, nome e ruolo: changes the agent's role from its row, for who may change the
+   * agent; without it the row is only a value.
+   */
+  onRole?: (role: string) => Promise<unknown>;
   /** The panel's computer block; its row shows when there is one (computers on, and allowed). */
   computer?: ReactNode;
   /**
@@ -328,6 +342,8 @@ export function KoalaCardRows({
         : t({ message: "None", context: "routines" });
   return (
     <div data-koala-card-body="">
+      {/* Koala fork, nome e ruolo (draft 4): name, role and team, at the head of the card. */}
+      <KoalaCardIdentity bot={bot} onRole={onRole} />
       <div data-koala-card-group="">
         {access ? (
           <Row

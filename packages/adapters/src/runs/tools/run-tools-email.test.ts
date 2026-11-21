@@ -704,13 +704,16 @@ describe("send_email", () => {
       from: "scout@bots.test",
       to: ["Support@shop.test"],
     });
+    // Koala fork, nome e ruolo (21/11/2026): the sender says it is an AI assistant, and the text
+    // ends with that signature (no company in this test's space, so none is named).
     expect(send).toHaveBeenCalledWith({
-      from: '"Scout Bot" <scout@bots.test>',
+      from: '"Scout Bot, assistente AI" <scout@bots.test>',
       replyTo: "scout@bots.test",
       to: ["Support@shop.test"],
       subject: "Order 42",
       text: expect.not.stringContaining("hunter2-secret"),
     });
+    expect(send.mock.calls[0]?.[0].text).toMatch(/\n\n-- \nScout Bot, assistente AI$/);
     expect(saved).toEqual([
       expect.objectContaining({ sent: true, fromAddress: "scout@bots.test", key: "sent:effect-1" }),
     ]);

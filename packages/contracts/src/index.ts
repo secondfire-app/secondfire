@@ -61,6 +61,7 @@ export * from "./integrations/vault-items.js";
 export * from "./koala-access.js";
 export * from "./koala-access-email.js";
 export * from "./koala-access-rpc.js";
+export * from "./koala-agent-names.js";
 export * from "./koala-appearance.js";
 export * from "./koala-appearance-choice.js";
 export * from "./koala-approval-summary.js";

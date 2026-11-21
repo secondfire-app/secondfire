@@ -10,8 +10,10 @@ import { IconTooltip } from "../../../components/IconTooltip";
 import { InviteDialog } from "../../../components/spaces/InviteDialog";
 import { WindowChrome } from "../../../components/WindowChrome";
 import { desktopBridge, windowChromeKind } from "../../../lib/platform/desktop";
+import { KoalaChatTags } from "../koala-chat-tags";
 import { KoalaChatEndKeys, KoalaChatNameMenu } from "../koala-chat-top";
 import { useKoalaChatsContext } from "../koala-chats-data";
+import { useKoalaTeams } from "../koala-teams";
 
 const MeetingsDialog = lazy(() => import("../meetings/meetings-dialog"));
 
@@ -48,6 +50,8 @@ export function ChatHeader({
   // Koala fork, team: a team's chat is named after the team.
   const koalaChats = useKoalaChatsContext();
   const koalaTeam = inGroup || koalaChats?.removed ? null : koalaChats?.chat?.team;
+  const koalaTeamMembers = useKoalaTeams().data?.teams.find((team) => team.id === koalaTeam?.id)
+    ?.members.length;
   const referral = useBilling().status?.referral;
   const [inviteOpen, setInviteOpen] = useState(false);
   const macChrome = windowChromeKind(desktopBridge()) === "darwin";
@@ -71,48 +75,52 @@ export function ChatHeader({
         </Button>
       </div>
       {/* Koala: the capsule opens «Nuova chat», the agent's chats and the panel. */}
-      <KoalaChatNameMenu
-        inGroup={inGroup}
-        bot={active}
-        panelOpen={panelOpen}
-        onOpenPanel={onTogglePanel}
-      >
-        <Button
-          variant="floating"
-          data-testid="bot-settings-trigger"
-          data-koala-glass="capsule"
-          aria-expanded={panelOpen}
-          onClick={onTogglePanel}
-          className="app-no-drag h-auto min-w-0 gap-2 py-1 ps-1 pe-3.5"
+      <div data-koala-chat-title="">
+        <KoalaChatNameMenu
+          inGroup={inGroup}
+          bot={active}
+          panelOpen={panelOpen}
+          onOpenPanel={onTogglePanel}
         >
-          {inGroup ? (
-            <GroupAvatar
-              members={activeSnapshot?.members ?? activeGroup?.members ?? []}
-              size={28}
-            />
-          ) : active ? (
-            <BotAvatar
-              avatarSet={active.avatarSet}
-              koalaAppearance={active.koalaAppearance}
-              color={active.color}
-              identity={active.id}
-              size={28}
-              status={active.status}
-            />
-          ) : null}
-          <span className="min-w-0">
-            <span
-              data-koala-name
-              className="block truncate text-body-lg font-medium text-foreground"
-              dir="auto"
-            >
-              {inGroup
-                ? (activeGroup?.name ?? activeSnapshot?.groupName ?? t`Group`)
-                : (koalaTeam?.name ?? active?.name ?? t`Select a bot`)}
+          <Button
+            variant="floating"
+            data-testid="bot-settings-trigger"
+            data-koala-glass="capsule"
+            aria-expanded={panelOpen}
+            onClick={onTogglePanel}
+            className="app-no-drag h-auto min-w-0 gap-2 py-1 ps-1 pe-3.5"
+          >
+            {inGroup ? (
+              <GroupAvatar
+                members={activeSnapshot?.members ?? activeGroup?.members ?? []}
+                size={28}
+              />
+            ) : active ? (
+              <BotAvatar
+                avatarSet={active.avatarSet}
+                koalaAppearance={active.koalaAppearance}
+                color={active.color}
+                identity={active.id}
+                size={28}
+                status={active.status}
+              />
+            ) : null}
+            <span className="min-w-0">
+              <span
+                data-koala-name
+                className="block truncate text-body-lg font-medium text-foreground"
+                dir="auto"
+              >
+                {inGroup
+                  ? (activeGroup?.name ?? activeSnapshot?.groupName ?? t`Group`)
+                  : (koalaTeam?.name ?? active?.name ?? t`Select a bot`)}
+              </span>
             </span>
-          </span>
-        </Button>
-      </KoalaChatNameMenu>
+          </Button>
+        </KoalaChatNameMenu>
+        {/* Koala fork, nome e ruolo: the role and the team under the name, as in the drafts. */}
+        <KoalaChatTags inGroup={inGroup} bot={active} teamMembers={koalaTeamMembers} />
+      </div>
       <div className="flex items-center justify-self-end gap-2">
         {phoneCallsEnabled && !inGroup && active ? (
           <IconTooltip label={inCall ? t`Open call` : t`Call`}>

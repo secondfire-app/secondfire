@@ -116,6 +116,8 @@ function BotManagementSettings({
     color?: string;
     avatarSet?: BotAvatarSet;
     koalaAppearance?: KoalaAppearance;
+    /** Koala fork, nome e ruolo: the role beside the name. */
+    koalaRole?: string;
     notifyOnFinish?: boolean;
     computerMode?: ComputerMode;
     autoSpeak?: boolean;
@@ -711,6 +713,7 @@ function BotManagementSettings({
                 <KoalaCardName
                   name={nameField}
                   duty={description}
+                  role={bot.koalaRole}
                   status={bot.status}
                   onEdit={() => {
                     setSettingsOpen(true);
@@ -736,6 +739,7 @@ function BotManagementSettings({
             {view === "settings" ? (
               <KoalaCardRows
                 bot={bot}
+                onRole={(koalaRole) => onSave({ koalaRole })}
                 computer={computer && !koalaComputersOff(computer) ? computer : null}
                 routinesActive={
                   routines

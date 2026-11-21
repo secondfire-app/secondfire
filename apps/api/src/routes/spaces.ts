@@ -468,6 +468,7 @@ async function memberSpaceNavigation(
           color: bot.color,
           avatarSet: bot.avatarSet,
           koalaAppearance: readKoalaAppearance(bot.koalaAppearance),
+          koalaRole: bot.koalaRole,
           notifyOnFinish: bot.notifyOnFinish,
           pinned: bot.pinned,
           sectionId: bot.sectionId,
