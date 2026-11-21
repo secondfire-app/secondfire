@@ -307,7 +307,8 @@ export async function koalaJohnnyReviewDay(
     source: input.source ?? "daily",
   });
   if (!check) throw notFound();
-  const to = new Date();
+  // The database's clock, like the switch's stamp: the API's may be a little behind or ahead.
+  const to = new Date(check.startedAt ?? Date.now());
   const since = new Date(to.getTime() - (input.hours ?? 24) * HOUR_MS);
   // The last 24 hours, or since the last check if it is more recent (never before the switch).
   const lastCovered = input.hours

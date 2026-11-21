@@ -159,6 +159,8 @@ describe.skipIf(!enabled)("Johnny reads the chats to find errors (PostgreSQL)", 
         status: "failed",
       },
     });
+    // The database's clock, as the switch's stamp: the Mac's and the container's may differ.
+    const [clock] = await system.$queryRaw<Array<{ at: Date }>>`SELECT clock_timestamp() AS at`;
     const run = await system.run.create({
       data: {
         spaceId: owner.spaceId,
@@ -170,7 +172,7 @@ describe.skipIf(!enabled)("Johnny reads the chats to find errors (PostgreSQL)", 
         trigger: "user",
         error: "Errore inventato del turno",
         sourceMessageId: request.id,
-        completedAt: new Date(),
+        completedAt: clock!.at,
       },
     });
     await system.message.create({

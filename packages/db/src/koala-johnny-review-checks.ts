@@ -79,7 +79,8 @@ export function koalaJohnnyReviewAsk(
 
 /**
  * A check starts: the one asked now (by its id, still waiting or already started), or a new
- * daily or direction's check. Null when the asked check is not there or already over.
+ * daily or direction's check. Null when the asked check is not there or already over. Its
+ * `startedAt` is the database's clock, as the switch's stamp: the review reads up to it.
  */
 export function koalaJohnnyReviewStart(
   prisma: Pick<PrismaClient, "$queryRawUnsafe">,
@@ -89,8 +90,7 @@ export function koalaJohnnyReviewStart(
   return runAsSystem("koala johnny review: a check starts", async () => {
     const [row] = input.checkId
       ? await prisma.$queryRawUnsafe<KoalaJohnnyReviewCheck[]>(
-          `UPDATE koala_johnny_review_checks SET status = 'running',
-             "startedAt" = COALESCE("startedAt", clock_timestamp())
+          `UPDATE koala_johnny_review_checks SET status = 'running', "startedAt" = clock_timestamp()
            WHERE id = $1 AND "spaceId" = $2 AND status IN ('requested', 'running')
            RETURNING ${COLUMNS}`,
           input.checkId,
