@@ -272,7 +272,8 @@ export const KOALA_CATALOG_TRANSLATED: readonly string[] = Object.keys(IT);
 /** The same, with the reader's language from the app. */
 export function useKoalaCatalogDescription() {
   // The hook keeps the component following a change of language; the locale is Lingui's own.
-  const locale = useLingui().i18n?.locale ?? activeI18n.locale ?? "en";
+  const { i18n } = useLingui();
+  const locale = i18n?.locale ?? activeI18n.locale ?? "en";
   return <T extends string | null | undefined>(description: T) =>
     koalaCatalogDescription(description, locale);
 }
