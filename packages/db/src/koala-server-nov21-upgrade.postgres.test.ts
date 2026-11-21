@@ -152,8 +152,8 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
         ('srv-space','srv-team','srv-lead'),('srv-space','srv-team','srv-helper')`);
       await admin.query(`INSERT INTO computers (id,"spaceId","userId","scopeKey","homeKey",kind,"updatedAt")
         VALUES ('srv-computer','srv-space','srv-owner','srv-scope','srv-home','cloud',now())`);
-      await admin.query(`INSERT INTO routines (id,"spaceId","botId","userId",name,prompt,"updatedAt")
-        VALUES ('srv-routine','srv-space','srv-lead','srv-owner','Routine inventata','Controlla la posta',now())`);
+      await admin.query(`INSERT INTO routines (id,"spaceId","botId","userId",name,prompt,crons,"updatedAt")
+        VALUES ('srv-routine','srv-space','srv-lead','srv-owner','Routine inventata','Controlla la posta',ARRAY['0 9 * * 1'],now())`);
       const before = await snapshot(admin);
 
       const deploy = () =>
