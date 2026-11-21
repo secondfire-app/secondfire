@@ -1,6 +1,5 @@
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "./database/client.js";
-import { koalaCompanyRole } from "./koala-access.js";
 
 /**
  * Koala fork, «Consenti sempre la lettura dei siti web» (21/11/2026): one switch per space.
@@ -16,11 +15,15 @@ export type KoalaWebReading = {
   updatedAt: Date | null;
 };
 
-const MANAGERS = new Set(["owner", "companyAdmin"]);
-
-/** The owner and the company administrators change it; everyone else only reads it. */
+/**
+ * The owner and the company administrators change it; everyone else only reads it. Asked of the
+ * same function the row's policies use, as the person of the request, so a guest the company also
+ * lists among its administrators is told no here instead of by the database.
+ */
 export async function koalaWebReadingMayManage(db: Db, scope: KoalaWebReadingScope) {
-  return MANAGERS.has((await koalaCompanyRole(db, scope)) ?? "");
+  const [row] = await db.$queryRaw<Array<{ manager: boolean | null }>>`
+    SELECT koala_practice_space_manager(${scope.spaceId}) AS manager`;
+  return row?.manager === true;
 }
 
 export async function getKoalaWebReading(
