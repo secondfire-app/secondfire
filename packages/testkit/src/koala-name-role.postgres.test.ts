@@ -238,7 +238,8 @@ type Bot = { id: string; name: string; koalaRole?: string };
     await share(owner, threadId, [member.actor.userId]);
     expect((await chatOf(owner, threadId))?.canDelete).toBe(true);
     expect((await chatOf(member, threadId))?.canDelete).toBe(false);
-    expect((await chatOf(admin, threadId))?.canDelete).toBe(true);
+    // A private chat is not the administrator's to see (the last test shares one with them).
+    expect(await chatOf(admin, threadId)).toBeUndefined();
     expect(await readsMessages(member, threadId)).toBe(true);
 
     await expect(rpc(owner, "koalaChats/remove", { threadId })).resolves.toEqual({
@@ -247,7 +248,6 @@ type Bot = { id: string; name: string; koalaRole?: string };
     // Gone for everyone, in the list and in the reading of its messages.
     expect(await chatOf(owner, threadId)).toBeUndefined();
     expect(await chatOf(member, threadId)).toBeUndefined();
-    expect(await chatOf(admin, threadId)).toBeUndefined();
     expect(await readsMessages(member, threadId)).toBe(false);
     expect(await readsMessages(owner, threadId)).toBe(false);
 
