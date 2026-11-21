@@ -104,6 +104,8 @@ export class ScriptedAgentRuntime implements AgentRuntime {
           executionId: `${request.runId}:${KOALA_NEWS_READ_TOOL}:0`,
         };
         yield { type: "done", text: said };
+        return;
+      }
       // Koala fork, progetti (21/11/2026): tests read the project the system context gives a chat.
       if (/which project is this chat in\?/i.test(prompt)) {
         const line =
