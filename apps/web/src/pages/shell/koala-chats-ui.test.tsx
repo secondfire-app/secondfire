@@ -66,6 +66,8 @@ const view: KoalaChatSharing = {
   departed: [],
   multiPerson: true,
   privacy: { policy: "nobody", readers: [] },
+  agents: [],
+  agentChoices: [],
   access: {
     level: "full",
     reason: "owner",
@@ -455,5 +457,80 @@ describe("chat list and sharing", () => {
     context.state = { ...state, chat: { ...chat, owned: false } };
     await act(async () => root.render(<KoalaChatTimelineLines />));
     expect(host.textContent).toBe("");
+  });
+});
+
+// Koala fork, agenti nella chat (21/11/2026): «se clicco su condivisa non posso aggiungere agenti».
+describe("agents in the Share sheet", () => {
+  const withAgents = {
+    ...view,
+    agents: [{ id: "grafica", name: "Grafica" }],
+    agentChoices: [{ id: "archivio", name: "Archivio" }],
+  };
+  // A row shows the agent's initial beside its name.
+  const press = async (text: string) => {
+    const button = [...document.body.querySelectorAll("button")].find((row) =>
+      row.textContent?.includes(text),
+    );
+    expect(button, text).toBeTruthy();
+    await act(async () => button!.click());
+  };
+  function render(
+    sheet: KoalaChatSharing,
+    api: Partial<RpcClient["koalaChats"]>,
+    onSaved = vi.fn(async () => {}),
+  ) {
+    return act(async () =>
+      root.render(
+        <KoalaChatSharingSheet
+          view={sheet}
+          agentName="Legal"
+          api={api as unknown as RpcClient["koalaChats"]}
+          onClose={() => {}}
+          onSaved={onSaved}
+          onLeft={() => {}}
+        />,
+      ),
+    );
+  }
+
+  it("lists the chat's agent and the added ones, and lets the owner add and remove them at once", async () => {
+    const addAgent = vi.fn(async () => ({ added: true, name: "Archivio" }));
+    const removeAgent = vi.fn(async () => ({ removed: true }));
+    const onSaved = vi.fn(async () => {});
+    await render(withAgents, { addAgent, removeAgent }, onSaved);
+    const section = document.body.querySelector("[data-koala-chat-agents]")!;
+    expect(section.textContent).toContain("Legal");
+    expect(section.textContent).toContain("This chat's agent");
+    expect(section.textContent).toContain("Grafica");
+    await press("Add an agent");
+    await press("Archivio");
+    expect(addAgent).toHaveBeenCalledWith({ threadId: "private", botId: "archivio" });
+    expect(onSaved).toHaveBeenCalledOnce();
+    const remove = document.body.querySelector<HTMLButtonElement>(
+      'button[aria-label="Remove Grafica from this chat"]',
+    )!;
+    await act(async () => remove.click());
+    expect(removeAgent).toHaveBeenCalledWith({ threadId: "private", botId: "grafica" });
+  });
+
+  it("says who cannot use the agent when the server refuses it", async () => {
+    const addAgent = vi.fn(async () => {
+      throw Object.assign(new Error("refused"), { data: { names: ["Ada"] } });
+    });
+    await render(withAgents, { addAgent });
+    await press("Add an agent");
+    await press("Archivio");
+    expect(document.body.textContent).toContain(
+      "Archivio was not added: Ada can read this chat but cannot use Archivio.",
+    );
+  });
+
+  it("shows a recipient the agents without any way to change them", async () => {
+    await render({ ...withAgents, chat: { ...chat, owned: false } }, {});
+    const section = document.body.querySelector("[data-koala-chat-agents]")!;
+    expect(section.textContent).toContain("Grafica");
+    expect(section.textContent).not.toContain("Add an agent");
+    expect(section.querySelector("button")).toBeNull();
   });
 });

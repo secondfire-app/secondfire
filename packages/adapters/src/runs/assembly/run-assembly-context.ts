@@ -93,6 +93,10 @@ export async function createRunContext(
   const { connectedPlugins, context, memoryScope, runAbortController, semanticMemory } =
     parts.connected;
   const { allowSilentEmptyRun, emptyResponseText, groupReplyOptional } = parts.turnContext;
+  // Koala fork, agenti nella chat: this agent was added to a person's chat with another agent.
+  const koalaAddedAgent = Boolean(
+    !conversationThread.groupId && conversationThread.botId && conversationThread.botId !== bot.id,
+  );
   const { scripted } = parts.model;
   const {
     computerKind,
@@ -196,16 +200,20 @@ export async function createRunContext(
       channelId,
       historySearchBeforeSeq,
       conversationThreadId: conversationThread.id,
-      myChatsAllowed: historyMyChatsAllowed(
-        conversationRun,
-        origin?.sourceMessage ?? sourceMessage,
-        nonOwnerChatRun ||
-          Boolean(
-            channelId ||
-              conversationThread.externalConversationId ||
-              (sourceMessage && mayBeChannelMessage(sourceMessage)),
-          ),
-      ),
+      koalaAddedAgent,
+      // Koala fork, agenti nella chat: an agent added to a person's chat reads that chat only.
+      myChatsAllowed:
+        !koalaAddedAgent &&
+        historyMyChatsAllowed(
+          conversationRun,
+          origin?.sourceMessage ?? sourceMessage,
+          nonOwnerChatRun ||
+            Boolean(
+              channelId ||
+                conversationThread.externalConversationId ||
+                (sourceMessage && mayBeChannelMessage(sourceMessage)),
+            ),
+        ),
       voiceCall,
       callEndRun,
       callClientNonce: callClientNonceForRun,

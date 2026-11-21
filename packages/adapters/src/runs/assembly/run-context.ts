@@ -270,6 +270,8 @@ export interface RunSource {
   historySearchBeforeSeq: number;
   /** See historyMyChatsAllowed; claimed outside steering still revokes it per call. */
   myChatsAllowed: boolean;
+  /** Koala fork, agenti nella chat: this agent was added to a person's chat with another agent. */
+  koalaAddedAgent?: boolean;
   conversationThreadId?: string;
   voiceCall: boolean;
   callEndRun: boolean;

@@ -15,6 +15,11 @@ import {
   useKoalaAccessMutation,
 } from "../../components/koala-access-ui";
 import type { RpcClient } from "../../lib/query/rpc";
+import {
+  KoalaChatAgentPicker,
+  KoalaChatAgentsSection,
+  useKoalaChatAgents,
+} from "./koala-chats-agents";
 
 const key = (row: { kind: string; id: string }) => `${row.kind}:${row.id}`;
 export function KoalaChatSharingSheet({
@@ -46,6 +51,9 @@ export function KoalaChatSharingSheet({
   const [remove, setRemove] = useState<KoalaChatCandidate | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [warning, setWarning] = useState<KoalaChatShareResult | null>(null);
+  // Koala fork, agenti nella chat: agents join or leave at once, outside Save.
+  const agents = useKoalaChatAgents(view, api, onSaved);
+  const [pickingAgent, setPickingAgent] = useState(false);
   const owner = view.chat.ownerName;
   const dirty =
     JSON.stringify(selected.map(key).sort()) !==
@@ -91,6 +99,10 @@ export function KoalaChatSharingSheet({
       await onSaved();
       onClose();
     });
+  if (pickingAgent)
+    return (
+      <KoalaChatAgentPicker view={view} agents={agents} onClose={() => setPickingAgent(false)} />
+    );
   if (remove)
     return (
       <KoalaAccessDialog
@@ -365,6 +377,12 @@ export function KoalaChatSharingSheet({
           </button>
         ) : null}
       </div>
+      <KoalaChatAgentsSection
+        view={view}
+        agentName={agentName}
+        agents={agents}
+        onPick={() => setPickingAgent(true)}
+      />
       <p className={KOALA_ACCESS_NOTE}>
         {view.chat.owned ? (
           selected.length ? (

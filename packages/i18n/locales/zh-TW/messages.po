@@ -7821,6 +7821,48 @@ msgstr ""
 
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
+msgid "Add chat agent"
+msgstr ""
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
+msgid "Remove chat agent"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-chats-agents.tsx
+msgid "{agent} was not added: {who} can read this chat but cannot use {agent}."
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-chats-agents.tsx
+msgid "Could not change the agents of this chat."
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-chats-agents.tsx
+msgid "This chat's agent"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-chats-agents.tsx
+msgid "Remove {0} from this chat"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-chats-agents.tsx
+msgid "Add an agent"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-chats-agents.tsx
+msgid "Add an agent to this chat"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-chats-agents.tsx
+msgid "There is no other agent you can use."
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-chats-agents.tsx
+msgid "Everyone who can read this chat must be able to use the agent. The chat shows who added it."
+msgstr ""
+
+#: apps/web/src/lib/koala-tool-labels.ts
+msgctxt "Koala tool name"
 msgid "Johnny service health"
 msgstr ""
 

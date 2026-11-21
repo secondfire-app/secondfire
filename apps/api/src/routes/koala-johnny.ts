@@ -141,6 +141,7 @@ export function koalaJohnnyRoutes({ authed, deps }: RouterContext) {
           target,
           input.text,
           `koala-johnny-write:${randomUUID()}`,
+          { quiet: input.quiet === true },
         );
         return { ok: true as const, ...written };
       }),

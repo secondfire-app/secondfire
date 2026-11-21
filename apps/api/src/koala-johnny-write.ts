@@ -153,10 +153,12 @@ export async function koalaJohnnyWrite(
   target: ThreadTarget,
   text: string,
   clientNonce: string,
+  options: { quiet?: boolean } = {},
 ): Promise<KoalaJohnnyWritten> {
   const earlier = await sentMessage(deps, target, clientNonce);
   if (earlier) return { messageId: earlier.id, woke: Boolean(earlier.runId) };
-  if (await canStartTurn(deps, actor, target, text)) {
+  // Koala fork, avvisi: a notice for the whole team wakes nobody (decision of the owner).
+  if (!options.quiet && (await canStartTurn(deps, actor, target, text))) {
     try {
       const sent = await sendThreadMessage(
         { ...deps, maxAttachmentsPerMessage: deps.env.maxAttachmentsPerMessage },

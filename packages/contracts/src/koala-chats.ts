@@ -54,6 +54,10 @@ export const KoalaChatSharingSchema = z.object({
   multiPerson: z.boolean(),
   access: KoalaEffectiveAccessSchema,
   privacy: Privacy,
+  /** Koala fork, agenti nella chat: agents added to this chat besides its own. */
+  agents: z.array(z.object({ id: Id, name: z.string() })).default([]),
+  /** For the chat's owner: the other agents they can use, which they may add. */
+  agentChoices: z.array(z.object({ id: Id, name: z.string() })).default([]),
 });
 export type KoalaChatSharing = z.infer<typeof KoalaChatSharingSchema>;
 export const KoalaChatShareInputSchema = z.strictObject({
@@ -96,6 +100,11 @@ export const koalaChatsContract = {
   sharing: oc.input(Thread).output(KoalaChatSharingSchema),
   setSharing: oc.input(KoalaChatShareInputSchema).output(KoalaChatShareResultSchema),
   leave: oc.input(Thread).output(z.object({ ok: z.literal(true) })),
+  /** Koala fork, agenti nella chat: the owner adds or removes another agent by hand. */
+  addAgent: oc
+    .input(Thread.extend({ botId: Id }))
+    .output(z.object({ added: z.boolean(), name: z.string() })),
+  removeAgent: oc.input(Thread.extend({ botId: Id })).output(z.object({ removed: z.boolean() })),
   traces: oc.input(Thread).output(
     z.object({
       reads: z.array(

@@ -45,6 +45,9 @@ export const KOALA_BUILTIN_TOOL_CATEGORIES = {
   call_johnny: "draft",
   // Koala fork, chat condivisa: shares a chat with people; the tool checks who may be invited.
   create_shared_chat: "other",
+  // Koala fork, agenti nella chat: the chat service checks who may join.
+  add_chat_agent: "other",
+  remove_chat_agent: "other",
   generate_image: "other",
   generate_video: "other",
   add_mcp_server: "other",

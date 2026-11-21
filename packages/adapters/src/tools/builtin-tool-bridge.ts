@@ -1,6 +1,7 @@
 import type { ConnectorTool } from "@rakazo/adapter-kit";
 import {
   FLEET_TOOL_NAMES,
+  KOALA_CHAT_AGENT_ADD_TOOL,
   KOALA_JOHNNY_CALL_TOOL,
   KOALA_JOHNNY_TOOL_NAMES,
   KOALA_SHARED_CHAT_TOOL,
@@ -30,6 +31,8 @@ export const CORE_BUILTIN_TOOL_NAMES: ReadonlySet<string> = new Set([
   KOALA_JOHNNY_CALL_TOOL,
   // Koala fork, chat condivisa (21/11/2026): a person's basic app action, found without searching.
   KOALA_SHARED_CHAT_TOOL,
+  // Koala fork, agenti nella chat: «fagliela fare a Legale» is found without searching.
+  KOALA_CHAT_AGENT_ADD_TOOL,
   "shell",
   "user_computer_list",
   "user_computer_shell",

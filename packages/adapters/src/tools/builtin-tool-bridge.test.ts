@@ -29,6 +29,8 @@ describe("built-in tool bridge", () => {
   it("lists a pinned tool set within a byte budget on an owner chat run", () => {
     const { listed, deferred } = partitionTools(ownerChat);
     expect(listed.map((tool) => tool.name).sort()).toEqual([
+      // Koala fork, agenti nella chat (21/11/2026): «fagliela fare a Legale», never searched for.
+      "add_chat_agent",
       "ask_user",
       "attach_file",
       // Koala fork, Johnny: every agent sees how to call Johnny.
@@ -66,8 +68,9 @@ describe("built-in tool bridge", () => {
     // whether a routine runs in its chat, and takes the events (webhook, Git, chat, email) a
     // routine can start on, saying a Git event needs no connected app.
     // Koala fork, Johnny (20/11/2026): call_johnny is listed to every agent, 507 bytes more.
-    // Koala fork, chat condivisa (21/11/2026): create_shared_chat is listed too, 806 bytes more.
-    expect(definitionBytes(listed)).toBeLessThanOrEqual(36_869);
+    // Koala fork, chat condivisa (21/11/2026): create_shared_chat is listed too, 806 bytes more,
+    // and add_chat_agent, 580 more.
+    expect(definitionBytes(listed)).toBeLessThanOrEqual(37_449);
     expect(deferred.map((tool) => tool.name)).toEqual(
       expect.arrayContaining(["render_plot", "create_space", "generate_secret", "scratchpad_add"]),
     );

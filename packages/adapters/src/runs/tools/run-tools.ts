@@ -13,6 +13,7 @@ import { argumentGiven } from "../../bots/update-bot-patch.js";
 import { koalaEmailDraftTools } from "../../koala-access-email.js";
 import { koalaBeforeTool, koalaResolvedTool } from "../../koala-access-execution.js";
 import { koalaCompanyToolRefusal } from "../../koala-access-tools.js";
+import { koalaChatAgentRefusal, koalaChatAgentTools } from "../../koala-chat-agents-tool.js";
 import { koalaRecordChatTool } from "../../koala-chats-provenance.js";
 import { koalaJohnnyCallRefusal, koalaJohnnyCallTools } from "../../koala-johnny-call-tool.js";
 import { koalaJohnnyToolRefusal, koalaJohnnyTools } from "../../koala-johnny-tools.js";
@@ -70,6 +71,7 @@ const TOOL_HANDLERS = new Map<string, ToolHandler>([
   ...Object.entries(koalaJohnnyTools),
   ...Object.entries(koalaJohnnyCallTools),
   ...Object.entries(koalaSharedChatTools),
+  ...Object.entries(koalaChatAgentTools),
   ...Object.entries(computerTools),
   ...Object.entries(fileTools),
   ...Object.entries(pageTools),
@@ -248,6 +250,9 @@ async function dispatchTool(
   // Koala fork, chat condivisa: only the person's own message may ask for a shared chat.
   const sharedChatRefusal = await koalaSharedChatRefusal(ctx, name);
   if (sharedChatRefusal) return refuse(sharedChatRefusal);
+  // Koala fork, agenti nella chat: only the person's own message adds an agent to their chat.
+  const chatAgentRefusal = await koalaChatAgentRefusal(ctx, name);
+  if (chatAgentRefusal) return refuse(chatAgentRefusal);
   const boundaryRefusal = await koalaBeforeTool(ctx, name, args);
   if (boundaryRefusal) return refuse(boundaryRefusal);
   if (!strategicInitiativeToolAllowed(name, ctx.run)) {
