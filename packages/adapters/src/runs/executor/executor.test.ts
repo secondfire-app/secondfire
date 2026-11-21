@@ -1509,6 +1509,8 @@ describe("userTurnInstructions", () => {
     group: false,
     chatAgent: true,
     team: true,
+    // Koala fork, progetti (21/11/2026): projects on the person's request.
+    project: true,
   });
   const archiveBot =
     "archive_bot safely archives another bot in this space. Use it when the user asks to remove that bot or when it is finished and unused. The user can restore it or permanently delete it later. confirm_name must exactly match its name.";
