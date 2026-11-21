@@ -1,6 +1,6 @@
 import { ClientError } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "./database/client.js";
-import { runAsSystemInTransaction } from "./database/row-security.js";
+import { runAsSystem, runAsSystemInTransaction } from "./database/row-security.js";
 import { IsolationError } from "./database/scope.js";
 import type { KoalaAccessScope } from "./koala-access.js";
 
@@ -46,7 +46,43 @@ export async function koalaAssertRunChat(
         AND (m."threadId"=t.id AND m."authorUserId"=${run.userId}
           OR r.trigger IN ('media','purchase','cloud_agent','call_end','skill'))
     )) AS allowed FROM threads t WHERE t.id=${run.threadId} AND t."spaceId"=${run.spaceId}`;
-  if (!row?.allowed) throw new IsolationError();
+  if (row?.allowed) return;
+  if (await koalaJohnnyCaseAnswerRun(db, run)) return;
+  throw new IsolationError();
+}
+
+/**
+ * Koala fork, collaudo 21/11/2026, decision of the direction: Johnny answers a case from a
+ * person's private chat through the case, never reading the chat, and his words wake the agent as
+ * any message does. That turn runs in the name of the person whose chat it is, so its source is
+ * not their own message. Only this one exception: the source is the reply recorded on a case of
+ * this very chat, written by who closed the case, and the run, its task and the chat belong to
+ * that person, who can still write there. Read as the system because a member does not read cases.
+ */
+async function koalaJohnnyCaseAnswerRun(
+  db: Pick<PrismaClient, "$queryRaw">,
+  run: { id: string; threadId: string; userId: string; spaceId: string },
+) {
+  const [row] = await runAsSystem(
+    "koala johnny: a turn woken by an answer to its chat's case",
+    () =>
+      db.$queryRaw<Array<{ allowed: boolean }>>`
+      SELECT EXISTS (
+        SELECT 1 FROM runs r
+        JOIN tasks task ON task.id = r."taskId"
+        JOIN threads t ON t.id = r."threadId"
+        JOIN messages m ON m.id = r."sourceMessageId"
+        JOIN koala_support_requests s ON s."replyMessageRef" = m.id
+        WHERE r.id = ${run.id} AND r."threadId" = ${run.threadId} AND r."userId" = ${run.userId}
+          AND r.trigger = 'user' AND t."spaceId" = ${run.spaceId} AND t."userId" = ${run.userId}
+          AND task."threadId" = t.id AND task."userId" = ${run.userId}
+          AND m."threadId" = t.id AND m.role = 'user'
+          AND s."spaceId" = t."spaceId" AND s."chatThreadId" = t.id AND s.status = 'closed'
+          AND s."repliedByUserId" = m."authorUserId"
+          AND koala_can_write_thread(t.id, ${run.userId})
+      ) AS allowed`,
+  );
+  return row?.allowed === true;
 }
 
 /** Check the sender, including when a service caller carries a system database scope. */

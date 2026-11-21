@@ -7,6 +7,7 @@ import {
   createDb,
   createKoalaChatsService,
   createThreadEvents,
+  koalaAssertRunChat,
   koalaJohnnyMarkPerson,
   koalaJohnnyPassCase,
   provisionMessagingIdentity,
@@ -198,14 +199,58 @@ describe.skipIf(!enabled)(
         trigger: "user",
       });
       expect(enqueue).toHaveBeenCalled();
+      // The worker runs it: the personal chat's barrier lets through this answer of the case only.
+      const run = runs[0]!;
+      await expect(
+        runAsTenant(person, () => koalaAssertRunChat(prisma, run)),
+      ).resolves.toBeUndefined();
+      const words = await system.message.create({
+        data: {
+          threadId,
+          role: "user",
+          authorUserId: johnny.userId,
+          seq: 50,
+          blocks: [{ kind: "text", text: "Parole di Johnny senza caso (inventate)." }],
+        },
+      });
+      const task = await system.task.create({
+        data: {
+          spaceId: person.spaceId,
+          botId,
+          threadId,
+          userId: person.userId,
+          prompt: "x",
+          status: "queued",
+        },
+      });
+      const forged = await system.run.create({
+        data: {
+          spaceId: person.spaceId,
+          botId,
+          threadId,
+          taskId: task.id,
+          userId: person.userId,
+          status: "queued",
+          trigger: "user",
+          sourceMessageId: words.id,
+        },
+      });
+      await expect(runAsTenant(person, () => koalaAssertRunChat(prisma, forged))).rejects.toThrow(
+        /not found/i,
+      );
+      // Nor in anyone else's name: the turn belongs to the person whose chat it is.
+      await expect(
+        runAsTenant(johnny, () => koalaAssertRunChat(prisma, { ...run, userId: johnny.userId })),
+      ).rejects.toThrow(/not found/i);
       const [closed] = await system.$queryRaw<Array<{ status: string; replyMessageRef: string }>>`
       SELECT status, "replyMessageRef" FROM koala_support_requests WHERE id=${caseId}`;
       expect(closed).toEqual({ status: "closed", replyMessageRef: messageId });
       // Only while the case is open: a second answer is refused and writes nothing.
       const again = await call(johnny, "koalaJohnny/answer", { id: caseId, text: "Di nuovo." });
       expect(again.status).not.toBe(200);
+      // His answer and the forged words above: the refused answer wrote nothing.
       expect(await system.message.count({ where: { threadId, authorUserId: johnny.userId } })).toBe(
-        1,
+        2,
       );
     });
 
