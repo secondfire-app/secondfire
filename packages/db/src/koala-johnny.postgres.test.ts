@@ -9,12 +9,14 @@ import {
   seedKoalaCompanyAdmin,
   seedKoalaCompanyMember,
 } from "./koala-access-fixtures.test-support.js";
+import { createKoalaChatsService } from "./koala-chats-service.js";
 import {
   KoalaJohnnyChatWaitError,
   KoalaJohnnyLimitError,
   KoalaJohnnyLoopError,
   koalaJohnnyAgents,
   koalaJohnnyCases,
+  koalaJohnnyChatWaiting,
   koalaJohnnyCloseCase,
   koalaJohnnyComputers,
   koalaJohnnyEnable,
@@ -735,5 +737,33 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")("Koala Johnny on PostgreSQL
         }),
       ),
     ).rejects.toThrow(/only an agent case names a calling agent/);
+  });
+
+  // Collaudo 21/11/2026: the call window of a chat, read for a member who cannot read the cases.
+  it("tells a member's turn whether its chat called Johnny in the last 10 minutes", async () => {
+    const chats = createKoalaChatsService(db.prisma);
+    const member = { spaceId: three.spaceId, userId: three.people.member };
+    const { threadId } = await chats.create(member, {
+      botId: three.botId,
+      clientNonce: randomUUID(),
+    });
+    const quiet = await chats.create(member, { botId: three.botId, clientNonce: randomUUID() });
+    await as(three, "member", (scope) =>
+      koalaJohnnyPassCase(db.prisma, scope, {
+        kind: "mention",
+        chatThreadId: threadId,
+        chatBotId: three.botId,
+        summary: "@Johnny prova inventata",
+        checked: "chat di prova",
+      }),
+    );
+    expect(
+      await as(three, "member", () => koalaJohnnyChatWaiting(db.prisma, three.spaceId, threadId)),
+    ).toBe(true);
+    expect(
+      await as(three, "member", () =>
+        koalaJohnnyChatWaiting(db.prisma, three.spaceId, quiet.threadId),
+      ),
+    ).toBe(false);
   });
 });

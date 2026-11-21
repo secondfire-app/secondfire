@@ -3,6 +3,7 @@ import { ORPCError } from "@orpc/server";
 import type { KoalaJohnnyCaseView } from "@rakazo/contracts";
 import type { KoalaJohnnyCase } from "@rakazo/db";
 import {
+  IsolationError,
   KOALA_JOHNNY_READY,
   koalaJohnnyCases,
   koalaJohnnyCloseCase,
@@ -12,6 +13,7 @@ import {
   requireKoalaCompanyManager,
 } from "@rakazo/db";
 import {
+  koalaJohnnyAnswerThroughItsCase,
   koalaJohnnyCaseTarget,
   koalaJohnnyChatTarget,
   koalaJohnnyWrite,
@@ -103,7 +105,16 @@ export function koalaJohnnyRoutes({ authed, deps }: RouterContext) {
         await requireKoalaCompanyManager(deps.prisma, actor);
         await koalaJohnnyMarkPerson(deps.prisma, actor);
         const chat = await koalaJohnnyOpenCase(deps.prisma, actor, input.id);
-        const target = await koalaJohnnyCaseTarget(deps, actor, chat);
+        // Collaudo 21/11/2026: a person's private chat stays closed to Johnny; the answer goes
+        // through the open case instead (decision of the direction).
+        const target = await koalaJohnnyCaseTarget(deps, actor, chat).catch((error: unknown) => {
+          if (error instanceof IsolationError && chat.chatBotId && !chat.chatGroupId) return null;
+          throw error;
+        });
+        if (!target) {
+          const answered = await koalaJohnnyAnswerThroughItsCase(deps, actor, input.id, input.text);
+          return { ok: true as const, messageId: answered.messageId, woke: answered.woke };
+        }
         const written = await koalaJohnnyWrite(
           deps,
           actor,

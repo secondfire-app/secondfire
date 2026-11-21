@@ -1,9 +1,12 @@
 import { ORPCError } from "@orpc/server";
+import { wakeRun } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { MODEL_REQUIRED_SEND_ERROR } from "@rakazo/core";
 import {
   IsolationError,
   isUniqueViolation,
+  koalaJohnnyAnswerThroughCase,
+  koalaJohnnyCaseChatOwner,
   koalaJohnnyPostQuietMessage,
   koalaRequireWritableThread,
   runAsTenant,
@@ -168,4 +171,37 @@ export async function koalaJohnnyWrite(
     }
   }
   return writeQuietly(deps, actor, target, text, clientNonce);
+}
+
+/**
+ * Koala fork, collaudo 21/11/2026, decision of the direction: a case from a chat Johnny cannot
+ * open (a person's private chat) is answered through the case, never by opening the chat to him.
+ * His words enter that chat only, while the case is open, as his message; the agent wakes in the
+ * turn of the person whose chat it is, when that person can start one. Johnny reads nothing back.
+ */
+export async function koalaJohnnyAnswerThroughItsCase(
+  deps: RouterDeps,
+  actor: Actor,
+  id: string,
+  text: string,
+): Promise<KoalaJohnnyWritten> {
+  const chat = await koalaJohnnyCaseChatOwner(deps.prisma, actor, id);
+  const owner = chat ? { ...actor, userId: chat.userId } : null;
+  const wake =
+    chat && owner
+      ? await runAsTenant(owner, async () => {
+          const setup = await modelSetup(deps, owner);
+          return !setup.needsModel || botsRunOwnModels(deps, owner, [chat.botId]);
+        })
+      : false;
+  const answered = await koalaJohnnyAnswerThroughCase(deps.prisma, actor, {
+    id,
+    text,
+    clientNonce: `koala-johnny-answer:${id}`,
+    wake,
+  });
+  if (answered.eventSeq !== null)
+    await deps.events.notify(answered.threadId, answered.eventSeq).catch(() => undefined);
+  if (answered.runId) await wakeRun(deps.jobs, answered.runId);
+  return { messageId: answered.messageId, woke: Boolean(answered.runId) };
 }

@@ -11470,6 +11470,26 @@ msgid "Review before deleting"
 msgstr "Controlla prima di cancellare"
 
 #: packages/i18n/src/koala-approval-summary.ts:
+msgid "Call Johnny?"
+msgstr "Chiamare Johnny?"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "The agent asks Johnny, Koala's technical support, for help."
+msgstr "L'agente chiede aiuto a Johnny, l'assistenza tecnica di Koala."
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Problem: {problem}"
+msgstr "Problema: {problem}"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Evidence: {evidence}"
+msgstr "Prove: {evidence}"
+
+#: packages/i18n/src/koala-approval-summary.ts:
+msgid "Links: {links}"
+msgstr "Collegamenti: {links}"
+
+#: packages/i18n/src/koala-approval-summary.ts:
 msgid "Review before sending"
 msgstr "Controlla prima di inviare"
 

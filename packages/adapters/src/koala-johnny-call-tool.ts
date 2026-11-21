@@ -4,6 +4,7 @@ import {
   KoalaJohnnyChatWaitError,
   KoalaJohnnyLimitError,
   KoalaJohnnyLoopError,
+  koalaJohnnyChatWaiting,
   koalaJohnnyPassCase,
   koalaJohnnyWrote,
 } from "@rakazo/db";
@@ -29,6 +30,9 @@ export const koalaJohnnyCallDefinition: ConnectorTool = {
 const ANSWERS_JOHNNY =
   "Questo turno risponde a un messaggio di Johnny: non chiamarlo di nuovo. Leggi la sua risposta, rispondi se serve e salva nella tua memoria quello che hai imparato.";
 
+const CHAT_WAIT =
+  "Johnny è già stato chiamato da questa chat negli ultimi 10 minuti: non chiamarlo di nuovo, aspetta la sua risposta.";
+
 /** Where the call comes from, as the direction reads it in one line. */
 function callContext(ctx: RunContext, evidence?: string, links?: string[]) {
   const chat = ctx.thread.groupId ? "un gruppo" : `chat di ${ctx.bot.name}`;
@@ -48,8 +52,12 @@ function callContext(ctx: RunContext, evidence?: string, links?: string[]) {
 export async function koalaJohnnyCallRefusal(ctx: RunContext, name: string) {
   if (name !== KOALA_JOHNNY_CALL_TOOL) return null;
   const sourceMessageId = ctx.run.sourceMessageId;
-  if (!sourceMessageId || !(await koalaJohnnyWrote(ctx.deps.prisma, sourceMessageId))) return null;
-  return refusal("koala_johnny_answers_johnny", ANSWERS_JOHNNY);
+  if (sourceMessageId && (await koalaJohnnyWrote(ctx.deps.prisma, sourceMessageId)))
+    return refusal("koala_johnny_answers_johnny", ANSWERS_JOHNNY);
+  // Collaudo 21/11/2026: nor is the person asked to allow a call the 10 minutes would refuse.
+  if (await koalaJohnnyChatWaiting(ctx.deps.prisma, ctx.run.spaceId, ctx.run.threadId))
+    return refusal("koala_johnny_chat_wait", CHAT_WAIT);
+  return null;
 }
 
 export const koalaJohnnyCallTools: ToolHandlers = {
@@ -100,11 +108,7 @@ export const koalaJohnnyCallTools: ToolHandlers = {
       );
     } catch (error) {
       if (error instanceof KoalaJohnnyLoopError) return call.finish({ error: ANSWERS_JOHNNY });
-      if (error instanceof KoalaJohnnyChatWaitError)
-        return call.finish({
-          error:
-            "Johnny è già stato chiamato da questa chat negli ultimi 10 minuti: non chiamarlo di nuovo, aspetta la sua risposta.",
-        });
+      if (error instanceof KoalaJohnnyChatWaitError) return call.finish({ error: CHAT_WAIT });
       if (error instanceof KoalaJohnnyLimitError)
         return call.finish({
           error:

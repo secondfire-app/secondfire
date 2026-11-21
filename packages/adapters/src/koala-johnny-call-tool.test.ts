@@ -4,11 +4,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const db = vi.hoisted(() => ({
   koalaJohnnyWrote: vi.fn(),
   koalaJohnnyPassCase: vi.fn(),
+  koalaJohnnyChatWaiting: vi.fn(async () => false),
 }));
 vi.mock("@rakazo/db", async (original) => ({
   ...(await original<typeof import("@rakazo/db")>()),
   koalaJohnnyWrote: db.koalaJohnnyWrote,
   koalaJohnnyPassCase: db.koalaJohnnyPassCase,
+  koalaJohnnyChatWaiting: db.koalaJohnnyChatWaiting,
 }));
 
 const { KoalaJohnnyChatWaitError, KoalaJohnnyLimitError, KoalaJohnnyLoopError } = await import(
@@ -102,6 +104,23 @@ describe("call_johnny", () => {
     expect(await koalaJohnnyCallRefusal(ctx as never, "shell")).toBeNull();
     const { ctx: noSource } = fakeTurn({ sourceMessageId: null });
     expect(await koalaJohnnyCallRefusal(noSource as never, "call_johnny")).toBeNull();
+  });
+
+  // Collaudo 21/11/2026: a second call from the same chat within 10 minutes asked the person for a
+  // yes, then the database refused it. It is refused first, as the answer to Johnny is.
+  it("refuses before any approval when the chat called Johnny in the last 10 minutes", async () => {
+    const { ctx } = fakeTurn();
+    db.koalaJohnnyChatWaiting.mockResolvedValueOnce(true);
+    expect(await koalaJohnnyCallRefusal(ctx as never, "call_johnny")).toEqual({
+      error: expect.stringMatching(/negli ultimi 10 minuti/),
+    });
+    expect(db.koalaJohnnyChatWaiting).toHaveBeenCalledWith(
+      expect.anything(),
+      "space-1",
+      "thread-1",
+    );
+    db.koalaJohnnyChatWaiting.mockResolvedValueOnce(false);
+    expect(await koalaJohnnyCallRefusal(ctx as never, "call_johnny")).toBeNull();
   });
 
   it("never calls Johnny in answer to a message of Johnny", async () => {

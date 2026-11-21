@@ -37,6 +37,14 @@ export const KoalaApprovalSummarySchema = z.union([
       target: z.string(),
       server: z.string(),
     }),
+    // Koala fork, collaudo 21/11/2026: what an agent sends Johnny when it calls him.
+    z.object({
+      version: z.literal(2),
+      kind: z.literal("johnny"),
+      problem: z.string(),
+      evidence: z.string().optional(),
+      links: z.string().optional(),
+    }),
   ]),
   legacySummary,
 ]);

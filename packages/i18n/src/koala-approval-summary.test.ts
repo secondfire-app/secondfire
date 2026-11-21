@@ -57,3 +57,32 @@ it.each([
   expect(koalaApprovalSummaryText(summary)).toBeUndefined();
   expect(koalaApprovalSummaryTitle(summary)).toBeUndefined();
 });
+
+// Koala fork, collaudo 21/11/2026 (point 6): the call to Johnny in Italian, not «Review before call_johnny».
+it("titles and describes a call to Johnny in Italian", async () => {
+  const filename = new URL("../locales/it/messages.po", import.meta.url);
+  const catalog = await formatter().parse(readFileSync(filename, "utf8"), {
+    locale: "it",
+    sourceLocale: "en",
+    filename: filename.pathname,
+  });
+  i18n.load(
+    "it",
+    Object.fromEntries(Object.entries(catalog).map(([id, entry]) => [id, entry.translation ?? ""])),
+  );
+  i18n.activate("it");
+  const call = {
+    version: 2 as const,
+    kind: "johnny" as const,
+    problem: "La chat non risponde",
+    evidence: "Errore alle 10:02",
+    links: "https://example.test/a",
+  };
+  expect(koalaApprovalSummaryTitle(call)).toBe("Chiamare Johnny?");
+  expect(koalaApprovalSummaryText(call)).toBe(
+    "L'agente chiede aiuto a Johnny, l'assistenza tecnica di Koala.\nProblema: La chat non risponde\nProve: Errore alle 10:02\nCollegamenti: https://example.test/a",
+  );
+  expect(koalaApprovalSummaryText({ ...call, evidence: undefined, links: undefined })).toBe(
+    "L'agente chiede aiuto a Johnny, l'assistenza tecnica di Koala.\nProblema: La chat non risponde",
+  );
+});

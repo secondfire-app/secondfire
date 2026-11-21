@@ -11470,6 +11470,26 @@ msgid "Review before deleting"
 msgstr "删除前检查"
 
 #: packages/i18n/src/koala-approval-summary.ts
+msgid "Call Johnny?"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "The agent asks Johnny, Koala's technical support, for help."
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "Problem: {problem}"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "Evidence: {evidence}"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts
+msgid "Links: {links}"
+msgstr ""
+
+#: packages/i18n/src/koala-approval-summary.ts
 msgid "Review before sending"
 msgstr "发送前检查"
 

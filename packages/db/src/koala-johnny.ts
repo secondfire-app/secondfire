@@ -1,9 +1,12 @@
 import { randomUUID } from "node:crypto";
 import type { RealtimeFanout } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import { ClientError, QUEUE_HOLDING_RUN_STATUSES } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "./database/client.js";
+import { runAsSystem } from "./database/row-security.js";
 import { IsolationError } from "./database/scope.js";
+import { THREAD_LOCK_TRANSACTION_OPTIONS } from "./database/transaction-retry.js";
+import { HOLDS_CHAT } from "./runs/chat-holding-runs.js";
 import { appendEventInTransaction } from "./threads/events.js";
 import { createThreadMessageInTransaction, loadMessageAuthor } from "./threads/messages.js";
 
@@ -216,6 +219,25 @@ export async function koalaJohnnyPassCase(
   return { id, already: false };
 }
 
+/**
+ * Koala fork, collaudo 21/11/2026: whether a case left this chat within the window in which the
+ * database refuses an agent's call (`koala_support_chat_window`, 10 minutes). Asked as the system:
+ * a member does not read the cases, only this yes or no for the chat of their own turn.
+ */
+export function koalaJohnnyChatWaiting(
+  prisma: Pick<PrismaClient, "$queryRaw">,
+  spaceId: string,
+  threadId: string,
+): Promise<boolean> {
+  return runAsSystem("koala johnny: the chat's call window", async () => {
+    const [row] = await prisma.$queryRaw<Array<{ waiting: boolean }>>`
+      SELECT EXISTS (SELECT 1 FROM koala_support_requests WHERE "spaceId" = ${spaceId}
+        AND "chatThreadId" = ${threadId}
+        AND "createdAt" > CURRENT_TIMESTAMP - koala_support_chat_window()) AS waiting`;
+    return row?.waiting === true;
+  });
+}
+
 function errorText(error: unknown): string {
   if (!(error instanceof Error)) return "";
   const meta = (error as { meta?: unknown }).meta;
@@ -398,6 +420,143 @@ export async function koalaJohnnyCloseCase(
     "replyMessageRef" = ${input.messageId}
     WHERE id = ${input.id} AND "spaceId" = ${scope.spaceId} AND status = 'open'`;
   if (changed !== 1) throw new ClientError("CONFLICT", "The case is already closed");
+}
+
+/**
+ * Collaudo 21/11/2026: the person whose chat an open case came from, and its agent, read as the
+ * system so the API can tell whether that person's turn can start. Nothing of the chat itself.
+ */
+export async function koalaJohnnyCaseChatOwner(
+  prisma: PrismaClient,
+  scope: KoalaJohnnyScope,
+  id: string,
+): Promise<{ userId: string; botId: string } | null> {
+  const [row] = await runAsSystem(
+    "koala johnny: whose chat an open case came from",
+    () =>
+      prisma.$queryRaw<Array<{ userId: string; botId: string }>>`
+      SELECT t."userId", t."botId" FROM koala_support_requests r
+      JOIN threads t ON t.id = r."chatThreadId" AND t."spaceId" = r."spaceId" AND t."botId" = r."chatBotId"
+      WHERE r.id = ${id} AND r."spaceId" = ${scope.spaceId} AND r.status = 'open'`,
+  );
+  return row ?? null;
+}
+
+export type KoalaJohnnyCaseAnswer = {
+  messageId: string;
+  /** The agent's turn the answer starts, in the name of the person whose chat it is. */
+  runId: string | null;
+  eventSeq: number | null;
+  threadId: string;
+};
+
+/**
+ * Koala fork, collaudo 21/11/2026, decision of the direction: Johnny never reads a person's
+ * private chat. His answer to an open case enters the case's chat through the case itself: that
+ * chat only, only while the case is open, only as a message of Johnny, and the case closes with
+ * it. Johnny gets no right to read the chat, and nothing of it comes back but the message's id.
+ * The agent wakes as for any message, in a turn of the person whose chat it is (the run reads the
+ * chat with their rights; the turn is still one that answers Johnny). Without `wake`, or with a
+ * turn of the agent already holding the chat, the words stay in the chat for its next turn.
+ * Run as the system: the API checked that the actor manages the company and acts as Johnny.
+ */
+export function koalaJohnnyAnswerThroughCase(
+  prisma: PrismaClient,
+  scope: KoalaJohnnyScope,
+  input: { id: string; text: string; clientNonce: string; wake: boolean },
+): Promise<KoalaJohnnyCaseAnswer> {
+  return runAsSystem("koala johnny: an answer through its open case", () =>
+    prisma.$transaction(async (tx) => {
+      const [row] = await tx.$queryRaw<
+        Array<{ status: string; chatThreadId: string | null; chatBotId: string | null }>
+      >`SELECT status, "chatThreadId", "chatBotId" FROM koala_support_requests
+        WHERE id = ${input.id} AND "spaceId" = ${scope.spaceId} FOR UPDATE`;
+      if (!row) throw new IsolationError();
+      if (row.status !== "open") throw new ClientError("CONFLICT", "The case is already closed");
+      if (!row.chatThreadId || !row.chatBotId)
+        throw new ClientError("CONFLICT", "The case's chat no longer exists");
+      await tx.$queryRaw`SELECT id FROM threads WHERE id = ${row.chatThreadId} FOR UPDATE`;
+      const thread = await tx.thread.findFirst({
+        where: {
+          id: row.chatThreadId,
+          spaceId: scope.spaceId,
+          botId: row.chatBotId,
+          bot: { archivedAt: null },
+        },
+        select: { id: true, userId: true, botId: true },
+      });
+      if (!thread?.botId) throw new ClientError("CONFLICT", "The case's chat no longer exists");
+      const blocks: MessageBlock[] = [{ kind: "text", text: input.text }];
+      const author = await loadMessageAuthor(tx, scope.userId);
+      const message = await createThreadMessageInTransaction(tx, {
+        threadId: thread.id,
+        role: "user",
+        authorUserId: scope.userId,
+        blocks,
+        clientNonce: input.clientNonce,
+      });
+      const busy =
+        input.wake &&
+        (await tx.run.findFirst({
+          where: {
+            threadId: thread.id,
+            botId: thread.botId,
+            status: { in: [...QUEUE_HOLDING_RUN_STATUSES] },
+            ...HOLDS_CHAT,
+          },
+          select: { id: true },
+        }));
+      let runId: string | null = null;
+      if (input.wake && !busy) {
+        const task = await tx.task.create({
+          data: {
+            spaceId: scope.spaceId,
+            botId: thread.botId,
+            threadId: thread.id,
+            userId: thread.userId,
+            prompt: input.text,
+            status: "queued",
+          },
+        });
+        const run = await tx.run.create({
+          data: {
+            spaceId: scope.spaceId,
+            botId: thread.botId,
+            threadId: thread.id,
+            taskId: task.id,
+            userId: thread.userId,
+            status: "queued",
+            trigger: "user",
+            sourceMessageId: message.id,
+          },
+          select: { id: true },
+        });
+        runId = run.id;
+        await tx.message.update({ where: { id: message.id }, data: { runId } });
+      }
+      const event = await appendEventInTransaction(tx, {
+        spaceId: scope.spaceId,
+        threadId: thread.id,
+        botId: thread.botId,
+        type: "thread.message.created",
+        ...(runId ? { runId } : {}),
+        payload: {
+          messageId: message.id,
+          seq: message.seq,
+          role: "user",
+          blocks: message.blocks,
+          author,
+          runIds: runId ? [runId] : [],
+        },
+      });
+      const closed = await tx.$executeRaw`UPDATE koala_support_requests SET status = 'closed',
+        reply = ${clip(input.text, KOALA_JOHNNY_REPLY_MAX)}, "repliedByUserId" = ${scope.userId},
+        "replyMessageRef" = ${message.id}
+        WHERE id = ${input.id} AND "spaceId" = ${scope.spaceId} AND status = 'open'`;
+      if (closed !== 1) throw new ClientError("CONFLICT", "The case is already closed");
+      return { messageId: message.id, runId, eventSeq: event.seq, threadId: thread.id };
+    }, THREAD_LOCK_TRANSACTION_OPTIONS),
+  );
 }
 
 /** The topic the case trigger announces on; the payload is only the case's id. */

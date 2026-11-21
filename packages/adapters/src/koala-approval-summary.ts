@@ -1,5 +1,9 @@
 import type { KoalaApprovalSummary } from "@rakazo/contracts";
-import { BotEmailRecipientSchema } from "@rakazo/contracts";
+import {
+  BotEmailRecipientSchema,
+  KOALA_JOHNNY_CALL_TOOL,
+  KoalaJohnnyCallInputSchema,
+} from "@rakazo/contracts";
 import { redactSecrets } from "@rakazo/core";
 import { z } from "zod";
 
@@ -24,6 +28,8 @@ const email = z
   .strict()
   .refine((value) => value.to.length + (value.cc?.length ?? 0) <= 10);
 const deletion = z.object({ ids: z.array(trimmedString(100)).min(1).max(50) }).strict();
+// Koala fork, collaudo 21/11/2026: only a call the tool itself would accept is described.
+const johnnyCall = KoalaJohnnyCallInputSchema.strict();
 
 /** Only known arguments are described; the original detail remains untouched. */
 export function koalaApprovalSummary(
@@ -54,6 +60,18 @@ export function koalaApprovalSummary(
       subject: clean(subject).trim(),
       preview: characters.slice(0, 240).join(""),
       ...(characters.length > 240 ? { omittedCharacters: characters.length - 240 } : {}),
+    };
+  }
+  if (toolName === KOALA_JOHNNY_CALL_TOOL) {
+    const parsed = johnnyCall.safeParse(args);
+    if (!parsed.success) return undefined;
+    const { problem, evidence, links } = parsed.data;
+    return {
+      version: 2,
+      kind: "johnny",
+      problem: clean(problem).trim(),
+      ...(evidence ? { evidence: clean(evidence).trim() } : {}),
+      ...(links?.length ? { links: links.map((link) => clean(link).trim()).join(", ") } : {}),
     };
   }
   if (toolName === "delete_email") {

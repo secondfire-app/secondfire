@@ -219,3 +219,31 @@ describe("Koala conservative approval summaries", () => {
     expect(() => MessageBlock.parse(block)).not.toThrow();
   });
 });
+
+// Koala fork, collaudo 21/11/2026 (point 6): the card that asks the person to allow call_johnny
+// was titled «Review before call_johnny»; it now says what the agent sends to Johnny.
+describe("the approval summary of a call to Johnny", () => {
+  it("names the problem, the evidence and the links the agent sends", () => {
+    const block = card("call_johnny", {
+      problem: "La chat non risponde",
+      evidence: "Errore alle 10:02",
+      links: ["https://example.test/a"],
+    });
+    expect(Reflect.get(block, "approvalSummary")).toEqual({
+      version: 2,
+      kind: "johnny",
+      problem: "La chat non risponde",
+      evidence: "Errore alle 10:02",
+      links: "https://example.test/a",
+    });
+    expect(MessageBlock.parse(block)).toMatchObject({ approvalSummary: { kind: "johnny" } });
+  });
+
+  it("masks secrets and leaves an invalid call to the original card", () => {
+    expect(
+      summary("call_johnny", { problem: "chiave sk-segreta-1 rifiutata" }, ["sk-segreta-1"]),
+    ).toMatchObject({ kind: "johnny", problem: expect.not.stringContaining("sk-segreta-1") });
+    expect(summary("call_johnny", { problem: "" })).toBeUndefined();
+    expect(summary("call_johnny", { problem: "x", extra: true })).toBeUndefined();
+  });
+});
