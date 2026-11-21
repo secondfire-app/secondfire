@@ -66,6 +66,8 @@ function gate(options: { tainted: boolean; neverAsk?: boolean; rule?: "always_al
     tools: { connector: new Map(), connectedPlugins: [] },
     state: {
       tainted: options.tainted,
+      // Revisione coordinatore (21/11/2026): the outside content is of this turn.
+      koalaOutsideThisTurn: options.tainted,
       effects: { consumedIds: new Set(), counts: new Map(), occurrences: [] },
     },
     trust: {
