@@ -23,9 +23,11 @@
 
 /* --- The role, a grey label beside the name ----------------------------------------------- */
 [data-koala-role] {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
+  /* On a narrow phone the label gives way with «…» instead of being cut. */
+  flex: 0 1 auto;
+  min-width: 0;
+  display: inline-block;
+  vertical-align: middle;
   max-width: 11em;
   height: 20px;
   padding: 0 7px;
@@ -34,7 +36,7 @@
   background: var(--koala-tag-ground);
   color: var(--koala-tag-text);
   font-size: 12px;
-  line-height: 16px;
+  line-height: 20px;
   font-weight: 600;
   letter-spacing: 0;
   white-space: nowrap;
@@ -42,6 +44,7 @@
 }
 [data-koala-role="card"] {
   height: 26px;
+  line-height: 26px;
   padding: 0 10px;
   border-radius: 8px;
   background: var(--koala-card);
@@ -71,6 +74,7 @@
 @media (min-width: 768px) {
   [data-koala-row-name-line] [data-koala-role] {
     height: 18px;
+    line-height: 18px;
     padding: 0 6px;
     border-radius: 5px;
     font-size: 11px;
@@ -327,7 +331,7 @@
   display: none;
 }
 @media (max-width: 767px) {
-  [data-koala-menu="page"] [data-koala-has-chats] [data-koala-row="agent"] {
+  [data-koala-menu="page"][data-koala-menu] [data-koala-has-chats] [data-koala-row="agent"] {
     padding-inline-end: 132px;
   }
   /* The name line keeps its room for the time: only the second line gives way to the key. */
@@ -348,8 +352,9 @@
     width: 7px;
     height: 7px;
   }
-  [data-koala-has-chats] [data-koala-row="agent"] {
-    padding-inline-end: 112px;
+  /* As specific as the column's own rule (koala-apple.css), so the line stops before the key. */
+  [data-koala-menu] [data-koala-has-chats] [data-koala-row="agent"] {
+    padding-inline-end: 118px;
   }
   /* The «…» key of a row with chats covers only the time on the first line. */
   [data-koala-has-chats] > [data-koala-row-key] {
