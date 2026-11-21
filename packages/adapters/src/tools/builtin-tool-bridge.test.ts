@@ -75,6 +75,9 @@ describe("built-in tool bridge", () => {
     // Revisione coordinatore (21/11/2026): remember holds 16 KB, one byte more than 4 KB.
     // Koala fork, bacheca «Novità» (21/11/2026): read_news is listed too, 512 bytes more.
     expect(definitionBytes(listed)).toBeLessThanOrEqual(38_064);
+    // Koala fork, progetti (21/11/2026): the three project tools are names an agent may disable
+    // (update_bot lists them), 54 bytes more; the tools themselves are found, not listed.
+    expect(definitionBytes(listed)).toBeLessThanOrEqual(37_606);
     expect(deferred.map((tool) => tool.name)).toEqual(
       expect.arrayContaining(["render_plot", "create_space", "generate_secret", "scratchpad_add"]),
     );

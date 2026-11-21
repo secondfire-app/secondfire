@@ -1,0 +1,60 @@
+/* Koala fork, koala dell'azienda (21/11/2026): the «emoticon» of the sunglasses, from Leonardo's
+   animazione/koala-boss.css. It runs once with the class .parte, never in a loop. */
+.koala-boss .kb-occhi,
+.koala-boss .kb-occhiali {
+  transform-box: view-box;
+}
+.koala-boss.parte .kb-occhiali {
+  animation: kb-occhiali 1.8s both;
+}
+.koala-boss.parte .kb-occhi {
+  animation: kb-occhi 1.8s both;
+}
+@keyframes kb-occhiali {
+  0% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
+  }
+  18% {
+    transform: translateY(6.9px);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  24% {
+    transform: translateY(6.4px);
+    animation-timing-function: linear;
+  }
+  76% {
+    transform: translateY(6.4px);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+@keyframes kb-occhi {
+  0%,
+  27% {
+    transform: translateX(0);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  35%,
+  46% {
+    transform: translateX(-2.2px);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  56%,
+  66% {
+    transform: translateX(2.2px);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  74%,
+  100% {
+    transform: translateX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .koala-boss.parte .kb-occhiali,
+  .koala-boss.parte .kb-occhi {
+    animation: none;
+  }
+}

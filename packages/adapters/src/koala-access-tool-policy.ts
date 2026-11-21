@@ -53,6 +53,10 @@ export const KOALA_BUILTIN_TOOL_CATEGORIES = {
   // Koala fork, team: the teams service checks who may create or change a team.
   create_team: "other",
   update_team: "other",
+  // Koala fork, progetti: the projects' barrier checks who may create or change a project.
+  create_project: "other",
+  update_project: "other",
+  move_chat_to_project: "other",
   generate_image: "other",
   generate_video: "other",
   add_mcp_server: "other",

@@ -104,6 +104,13 @@ export class ScriptedAgentRuntime implements AgentRuntime {
           executionId: `${request.runId}:${KOALA_NEWS_READ_TOOL}:0`,
         };
         yield { type: "done", text: said };
+      // Koala fork, progetti (21/11/2026): tests read the project the system context gives a chat.
+      if (/which project is this chat in\?/i.test(prompt)) {
+        const line =
+          /This chat belongs to the project [^\n]*/.exec(request.instructions)?.[0] ??
+          "This chat is in no project.";
+        yield { type: "text", text: line };
+        yield { type: "done", text: line };
         return;
       }
       const script =
@@ -970,6 +977,32 @@ function chatAgentCall(
     return { name: "add_chat_agent", args: { agent: clean(added[1]!), request: clean(added[2]!) } };
   const removed = /remove the agent named\s+([^\n<&]+?)\s+from this chat/i.exec(prompt);
   if (removed) return { name: "remove_chat_agent", args: { agent: clean(removed[1]!) } };
+  // Koala fork, progetti (21/11/2026): "create a project named X due YYYY-MM-DD with people A, B",
+  // "set the project named X to done", "move this chat to the project named X".
+  const project =
+    /create a project named\s+([^\n<&]+?)(?:\s+due\s+(\d{4}-\d{2}-\d{2}))?(?:\s+with people\s+([^\n<&]+))?\s*$/im.exec(
+      prompt,
+    );
+  if (project)
+    return {
+      name: "create_project",
+      args: {
+        name: clean(project[1]!),
+        ...(project[2] ? { due_date: project[2] } : {}),
+        ...(project[3]
+          ? {
+              people: clean(project[3])
+                .split(/\s*,\s*/)
+                .filter(Boolean),
+            }
+          : {}),
+      },
+    };
+  const staged = /set the project named\s+([^\n<&]+?)\s+to\s+(todo|in_progress|done)/i.exec(prompt);
+  if (staged)
+    return { name: "update_project", args: { project: clean(staged[1]!), stage: staged[2]! } };
+  const moved = /move this chat to the project named\s+([^\n<&]+)/i.exec(prompt);
+  if (moved) return { name: "move_chat_to_project", args: { project: clean(moved[1]!) } };
   const searched = /search my chats for\s+([A-Za-z0-9_-]+)/i.exec(prompt);
   if (searched)
     return { name: "search_history", args: { queries: [searched[1]!], scope: "my_chats" } };

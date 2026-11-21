@@ -311,6 +311,23 @@ describeWithDatabase("API authorization and resource isolation", () => {
       ["practices/removePerson", { practiceId: "missing", userId: "missing" }],
       ["practices/setArchived", { practiceId: "missing", archived: true }],
       ["practices/bindChat", { practiceId: "missing", threadId: "missing" }],
+      // Koala fork, progetti (21/11/2026).
+      ["practices/projects", {}],
+      ["practices/project", { practiceId: "missing" }],
+      ["practices/update", { practiceId: "missing", stage: "done" }],
+      ["practices/setPinned", { practiceId: "missing", pinned: true }],
+      ["practices/remove", { practiceId: "missing", confirmName: "Sito web" }],
+      ["practices/restore", { practiceId: "missing" }],
+      ["practices/addAgent", { practiceId: "missing", botId: "missing" }],
+      ["practices/removeAgent", { practiceId: "missing", botId: "missing" }],
+      [
+        "practices/createChat",
+        { practiceId: "missing", botIds: ["missing"], clientNonce: "authorization" },
+      ],
+      ["practices/moveChat", { threadId: "missing", practiceId: null }],
+      // Koala fork, koala dell'azienda (21/11/2026).
+      ["koalaSpaceLook/list", {}],
+      ["koalaSpaceLook/set", { color: "#1CC3B0" }],
       [
         "practiceSources/add",
         {

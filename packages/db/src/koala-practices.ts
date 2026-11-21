@@ -15,8 +15,25 @@ type Tx = Pick<PrismaClient, "$queryRaw" | "$executeRaw">;
 export type KoalaPracticeScope = { spaceId: string; userId: string };
 
 export const KOALA_PRACTICE_ROLES = ["member", "guest", "consultant"] as const;
+/** Koala fork, progetti (21/11/2026): a practice is a project; its stage. */
+export const KOALA_PROJECT_STAGES = ["todo", "in_progress", "done"] as const;
+export type KoalaProjectStage = (typeof KOALA_PROJECT_STAGES)[number];
 export type KoalaPracticeRole = (typeof KOALA_PRACTICE_ROLES)[number];
 export const KOALA_PRACTICE_NAME_MAX = 200;
+const DUE_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** A due date as the database keeps it: YYYY-MM-DD of a real day, or null. */
+export function koalaDueDate(value: string | null | undefined): string | null {
+  if (value === undefined || value === null || value === "") return null;
+  const day = new Date(`${value}T00:00:00Z`);
+  if (
+    !DUE_DATE.test(value) ||
+    Number.isNaN(day.getTime()) ||
+    day.toISOString().slice(0, 10) !== value
+  )
+    throw new KoalaPracticeError("BAD_REQUEST", "Scadenza non valida");
+  return value;
+}
 
 export class KoalaPracticeError extends Error {
   constructor(
@@ -35,26 +52,42 @@ export type KoalaPracticeMember = {
 };
 export type KoalaPracticeView = {
   id: string;
-  clientId: string;
-  clientName: string;
+  /** Koala fork, progetti: a project may have no client. */
+  clientId: string | null;
+  clientName: string | null;
   title: string;
   status: "open" | "archived";
+  stage: KoalaProjectStage;
+  /** YYYY-MM-DD, or null without a due date. */
+  dueDate: string | null;
+  doneAt: Date | null;
+  deletedAt: Date | null;
+  /** The project's folder in the space memory, such as `progetti/sito-web`. */
+  memoryFolder: string;
   createdAt: Date;
   archivedAt: Date | null;
   canManage: boolean;
+  /** Owner or administrator: may delete, restore and see «Eliminati di recente». */
+  canDelete: boolean;
   members: KoalaPracticeMember[];
 };
 
 type PracticeRow = {
   id: string;
   spaceId: string;
-  clientId: string;
-  clientName: string;
+  clientId: string | null;
+  clientName: string | null;
   title: string;
   status: "open" | "archived";
+  stage: KoalaProjectStage;
+  dueDate: string | null;
+  doneAt: Date | null;
+  deletedAt: Date | null;
+  memoryFolder: string | null;
   createdAt: Date;
   archivedAt: Date | null;
   canManage: boolean;
+  canDelete: boolean;
 };
 
 function cleanName(value: string, label: string) {
@@ -76,19 +109,54 @@ function refused(error: unknown): never {
   throw error;
 }
 
+/** A memory folder from a project name: `progetti/sito-web`. */
+export function koalaProjectFolder(title: string, taken: ReadonlySet<string> = new Set()) {
+  const slug =
+    title
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60)
+      .replace(/-+$/g, "") || "progetto";
+  for (let n = 1; ; n += 1) {
+    const folder = `progetti/${n === 1 ? slug : `${slug}-${n}`}`;
+    if (!taken.has(folder)) return folder;
+  }
+}
+
 async function openPractice(db: Tx, row: PracticeRow, members: KoalaPracticeMember[]) {
+  const title = await koalaText(db, "koala_practices", row.id, row.spaceId).open(
+    "title",
+    row.title,
+  );
   return {
     id: row.id,
     clientId: row.clientId,
-    clientName: await koalaText(db, "koala_clients", row.clientId, row.spaceId).open(
-      "name",
-      row.clientName,
-    ),
-    title: await koalaText(db, "koala_practices", row.id, row.spaceId).open("title", row.title),
+    clientName:
+      row.clientId && row.clientName !== null
+        ? await koalaText(db, "koala_clients", row.clientId, row.spaceId).open(
+            "name",
+            row.clientName,
+          )
+        : null,
+    title,
     status: row.status,
+    stage: row.stage,
+    dueDate: row.dueDate,
+    doneAt: row.doneAt,
+    deletedAt: row.deletedAt,
+    memoryFolder: row.memoryFolder
+      ? await koalaText(db, "koala_practices", row.id, row.spaceId).open(
+          "memoryFolder",
+          row.memoryFolder,
+        )
+      : koalaProjectFolder(title),
     createdAt: row.createdAt,
     archivedAt: row.archivedAt,
     canManage: row.canManage,
+    canDelete: row.canDelete,
     members,
   } satisfies KoalaPracticeView;
 }
@@ -108,19 +176,26 @@ async function membersOf(db: Tx, practiceIds: string[]) {
   return byPractice;
 }
 
+// Koala fork, progetti: the client is optional, so it joins on the side.
 const PRACTICE_SELECT = Sql.sql`SELECT p.id, p."spaceId", p."clientId", c.name AS "clientName", p.title,
-    p.status, p."createdAt", p."archivedAt", koala_practice_can_manage(p.id) AS "canManage"
-  FROM koala_practices p JOIN koala_clients c ON c.id = p."clientId" AND c."spaceId" = p."spaceId"`;
+    p.status, p.stage, to_char(p."dueDate", 'YYYY-MM-DD') AS "dueDate", p."doneAt", p."deletedAt",
+    p."memoryFolder", p."createdAt", p."archivedAt", koala_practice_can_manage(p.id) AS "canManage",
+    (koala_practice_person_request() AND koala_practice_space_manager(p."spaceId")) AS "canDelete"
+  FROM koala_practices p LEFT JOIN koala_clients c ON c.id = p."clientId" AND c."spaceId" = p."spaceId"`;
 
-/** The practices this context may see, newest first. Archived ones only when asked. */
+/**
+ * The practices this context may see, newest first. Archived ones only when asked; deleted ones
+ * («Eliminati di recente») only when asked, and then only those.
+ */
 export async function listKoalaPractices(
   db: Tx,
   scope: KoalaPracticeScope,
-  options: { includeArchived?: boolean } = {},
+  options: { includeArchived?: boolean; deleted?: boolean } = {},
 ): Promise<KoalaPracticeView[]> {
   const rows = await db.$queryRaw<PracticeRow[]>`${PRACTICE_SELECT}
     WHERE p."spaceId" = ${scope.spaceId}
-      ${options.includeArchived ? Sql.empty : Sql.sql`AND p.status = 'open'`}
+      AND ${options.deleted ? Sql.sql`p."deletedAt" IS NOT NULL` : Sql.sql`p."deletedAt" IS NULL`}
+      ${options.includeArchived || options.deleted ? Sql.empty : Sql.sql`AND p.status = 'open'`}
     ORDER BY p."createdAt" DESC, p.id DESC LIMIT 500`;
   const members = await membersOf(
     db,
@@ -133,33 +208,74 @@ export async function getKoalaPractice(
   db: Tx,
   scope: KoalaPracticeScope,
   practiceId: string,
+  options: { includeDeleted?: boolean } = {},
 ): Promise<KoalaPracticeView | null> {
   const [row] = await db.$queryRaw<PracticeRow[]>`${PRACTICE_SELECT}
-    WHERE p."spaceId" = ${scope.spaceId} AND p.id = ${practiceId}`;
+    WHERE p."spaceId" = ${scope.spaceId} AND p.id = ${practiceId}
+      ${options.includeDeleted ? Sql.empty : Sql.sql`AND p."deletedAt" IS NULL`}`;
   if (!row) return null;
   return openPractice(db, row, (await membersOf(db, [row.id])).get(row.id) ?? []);
 }
 
-async function requirePractice(db: Tx, scope: KoalaPracticeScope, practiceId: string) {
-  const practice = await getKoalaPractice(db, scope, practiceId);
+export async function requirePractice(
+  db: Tx,
+  scope: KoalaPracticeScope,
+  practiceId: string,
+  options: { includeDeleted?: boolean } = {},
+) {
+  const practice = await getKoalaPractice(db, scope, practiceId, options);
   if (!practice) throw new KoalaPracticeError("NOT_FOUND", "Pratica non trovata");
   return practice;
 }
 
+/** Memory folders already used in the space, also of projects the person does not see. */
+async function takenFolders(db: Db, spaceId: string) {
+  const rows = await runAsSystem(
+    "koala projects: memory folders already used in the space",
+    () => db.$queryRaw<Array<{ id: string; title: string; memoryFolder: string | null }>>`
+      SELECT id, title, "memoryFolder" FROM koala_practices WHERE "spaceId" = ${spaceId}`,
+  );
+  const taken = new Set<string>();
+  for (const row of rows) {
+    const text = koalaText(db, "koala_practices", row.id, spaceId);
+    taken.add(
+      row.memoryFolder
+        ? await text.open("memoryFolder", row.memoryFolder)
+        : koalaProjectFolder(await text.open("title", row.title)),
+    );
+  }
+  return taken;
+}
+
+export type KoalaProjectCreateInput = {
+  title: string;
+  clientId?: string;
+  clientName?: string;
+  stage?: KoalaProjectStage;
+  dueDate?: string | null;
+};
+
 /**
- * Opens a practice for a client: an existing one the person sees, or a new one by name.
- * The person who opens it is assigned to it by the database.
+ * Opens a project (practice), for a client or for none: an existing client the person sees, or a
+ * new one by name. The person who opens it is assigned to it by the database.
  */
-export function createKoalaPractice(
+export async function createKoalaPractice(
   db: Db,
   scope: KoalaPracticeScope,
-  input: { title: string; clientId?: string; clientName?: string },
+  input: KoalaProjectCreateInput,
 ): Promise<KoalaPracticeView> {
-  const title = cleanName(input.title, "Titolo della pratica");
+  const title = cleanName(input.title, "Nome del progetto");
+  if (input.clientId && input.clientName)
+    throw new KoalaPracticeError("BAD_REQUEST", "Indica un cliente solo");
+  const stage = input.stage ?? "todo";
+  if (!KOALA_PROJECT_STAGES.includes(stage))
+    throw new KoalaPracticeError("BAD_REQUEST", "Stato non valido");
+  const dueDate = koalaDueDate(input.dueDate);
+  const folder = koalaProjectFolder(title, await takenFolders(db, scope.spaceId));
   return db.$transaction(async (tx) => {
-    let clientId = input.clientId;
+    let clientId = input.clientId ?? null;
     try {
-      if (!clientId) {
+      if (!clientId && input.clientName) {
         clientId = randomUUID();
         const name = cleanName(input.clientName ?? "", "Nome del cliente");
         await tx.$executeRaw`INSERT INTO koala_clients (id, "spaceId", name, "createdByUserId")
@@ -168,11 +284,12 @@ export function createKoalaPractice(
             ${scope.userId})`;
       }
       const id = randomUUID();
+      const text = koalaText(tx, "koala_practices", id, scope.spaceId);
       // No RETURNING: the creator becomes visible only once the trigger assigns them.
-      await tx.$executeRaw`INSERT INTO koala_practices (id, "spaceId", "clientId", title, "createdByUserId")
-        VALUES (${id}, ${scope.spaceId}, ${clientId},
-          ${await koalaText(tx, "koala_practices", id, scope.spaceId).seal("title", title)},
-          ${scope.userId})`;
+      await tx.$executeRaw`INSERT INTO koala_practices
+          (id, "spaceId", "clientId", title, stage, "dueDate", "memoryFolder", "createdByUserId")
+        VALUES (${id}, ${scope.spaceId}, ${clientId}, ${await text.seal("title", title)}, ${stage},
+          ${dueDate}::date, ${await text.seal("memoryFolder", folder)}, ${scope.userId})`;
       return requirePractice(tx, scope, id);
     } catch (error) {
       if (error instanceof KoalaPracticeError) throw error;
@@ -303,7 +420,7 @@ export async function koalaWorkPractices(
         UNION ALL SELECT NULL, ro.id, ro."spaceId" FROM routines ro WHERE ro.id = ${work.routineId ?? null}
       )
       SELECT DISTINCT w."practiceId" FROM koala_practice_work w
-        JOIN koala_practices p ON p.id = w."practiceId" AND p.status = 'open'
+        JOIN koala_practices p ON p.id = w."practiceId" AND p.status = 'open' AND p."deletedAt" IS NULL
         JOIN sources s ON s."spaceId" = w."spaceId"
           AND (w."threadId" = s."threadId" OR w."routineId" = s."routineId")
       WHERE w."removedAt" IS NULL

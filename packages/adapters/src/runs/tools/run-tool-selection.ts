@@ -91,6 +91,9 @@ export const SUBAGENT_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
   "remove_chat_agent",
   "create_team",
   "update_team",
+  "create_project",
+  "update_project",
+  "move_chat_to_project",
 ]);
 
 /** Cross-owner agent connections only exist for chat-linked bots, in turns that can talk. */

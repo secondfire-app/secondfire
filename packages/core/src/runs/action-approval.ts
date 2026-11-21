@@ -278,6 +278,10 @@ const OWN_STATE_RESULT_TOOLS = new Set([
   // Koala fork, team: only confirms the team it created or changed.
   "create_team",
   "update_team",
+  // Koala fork, progetti: only confirms the project it created or changed.
+  "create_project",
+  "update_project",
+  "move_chat_to_project",
   // Only confirms what the bot itself sent.
   "send_email",
   "connect_app",

@@ -188,6 +188,7 @@ import { pluginSubmissionRoutes } from "./integrations/plugin-submissions.js";
 import { createAppKoalaChecks } from "./koala-checks.js";
 import { koalaMemoryKeeperSweep } from "./koala-memory-keeper.js";
 import { koalaPracticeChatModelResolver } from "./koala-practice-chat-model.js";
+import { mountKoalaProjectExportRoute } from "./koala-project-export.js";
 import { mountKoalaUserDevicesOff } from "./koala-user-devices-off.js";
 import { mountMeetingCalendarHttp } from "./meetings/calendar/calendar-routes.js";
 import { createMeetingAnswers } from "./meetings/meeting-answers.js";
@@ -1233,6 +1234,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   });
   mountAccountExportRoute(app, { prisma, auth: consultant.exportAuth, artifacts, home });
   mountAuditExportRoute(app, { prisma, sessionActor });
+  // Koala fork, progetti (21/11/2026): «Esporta» of a project.
+  mountKoalaProjectExportRoute(app, { prisma, artifacts, sessionActor });
   mountVoiceHttpRoutes(app, { prisma, secrets, env }, async (c) => {
     const actor = await sessionActor(c.req.raw);
     if (actor) enrichLogContext({ "user.id": actor.userId, "space.id": actor.spaceId });
