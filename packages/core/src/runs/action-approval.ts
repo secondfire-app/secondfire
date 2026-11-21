@@ -1,6 +1,6 @@
 import type { ActionApprovalRule as StoredActionApprovalRule } from "@rakazo/contracts";
 import { BUILTIN_TOOL_NAMES } from "@rakazo/contracts";
-import { koalaCategoryMatches } from "../koala-approval-kind.js";
+import { KOALA_ALWAYS_KIND, koalaCategoryMatches } from "../koala-approval-kind.js";
 
 export { isSecretAskBlock } from "../asks/ask-kind.js";
 
@@ -691,7 +691,10 @@ export function isApprovalAskBlock(block: {
   return (
     actionIds.has("allow") &&
     actionIds.has("deny") &&
-    [...actionIds].every((id) => id === "allow" || id === "always" || id === "deny")
+    // Koala fork, caso d991b41d (21/11/2026): «Sempre per questo tipo di azione» is one more choice.
+    [...actionIds].every(
+      (id) => id === "allow" || id === "always" || id === KOALA_ALWAYS_KIND || id === "deny",
+    )
   );
 }
 

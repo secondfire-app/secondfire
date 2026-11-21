@@ -33,3 +33,21 @@ describe("the kind of action a rule allows", () => {
     expect(paid.source).not.toBe("always_allow");
   });
 });
+
+describe("a card with the third choice", () => {
+  it("is still an approval card, so its answer approves the action", async () => {
+    const { isApprovalAskBlock } = await import("./runs/action-approval.js");
+    expect(
+      isApprovalAskBlock({
+        kind: "ask",
+        approvalEffectId: "effect-1",
+        actions: [
+          { id: "allow", label: "Allow once" },
+          { id: "always", label: "Always allow example.com" },
+          { id: "always_kind", label: "Always allow this kind of action" },
+          { id: "deny", label: "Deny" },
+        ],
+      }),
+    ).toBe(true);
+  });
+});
