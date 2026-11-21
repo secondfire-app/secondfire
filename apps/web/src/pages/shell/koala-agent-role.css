@@ -423,6 +423,28 @@
   padding-inline: 8px 10px;
   border-radius: 16px;
 }
+/* In the computer's column the agents' rows lie on the column's own grey; a placed chat does too
+   (opaque, so a finger's slide still hides the actions under it), and the open one is a card,
+   as the open agent's row. */
+[data-koala-menu="column"] [data-koala-chat-item][data-koala-chat-item-placed] {
+  background: var(--koala-groups, var(--background));
+}
+[data-koala-menu="column"]
+  [data-koala-chat-item][data-koala-chat-item-placed][aria-current="page"] {
+  padding-inline: 8px 10px;
+  background: var(--koala-card, var(--background));
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.06);
+}
+[data-koala-pinned-chats]
+  [data-koala-chat-list]
+  > li:has([data-koala-chat-item][aria-current="page"])
+  > [data-koala-row-actions],
+[data-koala-section-chats][data-koala-chat-list]
+  > li:has([data-koala-chat-item][aria-current="page"])
+  > [data-koala-row-actions] {
+  margin: 0;
+  background: transparent;
+}
 [data-koala-chat-item-lines] {
   display: flex;
   min-width: 0;
