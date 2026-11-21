@@ -17963,15 +17963,15 @@ msgstr "Senza colore"
 #. placeholder {0}: team.memberIds.length
 #: apps/web/src/pages/shell/koala-composer-mentions.ts:
 msgid "{0, plural, one {# agent} other {# agents}}"
-msgstr "{0, plural, one {# agente} other {# agenti}}"
+msgstr "{0, plural, one {# agente} many {# agenti} other {# agenti}}"
 
 #: apps/web/src/pages/shell/koala-sidebar-chats.tsx:
 msgid "{more, plural, one {Show # more chat} other {Show # more chats}}"
-msgstr "{more, plural, one {Mostra un'altra chat} other {Mostra altre # chat}}"
+msgstr "{more, plural, one {Mostra # altra chat} many {Mostra altre # chat} other {Mostra altre # chat}}"
 
 #: apps/web/src/pages/shell/koala-chat-tags.tsx:
 msgid "{teamMembers, plural, one {# agent} other {# agents}}"
-msgstr "{teamMembers, plural, one {# agente} other {# agenti}}"
+msgstr "{teamMembers, plural, one {# agente} many {# agenti} other {# agenti}}"
 
 #: apps/web/src/pages/shell/koala-chat-shelves.tsx:
 msgid "Archived chats"

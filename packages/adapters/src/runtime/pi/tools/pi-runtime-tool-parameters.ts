@@ -98,6 +98,8 @@ function builtinParameters(tool: ConnectorTool) {
   if (tool.name === "spawn_bot") {
     return Type.Object({
       name: Type.String(),
+      // Koala fork, nome e ruolo (21/11/2026): without it the model never saw the role.
+      role: Type.Optional(Type.String()),
       description: Type.Optional(Type.String()),
       instructions: Type.Optional(Type.String()),
       prompt: Type.Optional(Type.String()),
