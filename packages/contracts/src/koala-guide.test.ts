@@ -70,9 +70,9 @@ describe("Guida di Koala", () => {
       expect(chapter.body, chapter.id).toMatch(/^\*\*In arrivo\.\*\*/);
     // Projects were installed on 21/11/2026: the chapter no longer says «In arrivo».
     expect(koalaGuideChapter("progetti")?.status).toBe("pronto");
-    expect(koalaGuideChapter("agenti")?.body).toMatch(
-      /\*\*In arrivo\.\*\* Ogni agente avrà un nome/,
-    );
+    // Name and role arrived on 21/11/2026 too: nothing of the guide is «In arrivo» today.
+    expect(koalaGuideChapter("agenti")?.body).not.toContain("**In arrivo.**");
+    expect(koalaGuideChapter("agenti")?.body).toContain("«Proponi un altro nome»");
   });
 
   it("refers only to chapters that exist", () => {

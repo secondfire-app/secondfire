@@ -19,9 +19,11 @@ Puoi anche chiederlo a un agente che c'è già: «Crea un agente Legale che cont
 
 ## Nome e ruolo
 
-Oggi ogni agente ha un nome e una descrizione di una riga, che i colleghi vedono nella barra e nella chat.
+Ogni agente ha un nome di persona, per esempio «Mario», e un ruolo, per esempio «Coordinatore». Il ruolo è scritto in grigio accanto al nome: nella barra, in cima alla chat, nel menu «@» e sopra i messaggi quando in una chat ci sono più agenti.
 
-**In arrivo.** Ogni agente avrà un nome di persona, per esempio «Mario», e un ruolo, per esempio «Coordinatore», scritto in grigio accanto al nome. Quando crei un agente Koala ti propone un nome, che puoi cambiare. Questa parte della Guida si aggiorna quando la funzione è pronta.
+- Quando crei un agente, scegli o scrivi il ruolo: Koala ti propone un nome italiano libero nello spazio. Con «Proponi un altro nome» ne arriva un altro, e lo puoi sempre scrivere tu.
+- Il ruolo si cambia dalla scheda dell'agente, alla riga «Ruolo».
+- Un agente non si presenta mai come una persona. Quando scrive un'email firma «Mario, assistente AI di» seguito dal nome dell'azienda.
 
 ## La scheda dell'agente
 

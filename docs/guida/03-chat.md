@@ -54,4 +54,10 @@ Nella stessa sezione «Agenti» puoi aggiungere un team intero. Risponde il capo
 
 In cima a ogni chat privata Koala dice chi la legge: tu, e secondo le regole dello spazio anche il titolare, o il titolare e gli amministratori. Johnny non legge le chat private, a meno che il titolare o un amministratore accenda la funzione sperimentale «Johnny legge le chat per trovare errori»: in quel caso ogni chat lo dice con una riga sopra la casella di scrittura (capitolo «Johnny e assistenza»).
 
-**In arrivo.** Nella barra il tasto «N chat» accanto a un agente aprirà l'elenco delle sue chat, con «Nuova chat con <nome>»; scorrendo a sinistra si archivierà, come nella posta del telefono.
+## Le chat nella barra
+
+Accanto a un agente, o a un team, la barra mostra quante chat hai con lui: «3 chat». Toccalo: sotto la riga si aprono le tue chat, con il titolo, il punto dei non letti e l'ora. Ne vedi cinque, poi «Mostra altre chat». In fondo c'è «Nuova chat con» seguito dal nome.
+
+Su ogni chat, con il tocco lungo sul telefono o il tasto «…», trovi: «Fissa in alto», «Rinomina», «Condividi», «Sposta», «Sposta in un progetto», «Esporta», «Archivia» ed «Elimina». Una chat eliminata resta 30 giorni in «Eliminati di recente», da dove si ripristina.
+
+Nel menu dell'agente, «Tutte le chat» apre l'elenco completo delle chat con lui.
