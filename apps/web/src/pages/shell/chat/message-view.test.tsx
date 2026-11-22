@@ -432,3 +432,18 @@ it("stops a background helper from its saved running card, never a turn's live o
     messageId: "card-1",
   });
 });
+
+// Koala fork, barra dell'owner (22/11/2026): a model answered with its own system lines, and the
+// chat and the sidebar showed them in English.
+it("never draws the agent's system lines about its name and role", () => {
+  const leaked =
+    "Your name is Giulia and your role is Designer. You are an AI assistant, not a person: never say or suggest that you are a human being, and if someone asks, say plainly that you are an AI assistant. When you introduce yourself to someone, or sign a message, an email or a document, use exactly this signature: «Giulia, assistente AI di Lucciola».";
+  renderView("bot", [
+    { kind: "text", text: leaked },
+    { kind: "text", text: `${leaked} Ecco la bozza.` },
+  ]);
+  expect(container.textContent).not.toContain("Your name is");
+  expect(container.textContent).not.toContain("not a person");
+  const bubbles = [...container.querySelectorAll('[data-testid="message-bot-bubble"]')];
+  expect(bubbles.map((bubble) => bubble.textContent)).toEqual(["Ecco la bozza."]);
+});

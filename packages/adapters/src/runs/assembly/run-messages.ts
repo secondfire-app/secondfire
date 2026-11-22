@@ -1,4 +1,5 @@
 import type { HistoryToolStep, MessageBlock } from "@rakazo/contracts";
+import { koalaWithoutIdentityInstruction } from "@rakazo/contracts";
 import {
   callIdFromClientNonce,
   isBackgroundRunTrigger,
@@ -60,7 +61,9 @@ export function redactBlocks(blocks: MessageBlock[], secrets: string[]): Message
       return {
         ...koalaRedactDraftMetadata(block, secrets),
         kind: "text" as const,
-        text: redactSecrets(block.text, secrets),
+        // Koala fork, barra dell'owner (22/11/2026): the system lines about the agent's name and
+        // role are never stored as a message, whatever the model answered.
+        text: koalaWithoutIdentityInstruction(redactSecrets(block.text, secrets)),
       };
     }
     if (block.kind === "bot_message_sent" || block.kind === "bot_message_received") {

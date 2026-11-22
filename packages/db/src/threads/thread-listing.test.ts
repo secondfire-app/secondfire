@@ -2,6 +2,22 @@ import { describe, expect, it } from "vitest";
 import { previewFromBlocks, primaryActiveRun, threadRunStatus } from "./thread-listing.js";
 
 describe("previewFromBlocks", () => {
+  // Barra dell'owner (22/11/2026): the sidebar showed the agent's system lines as its last message.
+  it("never shows the agent's system lines about its name and role", () => {
+    const leaked =
+      "Your name is Giulia and your role is Designer. You are an AI assistant, not a person: never say or suggest that you are a human being, and if someone asks, say plainly that you are an AI assistant. When you introduce yourself to someone, or sign a message, an email or a document, use exactly this signature: «Giulia, assistente AI di Lucciola».";
+    expect(previewFromBlocks([{ kind: "text", text: leaked }])).toBe("");
+    expect(
+      previewFromBlocks([
+        { kind: "text", text: leaked },
+        { kind: "text", text: "Ecco la bozza." },
+      ]),
+    ).toBe("Ecco la bozza.");
+    expect(previewFromBlocks([{ kind: "text", text: `${leaked} Ecco la bozza.` }])).toBe(
+      "Ecco la bozza.",
+    );
+  });
+
   it("skips malformed stored elements", () => {
     expect(previewFromBlocks([null, { kind: "text", text: "Hi" }])).toBe("Hi");
   });

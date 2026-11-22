@@ -574,6 +574,13 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     "data-koala-chat-sharing=",
     "[data-koala-chat-sharing]",
   ],
+  // Barra dell'owner (22/11/2026): with the role or the team under the capsule, «Privata» goes
+  // one line down instead of being drawn on them.
+  [
+    "apps/web/src/pages/shell/koala-chat-tags.tsx",
+    'data-koala-chat-tags=""',
+    "[data-koala-chat-header]:has([data-koala-chat-tags]) [data-koala-chat-sharing]",
+  ],
   [
     "apps/web/src/pages/shell/koala-composer-model.tsx",
     "data-koala-model-key",

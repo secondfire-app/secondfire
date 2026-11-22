@@ -10,6 +10,7 @@ import type {
   MessageReaction,
   ThreadMessage,
 } from "@rakazo/contracts";
+import { koalaWithoutIdentityInstruction } from "@rakazo/contracts";
 import type { ChildBotBlock, PeerExchange } from "@rakazo/core";
 import { isPeerReceiptBlocks, isToolActivityBlock, otherAuthor } from "@rakazo/core";
 import { BotAvatar, Button, cn, resolvePersonaColorDef } from "@rakazo/ui-web";
@@ -333,7 +334,7 @@ export const MessageView = memo(function MessageView({
                         renderMention={renderMention}
                         onOpenPage={openPage}
                       >
-                        {block.text}
+                        {koalaWithoutIdentityInstruction(block.text)}
                       </ChatMarkdown>
                     </div>
                   );
@@ -659,6 +660,10 @@ export const MessageView = memo(function MessageView({
             );
           }
           if (block.kind === "text") {
+            // Koala fork, barra dell'owner (22/11/2026): the system lines about the agent's name
+            // and role are never drawn; a block that was only those lines draws nothing.
+            const koalaText = koalaWithoutIdentityInstruction(block.text);
+            if (!koalaText && block.text) return null;
             return (
               <div
                 key={i}
@@ -672,7 +677,7 @@ export const MessageView = memo(function MessageView({
                 >
                   <div data-quote-message-id={quoteMessageId}>
                     <ChatMarkdown renderMention={renderMention} onOpenPage={openPage}>
-                      {block.text}
+                      {koalaText}
                     </ChatMarkdown>
                   </div>
                   {voiceReady ? (
