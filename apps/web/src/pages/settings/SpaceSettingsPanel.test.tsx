@@ -52,6 +52,8 @@ vi.mock("@rakazo/ui-web", () => {
 vi.mock("./koala-memory-keeper-settings", () => ({ KoalaMemoryKeeperSettings: () => null }));
 // Koala fork, koala dell'azienda: its own test covers it.
 vi.mock("./koala-company-look", () => ({ KoalaCompanyLookSettings: () => null }));
+// Koala fork, file dei risultati in chat (22/11/2026): the switch has its own test.
+vi.mock("./koala-result-files-settings", () => ({ KoalaResultFilesSettings: () => null }));
 vi.mock("./SpaceSettingOverrides", () => ({
   SpaceSettingOverrides: () => <div data-testid="space-setting-overrides" />,
 }));

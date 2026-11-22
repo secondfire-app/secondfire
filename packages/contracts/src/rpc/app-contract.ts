@@ -41,6 +41,7 @@ import {
   practiceSourcesContract,
 } from "../koala-practice-memory.js";
 import { practicesContract } from "../koala-practices.js";
+import { koalaResultFilesContract } from "../koala-result-files.js";
 import { koalaSpaceLookContract } from "../koala-space-look.js";
 import { koalaTeamsContract } from "../koala-teams.js";
 import { koalaWebReadingContract } from "../koala-web-reading.js";
@@ -60,6 +61,7 @@ export const appContract = {
   koalaChats: koalaChatsContract,
   koalaTeams: koalaTeamsContract,
   // Koala fork, koala dell'azienda (21/11/2026).
+  koalaResultFiles: koalaResultFilesContract,
   koalaSpaceLook: koalaSpaceLookContract,
   // Koala fork, nome dalla scheda (22/11/2026).
   koalaAgentNames: koalaAgentNamesContract,

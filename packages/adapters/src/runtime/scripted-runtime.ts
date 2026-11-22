@@ -154,6 +154,30 @@ export class ScriptedAgentRuntime implements AgentRuntime {
           return;
         }
         if (turn.complete) {
+          // Koala fork, file dei risultati in chat (22/11/2026): like Pi, the run may give the
+          // model one more message when it would stop. «poi allega <path>» in the prompt is what
+          // this model does after the reminder; without it, it says the file is not there.
+          const more = await request.beforeStop?.(turn.assistant ?? "");
+          if (more) {
+            const later = /\bpoi allega ([A-Za-z0-9._/-]+)/i.exec(prompt)?.[1];
+            yield { type: "turn" };
+            if (later) {
+              for (const name of ["write_file", "attach_file"] as const)
+                yield {
+                  type: "tool",
+                  name,
+                  args:
+                    name === "write_file"
+                      ? { path: later, content: `Risultato di prova ${later}` }
+                      : { path: later },
+                  executionId: `${request.runId}:${name}:${toolCallSeq++}`,
+                };
+            }
+            const said = later ? "Ora il file è allegato." : "Il file non c'è: non l'ho creato.";
+            yield { type: "text", text: said };
+            yield { type: "done", text: said };
+            return;
+          }
           yield {
             type: "usage",
             inputTokens: 12,
@@ -188,10 +212,45 @@ function jsonObject(text: string): Record<string, unknown> | undefined {
   }
 }
 
+let koalaResultTurns = 0;
+
 export function inferScript(
   prompt: string,
   resumeFromCheckpoint?: string,
 ): NonNullable<AgentRunRequest["script"]> {
+  // Koala fork, file dei risultati in chat (22/11/2026): «koala risultati: scrivi a.docx, b.zip»
+  // writes the files and attaches none; «… e allega» attaches the first; «koala risultati:
+  // dichiara» only says the file is attached.
+  const koalaResults = /\bkoala risultati:\s*(scrivi|dichiara)\b([^\n]*)/i.exec(prompt);
+  if (koalaResults) {
+    // Each turn writes its own content, so two agents asked the same thing make different files.
+    koalaResultTurns += 1;
+    const turnMark = `turno ${koalaResultTurns}`;
+    const paths =
+      koalaResults[1]!.toLowerCase() === "scrivi"
+        ? koalaResults[2]!
+            .split(/[\s,]+/)
+            .filter((word) => /^[A-Za-z0-9._/-]+\.[A-Za-z0-9]+$/.test(word))
+        : [];
+    const attach = /\be allega\b/i.test(koalaResults[2]!) ? paths.slice(0, 1) : [];
+    return [
+      ...paths.map((filePath) => ({
+        toolCalls: [
+          {
+            name: "write_file",
+            args: { path: filePath, content: `Risultato di prova ${filePath}, ${turnMark}` },
+          },
+        ],
+      })),
+      ...attach.map((filePath) => ({
+        toolCalls: [{ name: "attach_file", args: { path: filePath } }],
+      })),
+      {
+        assistant: paths.length ? "Fatto: i file sono pronti." : "Te l'ho allegato qui sotto.",
+        complete: true,
+      },
+    ];
+  }
   // A helper's brief and the result it sends back are generated prompts that quote other words,
   // so they are recognized before any phrase inside them can pick another action.
   if (prompt.toLowerCase().startsWith(BACKGROUND_HELPER_TASK_CUE.toLowerCase())) {

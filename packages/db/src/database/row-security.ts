@@ -147,6 +147,8 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "koala_project_pins",
   // Koala fork, koala dell'azienda (21/11/2026).
   "koala_space_looks",
+  // Koala fork, file dei risultati in chat (22/11/2026).
+  "koala_result_file_settings",
   "koala_chats_exits",
   "koala_chats_reads",
   "koala_chats_changes",

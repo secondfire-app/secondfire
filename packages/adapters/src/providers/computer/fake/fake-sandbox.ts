@@ -32,7 +32,7 @@ import { FakeTerminalGateway } from "./fake-terminal.js";
 
 export interface FakeBox {
   ref: ComputerRef;
-  files: Map<string, { content: Uint8Array; executable: boolean }>;
+  files: Map<string, { content: Uint8Array; executable: boolean; modified?: number }>;
   running: boolean;
   screens: Map<string, string>;
   screenLeases: Map<string, string>;
@@ -247,6 +247,8 @@ export class FakeSandboxProvider implements SandboxProvider {
         kind: rest.length ? "dir" : "file",
         size: rest.length ? 0 : file.content.byteLength,
         ...(!rest.length && file.executable ? { executable: true } : {}),
+        // Koala fork: the last change, as the docker computer reports it.
+        ...(!rest.length && file.modified !== undefined ? { modified: file.modified } : {}),
       });
     }
     return [...entries.values()].sort((a, b) => a.path.localeCompare(b.path));
@@ -270,6 +272,7 @@ export class FakeSandboxProvider implements SandboxProvider {
     this.requiredBox(computer).files.set(normalizeWorkspacePath(file.path), {
       content: new Uint8Array(file.content),
       executable: file.executable === true,
+      modified: Date.now(),
     });
   }
 

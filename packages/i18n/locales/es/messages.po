@@ -18745,3 +18745,15 @@ msgstr "Acercar"
 #: apps/web/src/pages/memory/MemoryMap.tsx
 msgid "Zoom out"
 msgstr "Alejar"
+
+#: apps/web/src/pages/settings/koala-result-files-settings.tsx
+msgid "Attach result files automatically"
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-result-files-settings.tsx
+msgid "When an agent finishes a reply, Koala puts in the chat the new documents, sheets, presentations, images, pages, audio, video and archives it made in that reply, at most 10. Code and working files stay on the agent's computer."
+msgstr ""
+
+#: apps/web/src/pages/settings/koala-result-files-settings.tsx
+msgid "Could not change this setting. Try again."
+msgstr ""

@@ -38,6 +38,7 @@ import { appendOutsideText } from "../../approvals/review-target-sources.js";
 import type { ComputerExecutionLease } from "../../computers/computer-lifecycle.js";
 import type { UnchangedVisualStreak } from "../../computers/screens/computer-tools.js";
 import type { selectRunConnections } from "../../integrations/connection-context.js";
+import type { KoalaResultSelection } from "../../koala-result-files.js";
 import type { loadBotMessageContext } from "../../messaging/bot-messages.js";
 import { namedAgentTools } from "../../runtime/pi/tools/pi-runtime-tools.js";
 import type { inferScript } from "../../runtime/scripted-runtime.js";
@@ -91,6 +92,12 @@ export interface RunComputerUseState {
 
 export interface ReplyState {
   modelSwitches?: string[];
+  /**
+   * Koala fork, file dei risultati in chat (22/11/2026): the one reminder of a turn («you said you
+   * attached a file, attach it or say it is not there») was sent. Saved with the reply, so a turn
+   * resumed after a pause does not send a second one.
+   */
+  koalaFileReminderSent?: boolean;
   assembled: string;
   currentTextSegment: string;
   messageSegments: MessageBlock[];
@@ -239,6 +246,11 @@ export interface RunState {
    * Johnny without it saves what Johnny teaches without asking (koala-johnny-teaching.ts).
    */
   koalaOutsideThisTurn?: boolean;
+  /**
+   * Koala fork, file dei risultati in chat (22/11/2026): the new result files found on the
+   * computer, kept until the next tool call so the end of the turn does not read them twice.
+   */
+  koalaResultFiles?: { toolCount: number; selection: KoalaResultSelection };
   /**
    * Hosts of the sites this run typed an approved wallet purchase into (fill_card, fill_pay_token):
    * the wallet owner approved paying there, so the pay click there asks nothing more.

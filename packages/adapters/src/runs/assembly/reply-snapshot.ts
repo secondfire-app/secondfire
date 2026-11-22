@@ -6,6 +6,8 @@ import type { ReplyState } from "./run-context.js";
 const ReplySnapshotSchema = z.object({
   version: z.literal(1),
   modelSwitches: z.array(z.string()).optional(),
+  // Koala fork, file dei risultati in chat (22/11/2026).
+  koalaFileReminderSent: z.boolean().optional(),
   assembled: z.string(),
   currentTextSegment: z.string(),
   messageSegments: z.array(MessageBlock),
@@ -48,6 +50,7 @@ export function snapshotReply(reply: ReplyState): ReplySnapshot {
   return {
     version: 1,
     modelSwitches: reply.modelSwitches,
+    ...(reply.koalaFileReminderSent && { koalaFileReminderSent: true }),
     assembled: reply.assembled,
     currentTextSegment: reply.currentTextSegment,
     messageSegments: reply.messageSegments,

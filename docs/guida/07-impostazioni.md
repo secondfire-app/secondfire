@@ -4,7 +4,7 @@ titolo: Impostazioni
 pubblico: persone
 riassunto: Dove si trovano le impostazioni e che cosa c'è in ogni sezione.
 stato: pronto
-aggiornato: 2026-11-21
+aggiornato: 2026-11-22
 ---
 
 Le impostazioni si aprono dal menu dell'account, in fondo alla barra (sul telefono in alto a sinistra), voce «Impostazioni».
@@ -22,6 +22,10 @@ Le impostazioni si aprono dal menu dell'account, in fondo alla barra (sul telefo
 - **Computer:** i computer degli agenti e il computer di squadra.
 - **Funzioni sperimentali:** prove di funzioni nuove, spente di serie.
 - **Aggiornamenti:** la versione di Koala installata.
+
+## Allega da solo i file dei risultati
+
+In «Spazio» c'è l'interruttore «Allega da solo i file dei risultati», acceso di serie. Con l'interruttore acceso, a fine risposta Koala mette in chat i documenti, i fogli, le presentazioni, le immagini e gli archivi nuovi che l'agente ha fatto, al massimo 10 (capitolo «Chat», parte «I file che l'agente prepara»). Lo vedono tutti; lo cambiano il titolare e gli amministratori, e vale per tutto lo spazio. Spento, un file arriva in chat solo quando l'agente lo allega.
 
 ## Aspetto
 

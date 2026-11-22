@@ -69,6 +69,13 @@ export const ATTACHMENT_FILE_MIME_TYPES = [
   "text/csv",
   "application/vnd.ms-excel",
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  // Koala fork, file dei risultati in chat (22/11/2026): the documents, sheets and presentations
+  // an agent makes for a person, so they can reach the chat.
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/vnd.oasis.opendocument.text",
+  "application/vnd.oasis.opendocument.spreadsheet",
+  "application/vnd.oasis.opendocument.presentation",
   "text/html",
   "application/json",
   ...ATTACHMENT_ARCHIVE_MIME_TYPES,

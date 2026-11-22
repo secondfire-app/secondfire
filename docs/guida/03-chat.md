@@ -4,7 +4,7 @@ titolo: Chat
 pubblico: persone
 riassunto: Chat nuova, chat condivisa con i colleghi, agenti e team nella chat, azioni sulle chat.
 stato: pronto
-aggiornato: 2026-11-21
+aggiornato: 2026-11-22
 ---
 
 Ogni agente ha la sua chat principale, «Attività dell'agente», e le chat nuove che apri con lui. Una chat è privata finché non la condividi.
@@ -43,6 +43,19 @@ Nella stessa sezione «Agenti» puoi aggiungere un team intero. Risponde il capo
 - «@Jack guarda qui»: Jack riceve un avviso e trova la chat.
 - «@Legale che ne pensi?»: in una chat con più agenti, risponde l'agente nominato.
 - «@Johnny»: chiama l'assistenza tecnica (capitolo «Johnny e assistenza»).
+
+## I file che l'agente prepara
+
+Quando un agente finisce una risposta, Koala mette in chat da solo i file nuovi che l'agente ha fatto in quella risposta, anche se l'agente non li ha allegati. Esempio: chiedi «Preparami il preventivo in Word e lo zip del sito» e sotto la risposta trovi `preventivo.docx` e `sito.zip`.
+
+- **Quali file arrivano:** documenti (PDF, Word, testo), fogli (Excel, CSV), presentazioni, immagini, pagine web, audio, video e archivi zip.
+- **Quali restano sul computer dell'agente:** il codice, i file di lavoro e temporanei, i file nascosti e quelli che c'erano già e non sono cambiati.
+- **Quanti:** al massimo 10 per risposta, i più recenti. Se ce ne sono altri, una riga lo dice: «Altri 2 file nella cartella consegne/». Un file troppo grande per la chat resta nella cartella, e una riga dice quale.
+- **Mai due volte:** un file che l'agente ha già allegato non arriva una seconda volta.
+- **Chi lo ha fatto:** in una chat con più agenti, ogni file porta il nome dell'agente che l'ha fatto.
+- **Se l'agente scrive «te l'ho allegato» e il file non c'è:** Koala glielo ricorda una volta, nella stessa risposta. Se il file non arriva lo stesso, sotto la risposta leggi «L'agente ha citato un file che non è stato allegato».
+
+Si spegne in Impostazioni → Spazio, con l'interruttore «Allega da solo i file dei risultati» (capitolo «Impostazioni»).
 
 ## Azioni su una chat
 

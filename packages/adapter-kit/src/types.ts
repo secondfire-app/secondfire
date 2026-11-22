@@ -809,6 +809,12 @@ export interface AgentRunRequest {
   /** Atomically claim durable user steering at the runtime's next safe turn boundary. */
   claimSteering?: (seenIds: string[]) => Promise<AgentSteeringMessage[]>;
   /**
+   * Koala fork, file dei risultati in chat (22/11/2026): the model stopped with `text` as its
+   * answer and nothing else is waiting. A returned text is given to the model as one more message
+   * of the same turn (a reminder from the product, not from the person); undefined ends the turn.
+   */
+  beforeStop?: (text: string) => Promise<string | undefined>;
+  /**
    * Known run secret values, live for the run. The runtime redacts them from a tool
    * argument that is kept outside the tool call itself (the ask card's detail) before
    * any copy of it is stored, recorded or replayed.

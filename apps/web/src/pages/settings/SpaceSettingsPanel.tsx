@@ -10,6 +10,7 @@ import type { SettingsSpace } from "../shell/create-delete-dialogs";
 import { DeleteSpaceDialog } from "../shell/create-delete-dialogs";
 import { KoalaCompanyLookSettings } from "./koala-company-look";
 import { KoalaMemoryKeeperSettings } from "./koala-memory-keeper-settings";
+import { KoalaResultFilesSettings } from "./koala-result-files-settings";
 import { SpaceSettingOverrides } from "./SpaceSettingOverrides";
 
 /**
@@ -65,6 +66,8 @@ function SpaceSettingsProfile({
     <div className="space-y-8" data-testid="space-settings">
       {/* Koala fork, koala dell'azienda (21/11/2026): its color, for the owner and administrators. */}
       <KoalaCompanyLookSettings name={space.name} />
+      {/* Koala fork, file dei risultati in chat (22/11/2026): the space's switch. */}
+      <KoalaResultFilesSettings />
       {space.canRename ? (
         <SettingsGroup>
           <SettingsRow

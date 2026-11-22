@@ -5,6 +5,7 @@ import { isDatabaseUnavailable, recordUsage } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { koalaRunInstruction } from "../../koala-access-execution.js";
 import { koalaIdentityInstruction } from "../../koala-identity.prompt.js";
+import { koalaResultFilesBeforeStop } from "../../koala-result-files.js";
 import { isStrategicInitiativeRun } from "../../routines/strategic-initiative.js";
 import { personSpeaker } from "../../runtime/context/history-speakers.js";
 import { backgroundHelpersAllowed } from "../../tasks/background-helpers.js";
@@ -416,6 +417,8 @@ function modelTurnRequest(
       );
       return audited;
     },
+    // Koala fork, file dei risultati in chat (22/11/2026): «te l'ho allegato» with no file.
+    beforeStop: (text) => koalaResultFilesBeforeStop(ctx, text),
     claimSteering: (seenIds) =>
       claimRunSteering(
         deps,

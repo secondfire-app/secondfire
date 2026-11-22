@@ -85,6 +85,7 @@ export * from "./koala-practice-chat.js";
 export * from "./koala-practice-memory.js";
 export * from "./koala-practices.js";
 export * from "./koala-project-tools.js";
+export * from "./koala-result-files.js";
 // Koala fork, ruolo suggerito (22/11/2026).
 export * from "./koala-role-suggestions.js";
 export * from "./koala-shared-chat.js";

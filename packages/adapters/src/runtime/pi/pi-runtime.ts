@@ -1026,6 +1026,26 @@ export class PiAgentRuntime implements AgentRuntime {
                 });
               }
             }
+            // Koala fork, file dei risultati in chat (22/11/2026): the model answered and would
+            // stop here. The run may give it one more message of the same turn, such as the
+            // reminder for «te l'ho allegato» with nothing attached. Never when something else
+            // already keeps the turn going, and never over a provider failure.
+            if (
+              request.beforeStop &&
+              !hasToolCalls &&
+              !hasToolResults &&
+              !host.pausePending &&
+              !terminatedReply &&
+              !joinCutReply &&
+              event.message.role === "assistant" &&
+              event.message.stopReason === "stop" &&
+              messageText.trim() &&
+              !providerFailureText(event.message) &&
+              !agent.hasQueuedMessages()
+            ) {
+              const more = await request.beforeStop(messageText);
+              if (more) agent.followUp({ role: "user", content: more, timestamp: Date.now() });
+            }
           }
           if (event.type === "message_end" && event.message.role === "assistant") {
             const text = assistantText(event.message);

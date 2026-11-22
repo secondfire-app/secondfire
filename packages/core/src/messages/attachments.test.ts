@@ -33,6 +33,21 @@ describe("attachment helpers", () => {
     expect(() => validateAttachmentMimeType(mimeType)).not.toThrow();
   });
 
+  // Koala fork, file dei risultati in chat (22/11/2026).
+  it.each([
+    ["docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
+    ["pptx", "application/vnd.openxmlformats-officedocument.presentationml.presentation"],
+    ["odt", "application/vnd.oasis.opendocument.text"],
+    ["ods", "application/vnd.oasis.opendocument.spreadsheet"],
+    ["odp", "application/vnd.oasis.opendocument.presentation"],
+  ])("accepts %s documents an agent makes", (extension, mimeType) => {
+    for (const reported of [undefined, "", mimeType, "application/octet-stream"]) {
+      expect(inferAttachmentMimeType(`Preventivo.${extension}`, reported)).toBe(mimeType);
+    }
+    expect(attachmentExtensionForMimeType(mimeType)).toBe(`.${extension}`);
+    expect(() => validateAttachmentMimeType(mimeType)).not.toThrow();
+  });
+
   it.each([
     ["mp3", "audio/mpeg"],
     ["wav", "audio/wav"],

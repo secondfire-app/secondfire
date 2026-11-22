@@ -99,7 +99,7 @@ function appendComputerCommand(ctx: RunContext, payload: ComputerCommand) {
 /** Record a finished file/app action for the terminal's Activity view. */
 export function recordComputerAction(
   ctx: RunContext,
-  call: ToolCall,
+  call: Pick<ToolCall, "executionId">,
   kind: Exclude<ComputerCommand["kind"], "shell">,
   target: string,
   outcome: { error?: string; bytes?: number } = {},
