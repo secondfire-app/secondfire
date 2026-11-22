@@ -52,6 +52,7 @@ import { ImportSetupCard } from "../bots/import-setup-card";
 import { SavedPersonCallText } from "../koala-person-calls";
 import { ReplyLine } from "./chat-context";
 import { FALLBACK_BOT_COLOR, previewMessageText } from "./chat-shared";
+import { KoalaSelectableMessage } from "./koala-message-selectable";
 import {
   AppConnectCard,
   ArtifactImage,
@@ -288,6 +289,14 @@ export const MessageView = memo(function MessageView({
       onReact={onReact}
       onQuote={onQuote}
       ownReactions={ownReactions}
+      selectableText={() => (
+        <KoalaSelectableMessage
+          messageRole={message.role}
+          blocks={blocks}
+          renderMention={renderMention}
+          onOpenPage={openPage}
+        />
+      )}
     />
   );
   if (isNarration) {

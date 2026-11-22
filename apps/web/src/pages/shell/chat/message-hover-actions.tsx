@@ -15,6 +15,7 @@ import {
   useCopyText,
 } from "@rakazo/ui-web";
 import { Check, Copy, MessageSquareDot, MoreHorizontal, Reply, Smile } from "lucide-react";
+import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 import { MessageHoverMetadata } from "../../../components/messages/MessageHoverMetadata";
 import { useKoalaBubblePress } from "../koala-bubble-press";
@@ -23,6 +24,26 @@ import { KoalaCheckMenuItem } from "../koala-check-scope";
 import { useKoalaTouchScreen } from "../koala-touch-screen";
 import { KoalaMessageSheet } from "./koala-message-sheet";
 import { KoalaMessageTextSheet } from "./koala-message-text-sheet";
+import { koalaSaveImage } from "./koala-save-image";
+
+/** The drawn picture of a message that «Salva immagine» saves: the pressed one, or the first. */
+function pressedPicture(
+  message: ThreadMessage,
+  area: HTMLElement | null,
+  pressed: Element | null,
+): { src: string; name: string; mimeType: string } | null {
+  const mark = "data-koala-image-artifact";
+  const pressedId = pressed?.closest(`[${mark}]`)?.getAttribute(mark);
+  const row = area?.closest("[data-message-id]") ?? area;
+  for (const block of message.blocks) {
+    if (block.kind !== "image" || (pressedId && block.artifactId !== pressedId)) continue;
+    const drawn = row?.querySelector<HTMLImageElement>(
+      `[${mark}="${CSS.escape(block.artifactId)}"] img`,
+    );
+    if (drawn?.src) return { src: drawn.src, name: block.name, mimeType: block.mimeType };
+  }
+  return null;
+}
 
 export function MessageHoverActions({
   message,
@@ -34,6 +55,7 @@ export function MessageHoverActions({
   onReact,
   onQuote,
   ownReactions,
+  selectableText,
 }: {
   message: ThreadMessage;
   side: "start" | "end";
@@ -47,6 +69,8 @@ export function MessageHoverActions({
   onQuote?: (message: ThreadMessage, quote: string) => void;
   /** The reactions this person already gave: the phone's sheet shows them chosen. */
   ownReactions?: ReadonlySet<MessageReaction>;
+  /** The message's text drawn as its bubble draws it, for the phone's «Seleziona testo». */
+  selectableText?: () => ReactNode;
 }) {
   const { t } = useLingui();
   const [copiedNow, copy, copyFailed, resetCopy, copyFailedText] = useCopyText();
@@ -67,6 +91,7 @@ export function MessageHoverActions({
   const [textOpen, setTextOpen] = useState(false);
   // The sheets are built the first time one opens, and stay to finish their way out.
   const sheets = useRef(false);
+  const pictureRef = useRef<ReturnType<typeof pressedPicture>>(null);
 
   // Streaming progress bubbles keep hover free for selection / stop clicks.
   if (progress) return null;
@@ -94,6 +119,11 @@ export function MessageHoverActions({
   }
   // A message that is still being written, or a card's own line, has no place to quote from.
   const quotable = onQuote && !message.id.includes(":");
+  // «Salva immagine»: the picture under the finger, or the message's first. Only one that is
+  // drawn can be saved; it is looked for when the sheet opens.
+  // Kept while the sheet leaves, so its row does not go before the sheet does.
+  if (sheetOpen) pictureRef.current = pressedPicture(message, press.area, press.target.current);
+  const picture = pictureRef.current;
 
   const iconButtonClass =
     "grid h-11 w-11 place-items-center text-muted-foreground transition-colors hover:text-foreground [@media(hover:hover)_and_(pointer:fine)]:h-7 [@media(hover:hover)_and_(pointer:fine)]:w-7";
@@ -106,7 +136,6 @@ export function MessageHoverActions({
         data-testid="message-hover-actions"
         data-koala-side={side}
         data-koala-open={shown ? "" : undefined}
-        data-koala-pressed={sheetOpen ? "" : undefined}
         role="group"
         aria-label={groupLabel}
         className="flex items-center gap-0.5"
@@ -231,13 +260,20 @@ export function MessageHoverActions({
             onReact={(reaction) => void onReact(message, reaction)}
             onCopy={copyText}
             onSelectText={() => setTextOpen(true)}
+            onSaveImage={
+              picture
+                ? () => void koalaSaveImage(picture.src, picture.name, picture.mimeType)
+                : undefined
+            }
           />
           <KoalaMessageTextSheet
             open={textOpen}
-            text={copyableMessageText(message)}
             onClose={() => setTextOpen(false)}
             onQuote={quotable ? (quote) => onQuote(message, quote) : undefined}
-          />
+          >
+            {/* Drawn only while it shows: a long reply is not laid out twice for nothing. */}
+            {textOpen ? (selectableText?.() ?? <p>{copyableMessageText(message)}</p>) : null}
+          </KoalaMessageTextSheet>
         </>
       ) : null}
     </>

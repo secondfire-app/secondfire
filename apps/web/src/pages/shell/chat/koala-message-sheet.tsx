@@ -3,7 +3,7 @@
  * only touched. A long press on the bubble opens this sheet from the bottom in the place of the
  * glass menu: the six reactions in a row, then the commands in groups, each a full-width row
  * with its icon. It is as tall as what it holds, so the pressed message stays in view above it;
- * where the sheet would cover the message, the chat rises by what is needed.
+ * where the sheet would cover the message, the chat rises by what is needed (koala-sheet-lift).
  *
  * A row is shown only where the menu beside a bubble shows its entry: the same checks decide.
  */
@@ -14,28 +14,29 @@ import { canReactToThreadMessage, MESSAGE_REACTIONS } from "@rakazo/contracts";
 import { canMarkMessageUnread, copyableMessageText } from "@rakazo/core";
 import { Sheet, SheetContent, SheetTitle } from "@rakazo/ui-web";
 import type { LucideIcon } from "lucide-react";
-import { Check, Copy, MessageSquareDot, Pencil, Reply, TextCursor } from "lucide-react";
+import { Check, Copy, ImageDown, MessageSquareDot, Pencil, Reply, TextCursor } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useKoalaCheckCorrect } from "../koala-check-scope";
 import { KoalaSheetHandle, useKoalaSheetDrag } from "../koala-sheet";
+import { useKoalaSheetLift } from "./koala-sheet-lift";
 
-/** The space left between the pressed message and the sheet's top edge. */
-const LIFT_GAP = 12;
-/** The chat is back in its place this long after the sheet starts to leave (the sheet's 350ms). */
-const LIFT_BACK_MS = 400;
 /** How long «Copiato» shows before the sheet closes. */
 const COPIED_MS = 600;
-
-/** How far the chat rises so a message that ends at `rowBottom` clears the sheet. */
-export function sheetLift(rowBottom: number, viewportHeight: number, sheetHeight: number): number {
-  return Math.max(0, Math.ceil(rowBottom + LIFT_GAP - (viewportHeight - sheetHeight)));
-}
 
 /** What the sheet offers for a message, by the same checks as the menu beside a bubble. */
 export function messageSheetEntries(
   message: ThreadMessage,
-  { markedUnread, correctable }: { markedUnread: boolean; correctable: boolean },
+  {
+    markedUnread,
+    correctable,
+    savableImage = false,
+  }: {
+    markedUnread: boolean;
+    correctable: boolean;
+    /** A picture of the message is drawn, so it can be saved. */
+    savableImage?: boolean;
+  },
 ) {
   const hasText = copyableMessageText(message).length > 0;
   return {
@@ -44,6 +45,8 @@ export function messageSheetEntries(
     markUnread: canMarkMessageUnread(message) && !markedUnread,
     copy: hasText,
     selectText: hasText,
+    // The long press took the system's «save image» away from the picture: it is offered here.
+    saveImage: savableImage && message.blocks.some((block) => block.kind === "image"),
     correct: correctable,
   };
 }
@@ -84,6 +87,7 @@ export function KoalaMessageSheet({
   onReact,
   onCopy,
   onSelectText,
+  onSaveImage,
 }: {
   open: boolean;
   message: ThreadMessage;
@@ -101,48 +105,25 @@ export function KoalaMessageSheet({
   /** Copies the message; answers whether the text reached the clipboard. */
   onCopy: () => Promise<boolean>;
   onSelectText: () => void;
+  /** Saves the pressed picture, or the message's first; absent where none is drawn. */
+  onSaveImage?: () => void;
 }) {
   const { t } = useLingui();
   const correct = useKoalaCheckCorrect(message);
-  const entries = messageSheetEntries(message, { markedUnread, correctable: correct !== null });
+  const entries = messageSheetEntries(message, {
+    markedUnread,
+    correctable: correct !== null,
+    savableImage: onSaveImage !== undefined,
+  });
   const drag = useKoalaSheetDrag(onClose);
   const [copied, setCopied] = useState(false);
   const closing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // Where the focus goes when the sheet closes: back where it was, the field after «Rispondi»,
   // nowhere when another sheet takes its place.
   const after = useRef<"back" | "composer" | "stay">("back");
-  const lifted = useRef<HTMLElement | null>(null);
   // The sheet itself takes the focus when it opens: no key looks chosen that is not.
-  const popup = useRef<HTMLElement | null>(null);
-
-  const drop = () => {
-    const chat = lifted.current;
-    lifted.current = null;
-    if (!chat) return;
-    // «down» keeps the glide for the way back; then the chat is left as it was found.
-    chat.setAttribute("data-koala-lifted", "down");
-    setTimeout(() => {
-      if (chat.getAttribute("data-koala-lifted") !== "down") return;
-      chat.removeAttribute("data-koala-lifted");
-      chat.style.removeProperty("--koala-sheet-lift");
-    }, LIFT_BACK_MS);
-  };
-  const lift = (sheet: HTMLElement) => {
-    // Measured once, when the sheet arrives: the chat is then already on its way up.
-    if (lifted.current) return;
-    const row = anchor?.closest<HTMLElement>("[data-message-id]");
-    const chat = row?.closest<HTMLElement>("[data-koala-transcript-scroll]");
-    if (!row || !chat) return;
-    const rise = sheetLift(
-      row.getBoundingClientRect().bottom,
-      window.innerHeight,
-      sheet.offsetHeight,
-    );
-    if (rise === 0) return;
-    chat.style.setProperty("--koala-sheet-lift", `${rise}px`);
-    chat.setAttribute("data-koala-lifted", "up");
-    lifted.current = chat;
-  };
+  const popup = useRef<HTMLDivElement | null>(null);
+  useKoalaSheetLift(open, anchor, popup);
 
   useEffect(() => {
     if (open) {
@@ -150,14 +131,11 @@ export function KoalaMessageSheet({
       setCopied(false);
       return;
     }
-    // The chat goes back as the sheet starts to leave, not when it is gone.
-    drop();
     if (closing.current) clearTimeout(closing.current);
     closing.current = undefined;
   }, [open]);
   useEffect(
     () => () => {
-      drop();
       if (closing.current) clearTimeout(closing.current);
     },
     [],
@@ -177,10 +155,7 @@ export function KoalaMessageSheet({
       }}
     >
       <SheetContent
-        ref={(sheet: HTMLElement | null) => {
-          popup.current = sheet;
-          if (sheet) lift(sheet);
-        }}
+        ref={popup}
         initialFocus={popup}
         side="bottom"
         showCloseButton={false}
@@ -230,7 +205,7 @@ export function KoalaMessageSheet({
             </SheetRow>
           ) : null}
         </div>
-        {entries.copy || entries.selectText ? (
+        {entries.copy || entries.selectText || entries.saveImage ? (
           <div data-koala-card-group="">
             {entries.copy ? (
               <SheetRow
@@ -251,6 +226,15 @@ export function KoalaMessageSheet({
             {entries.selectText ? (
               <SheetRow icon={TextCursor} onClick={() => choose(onSelectText, "stay")}>
                 <Trans>Select text</Trans>
+              </SheetRow>
+            ) : null}
+            {entries.saveImage && onSaveImage ? (
+              <SheetRow
+                icon={ImageDown}
+                data-testid="koala-message-sheet-save-image"
+                onClick={() => choose(onSaveImage, "stay")}
+              >
+                <Trans>Save image</Trans>
               </SheetRow>
             ) : null}
           </div>

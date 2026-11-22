@@ -549,7 +549,8 @@ export function ArtifactImage({
   }, []);
 
   return (
-    <div ref={container}>
+    // Koala: the phone's sheet finds the pressed picture by this mark, to save it.
+    <div ref={container} data-koala-image-artifact={artifactId}>
       {src ? (
         <button
           type="button"

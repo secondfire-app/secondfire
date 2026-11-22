@@ -9,9 +9,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { KoalaCheckScopeValue } from "../koala-check-scope";
 import { KoalaCheckProvider } from "../koala-check-scope";
 import { sheetDragCloses } from "../koala-sheet";
-import { messageSheetEntries, sheetLift } from "./koala-message-sheet";
+import { KoalaSelectableMessage, selectableBlockText } from "./koala-message-selectable";
+import { messageSheetEntries } from "./koala-message-sheet";
 import { selectedTextWithin } from "./koala-message-text-sheet";
 import { koalaOwnReactions } from "./koala-own-reactions";
+import { imageFileName, koalaSaveImage } from "./koala-save-image";
+import { liftStep } from "./koala-sheet-lift";
 import { MessageHoverActions } from "./message-hover-actions";
 
 vi.mock("@lingui/react/macro", () => ({
@@ -51,8 +54,25 @@ describe("what the sheet offers, by the menu's own checks", () => {
       markUnread: true,
       copy: true,
       selectText: true,
+      saveImage: false,
       correct: true,
     });
+  });
+
+  it("«Salva immagine» only on a message with a picture that is drawn", () => {
+    const photo = {
+      ...own,
+      blocks: [
+        { kind: "text" as const, text: "La ricevuta" },
+        { kind: "image" as const, artifactId: "a1", mimeType: "image/png", name: "ricevuta.png" },
+      ],
+    };
+    const base = { markedUnread: false, correctable: false };
+    expect(messageSheetEntries(photo, { ...base, savableImage: true }).saveImage).toBe(true);
+    // Not loaded yet, so there is nothing to save.
+    expect(messageSheetEntries(photo, { ...base, savableImage: false }).saveImage).toBe(false);
+    // No picture in the message.
+    expect(messageSheetEntries(reply, { ...base, savableImage: true }).saveImage).toBe(false);
   });
 
   it("no «Segna come non letto» on the message already marked", () => {
@@ -106,15 +126,155 @@ describe("what the sheet offers, by the menu's own checks", () => {
 });
 
 describe("the chat under the sheet", () => {
-  it("stays where it is when the message ends above the sheet", () => {
-    expect(sheetLift(300, 852, 392)).toBe(0);
-    // 12 of air between the message and the sheet.
-    expect(sheetLift(448, 852, 392)).toBe(0);
+  it("stays where it is when the message ends above the sheet, with 12 of air", () => {
+    expect(liftStep(300, 460, 0)).toBe(0);
+    expect(liftStep(448, 460, 0)).toBe(0);
   });
 
-  it("rises by what the sheet would cover, and 12 more", () => {
-    expect(sheetLift(460, 852, 392)).toBe(12);
-    expect(sheetLift(700, 852, 392)).toBe(252);
+  it("scrolls by what the sheet covers of the message, and 12 more", () => {
+    expect(liftStep(460, 460, 0)).toBe(12);
+    expect(liftStep(607, 460, 0)).toBe(159);
+  });
+
+  it("follows the sheet while it is still rising", () => {
+    // The sheet's edge is half way up: only what it covers so far.
+    expect(liftStep(607, 600, 0)).toBe(19);
+    // The edge went on up after the chat had scrolled 19: the rest.
+    expect(liftStep(588, 460, 19)).toBe(140);
+  });
+
+  it("goes down again when the page moves the message, as with the «NUOVO» line", () => {
+    // The message was just above the sheet; a line arrived above it and pushed it 46 lower.
+    expect(liftStep(494, 460, 159)).toBe(46);
+  });
+
+  it("comes back with the sheet, and never past where it started", () => {
+    // The sheet is leaving: there is room again, the chat gives back what it took.
+    expect(liftStep(448, 560, 159)).toBe(-100);
+    expect(liftStep(548, 852, 59)).toBe(-59);
+    // Nothing was taken: nothing to give back.
+    expect(liftStep(300, 852, 0)).toBe(0);
+  });
+});
+
+describe("the text «Seleziona testo» draws", () => {
+  it("is what «Copia» copies: text, a request's question, a relayed line; nothing for a picture", () => {
+    expect(selectableBlockText({ kind: "text", text: "**Totale**" })).toBe("**Totale**");
+    expect(
+      selectableBlockText({
+        kind: "image",
+        artifactId: "a1",
+        mimeType: "image/png",
+        name: "foto.png",
+      }),
+    ).toBe("");
+    expect(
+      selectableBlockText({
+        kind: "channel_message",
+        provider: "telegram",
+        channelId: "channel-1",
+        fromAddress: "jack",
+        fromLabel: "Jack",
+        text: "Ciao",
+      }),
+    ).toContain("Jack");
+  });
+
+  it("draws an agent's reply with its formatting, and a person's words as written", () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    act(() =>
+      root.render(
+        <KoalaSelectableMessage
+          messageRole="bot"
+          blocks={[{ kind: "text", text: "**Totale**: 3\n\n- una\n- due" }]}
+        />,
+      ),
+    );
+    expect(container.querySelector("strong")?.textContent).toBe("Totale");
+    expect(container.querySelectorAll("li")).toHaveLength(2);
+    expect(container.textContent).not.toContain("**");
+
+    act(() =>
+      root.render(
+        <KoalaSelectableMessage
+          messageRole="user"
+          blocks={[{ kind: "text", text: "**come scritto**" }]}
+        />,
+      ),
+    );
+    expect(container.querySelector("strong")).toBeNull();
+    expect(container.textContent).toBe("**come scritto**");
+    act(() => root.unmount());
+    container.remove();
+  });
+});
+
+describe("saving a picture", () => {
+  it("gives the file a name the photos accept", () => {
+    expect(imageFileName("ricevuta.png", "image/png")).toBe("ricevuta.png");
+    expect(imageFileName("grafico", "image/jpeg")).toBe("grafico.jpg");
+    expect(imageFileName("  ", "image/webp")).toBe("immagine.webp");
+    expect(imageFileName("foto", "")).toBe("foto.png");
+  });
+
+  const pictureUrl = () =>
+    URL.createObjectURL(new Blob([new Uint8Array([137, 80, 78, 71])], { type: "image/png" }));
+
+  it("hands the picture to the system's share sheet", async () => {
+    const share = vi.fn(async (_data: ShareData) => {});
+    const openTab = vi.fn();
+    const outcome = await koalaSaveImage(
+      pictureUrl(),
+      "ricevuta",
+      "image/png",
+      { share, canShare: () => true },
+      openTab,
+    );
+    expect(outcome).toBe("shared");
+    const file = share.mock.calls[0]?.[0].files?.[0];
+    expect(file?.name).toBe("ricevuta.png");
+    expect(file?.type).toBe("image/png");
+    expect(openTab).not.toHaveBeenCalled();
+  });
+
+  it("opens nothing else when the person closes the share sheet", async () => {
+    const openTab = vi.fn();
+    const outcome = await koalaSaveImage(
+      pictureUrl(),
+      "ricevuta.png",
+      "image/png",
+      {
+        share: async () => {
+          throw new DOMException("closed", "AbortError");
+        },
+        canShare: () => true,
+      },
+      openTab,
+    );
+    expect(outcome).toBe("cancelled");
+    expect(openTab).not.toHaveBeenCalled();
+  });
+
+  it("opens the picture in a tab where a file cannot be shared", async () => {
+    const openTab = vi.fn();
+    const url = pictureUrl();
+    expect(await koalaSaveImage(url, "ricevuta.png", "image/png", {}, openTab)).toBe("opened");
+    expect(openTab).toHaveBeenCalledExactlyOnceWith(url);
+
+    const refused = vi.fn();
+    expect(
+      await koalaSaveImage(
+        url,
+        "ricevuta.png",
+        "image/png",
+        { share: async () => {}, canShare: () => false },
+        refused,
+      ),
+    ).toBe("opened");
+    expect(refused).toHaveBeenCalledExactlyOnceWith(url);
   });
 });
 
@@ -310,7 +470,6 @@ describe("the sheet of a message's commands", () => {
     expect(lifted.defaultPrevented).toBe(true);
     const actions = container.querySelector('[data-testid="message-hover-actions"]')!;
     expect(actions.hasAttribute("data-koala-open")).toBe(false);
-    expect(actions.hasAttribute("data-koala-pressed")).toBe(true);
   });
 
   it("has a name, the role of a window, and the six reactions with the given one chosen", () => {
@@ -436,7 +595,7 @@ describe("the sheet of a message's commands", () => {
     await click(row("Select text"));
     act(() => vi.advanceTimersByTime(600));
     expect(sheet()).toBeNull();
-    const text = textSheet()!.querySelector<HTMLElement>("[data-koala-message-text]")!;
+    const text = textSheet()!.querySelector<HTMLElement>("[data-koala-message-text] p")!;
     expect(text.textContent).toBe("Answer text");
     expect(textSheet()?.getAttribute("role")).toBe("dialog");
     const quote = textSheet()!.querySelector<HTMLButtonElement>("[data-koala-message-quote]")!;

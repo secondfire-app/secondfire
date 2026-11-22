@@ -3,7 +3,7 @@ import type { MessageBlock, MessageReaction, ThreadMessage } from "@rakazo/contr
 import { foldPeerReplies } from "@rakazo/core";
 import { DEFAULT_BOT_AVATAR_COLOR } from "@rakazo/ui-web";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { bootstrapI18n, i18n } from "../../src/lib/locale/i18n";
 import { queryClient } from "../../src/lib/query/query";
@@ -61,6 +61,29 @@ const CODE = [
   "```",
 ].join("\n");
 
+// A reply with what Markdown draws: bold, a list, a small table.
+const RICH = [
+  "**Riepilogo di novembre**",
+  "",
+  "- Fatture emesse: **3**",
+  "- Pagate: 2",
+  "- In attesa: *1*",
+  "",
+  "| Cliente | Totale |",
+  "| --- | ---: |",
+  "| Ferramenta Lucciola | 1.240,00 |",
+  "| Palestra Atena | 3.000,00 |",
+].join("\n");
+
+// A reply taller than the room a phone leaves above the sheet.
+const LONG = Array.from(
+  { length: 9 },
+  (_, index) =>
+    `Punto ${index + 1}. La fattura ${118 + index} del mese di novembre è stata controllata riga per riga con l'estratto conto della banca.`,
+)
+  .concat("Fine del controllo: tutto torna.")
+  .join("\n\n");
+
 const initial: ThreadMessage[] = [
   message("user", text("Ciao Lia, mi prepari il riepilogo delle fatture di novembre?")),
   message(
@@ -75,6 +98,15 @@ const initial: ThreadMessage[] = [
   message("user", text("👍"), { replyToMessageId: "message-5" }),
   message("user", text("Con quale comando esporto tutto?")),
   message("bot", text(`Con questo:\n\n${CODE}`)),
+  message("bot", text(RICH)),
+  message("bot", text(LONG)),
+  message("user", [
+    { kind: "text", text: "Ti mando la foto della ricevuta." },
+    { kind: "image", artifactId: "png-1", mimeType: "image/png", name: "ricevuta-lucciola.png" },
+  ]),
+  message("bot", [
+    { kind: "image", artifactId: "png-2", mimeType: "image/png", name: "grafico-novembre" },
+  ]),
   message("user", text("Perfetto. Mi ricordi anche la scadenza della Palestra Atena?")),
   message("bot", text("La Palestra Atena ha pagato il 12 novembre: non c'è niente in sospeso.")),
   message("user", text("E il Panificio Immaginario?")),
@@ -97,6 +129,13 @@ function Fixture() {
   const [reply, setReply] = useState<{ message: ThreadMessage; quote: string | null } | null>(null);
   const [unread, setUnread] = useState<string>();
   const [corrected, setCorrected] = useState<string>();
+  // The «NUOVO» line can arrive late, as on the server: the spec makes it arrive when it wants.
+  const [unreadAfterSeq, setUnreadAfterSeq] = useState<number | null>(null);
+  useEffect(() => {
+    (window as unknown as { koalaFixture: unknown }).koalaFixture = {
+      unreadAfter: (after: number | null) => setUnreadAfterSeq(after),
+    };
+  }, []);
   const transcript = useMemo(
     () => foldPeerReplies(messages, { includePeerReceipts: true }),
     [messages],
@@ -158,7 +197,7 @@ function Fixture() {
           meId={ME}
           showToolActivity={false}
           olderCursor={null}
-          unreadAfterSeq={null}
+          unreadAfterSeq={unreadAfterSeq}
           loadingOlder={false}
           answerableAskIds={NO_IDS}
           dismissableAskIds={NO_IDS}
@@ -193,7 +232,7 @@ function Fixture() {
         />
       </KoalaCheckProvider>
       <form
-        className="relative z-30 flex flex-col gap-1 px-3 pb-4"
+        className="group relative z-30 flex flex-col gap-1 px-3 pb-4"
         onSubmit={(event) => event.preventDefault()}
       >
         {reply ? (
@@ -201,6 +240,11 @@ function Fixture() {
             {reply.quote ? `Rispondi citando: ${reply.quote}` : `Rispondi a ${reply.message.id}`}
           </p>
         ) : null}
+        {/* As the real field: taller while it has the focus, so the chat above it gets shorter. */}
+        <div
+          data-testid="fixture-composer-tools"
+          className="hidden h-[72px] rounded-[22px] bg-muted group-focus-within:block"
+        />
         <textarea
           name="chat-message"
           rows={1}

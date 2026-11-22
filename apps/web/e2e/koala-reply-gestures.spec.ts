@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { samplePng, serveArtifacts } from "./helpers/sample-files";
 import type { Point } from "./koala-reply-touch";
 import { drag, longPress, tap, touchEnd, touchSession } from "./koala-reply-touch";
 
@@ -12,6 +13,9 @@ const SHOTS_DIR = process.env.KOALA_SHOTS_DIR;
 const AGENT_TEXT = "È della Ferramenta Lucciola";
 const USER_TEXT = "Grazie. La fattura in attesa di chi è?";
 const LAST_TEXT = "Sì. Se vuoi le mando un promemoria";
+const RICH_TEXT = "Riepilogo di novembre";
+const LONG_TEXT = "Fine del controllo: tutto torna.";
+const PHOTO_TEXT = "Ti mando la foto della ricevuta.";
 
 async function shot(page: Page, name: string) {
   if (!SHOTS_DIR) return;
@@ -21,6 +25,7 @@ async function shot(page: Page, name: string) {
 
 async function openFixture(page: Page, theme: "light" | "dark" = "light") {
   await page.emulateMedia({ colorScheme: theme });
+  await serveArtifacts(page, { "png-1": samplePng(), "png-2": samplePng(160, 100) });
   await page.goto(`/e2e/fixtures/koala-reply-gestures.html?theme=${theme}`);
   await expect(page.getByText(AGENT_TEXT)).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
@@ -228,13 +233,11 @@ test.describe("a phone, 393 wide", () => {
     const row = rowOf(page, LAST_TEXT);
     await expect(row.getByTestId("message-hover-rail")).toHaveCSS("opacity", "0");
 
-    // The pressed message ends above the sheet; the others step back.
+    // The pressed message ends above the sheet.
     const sheetBox = (await sheet(page).boundingBox())!;
     const rowBox = (await row.boundingBox())!;
     expect(rowBox.y + rowBox.height).toBeLessThanOrEqual(sheetBox.y + 1);
     expect(rowBox.y).toBeGreaterThanOrEqual(0);
-    await expect(row).toHaveCSS("opacity", "1");
-    await expect(rowOf(page, "E il Panificio Immaginario?")).toHaveCSS("opacity", "0.3");
     // As tall as what it holds, not the whole screen.
     expect(sheetBox.height).toBeLessThan(852 * 0.62);
     await shot(page, "dopo-393-chiaro-foglio");
@@ -243,11 +246,57 @@ test.describe("a phone, 393 wide", () => {
     const session = await touchSession(page);
     await tap(page, session, { x: 196, y: 120 });
     await expect(sheet(page)).toHaveCount(0);
-    await expect(page.locator("[data-koala-transcript-scroll]")).not.toHaveAttribute(
-      "data-koala-lifted",
-      /.*/,
-    );
     await expect(root(page)).not.toHaveAttribute("data-reply-to", /.*/);
+  });
+
+  test("nothing in the chat changes while the sheet is open: it stays drawn behind the veil", async ({
+    page,
+  }) => {
+    // Ritocco D: on the owner's iPhone the chat behind the sheet was not drawn. The chat is
+    // touched by nothing but its own scroll, and the ground is the one of the other sheets.
+    await openFixture(page);
+    const chat = page.locator("[data-koala-transcript-scroll]");
+    const drawn = () =>
+      chat.evaluate((element) => {
+        const read = (node: Element) => {
+          const style = getComputedStyle(node);
+          return [style.opacity, style.transform, style.translate, style.filter, style.visibility];
+        };
+        const around = getComputedStyle(element.parentElement!);
+        return {
+          chat: read(element),
+          rows: [...new Set([...element.children].map((child) => read(child).join(" ")))],
+          around: [around.overflow, around.opacity, around.transform, around.filter],
+          attributes: element.getAttributeNames().filter((name) => name.startsWith("data-koala-l")),
+        };
+      });
+    const atRest = await drawn();
+    const session = await openSheet(page, LAST_TEXT);
+    expect(await drawn()).toEqual(atRest);
+    expect(atRest.rows).toEqual(["1 none none none visible"]);
+
+    // The ground behind it: the shared sheets' own veil, the one «Seleziona testo» has.
+    const veil = () =>
+      page.locator('[data-slot="sheet-overlay"]').evaluate((element) => {
+        const style = getComputedStyle(element);
+        return [style.backgroundColor, style.opacity, style.display, style.visibility];
+      });
+    const commandsVeil = await veil();
+    expect(commandsVeil[1]).toBe("1");
+    expect(commandsVeil[0]).not.toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+    // A message above the pressed one is still there to read, behind the veil.
+    const other = rowOf(page, "E il Panificio Immaginario?");
+    await expect(other).toBeInViewport();
+    await expect(other).toHaveCSS("opacity", "1");
+
+    await tap(
+      page,
+      session,
+      await center(sheet(page).getByRole("button", { name: "Seleziona testo" })),
+    );
+    await expect(textSheet(page)).toBeVisible();
+    await page.waitForTimeout(450);
+    expect(await veil()).toEqual(commandsVeil);
   });
 
   test("the bubble no longer starts the system's selection or a link's preview", async ({
@@ -454,7 +503,7 @@ test.describe("a phone, 393 wide", () => {
 
     // A part of the text, selected as the system's handles would.
     await body.evaluate((element) => {
-      const node = element.firstChild!;
+      const node = element.querySelector("p")!.firstChild!;
       const range = document.createRange();
       range.setStart(node, 8);
       range.setEnd(node, 27);
@@ -582,6 +631,422 @@ for (const view of [
     });
   });
 }
+
+/** The pressed message ends above the sheet, with the air between them, and no lower. */
+async function expectAboveSheet(page: Page, row: Locator, { whole = true } = {}) {
+  await expect
+    .poll(
+      async () => {
+        const sheetBox = (await sheet(page).boundingBox())!;
+        const rowBox = (await row.boundingBox())!;
+        return Math.round(sheetBox.y - (rowBox.y + rowBox.height));
+      },
+      { timeout: 3000 },
+    )
+    .toBeGreaterThanOrEqual(0);
+  const sheetBox = (await sheet(page).boundingBox())!;
+  const rowBox = (await row.boundingBox())!;
+  // Just above the sheet: its end is what shows, not a gap.
+  expect(sheetBox.y - (rowBox.y + rowBox.height)).toBeLessThanOrEqual(40);
+  if (whole) expect(rowBox.y).toBeGreaterThanOrEqual(0);
+}
+
+for (const view of [
+  { width: 393, height: 852, theme: "light" },
+  { width: 393, height: 852, theme: "dark" },
+  { width: 320, height: 568, theme: "light" },
+  { width: 320, height: 568, theme: "dark" },
+] as const) {
+  test.describe(`the pressed message above the sheet, ${view.width} ${view.theme}`, () => {
+    test.use({ viewport: { width: view.width, height: view.height }, ...phone });
+    const name = `ritocchi-${view.width}-${view.theme === "light" ? "chiaro" : "scuro"}`;
+
+    test("the last message of the chat", async ({ page }) => {
+      await openFixture(page, view.theme);
+      await openSheet(page, LAST_TEXT);
+      await expectAboveSheet(page, rowOf(page, LAST_TEXT));
+      await shot(page, `${name}-ultimo`);
+    });
+
+    test("a message in the middle, low on the screen", async ({ page }) => {
+      await openFixture(page, view.theme);
+      const row = rowOf(page, AGENT_TEXT);
+      await row.evaluate((element) => element.scrollIntoView({ block: "end" }));
+      await page.waitForTimeout(250);
+      const bubble = row.locator("[data-koala-bubble]").first();
+      const session = await touchSession(page);
+      // Near the bubble's start: «vai all'ultimo» floats over the middle of the chat's end.
+      const box = (await bubble.boundingBox())!;
+      await longPress(page, session, { x: box.x + 44, y: box.y + box.height / 2 });
+      await expect(sheet(page)).toBeVisible();
+      await expectAboveSheet(page, row);
+      await shot(page, `${name}-a-meta`);
+    });
+
+    test("a message taller than the room left: its end shows", async ({ page }) => {
+      await openFixture(page, view.theme);
+      const row = rowOf(page, LONG_TEXT);
+      const last = row.getByText(LONG_TEXT);
+      await last.evaluate((element) => element.scrollIntoView({ block: "center" }));
+      await page.waitForTimeout(250);
+      const session = await touchSession(page);
+      await longPress(page, session, await center(last));
+      await expect(sheet(page)).toBeVisible();
+      await expectAboveSheet(page, row, { whole: false });
+      // Its last line is in view above the sheet; its beginning is what leaves.
+      const sheetBox = (await sheet(page).boundingBox())!;
+      const lastBox = (await last.boundingBox())!;
+      expect(lastBox.y).toBeGreaterThan(0);
+      expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(sheetBox.y);
+      await shot(page, `${name}-lungo`);
+    });
+
+    test("with the field in use: it gets shorter when the sheet takes the focus", async ({
+      page,
+    }) => {
+      await openFixture(page, view.theme);
+      // The cause found on the server: the room was measured once, with the field still tall.
+      await page.locator('textarea[name="chat-message"]').focus();
+      await expect(page.getByTestId("fixture-composer-tools")).toBeVisible();
+      await openSheet(page, LAST_TEXT);
+      await expect(page.getByTestId("fixture-composer-tools")).toBeHidden();
+      await expectAboveSheet(page, rowOf(page, LAST_TEXT));
+      await shot(page, `${name}-campo-in-uso`);
+    });
+
+    test("with the «NUOVO» line arriving after the sheet", async ({ page }) => {
+      await openFixture(page, view.theme);
+      await openSheet(page, LAST_TEXT);
+      const row = rowOf(page, LAST_TEXT);
+      const before = (await row.boundingBox())!;
+      await page.evaluate(() => {
+        (
+          window as unknown as { koalaFixture: { unreadAfter: (seq: number) => void } }
+        ).koalaFixture.unreadAfter(17);
+      });
+      await expect(page.getByText("Nuovo", { exact: true })).toBeVisible();
+      await page.waitForTimeout(600);
+      await expectAboveSheet(page, row);
+      // The line took room above the message; the message did not go down with it.
+      expect(Math.abs((await row.boundingBox())!.y - before.y)).toBeLessThanOrEqual(2);
+      await shot(page, `${name}-nuovo-in-ritardo`);
+    });
+
+    test("the chat is back in its place when the sheet closes, also after «Segna come non letto»", async ({
+      page,
+    }) => {
+      await openFixture(page, view.theme);
+      const chat = page.locator("[data-koala-transcript-scroll]");
+      const row = rowOf(page, LAST_TEXT);
+      await intoView(page, row);
+      const state = () =>
+        chat.evaluate((element) => ({
+          top: Math.round(element.scrollTop),
+          room: getComputedStyle(element).paddingBottom,
+          own: element.style.paddingBottom,
+        }));
+      const rest = await state();
+      let session = await openSheet(page, LAST_TEXT);
+      // The last message had nothing under it: the chat scrolled into room lent for the sheet.
+      expect((await state()).top).toBeGreaterThan(rest.top);
+      await tap(page, session, { x: view.width / 2, y: 40 });
+      await expect(sheet(page)).toHaveCount(0);
+      await expect.poll(state, { timeout: 3000 }).toEqual(rest);
+
+      // A command that draws the chat again while the sheet leaves must not leave it scrolled.
+      session = await openSheet(page, LAST_TEXT);
+      await tap(
+        page,
+        session,
+        await center(sheet(page).getByRole("button", { name: "Segna come non letto" })),
+      );
+      await expect(sheet(page)).toHaveCount(0);
+      await page.waitForTimeout(700);
+      const after = await state();
+      expect(after.room).toBe(rest.room);
+      expect(after.own).toBe(rest.own);
+      // The «NUOVO» line of the mark took room above the message: the chat is still at its end.
+      expect(
+        await chat.evaluate(
+          (element) => element.scrollHeight - element.clientHeight - element.scrollTop,
+        ),
+      ).toBeLessThanOrEqual(1);
+    });
+  });
+}
+
+test.describe("«Seleziona testo» draws the text as the bubble does", () => {
+  test.use({ viewport: { width: 393, height: 852 }, ...phone });
+
+  async function openText(page: Page, text: string) {
+    const session = await openSheet(page, text);
+    await tap(
+      page,
+      session,
+      await center(sheet(page).getByRole("button", { name: "Seleziona testo" })),
+    );
+    await expect(textSheet(page)).toBeVisible();
+    await page.waitForTimeout(450);
+    return session;
+  }
+
+  test("bold, a list and a table, with no asterisks or bars, all of it selectable", async ({
+    page,
+  }) => {
+    await openFixture(page);
+    const session = await openText(page, RICH_TEXT);
+    const body = textSheet(page).locator("[data-koala-message-text]");
+    await expect(body.locator("strong").first()).toHaveText("Riepilogo di novembre");
+    await expect(body.locator("li")).toHaveCount(3);
+    await expect(body.locator("table")).toHaveCount(1);
+    await expect(body.locator("td:not([data-koala-table-gutter])").first()).toHaveText(
+      "Ferramenta Lucciola",
+    );
+    // The row numbers the bubble does not draw are not drawn here either.
+    await expect(body.locator("[data-koala-table-gutter]").first()).toBeHidden();
+    const drawn = await body.innerText();
+    expect(drawn).not.toMatch(/\*\*|\| ---|^\s*- /m);
+    expect(drawn).toContain("Fatture emesse: 3");
+
+    // Nothing with text in it refuses the selection, and the bubble's keys are not drawn.
+    const refusing = await body.evaluate((element) =>
+      [...element.querySelectorAll<HTMLElement>("*")]
+        .filter(
+          (node) =>
+            node.getClientRects().length > 0 &&
+            (node.textContent ?? "").trim() !== "" &&
+            getComputedStyle(node).userSelect === "none",
+        )
+        .map((node) => node.tagName),
+    );
+    expect(refusing).toEqual([]);
+    await expect(body.locator("[data-koala-table-tools]")).toBeHidden();
+    await expect(
+      body.getByRole("button", { name: /Copy rows|Download CSV|Expand table/ }),
+    ).toHaveCount(0);
+    await shot(page, "ritocchi-393-chiaro-seleziona-testo-disegnato");
+
+    // From the bold title to the second point of the list: plain text comes out.
+    await body.evaluate((element) => {
+      const range = document.createRange();
+      range.setStart(element.querySelector("strong")!.firstChild!, 0);
+      const second = element.querySelectorAll("li")[1]!;
+      range.setEnd(second.lastChild!, second.lastChild!.textContent!.length);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+    });
+    const quote = textSheet(page).getByRole("button", { name: "Rispondi citando" });
+    await expect(quote).toBeEnabled();
+    await shot(page, "ritocchi-393-chiaro-seleziona-testo-disegnato-scelto");
+    await tap(page, session, await center(quote));
+    await expect(textSheet(page)).toHaveCount(0);
+    const quoted = await root(page).getAttribute("data-reply-quote");
+    expect(quoted).toContain("Riepilogo di novembre");
+    expect(quoted).toContain("Fatture emesse: 3");
+    expect(quoted).toContain("Pagate: 2");
+    expect(quoted).not.toMatch(/\*|In attesa/);
+    await expect(page.locator('textarea[name="chat-message"]')).toBeFocused();
+  });
+
+  test("a block of code without its «copy» key, and a person's own words as written", async ({
+    page,
+  }) => {
+    await openFixture(page);
+    let session = await openText(page, "Con questo:");
+    let body = textSheet(page).locator("[data-koala-message-text]");
+    await expect(body.locator("pre")).toContainText("koala fatture esporta");
+    await expect(body.locator(".rk-chat-markdown-copy")).toBeHidden();
+    await expect(body).not.toContainText("```");
+    await page.keyboard.press("Escape");
+    await expect(textSheet(page)).toHaveCount(0);
+
+    session = await openText(page, USER_TEXT);
+    body = textSheet(page).locator("[data-koala-message-text]");
+    await expect(body).toHaveText(USER_TEXT);
+    await expect(body).toHaveCSS("user-select", "text");
+    await tap(page, session, { x: 196, y: 60 });
+  });
+
+  for (const view of [
+    { width: 320, height: 568, theme: "light" },
+    { width: 393, height: 852, theme: "dark" },
+  ] as const) {
+    test.describe(`${view.width} ${view.theme}`, () => {
+      test.use({ viewport: { width: view.width, height: view.height }, ...phone });
+      test("fits the screen, the table scrolls inside it", async ({ page }) => {
+        await openFixture(page, view.theme);
+        await openText(page, RICH_TEXT);
+        const box = (await textSheet(page).boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(view.width);
+        expect(box.y).toBeGreaterThanOrEqual(0);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+          view.width,
+        );
+        await shot(
+          page,
+          `ritocchi-${view.width}-${view.theme === "light" ? "chiaro" : "scuro"}-seleziona-testo-disegnato`,
+        );
+      });
+    });
+  }
+});
+
+test.describe("«Salva immagine»", () => {
+  test.use({ viewport: { width: 393, height: 852 }, ...phone });
+
+  /** The system's share sheet, standing in: it writes down what it was given. */
+  async function withShare(page: Page) {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "canShare", {
+        configurable: true,
+        value: (data: ShareData) => Boolean(data.files?.length),
+      });
+      Object.defineProperty(navigator, "share", {
+        configurable: true,
+        value: async (data: ShareData) => {
+          const file = data.files![0]!;
+          (window as unknown as { koalaShared: unknown }).koalaShared = {
+            name: file.name,
+            type: file.type,
+            size: file.size,
+          };
+        },
+      });
+    });
+  }
+  const shared = (page: Page) =>
+    page.evaluate(
+      () =>
+        (window as unknown as { koalaShared?: { name: string; type: string; size: number } })
+          .koalaShared ?? null,
+    );
+  const picture = (page: Page, text?: string) =>
+    (text ? rowOf(page, text) : page.locator('[data-message-id="message-12"]')).locator(
+      "[data-koala-image-artifact] img",
+    );
+
+  test("a tap on a picture still opens it large, with no way to save it there", async ({
+    page,
+  }) => {
+    await openFixture(page);
+    const image = picture(page, PHOTO_TEXT);
+    await intoView(page, image);
+    const session = await touchSession(page);
+    await tap(page, session, await center(image));
+    const large = page.getByRole("dialog", { name: "ricevuta-lucciola.png" });
+    await expect(large).toBeVisible();
+    // The reason for the entry in the sheet: the large picture has only «close».
+    await expect(large.getByRole("button")).toHaveCount(1);
+  });
+
+  test("a long press on the picture of a message with text saves that picture", async ({
+    page,
+  }) => {
+    await withShare(page);
+    await openFixture(page);
+    const image = picture(page, PHOTO_TEXT);
+    await intoView(page, image);
+    const session = await touchSession(page);
+    await longPress(page, session, await center(image));
+    await expect(sheet(page)).toBeVisible();
+    await page.waitForTimeout(450);
+    await expect(sheet(page).locator("[data-koala-card-row]")).toHaveText([
+      "Rispondi",
+      "Segna come non letto",
+      "Copia",
+      "Seleziona testo",
+      "Salva immagine",
+    ]);
+    await shot(page, "ritocchi-393-chiaro-salva-immagine");
+    await tap(
+      page,
+      session,
+      await center(sheet(page).getByRole("button", { name: "Salva immagine" })),
+    );
+    await expect(sheet(page)).toHaveCount(0);
+    await expect
+      .poll(() => shared(page))
+      .toMatchObject({
+        name: "ricevuta-lucciola.png",
+        type: "image/png",
+      });
+    expect((await shared(page))!.size).toBeGreaterThan(100);
+  });
+
+  test("a message that is only a picture: no «Copia», and the name gets its extension", async ({
+    page,
+  }) => {
+    await withShare(page);
+    await openFixture(page);
+    const image = picture(page);
+    await intoView(page, image);
+    const session = await touchSession(page);
+    await longPress(page, session, await center(image));
+    await expect(sheet(page)).toBeVisible();
+    await page.waitForTimeout(450);
+    await expect(sheet(page).locator("[data-koala-card-row]")).toHaveText([
+      "Rispondi",
+      "Segna come non letto",
+      "Salva immagine",
+      "Correggi e ricorda",
+    ]);
+    await tap(
+      page,
+      session,
+      await center(sheet(page).getByRole("button", { name: "Salva immagine" })),
+    );
+    await expect.poll(() => shared(page)).toMatchObject({ name: "grafico-novembre.png" });
+  });
+
+  test("where the browser cannot share a file, the picture opens in a tab of its own", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
+      Object.defineProperty(navigator, "canShare", { configurable: true, value: undefined });
+      window.open = ((url?: string | URL) => {
+        (window as unknown as { koalaOpened: string }).koalaOpened = String(url);
+        return null;
+      }) as typeof window.open;
+    });
+    await openFixture(page);
+    const image = picture(page, PHOTO_TEXT);
+    await intoView(page, image);
+    const session = await touchSession(page);
+    await longPress(page, session, await center(image));
+    await expect(sheet(page)).toBeVisible();
+    await page.waitForTimeout(450);
+    await tap(
+      page,
+      session,
+      await center(sheet(page).getByRole("button", { name: "Salva immagine" })),
+    );
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { koalaOpened?: string }).koalaOpened))
+      .toMatch(/^blob:/);
+    expect(
+      await page.evaluate(() => (window as unknown as { koalaOpened: string }).koalaOpened),
+    ).toBe(await image.getAttribute("src"));
+  });
+
+  test("a message with no picture has no «Salva immagine», and a picture is dragged as the text is", async ({
+    page,
+  }) => {
+    await openFixture(page);
+    const session = await openSheet(page, AGENT_TEXT);
+    await expect(sheet(page).getByRole("button", { name: "Salva immagine" })).toHaveCount(0);
+    await tap(page, session, { x: 196, y: 60 });
+    await expect(sheet(page)).toHaveCount(0);
+
+    const image = picture(page, PHOTO_TEXT);
+    await intoView(page, image);
+    const from = await center(image);
+    await drag(page, session, from, { x: from.x + 90, y: from.y });
+    await expect(root(page)).toHaveAttribute("data-reply-to", "message-11");
+  });
+});
 
 test.describe("a wide screen with a mouse", () => {
   test.use({ viewport: { width: 1280, height: 800 } });

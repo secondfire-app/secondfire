@@ -18841,3 +18841,7 @@ msgstr "Rispondi citando"
 #: apps/web/src/pages/shell/chat/koala-message-text-sheet.tsx
 msgid "Select part of the text to quote it in your reply."
 msgstr "Seleziona una parte del testo per citarla nella risposta."
+
+#: apps/web/src/pages/shell/chat/koala-message-sheet.tsx
+msgid "Save image"
+msgstr "Salva immagine"

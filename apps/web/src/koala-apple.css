@@ -308,29 +308,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The ground behind the sheet stays clear, so the pressed message reads: the other messages
-   step back instead, and the chat rises by what the sheet would cover (`--koala-sheet-lift`). */
-[data-slot="sheet-overlay"]:has(~ [data-koala-message-sheet]) {
-  opacity: 0;
-}
-[data-koala-transcript-scroll][data-koala-lifted] {
-  transition: translate var(--koala-t-sheet) var(--koala-ease);
-}
-[data-koala-transcript-scroll][data-koala-lifted="up"] {
-  translate: 0 calc(var(--koala-sheet-lift, 0px) * -1);
-}
-/* What rises leaves under the chat's head, as when it scrolls: it is not drawn over it. */
-[data-koala-transcript]:has(> [data-koala-transcript-scroll][data-koala-lifted]) {
-  overflow: clip;
-}
-@media (hover: none) {
-  [data-koala-transcript-scroll] > * {
-    transition: opacity var(--koala-t-small) var(--koala-ease);
-  }
-  [data-koala-transcript-scroll]:has([data-koala-pressed]) > :not(:has([data-koala-pressed])) {
-    opacity: 0.3;
-  }
-}
+/* Nothing in the chat changes while the sheet is open: the ground behind it is the shared
+   sheets' own, and the pressed message is kept in view by the chat's own scroll
+   (koala-sheet-lift.ts). Dimming the other messages, clearing the ground and shifting the chat
+   were tried first: on an iPhone the chat behind the sheet was not drawn (ritocco D). */
 /* «Seleziona testo» (koala-message-text-sheet.tsx): the round X and the title, the message's
    text in a white group that the system selects with its own handles, and «Rispondi citando»,
    a wide capsule 52 tall, grey until a part is selected. */
@@ -362,13 +343,34 @@
   font-size: 17px;
   line-height: 23px;
   letter-spacing: -0.011em;
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-user-select: text;
   user-select: text;
   -webkit-touch-callout: default;
+}
+/* Everything in it is text to select: a table's title is a key, and a key does not select. */
+[data-koala-message-text] * {
+  -webkit-user-select: text;
+  user-select: text;
+}
+/* A person's own words, and a line relayed from a chat app, are literal text. */
+[data-koala-message-text] [data-koala-selectable-plain] {
+  white-space: pre-wrap;
+}
+[data-koala-message-text] > * + * {
+  margin-top: 0.65em;
+}
+/* A table's head takes the group's ground, not the bubble's grey. */
+[data-koala-message-text][data-koala-bubble] [data-testid="table-card"] table thead th {
+  background: var(--koala-card);
+}
+/* The keys the bubble lays over a table (copy, download, expand) and over a block of code
+   (copy) are not drawn: under the finger there is only text. */
+[data-koala-message-text] [data-koala-table-tools],
+[data-koala-message-text] .rk-chat-markdown-copy {
+  display: none;
 }
 [data-koala-message-text-hint] {
   flex: none;
@@ -390,8 +392,7 @@
 /* «Riduci movimento»: the message still follows the finger, but nothing springs or slides: it
    is back at once, and the chat does not glide under the sheet. */
 @media (prefers-reduced-motion: reduce) {
-  [data-message-id][data-koala-swipe="back"] [data-testid="message-bubble-frame"],
-  [data-koala-transcript-scroll][data-koala-lifted] {
+  [data-message-id][data-koala-swipe="back"] [data-testid="message-bubble-frame"] {
     transition: none;
   }
   [data-message-id][data-koala-swipe] [data-koala-swipe-reply],

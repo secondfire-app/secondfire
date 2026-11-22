@@ -21,13 +21,17 @@ const KEEP_OPEN = '[data-slot="dropdown-menu-content"], [data-slot="popover-cont
  * was waiting gives up.
  *
  * `ref` goes on the commands' own element; the press is listened to on the positioned wrapper
- * the message view gives the bubble and its commands (`area`).
+ * the message view gives the bubble and its commands (`area`). On a screen that is only touched
+ * the area is the whole message: a picture or a file beside the text is pressed and dragged as
+ * the text is (ritocco C: the long press took the system's own menu away from them too).
+ * `target` is what was under the finger when the press opened.
  */
 export function useKoalaBubblePress(onOpen?: () => void) {
   const [open, setOpen] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [area, setArea] = useState<HTMLElement | null>(null);
   const rail = useRef<HTMLElement | null>(null);
+  const target = useRef<Element | null>(null);
   const opened = useRef(onOpen);
   useLayoutEffect(() => {
     opened.current = onOpen;
@@ -35,7 +39,10 @@ export function useKoalaBubblePress(onOpen?: () => void) {
   const ref = useCallback((element: HTMLElement | null) => {
     const own = element?.closest<HTMLElement>('[data-testid="message-hover-rail"]') ?? element;
     rail.current = own;
-    setArea(own?.parentElement ?? null);
+    const whole = koalaTouchScreen()
+      ? own?.closest<HTMLElement>('[data-testid="message-bubble-frame"]')
+      : null;
+    setArea(whole ?? own?.parentElement ?? null);
   }, []);
   const close = useCallback(() => setOpen(false), []);
 
@@ -43,6 +50,7 @@ export function useKoalaBubblePress(onOpen?: () => void) {
     if (!area) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let start: { x: number; y: number } | null = null;
+    let under: Element | null = null;
     let pressed = false;
     const stop = () => {
       if (timer) clearTimeout(timer);
@@ -50,6 +58,7 @@ export function useKoalaBubblePress(onOpen?: () => void) {
       start = null;
     };
     const show = () => {
+      target.current = under;
       opened.current?.();
       setSheet(koalaTouchScreen());
       setOpen(true);
@@ -62,6 +71,7 @@ export function useKoalaBubblePress(onOpen?: () => void) {
       if (rail.current?.contains(event.target as Node)) return;
       stop();
       pressed = false;
+      under = event.target instanceof Element ? event.target : null;
       start = point(event);
       timer = setTimeout(() => {
         timer = undefined;
@@ -89,6 +99,7 @@ export function useKoalaBubblePress(onOpen?: () => void) {
       if (!koalaTouchScreen()) return;
       event.preventDefault();
       stop();
+      under = event.target instanceof Element ? event.target : under;
       show();
     };
     area.addEventListener("touchstart", onStart, { passive: true });
@@ -119,5 +130,5 @@ export function useKoalaBubblePress(onOpen?: () => void) {
     return () => document.removeEventListener("pointerdown", onOutside, true);
   }, [open, sheet]);
 
-  return { ref, area, open, sheet, close };
+  return { ref, area, target, open, sheet, close };
 }

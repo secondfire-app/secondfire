@@ -1,8 +1,10 @@
 /**
  * Koala, rispondere dal telefono (22/11/2026): «Seleziona testo». On a touch screen a long
  * press on a bubble opens the message's commands, so the bubble itself no longer starts the
- * system's selection. This sheet shows the message's text, as «Copia» copies it, in a plain
- * block the system selects with its own handles and its own menu (copy, look up, share).
+ * system's selection. This sheet shows the message's text as the bubble draws it (bold, lists,
+ * tables: koala-message-selectable), and there the system selects it with its own handles and
+ * its own menu (copy, look up, share). The keys the bubble lays over a table or a block of code
+ * are not drawn here: nothing but text is under the finger.
  *
  * With a part of the text selected, «Rispondi citando» replies quoting it: what the selection
  * in the bubble offers on a wide screen.
@@ -12,6 +14,7 @@ import { Trans } from "@lingui/react/macro";
 import { truncateReplyQuote } from "@rakazo/contracts";
 import { Button, Sheet, SheetContent, SheetTitle } from "@rakazo/ui-web";
 import { TextQuote } from "lucide-react";
+import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { KoalaSheetClose, useKoalaSheetDrag } from "../koala-sheet";
 
@@ -34,13 +37,13 @@ function composerField(): HTMLElement | null {
 
 export function KoalaMessageTextSheet({
   open,
-  text,
+  children,
   onClose,
   onQuote,
 }: {
   open: boolean;
-  /** The message's text, as «Copia» copies it. */
-  text: string;
+  /** The message's text, drawn as its bubble draws it. */
+  children: ReactNode;
   onClose: () => void;
   /** Replies quoting the selected part; absent where the message cannot be quoted. */
   onQuote?: (quote: string) => void;
@@ -91,8 +94,15 @@ export function KoalaMessageTextSheet({
             <Trans>Select text</Trans>
           </SheetTitle>
         </div>
-        <div ref={body} data-koala-message-text="" data-koala-sheet-scroll="" dir="auto">
-          {text}
+        {/* Marked as a bubble, so the text takes the bubble's own letters and tables. */}
+        <div
+          ref={body}
+          data-koala-message-text=""
+          data-koala-bubble="sheet"
+          data-koala-sheet-scroll=""
+          dir="auto"
+        >
+          {children}
         </div>
         {onQuote ? (
           <>

@@ -254,11 +254,6 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     "[data-koala-swipe-reply]",
   ],
   [
-    "apps/web/src/pages/shell/chat/message-hover-actions.tsx",
-    "data-koala-pressed",
-    "[data-koala-pressed]",
-  ],
-  [
     "apps/web/src/pages/shell/koala-bubble-swipe.ts",
     '"data-koala-swipe"',
     "[data-message-id][data-koala-swipe]",
@@ -277,11 +272,6 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     "apps/web/src/pages/shell/chat/koala-message-sheet.tsx",
     "data-koala-message-reactions",
     "[data-koala-message-reactions]",
-  ],
-  [
-    "apps/web/src/pages/shell/chat/koala-message-sheet.tsx",
-    '"data-koala-lifted"',
-    "[data-koala-transcript-scroll][data-koala-lifted]",
   ],
   [
     "apps/web/src/pages/shell/chat/koala-message-text-sheet.tsx",
@@ -1278,6 +1268,14 @@ describe("koala-apple.css, Leonardo's comparison of the second look", () => {
     expect(look).toMatch(
       /\[data-koala-message-text\] \{[^}]*-webkit-user-select: text;[^}]*user-select: text;[^}]*-webkit-touch-callout: default;/,
     );
+    // Ritocco B: the text is drawn as in the bubble; every piece of it selects, and the keys
+    // the bubble lays over a table or a block of code are not drawn.
+    expect(look).toMatch(
+      /\[data-koala-message-text\] \* \{[^}]*-webkit-user-select: text;[^}]*user-select: text;/,
+    );
+    expect(look).toMatch(
+      /\[data-koala-message-text\] \[data-koala-table-tools\],\s*\[data-koala-message-text\] \.rk-chat-markdown-copy \{[^}]*display: none;/,
+    );
   });
 
   it("1c. moves a dragged message with the finger, and springs it back unless «riduci movimento»", () => {
@@ -1289,8 +1287,28 @@ describe("koala-apple.css, Leonardo's comparison of the second look", () => {
     );
     const reduced = look.split("@media (prefers-reduced-motion: reduce) {").slice(1).join("\n");
     expect(reduced).toMatch(
-      /\[data-message-id\]\[data-koala-swipe="back"\] \[data-testid="message-bubble-frame"\],\s*\[data-koala-transcript-scroll\]\[data-koala-lifted\] \{[^}]*transition: none;/,
+      /\[data-message-id\]\[data-koala-swipe="back"\] \[data-testid="message-bubble-frame"\] \{[^}]*transition: none;/,
     );
+  });
+
+  it("1e. changes nothing in the chat while the sheet is open (ritocco D)", () => {
+    // On the owner's iPhone the chat behind the sheet was not drawn. Whatever the cause was
+    // among them, none of these comes back: the other messages dimmed through `:has()`, the
+    // sheets' ground made clear, the chat shifted and clipped. The chat's own scroll keeps the
+    // pressed message in view (koala-sheet-lift.ts).
+    const rules = look.replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(rules).not.toContain("data-koala-pressed");
+    expect(rules).not.toContain("data-koala-lifted");
+    expect(rules).not.toContain("--koala-sheet-lift");
+    expect(rules).not.toMatch(/\[data-slot="sheet-overlay"\][^{]*koala-message-sheet/);
+    expect(rules).not.toMatch(
+      /\[data-koala-transcript-scroll\][^{]*\{[^}]*(opacity|translate|filter)/,
+    );
+    expect(rules).not.toMatch(/\[data-koala-transcript\][^{]*\{[^}]*overflow: clip/);
+    expect(rules).not.toContain("content-visibility");
+    const lift = read("apps/web/src/pages/shell/chat/koala-sheet-lift.ts");
+    expect(lift).toContain("chat.scrollTop");
+    expect(lift).not.toMatch(/style\.(translate|transform|opacity|filter)|setAttribute/);
   });
 
   it("1d. gives each reaction of the sheet 44, and rings the one already given", () => {
