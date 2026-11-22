@@ -255,6 +255,42 @@ describe.skipIf(!enabled)("Johnny reads the chats to find errors (PostgreSQL)", 
     expect(row?.old).toBe(false);
   });
 
+  // 22/11/2026, prova dal vivo in «Prove tecniche»: «Prova Collaudo» is a company administrator
+  // but a guest of the organization. The app showed her the switch as hers to change, and the
+  // database, which never lets a guest change it, refused the row: an internal server error.
+  it("tells an administrator who is a guest that the switch is not theirs, without a server error", async () => {
+    const guest = await person(owner.spaceId, "Amministratrice Ospite", "admin");
+    await system.member.updateMany({
+      where: { organizationId: owner.spaceId, userId: guest.userId },
+      data: { role: "guest" },
+    });
+    // She sees the switch, and that she cannot change it.
+    expect((await call(guest, "koalaJohnnyReview/get")).body).toMatchObject({
+      available: true,
+      enabled: false,
+      canManage: false,
+    });
+    for (const enabled of [true, false])
+      expect(await call(guest, "koalaJohnnyReview/set", { enabled })).toMatchObject({
+        status: 403,
+      });
+    // Nothing was written, and nothing changed for who may: the owner still turns it on.
+    expect((await call(owner, "koalaJohnnyReview/get")).body).toMatchObject({
+      enabled: false,
+      canManage: true,
+    });
+    expect((await call(owner, "koalaJohnnyReview/set", { enabled: true })).status).toBe(200);
+    // With the switch on she still cannot turn it off, nor ask for a check from its button.
+    expect((await call(guest, "koalaJohnnyReview/check")).status).toBe(403);
+    expect(await call(guest, "koalaJohnnyReview/set", { enabled: false })).toMatchObject({
+      status: 403,
+    });
+    expect((await call(guest, "koalaJohnnyReview/get")).body).toMatchObject({
+      enabled: true,
+      canManage: false,
+    });
+  });
+
   // 21/11/2026, prova dal vivo: with the contents encrypted the report showed «rkz1:…» as title.
   it("names a private chat by its readable title, or says it has none", async () => {
     const { threadId } = await privateChatWithFailedTurn();

@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "./database/client.js";
 import { runAsSystem } from "./database/row-security.js";
-import { koalaCompanyMayManage } from "./koala-access.js";
 
 /**
  * Koala fork, Johnny revisore (21/11/2026), experimental: «Johnny legge le chat per trovare
@@ -28,9 +27,22 @@ const OFF: KoalaJohnnyReviewSetting = {
   updatedAt: null,
 };
 
-/** The owner and the company administrators change it; everyone else only reads it. */
-export function koalaJohnnyReviewMayManage(db: Db, scope: KoalaJohnnyReviewScope) {
-  return koalaCompanyMayManage(db, scope);
+/**
+ * The owner and the company administrators change it; everyone else only reads it. Never a guest
+ * of the organization, even one listed among the administrators: the table's policies say so
+ * (koala_practice_space_manager), and this asks the database the same question in the caller's
+ * context, so the app never offers a switch the database then refuses.
+ * 22/11/2026, prova dal vivo: the looser check here (the company role alone) showed the switch
+ * to an administrator who is a guest, and turning it answered an internal server error.
+ */
+export async function koalaJohnnyReviewMayManage(
+  db: Db,
+  scope: KoalaJohnnyReviewScope,
+): Promise<boolean> {
+  const [row] = await db.$queryRaw<Array<{ ok: boolean | null }>>`
+    SELECT (koala_practice_space_manager(${scope.spaceId}) AND koala_practice_person_request())
+      AS ok`;
+  return row?.ok === true;
 }
 
 /**
