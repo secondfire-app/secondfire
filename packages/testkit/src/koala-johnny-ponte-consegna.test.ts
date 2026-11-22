@@ -60,7 +60,11 @@ const aCase = (patch: Partial<CaseView> = {}): CaseView => ({
  * A fake Koala: the live stream hands out the given cases and stays open; every other call is
  * recorded. `confirm` decides how the hand-over confirmation is answered.
  */
-async function fakeKoala(cases: CaseView[], confirm: (attempt: number) => number = () => 200) {
+async function fakeKoala(
+  cases: CaseView[],
+  confirm: (attempt: number) => number = () => 200,
+  beat?: { everyMs: number; times: number },
+) {
   const calls: Call[] = [];
   let confirmations = 0;
   const server = createServer((request, response) => {
@@ -79,6 +83,19 @@ async function fakeKoala(cases: CaseView[], confirm: (attempt: number) => number
             `event: message\ndata: ${JSON.stringify({ json: { type: "case", case: item } })}\n\n`,
           );
         streams.push(response);
+        // A server that beats and says how often, then goes quiet without closing the stream:
+        // what a restart of the API behind the proxy looks like to the bridge.
+        if (beat) {
+          let sent = 0;
+          const timer = setInterval(() => {
+            if (sent >= beat.times) return clearInterval(timer);
+            sent += 1;
+            response.write(
+              `event: message\ndata: ${JSON.stringify({ json: { type: "heartbeat", everyMs: beat.everyMs } })}\n\n`,
+            );
+          }, beat.everyMs);
+          response.on("close", () => clearInterval(timer));
+        }
         return;
       }
       if (path === "koalaJohnny/delivered") {
@@ -248,6 +265,24 @@ describe("the bridge's hand-over confirmation (dry run, invented data)", () => {
     // The direction got the case once, whatever the server answered.
     expect(bridge.lines()).toHaveLength(1);
   }, 30_000);
+
+  // Ritocco del 22/11/2026: after a restart of the API the bridge took 45 seconds to notice, and
+  // for that long a new message read «Johnny non è collegato».
+  it("notices a server gone quiet after three missed beats, and connects again", async () => {
+    const koala = await fakeKoala([], () => 200, { everyMs: 2_000, times: 2 });
+    const bridge = bridgeFolder(koala.origin);
+    const run = startBridge(bridge.dir);
+    // Two beats of 2 seconds, then silence: three missed beats are 6 seconds, not 45.
+    await expect
+      .poll(run.log, { timeout: 20_000, interval: 250 })
+      .toContain("scollegato: nessun segnale dal server da 6 secondi");
+    await expect
+      .poll(() => koala.calls.filter((call) => call.path === "koalaJohnny/subscribe").length, {
+        timeout: 10_000,
+        interval: 250,
+      })
+      .toBeGreaterThanOrEqual(2);
+  }, 40_000);
 
   it("leaves a closed case alone", async () => {
     const koala = await fakeKoala([aCase({ status: "closed" }), aCase({ id: "caso-aperto" })]);

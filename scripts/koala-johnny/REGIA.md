@@ -6,16 +6,16 @@ Questo file sta accanto al ponte (`~/.koala-manager/johnny/REGIA.md`, copiato da
 
 Chi scrive a Johnny vede una riga nella chat, nel posto dell'indicatore degli agenti:
 
-| Che cosa si vede                                                                    | Quando                                                         |
-| ----------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| «Johnny ha ricevuto il messaggio»                                                   | il server ha creato il caso                                    |
-| «Johnny sta lavorando…», dopo un minuto anche «da 3 min»                            | il ponte ha consegnato il caso qui e l'ha confermato al server |
-| «Johnny: sto guardando la schermata»                                                | hai scritto una nota con `johnny-stato.sh`                     |
-| «Johnny non è collegato adesso. Il messaggio resta in coda: risponde appena torna.» | il ponte non è collegato, o non conferma entro 60 secondi      |
-| «Johnny non ha ancora risposto»                                                     | caso consegnato, nessuna risposta e nessuna nota da 15 minuti  |
-| niente                                                                              | hai risposto, oppure hai chiuso il caso                        |
+| Che cosa si vede                                                                                   | Quando                                                         |
+| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| «Johnny ha ricevuto il messaggio»                                                                  | il server ha creato il caso                                    |
+| «Johnny sta lavorando…», dopo un minuto anche «da 3 min»                                           | il ponte ha consegnato il caso qui e l'ha confermato al server |
+| «Johnny: sto guardando la schermata»                                                               | hai scritto una nota con `johnny-stato.sh`                     |
+| «Johnny non è collegato ora» (con un tocco: «…Il messaggio resta in coda: risponde appena torna.») | il ponte non è collegato, o non conferma entro 60 secondi      |
+| «Johnny non ha ancora risposto»                                                                    | caso consegnato, nessuna risposta e nessuna nota da 15 minuti  |
+| niente                                                                                             | hai risposto, oppure hai chiuso il caso                        |
 
-La riga dice il vero: «sta lavorando» compare solo dopo la conferma del ponte.
+La riga dice il vero: «sta lavorando» compare solo dopo la conferma del ponte. La nota fissa «Johnny ha ricevuto il messaggio: risponde qui.» non si scrive più: la riga basta. L'agente della chat sa lo stesso che c'è un caso aperto: lo legge nel suo contesto finché il caso non si chiude.
 
 ## Le regole
 
@@ -48,3 +48,4 @@ La riga dice il vero: «sta lavorando» compare solo dopo la conferma del ponte.
 - Il ponte è fermo o non raggiunge il server: guarda `~/.koala-manager/johnny/ponte.log`.
 - Riavvio: `launchctl kickstart -k gui/$(id -u)/com.koalamanager.johnny-ponte`.
 - Al ricollegamento il ponte riceve i casi aperti, li consegna e li conferma: la riga passa a «sta lavorando».
+- Dopo un riavvio del server il ponte se ne accorge entro 15 secondi (il suo flusso batte ogni 5 secondi) e si ricollega da solo.

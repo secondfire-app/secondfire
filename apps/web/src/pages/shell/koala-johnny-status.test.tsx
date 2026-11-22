@@ -12,6 +12,7 @@ const italian: Record<string, string> = {
   "Johnny is working": "Johnny sta lavorando",
   "Johnny: ": "Johnny: ",
   "Johnny has not answered yet": "Johnny non ha ancora risposto",
+  "Johnny is not connected now": "Johnny non è collegato ora",
   "Johnny is not connected right now. The message stays in the queue: he answers as soon as he is back.":
     "Johnny non è collegato adesso. Il messaggio resta in coda: risponde appena torna.",
 };
@@ -151,23 +152,29 @@ describe("the line of Johnny's state in a chat", () => {
     answered(aCase({ bridgeConnected: false }));
     const view = await show();
     expect(view.line()?.getAttribute("data-phase")).toBe("offline");
-    expect(view.text()).toBe(
-      "Johnny non è collegato adesso. Il messaggio resta in coda: risponde appena torna.",
-    );
+    // Short enough to fit a phone whole: the long sentence was cut at «Il messaggi…».
+    expect(view.text()).toBe("Johnny non è collegato ora");
     expect(view.host.querySelector(".text-shimmer")).toBeNull();
   });
 
-  it("shows a line cut on a phone whole at a tap, and folds it back at the next", async () => {
+  it("opens the whole sentence of «not connected» at a tap, and folds it back at the next", async () => {
     answered(aCase({ bridgeConnected: false }));
     const view = await show();
     const key = () => view.host.querySelector<HTMLButtonElement>('[role="status"] button');
+    const long =
+      "Johnny non è collegato adesso. Il messaggio resta in coda: risponde appena torna.";
+    expect(key()?.textContent).toBe("Johnny non è collegato ora");
     expect(key()?.className).toContain("truncate");
     expect(key()?.getAttribute("aria-expanded")).toBe("false");
+    // Who points at it, or listens to it, gets the whole sentence without opening.
+    expect(key()?.getAttribute("title")).toBe(long);
     await act(() => key()?.click());
+    expect(key()?.textContent).toBe(long);
     expect(key()?.className).not.toContain("truncate");
     expect(key()?.className).toContain("whitespace-normal");
     expect(key()?.getAttribute("aria-expanded")).toBe("true");
     await act(() => key()?.click());
+    expect(key()?.textContent).toBe("Johnny non è collegato ora");
     expect(key()?.className).toContain("truncate");
     // The short lines are plain words: nothing to open.
     answered(aCase({ deliveredAt: at(1_000) }));

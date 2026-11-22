@@ -226,6 +226,24 @@ type Case = {
     expect(Date.parse(status!.confirmBy) - Date.parse(status!.createdAt)).toBe(60_000);
     expect(koalaJohnnyPhase(status!, Date.parse(now)).phase).toBe("received");
     expect(await announced(chat)).toEqual([id]);
+    // Ritocco del 22/11/2026: no fixed note in the chat any more; the state line says it.
+    expect(await db().message.count({ where: { threadId: chat, role: "system" } })).toBe(0);
+  }, 60_000);
+
+  it("tells the chat's agent that a call to Johnny is open, only while it is", async () => {
+    await bridge(true);
+    const { koalaJohnnyChatHasOpenCall } = await import("@rakazo/db");
+    const asked = (chat: string) =>
+      koalaJohnnyChatHasOpenCall(handles.prisma, owner.actor.spaceId, chat);
+    const quiet = await open(colleague);
+    expect(await asked(quiet)).toBe(false);
+    const { chat, id } = await called(colleague);
+    expect(await asked(chat)).toBe(true);
+    // Not from another company, whatever the chat.
+    const other = await signup("Titolare Lontano");
+    expect(await koalaJohnnyChatHasOpenCall(handles.prisma, other.actor.spaceId, chat)).toBe(false);
+    await rpc(johnny, "koalaJohnny/settle", { id });
+    expect(await asked(chat)).toBe(false);
   }, 60_000);
 
   it("says «not connected» when the bridge is not connected, never «working»", async () => {
@@ -499,13 +517,24 @@ type Case = {
     expect(response.status).toBe(200);
     const reader = response.body!.getReader();
     // Reading the stream drives it: its first frames are the open cases, then it stays open.
+    let frames = "";
     const pump = (async () => {
+      const decoder = new TextDecoder();
       try {
-        for (;;) if ((await reader.read()).done) return;
+        for (;;) {
+          const next = await reader.read();
+          if (next.done) return;
+          frames += decoder.decode(next.value, { stream: true });
+        }
       } catch {
         // Aborted below.
       }
     })();
+    // Ritocco del 22/11/2026: the bridge's stream beats every 5 seconds and says so, so the
+    // bridge notices a restart of the API in 15 seconds instead of 45.
+    await expect
+      .poll(() => frames, { timeout: 20_000, interval: 200 })
+      .toContain('"type":"heartbeat","everyMs":5000');
     await expect
       .poll(() => koalaJohnnyBridgeConnected(handles.prisma, owner.actor.spaceId), {
         timeout: 15_000,

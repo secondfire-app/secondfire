@@ -1,10 +1,8 @@
-import type { MessageBlock } from "@rakazo/contracts";
 import {
-  appendEventInTransaction,
-  createThreadMessageInTransaction,
   KoalaJohnnyChatWaitError,
   KoalaJohnnyLimitError,
   KoalaJohnnyLoopError,
+  koalaJohnnyAnnounceStatus,
   koalaJohnnyPassCase,
   koalaJohnnyWrote,
 } from "@rakazo/db";
@@ -17,13 +15,14 @@ import type { RunContext } from "./runs/assembly/run-context.js";
  * Johnny also by writing «@Johnny» in its message, as people do («Per taggare Johnny … devi usare
  * @+nome»). Such a reply counts as call_johnny, with the same limits: once every 10 minutes per
  * chat (the database), never in answer to Johnny, never after outside content of the turn. There
- * is no card to ask on, so in those cases nothing is called. The note in the chat says Johnny has
- * the message, as for a person.
+ * is no card to ask on, so in those cases nothing is called.
+ * Ritocco del 22/11/2026: no note is written in the chat any more. The people of the chat see the
+ * state line of the case, as for a person's «@Johnny»; the agent learns on its next turn that its
+ * line became a case from the open case in its context (koalaJohnnyOpenCaseInstruction).
  */
 // An agent often explains how people tag Johnny («scrivere @Johnny vale per le persone»): only a
 // line that starts with «@Johnny» (after bold, a bullet or a quote mark) calls him.
 const TEXT_MENTION = /^[\s>*_\-•]*@johnny(?![\p{L}\p{N}_])/imu;
-export const KOALA_JOHNNY_AGENT_NOTE = "Johnny ha ricevuto il messaggio: risponde qui.";
 const SUMMARY_MAX = 600;
 
 type MentionContext = Pick<
@@ -86,24 +85,13 @@ export async function koalaJohnnyAgentMention(
     throw error;
   }
   if (passed.already) return "already";
-  const blocks: MessageBlock[] = [{ kind: "meta", text: KOALA_JOHNNY_AGENT_NOTE }];
-  const eventSeq = await prisma.$transaction(async (tx) => {
-    const message = await createThreadMessageInTransaction(tx, {
-      threadId: ctx.run.threadId,
-      role: "system",
-      blocks,
-      botId: ctx.bot.id,
-    });
-    const event = await appendEventInTransaction(tx, {
-      spaceId: ctx.run.spaceId,
-      threadId: ctx.run.threadId,
-      botId: ctx.bot.id,
-      type: "thread.message.created",
-      payload: { messageId: message.id, seq: message.seq, role: "system", blocks },
-    });
-    return event.seq;
-  });
-  await ctx.deps.events.notify(ctx.run.threadId, eventSeq).catch(() => undefined);
+  // The case is passed whatever happens next: telling the chat never undoes the call.
+  try {
+    const announced = await koalaJohnnyAnnounceStatus(prisma, ctx.run.spaceId, passed.id);
+    if (announced) await ctx.deps.events.notify(announced.threadId, announced.seq);
+  } catch (error) {
+    getLogger().error("koala johnny status not announced to the chat", error);
+  }
   return "called";
 }
 

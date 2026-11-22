@@ -18829,3 +18829,7 @@ msgstr "Johnny is not connected right now. The message stays in the queue: he an
 #: apps/web/src/pages/shell/koala-johnny-status.tsx
 msgid "for {minutes} min"
 msgstr "for {minutes} min"
+
+#: apps/web/src/pages/shell/koala-johnny-status.tsx
+msgid "Johnny is not connected now"
+msgstr "Johnny is not connected now"

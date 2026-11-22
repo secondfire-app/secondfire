@@ -18829,3 +18829,7 @@ msgstr "Johnny non è collegato adesso. Il messaggio resta in coda: risponde app
 #: apps/web/src/pages/shell/koala-johnny-status.tsx
 msgid "for {minutes} min"
 msgstr "da {minutes} min"
+
+#: apps/web/src/pages/shell/koala-johnny-status.tsx
+msgid "Johnny is not connected now"
+msgstr "Johnny non è collegato ora"

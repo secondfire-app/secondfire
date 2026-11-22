@@ -5,6 +5,7 @@ const db = vi.hoisted(() => ({
   koalaJohnnyPassCase: vi.fn(),
   createThreadMessageInTransaction: vi.fn(async () => ({ id: "note-1", seq: 7 })),
   appendEventInTransaction: vi.fn(async () => ({ seq: 41 })),
+  koalaJohnnyAnnounceStatus: vi.fn(),
 }));
 vi.mock("@rakazo/db", async (original) => ({
   ...(await original<typeof import("@rakazo/db")>()),
@@ -12,13 +13,14 @@ vi.mock("@rakazo/db", async (original) => ({
   koalaJohnnyPassCase: db.koalaJohnnyPassCase,
   createThreadMessageInTransaction: db.createThreadMessageInTransaction,
   appendEventInTransaction: db.appendEventInTransaction,
+  koalaJohnnyAnnounceStatus: db.koalaJohnnyAnnounceStatus,
 }));
 
 const { KoalaJohnnyChatWaitError } = await import("@rakazo/db");
-const { koalaJohnnyAgentMention, KOALA_JOHNNY_AGENT_NOTE } = await import(
-  "./koala-johnny-agent-mention.js"
+const { koalaJohnnyAgentMention } = await import("./koala-johnny-agent-mention.js");
+const { KOALA_JOHNNY_INSTRUCTION, koalaJohnnyOpenCaseInstruction } = await import(
+  "./koala-johnny-call.prompt.js"
 );
-const { KOALA_JOHNNY_INSTRUCTION } = await import("./koala-johnny-call.prompt.js");
 
 /**
  * Koala fork, revisione della chat del Coordinatore (21/11/2026): the owner wants an agent to call
@@ -60,9 +62,12 @@ describe("«@Johnny» written by an agent", () => {
     db.koalaJohnnyWrote.mockReset().mockResolvedValue(false);
     db.koalaJohnnyPassCase.mockReset().mockResolvedValue({ id: "case-1", already: false });
     db.createThreadMessageInTransaction.mockClear();
+    db.koalaJohnnyAnnounceStatus.mockReset().mockResolvedValue({ threadId: "thread-1", seq: 41 });
   });
 
-  it("calls Johnny like call_johnny and leaves the note in the chat", async () => {
+  // Ritocco del 22/11/2026: the fixed note «Johnny ha ricevuto il messaggio: risponde qui.» is
+  // gone. The chat's state line says it, and the agent reads the open case in its context.
+  it("calls Johnny like call_johnny and tells the chat its state, without a note", async () => {
     const { ctx, notify } = fakeTurn();
     const text =
       "Matteo, la bozza è pronta.\n\n**@Johnny** il Designer non vede i file di shared/: list_files risponde 404.";
@@ -77,14 +82,31 @@ describe("«@Johnny» written by an agent", () => {
         summary: expect.stringContaining("list_files risponde 404"),
       }),
     );
-    expect(db.createThreadMessageInTransaction).toHaveBeenCalledWith(
+    expect(db.koalaJohnnyAnnounceStatus).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({
-        role: "system",
-        blocks: [{ kind: "meta", text: KOALA_JOHNNY_AGENT_NOTE }],
-      }),
+      "space-1",
+      "case-1",
     );
     expect(notify).toHaveBeenCalledWith("thread-1", 41);
+    expect(db.createThreadMessageInTransaction).not.toHaveBeenCalled();
+  });
+
+  it("still counts as called when the chat cannot be told its state", async () => {
+    db.koalaJohnnyAnnounceStatus.mockRejectedValue(new Error("database inventato fermo"));
+    await expect(koalaJohnnyAgentMention(fakeTurn().ctx as never, "@Johnny aiuto")).resolves.toBe(
+      "called",
+    );
+  });
+
+  it("tells the agent, on its later turns, that the chat has an open case for Johnny", () => {
+    const line = koalaJohnnyOpenCaseInstruction({ open: true, offered: true });
+    expect(line).toMatch(/caso aperto per Johnny/);
+    expect(line).toMatch(/Non chiamarlo di nuovo/);
+    expect(line).toMatch(/risponde in questa chat/);
+    // Nothing without an open case, and nothing for an agent that cannot call Johnny.
+    expect(koalaJohnnyOpenCaseInstruction({ open: false, offered: true })).toBeUndefined();
+    expect(koalaJohnnyOpenCaseInstruction({ open: true, offered: false })).toBeUndefined();
+    expect(line).not.toMatch(/\b(claude|gpt|grok|gemini|llama|anthropic|openai|xai)\b/i);
   });
 
   it("does nothing without the word, with Johnny off, or for an e-mail address", async () => {
@@ -113,11 +135,12 @@ describe("«@Johnny» written by an agent", () => {
     expect(db.koalaJohnnyPassCase).not.toHaveBeenCalled();
   });
 
-  it("keeps the 10 minutes of the chat: no case, no note", async () => {
+  it("keeps the 10 minutes of the chat: no case, nothing told to the chat", async () => {
     db.koalaJohnnyPassCase.mockRejectedValue(new KoalaJohnnyChatWaitError());
     await expect(koalaJohnnyAgentMention(fakeTurn().ctx as never, "@Johnny aiuto")).resolves.toBe(
       "chat_wait",
     );
+    expect(db.koalaJohnnyAnnounceStatus).not.toHaveBeenCalled();
     expect(db.createThreadMessageInTransaction).not.toHaveBeenCalled();
   });
 

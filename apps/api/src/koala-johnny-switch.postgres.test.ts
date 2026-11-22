@@ -147,11 +147,18 @@ describe.skipIf(!enabled)("Johnny off unless the installation turns him on (Post
     expect(await runs()).toHaveLength(1);
   });
 
-  it("opens the case and adds the note once the switch is on", async () => {
+  // Ritocco del 22/11/2026: the fixed note is no longer written; the chat hears that the case has
+  // a state to show, and the state line says «Johnny ha ricevuto il messaggio».
+  it("opens the case and tells the chat its state, without a note, once the switch is on", async () => {
     const sent = await sendJohnny(depsWith(true));
     expect(sent.status).toBe(200);
     expect(await runs()).toHaveLength(1);
     expect(await cases()).toEqual([{ kind: "mention", summary: "@Johnny il computer non parte" }]);
-    expect(await notes()).toHaveLength(1);
+    expect(await notes()).toEqual([]);
+    expect(await system.message.count({ where: { threadId, role: "system" } })).toBe(0);
+    const told = (await system.event.findMany({ where: { threadId, type: "thread.meta" } })).filter(
+      (event) => typeof (event.payload as Record<string, unknown>).koalaJohnnyStatus === "string",
+    );
+    expect(told).toHaveLength(1);
   });
 });

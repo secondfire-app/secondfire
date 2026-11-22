@@ -52,13 +52,20 @@ export function koalaJohnnyWithoutPersonMention<
   return mentions.length === input.mentions.length ? input : { ...input, mentions };
 }
 
-const NOTE = "Johnny ha ricevuto il messaggio: risponde qui.";
-
+/**
+ * Koala fork, lo stato di Johnny si vede (22/11/2026), ritocco chiesto dalla regia: the fixed note
+ * «Johnny ha ricevuto il messaggio: risponde qui.» is no longer written under a call. The state
+ * line says the same, takes one row, and leaves with the answer; the note took two rows on a
+ * phone and stayed in the history for good. Notes already in a chat are left as they are. What
+ * the note told the chat's agent on its later turns (Johnny has the message) now comes from the
+ * open case itself (koala-johnny-call.prompt.ts, `koalaJohnnyOpenCaseInstruction`).
+ * A note is still written when the caller has one of its own to say (a check of the chats).
+ */
 async function postNote(
   tx: Prisma.TransactionClient,
   actor: Actor,
   chat: { threadId: string; botId: string | null },
-  text = NOTE,
+  text: string,
 ) {
   const blocks: MessageBlock[] = [{ kind: "meta", text }];
   const message = await createThreadMessageInTransaction(tx, {
@@ -78,8 +85,8 @@ async function postNote(
 }
 
 /**
- * After the person's words went out as a normal message: the note that Johnny has them, then the
- * case. The note never fails the send; the words are already in the chat.
+ * After the person's words went out as a normal message: the case, and the chat hears that its
+ * state line has something to say. Never fails the send; the words are already in the chat.
  */
 export async function koalaJohnnyAfterSend(
   deps: {
@@ -96,21 +103,19 @@ export async function koalaJohnnyAfterSend(
       where: { threadId: target.threadId, seq: sentSeq, authorUserId: actor.userId },
       select: { id: true },
     });
-    // A retried send finds its case already passed: no second note.
+    // A retried send finds its case already passed: nothing new to tell the chat.
     const passed = await koalaJohnnyNoteCall(deps.prisma, actor, target, input, message?.id);
     if (passed?.already) return;
     // Koala fork, lo stato di Johnny si vede (22/11/2026): the chat shows the case arrived.
     await koalaJohnnyStatusChanged(deps, actor.spaceId, passed?.id);
-    const chat = { threadId: target.threadId, botId: target.kind === "bot" ? target.botId : null };
-    const eventSeq = await deps.prisma.$transaction((tx) => postNote(tx, actor, chat));
-    await deps.events.notify(target.threadId, eventSeq).catch(() => undefined);
   } catch (error) {
     getLogger().error("koala johnny call after send", error);
   }
 }
 
 /**
- * The person's words in the chat, without waking its agent, and a note that Johnny has them.
+ * The person's words in the chat, without waking its agent. That Johnny has them is said by the
+ * state line of the case, not by a note.
  * Koala fork, Johnny revisore: a check of the chats asked from the chat brings its own note.
  */
 export async function koalaJohnnyKeepInChat(
@@ -118,7 +123,7 @@ export async function koalaJohnnyKeepInChat(
   actor: Actor,
   target: ThreadTarget,
   input: CallInput,
-  note = NOTE,
+  note?: string,
 ): Promise<{ seq: number; messageId?: string; eventSeq?: number }> {
   const clientNonce = input.clientNonce ? `koala-johnny-call:${input.clientNonce}` : undefined;
   const chat = {
@@ -136,7 +141,8 @@ export async function koalaJohnnyKeepInChat(
         [{ kind: "text", text: input.text?.trim() ?? "" }],
         clientNonce,
       );
-      const eventSeq = await postNote(tx, actor, chat, note);
+      // The last event written: the note's when there is one, the words' own otherwise.
+      const eventSeq = note ? await postNote(tx, actor, chat, note) : posted.eventSeq;
       return { seq: posted.message.seq, messageId: posted.message.id, eventSeq };
     }, THREAD_LOCK_TRANSACTION_OPTIONS);
   } catch (error) {

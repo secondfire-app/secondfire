@@ -19,7 +19,7 @@ import { execFile } from "node:child_process";
 import { chmodSync, existsSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { chunksOrIdle } from "./flusso.mjs";
+import { chunksOrIdle, IDLE_MS, idleAfter } from "./flusso.mjs";
 import { createReviewer } from "./revisione.mjs";
 
 // biome-ignore lint/suspicious/noUndeclaredEnvVars: launchd sets it for this script alone.
@@ -230,13 +230,23 @@ async function listen(stop) {
   if (!response.ok || !response.body)
     throw new Error(`collegamento rifiutato: HTTP ${response.status}`);
   log("collegato in diretta");
-  const chunks = chunksOrIdle(response.body, undefined, () => connection.abort());
+  // Il server dice in ogni battito ogni quanto batte: tre battiti mancati e il ponte si ricollega.
+  let idle = IDLE_MS;
+  const chunks = chunksOrIdle(
+    response.body,
+    () => idle,
+    () => connection.abort(),
+  );
   for await (const message of events(chunks)) {
     if (message.event === "done") return;
     if (message.event === "error")
       throw new Error(`errore dal server: ${clean(message.data, 200)}`);
     if (!message.data) continue;
     const payload = JSON.parse(message.data).json;
+    if (payload?.type === "heartbeat") {
+      idle = idleAfter(payload.everyMs);
+      continue;
+    }
     // Johnny revisore: un controllo delle chat chiesto adesso, dall'app o da una chat.
     if (payload?.type === "review") {
       void reviewer.ask(payload.review);
@@ -273,7 +283,9 @@ while (!stopping) {
   }
   if (Date.now() - started > 60_000) wait = 1_000;
   await new Promise((resolve) => setTimeout(resolve, wait));
-  wait = Math.min(wait * 2, 60_000);
+  // Ritocco del 22/11/2026: al più 15 secondi fra due tentativi (erano 60). Dopo un fermo lungo
+  // del server il ponte torna entro 15 secondi da quando il server risponde di nuovo.
+  wait = Math.min(wait * 2, 15_000);
 }
 stopReview();
 log("fermo");

@@ -1,5 +1,5 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import { KOALA_NEWS_READ_TOOL } from "@rakazo/contracts";
+import { KOALA_JOHNNY_CALL_TOOL, KOALA_NEWS_READ_TOOL } from "@rakazo/contracts";
 import {
   expandSkillReferencesInPrompt,
   formatSkillRunPrompt,
@@ -8,10 +8,16 @@ import {
   redactSecrets,
   renderBotDirectory,
 } from "@rakazo/core";
-import { koalaNewsForAgents, koalaVisibleBots, mayBeChannelMessage } from "@rakazo/db";
+import {
+  koalaJohnnyChatHasOpenCall,
+  koalaNewsForAgents,
+  koalaVisibleBots,
+  mayBeChannelMessage,
+} from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import { loadBotGroupDirectory } from "../../bots/group-handoff.js";
 import { parsePlaybook } from "../../bots/teaching-session.js";
+import { koalaJohnnyOpenCaseInstruction } from "../../koala-johnny-call.prompt.js";
 import { koalaNewsInstruction } from "../../koala-news-tool.js";
 import { lateRoutineRunInstruction } from "../../routines/routine-lateness.prompt.js";
 import { routineRunInstruction } from "../../routines/routine-run.prompt.js";
@@ -461,6 +467,20 @@ export async function buildTurnPrompt(
     koalaNewsEntries ?? [],
     !disabledBuiltinTools?.has(KOALA_NEWS_READ_TOOL),
   );
+  // Koala fork, lo stato di Johnny si vede (22/11/2026): a chat with an open call to Johnny says
+  // so to its agent. It was the fixed note in the chat that did; a state that cannot be read
+  // leaves the turn without the line.
+  const koalaJohnnyOffered =
+    deps.koalaJohnnyEnabled === true && !disabledBuiltinTools?.has(KOALA_JOHNNY_CALL_TOOL);
+  const koalaJohnnyLine = koalaJohnnyOpenCaseInstruction({
+    offered: koalaJohnnyOffered,
+    open: koalaJohnnyOffered
+      ? ((await bestEffort(
+          "read whether the chat has an open case for Johnny",
+          koalaJohnnyChatHasOpenCall(deps.prisma, run.spaceId, run.threadId),
+        )) ?? false)
+      : false,
+  });
   return {
     pluginLine,
     taughtSkillsLine,
@@ -471,6 +491,7 @@ export async function buildTurnPrompt(
     runtimeHistory,
     botDirectory,
     koalaNewsLine,
+    koalaJohnnyLine,
     turnCheckpoint,
   };
 }

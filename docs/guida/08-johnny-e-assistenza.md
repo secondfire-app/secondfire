@@ -21,13 +21,13 @@ In qualsiasi chat scrivi «@Johnny» seguito dal problema. Per esempio: «@Johnn
 
 Johnny è una persona: la risposta può arrivare dopo dieci secondi o dopo venti minuti. Nel frattempo la chat te lo dice con una riga in fondo, nello stesso posto dove vedi un agente al lavoro, con il koala di Johnny. La riga compare quando gli scrivi e sparisce quando risponde.
 
-| Che cosa leggi                                                                      | Che cosa vuol dire                                                                             |
-| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| «Johnny ha ricevuto il messaggio»                                                   | Koala ha preso il messaggio e lo sta passando a Johnny.                                        |
-| «Johnny sta lavorando…»                                                             | Il messaggio è arrivato davvero a Johnny. Dopo un minuto leggi anche da quanto: «da 3 min».    |
-| «Johnny: sto guardando la schermata»                                                | Johnny ha scritto in poche parole che cosa sta facendo.                                        |
-| «Johnny non è collegato adesso. Il messaggio resta in coda: risponde appena torna.» | Johnny in questo momento non è raggiungibile. Non serve riscrivere: il messaggio non si perde. |
-| «Johnny non ha ancora risposto»                                                     | Johnny ha il messaggio da più di 15 minuti e non ha scritto niente.                            |
+| Che cosa leggi                       | Che cosa vuol dire                                                                                                                                                 |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| «Johnny ha ricevuto il messaggio»    | Koala ha preso il messaggio e lo sta passando a Johnny.                                                                                                            |
+| «Johnny sta lavorando…»              | Il messaggio è arrivato davvero a Johnny. Dopo un minuto leggi anche da quanto: «da 3 min».                                                                        |
+| «Johnny: sto guardando la schermata» | Johnny ha scritto in poche parole che cosa sta facendo.                                                                                                            |
+| «Johnny non è collegato ora»         | Johnny in questo momento non è raggiungibile. Non serve riscrivere: il messaggio resta in coda e lui risponde appena torna. Tocca la riga per leggerlo per intero. |
+| «Johnny non ha ancora risposto»      | Johnny ha il messaggio da più di 15 minuti e non ha scritto niente.                                                                                                |
 
 - La riga dice sempre il vero: «sta lavorando» compare solo quando il messaggio è arrivato a Johnny. Se non è sicuro, Koala scrive «non è collegato».
 - Vale in tutti i modi di scrivere a Johnny: «@Johnny» in una chat, un messaggio in una chat che Johnny segue, un agente che lo chiama.
@@ -36,6 +36,8 @@ Johnny è una persona: la risposta può arrivare dopo dieci secondi o dopo venti
 - La nota di Johnny non è un messaggio: non resta nella chat e non sveglia gli agenti.
 
 Esempio: scrivi «@Johnny il PDF allegato non si apre». Leggi «Johnny ha ricevuto il messaggio», poi «Johnny sta lavorando…», poi «Johnny: provo ad aprire il file». Quando arriva la sua risposta la riga sparisce.
+
+Nella chat non compare più la nota «Johnny ha ricevuto il messaggio: risponde qui.»: lo dice la riga. Le note già scritte nelle chat di prima restano dove sono.
 
 ## Anche gli agenti lo chiamano
 

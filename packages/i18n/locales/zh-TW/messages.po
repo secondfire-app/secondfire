@@ -18830,3 +18830,7 @@ msgstr ""
 #: apps/web/src/pages/shell/koala-johnny-status.tsx
 msgid "for {minutes} min"
 msgstr ""
+
+#: apps/web/src/pages/shell/koala-johnny-status.tsx
+msgid "Johnny is not connected now"
+msgstr ""

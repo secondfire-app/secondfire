@@ -196,6 +196,34 @@ export function koalaJohnnyChatStatus(
 }
 
 /**
+ * Whether the chat's latest case for Johnny is an open call: a person's «@Johnny» or an agent's
+ * call, not older than a day. Asked as the system for a turn of the chat's agent, which is told
+ * only this yes or no (koalaJohnnyOpenCaseInstruction): it replaces what the fixed note «Johnny
+ * ha ricevuto il messaggio» told the agent while it was written in the chat. A message of a
+ * followed chat never had that note and is not counted here.
+ */
+export function koalaJohnnyChatHasOpenCall(
+  prisma: Pick<PrismaClient, "$queryRaw">,
+  spaceId: string,
+  threadId: string,
+): Promise<boolean> {
+  return runAsSystem("koala johnny: whether a chat has an open call", async () => {
+    const [row] = await prisma.$queryRaw<
+      Array<{ kind: string; status: string; createdAt: Date; now: Date }>
+    >`
+      SELECT r.kind, r.status, r."createdAt", CURRENT_TIMESTAMP::timestamp(3) AS now
+      FROM koala_support_requests r
+      WHERE r."spaceId" = ${spaceId} AND r."chatThreadId" = ${threadId}
+      ORDER BY r."createdAt" DESC, r.id DESC LIMIT 1`;
+    if (row?.status !== "open" || (row.kind !== "mention" && row.kind !== "agent")) return false;
+    return !koalaJohnnyStatusExpired(
+      new Date(row.createdAt).getTime(),
+      new Date(row.now).getTime(),
+    );
+  });
+}
+
+/**
  * Tells the chat of a case that its state changed: one thread.meta event that names the case and
  * carries nothing else. Whoever has the chat open asks for the state again, with their own
  * rights. Written as the system: Johnny's account does not write in a person's private chat.

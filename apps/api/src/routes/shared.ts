@@ -212,10 +212,12 @@ const ENDED = Symbol("ended");
  * looks identical to an idle one, and clients treat any frame as liveness. Auth ran once when the
  * stream opened, so before yielding anything this re-checks the session if SESSION_RECHECK_MS has
  * passed; a signed-out or revoked session ends the stream with UNAUTHORIZED.
+ * Koala fork: `everyMs` lets one stream beat faster than the others (the direction's bridge).
  */
 export async function* withHeartbeats<T>(
   context: { signal?: AbortSignal; stillAuthorized?: () => Promise<boolean> },
   follow: (signal: AbortSignal) => AsyncGenerator<T>,
+  everyMs = HEARTBEAT_MS,
 ): AsyncGenerator<T | typeof HEARTBEAT> {
   const controller = new AbortController();
   const source = follow(
@@ -235,7 +237,7 @@ export async function* withHeartbeats<T>(
         // shutdown has closed the database pool. The waiter is per read so a settled race, and the
         // event it carried, isn't retained until disconnect.
         new Promise<typeof HEARTBEAT | typeof ENDED>((resolve) => {
-          timer = setTimeout(() => resolve(HEARTBEAT), HEARTBEAT_MS);
+          timer = setTimeout(() => resolve(HEARTBEAT), everyMs);
           if (context.signal?.aborted) return resolve(ENDED);
           onAbort = () => resolve(ENDED);
           context.signal?.addEventListener("abort", onAbort, { once: true });

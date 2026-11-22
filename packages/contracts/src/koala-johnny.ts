@@ -83,6 +83,8 @@ export const koalaJohnnyContract = {
       z.object({
         // Koala fork, Johnny revisore: «review» is a check of the chats asked now.
         type: z.enum(["case", "heartbeat", "review"]),
+        /** On a heartbeat: how often this stream beats, so the bridge knows when it went quiet. */
+        everyMs: z.number().int().positive().optional(),
         case: KoalaJohnnyCaseSchema.optional(),
         review: KoalaJohnnyReviewRequestSchema.optional(),
       }),

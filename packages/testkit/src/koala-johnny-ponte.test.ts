@@ -227,9 +227,10 @@ describe("the bridge's review of the chats (invented data)", () => {
 describe("the bridge's stream of cases", () => {
   type Flusso = {
     IDLE_MS: number;
+    idleAfter(everyMs: unknown, fallback?: number): number;
     chunksOrIdle(
       body: AsyncIterable<string>,
-      idleMs?: number,
+      idleMs?: number | (() => number),
       cancel?: () => void,
     ): AsyncGenerator<string>;
   };
@@ -248,6 +249,41 @@ describe("the bridge's stream of cases", () => {
 
   it("waits two heartbeats and a margin, like the app", () => {
     expect(flusso.IDLE_MS).toBe(45_000);
+  });
+
+  // Ritocco del 22/11/2026: after a restart of the API the bridge noticed after 45 seconds. Its
+  // stream now beats every 5 seconds and says so: three missed beats, 15 seconds.
+  it("waits three beats of a server that says how often it beats: 15 seconds for 5", () => {
+    expect(flusso.idleAfter(5_000)).toBe(15_000);
+    expect(flusso.idleAfter(20_000)).toBe(60_000);
+    // Never so short that one slow frame drops the stream.
+    expect(flusso.idleAfter(1_000)).toBe(6_000);
+  });
+
+  it("keeps 45 seconds with a server that does not say how often it beats", () => {
+    for (const unknown of [undefined, null, "presto", Number.NaN, 0, -5, 200, 3_600_000])
+      expect(flusso.idleAfter(unknown)).toBe(45_000);
+  });
+
+  it("reads the wait again at every chunk, so it can shorten while the stream is open", async () => {
+    let wait = 5_000;
+    async function* beatsThenQuiet() {
+      yield "battito";
+      wait = 40;
+      yield "battito";
+      await new Promise((resolve) => setTimeout(resolve, 2_000));
+      yield "tardi";
+    }
+    const seen: string[] = [];
+    const started = Date.now();
+    await expect(
+      (async () => {
+        for await (const chunk of flusso.chunksOrIdle(beatsThenQuiet(), () => wait))
+          seen.push(chunk);
+      })(),
+    ).rejects.toThrow(/nessun segnale dal server/);
+    expect(seen).toEqual(["battito", "battito"]);
+    expect(Date.now() - started).toBeLessThan(1_500);
   });
 
   it("passes every chunk on while the server keeps talking", async () => {

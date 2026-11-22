@@ -83,7 +83,8 @@ export function KoalaJohnnyStatusLine({
   const status = read.data?.status;
   const view = usePhase(status, read.data?.now, read.dataUpdatedAt);
   const phase = status && view ? view.phase : null;
-  // On a phone the two long lines (not connected, a long note) are cut: a tap shows them whole.
+  // «Not connected» is short so it fits a phone whole; a tap shows the full sentence. A long note
+  // is cut, and a tap shows it whole.
   const [expanded, setExpanded] = useState(false);
   const caseId = status?.caseId;
   // A new case or phase folds the line back.
@@ -102,7 +103,13 @@ export function KoalaJohnnyStatusLine({
           ? t`Johnny: ${note}`
           : view.phase === "silent"
             ? t`Johnny has not answered yet`
-            : t`Johnny is not connected right now. The message stays in the queue: he answers as soon as he is back.`;
+            : t`Johnny is not connected now`;
+  // Ritocco del 22/11/2026: the long sentence was cut on a phone at «Il messaggi…», losing the
+  // part that reassures. The line says the short one, whole at 320; a tap opens the long one.
+  const whole =
+    view.phase === "offline"
+      ? t`Johnny is not connected right now. The message stays in the queue: he answers as soon as he is back.`
+      : undefined;
   return (
     <div
       data-testid="koala-johnny-status"
@@ -118,6 +125,7 @@ export function KoalaJohnnyStatusLine({
         dots={view.phase === "working"}
         detail={view.phase === "working" && minutes >= 1 ? t`for ${minutes} min` : undefined}
         expanded={expanded}
+        detailText={whole}
         onToggle={
           view.phase === "offline" || view.phase === "note"
             ? () => setExpanded((open) => !open)

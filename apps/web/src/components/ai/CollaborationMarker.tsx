@@ -57,8 +57,8 @@ const GLYPH_SLOT = 28;
  * Koala fork, lo stato di Johnny si vede (22/11/2026): the same line shows Johnny's state. It may
  * be `quiet` (a fact, nothing in progress: no shimmer), end with three animated `dots`, show a
  * smaller figure and a short `detail` that is never cut. Always one line: the label truncates.
- * With `onToggle` a label too long for the line is a key: a tap shows it whole (`expanded`), a
- * second tap folds it back.
+ * With `onToggle` the label is a key: a tap shows it whole (`expanded`), or shows the longer
+ * `detailText` in its place, and a second tap folds it back.
  */
 export function ActiveBotGlyph({
   bots,
@@ -69,6 +69,7 @@ export function ActiveBotGlyph({
   detail,
   expanded = false,
   onToggle,
+  detailText,
 }: {
   bots: GroupAvatarMember[];
   label: string;
@@ -78,7 +79,10 @@ export function ActiveBotGlyph({
   detail?: string;
   expanded?: boolean;
   onToggle?: () => void;
+  /** The whole sentence behind a short label, shown while `expanded`. */
+  detailText?: string;
 }) {
+  const shown = expanded && detailText ? detailText : label;
   const labelClass = `min-w-0 text-body-lg text-muted-foreground${quiet ? "" : " text-shimmer"}${
     expanded ? " whitespace-normal break-words" : " truncate"
   }`;
@@ -95,13 +99,13 @@ export function ActiveBotGlyph({
           <button
             type="button"
             dir="auto"
-            title={label}
+            title={detailText ?? label}
             aria-expanded={expanded}
             onClick={onToggle}
             // The finger's target is the whole row's height, taller than the words.
             className={`${labelClass} relative text-start before:absolute before:-inset-y-2.5 before:inset-x-0 before:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`}
           >
-            {label}
+            {shown}
           </button>
         ) : (
           <span dir="auto" title={label} className={labelClass}>

@@ -445,6 +445,8 @@ export function userTurnInstructions(parts: {
   taughtSkillsLine: string | undefined;
   /** Koala fork, bacheca «Novità»: the entries of the last days, one line each. */
   koalaNewsContext?: string;
+  /** Koala fork, lo stato di Johnny si vede: this chat has an open case for Johnny. */
+  koalaJohnnyContext?: string;
   replyGuidance: string;
   disabledBuiltinTools?: ReadonlySet<string>;
   /** The fleet tools the run was offered (see offeredFleetTools). */
@@ -548,6 +550,9 @@ export function userTurnInstructions(parts: {
     // Koala fork, bacheca «Novità» (21/11/2026): what changed in the app, late so it never breaks
     // the cached prefix when a new entry arrives.
     parts.koalaNewsContext,
+    // Koala fork, lo stato di Johnny si vede (22/11/2026): what the fixed note in the chat used to
+    // tell the agent. Late for the same reason: it comes and goes with the case.
+    parts.koalaJohnnyContext,
     parts.groupContext,
     parts.messagingContext,
     parts.currentTurnDataInPrompt ? undefined : parts.redactedMemoryContext,

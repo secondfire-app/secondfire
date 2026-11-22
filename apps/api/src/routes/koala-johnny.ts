@@ -73,6 +73,15 @@ export function koalaJohnnyCaseView(webOrigin: string, row: KoalaJohnnyCase): Ko
 
 /** The bridge's presence is written at most this often while its stream is open. */
 const BRIDGE_BEAT_MS = 10_000;
+/**
+ * Koala fork, ritocco del 22/11/2026: the bridge's stream beats every 5 seconds, and says so in
+ * each beat. After a restart of the API the bridge noticed only after 45 seconds of silence (two
+ * beats of 20 and a margin), and for that long a new message read «Johnny non è collegato». With
+ * three beats of 5 it notices in 15. One small frame every 5 seconds on one stream, the bridge's:
+ * the chats' own streams keep their 20.
+ */
+export const KOALA_JOHNNY_BRIDGE_HEARTBEAT_MS = 5_000;
+const BRIDGE_HEARTBEAT = { type: "heartbeat" as const, everyMs: KOALA_JOHNNY_BRIDGE_HEARTBEAT_MS };
 
 const JOHNNY_OFF = "Johnny is not turned on in this installation.";
 
@@ -118,14 +127,16 @@ export function koalaJohnnyRoutes(ctx: RouterContext) {
             getLogger().error("koala johnny bridge presence", error),
           );
         };
-        const events = withHeartbeats(context, (signal) =>
-          follow.follow(context.actor.spaceId, signal),
+        const events = withHeartbeats(
+          context,
+          (signal) => follow.follow(context.actor.spaceId, signal),
+          KOALA_JOHNNY_BRIDGE_HEARTBEAT_MS,
         );
         try {
           for await (const event of events) {
             await beat();
             if (event === HEARTBEAT) {
-              yield { type: "heartbeat" as const };
+              yield BRIDGE_HEARTBEAT;
               continue;
             }
             // Koala fork, Johnny revisore: a check of the chats asked now, for Johnny's account.
@@ -167,7 +178,7 @@ export function koalaJohnnyRoutes(ctx: RouterContext) {
                   setTimeout(resolve, Math.min(5_000, due - Date.now())),
                 );
                 await beat();
-                yield { type: "heartbeat" as const };
+                yield BRIDGE_HEARTBEAT;
               }
               const summary = await koalaJohnnyFollowWords(deps.prisma, row).catch(
                 () => row.summary,
