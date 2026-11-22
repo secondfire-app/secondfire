@@ -22,9 +22,15 @@ export type KoalaRowTarget =
   | { botId: string; teamId?: undefined }
   | { teamId: string; botId?: undefined };
 
+/** A chat another person opened and shared with this person; not one read under supervision. */
+export const koalaSharedWithMe = (
+  chat: Pick<KoalaChatSummary, "kind" | "owned" | "oversight">,
+): boolean => chat.kind === "personal" && !chat.owned && !chat.oversight;
+
 /**
- * The chats a row opens on: the person's own, not archived and not moved into a section of the
- * sidebar; pinned first, then the latest. Shared and supervised chats stay in the agent's menu.
+ * The chats a row opens on: the person's own and those other people shared with them (barra
+ * dell'owner, 22/11/2026: they were in no list of the sidebar), not archived and not moved into a
+ * section; pinned first, then the latest. Supervised chats stay in the agent's menu.
  */
 export function koalaRowChats(
   chats: readonly KoalaChatSummary[] | undefined,
@@ -34,7 +40,7 @@ export function koalaRowChats(
     .filter(
       (chat) =>
         chat.kind === "personal" &&
-        chat.owned &&
+        (chat.owned || koalaSharedWithMe(chat)) &&
         !chat.archived &&
         !chat.sectionId &&
         (target.teamId
@@ -90,12 +96,15 @@ export function KoalaRowChatsKey({
   const state = useKoalaChatsContext();
   const key = koalaRowKey(target);
   const open = useKoalaRowOpen(key);
-  const count = koalaRowChats(state?.list.data?.chats, target).length;
+  const chats = koalaRowChats(state?.list.data?.chats, target);
+  const count = chats.length;
   if (count < 2) return null;
   const label = plural(count, { one: "# chat", other: "# chats" });
+  // The row's own mark covers the person's latest chat; a shared chat not opened yet marks it too.
+  const marked = unread || chats.some((chat) => chat.unread);
   return (
     <span data-koala-chats-key-slot="">
-      {unread ? <i data-koala-chats-dot="" aria-hidden="true" /> : null}
+      {marked ? <i data-koala-chats-dot="" aria-hidden="true" /> : null}
       <button
         type="button"
         data-koala-chats-key=""
@@ -136,11 +145,15 @@ export function KoalaRowChatsList({
   const more = chats.length - shown.length;
   return (
     <ul id={`koala-row-chats-${key}`} data-koala-chat-list="" aria-label={t`Chats with ${name}`}>
-      {shown.map((chat) => (
-        <li key={chat.threadId}>
-          <KoalaChatItem chat={chat} />
-        </li>
-      ))}
+      {shown.map((chat) => {
+        const opener = chat.ownerName;
+        return (
+          <li key={chat.threadId}>
+            {/* A chat someone else opened says whose it is. */}
+            <KoalaChatItem chat={chat} who={chat.owned ? undefined : t`from ${opener}`} />
+          </li>
+        );
+      })}
       {more > 0 ? (
         <li>
           <button type="button" data-koala-chat-more="" onClick={() => setAll(true)}>

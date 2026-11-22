@@ -4,6 +4,11 @@
  * signature is «<Nome>, assistente AI di <azienda>»: the transparency the European AI Act asks
  * for, so an agent never passes for a human being.
  */
+import {
+  KOALA_IDENTITY_NOT_A_PERSON,
+  koalaIdentityName,
+  koalaIdentitySignatureRule,
+} from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 
 /** «Giulia, assistente AI di Ferramenta Lucciola»; without a company, «Giulia, assistente AI». */
@@ -20,10 +25,12 @@ export function koalaIdentityInstruction(
 ): string {
   const role = bot.koalaRole?.trim();
   const name = bot.name.trim();
+  // The lines live in @rakazo/contracts with the filter that keeps them out of messages and
+  // previews (koalaWithoutIdentityInstruction), so the two cannot drift apart.
   return [
-    role ? `Your name is ${name} and your role is ${role}.` : `Your name is ${name}.`,
-    "You are an AI assistant, not a person: never say or suggest that you are a human being, and if someone asks, say plainly that you are an AI assistant.",
-    `When you introduce yourself to someone, or sign a message, an email or a document, use exactly this signature: «${koalaSignature(name, company)}».`,
+    koalaIdentityName(name, role),
+    KOALA_IDENTITY_NOT_A_PERSON,
+    koalaIdentitySignatureRule(koalaSignature(name, company)),
   ].join(" ");
 }
 

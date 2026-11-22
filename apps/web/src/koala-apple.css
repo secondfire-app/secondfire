@@ -1885,6 +1885,31 @@ html[data-koala-mac] [data-koala-company] [data-koala-name] {
     padding-bottom: 8px;
   }
 }
+/* Barra dell'owner (22/11/2026): with the agent's role or team under the capsule, the pill was
+   drawn on them: both started 8 under the capsule. It goes one line down, 6 under the labels. */
+[data-koala-chat-header]:has([data-koala-chat-tags]) [data-koala-chat-sharing] {
+  top: 92px;
+}
+@media (width >= 480px) {
+  /* What scrolls starts, and fades, 28 lower: there the pill ends at 118. */
+  [data-koala-chat-header]:has([data-koala-chat-tags]):has([data-koala-chat-sharing])
+    ~ [data-koala-transcript]::before {
+    height: 160px;
+    background: linear-gradient(
+      rgb(var(--koala-fade) / 0.96),
+      rgb(var(--koala-fade) / 0.94) 92px,
+      rgb(var(--koala-fade) / 0.9) 118px,
+      rgb(var(--koala-fade) / 0.45) 138px,
+      rgb(var(--koala-fade) / 0)
+    );
+  }
+  [data-koala-chat-header]:has([data-koala-chat-tags]):has([data-koala-chat-sharing])
+    ~ [data-koala-transcript]
+    [data-koala-transcript-scroll] {
+    padding-top: 156px;
+    scroll-padding-top: 140px;
+  }
+}
 /* The error at the top of the chat can be closed. */
 [data-koala-chat-top-error] {
   display: flex;

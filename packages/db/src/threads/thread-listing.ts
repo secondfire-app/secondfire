@@ -1,3 +1,4 @@
+import { koalaWithoutIdentityInstruction } from "@rakazo/contracts";
 import {
   ACTIVE_RUN_STATUSES,
   BACKGROUND_HELPER_TRIGGER,
@@ -102,7 +103,11 @@ export function previewFromBlocks(blocks: unknown): string {
       "text" in block &&
       typeof (block as { text?: unknown }).text === "string"
     ) {
-      return plainTextFromMarkdown((block as { text: string }).text);
+      // Koala fork, barra dell'owner (22/11/2026): the system lines about the agent's name and
+      // role are never a preview; a block that was only those lines is passed over.
+      const text = koalaWithoutIdentityInstruction((block as { text: string }).text);
+      if (!text && (block as { text: string }).text) continue;
+      return plainTextFromMarkdown(text);
     }
   }
   return "";

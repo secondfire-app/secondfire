@@ -18774,6 +18774,26 @@ msgstr "Ogni messaggio che una persona scrive qui arriva a Johnny, anche senza @
 msgid "Only the person who opened the chat or an administrator can change it."
 msgstr "Lo può cambiare solo chi ha aperto la chat o un amministratore."
 
+#: apps/web/src/pages/shell/koala-sidebar-chats.tsx
+msgid "from {opener}"
+msgstr "di {opener}"
+
+#: apps/web/src/pages/shell/koala-chat-shelves.tsx
+msgid "{person}, with {agent}"
+msgstr "{person}, con {agent}"
+
+#: apps/web/src/pages/projects/koala-projects-section.tsx
+msgid "Could not load the projects."
+msgstr "Non riesco a leggere i progetti."
+
+#: apps/web/src/pages/shell/koala-teams.tsx
+msgid "Could not load the teams."
+msgstr "Non riesco a leggere i team."
+
+#: apps/web/src/pages/shell/sidebar/koala-more-below.tsx
+msgid "More below"
+msgstr "Altro sotto"
+
 #: apps/web/src/pages/shell/koala-johnny-chat-notice.tsx
 msgid "Johnny reads and follows this chat"
 msgstr "Johnny legge e segue questa chat"

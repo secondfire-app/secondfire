@@ -51,10 +51,17 @@ export function koalaScopeChatRpc(base: RpcClient, botId?: string, threadId?: st
             )
               return result;
             return Promise.resolve(result).then(
-              (value: unknown) =>
-                method === "subscribe"
+              (value: unknown) => {
+                // Koala fork, barra dell'owner (22/11/2026): the list of chats hears that this
+                // one was read, so its unread mark goes without a reload.
+                if (method === "markRead" && typeof window !== "undefined")
+                  window.dispatchEvent(
+                    new CustomEvent("koala-chats:read", { detail: { threadId } }),
+                  );
+                return method === "subscribe"
                   ? watchedChat(value as AsyncIterable<unknown>, threadId)
-                  : value,
+                  : value;
+              },
               (error: unknown) => {
                 chatFailure(error, threadId, method);
                 throw error;

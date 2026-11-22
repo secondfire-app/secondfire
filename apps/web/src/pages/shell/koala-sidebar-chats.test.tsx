@@ -86,7 +86,7 @@ describe("koalaRowChats", () => {
         chat(3),
         chat(4, { archived: true }),
         chat(5, { sectionId: "clienti" }),
-        chat(6, { owned: false }),
+        chat(6, { owned: false, oversight: true }),
         chat(7, { kind: "primary" }),
         chat(8, { botId: "giulia" }),
         chat(9, { team: { id: "sito", name: "Sito web" } }),
@@ -94,6 +94,21 @@ describe("koalaRowChats", () => {
       { botId: "mario" },
     );
     expect(list.map((entry) => entry.threadId)).toEqual(["chat-2", "chat-3", "chat-1"]);
+  });
+
+  // Barra dell'owner (22/11/2026): «In maestro shifu c'è solo una chat». The two chats another
+  // person opened under the agent and shared with the owner were in no list of the sidebar.
+  it("lists the chats other people shared with the person, with the person's own", () => {
+    const list = koalaRowChats(
+      [
+        chat(1),
+        chat(2, { owned: false, shared: true, ownerName: "Ugo" }),
+        chat(3, { owned: false, shared: true, ownerName: "Ugo", archived: true }),
+        chat(4, { owned: false, oversight: true }),
+      ],
+      { botId: "mario" },
+    );
+    expect(list.map((entry) => entry.threadId)).toEqual(["chat-2", "chat-1"]);
   });
 
   it("lists a team's chats by the team", () => {
@@ -160,6 +175,29 @@ describe("the chats key", () => {
     ).toBe("2");
     await act(async () => first.click());
     expect(select).toHaveBeenCalledWith(expect.objectContaining({ threadId: "chat-1" }));
+  });
+
+  it("counts the chats shared with the person and says who opened them", async () => {
+    state([
+      chat(1),
+      chat(2, { owned: false, shared: true, ownerName: "Ugo Collega", unread: true }),
+      chat(3, { owned: false, shared: true, ownerName: "Ugo Collega" }),
+    ]);
+    await render(
+      <>
+        <KoalaRowChatsKey target={{ botId: "mario" }} name="Mario" />
+        <KoalaRowChatsList target={{ botId: "mario" }} name="Mario" />
+      </>,
+    );
+    expect(key()?.textContent).toContain("3");
+    // An unread shared chat marks the key, even when the person's own chat is read.
+    expect(host.querySelector("[data-koala-chats-dot]")).not.toBeNull();
+    await act(async () => key()?.click());
+    const who = (id: string) =>
+      host.querySelector(`[data-koala-chat-item="${id}"] [data-koala-chat-who]`)?.textContent;
+    expect(who("chat-3")).toBe("from Ugo Collega");
+    expect(who("chat-2")).toBe("from Ugo Collega");
+    expect(who("chat-1")).toBeUndefined();
   });
 
   it("works the same for a team's row", async () => {

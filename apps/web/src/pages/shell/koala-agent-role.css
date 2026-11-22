@@ -733,3 +733,115 @@
   outline-offset: 2px;
   box-shadow: none;
 }
+
+/* --- Barra dell'owner (22/11/2026) ---------------------------------------------------------- */
+/* The key that says the list goes on under its edge: a small glass pill over the list's bottom,
+   where the fade erases the row the edge cuts. Its slot has no height, so the list keeps its own. */
+[data-koala-more-below-slot] {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  height: 0;
+  justify-content: center;
+}
+[data-koala-more-below] {
+  position: absolute;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 12px 0 8px;
+  border-radius: 15px;
+  background: var(--koala-glass-solid, var(--background));
+  box-shadow:
+    var(--koala-glass-shadow, 0 6px 22px rgb(0 0 0 / 0.12)),
+    inset 0 0 0 0.5px var(--koala-glass-border, var(--border));
+  color: var(--foreground);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: 0;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+/* A finger still gets 44px. */
+[data-koala-more-below]::before {
+  content: "";
+  position: absolute;
+  inset: -7px -6px;
+}
+[data-koala-more-below] svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2;
+}
+[data-koala-more-below]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* A section whose read failed keeps its heading, with one line and «Riprova». */
+[data-koala-section-failed] {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 8px;
+}
+[data-koala-section-failed] h2 {
+  padding: 16px 10px 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--koala-tag-text);
+}
+[data-koala-section-failed] p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 10px 6px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--koala-tag-text);
+}
+[data-koala-section-failed] button {
+  flex: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px 0 10px;
+  border-radius: 16px;
+  background: var(--koala-tag-ground);
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+[data-koala-section-failed] button::before {
+  content: "";
+  position: absolute;
+  inset: -6px -4px;
+}
+[data-koala-section-failed] button svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2;
+}
+[data-koala-section-failed] button:disabled {
+  opacity: 0.5;
+}
+[data-koala-section-failed] button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+/* Under an agent's row, who opened a shared chat gives way to the chat's title. */
+[data-koala-chat-item]:not([data-koala-chat-item-placed]) [data-koala-chat-who] {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 45%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

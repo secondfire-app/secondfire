@@ -9,6 +9,7 @@ import { useSearchParams } from "react-router-dom";
 import { useSpaceQueries } from "../../lib/query/query";
 import { useKoalaChatRowActions } from "../shell/koala-chat-actions";
 import { useKoalaChatsContext } from "../shell/koala-chats-data";
+import { KoalaSectionFailed, koalaReadFailed, koalaSidebarRead } from "../shell/koala-sidebar-read";
 import { KoalaRowActions } from "../shell/sidebar/koala-row-actions";
 import { useKoalaProjectActions } from "./koala-project-actions";
 import { KoalaChatRenameDialog, KoalaNewProjectDialog } from "./koala-project-dialogs";
@@ -39,9 +40,23 @@ export function KoalaProjectsSection({ nav }: { nav: KoalaProjectsNav }) {
   const queries = useSpaceQueries();
   const { state, isMobile } = useSidebar();
   const mini = state === "collapsed" && !isMobile;
-  const list = useQuery(queries.practices.projects.queryOptions({ input: {} }));
+  // Koala fork, barra dell'owner (22/11/2026): a read that failed asks again by itself.
+  const list = useQuery(
+    queries.practices.projects.queryOptions({ input: {}, ...koalaSidebarRead }),
+  );
   const [creating, setCreating] = useState(false);
   const projects = list.data?.projects ?? [];
+  // A read that failed says so under the heading: the section was missing in silence.
+  if (koalaReadFailed(list) && !mini)
+    return (
+      <KoalaSectionFailed
+        section="projects"
+        title={t`Projects`}
+        text={t`Could not load the projects.`}
+        busy={list.isFetching}
+        onRetry={() => void list.refetch()}
+      />
+    );
   if (!list.data || (!projects.length && !list.data.canCreate)) return null;
   if (mini)
     return (

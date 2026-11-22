@@ -56,6 +56,19 @@ export function useKoalaChats(input: {
     window.addEventListener("koala-access:changed", changed);
     return () => window.removeEventListener("koala-access:changed", changed);
   }, [queries]);
+  // Koala fork, barra dell'owner (22/11/2026): a chat the person has just read is read again
+  // from the server, so its unread mark and its row among the chats shared with them go.
+  const listed = useRef(list.data);
+  listed.current = list.data;
+  useEffect(() => {
+    const read = (event: Event) => {
+      const threadId = (event as CustomEvent<{ threadId: string }>).detail.threadId;
+      if (listed.current?.chats.some((chat) => chat.threadId === threadId && chat.unread))
+        void refresh();
+    };
+    window.addEventListener("koala-chats:read", read);
+    return () => window.removeEventListener("koala-chats:read", read);
+  }, [queries]);
   useEffect(() => {
     if (!list.data) return;
     const fresh = list.data.chats.find(

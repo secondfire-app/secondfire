@@ -14,6 +14,7 @@ import type { KoalaChatsState } from "./koala-chats-data";
 import { useKoalaChatsContext } from "./koala-chats-data";
 import { useKoalaAgentRow } from "./koala-menu";
 import { KoalaRowChatsKey, KoalaRowChatsList } from "./koala-sidebar-chats";
+import { KoalaSectionFailed, koalaReadFailed, koalaSidebarRead } from "./koala-sidebar-read";
 import type { KoalaTeamFaceBot } from "./koala-team-faces";
 import { koalaTeamFaces } from "./koala-team-faces";
 
@@ -34,6 +35,8 @@ export function useKoalaTeams(given?: KoalaChatsState | null) {
       queryFn: () => state!.rpc.koalaTeams.list(),
       enabled: Boolean(state),
       staleTime: 0,
+      // Koala fork, barra dell'owner (22/11/2026): a read that failed asks again by itself.
+      ...koalaSidebarRead,
     },
     queryClient,
   );
@@ -61,8 +64,19 @@ export function KoalaTeamsSidebar({
   const { t } = useLingui();
   const mutation = useKoalaAccessMutation();
   const [editing, setEditing] = useState<KoalaAgentTeamView | "new" | null>(null);
-  if (!state || mini || !teams.data || (!teams.data.teams.length && !teams.data.canCreate))
-    return null;
+  if (!state || mini) return null;
+  // A read that failed says so under the heading: the section was missing in silence.
+  if (koalaReadFailed(teams))
+    return (
+      <KoalaSectionFailed
+        section="teams"
+        title={t`Teams`}
+        text={t`Could not load the teams.`}
+        busy={teams.isFetching}
+        onRetry={() => void teams.refetch()}
+      />
+    );
+  if (!teams.data || (!teams.data.teams.length && !teams.data.canCreate)) return null;
   const chats = state.list.data?.chats ?? [];
   const open = (team: KoalaAgentTeamView) =>
     mutation.run(async () => {
