@@ -67,20 +67,34 @@ export function useKoalaSheetLift(
         scrolled,
       );
       if (step === 0) return;
-      // The last messages have nothing below them: the chat gets the room it lacks, once and
-      // never more than a screen of it.
-      const short = chat.scrollTop + step - (chat.scrollHeight - chat.clientHeight);
+      const from = chat.scrollTop;
+      if (step < 0) {
+        // On the way back the room that was lent goes with the scroll, at the same moment. A
+        // chat that was at its end is then at its end at every step: it never looks scrolled
+        // away, so it goes on following its last message when the sheet is gone.
+        chat.scrollTop = from + step;
+        const back = from - chat.scrollTop;
+        scrolled = Math.max(0, scrolled - back);
+        if (room > 0) {
+          room = Math.max(0, room - back);
+          chat.style.paddingBottom = room > 0 ? `${padding + room}px` : ownPadding;
+        }
+        return;
+      }
+      // The last messages have nothing below them: the chat gets the room it lacks, and never
+      // more than a screen of it.
+      const short = from + step - (chat.scrollHeight - chat.clientHeight);
       if (short > LIFT_SLACK && room + short <= window.innerHeight) {
         room += short;
         chat.style.paddingBottom = `${padding + room}px`;
       }
-      const from = chat.scrollTop;
       chat.scrollTop = from + step;
-      scrolled = Math.max(0, scrolled + (chat.scrollTop - from));
+      scrolled += Math.max(0, chat.scrollTop - from);
     };
     const restore = () => {
       cancelAnimationFrame(frame);
       leaving.delete(chat);
+      // What is still lent goes back in one move: first the scroll, then the room under it.
       if (scrolled > 0) chat.scrollTop -= scrolled;
       scrolled = 0;
       if (room > 0) chat.style.paddingBottom = ownPadding;

@@ -646,8 +646,9 @@ async function expectAboveSheet(page: Page, row: Locator, { whole = true } = {})
     .toBeGreaterThanOrEqual(0);
   const sheetBox = (await sheet(page).boundingBox())!;
   const rowBox = (await row.boundingBox())!;
-  // Just above the sheet: its end is what shows, not a gap.
-  expect(sheetBox.y - (rowBox.y + rowBox.height)).toBeLessThanOrEqual(40);
+  // Near the sheet: its end is what shows. (A message that already ended a little above the
+  // sheet is left where it was.)
+  expect(sheetBox.y - (rowBox.y + rowBox.height)).toBeLessThanOrEqual(80);
   if (whole) expect(rowBox.y).toBeGreaterThanOrEqual(0);
 }
 
@@ -712,6 +713,22 @@ for (const view of [
       await expect(page.getByTestId("fixture-composer-tools")).toBeHidden();
       await expectAboveSheet(page, rowOf(page, LAST_TEXT));
       await shot(page, `${name}-campo-in-uso`);
+
+      // The sheet closes, the focus goes back to the field and the field grows again: a chat
+      // that was at its end is still following its end, so the last message is not left under
+      // the field. (Found on the server: the way back had looked like a scroll away.)
+      const session = await touchSession(page);
+      await tap(page, session, { x: view.width / 2, y: 40 });
+      await expect(sheet(page)).toHaveCount(0);
+      await expect(page.getByTestId("fixture-composer-tools")).toBeVisible();
+      await page.waitForTimeout(700);
+      const chat = page.locator("[data-koala-transcript-scroll]");
+      expect(
+        await chat.evaluate(
+          (element) => element.scrollHeight - element.clientHeight - element.scrollTop,
+        ),
+      ).toBeLessThanOrEqual(1);
+      expect(await chat.evaluate((element) => element.style.paddingBottom)).toBe("");
     });
 
     test("with the «NUOVO» line arriving after the sheet", async ({ page }) => {

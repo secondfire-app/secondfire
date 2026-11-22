@@ -9,6 +9,7 @@ import { bootstrapI18n, i18n } from "../../src/lib/locale/i18n";
 import { queryClient } from "../../src/lib/query/query";
 import { rpc } from "../../src/lib/query/rpc";
 import { Transcript } from "../../src/pages/shell/chat/transcript";
+import { KoalaChatViewport } from "../../src/pages/shell/koala-chat-viewport";
 import type { KoalaCheckScopeValue } from "../../src/pages/shell/koala-check-scope";
 import { KoalaCheckProvider } from "../../src/pages/shell/koala-check-scope";
 import { useMobileSidebar } from "../../src/pages/shell/sidebar/use-mobile-sidebar";
@@ -167,92 +168,96 @@ function Fixture() {
       {...swipeHandlers}
       className="relative flex h-dvh flex-col overflow-hidden bg-background text-foreground"
     >
-      {mobileSidebarOpen ? (
-        <button
-          type="button"
-          data-testid="fixture-sidebar"
-          onClick={() => setMobileSidebarOpen(false)}
-          className="absolute inset-y-0 start-0 z-40 w-64 bg-muted p-4 text-start"
+      {/* The Shell's own frame of the chat on a phone: it is what keeps a chat that is at its
+          end at its end when the field under it changes height. */}
+      <KoalaChatViewport className="isolate flex min-h-0 min-w-0 flex-1 flex-col bg-background">
+        {mobileSidebarOpen ? (
+          <button
+            type="button"
+            data-testid="fixture-sidebar"
+            onClick={() => setMobileSidebarOpen(false)}
+            className="absolute inset-y-0 start-0 z-40 w-64 bg-muted p-4 text-start"
+          >
+            Barra laterale (tocca per chiudere)
+          </button>
+        ) : (
+          <div
+            data-sidebar-swipe-edge=""
+            data-testid="mobile-sidebar-swipe-edge"
+            aria-hidden="true"
+            className="absolute bottom-20 start-0 top-16 z-20 w-8 touch-none md:hidden"
+          />
+        )}
+        <KoalaCheckProvider value={checks}>
+          <Transcript
+            rpc={rpc}
+            scrollRef={scrollRef}
+            scrollRequest={null}
+            onScrollRequestHandled={noop}
+            followRequest={0}
+            callHoldsSpeaker={false}
+            artifactTarget={{ botId: BOT.botId }}
+            transcript={transcript}
+            meId={ME}
+            showToolActivity={false}
+            olderCursor={null}
+            unreadAfterSeq={unreadAfterSeq}
+            loadingOlder={false}
+            answerableAskIds={NO_IDS}
+            dismissableAskIds={NO_IDS}
+            running={false}
+            workingBots={[]}
+            onLoadOlder={noop}
+            onOpenBot={noop}
+            onAnswer={resolved}
+            onReply={(target) => {
+              setReply({ message: target, quote: null });
+              document.querySelector<HTMLTextAreaElement>('textarea[name="chat-message"]')?.focus();
+            }}
+            onMarkUnread={(target) => setUnread(target.id)}
+            markedUnreadMessageId={unread}
+            onQuote={(target, quote) => {
+              setReply({ message: target, quote });
+              document.querySelector<HTMLTextAreaElement>('textarea[name="chat-message"]')?.focus();
+            }}
+            onReact={react}
+            onJumpToMessage={noop}
+            onOpenPeerMessages={noop}
+            memberName={() => BOT.name}
+            peerBot={() => BOT}
+            onRefresh={resolved}
+            onBotChanged={resolved}
+            onAddRoutine={noop}
+            voiceReady={false}
+            speakingMessageId={null}
+            onSpeak={noop}
+            onOpenComputer={noop}
+            onReleaseComputer={async () => {}}
+          />
+        </KoalaCheckProvider>
+        <form
+          className="group relative z-30 flex flex-col gap-1 px-3 pb-4"
+          onSubmit={(event) => event.preventDefault()}
         >
-          Barra laterale (tocca per chiudere)
-        </button>
-      ) : (
-        <div
-          data-sidebar-swipe-edge=""
-          data-testid="mobile-sidebar-swipe-edge"
-          aria-hidden="true"
-          className="absolute bottom-20 start-0 top-16 z-20 w-8 touch-none md:hidden"
-        />
-      )}
-      <KoalaCheckProvider value={checks}>
-        <Transcript
-          rpc={rpc}
-          scrollRef={scrollRef}
-          scrollRequest={null}
-          onScrollRequestHandled={noop}
-          followRequest={0}
-          callHoldsSpeaker={false}
-          artifactTarget={{ botId: BOT.botId }}
-          transcript={transcript}
-          meId={ME}
-          showToolActivity={false}
-          olderCursor={null}
-          unreadAfterSeq={unreadAfterSeq}
-          loadingOlder={false}
-          answerableAskIds={NO_IDS}
-          dismissableAskIds={NO_IDS}
-          running={false}
-          workingBots={[]}
-          onLoadOlder={noop}
-          onOpenBot={noop}
-          onAnswer={resolved}
-          onReply={(target) => {
-            setReply({ message: target, quote: null });
-            document.querySelector<HTMLTextAreaElement>('textarea[name="chat-message"]')?.focus();
-          }}
-          onMarkUnread={(target) => setUnread(target.id)}
-          markedUnreadMessageId={unread}
-          onQuote={(target, quote) => {
-            setReply({ message: target, quote });
-            document.querySelector<HTMLTextAreaElement>('textarea[name="chat-message"]')?.focus();
-          }}
-          onReact={react}
-          onJumpToMessage={noop}
-          onOpenPeerMessages={noop}
-          memberName={() => BOT.name}
-          peerBot={() => BOT}
-          onRefresh={resolved}
-          onBotChanged={resolved}
-          onAddRoutine={noop}
-          voiceReady={false}
-          speakingMessageId={null}
-          onSpeak={noop}
-          onOpenComputer={noop}
-          onReleaseComputer={async () => {}}
-        />
-      </KoalaCheckProvider>
-      <form
-        className="group relative z-30 flex flex-col gap-1 px-3 pb-4"
-        onSubmit={(event) => event.preventDefault()}
-      >
-        {reply ? (
-          <p data-testid="fixture-reply" className="truncate text-body-sm text-muted-foreground">
-            {reply.quote ? `Rispondi citando: ${reply.quote}` : `Rispondi a ${reply.message.id}`}
-          </p>
-        ) : null}
-        {/* As the real field: taller while it has the focus, so the chat above it gets shorter. */}
-        <div
-          data-testid="fixture-composer-tools"
-          className="hidden h-[72px] rounded-[22px] bg-muted group-focus-within:block"
-        />
-        <textarea
-          name="chat-message"
-          rows={1}
-          aria-label="Messaggio"
-          placeholder="Scrivi a Lia"
-          className="w-full resize-none rounded-[22px] bg-muted px-4 py-2.5 text-body-lg"
-        />
-      </form>
+          {reply ? (
+            <p data-testid="fixture-reply" className="truncate text-body-sm text-muted-foreground">
+              {reply.quote ? `Rispondi citando: ${reply.quote}` : `Rispondi a ${reply.message.id}`}
+            </p>
+          ) : null}
+          {/* As the real field: taller while it has the focus, so the chat above it gets shorter. */}
+          <div
+            data-testid="fixture-composer-tools"
+            className="hidden h-[72px] rounded-[22px] bg-muted group-focus-within:block"
+          />
+          <textarea
+            name="chat-message"
+            rows={1}
+            aria-label="Messaggio"
+            placeholder="Scrivi a Lia"
+            className="w-full resize-none rounded-[22px] bg-muted px-4 py-2.5 text-body-lg"
+          />
+        </form>
+      </KoalaChatViewport>
     </div>
   );
 }
