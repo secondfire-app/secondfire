@@ -18757,3 +18757,23 @@ msgstr "Quando un agente finisce una risposta, Koala mette in chat i documenti, 
 #: apps/web/src/pages/settings/koala-result-files-settings.tsx
 msgid "Could not change this setting. Try again."
 msgstr "Non è stato possibile cambiare questa impostazione. Riprova."
+
+#: apps/web/src/pages/shell/koala-sidebar-chats.tsx
+msgid "from {opener}"
+msgstr "di {opener}"
+
+#: apps/web/src/pages/shell/koala-chat-shelves.tsx
+msgid "{person}, with {agent}"
+msgstr "{person}, con {agent}"
+
+#: apps/web/src/pages/projects/koala-projects-section.tsx
+msgid "Could not load the projects."
+msgstr "Non riesco a leggere i progetti."
+
+#: apps/web/src/pages/shell/koala-teams.tsx
+msgid "Could not load the teams."
+msgstr "Non riesco a leggere i team."
+
+#: apps/web/src/pages/shell/sidebar/koala-more-below.tsx
+msgid "More below"
+msgstr "Altro sotto"
