@@ -126,9 +126,13 @@ export async function assertSandboxWorkspaceContract(
   expect(stdout).toContain("graphical-ok");
   const note = { path: "notes/result.txt", content: new TextEncoder().encode("portable") };
   await provider.writeFile(computer, note, ctx);
-  expect(await provider.listFiles(computer, "notes", ctx)).toEqual([
-    { path: "notes/result.txt", kind: "file", size: 8 },
-  ]);
+  // Koala fork: a computer may also report each file's last change (`modified`), which the
+  // chat's shared files and the result files of a turn read; the contract is the other fields.
+  expect(
+    (await provider.listFiles(computer, "notes", ctx)).map(
+      ({ modified: _modified, ...entry }) => entry,
+    ),
+  ).toEqual([{ path: "notes/result.txt", kind: "file", size: 8 }]);
   expect(new TextDecoder().decode(await provider.readFile(computer, "notes/result.txt", ctx))).toBe(
     "portable",
   );
@@ -136,9 +140,11 @@ export async function assertSandboxWorkspaceContract(
   const binary = Uint8Array.from([0, 255, 1, 128]);
   await provider.writeFile(computer, { path: "bin/tool", content: binary, executable: true }, ctx);
   expect(await provider.readFile(computer, "bin/tool", ctx)).toEqual(binary);
-  expect(await provider.listFiles(computer, "bin", ctx)).toEqual([
-    { path: "bin/tool", kind: "file", size: 4, executable: true },
-  ]);
+  expect(
+    (await provider.listFiles(computer, "bin", ctx)).map(
+      ({ modified: _modified, ...entry }) => entry,
+    ),
+  ).toEqual([{ path: "bin/tool", kind: "file", size: 4, executable: true }]);
   const acted = await provider.act(
     computer,
     {
