@@ -179,9 +179,11 @@
     bottom: 8px;
   }
   /* The windows in the middle of the page (new space, skills, a confirmation with a field)
-     are in the middle of what is in view. */
+     are in the middle of what is in view. Only those that are really centred: a window that
+     says its own place (a full-screen page, an enlarged picture, a call) no longer carries the
+     `top-1/2` of the shared window, and is left alone. */
   html[data-koala-keyboard="open"]
-    [data-slot="dialog-content"]:not(
+    [data-slot="dialog-content"][class~="top-1/2"]:not(
       [data-koala-window-sheet],
       [data-koala-new-agent],
       [data-koala-settings],

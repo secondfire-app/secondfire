@@ -1179,8 +1179,20 @@ describe("koala-chat-viewport.css, the chat on a phone (spazi con la tastiera ap
     );
     // The centred windows: in the middle of what is in view, the bottom ones left out.
     expect(room).toMatch(
-      /\[data-slot="dialog-content"\]:not\(\s*\[data-koala-window-sheet\],\s*\[data-koala-new-agent\],\s*\[data-koala-settings\],\s*\[data-koala-connections\]\s*\) \{\s*top: calc\(var\(--koala-visible-top, 0px\) \+ var\(--koala-visible-height, 100dvh\) \/ 2\);/,
+      /\[data-slot="dialog-content"\]\[class~="top-1\/2"\]:not\(\s*\[data-koala-window-sheet\],\s*\[data-koala-new-agent\],\s*\[data-koala-settings\],\s*\[data-koala-connections\]\s*\) \{\s*top: calc\(var\(--koala-visible-top, 0px\) \+ var\(--koala-visible-height, 100dvh\) \/ 2\);/,
     );
+    // Never every window: one that says its own place has lost the shared `top-1/2` (the
+    // classes are merged), and a full-screen page must not be pushed down by half a screen.
+    expect(room).not.toMatch(/\[data-slot="dialog-content"\](?!\[class~="top-1\/2"\])/);
+    expect(read("packages/ui-web/src/components/ui/dialog.tsx")).toMatch(
+      /cva\(\s*"fixed top-1\/2 left-1\/2 /,
+    );
+    expect(read("packages/ui-web/src/lib/utils.ts")).toContain("twMerge(clsx(inputs))");
+    for (const file of [
+      "apps/web/src/components/billing/SubscriptionGate.tsx",
+      "apps/web/src/pages/settings/PeerMessagesOverlay.tsx",
+    ])
+      expect(read(file)).toMatch(/className="inset-0 top-0 left-0 /);
     // The list's search, a page beside the chat.
     expect(room).toMatch(
       /\[data-koala-menu-key="search"\] \{\s*bottom: max\(\s*16px,\s*calc\(var\(--koala-keyboard-gap, 0px\) - env\(safe-area-inset-bottom\) \+ 8px\)\s*\);/,
