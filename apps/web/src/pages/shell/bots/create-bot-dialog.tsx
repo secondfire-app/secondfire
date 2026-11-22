@@ -22,6 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
   Input,
+  Textarea,
 } from "@rakazo/ui-web";
 import { RefreshCw } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
@@ -156,15 +157,15 @@ export function CreateBotDialog({
               }}
             />
           </div>
-          <Input
+          <Textarea
             aria-label={t`What it does`}
             placeholder={t`What it does (optional)`}
             value={duty}
+            rows={2}
             maxLength={KOALA_NEW_AGENT_DUTY_MAX_LENGTH}
             disabled={submitting}
-            onChange={(event) => setDuty(event.target.value)}
+            onChange={(event) => setDuty(event.target.value.replace(/[\r\n]+/g, " "))}
             data-koala-new-agent-duty=""
-            className="text-center"
           />
           <KoalaRoleField
             ref={roleRef}

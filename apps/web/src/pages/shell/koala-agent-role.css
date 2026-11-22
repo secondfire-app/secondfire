@@ -700,3 +700,36 @@
     transform: none;
   }
 }
+/* In the sheet «Nuovo agente» the ground is the grey of the groups: the choices and the field
+   «Che cosa fa» take the white of the name field there (#232326 in the dark), or they would not
+   show. The field holds two lines, so a sentence is read whole. */
+[data-koala-new-agent] [data-koala-choice]:not([aria-pressed="true"]) {
+  background: var(--koala-card);
+}
+[data-theme="dark"] [data-koala-new-agent] [data-koala-choice]:not([aria-pressed="true"]) {
+  background: #232326;
+}
+[data-koala-new-agent-duty] {
+  /* Two lines of the field's own 16 on 24 (16 keeps Safari from zooming on a phone). */
+  min-height: 68px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--koala-card);
+  text-align: center;
+  resize: none;
+  box-shadow: none;
+}
+[data-theme="dark"] [data-koala-new-agent-duty] {
+  background: #232326;
+}
+[data-koala-new-agent-duty]::placeholder {
+  color: var(--koala-time);
+  opacity: 1;
+}
+[data-koala-new-agent-duty]:focus-visible {
+  border: 0;
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  box-shadow: none;
+}

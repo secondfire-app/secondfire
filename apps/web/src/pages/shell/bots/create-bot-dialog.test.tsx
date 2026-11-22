@@ -289,9 +289,12 @@ describe("CreateBotDialog, nome e ruolo (Koala fork, 21/11/2026)", () => {
 
   // Koala fork, ruolo suggerito (22/11/2026), asked by the owner.
   async function typeDuty(value: string) {
-    const input = document.querySelector<HTMLInputElement>("[data-koala-new-agent-duty]")!;
+    const input = document.querySelector<HTMLTextAreaElement>("[data-koala-new-agent-duty]")!;
     await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, value);
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(
+        input,
+        value,
+      );
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
   }
