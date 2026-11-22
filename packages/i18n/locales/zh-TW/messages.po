@@ -18774,3 +18774,15 @@ msgstr ""
 #: apps/web/src/pages/shell/koala-johnny-follow.tsx
 msgid "Only the person who opened the chat or an administrator can change it."
 msgstr ""
+
+#: apps/web/src/pages/shell/koala-johnny-chat-notice.tsx
+msgid "Johnny reads and follows this chat"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-johnny-chat-notice.tsx
+msgid "Johnny reads this chat"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-johnny-chat-notice.tsx
+msgid "Johnny in this chat"
+msgstr ""

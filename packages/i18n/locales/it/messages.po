@@ -18773,3 +18773,15 @@ msgstr "Ogni messaggio che una persona scrive qui arriva a Johnny, anche senza @
 #: apps/web/src/pages/shell/koala-johnny-follow.tsx
 msgid "Only the person who opened the chat or an administrator can change it."
 msgstr "Lo può cambiare solo chi ha aperto la chat o un amministratore."
+
+#: apps/web/src/pages/shell/koala-johnny-chat-notice.tsx
+msgid "Johnny reads and follows this chat"
+msgstr "Johnny legge e segue questa chat"
+
+#: apps/web/src/pages/shell/koala-johnny-chat-notice.tsx
+msgid "Johnny reads this chat"
+msgstr "Johnny legge questa chat"
+
+#: apps/web/src/pages/shell/koala-johnny-chat-notice.tsx
+msgid "Johnny in this chat"
+msgstr "Johnny in questa chat"

@@ -22,24 +22,6 @@ function useJohnnyFollow(threadId: string | undefined) {
 }
 
 /**
- * Koala fork, «Johnny segue questa chat» (22/11/2026): while the option is on, the chat says so
- * with a fixed line, so nobody writes there without knowing Johnny reads every message.
- */
-export function KoalaJohnnyFollowNotice({ threadId }: { threadId: string | undefined }) {
-  const follow = useJohnnyFollow(threadId);
-  if (!follow.data?.follows) return null;
-  return (
-    <p
-      role="note"
-      data-testid="koala-johnny-follow-notice"
-      className="pointer-events-auto bg-background px-6 pt-1 pb-2 text-center text-body-sm text-muted-foreground"
-    >
-      <Trans>Johnny follows this chat: he answers even without being named</Trans>
-    </p>
-  );
-}
-
-/**
  * The switch in the «Condivisa» sheet. Shown only where Johnny is among the people of the chat;
  * whoever opened the chat or an administrator changes it, everyone else sees it.
  */

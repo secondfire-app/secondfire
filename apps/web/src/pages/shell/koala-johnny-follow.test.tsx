@@ -62,7 +62,7 @@ vi.mock("../../lib/query/space-rpc", () => ({
   useSpaceRpc: () => ({ koalaJohnnyFollow: { set: api.set } }),
 }));
 
-const { KoalaJohnnyFollowNotice, KoalaJohnnyFollowSwitch } = await import("./koala-johnny-follow");
+const { KoalaJohnnyFollowSwitch } = await import("./koala-johnny-follow");
 
 const cleanups: (() => void)[] = [];
 beforeEach(() => {
@@ -85,19 +85,6 @@ async function render(node: import("react").ReactNode) {
   return container;
 }
 const box = (container: HTMLElement) => container.querySelector("input") as HTMLInputElement;
-
-it("says in the chat that Johnny follows it, and nothing when he does not", async () => {
-  api.follow = { data: { available: true, follows: true, canChange: false } };
-  expect((await render(<KoalaJohnnyFollowNotice threadId="chat-1" />)).textContent).toBe(
-    "Johnny follows this chat: he answers even without being named",
-  );
-  api.follow = { data: { available: true, follows: false, canChange: true } };
-  expect((await render(<KoalaJohnnyFollowNotice threadId="chat-1" />)).textContent).toBe("");
-  // Without a chat nothing is asked.
-  api.follow = { data: undefined };
-  await render(<KoalaJohnnyFollowNotice threadId={undefined} />);
-  expect(api.asked.at(-1)).toMatchObject({ enabled: false });
-});
 
 it("offers the switch only where Johnny is among the people of the chat", async () => {
   api.follow = { data: { available: false, follows: false, canChange: false } };
