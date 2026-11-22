@@ -129,10 +129,12 @@
 [data-message-id]:has([data-koala-reactions]) {
   margin-bottom: 13px;
 }
-/* A message's commands (reaction, reply, «…») on a touch screen: nothing under the bubble. A
-   long press on the bubble opens them in a glass menu below it (koala-bubble-press.ts), on the
-   bubble's side; focus from a keyboard or a screen reader shows them too. A wide screen keeps
-   the original's rail beside the bubble, on hover and on focus. */
+/* A message's commands (reaction, reply, «…») on a touch screen: nothing under the bubble.
+   Focus from a keyboard or a screen reader shows them in a glass menu below the bubble, on the
+   bubble's side; a long press shows them there too where the screen also has a mouse
+   (koala-bubble-press.ts). On a screen that is only touched the long press opens the sheet from
+   the bottom instead (further down). A wide screen keeps the original's rail beside the bubble,
+   on hover and on focus. */
 @media (hover: none) {
   [data-testid="message-hover-rail"] {
     position: absolute;
@@ -170,6 +172,232 @@
       -webkit-backdrop-filter: blur(22px) saturate(1.7);
       backdrop-filter: blur(22px) saturate(1.7);
     }
+  }
+}
+
+/* --- Rispondere dal telefono (22/11/2026) -------------------------------------------------- */
+/* On a screen that is only touched, a message's bubble is pressed and dragged, so it does not
+   start the system's text selection, its menu (copy, look up) or a link's preview: «Seleziona
+   testo» in the sheet shows the text to select. A link still opens with a tap. A message with no
+   commands (a reply that is still arriving) keeps its selection; a field in a card keeps its
+   own. */
+@media (hover: none) {
+  [data-message-id]:has([data-testid="message-hover-rail"]) [data-testid="message-bubble-frame"] {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  [data-message-id]
+    [data-testid="message-bubble-frame"]
+    :is(input, textarea, [contenteditable="true"]) {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}
+/* Dragging the bubble toward the reply side (koala-bubble-swipe.ts): the message follows the
+   finger by `--koala-swipe`, and the «Rispondi» mark comes out behind it, 28 round, growing with
+   the drag (`--koala-swipe-progress`, 0 to 1). Past the threshold the mark lights up. When the
+   finger lifts the message springs back in 420ms. */
+[data-message-id][data-koala-swipe] [data-testid="message-bubble-frame"] {
+  translate: var(--koala-swipe, 0px) 0;
+}
+[data-message-id][data-koala-swipe="back"] [data-testid="message-bubble-frame"] {
+  transition: translate var(--koala-t-spring) var(--koala-spring);
+}
+[data-koala-swipe-reply] {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: calc(100% + 14px);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-top: -14px;
+  border-radius: 14px;
+  background: var(--koala-bubble);
+  color: var(--koala-text-2);
+  opacity: 0;
+  pointer-events: none;
+}
+[data-koala-swipe-reply]:dir(rtl) > svg {
+  scale: -1 1;
+}
+[data-message-id][data-koala-swipe] [data-koala-swipe-reply] {
+  opacity: var(--koala-swipe-progress, 0);
+  scale: calc(0.6 + 0.4 * var(--koala-swipe-progress, 0));
+}
+[data-message-id][data-koala-swipe="back"] [data-koala-swipe-reply] {
+  transition:
+    opacity var(--koala-t-small) var(--koala-ease),
+    scale var(--koala-t-small) var(--koala-ease);
+}
+[data-message-id][data-koala-swipe-armed] [data-koala-swipe-reply] {
+  background: var(--foreground);
+  color: var(--background);
+  scale: 1.1;
+  transition:
+    background-color var(--koala-t-touch) var(--koala-ease),
+    color var(--koala-t-touch) var(--koala-ease),
+    scale var(--koala-t-small) var(--koala-spring);
+}
+/* The sheet of a message's commands (koala-message-sheet.tsx): the form of the fork's sheets,
+   radius 30 on the grey of the pages of groups, as tall as what it holds. A handle; the six
+   reactions in a row of round keys 44 wide, the one already given ringed; then the groups of
+   rows shared with the settings. */
+[data-koala-message-sheet],
+[data-koala-message-text-sheet] {
+  gap: 0;
+  max-height: calc(100dvh - 44px - env(safe-area-inset-top));
+  padding: 0 16px calc(16px + env(safe-area-inset-bottom));
+  border: 0;
+  border-radius: 30px 30px 0 0;
+  background: var(--koala-groups);
+  box-shadow: var(--koala-sheet-shadow);
+  outline: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+[data-slot="sheet-content"][data-koala-sheet-dragging] {
+  transition: none;
+}
+[data-koala-sheet-handle] {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+}
+[data-koala-sheet-handle] > span {
+  width: 36px;
+  height: 5px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--foreground) 22%, transparent);
+}
+[data-koala-message-reactions] {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  padding: 6px 0 16px;
+}
+[data-koala-message-reactions] > button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  background: var(--koala-card);
+  font-size: 23px;
+  line-height: 1;
+}
+[data-koala-message-reactions] > button[aria-pressed="true"] {
+  background: var(--koala-menu-chosen);
+  box-shadow: inset 0 0 0 2px var(--foreground);
+}
+[data-koala-message-sheet] [data-koala-card-group] {
+  flex: none;
+}
+[data-koala-message-sheet] [data-koala-card-group] + [data-koala-card-group] {
+  margin-top: 12px;
+}
+[data-koala-message-sheet] [data-koala-card-row-label] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The ground behind the sheet stays clear, so the pressed message reads: the other messages
+   step back instead, and the chat rises by what the sheet would cover (`--koala-sheet-lift`). */
+[data-slot="sheet-overlay"]:has(~ [data-koala-message-sheet]) {
+  opacity: 0;
+}
+[data-koala-transcript-scroll][data-koala-lifted] {
+  transition: translate var(--koala-t-sheet) var(--koala-ease);
+}
+[data-koala-transcript-scroll][data-koala-lifted="up"] {
+  translate: 0 calc(var(--koala-sheet-lift, 0px) * -1);
+}
+/* What rises leaves under the chat's head, as when it scrolls: it is not drawn over it. */
+[data-koala-transcript]:has(> [data-koala-transcript-scroll][data-koala-lifted]) {
+  overflow: clip;
+}
+@media (hover: none) {
+  [data-koala-transcript-scroll] > * {
+    transition: opacity var(--koala-t-small) var(--koala-ease);
+  }
+  [data-koala-transcript-scroll]:has([data-koala-pressed]) > :not(:has([data-koala-pressed])) {
+    opacity: 0.3;
+  }
+}
+/* «Seleziona testo» (koala-message-text-sheet.tsx): the round X and the title, the message's
+   text in a white group that the system selects with its own handles, and «Rispondi citando»,
+   a wide capsule 52 tall, grey until a part is selected. */
+[data-koala-message-text-sheet] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+[data-koala-sheet-head] {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin: 14px 0 12px;
+}
+[data-koala-sheet-head] [data-slot="sheet-title"] {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+[data-koala-message-text] {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--koala-card);
+  font-size: 17px;
+  line-height: 23px;
+  letter-spacing: -0.011em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+[data-koala-message-text-hint] {
+  flex: none;
+  margin: 10px 4px 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--koala-text-2);
+}
+[data-koala-message-quote] {
+  flex: none;
+  width: 100%;
+  height: 52px;
+  margin-top: 14px;
+  border-radius: 26px;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+/* «Riduci movimento»: the message still follows the finger, but nothing springs or slides: it
+   is back at once, and the chat does not glide under the sheet. */
+@media (prefers-reduced-motion: reduce) {
+  [data-message-id][data-koala-swipe="back"] [data-testid="message-bubble-frame"],
+  [data-koala-transcript-scroll][data-koala-lifted] {
+    transition: none;
+  }
+  [data-message-id][data-koala-swipe] [data-koala-swipe-reply],
+  [data-message-id][data-koala-swipe-armed] [data-koala-swipe-reply] {
+    scale: none;
+    transition: opacity 150ms linear;
   }
 }
 

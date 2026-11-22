@@ -15,10 +15,14 @@ import {
   useCopyText,
 } from "@rakazo/ui-web";
 import { Check, Copy, MessageSquareDot, MoreHorizontal, Reply, Smile } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { MessageHoverMetadata } from "../../../components/messages/MessageHoverMetadata";
 import { useKoalaBubblePress } from "../koala-bubble-press";
+import { useKoalaBubbleSwipe } from "../koala-bubble-swipe";
 import { KoalaCheckMenuItem } from "../koala-check-scope";
+import { useKoalaTouchScreen } from "../koala-touch-screen";
+import { KoalaMessageSheet } from "./koala-message-sheet";
+import { KoalaMessageTextSheet } from "./koala-message-text-sheet";
 
 export function MessageHoverActions({
   message,
@@ -28,6 +32,8 @@ export function MessageHoverActions({
   onMarkUnread,
   markedUnread = false,
   onReact,
+  onQuote,
+  ownReactions,
 }: {
   message: ThreadMessage;
   side: "start" | "end";
@@ -37,6 +43,10 @@ export function MessageHoverActions({
   onMarkUnread: (message: ThreadMessage) => void;
   markedUnread?: boolean;
   onReact: (message: ThreadMessage, reaction: MessageReaction) => Promise<void>;
+  /** Replies quoting a part of the message; the phone's «Seleziona testo» offers it. */
+  onQuote?: (message: ThreadMessage, quote: string) => void;
+  /** The reactions this person already gave: the phone's sheet shows them chosen. */
+  ownReactions?: ReadonlySet<MessageReaction>;
 }) {
   const { t } = useLingui();
   const [copiedNow, copy, copyFailed, resetCopy, copyFailedText] = useCopyText();
@@ -45,11 +55,21 @@ export function MessageHoverActions({
   const [copiedText, setCopiedText] = useState("");
   const [moreOpen, setMoreOpen] = useState(false);
   const [reactionsOpen, setReactionsOpen] = useState(false);
-  // Koala: on a touch screen a long press on the bubble opens the commands (koala-bubble-press).
-  const press = useKoalaBubblePress();
+  // Koala: on a touch screen a long press on the bubble opens the commands (koala-bubble-press):
+  // the sheet from the bottom on a screen that is only touched, the glass menu elsewhere. There,
+  // dragging the bubble sideways replies (koala-bubble-swipe); a press that opens ends the drag.
+  const touch = useKoalaTouchScreen();
+  const progress = message.id.startsWith("progress:");
+  const endSwipe = useRef<() => void>(() => {});
+  const press = useKoalaBubblePress(() => endSwipe.current());
+  const swipe = useKoalaBubbleSwipe(press.area, () => onReply(message), touch && !progress);
+  endSwipe.current = swipe.cancel;
+  const [textOpen, setTextOpen] = useState(false);
+  // The sheets are built the first time one opens, and stay to finish their way out.
+  const sheets = useRef(false);
 
   // Streaming progress bubbles keep hover free for selection / stop clicks.
-  if (message.id.startsWith("progress:")) return null;
+  if (progress) return null;
 
   const when = formatTimeSeparator(message.createdAt, i18n.locale || "en", {
     today: t`Today`,
@@ -57,20 +77,28 @@ export function MessageHoverActions({
   });
   const groupLabel = t`Message actions, ${[speakerName, when].filter(Boolean).join(" ")}`;
   const copied = copiedNow && copiedText === copyableMessageText(message);
-  const shown = moreOpen || reactionsOpen || copied || press.open;
+  const sheetOpen = press.open && press.sheet;
+  if (sheetOpen || textOpen) sheets.current = true;
+  // The sheet says «Copiato» itself: the menu under the bubble does not come back for it.
+  const shown = moreOpen || reactionsOpen || (copied && !touch) || (press.open && !press.sheet);
 
-  function copyMessage() {
+  async function copyText(): Promise<boolean> {
     const text = copyableMessageText(message);
-    if (!text) return;
-    void copy(text).then((ok) => {
-      if (ok) setCopiedText(text);
-    });
+    if (!text) return false;
+    const ok = await copy(text);
+    if (ok) setCopiedText(text);
+    return ok;
   }
+  function copyMessage() {
+    void copyText();
+  }
+  // A message that is still being written, or a card's own line, has no place to quote from.
+  const quotable = onQuote && !message.id.includes(":");
 
   const iconButtonClass =
     "grid h-11 w-11 place-items-center text-muted-foreground transition-colors hover:text-foreground [@media(hover:hover)_and_(pointer:fine)]:h-7 [@media(hover:hover)_and_(pointer:fine)]:w-7";
 
-  return (
+  const rail = (
     <MessageHoverMetadata pinned={shown} side={side}>
       {/* biome-ignore lint/a11y/useSemanticElements: Chat actions are a control group, not form fields. */}
       <div
@@ -78,6 +106,7 @@ export function MessageHoverActions({
         data-testid="message-hover-actions"
         data-koala-side={side}
         data-koala-open={shown ? "" : undefined}
+        data-koala-pressed={sheetOpen ? "" : undefined}
         role="group"
         aria-label={groupLabel}
         className="flex items-center gap-0.5"
@@ -176,5 +205,41 @@ export function MessageHoverActions({
         label={t`Copy`}
       />
     </MessageHoverMetadata>
+  );
+  // A wide screen with a mouse keeps the original's markup, with nothing added.
+  if (!touch && !sheets.current) return rail;
+  return (
+    <>
+      {rail}
+      {touch ? (
+        <span data-koala-swipe-reply="" aria-hidden="true">
+          <Reply size={17} strokeWidth={2} />
+        </span>
+      ) : null}
+      {sheets.current ? (
+        <>
+          <KoalaMessageSheet
+            open={sheetOpen}
+            message={message}
+            label={groupLabel}
+            anchor={press.area}
+            ownReactions={ownReactions}
+            markedUnread={markedUnread}
+            onClose={press.close}
+            onReply={() => onReply(message)}
+            onMarkUnread={() => onMarkUnread(message)}
+            onReact={(reaction) => void onReact(message, reaction)}
+            onCopy={copyText}
+            onSelectText={() => setTextOpen(true)}
+          />
+          <KoalaMessageTextSheet
+            open={textOpen}
+            text={copyableMessageText(message)}
+            onClose={() => setTextOpen(false)}
+            onQuote={quotable ? (quote) => onQuote(message, quote) : undefined}
+          />
+        </>
+      ) : null}
+    </>
   );
 }

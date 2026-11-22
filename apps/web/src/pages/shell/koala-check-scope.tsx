@@ -95,6 +95,17 @@ export function KoalaCheckProvider({
   );
 }
 
+/**
+ * What "Correct and remember" does for a message, or null where it is not offered: an agent's
+ * replies only, in a chat or a group. The menu beside a bubble and the sheet of a phone ask here,
+ * so both offer it under the same conditions.
+ */
+export function useKoalaCheckCorrect(message: ThreadMessage): (() => void) | null {
+  const scope = useContext(KoalaCheckScopeContext);
+  if (!scope || !isCorrectableReply(message)) return null;
+  return () => scope.correct(message);
+}
+
 /** "Correct and remember" in a reply's menu: an agent's replies only, in a chat or a group. */
 export function KoalaCheckMenuItem({
   message,
@@ -103,14 +114,14 @@ export function KoalaCheckMenuItem({
   message: ThreadMessage;
   onSelect: () => void;
 }) {
-  const scope = useContext(KoalaCheckScopeContext);
-  if (!scope || !isCorrectableReply(message)) return null;
+  const correct = useKoalaCheckCorrect(message);
+  if (!correct) return null;
   return (
     <DropdownMenuItem
       data-testid="koala-check-correct"
       onClick={() => {
         onSelect();
-        scope.correct(message);
+        correct();
       }}
     >
       <Pencil size={14} strokeWidth={1.7} />

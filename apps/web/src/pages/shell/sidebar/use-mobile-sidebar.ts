@@ -3,7 +3,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useEventListener } from "../../../lib/use-event-listener";
 import { isComposingKey } from "../shell-shortcuts";
 
-const MOBILE_SIDEBAR_SWIPE_EDGE_PX = 32;
+/** Koala: a message's bubble leaves this strip to the drawer's swipe (koala-bubble-swipe). */
+export const MOBILE_SIDEBAR_SWIPE_EDGE_PX = 32;
 const MOBILE_SIDEBAR_SWIPE_DISTANCE_PX = 56;
 
 function isDesktop() {
@@ -52,8 +53,12 @@ export function useMobileSidebar() {
 
   const swipeHandlers = {
     onTouchStartCapture: (event: TouchEvent) => {
+      // Koala: a sheet from the bottom and the ground behind it keep their touches.
       const ownsTouch =
-        event.target instanceof Element && event.target.closest("[data-sidebar-swipe=ignore]");
+        event.target instanceof Element &&
+        event.target.closest(
+          '[data-sidebar-swipe=ignore], [data-slot="sheet-content"], [data-slot="sheet-overlay"]',
+        );
       if (mobileSidebarOpen || ownsTouch || event.touches.length !== 1 || isDesktop()) {
         swipeRef.current = null;
         return;

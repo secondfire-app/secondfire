@@ -18833,3 +18833,11 @@ msgstr "da {minutes} min"
 #: apps/web/src/pages/shell/koala-johnny-status.tsx
 msgid "Johnny is not connected now"
 msgstr "Johnny non è collegato ora"
+
+#: apps/web/src/pages/shell/chat/koala-message-text-sheet.tsx
+msgid "Reply with quote"
+msgstr "Rispondi citando"
+
+#: apps/web/src/pages/shell/chat/koala-message-text-sheet.tsx
+msgid "Select part of the text to quote it in your reply."
+msgstr "Seleziona una parte del testo per citarla nella risposta."

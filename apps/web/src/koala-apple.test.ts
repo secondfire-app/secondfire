@@ -247,6 +247,67 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     'data-testid="message-hover-rail"',
     '[data-testid="message-hover-rail"]',
   ],
+  // Rispondere dal telefono (22/11/2026): the drag, the sheet and «Seleziona testo».
+  [
+    "apps/web/src/pages/shell/chat/message-hover-actions.tsx",
+    "data-koala-swipe-reply",
+    "[data-koala-swipe-reply]",
+  ],
+  [
+    "apps/web/src/pages/shell/chat/message-hover-actions.tsx",
+    "data-koala-pressed",
+    "[data-koala-pressed]",
+  ],
+  [
+    "apps/web/src/pages/shell/koala-bubble-swipe.ts",
+    '"data-koala-swipe"',
+    "[data-message-id][data-koala-swipe]",
+  ],
+  [
+    "apps/web/src/pages/shell/koala-bubble-swipe.ts",
+    '"data-koala-swipe-armed"',
+    "[data-message-id][data-koala-swipe-armed]",
+  ],
+  [
+    "apps/web/src/pages/shell/chat/koala-message-sheet.tsx",
+    "data-koala-message-sheet",
+    "[data-koala-message-sheet]",
+  ],
+  [
+    "apps/web/src/pages/shell/chat/koala-message-sheet.tsx",
+    "data-koala-message-reactions",
+    "[data-koala-message-reactions]",
+  ],
+  [
+    "apps/web/src/pages/shell/chat/koala-message-sheet.tsx",
+    '"data-koala-lifted"',
+    "[data-koala-transcript-scroll][data-koala-lifted]",
+  ],
+  [
+    "apps/web/src/pages/shell/chat/koala-message-text-sheet.tsx",
+    "data-koala-message-text-sheet",
+    "[data-koala-message-text-sheet]",
+  ],
+  [
+    "apps/web/src/pages/shell/chat/koala-message-text-sheet.tsx",
+    "data-koala-message-quote",
+    "[data-koala-message-quote]",
+  ],
+  [
+    "apps/web/src/pages/shell/chat/koala-message-text-sheet.tsx",
+    "data-koala-sheet-head",
+    "[data-koala-sheet-head]",
+  ],
+  [
+    "apps/web/src/pages/shell/koala-sheet.tsx",
+    "data-koala-sheet-handle",
+    "[data-koala-sheet-handle]",
+  ],
+  [
+    "apps/web/src/pages/shell/koala-sheet.tsx",
+    '"data-koala-sheet-dragging"',
+    "[data-koala-sheet-dragging]",
+  ],
   // 2. The chat: glass keys, the two menus, the field.
   [
     "apps/web/src/pages/shell/chat/chat-header.tsx",
@@ -1204,6 +1265,44 @@ describe("koala-apple.css, Leonardo's comparison of the second look", () => {
     expect(touch).toMatch(/\[data-testid="message-hover-rail"\] \{[^}]*position: absolute;/);
     expect(touch).toMatch(
       /\[data-testid="message-hover-rail"\]:not\(:has\(> \[data-koala-open\]\)\):not\(:has\(:focus-visible\)\) \{[^}]*opacity: 0;[^}]*pointer-events: none;/,
+    );
+  });
+
+  it("1b. keeps the bubble from the system's selection on a touch screen, and «Seleziona testo» selectable", () => {
+    // Rispondere dal telefono (22/11/2026): a long press opens the sheet, not the selection.
+    const frame =
+      /\[data-message-id\]:has\(\[data-testid="message-hover-rail"\]\) \[data-testid="message-bubble-frame"\] \{[^}]*-webkit-user-select: none;[^}]*user-select: none;[^}]*-webkit-touch-callout: none;/;
+    expect(touch).toMatch(frame);
+    // Only on a touch screen: a wide screen still selects the text of a bubble with the mouse.
+    expect(look.replaceAll(/@media \(hover: none\) \{[\s\S]*?\n\}\n/g, "")).not.toMatch(frame);
+    expect(look).toMatch(
+      /\[data-koala-message-text\] \{[^}]*-webkit-user-select: text;[^}]*user-select: text;[^}]*-webkit-touch-callout: default;/,
+    );
+  });
+
+  it("1c. moves a dragged message with the finger, and springs it back unless «riduci movimento»", () => {
+    expect(look).toMatch(
+      /\[data-message-id\]\[data-koala-swipe\] \[data-testid="message-bubble-frame"\] \{[^}]*translate: var\(--koala-swipe, 0px\) 0;/,
+    );
+    expect(look).toMatch(
+      /\[data-message-id\]\[data-koala-swipe="back"\] \[data-testid="message-bubble-frame"\] \{[^}]*transition: translate var\(--koala-t-spring\) var\(--koala-spring\);/,
+    );
+    const reduced = look.split("@media (prefers-reduced-motion: reduce) {").slice(1).join("\n");
+    expect(reduced).toMatch(
+      /\[data-message-id\]\[data-koala-swipe="back"\] \[data-testid="message-bubble-frame"\],\s*\[data-koala-transcript-scroll\]\[data-koala-lifted\] \{[^}]*transition: none;/,
+    );
+  });
+
+  it("1d. gives each reaction of the sheet 44, and rings the one already given", () => {
+    expect(look).toMatch(
+      /\[data-koala-message-reactions\] > button \{[^}]*width: 44px;[^}]*height: 44px;/,
+    );
+    expect(look).toMatch(
+      /\[data-koala-message-reactions\] > button\[aria-pressed="true"\] \{[^}]*box-shadow: inset 0 0 0 2px var\(--foreground\);/,
+    );
+    // A row's text stays on one line.
+    expect(look).toMatch(
+      /\[data-koala-message-sheet\] \[data-koala-card-row-label\] \{[^}]*white-space: nowrap;/,
     );
   });
 

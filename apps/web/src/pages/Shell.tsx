@@ -1015,16 +1015,20 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     (message: ThreadMessage) => {
       composer.setReplyTarget(message);
       composer.setReplyQuote(null);
+      // Koala, rispondere dal telefono: a drag of the bubble replies with no key to take the
+      // focus from, and a phone opens its keyboard only inside the touch itself.
+      focusComposer();
     },
-    [composer.setReplyQuote, composer.setReplyTarget],
+    [composer.setReplyQuote, composer.setReplyTarget, focusComposer],
   );
   const quoteMessage = useCallback(
-    (message: ThreadMessage, quote: string) => {
+    (message: ThreadMessage, quote: string, fromSheet = false) => {
       if (
         computerOpen ||
         mobileSidebarOpen ||
         (isMobileSidebar && panel) ||
-        hasOpenDialog(document, true)
+        // Koala: the phone's «Seleziona testo» is itself a sheet, closing as it quotes.
+        (!fromSheet && hasOpenDialog(document, true))
       )
         return;
       composer.setReplyTarget(message);

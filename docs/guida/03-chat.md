@@ -2,7 +2,7 @@
 id: chat
 titolo: Chat
 pubblico: persone
-riassunto: Chat nuova, chat condivisa con i colleghi, agenti e team nella chat, azioni sulle chat.
+riassunto: Chat nuova, chat condivisa con i colleghi, agenti e team nella chat, rispondere a un messaggio, azioni sulle chat.
 stato: pronto
 aggiornato: 2026-11-22
 ---
@@ -43,6 +43,17 @@ Nella stessa sezione «Agenti» puoi aggiungere un team intero. Risponde il capo
 - «@Jack guarda qui»: Jack riceve un avviso e trova la chat.
 - «@Legale che ne pensi?»: in una chat con più agenti, risponde l'agente nominato.
 - «@Johnny»: chiama l'assistenza tecnica (capitolo «Johnny e assistenza»). Una riga in fondo alla chat dice a che punto è: «Johnny ha ricevuto il messaggio», «Johnny sta lavorando…», oppure «Johnny non è collegato ora». In una chat dove è acceso «Johnny segue questa chat» non serve: Johnny legge ogni messaggio, e l'agente risponde solo se lo nomini con «@».
+
+## Rispondere a un messaggio
+
+Puoi rispondere a un messaggio preciso: chi legge capisce subito a che cosa ti riferisci.
+
+- **Dal telefono, trascinando:** trascina la nuvoletta del messaggio verso destra. Dietro compare la freccia «Rispondi»: quando si accende, alza il dito. Il messaggio compare sopra la casella di scrittura e puoi scrivere subito. Se alzi il dito prima, non succede niente.
+- **Dal telefono, tenendo premuto:** tieni il dito sul messaggio. Dal basso sale un menu. In alto ci sono le reazioni: 👍 👎 ❤️ 😂 🎉 😮. Quella che hai già dato ha un cerchio intorno; toccala di nuovo per toglierla. Sotto ci sono «Rispondi», «Segna come non letto», «Copia», «Seleziona testo» e, sulle risposte di un agente, «Correggi e ricorda». Per chiudere il menu tocca fuori o trascinalo in giù.
+- **Selezionare una parte del testo:** sul telefono, tenere premuta la nuvoletta non seleziona più il testo. Scegli «Seleziona testo»: si apre il testo del messaggio e lo selezioni con le maniglie del telefono, per copiarlo o cercarlo. Con una parte selezionata, «Rispondi citando» risponde riportando quelle parole.
+- **Dal computer:** passa il mouse sul messaggio e usa i comandi accanto alla nuvoletta (la reazione, «Rispondi», «…»). Se selezioni una parte del testo compare «Rispondi», che cita le parole selezionate.
+
+Esempio: l'agente scrive «È della Ferramenta Lucciola: 1.240 euro, scadenza 30 novembre». Trascini la nuvoletta verso destra e scrivi «Mandale un promemoria il 25».
 
 ## I file che l'agente prepara
 

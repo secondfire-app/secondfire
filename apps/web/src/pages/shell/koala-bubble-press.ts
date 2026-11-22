@@ -1,25 +1,37 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { koalaTouchScreen } from "./koala-touch-screen";
 
 /** How long a finger rests on the bubble before its commands open, as a long press on iOS. */
 const PRESS_MS = 450;
-/** A finger that moves further than this is scrolling, not pressing. */
-const PRESS_SLOP = 10;
+/** A finger that moves further than this is scrolling or dragging, not pressing. */
+export const PRESS_SLOP = 10;
 /** Menus and pickers the commands open live in portals: touching them keeps the commands. */
 const KEEP_OPEN = '[data-slot="dropdown-menu-content"], [data-slot="popover-content"]';
 
 /**
  * Koala, second look: on a touch screen the commands of a message (reaction, reply, «…») are
- * not a row under every bubble. A long press on the bubble opens them in a glass menu; a touch
- * elsewhere or a command closes it. Keyboard and screen reader still reach them, as focus shows
- * them (koala-apple.css).
+ * not a row under every bubble. A long press on the bubble opens them; a touch elsewhere or a
+ * command closes them. Keyboard and screen reader still reach them, as focus shows them
+ * (koala-apple.css).
+ *
+ * Rispondere dal telefono (22/11/2026): on a screen that is only touched (`sheet`) the long
+ * press opens the sheet from the bottom, which closes itself; elsewhere it opens the glass
+ * menu beside the bubble, as before. A finger that moves past the slop never presses, so a
+ * drag or a scroll opens nothing; `onOpen` runs at the moment the press opens, so a drag that
+ * was waiting gives up.
  *
  * `ref` goes on the commands' own element; the press is listened to on the positioned wrapper
- * the message view gives the bubble and its commands.
+ * the message view gives the bubble and its commands (`area`).
  */
-export function useKoalaBubblePress() {
+export function useKoalaBubblePress(onOpen?: () => void) {
   const [open, setOpen] = useState(false);
+  const [sheet, setSheet] = useState(false);
   const [area, setArea] = useState<HTMLElement | null>(null);
   const rail = useRef<HTMLElement | null>(null);
+  const opened = useRef(onOpen);
+  useLayoutEffect(() => {
+    opened.current = onOpen;
+  }, [onOpen]);
   const ref = useCallback((element: HTMLElement | null) => {
     const own = element?.closest<HTMLElement>('[data-testid="message-hover-rail"]') ?? element;
     rail.current = own;
@@ -31,10 +43,16 @@ export function useKoalaBubblePress() {
     if (!area) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let start: { x: number; y: number } | null = null;
+    let pressed = false;
     const stop = () => {
       if (timer) clearTimeout(timer);
       timer = undefined;
       start = null;
+    };
+    const show = () => {
+      opened.current?.();
+      setSheet(koalaTouchScreen());
+      setOpen(true);
     };
     const point = (event: Event) => {
       const touch = (event as TouchEvent).touches?.[0];
@@ -43,10 +61,12 @@ export function useKoalaBubblePress() {
     const onStart = (event: Event) => {
       if (rail.current?.contains(event.target as Node)) return;
       stop();
+      pressed = false;
       start = point(event);
       timer = setTimeout(() => {
         timer = undefined;
-        setOpen(true);
+        pressed = true;
+        show();
       }, PRESS_MS);
     };
     const onMove = (event: Event) => {
@@ -54,30 +74,41 @@ export function useKoalaBubblePress() {
       const now = point(event);
       if (Math.hypot(now.x - start.x, now.y - start.y) > PRESS_SLOP) stop();
     };
+    // The finger that pressed lifts: a link or a key under it must not take that as a tap.
+    const onEnd = (event: Event) => {
+      if (pressed && event.cancelable) event.preventDefault();
+      pressed = false;
+      stop();
+    };
+    const onCancel = () => {
+      pressed = false;
+      stop();
+    };
     // Android answers a long press with the page's own menu: the commands take its place.
     const onContextMenu = (event: Event) => {
-      if (!window.matchMedia?.("(hover: none)").matches) return;
+      if (!koalaTouchScreen()) return;
       event.preventDefault();
       stop();
-      setOpen(true);
+      show();
     };
     area.addEventListener("touchstart", onStart, { passive: true });
     area.addEventListener("touchmove", onMove, { passive: true });
-    area.addEventListener("touchend", stop);
-    area.addEventListener("touchcancel", stop);
+    area.addEventListener("touchend", onEnd);
+    area.addEventListener("touchcancel", onCancel);
     area.addEventListener("contextmenu", onContextMenu);
     return () => {
       stop();
       area.removeEventListener("touchstart", onStart);
       area.removeEventListener("touchmove", onMove);
-      area.removeEventListener("touchend", stop);
-      area.removeEventListener("touchcancel", stop);
+      area.removeEventListener("touchend", onEnd);
+      area.removeEventListener("touchcancel", onCancel);
       area.removeEventListener("contextmenu", onContextMenu);
     };
   }, [area]);
 
+  // The glass menu closes with a touch elsewhere; the sheet has its own ground to touch.
   useEffect(() => {
-    if (!open) return;
+    if (!open || sheet) return;
     const onOutside = (event: Event) => {
       const target = event.target as Element | null;
       if (rail.current?.contains(target)) return;
@@ -86,7 +117,7 @@ export function useKoalaBubblePress() {
     };
     document.addEventListener("pointerdown", onOutside, true);
     return () => document.removeEventListener("pointerdown", onOutside, true);
-  }, [open]);
+  }, [open, sheet]);
 
-  return { ref, open, close };
+  return { ref, area, open, sheet, close };
 }

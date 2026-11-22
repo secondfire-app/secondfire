@@ -67,6 +67,7 @@ import { KoalaJohnnyStatusLine } from "../koala-johnny-status";
 import { koalaFrameMarks } from "../koala-look";
 import { isEditableTarget } from "../shell-shortcuts";
 import { TimeSeparator, UnreadDivider } from "./chat-context";
+import { koalaOwnReactions } from "./koala-own-reactions";
 import { MessageView } from "./message-view";
 import { QuoteSelectionButton } from "./quote-selection-button";
 import { useReplyAnnouncement } from "./use-reply-announcement";
@@ -168,7 +169,8 @@ export const Transcript = memo(function Transcript({
   onReply: (message: ThreadMessage) => void;
   onMarkUnread: (message: ThreadMessage) => void;
   markedUnreadMessageId?: string;
-  onQuote: (message: ThreadMessage, quote: string) => void;
+  /** `fromSheet`: the quote comes from the phone's «Seleziona testo», a sheet that is closing. */
+  onQuote: (message: ThreadMessage, quote: string, fromSheet?: boolean) => void;
   onQuoteShortcutChange?: (handler: (() => boolean) | null) => void;
   onReact: (message: ThreadMessage, reaction: MessageReaction) => Promise<void>;
   onJumpToMessage: (messageId: string) => void;
@@ -287,6 +289,11 @@ export const Transcript = memo(function Transcript({
     [onJumpToMessage],
   );
   const reactionView = useMemo(() => projectMessageReactions(pageView.visibleMessages), [pageView]);
+  // Koala: the phone's sheet shows the reactions this person gave as chosen.
+  const ownReactions = useMemo(
+    () => koalaOwnReactions(pageView.visibleMessages, reactionView.reactions, meId),
+    [pageView, reactionView, meId],
+  );
   const separateAnswers = useMemo(
     () => separateAskAnswers(reactionView.visibleMessages),
     [reactionView.visibleMessages],
@@ -322,6 +329,10 @@ export const Transcript = memo(function Transcript({
     rangeText: string;
   } | null>(null);
   const selectingWithMouse = useRef(false);
+  const quoteFromSheet = useCallback(
+    (message: ThreadMessage, quote: string) => onQuote(message, quote, true),
+    [onQuote],
+  );
   const applyQuote = useCallback(() => {
     const selection = window.getSelection();
     if (
@@ -818,6 +829,8 @@ export const Transcript = memo(function Transcript({
                       onReply={onReply}
                       onMarkUnread={onMarkUnread}
                       onReact={onReact}
+                      onQuote={quoteFromSheet}
+                      ownReactions={ownReactions.get(message.id)}
                     />
                     {/* Koala: the reactions sit on the bubble's lower corner (koala-apple.css). */}
                     {!peerReceipt && messageReactions ? (

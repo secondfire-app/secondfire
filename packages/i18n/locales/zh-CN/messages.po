@@ -18833,3 +18833,11 @@ msgstr ""
 #: apps/web/src/pages/shell/koala-johnny-status.tsx
 msgid "Johnny is not connected now"
 msgstr ""
+
+#: apps/web/src/pages/shell/chat/koala-message-text-sheet.tsx
+msgid "Reply with quote"
+msgstr ""
+
+#: apps/web/src/pages/shell/chat/koala-message-text-sheet.tsx
+msgid "Select part of the text to quote it in your reply."
+msgstr ""

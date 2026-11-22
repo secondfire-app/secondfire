@@ -98,6 +98,8 @@ export const MessageView = memo(function MessageView({
   onMarkUnread,
   markedUnread = false,
   onReact,
+  onQuote,
+  ownReactions,
 }: {
   artifactTarget: ArtifactTarget;
   canAnswer: boolean;
@@ -161,6 +163,10 @@ export const MessageView = memo(function MessageView({
   onMarkUnread: (message: ThreadMessage) => void;
   markedUnread?: boolean;
   onReact: (message: ThreadMessage, reaction: MessageReaction) => Promise<void>;
+  /** Koala: the phone's «Seleziona testo» replies quoting a part of the message. */
+  onQuote?: (message: ThreadMessage, quote: string) => void;
+  /** Koala: the reactions this person already gave to the message. */
+  ownReactions?: ReadonlySet<MessageReaction>;
 }) {
   const { t } = useLingui();
   const isNarration =
@@ -280,6 +286,8 @@ export const MessageView = memo(function MessageView({
       onMarkUnread={onMarkUnread}
       markedUnread={markedUnread}
       onReact={onReact}
+      onQuote={onQuote}
+      ownReactions={ownReactions}
     />
   );
   if (isNarration) {
