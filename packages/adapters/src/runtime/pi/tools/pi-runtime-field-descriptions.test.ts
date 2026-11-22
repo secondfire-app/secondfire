@@ -63,6 +63,21 @@ describe("tool parameter descriptions reach the wire", () => {
     expect(nested?.inner?.description).toBe("a nested string");
   });
 
+  // Koala fork, 22/11/2026: update_bot gained `role` in its declared schema only; the schema the
+  // model is shown is built by hand and did not have it.
+  it("shows the model the role of update_bot, with its description, and accepts it", () => {
+    const updateBot = builtinAgentTools.find((tool) => tool.name === "update_bot");
+    expect(updateBot).toBeDefined();
+    const declared = (updateBot!.inputSchema.properties as Record<string, { description?: string }>)
+      .role;
+    expect(declared?.description).toEqual(expect.any(String));
+    expect(wire(updateBot!).properties.role).toMatchObject({
+      type: "string",
+      description: declared!.description,
+    });
+    expect(validate(updateBot!, { role: "Commerciale" })).toMatchObject({ role: "Commerciale" });
+  });
+
   it("drops no built-in tool parameter description", () => {
     const lost: string[] = [];
     for (const tool of builtinAgentTools) {

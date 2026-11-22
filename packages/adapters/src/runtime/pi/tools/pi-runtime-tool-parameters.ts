@@ -117,6 +117,9 @@ function builtinParameters(tool: ConnectorTool) {
   if (tool.name === "update_bot") {
     return Type.Object({
       name: Type.Optional(Type.String()),
+      // Koala fork, nome e ruolo (22/11/2026): update_bot changes the role too (1e71e52c5), but
+      // this hand-built schema did not list it, so the model was never shown the field.
+      role: Type.Optional(Type.String()),
       description: Type.Optional(Type.String()),
       instructions: Type.Optional(Type.String()),
       instructions_offset: Type.Optional(Type.Integer({ minimum: 0 })),
