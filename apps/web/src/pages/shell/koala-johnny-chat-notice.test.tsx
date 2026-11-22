@@ -98,6 +98,8 @@ it.each([
   const text = capsule(container).querySelector("span") as HTMLElement;
   expect(text.className).toContain("whitespace-nowrap");
   expect(text.className).toContain("truncate");
+  // The line is as tall as the capsule, so the cut never clips the tails of «g» and «q».
+  expect(text.className).toContain("leading-6");
   expect(capsule(container).className).toContain("h-6");
   // No band across the screen: the row around the capsule lets touches through.
   expect(capsule(container).parentElement?.className).toContain("pointer-events-none");

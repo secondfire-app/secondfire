@@ -57,10 +57,11 @@ export function KoalaJohnnyChatNotice({ threadId }: { threadId: string | undefin
         onClick={() => setOpen(true)}
         // One row at every width: the text never wraps, and on a very narrow screen it is cut
         // with an ellipsis inside the capsule. The finger's target is taller than the drawing.
-        className="pointer-events-auto relative inline-flex h-6 max-w-full items-center gap-1.5 rounded-full border border-border/60 bg-background/90 px-2.5 text-caption leading-none text-muted-foreground shadow-sm backdrop-blur transition-[transform,opacity] duration-[120ms] before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.97] active:opacity-85 motion-reduce:transition-none"
+        className="pointer-events-auto relative inline-flex h-6 max-w-full items-center gap-1.5 rounded-full border border-border/60 bg-background/90 px-2.5 text-caption text-muted-foreground shadow-sm backdrop-blur transition-[transform,opacity] duration-[120ms] before:absolute before:inset-x-0 before:-inset-y-2.5 before:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.97] active:opacity-85 motion-reduce:transition-none"
       >
         <Eye aria-hidden size={12} strokeWidth={1.75} className="shrink-0" />
-        <span className="min-w-0 truncate whitespace-nowrap">{label}</span>
+        {/* A line as tall as the capsule: «g» and «q» keep their tails inside the cut. */}
+        <span className="min-w-0 truncate whitespace-nowrap leading-6">{label}</span>
       </button>
       {open ? (
         <KoalaAccessDialog title={t`Johnny in this chat`} onClose={() => setOpen(false)}>
