@@ -10,6 +10,41 @@ Scritte ogni mattina dall'automazione `koala-ricerche` seguendo la procedura «R
 
 ## 22/11/2026
 
+### Memoria degli agenti: Koala a confronto con Rakazo, ChatGPT, Grok e Claude (chiesta dall'owner)
+
+Owner: «Puoi analizzare come gestiscono la memoria rakazo, grok bot, gpt dots e Claude? Fare un confronto come la gestiamo noi e controllare se effettivamente funziona veramente così? A livello critico è corretto il nostro modo di gestirla? Potremmo fare meglio?»
+
+**Come funziona Koala (letto nel codice a `1d7699cee`, non nella wiki).**
+
+- Che cos'è: righe di testo in `memory_documents` con storia in `memory_revisions` (`packages/db/prisma/schema.prisma`). Un `MEMORY.md` per agente, più documenti comuni dello spazio. Koala ha portato il tetto di scrittura da 4 a 16 KB (`packages/contracts/src/bots/bot-memory.ts`); oltre 20 KB le righe più vecchie vanno in `MEMORY-archivio.md` (`packages/adapters/src/koala-memory-room.ts`).
+- Aggiunta Koala: memoria per chat privata, con prefisso `koala-use/<chat>/` (`packages/db/src/koala-use-origin.ts`). Un ricordo scritto nella chat privata di A non entra nei turni di B; entra nelle altre chat di A con lo stesso agente (`packages/db/src/koala-use-records.ts`; prova `packages/adapters/src/koala-use-memory.postgres.test.ts`).
+- Scrittura: solo se il modello chiama lo strumento `remember` (`packages/adapters/src/runs/tools/run-tools-memory.ts`). L'invito nel testo di sistema è una frase. Nessuna estrazione automatica, nessun riordino notturno. Doppioni tolti solo se la riga è identica.
+- Lettura: a ogni turno tutta la memoria dell'agente e quella comune entrano nel testo di sistema, fino a 32 KB (`packages/adapters/src/memory/memory-context.prompt.ts`). Nessuna ricerca per pertinenza. Oltre i 32 KB un documento viene tagliato e i successivi lasciati fuori, in silenzio. Ordine: comune, chat corrente, altre chat, più recenti.
+- Ricerca nelle chat passate: per parole, solo in un turno chiesto da una persona, al massimo 5 risultati (`packages/db/src/history/history-retrieval.ts`).
+- Provenienza: la revisione sa da quale chat e da quale turno viene; non c'è data per singolo fatto, né chi l'ha detto.
+- Tre memorie parallele che non si parlano: documenti (quella che il modello legge), «fogli» della pagina «Memoria», fatti delle pratiche (`koala_memory_facts`).
+- La Guida (`docs/guida/02-agenti.md`) dice che la pagina «Memoria» mostra la memoria comune che leggono tutti gli agenti: nel codice la pagina mostra i fogli, che non entrano nel testo di sistema. Da correggere.
+
+**Controllo sui dati veri (server di prova, sola lettura, solo misure e date, 22/11).** Maestro Shifu: 5 documenti, 19.823 byte su 32.768 di spazio. `MEMORY.md` generale 605 byte, fermo al 20/11. Tutto il resto è in quattro memorie di chat: 11.013, 3.503, 3.483 e 1.219 byte. 23 salvataggi in due giorni, ognuno legato alla sua chat; quello della proposta «I dipendenti Koala» è del 22/11 02:08 UTC, nella chat prodotto. Ogni salvataggio aggiunge circa 800 byte: paragrafi, non un fatto per riga. A questo ritmo lo spazio di 32 KB finisce in pochi giorni e i documenti in fondo all'ordine restano fuori senza avviso.
+
+**Non provato:** un ricordo detto in una chat e chiesto in un'altra con un modello vero, dall'inizio alla fine. Esistono solo prove al livello del caricamento.
+
+**Gli altri (ricerca web del 22/11; pagine di aiuto lette lo stesso giorno).**
+
+- ChatGPT: elenco di ricordi salvati più un riassunto continuo tratto da chat, file e app collegate; scrive il modello o lo chiede la persona; chat temporanee senza memoria; progetti con memoria solo del progetto. Critiche: profilo opaco, ricordi piantati con testo malevolo, cancellazione che non arriva alle fonti.
+- «Dot» di OpenAI (agenti sempre accesi): ricevono i ricordi di ChatGPT e ne formano di propri, senza una via documentata per correggerli.
+- Grok: ricordi automatici dalle chat, elenco visibile con cancellazione; meccanismo non pubblicato. Fonti solo secondarie.
+- Claude (app): «argomenti» salvati, leggibili e modificabili; ricerca nelle chat passate come strumento visibile; memoria separata per progetto; chat in incognito. Claude Code: indice breve sempre caricato più un file per ricordo, aperto quando serve. Strumento memoria dell'API: cartella di file che il modello legge e scrive.
+- Rakazo ufficiale: note brevi per agente, un fatto per riga, indice `MEMORY.md` con tetto di 4 KB; memoria comune dello spazio; fornitori esterni di memoria «per significato», facoltativi.
+
+**Che cosa hanno in comune i migliori:** indice piccolo sempre caricato e dettagli aperti quando servono; unità leggibili e modificabili; chi scrive riscrive e unisce invece di accodare; tetti che obbligano a riordinare; muri fra progetti, agenti e spazi; provenienza visibile.
+
+**Giudizio.** Giuste le fondamenta di Koala: testo leggibile, storia delle versioni, muri fra persone (più severi di ChatGPT). Tre difetti: (1) oltre 32 KB dimentica in silenzio, e con il tetto alzato a 16 KB per documento più una memoria per chat ci si arriva presto; (2) salva solo se il modello se ne ricorda, senza rete; (3) appunti lunghi, senza data né autore, mai riordinati. In più la promessa sbagliata della Guida.
+
+**Proposte, in ordine.** 1. Indice breve sempre caricato e note aperte quando servono. 2. Un fatto per riga, con data e chi l'ha detto; riordino periodico che unisce e segnala le contraddizioni. 3. Avviso alla persona e al modello quando qualcosa resta fuori. 4. Controllo a fine chat su che cosa non è stato salvato (costa richieste al modello). 5. Guida e pagina «Memoria» allineate a quello che l'agente legge davvero. 6. Prova dall'inizio alla fine con un modello vero nel collaudo.
+
+Fonti web (indirizzi, non ancora acquisite nella wiki): help.openai.com/en/articles/8590148-memory-faq; help.openai.com/en/articles/10303002-how-does-memory-use-pastconversations; help.openai.com/en/articles/10169521-projects-in-chatgpt; help.openai.com/en/articles/20001530-getting-started-with-your-dot; support.claude.com/en/articles/11817273; code.claude.com/docs/en/memory; platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool; raw.githubusercontent.com/elie222/rakazo/main/docs/memory.md; techcrunch.com/2025/04/16/xai-adds-a-memory-feature-to-grok; simonwillison.net/2025/May/21/chatgpt-new-memory.
+
 **Per l'owner**
 
 **Riepilogo:**
