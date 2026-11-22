@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import type { BotAvatarSet } from "@rakazo/contracts";
+import { koalaNameGender } from "@rakazo/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { act } from "react";
@@ -284,5 +285,69 @@ describe("CreateBotDialog, nome e ruolo (Koala fork, 21/11/2026)", () => {
     await typeName("Scout");
     await click(button("Create"));
     expect(onCreate.mock.lastCall?.[0]).not.toHaveProperty("koalaRole");
+  });
+
+  // Koala fork, ruolo suggerito (22/11/2026), asked by the owner.
+  async function typeDuty(value: string) {
+    const input = document.querySelector<HTMLInputElement>("[data-koala-new-agent-duty]")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  }
+  const suggestedRoles = () =>
+    [...document.querySelectorAll('[data-koala-role-choice="suggested"]')].map(
+      (key) => key.textContent,
+    );
+
+  it("proposes roles as soon as the person writes what the agent does", async () => {
+    const onCreate = vi.fn(async (_input: CreateBotDialogInput) => undefined);
+    await renderTaken(onCreate);
+    expect(document.querySelector("[data-koala-role-suggested]")).toBeNull();
+    await typeDuty("Controlla i contratti e le clausole");
+    expect(suggestedRoles()).toEqual(["Legale"]);
+    await click(document.querySelector<HTMLElement>('[data-koala-role-choice="suggested"]')!);
+    // The role chosen from the proposals proposes the name too, as any role does.
+    expect(nameField().value).not.toBe("");
+    await click(button("Create"));
+    expect(onCreate.mock.lastCall?.[0]).toMatchObject({
+      koalaRole: "Legale",
+      description: "Controlla i contratti e le clausole",
+    });
+  });
+
+  it("shows no proposal when no word is found, and sends no empty description", async () => {
+    const onCreate = vi.fn(async (_input: CreateBotDialogInput) => undefined);
+    await renderTaken(onCreate);
+    await typeDuty("Fa compagnia");
+    expect(document.querySelector("[data-koala-role-suggested]")).toBeNull();
+    await typeDuty("   ");
+    await typeName("Scout");
+    await click(button("Create"));
+    expect(onCreate.mock.lastCall?.[0]).not.toHaveProperty("description");
+  });
+
+  it("proposes a woman's name for a role that names a woman", async () => {
+    const onCreate = vi.fn(async (_input: CreateBotDialogInput) => undefined);
+    await act(async () => {
+      root.render(
+        <CreateBotDialog
+          avatarSet="organic"
+          takenNames={["Giulia", "Sara", "Chiara"]}
+          onCancel={() => undefined}
+          onCreate={onCreate}
+        />,
+      );
+    });
+    const role = document.querySelector<HTMLInputElement>("[data-koala-role-input]")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
+        role,
+        "Redattrice",
+      );
+      role.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(koalaNameGender(nameField().value)).toBe("female");
+    expect(["Giulia", "Sara", "Chiara"]).not.toContain(nameField().value);
   });
 });

@@ -58,6 +58,8 @@ export * from "./koala-access-facets.js";
 export * from "./koala-access-service.js";
 export * from "./koala-access-tickets.js";
 export * from "./koala-access-visibility.js";
+// Koala fork, nome dalla scheda (22/11/2026).
+export * from "./koala-agent-names.js";
 export * from "./koala-agent-teams.js";
 export * from "./koala-approvals.js";
 export * from "./koala-chats-artifact-versions.js";

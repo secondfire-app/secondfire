@@ -3035,6 +3035,7 @@ msgid "Bot models"
 msgstr "봇 모델"
 
 #: apps/web/src/pages/shell/bots/create-bot-dialog.tsx
+#: apps/web/src/pages/shell/koala-name-sheet.tsx
 msgid "Bot name"
 msgstr "봇 이름"
 
@@ -3375,6 +3376,7 @@ msgstr "이미지를 읽을 수 없음"
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 #: apps/web/src/pages/shell/koala-check-dialog.tsx
+#: apps/web/src/pages/shell/koala-name-sheet.tsx
 #: apps/web/src/pages/shell/koala-teams.tsx
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
@@ -8295,6 +8297,10 @@ msgstr "Git 이벤트"
 msgid "Give a friend {weeks} weeks free"
 msgstr "친구에게 {weeks}주 무료 선물하기"
 
+#: apps/web/src/pages/shell/koala-name-sheet.tsx
+msgid "Give it a name"
+msgstr ""
+
 #: apps/web/src/pages/collaboration/koala-collaboration-views.tsx
 msgid "Go back to this version"
 msgstr ""
@@ -10491,6 +10497,7 @@ msgstr "내 컴퓨터"
 #: apps/web/src/pages/shell/bots/create-bot-dialog.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/shell/koala-card-identity.tsx
+#: apps/web/src/pages/shell/koala-name-sheet.tsx
 #: apps/web/src/pages/shell/koala-teams.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
 msgid "Name"
@@ -11888,6 +11895,10 @@ msgstr ""
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 msgid "Other model…"
 msgstr "다른 모델 직접 입력…"
+
+#: apps/web/src/pages/shell/koala-name-sheet.tsx
+msgid "Other names"
+msgstr ""
 
 #: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
 msgid "other origin"
@@ -13963,6 +13974,7 @@ msgstr "토요일"
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 #: apps/web/src/pages/shell/koala-check-dialog.tsx
+#: apps/web/src/pages/shell/koala-name-sheet.tsx
 #: apps/web/src/pages/shell/koala-teams.tsx
 #: apps/web/src/pages/space/Board.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
@@ -15593,6 +15605,14 @@ msgstr "구독 필요"
 
 #: apps/web/src/pages/shell/bots/create-bot-dialog.tsx
 msgid "Suggest another name"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-role-field.tsx
+msgid "Suggested for this agent"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-name-sheet.tsx
+msgid "Suggested names"
 msgstr ""
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
@@ -17779,6 +17799,10 @@ msgstr "깨우기"
 msgid "Wallet"
 msgstr "지갑"
 
+#: apps/web/src/pages/shell/koala-card-identity.tsx
+msgid "Want a name too?"
+msgstr ""
+
 #: apps/web/src/pages/collaboration/koala-collaboration-views.tsx
 msgid "wants to change a procedure"
 msgstr ""
@@ -17957,6 +17981,14 @@ msgstr "무엇부터 시작할까요?"
 #: apps/web/src/components/koala-access-boundaries.tsx
 msgid "What it can use"
 msgstr "What it can use"
+
+#: apps/web/src/pages/shell/bots/create-bot-dialog.tsx
+msgid "What it does"
+msgstr ""
+
+#: apps/web/src/pages/shell/bots/create-bot-dialog.tsx
+msgid "What it does (optional)"
+msgstr ""
 
 #: apps/web/src/components/koala-access-email.tsx
 msgid "What it does for me"

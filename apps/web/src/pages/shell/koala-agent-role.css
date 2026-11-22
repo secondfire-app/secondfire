@@ -523,3 +523,180 @@
     font-size: 13px;
   }
 }
+
+/* --- Nome dalla scheda e ruolo suggerito (22/11/2026) -------------------------------------- */
+/* Quick choices in a sheet (roles, proposed names): capsules on the soft grey of the role label,
+   36 tall with a touch area of 44; the chosen one takes the dark ground of an open chats key. */
+[data-koala-choices] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+[data-koala-choice] {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  height: 36px;
+  padding: 0 14px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--koala-tag-ground);
+  color: var(--foreground);
+  font-size: 15px;
+  line-height: 36px;
+  font-weight: 400;
+  letter-spacing: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 120ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 120ms cubic-bezier(0.2, 0, 0, 1),
+    background-color 120ms cubic-bezier(0.2, 0, 0, 1);
+}
+[data-koala-choice]::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+[data-koala-choice]:active {
+  transform: scale(0.97);
+  opacity: 0.85;
+}
+[data-koala-choice][aria-pressed="true"] {
+  background: var(--koala-key-on);
+  color: var(--koala-key-on-text);
+  font-weight: 600;
+}
+[data-koala-choice]:disabled {
+  opacity: 0.5;
+}
+[data-koala-choice]:focus-visible,
+[data-koala-more-names]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  [data-koala-choice]:not([aria-pressed="true"]):hover {
+    background: color-mix(in srgb, var(--koala-tag-ground) 86%, var(--foreground));
+  }
+}
+/* The title of a group of choices: «Suggeriti per questo agente», «Nomi suggeriti». */
+[data-koala-choices-label] {
+  margin-top: 6px;
+  color: var(--koala-tag-text);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+}
+[data-koala-role-field] > [data-koala-choices-label]:first-child {
+  margin-top: 0;
+}
+/* The suggested roles stand apart from the field under them. */
+[data-koala-role-suggested] {
+  margin-bottom: 8px;
+}
+[data-koala-role-choices] {
+  margin-top: 4px;
+}
+/* «Vuoi anche un nome?», under the roles. */
+[data-koala-role-name-offer] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* «Altri nomi»: a quiet key under the names, 44 tall. */
+[data-koala-more-names] {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  color: var(--foreground);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 120ms cubic-bezier(0.2, 0, 0, 1);
+}
+[data-koala-more-names] svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2;
+}
+[data-koala-more-names]:active {
+  opacity: 0.6;
+}
+[data-koala-more-names]:disabled {
+  opacity: 0.5;
+}
+/* «Dagli un nome», under the name on the card: a quiet line, names as small capsules on the
+   card's own ground, like the role label there. */
+[data-koala-name-hint] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 8px;
+  max-width: 100%;
+  margin-top: 10px;
+}
+[data-koala-name-hint-label] {
+  color: var(--koala-tag-text);
+  font-size: 13px;
+  line-height: 18px;
+}
+[data-koala-name-hint] [data-koala-choices] {
+  gap: 6px;
+}
+[data-koala-choice="small"] {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 14px;
+  background: var(--koala-card);
+  font-size: 13px;
+  line-height: 28px;
+  font-weight: 600;
+}
+[data-koala-choice="small"]::before {
+  inset: -8px -2px;
+}
+@media (min-width: 768px) {
+  [data-koala-choice] {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 16px;
+    font-size: 14px;
+    line-height: 32px;
+  }
+  [data-koala-choice]::before {
+    inset: 0;
+  }
+  [data-koala-choice="small"] {
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 12px;
+    font-size: 12px;
+    line-height: 24px;
+  }
+  [data-koala-choice="small"]::before {
+    inset: -4px -2px;
+  }
+  [data-koala-more-names] {
+    height: 32px;
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-koala-choice],
+  [data-koala-more-names] {
+    transition: none;
+  }
+  [data-koala-choice]:active {
+    transform: none;
+  }
+}

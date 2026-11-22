@@ -57,6 +57,7 @@ import { consultantRoutes } from "./routes/consultant.js";
 import { contentRoutes } from "./routes/content.js";
 import { createRouterContext } from "./routes/context.js";
 import { koalaAccessRoutes } from "./routes/koala-access.js";
+import { koalaAgentNamesRoutes } from "./routes/koala-agent-names.js";
 import { chatModelRoutes } from "./routes/koala-chat-model.js";
 import { koalaChatsRoutes } from "./routes/koala-chats.js";
 import { koalaChecksRoutes } from "./routes/koala-checks.js";
@@ -240,6 +241,8 @@ export function createRouter(deps: RouterDeps) {
     ...koalaTeamsRoutes(ctx),
     // Koala fork, koala dell'azienda (21/11/2026).
     ...koalaSpaceLookRoutes(ctx),
+    // Koala fork, nome dalla scheda (22/11/2026).
+    ...koalaAgentNamesRoutes(ctx),
     ...koalaChecksRoutes(ctx),
     ...koalaJohnnyRoutes(ctx),
     ...koalaJohnnyReviewRoutes(ctx),

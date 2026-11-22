@@ -8,7 +8,7 @@
 
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { Bot, ComputerStatus, KoalaChatSummary, MemorySheet } from "@rakazo/contracts";
+import type { ComputerStatus, KoalaChatSummary, MemorySheet } from "@rakazo/contracts";
 import {
   Button,
   DropdownMenu,
@@ -44,6 +44,7 @@ import { compactRosterStatusLabel } from "../../lib/chat/roster-status";
 import { runsOnUserMachine } from "../../lib/computers/computer-sandbox";
 import { useSpaceRpc } from "../../lib/query/space-rpc";
 import { KoalaRoleTag } from "./koala-agent-role";
+import type { KoalaCardIdentityBot } from "./koala-card-identity";
 import { KoalaCardIdentity } from "./koala-card-identity";
 import { KoalaChatMenuRow, koalaAgentChats } from "./koala-chat-top";
 import { useKoalaChatsContext } from "./koala-chats-data";
@@ -130,6 +131,7 @@ export function KoalaCardName({
   status,
   onEdit,
   extra,
+  hint,
 }: {
   name: ReactNode;
   /** The agent's description, shown in one line when the agent has no role. */
@@ -141,6 +143,11 @@ export function KoalaCardName({
   onEdit?: () => void;
   /** Pills after the state (a member's «Limited access»). */
   extra?: ReactNode;
+  /**
+   * Koala fork, nome dalla scheda: under the name of an agent without a person's name, the quiet
+   * line «Dagli un nome» (KoalaNameHint), for who may change the agent.
+   */
+  hint?: ReactNode;
 }) {
   const { t } = useLingui();
   const line = duty?.trim();
@@ -155,6 +162,7 @@ export function KoalaCardName({
           {line}
         </p>
       ) : null}
+      {hint}
       <div data-koala-card-pills="">
         {onEdit ? (
           <button type="button" data-koala-card-pill="edit" data-koala-press="" onClick={onEdit}>
@@ -253,13 +261,17 @@ export function KoalaCardRows({
   access: accessOverride,
   more = [],
   onRole,
+  onName,
 }: {
-  bot: Pick<Bot, "id" | "name" | "koalaRole">;
+  /** With its description and instructions, the role sheet proposes roles from them. */
+  bot: KoalaCardIdentityBot;
   /**
    * Koala fork, nome e ruolo: changes the agent's role from its row, for who may change the
    * agent; without it the row is only a value.
    */
   onRole?: (role: string) => Promise<unknown>;
+  /** Koala fork, nome dalla scheda: changes the agent's name from its row, in the same way. */
+  onName?: (name: string) => Promise<unknown>;
   /** The panel's computer block; its row shows when there is one (computers on, and allowed). */
   computer?: ReactNode;
   /**
@@ -345,7 +357,7 @@ export function KoalaCardRows({
       {/* Koala fork, nome e ruolo (draft 4): name, role and team, at the head of the card, only
           for who may change the agent. A limited member does not change name and role: for them
           this part is not there, and they read name and role in the card's head only. */}
-      {onRole ? <KoalaCardIdentity bot={bot} onRole={onRole} /> : null}
+      {onRole ? <KoalaCardIdentity bot={bot} onRole={onRole} onName={onName} /> : null}
       <div data-koala-card-group="">
         {access ? (
           <Row

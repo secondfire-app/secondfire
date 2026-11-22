@@ -4,7 +4,7 @@ titolo: Agenti
 pubblico: persone
 riassunto: Creare un agente, il nome e il ruolo, la memoria, le competenze e il computer.
 stato: pronto
-aggiornato: 2026-11-21
+aggiornato: 2026-11-22
 ---
 
 Un agente è un assistente con un compito preciso: per esempio «Amministrazione», «Legale» o «Coordinatore sito web». Lavora nelle chat, ricorda quello che gli dici e, se ha un computer, apre siti e prepara file.
@@ -12,8 +12,11 @@ Un agente è un assistente con un compito preciso: per esempio «Amministrazione
 ## Creare un agente
 
 1. Tocca «+» in alto nella barra e scegli il nuovo agente.
-2. Scrivi in poche parole che cosa deve fare. Per esempio: «Segue le fatture dei fornitori e mi avvisa delle scadenze».
-3. L'agente nasce con quel compito. Puoi correggerlo quando vuoi nella sua scheda.
+2. Nel campo «Che cosa fa» scrivi in poche parole il suo compito. Per esempio: «Segue le fatture dei fornitori e mi avvisa delle scadenze». Il campo è facoltativo.
+3. Scegli il ruolo. Se hai scritto il compito, in cima trovi «Suggeriti per questo agente»: qui Koala propone «Amministrazione» e «Contabilità».
+4. Scelto il ruolo, Koala propone il nome. Poi tocca «Crea».
+
+L'agente nasce con quel compito. Puoi correggerlo quando vuoi nella sua scheda.
 
 Puoi anche chiederlo a un agente che c'è già: «Crea un agente Legale che controlla i contratti». Lo crea solo se l'azienda glielo permette, e ti dice com'è andata.
 
@@ -22,8 +25,31 @@ Puoi anche chiederlo a un agente che c'è già: «Crea un agente Legale che cont
 Ogni agente ha un nome di persona, per esempio «Mario», e un ruolo, per esempio «Coordinatore». Il ruolo è scritto in grigio accanto al nome: nella barra, in cima alla chat, nel menu «@» e sopra i messaggi quando in una chat ci sono più agenti.
 
 - Quando crei un agente, scegli o scrivi il ruolo: Koala ti propone un nome italiano libero nello spazio. Con «Proponi un altro nome» ne arriva un altro, e lo puoi sempre scrivere tu.
-- Il ruolo si cambia dalla scheda dell'agente, alla riga «Ruolo».
 - Un agente non si presenta mai come una persona. Quando scrive un'email firma «Mario, assistente AI di» seguito dal nome dell'azienda.
+
+### Cambiare il nome
+
+Apri la scheda dell'agente e tocca la riga «Nome». Si apre un foglio con:
+
+- il campo del nome, dove puoi scrivere quello che vuoi;
+- sei «Nomi suggeriti», tre femminili e tre maschili: toccane uno e finisce nel campo;
+- «Altri nomi», che ne propone altri sei.
+
+Poi tocca «Salva». Koala non propone mai un nome che un altro agente dello spazio ha già, nemmeno quello di un agente che tu non vedi.
+
+Se un agente si chiama ancora come il suo lavoro, per esempio «Coordinatore sito web», sotto il nome nella scheda compare «Dagli un nome» con tre nomi. Toccane uno: si apre il foglio con quel nome già scritto, e tu confermi con «Salva». Koala non rinomina mai un agente da solo.
+
+### Cambiare il ruolo
+
+Apri la scheda dell'agente e tocca la riga «Ruolo». Nel foglio trovi:
+
+- «Suggeriti per questo agente»: da uno a tre ruoli che Koala ricava dalla descrizione e dalle istruzioni dell'agente. Per esempio, per un agente che «scrive gli articoli del blog e la newsletter» propone «Redattore» e «Marketing». Se non trova niente, questa parte non c'è;
+- il campo per scrivere il ruolo che vuoi;
+- l'elenco di tutti i ruoli comuni.
+
+Appena scegli un ruolo nuovo, sotto compare «Vuoi anche un nome?» con due nomi. Se ne tocchi uno, «Salva» cambia ruolo e nome insieme. Se non lo tocchi, il nome resta com'è.
+
+Nome e ruolo li cambia chi gestisce l'agente: chi l'ha creato e gli amministratori dell'azienda. Chi lo usa soltanto li legge. Puoi anche chiederlo all'agente in chat: «Da oggi ti chiami Giulia e fai la Redattrice».
 
 ## La scheda dell'agente
 

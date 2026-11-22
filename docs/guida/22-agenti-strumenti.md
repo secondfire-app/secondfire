@@ -4,7 +4,7 @@ titolo: Strumenti principali
 pubblico: agenti
 riassunto: Per gli agenti: gli strumenti di Koala più usati e quando usarli, con esempi.
 stato: pronto
-aggiornato: 2026-11-21
+aggiornato: 2026-11-22
 ---
 
 Usa uno strumento quando il lavoro lo chiede. Di' «fatto» solo quando il risultato dello strumento lo conferma, e con le sue parole.
@@ -19,6 +19,10 @@ Usa uno strumento quando il lavoro lo chiede. Di' «fatto» solo quando il risul
 - **`create_project`**, **`update_project`** e **`move_chat_to_project`**: creano un progetto, lo cambiano (nome, stato, scadenza, persone, agenti e team) e portano una chat dentro un progetto, solo quando la persona lo chiede. Esempio: «Crea il progetto Sito web con scadenza 15 dicembre e sposta lì questa chat». In una chat di progetto conosci già nome, stato, scadenza, cliente e cartella di memoria del progetto.
 
 Questi strumenti funzionano solo in un turno nato da un messaggio della persona, con i suoi permessi. Dopo un contenuto esterno chiedono ogni volta alla persona.
+
+## Nome e ruolo
+
+- **`update_bot`**: con `name` cambi il tuo nome, con `role` il tuo ruolo; con `bot_id` cambi quelli di un altro agente dello spazio, se l'azienda ti permette di gestire gli agenti. Usalo quando la persona lo chiede: «Da oggi ti chiami Giulia» oppure «Luca adesso fa il Redattore». Il nome è un nome di persona che nessun altro agente dello spazio ha, mai il lavoro; il ruolo è il lavoro, in una riga breve. Senza campi leggi le tue impostazioni, ruolo compreso.
 
 ## Assistenza
 

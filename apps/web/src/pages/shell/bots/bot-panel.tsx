@@ -52,6 +52,7 @@ import {
   koalaPanelTabsClass,
 } from "../koala-check-tab";
 import { KoalaHead } from "../koala-look";
+import { KoalaNameHint } from "../koala-name-sheet";
 import { AvatarStudioPopover } from "./avatar-studio-popover";
 import {
   DescriptionGroup,
@@ -598,6 +599,13 @@ function BotManagementSettings({
       </DropdownMenuContent>
     </DropdownMenu>
   );
+  // Koala fork, nome dalla scheda (22/11/2026): the name sheet saves by itself, so that a refusal
+  // is shown in the sheet; the panel's own copy of the name follows, and later saves leave it.
+  async function renameFromSheet(value: string) {
+    await onSave({ name: value });
+    setName(value);
+    savedNameRef.current = value;
+  }
   const nameField = (
     <InlineProfileField
       label={t`Name`}
@@ -716,6 +724,12 @@ function BotManagementSettings({
                   duty={description}
                   role={bot.koalaRole}
                   status={bot.status}
+                  hint={
+                    <KoalaNameHint
+                      bot={{ id: bot.id, name, koalaRole: bot.koalaRole }}
+                      onName={renameFromSheet}
+                    />
+                  }
                   onEdit={() => {
                     setSettingsOpen(true);
                     requestAnimationFrame(() =>
@@ -739,8 +753,10 @@ function BotManagementSettings({
             {/* Koala: the card's groups of rows. Each row opens what the panel already has. */}
             {view === "settings" ? (
               <KoalaCardRows
-                bot={bot}
+                // The name as the card shows it now: a rename is seen before the list is read again.
+                bot={{ ...bot, name }}
                 onRole={(koalaRole) => onSave({ koalaRole })}
+                onName={renameFromSheet}
                 computer={computer && !koalaComputersOff(computer) ? computer : null}
                 routinesActive={
                   routines

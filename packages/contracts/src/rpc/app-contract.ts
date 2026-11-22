@@ -17,6 +17,7 @@ import {
 } from "../consultant.js";
 import { integrationsRpc } from "../integrations/integrations-rpc.js";
 import { koalaAccessContract } from "../koala-access-rpc.js";
+import { koalaAgentNamesContract } from "../koala-agent-names.js";
 import { koalaChatsContract } from "../koala-chats.js";
 import { koalaChecksContract } from "../koala-checks.js";
 import {
@@ -60,6 +61,8 @@ export const appContract = {
   koalaTeams: koalaTeamsContract,
   // Koala fork, koala dell'azienda (21/11/2026).
   koalaSpaceLook: koalaSpaceLookContract,
+  // Koala fork, nome dalla scheda (22/11/2026).
+  koalaAgentNames: koalaAgentNamesContract,
   koalaChecks: koalaChecksContract,
   koalaApprovals: koalaApprovalsContract,
   koalaProcedures: koalaProceduresContract,

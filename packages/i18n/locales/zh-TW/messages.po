@@ -3036,6 +3036,7 @@ msgid "Bot models"
 msgstr "機器人模型"
 
 #: apps/web/src/pages/shell/bots/create-bot-dialog.tsx
+#: apps/web/src/pages/shell/koala-name-sheet.tsx
 msgid "Bot name"
 msgstr "機器人名稱"
 
@@ -3376,6 +3377,7 @@ msgstr "無法讀取影像"
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 #: apps/web/src/pages/shell/koala-check-dialog.tsx
+#: apps/web/src/pages/shell/koala-name-sheet.tsx
 #: apps/web/src/pages/shell/koala-teams.tsx
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
@@ -8296,6 +8298,10 @@ msgstr "Git 事件"
 msgid "Give a friend {weeks} weeks free"
 msgstr "送朋友 {weeks} 週免費"
 
+#: apps/web/src/pages/shell/koala-name-sheet.tsx
+msgid "Give it a name"
+msgstr ""
+
 #: apps/web/src/pages/collaboration/koala-collaboration-views.tsx
 msgid "Go back to this version"
 msgstr ""
@@ -10492,6 +10498,7 @@ msgstr "我的電腦"
 #: apps/web/src/pages/shell/bots/create-bot-dialog.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/shell/koala-card-identity.tsx
+#: apps/web/src/pages/shell/koala-name-sheet.tsx
 #: apps/web/src/pages/shell/koala-teams.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
 msgid "Name"
@@ -11889,6 +11896,10 @@ msgstr ""
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 msgid "Other model…"
 msgstr "其他模型…"
+
+#: apps/web/src/pages/shell/koala-name-sheet.tsx
+msgid "Other names"
+msgstr ""
 
 #: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
 msgid "other origin"
@@ -13964,6 +13975,7 @@ msgstr "週六"
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 #: apps/web/src/pages/shell/koala-check-dialog.tsx
+#: apps/web/src/pages/shell/koala-name-sheet.tsx
 #: apps/web/src/pages/shell/koala-teams.tsx
 #: apps/web/src/pages/space/Board.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
@@ -15594,6 +15606,14 @@ msgstr "需要訂閱"
 
 #: apps/web/src/pages/shell/bots/create-bot-dialog.tsx
 msgid "Suggest another name"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-role-field.tsx
+msgid "Suggested for this agent"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-name-sheet.tsx
+msgid "Suggested names"
 msgstr ""
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
@@ -17780,6 +17800,10 @@ msgstr "喚醒"
 msgid "Wallet"
 msgstr "錢包"
 
+#: apps/web/src/pages/shell/koala-card-identity.tsx
+msgid "Want a name too?"
+msgstr ""
+
 #: apps/web/src/pages/collaboration/koala-collaboration-views.tsx
 msgid "wants to change a procedure"
 msgstr ""
@@ -17958,6 +17982,14 @@ msgstr "你想讓我先做什麼？"
 #: apps/web/src/components/koala-access-boundaries.tsx
 msgid "What it can use"
 msgstr "What it can use"
+
+#: apps/web/src/pages/shell/bots/create-bot-dialog.tsx
+msgid "What it does"
+msgstr ""
+
+#: apps/web/src/pages/shell/bots/create-bot-dialog.tsx
+msgid "What it does (optional)"
+msgstr ""
 
 #: apps/web/src/components/koala-access-email.tsx
 msgid "What it does for me"

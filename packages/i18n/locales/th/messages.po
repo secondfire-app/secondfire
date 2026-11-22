@@ -3029,6 +3029,7 @@ msgid "Bot models"
 msgstr "โมเดลของบอท"
 
 #: apps/web/src/pages/shell/bots/create-bot-dialog.tsx
+#: apps/web/src/pages/shell/koala-name-sheet.tsx
 msgid "Bot name"
 msgstr ""
 
@@ -3369,6 +3370,7 @@ msgstr "อ่านรูปภาพไม่ได้"
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 #: apps/web/src/pages/shell/koala-check-dialog.tsx
+#: apps/web/src/pages/shell/koala-name-sheet.tsx
 #: apps/web/src/pages/shell/koala-teams.tsx
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
@@ -8289,6 +8291,10 @@ msgstr "อีเวนต์ Git"
 msgid "Give a friend {weeks} weeks free"
 msgstr "มอบ {weeks} สัปดาห์ฟรีให้เพื่อน"
 
+#: apps/web/src/pages/shell/koala-name-sheet.tsx
+msgid "Give it a name"
+msgstr ""
+
 #: apps/web/src/pages/collaboration/koala-collaboration-views.tsx
 msgid "Go back to this version"
 msgstr ""
@@ -10485,6 +10491,7 @@ msgstr "คอมพิวเตอร์ของฉัน"
 #: apps/web/src/pages/shell/bots/create-bot-dialog.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/shell/koala-card-identity.tsx
+#: apps/web/src/pages/shell/koala-name-sheet.tsx
 #: apps/web/src/pages/shell/koala-teams.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
 msgid "Name"
@@ -11882,6 +11889,10 @@ msgstr "คอมพิวเตอร์อื่น ๆ"
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 msgid "Other model…"
 msgstr "โมเดลอื่น…"
+
+#: apps/web/src/pages/shell/koala-name-sheet.tsx
+msgid "Other names"
+msgstr ""
 
 #: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
 msgid "other origin"
@@ -13957,6 +13968,7 @@ msgstr "วันเสาร์"
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 #: apps/web/src/pages/shell/koala-check-dialog.tsx
+#: apps/web/src/pages/shell/koala-name-sheet.tsx
 #: apps/web/src/pages/shell/koala-teams.tsx
 #: apps/web/src/pages/space/Board.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
@@ -15587,6 +15599,14 @@ msgstr "ต้องสมัครใช้งาน"
 
 #: apps/web/src/pages/shell/bots/create-bot-dialog.tsx
 msgid "Suggest another name"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-role-field.tsx
+msgid "Suggested for this agent"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-name-sheet.tsx
+msgid "Suggested names"
 msgstr ""
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
@@ -17773,6 +17793,10 @@ msgstr "ปลุก"
 msgid "Wallet"
 msgstr "กระเป๋าเงิน"
 
+#: apps/web/src/pages/shell/koala-card-identity.tsx
+msgid "Want a name too?"
+msgstr ""
+
 #: apps/web/src/pages/collaboration/koala-collaboration-views.tsx
 msgid "wants to change a procedure"
 msgstr ""
@@ -17950,6 +17974,14 @@ msgstr "อยากให้เริ่มจากอะไรก่อน"
 
 #: apps/web/src/components/koala-access-boundaries.tsx
 msgid "What it can use"
+msgstr ""
+
+#: apps/web/src/pages/shell/bots/create-bot-dialog.tsx
+msgid "What it does"
+msgstr ""
+
+#: apps/web/src/pages/shell/bots/create-bot-dialog.tsx
+msgid "What it does (optional)"
 msgstr ""
 
 #: apps/web/src/components/koala-access-email.tsx

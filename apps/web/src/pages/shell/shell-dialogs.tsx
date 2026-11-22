@@ -15,7 +15,6 @@ import { useSpaceQueries } from "../../lib/query/query";
 import type { createSpaceRpc, RpcClient } from "../../lib/query/rpc";
 import { selectSpace } from "../../lib/query/rpc";
 import type { CreateBotDialogInput } from "./bots/create-bot-dialog";
-import { CreateBotDialog } from "./bots/create-bot-dialog";
 import type { CommandPaletteAction } from "./command-palette";
 import { CommandPalette } from "./command-palette";
 import {
@@ -27,6 +26,7 @@ import {
   NewSpaceDialog,
   RenameBotSectionDialog,
 } from "./create-delete-dialogs";
+import { KoalaCreateBotDialog } from "./koala-create-agent";
 import type { Panel } from "./right-panel-state";
 
 type ChatTarget = { kind: "bot"; chat: Bot } | { kind: "group"; chat: Group };
@@ -336,7 +336,8 @@ export function ShellDialogs({
       />
 
       {createBotOpen ? (
-        <CreateBotDialog
+        // Koala fork, nome dalla scheda: the same sheet, with the names used in the whole space.
+        <KoalaCreateBotDialog
           avatarSet={botAvatarSet}
           roster={bots}
           takenNames={bots.map((bot) => bot.name)}

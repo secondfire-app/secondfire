@@ -5,6 +5,7 @@ import {
   chooseKoalaAppearance,
   KOALA_ROLE_MAX_LENGTH,
   koalaCreationLook,
+  suggestKoalaRoles,
 } from "@rakazo/contracts";
 import {
   newBotLook,
@@ -23,7 +24,7 @@ import {
   Input,
 } from "@rakazo/ui-web";
 import { RefreshCw } from "lucide-react";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useSave } from "../../../lib/query/query";
 import type { RpcClient } from "../../../lib/query/rpc";
 import { errorText } from "../../../lib/query/user-error";
@@ -46,7 +47,12 @@ export interface CreateBotDialogInput {
   koalaAppearanceProposal?: KoalaAppearance;
   /** Koala fork, nome e ruolo: the role beside the name. */
   koalaRole?: string;
+  /** Koala fork, ruolo suggerito: what the agent does, when the person wrote it. */
+  description?: string;
 }
+
+/** Koala fork, ruolo suggerito: one line on what the agent does is enough to propose a role. */
+const KOALA_NEW_AGENT_DUTY_MAX_LENGTH = 200;
 
 /** Mounted only while open; the parent unmounts it from `onCancel` or after `onCreate`. */
 export function CreateBotDialog({
@@ -69,6 +75,10 @@ export function CreateBotDialog({
   const nameRef = useRef<HTMLInputElement>(null);
   const roleRef = useRef<HTMLInputElement>(null);
   const [role, setRole] = useState("");
+  // Koala fork, ruolo suggerito (22/11/2026): as soon as the person writes what the agent does,
+  // the role field proposes roles read from it; the text becomes the agent's description.
+  const [duty, setDuty] = useState("");
+  const suggestedRoles = useMemo(() => suggestKoalaRoles({ description: duty }), [duty]);
   // Koala fork, nome suggerito: a person's name proposed once a role is chosen or written.
   const { name, setName, another } = useKoalaSuggestedName(takenNames, role);
   const [look, setLook] = useState(newBotLook);
@@ -91,6 +101,7 @@ export function CreateBotDialog({
     save.run({
       name: trimmed,
       ...(role.trim() ? { koalaRole: role.trim() } : {}),
+      ...(duty.trim() ? { description: duty.trim() } : {}),
       ...newBotLookInput(avatarSet, look),
       ...koalaCreationLook(koalaAppearance, chosen),
     });
@@ -145,12 +156,23 @@ export function CreateBotDialog({
               }}
             />
           </div>
+          <Input
+            aria-label={t`What it does`}
+            placeholder={t`What it does (optional)`}
+            value={duty}
+            maxLength={KOALA_NEW_AGENT_DUTY_MAX_LENGTH}
+            disabled={submitting}
+            onChange={(event) => setDuty(event.target.value)}
+            data-koala-new-agent-duty=""
+            className="text-center"
+          />
           <KoalaRoleField
             ref={roleRef}
             value={role}
             maxLength={KOALA_ROLE_MAX_LENGTH}
             onChange={setRole}
             disabled={submitting}
+            suggested={suggestedRoles}
           />
           <div data-koala-new-agent-name-row="" className="flex items-center gap-2">
             <Input

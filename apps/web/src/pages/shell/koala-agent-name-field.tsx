@@ -3,7 +3,11 @@
  * written for a new agent, Koala proposes an Italian person's name nobody in the space has; the
  * person may change it, or ask for another with a key. A name the person typed is never replaced.
  */
-import { suggestKoalaAgentName } from "@rakazo/contracts";
+import {
+  koalaRoleIsFeminine,
+  suggestKoalaAgentName,
+  suggestKoalaAgentNames,
+} from "@rakazo/contracts";
 import { useEffect, useRef, useState } from "react";
 
 export function useKoalaSuggestedName(taken: readonly string[], role: string) {
@@ -13,7 +17,11 @@ export function useKoalaSuggestedName(taken: readonly string[], role: string) {
   // True while the field holds Koala's proposal (or nothing): a new proposal may replace it.
   const proposed = useRef(true);
   const propose = () => {
-    const next = suggestKoalaAgentName({ taken, avoid: shown.current });
+    // Nome dalla scheda (22/11/2026): a role that names a woman («Redattrice») gets a woman's
+    // name; any other role keeps the balance of the space, as before.
+    const next = koalaRoleIsFeminine(role)
+      ? suggestKoalaAgentNames({ taken, avoid: shown.current, role, count: 1 })[0]!
+      : suggestKoalaAgentName({ taken, avoid: shown.current });
     shown.current = [...shown.current, next];
     proposed.current = true;
     setTyped(next);

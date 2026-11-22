@@ -3035,6 +3035,7 @@ msgid "Bot models"
 msgstr "Modelli degli agenti"
 
 #: apps/web/src/pages/shell/bots/create-bot-dialog.tsx
+#: apps/web/src/pages/shell/koala-name-sheet.tsx
 msgid "Bot name"
 msgstr "Nome dell’agente"
 
@@ -3375,6 +3376,7 @@ msgstr "Non legge le immagini"
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 #: apps/web/src/pages/shell/koala-check-dialog.tsx
+#: apps/web/src/pages/shell/koala-name-sheet.tsx
 #: apps/web/src/pages/shell/koala-teams.tsx
 #: apps/web/src/pages/shell/meetings/meeting-calendar.tsx
 #: apps/web/src/pages/space/KnowledgeSection.tsx
@@ -8295,6 +8297,10 @@ msgstr "Evento Git"
 msgid "Give a friend {weeks} weeks free"
 msgstr "Regala a un amico {weeks} settimane gratis"
 
+#: apps/web/src/pages/shell/koala-name-sheet.tsx
+msgid "Give it a name"
+msgstr "Dagli un nome"
+
 #: apps/web/src/pages/collaboration/koala-collaboration-views.tsx
 msgid "Go back to this version"
 msgstr "Torna a questa versione"
@@ -10491,6 +10497,7 @@ msgstr "I miei computer"
 #: apps/web/src/pages/shell/bots/create-bot-dialog.tsx
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 #: apps/web/src/pages/shell/koala-card-identity.tsx
+#: apps/web/src/pages/shell/koala-name-sheet.tsx
 #: apps/web/src/pages/shell/koala-teams.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
 msgid "Name"
@@ -11888,6 +11895,10 @@ msgstr "Altri computer"
 #: apps/web/src/pages/model-settings/compatible-model-fields.tsx
 msgid "Other model…"
 msgstr "Altro modello…"
+
+#: apps/web/src/pages/shell/koala-name-sheet.tsx
+msgid "Other names"
+msgstr "Altri nomi"
 
 #: apps/web/src/pages/memory/koala-memory-receipt-view.tsx
 msgid "other origin"
@@ -13963,6 +13974,7 @@ msgstr "Sabato"
 #: apps/web/src/pages/shell/koala-chats-sharing.tsx
 #: apps/web/src/pages/shell/koala-chats-ui.tsx
 #: apps/web/src/pages/shell/koala-check-dialog.tsx
+#: apps/web/src/pages/shell/koala-name-sheet.tsx
 #: apps/web/src/pages/shell/koala-teams.tsx
 #: apps/web/src/pages/space/Board.tsx
 #: apps/web/src/pages/space/GroupPanel.tsx
@@ -15594,6 +15606,14 @@ msgstr "Abbonamento richiesto"
 #: apps/web/src/pages/shell/bots/create-bot-dialog.tsx
 msgid "Suggest another name"
 msgstr "Proponi un altro nome"
+
+#: apps/web/src/pages/shell/koala-role-field.tsx
+msgid "Suggested for this agent"
+msgstr "Suggeriti per questo agente"
+
+#: apps/web/src/pages/shell/koala-name-sheet.tsx
+msgid "Suggested names"
+msgstr "Nomi suggeriti"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Summaries"
@@ -17779,6 +17799,10 @@ msgstr "Riattiva"
 msgid "Wallet"
 msgstr "Portafoglio"
 
+#: apps/web/src/pages/shell/koala-card-identity.tsx
+msgid "Want a name too?"
+msgstr "Vuoi anche un nome?"
+
 #: apps/web/src/pages/collaboration/koala-collaboration-views.tsx
 msgid "wants to change a procedure"
 msgstr "vuole modificare una procedura"
@@ -17957,6 +17981,14 @@ msgstr "Da cosa vuoi che inizi?"
 #: apps/web/src/components/koala-access-boundaries.tsx
 msgid "What it can use"
 msgstr "Che cosa può usare"
+
+#: apps/web/src/pages/shell/bots/create-bot-dialog.tsx
+msgid "What it does"
+msgstr "Che cosa fa"
+
+#: apps/web/src/pages/shell/bots/create-bot-dialog.tsx
+msgid "What it does (optional)"
+msgstr "Che cosa fa (facoltativo)"
 
 #: apps/web/src/components/koala-access-email.tsx
 msgid "What it does for me"

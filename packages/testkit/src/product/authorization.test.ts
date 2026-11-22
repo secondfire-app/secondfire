@@ -338,6 +338,8 @@ describeWithDatabase("API authorization and resource isolation", () => {
       // Koala fork, koala dell'azienda (21/11/2026).
       ["koalaSpaceLook/list", {}],
       ["koalaSpaceLook/set", { color: "#1CC3B0" }],
+      // Koala fork, nome dalla scheda (22/11/2026).
+      ["koalaAgentNames/taken", {}],
       [
         "practiceSources/add",
         {
