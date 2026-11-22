@@ -11,7 +11,7 @@ import {
 } from "@rakazo/ui-web";
 import { Library, Search, SlidersHorizontal } from "lucide-react";
 import type { ReactNode, UIEvent } from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { PasskeyOffer } from "../../../components/account/PasskeyOffer";
 import { useUsageHint } from "../../../components/billing/PlanUsage";
 import { useBilling } from "../../../components/billing/SubscriptionGate";
@@ -37,6 +37,7 @@ import type { ChatMenuState } from "../chat/chat-context-menu";
 import { useKoalaCloseListOnOpenRow } from "../koala-menu";
 import type { Panel } from "../right-panel-state";
 import type { SettingsSection } from "../shell-overlay-url";
+import { KoalaMoreBelow } from "./koala-more-below";
 import { SidebarFooter } from "./sidebar-footer";
 import { SidebarHeader } from "./sidebar-header";
 import type { SidebarSearch } from "./use-sidebar-search";
@@ -144,6 +145,8 @@ export function ShellSidebar({
   // Koala: on a phone, where the list is a page, a tap on the open agent's row closes it.
   useKoalaCloseListOnOpenRow(isMobile && mobileOpen, setMobileOpen);
   const rail = useAppRail();
+  // Koala fork, barra dell'owner: the list, for the key that says it goes on under its edge.
+  const koalaListRef = useRef<HTMLDivElement>(null);
   const {
     query,
     setQuery,
@@ -304,6 +307,7 @@ export function ShellSidebar({
           </InputGroup>
         )}
         <div
+          ref={koalaListRef}
           onScroll={resetFadeWhenUnscrollable}
           data-koala-menu-list
           className="rk-scroll scroll-fade-y scroll-fade-12 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2.5 pb-2.5"
@@ -357,6 +361,9 @@ export function ShellSidebar({
             roster
           )}
         </div>
+        {/* Koala fork, barra dell'owner (22/11/2026): on a phone the list's bottom fade erases
+            the row its edge cuts; this key says the list goes on. */}
+        {isMobile && !mini ? <KoalaMoreBelow list={koalaListRef} /> : null}
         {/* One height limit for every shelf, so open shelves never squeeze out the chat list. */}
         <div
           className={
