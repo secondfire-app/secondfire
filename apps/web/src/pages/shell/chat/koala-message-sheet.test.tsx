@@ -393,6 +393,19 @@ describe("the sheet of a message's commands", () => {
     expect(onReact).toHaveBeenCalledExactlyOnceWith(reply, "🎉");
   });
 
+  it("does not send again a reaction already given", async () => {
+    render(reply, { ownReactions: new Set<MessageReaction>(["👍"]) });
+    press();
+    await click(
+      [...sheet()!.querySelectorAll<HTMLElement>("[data-koala-message-reactions] button")].find(
+        (key) => key.textContent === "👍",
+      ),
+    );
+    expect(onReact).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(600));
+    expect(sheet()).toBeNull();
+  });
+
   it("copies the message, says so, then closes", async () => {
     let copied = "";
     document.execCommand = vi.fn(() => {

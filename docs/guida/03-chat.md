@@ -49,7 +49,7 @@ Nella stessa sezione «Agenti» puoi aggiungere un team intero. Risponde il capo
 Puoi rispondere a un messaggio preciso: chi legge capisce subito a che cosa ti riferisci.
 
 - **Dal telefono, trascinando:** trascina la nuvoletta del messaggio verso destra. Dietro compare la freccia «Rispondi»: quando si accende, alza il dito. Il messaggio compare sopra la casella di scrittura e puoi scrivere subito. Se alzi il dito prima, non succede niente.
-- **Dal telefono, tenendo premuto:** tieni il dito sul messaggio. Dal basso sale un menu. In alto ci sono le reazioni: 👍 👎 ❤️ 😂 🎉 😮. Quella che hai già dato ha un cerchio intorno; toccala di nuovo per toglierla. Sotto ci sono «Rispondi», «Segna come non letto», «Copia», «Seleziona testo» e, sulle risposte di un agente, «Correggi e ricorda». Per chiudere il menu tocca fuori o trascinalo in giù.
+- **Dal telefono, tenendo premuto:** tieni il dito sul messaggio. Dal basso sale un menu. In alto ci sono le reazioni: 👍 👎 ❤️ 😂 🎉 😮. Quella che hai già dato ha un cerchio intorno. Una reazione data resta: non si toglie. Sotto ci sono «Rispondi», «Segna come non letto», «Copia», «Seleziona testo» e, sulle risposte di un agente, «Correggi e ricorda». Per chiudere il menu tocca fuori o trascinalo in giù.
 - **Selezionare una parte del testo:** sul telefono, tenere premuta la nuvoletta non seleziona più il testo. Scegli «Seleziona testo»: si apre il testo del messaggio e lo selezioni con le maniglie del telefono, per copiarlo o cercarlo. Con una parte selezionata, «Rispondi citando» risponde riportando quelle parole.
 - **Dal computer:** passa il mouse sul messaggio e usa i comandi accanto alla nuvoletta (la reazione, «Rispondi», «…»). Se selezioni una parte del testo compare «Rispondi», che cita le parole selezionate.
 

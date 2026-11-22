@@ -197,18 +197,23 @@ export function KoalaMessageSheet({
         {entries.reactions ? (
           // biome-ignore lint/a11y/useSemanticElements: The reactions are a group of toggles, not form fields.
           <div role="group" aria-label={t`Reactions`} data-koala-message-reactions="">
-            {MESSAGE_REACTIONS.map((emoji) => (
-              <button
-                key={emoji}
-                type="button"
-                aria-label={emoji}
-                aria-pressed={ownReactions?.has(emoji) ?? false}
-                data-koala-press=""
-                onClick={() => choose(() => onReact(emoji))}
-              >
-                {emoji}
-              </button>
-            ))}
+            {MESSAGE_REACTIONS.map((emoji) => {
+              const given = ownReactions?.has(emoji) ?? false;
+              return (
+                <button
+                  key={emoji}
+                  type="button"
+                  aria-label={emoji}
+                  aria-pressed={given}
+                  data-koala-press=""
+                  // Reactions are only ever added: a second tap on one already given would
+                  // add a second one, not take the first away. It closes the sheet and no more.
+                  onClick={() => choose(given ? () => {} : () => onReact(emoji))}
+                >
+                  {emoji}
+                </button>
+              );
+            })}
           </div>
         ) : null}
         <div data-koala-card-group="">

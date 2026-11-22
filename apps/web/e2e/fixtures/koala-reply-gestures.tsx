@@ -110,21 +110,12 @@ function Fixture() {
     }),
     [],
   );
-  // As the server does: the same reaction a second time takes it away.
+  // As the server does: a reaction is added, never taken away.
   const react = async (target: ThreadMessage, reaction: MessageReaction) => {
-    setMessages((current) => {
-      const mine = current.find(
-        (entry) =>
-          entry.role === "user" &&
-          entry.replyToMessageId === target.id &&
-          entry.blocks.length === 1 &&
-          entry.blocks[0]?.kind === "text" &&
-          entry.blocks[0].text === reaction,
-      );
-      return mine
-        ? current.filter((entry) => entry !== mine)
-        : [...current, message("user", text(reaction), { replyToMessageId: target.id })];
-    });
+    setMessages((current) => [
+      ...current,
+      message("user", text(reaction), { replyToMessageId: target.id }),
+    ]);
   };
   return (
     <div

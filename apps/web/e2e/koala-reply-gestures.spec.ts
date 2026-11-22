@@ -391,14 +391,18 @@ test.describe("a phone, 393 wide", () => {
     await expect(root(page)).toHaveAttribute("data-corrected", "message-5");
   });
 
-  test("a reaction is given and taken away from the sheet", async ({ page }) => {
+  test("a reaction is given from the sheet, and one already given is not sent twice", async ({
+    page,
+  }) => {
     await openFixture(page);
     const row = rowOf(page, AGENT_TEXT);
+    const reactions = row.getByTestId("message-reactions");
     let session = await openSheet(page, AGENT_TEXT);
     await tap(page, session, await center(sheet(page).getByRole("button", { name: "🎉" })));
     await expect(sheet(page)).toHaveCount(0);
-    await expect(row.getByTestId("message-reactions")).toContainText("🎉");
+    await expect(reactions).toHaveText("👍🎉");
 
+    // Given: it shows chosen, and a second tap closes the sheet without adding another.
     session = await openSheet(page, AGENT_TEXT);
     await expect(sheet(page).getByRole("button", { name: "🎉" })).toHaveAttribute(
       "aria-pressed",
@@ -406,7 +410,8 @@ test.describe("a phone, 393 wide", () => {
     );
     await tap(page, session, await center(sheet(page).getByRole("button", { name: "🎉" })));
     await expect(sheet(page)).toHaveCount(0);
-    await expect(row.getByTestId("message-reactions")).not.toContainText("🎉");
+    await page.waitForTimeout(300);
+    await expect(reactions).toHaveText("👍🎉");
   });
 
   test("«Copia» copies the message and says so", async ({ page, context }) => {
