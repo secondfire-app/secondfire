@@ -12,6 +12,10 @@ import { OpenRouterUsageLookup } from "./endpoints/openrouter-usage.js";
  * without an entry is used exactly as the registry describes it.
  */
 export interface ModelProviderDefinition {
+  preserveModelOrder?: true;
+  /** Display metadata only; the Koala subscription sign-in flow stays unchanged. */
+  subscriptionName?: string;
+  subscriptionNameId?: string;
   /** Kept where the registry renamed a provider, so existing names stay. */
   displayName?: string;
   /** The model a new connection preselects; only an exact catalog id. */
@@ -54,8 +58,11 @@ const unauthorized = async (response: Response) =>
   response.status === 401 || response.status === 403;
 
 export const modelProviders = {
+  "openai-compatible": { preserveModelOrder: true },
   "openai-codex": {
     displayName: "OpenAI Codex",
+    subscriptionName: "ChatGPT subscription",
+    subscriptionNameId: "XrwIDk",
     recommendedModel: "gpt-6-luna",
     signIn: {
       mode: "device-code",
@@ -78,6 +85,8 @@ export const modelProviders = {
     dataRetentionControl: true,
   },
   anthropic: {
+    subscriptionName: "Claude subscription",
+    subscriptionNameId: "oCbawp",
     recommendedModel: "claude-haiku-5-5",
     deployment: { keyEnv: "ANTHROPIC_API_KEY", defaultModel: "claude-sonnet-5" },
     signIn: {

@@ -20,6 +20,10 @@ L'agente nasce con quel compito. Puoi correggerlo quando vuoi nella sua scheda.
 
 Puoi anche chiederlo a un agente che c'è già: «Crea un agente Legale che controlla i contratti». Lo crea solo se l'azienda glielo permette, e ti dice com'è andata.
 
+## Portare un assistente che usi già
+
+Nel menu «+» trovi anche «Importa un agente». Serve a portare istruzioni, ricordi, competenze e routine di un assistente che hai già preparato altrove. Segui i passaggi della finestra e controlla il contenuto prima di importarlo. Per esempio, puoi portare il tuo assistente che prepara i riepiloghi settimanali. Anche il primo agente può proporti questa scelta nella domanda iniziale.
+
 ## Nome e ruolo
 
 Ogni agente ha un nome di persona, per esempio «Mario», e un ruolo, per esempio «Coordinatore». Il ruolo è scritto in grigio accanto al nome: nella barra, in cima alla chat, nel menu «@» e sopra i messaggi quando in una chat ci sono più agenti.
@@ -61,12 +65,18 @@ Tocca il nome dell'agente in alto nella chat. Nella scheda trovi:
 - **Controlli:** le cose che l'agente ricontrolla ogni volta.
 - **Modello** e **Notifiche**.
 
+Quando scegli «Esegui ora» per una routine di gruppo, il lavoro parte nella sua chat di gruppo. Se chiudi l'editor con modifiche non salvate, Koala chiede se vuoi scartarle.
+
+Con il ricontrollo giornaliero attivo, un lavoro lasciato fermo per quattordici giorni viene messo da parte, senza cancellarlo. Un lavoro con un richiamo ancora previsto resta aperto. Per riprenderlo puoi scrivere all’agente: «Riprendi la preparazione del preventivo Rossi».
+
 ## Memoria
 
 L'agente ricorda quello che gli chiedi di ricordare. Basta dirlo: «Ricorda che il cliente Rossi vuole le fatture in PDF». Lo salva da solo, senza chiederti conferma.
 
 - La memoria di ogni agente tiene circa 16 KB di appunti. Quando è piena, l'agente unisce gli appunti simili e mette i più vecchi in un archivio: non perde niente.
 - La pagina «Memoria» nella barra mostra la memoria comune dello spazio, che leggono tutti gli agenti.
+
+Puoi chiedere all'agente di eliminare un documento condiviso che non serve più, per esempio «Elimina dalla memoria condivisa il documento della vecchia procedura». L'agente può eliminare solo i documenti consentiti dai tuoi permessi. L'indice della memoria e le regole dello spazio restano protetti.
 
 ## Competenze
 

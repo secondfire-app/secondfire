@@ -82,8 +82,9 @@ describe("built-in tool bridge", () => {
     // 512, projects 54) add to it.
     // Koala fork, nome e ruolo (22/11/2026), asked by the owner: update_bot takes the role and
     // says when to change name and role, 245 bytes more (name 96, role 149).
+    // Upstream (22/11/2026): shared memory deletion adds 22 bytes to the original budget.
     expect(definitionBytes(listed)).toBeLessThanOrEqual(
-      36_154 + 651 + 806 + 580 + 102 + 1 + 512 + 54 + 245,
+      36_176 + 651 + 806 + 580 + 102 + 1 + 512 + 54 + 245,
     );
     expect(deferred.map((tool) => tool.name)).toEqual(
       expect.arrayContaining(["render_plot", "create_space", "generate_secret", "scratchpad_add"]),

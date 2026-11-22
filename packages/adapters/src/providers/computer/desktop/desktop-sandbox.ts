@@ -41,6 +41,10 @@ import {
   WorkspacePathError,
 } from "../../../computers/screens/computer-support.js";
 import {
+  isAllowedDesktopPath,
+  normalizeDesktopWorkspacePath,
+} from "../../../computers/screens/desktop-sandbox-paths.js";
+import {
   koalaUseRemoveLocalPaths,
   koalaUseResolveLocalPaths,
 } from "../../../koala-use-provider-paths.js";
@@ -50,7 +54,6 @@ import {
 } from "../../../storage/workspace-save-policy.js";
 import type { NativeProcessTree } from "./desktop-process-tree.js";
 import { spawnOwnedCommand } from "./desktop-process-tree.js";
-import { isAllowedDesktopPath, normalizeDesktopWorkspacePath } from "./desktop-sandbox-paths.js";
 import type { Win32FileHandle } from "./desktop-sandbox-win32-path.js";
 import {
   createExclusiveChildViaDirectoryFdWin32,

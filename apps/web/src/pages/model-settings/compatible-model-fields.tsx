@@ -1,5 +1,6 @@
 import { Plural, Trans, useLingui } from "@lingui/react/macro";
-import { toggleEnabledModelId } from "@rakazo/core";
+import { useListSearch } from "@rakazo/chat-ui/hooks";
+import { isUnlistedCompatibleModel, toggleEnabledModelId } from "@rakazo/core";
 import {
   Button,
   Checkbox,
@@ -11,7 +12,6 @@ import {
 } from "@rakazo/ui-web";
 import { ModelPreflightFeedback } from "../../components/models/ModelConnectionPreflightNotice";
 import { ModelHeadersEditor } from "../../components/models/ModelHeadersEditor";
-import { useListSearch } from "../../lib/use-list-search";
 
 import type { ModelSettingsState } from "./use-model-settings";
 

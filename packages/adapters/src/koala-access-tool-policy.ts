@@ -69,6 +69,7 @@ export const KOALA_BUILTIN_TOOL_CATEGORIES = {
   complete_reminder: "other",
   remember: "other",
   save_shared_memory: "other",
+  delete_shared_memory: "other",
   web_search: "read",
   web_fetch: "read",
   service_search: "read",

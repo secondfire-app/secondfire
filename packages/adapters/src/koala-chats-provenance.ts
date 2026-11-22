@@ -22,6 +22,7 @@ export function koalaChatToolFeatures(
       "reflect_memory",
       "save_memory",
       "save_shared_memory",
+      "delete_shared_memory",
       "remember",
       "forget_memory",
     ].includes(name)

@@ -3,6 +3,7 @@ import type { TransactionalEmail } from "@rakazo/adapter-kit";
 import { BRAND_FULL_NAME } from "@rakazo/contracts/brand";
 import { Text } from "react-email";
 import { emailText, greeting, message } from "./email.js";
+import { emailCopy } from "./email-copy/deployment-copy.js";
 
 export function welcomeEmail(
   user: { email: string; name: string },
@@ -10,13 +11,14 @@ export function welcomeEmail(
   locale = "it",
 ): Promise<TransactionalEmail> {
   const say = emailText(locale);
+  const copy = emailCopy("welcome", locale);
   return message(
     user.email,
     locale,
-    say("Welcome to Rakazo"),
+    copy("subject"),
     <>
       <Text>{greeting(say, user.name)}</Text>
-      <Text>{say("Welcome to Rakazo")}</Text>
+      <Text>{copy("intro")}</Text>
       <Text>{BRAND_FULL_NAME}</Text>
     </>,
     unsubscribeUrl,

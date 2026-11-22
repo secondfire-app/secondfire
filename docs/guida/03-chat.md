@@ -4,7 +4,7 @@ titolo: Chat
 pubblico: persone
 riassunto: Chat nuova, chat condivisa con i colleghi, agenti e team nella chat, azioni sulle chat.
 stato: pronto
-aggiornato: 2026-11-21
+aggiornato: 2026-11-22
 ---
 
 Ogni agente ha la sua chat principale, «Attività dell'agente», e le chat nuove che apri con lui. Una chat è privata finché non la condividi.
@@ -61,3 +61,11 @@ Accanto a un agente, o a un team, la barra mostra quante chat hai con lui: «3 c
 Su ogni chat, con il tocco lungo sul telefono o il tasto «…», trovi: «Fissa in alto», «Rinomina», «Condividi», «Sposta», «Sposta in un progetto», «Esporta», «Archivia» ed «Elimina». Una chat eliminata resta 30 giorni in «Eliminati di recente», da dove si ripristina.
 
 Nel menu dell'agente, «Tutte le chat» apre l'elenco completo delle chat con lui.
+
+Nell’app per computer, fai clic con il tasto destro su un collegamento e scegli «Copia indirizzo del collegamento» per incollarlo altrove. Per esempio puoi copiare il collegamento a una pagina condivisa e inviarlo nella chat di gruppo.
+
+## Cercare nella chat
+
+Apri «Trova» per cercare una parola nella conversazione, per esempio «preventivo». Se i dettagli coprono la chat, Koala li chiude per mostrare la ricerca. Con il tasto Esc chiudi la ricerca anche quando il cursore è in un'altra parte della chat. Le date dei messaggi più vecchi mostrano anche l'anno.
+
+Se un collegamento a un'app è scaduto, nella chat può comparire una richiesta per accedere di nuovo. Segui quella richiesta per ricollegare l'app.

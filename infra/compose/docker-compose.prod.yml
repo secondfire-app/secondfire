@@ -71,6 +71,13 @@ x-app-environment: &app-environment # Runtime
   # The worker names each bot's address to it and sends its email; the API receives the mail.
   INBOUND_EMAIL_DOMAIN:
   BOT_EMAIL_SMTP_URL:
+  # Account mail: the API sends sign-in and account messages, the worker the ones queued for later.
+  EMAIL_PROVIDER:
+  EMAIL_API_KEY:
+  SMTP_URL:
+  EMAIL_FROM:
+  EMAIL_REPLY_TO:
+  EMAIL_COPY_DIR: ${EMAIL_COPY_DIR:-/app/email-copy}
   RAKAZO_SECRETS_ALLOW_PRIVATE_HTTP:
   EXPO_ACCESS_TOKEN:
   APNS_VOIP_KEY_ID:
@@ -204,6 +211,10 @@ x-app-environment: &app-environment # Runtime
   OPENCODE_API_KEY:
   QWEN_TOKEN_PLAN_API_KEY:
   QWEN_TOKEN_PLAN_CN_API_KEY:
+  QWEN_TOKEN_PLAN_INDIVIDUAL_API_KEY:
+  QWEN_TOKEN_PLAN_INDIVIDUAL_CN_API_KEY:
+  QWEN_TOKEN_PLAN_TEAM_API_KEY:
+  QWEN_TOKEN_PLAN_TEAM_CN_API_KEY:
   RADIUS_API_KEY:
   TOGETHER_API_KEY:
   XAI_API_KEY:
@@ -526,7 +537,6 @@ services:
       SMTP_URL:
       EMAIL_FROM:
       EMAIL_REPLY_TO:
-      WELCOME_EMAIL_ENABLED:
       API_HOST: "0.0.0.0"
       API_PORT:
       KOALA_MEMORY_DIR:
@@ -641,7 +651,6 @@ services:
     environment:
       <<: *app-environment
       # Koala: product mail stays off unless the operator explicitly enables it.
-      WELCOME_EMAIL_ENABLED: ${WELCOME_EMAIL_ENABLED:-false}
       EMAIL_PROVIDER:
       EMAIL_API_KEY:
       SMTP_URL:

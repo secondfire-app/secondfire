@@ -1,7 +1,7 @@
 import { formatCron } from "@rakazo/core";
+import { cronLabels } from "@rakazo/i18n/cron";
 import { afterEach, describe, expect, it } from "vitest";
-import { resetI18nForTests } from "../i18n/i18n";
-import { cronLabels } from "./cron";
+import { getActiveUiLocale, resetI18nForTests } from "../i18n/i18n";
 
 afterEach(() => resetI18nForTests());
 
@@ -14,13 +14,13 @@ describe("cronLabels", () => {
 
   it("translates schedules on mobile surfaces", () => {
     resetI18nForTests("zh-CN");
-    const labels = cronLabels();
+    const labels = cronLabels(getActiveUiLocale());
     expect(formatCron("0 8 * * 1-5", labels)).toBe("工作日 8:00");
   });
 
   it("translates schedules into Traditional Chinese", () => {
     resetI18nForTests("zh-TW");
-    const labels = cronLabels();
+    const labels = cronLabels(getActiveUiLocale());
     expect(formatCron("0 8 * * 1-5", labels)).toBe("工作日 上午8:00");
     expect(formatCron("*/5 * * * *", labels)).toBe("每 5 分鐘");
   });
@@ -28,23 +28,27 @@ describe("cronLabels", () => {
   it("names a fixed minute every few hours in each language", () => {
     expect(formatCron("43 */2 * * *", cronLabels("en"))).toBe("Every 2 hours at :43");
     resetI18nForTests("de");
-    expect(formatCron("5 */6 * * *", cronLabels())).toBe("Alle 6 Stunden um :05");
+    expect(formatCron("5 */6 * * *", cronLabels(getActiveUiLocale()))).toBe(
+      "Alle 6 Stunden um :05",
+    );
     resetI18nForTests("zh-TW");
-    expect(formatCron("43 */2 * * *", cronLabels())).toBe("每 2 小時 43 分");
+    expect(formatCron("43 */2 * * *", cronLabels(getActiveUiLocale()))).toBe("每 2 小時 43 分");
     resetI18nForTests("ru");
-    expect(formatCron("43 */3 * * *", cronLabels())).toBe("Раз в 3 ч, на 43-й минуте");
+    expect(formatCron("43 */3 * * *", cronLabels(getActiveUiLocale()))).toBe(
+      "Раз в 3 ч, на 43-й минуте",
+    );
   });
 
   it("writes times the way the language does", () => {
     resetI18nForTests("de");
-    const labels = cronLabels();
+    const labels = cronLabels(getActiveUiLocale());
     expect(formatCron("30 18 * * 2", labels)).toBe("Jeden Dienstag um 18:30");
     expect(formatCron("0 21 1 * *", labels)).toBe("Monatlich am 1. um 21:00");
   });
 
   it("uses Polish case forms for intervals and weekday lists", () => {
     resetI18nForTests("pl");
-    const labels = cronLabels();
+    const labels = cronLabels(getActiveUiLocale());
     expect(formatCron("*/1 * * * *", labels)).toBe("Co minutę");
     expect(formatCron("*/2 * * * *", labels)).toBe("Co 2 minuty");
     expect(formatCron("*/5 * * * *", labels)).toBe("Co 5 minut");
@@ -57,7 +61,7 @@ describe("cronLabels", () => {
 
   it("uses Russian case forms for intervals", () => {
     resetI18nForTests("ru");
-    const labels = cronLabels();
+    const labels = cronLabels(getActiveUiLocale());
     expect(formatCron("*/1 * * * *", labels)).toBe("Каждую минуту");
     expect(formatCron("*/5 * * * *", labels)).toBe("Каждые 5 минут");
     expect(formatCron("0 8 * * 1-5", labels)).toBe("Будни в 8:00");

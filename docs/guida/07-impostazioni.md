@@ -4,7 +4,7 @@ titolo: Impostazioni
 pubblico: persone
 riassunto: Dove si trovano le impostazioni e che cosa c'è in ogni sezione.
 stato: pronto
-aggiornato: 2026-11-21
+aggiornato: 2026-11-22
 ---
 
 Le impostazioni si aprono dal menu dell'account, in fondo alla barra (sul telefono in alto a sinistra), voce «Impostazioni».
@@ -22,6 +22,8 @@ Le impostazioni si aprono dal menu dell'account, in fondo alla barra (sul telefo
 - **Computer:** i computer degli agenti e il computer di squadra.
 - **Funzioni sperimentali:** prove di funzioni nuove, spente di serie.
 - **Aggiornamenti:** la versione di Koala installata.
+
+In «Utilizzo» trovi i nomi dei modelli e dei fornitori, quando sono disponibili, e il conteggio delle parti di testo riutilizzate. Per esempio, scegli un modello e un intervallo di date per vedere quanto ha lavorato. Se il nome non è disponibile, Koala lo segnala senza mostrare un codice incomprensibile.
 
 ## Aspetto
 
