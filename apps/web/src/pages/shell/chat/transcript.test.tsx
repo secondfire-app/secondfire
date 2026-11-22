@@ -15,6 +15,8 @@ import { Transcript } from "./transcript";
 const viewport = vi.hoisted(() => ({ resizing: false }));
 vi.mock("../koala-chat-viewport", () => ({
   useKoalaTranscriptViewport: () => () => viewport.resizing,
+  // Koala: the phone's frame also puts the keyboard away on a scroll; not this file's matter.
+  useKoalaScrollDismissesKeyboard: () => {},
 }));
 
 const stableT = (strings: TemplateStringsArray, ...values: unknown[]) =>

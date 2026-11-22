@@ -1071,6 +1071,77 @@ function unlayeredDeclarations(slot: string): string[] {
   return found;
 }
 
+describe("koala-chat-viewport.css, the chat on a phone (spazi con la tastiera aperta, 22/11/2026)", () => {
+  const frame = read("apps/web/src/pages/shell/koala-chat-viewport.css");
+  const rules = frame.replace(/\/\*[\s\S]*?\*\//g, "");
+
+  it("lets the messages pass under the head, and fades them there", () => {
+    // The head is laid over the messages by its own classes: nothing puts it back in the flow.
+    expect(rules).not.toMatch(/\[data-koala-chat-header\] \{[^}]*position: relative/);
+    expect(read("apps/web/src/pages/shell/chat/chat-header.tsx")).toMatch(
+      /data-koala-chat-header\s+className="pointer-events-none absolute inset-x-0 top-0/,
+    );
+    expect(rules).toMatch(
+      /\.koala-chat-viewport \[data-koala-transcript\]::before \{[^}]*height: calc\(var\(--koala-head, 68px\) \+ 28px\);[^}]*linear-gradient\(/,
+    );
+    expect(rules).toMatch(
+      /\.koala-chat-viewport \[data-testid="transcript"\] \{[^}]*padding-top: var\(--koala-head, 68px\);/,
+    );
+  });
+
+  it("keeps room for the head's rows: the name alone, with the role, the pill, or both", () => {
+    const room = (selector: string) =>
+      new RegExp(
+        `${selector}\\s*~ \\[data-koala-transcript\\] \\{\\s*--koala-head: (\\d+)px;`,
+      ).exec(rules)?.[1];
+    expect(room("\\.koala-chat-viewport \\[data-koala-chat-header\\]")).toBe("68");
+    expect(
+      room(
+        "\\.koala-chat-viewport:not\\(\\[data-koala-keyboard\\]\\)\\s*\\[data-koala-chat-header\\]:has\\(\\[data-koala-chat-tags\\]\\)",
+      ),
+    ).toBe("96");
+    expect(
+      room(
+        "\\.koala-chat-viewport:not\\(\\[data-koala-keyboard\\]\\)\\s*\\[data-koala-chat-header\\]:has\\(\\[data-koala-chat-sharing\\]\\)",
+      ),
+    ).toBe("100");
+    expect(
+      room(
+        "\\.koala-chat-viewport:not\\(\\[data-koala-keyboard\\]\\)\\s*\\[data-koala-chat-header\\]:has\\(\\[data-koala-chat-tags\\]\\):has\\(\\[data-koala-chat-sharing\\]\\)",
+      ),
+    ).toBe("128");
+  });
+
+  it("with the keyboard up: one row of head, and no row for what floats", () => {
+    expect(rules).toMatch(
+      /\.koala-chat-viewport\[data-koala-keyboard="open"\] \[data-koala-chat-tags\],\s*\.koala-chat-viewport\[data-koala-keyboard="open"\] \[data-koala-chat-sharing\] \{\s*display: none;/,
+    );
+    // «Vai in fondo» floats: it is never put in a row of its own.
+    expect(rules).not.toMatch(/\[data-koala-jump-latest\][^{]*\{[^}]*position: static/);
+    expect(rules).toMatch(/\.koala-chat-viewport \[data-koala-jump-latest\] \{\s*bottom: 10px;/);
+    // The field rests 8 above the edge that is left.
+    expect(rules).toMatch(
+      /\.koala-chat-viewport \[data-koala-chat-composer\] \[data-koala-composer\] \{\s*padding-bottom: 8px;/,
+    );
+    // The eye of Johnny's notice: 28 to the eye, 44 to the finger.
+    expect(rules).toMatch(/\[data-koala-johnny-sign\] \{[^}]*width: 28px;[^}]*height: 28px;/);
+    expect(rules).toMatch(/\[data-koala-johnny-sign\]::before \{[^}]*inset: -8px;/);
+  });
+
+  it("reads the keyboard only from the frame's own mark, and stays clear of what emptied the chat on an iPhone", () => {
+    // One place says the keyboard is up (koala-chat-viewport.tsx); the rules hang from its mark.
+    expect(read("apps/web/src/pages/shell/koala-chat-viewport.tsx")).toContain(
+      'data-koala-keyboard={keyboardOpen ? "open" : undefined}',
+    );
+    // Ritocco D of the reply sheet: no `:has()` on the whole chat, nothing on the scroller.
+    expect(rules).not.toMatch(/\.koala-chat-viewport[^\s{]*:has\(/);
+    expect(rules).not.toMatch(
+      /\[data-koala-transcript-scroll\][^{]*\{[^}]*(opacity|translate|transform|filter)/,
+    );
+    expect(rules).not.toContain("content-visibility");
+  });
+});
+
 describe("koala-apple.css", () => {
   it.each(hooks)("%s still carries «%s»", (file, hook, selector) => {
     expect(look, `the rule on ${selector} is gone: drop this line`).toContain(selector);
@@ -1118,7 +1189,8 @@ describe("koala-apple.css, what the review of the first group asked for", () => 
     .map((block) => block[1])
     .join("\n");
   it("keeps the fades and their room to the widths where the controls float", () => {
-    // Below 480px the head and the field are in the page's flow (koala-chat-viewport.css).
+    // Below 480px the field is in the page's flow, and the head's fade and room are kept with
+    // the phone's frame (koala-chat-viewport.css): see «the chat on a phone» below.
     expect(from480).toContain("[data-koala-transcript]::before");
     expect(from480).toContain("[data-koala-transcript-scroll]");
     // Below 480px only the last 44 of the column fade, with their own room (ritocco 9).

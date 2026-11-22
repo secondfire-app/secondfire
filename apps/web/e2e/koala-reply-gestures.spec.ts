@@ -1065,6 +1065,65 @@ test.describe("«Salva immagine»", () => {
   });
 });
 
+test.describe("scrolling the messages puts the keyboard away", () => {
+  // Spazi con la tastiera aperta (22/11/2026), point 5. Chrome shows no keyboard: what is
+  // proved here is the focus, which is what opens and closes it on a phone.
+  test.use({ viewport: { width: 393, height: 852 }, ...phone });
+
+  test("a finger that drags the messages up or down takes the focus from the field", async ({
+    page,
+  }) => {
+    await openFixture(page);
+    const field = page.locator('textarea[name="chat-message"]');
+    await field.fill("Mezza frase già scritta");
+    await field.focus();
+    const session = await touchSession(page);
+    const from = await bubblePoint(page, AGENT_TEXT);
+
+    // A sideways drag short of a reply: the field keeps the focus. (A plain tap is left out:
+    // what a tap on the page does to the focus is the browser's own, and Chrome's is not
+    // Safari's.)
+    await drag(page, session, from, { x: from.x + 30, y: from.y + 2 });
+    await page.waitForTimeout(300);
+    await expect(field).toBeFocused();
+
+    // The chat that scrolls by itself (a new message) moves no finger.
+    await page.locator("[data-koala-transcript-scroll]").evaluate((chat) => chat.scrollBy(0, -200));
+    await page.waitForTimeout(300);
+    await expect(field).toBeFocused();
+
+    // A decided drag down the messages: the focus leaves, what was written stays.
+    await drag(page, session, from, { x: from.x + 4, y: from.y + 120 }, { steps: 10 });
+    await expect(field).not.toBeFocused();
+    await expect(field).toHaveValue("Mezza frase già scritta");
+
+    // A tap on the field brings it back.
+    await tap(page, session, await center(field));
+    await expect(field).toBeFocused();
+    await drag(page, session, from, { x: from.x - 3, y: from.y - 140 }, { steps: 10 });
+    await expect(field).not.toBeFocused();
+  });
+
+  test("selecting in the field, with the finger on the field, keeps the keyboard", async ({
+    page,
+  }) => {
+    await openFixture(page);
+    const field = page.locator('textarea[name="chat-message"]');
+    await field.fill("Una frase da selezionare con il dito sul campo");
+    await field.focus();
+    const session = await touchSession(page);
+    const box = (await field.boundingBox())!;
+    await drag(
+      page,
+      session,
+      { x: box.x + 30, y: box.y + box.height / 2 },
+      { x: box.x + 34, y: box.y - 60 },
+      { steps: 8 },
+    );
+    await expect(field).toBeFocused();
+  });
+});
+
 test.describe("a wide screen with a mouse", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 

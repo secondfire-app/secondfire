@@ -60,7 +60,10 @@ import { projectPageCards } from "../../../lib/pages/page-cards";
 import type { createSpaceRpc } from "../../../lib/query/rpc";
 import { useEventListener } from "../../../lib/use-event-listener";
 import type { ImportSetupTarget } from "../bots/import-setup-card";
-import { useKoalaTranscriptViewport } from "../koala-chat-viewport";
+import {
+  useKoalaScrollDismissesKeyboard,
+  useKoalaTranscriptViewport,
+} from "../koala-chat-viewport";
 import type { KoalaChatGreeting } from "../koala-chats-ui";
 import { KoalaChatTimelineLines, KoalaChatTranscriptNotice } from "../koala-chats-ui";
 import { KoalaJohnnyStatusLine } from "../koala-johnny-status";
@@ -477,6 +480,8 @@ export const Transcript = memo(function Transcript({
   }, [scrollRef]);
 
   const resizingWhileFollowing = useKoalaTranscriptViewport(scrollRef, following, snapToEnd);
+  // Koala: on a phone, a finger that scrolls the messages puts the keyboard away.
+  useKoalaScrollDismissesKeyboard(scrollRef);
 
   const jumpToLatest = useCallback(() => {
     const element = scrollRef.current;

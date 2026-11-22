@@ -20,9 +20,55 @@
     font-size: 16px;
   }
 
+  /* --- Spazi della chat sul telefono (22/11/2026) -----------------------------------------
+     The head floats over the messages, as on a wide screen: the messages pass beneath it and
+     fade into the page's colour. A bubble is never cut by a straight edge under the head. The
+     head is laid over the messages by its own classes (it starts where the frame's safe zone
+     ends); `--koala-head` is where its last row ends, plus the air before the first message:
+     the name's row alone, or with the role, the pill, or both. */
   .koala-chat-viewport [data-koala-chat-header] {
-    position: relative;
-    flex-shrink: 0;
+    padding-bottom: 0;
+  }
+
+  .koala-chat-viewport [data-koala-chat-header] ~ [data-koala-transcript] {
+    --koala-head: 68px;
+  }
+
+  .koala-chat-viewport:not([data-koala-keyboard])
+    [data-koala-chat-header]:has([data-koala-chat-tags])
+    ~ [data-koala-transcript] {
+    --koala-head: 96px;
+  }
+
+  .koala-chat-viewport:not([data-koala-keyboard])
+    [data-koala-chat-header]:has([data-koala-chat-sharing])
+    ~ [data-koala-transcript] {
+    --koala-head: 100px;
+  }
+
+  .koala-chat-viewport:not([data-koala-keyboard])
+    [data-koala-chat-header]:has([data-koala-chat-tags]):has([data-koala-chat-sharing])
+    ~ [data-koala-transcript] {
+    --koala-head: 128px;
+  }
+
+  .koala-chat-viewport [data-koala-transcript]::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    z-index: 5;
+    height: calc(var(--koala-head, 68px) + 28px);
+    pointer-events: none;
+    /* As on a wide screen: nearly the page's colour down to the head's last row, then gone
+       within 38, so what scrolls is not read through the name, the role and the pill. */
+    background: linear-gradient(
+      rgb(var(--koala-fade) / 0.96),
+      rgb(var(--koala-fade) / 0.94) calc(var(--koala-head, 68px) - 36px),
+      rgb(var(--koala-fade) / 0.9) calc(var(--koala-head, 68px) - 10px),
+      rgb(var(--koala-fade) / 0.45) calc(var(--koala-head, 68px) + 8px),
+      rgb(var(--koala-fade) / 0)
+    );
   }
 
   .koala-chat-viewport [data-koala-chat-composer] {
@@ -31,26 +77,61 @@
     margin-top: 0;
   }
 
+  /* The field rests 8 above the edge that is left: the phone's safe zone when the keyboard is
+     down (the frame already keeps it), the keyboard itself when it is up. */
+  .koala-chat-viewport [data-koala-chat-composer] [data-koala-composer] {
+    padding-bottom: 8px;
+  }
+
   .koala-chat-viewport [data-koala-transcript] {
     flex-direction: column;
   }
 
   .koala-chat-viewport [data-testid="transcript"] {
-    padding-top: 12px;
+    padding-top: var(--koala-head, 68px);
     padding-bottom: 12px;
-    scroll-padding-block: 12px;
+    scroll-padding-block: var(--koala-head, 68px) 12px;
   }
 
+  /* «Vai in fondo» floats over the end of the messages: it takes no row of its own. */
   .koala-chat-viewport [data-koala-jump-latest] {
-    position: static;
-    flex-shrink: 0;
-    align-self: center;
-    margin-block: 6px;
-    transform: none;
-    translate: none;
+    bottom: 10px;
   }
 
-  .koala-chat-viewport [data-koala-jump-latest][aria-hidden="true"] {
+  /* --- With the keyboard up -------------------------------------------------------------
+     The room left is small, and the messages get as much of it as they can. The head is the
+     name's row alone: the role and the pill come back when the keyboard goes down (the pill's
+     sheet is still one tap away, under the name and under «…»). */
+  .koala-chat-viewport[data-koala-keyboard="open"] [data-koala-chat-tags],
+  .koala-chat-viewport[data-koala-keyboard="open"] [data-koala-chat-sharing] {
     display: none;
+  }
+
+  /* Johnny's notice as an eye at the end of the field's row (koala-johnny-chat-notice.tsx): 28
+     round to the eye, 44 to the finger. */
+  [data-koala-johnny-sign] {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 14px;
+    color: var(--muted-foreground);
+  }
+
+  [data-koala-johnny-sign]::before {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+
+  [data-koala-johnny-sign]:active {
+    opacity: 0.7;
+  }
+
+  [data-koala-johnny-sign]:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 }

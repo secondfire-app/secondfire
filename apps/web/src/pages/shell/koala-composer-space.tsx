@@ -49,6 +49,15 @@ export function KoalaComposerNoticeSlot() {
   return <div ref={space?.setNoticeSlot} data-koala-composer-notice-slot />;
 }
 
+/**
+ * The place inside the field's row, at the end of the text, for a small sign. With the phone's
+ * keyboard up the notice that Johnny reads the chat is drawn here as an eye, so it takes no row
+ * of its own (koala-johnny-chat-notice.tsx finds it by this mark). Empty, it takes no room.
+ */
+export function KoalaComposerSignSlot() {
+  return <span data-koala-composer-sign-slot="" className="contents" />;
+}
+
 /** The «+» key: a 36px disc inside the field (koala-apple.css). It attaches a file. */
 export function KoalaComposerAttach({
   onAttach,

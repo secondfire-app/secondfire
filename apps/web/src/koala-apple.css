@@ -1059,9 +1059,10 @@
    the bottom. The bottom fade hangs from the field's own box (Shell.tsx marks it), 42 above it,
    so it covers the 110 that end at the bottom of the field. At rest nothing sits under a fade:
    the first message starts below the top one and the last ends above the bottom one. */
-/* Below 480px the head and the field are in the page's flow (koala-chat-viewport.css fixes the
-   chat to the visible screen so the keyboard never covers the field): nothing scrolls under
-   them there, so there is no fade and no room kept for one. */
+/* Below 480px the field is in the page's flow (koala-chat-viewport.css fixes the chat to the
+   visible screen so the keyboard never covers the field): nothing scrolls under it there. The
+   head floats there too since the 22/11/2026, with its own fade and room, kept in
+   koala-chat-viewport.css with the rest of the phone's frame. */
 @media (width >= 480px) {
   [data-koala-transcript]::before,
   [data-koala-chat-composer]::before {
@@ -2104,15 +2105,6 @@ html[data-koala-mac] [data-koala-company] [data-koala-name] {
   content: "";
   position: absolute;
   inset: -9px -4px;
-}
-@media (width < 480px) {
-  /* The head is in the flow there: it keeps the pill's room under the capsule. */
-  [data-koala-chat-header]:has([data-koala-chat-sharing]) {
-    padding-bottom: 38px;
-  }
-  [data-koala-chat-header] {
-    padding-bottom: 8px;
-  }
 }
 /* Barra dell'owner (22/11/2026): with the agent's role or team under the capsule, the pill was
    drawn on them: both started 8 under the capsule. It goes one line down, 6 under the labels. */

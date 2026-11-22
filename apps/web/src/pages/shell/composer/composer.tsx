@@ -56,6 +56,7 @@ import {
   KoalaComposerAttach,
   KoalaComposerField,
   KoalaComposerNoticeSlot,
+  KoalaComposerSignSlot,
   KoalaComposerSpace,
 } from "../koala-composer-space";
 import { MentionPeopleFailed } from "../koala-person-call-view";
@@ -940,6 +941,7 @@ const ComposerBody = memo(function Composer({
               className={`${COMPOSER_TEXT} pointer-events-none absolute inset-0 overflow-y-hidden text-foreground [unicode-bidi:plaintext] forced-colors:hidden ${disabled ? "opacity-40" : ""}`}
             />
           </KoalaComposerField>
+          <KoalaComposerSignSlot />
         </div>
         <ComposerActions
           modelPicker={modelPicker}

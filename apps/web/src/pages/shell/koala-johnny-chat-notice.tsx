@@ -1,9 +1,11 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Eye } from "lucide-react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { KoalaAccessDialog } from "../../components/koala-access-ui";
 import { useSpaceQueries } from "../../lib/query/query";
+import { useKoalaKeyboardOpen } from "./koala-chat-viewport";
 
 /** The switches can change while a chat is open: the notice follows them within a minute. */
 const REFRESH_MS = 60 * 1000;
@@ -17,6 +19,11 @@ const REFRESH_MS = 60 * 1000;
  *
  * It is the notice that the chat is read: it is always there while a switch is on and cannot be
  * dismissed. Only the sheet closes.
+ *
+ * Spazi con la tastiera aperta (22/11/2026): with the phone's keyboard up every row above the
+ * field is taken from the messages. The capsule then becomes an eye inside the field's row, at
+ * the end of the text, with no row of its own; a tap opens the same sheet. Who writes still
+ * sees that Johnny reads. With the keyboard down the capsule is as it was.
  */
 export function KoalaJohnnyChatNotice({ threadId }: { threadId: string | undefined }) {
   const { t } = useLingui();
@@ -37,6 +44,19 @@ export function KoalaJohnnyChatNotice({ threadId }: { threadId: string | undefin
     }),
   );
   const [open, setOpen] = useState(false);
+  // The eye's place is in the composer, which is drawn beside this notice, not inside it: it is
+  // found from here, and found again when the chat (and with it the composer) changes.
+  const keyboard = useKoalaKeyboardOpen();
+  const holder = useRef<HTMLDivElement>(null);
+  const [sign, setSign] = useState<Element | null>(null);
+  useLayoutEffect(() => {
+    const slot = keyboard
+      ? (holder.current
+          ?.closest("[data-koala-chat-composer]")
+          ?.querySelector("[data-koala-composer-sign-slot]") ?? null)
+      : null;
+    setSign((before) => (before === slot ? before : slot));
+  });
   const reads = review.data?.enabled === true;
   const follows = Boolean(threadId) && follow.data?.follows === true;
   if (!reads && !follows) return null;
@@ -46,12 +66,31 @@ export function KoalaJohnnyChatNotice({ threadId }: { threadId: string | undefin
       : reads
         ? t`Johnny reads this chat`
         : t`Johnny follows this chat`;
+  const compact = sign?.isConnected ? sign : null;
   return (
     <div
+      ref={holder}
       data-testid="koala-johnny-chat-notice"
-      className="pointer-events-none flex justify-center px-4 pb-1.5"
+      data-koala-johnny-notice={compact ? "sign" : "capsule"}
+      className={compact ? "contents" : "pointer-events-none flex justify-center px-4 pb-1.5"}
     >
+      {compact
+        ? createPortal(
+            <button
+              type="button"
+              data-testid="koala-johnny-chat-sign"
+              data-koala-johnny-sign=""
+              aria-haspopup="dialog"
+              aria-label={label}
+              onClick={() => setOpen(true)}
+            >
+              <Eye aria-hidden size={18} strokeWidth={1.75} />
+            </button>,
+            compact,
+          )
+        : null}
       <button
+        hidden={Boolean(compact)}
         type="button"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
