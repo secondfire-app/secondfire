@@ -728,6 +728,8 @@ const OWNER_SETTINGS = ["model", "thinkingLevel", "voice", "readAloud", ...BOT_S
 const OWN_FIELDS = new Set([
   ...OWNER_SETTINGS,
   "name",
+  // Koala fork, nome e ruolo (22/11/2026).
+  "role",
   "description",
   "instructions",
   "instructions_offset",
@@ -784,6 +786,7 @@ async function prepareOwnBotUpdate(
     where: { id: run.botId },
     select: {
       name: true,
+      koalaRole: true,
       description: true,
       instructions: true,
       color: true,

@@ -208,7 +208,17 @@ export const fleetTools: ConnectorTool[] = [
       properties: {
         name: {
           type: "string",
-          description: "Display name shown in the chat header and bot list.",
+          // Koala fork, nome e ruolo (22/11/2026): says what a name is and when to change it.
+          description:
+            "Display name: a person's first name no other agent of this space has («Giulia»), never the job. Change it when the user asks to rename the agent.",
+        },
+        // Koala fork, nome e ruolo (22/11/2026): the role is changed like the name. Kept short
+        // for the listed-tool budget.
+        role: {
+          type: "string",
+          maxLength: 60,
+          description:
+            "The job beside the name («Designer»). Change it when the user gives the agent another job.",
         },
         description: {
           type: "string",

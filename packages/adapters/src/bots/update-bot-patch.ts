@@ -3,6 +3,7 @@ import {
   BOT_NAME_MAX_LENGTH,
   ComputerModeSchema,
   DisabledBuiltinToolsSchema,
+  KOALA_ROLE_MAX_LENGTH,
   UpdateBotInput,
 } from "@rakazo/contracts";
 import { argumentGiven } from "@rakazo/core";
@@ -10,6 +11,8 @@ import * as z from "zod";
 
 export type UpdateBotPatch = {
   name?: string;
+  /** Koala fork, nome e ruolo: the job beside the name. */
+  koalaRole?: string;
   description?: string;
   color?: string;
   notifyOnFinish?: boolean;
@@ -27,6 +30,8 @@ export function parseUpdateBotPatch(
 ): { error: string } | { patch: UpdateBotPatch } {
   const patch: UpdateBotPatch = {};
   if (args.name !== undefined) patch.name = String(args.name);
+  // Koala fork, nome e ruolo: a blank role is a field left alone, as for every other text.
+  if (argumentGiven(args.role)) patch.koalaRole = String(args.role);
   if (args.description !== undefined) patch.description = String(args.description);
   if (args.dailyCheckIns !== undefined) {
     if (typeof args.dailyCheckIns !== "boolean")
@@ -43,8 +48,16 @@ export function parseUpdateBotPatch(
   if (Object.keys(patch).length === 0 && !hasUpdateBotAvatarArgs(args)) {
     return {
       error:
-        "Provide at least one of name, description, notifyOnFinish, color, artifact_id, or use_attached_image.",
+        "Provide at least one of name, role, description, notifyOnFinish, color, artifact_id, or use_attached_image.",
     };
+  }
+  if (patch.koalaRole !== undefined) {
+    const nextRole = patch.koalaRole.trim();
+    if (/[\r\n]/.test(nextRole)) return { error: "role must be one line." };
+    if (nextRole.length > KOALA_ROLE_MAX_LENGTH) {
+      return { error: `role must be at most ${KOALA_ROLE_MAX_LENGTH} characters.` };
+    }
+    patch.koalaRole = nextRole;
   }
   if (patch.name !== undefined) {
     const nextName = patch.name.trim();
@@ -155,6 +168,8 @@ export function botSettingsData({
 /** The bot's current values that an own `update_bot` call can repeat. */
 export type OwnBotCurrentValues = {
   name: string;
+  /** Koala fork, nome e ruolo. */
+  koalaRole?: string | null;
   description: string | null;
   instructions: string;
   color: string;
@@ -185,6 +200,7 @@ export function dropUnchangedOwnBotArgs(
 ): Record<string, unknown> {
   const same: Record<string, unknown[]> = {
     name: [current.name],
+    role: [current.koalaRole ?? ""],
     description: [current.description ?? ""],
     instructions: [current.instructions],
     color: [current.color],

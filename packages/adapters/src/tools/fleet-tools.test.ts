@@ -1362,12 +1362,35 @@ describe("updateChildBot", () => {
     },
   );
 
+  // Koala fork, nome e ruolo (22/11/2026): the role is changed like the name.
+  it("writes another agent's role with its name, and refuses a role of two lines", async () => {
+    const { prisma } = fakeFleet({ bots });
+    const update = vi.fn().mockRejectedValue(new Error("write reached"));
+    prisma.$transaction.mockImplementation(async (write) =>
+      write({ $queryRaw: vi.fn(), bot: { update } }),
+    );
+    expect(
+      await updateChildBot(writeDeps(prisma), run, { bot_id: "bot-child", role: "Uno\nDue" }),
+    ).toEqual({ error: "role must be one line." });
+    expect(update).not.toHaveBeenCalled();
+    await expect(
+      updateChildBot(writeDeps(prisma), run, {
+        bot_id: "bot-child",
+        name: " Giulia ",
+        role: " Designer ",
+      }),
+    ).rejects.toThrow("write reached");
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { name: "Giulia", koalaRole: "Designer" } }),
+    );
+  });
+
   it("reuses the profile validation of update_bot", async () => {
     const { prisma } = fakeFleet({ bots });
     expect(
       await updateChildBot(writeDeps(prisma), run, { bot_id: "bot-child", name: "   " }),
     ).toEqual({
-      error: "Provide at least one of name, description, notify_on_finish, or color.",
+      error: "Provide at least one of name, role, description, notify_on_finish, or color.",
     });
     expect(
       await updateChildBot(writeDeps(prisma), run, { bot_id: "bot-child", color: "red" }),

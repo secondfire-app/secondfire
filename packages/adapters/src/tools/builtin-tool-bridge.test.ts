@@ -80,8 +80,10 @@ describe("built-in tool bridge", () => {
     // (update_bot lists them), 54 bytes more; the tools themselves are found, not listed.
     // Keep the upstream 36,154-byte budget and its remaining room; the day's two rises (read_news
     // 512, projects 54) add to it.
+    // Koala fork, nome e ruolo (22/11/2026), asked by the owner: update_bot takes the role and
+    // says when to change name and role, 245 bytes more (name 96, role 149).
     expect(definitionBytes(listed)).toBeLessThanOrEqual(
-      36_154 + 651 + 806 + 580 + 102 + 1 + 512 + 54,
+      36_154 + 651 + 806 + 580 + 102 + 1 + 512 + 54 + 245,
     );
     expect(deferred.map((tool) => tool.name)).toEqual(
       expect.arrayContaining(["render_plot", "create_space", "generate_secret", "scratchpad_add"]),

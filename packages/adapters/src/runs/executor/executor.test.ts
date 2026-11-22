@@ -1431,7 +1431,7 @@ describe("parseUpdateBotPatch", () => {
   it("requires at least one supported field", () => {
     expect(parseUpdateBotPatch({})).toEqual({
       error:
-        "Provide at least one of name, description, notifyOnFinish, color, artifact_id, or use_attached_image.",
+        "Provide at least one of name, role, description, notifyOnFinish, color, artifact_id, or use_attached_image.",
     });
   });
 

@@ -1338,7 +1338,7 @@ export async function updateOwnBotFromTool(
   if (Object.keys(patch).length === 0) {
     return {
       error:
-        "Provide at least one of name, description, notifyOnFinish, color, artifact_id, or use_attached_image.",
+        "Provide at least one of name, role, description, notifyOnFinish, color, artifact_id, or use_attached_image.",
     };
   }
   const updated = await deps.prisma.bot.update({
@@ -1347,6 +1347,7 @@ export async function updateOwnBotFromTool(
     select: {
       id: true,
       name: true,
+      koalaRole: true,
       description: true,
       color: true,
       notifyOnFinish: true,
@@ -1373,6 +1374,7 @@ export async function updateOwnBotFromTool(
     ok: true,
     botId: updated.id,
     name: updated.name,
+    ...(patch.koalaRole !== undefined ? { role: updated.koalaRole } : {}),
     description: updated.description,
     avatar: updated.color.startsWith("data:image/") ? "image" : updated.color,
     notifyOnFinish: updated.notifyOnFinish,

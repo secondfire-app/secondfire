@@ -19,6 +19,8 @@ import { resolveVoiceKey } from "../voice/voice-model-connection.js";
 
 export type OwnBotSettingsRow = {
   name: string;
+  /** Koala fork, nome e ruolo: the job beside the name. */
+  koalaRole?: string | null;
   description: string;
   instructions: string;
   color: string;
@@ -82,6 +84,7 @@ export async function readOwnBotSettings(
     paging: { length: number; nextOffset: number | null } | null,
   ) => ({
     name: bot.name,
+    ...(bot.koalaRole?.trim() ? { role: bot.koalaRole.trim() } : {}),
     description: bot.description,
     instructions,
     avatar: bot.color.startsWith("data:image/") ? "image" : bot.color,

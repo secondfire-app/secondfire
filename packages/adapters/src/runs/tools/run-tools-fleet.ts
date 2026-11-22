@@ -321,6 +321,7 @@ export const fleetTools: ToolHandlers = {
       where: { id: bot.id },
       select: {
         name: true,
+        koalaRole: true,
         description: true,
         instructions: true,
         color: true,
