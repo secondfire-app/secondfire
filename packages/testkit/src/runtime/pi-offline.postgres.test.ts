@@ -243,6 +243,15 @@ describe.skipIf(!databaseAvailable)("offline Pi product journey", () => {
           status: "done",
           exitCode: 0,
         }),
+        // Koala fork, file dei risultati in chat (22/11/2026): the file the agent saved and did
+        // not attach reaches the chat at the end of the turn, and the activity says so.
+        expect.objectContaining({
+          kind: "attach_file",
+          command: "notes/result.txt",
+          status: "done",
+          exitCode: 0,
+          bytes: 5,
+        }),
       ]);
     } finally {
       try {

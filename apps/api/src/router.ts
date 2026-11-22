@@ -64,6 +64,7 @@ import { koalaChecksRoutes } from "./routes/koala-checks.js";
 import { koalaCollaborationRoutes } from "./routes/koala-collaboration.js";
 import { dataLevelRoutes } from "./routes/koala-data-levels.js";
 import { koalaJohnnyRoutes } from "./routes/koala-johnny.js";
+import { koalaJohnnyFollowRoutes } from "./routes/koala-johnny-follow.js";
 import { koalaJohnnyReviewRoutes } from "./routes/koala-johnny-review.js";
 import { memoryKeeperRoutes } from "./routes/koala-memory-keeper.js";
 import { memoryReceiptsRoutes } from "./routes/koala-memory-receipts.js";
@@ -241,6 +242,7 @@ export function createRouter(deps: RouterDeps) {
     ...koalaChatsRoutes(ctx),
     ...koalaTeamsRoutes(ctx),
     // Koala fork, koala dell'azienda (21/11/2026).
+    ...koalaJohnnyFollowRoutes(ctx),
     ...koalaResultFilesRoutes(ctx),
     ...koalaSpaceLookRoutes(ctx),
     // Koala fork, nome dalla scheda (22/11/2026).

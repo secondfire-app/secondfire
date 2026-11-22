@@ -36,6 +36,10 @@ const added = [
   "20261231140100_drop_organization_computer_size",
   "20261231150000_usage_record_billing",
   "29990125050000_koala_refresh_upstream_barriers",
+  // Koala fork, 22/11/2026, after the server's history of 21/11: file dei risultati in chat and
+  // «Johnny segue questa chat».
+  "29990130000000_koala_result_files",
+  "29990130010000_koala_johnny_follow",
 ];
 // Two upstream migrations are `-- deferred`: the first run after the install holds them back.
 const deferred = [

@@ -27,6 +27,7 @@ Questi strumenti funzionano solo in un turno nato da un messaggio della persona,
 ## Assistenza
 
 - **`call_johnny`**: chiama Johnny, l'assistenza tecnica, per un errore che non sai risolvere o una funzione di Koala che non va. Scrivi il problema, le prove (testo dell'errore, ora, tentativi) e i link utili. Al massimo una volta ogni 10 minuti per chat, mai in risposta a Johnny. Puoi anche scrivere «@Johnny» all'inizio di una riga.
+- **Chat seguita da Johnny.** Dove è acceso «Johnny segue questa chat», le persone parlano con Johnny: tu ricevi un turno solo se ti nominano con «@nome». I messaggi scritti nel frattempo li trovi nella storia: leggili prima di rispondere, e non chiamare Johnny per dirgli cose che ha già letto lì.
 
 ## Memoria
 

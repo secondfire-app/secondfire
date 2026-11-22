@@ -42,6 +42,11 @@ const johnny = [
   "29990128310000_koala_chat_places",
   // Koala fork, bacheca «Novità» (21/11/2026): three new tables and their policies; no row changes.
   "29990129300000_koala_news",
+  // Koala fork, file dei risultati in chat (22/11/2026): a new table and its policies; no row changes.
+  "29990130000000_koala_result_files",
+  // Koala fork, «Johnny segue questa chat» (22/11/2026): a new table, the case kind check widened
+  // and the case trigger replaced; no row changes.
+  "29990130010000_koala_johnny_follow",
 ];
 
 function copyInstalledHistory(destination: string) {

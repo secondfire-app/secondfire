@@ -20,6 +20,7 @@ import {
   KoalaChatAgentsSection,
   useKoalaChatAgents,
 } from "./koala-chats-agents";
+import { KoalaJohnnyFollowSwitch } from "./koala-johnny-follow";
 
 const key = (row: { kind: string; id: string }) => `${row.kind}:${row.id}`;
 export function KoalaChatSharingSheet({
@@ -383,6 +384,8 @@ export function KoalaChatSharingSheet({
         agents={agents}
         onPick={() => setPickingAgent(true)}
       />
+      {/* Koala fork, «Johnny segue questa chat» (22/11/2026): only where Johnny is in the chat. */}
+      <KoalaJohnnyFollowSwitch threadId={view.chat.threadId} />
       <p className={KOALA_ACCESS_NOTE}>
         {view.chat.owned ? (
           selected.length ? (

@@ -335,6 +335,9 @@ describeWithDatabase("API authorization and resource isolation", () => {
         { practiceId: "missing", botIds: ["missing"], clientNonce: "authorization" },
       ],
       ["practices/moveChat", { threadId: "missing", practiceId: null }],
+      // Koala fork, «Johnny segue questa chat» (22/11/2026).
+      ["koalaJohnnyFollow/get", { threadId: "missing" }],
+      ["koalaJohnnyFollow/set", { threadId: "missing", enabled: true }],
       // Koala fork, file dei risultati in chat (22/11/2026).
       ["koalaResultFiles/get", {}],
       ["koalaResultFiles/set", { autoAttach: false }],

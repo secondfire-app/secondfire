@@ -149,6 +149,8 @@ export const ROW_SECURITY_MODELS: ReadonlySet<string> = new Set([
   "koala_space_looks",
   // Koala fork, file dei risultati in chat (22/11/2026).
   "koala_result_file_settings",
+  // Koala fork, «Johnny segue questa chat» (22/11/2026).
+  "koala_johnny_follows",
   "koala_chats_exits",
   "koala_chats_reads",
   "koala_chats_changes",

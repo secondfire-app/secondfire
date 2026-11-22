@@ -163,7 +163,7 @@ export async function koalaJohnnyQueue(tx: Reader) {
 }
 
 export type KoalaJohnnyCaseInput = {
-  kind: "handoff" | "mention" | "agent";
+  kind: "handoff" | "mention" | "agent" | "follow";
   agentBotId?: string | null;
   /** The agent that calls Johnny, for a case of kind "agent". */
   callerBotId?: string | null;
@@ -252,7 +252,7 @@ function errorText(error: unknown): string {
 export type KoalaJohnnyCase = {
   id: string;
   spaceId: string;
-  kind: "handoff" | "mention" | "agent";
+  kind: "handoff" | "mention" | "agent" | "follow";
   agentBotId: string | null;
   callerBotId: string | null;
   callerName: string | null;
@@ -388,6 +388,8 @@ export async function koalaJohnnyIsPerson(
 }
 
 export type KoalaJohnnyOpenCase = {
+  /** Koala fork, «Johnny segue questa chat»: "follow" is a message in a chat Johnny follows. */
+  kind: string;
   chatThreadId: string;
   chatBotId: string | null;
   chatGroupId: string | null;
@@ -403,18 +405,20 @@ export async function koalaJohnnyOpenCase(
 ): Promise<KoalaJohnnyOpenCase> {
   const [row] = await db.$queryRaw<
     Array<{
+      kind: string;
       status: string;
       chatThreadId: string | null;
       chatBotId: string | null;
       chatGroupId: string | null;
       callerBotId: string | null;
     }>
-  >`SELECT status, "chatThreadId", "chatBotId", "chatGroupId", "callerBotId"
+  >`SELECT kind, status, "chatThreadId", "chatBotId", "chatGroupId", "callerBotId"
     FROM koala_support_requests WHERE id = ${id} AND "spaceId" = ${scope.spaceId}`;
   if (!row) throw new IsolationError();
   if (row.status !== "open") throw new ClientError("CONFLICT", "The case is already closed");
   if (!row.chatThreadId) throw new ClientError("CONFLICT", "The case's chat no longer exists");
   return {
+    kind: row.kind,
     chatThreadId: row.chatThreadId,
     chatBotId: row.chatBotId,
     chatGroupId: row.chatGroupId,
