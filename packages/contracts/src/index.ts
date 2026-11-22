@@ -74,6 +74,7 @@ export * from "./koala-collaboration.js";
 export * from "./koala-data-levels.js";
 export * from "./koala-identity-text.js";
 export * from "./koala-johnny.js";
+export * from "./koala-johnny-follow.js";
 export * from "./koala-johnny-review.js";
 export * from "./koala-johnny-switch.js";
 export * from "./koala-memory-keeper.js";

@@ -154,6 +154,16 @@ describe("koalaJohnnyAnswerIsQuiet", () => {
     expect(koalaJohnnyAnswerIsQuiet({ chatGroupId: "group-1", callerBotId: null })).toBe(true);
   });
 
+  // Koala fork, «Johnny segue questa chat» (22/11/2026).
+  it("keeps the answer to a message of a followed chat quiet, in an agent's chat too", () => {
+    expect(koalaJohnnyAnswerIsQuiet({ kind: "follow", chatGroupId: null, callerBotId: null })).toBe(
+      true,
+    );
+    expect(
+      koalaJohnnyAnswerIsQuiet({ kind: "mention", chatGroupId: null, callerBotId: null }),
+    ).toBe(false);
+  });
+
   it("wakes the group when an agent opened the case", () => {
     expect(koalaJohnnyAnswerIsQuiet({ chatGroupId: "group-1", callerBotId: "bot-1" })).toBe(false);
   });

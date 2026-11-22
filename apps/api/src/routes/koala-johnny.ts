@@ -5,10 +5,13 @@ import type { KoalaJohnnyCase } from "@rakazo/db";
 import {
   IsolationError,
   KOALA_JOHNNY_CHECK_EVENT,
+  KOALA_JOHNNY_FOLLOW_WINDOW_SECONDS,
   KOALA_JOHNNY_READY,
   koalaJohnnyCases,
   koalaJohnnyCloseCase,
   koalaJohnnyEnable,
+  koalaJohnnyFollows,
+  koalaJohnnyFollowWords,
   koalaJohnnyIsPerson,
   koalaJohnnyMarkPerson,
   koalaJohnnyOpenCase,
@@ -46,7 +49,9 @@ export function koalaJohnnyCaseView(webOrigin: string, row: KoalaJohnnyCase): Ko
   return {
     id: row.id,
     spaceId: row.spaceId,
-    kind: row.kind,
+    // Koala fork, «Johnny segue questa chat»: for the direction a message of a followed chat reads
+    // like a mention, with the chat named in `checked`.
+    kind: row.kind === "follow" ? "mention" : row.kind,
     status: row.status,
     requestedByName: row.requestedByName,
     callerName: row.callerName,
@@ -124,7 +129,25 @@ export function koalaJohnnyRoutes(ctx: RouterContext) {
             event === KOALA_JOHNNY_READY
               ? await koalaJohnnyCases(deps.prisma, { openOnly: true })
               : await koalaJohnnyCases(deps.prisma, { id: event });
-          for (const row of rows) yield { type: "case" as const, case: view(row) };
+          for (const row of rows) {
+            if (row.kind !== "follow") {
+              yield { type: "case" as const, case: view(row) };
+              continue;
+            }
+            // Koala fork, «Johnny segue questa chat» (22/11/2026): what one person writes within
+            // the window is one case, handed over when the window closes. The stream stays alive
+            // meanwhile.
+            const due =
+              new Date(row.createdAt).getTime() + KOALA_JOHNNY_FOLLOW_WINDOW_SECONDS * 1_000;
+            while (Date.now() < due) {
+              await new Promise((resolve) =>
+                setTimeout(resolve, Math.min(5_000, due - Date.now())),
+              );
+              yield { type: "heartbeat" as const };
+            }
+            const summary = await koalaJohnnyFollowWords(deps.prisma, row).catch(() => row.summary);
+            yield { type: "case" as const, case: view({ ...row, summary }) };
+          }
         }
       }),
       answer: authed.koalaJohnny.answer.handler(async ({ context, input }) => {
@@ -171,7 +194,14 @@ export function koalaJohnnyRoutes(ctx: RouterContext) {
           target,
           input.text,
           `koala-johnny-write:${randomUUID()}`,
-          { quiet: input.quiet === true },
+          // Koala fork, «Johnny segue questa chat»: there Johnny's words wake no agent.
+          {
+            quiet:
+              input.quiet === true ||
+              (await koalaJohnnyFollows(deps.prisma, actor.spaceId, target.threadId).catch(
+                () => false,
+              )),
+          },
         );
         return { ok: true as const, ...written };
       }),

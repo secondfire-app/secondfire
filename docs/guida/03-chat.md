@@ -42,7 +42,7 @@ Nella stessa sezione «Agenti» puoi aggiungere un team intero. Risponde il capo
 
 - «@Jack guarda qui»: Jack riceve un avviso e trova la chat.
 - «@Legale che ne pensi?»: in una chat con più agenti, risponde l'agente nominato.
-- «@Johnny»: chiama l'assistenza tecnica (capitolo «Johnny e assistenza»).
+- «@Johnny»: chiama l'assistenza tecnica (capitolo «Johnny e assistenza»). In una chat dove è acceso «Johnny segue questa chat» non serve: Johnny legge ogni messaggio, e l'agente risponde solo se lo nomini con «@».
 
 ## I file che l'agente prepara
 

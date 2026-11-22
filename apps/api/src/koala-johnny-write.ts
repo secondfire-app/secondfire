@@ -104,9 +104,13 @@ export async function koalaJohnnyOwnersCanRun(
  * history on their next turn. Only a case an agent opened wakes the chat: that agent waits for it.
  */
 export function koalaJohnnyAnswerIsQuiet(chat: {
+  kind?: string;
   chatGroupId: string | null;
   callerBotId: string | null;
 }): boolean {
+  // Koala fork, «Johnny segue questa chat» (22/11/2026): the answer to a message of a followed
+  // chat wakes no agent, in a group or in an agent's chat.
+  if (chat.kind === "follow") return true;
   return Boolean(chat.chatGroupId) && !chat.callerBotId;
 }
 

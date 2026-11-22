@@ -49,6 +49,7 @@ import {
   koalaJohnnyNoteCall,
   koalaJohnnyWithoutPersonMention,
 } from "../koala-johnny-call.js";
+import { koalaJohnnyFollowAfterSend, koalaJohnnyFollowSend } from "../koala-johnny-follow-send.js";
 import {
   koalaJohnnyReviewAskedInChat,
   koalaJohnnyReviewFromChat,
@@ -166,16 +167,20 @@ export function threadsRoutes(ctx: RouterContext) {
     // Johnny's own account writing his name calls nobody. Without Johnny turned on in this
     // installation (KOALA_JOHNNY_ENABLED), it is a normal message.
     const johnnyOn = deps.env.koalaJohnnyEnabled === true;
-    const johnnyCalled =
-      johnnyOn &&
-      koalaJohnnyCalled(sent) &&
-      !(await koalaJohnnyIsPerson(deps.prisma, actor).catch(() => false));
+    const johnnyWrites =
+      johnnyOn && (await koalaJohnnyIsPerson(deps.prisma, actor).catch(() => false));
+    const johnnyCalled = johnnyOn && koalaJohnnyCalled(sent) && !johnnyWrites;
     const input = johnnyCalled ? koalaJohnnyWithoutPersonMention(sent) : sent;
     const hasPeople = input.mentions?.some(
       (mention) => typeof mention !== "string" && mention.kind === "user",
     );
     const setup = await modelSetup(deps, actor);
     const target = await resolveThreadTarget(deps.prisma, actor, input);
+    // Koala fork, «Johnny segue questa chat» (22/11/2026): there every message of a person is a
+    // case for Johnny, and the agents answer only when named.
+    const follow = johnnyOn
+      ? await koalaJohnnyFollowSend(deps.prisma, actor, target, input)
+      : { followed: false, hold: false };
     // Koala fork, Johnny revisore: «@Johnny controlla le chat» asks Johnny for a check now.
     if (johnnyCalled && koalaJohnnyReviewAskedInChat(input.text)) {
       const kept = await koalaJohnnyReviewFromChat(deps, actor, target, input);
@@ -196,6 +201,8 @@ export function threadsRoutes(ctx: RouterContext) {
       target.kind === "group" ? await replyParentBotId(deps.prisma, target, input) : undefined;
     const noModel =
       !hasPeople &&
+      // A message that wakes no agent needs no model.
+      !follow.hold &&
       setup.needsModel &&
       !(await botsRunOwnModels(deps, actor, sendTargetBotIds(target, input, replied))) &&
       // Koala fork, Johnny: his turns run on the agent owner's models (decision of the owner).
@@ -258,6 +265,7 @@ export function threadsRoutes(ctx: RouterContext) {
       {
         ...input,
         noModel,
+        koalaHoldAgents: follow.hold,
         nativeCalendarSessionId: deviceKey ? nativeSessionId : undefined,
         nativeCalendarDeviceDigest: deviceKey ? nativeCalendarDeviceDigest(deviceKey) : undefined,
       },
@@ -269,7 +277,11 @@ export function threadsRoutes(ctx: RouterContext) {
       }
       throw error;
     });
-    if (johnnyCalled) await koalaJohnnyAfterSend(deps, actor, target, input, result.seq);
+    // In a followed chat the chat's fixed line says Johnny reads: no note under every message.
+    if (follow.followed) {
+      if (!johnnyWrites)
+        await koalaJohnnyFollowAfterSend(deps.prisma, actor, target, input, result.seq);
+    } else if (johnnyCalled) await koalaJohnnyAfterSend(deps, actor, target, input, result.seq);
     return result;
   };
   return {

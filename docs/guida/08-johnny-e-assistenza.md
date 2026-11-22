@@ -4,7 +4,7 @@ titolo: Johnny e assistenza
 pubblico: persone
 riassunto: Chi è Johnny, come si chiama e che cosa vede.
 stato: pronto
-aggiornato: 2026-11-21
+aggiornato: 2026-11-22
 ---
 
 Johnny è l'assistenza tecnica di Koala: una persona della squadra che segue l'installazione, non un agente. Quando qualcosa non funziona, lo chiami e lui guarda il problema.
@@ -35,6 +35,19 @@ Un agente chiama Johnny da solo quando trova un errore che non sa risolvere, per
 - Ogni mattina alle 7 Johnny manda un rapporto all'assistenza tecnica.
 - Per un controllo subito, un amministratore tocca «Fai controllare adesso a Johnny» nelle «Funzioni sperimentali». Oppure chiunque scrive in una chat «@Johnny controlla le chat». Al massimo un controllo ogni 15 minuti.
 - Per la revisione Johnny non scrive nelle chat, e per gli agenti non cambia nulla.
+
+## Johnny segue questa chat
+
+In una chat condivisa dove Johnny è fra le persone, chi ha aperto la chat o un amministratore può accendere «Johnny segue questa chat»: tocca la pillola «Condivisa» e trovi l'interruttore sotto gli agenti. Esempio: la chat «Prodotto: proposte e decisioni», dove i soci parlano con Johnny.
+
+Con l'interruttore acceso:
+
+- ogni messaggio di una persona arriva a Johnny, anche senza «@Johnny». Se scrivi più messaggi di seguito, entro circa 25 secondi, Johnny li riceve insieme;
+- l'agente della chat non risponde, a meno che lo nomini: «@Shifu che ne pensi?». Legge comunque tutto la volta dopo;
+- le risposte di Johnny non svegliano gli agenti;
+- sopra la casella di scrittura resta la riga «Johnny segue questa chat: risponde anche senza essere nominato», e nella chat una riga dice da quando.
+
+L'interruttore c'è solo dove Johnny è fra le persone della chat: nelle chat private di altri non compare. Lo vedono tutti quelli che leggono la chat.
 
 ## Le risposte di Johnny nei gruppi
 

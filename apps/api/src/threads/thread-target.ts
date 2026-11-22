@@ -531,6 +531,11 @@ export async function sendThreadMessage(
     nativeCalendarDeviceDigest?: string;
     /** No model to start a turn: the send may only stop active work. */
     noModel?: boolean;
+    /**
+     * Koala fork, «Johnny segue questa chat» (22/11/2026): the message stays in the chat, with
+     * its files, and starts no turn: nobody named an agent, and Johnny answers there.
+     */
+    koalaHoldAgents?: boolean;
   },
   releaseTakeover?: (runId: string) => Promise<void>,
   /** Runs saved with the message, after the thread lock and before the message is routed. */
@@ -710,6 +715,42 @@ export async function sendThreadMessage(
           nativeCalendarSessionId: input.nativeCalendarSessionId,
           nativeCalendarDeviceDigest: input.nativeCalendarDeviceDigest,
         });
+        // Koala fork, «Johnny segue questa chat» (22/11/2026): the words and files stay in the
+        // chat and wake no agent.
+        if (input.koalaHoldAgents && !isStopMessage(input)) {
+          const held = await appendEventInTransaction(tx, {
+            spaceId: actor.spaceId,
+            threadId: target.threadId,
+            botId: target.botId,
+            type: "thread.message.created",
+            payload: {
+              messageId: message.id,
+              seq: message.seq,
+              role: "user",
+              blocks,
+              author,
+              callId,
+              runIds: [],
+              replyToMessageId,
+              replyQuote,
+              replyPreview,
+              personCallOnly: true,
+            },
+          });
+          return {
+            message,
+            runs: [] as Array<{
+              id: string;
+              taskId: string;
+              botId: string;
+              userId: string;
+              status: string;
+            }>,
+            routineRuns,
+            eventSeq: held.seq,
+            personCallOnly: true as const,
+          };
+        }
         // Koala fork, team: the chat's agent answers as always; another agent of the chat answers
         // only when named or replied to (koala-chat-team-send.ts).
         if (!input.noModel)
@@ -966,7 +1007,8 @@ export async function sendThreadMessage(
         replyQuote,
         clientNonce: input.clientNonce,
       });
-      if (personCallOnly)
+      // Koala fork, «Johnny segue questa chat»: a message that names no member wakes none.
+      if (personCallOnly || (input.koalaHoldAgents && namesNobody && !isStopMessage(input)))
         return commitPersonCallOnly(tx, actor, target, message, { author, replyPreview });
       // A bare "stop" while any member, or a helper it started, works is the Stop button,
       // as in a bot's own chat.
