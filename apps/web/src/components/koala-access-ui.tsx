@@ -219,6 +219,9 @@ export function KoalaAccessDialog({
         showCloseButton={false}
         // Opened from the settings window it is a nested dialog: the veil must still cover that page.
         overlayForceRender
+        // On a phone it rises from the bottom: with the keyboard up it stays above it
+        // (koala-chat-viewport.css).
+        data-koala-window-sheet=""
         className={`top-auto bottom-0 left-0 flex max-h-[92dvh] w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-b-none rounded-t-2xl bg-popover p-0 sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-h-[calc(100dvh-4rem)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl ${fullOnPhone ? "h-dvh max-h-dvh rounded-none sm:h-auto sm:max-w-[520px]" : "sm:max-w-[480px]"}`}
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-5 py-4">
@@ -245,6 +248,7 @@ export function KoalaAccessDialog({
         </div>
         {footer ? (
           <div
+            data-koala-window-foot=""
             data-koala-touch-rows={touchRows || undefined}
             className="flex shrink-0 justify-end gap-2 border-t border-border px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
           >

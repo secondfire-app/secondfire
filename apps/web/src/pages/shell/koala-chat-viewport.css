@@ -135,3 +135,71 @@
     outline-offset: 2px;
   }
 }
+
+/* --- A long name on a narrow phone ---------------------------------------------------------
+   At 320 the name's capsule was wider than the room between the keys, and lay over «indietro»
+   and «+». It keeps to its column, and the name is cut with the three dots it already has. */
+@media (width < 480px) {
+  .koala-chat-viewport [data-koala-chat-title] > * {
+    max-width: 100%;
+  }
+  /* The keys stand on the line of the name. They were centred on the whole column (name, role,
+     pill) and sat 14 lower than the name's capsule whenever the chat had a role or a pill. */
+  .koala-chat-viewport [data-koala-chat-header] {
+    align-items: start;
+  }
+}
+
+/* --- The rest of the app on a phone, with the keyboard up ---------------------------------
+   Everything here is fixed to the bottom of the page or centred in it, and a phone's keyboard
+   covers the bottom of the page. While it is up (KoalaKeyboardRoom says so on <html>, with the
+   room that is left) each piece moves into what is still in view: the field that is written in
+   and the key that confirms stay on the screen, and what does not fit scrolls inside its
+   window. Only places and sizes change, never the look. */
+@media (max-width: 767px) {
+  /* The windows that rise from the bottom (new agent, settings, connections, rename, share, a
+     check) rest on the keyboard and are no taller than what is in view. */
+  html[data-koala-keyboard="open"] [data-koala-window-sheet],
+  html[data-koala-keyboard="open"] [data-koala-new-agent],
+  html[data-koala-keyboard="open"] [data-koala-settings],
+  html[data-koala-keyboard="open"] [data-koala-connections][data-koala-window] {
+    bottom: var(--koala-keyboard-gap, 0px);
+    max-height: calc(var(--koala-visible-height, 100dvh) - 12px);
+  }
+  /* Under them is the keyboard, not the phone's home bar: no safe zone to keep. */
+  html[data-koala-keyboard="open"] [data-koala-window-sheet],
+  html[data-koala-keyboard="open"] [data-koala-new-agent],
+  html[data-koala-keyboard="open"] [data-koala-window-foot] {
+    padding-bottom: 12px;
+  }
+  html[data-koala-keyboard="open"] [data-koala-settings] {
+    padding-bottom: 0;
+  }
+  html[data-koala-keyboard="open"] [data-koala-connections-search] {
+    bottom: 8px;
+  }
+  /* The windows in the middle of the page (new space, skills, a confirmation with a field)
+     are in the middle of what is in view. */
+  html[data-koala-keyboard="open"]
+    [data-slot="dialog-content"]:not(
+      [data-koala-window-sheet],
+      [data-koala-new-agent],
+      [data-koala-settings],
+      [data-koala-connections]
+    ) {
+    top: calc(var(--koala-visible-top, 0px) + var(--koala-visible-height, 100dvh) / 2);
+    max-height: calc(var(--koala-visible-height, 100dvh) - 16px);
+    overflow-y: auto;
+  }
+  /* The search of the list of chats, and its key, sit on the keyboard. The list ends where the
+     phone's home bar begins, so that much of the way is already made. */
+  html[data-koala-keyboard="open"] [data-koala-menu="page"] [data-koala-menu-search],
+  html[data-koala-keyboard="open"] [data-koala-menu="page"] [data-koala-menu-key="search"] {
+    bottom: max(16px, calc(var(--koala-keyboard-gap, 0px) - env(safe-area-inset-bottom) + 8px));
+  }
+  /* A page beside the chat (new group, a group's settings): its last key scrolls above the
+     keyboard. */
+  html[data-koala-keyboard="open"] [data-koala-panel-box] {
+    padding-bottom: calc(var(--koala-keyboard-gap, 0px) + 17px);
+  }
+}

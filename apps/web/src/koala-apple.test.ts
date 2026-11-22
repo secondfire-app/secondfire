@@ -1140,6 +1140,63 @@ describe("koala-chat-viewport.css, the chat on a phone (spazi con la tastiera ap
     );
     expect(rules).not.toContain("content-visibility");
   });
+
+  it("keeps a long name between the keys of the head on a narrow phone", () => {
+    expect(rules).toMatch(
+      /\.koala-chat-viewport \[data-koala-chat-title\] > \* \{\s*max-width: 100%;/,
+    );
+    // And the keys stand on the name's line, not in the middle of name, role and pill.
+    expect(rules).toMatch(
+      /\.koala-chat-viewport \[data-koala-chat-header\] \{\s*align-items: start;/,
+    );
+    // The name itself is cut by its own class.
+    expect(read("apps/web/src/pages/shell/chat/chat-header.tsx")).toMatch(
+      /data-koala-name\s+className="block truncate/,
+    );
+  });
+
+  it("moves the windows of the rest of the app above the keyboard, by places and sizes only", () => {
+    const start = rules.search(/@media \(max-width: 767px\) \{\s*html\[data-koala-keyboard/);
+    expect(start).toBeGreaterThan(-1);
+    const room = rules.slice(start);
+    // Mounted once at the root, and each bottom window carries its mark.
+    expect(read("apps/web/src/main.tsx")).toContain("<KoalaKeyboardRoom />");
+    expect(read("apps/web/src/components/koala-access-ui.tsx")).toContain(
+      'data-koala-window-sheet=""',
+    );
+    expect(read("apps/web/src/pages/shell/koala-check-dialog.tsx")).toContain(
+      'data-koala-window-sheet=""',
+    );
+    for (const mark of [
+      "[data-koala-window-sheet]",
+      "[data-koala-new-agent]",
+      "[data-koala-settings]",
+      "[data-koala-connections][data-koala-window]",
+    ])
+      expect(room).toContain(`html[data-koala-keyboard="open"] ${mark}`);
+    expect(room).toMatch(
+      /\[data-koala-connections\]\[data-koala-window\] \{\s*bottom: var\(--koala-keyboard-gap, 0px\);\s*max-height: calc\(var\(--koala-visible-height, 100dvh\) - 12px\);/,
+    );
+    // The centred windows: in the middle of what is in view, the bottom ones left out.
+    expect(room).toMatch(
+      /\[data-slot="dialog-content"\]:not\(\s*\[data-koala-window-sheet\],\s*\[data-koala-new-agent\],\s*\[data-koala-settings\],\s*\[data-koala-connections\]\s*\) \{\s*top: calc\(var\(--koala-visible-top, 0px\) \+ var\(--koala-visible-height, 100dvh\) \/ 2\);/,
+    );
+    // The list's search, a page beside the chat.
+    expect(room).toMatch(
+      /\[data-koala-menu-key="search"\] \{\s*bottom: max\(\s*16px,\s*calc\(var\(--koala-keyboard-gap, 0px\) - env\(safe-area-inset-bottom\) \+ 8px\)\s*\);/,
+    );
+    expect(room).toMatch(
+      /\[data-koala-panel-box\] \{\s*padding-bottom: calc\(var\(--koala-keyboard-gap, 0px\) \+ 17px\);/,
+    );
+    // Only places and sizes: every property set here is one of these.
+    const properties = [...room.matchAll(/^\s{4}([a-z-]+):/gm)].map((match) => match[1] ?? "");
+    expect(properties.length).toBeGreaterThan(6);
+    expect(
+      properties.filter(
+        (name) => !["bottom", "top", "max-height", "padding-bottom", "overflow-y"].includes(name),
+      ),
+    ).toEqual([]);
+  });
 });
 
 describe("koala-apple.css", () => {

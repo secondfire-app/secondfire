@@ -2,7 +2,7 @@
 id: chat
 titolo: Chat
 pubblico: persone
-riassunto: Chat nuova, chat condivisa con i colleghi, agenti e team nella chat, rispondere a un messaggio, azioni sulle chat.
+riassunto: Chat nuova, chat condivisa con i colleghi, agenti e team nella chat, rispondere a un messaggio, scrivere dal telefono, azioni sulle chat.
 stato: pronto
 aggiornato: 2026-11-22
 ---
@@ -55,6 +55,18 @@ Puoi rispondere a un messaggio preciso: chi legge capisce subito a che cosa ti r
 - **Dal computer:** passa il mouse sul messaggio e usa i comandi accanto alla nuvoletta (la reazione, «Rispondi», «…»). Se selezioni una parte del testo compare «Rispondi», che cita le parole selezionate.
 
 Esempio: l'agente scrive «È della Ferramenta Lucciola: 1.240 euro, scadenza 30 novembre». Trascini la nuvoletta verso destra e scrivi «Mandale un promemoria il 25».
+
+## Scrivere dal telefono
+
+Quando tocchi la casella di scrittura sale la tastiera, e la chat si stringe per lasciare più posto ai messaggi.
+
+- **In alto resta una riga sola:** il nome dell'agente e i tasti. Il ruolo, il team e la pillola «Privata» o «Condivisa» rientrano. Tornano quando la tastiera scende.
+- **I messaggi passano sotto il nome,** sfumando, e arrivano fino alla casella di scrittura.
+- **Johnny:** se Johnny legge o segue la chat, la scritta sopra la casella diventa un occhio dentro la casella. Toccalo: si aprono le stesse spiegazioni.
+- **Per chiudere la tastiera** scorri i messaggi con il dito, in su o in giù. Quello che stavi scrivendo resta. Tocca la casella per riaprirla.
+- **Nelle altre finestre** (rinominare una chat, nuovo agente, nuovo team, nuovo spazio, ricerca, Impostazioni) la finestra sale sopra la tastiera: il campo dove scrivi e il tasto che conferma restano in vista.
+
+Esempio: stai rispondendo a un preventivo e vuoi rileggere una cifra. Scorri in su: la tastiera scende e leggi. Tocchi la casella e continui da dove eri.
 
 ## I file che l'agente prepara
 

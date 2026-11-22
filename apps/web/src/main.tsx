@@ -19,6 +19,7 @@ import { markAfterPaint, markOnce } from "./lib/platform/performance";
 import { installPreloadRecovery } from "./lib/platform/preload-recovery";
 import { applyUiAppearance, watchSystemAppearance } from "./lib/preferences/ui-appearance";
 import { queryClient } from "./lib/query/query";
+import { KoalaKeyboardRoom } from "./pages/shell/koala-chat-viewport";
 import { registerServiceWorker } from "./pwa/register";
 import { lockStandaloneZoom } from "./pwa/standalone";
 import "./styles.css";
@@ -69,6 +70,8 @@ createRoot(document.getElementById("root")!, { onCaughtError: reportCaughtReactE
   <StrictMode>
     <PerformanceProbe />
     <AppearanceSync />
+    {/* Koala: the windows that rise from the bottom of a phone stay above its keyboard. */}
+    <KoalaKeyboardRoom />
     <I18nBootstrap>
       {/* Router state updates must not be transitions: under sustained urgent
           updates (SSE churn while a run streams) a pending navigation is

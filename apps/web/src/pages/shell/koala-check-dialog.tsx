@@ -122,6 +122,8 @@ export function KoalaCheckDialog({
         showCloseButton={false}
         initialFocus={firstField}
         data-testid="koala-check-dialog"
+        // On a phone it rises from the bottom: with the keyboard up it stays above it.
+        data-koala-window-sheet=""
         overlayClassName="bg-black/30"
         className={cn(
           "gap-0 rounded-[18px] border border-border bg-popover p-6 shadow-[0_16px_48px_rgb(0_0_0/0.18)] ring-0 sm:max-w-[520px]",

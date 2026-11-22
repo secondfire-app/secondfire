@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   KEYBOARD_MIN_PX,
   KoalaChatViewport,
+  KoalaKeyboardRoom,
   koalaKeyboardOpen,
   scrollDismissesKeyboard,
   useKoalaKeyboardOpen,
@@ -304,4 +305,101 @@ it("leaves the keyboard of a sheet open over the chat, and of a wide screen, alo
   touch(container.querySelector('[data-testid="messages"]')!, "touchstart", 100, 300);
   touch(container.querySelector('[data-testid="messages"]')!, "touchmove", 100, 200);
   expect(document.activeElement).toBe(field);
+});
+
+// --- The rest of the app: the room the keyboard leaves, said on <html> -----------------------
+
+function renderRoom() {
+  act(() => root.render(<KoalaKeyboardRoom />));
+  const page = document.documentElement;
+  return {
+    mark: () => page.getAttribute("data-koala-keyboard"),
+    length: (name: string) => page.style.getPropertyValue(name),
+  };
+}
+function move(height: number, offsetTop: number, scale = 1) {
+  act(() => {
+    viewport.height = height;
+    viewport.offsetTop = offsetTop;
+    viewport.scale = scale;
+    viewport.dispatchEvent(new Event("scroll"));
+  });
+}
+
+it("says on the page how much room the keyboard leaves, for the windows that rise from the bottom", () => {
+  pageHeight(852);
+  const room = renderRoom();
+  expect(room.mark()).toBeNull();
+  expect(room.length("--koala-keyboard-gap")).toBe("");
+
+  resize(436);
+  expect(room.mark()).toBe("open");
+  expect(room.length("--koala-keyboard-gap")).toBe("416px");
+  expect(room.length("--koala-visible-height")).toBe("436px");
+  expect(room.length("--koala-visible-top")).toBe("0px");
+
+  // The app on the Home screen has no Safari bars: more is left.
+  resize(534);
+  expect(room.length("--koala-keyboard-gap")).toBe("318px");
+  expect(room.length("--koala-visible-height")).toBe("534px");
+});
+
+it("follows the page when the phone moves it up to show the field", () => {
+  pageHeight(852);
+  const room = renderRoom();
+  move(436, 120);
+  expect(room.mark()).toBe("open");
+  // What is in view now ends 296 above the bottom of the page.
+  expect(room.length("--koala-keyboard-gap")).toBe("296px");
+  expect(room.length("--koala-visible-top")).toBe("120px");
+  // Past the end of the page the gap never goes under zero.
+  move(436, 500);
+  expect(room.length("--koala-keyboard-gap")).toBe("0px");
+});
+
+it("takes everything away when the keyboard goes down, and when the app closes", () => {
+  pageHeight(852);
+  const room = renderRoom();
+  resize(436);
+  resize(852);
+  expect(room.mark()).toBeNull();
+  for (const name of ["--koala-keyboard-gap", "--koala-visible-height", "--koala-visible-top"])
+    expect(room.length(name)).toBe("");
+
+  resize(436);
+  expect(room.mark()).toBe("open");
+  act(() => root.unmount());
+  root = createRoot(container);
+  expect(room.mark()).toBeNull();
+  expect(room.length("--koala-keyboard-gap")).toBe("");
+});
+
+it("keeps the lengths of the last unzoomed moment while the person zooms with two fingers", () => {
+  pageHeight(852);
+  const room = renderRoom();
+  resize(436);
+  resize(218, 2);
+  expect(room.mark()).toBe("open");
+  expect(room.length("--koala-visible-height")).toBe("436px");
+  // Zoomed with the keyboard down: nothing is said.
+  resize(852);
+  resize(426, 2);
+  expect(room.mark()).toBeNull();
+});
+
+it("follows a phone turned on its side with the keyboard up", () => {
+  pageHeight(852);
+  const room = renderRoom();
+  resize(436);
+  pageHeight(393);
+  resize(180);
+  expect(room.mark()).toBe("open");
+  expect(room.length("--koala-keyboard-gap")).toBe("213px");
+  expect(room.length("--koala-visible-height")).toBe("180px");
+});
+
+it("does nothing where the browser has no visual viewport", () => {
+  vi.stubGlobal("visualViewport", undefined);
+  const room = renderRoom();
+  expect(room.mark()).toBeNull();
 });

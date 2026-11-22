@@ -29,6 +29,65 @@ export function koalaKeyboardOpen(
   return screen.pageHeight - screen.visibleHeight >= KEYBOARD_MIN_PX;
 }
 
+/**
+ * The room the keyboard leaves on the page, for the windows that rise from the bottom of a
+ * phone (new agent, rename, share, settings). They are fixed to the bottom of the page, and a
+ * phone's keyboard covers the bottom of the page: the name's field and «Salva» ended under it.
+ *
+ * While the keyboard is up the page says so on `<html>` (`data-koala-keyboard="open"`) with
+ * three lengths, and the stylesheet places those windows by them (koala-chat-viewport.css):
+ * `--koala-keyboard-gap`, from the bottom of the page to the bottom of what is in view,
+ * `--koala-visible-height`, how tall the part in view is, and `--koala-visible-top`, how far
+ * the phone moved the page up to show the field. It is the same arithmetic that keeps
+ * the chat's field on the keyboard. Mounted once, at the root of the app.
+ */
+const KEYBOARD_ROOM_LENGTHS = [
+  "--koala-keyboard-gap",
+  "--koala-visible-height",
+  "--koala-visible-top",
+] as const;
+
+export function KoalaKeyboardRoom() {
+  useLayoutEffect(() => {
+    const visible = window.visualViewport;
+    const page = document.documentElement;
+    if (!visible) return;
+    let open = false;
+    const clear = () => {
+      page.removeAttribute("data-koala-keyboard");
+      for (const name of KEYBOARD_ROOM_LENGTHS) page.style.removeProperty(name);
+    };
+    const sync = () => {
+      open = koalaKeyboardOpen(
+        { pageHeight: page.clientHeight, visibleHeight: visible.height, scale: visible.scale },
+        open,
+      );
+      if (!open) {
+        clear();
+        return;
+      }
+      // Zoomed in, the lengths of the last unzoomed moment stay.
+      if (visible.scale !== 1) return;
+      page.setAttribute("data-koala-keyboard", "open");
+      page.style.setProperty(
+        "--koala-keyboard-gap",
+        `${Math.max(0, page.clientHeight - visible.height - visible.offsetTop)}px`,
+      );
+      page.style.setProperty("--koala-visible-height", `${visible.height}px`);
+      page.style.setProperty("--koala-visible-top", `${Math.max(0, visible.offsetTop)}px`);
+    };
+    sync();
+    visible.addEventListener("resize", sync);
+    visible.addEventListener("scroll", sync);
+    return () => {
+      visible.removeEventListener("resize", sync);
+      visible.removeEventListener("scroll", sync);
+      clear();
+    };
+  }, []);
+  return null;
+}
+
 /** Whether the phone's keyboard is up over the chat (always false on a wide screen). */
 export const useKoalaKeyboardOpen = () => useContext(KeyboardOpen);
 
