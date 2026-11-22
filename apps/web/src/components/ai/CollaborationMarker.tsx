@@ -57,6 +57,8 @@ const GLYPH_SLOT = 28;
  * Koala fork, lo stato di Johnny si vede (22/11/2026): the same line shows Johnny's state. It may
  * be `quiet` (a fact, nothing in progress: no shimmer), end with three animated `dots`, show a
  * smaller figure and a short `detail` that is never cut. Always one line: the label truncates.
+ * With `onToggle` a label too long for the line is a key: a tap shows it whole (`expanded`), a
+ * second tap folds it back.
  */
 export function ActiveBotGlyph({
   bots,
@@ -65,6 +67,8 @@ export function ActiveBotGlyph({
   quiet = false,
   dots = false,
   detail,
+  expanded = false,
+  onToggle,
 }: {
   bots: GroupAvatarMember[];
   label: string;
@@ -72,7 +76,12 @@ export function ActiveBotGlyph({
   quiet?: boolean;
   dots?: boolean;
   detail?: string;
+  expanded?: boolean;
+  onToggle?: () => void;
 }) {
+  const labelClass = `min-w-0 text-body-lg text-muted-foreground${quiet ? "" : " text-shimmer"}${
+    expanded ? " whitespace-normal break-words" : " truncate"
+  }`;
   return (
     <div role="status" className="flex min-h-10 min-w-0 items-center gap-2.5 px-1">
       <span
@@ -82,13 +91,23 @@ export function ActiveBotGlyph({
         <GroupAvatar members={bots} size={avatarSize} />
       </span>
       <span className="flex min-w-0 items-baseline">
-        <span
-          dir="auto"
-          title={label}
-          className={`min-w-0 truncate text-body-lg text-muted-foreground${quiet ? "" : " text-shimmer"}`}
-        >
-          {label}
-        </span>
+        {onToggle ? (
+          <button
+            type="button"
+            dir="auto"
+            title={label}
+            aria-expanded={expanded}
+            onClick={onToggle}
+            // The finger's target is the whole row's height, taller than the words.
+            className={`${labelClass} relative text-start before:absolute before:-inset-y-2.5 before:inset-x-0 before:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring`}
+          >
+            {label}
+          </button>
+        ) : (
+          <span dir="auto" title={label} className={labelClass}>
+            {label}
+          </span>
+        )}
         {/* Outside the shimmer: a fading child of clipped text does not paint in every browser. */}
         {dots ? (
           <span

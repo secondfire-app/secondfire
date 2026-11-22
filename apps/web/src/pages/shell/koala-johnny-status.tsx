@@ -83,8 +83,13 @@ export function KoalaJohnnyStatusLine({
   const status = read.data?.status;
   const view = usePhase(status, read.data?.now, read.dataUpdatedAt);
   const phase = status && view ? view.phase : null;
+  // On a phone the two long lines (not connected, a long note) are cut: a tap shows them whole.
+  const [expanded, setExpanded] = useState(false);
+  const caseId = status?.caseId;
+  // A new case or phase folds the line back.
+  useEffect(() => setExpanded(false), [caseId, phase]);
   // Runs when the line changes, not when the callback does.
-  useLayoutEffect(() => onChange?.(), [phase, status?.note]);
+  useLayoutEffect(() => onChange?.(), [phase, status?.note, expanded]);
   if (!status || !view) return null;
   const minutes = view.minutes;
   const note = status.note ?? "";
@@ -112,6 +117,12 @@ export function KoalaJohnnyStatusLine({
         quiet={view.phase !== "working" && view.phase !== "note"}
         dots={view.phase === "working"}
         detail={view.phase === "working" && minutes >= 1 ? t`for ${minutes} min` : undefined}
+        expanded={expanded}
+        onToggle={
+          view.phase === "offline" || view.phase === "note"
+            ? () => setExpanded((open) => !open)
+            : undefined
+        }
       />
     </div>
   );

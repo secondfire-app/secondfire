@@ -157,6 +157,24 @@ describe("the line of Johnny's state in a chat", () => {
     expect(view.host.querySelector(".text-shimmer")).toBeNull();
   });
 
+  it("shows a line cut on a phone whole at a tap, and folds it back at the next", async () => {
+    answered(aCase({ bridgeConnected: false }));
+    const view = await show();
+    const key = () => view.host.querySelector<HTMLButtonElement>('[role="status"] button');
+    expect(key()?.className).toContain("truncate");
+    expect(key()?.getAttribute("aria-expanded")).toBe("false");
+    await act(() => key()?.click());
+    expect(key()?.className).not.toContain("truncate");
+    expect(key()?.className).toContain("whitespace-normal");
+    expect(key()?.getAttribute("aria-expanded")).toBe("true");
+    await act(() => key()?.click());
+    expect(key()?.className).toContain("truncate");
+    // The short lines are plain words: nothing to open.
+    answered(aCase({ deliveredAt: at(1_000) }));
+    await view.draw();
+    expect(key()).toBeNull();
+  });
+
   it("passes from «received» to «not connected» after 60 seconds, by itself", async () => {
     answered(aCase());
     const view = await show();
