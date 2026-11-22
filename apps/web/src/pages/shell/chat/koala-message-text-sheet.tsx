@@ -25,6 +25,9 @@ export function selectedTextWithin(
   return truncateReplyQuote(selection.toString().trim());
 }
 
+/** How long the selected part outlives its selection. */
+const SELECTION_GRACE_MS = 500;
+
 function composerField(): HTMLElement | null {
   return document.querySelector<HTMLElement>('textarea[name="chat-message"]:not(:disabled)');
 }
@@ -44,23 +47,30 @@ export function KoalaMessageTextSheet({
 }) {
   const drag = useKoalaSheetDrag(onClose);
   const body = useRef<HTMLDivElement>(null);
+  // The part selected, kept a moment after the selection goes: a phone may take the selection
+  // away as the finger comes down on «Rispondi citando», before the tap arrives.
   const [selected, setSelected] = useState("");
-  // The finger that touches «Rispondi citando» may take the selection away before the tap
-  // arrives: the part selected when the finger came down is the one quoted.
-  const held = useRef("");
   const quoted = useRef(false);
 
   useEffect(() => {
     if (!open) return;
     quoted.current = false;
-    held.current = "";
     setSelected("");
-    const onSelection = () => setSelected(selectedTextWithin(window.getSelection(), body.current));
+    let grace: ReturnType<typeof setTimeout> | undefined;
+    const onSelection = () => {
+      const part = selectedTextWithin(window.getSelection(), body.current);
+      if (grace) clearTimeout(grace);
+      grace = undefined;
+      if (part) setSelected(part);
+      else grace = setTimeout(() => setSelected(""), SELECTION_GRACE_MS);
+    };
     document.addEventListener("selectionchange", onSelection);
-    return () => document.removeEventListener("selectionchange", onSelection);
+    return () => {
+      if (grace) clearTimeout(grace);
+      document.removeEventListener("selectionchange", onSelection);
+    };
   }, [open]);
 
-  const quote = selected || held.current;
   return (
     <Sheet
       open={open}
@@ -81,15 +91,7 @@ export function KoalaMessageTextSheet({
             <Trans>Select text</Trans>
           </SheetTitle>
         </div>
-        <div
-          ref={body}
-          data-koala-message-text=""
-          data-koala-sheet-scroll=""
-          dir="auto"
-          onPointerDown={() => {
-            held.current = "";
-          }}
-        >
+        <div ref={body} data-koala-message-text="" data-koala-sheet-scroll="" dir="auto">
           {text}
         </div>
         {onQuote ? (
@@ -99,17 +101,13 @@ export function KoalaMessageTextSheet({
             </p>
             <Button
               data-koala-message-quote=""
-              disabled={!quote}
-              onPointerDown={() => {
-                held.current = selected;
-              }}
+              disabled={!selected}
               onClick={() => {
-                const text = selected || held.current;
-                if (!text) return;
+                if (!selected) return;
                 quoted.current = true;
                 window.getSelection()?.removeAllRanges();
                 onClose();
-                onQuote(text);
+                onQuote(selected);
               }}
             >
               <TextQuote aria-hidden="true" strokeWidth={2} />

@@ -479,6 +479,11 @@ test.describe("a phone, 393 wide", () => {
     await drag(page, session, row, { x: row.x, y: row.y + 140 });
     await expect(sheet(page)).toHaveCount(0);
     await expect(root(page)).not.toHaveAttribute("data-reply-to", /.*/);
+
+    // And with Esc, for a keyboard paired with the phone.
+    await openSheet(page, AGENT_TEXT);
+    await page.keyboard.press("Escape");
+    await expect(sheet(page)).toHaveCount(0);
   });
 
   test("the keyboard still reaches the commands under the bubble", async ({ page }) => {
