@@ -1,5 +1,6 @@
 import type { NotificationMessage } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
+import { koalaWithoutIdentityInstruction } from "@rakazo/contracts";
 import {
   BACKGROUND_HELPER_TRIGGER,
   displayName,
@@ -307,10 +308,15 @@ export function runSendsFinishNotification(trigger: string): boolean {
   );
 }
 
-/** User-facing text for completion notifications; empty when only tool/step activity remains. */
+/**
+ * User-facing text for completion notifications; empty when only tool/step activity remains.
+ * Koala fork, 22/11/2026: the agent's system lines about its name and role never reach a person,
+ * here as in the message and its preview. `assembled` is the model's reply as it came, before the
+ * saved message was cleaned, so a reply that repeated those lines showed them in the notice.
+ */
 export function completionNotificationBody(assembled: string, blocks: MessageBlock[]): string {
-  if (assembled) return assembled;
-  return messageBlocksText(blocks);
+  const reply = assembled ? koalaWithoutIdentityInstruction(assembled) : "";
+  return reply || koalaWithoutIdentityInstruction(messageBlocksText(blocks));
 }
 
 /** Push body: Markdown stripped, then truncated so a cut cannot land inside a marker. */

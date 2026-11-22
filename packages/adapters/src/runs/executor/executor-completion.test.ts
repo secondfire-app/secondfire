@@ -116,6 +116,25 @@ describe("completionNotificationBody", () => {
   it("uses the empty-run text when that is all the run produced", () => {
     expect(completionNotificationBody("", completionMessageSegments([]))).toBe("done.");
   });
+
+  // Koala fork, 22/11/2026: a model once answered with the system lines about its name and role.
+  // The message and its preview were cleaned; the finish notification still carried them.
+  it("keeps the agent's system lines about its name and role out of the notification", () => {
+    const system =
+      "Your name is Giulia and your role is Designer. You are an AI assistant, not a person: never say or suggest that you are a human being, and if someone asks, say plainly that you are an AI assistant.";
+    expect(completionNotificationBody(`${system}\n\nHo finito il bozzetto.`, [])).toBe(
+      "Ho finito il bozzetto.",
+    );
+    // A reply made only of those lines leaves the words of the saved message, cleaned too.
+    expect(
+      completionNotificationBody(system, [{ kind: "text", text: `${system} Ecco il file.` }]),
+    ).toBe("Ecco il file.");
+    expect(completionNotificationBody(system, [{ kind: "text", text: system }])).toBe("");
+    // Ordinary talk that mentions a name is not touched.
+    expect(completionNotificationBody("Your name is John, right?", [])).toBe(
+      "Your name is John, right?",
+    );
+  });
 });
 
 describe("completionNotificationPreview", () => {

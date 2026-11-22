@@ -231,6 +231,7 @@ export function GroupSettings({
   onOpenBot,
   covered = false,
   pages,
+  koala,
 }: {
   group: Group;
   bots: Bot[];
@@ -241,6 +242,8 @@ export function GroupSettings({
   /** A full-screen overlay is on top, so Escape belongs to it. */
   covered?: boolean;
   pages?: ReactNode;
+  /** Koala fork: the group's own options of Koala, such as «Johnny segue questa chat». */
+  koala?: ReactNode;
 }) {
   const { t } = useLingui();
   const nameId = useId();
@@ -348,6 +351,7 @@ export function GroupSettings({
       >
         {saving ? <Trans>Saving…</Trans> : <Trans>Save</Trans>}
       </Button>
+      {koala ? <div className="mt-6 empty:hidden">{koala}</div> : null}
       {pages ? (
         <section className="mt-6">
           <SectionHeading variant="label" className="mb-2">

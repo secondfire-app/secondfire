@@ -1494,7 +1494,10 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
             ) : null}
             {/* Koala fork (22/11/2026): one small capsule says that Johnny reads the chat, follows
                 it, or both; a tap opens the full explanations. */}
-            <KoalaJohnnyChatNotice threadId={inGroup ? undefined : koalaChats.chat?.threadId} />
+            {/* In a group the notice follows the group's own thread: Johnny may follow it too. */}
+            <KoalaJohnnyChatNotice
+              threadId={inGroup ? activeGroup?.threadId : koalaChats.chat?.threadId}
+            />
             {!inGroup ? <KoalaChatWritingNotice /> : null}
             <Composer
               key={inGroup ? `group:${groupId}` : `chat:${chatThreadId ?? active?.id}`}

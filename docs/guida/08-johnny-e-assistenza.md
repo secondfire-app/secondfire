@@ -72,6 +72,8 @@ Con l'interruttore acceso:
 
 L'interruttore c'è solo dove Johnny è fra le persone della chat: nelle chat private di altri non compare. Lo vedono tutti quelli che leggono la chat.
 
+Vale anche per un gruppo: apri il pannello del gruppo (il nome del gruppo in alto) e trovi lo stesso interruttore sotto gli agenti. Lo cambia chi ha creato il gruppo o un amministratore.
+
 ## Le risposte di Johnny nei gruppi
 
 In una chat di gruppo, per esempio «Tutto il team», la risposta di Johnny a una persona non sveglia gli agenti: la leggono al loro prossimo turno. Se il caso l'ha aperto un agente, la risposta lo sveglia, perché quell'agente la aspetta.

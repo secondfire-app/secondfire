@@ -102,6 +102,15 @@ export function useKoalaChatExport() {
  * `extra.move` replaces «Sposta» (a project's own chats use «Sposta in un progetto» there);
  * `extra.project` adds «Sposta in un progetto» after «Sposta» (the sidebar's chats).
  */
+/**
+ * Koala fork, 22/11/2026: «Rinomina» was offered on a chat someone else shared with you, and the
+ * server refused it (only who opened a chat renames it, and never a read-only one). Offered now
+ * only to who may, as the chat's own menu already does.
+ */
+export function koalaChatMayRename(chat: Pick<KoalaChatSummary, "owned" | "readOnly">): boolean {
+  return chat.owned && !chat.readOnly;
+}
+
 export function useKoalaChatRowActions(
   chat: KoalaChatSummary,
   extra?: { move?: KoalaRowAction; project?: KoalaRowAction },
@@ -187,12 +196,16 @@ export function useKoalaChatRowActions(
   const groups: KoalaRowAction[][] = [
     [pin],
     [
-      {
-        id: "rename",
-        label: t`Rename`,
-        icon: <Pencil aria-hidden="true" />,
-        onSelect: () => setRenaming(true),
-      },
+      ...(koalaChatMayRename(chat)
+        ? [
+            {
+              id: "rename",
+              label: t`Rename`,
+              icon: <Pencil aria-hidden="true" />,
+              onSelect: () => setRenaming(true),
+            },
+          ]
+        : []),
       ...share,
       move,
       // «Sposta in un progetto», from the projects' own hook, where there is a project to go to.

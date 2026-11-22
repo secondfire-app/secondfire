@@ -10,6 +10,7 @@ import type { RoutineList } from "../routines/RoutineList";
 import { CreateGroupForm, GroupSettings } from "../space/GroupPanel";
 import { BotSettings } from "./bots/bot-panel";
 import { isBotPanelTab } from "./koala-check-scope";
+import { KoalaJohnnyFollowSwitch } from "./koala-johnny-follow";
 import { ResizableSidePanel } from "./resizable-side-panel";
 import type { Panel } from "./right-panel-state";
 import { firstThreadRoute } from "./use-shell-navigation";
@@ -121,6 +122,9 @@ export function ShellSidePanel({
               group={activeGroup}
               bots={bots}
               pages={<PagesList groupId={activeGroup.id} />}
+              // Koala fork, «Johnny segue questa chat» (22/11/2026): a group has the option too,
+              // with the same rule: whoever opened it or an administrator changes it.
+              koala={<KoalaJohnnyFollowSwitch threadId={activeGroup.threadId} />}
               onSave={async (input) => {
                 const updated = await rpc.groups.update({ groupId: activeGroup.id, ...input });
                 setGroups((current) =>

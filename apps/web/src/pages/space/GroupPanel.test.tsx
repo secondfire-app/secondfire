@@ -128,6 +128,7 @@ async function render(
     instance?: string;
     bots?: ComponentProps<typeof GroupSettings>["bots"];
     onOpenBot?: (botId: string) => void;
+    koala?: ComponentProps<typeof GroupSettings>["koala"];
   } = {},
 ) {
   const onRemove = vi.fn(options.onRemove ?? (async () => undefined));
@@ -143,6 +144,7 @@ async function render(
         onClose={onClose}
         onOpenBot={options.onOpenBot}
         covered={options.covered}
+        koala={options.koala}
       />,
     );
   });
@@ -186,6 +188,16 @@ afterEach(async () => {
 });
 
 describe("GroupSettings", () => {
+  // Koala fork, «Johnny segue questa chat» (22/11/2026): the group's panel carries the option.
+  it("shows the group's own Koala options, and nothing extra without them", async () => {
+    await render();
+    expect(container.querySelector('[data-testid="opzione-inventata"]')).toBeNull();
+    await render({ koala: <div data-testid="opzione-inventata">Johnny segue questa chat</div> });
+    expect(container.querySelector('[data-testid="opzione-inventata"]')?.textContent).toBe(
+      "Johnny segue questa chat",
+    );
+  });
+
   it("follows a refreshed group in fields not edited and keeps the ones that were", async () => {
     const onSave = vi.fn(async () => undefined);
     await render({ onSave });
