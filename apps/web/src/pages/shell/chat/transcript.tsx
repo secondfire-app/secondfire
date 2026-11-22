@@ -63,6 +63,7 @@ import type { ImportSetupTarget } from "../bots/import-setup-card";
 import { useKoalaTranscriptViewport } from "../koala-chat-viewport";
 import type { KoalaChatGreeting } from "../koala-chats-ui";
 import { KoalaChatTimelineLines, KoalaChatTranscriptNotice } from "../koala-chats-ui";
+import { KoalaJohnnyStatusLine } from "../koala-johnny-status";
 import { koalaFrameMarks } from "../koala-look";
 import { isEditableTarget } from "../shell-shortcuts";
 import { TimeSeparator, UnreadDivider } from "./chat-context";
@@ -97,6 +98,7 @@ export const Transcript = memo(function Transcript({
   running,
   workingBots,
   workingRoutine,
+  koalaJohnnyThreadId,
   userBubble,
   koalaGreeting,
   onCallBack,
@@ -143,6 +145,11 @@ export const Transcript = memo(function Transcript({
   running: boolean;
   workingBots: GroupAvatarMember[];
   workingRoutine?: string;
+  /**
+   * Koala fork, lo stato di Johnny si vede (22/11/2026): the chat whose latest case for Johnny
+   * shows its state where a working agent shows. Absent where Johnny is turned off.
+   */
+  koalaJohnnyThreadId?: string;
   /** Your bubbles take the bot's color in its own chat. */
   userBubble?: { background: string; foreground: string };
   /** Koala: the agent and the person a new, empty chat greets. */
@@ -526,6 +533,14 @@ export const Transcript = memo(function Transcript({
     onScrollRequestHandled();
   }, [messages, scrollRequest, scrollRef, onScrollRequestHandled, exchanges.lineOf]);
 
+  // Koala fork, lo stato di Johnny si vede: his line appears and leaves on its own; a reader at
+  // the end of the chat stays at the end.
+  const followJohnnyLine = useCallback(() => {
+    const element = scrollRef.current;
+    if (element && following.current)
+      element.scrollTo({ top: element.scrollHeight, behavior: "auto" });
+  }, [scrollRef]);
+
   const followedRequest = useRef(followRequest);
   useLayoutEffect(() => {
     if (followedRequest.current === followRequest) return;
@@ -837,6 +852,9 @@ export const Transcript = memo(function Transcript({
           (message) => message.id.startsWith("progress:") && liveMessageComposing(message.blocks),
         ) ? (
           <ActiveBotGlyph bots={workingBots} label={workingLabel} />
+        ) : null}
+        {koalaJohnnyThreadId ? (
+          <KoalaJohnnyStatusLine threadId={koalaJohnnyThreadId} onChange={followJohnnyLine} />
         ) : null}
       </div>
       <span role="status" data-testid="reply-announcement" className="sr-only">

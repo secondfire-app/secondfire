@@ -1444,6 +1444,9 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
               running={transcriptRunning}
               workingBots={workingBots}
               workingRoutine={workingRoutineName(workingRuns)}
+              koalaJohnnyThreadId={
+                bootstrapMe?.koalaJohnnyEnabled === true ? activeSnapshot?.threadId : undefined
+              }
               userBubble={userBubble}
               koalaGreeting={
                 !inGroup && active ? { bot: active, person: session.data?.user } : undefined

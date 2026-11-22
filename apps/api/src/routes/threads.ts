@@ -54,6 +54,7 @@ import {
   koalaJohnnyReviewAskedInChat,
   koalaJohnnyReviewFromChat,
 } from "../koala-johnny-review-mention.js";
+import { koalaJohnnyStatusChanged } from "../koala-johnny-status.js";
 import { koalaJohnnyOwnersCanRun } from "../koala-johnny-write.js";
 import { personCallModelVerdicts } from "../koala-person-call-send.js";
 import type { RouterDeps } from "../router.js";
@@ -223,7 +224,9 @@ export function threadsRoutes(ctx: RouterContext) {
       const kept = await koalaJohnnyKeepInChat(deps.prisma, actor, target, input);
       if (kept.eventSeq !== undefined) {
         await deps.events.notify(target.threadId, kept.eventSeq).catch(() => undefined);
-        await koalaJohnnyNoteCall(deps.prisma, actor, target, input, kept.messageId);
+        const passed = await koalaJohnnyNoteCall(deps.prisma, actor, target, input, kept.messageId);
+        // Koala fork, lo stato di Johnny si vede (22/11/2026): the chat shows the case arrived.
+        if (!passed?.already) await koalaJohnnyStatusChanged(deps, actor.spaceId, passed?.id);
       }
       return {
         personCallOnly: true as const,
@@ -279,8 +282,18 @@ export function threadsRoutes(ctx: RouterContext) {
     });
     // In a followed chat the chat's fixed line says Johnny reads: no note under every message.
     if (follow.followed) {
-      if (!johnnyWrites)
-        await koalaJohnnyFollowAfterSend(deps.prisma, actor, target, input, result.seq);
+      if (!johnnyWrites) {
+        const passed = await koalaJohnnyFollowAfterSend(
+          deps.prisma,
+          actor,
+          target,
+          input,
+          result.seq,
+        );
+        // Koala fork, lo stato di Johnny si vede (22/11/2026): a new case, a new line in the chat.
+        if (passed && !passed.grouped)
+          await koalaJohnnyStatusChanged(deps, actor.spaceId, passed.id);
+      }
     } else if (johnnyCalled) await koalaJohnnyAfterSend(deps, actor, target, input, result.seq);
     return result;
   };

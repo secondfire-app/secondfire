@@ -11,6 +11,7 @@ import {
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
+import { koalaJohnnyStatusChanged } from "./koala-johnny-status.js";
 import type { ThreadTarget } from "./threads/thread-target.js";
 
 /**
@@ -98,6 +99,8 @@ export async function koalaJohnnyAfterSend(
     // A retried send finds its case already passed: no second note.
     const passed = await koalaJohnnyNoteCall(deps.prisma, actor, target, input, message?.id);
     if (passed?.already) return;
+    // Koala fork, lo stato di Johnny si vede (22/11/2026): the chat shows the case arrived.
+    await koalaJohnnyStatusChanged(deps, actor.spaceId, passed?.id);
     const chat = { threadId: target.threadId, botId: target.kind === "bot" ? target.botId : null };
     const eventSeq = await deps.prisma.$transaction((tx) => postNote(tx, actor, chat));
     await deps.events.notify(target.threadId, eventSeq).catch(() => undefined);

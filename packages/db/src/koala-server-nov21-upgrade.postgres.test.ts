@@ -40,6 +40,9 @@ const added = [
   // «Johnny segue questa chat».
   "29990130000000_koala_result_files",
   "29990130010000_koala_johnny_follow",
+  // Koala fork, lo stato di Johnny si vede (22/11/2026): five nullable columns and a trigger; no
+  // row changes.
+  "29990131000000_koala_johnny_status",
 ];
 // Two upstream migrations are `-- deferred`: the first run after the install holds them back.
 const deferred = [

@@ -4,10 +4,13 @@ import {
   KoalaJohnnyChatWaitError,
   KoalaJohnnyLimitError,
   KoalaJohnnyLoopError,
+  koalaJohnnyAnnounceStatus,
+  koalaJohnnyBridgeConnected,
   koalaJohnnyChatWaiting,
   koalaJohnnyPassCase,
   koalaJohnnyWrote,
 } from "@rakazo/db";
+import { getLogger } from "@rakazo/logging";
 import { z } from "zod";
 import type { RunContext } from "./runs/assembly/run-context.js";
 import type { ToolHandlers } from "./runs/tools/run-tool-gate.js";
@@ -32,6 +35,36 @@ const ANSWERS_JOHNNY =
 
 const CHAT_WAIT =
   "Johnny è già stato chiamato da questa chat negli ultimi 10 minuti: non chiamarlo di nuovo, aspetta la sua risposta.";
+
+/**
+ * Koala fork, lo stato di Johnny si vede (22/11/2026): the true state of the call, for the agent.
+ * The case always arrived; whether the direction's bridge is connected now is said as it is, so
+ * the agent never promises a quick answer nobody is there to give.
+ */
+export const KOALA_JOHNNY_CALL_CONNECTED = "ricevuto, la regia è collegata";
+export const KOALA_JOHNNY_CALL_NOT_CONNECTED = "ricevuto, la regia non è collegata adesso";
+
+async function callState(ctx: RunContext, caseId: string, announce: boolean) {
+  try {
+    if (announce) {
+      // The people of the chat see the same line as for a person's «@Johnny».
+      const announced = await koalaJohnnyAnnounceStatus(ctx.deps.prisma, ctx.run.spaceId, caseId);
+      if (announced) await ctx.deps.events.notify(announced.threadId, announced.seq);
+    }
+  } catch (error) {
+    getLogger().error("koala johnny status not announced to the chat", error);
+  }
+  const connected = await koalaJohnnyBridgeConnected(ctx.deps.prisma, ctx.run.spaceId).catch(
+    () => false,
+  );
+  return connected
+    ? { state: KOALA_JOHNNY_CALL_CONNECTED, connected, wait: "risponde in questa chat." }
+    : {
+        state: KOALA_JOHNNY_CALL_NOT_CONNECTED,
+        connected,
+        wait: "il messaggio resta in coda e risponde in questa chat appena torna.",
+      };
+}
 
 /** Where the call comes from, as the direction reads it in one line. */
 function callContext(ctx: RunContext, evidence?: string, links?: string[]) {
@@ -92,18 +125,25 @@ export const koalaJohnnyCallTools: ToolHandlers = {
         turnAt: turn?.createdAt ?? null,
         turnError: turn?.error ?? null,
       });
+      const state = await callState(ctx, passed.id, !passed.already);
       return call.finish(
         passed.already
           ? {
               called: true,
               already: true,
               caseId: passed.id,
-              say: "Johnny era già stato chiamato per questo messaggio: risponde in questa chat.",
+              state: state.state,
+              bridgeConnected: state.connected,
+              say: `Johnny era già stato chiamato per questo messaggio: ${state.wait}`,
             }
           : {
               called: true,
               caseId: passed.id,
-              say: "Ho chiamato Johnny, l'assistenza tecnica di Koala: risponde in questa chat.",
+              state: state.state,
+              bridgeConnected: state.connected,
+              say: state.connected
+                ? `Ho chiamato Johnny, l'assistenza tecnica di Koala: ${state.wait}`
+                : `Ho chiamato Johnny, l'assistenza tecnica di Koala. Adesso non è collegato: ${state.wait}`,
             },
       );
     } catch (error) {

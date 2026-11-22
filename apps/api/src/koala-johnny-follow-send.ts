@@ -51,14 +51,17 @@ export async function koalaJohnnyFollowSend(
   return { followed, hold: named.length === 0 };
 }
 
-/** After the person's message went out: its case for the direction. Never fails the send. */
+/**
+ * After the person's message went out: its case for the direction. Never fails the send. Returns
+ * the case, and whether the message joined one already open for its short window.
+ */
 export async function koalaJohnnyFollowAfterSend(
   prisma: PrismaClient,
   actor: Actor,
   target: ThreadTarget,
   input: SendInput,
   sentSeq: number,
-) {
+): Promise<{ id: string; grouped: boolean } | undefined> {
   try {
     const message = await prisma.message.findFirst({
       where: { threadId: target.threadId, seq: sentSeq, authorUserId: actor.userId },
@@ -66,7 +69,7 @@ export async function koalaJohnnyFollowAfterSend(
     });
     const files = input.artifactIds?.length ?? 0;
     const words = input.text?.trim() ?? "";
-    await koalaJohnnyFollowCase(
+    return await koalaJohnnyFollowCase(
       prisma,
       { spaceId: actor.spaceId, userId: actor.userId },
       {
@@ -83,5 +86,6 @@ export async function koalaJohnnyFollowAfterSend(
     );
   } catch (error) {
     getLogger().error("koala johnny follow case not passed to the direction", error);
+    return undefined;
   }
 }

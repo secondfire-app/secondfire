@@ -4287,3 +4287,30 @@ html[data-koala-mac][dir="rtl"]:not([data-koala-full-screen]) [data-koala-chat-h
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Lo stato di Johnny si vede (22/11/2026): the three dots after «Johnny sta lavorando» light up one
+   after the other. Opacity only; with «riduci movimento» they stay still and full. */
+@keyframes koala-working-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.25;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+[data-koala-working-dots] > span {
+  animation: koala-working-dot 1200ms ease-in-out infinite;
+}
+[data-koala-working-dots] > span:nth-child(2) {
+  animation-delay: 160ms;
+}
+[data-koala-working-dots] > span:nth-child(3) {
+  animation-delay: 320ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-koala-working-dots] > span {
+    animation: none;
+  }
+}

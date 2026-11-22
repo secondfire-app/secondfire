@@ -54,6 +54,9 @@ const practiceChat = [
   // Koala fork, «Johnny segue questa chat» (22/11/2026): a new table, the case kind check widened
   // and the case trigger replaced; no row changes.
   "29990130010000_koala_johnny_follow",
+  // Koala fork, lo stato di Johnny si vede (22/11/2026): five nullable columns and a trigger; no
+  // row changes.
+  "29990131000000_koala_johnny_status",
 ];
 
 function copyInstalledHistory(destination: string) {

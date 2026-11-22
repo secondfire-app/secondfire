@@ -5,6 +5,7 @@ import {
   KoalaJohnnyReviewRequestSchema,
   koalaJohnnyReviewerContract,
 } from "./koala-johnny-review.js";
+import { koalaJohnnyStatusWriteContract } from "./koala-johnny-status.js";
 import { koalaJohnnyNewsContract } from "./koala-news.js";
 
 /**
@@ -68,6 +69,8 @@ export const KoalaJohnnyCaseSchema = z.object({
   turnError: z.string().nullable(),
   chatLink: z.string().nullable(),
   createdAt: z.string(),
+  /** Koala fork, lo stato di Johnny si vede (22/11/2026): when the bridge confirmed the hand-over. */
+  deliveredAt: z.string().nullable().optional(),
 });
 export type KoalaJohnnyCaseView = z.infer<typeof KoalaJohnnyCaseSchema>;
 
@@ -112,4 +115,6 @@ export const koalaJohnnyContract = {
   ...koalaJohnnyReviewerContract,
   /** Koala fork, bacheca «Novità» (21/11/2026): Johnny writes an entry of the board. */
   ...koalaJohnnyNewsContract,
+  // Koala fork, lo stato di Johnny si vede (22/11/2026): hand-over confirmed, the direction's note.
+  ...koalaJohnnyStatusWriteContract,
 };

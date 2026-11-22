@@ -5,12 +5,16 @@ const db = vi.hoisted(() => ({
   koalaJohnnyWrote: vi.fn(),
   koalaJohnnyPassCase: vi.fn(),
   koalaJohnnyChatWaiting: vi.fn(async () => false),
+  koalaJohnnyAnnounceStatus: vi.fn(),
+  koalaJohnnyBridgeConnected: vi.fn(),
 }));
 vi.mock("@rakazo/db", async (original) => ({
   ...(await original<typeof import("@rakazo/db")>()),
   koalaJohnnyWrote: db.koalaJohnnyWrote,
   koalaJohnnyPassCase: db.koalaJohnnyPassCase,
   koalaJohnnyChatWaiting: db.koalaJohnnyChatWaiting,
+  koalaJohnnyAnnounceStatus: db.koalaJohnnyAnnounceStatus,
+  koalaJohnnyBridgeConnected: db.koalaJohnnyBridgeConnected,
 }));
 
 const { KoalaJohnnyChatWaitError, KoalaJohnnyLimitError, KoalaJohnnyLoopError } = await import(
@@ -23,8 +27,10 @@ const { KOALA_JOHNNY_INSTRUCTION } = await import("./koala-johnny-call.prompt.js
 
 /** Koala fork, Johnny (20/11/2026): an agent calls Johnny with one small tool. Invented data. */
 function fakeTurn(options: { sourceMessageId?: string | null; groupId?: string | null } = {}) {
+  const notify = vi.fn(async () => undefined);
   const ctx = {
     deps: {
+      events: { notify },
       prisma: {
         run: {
           findFirst: vi.fn(async () => ({
@@ -56,13 +62,69 @@ function fakeTurn(options: { sourceMessageId?: string | null; groupId?: string |
         finish: async (result: unknown) => result,
       } as never,
     );
-  return { ctx, call };
+  return { ctx, call, notify };
 }
 
 describe("call_johnny", () => {
   beforeEach(() => {
     db.koalaJohnnyWrote.mockReset().mockResolvedValue(false);
     db.koalaJohnnyPassCase.mockReset().mockResolvedValue({ id: "case-1", already: false });
+    db.koalaJohnnyAnnounceStatus.mockReset().mockResolvedValue({ threadId: "thread-1", seq: 7 });
+    db.koalaJohnnyBridgeConnected.mockReset().mockResolvedValue(true);
+  });
+
+  // Koala fork, lo stato di Johnny si vede (22/11/2026): the agent hears the true state.
+  it("tells the agent the case arrived and the direction is connected", async () => {
+    const { call, notify } = fakeTurn();
+    expect(await call({ problem: "Il computer non parte." })).toMatchObject({
+      called: true,
+      caseId: "case-1",
+      state: "ricevuto, la regia è collegata",
+      bridgeConnected: true,
+      say: expect.stringMatching(/risponde in questa chat/),
+    });
+    // The people of the chat see the line: the chat hears that a case was opened.
+    expect(db.koalaJohnnyAnnounceStatus).toHaveBeenCalledWith(
+      expect.anything(),
+      "space-1",
+      "case-1",
+    );
+    expect(notify).toHaveBeenCalledWith("thread-1", 7);
+  });
+
+  it("tells the agent when the direction is not connected, without promising a quick answer", async () => {
+    db.koalaJohnnyBridgeConnected.mockResolvedValue(false);
+    const { call } = fakeTurn();
+    const result = (await call({ problem: "Il computer non parte." })) as { say: string };
+    expect(result).toMatchObject({
+      called: true,
+      state: "ricevuto, la regia non è collegata adesso",
+      bridgeConnected: false,
+    });
+    expect(result.say).toMatch(/non è collegato/);
+    expect(result.say).toMatch(/resta in coda/);
+  });
+
+  it("says «not connected» when the state cannot be read, and still passes the case", async () => {
+    db.koalaJohnnyBridgeConnected.mockRejectedValue(new Error("database inventato fermo"));
+    db.koalaJohnnyAnnounceStatus.mockRejectedValue(new Error("database inventato fermo"));
+    const { call } = fakeTurn();
+    expect(await call({ problem: "x" })).toMatchObject({
+      called: true,
+      caseId: "case-1",
+      bridgeConnected: false,
+    });
+  });
+
+  it("does not announce a second time a case the person's message already opened", async () => {
+    db.koalaJohnnyPassCase.mockResolvedValue({ id: "case-person", already: true });
+    const { call, notify } = fakeTurn();
+    expect(await call({ problem: "x" })).toMatchObject({
+      already: true,
+      state: "ricevuto, la regia è collegata",
+    });
+    expect(db.koalaJohnnyAnnounceStatus).not.toHaveBeenCalled();
+    expect(notify).not.toHaveBeenCalled();
   });
 
   it("passes an agent case for the person whose turn it is, with the agent and its evidence", async () => {

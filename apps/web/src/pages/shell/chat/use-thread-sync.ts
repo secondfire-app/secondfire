@@ -7,6 +7,7 @@ import type {
   RoutineHistory,
   ThreadSnapshot,
 } from "@rakazo/contracts";
+import { isKoalaJohnnyStatusEvent } from "@rakazo/contracts";
 import {
   activeThreadRuns,
   anySignal,
@@ -52,6 +53,18 @@ const THREAD_SNAPSHOT_TIMEOUT_MS = 2_000;
 
 function threadSnapshotSignal(parent: AbortSignal): AbortSignal {
   return anySignal([parent, AbortSignal.timeout(THREAD_SNAPSHOT_TIMEOUT_MS)]);
+}
+
+/**
+ * Koala fork, lo stato di Johnny si vede (22/11/2026): the chat's own stream says the state of
+ * its case for Johnny changed (arrived, handed over, a note, closed). The line asks for it again
+ * then, and only then: no timer.
+ */
+function refreshJohnnyStatus(queries: SpaceQueries, event: ProductEvent) {
+  if (!isKoalaJohnnyStatusEvent(event)) return;
+  void queryClient.invalidateQueries({
+    queryKey: queries.koalaJohnnyStatus.get.queryKey({ input: { threadId: event.threadId } }),
+  });
 }
 
 function applyThreadEvent(
@@ -453,6 +466,7 @@ export function useThreadSync({
           undefined,
         );
         if (event.type === "thread.cleared") resetHistory();
+        refreshJohnnyStatus(queries, event);
         if (event.type === "bot.archived") {
           void refreshBots(true).catch(() => undefined);
         } else if (
@@ -561,6 +575,7 @@ export function useThreadSync({
         if (event.type === "thread.message.created" && messageUnreadFor(event.payload, meId)) {
           markGroupReadOnReply(groupId);
         }
+        refreshJohnnyStatus(queries, event);
         if (event.type === "thread.message.created") {
           relistPagesForBlocks(
             queries,

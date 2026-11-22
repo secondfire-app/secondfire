@@ -269,6 +269,8 @@ export type KoalaJohnnyCase = {
   status: "open" | "closed";
   createdAt: Date;
   closedAt: Date | null;
+  /** Koala fork, lo stato di Johnny si vede (22/11/2026): the bridge confirmed the hand-over. */
+  deliveredAt: Date | null;
 };
 
 /** Open cases of this company, oldest first, or one case by id. */
@@ -280,7 +282,7 @@ export function koalaJohnnyCases(
     SELECT r.id, r."spaceId", r.kind, r."agentBotId", r."callerBotId", r."callerName",
       r."chatThreadId", r."chatBotId", r."chatGroupId",
       r."requestedByUserId", u.name AS "requestedByName", r.summary, r.checked, r."turnRunRef",
-      r."turnAt", r."turnError", r.status, r."createdAt", r."closedAt"
+      r."turnAt", r."turnError", r.status, r."createdAt", r."closedAt", r."deliveredAt"
     FROM koala_support_requests r LEFT JOIN "user" u ON u.id = r."requestedByUserId"
     WHERE r."spaceId" = NULLIF(current_setting('app.space_id', true), '')
       AND (${options.id ?? null}::text IS NULL OR r.id = ${options.id ?? null}::text)

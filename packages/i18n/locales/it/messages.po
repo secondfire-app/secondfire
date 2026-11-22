@@ -18793,3 +18793,27 @@ msgstr "Non riesco a leggere i team."
 #: apps/web/src/pages/shell/sidebar/koala-more-below.tsx
 msgid "More below"
 msgstr "Altro sotto"
+
+#: apps/web/src/pages/shell/koala-johnny-status.tsx
+msgid "Johnny received the message"
+msgstr "Johnny ha ricevuto il messaggio"
+
+#: apps/web/src/pages/shell/koala-johnny-status.tsx
+msgid "Johnny is working"
+msgstr "Johnny sta lavorando"
+
+#: apps/web/src/pages/shell/koala-johnny-status.tsx
+msgid "Johnny: {note}"
+msgstr "Johnny: {note}"
+
+#: apps/web/src/pages/shell/koala-johnny-status.tsx
+msgid "Johnny has not answered yet"
+msgstr "Johnny non ha ancora risposto"
+
+#: apps/web/src/pages/shell/koala-johnny-status.tsx
+msgid "Johnny is not connected right now. The message stays in the queue: he answers as soon as he is back."
+msgstr "Johnny non è collegato adesso. Il messaggio resta in coda: risponde appena torna."
+
+#: apps/web/src/pages/shell/koala-johnny-status.tsx
+msgid "for {minutes} min"
+msgstr "da {minutes} min"

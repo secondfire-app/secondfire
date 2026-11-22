@@ -7,6 +7,8 @@ import {
   KOALA_JOHNNY_CHECK_EVENT,
   KOALA_JOHNNY_FOLLOW_WINDOW_SECONDS,
   KOALA_JOHNNY_READY,
+  koalaJohnnyBridgeGone,
+  koalaJohnnyBridgeSeen,
   koalaJohnnyCases,
   koalaJohnnyCloseCase,
   koalaJohnnyEnable,
@@ -20,6 +22,8 @@ import {
   recordAuditEvent,
   requireKoalaCompanyManager,
 } from "@rakazo/db";
+import { getLogger } from "@rakazo/logging";
+import { koalaJohnnyStatusChanged } from "../koala-johnny-status.js";
 import {
   koalaJohnnyAnswerIsQuiet,
   koalaJohnnyAnswerThroughItsCase,
@@ -29,6 +33,7 @@ import {
 } from "../koala-johnny-write.js";
 import type { RouterContext } from "./context.js";
 import { koalaJohnnyReviewerHandlers } from "./koala-johnny-review.js";
+import { koalaJohnnyStatusWriteHandlers } from "./koala-johnny-status.js";
 import { HEARTBEAT, withHeartbeats } from "./shared.js";
 
 /** The chat's address in the app: an agent's chat or a group. */
@@ -62,8 +67,12 @@ export function koalaJohnnyCaseView(webOrigin: string, row: KoalaJohnnyCase): Ko
     turnError: row.turnError,
     chatLink: chatLink(webOrigin, row),
     createdAt: new Date(row.createdAt).toISOString(),
+    deliveredAt: iso(row.deliveredAt),
   };
 }
+
+/** The bridge's presence is written at most this often while its stream is open. */
+const BRIDGE_BEAT_MS = 10_000;
 
 const JOHNNY_OFF = "Johnny is not turned on in this installation.";
 
@@ -97,57 +106,79 @@ export function koalaJohnnyRoutes(ctx: RouterContext) {
         const reviewer = context.actor.userId === deps.env.koalaJohnnyReviewerUserId;
         const follow = deps.koalaJohnnyEvents;
         if (!follow) return;
+        // Koala fork, lo stato di Johnny si vede (22/11/2026): while this stream is open the
+        // company's chats know Johnny is connected. Every frame is a beat; the end clears it.
+        const connection = randomUUID();
+        const scope = { spaceId: context.actor.spaceId, userId: context.actor.userId };
+        let beatAt = 0;
+        const beat = async () => {
+          if (Date.now() - beatAt < BRIDGE_BEAT_MS) return;
+          beatAt = Date.now();
+          await koalaJohnnyBridgeSeen(deps.prisma, scope, connection).catch((error: unknown) =>
+            getLogger().error("koala johnny bridge presence", error),
+          );
+        };
         const events = withHeartbeats(context, (signal) =>
           follow.follow(context.actor.spaceId, signal),
         );
-        for await (const event of events) {
-          if (event === HEARTBEAT) {
-            yield { type: "heartbeat" as const };
-            continue;
-          }
-          // Koala fork, Johnny revisore: a check of the chats asked now, for Johnny's account.
-          if (event === KOALA_JOHNNY_READY || event.startsWith(KOALA_JOHNNY_CHECK_EVENT)) {
-            const checkId =
-              event === KOALA_JOHNNY_READY
-                ? undefined
-                : event.slice(KOALA_JOHNNY_CHECK_EVENT.length);
-            for (const check of reviewer
-              ? await koalaJohnnyReviewWaiting(deps.prisma, context.actor.spaceId, checkId)
-              : [])
-              yield {
-                type: "review" as const,
-                review: {
-                  id: check.id,
-                  source: check.source,
-                  requestedAt: new Date(check.requestedAt).toISOString(),
-                },
-              };
-            if (event !== KOALA_JOHNNY_READY) continue;
-          }
-          // Listening first, then the open cases: none falls between the two.
-          const rows =
-            event === KOALA_JOHNNY_READY
-              ? await koalaJohnnyCases(deps.prisma, { openOnly: true })
-              : await koalaJohnnyCases(deps.prisma, { id: event });
-          for (const row of rows) {
-            if (row.kind !== "follow") {
-              yield { type: "case" as const, case: view(row) };
+        try {
+          for await (const event of events) {
+            await beat();
+            if (event === HEARTBEAT) {
+              yield { type: "heartbeat" as const };
               continue;
             }
-            // Koala fork, «Johnny segue questa chat» (22/11/2026): what one person writes within
-            // the window is one case, handed over when the window closes. The stream stays alive
-            // meanwhile.
-            const due =
-              new Date(row.createdAt).getTime() + KOALA_JOHNNY_FOLLOW_WINDOW_SECONDS * 1_000;
-            while (Date.now() < due) {
-              await new Promise((resolve) =>
-                setTimeout(resolve, Math.min(5_000, due - Date.now())),
-              );
-              yield { type: "heartbeat" as const };
+            // Koala fork, Johnny revisore: a check of the chats asked now, for Johnny's account.
+            if (event === KOALA_JOHNNY_READY || event.startsWith(KOALA_JOHNNY_CHECK_EVENT)) {
+              const checkId =
+                event === KOALA_JOHNNY_READY
+                  ? undefined
+                  : event.slice(KOALA_JOHNNY_CHECK_EVENT.length);
+              for (const check of reviewer
+                ? await koalaJohnnyReviewWaiting(deps.prisma, context.actor.spaceId, checkId)
+                : [])
+                yield {
+                  type: "review" as const,
+                  review: {
+                    id: check.id,
+                    source: check.source,
+                    requestedAt: new Date(check.requestedAt).toISOString(),
+                  },
+                };
+              if (event !== KOALA_JOHNNY_READY) continue;
             }
-            const summary = await koalaJohnnyFollowWords(deps.prisma, row).catch(() => row.summary);
-            yield { type: "case" as const, case: view({ ...row, summary }) };
+            // Listening first, then the open cases: none falls between the two.
+            const rows =
+              event === KOALA_JOHNNY_READY
+                ? await koalaJohnnyCases(deps.prisma, { openOnly: true })
+                : await koalaJohnnyCases(deps.prisma, { id: event });
+            for (const row of rows) {
+              if (row.kind !== "follow") {
+                yield { type: "case" as const, case: view(row) };
+                continue;
+              }
+              // Koala fork, «Johnny segue questa chat» (22/11/2026): what one person writes within
+              // the window is one case, handed over when the window closes. The stream stays alive
+              // meanwhile.
+              const due =
+                new Date(row.createdAt).getTime() + KOALA_JOHNNY_FOLLOW_WINDOW_SECONDS * 1_000;
+              while (Date.now() < due) {
+                await new Promise((resolve) =>
+                  setTimeout(resolve, Math.min(5_000, due - Date.now())),
+                );
+                await beat();
+                yield { type: "heartbeat" as const };
+              }
+              const summary = await koalaJohnnyFollowWords(deps.prisma, row).catch(
+                () => row.summary,
+              );
+              yield { type: "case" as const, case: view({ ...row, summary }) };
+            }
           }
+        } finally {
+          await koalaJohnnyBridgeGone(deps.prisma, scope, connection).catch((error: unknown) =>
+            getLogger().error("koala johnny bridge presence", error),
+          );
         }
       }),
       answer: authed.koalaJohnny.answer.handler(async ({ context, input }) => {
@@ -164,6 +195,8 @@ export function koalaJohnnyRoutes(ctx: RouterContext) {
         });
         if (!target) {
           const answered = await koalaJohnnyAnswerThroughItsCase(deps, actor, input.id, input.text);
+          // Koala fork, lo stato di Johnny si vede: the answer is in the chat, the line goes away.
+          await koalaJohnnyStatusChanged(deps, actor.spaceId, input.id);
           return { ok: true as const, messageId: answered.messageId, woke: answered.woke };
         }
         const written = await koalaJohnnyWrite(
@@ -180,6 +213,7 @@ export function koalaJohnnyRoutes(ctx: RouterContext) {
           text: input.text,
           messageId: written.messageId,
         });
+        await koalaJohnnyStatusChanged(deps, actor.spaceId, input.id);
         return { ok: true as const, messageId: written.messageId, woke: written.woke };
       }),
       write: authed.koalaJohnny.write.handler(async ({ context, input }) => {
@@ -207,6 +241,8 @@ export function koalaJohnnyRoutes(ctx: RouterContext) {
       }),
       // Koala fork, Johnny revisore (21/11/2026): reading chats, only with the space's switch on.
       ...koalaJohnnyReviewerHandlers(ctx),
+      // Koala fork, lo stato di Johnny si vede (22/11/2026): hand-over confirmed, direction's note.
+      ...koalaJohnnyStatusWriteHandlers(ctx),
       /**
        * Koala fork, bacheca «Novità» (21/11/2026): Johnny's account writes an entry of the board.
        * Only an account already acting as Johnny in this company (it followed the cases or wrote

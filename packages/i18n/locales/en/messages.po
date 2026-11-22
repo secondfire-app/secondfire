@@ -18793,3 +18793,27 @@ msgstr "Could not load the teams."
 #: apps/web/src/pages/shell/sidebar/koala-more-below.tsx
 msgid "More below"
 msgstr "More below"
+
+#: apps/web/src/pages/shell/koala-johnny-status.tsx
+msgid "Johnny received the message"
+msgstr "Johnny received the message"
+
+#: apps/web/src/pages/shell/koala-johnny-status.tsx
+msgid "Johnny is working"
+msgstr "Johnny is working"
+
+#: apps/web/src/pages/shell/koala-johnny-status.tsx
+msgid "Johnny: {note}"
+msgstr "Johnny: {note}"
+
+#: apps/web/src/pages/shell/koala-johnny-status.tsx
+msgid "Johnny has not answered yet"
+msgstr "Johnny has not answered yet"
+
+#: apps/web/src/pages/shell/koala-johnny-status.tsx
+msgid "Johnny is not connected right now. The message stays in the queue: he answers as soon as he is back."
+msgstr "Johnny is not connected right now. The message stays in the queue: he answers as soon as he is back."
+
+#: apps/web/src/pages/shell/koala-johnny-status.tsx
+msgid "for {minutes} min"
+msgstr "for {minutes} min"

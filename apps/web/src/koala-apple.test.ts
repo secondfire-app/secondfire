@@ -225,6 +225,12 @@ const hooks: Array<[file: string, hook: string, selector: string]> = [
     "data-koala-row-waiting",
     "[data-koala-row-waiting]",
   ],
+  // Lo stato di Johnny si vede (22/11/2026): the dots after «Johnny sta lavorando».
+  [
+    "apps/web/src/components/ai/CollaborationMarker.tsx",
+    "data-koala-working-dots",
+    "[data-koala-working-dots]",
+  ],
   // The list's search (comparison, point 7).
   [
     "apps/web/src/pages/space/SpaceSearch.tsx",
