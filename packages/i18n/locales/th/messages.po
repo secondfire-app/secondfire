@@ -18788,6 +18788,18 @@ msgstr ""
 msgid "More below"
 msgstr ""
 
+#: apps/web/src/pages/shell/koala-johnny-chat-notice.tsx
+msgid "Johnny reads and follows this chat"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-johnny-chat-notice.tsx
+msgid "Johnny reads this chat"
+msgstr ""
+
+#: apps/web/src/pages/shell/koala-johnny-chat-notice.tsx
+msgid "Johnny in this chat"
+msgstr ""
+
 #: apps/web/src/pages/shell/koala-johnny-status.tsx
 msgid "Johnny received the message"
 msgstr ""

@@ -129,8 +129,7 @@ import {
 import { KoalaCheckProvider, useKoalaCheckScope } from "./shell/koala-check-scope";
 import { usePersonComposerMentions as useComposerMentions } from "./shell/koala-composer-mentions";
 import { ComposerModelPicker } from "./shell/koala-composer-model";
-import { KoalaJohnnyFollowNotice } from "./shell/koala-johnny-follow";
-import { KoalaJohnnyReviewNotice } from "./shell/koala-johnny-review-notice";
+import { KoalaJohnnyChatNotice } from "./shell/koala-johnny-chat-notice";
 import { PersonCallsProvider, usePersonCallsData } from "./shell/koala-person-calls";
 import { KoalaRosterProvider } from "./shell/koala-roster";
 import { KoalaTeamsSidebar } from "./shell/koala-teams";
@@ -1493,9 +1492,9 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
                 <Trans>Teaching in progress. Stop teaching before sending a new message.</Trans>
               </div>
             ) : null}
-            <KoalaJohnnyReviewNotice />
-            {/* Koala fork, «Johnny segue questa chat» (22/11/2026): the chat says it, always. */}
-            {!inGroup ? <KoalaJohnnyFollowNotice threadId={koalaChats.chat?.threadId} /> : null}
+            {/* Koala fork (22/11/2026): one small capsule says that Johnny reads the chat, follows
+                it, or both; a tap opens the full explanations. */}
+            <KoalaJohnnyChatNotice threadId={inGroup ? undefined : koalaChats.chat?.threadId} />
             {!inGroup ? <KoalaChatWritingNotice /> : null}
             <Composer
               key={inGroup ? `group:${groupId}` : `chat:${chatThreadId ?? active?.id}`}

@@ -61,7 +61,7 @@ function KoalaJohnnyLastCheck({ status }: { status: KoalaJohnnyReviewSettingDto 
  * Koala fork, Johnny revisore (21/11/2026), experimental: the space switch in Settings → Labs.
  * Everyone in the company sees it and the last check; only the owner and the company
  * administrators change it, and ask Johnny for a check now (at most one every 15 minutes). Off by
- * default. While it is on, every chat of the space says so (koala-johnny-review-notice.tsx).
+ * default. While it is on, every chat of the space says so (koala-johnny-chat-notice.tsx).
  */
 export function KoalaJohnnyReviewSettings() {
   const { t, i18n } = useLingui();

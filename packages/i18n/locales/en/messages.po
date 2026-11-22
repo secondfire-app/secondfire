@@ -18794,6 +18794,18 @@ msgstr "Could not load the teams."
 msgid "More below"
 msgstr "More below"
 
+#: apps/web/src/pages/shell/koala-johnny-chat-notice.tsx
+msgid "Johnny reads and follows this chat"
+msgstr "Johnny reads and follows this chat"
+
+#: apps/web/src/pages/shell/koala-johnny-chat-notice.tsx
+msgid "Johnny reads this chat"
+msgstr "Johnny reads this chat"
+
+#: apps/web/src/pages/shell/koala-johnny-chat-notice.tsx
+msgid "Johnny in this chat"
+msgstr "Johnny in this chat"
+
 #: apps/web/src/pages/shell/koala-johnny-status.tsx
 msgid "Johnny received the message"
 msgstr "Johnny received the message"

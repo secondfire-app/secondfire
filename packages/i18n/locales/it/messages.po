@@ -18794,6 +18794,18 @@ msgstr "Non riesco a leggere i team."
 msgid "More below"
 msgstr "Altro sotto"
 
+#: apps/web/src/pages/shell/koala-johnny-chat-notice.tsx
+msgid "Johnny reads and follows this chat"
+msgstr "Johnny legge e segue questa chat"
+
+#: apps/web/src/pages/shell/koala-johnny-chat-notice.tsx
+msgid "Johnny reads this chat"
+msgstr "Johnny legge questa chat"
+
+#: apps/web/src/pages/shell/koala-johnny-chat-notice.tsx
+msgid "Johnny in this chat"
+msgstr "Johnny in questa chat"
+
 #: apps/web/src/pages/shell/koala-johnny-status.tsx
 msgid "Johnny received the message"
 msgstr "Johnny ha ricevuto il messaggio"

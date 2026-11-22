@@ -24,7 +24,6 @@ const context = vi.hoisted(() => ({ state: null as unknown }));
 // Koala fork, «Johnny segue questa chat» (22/11/2026): the switch has its own test.
 vi.mock("./koala-johnny-follow", () => ({
   KoalaJohnnyFollowSwitch: () => null,
-  KoalaJohnnyFollowNotice: () => null,
 }));
 vi.mock("./koala-chats-data", () => ({ useKoalaChatsContext: () => context.state }));
 
