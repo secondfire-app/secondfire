@@ -44,5 +44,6 @@
   "Koala": "Nome del marchio.",
   "Cc: {recipients}": "Abbreviazione standard del campo copia conoscenza, uguale in italiano e inglese.",
   "Team": "Parola corrente nell’interfaccia italiana per un team di agenti (bozza dei Progetti, 21/11/2026)",
-  "{count} chat": "«chat» è invariabile in italiano: «4 chat» (bozza dei Progetti, 21/11/2026)"
+  "{count} chat": "«chat» è invariabile in italiano: «4 chat» (bozza dei Progetti, 21/11/2026)",
+  "Johnny: {note}": "Il nome di Johnny e la sua nota, già scritta in italiano dalla regia (lo stato di Johnny si vede, 22/11/2026)"
 }
