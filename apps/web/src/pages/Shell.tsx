@@ -110,7 +110,7 @@ import { useComputerControls, useComputerState } from "./shell/computers/use-com
 import { HostComputerPrompt } from "./shell/host-computer-prompt";
 import { KeyboardShortcutsDialog } from "./shell/keyboard-shortcuts-dialog";
 import { KoalaChatPlacesContext } from "./shell/koala-chat-actions";
-import { KoalaPinnedChats } from "./shell/koala-chat-shelves";
+import { KoalaPinnedChats, KoalaSharedChats } from "./shell/koala-chat-shelves";
 import { KoalaChatViewport } from "./shell/koala-chat-viewport";
 import { KoalaArchiveRow } from "./shell/koala-chats-archive";
 import { KoalaChatComposer as Composer } from "./shell/koala-chats-composer";
@@ -1218,7 +1218,18 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
             <KoalaCollaboration card {...{ navigate, setMobileSidebarOpen }} />
           </>
         }
-        listLead={<KoalaPractices card {...{ navigate, setMobileSidebarOpen }} />}
+        listLead={
+          <>
+            {/* Koala fork, barra dell'owner (22/11/2026): chats shared with the person and not
+                opened yet lead the list, above the projects. */}
+            {miniSidebar ? null : (
+              <KoalaChatPlacesContext.Provider value={koalaChatPlaces}>
+                <KoalaSharedChats />
+              </KoalaChatPlacesContext.Provider>
+            )}
+            <KoalaPractices card {...{ navigate, setMobileSidebarOpen }} />
+          </>
+        }
         isMobile={isMobileSidebar}
         mobileOpen={mobileSidebarOpen}
         setMobileOpen={setMobileSidebarOpen}

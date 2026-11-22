@@ -9,6 +9,7 @@ import type { KoalaChatSummary } from "@rakazo/contracts";
 import { useContext } from "react";
 import { KoalaChatItem, KoalaChatPlacesContext } from "./koala-chat-actions";
 import { useKoalaChatsContext } from "./koala-chats-data";
+import { koalaSharedWithMe } from "./koala-sidebar-chats";
 
 const visible = (chat: KoalaChatSummary) => !chat.archived;
 
@@ -17,6 +18,38 @@ function useWho() {
   const { bots } = useContext(KoalaChatPlacesContext);
   return (chat: KoalaChatSummary) =>
     chat.team?.name ?? bots.find((bot) => bot.id === chat.botId)?.name ?? "";
+}
+
+/**
+ * Barra dell'owner (22/11/2026): a chat someone shared with the person leads the sidebar until
+ * the person opens it, with who shared it and with which agent. It reads the list's own unread
+ * mark, which the server sets when the chat is shared, so it is there after a reload too (the
+ * «… ha condiviso una chat con te» notice shows only while the app is open).
+ */
+export function KoalaSharedChats() {
+  const { t } = useLingui();
+  const state = useKoalaChatsContext();
+  const who = useWho();
+  const waiting = (state?.list.data?.chats ?? [])
+    .filter((chat) => koalaSharedWithMe(chat) && chat.unread && visible(chat))
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  if (!waiting.length) return null;
+  return (
+    <section data-koala-pinned-chats="" data-koala-shared-chats="" aria-label={t`Shared with me`}>
+      <h2>{t`Shared with me`}</h2>
+      <ul data-koala-chat-list="">
+        {waiting.map((chat) => {
+          const person = chat.ownerName;
+          const agent = who(chat);
+          return (
+            <li key={chat.threadId}>
+              <KoalaChatItem chat={chat} who={t`${person}, with ${agent}`} placed />
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
 }
 
 export function KoalaPinnedChats() {

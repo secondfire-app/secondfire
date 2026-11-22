@@ -6,7 +6,7 @@ import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { KoalaChatPlacesContext } from "./koala-chat-actions";
-import { KoalaPinnedChats, KoalaSectionChats } from "./koala-chat-shelves";
+import { KoalaPinnedChats, KoalaSectionChats, KoalaSharedChats } from "./koala-chat-shelves";
 import { KoalaArchiveRow, KoalaChatsArchiveSections } from "./koala-chats-archive";
 import { koalaSectionHeading } from "./koala-look";
 
@@ -80,14 +80,15 @@ const places = {
 };
 function state(chats: KoalaChatSummary[]) {
   const place = vi.fn();
+  const select = vi.fn();
   context.state = {
     threadId: undefined,
     list: { data: { chats, agents: [] }, dataUpdatedAt: 1 },
-    select: vi.fn(),
+    select,
     refresh: vi.fn(),
     rpc: { koalaChats: { place, restore: vi.fn(async () => ({ ok: true })) } },
   };
-  return { place };
+  return { place, select };
 }
 const render = async (node: ReactNode) => {
   await act(async () =>
@@ -148,6 +149,44 @@ describe("pinned and moved chats", () => {
       ).not.toBeNull();
       expect(row.querySelector("[data-koala-chat-who]")?.textContent).toBe("Mario");
     }
+  });
+});
+
+// Barra dell'owner (22/11/2026): a chat someone shared with the person stays at the top of the
+// sidebar until the person opens it.
+describe("chats shared with the person, not opened yet", () => {
+  it("lead the sidebar with who shared them and with which agent", async () => {
+    const { select } = state([
+      chat(1),
+      chat(2, { owned: false, shared: true, ownerName: "Ugo Collega", unread: true }),
+      chat(3, { owned: false, shared: true, ownerName: "Ugo Collega", unread: false }),
+      chat(4, { owned: false, oversight: true, unread: true }),
+      chat(5, {
+        owned: false,
+        shared: true,
+        ownerName: "Ugo Collega",
+        unread: true,
+        archived: true,
+      }),
+      chat(6, { owned: true, shared: true, unread: true }),
+    ]);
+    await render(<KoalaSharedChats />);
+    const section = host.querySelector("[data-koala-shared-chats]")!;
+    expect(section.querySelector("h2")?.textContent).toBe("Shared with me");
+    const rows = [...section.querySelectorAll<HTMLButtonElement>("[data-koala-chat-item]")];
+    expect(rows.map((row) => row.dataset.koalaChatItem)).toEqual(["chat-2"]);
+    expect(rows[0]?.querySelector("[data-koala-chat-who]")?.textContent).toBe(
+      "Ugo Collega, with Mario",
+    );
+    expect(rows[0]?.querySelector("[data-koala-unread-dot]")).not.toBeNull();
+    await act(async () => rows[0]?.click());
+    expect(select).toHaveBeenCalledWith(expect.objectContaining({ threadId: "chat-2" }));
+  });
+
+  it("are not there when every shared chat has been opened", async () => {
+    state([chat(1), chat(2, { owned: false, shared: true, unread: false })]);
+    await render(<KoalaSharedChats />);
+    expect(host.querySelector("[data-koala-shared-chats]")).toBeNull();
   });
 });
 
