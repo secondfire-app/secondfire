@@ -108,7 +108,7 @@ async function main() {
   ) => {
     const records = await runMeasureArm(arm, asked, options);
     log.push(...records);
-    reports[options.mode ?? arm.name] = measureArmReport(all, records, arm.counts);
+    reports[options.mode ?? arm.name] = measureArmReport(all, records, arm.counts, arm.silence);
     return records;
   };
 
@@ -143,24 +143,28 @@ async function main() {
       {
         name: `oggi: fogli (Cerca nei fogli)${suffix}`,
         group: `oggi${suffix}`,
+        silence: "vuoto",
         counts: true,
         search: measureTodaySheets(seed),
       },
       {
         name: `oggi: barra laterale (ILIKE)${suffix}`,
         group: `oggi${suffix}`,
+        silence: "vuoto",
         counts: true,
         search: measureTodaySidebar(prisma, seed),
       },
       {
         name: `oggi: search_history degli agenti${suffix}`,
         group: `oggi${suffix}`,
+        silence: "vuoto",
         counts: true,
         search: measureTodayHistory(prisma, seed),
       },
       {
         name: `oggi: memoria della pratica${suffix}`,
         group: `oggi${suffix}`,
+        silence: "vuoto",
         counts: true,
         search: measureTodayPractice(prisma, seed),
       },
@@ -185,7 +189,7 @@ async function main() {
         `oggi: il deposito giusto fra i quattro${suffix}`,
       );
       log.push(...best);
-      reports[best[0]!.mode] = measureArmReport(all, best, true);
+      reports[best[0]!.mode] = measureArmReport(all, best, true, "vuoto");
       const single: MeasureRecord[][] = [];
       for (const arm of oneWord(arms, suffix)) single.push(await run(arm));
       // The practice memory already takes the words one by one.
@@ -195,7 +199,7 @@ async function main() {
         `oggi, una parola sola: il deposito giusto${suffix}`,
       );
       log.push(...bestSingle);
-      reports[bestSingle[0]!.mode] = measureArmReport(all, bestSingle, true);
+      reports[bestSingle[0]!.mode] = measureArmReport(all, bestSingle, true, "vuoto");
     }
 
     // 2. Testo pieno italiano su tutti i depositi insieme, con e senza pezzi, in chiaro e cifrato.
@@ -243,11 +247,13 @@ async function main() {
     });
     await run({
       name: "agente con copione: una ricerca",
+      silence: "vuoto",
       counts: false,
       search: measureAgentSearch(tool, index, measureScriptedAgent()),
     });
     await run({
       name: "agente con copione: libro più ricerca",
+      silence: "vuoto",
       counts: false,
       search: measureAgentSearch(tool, index, measureScriptedAgent({ book: true })),
     });

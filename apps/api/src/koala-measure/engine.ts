@@ -14,6 +14,11 @@ export type MeasureArm = {
   group?: string;
   /** False: the numbers prove the arm runs and decide nothing (fake fingerprint, scripted agent). */
   counts: boolean;
+  /**
+   * «vuoto»: the arm has no score of its own, so it says «non ne abbiamo parlato» only when
+   * nothing comes back (today's searches). Otherwise a threshold is chosen on its score.
+   */
+  silence?: "vuoto";
   search: MeasureSearch;
 };
 
@@ -86,10 +91,15 @@ export function measureBestOfGroup(
       measureFirstRank(record.evidence.citations, question.expected.citations) ??
       Number.POSITIVE_INFINITY;
     // Without an answer to find, any box that returns something breaks the silence.
-    const best =
-      question.type === "senza"
-        ? (candidates.find((record) => record.evidence.citations.length) ?? candidates[0]!)
-        : candidates.reduce((chosen, record) => (rank(record) < rank(chosen) ? record : chosen));
+    // Without a right source to choose by, a box that returns something comes first: the
+    // person has something in front of her, so it is not a silence.
+    const filled = (record: MeasureRecord) => (record.evidence.citations.length ? 0 : 1);
+    const best = candidates.reduce((chosen, record) =>
+      rank(record) < rank(chosen) ||
+      (rank(record) === rank(chosen) && filled(record) < filled(chosen))
+        ? record
+        : chosen,
+    );
     return [
       {
         ...best,
@@ -103,11 +113,35 @@ export function measureBestOfGroup(
   });
 }
 
+/** The chance that a question with an answer scores higher than one without (ties count half). */
+export function measureSeparation(
+  questions: readonly MeasureQuestion[],
+  records: readonly MeasureRecord[],
+): number | null {
+  const byId = new Map(records.map((record) => [record.questionId, record.confidence]));
+  const scores = (wanted: boolean) =>
+    questions.flatMap((question) => {
+      const score = byId.get(question.id);
+      return (question.type !== "senza") === wanted && score !== undefined ? [score] : [];
+    });
+  const [some, none] = [scores(true), scores(false)];
+  if (!some.length || !none.length) return null;
+  let wins = 0;
+  for (const high of some) for (const low of none) wins += high > low ? 1 : high === low ? 0.5 : 0;
+  return wins / (some.length * none.length);
+}
+
 export type MeasureArmReport = {
   /** Whether the numbers count, or only prove that the arm runs. */
   conta: boolean;
   /** Under this strength of the best place the arm says «non ne abbiamo parlato». */
   soglia: number;
+  /**
+   * How well the arm's own score tells a question with an answer from one without, on the
+   * open questions: the chance that a question with an answer has the higher score. 0.5 is a
+   * coin, 1 is perfect. Null for an arm without a score.
+   */
+  separazione: number | null;
   /** The questions used to choose the threshold. */
   aperte: MeasureScore;
   /** The questions kept apart, when they were run. */
@@ -118,14 +152,16 @@ export function measureArmReport(
   questions: readonly MeasureQuestion[],
   records: readonly MeasureRecord[],
   counts: boolean,
+  silence?: "vuoto",
 ): MeasureArmReport {
-  const threshold = measureThreshold(questions, records);
+  const threshold = silence === "vuoto" ? 0 : measureThreshold(questions, records);
   const ran = new Set(records.map((record) => record.questionId));
   const open = questions.filter((question) => !question.holdout && ran.has(question.id));
   const apart = questions.filter((question) => question.holdout && ran.has(question.id));
   return {
     conta: counts,
     soglia: threshold,
+    separazione: silence === "vuoto" ? null : measureSeparation(open, records),
     aperte: scoreMeasure(open, records, threshold),
     tenuteFuori: apart.length ? scoreMeasure(apart, records, threshold) : null,
   };

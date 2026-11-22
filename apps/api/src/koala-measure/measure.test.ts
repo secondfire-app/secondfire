@@ -393,6 +393,15 @@ describe("the count", () => {
     const best = measureBestOfGroup([question], [a, b], "insieme");
     expect(best[0]!.mode).toBe("insieme");
     expect(measureFirstRank(best[0]!.evidence.citations, question.expected.citations)).toBe(1);
+    // Nobody has the right source: the box that returned something counts, not the empty one.
+    const empty = await runMeasureArm({ name: "c", counts: true, search: fixed({}) }, [question]);
+    const wrong = await runMeasureArm(
+      { name: "d", counts: true, search: fixed({ e01: [other] }) },
+      [question],
+    );
+    expect(
+      measureBestOfGroup([question], [empty, wrong], "insieme")[0]!.evidence.citations,
+    ).toEqual([other]);
   });
 
   it("types a question in a hurry, always in the same way, and picks the one word by rule", () => {

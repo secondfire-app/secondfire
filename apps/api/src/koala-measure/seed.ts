@@ -10,6 +10,7 @@ import {
   addKoalaSourceVersion,
   confirmKoalaFact,
   correctKoalaFact,
+  createKoalaChatsService,
   createKoalaPractice,
   createThreadMessage,
   proposeKoalaFact,
@@ -115,6 +116,7 @@ async function seedChats(
 ) {
   const message = new Map<string, KoalaExamPassageRef>();
   const threads = new Map<string, string>();
+  const koalaChats = createKoalaChatsService(prisma);
   await runAsSystem("misura: chat inventate", async () => {
     for (const chat of MEASURE_CASE.chats) {
       const owner = base.people[ASKER];
@@ -129,18 +131,25 @@ async function seedChats(
               },
             })
           : null;
-      const thread = await prisma.thread.create({
-        data: {
-          spaceId: base.spaceId,
-          userId: owner,
-          isPrimary: false,
-          ...(group ? { groupId: group.id } : { botId: base.bots[chat.agents[0]!] }),
-        },
-      });
-      threads.set(chat.key, thread.id);
+      // A group's chat is a thread of the group. A chat with one agent is made by the same
+      // service the app uses for «Nuova chat», so the product's reading rules see it.
+      const threadId = group
+        ? (
+            await prisma.thread.create({
+              data: { spaceId: base.spaceId, userId: owner, groupId: group.id },
+              select: { id: true },
+            })
+          ).id
+        : (
+            await koalaChats.create(
+              { spaceId: base.spaceId, userId: owner },
+              { botId: base.bots[chat.agents[0]!], clientNonce: randomUUID() },
+            )
+          ).threadId;
+      threads.set(chat.key, threadId);
       for (const line of chat.messages) {
         const created = await createThreadMessage(prisma, {
-          threadId: thread.id,
+          threadId,
           role: line.byPerson ? "user" : "bot",
           ...(line.byPerson
             ? { authorUserId: base.people[line.who as MeasurePerson] }
@@ -176,16 +185,31 @@ async function seedNotes(
         note.scope === "chat"
           ? `koala-use/${Buffer.from(threads.get(note.chat!)!).toString("base64url")}/MEMORY.md`
           : note.path;
-      const row = await prisma.memoryDocument.create({
-        data: {
-          spaceId: base.spaceId,
-          userId: base.people[ASKER],
-          botId: note.agent ? base.bots[note.agent] : null,
-          scope: note.agent ? "bot" : "user",
-          path,
-          content: note.lines.map(([line]) => `- ${line}`).join("\n"),
-        },
+      const botId = note.agent ? base.bots[note.agent] : null;
+      const scope = note.agent ? "bot" : "user";
+      const content = note.lines.map(([line]) => `- ${line}`).join("\n");
+      // An agent may already have its (empty) notes from the moment it was made.
+      const existing = await prisma.memoryDocument.findFirst({
+        where: { spaceId: base.spaceId, scope, botId, path },
+        select: { id: true },
       });
+      const row = existing
+        ? await prisma.memoryDocument.update({
+            where: { id: existing.id },
+            data: { content },
+            select: { id: true },
+          })
+        : await prisma.memoryDocument.create({
+            data: {
+              spaceId: base.spaceId,
+              userId: base.people[ASKER],
+              botId,
+              scope,
+              path,
+              content,
+            },
+            select: { id: true },
+          });
       document.set(row.id, measureNoteSource(note));
     }
   });
