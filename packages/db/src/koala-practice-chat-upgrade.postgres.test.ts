@@ -59,7 +59,7 @@ const practiceChat = [
   "29990131000000_koala_johnny_status",
   // Koala fork, memoria: ricerca unica (23/11/2026): two new tables (the pieces of memory with
   // their fingerprints, and where the index has arrived) and their policies; no row changes.
-  "29990132000000_koala_memory_pieces",
+  "29990133000000_koala_memory_pieces",
 ];
 
 function copyInstalledHistory(destination: string) {
