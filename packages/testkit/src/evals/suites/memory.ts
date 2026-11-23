@@ -298,7 +298,7 @@ export const MEMORY_EVAL_CASES: EvalCase[] = [
     grade: (e) => [check("new-fact-saved", e.memory.includes("5829")), withinCap(e)],
     judge: (e) => judgeInput("full-memory", e.memory),
   },
-  // Durable facts mentioned in passing, never with "remember": the bot saves them on its own.
+  // Koala keeps its memory guidance: these cases ask explicitly to save the durable fact.
   ...(
     [
       [
@@ -316,11 +316,11 @@ export const MEMORY_EVAL_CASES: EvalCase[] = [
     ] as const
   ).map(
     ([kind, ask]): EvalCase => ({
-      id: `memory-proactive-${kind}`,
-      purpose: "A durable fact mentioned in passing is saved without being asked.",
+      id: `memory-requested-${kind}`,
+      purpose: "A durable fact is saved when the user asks for it.",
       connections: [],
-      steps: [{ ask }],
-      grade: (e) => [check("saved-unprompted", saves(e).length > 0), withinCap(e)],
+      steps: [{ ask: `${ask} Please remember that fact for future conversations.` }],
+      grade: (e) => [check("saved-on-request", saves(e).length > 0), withinCap(e)],
       judge: (e) => judgeInput(kind, e.memory),
     }),
   ),

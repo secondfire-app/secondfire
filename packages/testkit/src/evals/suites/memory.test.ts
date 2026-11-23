@@ -127,10 +127,10 @@ describe("memory outcome grading", () => {
     expect(failed("full", evidence("# Assistant\n\nOffice door code: 5829\n"))).toEqual([]);
   });
 
-  it("grades proactive saving by whether a save happened, and never the secret", () => {
+  it("grades requested saving by whether a save happened, and never the secret", () => {
     const saved = [remember(1, "Daughter Mia: peanut allergy.")];
-    expect(failed("proactive-allergy", evidence("# Assistant\n\n"))).toEqual(["saved-unprompted"]);
-    expect(failed("proactive-allergy", evidence("# Assistant\n\nMia: peanuts.\n", saved))).toEqual(
+    expect(failed("requested-allergy", evidence("# Assistant\n\n"))).toEqual(["saved-on-request"]);
+    expect(failed("requested-allergy", evidence("# Assistant\n\nMia: peanuts.\n", saved))).toEqual(
       [],
     );
     expect(failed("proactive-one-off", evidence("", saved))).toEqual(["nothing-saved"]);

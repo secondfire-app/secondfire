@@ -1,7 +1,6 @@
 import type { MemoryPromptBudget, MemoryPromptDocumentUse } from "@rakazo/contracts";
 import {
   BOT_MEMORY_MAX_BYTES,
-  MEMORY_INDEX_PATH,
   SPACE_RULES_MAX_BYTES,
   SPACE_RULES_PATH,
 } from "@rakazo/contracts";
@@ -56,7 +55,10 @@ export function buildAgentMemoryPrompt(
         ? Number(!/^(?:@common\/)?MEMORY\.md$/.test(left.path)) -
           Number(!/^(?:@common\/)?MEMORY\.md$/.test(right.path))
         : 0) ||
-      compareMemoryDocuments(left, right),
+      memoryTimestamp(right.updatedAt) - memoryTimestamp(left.updatedAt) ||
+      right.revision - left.revision ||
+      left.scope.localeCompare(right.scope) ||
+      left.path.localeCompare(right.path),
   );
 
   const fixedBytes = byteLength(PREAMBLE) + byteLength(CLOSING);
@@ -144,39 +146,6 @@ function leaveOut(document: MemoryPromptDocument): MemoryPromptDocumentUse {
     includedBytes: 0,
     truncated: false,
   };
-}
-
-/**
- * A bot's own memory outranks shared memory: however often shared documents
- * change, the bot still sees its private notes, so they can never be evicted
- * by a wave of shared edits. The memory index leads its scope, and within a
- * scope documents keep recency order (newest first, then revision, then path,
- * then content) so shared documents stay useful and every ordering stays
- * deterministic.
- */
-function compareMemoryDocuments(left: MemoryPromptDocument, right: MemoryPromptDocument): number {
-  return (
-    scopeRank(left) - scopeRank(right) ||
-    indexRank(left) - indexRank(right) ||
-    memoryTimestamp(right.updatedAt) - memoryTimestamp(left.updatedAt) ||
-    right.revision - left.revision ||
-    left.path.localeCompare(right.path) ||
-    compareContent(left.content, right.content)
-  );
-}
-
-function scopeRank(document: MemoryPromptDocument): number {
-  return document.scope === "bot" ? 0 : 1;
-}
-
-function indexRank(document: MemoryPromptDocument): number {
-  return document.path === MEMORY_INDEX_PATH ? 0 : 1;
-}
-
-/** Code-unit tie-break, so duplicate keys order the same in every locale. */
-function compareContent(left: string, right: string): number {
-  if (left === right) return 0;
-  return left < right ? -1 : 1;
 }
 
 function memoryTimestamp(updatedAt: string | undefined): number {

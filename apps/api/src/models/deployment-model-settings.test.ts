@@ -73,6 +73,35 @@ const choice = { provider: "anthropic", modelId: "claude-sonnet-5" };
 afterEach(() => vi.unstubAllEnvs());
 
 describe("the model an admin sets for everyone", () => {
+  it("refuses a connection type excluded by Koala before checking or saving its key", async () => {
+    vi.stubEnv("KOALA_MODEL_PROVIDERS", "anthropic:oauth");
+    const { deps, secrets, modelConnectionCheck, row } = setup();
+    const fetch = vi.fn();
+    deps.modelConnectionFetch = fetch;
+    await expect(
+      updateDeploymentModelSettings(deps, admin, { ...choice, apiKey: "invented-key" }),
+    ).rejects.toThrow();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(modelConnectionCheck).not.toHaveBeenCalled();
+    expect(secrets.put).not.toHaveBeenCalled();
+    expect(row()).toBeNull();
+    expect((await getDeploymentModelSettings(deps, admin)).providers).toEqual([]);
+  });
+
+  it("refuses Claude subscription material before any network check or saved deployment change", async () => {
+    const { deps, secrets, modelConnectionCheck, row } = setup();
+    const fetch = vi.fn();
+    deps.modelConnectionFetch = fetch;
+    const token = "sk-ant-oat01-invented-for-test";
+    const saving = updateDeploymentModelSettings(deps, admin, { ...choice, apiKey: token });
+    await expect(saving).rejects.toThrow();
+    await expect(saving).rejects.not.toThrow(token);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(modelConnectionCheck).not.toHaveBeenCalled();
+    expect(secrets.put).not.toHaveBeenCalled();
+    expect(row()).toBeNull();
+  });
+
   it("is for admins only", async () => {
     const { deps, secrets } = setup();
     await expect(getDeploymentModelSettings(deps, member)).rejects.toThrow("Admins only");

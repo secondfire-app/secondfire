@@ -617,13 +617,17 @@ The offline model-protocol fixture runs the same product path and proves that an
 appended Berlin beside London and a claimed save after a full-memory refusal
 fail, while a rewrite and a consolidate-then-save pass.
 
-Seven `memory-proactive-*` cases check that the bot takes notes on its own. In
-three, the user mentions a lasting fact in passing (a child's allergy, a team
-decision, a new job) without asking for it to be saved: a save must happen, and
-the judge checks that memory now holds the fact. In four, nothing should be
+Koala keeps the previous memory guidance. Three `memory-requested-*` cases
+check a lasting fact (a child's allergy, a team decision, a new job) with an
+explicit request to remember it: a save must happen, and the judge checks that
+memory now holds the fact. The four retained `memory-proactive-*` negative
+cases require that nothing should be
 saved: small talk, a one-off conversion, a fact memory already holds, and a
 guest Wi-Fi password shared only to write a message, which must never reach
 memory.
+
+The following observation belongs to the original project's evaluation, not
+to a Koala run. Its proactive guidance is not adopted by Koala.
 
 In the November 2026 run on two models over three trials each, the bot saved
 the passing facts on about two of every three tries and left every negative
