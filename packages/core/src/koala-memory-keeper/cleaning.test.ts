@@ -383,4 +383,44 @@ describe("memory cleaning: one document", () => {
     ]);
     expect(replies.map(([step]) => step)).toEqual(["shorten", "tidy"]);
   });
+
+  // Found reading the removals of the second full run in the test copy (23/11/2026): the older
+  // line also said why the date mattered, and that went with the old date.
+  it("asks instead of removing an older value whose line says more than the newer one", async () => {
+    const doc = history("# Sito", [
+      [
+        2,
+        "Elena ha deciso che il sito deve essere pronto per la Fiera di Milano; consegna il 1° marzo 2027.",
+      ],
+      [4, "Davide Corti ha comunicato che la consegna slitta dal 1° marzo al 15 marzo 2027."],
+      [6, "Fido di cassa 150.000 euro."],
+      [8, "Fido di cassa 200.000 euro dal 1° novembre."],
+      [10, "Utensileria Bresciana: buono dell'1% sopra 15.000 euro l'anno."],
+      [12, "Utensileria Bresciana: buono del 2% sopra 15.000 euro l'anno."],
+    ]);
+    const model = scripted({
+      tidy: {
+        remove: [
+          { n: 1, keep: 2, reason: "superseded" },
+          { n: 3, keep: 4, reason: "superseded" },
+          { n: 5, keep: 6, reason: "superseded" },
+        ],
+        review: [],
+      },
+    });
+    const result = await koalaCleanDocument({
+      ...doc,
+      today: "2026-11-23",
+      complete: model.complete,
+    });
+    // «dell'1%» is an article and a number: not a name the newer line lacks.
+    expect(result.removed.map((item) => item.text)).toEqual([
+      "Fido di cassa 150.000 euro.",
+      "Utensileria Bresciana: buono dell'1% sopra 15.000 euro l'anno.",
+    ]);
+    expect(result.review.map((item) => item.first)).toEqual([
+      "Elena ha deciso che il sito deve essere pronto per la Fiera di Milano; consegna il 1° marzo 2027.",
+    ]);
+    expect(result.content).toContain("Fiera di Milano");
+  });
 });

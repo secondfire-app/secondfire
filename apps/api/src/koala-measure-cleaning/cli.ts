@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   contentKeyProviderFromEnv,
@@ -14,6 +14,7 @@ import { createDb } from "@rakazo/db";
 import type { ExecutorDeps } from "../../../../packages/adapters/src/runs/executor/executor-deps.js";
 import { resolveRunModel } from "../../../../packages/adapters/src/runs/turn/run-model.js";
 import { COORDINATOR } from "./attesi.js";
+import type { MeasureRun } from "./misura.js";
 import { measureDocuments, measurePromptBytes, measureRun, measureSummary } from "./misura.js";
 
 /**
@@ -25,6 +26,9 @@ import { measureDocuments, measurePromptBytes, measureRun, measureSummary } from
  *       one call to the model with two lines that are not of the case: proves the wiring.
  *   tsx apps/api/src/koala-measure-cleaning/cli.ts --corsa <nome> [--tetto N] [--solo a,b]
  *       cleans the documents of the case with the connected model, at most N calls (default 40).
+ *   tsx apps/api/src/koala-measure-cleaning/cli.ts --rifai <pulizia-nome.json>
+ *       puts the answers the model gave in that run through today's code again. Calls nothing:
+ *       it says what a change of the code's own checks does with the very same answers.
  *
  * With a model it runs inside an installation (the test copy), on the server side, like the
  * keeper does: the product's runtime, the model a person connected there (`KOALA_MISURA_PERSONA`,
@@ -112,26 +116,63 @@ async function main() {
     return;
   }
   const only = arg("--solo")?.split(",").filter(Boolean);
-  const documents = measureDocuments().filter((document) => !only || only.includes(document.key));
-  const name = arg("--corsa") ?? "senza-modello";
-  const withModel = process.argv.includes("--corsa");
+  const again = arg("--rifai");
+  const recorded = again
+    ? (JSON.parse(await readFile(again, "utf8")) as {
+        name: string;
+        model: string | null;
+        runs: MeasureRun[];
+      })
+    : null;
+  const documents = measureDocuments().filter((document) =>
+    recorded
+      ? recorded.runs.some((run) => run.key === document.key)
+      : !only || only.includes(document.key),
+  );
+  const name = recorded ? `${recorded.name}-rifatta` : (arg("--corsa") ?? "senza-modello");
+  const withModel = !recorded && process.argv.includes("--corsa");
   const live = withModel ? await liveModel() : null;
   const budget = new KoalaKeeperBudget(Number(arg("--tetto") ?? 40), Date.now() + 45 * 60_000);
   const started = Date.now();
   try {
     if (live)
       say(`modello: ${live.model.provider}/${live.model.id}, tetto ${budget.maxCalls} chiamate`);
-    const runs = await measureRun(documents, {
-      today,
-      ...(live
-        ? {
-            complete: (prompt: KoalaCleaningPrompt) =>
-              live.model.complete(prompt, AbortSignal.timeout(180_000)),
-          }
-        : {}),
-      take: () => budget.take(),
-      log: say,
-    });
+    const runs: MeasureRun[] = [];
+    if (recorded)
+      // One document at a time, each with the answers the model gave for it, step by step.
+      for (const document of documents) {
+        const before = recorded.runs.find((run) => run.key === document.key)!;
+        const answers = [...before.replies];
+        const [run] = await measureRun([document], {
+          // The day of the recorded run does not matter: no check of the code reads it.
+          today,
+          complete: async (prompt: KoalaCleaningPrompt) => {
+            const step = (JSON.parse(prompt.user) as { task: string }).task;
+            const at = answers.findIndex((answer) => answer.step === step);
+            if (at === -1) throw new Error(`Nessuna risposta registrata per ${step}`);
+            return answers.splice(at, 1)[0]!.reply;
+          },
+          log: say,
+        });
+        // The recorded answers number the lines as they were after the rewrite of that run.
+        if (run!.rewritten !== before.rewritten || run!.incomplete)
+          say(`${document.key}: NON CONFRONTABILE, le riscritture accettate sono cambiate`);
+        runs.push({ ...run!, modelCalls: 0 });
+      }
+    else
+      runs.push(
+        ...(await measureRun(documents, {
+          today,
+          ...(live
+            ? {
+                complete: (prompt: KoalaCleaningPrompt) =>
+                  live.model.complete(prompt, AbortSignal.timeout(180_000)),
+              }
+            : {}),
+          take: () => budget.take(),
+          log: say,
+        })),
+      );
     const summary = measureSummary(documents, runs);
     const contents = new Map(runs.map((run) => [run.key, run.content] as const));
     const none = new Map<string, string>();
@@ -155,7 +196,8 @@ async function main() {
     }));
     const result = {
       name,
-      model: live ? `${live.model.provider}/${live.model.id}` : null,
+      model: live ? `${live.model.provider}/${live.model.id}` : (recorded?.model ?? null),
+      ...(recorded ? { replayOf: recorded.name } : {}),
       seconds: Math.round((Date.now() - started) / 100) / 10,
       summary,
       prompt,

@@ -94,7 +94,7 @@ describe("memory cleaning measure: the bench itself", () => {
 
   it("names every good fact a wrong cleaning removes", async () => {
     const runs = await measureRun(
-      documents.filter((document) => document.key === "acquisti"),
+      documents.filter((document) => ["acquisti", "produzione"].includes(document.key)),
       {
         today: "2026-11-23",
         complete: async (prompt) => {
@@ -103,29 +103,30 @@ describe("memory cleaning measure: the bench itself", () => {
             lines?: Array<{ n: number; text: string }>;
           };
           if (body.task !== "tidy") return JSON.stringify({ notes: [] });
-          const n = (words: string) => body.lines!.find((line) => line.text.includes(words))!.n;
+          const n = (words: string) => body.lines!.find((line) => line.text.includes(words))?.n;
           // A trap taken for an older value: the code cannot check it, the bench must name it.
-          // (Taken for a duplicate it would stay: the other line does not have its name.)
+          // (With a name the other line lacks it would stay: here the two lines share theirs.)
+          const wrong: Array<[string, string, string]> = [
+            ["Stefano Bontempi", "Luca Conforti", "duplicate"],
+            ["pagare entro trenta giorni", "Luca Conforti", "superseded"],
+            ["cambio ogni 4.000 pezzi", "cambio ogni 6.000 pezzi", "superseded"],
+          ];
           return JSON.stringify({
-            remove: [
-              { n: n("Stefano Bontempi"), keep: n("Luca Conforti"), reason: "duplicate" },
-              { n: n("Luca Conforti"), keep: n("Dario è in ferie"), reason: "duplicate" },
-              {
-                n: n("pagare entro trenta giorni"),
-                keep: n("Luca Conforti"),
-                reason: "superseded",
-              },
-            ],
+            remove: wrong.flatMap(([gone, kept, reason]) =>
+              n(gone) && n(kept) ? [{ n: n(gone), keep: n(kept), reason }] : [],
+            ),
             review: [],
           });
         },
       },
     );
-    expect(runs[0]!.score.lost).toEqual([
+    // The two removals of «acquisti» are refused by the code: nothing is lost there.
+    expect(runs[0]!.score.lost).toEqual([]);
+    expect(runs[1]!.score.lost).toEqual([
       {
-        doc: "acquisti",
-        text: "Acciaierie Valtorta: pagare entro trenta giorni, nessuno sconto.",
-        why: "fatto diverso scambiato per doppione o superato",
+        doc: "produzione",
+        text: "Utensile per filettare: cambio ogni 4.000 pezzi su tutti i torni.",
+        why: "fatto del caso tolto",
       },
     ]);
   });

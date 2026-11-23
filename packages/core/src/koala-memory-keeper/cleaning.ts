@@ -9,7 +9,8 @@ import { byteLength } from "../primitives/utf8.js";
  * - a duplicate is removed only when every number and every name in it is also in the line that
  *   stays, and it is not twice as long: a line that says more is not a duplicate;
  * - a paragraph is rewritten in short facts or left whole, never removed;
- * - a superseded line is removed only when the line that stays was written later;
+ * - a superseded line is removed only when the line that stays was written later and the older
+ *   line says nothing besides its old value;
  * - two lines that disagree without a date that says which holds go to a person, never away;
  * - headings, tables, numbered steps, code and indented lines are never touched.
  *
@@ -224,7 +225,9 @@ function namesOf(text: string) {
     else if (between.trim() === "" || /[,()«»"“”/-]/.test(between)) sentenceStart = false;
     cursor = match.index + word.length;
     const capital = /^\p{Lu}/u.test(word);
-    const code = /\p{L}/u.test(word) && (/\d/.test(word) || /^\p{Lu}{2,}$/u.test(word));
+    // «dell'1%» is an article and a number, not a code: only what follows the apostrophe counts.
+    const core = word.split(/['’]/).pop() ?? word;
+    const code = /\p{L}/u.test(core) && (/\d/.test(core) || /^\p{Lu}{2,}$/u.test(core));
     if (word.length >= 3 && (code || (capital && !sentenceStart))) names.add(word.toLowerCase());
     sentenceStart = false;
   }
@@ -339,17 +342,22 @@ function paragraph(text: string) {
 }
 
 /**
+ * The line that would go says more than the one that stays: it has a name the other does not
+ * have, or it is more than twice as long. What it says besides would be lost with it.
+ */
+function saysMore(removed: string, kept: string) {
+  const lower = bare(kept).toLowerCase();
+  for (const name of namesOf(removed)) if (!lower.includes(name)) return true;
+  return byteLength(bare(removed)) > KOALA_CLEANING_DUPLICATE_MAX_RATIO * byteLength(bare(kept));
+}
+
+/**
  * Why a line cannot go as the duplicate of the one that stays: `numbers` when it has a value the
- * other lacks (a person is asked), `detail` when it says more (a name the other does not have, or
- * twice its length): both lines stay and nobody is asked.
+ * other lacks (a person is asked), `detail` when it says more: both lines stay and nobody is asked.
  */
 function notSameFact(removed: string, kept: string): "numbers" | "detail" | undefined {
   if (!subset(numbersOf(removed), numbersOf(kept))) return "numbers";
-  const lower = bare(kept).toLowerCase();
-  for (const name of namesOf(removed)) if (!lower.includes(name)) return "detail";
-  if (byteLength(bare(removed)) > KOALA_CLEANING_DUPLICATE_MAX_RATIO * byteLength(bare(kept)))
-    return "detail";
-  return undefined;
+  return saysMore(removed, kept) ? "detail" : undefined;
 }
 
 function later(kept: KoalaCleaningEntry, removed: KoalaCleaningEntry) {
@@ -416,7 +424,10 @@ export function koalaCleaningPlan(reply: string, facts: readonly Fact[]): Plan {
     }
     // A paragraph the rewrite could not split stays whole: its other facts would go with it.
     if (paragraph(removed.text)) continue;
-    if (later(kept.entry, removed.entry)) plan.remove.set(removed.n, { keep: kept.n, reason });
+    // An older value goes when the newer line was written later and the older line says nothing
+    // besides: with a name only it has (who decided, for what) a person chooses.
+    if (later(kept.entry, removed.entry) && !saysMore(removed.text, kept.text))
+      plan.remove.set(removed.n, { keep: kept.n, reason });
     else ask(removed.n, kept.n, DEFAULT_QUESTION);
   }
   // A line that stays in place of another must itself stay: follow chains, drop loops.
@@ -435,7 +446,7 @@ export function koalaCleaningPlan(reply: string, facts: readonly Fact[]): Plan {
         final.entry.section === removed.entry.section &&
         (target.reason === "duplicate"
           ? !notSameFact(removed.text, final.text)
-          : later(final.entry, removed.entry));
+          : later(final.entry, removed.entry) && !saysMore(removed.text, final.text));
       if (stillSafe) plan.remove.set(n, { keep, reason: target.reason });
       else plan.remove.delete(n);
     }
