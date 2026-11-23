@@ -175,7 +175,7 @@ it("shows the list of the places found, and no error, when no model is connected
   await submit();
   const panel = container.querySelector("[data-koala-memory-answer]")!;
   expect(panel.querySelector('[role="alert"]')).toBeNull();
-  expect(panel.textContent).toContain("No model is connected");
+  expect(panel.textContent).toContain("These are the places found.");
   expect(panel.textContent).toContain("Search by words only");
   expect(panel.querySelectorAll(".memory-source")).toHaveLength(2);
   // A sheet opens inside the page.

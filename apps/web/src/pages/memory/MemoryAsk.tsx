@@ -6,8 +6,8 @@ import type { RpcClient } from "../../lib/query/rpc";
 
 /**
  * Koala fork, memoria: «Chiedi alla memoria» (23/11/2026). The field of the «Memoria» page: a
- * person writes a normal question and gets a short answer with its sources, or, with no model
- * connected, the sources found. While they type, the field still filters the sheets, as the
+ * person writes a normal question and gets the places found, each with who, when and a piece of
+ * the text, or, where the installation turned the agent on, a short answer with its sources. While they type, the field still filters the sheets, as the
  * old «Cerca nei fogli» did. Book and map are untouched.
  */
 export type MemoryAskState =
@@ -224,9 +224,7 @@ export function MemoryAnswer({
       {reply?.kind === "risposta" ? <p className="memory-answer-text">{reply.answer}</p> : null}
       {reply?.kind === "elenco" && reply.sources.length ? (
         <p className="memory-muted">
-          <Trans>
-            No model is connected, so there is no written answer. These are the places found.
-          </Trans>
+          <Trans>These are the places found.</Trans>
         </p>
       ) : null}
       {reply?.kind === "elenco" && !reply.sources.length ? (

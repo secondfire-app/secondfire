@@ -30,12 +30,10 @@ Koala cerca in tutta la memoria: le chat, i fogli, gli appunti degli agenti e i 
 
 Che cosa ricevi:
 
-- **Una risposta breve**, se hai un modello collegato. Un agente fa più ricerche, apre le fonti e risponde solo con quello che ha letto.
-- **Le fonti**, da una a cinque, sotto la risposta. Ognuna dice dove sta (chat, foglio, appunti, progetto), chi l'ha detto, quando, e mostra un pezzo del testo. La tocchi e si apre nel punto giusto.
-- **«Non ne abbiamo parlato.»** quando nella memoria non c'è niente che risponda. Koala non inventa.
-- **Fonti superate.** Se una cosa è cambiata nel tempo, la risposta usa la fonte più recente. Quelle più vecchie compaiono a parte, con il segno «Superata».
+- **I posti trovati**, fino a cinque, dal più pertinente. Ognuno dice dove sta (chat, foglio, appunti, progetto), chi l'ha detto, quando, e mostra un pezzo del testo. Lo tocchi e si apre nel punto giusto.
+- **«Nella memoria non ho trovato niente.»** quando nessun posto c'entra con la domanda.
 
-Senza un modello collegato ricevi l'elenco dei posti trovati, senza risposta scritta. Il modello si collega in Impostazioni, Modelli.
+Koala per ora non scrive una risposta: ti porta ai posti in cui se ne è parlato, e la risposta la leggi lì. La risposta scritta da un agente è stata provata il 23/11/2026 e resta spenta: quando la risposta non c'era, una volta su tre dava un dato vicino invece di dire «Non ne abbiamo parlato.».
 
 Mentre scrivi, il campo filtra ancora i fogli per nome, come faceva «Cerca nei fogli».
 
@@ -43,7 +41,7 @@ Mentre scrivi, il campo filtra ancora i fogli per nome, come faceva «Cerca nei 
 
 Trovi solo quello che puoi già leggere: le chat a cui partecipi, i fogli delle cartelle che vedi, gli appunti degli agenti che usi, i progetti a cui hai accesso. Una chat privata di un collega non compare, nemmeno come titolo. Per te è come se non ci fosse.
 
-Una domanda costa al massimo otto richieste al tuo modello.
+La ricerca non usa il tuo modello: una domanda non ti costa niente.
 
 ## Se dice «Ricerca solo per parole»
 

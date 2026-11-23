@@ -19168,8 +19168,8 @@ msgid "Could not ask the memory. Try again."
 msgstr "メモリに質問できませんでした。もう一度お試しください。"
 
 #: apps/web/src/pages/memory/MemoryAsk.tsx
-msgid "No model is connected, so there is no written answer. These are the places found."
-msgstr "モデルが接続されていないため、文章での回答はありません。見つかった場所は次のとおりです。"
+msgid "These are the places found."
+msgstr "見つかった場所は次のとおりです。"
 
 #: apps/web/src/pages/memory/MemoryPage.tsx
 msgid "No sheet has this name. Press Enter to ask the memory."

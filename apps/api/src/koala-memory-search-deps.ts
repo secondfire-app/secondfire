@@ -17,7 +17,10 @@ import { koalaMemorySheetSources } from "./koala-memory-sheets-source.js";
  */
 export type KoalaMemorySearchSetup = {
   deps: KoalaMemorySearchDeps;
-  /** The agent of «Chiedi alla memoria»: the product's runtime and the person's own model. */
+  /**
+   * The agent of «Chiedi alla memoria»: the product's runtime and the person's own model.
+   * Absent unless the installation turned it on (`koalaMemoryAskAgentOn`).
+   */
   ask?: {
     runtime: AgentRuntime;
     resolveModel(scope: { userId: string; spaceId: string }): Promise<AgentRunRequest["model"]>;
@@ -34,6 +37,18 @@ export function koalaMemoryFingerprintsFromEnv(prisma: PrismaClient, env = proce
   }
 }
 
+/**
+ * The agent that writes an answer in «Chiedi alla memoria» is off unless the installation says
+ * KOALA_MEMORY_ASK_AGENT=on. Measured on 23/11/2026 with 40 blind questions, it named the right
+ * source 24 times out of 28 but said «Non ne abbiamo parlato.» only 8 times out of 12 when
+ * there was no answer (the rule to install it asked for 10): four times it gave a nearby fact.
+ * Off, the page shows the list of the places found. See
+ * docs/koala/memoria/2026-11-23-ricerca-rapporto.md.
+ */
+export function koalaMemoryAskAgentOn(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.KOALA_MEMORY_ASK_AGENT?.trim().toLowerCase() === "on";
+}
+
 export function koalaMemorySearchSetup(input: {
   prisma: PrismaClient;
   memorySheets?: { directory: string; spaceId: string };
@@ -45,6 +60,7 @@ export function koalaMemorySearchSetup(input: {
   if (!(input.env ?? process.env).KOALA_FINGERPRINT_URL?.trim()) return null;
   const fingerprints = koalaMemoryFingerprintsFromEnv(input.prisma, input.env);
   const sheets = input.memorySheets;
+  const ask = koalaMemoryAskAgentOn(input.env) ? input.ask : undefined;
   return {
     search: {
       deps: {
@@ -52,7 +68,7 @@ export function koalaMemorySearchSetup(input: {
         fingerprints,
         sheets: sheets ? { spaceId: sheets.spaceId } : null,
       },
-      ...(input.ask ? { ask: input.ask } : {}),
+      ...(ask ? { ask } : {}),
     },
     index: {
       prisma: input.prisma,

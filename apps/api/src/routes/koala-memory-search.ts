@@ -59,7 +59,9 @@ export function koalaMemorySearchRoutes({ deps, os }: RouterContext) {
       ask: memory.koalaMemory.ask.handler(async ({ context, input, signal }) => {
         const { deps: searchDeps, ask } = context.search;
         const actor = context.actor;
-        // The person's own model, as in their chats. None connected: the list, never an error.
+        // The agent is off unless the installation turned it on (koalaMemoryAskAgentOn): then
+        // `ask` is absent and the reply is the list. On, it uses the person's own model, as in
+        // their chats; none connected: the list, never an error.
         const model = ask
           ? await ask
               .resolveModel({ userId: actor.userId, spaceId: actor.spaceId })
