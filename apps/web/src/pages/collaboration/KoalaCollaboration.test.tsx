@@ -56,7 +56,8 @@ it("is one tap from the phone's menu, with the number of requests waiting", asyn
   });
   const button = host.querySelector('[data-testid="sidebar-approvals"]') as HTMLButtonElement;
   expect(button.textContent).toContain("Approvals");
-  expect(button.textContent).toContain("3");
+  // Query completion can precede its batched notification to the component.
+  await vi.waitFor(() => expect(button.textContent).toContain("3"));
   expect(button.getAttribute("aria-label")).toBe("Approvals, 3 waiting");
   await act(async () => button.click());
   expect(close).toHaveBeenCalledWith(false);
