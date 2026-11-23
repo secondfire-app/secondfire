@@ -15,8 +15,9 @@ import { useSpaceRpc } from "../../lib/query/space-rpc";
  * Koala fork, custode della memoria: its switch in Space settings and the register of its last
  * run. Only the owner and the company administrators see it.
  *
- * Memoria pulita (23/11/2026): it also offers a read-only preview of the cleaning, which counts
- * for each agent what would be removed and changes nothing.
+ * Memoria pulita (23/11/2026): the cleaning of notes and identical sheets has its own switch,
+ * off until a person turns it on, and a read-only preview that counts for each agent what would
+ * be removed and changes nothing.
  */
 const previewInProgress = (status: KoalaKeeperStatus | undefined) =>
   status?.lastPreview?.status === "requested" || status?.lastPreview?.status === "running";
@@ -36,6 +37,7 @@ export function KoalaMemoryKeeperSettings() {
 export function KoalaMemoryKeeperSwitch({ status }: { status: KoalaKeeperStatus }) {
   const { t } = useLingui();
   const id = useId();
+  const cleaningId = useId();
   const rpc = useSpaceRpc();
   const queries = useSpaceQueries();
   const client = useQueryClient();
@@ -68,12 +70,9 @@ export function KoalaMemoryKeeperSwitch({ status }: { status: KoalaKeeperStatus 
       >
         <p className="pt-1 text-body-sm text-muted-foreground">
           <Trans>
-            Every night it cleans the agents' notes and the sheets changed during the day, and all
-            of them on Sunday. It removes duplicates and entries replaced by a newer value, rewrites
-            long notes as short dated facts, fixes links and missing titles, and deletes identical
-            copies of a sheet. Every cleaning can be brought back from «To review» on the Memory
-            page. For contradictions, outdated statements and sheets without links it asks a person
-            there.
+            Every night it checks the sheets changed during the day, and all of them on Sunday. It
+            fixes links and missing titles on its own. For contradictions, outdated statements and
+            sheets without links it asks a person in «To review» on the Memory page.
           </Trans>
         </p>
         {error ? (
@@ -82,6 +81,39 @@ export function KoalaMemoryKeeperSwitch({ status }: { status: KoalaKeeperStatus 
           </p>
         ) : null}
         {status.lastRun ? <LastRun run={status.lastRun} /> : null}
+      </SettingsRow>
+      <SettingsRow
+        label={
+          <label htmlFor={cleaningId}>
+            <Trans>Keep the memory clean</Trans>
+          </label>
+        }
+        control={
+          <Switch
+            id={cleaningId}
+            checked={status.cleaning}
+            disabled={pending}
+            data-testid="koala-memory-cleaning-switch"
+            onCheckedChange={(enabled) => {
+              setPending(true);
+              setError(null);
+              void rpc.memoryKeeper
+                .setCleaning({ enabled })
+                .then((next) => client.setQueryData(queries.memoryKeeper.status.queryKey(), next))
+                .catch(() => setError(t`Could not change the cleaning. Try again.`))
+                .finally(() => setPending(false));
+            }}
+          />
+        }
+      >
+        <p className="pt-1 text-body-sm text-muted-foreground">
+          <Trans>
+            With the keeper on, it also removes duplicates and entries replaced by a newer value
+            from the agents' notes, rewrites long notes as short dated facts, and deletes identical
+            copies of a sheet. Every cleaning can be brought back from «To review» on the Memory
+            page. Nothing is cleaned until you turn this on: try the preview first.
+          </Trans>
+        </p>
         <div className="pt-3" data-testid="koala-memory-keeper-preview">
           <button
             type="button"
@@ -150,8 +182,17 @@ function Preview({ preview }: { preview: KoalaKeeperPreviewDto }) {
               <th className="pe-3 text-end font-medium">
                 <Trans>Entries</Trans>
               </th>
-              <th className="text-end font-medium">
+              <th className="pe-3 text-end font-medium">
                 <Trans>To remove</Trans>
+              </th>
+              <th className="pe-3 text-end font-medium">
+                <Trans>Duplicates</Trans>
+              </th>
+              <th className="pe-3 text-end font-medium">
+                <Trans>Outdated</Trans>
+              </th>
+              <th className="text-end font-medium">
+                <Trans>Questions</Trans>
               </th>
             </tr>
           </thead>
@@ -170,7 +211,10 @@ function Preview({ preview }: { preview: KoalaKeeperPreviewDto }) {
                 <td className="pe-3 text-end">{number.format(row.bytes)}</td>
                 <td className="pe-3 text-end">{number.format(row.bytesAfter)}</td>
                 <td className="pe-3 text-end">{number.format(row.entries)}</td>
-                <td className="text-end">{number.format(row.removable)}</td>
+                <td className="pe-3 text-end">{number.format(row.removable)}</td>
+                <td className="pe-3 text-end">{number.format(row.duplicates)}</td>
+                <td className="pe-3 text-end">{number.format(row.superseded)}</td>
+                <td className="text-end">{number.format(row.questions)}</td>
               </tr>
             ))}
           </tbody>

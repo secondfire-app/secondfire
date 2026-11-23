@@ -19261,10 +19261,6 @@ msgid "Entries"
 msgstr "Voci"
 
 #: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
-msgid "Every night it cleans the agents' notes and the sheets changed during the day, and all of them on Sunday. It removes duplicates and entries replaced by a newer value, rewrites long notes as short dated facts, fixes links and missing titles, and deletes identical copies of a sheet. Every cleaning can be brought back from «To review» on the Memory page. For contradictions, outdated statements and sheets without links it asks a person there."
-msgstr "Ogni notte pulisce gli appunti degli agenti e i fogli cambiati durante il giorno, e la domenica tutti. Toglie i doppioni e le voci sostituite da un valore più recente, riscrive gli appunti lunghi come fatti brevi con la data, sistema collegamenti e titoli mancanti ed elimina i doppioni identici di un foglio. Ogni pulizia si può riportare indietro da «Da rivedere» nella pagina Memoria. Per contraddizioni, affermazioni scadute e fogli senza collegamenti chiede lì a una persona."
-
-#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
 msgid "identical copy deleted"
 msgstr "doppione identico eliminato"
 
@@ -19319,6 +19315,34 @@ msgstr "Due appunti non sono d'accordo"
 #: apps/web/src/pages/memory/koala-memory-review.tsx
 msgid "What stays"
 msgstr "Che cosa resta"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "Every night it checks the sheets changed during the day, and all of them on Sunday. It fixes links and missing titles on its own. For contradictions, outdated statements and sheets without links it asks a person in «To review» on the Memory page."
+msgstr "Ogni notte controlla i fogli cambiati durante il giorno, e la domenica tutti. Sistema da solo i collegamenti e i titoli mancanti. Per le contraddizioni, le affermazioni superate e i fogli senza collegamenti chiede a una persona in «Da rivedere», nella pagina Memoria."
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "Keep the memory clean"
+msgstr "Tieni pulita la memoria"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "Could not change the cleaning. Try again."
+msgstr "Impossibile cambiare la pulizia. Riprova."
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "With the keeper on, it also removes duplicates and entries replaced by a newer value from the agents' notes, rewrites long notes as short dated facts, and deletes identical copies of a sheet. Every cleaning can be brought back from «To review» on the Memory page. Nothing is cleaned until you turn this on: try the preview first."
+msgstr "Con il custode acceso, toglie anche i doppioni e le voci sostituite da un valore più recente dagli appunti degli agenti, riscrive gli appunti lunghi in fatti brevi con la data, ed elimina le copie identiche di un foglio. Ogni pulizia si può riportare indietro da «Da rivedere», nella pagina Memoria. Finché non lo accendi non viene pulito niente: prova prima l'anteprima."
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "Duplicates"
+msgstr "Doppioni"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "Outdated"
+msgstr "Superate"
+
+#: apps/web/src/pages/settings/koala-memory-keeper-settings.tsx
+msgid "Questions"
+msgstr "Domande"
 
 #: apps/web/src/pages/memory/MemoryAsk.tsx
 msgid "Experimental answer: check the sources"

@@ -37,7 +37,7 @@ Esempio. Persona: «Prepara la bozza di email per Rossi». Tu: prepari la bozza,
 - Se il fatto aggiorna uno che hai già salvato (un prezzo cambiato, una decisione rivista), non aggiungerne un altro: sostituisci la voce vecchia passando `old_text`. La memoria tiene una versione sola di ogni fatto.
 - La tua memoria tiene circa 16 KB e deve restare pulita. Quando è piena, togli i doppioni e le voci superate e accorcia le altre; le più vecchie vanno in archivio da sole.
 - L'archivio (`MEMORY-archivio.md`) non lo hai davanti a ogni turno. Aprilo con `remember` e `read_only` quando una domanda riguarda cose vecchie.
-- Dove è acceso il custode della memoria, di notte toglie dai tuoi appunti i doppioni e le voci superate e li riscrive in fatti brevi con la data. Una persona può riportare indietro una pulizia: quello che riporta indietro non si tocca più.
+- Dove una persona ha acceso «Tieni pulita la memoria», il custode di notte toglie dai tuoi appunti i doppioni e le voci superate e li riscrive in fatti brevi con la data. Una persona può riportare indietro una pulizia: quello che riporta indietro non si tocca più.
 - La memoria comune dello spazio la leggono tutti gli agenti: scrivici solo ciò che vale per tutti.
 
 ## Le novità di Koala

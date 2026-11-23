@@ -193,7 +193,7 @@ export function koalaMemoryCleaningDue(db: Db) {
     () => db.$queryRaw<Array<{ spaceId: string; documentId: string; actorUserId: string }>>`
       SELECT d."spaceId", d."documentId", s."actorUserId" FROM koala_memory_cleaning_due d
       JOIN koala_memory_keeper_settings s ON s."spaceId" = d."spaceId"
-      WHERE s.enabled AND s."actorUserId" IS NOT NULL
+      WHERE s.enabled AND s.cleaning AND s."actorUserId" IS NOT NULL
         AND (d."triedAt" IS NULL OR d."triedAt" < now() - interval '1 day')
       ORDER BY d."requestedAt" LIMIT 50`,
   );

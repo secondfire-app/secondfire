@@ -170,7 +170,13 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
       );
       await expect(rpc(a, "guest").memoryKeeper.setEnabled({ enabled: true })).rejects.toThrow();
       const on = await rpc(a, "owner").memoryKeeper.setEnabled({ enabled: true });
-      expect(on).toMatchObject({ available: true, enabled: true, canManage: true });
+      // The cleaning has its own switch, off until a person turns it on.
+      expect(on).toMatchObject({
+        available: true,
+        enabled: true,
+        cleaning: false,
+        canManage: true,
+      });
       expect(await rpc(a, "memberA").memoryKeeper.status()).toMatchObject({
         enabled: true,
         canManage: false,
@@ -222,6 +228,26 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
           VALUES (${randomUUID()},${a.spaceId},'koalamanager/diario.md',${a.botId},'write')`,
       );
       const before = await tree(root);
+      // With the keeper on and the cleaning off no copy goes, and no link is moved to one.
+      const quiet = await runKoalaMemoryKeeper(deps(), {
+        spaceId: a.spaceId,
+        kind: "nightly",
+        runDate: nextDate(),
+      });
+      expect(quiet!.fixed.map((fix) => fix.kind).sort()).toEqual([
+        "link_form",
+        "link_form",
+        "link_moved",
+        "title_added",
+      ]);
+      const untouched = await tree(root);
+      expect(untouched["koalamanager/copia-b.md"]).toBe(before["koalamanager/copia-b.md"]);
+      expect(untouched["koalamanager/rimandi.md"]).toBe(before["koalamanager/rimandi.md"]);
+      expect((await rpc(a, "memberA").memoryKeeper.cleanings()).cleanings).toEqual([]);
+      await expect(rpc(a, "memberA").memoryKeeper.setCleaning({ enabled: true })).rejects.toThrow(
+        /Solo il proprietario e gli amministratori/,
+      );
+      await rpc(a, "owner").memoryKeeper.setCleaning({ enabled: true });
       // The index of the search has read the sheets, the copy too.
       const index = () =>
         koalaIndexSpaceMemory(
@@ -246,7 +272,7 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
       ]);
       const result = await runKoalaMemoryKeeper(deps(), {
         spaceId: a.spaceId,
-        kind: "nightly",
+        kind: "weekly",
         runDate: nextDate(),
       });
       expect(result).toMatchObject({ status: "finished", exit: "goal" });
@@ -279,14 +305,11 @@ describe.skipIf(process.env.VERIFY_DATABASE !== "1")(
       );
       expect(after["koalamanager/copia-a.md"]).toBe(before["koalamanager/copia-a.md"]);
       expect(after["koalamanager/progetto.md"]).toBe(before["koalamanager/progetto.md"]);
+      // The links and the title were fixed by the run before; this one only cleans.
       expect(result!.fixed.map((fix) => [fix.kind, fix.path]).sort()).toEqual([
         ["duplicate_deleted", "koalamanager/copia-b.md"],
         ["link_duplicate", "koalamanager/rimandi.md"],
         ["link_duplicate", "koalamanager/rimandi.md"],
-        ["link_form", "koalamanager/diario.md"],
-        ["link_form", "koalamanager/diario.md"],
-        ["link_moved", "koalamanager/diario.md"],
-        ["title_added", "koalamanager/senza-titolo.md"],
       ]);
       // The deletion left its trace: what went, and the sheet that stays.
       const [cleaning] = (await rpc(a, "memberA").memoryKeeper.cleanings()).cleanings;

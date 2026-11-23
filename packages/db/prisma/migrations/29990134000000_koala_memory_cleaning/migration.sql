@@ -160,6 +160,10 @@ END $$;
 
 -- A read-only preview: asked by a person (or the operator), then run by the service. It keeps
 -- counts for each agent, never a word of a document, and may be given its own ceiling of calls.
+-- The cleaning has its own switch, off until a person turns it on: a space where the keeper was
+-- already on does not start removing entries the night after this update.
+ALTER TABLE koala_memory_keeper_settings ADD COLUMN IF NOT EXISTS cleaning BOOLEAN NOT NULL DEFAULT false;
+
 ALTER TABLE koala_memory_keeper_runs ADD COLUMN IF NOT EXISTS preview JSONB;
 ALTER TABLE koala_memory_keeper_runs ADD COLUMN IF NOT EXISTS "maxModelCalls" INTEGER
   CHECK ("maxModelCalls" IS NULL OR "maxModelCalls" >= 0);
