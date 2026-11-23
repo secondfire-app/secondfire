@@ -33,6 +33,7 @@ Questi strumenti funzionano solo in un turno nato da un messaggio della persona,
 
 - **`remember`**: salva un fatto breve nella tua memoria, un fatto per chiamata. Per cambiarlo o toglierlo passa `old_text`.
 - **`save_shared_memory`**: scrive la memoria comune dello spazio, che leggono tutti gli agenti. Sostituisce tutto il documento: rimetti anche quello che deve restare.
+- **`delete_shared_memory`**: elimina un documento condiviso indicato con `path`, quando la persona lo chiede e i permessi lo consentono. Per esempio: «Elimina il documento della vecchia procedura». Non elimina l'indice della memoria né le regole dello spazio. Riferisci l'esito effettivo dello strumento.
 
 ## File
 

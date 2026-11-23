@@ -6,12 +6,12 @@ import type {
   ModelRoleChoice,
   ThinkingLevel,
 } from "@rakazo/contracts";
+import { thinkingLevelLabel } from "@rakazo/i18n/thinking-level";
 import { Button, Popover, PopoverContent, Sheet, SheetContent, SheetTitle } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { thinkingLevelLabel } from "../../lib/models/model-catalog";
 import { useMedia } from "../../lib/pages/pages";
 import { useQueryUserId, useSpaceQueries } from "../../lib/query/query";
 import { useSpaceRpc } from "../../lib/query/space-rpc";

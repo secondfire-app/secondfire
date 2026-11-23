@@ -74,7 +74,8 @@ it("ships a complete Italian catalog with matching placeholders and plural forms
     },
   });
   for (const [id, entry] of Object.entries(source)) {
-    const original = entry.message ?? id;
+    // Explicit Lingui IDs keep the English source in msgstr, not in the opaque msgid.
+    const original = entry.translation ?? entry.message ?? id;
     const translated = italian[id]?.translation ?? "";
     expect(translated.trim(), original).not.toBe("");
     const many = pluralBodies(translated, "many");

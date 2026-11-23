@@ -229,6 +229,7 @@ export * from "./providers/web/parallel/parallel-web.js";
 export * from "./routines/release-watch.js";
 export { releaseRoutineBackoffs } from "./routines/routine-backoff.js";
 export * from "./routines/routine-notice.js";
+export { routineGroupThreadId } from "./routines/routine-thread.js";
 export * from "./routines/routine-triggers.js";
 export * from "./routines/routine-watch.js";
 export * from "./routines/strategic-initiative.js";
@@ -322,6 +323,7 @@ export {
   vaultItemsUnderOlderKeys,
 } from "./secrets/vault/vault-values.js";
 export * from "./secrets/wrapped-env.js";
+export * from "./server/server-foundation.js";
 export { type SpaceMemoryConfig, spaceMemoryFromEnv } from "./space-memory-config.js";
 export { SpaceMemoryConnector } from "./space-memory-connector.js";
 export * from "./storage/artifact-store-factory.js";

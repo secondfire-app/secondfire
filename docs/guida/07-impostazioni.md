@@ -23,6 +23,8 @@ Le impostazioni si aprono dal menu dell'account, in fondo alla barra (sul telefo
 - **Funzioni sperimentali:** prove di funzioni nuove, spente di serie.
 - **Aggiornamenti:** la versione di Koala installata.
 
+In «Utilizzo» trovi i nomi dei modelli e dei fornitori, quando sono disponibili, e il conteggio delle parti di testo riutilizzate. Per esempio, scegli un modello e un intervallo di date per vedere quanto ha lavorato. Se il nome non è disponibile, Koala lo segnala senza mostrare un codice incomprensibile.
+
 ## Allega da solo i file dei risultati
 
 In «Spazio» c'è l'interruttore «Allega da solo i file dei risultati», acceso di serie. Con l'interruttore acceso, a fine risposta Koala mette in chat i documenti, i fogli, le presentazioni, le immagini e gli archivi nuovi che l'agente ha fatto, al massimo 10 (capitolo «Chat», parte «I file che l'agente prepara»). Lo vedono tutti; lo cambiano il titolare e gli amministratori, e vale per tutto lo spazio. Spento, un file arriva in chat solo quando l'agente lo allega.

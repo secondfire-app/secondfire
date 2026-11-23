@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot } from "@rakazo/contracts";
-import { Lock, Plus, Users } from "lucide-react";
+import { Import, Lock, Plus, Users } from "lucide-react";
 import { useId } from "react";
 import { KoalaAccessCreationCommand } from "../../../components/koala-access-create";
 
@@ -11,11 +11,13 @@ import { KoalaAccessCreationCommand } from "../../../components/koala-access-cre
  */
 export function BotCreatePicker({
   onCreateBot,
+  onImportAgent,
   onCreateGroup,
   onCreateSpace,
 }: {
   bots: Bot[];
   onCreateBot: () => void;
+  onImportAgent: () => void;
   onOpenBot: (botId: string) => void;
   onCreateGroup: () => void;
   onCreateSpace: () => void;
@@ -33,6 +35,15 @@ export function BotCreatePicker({
         >
           <Plus aria-hidden="true" />
           <Trans>New bot</Trans>
+        </button>
+        <button
+          type="button"
+          data-testid="create-import-agent"
+          data-koala-create-row=""
+          onClick={() => onImportAgent()}
+        >
+          <Import aria-hidden="true" />
+          <Trans>Import an agent</Trans>
         </button>
       </KoalaAccessCreationCommand>
       <button

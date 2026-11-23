@@ -518,7 +518,7 @@ function fixture({
       })),
       updateMany: vi.fn(async () => ({ count: 1 })),
     },
-    scratchpadItem: { findMany: vi.fn(async () => []) },
+    scratchpadItem: { findMany: vi.fn(async () => []), count: vi.fn(async () => 0) },
     spaceSettingOverride: {
       findUnique: vi.fn(
         async (query: { where: { spaceId_userId_setting: { setting: string } } }) =>

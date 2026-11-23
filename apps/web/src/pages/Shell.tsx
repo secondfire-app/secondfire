@@ -137,7 +137,12 @@ import { rightPanelStorageKey } from "./shell/right-panel-state";
 import { ShellDialogs, useShellDialogs } from "./shell/shell-dialogs";
 import type { SettingsSection } from "./shell/shell-overlay-url";
 import { AppOverlays, SettingsOverlays } from "./shell/shell-overlays";
-import { cycleBotId, isApplePlatform, useShellShortcuts } from "./shell/shell-shortcuts";
+import {
+  cycleBotId,
+  findPanelAction,
+  isApplePlatform,
+  useShellShortcuts,
+} from "./shell/shell-shortcuts";
 import { ShellSidePanel } from "./shell/side-panel";
 import { ArchivedChats } from "./shell/sidebar/archived-chats";
 import { focusSidebarSearch, ShellSidebar } from "./shell/sidebar/shell-sidebar";
@@ -344,6 +349,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
   const { mobileSidebarOpen, setMobileSidebarOpen, swipeHandlers } = useMobileSidebar();
   const isMobileSidebar = useIsMobile();
   const [panelCoversChat, setPanelCoversChat] = useState(false);
+  const [panelOverlays, setPanelOverlays] = useState(false);
   const pages = usePagesForChat();
   const miniSidebar = botsSidebarCollapsed && !isMobileSidebar;
   const [botMenu, setBotMenu] = useState<ChatMenuTarget | null>(null);
@@ -532,11 +538,16 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
           return quoteShortcutRef.current?.() ?? false;
         case "find":
           if (!active && !activeGroup) return false;
-          // On a narrow window the drawer makes the chat inert and a side panel covers it, so
-          // either would hide the bar. A panel holding a form keeps its input instead.
-          if (isMobileSidebar && panel) {
-            if (!chatPanelOpen) return false;
-            setPanel(null);
+          // The drawer makes the chat inert and a side panel can cover it, so either would hide
+          // the bar. A panel holding a form keeps its input instead.
+          {
+            const action = findPanelAction(
+              isMobileSidebar || panelOverlays,
+              !!panel,
+              chatPanelOpen,
+            );
+            if (action === "refuse") return false;
+            if (action === "close-panel") setPanel(null);
           }
           setMobileSidebarOpen(false);
           setFindOpen(true);
@@ -678,6 +689,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     timezone: bootstrapMe?.timezone,
     setBots,
     refreshThread,
+    openGroup: (id) => navigate(`/app/g/${id}`),
     setPanel,
     messageProviders: messagingProviders,
   });
@@ -928,6 +940,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     refreshThread,
     refreshGroupThread: (id) => refreshGroupThreadRef.current(id),
     onUpgrade: () => openSettings("billing"),
+    onSendError: (message) => composer.setSendError(message),
   });
   const { computerBot, openComputer } = computerControls;
   const composer = useComposerActions({
@@ -1058,6 +1071,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
     },
     [setPeerConversation],
   );
+  const openAgentImport = useCallback(() => setOverlayRef.current({ kind: "import" }), []);
   const openImportSetup = useCallback(
     (target: ImportSetupTarget) => {
       importSetupOpen.current = true;
@@ -1100,16 +1114,8 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
   }
 
   const paletteActions = usePaletteActions({
-    settingsAvailable: {
-      messaging: messagingSurfaceEnabled,
-      wallet: Boolean(bootstrapMe?.paymentWalletProvider),
-      computer:
-        bootstrapMe?.computerSettingsEnabled === true &&
-        computersAreUnavailable(bootstrapMe?.sandboxProvider),
-      billing: bootstrapMe?.billingEnabled === true,
-      updates: Boolean(desktopBridge()?.update),
-      labs: Boolean(bootstrapMe?.labsAvailable.length),
-    },
+    me: bootstrapMe,
+    messagingEnabled: messagingSurfaceEnabled,
     onNewBot: () => dialogs.setCreateBotOpen(true),
     onNewGroup: () => setPanel("create-group"),
     onNewSpace: () => dialogs.setNewSpaceOpen(true),
@@ -1333,6 +1339,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
         openSettings={openSettings}
         openIntegrations={() => setOverlay({ kind: "integrations" })}
         openSkills={() => setOverlay({ kind: "skills" })}
+        openAgentImport={() => setOverlay({ kind: "import" })}
         openSpaceChat={openSpaceChat}
       />
 
@@ -1481,6 +1488,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
               onOpenComputer={computerControls.onOpenComputer}
               onReleaseComputer={computerControls.onReleaseComputer}
               onOpenImportSetup={openImportSetup}
+              onOpenAgentImport={openAgentImport}
               rpc={rpc}
             />
           )}
@@ -1607,6 +1615,7 @@ function SpaceShell({ memory: memoryRoute, awaySummary }: Required<Away.ShellRou
         refreshGroupThread={refreshGroupThread}
         discardChatAttachments={composer.discardThreadAttachments}
         onCoversChat={setPanelCoversChat}
+        onOverlays={setPanelOverlays}
         computerOpen={!memory && !koalaChats.removed && computerOpen}
         computerPanel={
           active ? (

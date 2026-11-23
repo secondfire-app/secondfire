@@ -403,80 +403,85 @@ export function PluginsOverlay({
         data-koala-window="plain"
         data-koala-connections=""
       >
-        <DialogHeader className="flex-row items-start justify-between px-8 pt-7">
+        <DialogHeader className="flex-row flex-wrap items-start justify-between gap-2 px-8 pt-7">
           <DialogTitle className="text-heading2 text-foreground">
             <Trans>Integrations</Trans>
           </DialogTitle>
-          <div data-koala-connections-actions="" className="flex items-center gap-2">
-            {browsing && appCount > 0 ? (
+          <DialogClose
+            render={
               <Button
                 variant="ghost"
-                size="lg"
-                className="-my-1 gap-2.5 px-2.5 text-body text-muted-foreground"
-                data-koala-connections-count=""
-                onClick={() => setView("manage")}
-              >
-                <span aria-hidden className="flex -space-x-1.5">
-                  {connectedMarks.map((mark) => (
-                    <span key={mark.key} className="rounded-[9px] ring-2 ring-card">
-                      {mark.logo ? (
-                        <img
-                          src={mark.logo}
-                          alt=""
-                          className="h-6 w-6 rounded-lg bg-favicon-plate object-contain p-0.5"
-                        />
-                      ) : (
-                        <span className="grid h-6 w-6 place-items-center rounded-lg border border-border/60 bg-favicon-plate text-caption font-semibold text-foreground">
-                          {Array.from(mark.name)[0]?.toUpperCase()}
-                        </span>
-                      )}
-                    </span>
-                  ))}
-                </span>
-                <Plural value={connectedCount} one="# connected" other="# connected" />
-                <ChevronRight />
-              </Button>
-            ) : null}
-            {browsing && onOpenTemplates ? (
-              <Button
-                variant="ghost"
-                size="lg"
-                className="-my-1 gap-2 px-2.5 text-body text-muted-foreground"
-                data-testid="open-bot-templates"
-                data-koala-connections-templates=""
-                onClick={onOpenTemplates}
-              >
-                <LayoutTemplate />
-                <Trans>Templates</Trans>
-              </Button>
-            ) : null}
-            {browsing || view === "manage" ? (
-              <AddMenu
-                presets={sourcePresets}
-                onGithub={() => openAddView("github")}
-                onSource={beginSource}
-                onBrowseMcp={() => {
-                  setPublicCatalogQuery("");
-                  openAddView("browseMcp");
-                }}
-                onDomainSearch={catalogFeedEnabled ? () => openAddView("domain") : undefined}
-                onOpenMcp={onOpenMcp}
+                size="icon-sm"
+                aria-label={t`Close integrations`}
+                data-koala-glass="round"
+                data-koala-sheet-close=""
               />
-            ) : null}
-            <DialogClose
-              render={
+            }
+          >
+            <X />
+          </DialogClose>
+          {browsing || view === "manage" ? (
+            <div
+              data-koala-connections-actions=""
+              className="flex min-w-0 flex-wrap items-center gap-2"
+            >
+              {browsing && appCount > 0 ? (
                 <Button
                   variant="ghost"
-                  size="icon-sm"
-                  aria-label={t`Close integrations`}
-                  data-koala-glass="round"
-                  data-koala-sheet-close=""
+                  size="lg"
+                  className="-my-1 gap-2.5 px-2.5 text-body text-muted-foreground"
+                  data-koala-connections-count=""
+                  onClick={() => setView("manage")}
+                >
+                  <span aria-hidden className="flex -space-x-1.5">
+                    {connectedMarks.map((mark) => (
+                      <span key={mark.key} className="rounded-[9px] ring-2 ring-card">
+                        {mark.logo ? (
+                          <img
+                            src={mark.logo}
+                            alt=""
+                            className="h-6 w-6 rounded-lg bg-favicon-plate object-contain p-0.5"
+                          />
+                        ) : (
+                          <span className="grid h-6 w-6 place-items-center rounded-lg border border-border/60 bg-favicon-plate text-caption font-semibold text-foreground">
+                            {Array.from(mark.name)[0]?.toUpperCase()}
+                          </span>
+                        )}
+                      </span>
+                    ))}
+                  </span>
+                  <Plural value={connectedCount} one="# connected" other="# connected" />
+                  <ChevronRight />
+                </Button>
+              ) : null}
+              {browsing && onOpenTemplates ? (
+                <Button
+                  variant="ghost"
+                  size="lg"
+                  className="-my-1 gap-2 px-2.5 text-body text-muted-foreground"
+                  data-testid="open-bot-templates"
+                  data-koala-connections-templates=""
+                  onClick={onOpenTemplates}
+                >
+                  <LayoutTemplate />
+                  <Trans>Templates</Trans>
+                </Button>
+              ) : null}
+              {browsing || view === "manage" ? (
+                <AddMenu
+                  presets={sourcePresets}
+                  onGithub={() => openAddView("github")}
+                  onSource={beginSource}
+                  onBrowseMcp={() => {
+                    setPublicCatalogQuery("");
+                    openAddView("browseMcp");
+                  }}
+                  onDomainSearch={catalogFeedEnabled ? () => openAddView("domain") : undefined}
+                  onOpenMcp={onOpenMcp}
                 />
-              }
-            >
-              <X />
-            </DialogClose>
-          </div>
+              ) : null}
+            </div>
+          ) : null}
         </DialogHeader>
 
         {browsing ? (

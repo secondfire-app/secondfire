@@ -124,7 +124,10 @@ describe("catalog additions", () => {
     const bundled = builtinModels();
     const codex = bundled.getProvider("openai-codex")!;
     const own = { ...codex.getModels()[0]!, id: "gpt-6.2-astra", name: "Bundled Astra" };
-    const listed = [...codex.getModels(), own];
+    const listed = [
+      ...codex.getModels().filter((model) => !["gpt-6.2-astra", "gpt-6.2-sol"].includes(model.id)),
+      own,
+    ];
     const setProvider = vi.fn();
     const models = {
       getProvider: (id: string) =>
