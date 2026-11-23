@@ -4,6 +4,7 @@ import { databaseOutage } from "@rakazo/db";
 import { enrichLogContext } from "@rakazo/logging";
 import type { Hono } from "hono";
 import type { requestSessions } from "../auth/request-session.js";
+import type { createConsultantBoundary } from "../consultant-http.js";
 import type { AppEnv } from "../env.js";
 import type { createRouter } from "../router.js";
 import {
@@ -20,6 +21,10 @@ export function mountRpcRoute(
   router: ReturnType<typeof createRouter>,
   requestSession: ReturnType<typeof requestSessions>["requestSession"],
   env: Pick<AppEnv, "minimumClientBuilds" | "maxUploadSizeBytes">,
+  consultant: Pick<
+    ReturnType<typeof createConsultantBoundary>,
+    "requestBody" | "recheck" | "sessionActor"
+  >,
 ) {
   const rpc = new RPCHandler(router, {
     clientInterceptors: [onError((error, { path, signal }) => handleRpcError(error, path, signal))],
@@ -35,7 +40,7 @@ export function mountRpcRoute(
   app.use("/rpc/*", async (c, next) => {
     const session = await requestSession(c.req.raw);
     const actor = session?.actor ?? null;
-    const tooLarge = await limitRpcBody(c, actor !== null);
+    const tooLarge = await consultant.requestBody(c, actor !== null, limitRpcBody);
     if (tooLarge) return tooLarge;
     if (actor) {
       enrichLogContext({ "user.id": actor.userId, "space.id": actor.spaceId });
@@ -54,7 +59,9 @@ export function mountRpcRoute(
         // Same user in the same space, so leaving the space also ends a stream.
         // A database failure rejects this check; only a missing membership is unauthorized.
         stillAuthorized: async () => {
-          const current = (await requestSession(c.req.raw, true))?.actor;
+          const current = await consultant.recheck(() =>
+            consultant.sessionActor(c.req.raw, requestSession),
+          );
           return Boolean(
             actor && current?.userId === actor.userId && current.spaceId === actor.spaceId,
           );

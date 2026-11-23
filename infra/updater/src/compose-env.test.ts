@@ -53,6 +53,8 @@ const NOT_PASSED: Record<string, string> = {
   RAKAZO_ALLOW_DEV_SECRETS: "development-only escape hatch for placeholder secrets",
   ANTHROPIC_OAUTH_TOKEN:
     "Claude subscription token: read only to refuse it; Koala never passes it to a process",
+  RAKAZO_CLAUDE_CODE_SETUP_TOKEN:
+    "the Claude Code CLI runs only from a source checkout; the images do not include it",
   EMAIL_EMULATOR: "ignored when NODE_ENV=production",
   BILLING_EMULATOR: "ignored when NODE_ENV=production",
   NODE_USE_ENV_PROXY:

@@ -130,6 +130,7 @@ export function koalaJohnnyRoutes(ctx: RouterContext) {
         const events = withHeartbeats(
           context,
           (signal) => follow.follow(context.actor.spaceId, signal),
+          undefined,
           KOALA_JOHNNY_BRIDGE_HEARTBEAT_MS,
         );
         try {

@@ -94,7 +94,6 @@ import {
   IsolationError,
   installAuditEventStore,
   installSecurityEventStore,
-  joinedOrganizationIds,
   listKoalaKeeperSpaces,
   observeThreadChanges,
   parsePositiveInteger,
@@ -127,7 +126,7 @@ import {
   withAuthLibraryFailures,
 } from "./auth/auth-library-failures.js";
 import { scimDirectory } from "./auth/directory-route.js";
-import { actorFromMembership } from "./auth/request-session.js";
+import { actorFromMembership, requestSessions } from "./auth/request-session.js";
 import { createAuthResponseAudit } from "./auth/security-audit.js";
 import { accountLifecycleHooks } from "./auth/session-hooks.js";
 import { isTrustedOrigin, MOBILE_AUTH_ORIGINS } from "./auth/trusted-origins.js";
@@ -189,7 +188,6 @@ import {
 import type { SpaceDeletionDeps } from "./spaces/space-deletion.js";
 import { afterSpaceDeparture } from "./spaces/space-departure.js";
 import { cspReportRoutes } from "./telemetry/csp-report.js";
-import { createExperiments } from "./telemetry/experiments.js";
 import { monitoringRoutes } from "./telemetry/monitoring.js";
 import { mountWebhookHttpRoutes } from "./webhooks/webhook.js";
 
@@ -408,7 +406,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         webOrigin: env.webOrigin,
         managedModelsAvailable: resolveDeploymentModel().configured,
         analytics,
-        experiments: createExperiments(env.experiments),
         partnerProgram,
         scheduleLifecycleEmail:
           lifecycleEmailKinds.length > 0
@@ -560,6 +557,15 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   const codexCatalog = new CodexCatalogCache();
   // One instance: chat runs submit videos and, in single-process mode, background polls finish them.
   const mediaGeneration = createMediaGenerationProvider(process.env, koalaGateway(prisma));
+  // The computers bots may reach: paired desktops, and this server's own screen when it has one.
+  const botUserDevices =
+    userDevicesOverride ??
+    withHostComputerScreen(userDevices, {
+      prisma,
+      sandboxKind: env.sandboxProvider,
+      url: env.sandboxOptions.hostComputerUrl,
+      token: env.sandboxOptions.hostComputerToken,
+    });
   const { runtime, executor, jobHandlers, messagingDelivery, teamChat, pageRevisions } =
     createRunRuntime(runtimeEnv, connectors, {
       billingEnabled: modelCreditsEnabled,
@@ -600,14 +606,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
         ? (id: string) => messagingInstallations.isActive(id)
         : undefined,
       cloudAgent,
-      userDevices:
-        userDevicesOverride ??
-        withHostComputerScreen(userDevices, {
-          prisma,
-          sandboxKind: env.sandboxProvider,
-          url: env.sandboxOptions.hostComputerUrl,
-          token: env.sandboxOptions.hostComputerToken,
-        }),
+      userDevices: botUserDevices,
       paymentWallet,
       web,
       stoppingSignal: shutdown.signal,
@@ -720,6 +719,9 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       resolveModel: executor.resolveModel,
       resolveConnectedModel: executor.resolveConnectedModel,
     }),
+    // Only computers people paired: nothing clears a routine's "Use my computer" when this
+    // server's own screen is turned off and on again.
+    userDevices: userDevicesOverride ?? userDevices,
     pageRevisions,
     meetings,
     meetingCalendar,
@@ -828,35 +830,19 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       mcpStdioAllowedCommands: env.mcpStdioAllowedCommands,
     },
   });
-  const rpc = new RPCHandler(router, {
-    clientInterceptors: [onError((error, { path, signal }) => handleRpcError(error, path, signal))],
-  });
   const app = new Hono();
   app.onError(handleHttpError);
   const inFlight = trackInFlightRequests();
   app.use("*", inFlight.middleware);
   app.use("*", requestLogging(logger));
   app.use("*", clientIpMiddleware(clientIp, env.clientIpHeader));
-  // Reading a session here can renew it. The browser must get the renewed cookie too,
-  // or it keeps the one from sign-in and is signed out when that one expires.
-  const renewedSessionCookies = new WeakMap<Request, string[]>();
-  const readSession = async (request: Request, disableRefresh = false) => {
-    const { headers, response } = await auth.api.getSession({
-      headers: request.headers,
-      returnHeaders: true,
-      query: { disableRefresh },
+  const { readSession, sendRenewedCookies, requestSession, sessionActor, consultant } =
+    requestSessions({
+      auth,
+      prisma,
+      createBoundary: (read) =>
+        createConsultantBoundary(app, prisma, auth, env, requestClientIp, read),
     });
-    // A native client signs in with a bearer token and keeps no cookie.
-    const incomingCookieNames = new Set(
-      (request.headers.get("cookie") ?? "").split(";").map((cookie) => cookie.trim().split("=")[0]),
-    );
-    const cookies = headers
-      .getSetCookie()
-      .filter((cookie) => incomingCookieNames.has(cookie.split("=")[0]));
-    if (cookies.length > 0) renewedSessionCookies.set(request, cookies);
-    return response;
-  };
-  const consultant = createConsultantBoundary(app, prisma, auth, env, requestClientIp, readSession);
   app.use(
     "*",
     cors({
@@ -871,15 +857,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     }),
   );
   app.use("*", consultant.afterCors);
-  app.use("*", async (c, next) => {
-    const request = c.req.raw;
-    await next();
-    for (const cookie of renewedSessionCookies.get(request) ??
-      renewedSessionCookies.get(c.req.raw) ??
-      []) {
-      c.header("set-cookie", cookie, { append: true });
-    }
-  });
+  app.use("*", sendRenewedCookies);
   // Session and account replies must never be stored by a client or an HTTP cache.
   for (const path of ["/api/auth/*", "/rpc/*"]) {
     app.use(path, async (c, next) => {
@@ -958,21 +936,6 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     sandboxProvider: env.sandboxProvider,
     prisma,
   });
-  const requestSession = consultant.requestSession(async (request: Request) => {
-    // The bearer plugin turns a signed `Authorization: Bearer` into the session cookie.
-    const session = await consultant.session(request);
-    if (!session?.user) return null;
-    const actor = await actorFromMembership(
-      requireMembership(
-        prisma,
-        session.user,
-        request.headers.get("x-rakazo-space-id"),
-        session.session,
-      ),
-    );
-    return actor && { actor, sessionId: session.session.id };
-  });
-  const sessionActor = (request: Request) => consultant.sessionActor(request, requestSession);
   if (userDeviceHub && userDevices) {
     mountUserDeviceRoutes(app, {
       prisma,
@@ -1003,51 +966,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       return c.redirect(target.toString());
     });
   }
-  app.use(
-    "/rpc/*",
-    clientBuildMiddleware({
-      webBuild: readDeployedWebBuild(),
-      minimums: env.minimumClientBuilds ?? {},
-    }),
-  );
-  const limitRpcBody = rpcBodyLimit(env.maxUploadSizeBytes);
-  app.use("/rpc/*", async (c, next) => {
-    const session = await requestSession(c.req.raw);
-    const actor = session?.actor ?? null;
-    const tooLarge = await consultant.requestBody(c, actor !== null, limitRpcBody);
-    if (tooLarge) return tooLarge;
-    if (actor) {
-      enrichLogContext({ "user.id": actor.userId, "space.id": actor.spaceId });
-    }
-    const { matched, response } = await rpc.handle(c.req.raw, {
-      prefix: "/rpc",
-      context: {
-        actor,
-        sessionId: session?.sessionId,
-        nativeSessionId:
-          c.req.header("origin") === "rakazo://" &&
-          c.req.header("authorization")?.startsWith("Bearer ")
-            ? session?.sessionId
-            : undefined,
-        signal: c.req.raw.signal,
-        // Same user in the same space, so leaving the space also ends a stream.
-        // A database failure rejects this check; only a missing membership is unauthorized.
-        stillAuthorized: async () => {
-          const current = await consultant.recheck(() => sessionActor(c.req.raw));
-          return Boolean(
-            actor && current?.userId === actor.userId && current.spaceId === actor.spaceId,
-          );
-        },
-      },
-    });
-    if (!matched) return next();
-    const reply = c.newResponse(response.body, response);
-    if (requestHitDatabaseOutage())
-      reply.headers.set("Retry-After", String(DATABASE_RETRY_AFTER_SECONDS));
-    // A signed-in request that went through reached the database, so any outage is over.
-    else if (actor && reply.status < 500) databaseOutage.succeeded();
-    return reply;
-  });
+  mountRpcRoute(app, router, requestSession, env, consultant);
   mountAccountExportRoute(app, { prisma, auth: consultant.exportAuth, artifacts, home });
   mountAuditExportRoute(app, { prisma, sessionActor });
   // Koala fork, progetti (21/11/2026): «Esporta» of a project.

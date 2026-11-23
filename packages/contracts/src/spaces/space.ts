@@ -142,6 +142,7 @@ export type SpaceMemoryConfig = z.infer<typeof SpaceMemoryConfigSchema>;
 /** What a Space change signal tells apps to read again; each is a `notifications.subscribe` frame. */
 export const SpaceChangeKind = z.enum([
   "computerUpdates",
+  "deploymentModel",
   "runs",
   "routines",
   "meetings",
@@ -149,5 +150,6 @@ export const SpaceChangeKind = z.enum([
   "meetingCalendar",
   "pages",
   "nativeCalendar",
+  "preferences",
 ]);
 export type SpaceChangeKind = z.infer<typeof SpaceChangeKind>;

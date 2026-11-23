@@ -34,6 +34,7 @@ import type {
   RemoteConnectorDependencies,
   TicketChangeNotifier,
   UserCloudAgents,
+  UserDeviceGateway,
   verifyModelServesAgents,
   WorkActivities,
 } from "@rakazo/adapters";
@@ -114,6 +115,8 @@ export interface RouterDeps {
   userCloudAgents?: UserCloudAgents;
   /** The deployment's wallet provider; absent hides purchases. */
   paymentWallet?: PaymentWalletProvider | null;
+  /** The computers people paired, never this server's own screen; absent when none can be. */
+  userDevices?: Pick<UserDeviceGateway, "pairedSince">;
   prisma: PrismaClient;
   events: ThreadEvents;
   boardEvents: BoardEvents;
@@ -195,6 +198,8 @@ export interface RouterDeps {
     /** Koala fork, Johnny revisore: the account that may read the chats of a space that allows it. */
     koalaJohnnyReviewerUserId?: string;
     memorySheets?: { directory: string; spaceId: string };
+    /** The public origin webhooks reach, when an ingress provider publishes one. */
+    publishedInboundOrigin?: string;
     navLinks?: NavLink[];
     adminEmails?: string[];
     /** Labs features this deployment turns on for every account. */
@@ -290,6 +295,7 @@ export function createRouter(deps: RouterDeps) {
 export function routerEnv(env: AppEnv): RouterDeps["env"] {
   return {
     inboundEmailDomain: env.inboundEmail?.domain,
+    publishedInboundOrigin: env.publishedInboundOrigin,
     deploymentLabs: env.deploymentLabs,
     deploymentVoice: env.deploymentVoice,
     phoneCallsEnabled: env.phoneCallsEnabled,

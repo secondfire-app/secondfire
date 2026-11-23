@@ -211,6 +211,27 @@ it.each(["throw", "state"] as const)(
   },
 );
 
+// Koala keeps the person's name here, rather than the original connected-app marks.
+it.each([-20, 25, 26, 48, 69, 70, 200])(
+  "keeps the account label at %ipx without adding connected-app marks",
+  async (width) => {
+    host.style.width = `${Math.max(0, width)}px`;
+    await render();
+    const account = host.querySelector("[data-koala-account]")!;
+    expect(account.textContent).toContain("Demo User");
+    expect(account.querySelector("img")).toBeNull();
+    expect(account.className).toContain("min-w-[4.5rem]");
+  },
+);
+
+it("keeps the account name instead of the original app-logo stack", async () => {
+  await render("Demo User");
+  const account = host.querySelector("[data-koala-account]")!;
+  expect(account.textContent).toBe("Demo User");
+  expect(account.querySelector("img, svg")).toBeNull();
+  expect(host.querySelector('[data-koala-menu-key="account"]')).not.toBeNull();
+});
+
 const personal = {
   id: "org-personal",
   name: "Personal",

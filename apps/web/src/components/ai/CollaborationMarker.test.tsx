@@ -36,5 +36,7 @@ describe("collaboration transcript markers", () => {
     expect(html).toContain('role="status"');
     expect(html).toContain('data-working="true"');
     expect(html).toContain("koala-segno");
+    expect(html).toContain("text-shimmer");
+    expect(html).toContain("Searching the web: injury news");
   });
 });

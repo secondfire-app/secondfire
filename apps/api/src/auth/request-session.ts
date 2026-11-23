@@ -4,6 +4,7 @@ import type { PrismaClient } from "@rakazo/db";
 import { IsolationError, requireMembership } from "@rakazo/db";
 import { enrichLogContext } from "@rakazo/logging";
 import type { MiddlewareHandler } from "hono";
+import type { createConsultantBoundary } from "../consultant-http.js";
 
 /**
  * No membership is no actor, which the RPC layer answers as 401. A database
@@ -20,7 +21,17 @@ export async function actorFromMembership(membership: Promise<Actor>): Promise<A
 }
 
 /** Who sent a request: its session, and the member it acts as in the Space it names. */
-export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaClient }) {
+export function requestSessions({
+  auth,
+  prisma,
+  createBoundary,
+}: {
+  auth: Auth;
+  prisma: PrismaClient;
+  createBoundary: (
+    read: (request: Request, disableRefresh?: boolean) => ReturnType<Auth["api"]["getSession"]>,
+  ) => ReturnType<typeof createConsultantBoundary>;
+}) {
   // Reading a session here can renew it. The browser must get the renewed cookie too,
   // or it keeps the one from sign-in and is signed out when that one expires.
   const renewedSessionCookies = new WeakMap<Request, string[]>();
@@ -49,9 +60,11 @@ export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaCl
       c.header("set-cookie", cookie, { append: true });
     }
   };
-  const requestSession = async (request: Request, disableRefresh = false) => {
+  // Koala: a boundary is required, including by future callers of this extracted module.
+  const consultant = createBoundary(readSession);
+  const requestSession = consultant.requestSession(async (request: Request) => {
     // The bearer plugin turns a signed `Authorization: Bearer` into the session cookie.
-    const session = await readSession(request, disableRefresh);
+    const session = await consultant.session(request);
     if (!session?.user) return null;
     const actor = await actorFromMembership(
       requireMembership(
@@ -62,12 +75,12 @@ export function requestSessions({ auth, prisma }: { auth: Auth; prisma: PrismaCl
       ),
     );
     return actor && { actor, sessionId: session.session.id };
-  };
+  });
   /** The signed-in member, added to the request's log context; null answers 401. */
   const sessionActor = async (request: Request) => {
-    const actor = (await requestSession(request))?.actor ?? null;
+    const actor = await consultant.sessionActor(request, requestSession);
     if (actor) enrichLogContext({ "user.id": actor.userId, "space.id": actor.spaceId });
     return actor;
   };
-  return { readSession, sendRenewedCookies, requestSession, sessionActor };
+  return { readSession, sendRenewedCookies, requestSession, sessionActor, consultant };
 }

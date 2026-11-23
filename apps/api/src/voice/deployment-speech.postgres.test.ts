@@ -21,9 +21,18 @@ suite("hosted speech dispatch (PostgreSQL, offline adapter)", () => {
   const suffix = `${process.pid}-${Date.now()}`;
   const organizations: string[] = [];
   let settings: { modelCreditsEnabled: boolean } | null;
-  /** A Space whose organization pays $15 a month, so its speech allowance is $3. */
-  async function plannedSpace(spaceId: string) {
+  /** A Space and an explicit $3 operator grant, independent of its billing plan. */
+  async function plannedSpace(spaceId: string, userId: string) {
     const system = asSystem(db.prisma);
+    await system.speechAllowance.upsert({
+      where: { userId },
+      create: { userId, limitMicros: 3_000_000n, expiresAt: new Date(Date.now() + 86_400_000) },
+      update: {
+        limitMicros: 3_000_000n,
+        usedMicros: 0n,
+        expiresAt: new Date(Date.now() + 86_400_000),
+      },
+    });
     const organizationId = `fake-speech-organization-${spaceId}-${suffix}`;
     organizations.push(organizationId);
     await system.organization.create({
@@ -100,7 +109,7 @@ suite("hosted speech dispatch (PostgreSQL, offline adapter)", () => {
         spaceId: `fake-space-${operation}`,
       } as Actor;
       const system = asSystem(db.prisma);
-      await plannedSpace(tenant.spaceId);
+      await plannedSpace(tenant.spaceId, tenant.userId);
       const deployment = deps.env!.deploymentVoice!;
       const scoped = {
         ...deps,
@@ -135,9 +144,9 @@ suite("hosted speech dispatch (PostgreSQL, offline adapter)", () => {
       ]);
     },
   );
-  it("uses the default without member keys, admits before dispatch, and retains unknown costs", async () => {
+  it("uses the default without member keys, settles counted speech, and retains unknown costs", async () => {
     const system = asSystem(db.prisma);
-    await plannedSpace(actor.spaceId);
+    await plannedSpace(actor.spaceId, actor.userId);
     await runAsTenant(actor, async () => {
       expect(await effectiveVoiceStatus(deps, actor)).toMatchObject({
         ready: true,
@@ -160,17 +169,20 @@ suite("hosted speech dispatch (PostgreSQL, offline adapter)", () => {
         "Add a voice provider key",
       );
     });
-    const costs = await system.speechCost.findMany({ where: { userId: actor.userId } });
-    expect(costs).toHaveLength(2);
-    expect(costs.map((row) => row.operation).sort()).toEqual(["synthesize", "transcribe"]);
-    for (const row of costs)
-      expect(row).toMatchObject({
-        userId: actor.userId,
-        spaceId: actor.spaceId,
-        callId: "fake-call",
-        state: "unresolved",
-        accountedMicros: 1_500_000n,
-      });
+    const costs = await system.speechCost.findMany({
+      where: { userId: actor.userId },
+      orderBy: { operation: "asc" },
+    });
+    const owner = { userId: actor.userId, spaceId: actor.spaceId, callId: "fake-call" };
+    expect(costs).toMatchObject([
+      {
+        ...owner,
+        operation: "synthesize",
+        state: "estimated",
+        accountedMicros: BigInt("Synthetic sample".length),
+      },
+      { ...owner, operation: "transcribe", state: "unresolved", accountedMicros: 1_500_000n },
+    ]);
     expect(await system.modelCreditEntry.count()).toBe(0);
   });
 });

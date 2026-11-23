@@ -108,7 +108,12 @@ export function ActiveBotGlyph({
             {shown}
           </button>
         ) : (
-          <span dir="auto" title={label} className={labelClass}>
+          <span
+            key={label}
+            dir="auto"
+            title={label}
+            className={`${labelClass}${quiet ? "" : " animate-in fade-in-0 slide-in-from-bottom-1 duration-150 motion-reduce:animate-none"}`}
+          >
             {label}
           </span>
         )}

@@ -9,14 +9,17 @@ import { backupChoiceKey, modelRoleConnectionId, usableModelId } from "@rakazo/c
 import type { PrismaClient } from "@rakazo/db";
 import { appliedModelRole } from "@rakazo/db";
 import { resolveAutoReviewChecker } from "../approvals/auto-review.js";
-import { modelCreditOfferings } from "../model-credits/offerings.js";
+import { approvedModelCreditOffering, modelCreditOfferings } from "../model-credits/offerings.js";
+import { ModelProviderNotAllowedError } from "../model-provider-policy.js";
+import type { SavedDeploymentModel } from "./deployment-model.js";
+import { adminDeploymentModel } from "./deployment-model.js";
 import type { ModelChoice, ModelCredential } from "./model-selection.js";
 import { findConnectedModelCredential } from "./model-selection.js";
 
 /** The deployment's configuration that stands in for a member who chose nothing. */
 export type DeploymentModelDefaults = {
-  /** The owner's saved default, ahead of the environment's. */
-  settings?: { defaultModelProvider: string | null; defaultModelId: string | null } | null;
+  /** The default saved for everyone, ahead of the environment's while it applies. */
+  settings?: SavedDeploymentModel | null;
   /** The environment's model, when the deployment can run it. */
   deployment?: { provider: string; model: string } | null;
   env?: NodeJS.ProcessEnv;
@@ -37,7 +40,16 @@ export function deploymentModelRole(
   }
   // No computer model means the main model works the screen itself.
   if (role === "computer") return { primary: null, backups: [] };
+  const admin = adminDeploymentModel(defaults.settings, defaults.env);
+  if (admin) return { primary: { provider: admin.provider, modelId: admin.modelId }, backups: [] };
   const saved = defaults.settings;
+  // Koala: a saved deployment connection that is no longer admitted must not choose another key.
+  if (
+    saved?.deploymentModelCredentialCipher &&
+    !saved.modelCreditsEnabled &&
+    !modelCreditOfferings(defaults.env)
+  )
+    throw new ModelProviderNotAllowedError();
   if (saved?.defaultModelProvider && usableModelId(saved.defaultModelId))
     return {
       primary: { provider: saved.defaultModelProvider, modelId: saved.defaultModelId! },

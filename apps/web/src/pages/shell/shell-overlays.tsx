@@ -138,6 +138,7 @@ export function SettingsOverlays({
   setPeerConversation,
   active,
   peerBot,
+  openNewSpace,
 }: {
   rpc: ReturnType<typeof createSpaceRpc>;
   queries: SpaceQueries;
@@ -162,6 +163,7 @@ export function SettingsOverlays({
   peerBot: (
     botId: string,
   ) => { color: string; koalaAppearance?: KoalaAppearance; avatarSet?: BotAvatarSet } | undefined;
+  openNewSpace: () => void;
 }) {
   const voiceStatusKey = queries.voice.status.queryKey();
   return (
@@ -181,6 +183,10 @@ export function SettingsOverlays({
             void leftSpace(spaceId, activeSpaceId);
           }}
           onOpenSpace={(spaceId) => setOverlay({ ...overlay, section: "space", spaceId })}
+          onNewSpace={() => {
+            setOverlay(null);
+            openNewSpace();
+          }}
           name={user?.name ?? ""}
           onNameSaved={async () => {
             await refetchSession();

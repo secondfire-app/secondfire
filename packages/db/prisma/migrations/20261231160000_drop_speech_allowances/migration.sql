@@ -1,3 +1,4 @@
 -- deferred
--- Speech allowance now comes from the organization's plan, counted from speech_costs.
-DROP TABLE IF EXISTS speech_allowances;
+-- Koala: the operator grants speech allowances; preserve the table, rows and policies.
+-- Keep the upstream migration identifier so the histories stay aligned without deleting grants.
+SELECT 1;

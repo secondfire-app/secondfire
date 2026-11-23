@@ -12,7 +12,7 @@ suite("operator speech costs (PostgreSQL)", () => {
   const suffix = `${process.pid}-${Date.now()}`;
   const organizationId = `speech-organization-${suffix}`;
   const actor = { userId: "speech-test-account", spaceId: `speech-space-${suffix}` };
-  // A $15 plan includes 20%: $3, or three of these reservations.
+  // Koala: an explicit operator grant permits three of these reservations.
   const limit = 3_000_000n;
   const price = {
     model: "speech-model",
@@ -61,9 +61,20 @@ suite("operator speech costs (PostgreSQL)", () => {
     });
   });
   beforeEach(async () => {
+    await system.speechAllowance.upsert({
+      where: { userId: actor.userId },
+      create: {
+        userId: actor.userId,
+        limitMicros: limit,
+        usedMicros: 0n,
+        expiresAt: new Date(Date.now() + 86_400_000),
+      },
+      update: { limitMicros: limit, usedMicros: 0n, expiresAt: new Date(Date.now() + 86_400_000) },
+    });
     await system.speechCost.deleteMany({ where: { spaceId: actor.spaceId } });
   });
   afterAll(async () => {
+    await system.speechAllowance.deleteMany({ where: { userId: actor.userId } });
     await system.speechCost.deleteMany({ where: { spaceId: actor.spaceId } });
     await system.billingAccount.deleteMany({ where: { organizationId } });
     await system.space.deleteMany({ where: { id: actor.spaceId } });
@@ -75,7 +86,7 @@ suite("operator speech costs (PostgreSQL)", () => {
     await db.pool.end();
   });
   async function used() {
-    const remaining = await remainingSpeechAllowance(system, actor.spaceId);
+    const remaining = await remainingSpeechAllowance(system, actor.userId);
     return limit - remaining!;
   }
   it("refuses direct tenant writes to cost evidence", async () => {
@@ -85,6 +96,16 @@ suite("operator speech costs (PostgreSQL)", () => {
       expect(
         await db.prisma.$executeRaw`UPDATE speech_costs SET "accountedMicros" = 0 WHERE id = ${id}`,
       ).toBe(0);
+    });
+    await runAsTenant(actor, async () => {
+      expect(
+        await db.prisma
+          .$executeRaw`UPDATE speech_allowances SET "limitMicros" = 999999 WHERE "userId" = ${actor.userId}`,
+      ).toBe(0);
+      await expect(
+        db.prisma
+          .$executeRaw`INSERT INTO speech_allowances ("userId", "limitMicros", "expiresAt") VALUES ('forged-account', 999999, now() + interval '1 day')`,
+      ).rejects.toThrow();
     });
     expect(await used()).toBe(1_000_000n);
     expect(await system.speechCost.count({ where: { spaceId: actor.spaceId } })).toBe(1);
@@ -245,64 +266,46 @@ suite("operator speech costs (PostgreSQL)", () => {
       billableUnits: { inputTokens: 30, outputTokens: 10 },
     });
   });
-  it("keeps counting a deleted Space's speech against its organization", async () => {
+  it("keeps counting a deleted Space's speech against its operator grant", async () => {
     await admit();
     const otherSpaceId = `${actor.spaceId}-other`;
     await system.space.create({ data: { id: otherSpaceId, organizationId, name: "Other" } });
     try {
       await system.space.delete({ where: { id: actor.spaceId } });
-      expect(await remainingSpeechAllowance(system, otherSpaceId)).toBe(limit - 1_000_000n);
+      expect(await remainingSpeechAllowance(system, actor.userId)).toBe(limit - 1_000_000n);
     } finally {
       await system.space.deleteMany({ where: { id: otherSpaceId } });
       await system.space.create({ data: { id: actor.spaceId, organizationId, name: "General" } });
     }
   });
-  it("counts observed overruns, renews with the plan's period and refuses without a plan", async () => {
+  it("counts observed overruns, expires the grant and refuses without an operator grant", async () => {
     const id = await admit();
     await runAsTenant(actor, () =>
       settleSpeech(db.prisma, id, { model: price.model, unit: price.unit, units: 2_000_000 }),
     );
     expect(await used()).toBe(4_000_000n);
     await expect(admit()).rejects.toThrow("allowance unavailable");
-    await system.billingAccount.update({
-      where: { organizationId },
-      data: { currentPeriodStartsAt: new Date(Date.now() + 1_000) },
+    await system.speechAllowance.update({
+      where: { userId: actor.userId },
+      data: { usedMicros: 0n, expiresAt: new Date(Date.now() + 1_000) },
     });
-    expect(
-      await remainingSpeechAllowance(system, actor.spaceId, new Date(Date.now() + 2_000)),
-    ).toBe(limit);
-    await system.billingAccount.update({
-      where: { organizationId },
-      data: {
-        currentPeriodStartsAt: new Date(Date.now() - 31 * 86_400_000),
-        currentPeriodEndsAt: new Date(Date.now() - 86_400_000),
-      },
+    expect(await remainingSpeechAllowance(system, actor.userId, new Date(Date.now() + 2_000))).toBe(
+      0n,
+    );
+    await system.speechAllowance.update({
+      where: { userId: actor.userId },
+      data: { expiresAt: new Date(Date.now() - 1_000) },
     });
-    try {
-      await system.speechCost.deleteMany({ where: { spaceId: actor.spaceId } });
-      // A subscription still marked active after its period ended pays for nothing more.
-      await expect(admit()).rejects.toThrow("allowance unavailable");
-      await system.billingAccount.update({
-        where: { organizationId },
-        data: {
-          status: "canceled",
-          currentPeriodStartsAt: new Date(Date.now() - 86_400_000),
-          currentPeriodEndsAt: new Date(Date.now() + 29 * 86_400_000),
-        },
-      });
-      await expect(admit()).rejects.toThrow("allowance unavailable");
+    await expect(admit()).rejects.toThrow("allowance unavailable");
+    await system.speechAllowance.delete({ where: { userId: actor.userId } });
+    // Billing cannot create or renew an operator's grant, even with the provider configured.
+    for (const modelCreditsEnabled of [true, false]) {
       await system.deploymentSettings.update({
         where: { id: "default" },
-        data: { modelCreditsEnabled: false },
+        data: { modelCreditsEnabled },
       });
-      expect(await remainingSpeechAllowance(system, actor.spaceId)).toBeNull();
-      await admit();
-    } finally {
-      await system.billingAccount.update({ where: { organizationId }, data: { status: "active" } });
-      await system.deploymentSettings.update({
-        where: { id: "default" },
-        data: { modelCreditsEnabled: true },
-      });
+      expect(await remainingSpeechAllowance(system, actor.userId)).toBe(0n);
+      await expect(admit()).rejects.toThrow("allowance unavailable");
     }
   });
 });
