@@ -23,8 +23,11 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  /* The ring has the colour of what lies under it: the list, or the capsule. */
-  background: var(--koala-duo-ground, var(--koala-groups, var(--background)));
+  /* The ring has the colour of what lies under it: the list, the column, or the capsule. */
+  background: var(--koala-duo-ground, var(--background));
+}
+[data-koala-menu="column"] [data-koala-duo] {
+  --koala-duo-ground: var(--koala-groups, var(--background));
 }
 [data-koala-duo="narrow"] [data-koala-duo-johnny] {
   right: -2px;
@@ -33,25 +36,35 @@
 [data-koala-glass="capsule"] [data-koala-duo] {
   --koala-duo-ground: var(--koala-card, var(--background));
 }
-[data-koala-chat-item][aria-current="page"] [data-koala-duo] {
+[data-koala-menu="column"] [data-koala-chat-item][aria-current="page"] [data-koala-duo] {
   --koala-duo-ground: var(--koala-card, var(--background));
 }
 
-/* --- The section ---------------------------------------------------------------------------- */
+/* «Mario e Johnny» under a table's name: two names, so wider than a role's label. */
+[data-koala-table-with] {
+  max-width: 100%;
+}
+[data-koala-table-with] [data-koala-role] {
+  max-width: min(100%, 22em);
+}
+
+/* --- The section ----------------------------------------------------------------------------
+   It borrows the pinned chats' rows (data-koala-pinned-chats); where it differs, the selector
+   names both, so it wins whatever the order of the style sheets. */
 [data-koala-officina] {
   margin-bottom: 6px;
 }
-[data-koala-officina] > h2 {
+[data-koala-officina][data-koala-pinned-chats] > h2 {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 6px 4px 10px;
+  padding: 10px 6px 4px 17px;
   font-size: 15px;
   font-weight: 600;
   color: var(--foreground);
 }
-[data-koala-officina] > h2 > span {
+[data-koala-officina][data-koala-pinned-chats] > h2 > span {
   display: inline-flex;
   min-width: 0;
   align-items: center;
@@ -74,11 +87,15 @@
 [data-koala-officina-new]:hover {
   color: var(--foreground);
 }
-[data-koala-officina] > h2 > span svg {
+[data-koala-officina][data-koala-pinned-chats] > h2 > span svg {
   width: 16px;
   height: 16px;
   flex: none;
   stroke-width: 2;
+}
+/* The rows stand where the agents' rows stand, further down the list. */
+[data-koala-officina][data-koala-pinned-chats] [data-koala-chat-list] {
+  margin: 0 9px;
 }
 /* The last message of a table, under its title: one line, cut with an ellipsis. */
 [data-koala-officina] [data-koala-chat-who] {
@@ -93,10 +110,11 @@
 /* Nobody has made a table yet: one quiet row that makes the first. */
 [data-koala-officina-empty] {
   display: flex;
-  width: 100%;
+  width: calc(100% - 18px);
   min-height: 56px;
   align-items: center;
   gap: 14px;
+  margin-inline: 9px;
   padding: 6px 10px 6px 8px;
   border-radius: 16px;
   color: var(--koala-tag-text);
@@ -175,6 +193,8 @@
 [data-koala-officina-form] input[type="checkbox"] {
   width: 20px;
   height: 20px;
+  /* As wide as Johnny's koala above, so the names stand in one column. */
+  margin-inline: 4px;
   flex: none;
   accent-color: var(--foreground);
 }
