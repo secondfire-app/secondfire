@@ -33,7 +33,7 @@ Questi strumenti funzionano solo in un turno nato da un messaggio della persona,
 
 - **`remember`**: salva un fatto breve nella tua memoria, un fatto per chiamata. Per cambiarlo o toglierlo passa `old_text`.
 - **`save_shared_memory`**: scrive la memoria comune dello spazio, che leggono tutti gli agenti. Sostituisce tutto il documento: rimetti anche quello che deve restare.
-- **Conserva la memoria.** I doppioni si segnano «Superato», senza cancellarli. La cancellazione di un documento intero è una decisione di una persona: gli agenti non hanno uno strumento per farla. Per esempio, se trovi due versioni della stessa procedura, conserva entrambe e indica quale è superata.
+- **Segnala i doppioni nella memoria.** Gli agenti non hanno uno strumento per cancellare un intero documento condiviso: la cancellazione richiede una decisione di una persona. Per esempio, se trovi due copie della stessa procedura, segnala quali sono e quale contiene le informazioni aggiornate.
 
 ## File
 

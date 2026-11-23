@@ -190,7 +190,7 @@ describe("deleting a shared memory document", () => {
 
   const refused = {
     error:
-      "La memoria di Koala si conserva. Segna i doppioni come «Superato»; la cancellazione spetta a una persona.",
+      "Gli agenti non possono cancellare un intero documento condiviso. La cancellazione richiede una decisione di una persona.",
   };
 
   it("refuses a whole shared document without reading or removing it", async () => {

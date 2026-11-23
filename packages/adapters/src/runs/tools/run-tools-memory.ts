@@ -262,7 +262,7 @@ export const memoryTools: ToolHandlers = {
     // Refuse even a forced or preassembled call, before reading any memory.
     return call.finish({
       error:
-        "La memoria di Koala si conserva. Segna i doppioni come «Superato»; la cancellazione spetta a una persona.",
+        "Gli agenti non possono cancellare un intero documento condiviso. La cancellazione richiede una decisione di una persona.",
     });
   },
   async recall_memory(ctx, call) {

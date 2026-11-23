@@ -10236,15 +10236,15 @@ msgstr "Azioni del messaggio"
 
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 msgid "Message actions, {speakerName}"
-msgstr "Azioni del messaggio, {speakerName}"
+msgstr "Azioni sul messaggio, {speakerName}"
 
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 msgid "Message actions, {speakerName}, {when}"
-msgstr "Azioni del messaggio, {speakerName}, {when}"
+msgstr "Azioni sul messaggio, {speakerName}, {when}"
 
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 msgid "Message actions, {when}"
-msgstr "Azioni del messaggio, {when}"
+msgstr "Azioni sul messaggio, {when}"
 
 #: apps/web/src/lib/koala-tool-labels.ts
 msgctxt "Koala tool name"
