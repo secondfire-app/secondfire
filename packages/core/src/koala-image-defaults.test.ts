@@ -15,12 +15,14 @@ const POSTGRES_18 =
 const CADDY_2 =
   "docker.io/library/caddy:2@sha256:df7f1c2fb114453b951de51a98efc010db1655a92c2e86be6706714e2417a78d";
 const BUSYBOX_1 = "docker.io/library/busybox:1";
+const TAILSCALE =
+  "docker.io/tailscale/tailscale:v1.94.2@sha256:95e528798bebe75f39b10e74e7051cf51188ee615934f232ba7ad06a3390ffa1";
 
 const THIRD_PARTY_DEFAULTS: Record<string, string[]> = {
   "packages/core/src/deployment/compose-update.ts": [],
-  "infra/compose/docker-compose.yml": ["docker.io/library/postgres:18", BUSYBOX_1],
-  "infra/compose/docker-compose.images.yml": [POSTGRES_16, BUSYBOX_1],
-  "infra/compose/docker-compose.prod.yml": [POSTGRES_18, CADDY_2],
+  "infra/compose/docker-compose.yml": ["docker.io/library/postgres:18", BUSYBOX_1, TAILSCALE],
+  "infra/compose/docker-compose.images.yml": [POSTGRES_16, BUSYBOX_1, TAILSCALE],
+  "infra/compose/docker-compose.prod.yml": [POSTGRES_18, CADDY_2, TAILSCALE],
   "infra/compose/docker-compose.prod.docker.yml": [BUSYBOX_1],
   "infra/compose/.env.images.example": [],
   ".env.example": [],
@@ -73,7 +75,8 @@ describe("Koala image defaults", () => {
       const thirdParty = [
         ...new Set(references.filter((ref) => !KOALA_LOCAL_IMAGE.test(ref))),
       ].sort();
-      for (const reference of thirdParty) expect(reference).toMatch(/^docker\.io\/library\//);
+      for (const reference of thirdParty)
+        expect(reference === TAILSCALE || /^docker\.io\/library\//.test(reference)).toBe(true);
       expect(thirdParty).toEqual([...expected].sort());
     },
   );

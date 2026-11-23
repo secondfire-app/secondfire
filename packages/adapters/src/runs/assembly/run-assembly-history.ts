@@ -243,7 +243,7 @@ async function loadTurnContextForOperation(
     await Promise.all([
       discoveredPromise,
       loadCurrentTurnImages(deps, turnBlocks, context),
-      savedContextHidden
+      ownerComputerRoutine
         ? Promise.resolve(buildAgentMemoryPrompt([]))
         : loadRunMemoryContext(deps.memory, bot.id, context, !nonOwnerChatRun),
       savedContextHidden || nonOwnerChatRun

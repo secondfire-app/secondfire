@@ -56,6 +56,7 @@ vi.mock("../components/cards/ImportSetupCard", () => ({ ImportSetupCard: () => n
 vi.mock("../components/cards/ComputerCard", () => ({ ComputerCard: () => null }));
 vi.mock("./pages/page-card", () => ({ PageCard: () => null }));
 vi.mock("../components/thread/mcp-app-card", () => ({ McpAppCard: () => null }));
+vi.mock("../components/thread/routine-event-row", () => ({ RoutineEventRows: () => null }));
 vi.mock("../components/media/inline-image-attachment", () => ({
   InlineImageAttachment: () => null,
 }));

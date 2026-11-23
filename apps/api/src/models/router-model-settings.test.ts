@@ -273,19 +273,23 @@ describe("model setup gate", () => {
     });
   });
 
-  it("does not accept a stored deployment cipher the executor cannot use", async () => {
-    const { actor, handler } = modelGateDeps({
-      agentRuntime: "pi",
-      deploymentModelCredentialCipher: "legacy-ciphertext",
-    });
+  it.each([false, true])(
+    "does not accept an unusable deployment cipher or fall back (environment: %s)",
+    async (deploymentModelConfigured) => {
+      const { actor, handler } = modelGateDeps({
+        agentRuntime: "pi",
+        deploymentModelCredentialCipher: "legacy-ciphertext",
+        deploymentModelConfigured,
+      });
 
-    const response = await call(handler, actor, "me", null);
+      const response = await call(handler, actor, "me", null);
 
-    expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({
-      json: expect.objectContaining({ needsModel: true }),
-    });
-  });
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toEqual({
+        json: expect.objectContaining({ needsModel: true }),
+      });
+    },
+  );
 
   it("rejects a reply quote without a reply target", async () => {
     const { actor, handler } = modelGateDeps({ agentRuntime: "scripted" });

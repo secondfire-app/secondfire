@@ -2,6 +2,7 @@ import type { SecretCleanup } from "@rakazo/adapters";
 import {
   adminDeploymentModel,
   assertModelProviderAllowed,
+  assertUpstreamModelProviderAllowed,
   cleanUpUnsavedSecret,
   DEPLOYMENT_MODEL_RECORD,
   deploymentModelProviders,
@@ -172,6 +173,7 @@ async function prepareModel(
   if (!available(deps, previous))
     throw new ClientError("BAD_REQUEST", "This server's model is set by its operator");
   assertModelProviderAllowed(input.provider, "api-key");
+  assertUpstreamModelProviderAllowed(input.provider);
   const provider = deploymentModelProviders().find(
     (entry) => canonicalPiProviderId(entry.id) === canonicalPiProviderId(input.provider),
   );

@@ -80,6 +80,9 @@ async function snapshot(admin: Client) {
   const rows = async (sql: string) => (await admin.query(sql)).rows;
   return {
     grantsSpeech: await rows('SELECT * FROM speech_allowances ORDER BY "userId"'),
+    speechCosts: await rows(
+      'SELECT id,"userId","spaceId","accountedMicros","reservedMicros" FROM speech_costs ORDER BY id',
+    ),
     threads: await rows(
       'SELECT id,"spaceId","botId","userId","isPrimary" FROM threads ORDER BY id',
     ),
@@ -150,6 +153,8 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
         VALUES ('srv-routine','srv-space','srv-lead','srv-owner','Routine inventata','Controlla la posta',ARRAY['0 9 * * 1'],now())`);
       await admin.query(`INSERT INTO speech_allowances ("userId","limitMicros","usedMicros","expiresAt")
         VALUES ('srv-owner',3000000,17,'2099-01-01')`);
+      await admin.query(`INSERT INTO speech_costs (id,"userId","spaceId",provider,operation,model,unit,"accountedMicros","reservedMicros","microsPerUnit","pricingSource","pricingVersion")
+        VALUES ('srv-speech','srv-owner','srv-space','invented','synthesis','invented','characters',17,17,1,'invented','invented')`);
       await admin.query(`INSERT INTO threads (id,"spaceId","botId","primaryBotId","userId")
         VALUES ('srv-chat','srv-space','srv-lead','srv-lead','srv-owner')`);
       await admin.query(`INSERT INTO messages (id,"threadId",seq,role,blocks)
@@ -163,6 +168,11 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
       // Read-only preview on this isolated copy, before any incoming migration runs.
       await admin.query("BEGIN READ ONLY");
       const preview = {
+        speechCostsToAttribute: (
+          await admin.query(
+            'SELECT count(*)::int AS n FROM speech_costs c JOIN spaces s ON s.id=c."spaceId"',
+          )
+        ).rows[0].n,
         speechGrants: (await admin.query("SELECT count(*)::int AS n FROM speech_allowances"))
           .rows[0].n,
         inertPrompts: (
@@ -172,7 +182,7 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
         ).rows[0].n,
       };
       await admin.query("COMMIT");
-      expect(preview).toEqual({ speechGrants: 1, inertPrompts: 1 });
+      expect(preview).toEqual({ speechGrants: 1, inertPrompts: 1, speechCostsToAttribute: 1 });
       process.stdout.write(`Koala migration preview (invented copy): ${JSON.stringify(preview)}\n`);
       const before = await snapshot(admin);
 
@@ -194,6 +204,9 @@ it.skipIf(process.env.VERIFY_DATABASE !== "1")(
       await deploy();
       expect(await appliedAfter()).toEqual(added.filter((name) => !deferred.includes(name)));
       expect(await snapshot(admin)).toEqual(before);
+      expect(
+        (await admin.query('SELECT id,"organizationId" FROM speech_costs ORDER BY id')).rows,
+      ).toEqual([{ id: "srv-speech", organizationId: "srv-org" }]);
       const expectedPrompts = [
         { id: "srv-encrypted", prompt: "rkz1:srv-key:ciphertext-inventato" },
         { id: "srv-normal", prompt: "Promemoria inventato" },

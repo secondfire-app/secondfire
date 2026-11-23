@@ -5,6 +5,7 @@
     "NSLocalNetworkUsageDescription": "L’app si collega al tuo server nella rete locale.",
     "NSMicrophoneUsageDescription": "L’app usa il microfono per le chiamate vocali con i tuoi agenti.",
     "NSSpeechRecognitionUsageDescription": "L’app trasforma la tua voce in messaggi durante le chiamate vocali.",
-    "NSFaceIDUsageDescription": "Consenti all’app di usare Face ID."
+    "NSFaceIDUsageDescription": "Consenti all’app di usare Face ID.",
+    "NSPhotoLibraryAddUsageDescription": "Koala salva nella raccolta foto le immagini e i video che scegli di scaricare dai file."
   }
 }

@@ -4,7 +4,7 @@ titolo: Chat
 pubblico: persone
 riassunto: Chat nuova, chat condivisa con i colleghi, agenti e team nella chat, rispondere a un messaggio, scrivere dal telefono, azioni sulle chat.
 stato: pronto
-aggiornato: 2026-11-22
+aggiornato: 2026-11-23
 ---
 
 Ogni agente ha la sua chat principale, «Attività dell'agente», e le chat nuove che apri con lui. Una chat è privata finché non la condividi.
@@ -80,6 +80,10 @@ Quando un agente finisce una risposta, Koala mette in chat da solo i file nuovi 
 - **Se l'agente scrive «te l'ho allegato» e il file non c'è:** Koala glielo ricorda una volta, nella stessa risposta. Se il file non arriva lo stesso, sotto la risposta leggi «L'agente ha citato un file che non è stato allegato».
 
 Si spegne in Impostazioni → Spazio, con l'interruttore «Allega da solo i file dei risultati» (capitolo «Impostazioni»).
+
+## Guardare le immagini della chat
+
+Tocca un'immagine per vederla grande. Se la chat contiene più immagini, puoi passare alla precedente o alla successiva senza chiudere la finestra. Per esempio, confronta la foto di una ricevuta con quella della pagina successiva. Sul telefono restano il tocco lungo e «Salva immagine» nel menu del messaggio.
 
 ## Azioni su una chat
 

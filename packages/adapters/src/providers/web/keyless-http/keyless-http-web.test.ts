@@ -395,6 +395,7 @@ describe("keyless HTTP image fetch", () => {
         serving(await png(), contentType),
         ctx,
         { url: "https://example.test/chart" },
+        false,
         true,
       )) as AgentToolExecutionResult;
       expect(result.kind).toBe("agent_tool_result");

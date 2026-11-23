@@ -250,14 +250,14 @@ describe("defaultCatalogModelId", () => {
 });
 
 describe("subscriptionSignInChoice", () => {
-  it("runs the plan's stronger model when the key default was left in place", () => {
+  it("keeps Koala's model and effort when a subscription signs in", () => {
     expect(subscriptionSignInChoice("anthropic", "claude-haiku-5-5", null)).toEqual({
-      modelId: "claude-opus-5-5",
-      thinkingLevel: "low",
+      modelId: "claude-haiku-5-5",
+      thinkingLevel: null,
     });
     expect(subscriptionSignInChoice("openai-codex", undefined, undefined)).toEqual({
-      modelId: "gpt-6.1-sol",
-      thinkingLevel: "low",
+      modelId: undefined,
+      thinkingLevel: undefined,
     });
   });
 

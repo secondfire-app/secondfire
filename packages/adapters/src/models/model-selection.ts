@@ -64,7 +64,6 @@ import {
   modelProviderAllowed,
   modelProviderAllowlist,
 } from "./model-provider-allowlist.js";
-import { modelProviderDefinition } from "./model-provider-registry.js";
 import type { StoredModelSecret } from "./model-secret.js";
 import { parseModelSecret } from "./model-secret.js";
 import { connectionModelSettings } from "./model-settings.js";
@@ -180,19 +179,15 @@ export function defaultCatalogModelId(
 }
 
 /**
- * The model and effort a new subscription sign-in saves. Connect forms preselect the key
- * default, so that untouched choice becomes the plan's default; another picked model stays.
+ * The model and effort a new subscription sign-in saves. Koala keeps the person's existing
+ * choice, including an unset value; signing in never upgrades their model or changes its effort.
  */
 export function subscriptionSignInChoice(
-  provider: string,
+  _provider: string,
   modelId: string | undefined,
   thinkingLevel: string | null | undefined,
 ): { modelId: string | undefined; thinkingLevel: string | null | undefined } {
-  const definition = modelProviderDefinition(canonicalPiProviderId(provider));
-  const preset = definition?.subscriptionModel;
-  const untouched = !modelId || modelId === definition?.recommendedModel || modelId === preset?.id;
-  if (!preset || !untouched) return { modelId, thinkingLevel };
-  return { modelId: preset.id, thinkingLevel: thinkingLevel || preset.thinkingLevel };
+  return { modelId, thinkingLevel };
 }
 
 /** A run pinned to a provider the user has no connection for. */

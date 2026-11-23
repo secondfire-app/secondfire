@@ -5060,8 +5060,8 @@ describe("user_computer_shell", () => {
       expect(requests.map(({ request }) => request.method)).toContain("execute");
     });
 
-    // Its own computer's output is not outside content for this rule, so it can take several steps.
-    it("takes several steps on the computer in Never ask without asking", async () => {
+    // Koala keeps computer output untrusted too: a routine must ask before its next computer step.
+    it("asks before the next computer step after reading its list, even in Never ask", async () => {
       const { gateway, requests } = devices();
       const f = fixture({ ...ownRoutine, userDevices: gateway, skipApprovals: true });
       f.setCalls([
@@ -5071,12 +5071,13 @@ describe("user_computer_shell", () => {
         call("ls ~/Backups", "call-4"),
       ]);
       await f.run();
-      expect(f.pauseRunForInput).not.toHaveBeenCalled();
+      expect(f.pauseRunForInput).toHaveBeenCalledOnce();
+      expect(isApprovalPausedResult(f.results[1])).toBe(true);
       expect(
         requests
           .map(({ request }) => request.method)
           .filter((method) => method === "execute" || method === "screenObserve"),
-      ).toEqual(["execute", "screenObserve", "execute"]);
+      ).toEqual([]);
     });
 
     it("asks before the next computer call once it fetches a page between steps", async () => {
@@ -5084,7 +5085,6 @@ describe("user_computer_shell", () => {
       const f = fixture({ ...ownRoutine, userDevices: gateway, skipApprovals: true });
       f.setCalls([
         call("ls", "call-1"),
-        { name: "user_computer_observe", args: { app: "Finder" }, executionId: "call-2" },
         { name: "web_fetch", args: { url: "https://status.example.com/" }, executionId: "call-3" },
         call("ls ~/Backups", "call-4"),
       ]);
@@ -5093,9 +5093,9 @@ describe("user_computer_shell", () => {
         requests
           .map(({ request }) => request.method)
           .filter((method) => method === "execute" || method === "screenObserve");
-      expect(ran()).toEqual(["execute", "screenObserve"]);
+      expect(ran()).toEqual(["execute"]);
       expect(f.fetchedUrls).toEqual(["https://status.example.com/"]);
-      expect(isApprovalPausedResult(f.results[3])).toBe(true);
+      expect(isApprovalPausedResult(f.results[2])).toBe(true);
       expect(f.pauseRunForInput).toHaveBeenCalledOnce();
     });
 

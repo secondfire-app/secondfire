@@ -4,7 +4,7 @@ titolo: Impostazioni
 pubblico: persone
 riassunto: Dove si trovano le impostazioni e che cosa c'è in ogni sezione.
 stato: pronto
-aggiornato: 2026-11-22
+aggiornato: 2026-11-23
 ---
 
 Le impostazioni si aprono dal menu dell'account, in fondo alla barra (sul telefono in alto a sinistra), voce «Impostazioni».
@@ -39,3 +39,15 @@ Sempre dal menu dell'account:
 
 - **Competenze:** le ricette di lavoro degli agenti (capitolo «Agenti»).
 - **Collegamenti:** le app esterne collegate, come la posta o il calendario. Un agente usa un collegamento con i permessi della persona che gli scrive.
+
+## Come compaiono le risposte
+
+In «Generali» puoi scegliere se vedere il selettore del modello nella chat e se leggere una risposta mentre l'agente la scrive. Queste due scelte seguono il tuo account anche sugli altri dispositivi. Per esempio, puoi spegnere la comparsa progressiva del testo e leggere la risposta quando è completa.
+
+## Il modello predefinito dell'installazione
+
+Chi gestisce l'installazione può impostare da «Modelli» il modello predefinito per le persone che non ne hanno scelto uno. Si possono scegliere soltanto fornitori e modelli ammessi da Koala. Se un collegamento non è più utilizzabile, Koala chiede di sistemarlo: non passa di nascosto a un'altra chiave. Collegare un abbonamento conserva il modello e l'impegno scelti.
+
+## Parole da riconoscere nella dettatura
+
+Nelle impostazioni di un collegamento vocale che lo supporta trovi il vocabolario della trascrizione. Inserisci parole che la dettatura riconosce male, per esempio «Ferramenta Lucciola» o il nome di un prodotto. La disponibilità dipende dal servizio vocale collegato. Le quote della voce restano quelle concesse dal gestore.

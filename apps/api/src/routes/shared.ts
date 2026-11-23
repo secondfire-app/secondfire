@@ -6,12 +6,13 @@ import {
   findConnectedModelCredential,
   hasHostedModelCredits,
   hostCredentialSource,
+  ModelProviderNotAllowedError,
   mcpStdioAvailable,
   resolveMemberMainModel,
   sandboxKindCapabilities,
   selectConfiguredModel,
 } from "@rakazo/adapters";
-import type { Actor, Me } from "@rakazo/contracts";
+import type { Actor, Me, ModelRoleChoice } from "@rakazo/contracts";
 import {
   attachmentMaxBytes,
   attachmentMaxCount,
@@ -170,14 +171,22 @@ export async function modelSetup(deps: RouterDeps, actor: Actor) {
       ? member
       : null;
   const deploymentAccess = await deploymentModelAccess(deps, actor, settings);
-  return {
-    main,
-    model:
-      main ??
-      deploymentModelRole("main", {
+  let model: ModelRoleChoice | null = main;
+  if (!model) {
+    try {
+      model = deploymentModelRole("main", {
         settings,
         deployment: { provider: deps.env.defaultProvider, model: deps.env.defaultModel },
-      }).primary,
+      }).primary;
+    } catch (error) {
+      if (!(error instanceof ModelProviderNotAllowedError)) throw error;
+      // Koala: let the person repair the connection without falling back to another server key.
+      deploymentAccess.hasDeployment = false;
+    }
+  }
+  return {
+    main,
+    model,
     settings,
     ...deploymentAccess,
     needsModel: deps.env.agentRuntime !== "scripted" && !main && !deploymentAccess.hasDeployment,
