@@ -164,7 +164,8 @@ describe("memory cleaning: one document", () => {
           { n: 5, keep: 4, reason: "duplicate" },
           { n: 9, keep: 1, reason: "duplicate" },
         ],
-        review: [],
+        // The model also asks about a pair the code already asks about: its words are used.
+        review: [{ a: 4, b: 3, question: "Quale prezzo dell'ottone vale oggi?" }],
       },
     });
     const result = await koalaCleanDocument({
@@ -181,6 +182,11 @@ describe("memory cleaning: one document", () => {
         "Il prezzo dell'ottone è 6,95 euro al chilo.",
       ],
       ["Il prezzo dell'ottone è 6,95 euro al chilo.", "Ottone a 6,90 al chilo."],
+    ]);
+    expect(result.review.map((item) => item.question)).toEqual([
+      "Questi due appunti dicono cose diverse: quale vale?",
+      "Quale prezzo dell'ottone vale oggi?",
+      "Questi due appunti sembrano lo stesso fatto con valori diversi: quale vale?",
     ]);
   });
 

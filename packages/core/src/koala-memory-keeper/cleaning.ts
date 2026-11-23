@@ -266,6 +266,7 @@ const DEDUPE_SYSTEM = [
   '- "superseded": two lines are about the same thing (the same price, discount, deadline, appointment, decision or state of the same subject), they give different values, and their dates differ. The line with the later date holds: remove the older line; "keep" is the newer line. A line saying that something has now happened supersedes the older line saying it had not happened yet.',
   '- "review": two lines about the same thing give different values and have the same date, so nothing says which one holds. Never remove these.',
   "A line that adds any detail the other lacks is not a duplicate. Lines about different people, clients, suppliers, products, machines or periods are different facts. A past value written as history (the line says when it was true, or that it is kept for the record) is not superseded. When unsure, leave both lines.",
+  'Example: line 4, date 2026-03-02, "Listino Verdi: 12 euro al pezzo." and line 9, date 2026-05-10, "Listino Verdi: 13 euro al pezzo dal 1° maggio." are the same price with a newer value: {"n":4,"keep":9,"reason":"superseded"}. "n" is always the line with the earlier date. Do not also put that pair in "review".',
   'Reply with JSON only: {"remove":[{"n":<line to remove>,"keep":<line that stays>,"reason":"duplicate"|"superseded"}],"review":[{"a":<n>,"b":<n>,"question":"<one short sentence in Italian for the person who decides>"}]}.',
   'With nothing to do reply {"remove":[],"review":[]}.',
 ].join("\n");
@@ -371,18 +372,17 @@ export function koalaCleaningPlan(reply: string, facts: readonly Fact[]): Plan {
   if (!parsed || !Array.isArray(parsed.remove)) return plan;
   plan.valid = true;
   const byNumber = new Map(facts.map((fact) => [fact.n, fact] as const));
-  const asked = new Set<string>();
+  const asked = new Map<string, { a: number; b: number; question: string }>();
   const ask = (a: number, b: number, question: string) => {
     const key = [a, b].sort((x, y) => x - y).join(":");
-    if (a === b || asked.has(key) || plan.review.length >= KOALA_CLEANING_REVIEW_MAX) return;
-    asked.add(key);
-    plan.review.push({
-      a: Math.min(a, b),
-      b: Math.max(a, b),
-      question:
-        question.replace(/\s+/g, " ").trim().slice(0, KOALA_CLEANING_QUESTION_MAX_CHARS) ||
-        DEFAULT_QUESTION,
-    });
+    const words = question.replace(/\s+/g, " ").trim().slice(0, KOALA_CLEANING_QUESTION_MAX_CHARS);
+    const before = asked.get(key);
+    // The model's own question about a pair says more than the code's general one.
+    if (before && words && before.question === DEFAULT_QUESTION) before.question = words;
+    if (a === b || before || plan.review.length >= KOALA_CLEANING_REVIEW_MAX) return;
+    const item = { a: Math.min(a, b), b: Math.max(a, b), question: words || DEFAULT_QUESTION };
+    asked.set(key, item);
+    plan.review.push(item);
   };
   for (const item of parsed.remove) {
     const row = (item ?? {}) as Record<string, unknown>;
