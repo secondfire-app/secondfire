@@ -200,6 +200,9 @@ test("the jump control floats inside the transcript, and a growing composer neve
   await expect(jump).toHaveAttribute("aria-hidden", "true");
   const before = await transcript.boundingBox();
   await page.getByRole("combobox").fill("Riga di prova\n".repeat(6));
+  await expect
+    .poll(async () => (await transcript.boundingBox())!.height)
+    .toBeLessThan(before!.height);
   const after = await transcript.boundingBox();
   const composer = await page.locator("fieldset[aria-label]").boundingBox();
   expect(after!.height).toBeLessThan(before!.height);

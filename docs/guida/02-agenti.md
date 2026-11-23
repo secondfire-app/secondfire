@@ -22,7 +22,7 @@ Puoi anche chiederlo a un agente che c'è già: «Crea un agente Legale che cont
 
 ## Portare un assistente che usi già
 
-Nel menu «+» trovi anche «Importa un agente». Serve a portare istruzioni, ricordi, competenze e routine di un assistente che hai già preparato altrove. Segui i passaggi della finestra e controlla il contenuto prima di importarlo. Per esempio, puoi portare il tuo assistente che prepara i riepiloghi settimanali. Anche il primo agente può proporti questa scelta nella domanda iniziale.
+Nelle impostazioni dell'account, nella parte dedicata ai tuoi dati, trovi «Agente da un'altra app» e il pulsante «Importa». Puoi anche cercare «Importa un agente» nei comandi. Serve a portare istruzioni, ricordi, competenze e routine di un assistente che hai già preparato altrove. Segui i passaggi della finestra e controlla il contenuto prima di importarlo. Per esempio, puoi portare il tuo assistente che prepara i riepiloghi settimanali. Anche il primo agente può proporti questa scelta nella domanda iniziale. Il menu «+» conserva le tre scelte per creare un agente, una chat di gruppo o uno spazio privato.
 
 ## Nome e ruolo
 

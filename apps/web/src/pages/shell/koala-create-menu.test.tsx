@@ -35,13 +35,12 @@ afterEach(async () => {
 
 // Comparison, ritocco 10: the «+» menu offers three ways to start something; the agents are
 // on the page already, so neither a search nor their list.
-it("offers agent creation and import, a group chat and a private space without an agent search", async () => {
-  const created = { bot: vi.fn(), imported: vi.fn(), group: vi.fn(), space: vi.fn() };
+it("offers a new agent, a new group chat and a new private space, and nothing else", async () => {
+  const created = { bot: vi.fn(), group: vi.fn(), space: vi.fn() };
   await act(async () =>
     root.render(
       <BotCreatePicker
         bots={[{ id: "b1", name: "Legale" } as unknown as Bot]}
-        onImportAgent={created.imported}
         onCreateBot={created.bot}
         onOpenBot={vi.fn()}
         onCreateGroup={created.group}
@@ -54,13 +53,11 @@ it("offers agent creation and import, a group chat and a private space without a
   const rows = [...container.querySelectorAll<HTMLButtonElement>("button[data-koala-create-row]")];
   expect(rows.map((row) => row.textContent)).toEqual([
     "New bot",
-    "Import an agent",
     "New group chat",
     "New private space",
   ]);
   for (const row of rows) await act(async () => row.click());
   expect(created.bot).toHaveBeenCalledOnce();
-  expect(created.imported).toHaveBeenCalledOnce();
   expect(created.group).toHaveBeenCalledOnce();
   expect(created.space).toHaveBeenCalledOnce();
 });

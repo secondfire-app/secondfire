@@ -57,7 +57,7 @@ vi.mock("../../../components/IconTooltip", () => ({
   IconTooltip: ({ children }: { children: ReactNode }) => children,
 }));
 
-it("keeps the French creation label and agent import in the simplified Koala menu", async () => {
+it("keeps the French creation label and the three choices in the simplified Koala menu", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const bots = [{ id: "research", name: "Research helper", color: "blue" }] as Bot[];
   const onCreateBot = vi.fn();
@@ -89,8 +89,8 @@ it("keeps the French creation label and agent import in the simplified Koala men
     expect(row("create-new-bot")?.textContent).toBe("Nouveau bot");
     await act(async () => row("create-new-bot")!.click());
     expect(onCreateBot).toHaveBeenCalledOnce();
-    await act(async () => row("create-import-agent")!.click());
-    expect(onImportAgent).toHaveBeenCalledOnce();
+    expect(row("create-import-agent")).toBeNull();
+    expect(onImportAgent).not.toHaveBeenCalled();
     expect(row("create-new-group")).not.toBeNull();
     expect(row("create-new-space")).not.toBeNull();
     expect(onOpenBot).not.toHaveBeenCalled();
