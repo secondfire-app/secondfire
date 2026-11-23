@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from "node:os";
 import path from "node:path";
 import type { ComputerRef, ProcessEvent, SandboxProvider } from "@rakazo/adapter-kit";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   fakeBoatProvider as fakeBoat,
   routeFakeBoatDownloads,
@@ -33,6 +33,7 @@ import { createSandboxProvider } from "./sandbox-factory.js";
 import type { KnownSandboxKind } from "./sandbox-kind-capabilities.js";
 import { assertSandboxWorkspaceContract, provisionPrepared } from "./sandbox-test-support.js";
 
+let restoreFetch: () => void;
 let supervisor: Awaited<ReturnType<typeof emulatedDockerSupervisor>>;
 beforeAll(async () => {
   supervisor = await emulatedDockerSupervisor();
@@ -41,7 +42,10 @@ afterAll(async () => {
   await supervisor.close();
 });
 beforeEach(() => {
-  routeFakeBoatDownloads();
+  restoreFetch = routeFakeBoatDownloads();
+});
+afterEach(() => {
+  restoreFetch();
 });
 
 const ctx = {

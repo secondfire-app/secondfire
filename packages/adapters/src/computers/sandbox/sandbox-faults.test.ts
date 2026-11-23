@@ -13,8 +13,9 @@ import { HostComputerSandbox } from "../host/host-computer-sandbox.js";
 import { startHostComputerServer } from "../host/host-computer-server.js";
 import { provisionPrepared } from "./sandbox-test-support.js";
 
+let restoreFetch: () => void;
 beforeEach(() => {
-  routeFakeBoatDownloads();
+  restoreFetch = routeFakeBoatDownloads();
 });
 
 const context = {
@@ -29,6 +30,7 @@ const temporaryRoots: string[] = [];
 const hostServers: Array<Awaited<ReturnType<typeof startHostComputerServer>>> = [];
 
 afterEach(async () => {
+  restoreFetch();
   await Promise.all(hostServers.splice(0).map((server) => server.close()));
   await Promise.all(
     temporaryRoots.splice(0).map((root) => rm(root, { recursive: true, force: true })),

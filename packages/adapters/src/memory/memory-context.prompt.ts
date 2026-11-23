@@ -1,9 +1,5 @@
 import type { MemoryPromptBudget, MemoryPromptDocumentUse } from "@rakazo/contracts";
-import {
-  BOT_MEMORY_MAX_BYTES,
-  SPACE_RULES_MAX_BYTES,
-  SPACE_RULES_PATH,
-} from "@rakazo/contracts";
+import { BOT_MEMORY_MAX_BYTES, SPACE_RULES_MAX_BYTES, SPACE_RULES_PATH } from "@rakazo/contracts";
 import { byteLength, escapePromptData, truncateUtf8 } from "@rakazo/core";
 
 /** How much durable memory a prompt carries before the rest is left out. */
